@@ -1,6 +1,7 @@
 # Newer-Content Gate — Spec
 
 Status: ready-for-agent
+Spec session: newer-content-gate — spec
 Status note: 2026-11-28, from a 3.9.0 Android crash report, a grill (Q1–Q23) and two design reviews (Q24–Q31). Current rulings: Q2–Q6, Q8, Q11, Q13, Q14, Q15, Q17, Q20, Q23–Q30, Q32–Q34, Q36–Q39. Q24–Q39 replace Q16, Q18, Q19, Q21, Q22, Q31 and Q35. Q1, Q7, Q9, Q10 and Q12 were replaced earlier. A blind third review's corrections are folded in.
 
 ## Problem Statement
