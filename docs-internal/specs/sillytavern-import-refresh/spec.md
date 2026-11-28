@@ -23,7 +23,7 @@ The card and lorebook importers read the formats and fields SillyTavern reads. A
 
 ## Rulings
 
-Settled with the user on 2026-11-28. Q1–Q13 came from the grill; Q14–Q19 from the spec review.
+Settled with the user on 2026-11-28. Q1–Q13 came from the grill; Q14–Q19 from the spec review; Q20–Q22 from the user's request for one import path.
 
 | # | Ruling |
 |---|---|
@@ -46,6 +46,9 @@ Settled with the user on 2026-11-28. Q1–Q13 came from the grill; Q14–Q19 fro
 | Q17 | NovelAI lorebook PNGs (the `naidata` chunk) are in scope |
 | Q18 | The World Editor's **Import file…** action shows the same warning toast when the import is confirmed. Its existing loss of a card's embedded book is not changed by this spec |
 | Q19 | The nickname is trimmed and added as an alias only when it matches neither the name nor an existing alias, compared without case |
+| Q20 | A card's embedded lorebook imports through the same path as a bare lorebook file: one parse step and one store step. The card adds only what a bare file cannot know: the character's name for `{{char}}`, and the card name as the fallback book name |
+| Q21 | A card's embedded book that fails to store is named in the toast like a bare book that fails. The entity still lands |
+| Q22 | A card's embedded book takes the card's creator as its library author |
 
 ## User Stories
 
@@ -86,10 +89,14 @@ Settled with the user on 2026-11-28. Q1–Q13 came from the grill; Q14–Q19 fro
 35. As a player, I want a card that failed to store not to report dropped fields, so that the toast describes only what landed.
 36. As an author, I want the World Editor's **Import file…** to warn me the same way, so that I see losses wherever I import.
 37. As a player, I want PNG cards and JSON cards to give the same result, so that the file type does not change what I get.
+38. As a player, I want a card's lorebook to import exactly as the same lorebook would as a bare file, so that every fix and warning applies to both.
+39. As a player, I want to hear when a card's lorebook fails to store, so that I do not assume the lore came with the character.
+40. As a player, I want a card's lorebook credited to the card's creator, so that the library shows who made it.
 
 ## Implementation Decisions
 
 - **Import report.** One report type serves both parsers. It holds dropped fields (each a SillyTavern field name and its text), unapplied settings (names only, each once), and outlet entries (entry names). The card reader returns it beside the entity, book and library details; it merges the embedded book's report. The dictionary import parser returns it beside the book. An empty report means nothing was lost.
+- **One lorebook path.** Today a card calls the lorebook converter directly, while a bare file goes through the dictionary import parser; the two also store differently. After this spec, one lorebook entry point does detection, conversion and the report, and takes two optional inputs: the character's name and a fallback book name. The dictionary import parser and the card reader both call it; neither converts on its own. The card path adds the card's creator as library author (Q22). The main-menu character import stores the book through the same store step as the dictionary import, so a book storage failure becomes a skipped item (Q21). The World Editor's existing loss of the card book is unchanged (Q18).
 - **Detection order.** The dictionary parser checks the native Formamorph kind first, then the three foreign formats as SillyTavern does (`lorebookVersion` present → NovelAI; `kind` is `memory` → Agnai; `type` is `risu` → RisuAI), then the existing World Info and Character Card paths. The NovelAI check must run before the generic `entries` path, which accepts a NovelAI book today.
 - **Foreign converters.** Field mappings follow SillyTavern's `convertAgnaiMemoryBook`, `convertNovelLorebook` and `convertRisuLorebook` on its `release` branch. Read the live source when building; do not work from memory. Agnai order comes from `weight`, never `priority`. NovelAI order comes from `contextConfig.budgetPriority`. RisuAI `activationPercent` is an unapplied probability when it is below 100.
 - **NovelAI PNG.** Dictionary import accepts a PNG whose text chunks carry `naidata`, decoded as SillyTavern's `extractDataFromPng` does, then converted as a NovelAI book. A PNG without that chunk is refused with a written cause.
@@ -123,6 +130,8 @@ Settled with the user on 2026-11-28. Q1–Q13 came from the grill; Q14–Q19 fro
 - **Card seam:** the entity file import, with a JSON card and a PNG card, checking the entity, the book, the library details and the report. Prior art: `characterImport.test.ts`, `tavernCard.test.ts`, `foreignCardImages.test.ts`.
 - **Lorebook seam:** the dictionary import parser, with Agnai, NovelAI (JSON and PNG) and RisuAI fixtures, and a card book shaped like SillyTavern's `convertWorldInfoToCharacterBook` output, `use_regex: true` included. Prior art: `lorebookImport.test.ts`, `dictionaryFile.test.ts`.
 - **Report seam:** the main-menu import handler tests, checking a clean batch (success toast), a lossy batch (warning toast naming the lossy card), a card that fails to store (no report for it), and the View Details text. The World Editor import gets one test of its confirmed report. Prior art: `MainMenu.otherImports.test.tsx`.
+- **Parity:** one table of lorebook fixtures runs through both seams, once as a bare file and once embedded in a card, and asserts the same book and report. The only allowed difference is `{{char}}` written as the card's name. This test must fail if the card reader converts on its own again.
+- The main-menu report tests also cover a card whose book fails to store (named in the toast, entity kept) and a card book's library author.
 - The secondary-logic test must bite twice: it fails with the `extensions` read removed, and it fails with `use_regex` honored again.
 - Fixtures are small hand-written files in each format with generic names, built from the SillyTavern converter source. No downloaded card or lorebook is copied into the repo.
 
