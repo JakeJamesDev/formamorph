@@ -1,6 +1,7 @@
 # Spec: SillyTavern Import Refresh
 
 Status: ready-for-agent
+Spec session: sillytavern-import-refresh — spec
 
 ## Problem Statement
 
