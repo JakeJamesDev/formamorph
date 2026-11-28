@@ -1,7 +1,7 @@
 # Newer-Content Gate — Spec
 
 Status: ready-for-agent
-Status note: 2026-11-28, from a 3.9.0 Android crash report and a grill (Q1–Q23). Q15–Q22 replace Q1, Q7, Q9, Q10 and Q12 after a design review.
+Status note: 2026-11-28, from a 3.9.0 Android crash report, a grill (Q1–Q23) and two design reviews (Q24–Q31). Current rulings: Q2–Q6, Q8, Q11, Q13, Q14, Q15, Q17, Q20, Q23–Q30, Q32–Q34, Q36–Q39. Q24–Q39 replace Q16, Q18, Q19, Q21, Q22, Q31 and Q35. Q1, Q7, Q9, Q10 and Q12 were replaced earlier. A blind third review's corrections are folded in.
 
 ## Problem Statement
 
@@ -9,129 +9,201 @@ A player on an older Formamorph can download or import content that a newer Form
 
 In the reported case, a world saved by 3.8 stored its cover as a Media List link instead of image data. A 3.7 player downloaded it. The library row kept the link. On 3.9.0 the library card took the link for a Layered Image and crashed the app on every launch ("Cannot read properties of undefined (reading 'map')"). The read-side guard in commit `40e843293` fixes that crash. The next shape change will cause a new one.
 
-The content stamps do not help today:
+The content stamps cannot drive a gate today:
 
-- Worlds, entities, dictionaries and saves carry only the app version that last wrote them. Every save restamps it, so the stamp says who wrote the file, not what shape it is in.
-- Migrations detect old shapes from the data, not from the stamp.
-- `migrateWorld` restamps a newer world with the older app's version, which erases the evidence.
-- The server records an app version only for prompt presets, and never compares it with the client's version.
+- Worlds and saves carry only the app version that last wrote them. Every load and save restamps it, so it says who wrote the file, not what shape the file is in.
+- Published entities and dictionaries carry no stamp at all.
+- The migrators detect old shapes from the data itself, not from the stamp.
+
+A gate on app version would refuse content between two versions whose shape is identical. The gate must know which shape content is in.
 
 ## Solution
 
-Each content kind carries a **format number**: a counter of its breaking shape changes. An app knows the highest format it reads for each kind. Content with a higher format is refused before any migration, parse or library derivation runs. The message names the release that reads it, and the app offers its Update action.
+Every file and every piece of published content of every Formamorph kind carries the same three fields. Avatars are the one exception: a VRM is an external format.
 
-The format number moves only when an older reader would break: an existing field changes type or meaning. An added field never moves it, because older readers already skip fields they do not know. A kind whose shape has not broken since release, such as the mascot card, never refuses anything.
+| Field | Meaning |
+|---|---|
+| `formamorphKind` | What the file is: world, entity, dictionary, save, mascot, prompt preset, tool pack, help preset, stat template pack. |
+| `format` | Which shape it is in: an integer that counts the changes to that kind's shape that break an older reader. |
+| `appVersion` | Which build wrote it, for people and bug reports. The gate never reads it. |
 
-The server holds a table that maps each kind's format to the first release that reads it. With the table, the server:
+The formats are numbered back through each kind's history, one for each release that broke it.
 
-- stamps each listing with its format;
-- shows "Needs 3.x" in the community browser and disables Download;
-- answers 426 `CLIENT_UPDATE_REQUIRED` on every content door when the client's `X-Formamorph-Client` version is below that release. Apps already out (3.7 and later) show their Update Required dialog on 426, so they get the protection without a client change.
+- **Content states the format it needs.** At write time, a per-kind detector finds the lowest format whose shape the content uses. That number is stamped as `format`. A world that uses no shape newer than 3.8's stamps 3.8's format, even when 3.10 saves it.
+- **Each app knows the highest format it reads per kind.** Content with a higher format is refused before any migration, parse or library derivation runs. The player sees "Needs a newer Formamorph" (with the release number when it is known) and an Update action.
+- **Unstamped content gets its format from the same detector.** The app knows every past shape, so the answer is exact. App-version stamps are never read for the gate.
+- **The server stores each listing's format.** Newer clients compare it with what they read, disable Download, and show "Needs 3.x".
+- **Shipped clients are protected by a frozen table.** It maps each released version, up to the last release before this change, to the highest format it reads per kind. The table never grows. For a client at or below the last frozen release, every content door returns 426 `CLIENT_UPDATE_REQUIRED` when the listing's format is above what that release reads. Those clients already show their Update Required dialog on 426.
 
-A format bumped on main since the last release has no release in the table yet. Every client refuses it until the release maps it. Content saved in an already-released shape, including content the owner publishes from a dev build, always passes.
+A dev build stamps a new format only when its content uses a new shape. So a world the owner publishes from a dev browser in a released shape passes every client. A world that uses an unreleased shape is refused until players have the release that reads it, with no manual step.
 
 ## User Stories
 
-1. As a player on an older app, I want a download of newer content refused before it installs, so that my library never holds something that crashes the app.
-2. As a player, I want the refusal to name the release I need, so that I know what to do.
-3. As a player, I want an Update action beside the refusal, so that I can fix it in one step.
-4. As a player on desktop or Android, I want Update to start the app's updater, so that I do not hunt for an installer.
-5. As a player on the web, I want Update to reload onto the current build, so that the refusal clears.
-6. As a player browsing the community, I want newer listings marked "Needs 3.x" with Download disabled, so that I learn before I wait on a download.
-7. As a player on a shipped 3.7–3.9 app, I want the server to refuse newer content, so that I get the Update Required dialog instead of a crash.
-8. As a player, I want a world's required sources refused together with the world, so that a refused world leaves no orphaned sources behind.
-9. As a player, I want a world's add-ons and updates gated the same way, so that an update to a listing I hold cannot install a shape I cannot read.
-10. As a player, I want an update I cannot read shown as "Needs 3.x", so that it does not look like a failed update.
-11. As a player importing a world file, I want the same gate, so that a file from a friend on a newer app cannot break my library.
-12. As a player importing a character or dictionary file, I want the same gate, so that every kind is safe.
-13. As a player importing a save file, I want a newer save refused, so that a save from a newer app never corrupts a playthrough.
-14. As a player loading a stored save, I want a newer save locked, so that it waits for the update instead of failing at load.
-15. As a player importing a prompt preset, tool pack or mascot card, I want it gated by its existing format number, so that nothing is refused without cause.
-16. As a player with newer items already in my library, I want them shown as locked tiles marked "Needs 3.x", so that nothing is lost and nothing crashes.
-17. As a player, I want to delete a locked tile, so that I can clean up content I no longer want.
-18. As a player, I want locked tiles to open by themselves after I update, so that I need no extra step.
-19. As a player who restores a backup made on a newer app, I want everything restored, with only the newer items locked, so that my older items keep working.
-20. As a player who updates the app, I want library rows that an older app derived to be derived again, so that a row derived from content the older app could not read is corrected.
-21. As a player, I want old files with no stamp to keep importing, so that legacy worlds still work.
-22. As a player, I want content from a patch or a release that did not change a kind to stay open on my app, so that I am not refused for nothing.
-23. As the owner, I want worlds I publish from my dev browser in released shapes to pass every client, so that my releases of bundled and WIP worlds are never refused.
-24. As the owner, I want content that uses an unreleased shape refused until its release ships, so that a dev-build publish cannot crash released apps.
-25. As the owner, I want that content to open by itself once the release maps its format, so that I never republish it.
-26. As the owner, I want the release ritual to update the format table, so that the mapping never depends on memory.
-27. As a developer, I want a test that fails when an exported shape changes without a format decision, so that a breaking change cannot ship unnoticed.
-28. As a developer, I want one client module that answers "can this app read this content?", so that every boundary uses the same rule.
-29. As a developer, I want one server check on every content door, so that a new door cannot skip it by accident.
-30. As a staff reviewer, I want the review install gated too, so that I see the same refusal a player would.
-31. As a support reader, I want the app version kept in files beside the format number, so that bug reports still say which build wrote them.
-32. As a player on a version with a pre-release suffix, I want version comparison to treat `3.10.0-beta.1` as before `3.10.0`, on the client and the server alike, so that the gate agrees on both sides.
+1. As a player on an older app, I want a download of content in a newer shape refused before it installs, so that my library never holds something that crashes the app.
+2. As a player, I want content whose shape my app reads to stay open, even when a newer app saved it, so that I am not refused for nothing.
+3. As a player, I want the refusal to name the release I need when it is known, so that I know what to do.
+4. As a player, I want an Update action beside the refusal, so that I can fix it in one step.
+5. As a player on desktop or Android, I want Update to start the app's updater, so that I do not hunt for an installer.
+6. As a player on the web, I want Update to reload onto the current build, so that the refusal clears.
+7. As a player browsing the community, I want listings in a shape I cannot read marked "Needs 3.x" with Download disabled, so that I learn before I wait on a download.
+8. As a player on a shipped app, I want the server to refuse content in a shape my release cannot read, so that I get the Update Required dialog instead of a crash.
+9. As a player on a shipped app, I want content my release reads to keep downloading, so that the gate costs me nothing when the shapes match.
+10. As a player, I want a world's required sources refused together with the world, so that a refused world leaves no orphaned sources behind.
+11. As a player, I want a world's add-ons and updates gated the same way, so that an update to a listing I hold cannot install a shape I cannot read.
+12. As a player, I want an update I cannot read shown as "Needs 3.x", so that it does not look like a failed update.
+13. As a player importing a world file, I want the same gate, so that a file from a friend on a newer app cannot break my library.
+14. As a player importing a character or dictionary file, I want the same gate, so that every kind is safe.
+15. As a player importing a save file, I want a save in a newer shape refused, so that it never corrupts a playthrough.
+16. As a player loading a stored save, I want a save in a newer shape locked, so that it waits for the update instead of failing at load.
+17. As a player importing a prompt preset, tool pack, mascot card, help preset or stat template pack, I want it gated by its existing format number, so that one rule covers every file.
+19. As a player with content in a newer shape already in my library, I want it shown as a locked tile marked "Needs 3.x", so that nothing is lost and nothing crashes.
+20. As a player, I want to delete a locked tile, so that I can clean up content I no longer want.
+21. As a player, I want locked tiles to open by themselves after I update, so that I need no extra step.
+22. As a player who restores a backup made on a newer app, I want everything restored, with only content in newer shapes locked, so that my other items keep working.
+23. As a player who updates to the first app with the gate, I want every library row derived again once, so that a row an older app derived from content it could not read is corrected.
+24. As a player, I want old files with no stamp to keep importing, so that legacy worlds still work.
+25. As the owner, I want worlds I publish from my dev browser in released shapes to pass every client, so that my bundled and WIP worlds are not refused. (Once main lands a breaking change as an unconditional migration, every world the dev build saves takes the new format, and released apps refuse it until the release.)
+26. As the owner, I want content that uses an unreleased shape refused by released apps, so that a dev-build publish cannot crash them.
+27. As the owner, I want that content to open on its own once players have the release, so that I never republish it.
+28. As the owner, I want no release step that keeps the gate correct, so that a forgotten step cannot break it.
+29. As a developer, I want a test that fails when a content type changes until I decide whether the change breaks older readers, so that a breaking change cannot ship unnoticed.
+30. As a developer, I want a test that fails when a new format lands without its detector, so that content can never stamp a format the detector cannot find.
+31. As a developer, I want one client module that answers "can this app read this content?", so that every boundary uses the same rule.
+32. As a developer, I want one server check on every content door, so that a new door cannot skip it by accident.
+33. As a staff reviewer, I want the review install gated too, so that I see the same refusal a player would.
+34. As a support reader, I want the app version kept in files beside the format, so that bug reports still say which build wrote them.
+35. As a developer, I want every kind to name its kind, format and app version with the same three fields, so that one reader handles every file.
+36. As a player with files from released apps, I want them to keep importing after the renames, so that the new field names cost me nothing.
 
 ## Implementation Decisions
 
-**Format numbers (Q15, Q20)**
-- New per-kind format numbers for worlds, entities, dictionaries and saves, starting at 1 for today's shape. Each is written into exported files and into published content.
-- Mascot cards, prompt presets, tool packs, stat template packs and help presets keep their existing format numbers. Their readers move to the shared rule.
-- The app-version stamp stays in every file, for people and bug reports. The gate never reads it, except for the inference below.
-- Avatars (VRM) stay ungated (Q13). The design review found no blueprint file kind and no blueprint listing kind. Blueprints travel inside entity and world files and take that kind's gate.
-- A bump happens only when an existing field changes type or meaning. Added fields never bump.
+**Standard fields (Q30, Q32–Q34, Q36, Q39)**
+- Every kind writes `formamorphKind`, `format` and `appVersion`, in exported files and in published content. Avatars are exempt: a VRM is an external format, and the device download is the raw `.vrm` file (Q39, keeping Q13).
+- Renames, written by every writer from this change on:
+
+| Kind | Kind marker today | Format today | App version today |
+|---|---|---|---|
+| World, save | `formamorphKind` | none | `version` |
+| Entity, dictionary | `formamorphKind` (files only) | none | `version` (files only; published content has none) |
+| Mascot card | `formamorphKind` | `version` | `appVersion` |
+| Prompt preset | `kind` | `formatVersion` | `appVersion` |
+| Tool pack | `formamorphTools` (doubles as format) | `formamorphTools` | `appVersion` |
+| Stat template pack | `formamorphTemplates` (doubles as format) | `formamorphTemplates` | `appVersion` |
+| Help preset | `formamorphHelpPreset` (doubles as format) | `formamorphHelpPreset` | `appVersion` |
+
+- Readers accept the old names on released files, as legacy reads: an old format field reads as `format`, and `version` on worlds, saves, entities and dictionaries reads as `appVersion`. Writers emit only the new names.
+- A file with no `formamorphKind` is identified by its old marker or by its shape, as today.
+- **The renames break shipped readers of four kinds, and that is accepted (Q36).** Shipped readers of mascot cards, help presets, tool packs and prompt presets require their old marker or format field, so they refuse renamed files. By the break rule, the rename is a new format for those kinds. Their renamed files are format 2, and their released files read as format 1:
+  - Prompt preset and mascot listings: the server's frozen table returns 426 to shipped clients, which show Update Required instead of a parse error.
+  - Files moved by hand: shipped apps refuse them with their existing "not a … file" message.
+- Foreign imports (SillyTavern cards and lorebooks) are not Formamorph kinds. They skip the gate.
+
+**Formats (Q15, Q20, Q25, Q28)**
+- Each kind's formats are numbered back through its history: one format for each release that broke that kind for an older reader. Format numbers are never reused. A ticket checks each past change. The 3.8 Media List move and the 3.9 Layered Images are proven breaks. Candidates, from the `migrateWorld` steps added per release:
+
+| Release | World migration steps added |
+|---|---|
+| 3.1 | connection legs, exclusive groups, player setting |
+| 3.2 | root trait links, stat code |
+| 3.3 | requirement rows, global scope, stat lists |
+| 3.3.3 | stat scripts |
+| 3.4 | script text, entity start locations |
+| 3.5 | location galleries, legacy player avatar |
+| 3.7 | routines, morph bindings, nearby uses |
+| 3.8 | Media List |
+| 3.9 | allowed personas, Layered Images; `weather` and `opening` condition kinds |
+
+  Save migrations added: 3.7 morph bindings, 3.8 four instance-key steps, 3.9 memory changes. Entity and dictionary file readers keep only the fields they know, so most changes degrade those reads rather than break them. Raw listing content, which is stored unparsed, is where they break.
+- A change breaks an older reader, and needs a new format, when the older reader would misread it or crash on it:
+  - an existing field changes type or meaning;
+  - an existing union, enum or array gains a new kind of member;
+  - a field moves or is removed.
+- A plain added field does not need a new format. Older readers skip fields they do not know.
+- Every new format must be detectable from shape (Q38). A field whose meaning changes gets a new name, so the detector can see the change. The detector fixtures enforce this.
+- One format per container kind. A world's format covers everything it embeds (entities, dictionaries, blueprints). A save's format covers its cast and dictionaries. Required sources are separate listings with their own formats.
+- A kind whose shape has never broken an older reader stays at format 1 and never refuses until it breaks.
+- No blueprint file or listing kind exists. Blueprints take the gate of the kind that holds them.
+
+**Detectors (Q24)**
+- Each kind has one detector: given content, it returns the lowest format whose shape the content uses. It holds one predicate per format, based on the shape checks the migrators already make (for example, Media List links in place of image data, Layered Image entries in galleries).
+- Writers stamp the detector's answer, never the writer's highest format.
+- Readers trust a stamped `format`. For unstamped content they run the detector.
+- Content with neither a stamp nor a shape the detector finds counts as the oldest format (Q5).
+- The server cannot share the client's TypeScript detector. It trusts a stamped `format`. For unstamped content, it runs a JS port of only the predicates for formats up to the last frozen release, because shipped clients can only publish those formats. The port shares its fixtures with the client detector. Prior art: the server's existing linked-image shape port.
 
 **The client gate module (Q23 seam 1)**
-- One deep module answers, for a kind and its raw content: readable, or not readable with the release that reads it (or "unreleased").
-- It reads the content's format number. When there is none, it infers the format from the content's app-version stamp through the bundled table (Q22). Content with neither counts as format 1, the oldest shape (Q5).
-- The bundled table covers every release up to the running one. The app knows its own highest format per kind as a constant.
-- It runs before `migrateWorld` and before every other migrator or parser, at every boundary: community download, add-on and required-source install, world, entity and dictionary file import, save import and save load, backup restore, profile merge, staff review install, prompt preset, mascot and tool pack import. Bundled-world seeding needs no gate.
-- `migrateWorld` no longer restamps content as an older version. The gate has refused newer content by then.
+- One module per app holds the highest readable format for each kind, as one map of constants. It answers, for a kind and raw content: readable, or not readable with the needed format.
+- It runs before `migrateWorld` and before every other migrator or parser, at every boundary:
+  - community downloads, add-on installs and required-source installs;
+  - world, entity and dictionary file imports;
+  - save import and save load;
+  - reading a stored world for play or editing, so a locked world cannot open through a save or by id;
+  - backup restore and profile merge;
+  - staff review installs;
+  - prompt preset, mascot card, tool pack, help preset and stat template pack imports.
+- Bundled-world seeding needs no gate.
 
-**Library rows (Q6, Q11, Q18)**
-- World, entity and dictionary metadata rows store the content's format and the app version that derived the row.
-- A row whose format this app cannot read derives nothing from the content. Its tile is locked, shows "Needs 3.x" with Update, and can still be deleted.
-- After an update, a row derived by an older app is derived again from the stored content.
-- Backup restore writes every record as it is. The rows then lock or derive by the rule above.
-- This is an addition to the stored row shape. Existing rows have no format and take the inference rule.
+**One rule for every reader**
+- Every reader refuses only a higher `format`. Prompt presets and tool packs refuse newer files instead of importing them with a warning.
+- Each kind's existing counter value carries over as its `format`, so no released file changes meaning. Every one of them has held its value since 3.5.0.
+- The stat template pack's counter is already 2, but its reader has never checked it. Checking it is new behavior for that kind.
+- Tool packs, help presets and stat template packs are not listing kinds and need no server gate.
 
-**The format table (Q19, Q21)**
-- One table maps each kind's format number to the first release that reads it. The server holds the live copy. Each client bundles the copy current at its build.
-- Format 1 of each kind maps to the release that introduced that kind's current breaking shape. A ticket researches each kind. 3.9.0 is the fallback where research cannot tell.
-- A format with no mapped release is "unreleased": every client refuses it, and the message says a newer version is needed, with no number.
-- The release skill gains a step: for each kind whose format moved since the last tag, map it to the new version, in both the client table and the server table.
+**Library rows (Q6, Q11, Q27)**
+- Entity, dictionary and stored save rows are derived from the full record on every list. The lock check runs at that derivation, so they need no new field.
+- World rows are stored. A locked world row is a stub with one optional field, `lockedFormat`. It keeps every record-level field (name, listing link, download and update stamps, supporter marker), so updates and overwrites still find it. It drops only the fields derived from content: cover, tags, blurb and linked copies. When the list is read and `lockedFormat` is at or below this app's highest world format, the row is derived and the field is cleared.
+- A locked tile shows "Needs 3.x" with Update and can still be deleted.
+- One IndexedDB version bump derives every world row again, to repair rows that an older app derived before the gate.
+- Backup restore writes every record as it is. The rows then lock or derive by the rules above.
 
-**Server (Q4, Q8, Q17, Q22)**
-- Listings store the kind's format number, read from the content at publish and at update. The server reads `version`-era stamps only for the inference.
-- A migration fills the format for existing listings by inference from the content's app-version stamp (Q22). It replaces the `app_version` design of Q10.
-- One check guards every content door: world content, supporter content, required-source content, the dependencies list and staff review content. It answers 426 `CLIENT_UPDATE_REQUIRED` when the client's `X-Formamorph-Client` version is below the format's release, or when the format is unreleased.
-- A request with no client header keeps today's rule (treated as `0.0.0`), so non-app callers are refused newer content.
-- The 426 reply carries one feature string per refusal type, not per listing, so the Update Required dialog does not stack during a multi-source download.
-- Listing responses carry the required release so the browser can show "Needs 3.x" and disable Download.
-- Updates recompute the format. A pending update the player cannot read shows as "Needs 3.x".
-
-**Version comparison**
-- The client and server use one comparison rule, including pre-release suffixes and two-part versions. The client's current rule treats a version it cannot parse as equal, and that changes.
+**Server (Q4, Q8, Q17, Q26, Q37)**
+- Listings store `format` as an integer column, read from the content at publish and at update, and held with pending updates. Reading content to answer a gate check costs a download, so the column is required.
+- Every place a listing is serialized carries `format`: the catalog, listing details, dependency and add-on rows, pending-update fields, and the client's catalog cache.
+- A migration fills `format` for existing listings with the server detector.
+- **Gated clients identify themselves (Q37).** They send a new header, `X-Formamorph-Formats`, that holds the highest format they read for each kind. The version cannot do this: dev and gate builds report the last released version until the bump.
+  - The header goes in the server's CORS allowed headers.
+  - It never goes into `X-Formamorph-Client`, whose parser reads any third token as an unknown build (`0.0.0`).
+- One check guards every content door: world content, supporter content, required-source content, add-ons, the dependencies list and staff review content.
+  - With `X-Formamorph-Formats`, the check compares the listing's format with the header.
+  - Without it, a frozen table gives the highest format each released version reads per kind. The table runs from v2.17.0, the first release with Update Required handling, up to the last release before this change. It never grows. A request with no client header at all uses the oldest row.
+  - Either way, a listing above what the client reads returns 426 `CLIENT_UPDATE_REQUIRED`.
+- The dependencies list returns 426 when the world, or any required source, is above what the client reads. That prevents shipped clients from installing sources one by one before they hit the refusal.
+- The 426 body sets one `feature` string per refusal type, not per listing, because the shipped dialog deduplicates on `feature` alone. It sets `minVersion` from the copy table, or leaves it empty, which shipped dialogs render as "a newer version of Formamorph".
+- A pending update the player cannot read shows as "Needs 3.x".
 
 **Copy (Q2, Q14)**
-- The refusal names the release ("Needs Formamorph 3.10") or, for an unreleased format, says a newer version is needed. The Update action reuses the Update Required dialog's per-platform action. Exact copy follows the Writing Guide.
+- An optional table maps formats to their first release. It is used only for the "Needs 3.x" text. Without an entry, the copy says a newer Formamorph is needed. A missing or stale entry changes copy only, never a refusal.
+- The Update action reuses the Update Required dialog's action for each platform. The exact copy follows the Writing Guide.
 
-**WIP worlds (Q7)**
-- The worlds-wip repo's notes record the gate: a world saved on a dev build uses released shapes unless a format moved on main. If one moved, it cannot be published until the release ships.
+**WIP worlds**
+- The worlds-wip repo's notes record the gate. A world saved on a dev build passes released apps unless it uses a shape whose format moved on main. A breaking change that lands as an unconditional migration moves every world the dev build saves, so bundled-world publishes wait for the release from then on.
 
 ## Testing Decisions
 
-- Tests check outcomes at the boundaries: what a player sees and what is stored, never the module's internals.
-- **Client gate module:** direct tests over each kind for readable, newer, unreleased, inferred-from-version and unstamped content. Each boundary's existing tests gain a newer-content case that asserts the refusal and that nothing was stored. Prior art: the `worldLibrary` and `PictureImg` tests from `40e843293`, the backup restore tests, the `entityFile` and `dictionaryFile` parse tests, and the `LoadGameDialog` import tests.
-- **Library rows:** fake-indexeddb tests write a newer record and an older-derived row, then assert the locked tile and the re-derivation.
-- **Server check:** route tests for every content door and the dependencies list, with client headers below, at and above the required release, and with no header. Prior art: the existing `requireClientVersion` tests in FormamorphServer.
-- **Shape snapshot (Q23 seam 3):** a snapshot of each kind's exported field shapes (field names and value types), built from real exports. A shape change fails it until the snapshot is updated in the same change as a format decision: bump, or "additive, no bump".
-- Every guard is proven to bite by reinstating the bug: let newer content through and watch the test fail.
+- Tests check outcomes at the boundaries: what a player sees and what is stored, never a module's internals.
+- **Client gate module:** direct tests for each kind cover readable, newer, unstamped-old and unstamped-detected content. Each boundary's existing tests gain a newer-shape case. It asserts the refusal and that nothing was stored. A second case asserts that newer-app content in an older shape is accepted. Prior art: the `worldLibrary` and `PictureImg` tests from `40e843293`, the backup restore tests, the `entityFile` and `dictionaryFile` parse tests, and the `LoadGameDialog` import tests.
+- **Detectors (Q29):** one fixture per format of each kind asserts that the detector returns exactly that format. A new format cannot land without a fixture and a predicate.
+- **Type snapshot (Q29, Q23 seam 3):** a snapshot of each kind's TypeScript type closure, built with the compiler API. It covers literal unions, optional fields and every embedded type. Any change fails it until the same change records a decision: a new format with its predicate, or "additive, no new format". A change to an embedded type, such as `Entity`, flags every kind that contains it.
+- **Library rows:** fake-indexeddb tests write a newer-shape record and a row derived before the gate. They assert the locked tile, its clearing after an upgrade, and the one-time re-derivation.
+- **Server check:** route tests for every content door and the dependencies list. They cover clients with and without `X-Formamorph-Formats`, frozen-table clients at and below the last frozen release, and requests with no header, against listings with formats above and within what the client reads. The dependencies case covers a readable world with one unreadable source. Prior art: the existing `requireClientVersion` tests in FormamorphServer.
+- Every guard is proven to bite by reinstating the bug: let newer-shape content through and watch the test fail.
 
 ## Out of Scope
 
-- Reading newer content in an older app, partly or in a degraded mode.
-- Gating avatars (VRM).
-- Downgrading newer content into an older shape.
+- Reading newer-shape content in an older app, in part or in a degraded mode.
+- Downgrading content into an older shape.
 - Changing which app versions the server requires for other features (`CLIENT_MINIMUMS`).
-- The read-side crash fix itself. It landed in `40e843293`.
+- The read-side crash fix itself, which landed in `40e843293`.
 
 ## Further Notes
 
-- ⚠️ Export-shape change: world, entity, dictionary and save files gain a format number. Published entity and dictionary content gains it too. Library metadata rows gain the format and the deriving app version.
+- ⚠️ Export-shape change on every kind except avatars: all files and published content gain or rename to `formamorphKind`, `format` and `appVersion` (table above). World library rows gain the optional `lockedFormat`. New mascot cards, help presets, tool packs and prompt presets are unreadable on shipped apps (Q36).
 - This reverses the 2026-10-25 ruling that "everyone is always expected to update". The crash is the new evidence.
-- The over-refusal risk of the version inference (Q22) is real but bounded: an old-shaped file re-saved on a newer app before this change infers that app's format. Once content carries a format number, the inference no longer applies to it.
-- Code locations found in the design review, for the tickets: client version header in the client identity module; server header parsing in its client-version middleware; listing kinds in the server's kinds config; the world-row derivation in `worldLibrary`; required-source install in the download coordinator.
+- Every future change to a content type now needs a decision on whether it breaks older readers. The type snapshot forces that decision in the same change.
+- Code locations from the design reviews, for the tickets:
+  - client version header: the client identity module;
+  - server header parsing: its client-version middleware;
+  - listing kinds: the server's kinds config;
+  - world-row derivation: `worldLibrary`;
+  - entity and dictionary row derivation: the library store's metadata read;
+  - required-source install: the download coordinator.
