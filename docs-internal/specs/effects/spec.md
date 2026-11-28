@@ -1,0 +1,163 @@
+# Spec: Effects
+
+Status: ready-for-agent
+
+First of four efforts: **Effects → Skills → Party → Combat**. Every ruling for all four lives in `docs-internal/designs/combat/design.md`; this spec owns the Effects rulings and copies them below.
+
+## Problem Statement
+
+Authors cannot make a named, lasting condition. A potion can raise Strength for an hour, but only through an item row with no name of its own. Nothing can poison a character, bless a party, or curse the player until a cure is found. A script can change a stat, but it has to track the end time itself and undo the change by hand. The player cannot see what is acting on a character, and the narrator never hears about it. Skills and combat need all of this before they can exist.
+
+## Solution
+
+A new world entry, the **Effect**: a named condition that an entity holds for a while.
+
+- An Effect has stat rows (value, min, max, regen) and trait rows, the same rows items use today.
+- It lasts for good or for a set story time. It ends on the story clock, in or out of combat.
+- It can run an optional script once per turn while it holds, for damage over time and similar rules.
+- Each Effect chooses what a second application does: Refresh the timer, Extend it, or Stack a new copy, with an optional cap.
+- Tags group Effects, so one cure can remove every "poison".
+- Any entity can hold Effects, the player included.
+- The player sees each holder's Effects with time left, unless the Effect is Hidden. The author decides, per Effect, if the narrator is told.
+- Items apply Effects. Every timed After Use row in existing worlds becomes an Effect, and games keep playing the same.
+- Scripts apply, remove and read Effects.
+
+## User Stories
+
+1. As an author, I want to create an Effect with a name and description, so that a condition has one identity wherever it is applied.
+2. As an author, I want to give an Effect stat rows that move a stat's value, min, max or regen, so that "Weakened" lowers Strength and "Regeneration" raises regen.
+3. As an author, I want to give an Effect trait rows, so that "Cursed" grants the Cursed trait while it holds.
+4. As an author, I want an Effect to last for good or for a set story time, so that a blessing can be permanent and a poison can wear off.
+5. As an author, I want to enter a duration in hours and minutes, so that short Effects are easy to set.
+6. As an author, I want an applier (item, script) to override the Effect's default duration, so that a weak and a strong poison potion can share one Effect.
+7. As an author, I want to choose Refresh, Extend or Stack per Effect, so that each condition behaves the way its story needs.
+8. As an author, I want a max copy count on a Stack Effect, so that "Bleed" stops at 5 copies.
+9. As an author, I want a new copy at the cap to replace the oldest one, so that stacking past the cap still refreshes the fight.
+10. As an author, I want to give an Effect tags, so that a cure can remove a whole group without naming each Effect.
+11. As an author, I want to write a script that runs once per turn while the Effect holds, so that poison deals damage over time.
+12. As an author, I want that script to get the story minutes that passed, so that a long rest deals the right amount of poison damage.
+13. As an author, I want the script to know its holder and its own Effect, so that one script works for every holder.
+14. As an author, I want to mark an Effect Hidden, so that a secret curse stays unseen by the player.
+15. As an author, I want a "tell the narrator" switch per Effect, so that I decide which conditions the AI should describe.
+16. As an author, I want a Hidden Effect that the narrator is still told about, so that the AI can hint at a curse the player cannot see.
+17. As an author, I want an item's After Use row to apply an Effect, so that potions use the same conditions as everything else.
+18. As an author, I want my world's timed After Use rows turned into Effects for me, so that I don't rebuild my items by hand.
+19. As an author, I want each migrated Effect named after its item, so that I can find it in the editor.
+20. As an author, I want a script to apply an Effect to any entity or to the player, so that a trap can poison whoever walks in.
+21. As an author, I want a script to remove an Effect by name, so that a quest reward can lift one curse.
+22. As an author, I want a script to remove every Effect with a tag from a holder, so that a cleansing spring clears all poisons.
+23. As an author, I want a script to read a holder's active Effects with their time left and copy count, so that rules can react to them.
+24. As an author, I want to test an Effect's rows and script in the Test Bench and Test Code, so that I can check it without playing.
+25. As an author, I want an Effect whose rows name a stat the holder lacks to report it, so that a mistake does not fail silently.
+26. As an author, I want renaming an Effect to update scripts that name it, so that renames don't break my world.
+27. As a player, I want to see my active Effects with time left, so that I know what is acting on me.
+28. As a player, I want to see each entity's visible Effects in its panel, so that I can tell my companion is poisoned.
+29. As a player, I want the Effects list sorted soonest end first, so that what ends next is on top.
+30. As a player, I want a line in the turn log when an Effect starts, stacks or ends, so that changes don't pass unseen.
+31. As a player, I want a stat change from an Effect to show as a stat delta, so that I can see what it did.
+32. As a player, I want an Effect's value change undone exactly when it ends, so that a lost buff returns my stat to where it would be.
+33. As a player, I want Effects to keep counting down while I travel or rest, so that time passes for them as for everything else.
+34. As a player, I want my Effects kept in my save, so that loading a game restores them with the same time left.
+35. As a player, I want a game saved before this change to keep its running potion boosts, so that loading it changes nothing.
+36. As a player, I want the narrator to know about Effects the author shared, so that the story mentions my poisoning.
+37. As a player, I want hidden Effects never shown in any panel, log line or tooltip, so that secrets stay secret.
+38. As a player, I want an Effect on an entity that left the scene to keep running, so that conditions don't freeze off screen.
+39. As a player, I want undo of a panel item use to remove the Effect it applied, so that undo works as it does today.
+40. As a player, I want a stat re-roll to give the same Effect results, so that re-rolling does not double an Effect.
+
+## Implementation Decisions
+
+**Rulings** (2026-11-27, from the user; numbers from the shared grill)
+
+- Q1. The engine settles every number. The AI only narrates.
+- Q3. An Effect is a new named world entry that reuses the item effect row shape.
+- Q5. Durations are Permanent or story time. A combat round is a story-time length (set in the Combat effort), so no turn-count or round-count duration is stored.
+- Q6, Q11. Stack mode per Effect: Refresh, Extend or Stack. No Ignore.
+- Q7. Any entity can hold Effects, the played Persona included.
+- Q8, Q10. An optional tick script runs once per turn with the story minutes that passed.
+- Q12. Effects carry tags; removal by tag exists.
+- Q13. A Hidden flag per Effect.
+- Q14. A "tell the narrator" switch per Effect.
+- Q15. Timed After Use rows migrate to Effects.
+- Q16. Stack mode has an optional max copy count.
+
+**World shape** ⚠️ export-shape change
+
+- The world gains an Effects list. An Effect holds: id, name, description, hidden, tell-narrator, tags, stack mode, max copies (Stack only), default duration, stat rows, trait rows, and an optional tick script.
+- A stat row is an item stat row without its timing: stat id, facet (value, min, max, regen), amount.
+- A trait row is a trait id.
+- An item's After Use section gains an "apply Effect" row: Effect id plus an optional duration override.
+- Migration in `migrateWorld`, idempotent. For each item, its After Use rows with a story-time duration group by duration. Each group becomes one Effect named after the item (a duration suffix when an item has more than one group), Refresh mode, visible, told to the narrator, no tags, no script. The rows move into the Effect; the item gets an apply-Effect row pointing at it. Permanent After Use rows stay on the item.
+- Migrated Effect ids derive from the item id and the group, so the same world always migrates to the same ids and save migration can find them.
+- The four bundled worlds with timed rows (emberwatch, slime, sugarscape, veilwood) are migrated in place through the `bundled-worlds` skill, and the result is checked against migration output.
+
+**Save shape** ⚠️ export-shape change
+
+- The save holds an Effect ledger: holder id → active copies. A copy holds the Effect id, a copy id, the start time, the end time (absent for Permanent), and the value deltas it applied, so expiry reverses exactly what it moved.
+- Min, max and regen from Effects derive from the active copies, as trait and item contributions derive today. They are never patched into stats.
+- Save load converts each running entry of the item ledger's `timed` map into an Effect copy on the migrated Effect, keeping its end time and value deltas. The `timed` map then empties.
+
+**Effect settle module** (new, pure)
+
+- One module owns every Effect change: apply, stack, expire, remove by name, remove by tag. It takes the authored Effects, the ledger, entity stats and the story clock's time, and returns the new ledger, entity stats, log lines and diagnostics.
+- Apply follows the Effect's stack mode. Refresh sets a new end time. Extend adds the new duration to the time left. Stack adds a copy; at the cap the oldest copy ends first.
+- Permanent with Extend or Refresh stays Permanent.
+- Expiry reads once per turn commit, after the turn's time passes, as Time Conditions do.
+- Value deltas follow item rule Q6: an Effect records what it moved and reverses only that on expiry.
+- The item settle stops owning timed rows and calls the Effect settle for apply-Effect rows. Its other timings (equipped, owned, first obtain, permanent After Use) are unchanged.
+
+**Turn Pipeline**
+
+- The Effect settle runs inside the Turn Commit's application, beside the item and stat steps, in one fixed place in the order. Expiry first, then each held Effect's tick script, then applications made this turn.
+- The tick script is a new Script timing, **Each Turn**, owned by the Effect. `self` is the Effect, `owner` is the holder, and the elapsed story minutes are readable. It runs in the existing QuickJS sandbox with the same surface other timings have.
+- Tick scripts run once per copy for Stack Effects.
+- The stat re-roll mode replays the same Effect steps, so results match.
+
+**Script surface**
+
+- Scripts can apply an Effect to any holder (optional duration override), remove by name, remove by tag, and read a holder's active Effects (name, tags, time left, copies). These go through the Effect settle, never through direct ledger writes.
+- The surface list, completions and quick reference gain the new names. The drift guard covers them.
+- Rename support covers Effect names in scripts.
+
+**Narrator context**
+
+- For each entity in scene and the player, the narrator gets the active Effects whose tell-narrator switch is on: name plus description. Hidden does not change this.
+
+**UI**
+
+- The Inventory tab's ⏳ Effects section becomes the player's Effects list: one row per visible copy group, Effect name, stat summary, time left, soonest end first.
+- An entity's panel shows its visible Effects the same way.
+- The World Editor gains an Effects manager beside Items. Its layout reuses existing editor patterns; any new visual pattern needs the user's approval first (Design System rule).
+- The item editor's After Use rows offer "apply Effect" with a duration override.
+- Every new screen and modal gets a dev-route entry.
+
+**Copy**
+
+- All labels, hints and help text come from a facts list written per the Writing Guide. The glossary gains **Effect**, **Effect Copy** and **Stack Mode** entries.
+
+## Testing Decisions
+
+A good test drives the module through its public input and checks its output: ledger, stats, log lines. It never reaches into internal helpers. Every guard is proven by reinstating the bug and watching the test fail.
+
+- **Effect settle module.** The main seam. Cases: each stack mode, the cap replacing the oldest copy, Permanent with each mode, expiry at the exact end time, exact value reversal when a stat moved in between, min/max/regen derivation, remove by name and by tag, a missing stat's diagnostic, an Effect on an entity and on the Persona. Prior art: the item effects tests beside `settleItemEffects`.
+- **Turn Pipeline.** Through the existing `computeTurnCommit` seam: expiry, tick, then applications in that order; the tick script gets elapsed minutes; a long rest runs the tick once; stat re-roll gives identical results. Prior art: `computeTurnCommit` tests and the `statCodeTurn` timing tests.
+- **Migration.** Through `migrateWorld` and save load: a world with timed rows migrates to Effects with stable ids, twice gives the same result, and permanent rows stay. A save with a running timed row loads into an Effect copy with the same end time and deltas, and a turn later the stat is where it would have been. Prior art: `scripts.migration` and `version` tests.
+- **Script surface.** The surface drift guard and one executor test per new verb.
+- **Bundled worlds.** Each migrated bundled world loads, and its items still apply their boosts.
+
+## Out of Scope
+
+- Skills, party and combat (the next three efforts).
+- Combat rounds as a duration unit and the round length setting (Combat effort).
+- An Ignore stack mode (Q11).
+- Effects granting skills (Skills effort, Q17).
+- Effect icons or art.
+- Any change to equipped, owned, first-obtain or permanent After Use item rows.
+
+## Further Notes
+
+- Both export-shape changes need the reminder in the response every time they are touched.
+- The migration touches shipped data (timed rows shipped in v3.6.0). The user chose it (Q15).
+- "effects" as a lowercase word already describes item rows in docs. User docs (`docs/World-Editor-Items.md`) need an update where they describe timed After Use rows.
+</content>
+</invoke>
