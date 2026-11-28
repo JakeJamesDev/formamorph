@@ -1,6 +1,7 @@
 # Spec: Effects
 
 Status: ready-for-agent
+Spec session: effects — spec
 
 First of four efforts: **Effects → Skills → Party → Combat**. Every ruling for all four lives in `docs-internal/designs/combat/design.md`; this spec owns the Effects rulings and copies them below.
 
