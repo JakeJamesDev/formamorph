@@ -1,6 +1,7 @@
 # Cache-Friendly Narration Request — Spec
 
 Status: ready-for-agent
+Spec session: narration-prompt-cache — spec
 Status note: 2026-11-28, written from 30 days of Formamorph AI usage data. Rulings Q1–Q4 are user-confirmed.
 
 ## Problem Statement
