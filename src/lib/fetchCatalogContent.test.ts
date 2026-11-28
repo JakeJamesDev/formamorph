@@ -3,8 +3,9 @@ import { downloadStalledMessage, fetchCatalogContent } from './fetchCatalogConte
 import AuthService from '@/services/AuthService';
 
 /** A response whose body streams `chunks` back, so the progress path is exercised. */
-const streaming = (chunks: string[], headers: Record<string, string> = {}): Response => {
+const streaming = (chunks: (string | Uint8Array)[], headers: Record<string, string> = {}): Response => {
   const encoder = new TextEncoder();
+  const parts = chunks.map((c) => (typeof c === 'string' ? encoder.encode(c) : c));
   let i = 0;
   return {
     ok: true,
@@ -12,10 +13,9 @@ const streaming = (chunks: string[], headers: Record<string, string> = {}): Resp
     body: {
       getReader: () => ({
         read: async () =>
-          i < chunks.length ? { done: false, value: encoder.encode(chunks[i++]) } : { done: true, value: undefined },
+          i < parts.length ? { done: false, value: parts[i++] } : { done: true, value: undefined },
       }),
     },
-    json: async () => JSON.parse(chunks.join('')),
   } as unknown as Response;
 };
 
@@ -78,7 +78,7 @@ describe('fetchCatalogContent', () => {
     expect(seen.at(-1)).toBe(0.5);
   });
 
-  it.each([undefined, '0', '-5', 'abc', '12.5'])('falls back to Content-Length when X-Content-Size is %s', async (junk) => {
+  it.each([undefined, '0', '-5', 'abc', '12.5', '1e3', '0x10'])('falls back to Content-Length when X-Content-Size is %s', async (junk) => {
     const seen = await fractions((bytes) => ({
       ...(junk === undefined ? {} : { 'X-Content-Size': junk }),
       'Content-Length': String(bytes * 2),
@@ -87,7 +87,7 @@ describe('fetchCatalogContent', () => {
     expect(seen.at(-1)).toBe(0.5);
   });
 
-  it.each([undefined, '0', '-5', 'abc', '12.5', 'Infinity'])('reports -1 when both size headers are %s', async (junk) => {
+  it.each([undefined, '0', '-5', 'abc', '12.5', 'Infinity', '1e3', '0x10'])('reports -1 when both size headers are %s', async (junk) => {
     const headers: Record<string, string> = junk === undefined ? {} : { 'X-Content-Size': junk, 'Content-Length': junk };
 
     expect(await fractions(() => headers)).toEqual([-1, -1, -1]); // never a fabricated fraction
@@ -104,17 +104,9 @@ describe('fetchCatalogContent', () => {
     const json = JSON.stringify({ success: true, data: { contentData: { name: 'café' } } });
     const bytes = new TextEncoder().encode(json);
     const cut = bytes.indexOf(0xc3) + 1; // mid-character
-    vi.mocked(fetch).mockResolvedValue({
-      ok: true,
-      headers: new Headers({ 'Content-Length': String(bytes.length) }),
-      body: {
-        getReader: () => {
-          let i = 0;
-          const parts = [bytes.slice(0, cut), bytes.slice(cut)];
-          return { read: async () => (i < parts.length ? { done: false, value: parts[i++] } : { done: true }) };
-        },
-      },
-    } as unknown as Response);
+    vi.mocked(fetch).mockResolvedValue(
+      streaming([bytes.slice(0, cut), bytes.slice(cut)], { 'Content-Length': String(bytes.length) }),
+    );
 
     expect(await fetchCatalogContent('w1', () => {})).toEqual({ name: 'café' });
   });

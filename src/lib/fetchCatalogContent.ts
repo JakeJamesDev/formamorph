@@ -5,10 +5,10 @@ import { responseError } from '@/services/responseError';
 /** A timer this late means the page was frozen or throttled, so it says nothing about the server. */
 const LATE_TIMER_MS = 5_000;
 
-/** The body size a header states, or 0 when it is not a positive integer. */
+/** The body size a header states, or 0 when it is not a positive integer in plain digits. */
 function headerSize(headers: Headers, name: string): number {
-  const size = Number(headers.get(name));
-  return Number.isInteger(size) && size > 0 ? size : 0;
+  const raw = headers.get(name);
+  return raw && /^\d+$/.test(raw) ? Number(raw) : 0;
 }
 
 /** The message a stalled download rejects with, whatever text the browser gives its own abort. */
