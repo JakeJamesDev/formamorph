@@ -5,6 +5,12 @@ import { responseError } from '@/services/responseError';
 /** A timer this late means the page was frozen or throttled, so it says nothing about the server. */
 const LATE_TIMER_MS = 5_000;
 
+/** The body size a header states, or 0 when it is not a positive integer. */
+function headerSize(headers: Headers, name: string): number {
+  const size = Number(headers.get(name));
+  return Number.isInteger(size) && size > 0 ? size : 0;
+}
+
 /** The message a stalled download rejects with, whatever text the browser gives its own abort. */
 export function downloadStalledMessage(stallMs: number): string {
   return `The download stopped. No data arrived for ${Math.round(stallMs / 1000)} seconds. Try again.`;
@@ -17,8 +23,8 @@ export function downloadStalledMessage(stallMs: number): string {
  * wrapping each payload in `data.contentData`. What differs — migrating a world, resolving a thumbnail,
  * which library to store into — belongs to the caller.
  *
- * `onProgress` receives a 0–1 fraction, or `-1` when the size is unknown (a missing or compressed
- * `Content-Length`) so a caller can show an indeterminate bar rather than a wrong one.
+ * `onProgress` receives a 0–1 fraction, or `-1` when the size is unknown, so a caller can show an
+ * indeterminate bar rather than a wrong one.
  *
  * `opts.signal` lets a caller cancel; `opts.stallTimeoutMs` (default 30s) aborts if the server goes quiet
  * while the page is running — without either, a stalled connection would leave `reader.read()` pending
@@ -66,7 +72,8 @@ export async function fetchCatalogContent(
 
     if (!response.ok) throw await responseError(response, 'Failed to download', ['message', 'error']);
 
-    const total = Number(response.headers.get('Content-Length')) || 0;
+    // X-Content-Size counts decompressed bytes, as the reader does. The proxy's gzip drops Content-Length.
+    const total = headerSize(response.headers, 'X-Content-Size') || headerSize(response.headers, 'Content-Length');
     const reader = response.body?.getReader();
     let payload: { success?: boolean; data?: { contentData?: unknown } };
 

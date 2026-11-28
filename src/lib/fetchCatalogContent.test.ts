@@ -3,12 +3,12 @@ import { downloadStalledMessage, fetchCatalogContent } from './fetchCatalogConte
 import AuthService from '@/services/AuthService';
 
 /** A response whose body streams `chunks` back, so the progress path is exercised. */
-const streaming = (chunks: string[], contentLength?: number): Response => {
+const streaming = (chunks: string[], headers: Record<string, string> = {}): Response => {
   const encoder = new TextEncoder();
   let i = 0;
   return {
     ok: true,
-    headers: { get: (h: string) => (h === 'Content-Length' && contentLength ? String(contentLength) : null) },
+    headers: new Headers(headers),
     body: {
       getReader: () => ({
         read: async () =>
@@ -39,7 +39,7 @@ describe('fetchCatalogContent', () => {
   it('reassembles a streamed body and reports progress', async () => {
     const json = JSON.stringify({ success: true, data: { contentData: { name: 'Sedge' } } });
     const half = Math.ceil(json.length / 2);
-    vi.mocked(fetch).mockResolvedValue(streaming([json.slice(0, half), json.slice(half)], json.length));
+    vi.mocked(fetch).mockResolvedValue(streaming([json.slice(0, half), json.slice(half)], { 'Content-Length': String(json.length) }));
 
     const seen: number[] = [];
     const out = await fetchCatalogContent('w1', (f) => seen.push(f));
@@ -49,14 +49,54 @@ describe('fetchCatalogContent', () => {
     expect(seen.every((f) => f > 0 && f <= 1)).toBe(true);
   });
 
-  it('reports an indeterminate bar when the size is unknown', async () => {
-    const json = JSON.stringify({ success: true, data: { contentData: {} } });
-    vi.mocked(fetch).mockResolvedValue(streaming([json])); // no Content-Length
+  /** Download a three-chunk body served with `headers`, returning every fraction reported. */
+  const fractions = async (headers: (bytes: number) => Record<string, string>) => {
+    const json = JSON.stringify({ success: true, data: { contentData: { name: 'Sedge' } } });
+    const size = Math.ceil(json.length / 3);
+    const chunks = [json.slice(0, size), json.slice(size, size * 2), json.slice(size * 2)];
+    vi.mocked(fetch).mockResolvedValue(streaming(chunks, headers(json.length)));
 
     const seen: number[] = [];
     await fetchCatalogContent('w1', (f) => seen.push(f));
+    return seen;
+  };
 
-    expect(seen).toEqual([-1]); // -1, never a fabricated fraction
+  it('reports rising fractions from X-Content-Size when there is no Content-Length', async () => {
+    const seen = await fractions((bytes) => ({ 'X-Content-Size': String(bytes) }));
+
+    expect(seen).toHaveLength(3);
+    expect(seen[0]).toBeGreaterThan(0);
+    expect(seen[1]).toBeGreaterThan(seen[0]);
+    expect(seen[2]).toBeGreaterThan(seen[1]);
+    expect(seen[2]).toBe(1);
+  });
+
+  it('takes X-Content-Size over Content-Length', async () => {
+    // A compressed Content-Length is shorter than the bytes the reader sees.
+    const seen = await fractions((bytes) => ({ 'X-Content-Size': String(bytes * 2), 'Content-Length': String(bytes) }));
+
+    expect(seen.at(-1)).toBe(0.5);
+  });
+
+  it.each([undefined, '0', '-5', 'abc', '12.5'])('falls back to Content-Length when X-Content-Size is %s', async (junk) => {
+    const seen = await fractions((bytes) => ({
+      ...(junk === undefined ? {} : { 'X-Content-Size': junk }),
+      'Content-Length': String(bytes * 2),
+    }));
+
+    expect(seen.at(-1)).toBe(0.5);
+  });
+
+  it.each([undefined, '0', '-5', 'abc', '12.5', 'Infinity'])('reports -1 when both size headers are %s', async (junk) => {
+    const headers: Record<string, string> = junk === undefined ? {} : { 'X-Content-Size': junk, 'Content-Length': junk };
+
+    expect(await fractions(() => headers)).toEqual([-1, -1, -1]); // never a fabricated fraction
+  });
+
+  it('never reports more than 1', async () => {
+    const seen = await fractions(() => ({ 'X-Content-Size': '10' }));
+
+    expect(seen).toEqual([1, 1, 1]);
   });
 
   it('decodes multi-byte characters split across chunks', async () => {
@@ -66,7 +106,7 @@ describe('fetchCatalogContent', () => {
     const cut = bytes.indexOf(0xc3) + 1; // mid-character
     vi.mocked(fetch).mockResolvedValue({
       ok: true,
-      headers: { get: () => String(bytes.length) },
+      headers: new Headers({ 'Content-Length': String(bytes.length) }),
       body: {
         getReader: () => {
           let i = 0;
