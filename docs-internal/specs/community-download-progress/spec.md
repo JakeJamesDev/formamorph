@@ -1,6 +1,7 @@
 # Spec: Community Download Progress
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-11-28. Tickets 01–02 landed, last landing 12c9aabf5 (server 5bd91fb, not deployed). Review clean. Gates: test green, lint red only in untracked worlds-wip/ files.
 
 Both repos: the server states the size, the client reads it. Ticket 01 carries a `Repo:` line for the server half.
 
