@@ -1,7 +1,7 @@
 # Spec: Organizing Group Rows
 
-Status: done
-Status note: Closed 2026-11-29; spec unit plus ticket 01, last landing bb325f429. Review: spec text corrected. Closed red: lint fails only in worlds-wip/ (31 errors, another effort); test green.
+Status: ready-for-agent
+Status note: Reopened 2026-11-29 for ticket 02 (owner header rows, Q23 to Q26). The first close was a463bcad2: spec unit plus ticket 01, last landing bb325f429.
 
 An **organizing group** holds only a name and a place in the tree. It has no effect on play or on the AI. A **purpose group** carries authored fields that do. This spec gives organizing groups their own row look so authors can tell the two kinds apart.
 
@@ -24,6 +24,10 @@ An **organizing group** holds only a name and a place in the tree. It has no eff
 - Q20. From the prototype: an organizing row is a divider header. A folder icon opens and closes with the group, followed by a small uppercase muted label, a rule running to the count, and the count. The row is short (no 56px floor). (Replaces Q3, Q17 and Q19 for the look.)
 - Q21. Organizing rows carry no Copy or X. A selected organizing group's panel puts Delete Group and Duplicate on the left of its frozen footer row. Delete Group still promotes the children with no prompt. (Replaces Q10, Q16 and Q19 for the actions.)
 - Q22. A group kind with no duplicate today (Placeholder groups) shows Delete Group alone. The Blueprints group stays as it is.
+- Q23. Owner header rows get the divider look too: entity owner rows in the Stats and Traits trees (so the Library tabs too), owner rows in the Placeholders list, and the Openings context rows. Dictionary zone headers stay as they are, because they set prompt position.
+- Q24. An owner divider row leads with the owner's own icon (entity, dictionary, location or group), not the folder.
+- Q25. The right end keeps what the row shows today: the Stats and Traits entity rows keep Entity, Playable or Custom Persona after the rule. Rows with no meta today show none.
+- Q26. Owner divider rows use the same short height as organizing rows. Selection and fold behave as today: Stats and Traits owner rows open the entity panel, Placeholders owner rows open where the owner is edited, and Openings context rows only fold.
 
 ## Problem Statement
 
