@@ -17,6 +17,13 @@ Follows the closed Effects spec (`docs-internal/specs/effects/`). Its rulings st
 - Q8. Effect groups copy the Item group shape: a world-level `effectGroups` list of nested groups (`parentId`, `order`), and `groupId` and `order` on each Effect.
 - Q9. This work is its own spec. The Effects spec stays closed.
 - Q10. In the item's After Use Effects hint, "Effects" is a link that opens the Effects tab.
+- Q11. The find bar gains Effect targets: Name, Description and Tags open Profile; script name and code open Scripts (Advanced only). Replace writes through the Effect update, as for items.
+- Q12. No Test Bench rule or finding names an Effect yet. The Effects tab joins the bench's reveal sections so a later finding can land there; no new rule.
+- Q13. The Effect element icon is the Hourglass the pinned row used.
+- Q14. The After Use hint names both the tab and its section, so it reads clearly from the Item panel's own Effects tab. Final wording follows the Writing Guide.
+- Q15. Changelog: no new line. The ticket writes no fragment; the spec session rewrites the two unreleased lines that place Effects in the Items tab, on main, right after the landing.
+- Q16. The undo and redo reveal opens the Effects tab for an Effect change. Items stays out of this effort.
+- Q17. Effect fields keep their current controls (plain name input with the rename offer, no placeholder name field); only their layout changes.
 
 ## Problem Statement
 
@@ -78,7 +85,7 @@ Effects get their own **Effects** tab in a new **Combat** section of the World E
 - **Navigation targets.** The code-use reveal and the find bar resolve an Effect to the `effects` tab, the Effect's id and the right detail tab (`scripts` for script uses). The Test Bench's Effect targets point to the new tab.
 - **Dev routes and surfaces.** The `effects` World Editor tab and its three panel tabs get dev-router entries and surface labels. The authoring tour needs no new step; any step that names the Items tab for Effects changes to the new tab.
 - **Docs.** The glossary entry for Effect stops saying Effects live in the Items tab. The wiki's Items page drops the Effects section, and a World Editor page for Effects takes it. The world format page documents `effectGroups`, `groupId` and `order`.
-- **Changelog.** Effects are unreleased, so this folds into the existing In Progress Effects entry rather than adding one.
+- **Changelog.** Effects are unreleased, so this folds into the existing In Progress Effects entry rather than adding one (Q15).
 
 ## Testing Decisions
 
