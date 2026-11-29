@@ -50,6 +50,11 @@ describe('offerNewerContentUpdate', () => {
     expect(requestClientUpdate).toHaveBeenCalledWith({ feature: 'This world', minVersion: '' });
   });
 
+  it('names the release the refusal carries over the listing release', () => {
+    offerNewerContentUpdate(new NewerContentError('mascot', READABLE_FORMATS.mascot + 1, '3.12.0'), '3.11.0');
+    expect(requestClientUpdate).toHaveBeenCalledWith({ feature: 'This mascot card', minVersion: '3.12.0' });
+  });
+
   it('leaves every other failure to its caller', () => {
     expect(offerNewerContentUpdate(new Error('Server said no'))).toBe(false);
     expect(offerNewerContentUpdate(undefined)).toBe(false);

@@ -9,6 +9,8 @@ export interface SupporterMascotListing {
   readonly id: string;
   readonly name: string;
   readonly thumbnailUrl: string | null;
+  /** The first release that reads the listing's format, from the server's `min_version`. */
+  readonly minVersion?: string;
 }
 
 /** Pinned listings come first, so one page holds every Supporter-only Mascot staff keep in view. */
@@ -18,9 +20,10 @@ const CATALOG_PAGE = 50;
 export function supporterMascotListingsOf(rows: readonly unknown[], apiUrl: string): SupporterMascotListing[] {
   return rows.flatMap((row) => {
     if (!isRecord(row) || row.supporter_only !== true) return [];
-    const { id, name, thumbnail_file: file } = row;
+    const { id, name, thumbnail_file: file, min_version: minVersion } = row;
     if ((typeof id !== 'string' && typeof id !== 'number') || typeof name !== 'string') return [];
-    return [{ id: String(id), name, thumbnailUrl: typeof file === 'string' && file ? `${apiUrl}/thumbnails/${file}` : null }];
+    const thumbnailUrl = typeof file === 'string' && file ? `${apiUrl}/thumbnails/${file}` : null;
+    return [{ id: String(id), name, thumbnailUrl, ...(typeof minVersion === 'string' && minVersion ? { minVersion } : {}) }];
   });
 }
 

@@ -20,11 +20,12 @@ export function offerContentUpdate(kind: ContentKind, format: number, minVersion
 /**
  * Raise the Update Required dialog when `error` is a newer-content refusal.
  *
+ * @param listingMinVersion - The listing's `min_version`, used when the refusal names no release
  * @returns Whether it was one, so the caller shows nothing else
  */
-export function offerNewerContentUpdate(error: unknown): boolean {
-  const { name, kind, format } = (error ?? {}) as { name?: unknown; kind?: ContentKind; format?: unknown };
+export function offerNewerContentUpdate(error: unknown, listingMinVersion?: string): boolean {
+  const { name, kind, format, minVersion } = (error ?? {}) as { name?: unknown; kind?: ContentKind; format?: unknown; minVersion?: string };
   if (name !== NEWER_CONTENT_ERROR || typeof kind !== 'string' || typeof format !== 'number') return false;
-  offerContentUpdate(kind, format);
+  offerContentUpdate(kind, format, minVersion || listingMinVersion);
   return true;
 }

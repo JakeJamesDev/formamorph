@@ -22,13 +22,13 @@ describe('supporterMascotListingsOf', () => {
     const rows = [
       { id: 7, name: 'Nova', supporter_only: true, thumbnail_file: 'nova.webp' },
       { id: 8, name: 'Plain', supporter_only: false, thumbnail_file: 'plain.webp' },
-      { id: 'n9', name: 'Bare', supporter_only: true },
+      { id: 'n9', name: 'Bare', supporter_only: true, min_version: '3.12.0' },
       { id: 10, supporter_only: true },
       'junk',
     ];
     expect(supporterMascotListingsOf(rows, API)).toEqual([
       { id: '7', name: 'Nova', thumbnailUrl: `${API}/thumbnails/nova.webp` },
-      { id: 'n9', name: 'Bare', thumbnailUrl: null },
+      { id: 'n9', name: 'Bare', thumbnailUrl: null, minVersion: '3.12.0' },
     ]);
   });
 });

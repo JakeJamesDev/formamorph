@@ -6,6 +6,8 @@
  * checks and signed-out starts keep the cache usable until 7 days after the last good check, then remove it.
  * Items installed for one account are never handed out while another account is signed in.
  */
+import { CLIENT_UPDATE_REQUIRED, type ClientRequestInit } from '@/lib/clientIdentity';
+import { NewerContentError, READABLE_FORMATS, gateContent, lockedFormat } from '@/lib/contentFormat';
 import { isSupporterTier, tierNotOpenMessage } from '@/lib/supporterSchedule';
 import type { SupporterTier } from '@/types';
 import { createSupporterCache, itemKey, type CheckRecord, type ItemRecord, type SupporterCache, type SupporterItemRef } from './cache';
@@ -48,6 +50,15 @@ export interface SupporterContentSnapshot {
   installed: SupporterItemRef[];
   /** What Supporter Copies may stay, as the last good check and the offline window decide. Null or absent while unknown. */
   copyRule?: SupporterCopyRule | null;
+  /** Mascot listings in a format this app cannot read: a refused download, or a newer card already cached. */
+  newerMascots?: NewerMascot[];
+}
+
+export interface NewerMascot {
+  id: string;
+  format: number;
+  /** The release the server's refusal named, when it named one. */
+  minVersion?: string;
 }
 
 /**
@@ -105,6 +116,8 @@ export function createSupporterContent(deps: SupporterContentDeps) {
   let queue: Promise<unknown> = Promise.resolve();
   let lastAttemptAt = Number.NEGATIVE_INFINITY;
   let lastAttemptFailed = false;
+  /** Refused Mascot downloads by listing id, in memory only. Each holds while the listing stays at its revision. */
+  const refusals = new Map<string, Omit<NewerMascot, 'id'> & { accountId: string; revision: number }>();
 
   const withinWindow = (record: CheckRecord | null): record is CheckRecord =>
     !!record && deps.now() < record.checkedAt + OFFLINE_WINDOW_MS;
@@ -130,6 +143,21 @@ export function createSupporterContent(deps: SupporterContentDeps) {
     return { accountId: usable.accountId, keep: [...usable.entitled, ...usable.expired].map((item) => item.id) };
   };
 
+  const newerMascots = (): NewerMascot[] => {
+    const usable = usableCheck();
+    if (!usable) return [];
+    const found = new Map<string, NewerMascot>();
+    for (const item of usableItems()) {
+      const format = item.kind === 'mascot' ? lockedFormat('mascot', item.content) : undefined;
+      if (format !== undefined) found.set(item.id, { id: item.id, format });
+    }
+    for (const [id, { accountId, revision, format, minVersion }] of refusals) {
+      const stillListed = usable.entitled.some((item) => item.id === id && item.revision <= revision);
+      if (accountId === usable.accountId && stillListed) found.set(id, { id, format, ...(minVersion ? { minVersion } : {}) });
+    }
+    return [...found.values()];
+  };
+
   const publish = () => {
     const usable = usableCheck();
     snapshot = {
@@ -139,6 +167,7 @@ export function createSupporterContent(deps: SupporterContentDeps) {
       entitled: usable ? usable.entitled.map(refOf) : [],
       installed: usableItems().map(refOf),
       copyRule: copyRule(),
+      newerMascots: newerMascots(),
     };
     listeners.forEach((listener) => listener());
   };
@@ -184,7 +213,7 @@ export function createSupporterContent(deps: SupporterContentDeps) {
    * GET a gated route as JSON. Aborts the request and rejects when `ms` pass with no answer and no body
    * bytes, so a large download on a slow line finishes while a stalled one ends.
    */
-  const getJson = async (session: SupporterSession, path: string, ms: number): Promise<{ status: number; ok: boolean; body: unknown }> => {
+  const getJson = async (session: SupporterSession, path: string, ms: number, options: ClientRequestInit = {}): Promise<{ status: number; ok: boolean; body: unknown }> => {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let expire: (error: Error) => void = () => {};
@@ -201,6 +230,7 @@ export function createSupporterContent(deps: SupporterContentDeps) {
       return await Promise.race([
         (async () => {
           const response = await deps.fetch(`${deps.apiBase}${path}`, {
+            ...options,
             headers: { Authorization: `Bearer ${session.token}` },
             signal: controller.signal,
           });
@@ -249,13 +279,37 @@ export function createSupporterContent(deps: SupporterContentDeps) {
     throw new Error(`The Supporter content download failed with status ${response.status}`);
   };
 
-  /** Fetch one listing from the gated route and store it in place of any other revision. */
+  /** Record a Mascot download this app cannot read, tell the listeners, and throw. */
+  const refuseMascot = (id: string, accountId: string, revision: number, format: number, minVersion?: string): never => {
+    refusals.set(id, { accountId, revision, format, minVersion });
+    publish();
+    throw new NewerContentError('mascot', format, minVersion);
+  };
+
+  /**
+   * Fetch one listing from the gated route and store it in place of any other revision. A Mascot in a newer
+   * format is not stored, so the cached revision stays whole.
+   */
   const fetchAndStore = async (session: SupporterSession, id: string): Promise<void> => {
-    const response = await getJson(session, `/worlds/${encodeURIComponent(id)}/supporter-content`, timeouts.install);
+    const listed = usableCheck()?.entitled.find((item) => item.id === id);
+    const mascot = listed?.kind === 'mascot' ? listed : undefined;
+    // A Mascot refusal shows in the Mascot tab, so a background check raises no dialog for it.
+    const response = await getJson(session, `/worlds/${encodeURIComponent(id)}/supporter-content`, timeouts.install, { ownsUpdateRefusal: !!mascot });
+    const body = asObject(response.body);
+    if (mascot && response.status === 426 && body?.code === CLIENT_UPDATE_REQUIRED) {
+      // The refusal names no format, only that it is above this app's.
+      const minVersion = typeof body.minVersion === 'string' && body.minVersion ? body.minVersion : undefined;
+      return refuseMascot(id, session.accountId, mascot.revision, READABLE_FORMATS.mascot + 1, minVersion);
+    }
     if (!response.ok) return failDownload(response);
-    const data = asObject(asObject(response.body)?.data);
+    const data = asObject(body?.data);
     const ref = asItemRef({ id, kind: data?.kind, revision: data?.revision });
     if (!data || !ref || data.contentData === undefined) throw new Error('The Supporter content download returned no content');
+    if (ref.kind === 'mascot') {
+      const verdict = gateContent('mascot', data.contentData);
+      if (!verdict.readable) return refuseMascot(id, session.accountId, ref.revision, verdict.format);
+    }
+    refusals.delete(id);
     const record = { ...ref, accountId: session.accountId, content: data.contentData };
     await cache.replaceItem(record);
     items = [...items.filter((item) => item.id !== id), { ...record, key: itemKey(id, ref.revision) }];

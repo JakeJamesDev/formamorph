@@ -5,6 +5,7 @@ import {
   DEFAULT_MASCOT_ID, deleteMascotPreset, duplicateMascotPreset, linkMascotPreset, mascotAllows, mascotPresetKind, parseMascotPresetStore,
   reconcileSupporterMascots, renameMascotPreset, saveMascotRig, selectMascotPreset, supporterMascotId, type MascotPreset, type MascotPresetStore,
 } from './mascotPresets';
+import { NewerContentError } from '@/lib/contentFormat';
 import { SUPPORTER_MASCOT_FALLBACK_NAME, supporterLayerOf, supporterMascotFromContent } from './supporterMascot';
 
 const ITEM = { listingId: 'listing-7', revision: 3, accountId: 'account-1' };
@@ -22,6 +23,10 @@ const mine: MascotPreset = { id: 'mine', name: 'Mine', rig: DEFAULT_MASCOT_RIG }
 const nova = supporterMascotFromContent(ITEM, contentOf());
 
 describe('supporterMascotFromContent', () => {
+  it('refuses a newer card before reading its layers, which that format may shape differently', () => {
+    expect(() => supporterMascotFromContent(ITEM, { formamorphKind: 'mascot', format: 99 })).toThrow(NewerContentError);
+  });
+
   it('keeps the card rig and names every image by its place in the table, under the listing and revision', () => {
     expect(nova.id).toBe(supporterMascotId('listing-7'));
     expect(nova.name).toBe('Nova');

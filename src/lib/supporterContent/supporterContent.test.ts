@@ -5,6 +5,8 @@ import {
   type SupporterItemRef, type SupporterSession,
 } from './supporterContent';
 import { createSupporterCache } from './cache';
+import { NewerContentError, READABLE_FORMATS } from '@/lib/contentFormat';
+import { watchClientVersion } from '@/lib/clientIdentity';
 import { formatSupporterDate } from '@/lib/supporterEndDate';
 import { seedSampleTierNames } from '@/test/tierNames';
 
@@ -28,6 +30,10 @@ class FakeServer {
   /** A gated-route refusal body for a tier that isn't open yet. */
   tierRefusal: { requiredTier: string; opensAt: string | null } | null = null;
   revisions = new Map<string, number>();
+  /** Content the gated route serves in place of `contentFor`, per id. */
+  contents = new Map<string, unknown>();
+  /** The body of a 426 the gated route answers with, as the server's format check sends it. */
+  updateRefusal: { feature: string; minVersion: string } | null = null;
   /** The kind the gated route serves per id; `mascot` when unset. */
   kinds = new Map<string, string>();
   requests: { url: string; authorization: string | undefined }[] = [];
@@ -54,8 +60,11 @@ class FakeServer {
       if (this.tierRefusal) {
         return Response.json({ success: false, error: 'open to supporter_top now', ...this.tierRefusal }, { status: 403 });
       }
+      if (this.updateRefusal) {
+        return Response.json({ success: false, code: 'CLIENT_UPDATE_REQUIRED', ...this.updateRefusal }, { status: 426 });
+      }
       if (this.gatedStatus !== 200) return Response.json({ success: false }, { status: this.gatedStatus });
-      return Response.json({ success: true, data: { id, kind: this.kinds.get(id) ?? 'mascot', revision, contentData: contentFor(id, revision) } });
+      return Response.json({ success: true, data: { id, kind: this.kinds.get(id) ?? 'mascot', revision, contentData: this.contents.get(id) ?? contentFor(id, revision) } });
     }
     return Response.json({ success: false }, { status: 404 });
   });
@@ -733,5 +742,174 @@ describe('install', () => {
 
     await expect(app.install('excl')).rejects.toThrow('403');
     expect(installedIds(app)).toEqual([]);
+  });
+});
+
+describe('a Mascot in a newer format', () => {
+  const NEWER = READABLE_FORMATS.mascot + 1;
+  const newerCard = { formamorphKind: 'mascot', format: NEWER, images: [] };
+  const refusal = [{ id: 'excl', format: NEWER }];
+
+  /** r1 installed, then a check lists r2 in a newer format. */
+  const updateToNewer = async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    server.list(['excl', 1]);
+    await (await startAndCheck()).install('excl');
+    server.list(['excl', 2]);
+    server.contents.set('excl', newerCard);
+    return startAndCheck();
+  };
+
+  it('is never stored over the cached revision by an update, and is reported', async () => {
+    const app = await updateToNewer();
+
+    expect(await app.readItem('excl')).toEqual(contentFor('excl', 1));
+    expect(await storedKeys()).toEqual(['excl@1']);
+    expect(app.getSnapshot().newerMascots).toEqual(refusal);
+  });
+
+  it('refuses a first install, stores nothing, and publishes the refusal', async () => {
+    server.list(['excl', 1]);
+    server.contents.set('excl', newerCard);
+    const app = await startAndCheck();
+    const seen: unknown[] = [];
+    app.subscribe(() => seen.push(app.getSnapshot().newerMascots));
+
+    await expect(app.install('excl')).rejects.toBeInstanceOf(NewerContentError);
+
+    expect(await storedKeys()).toEqual([]);
+    expect(seen.at(-1)).toEqual(refusal);
+  });
+
+  it('is installed when a newer app wrote it in a format this app reads', async () => {
+    server.list(['excl', 1]);
+    server.contents.set('excl', { ...newerCard, format: READABLE_FORMATS.mascot, appVersion: '99.0.0' });
+    const app = await startAndCheck();
+    await app.install('excl');
+
+    expect(await storedKeys()).toEqual(['excl@1']);
+    expect(app.getSnapshot().newerMascots).toEqual([]);
+  });
+
+  it('stops being reported once a readable revision is stored', async () => {
+    const app = await updateToNewer();
+    server.contents.delete('excl');
+    await app.install('excl');
+
+    expect(app.getSnapshot().newerMascots).toEqual([]);
+  });
+
+  it('is not reported once the check no longer lists it', async () => {
+    const app = await updateToNewer();
+    server.list();
+    await app.check();
+
+    expect(app.getSnapshot().newerMascots).toEqual([]);
+  });
+
+  it('is not reported for another account', async () => {
+    const app = await updateToNewer();
+    session = BOB;
+    server.contents.delete('excl');
+    await app.check();
+
+    expect(app.getSnapshot().newerMascots).toEqual([]);
+  });
+
+  it('is reported when an older build already cached it', async () => {
+    await createSupporterCache().replaceItem({ id: 'excl', kind: 'mascot', revision: 2, accountId: ALICE.accountId, content: newerCard });
+    server.list(['excl', 2]);
+    const app = await startAndCheck();
+
+    expect(app.getSnapshot().newerMascots).toEqual(refusal);
+  });
+
+  it('does not gate another kind', async () => {
+    server.list(['excl', 1]);
+    server.kinds.set('excl', 'entity');
+    server.contents.set('excl', newerCard);
+    const app = await startAndCheck();
+    await app.install('excl');
+
+    expect(await storedKeys()).toEqual(['excl@1']);
+    expect(app.getSnapshot().newerMascots).toEqual([]);
+  });
+});
+
+describe('a 426 from the gated route, behind the app\'s update watch', () => {
+  const NEWER = READABLE_FORMATS.mascot + 1;
+  const refusal = { feature: 'This mascot card', minVersion: '3.12.0' };
+  const recorded = [{ id: 'excl', format: NEWER, minVersion: '3.12.0' }];
+  const dialog = vi.fn();
+
+  /** One app start whose requests pass through the watch that raises the Update Required dialog. */
+  const startWatched = async () => {
+    vi.stubGlobal('window', { fetch: server.fetch });
+    watchClientVersion(API, dialog);
+    const app = createSupporterContent({ fetch: (...args) => window.fetch(...args), now: () => now, session: () => session, apiBase: API });
+    await app.check();
+    return app;
+  };
+
+  beforeEach(() => {
+    dialog.mockClear();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  it('records a background Mascot update, keeps the cached revision, and raises no dialog', async () => {
+    server.list(['excl', 1]);
+    await (await startAndCheck()).install('excl');
+    server.list(['excl', 2]);
+    server.updateRefusal = refusal;
+
+    const app = await startWatched();
+
+    expect(app.getSnapshot().newerMascots).toEqual(recorded);
+    expect(await storedKeys()).toEqual(['excl@1']);
+    expect(dialog).not.toHaveBeenCalled();
+  });
+
+  it('refuses a first Mascot install with the named release and leaves the dialog to the caller', async () => {
+    server.list(['excl', 1]);
+    server.updateRefusal = refusal;
+    const app = await startWatched();
+
+    await expect(app.install('excl')).rejects.toMatchObject({ name: 'NewerContentError', kind: 'mascot', minVersion: '3.12.0' });
+
+    expect(app.getSnapshot().newerMascots).toEqual(recorded);
+    expect(await storedKeys()).toEqual([]);
+    expect(dialog).not.toHaveBeenCalled();
+  });
+
+  it('drops the refusal once the listing moves past the refused revision', async () => {
+    server.list(['excl', 1]);
+    server.updateRefusal = refusal;
+    const app = await startWatched();
+    await expect(app.install('excl')).rejects.toBeInstanceOf(NewerContentError);
+
+    server.list(['excl', 2]);
+    await app.check();
+
+    expect(app.getSnapshot().newerMascots).toEqual([]);
+  });
+
+  it('still raises the dialog for a Supporter world', async () => {
+    server.listed = [{ id: 'world', kind: 'world', revision: 1 }];
+    server.updateRefusal = { feature: 'This world', minVersion: '' };
+    const app = await startWatched();
+
+    await expect(app.fetchWorld('world')).rejects.toThrow('426');
+
+    expect(dialog).toHaveBeenCalledWith({ feature: 'This world', minVersion: '' });
+  });
+
+  it('still raises the dialog for another kind\'s install', async () => {
+    server.listed = [{ id: 'excl', kind: 'entity', revision: 1 }];
+    server.updateRefusal = { feature: 'This entity', minVersion: '' };
+    const app = await startWatched();
+
+    await expect(app.install('excl')).rejects.toThrow('426');
+
+    expect(dialog).toHaveBeenCalledTimes(1);
   });
 });

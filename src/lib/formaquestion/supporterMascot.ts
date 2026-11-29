@@ -3,6 +3,7 @@
  * Mascot card whose image table holds scrambled layers. The preset keeps the rig and names each layer by its
  * place in that table; the pixels stay in the Supporter content cache.
  */
+import { assertReadable } from '@/lib/contentFormat';
 import { isScrambledLayer, type ScrambledLayer } from '@/lib/supporterContent/scramble';
 import { isRecord } from '@/lib/tools/toolValidation';
 import type { MascotImageRef, MascotRig } from './mascot';
@@ -15,10 +16,12 @@ export const SUPPORTER_MASCOT_FALLBACK_NAME = 'Supporter Mascot';
 /**
  * The preset of one installed Supporter mascot.
  *
- * @throws Error naming the bad field when the content is not a Mascot card of scrambled layers
+ * @throws NewerContentError for a card in a newer format; Error naming the bad field when the content is not a Mascot card of scrambled layers
  */
 export function supporterMascotFromContent(item: SupporterMascotSource, content: unknown): MascotPreset {
-  if (!isRecord(content) || !Array.isArray(content.images)) throw new Error('This Supporter content is not a Mascot card.');
+  if (!isRecord(content)) throw new Error('This Supporter content is not a Mascot card.');
+  assertReadable('mascot', content);
+  if (!Array.isArray(content.images)) throw new Error('This Supporter content is not a Mascot card.');
   const layers = content.images;
   layers.forEach((layer, index) => {
     if (!isScrambledLayer(layer)) throw new Error(`This Supporter Mascot has a missing or bad layer: images.${index}.`);

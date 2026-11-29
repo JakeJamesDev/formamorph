@@ -1,6 +1,7 @@
 // Must load before the service singleton, whose constructor opens IndexedDB.
 import 'fake-indexeddb/auto';
-import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within, waitFor } from '@testing-library/react';
+import { toast } from 'react-toastify';
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { RemoteWorldCard } from './RemoteWorldCard';
 import { RemoteWorldDetailsModal } from './RemoteWorldDetailsModal';
@@ -22,7 +23,11 @@ vi.mock('@/lib/supporterContent', async (importOriginal) => {
   const snapshot = { status: 'ready', qualifies: true, tier: null, entitled: [{ id: 'w1' }], installed: [] };
   return {
     ...(await importOriginal<object>()),
-    supporterContent: { subscribe: () => () => {}, getSnapshot: () => snapshot as unknown as SupporterContentSnapshot },
+    supporterContent: {
+      subscribe: () => () => {},
+      getSnapshot: () => snapshot as unknown as SupporterContentSnapshot,
+      install: async () => { throw new (await import('@/lib/contentFormat')).NewerContentError('mascot', 99); },
+    },
   };
 });
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn() } }));
@@ -277,6 +282,15 @@ describe('a Supporter-only listing this app cannot read', () => {
 
     expect(screen.getByRole('button', { name: 'Sign In' })).toBeEnabled();
     expect(screen.queryByText('state')).not.toBeInTheDocument();
+  });
+
+  it('raises the Update Required dialog, not a failure toast, when the downloaded content is newer', async () => {
+    render(<SupporterListingButton world={listing({ supporter_only: true, min_version: '3.12.0' })} kind="mascot" signedIn variant="details" />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Install' }));
+
+    await waitFor(() => expect(requestClientUpdate).toHaveBeenCalledWith({ feature: 'This mascot card', minVersion: '3.12.0' }));
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it('keeps the update of a listing it reads', () => {

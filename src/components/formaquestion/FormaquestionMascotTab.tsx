@@ -66,6 +66,9 @@ import type { MascotReplay } from './useMascotMotion';
 import { MascotImage } from './MascotImage';
 import { useMascotImageSources, type MascotImageSource } from './useMascotImageSources';
 import { supporterMascotSync } from './supporterMascots';
+import { NeedsVersion } from '@/components/NeedsVersion';
+import { SUPPORTER_MASCOT_FALLBACK_NAME } from '@/lib/formaquestion/supporterMascot';
+import { offerNewerContentUpdate } from '@/lib/needsVersion';
 import { useSupporterMascotListings } from './useSupporterMascotListings';
 import { useMascotPublish } from './useMascotPublish';
 import { MASCOT_COPY } from './formaquestionSettingsTabs';
@@ -469,10 +472,22 @@ function useLockedMascots(control: MascotDraftControl, openListing: ((listingId:
     void supporterContent.install(listingId)
       .then(() => supporterMascotSync.sync())
       .then(() => { if (mounted.current) setSelectOnArrival(supporterMascotId(listingId)); })
-      .catch((cause: unknown) => toastError(cause, MASCOT_COPY.locked.installFailed))
+      .catch((cause: unknown) => {
+        const minVersion = listings.find((listing) => listing.id === listingId)?.minVersion;
+        if (!offerNewerContentUpdate(cause, minVersion)) toastError(cause, MASCOT_COPY.locked.installFailed);
+      })
       .finally(() => { if (mounted.current) setInstalling(null); });
   };
-  return { locked: listings.filter((listing) => !installed.has(listing.id)), installing: installing !== null, checking, pick };
+  const newer = (supporter.newerMascots ?? []).map(({ id, format, minVersion }) => {
+    const listing = listings.find((row) => row.id === id);
+    return {
+      id,
+      format,
+      minVersion: minVersion ?? listing?.minVersion,
+      name: control.store.mascots.find((mascot) => mascot.supporter?.listingId === id)?.name ?? listing?.name ?? SUPPORTER_MASCOT_FALLBACK_NAME,
+    };
+  });
+  return { locked: listings.filter((listing) => !installed.has(listing.id)), newer, installing: installing !== null, checking, pick };
 }
 
 /**
@@ -874,6 +889,10 @@ export function MascotTab({ settings, control, onOpenGeneral, onOpenListing }: {
       />
       </fieldset>
       <Hint className="flex-shrink-0 pt-1">{copy.hint}</Hint>
+      {/* Under the picker, so a line that arrives never moves it. Update works with the Mascot off too. */}
+      {lockedMascots.newer.map(({ id, format, minVersion, name }) => (
+        <NeedsVersion key={id} kind="mascot" format={format} minVersion={minVersion} subject={name} inline className="flex-shrink-0 justify-start pt-2" />
+      ))}
       {/* The off line takes the columns' place; the rows stay mounted and disabled. Always mounted, so a screen reader announces it. */}
       <div role="status" data-testid="mascot-off-status" className={cn('flex items-center justify-center px-6 text-center', off && 'min-h-0 flex-1')}>
         {off && (

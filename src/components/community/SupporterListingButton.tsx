@@ -11,6 +11,7 @@ import { useMountedRef } from '@/lib/useMountedRef';
 import { supporterContent } from '@/lib/supporterContent';
 import { supporterListingAction, type SupporterListingAction } from '@/lib/supporterListingAction';
 import type { DownloadState } from '@/lib/downloadState';
+import { offerNewerContentUpdate } from '@/lib/needsVersion';
 import { listingNeed, type ListingNeed } from '@/lib/listingFormat';
 import type { WorldRecord } from '@/components/WorldDetails';
 
@@ -114,7 +115,7 @@ export function SupporterListingButton({ world, kind, signedIn, onSignIn, varian
         await supporterContent.install(id);
         toast.success(`${world.name || 'Listing'} installed`);
       } catch (error) {
-        toastError(error, 'Failed to install this');
+        if (!offerNewerContentUpdate(error, world.min_version as string | undefined)) toastError(error, 'Failed to install this');
       } finally {
         if (mounted.current) setInstalling(false);
       }

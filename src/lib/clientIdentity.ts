@@ -23,6 +23,12 @@ export interface ClientUpdateRequired {
   minVersion: string;
 }
 
+/** `fetch` options for the community server. */
+export type ClientRequestInit = RequestInit & {
+  /** This request's caller shows an update refusal itself, so the watcher stays quiet for it. */
+  ownsUpdateRefusal?: boolean;
+};
+
 /** What a refused request answers with; the rest of the body is the caller's to read. */
 interface RefusalBody {
   code?: string;
@@ -99,7 +105,7 @@ export function watchClientVersion(
 
     const response = await previous(input, { ...init, headers });
 
-    if (response.status === 426) {
+    if (response.status === 426 && !(init as ClientRequestInit | undefined)?.ownsUpdateRefusal) {
       const body = (await response.clone().json().catch(() => null)) as RefusalBody | null;
       if (body?.code === CLIENT_UPDATE_REQUIRED) {
         onUpdateRequired({ feature: body.feature ?? '', minVersion: body.minVersion ?? '' });
