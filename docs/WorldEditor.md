@@ -7,7 +7,7 @@ This guide covers each tab in the World Editor. Each page says what the tab does
 On desktop, pick a tab from the rail on the left side of the list:
 
 - **Overview** and **Media** are at the top. In Advanced mode, **Openings** sits between them.
-- A line separates Entities, Items, Locations, Traits and Stats from Dictionary and Placeholders.
+- Lines separate Entities, Items, Locations, Traits and Stats, then Effects, then Dictionary and Placeholders.
 - Options follows after one more line. In Advanced mode, Scripts and Tools come before it.
 
 More about the rail:
@@ -31,7 +31,7 @@ On desktop, the bar at the top of the editor holds the controls that act on the 
 On mobile:
 
 - The header holds the back arrow and the mode select. At the right are **History**, the Test Bench and **Find and replace**.
-- Select **Sections** under the header to pick a tab. The list has the rail's order and lines: **Overview**, **Openings** in Advanced mode, and **Media**, then Entities, Items, Locations, Traits and Stats, then Dictionary and Placeholders, then Options. In Advanced mode, Scripts and Tools come before Options.
+- Select **Sections** under the header to pick a tab. The list has the rail's order and lines: **Overview**, **Openings** in Advanced mode, and **Media**, then Entities, Items, Locations, Traits and Stats, then Effects, then Dictionary and Placeholders, then Options. In Advanced mode, Scripts and Tools come before Options.
 - The footer holds **Save to Library** on Entities and Dictionary. When the selected entity or dictionary is already in your library, it reads **Open in Library**.
 - At the right of the footer is the **Save** icon with its arrow. The arrow opens **Export World** and **Autosave**.
 
@@ -190,7 +190,7 @@ Switching to Simple mode doesn't remove anything. The hidden fields keep their v
 <!-- keywords: swap text for chip, keyboard shortcuts, skip to next result, turn word into variable, undo a swap, confirm bulk change, shift+enter -->
 <!-- route: replaceAll -->
 
-A search covers the **Overview**, **Entities**, **Items**, **Locations**, **Traits**, **Stats**, **Dictionary**, **Placeholders**, **Scripts** and **Tools** tabs, on each one the current mode shows. The **Media** tab holds no text of its own, so a search skips it. A search matches chips by their label, name or values.
+A search covers the **Overview**, **Entities**, **Items**, **Locations**, **Traits**, **Stats**, **Effects**, **Dictionary**, **Placeholders**, **Scripts** and **Tools** tabs, on each one the current mode shows. The **Media** tab holds no text of its own, so a search skips it. A search matches chips by their label, name or values.
 
 - **Enter** goes to the next match. **Shift+Enter** goes to the previous one. **Esc** clears the search, or closes the bar on mobile.
 - On desktop, **Show options and replace** opens the full bar over the top of the editor. **Collapse to search** folds it back and keeps your search. **Close Search** clears your search and folds the bar back.

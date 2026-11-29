@@ -203,7 +203,7 @@ One item in play, kept in the save. It has an Owner or lies at a location, a qua
 _Avoid_: Item Copy, copy (that is a placeholder Copy)
 
 **Effect**:
-A named, timed condition in the world's Effects list, such as Poisoned or Blessed. It has a description, a default duration (Permanent or story time), stat rows that move a stat's value, min, max or regen, and trait rows that hold a trait from the holder's own list. An item's After Use row applies it, with an optional duration. A Hidden Effect acts as any other, but no panel, tooltip or player log line names it, its diagnostics included. Each Effect's Tell the AI switch, on by default, sends its name and description to the narrator through the `<EFFECTS>` chip while the player or an In Scene entity holds it; a Hidden one goes marked unknown to the player. Effects live in the Items tab.
+A named, timed condition in the world's Effects list, such as Poisoned or Blessed. It has a description, a default duration (Permanent or story time), stat rows that move a stat's value, min, max or regen, and trait rows that hold a trait from the holder's own list. An item's After Use row applies it, with an optional duration. A Hidden Effect acts as any other, but no panel, tooltip or player log line names it, its diagnostics included. Each Effect's Tell the AI switch, on by default, sends its name and description to the narrator through the `<EFFECTS>` chip while the player or an In Scene entity holds it; a Hidden one goes marked unknown to the player. Effects live in the World Editor's Effects tab, under Combat.
 _Avoid_: buff, debuff, status, condition (as a term), effect (lowercase: an item effect row)
 
 **Effect Copy**:

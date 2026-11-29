@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Coins, Copy, FilePlus, FolderPlus, Hourglass, Shield, X } from 'lucide-react';
+import { Coins, Copy, FilePlus, FolderPlus, Shield, X } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Hint } from '@/components/ui/typography';
 import { currencyItemKind } from '@/lib/currencyDeletes';
@@ -22,15 +22,12 @@ import ItemManager from './ItemManager';
 import ItemGroupManager from './ItemGroupManager';
 import ItemTree from './ItemTree';
 import CurrenciesEditor from './CurrenciesEditor';
-import EffectsEditor from './EffectsEditor';
 import EquipmentEditor from './EquipmentEditor';
 
 /** The selection id of the pinned Equipment Settings entry; item ids are UUIDs, so it never meets one. */
 export const EQUIPMENT_ID = 'equipment';
 /** The selection id of the pinned Currencies entry. */
 export const CURRENCIES_ID = 'currencies';
-/** The selection id of the pinned Effects entry. */
-export const EFFECTS_ID = 'worldEffects';
 
 /**
  * The World Editor's Items tab as a List Editor adapter: the folder tree, a flat sortable search over items,
@@ -38,7 +35,7 @@ export const EFFECTS_ID = 'worldEffects';
  * switch between items.
  */
 export function useWorldItemsAdapter({
-  selectedId, onSelect, collapse, tab, onTabChange, placeholderId, onPlaceholderIdChange, onOpenWorldPlaceholder, focusField,
+  selectedId, onSelect, collapse, tab, onTabChange, placeholderId, onPlaceholderIdChange, onOpenWorldPlaceholder, onOpenEffects, focusField,
 }: {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
@@ -49,6 +46,8 @@ export function useWorldItemsAdapter({
   placeholderId: string | null;
   onPlaceholderIdChange: (id: string | null) => void;
   onOpenWorldPlaceholder: (id: string) => void;
+  /** Opens the Effects tab, from an item's After Use Effects hint. */
+  onOpenEffects?: () => void;
   /** The search target the find bar just navigated to. */
   focusField?: FocusFieldHint | null;
 }): { adapter: ListEditorAdapter; dialog: ReactNode } {
@@ -94,7 +93,6 @@ export function useWorldItemsAdapter({
   const detail = (id: string | null) => {
     if (id === EQUIPMENT_ID) return <EquipmentEditor />;
     if (id === CURRENCIES_ID) return <CurrenciesEditor />;
-    if (id === EFFECTS_ID) return <EffectsEditor />;
     const group = id ? groupById.get(id) : undefined;
     if (group) return <ItemGroupManager key={group.id} group={group} />;
     const item = id ? byId.get(id) : undefined;
@@ -108,6 +106,7 @@ export function useWorldItemsAdapter({
           placeholderId={placeholderId}
           onPlaceholderIdChange={onPlaceholderIdChange}
           onOpenWorldPlaceholder={onOpenWorldPlaceholder}
+          onOpenEffects={onOpenEffects}
           focusField={focusFieldForItem(focusField ?? null, item.id)}
         />
       );
@@ -124,7 +123,6 @@ export function useWorldItemsAdapter({
     pinned: [
       { id: EQUIPMENT_ID, name: 'Equipment Settings', icon: <Shield className="h-4 w-4" aria-hidden /> },
       { id: CURRENCIES_ID, name: 'Currencies', icon: <Coins className="h-4 w-4" aria-hidden /> },
-      { id: EFFECTS_ID, name: 'Effects', icon: <Hourglass className="h-4 w-4" aria-hidden /> },
     ],
     tree: <ItemTree selectedId={selectedId} onSelect={onSelect} collapse={collapse} onDuplicate={duplicate} onRemoveItem={askRemove} />,
     collapse: { noun: 'items', parents, state: collapse },
@@ -160,7 +158,7 @@ export function useWorldItemsAdapter({
       }
       : { label: 'Add Item', onAdd: add },
     placeholder: 'Filter Items',
-    holds: (id) => id === EQUIPMENT_ID || id === CURRENCIES_ID || id === EFFECTS_ID || byId.has(id) || groupById.has(id),
+    holds: (id) => id === EQUIPMENT_ID || id === CURRENCIES_ID || byId.has(id) || groupById.has(id),
     isEmpty: items.length === 0 && itemGroups.length === 0,
     emptyHint: <Hint className="p-3">Add an item the player or an entity can own</Hint>,
   };

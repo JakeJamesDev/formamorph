@@ -77,6 +77,18 @@ export function hasTag(effect: Pick<Effect, 'tags'>, tag: string): boolean {
 export const blankEffect = (name = 'New Effect'): Effect =>
   ({ id: randomUUID(), name, description: '', duration: NEW_EFFECT_DURATION, statRows: [], traitRows: [] });
 
+/** `effects` with a copy of `id` right after it, named "(Copy)" and with fresh row ids; null for an unknown id. */
+export function duplicateEffect(effects: readonly Effect[], id: string): { effects: Effect[]; newId: string } | null {
+  const at = effects.findIndex((effect) => effect.id === id);
+  if (at < 0) return null;
+  const source = structuredClone(effects[at]);
+  const fresh = <T extends { id: string }>(rows: T[]) => rows.map((row) => ({ ...row, id: randomUUID() }));
+  const copy: Effect = {
+    ...source, id: randomUUID(), name: `${source.name} (Copy)`, statRows: fresh(source.statRows), traitRows: fresh(source.traitRows),
+  };
+  return { effects: [...effects.slice(0, at + 1), copy, ...effects.slice(at + 1)], newId: copy.id };
+}
+
 /** `items` without the After Use rows that apply `effectId`; the same array when none did. */
 export function withoutEffectApplies(items: Item[], effectId: string): Item[] {
   if (!items.some((item) => item.effectApplies?.some((row) => row.effectId === effectId))) return items;

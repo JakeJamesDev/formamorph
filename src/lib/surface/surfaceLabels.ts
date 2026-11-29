@@ -20,6 +20,7 @@ import { DICTIONARY_EDITOR_TABS } from '@/views/dictionaryEditorTabs';
 import { DICTIONARY_PANEL_TABS } from '@/views/dictionaryPanelTabs';
 import { ENTITY_EDITOR_SUBTABS, ENTITY_EDITOR_TABS, ENTITY_PANEL_TABS } from '@/views/entityPanelTabs';
 import { ITEM_PANEL_TABS } from '@/views/itemPanelTabs';
+import { EFFECT_PANEL_TABS } from '@/views/effectPanelTabs';
 import { LOCATION_PANEL_TABS } from '@/views/locationPanelTabs';
 import { STAT_PANEL_TABS } from '@/views/statPanelTabs';
 import { OVERVIEW_PANEL_TABS } from '@/views/overviewPanelTabs';
@@ -123,6 +124,7 @@ const ENTRIES: [string, string][] = [
   ...tabsOf('worldEditorOverview', OVERVIEW_PANEL_TABS),
   ...tabsOf('worldEditorEntity', ENTITY_PANEL_TABS),
   ...tabsOf('worldEditorItem', ITEM_PANEL_TABS),
+  ...tabsOf('worldEditorEffect', EFFECT_PANEL_TABS),
   ...tabsOf('worldEditorLocation', LOCATION_PANEL_TABS),
   ...tabsOf('worldEditorStat', STAT_PANEL_TABS),
   ...tabsOf('worldEditorTrait', TRAIT_PANEL_TABS),

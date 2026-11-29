@@ -47,6 +47,7 @@ const SLICE_TABS: Partial<Record<SliceName, RevealTab>> = {
   placeholderGroups: 'placeholders',
   scripts: 'scripts',
   tools: 'tools',
+  effects: 'effects',
   options: 'options',
 };
 

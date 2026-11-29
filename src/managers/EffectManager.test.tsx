@@ -1,17 +1,33 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, within, act, cleanup } from '@testing-library/react';
+import { renderEffectsTab, openEffectFieldsTab } from '@/test/effectsTabBench';
 import { renderItemsTab } from '@/test/itemsTabBench';
 import { panelWorld } from '@/test/panelBench';
 import { blankItem } from '@/lib/items';
+import type { DragEndEvent } from '@dnd-kit/core';
 import type { Effect, Entity, World } from '@/types';
 
-/** The Items tab's Effects entry, and an item's After Use Effects rows. */
+/** The Effects tab's list and Effect panel, and an item's After Use Effects rows. */
 
 vi.mock('../services/WorldStorageService', () => ({
   default: { initialize: vi.fn(), getWorldMetadata: vi.fn().mockResolvedValue([]), storeWorld: vi.fn().mockResolvedValue(undefined) },
 }));
 vi.mock('@/lib/jsonFileWorkerUtils', () => ({ serializeJsonBlob: vi.fn(), parseJsonText: vi.fn(), terminateWorker: vi.fn() }));
 vi.mock('react-toastify', () => ({ toast: { info: vi.fn(), success: vi.fn(), error: vi.fn() }, ToastContainer: () => null }));
+
+// dnd-kit's pointer path needs layout jsdom does not have, so a drop is played through the context's own
+// `onDragEnd`; the list still renders through the real context.
+const drops = vi.hoisted(() => ({ last: null as ((event: DragEndEvent) => void) | null }));
+vi.mock('@/components/dnd/EditorDndContext', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/dnd/EditorDndContext')>();
+  return {
+    ...actual,
+    EditorDndContext: (props: Parameters<typeof actual.EditorDndContext>[0]) => {
+      drops.last = props.onDragEnd ?? null;
+      return <actual.EditorDndContext {...props} />;
+    },
+  };
+});
 
 const hero: Entity = {
   id: 'hero', name: 'Hero', locations: [],
@@ -21,30 +37,113 @@ const steady: Effect = {
   id: 'steady', name: 'Steady', description: 'Calm hands.', duration: { kind: 'time', hours: 2 },
   statRows: [{ id: 'r', statId: 'nerve', facet: 'value', amount: 5 }], traitRows: [{ id: 't', traitId: 'brave' }],
 };
+const venom: Effect = { id: 'venom', name: 'Venom', description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [] };
 const world = (over: Partial<World> = {}): World => panelWorld({ entities: [hero], items: [blankItem('tonic', 'Tonic')], ...over } as Partial<World>);
 
-const openEffects = () => fireEvent.click(screen.getByRole('button', { name: 'Select Effects' }));
+const selectEffect = (name: string) => fireEvent.click(screen.getByRole('button', { name: `Select ${name}` }));
+const listedNames = () => screen.queryAllByRole('button', { name: /^Select / }).map((row) => row.getAttribute('aria-label')!.slice('Select '.length));
 const openSelect = (label: string, scope: HTMLElement = document.body) =>
   act(() => { fireEvent.keyDown(within(scope).getByRole('combobox', { name: label }), { key: 'Enter' }); });
 const pickOption = (label: string, option: string, scope?: HTMLElement) => {
   openSelect(label, scope);
   fireEvent.keyDown(screen.getByRole('option', { name: option }), { key: 'Enter' });
 };
+const panelTabs = () => within(screen.getByRole('tablist', { name: 'Effect Fields' })).getAllByRole('tab').map((t) => t.textContent);
 
 beforeEach(() => { localStorage.clear(); });
 
-describe('the Effects entry', () => {
+describe('the Effects list', () => {
+  it('lists each Effect with its duration', () => {
+    renderEffectsTab(world({ effects: [steady, venom] }), 'simple');
+    expect(listedNames()).toEqual(['Steady', 'Venom']);
+    const row = (name: string) => screen.getByRole('button', { name: `Select ${name}` }).parentElement as HTMLElement;
+    expect(within(row('Steady')).getByText('2 h')).toBeTruthy();
+    expect(within(row('Venom')).getByText('Permanent')).toBeTruthy();
+  });
+
+  it('adds an Effect and selects it at once', () => {
+    const { ctx } = renderEffectsTab(world(), 'simple');
+    fireEvent.click(screen.getByRole('button', { name: 'Add Effect' }));
+    expect(ctx().effects).toEqual([expect.objectContaining({ name: 'New Effect', duration: { kind: 'time', hours: 1 } })]);
+    expect(screen.getByLabelText('Name')).toHaveValue('New Effect');
+  });
+
+  it('duplicates an Effect right after it, with fresh row ids, and selects the copy', () => {
+    const { ctx } = renderEffectsTab(world({ effects: [steady, venom] }), 'simple');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Duplicate' })[0]);
+    expect(ctx().effects.map((e) => e.name)).toEqual(['Steady', 'Steady (Copy)', 'Venom']);
+    const copy = ctx().effects[1];
+    expect(copy.id).not.toBe('steady');
+    expect(copy.statRows[0]).toMatchObject({ statId: 'nerve', amount: 5 });
+    expect(copy.statRows[0].id).not.toBe('r');
+    expect(copy.traitRows[0].id).not.toBe('t');
+    expect(screen.getByLabelText('Name')).toHaveValue('Steady (Copy)');
+  });
+
+  it('deletes an Effect, and an item applying it loses that row', () => {
+    const tonic = { ...blankItem('tonic', 'Tonic'), effectApplies: [{ id: 'a', effectId: 'steady' }] };
+    const { ctx } = renderEffectsTab(world({ effects: [steady], items: [tonic] }), 'advanced');
+    selectEffect('Steady');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(ctx().effects).toEqual([]);
+    expect(ctx().items[0]).not.toHaveProperty('effectApplies');
+    expect(screen.queryByLabelText('Name')).toBeNull();
+  });
+
+  it('moves an Effect to where it is dropped', () => {
+    const { ctx } = renderEffectsTab(world({ effects: [steady, venom] }), 'simple');
+    act(() => drops.last!({ active: { id: 'venom' }, over: { id: 'steady' } } as DragEndEvent));
+    expect(ctx().effects.map((e) => e.id)).toEqual(['venom', 'steady']);
+    expect(listedNames()).toEqual(['Venom', 'Steady']);
+  });
+
+  it('filters the list by name', () => {
+    renderEffectsTab(world({ effects: [steady, venom] }), 'simple');
+    fireEvent.change(screen.getByPlaceholderText('Filter Effects'), { target: { value: 'ven' } });
+    expect(listedNames()).toEqual(['Venom']);
+  });
+});
+
+describe('the Effect panel', () => {
+  it('splits the fields into Profile, Changes and Scripts, with Scripts in Advanced only', () => {
+    renderEffectsTab(world({ effects: [steady] }), 'advanced');
+    selectEffect('Steady');
+    expect(panelTabs()).toEqual(['Profile', 'Changes', 'Scripts']);
+    for (const label of ['Name', 'Description', 'Max Copies']) expect(screen.getByLabelText(label)).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'Hidden' })).toBeTruthy();
+    expect(screen.getByRole('radiogroup', { name: 'When Applied Again' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add Stat' })).toBeNull();
+    openEffectFieldsTab('Changes');
+    expect(screen.getByRole('button', { name: 'Add Stat' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add Trait' })).toBeTruthy();
+    expect(screen.queryByLabelText('Name')).toBeNull();
+    cleanup();
+    renderEffectsTab(world({ effects: [steady] }), 'simple');
+    selectEffect('Steady');
+    expect(panelTabs()).toEqual(['Profile', 'Changes']);
+  });
+
+  it('keeps the chosen tab when another Effect is selected', () => {
+    renderEffectsTab(world({ effects: [steady, venom] }), 'simple');
+    selectEffect('Steady');
+    openEffectFieldsTab('Changes');
+    selectEffect('Venom');
+    expect(within(screen.getByRole('tablist', { name: 'Effect Fields' })).getByRole('tab', { selected: true })).toHaveTextContent('Changes');
+  });
+});
+
+describe('an Effect\'s fields', () => {
   it('keeps a world\'s Effects through the editor exactly', () => {
-    expect(renderItemsTab(world({ effects: [steady] }), 'advanced').ctx().getWorldData().effects).toEqual([steady]);
+    expect(renderEffectsTab(world({ effects: [steady] }), 'advanced').ctx().getWorldData().effects).toEqual([steady]);
   });
 
   it('leaves a world without Effects unchanged', () => {
-    expect(renderItemsTab(world(), 'advanced').ctx().getWorldData()).not.toHaveProperty('effects');
+    expect(renderEffectsTab(world(), 'advanced').ctx().getWorldData()).not.toHaveProperty('effects');
   });
 
   it('marks an Effect Hidden, keeps it in the world file, and drops the field when unmarked', () => {
-    const { ctx } = renderItemsTab(world({ effects: [steady] }), 'simple');
-    openEffects();
+    const { ctx } = renderEffectsTab(world({ effects: [steady] }), 'simple');
+    selectEffect('Steady');
     fireEvent.click(screen.getByRole('checkbox', { name: 'Hidden' }));
     expect(ctx().getWorldData().effects).toEqual([{ ...steady, hidden: true }]);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Hidden' }));
@@ -52,8 +151,8 @@ describe('the Effects entry', () => {
   });
 
   it('tells the AI by default, stores the off state, and drops the field when switched back on', () => {
-    const { ctx } = renderItemsTab(world({ effects: [steady] }), 'simple');
-    openEffects();
+    const { ctx } = renderEffectsTab(world({ effects: [steady] }), 'simple');
+    selectEffect('Steady');
     const tell = () => screen.getByRole('checkbox', { name: 'Tell the AI' });
     expect(tell()).toBeChecked();
     fireEvent.click(tell());
@@ -64,21 +163,20 @@ describe('the Effects entry', () => {
 
   it('reads an untold Effect from a world file', () => {
     const untold = { ...steady, tellNarrator: false as const };
-    expect(renderItemsTab(world({ effects: [untold] }), 'simple').ctx().getWorldData().effects).toEqual([untold]);
+    expect(renderEffectsTab(world({ effects: [untold] }), 'simple').ctx().getWorldData().effects).toEqual([untold]);
   });
 
   it('reads a Hidden Effect from a world file', () => {
     const hidden = { ...steady, hidden: true };
-    expect(renderItemsTab(world({ effects: [hidden] }), 'simple').ctx().getWorldData().effects).toEqual([hidden]);
+    expect(renderEffectsTab(world({ effects: [hidden] }), 'simple').ctx().getWorldData().effects).toEqual([hidden]);
   });
 
-  it('creates an Effect, names it, sets its duration and a stat row', () => {
-    const { ctx } = renderItemsTab(world(), 'simple');
-    openEffects();
+  it('names a new Effect, sets its duration and a stat row', () => {
+    const { ctx } = renderEffectsTab(world(), 'simple');
     fireEvent.click(screen.getByRole('button', { name: 'Add Effect' }));
-    expect(ctx().effects).toEqual([expect.objectContaining({ name: 'New Effect', duration: { kind: 'time', hours: 1 } })]);
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Steady' } });
     pickOption('Duration', 'Permanent');
+    openEffectFieldsTab('Changes');
     fireEvent.click(screen.getByRole('button', { name: 'Add Stat' }));
     pickOption('Stat', 'Nerve');
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Amount' }), { target: { value: '5' } });
@@ -87,19 +185,10 @@ describe('the Effects entry', () => {
     });
   });
 
-  it('deletes an Effect, and an item applying it loses that row', () => {
-    const tonic = { ...blankItem('tonic', 'Tonic'), effectApplies: [{ id: 'a', effectId: 'steady' }] };
-    const { ctx } = renderItemsTab(world({ effects: [steady], items: [tonic] }), 'advanced');
-    openEffects();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Steady' }));
-    expect(ctx().effects).toEqual([]);
-    expect(ctx().items[0]).not.toHaveProperty('effectApplies');
-  });
-
   it('adds a tag to an Effect, keeps it through a reload, and drops a repeat in another case', () => {
-    const { ctx } = renderItemsTab(world({ effects: [{ ...steady, tags: ['calm'] }] }), 'advanced');
+    const { ctx } = renderEffectsTab(world({ effects: [{ ...steady, tags: ['calm'] }] }), 'advanced');
     expect(ctx().effects[0].tags).toEqual(['calm']);
-    openEffects();
+    selectEffect('Steady');
     const field = screen.getByPlaceholderText('Add tag');
     fireEvent.change(field, { target: { value: 'Poison' } });
     fireEvent.keyDown(field, { key: 'Enter' });
@@ -110,8 +199,8 @@ describe('the Effects entry', () => {
   });
 
   it('offers a stack mode, with Max Copies under Stack only, and stores nothing for Refresh', () => {
-    const { ctx } = renderItemsTab(world({ effects: [steady] }), 'simple');
-    openEffects();
+    const { ctx } = renderEffectsTab(world({ effects: [steady] }), 'simple');
+    selectEffect('Steady');
     const pickMode = (name: string) => fireEvent.click(within(screen.getByRole('radiogroup', { name: 'When Applied Again' })).getByRole('radio', { name }));
     /** The field while it shows; outside Stack it only holds its space. */
     const maxCopies = () => (screen.getByTestId('effect-max-copies').classList.contains('invisible') ? null : screen.getByRole('spinbutton', { name: 'Max Copies' }));
@@ -132,7 +221,7 @@ describe('the Effects entry', () => {
   });
 
   it('reads stack fields from a world file and drops an unusable mode or cap', () => {
-    const loaded = (over: object) => renderItemsTab(world({ effects: [{ ...steady, ...over } as Effect] }), 'simple').ctx().effects[0];
+    const loaded = (over: object) => renderEffectsTab(world({ effects: [{ ...steady, ...over } as Effect] }), 'simple').ctx().effects[0];
     expect(loaded({ stackMode: 'stack', maxCopies: 5 })).toStrictEqual({ ...steady, stackMode: 'stack', maxCopies: 5 });
     cleanup();
     for (const bad of [{ stackMode: 'ignore' }, { stackMode: 'refresh', maxCopies: 2 }]) {
@@ -147,7 +236,7 @@ describe('the Effects entry', () => {
   });
 
   it('drops an Effect record without an id on load', () => {
-    const { ctx } = renderItemsTab(world({ effects: [steady, { name: 'Broken' } as Effect] }), 'advanced');
+    const { ctx } = renderEffectsTab(world({ effects: [steady, { name: 'Broken' } as Effect] }), 'advanced');
     expect(ctx().effects).toEqual([steady]);
   });
 });

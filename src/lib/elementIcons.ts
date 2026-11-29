@@ -5,6 +5,7 @@ import {
   CircleUserRound,
   Earth,
   Folder,
+  Hourglass,
   LayoutTemplate,
   MapPin,
   Package,
@@ -38,6 +39,7 @@ export const ELEMENT_ICONS = {
   opening: Play,
   world: Earth,
   group: Folder,
+  effect: Hourglass,
 } as const satisfies Record<string, LucideIcon>;
 
 /** The same icons as JSX components, for a call site that renders one directly. */
@@ -57,4 +59,5 @@ export const {
   opening: OpeningIcon,
   world: WorldIcon,
   group: GroupIcon,
+  effect: EffectIcon,
 } = ELEMENT_ICONS;

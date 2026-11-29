@@ -241,7 +241,12 @@ export const ItemTraitEffectsFields = ({ item, apply }: { item: Item; apply: (pa
 };
 
 /** The item's After Use rows that apply an Effect: an Effect and a duration each. */
-export const ItemEffectAppliesField = ({ item, apply }: { item: Item; apply: (patch: Partial<Item>) => void }) => {
+export const ItemEffectAppliesField = ({ item, apply, onOpenEffects }: {
+  item: Item;
+  apply: (patch: Partial<Item>) => void;
+  /** Opens the World Editor's Effects tab; absent, the hint names it without a link. */
+  onOpenEffects?: () => void;
+}) => {
   const { effects, placeholders } = useGameData();
   const label = (name: string) => labelPlaceholders(name, placeholders);
   const rows = item.effectApplies ?? [];
@@ -253,7 +258,13 @@ export const ItemEffectAppliesField = ({ item, apply }: { item: Item; apply: (pa
   return (
     <div className="space-y-2">
       <Label>After Use Effects</Label>
-      <Hint>Applies an Effect to whoever uses it. Add Effects in <b>Effects</b>.</Hint>
+      <Hint>
+        Applies an Effect to whoever uses it. Add Effects on the{' '}
+        {onOpenEffects
+          ? <Button variant="link" className="h-auto p-0 text-helper font-semibold" onClick={onOpenEffects}>Effects</Button>
+          : <b>Effects</b>}{' '}
+        tab under <b>Combat</b>.
+      </Hint>
       {rows.map((row, index) => (
         <div key={row.id} className="flex flex-wrap items-center gap-2">
           <Select value={row.effectId || undefined} onValueChange={(effectId) => update(index, { ...row, effectId })}>

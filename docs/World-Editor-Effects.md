@@ -1,0 +1,69 @@
+# ⏳ World Editor: Effects
+<!-- keywords: effects, conditions, poison, blessing, curse, buff, debuff, status, timed effect, duration, combat -->
+<!-- route: worldEditor.effects -->
+
+> 🛠️ Part of the [World Editor](WorldEditor) guide.
+
+An Effect is a named condition that changes stats or gives traits for a while: Poisoned, Blessed, Well Rested. Each one is defined once on the **Effects** tab, in the **Combat** section.
+
+## Why it exists
+<!-- keywords: wears off, temporary boost, potion lasts, timed buff -->
+
+An item's **After Use** row changes a stat for good. An Effect wears off on its own once its time runs out, and gives back exactly what it gave. The player sees it in the **Inventory** tab with the time left.
+
+## How to Add an Effect
+<!-- keywords: create effect, new effect, make effect, add poison, add buff -->
+<!-- route: worldEditor.effects#list-toolbar -->
+
+1. Open the **Effects** tab under **Combat**.
+2. Type the Effect's name in the **Filter Effects** box.
+3. Select the **Add Effect** icon button (+).
+4. The new Effect opens in the panel. Set its **Duration** on the **Profile** tab.
+5. On the **Changes** tab, add the stats it changes and the traits it gives.
+6. Select **Save**.
+
+- With the box empty, the new Effect is named "New Effect".
+- Each row shows the Effect's duration beside its name.
+- Drag an Effect by its grip to change the order of the list.
+- Use the row's buttons to duplicate or delete an Effect. Deleting an Effect also removes it from every item's **After Use Effects**.
+
+An item applies an Effect through its **After Use Effects**, on the item panel's **Effects** tab. See [After Use effects](World-Editor-Items#after-use-effects).
+
+## Profile
+<!-- keywords: effect name, effect description, tags, hidden effect, tell the ai, duration, permanent, when applied again, refresh, extend, stack, max copies -->
+<!-- route: worldEditorEffect.profile -->
+
+| Field | What it does |
+|---|---|
+| **Name** | The name the player and the AI see. Scripts read the Effect by this name. |
+| **Description** | What the Effect is. The AI reads it while **Tell the AI** is on. |
+| **Tags** | Lets a script end every Effect with a tag at once |
+| **Hidden** | Hides it from the player. Its changes still apply. |
+| **Tell the AI** | Sends its name and description to the AI that writes the narration. On by default. |
+| **Duration** | **Permanent**, or an amount of story time. An item can set its own. |
+| **When Applied Again** | What a second dose does: **Refresh** restarts its time, **Extend** adds the new time, **Stack** adds another copy |
+| **Max Copies** | Under **Stack**, the most copies one holder keeps. The oldest copy goes first. Leave it blank for no limit. |
+
+- ✏️ Renaming an Effect offers to update the scripts that name it.
+- 🙈 A Hidden Effect shows in no panel, tooltip or log line.
+
+## Changes
+<!-- keywords: effect stats, effect traits, stat rows, trait rows, value, min, max, regen -->
+<!-- route: worldEditorEffect.changes -->
+
+| Section | What it holds |
+|---|---|
+| **Stats** | Rows that change a stat's **Value**, **Min**, **Max** or **Regen** by an amount |
+| **Traits** | Rows that give a trait from the holder's own list |
+
+- ⏳ When the Effect ends, each row gives back exactly what it gave.
+
+## Scripts
+<!-- keywords: effect scripts, each turn, damage over time, poison tick -->
+<!-- route: worldEditorEffect.scripts -->
+
+The **Scripts** tab runs code **Each Turn**, once for each copy of the Effect, like poison that hurts over time. It shows in Advanced mode.
+
+- 🧑 `owner` is whoever holds the Effect. `self` is the Effect.
+
+The [Scripts Guide](Scripts-Reference#effects) lists what a script can do with Effects.

@@ -38,6 +38,7 @@
   - [🎒 Items](World-Editor-Items)
   - [🗺️ Locations](World-Editor-Locations)
   - [🧬 Traits](World-Editor-Traits)
+  - [⏳ Effects](World-Editor-Effects)
   - [🔘 Options](World-Editor-Options)
   - [🔗 Blueprints](World-Editor-Blueprints)
   - [📖 Dictionary](World-Editor-Dictionary)

@@ -20,6 +20,8 @@ export type ListEditorRow = {
   name: string;
   icon?: ReactNode;
   labelClass?: string;
+  /** A short note right of the label, such as an Effect's duration. */
+  meta?: ReactNode;
   actions: EditorRowAction[];
   /** Draws a grip that drags the row, when the adapter takes `onReorder`. */
   sortable?: boolean;
@@ -108,13 +110,14 @@ export function useListEditor(
   const matches = search.typed && !ownsSlot ? adapter.rows().filter((row) => matchesListSearch(row.name, search.term, names)) : null;
 
   const { onReorder } = adapter;
-  const rowProps = (row: Pick<ListEditorRow, 'id' | 'name' | 'icon' | 'labelClass'> & { actions?: ListEditorRow['actions'] }) => ({
+  const rowProps = (row: Pick<ListEditorRow, 'id' | 'name' | 'icon' | 'labelClass' | 'meta'> & { actions?: ListEditorRow['actions'] }) => ({
     selected: selectedId === row.id,
     onSelect: () => onSelect(row.id),
     selectionLabel: `Select ${labelPlaceholders(row.name, names.placeholders)}`,
     icon: row.icon,
     label: <PlaceholderText text={row.name} placeholders={names.placeholders} />,
     labelClass: row.labelClass,
+    meta: row.meta,
     actions: row.actions ?? [],
   });
   const searchList = (rows: ListEditorRow[]) => {

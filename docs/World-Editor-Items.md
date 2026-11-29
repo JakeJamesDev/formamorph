@@ -144,7 +144,7 @@ An effect row changes one of the owner's own stats. Each row picks a stat, a fac
 ### After Use effects
 <!-- keywords: consume, after consumed, use item, drink, potion, buff duration, timed effect, permanent, second dose, refresh, charges, wand, recharge -->
 
-An **After Use** row applies for good, again on each use. For a change that wears off, add an **After Use Effect** instead. It picks an Effect and a **Duration**: the **Effect's Duration**, **Permanent**, or an amount of story time. Make Effects under **Effects** in the Items tab.
+An **After Use** row applies for good, again on each use. For a change that wears off, add an **After Use Effect** instead. It picks an Effect and a **Duration**: the **Effect's Duration**, **Permanent**, or an amount of story time. Make Effects on the [**Effects** tab](World-Editor-Effects) under **Combat**.
 
 - 🧪 **Use** shows on an item with **Uses**, **After Use** rows, an **After Use Effect** or a **When Used** script. It spends one use.
 - 🔋 The last use runs **When Empty** on that one instance. An instance that **Stays** keeps **Use** off until a script recharges it.

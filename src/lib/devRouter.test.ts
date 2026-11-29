@@ -15,6 +15,7 @@ import { TOUR_STEPS } from '@/lib/authoringTour/steps';
 import { LOCATION_VIEWS } from '@/views/locationViews';
 import { ENTITY_EDITOR_SUBTABS, ENTITY_EDITOR_TABS, ENTITY_PANEL_TABS } from '@/views/entityPanelTabs';
 import { ITEM_PANEL_TABS } from '@/views/itemPanelTabs';
+import { EFFECT_PANEL_TABS } from '@/views/effectPanelTabs';
 import { LOCATION_PANEL_TABS } from '@/views/locationPanelTabs';
 import { STAT_PANEL_TABS } from '@/views/statPanelTabs';
 import { OVERVIEW_PANEL_TABS } from '@/views/overviewPanelTabs';
@@ -186,6 +187,10 @@ describe('dev-router coverage guard', () => {
 
   it('ledger lists exactly the tabs the item panel switches between', () => {
     expect([...DEV_MODAL_TABS.worldEditorItem]).toEqual(ITEM_PANEL_TABS.map((t) => t.value));
+  });
+
+  it('ledger lists exactly the tabs the Effect panel switches between', () => {
+    expect([...DEV_MODAL_TABS.worldEditorEffect]).toEqual(EFFECT_PANEL_TABS.map((t) => t.value));
   });
 
   it('ledger lists exactly the tabs the library entity editor switches between', () => {

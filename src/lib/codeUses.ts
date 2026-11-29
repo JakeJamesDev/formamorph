@@ -23,7 +23,7 @@ export interface CodeUse {
   tool?: true;
   /** On an item's script, which the item's Scripts tab shows; `rowId` is then the item's id. */
   item?: true;
-  /** On an Effect's script, which the Items tab's Effects entry shows; `rowId` is then the Effect's id. */
+  /** On an Effect's script, which the Effects tab shows; `rowId` is then the Effect's id. */
   effect?: true;
   timing: ScriptTiming;
   /** The script the box edits. */

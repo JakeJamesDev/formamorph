@@ -17,7 +17,7 @@ import { homeKey, worldScriptEntries, type ScriptEdit } from '@/lib/worldScripts
 import { draftProblems } from '@/lib/tools/toolDraft';
 import { toolNameProblemText } from '@/lib/tools/toolValidation';
 import type {
-  Connection, Dictionary, Entity, EntityGroup, GameLocation, Item, ItemGroup, Opening, Placeholder, PlaceholderGroup, Script, Stat, StatGroup, Tool, Trait,
+  Connection, Dictionary, Effect, Entity, EntityGroup, GameLocation, Item, ItemGroup, Opening, Placeholder, PlaceholderGroup, Script, Stat, StatGroup, Tool, Trait,
   TraitGroup, WorldOverview,
 } from '@/types';
 
@@ -132,7 +132,10 @@ export interface SearchSources {
   updateItem?: (item: Item) => void;
   itemGroups?: ItemGroup[];
   updateItemGroup?: (group: ItemGroup) => void;
-  /** False in Simple mode, where the item panel hides its Scripts tab and item script hits drop. */
+  /** The Effects tab, when the host edits it. */
+  effects?: Effect[];
+  updateEffect?: (effect: Effect) => void;
+  /** False in Simple mode, where the item and Effect panels hide their Scripts tabs and those script hits drop. */
   advanced?: boolean;
   /** The world's own scripts; the Scripts tab also lists every stat's and trait's. */
   scripts?: Script[];
@@ -346,6 +349,19 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
       const where = { tab: 'items', itemId: group.id, itemLabel: labeled(group.name, 'Group') };
       const { add } = bind(`itemGroup:${group.id}`, group, updateItemGroup);
       add({ ...where, chipCapable: false }, 'name', 'Group Name', group.name, (r, v) => ({ ...r, name: v }));
+    });
+  }
+
+  // ── Effects ───────────────────────────────────────────────────────────────
+  const updateEffect = src.updateEffect;
+  if (updateEffect) {
+    (src.effects ?? []).forEach((effect) => {
+      const plain = { tab: 'effects', itemId: effect.id, itemLabel: labeled(effect.name, 'Effect'), chipCapable: false };
+      const { add, addEach } = bind(`effect:${effect.id}`, effect, updateEffect);
+      add(plain, 'name', 'Name', effect.name, (r, v) => ({ ...r, name: v }));
+      add(plain, 'description', 'Description', effect.description, (r, v) => ({ ...r, description: v }));
+      addEach(plain, 'tags', 'Tags', effect.tags, (r, v) => ({ ...r, tags: v }), (r) => r.tags ?? []);
+      if (src.advanced !== false) (effect.scripts ?? []).forEach((script, i) => addScript(add, plain, script, { key: `scripts[${i}].`, caption: 'Script ' }));
     });
   }
 

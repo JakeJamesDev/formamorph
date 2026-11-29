@@ -5,6 +5,7 @@ import { ELEMENT_ICONS } from '@/lib/elementIcons';
 /** The World Editor's tab groups, in Sections bar order. A group with no tab in the current mode draws nothing. */
 export const WORLD_EDITOR_TAB_GROUPS = [
   { id: 'content', label: 'Content' },
+  { id: 'combat', label: 'Combat' },
   { id: 'vocabulary', label: 'Vocabulary' },
   { id: 'logic', label: 'Logic' },
 ] as const;
@@ -32,6 +33,7 @@ export const WORLD_EDITOR_TABS = [
   { value: 'items', label: 'Items', group: 'content', icon: ELEMENT_ICONS.item },
   { value: 'traits', label: 'Traits', group: 'content', icon: ELEMENT_ICONS.trait },
   { value: 'stats', label: 'Stats', group: 'content', icon: ELEMENT_ICONS.stat },
+  { value: 'effects', label: 'Effects', group: 'combat', icon: ELEMENT_ICONS.effect },
   { value: 'dictionary', label: 'Dictionary', group: 'vocabulary', icon: ELEMENT_ICONS.dictionary },
   { value: 'placeholders', label: 'Placeholders', group: 'vocabulary', icon: ELEMENT_ICONS.placeholder, advancedOnly: true },
   { value: 'scripts', label: 'Scripts', group: 'logic', icon: Code, advancedOnly: true },

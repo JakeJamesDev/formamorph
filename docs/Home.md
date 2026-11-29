@@ -62,6 +62,7 @@ Pick a world that comes with Formamorph, import one, or build your own in the Wo
 | 🎒 **[World Editor: Items](World-Editor-Items)** | The objects someone can own, their properties, and the world's equipment slots |
 | 🗺️ **[World Editor: Locations](World-Editor-Locations)** | The places, nesting, Connections and Travel Hints, and starting locations |
 | 🧬 **[World Editor: Traits](World-Editor-Traits)** | Trait modes, Pick Counts, requirements, entity traits and the Custom Persona |
+| ⏳ **[World Editor: Effects](World-Editor-Effects)** | Named conditions that change stats or give traits for a while, and how long they last |
 | 🔘 **[World Editor: Options](World-Editor-Options)** | World Options the player picks at new game, and the text they pin |
 | 🔗 **[World Editor: Blueprints](World-Editor-Blueprints)** | Share one trait across entities: Blueprints, links, overrides and Detach |
 | 📖 **[World Editor: Dictionary](World-Editor-Dictionary)** | Lore entries, what gets scanned, keyword matching, and books |

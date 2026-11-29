@@ -158,7 +158,7 @@ export const DEV_MODAL_TABS = {
   // `tagPrompt` is Advanced only and hidden while image generation is off. `fixture=fai-<state>` shows the
   // Formamorph AI preset in one of its states and selects nothing (`#dev?modal=settings&tab=endpoints&subtab=text&fixture=fai-locked`). `fixture=fai-notice-75`, `fai-notice-90` and `fai-notice-exhausted` raise the allowance notices.
   settingsEndpoints: ['text', 'image', 'tagPrompt'],
-  worldEditor: ['overview', 'openings', 'media', 'entities', 'locations', 'items', 'traits', 'stats', 'dictionary', 'placeholders', 'scripts', 'tools', 'options'],
+  worldEditor: ['overview', 'openings', 'media', 'entities', 'locations', 'items', 'traits', 'stats', 'effects', 'dictionary', 'placeholders', 'scripts', 'tools', 'options'],
   // Community Creations browses one kind per tab, plus Contest — a view over the worlds already in the
   // catalog rather than a fourth kind (see lib/browseTabs). `tab=contest` serves canned contests, so the
   // tab is reachable whether or not one is really running. `fixture=review` shows the viewer as an admin
@@ -210,8 +210,12 @@ export const DEV_MODAL_TABS = {
   worldEditorEntity: ['profile', 'descriptions', 'items', 'presence', 'traits', 'stats', 'placeholders', 'openings'],
   // The item panel's own tabs, in the same `subtab=…` slot over the Items tab
   // (`#dev?modal=worldEditor&tab=items&subtab=properties`). `fixture=items` gives a world with items and slots.
-  // `subtab=equipment`, `subtab=currencies` and `subtab=worldEffects` open their pinned entries instead of an item.
+  // `subtab=equipment` and `subtab=currencies` open their pinned entries instead of an item.
   worldEditorItem: ['profile', 'descriptions', 'properties', 'effects', 'requirements', 'scripts', 'placeholders'],
+  // The Effect panel's own tabs, in the same `subtab=…` slot over the Effects tab
+  // (`#dev?modal=worldEditor&tab=effects&subtab=changes`). `scripts` is Advanced only. `fixture=items` gives a
+  // world with two Effects.
+  worldEditorEffect: ['profile', 'changes', 'scripts'],
   // The library entity editor (`#dev?modal=entityEditor&tab=placeholders`). It opens on a blank draft and is
   // never in Simple mode, so every tab is reachable. `fixture=gallery` opens it on an entity whose images carry
   // Visibility rules (`#dev?modal=entityEditor&tab=entity&subtab=profile&fixture=gallery`).

@@ -886,7 +886,7 @@ if (!toll.paid) player.toast("You can't pay the toll.");
 ### Effects
 <!-- keywords: effects, effect, apply, remove, removeEffects, tag, tags, poison, curse, blessing, buff, condition, cure, cleanse, hours left, copies -->
 
-`effects` holds every Effect of the world by code name. Each entry has `id`, `category`, `name`, `description`, `tags` and two calls. The world's **Effects** entry on the **Items** tab sets them up.
+`effects` holds every Effect of the world by code name. Each entry has `id`, `category`, `name`, `description`, `tags` and two calls. The **Effects** tab under **Combat** sets them up.
 
 | Call | What it does |
 | --- | --- |

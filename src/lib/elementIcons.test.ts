@@ -7,6 +7,7 @@ import {
   EntitiesIcon,
   EntityIcon,
   GroupIcon,
+  EffectIcon,
   ItemIcon,
   LocationIcon,
   MascotIcon,
@@ -66,7 +67,7 @@ describe('element icon map', () => {
   it('exports every component alias for its map entry', () => {
     expect([
       TraitIcon, EntityIcon, EntitiesIcon, ItemIcon, LocationIcon, StatIcon, DictionaryIcon, PlaceholderIcon,
-      BlueprintIcon, PersonaIcon, AvatarIcon, MascotIcon, OpeningIcon, WorldIcon, GroupIcon,
+      BlueprintIcon, PersonaIcon, AvatarIcon, MascotIcon, OpeningIcon, WorldIcon, GroupIcon, EffectIcon,
     ]).toEqual(Object.values(ELEMENT_ICONS));
   });
 });

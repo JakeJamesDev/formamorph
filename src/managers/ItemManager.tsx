@@ -200,13 +200,14 @@ const ItemPropertiesFields = ({ item, apply }: { item: Item; apply: (patch: Part
  * Right-panel editor for one item: Profile, Descriptions, Properties, Effects and, in Advanced mode, its own
  * Placeholders. The panel remounts per item, so the tab and the open placeholder arrive as props.
  */
-const ItemManager = ({ item, tab, onTabChange, placeholderId, onPlaceholderIdChange, onOpenWorldPlaceholder, focusField }: {
+const ItemManager = ({ item, tab, onTabChange, placeholderId, onPlaceholderIdChange, onOpenWorldPlaceholder, onOpenEffects, focusField }: {
   item: Item;
   tab: ItemPanelTab;
   onTabChange: (tab: ItemPanelTab) => void;
   placeholderId: string | null;
   onPlaceholderIdChange: (id: string | null) => void;
   onOpenWorldPlaceholder: (id: string) => void;
+  onOpenEffects?: () => void;
   /** The search target the find bar just navigated to; its field's tab opens. */
   focusField?: FocusFieldHint | null;
 }) => {
@@ -301,7 +302,7 @@ const ItemManager = ({ item, tab, onTabChange, placeholderId, onPlaceholderIdCha
         <div className="space-y-6">
           <ItemEffectsFields item={draft} apply={apply} />
           <ItemTraitEffectsFields item={draft} apply={apply} />
-          <ItemEffectAppliesField item={draft} apply={apply} />
+          <ItemEffectAppliesField item={draft} apply={apply} onOpenEffects={onOpenEffects} />
         </div>
       </PanelTabContent>
 
