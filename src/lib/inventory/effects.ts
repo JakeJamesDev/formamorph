@@ -82,7 +82,7 @@ const rowsOf = (item: Item | undefined, timing: ItemStatEffect['timing']) =>
 
 /** The entity whose own stats a `where` moves: the entity, or for `you` the played entity holding stats (Q107).
  *  `you` with no played entity keeps the key `you`, which holds no stats. */
-function statOwnerOf(where: ItemInstanceWhere, world: ItemEffectWorld, entityStats: EntityStatValues): string | null {
+export function statOwnerOf(where: ItemInstanceWhere, world: ItemEffectWorld, entityStats: EntityStatValues): string | null {
   if (where.kind === 'location') return null;
   if (where.kind === 'entity') return where.id;
   const played = world.persona ? playedEntityIds(world.persona, world.entities) : [];
@@ -308,7 +308,7 @@ export function settleItemEffects(state: ItemEffectState, world: ItemEffectWorld
   return { entityStats, ledger, changes, diagnostics, orphaned };
 }
 
-const FACET_LABEL: Record<ItemStatFacet, (name: string) => string> = {
+export const FACET_LABEL: Record<ItemStatFacet, (name: string) => string> = {
   value: (name) => name,
   min: (name) => `Min ${name}`,
   max: (name) => `Max ${name}`,
@@ -329,10 +329,17 @@ export interface TimedEffectView {
   key: string;
   /** Null for a use from a hidden Item Instance (Q63); the unidentified face for an unidentified one. */
   itemName: string | null;
-  /** "Strength +2", or the granted trait's name. */
+  /** "Strength +2", or the granted trait's name. Empty for an Effect that moves no stat. */
   effect: string;
-  hoursLeft: number;
+  /** Null = Permanent. */
+  hoursLeft: number | null;
 }
+
+/** Soonest end first, Permanent last (Q40). */
+export const soonestEnd = (a: Pick<TimedEffectView, 'hoursLeft'>, b: Pick<TimedEffectView, 'hoursLeft'>): number => {
+  if (a.hoursLeft === null || b.hoursLeft === null) return (a.hoursLeft === null ? 1 : 0) - (b.hoursLeft === null ? 1 : 0);
+  return a.hoursLeft - b.hoursLeft;
+};
 
 /** The names a timed effect's row reads on its owner. */
 export interface TimedEffectNames {
@@ -360,7 +367,7 @@ export function timedEffectViews(
     }
     if (effect) views.push({ key, itemName: seenItemName(item, entry), effect, hoursLeft: Math.max(0, entry.endsAt - now) });
   }
-  return views.sort((a, b) => a.hoursLeft - b.hoursLeft);
+  return views.sort(soonestEnd);
 }
 
 /** Every log line of one settle: each change, then each diagnostic. */

@@ -6,6 +6,7 @@ import { instanceSighting, faceName, foldSighting, isUnidentified, storedSightin
 import { playedEntityIds } from '@/lib/scope';
 import { isAlwaysOn } from '@/lib/traitEffects';
 import type { GateOwner } from '@/lib/traitGates';
+import type { EffectTraitHold } from '@/lib/effectSettle';
 import type { Item, ItemInstance, ItemInstanceWhere, ItemTraitEffect, PersonaRef, TimedItemEffect } from '@/types';
 import { timedKey, timedTraitRow, type ItemUse } from './effects';
 
@@ -60,6 +61,7 @@ const whereText = (where: ItemInstanceWhere): string => (where.kind === 'you' ? 
  */
 export function wantedGrants(
   instances: readonly ItemInstance[], world: GrantWorld, firstObtained: Readonly<Record<string, readonly string[]>> = {}, timed: TimedGrants = {},
+  effectHolds: readonly EffectTraitHold[] = [],
 ): WantedGrants {
   const held: Record<string, string[]> = {};
   const sources = new Map<string, SourceSighting & { item: Item }>();
@@ -117,6 +119,13 @@ export function wantedGrants(
     const item = world.items.get(entry.itemId);
     const row = timedTraitRow(entry, world.items);
     if (item && row) hold(entry.ownerId, row.traitId, item, { hidden: !!entry.hidden, unidentified: !!entry.unidentified });
+  }
+  // An Effect Copy holds its trait rows on the holder's own list.
+  for (const { holderId, traitId, effectName } of effectHolds) {
+    const trait = traitOf(holderId, traitId);
+    if (!trait) diagnostics.add(`Effect ${effectName}: holder ${holderId} has no trait ${traitId}`);
+    else if (isAlwaysOn(trait)) diagnostics.add(`Effect ${effectName}: trait ${trait.name} is Automatic`);
+    else hold(holderId, traitId, null, { hidden: true, unidentified: false });
   }
   for (const instance of instances) {
     if (instance.item.kind !== 'item' || !(instance.quantity > 0) || instance.where.kind === 'location') continue;

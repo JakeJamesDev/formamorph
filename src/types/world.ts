@@ -816,6 +816,39 @@ export interface ItemTraitEffect {
   duration?: ItemEffectDuration;
 }
 
+/** One stat row of an Effect: it moves a facet of the holder's own stat of `statId` while a copy holds. */
+export interface EffectStatRow {
+  id: string;
+  statId: string;
+  facet: ItemStatFacet;
+  amount: number;
+}
+
+/** One trait row of an Effect: the holder holds the trait from its own list while a copy holds. */
+export interface EffectTraitRow {
+  id: string;
+  traitId: string;
+}
+
+/** A named, timed condition an entity can hold. Items apply it; its rows act on the holder. */
+export interface Effect {
+  id: string;
+  name: string;
+  description: string;
+  /** How long a copy lasts when its applier sets no duration. */
+  duration: ItemEffectDuration;
+  statRows: EffectStatRow[];
+  traitRows: EffectTraitRow[];
+}
+
+/** One After Use row of an item that applies an Effect to the item's owner. */
+export interface ItemEffectApply {
+  id: string;
+  effectId: string;
+  /** Absent = the Effect's own duration. */
+  duration?: ItemEffectDuration;
+}
+
 /** One Item of an Items-backed Currency: an item and its worth in the base unit. The smallest Item is worth 1. */
 export interface CurrencyItem {
   itemId: string;
@@ -877,6 +910,8 @@ export interface Item {
   slotRule?: SlotRule;
   statEffects: ItemStatEffect[];
   traitEffects: ItemTraitEffect[];
+  /** The Effects a use applies to the owner. Absent = none. */
+  effectApplies?: ItemEffectApply[];
   /** Any one row that holds lets an owner equip it. Empty = always. */
   equipRequires: TraitRequirementRow[];
   /** Runs on its Item Instances' events, only at the item timings. */
@@ -1308,6 +1343,8 @@ export interface World {
   itemGroups?: ItemGroup[];
   /** The world's money, in order. The first is the Default. Absent = none. */
   currencies?: Currency[];
+  /** Authored Effects, in editor order. Absent = none. */
+  effects?: Effect[];
   /** Equipment slots. Absent = none. */
   slots?: Slot[];
   /** Bodies, in order. The first is the Default. Absent = none, so no owner has a slot. */

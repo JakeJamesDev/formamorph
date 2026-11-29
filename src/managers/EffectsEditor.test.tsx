@@ -1,0 +1,88 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { screen, fireEvent, within, act } from '@testing-library/react';
+import { renderItemsTab } from '@/test/itemsTabBench';
+import { panelWorld } from '@/test/panelBench';
+import { blankItem } from '@/lib/items';
+import type { Effect, Entity, World } from '@/types';
+
+/** The Items tab's Effects entry, and an item's After Use Effects rows. */
+
+vi.mock('../services/WorldStorageService', () => ({
+  default: { initialize: vi.fn(), getWorldMetadata: vi.fn().mockResolvedValue([]), storeWorld: vi.fn().mockResolvedValue(undefined) },
+}));
+vi.mock('@/lib/jsonFileWorkerUtils', () => ({ serializeJsonBlob: vi.fn(), parseJsonText: vi.fn(), terminateWorker: vi.fn() }));
+vi.mock('react-toastify', () => ({ toast: { info: vi.fn(), success: vi.fn(), error: vi.fn() }, ToastContainer: () => null }));
+
+const hero: Entity = {
+  id: 'hero', name: 'Hero', locations: [],
+  stats: [{ id: 'nerve', name: 'Nerve', type: 'number', description: '', min: 0, max: 100, regen: 0, descriptors: [] }],
+} as Entity;
+const steady: Effect = {
+  id: 'steady', name: 'Steady', description: 'Calm hands.', duration: { kind: 'time', hours: 2 },
+  statRows: [{ id: 'r', statId: 'nerve', facet: 'value', amount: 5 }], traitRows: [{ id: 't', traitId: 'brave' }],
+};
+const world = (over: Partial<World> = {}): World => panelWorld({ entities: [hero], items: [blankItem('tonic', 'Tonic')], ...over } as Partial<World>);
+
+const openEffects = () => fireEvent.click(screen.getByRole('button', { name: 'Select Effects' }));
+const openSelect = (label: string, scope: HTMLElement = document.body) =>
+  act(() => { fireEvent.keyDown(within(scope).getByRole('combobox', { name: label }), { key: 'Enter' }); });
+const pickOption = (label: string, option: string, scope?: HTMLElement) => {
+  openSelect(label, scope);
+  fireEvent.keyDown(screen.getByRole('option', { name: option }), { key: 'Enter' });
+};
+
+beforeEach(() => { localStorage.clear(); });
+
+describe('the Effects entry', () => {
+  it('keeps a world\'s Effects through the editor exactly', () => {
+    expect(renderItemsTab(world({ effects: [steady] }), 'advanced').ctx().getWorldData().effects).toEqual([steady]);
+  });
+
+  it('leaves a world without Effects unchanged', () => {
+    expect(renderItemsTab(world(), 'advanced').ctx().getWorldData()).not.toHaveProperty('effects');
+  });
+
+  it('creates an Effect, names it, sets its duration and a stat row', () => {
+    const { ctx } = renderItemsTab(world(), 'simple');
+    openEffects();
+    fireEvent.click(screen.getByRole('button', { name: 'Add Effect' }));
+    expect(ctx().effects).toEqual([expect.objectContaining({ name: 'New Effect', duration: { kind: 'time', hours: 1 } })]);
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Steady' } });
+    pickOption('Duration', 'Permanent');
+    fireEvent.click(screen.getByRole('button', { name: 'Add Stat' }));
+    pickOption('Stat', 'Nerve');
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Amount' }), { target: { value: '5' } });
+    expect(ctx().effects[0]).toMatchObject({
+      name: 'Steady', duration: { kind: 'permanent' }, statRows: [{ statId: 'nerve', facet: 'value', amount: 5 }],
+    });
+  });
+
+  it('deletes an Effect, and an item applying it loses that row', () => {
+    const tonic = { ...blankItem('tonic', 'Tonic'), effectApplies: [{ id: 'a', effectId: 'steady' }] };
+    const { ctx } = renderItemsTab(world({ effects: [steady], items: [tonic] }), 'advanced');
+    openEffects();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Steady' }));
+    expect(ctx().effects).toEqual([]);
+    expect(ctx().items[0]).not.toHaveProperty('effectApplies');
+  });
+
+  it('drops an Effect record without an id on load', () => {
+    const { ctx } = renderItemsTab(world({ effects: [steady, { name: 'Broken' } as Effect] }), 'advanced');
+    expect(ctx().effects).toEqual([steady]);
+  });
+});
+
+describe('an item\'s After Use Effects', () => {
+  it('adds a row on the first Effect with the Effect\'s duration, then overrides it', () => {
+    const { ctx } = renderItemsTab(world({ effects: [steady] }), 'advanced');
+    fireEvent.click(within(screen.getAllByLabelText('Drag to reorder or nest').map((g) => g.parentElement as HTMLElement)
+      .find((r) => within(r).queryByText('Tonic', { exact: true }))!).getByText('Tonic', { exact: true }));
+    fireEvent.mouseDown(within(screen.getByRole('tablist', { name: 'Item Fields' })).getByRole('tab', { name: 'Effects' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add After Use Effect' }));
+    expect(ctx().items[0].effectApplies).toEqual([{ id: expect.any(String), effectId: 'steady' }]);
+    pickOption('Duration', 'Hour');
+    expect(ctx().items[0].effectApplies?.[0].duration).toEqual({ kind: 'time', hours: 1 });
+    pickOption('Duration', 'Effect\'s Duration');
+    expect(ctx().items[0].effectApplies?.[0]).not.toHaveProperty('duration');
+  });
+});

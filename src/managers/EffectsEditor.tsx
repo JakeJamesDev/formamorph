@@ -1,0 +1,152 @@
+import { type DragEndEvent } from '@dnd-kit/core';
+import { arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { Plus, Trash2, X } from 'lucide-react';
+import { useGameData } from '@/contexts/GameDataContext';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { EditorRow, EditorRowList } from '@/components/EditorRow';
+import { EditorDndContext, StableSortableContext } from '@/components/dnd/EditorDndContext';
+import { Hint } from '@/components/ui/typography';
+import { WorldInput, WorldTextarea } from '@/components/editor/WorldField';
+import { useCardCollapse } from '@/lib/cardCollapse';
+import { blankEffect } from '@/lib/effects';
+import { formatTimeLeft } from '@/lib/gameClock';
+import { fieldFrame } from '@/lib/historyField';
+import { labelPlaceholders } from '@/lib/placementLetters';
+import { dragStyle, droppedMove } from '@/lib/sortableDrag';
+import { randomUUID } from '@/lib/uuid';
+import type { Effect, EffectStatRow, EffectTraitRow } from '@/types';
+import { AmountInput, DurationField, FacetSelect, StatSelect, TraitSelect } from './ItemEffectsFields';
+
+/** The Items tab's Effects entry: the world's Effects, each a row that opens to its fields. */
+const EffectsEditor = () => {
+  const { effects, setEffects, updateEffect, removeEffect, placeholders } = useGameData();
+  const collapse = useCardCollapse(effects.map((e) => e.id));
+  const add = () => setEffects([...effects, blankEffect()]);
+  const onDragEnd = (event: DragEndEvent) => {
+    const move = droppedMove(effects, event);
+    if (move) setEffects(arrayMove(effects, ...move));
+  };
+
+  return (
+    <div className="space-y-6" data-testid="effects-editor">
+      <div className="space-y-2">
+        <h2 id="world-effects-label" className="font-medium">Effects</h2>
+        <Hint>Lists conditions that change stats or give traits for a while</Hint>
+      </div>
+      <div className="space-y-2" {...fieldFrame('effects')}>
+        {effects.length > 0 && (
+          <EditorDndContext onDragEnd={onDragEnd}>
+            <StableSortableContext items={effects} strategy={verticalListSortingStrategy}>
+              <EditorRowList aria-labelledby="world-effects-label">
+                {effects.map((effect) => (
+                  <SortableEffect
+                    key={effect.id}
+                    effect={effect}
+                    expanded={collapse.isOpen(effect.id)}
+                    onToggle={() => collapse.toggle(effect.id)}
+                    label={(name) => labelPlaceholders(name, placeholders)}
+                    onChange={updateEffect}
+                    onRemove={() => removeEffect(effect.id)}
+                  />
+                ))}
+              </EditorRowList>
+            </StableSortableContext>
+          </EditorDndContext>
+        )}
+        <Button variant="outline" size="sm" onClick={add}>
+          <Plus className="mr-1 h-4 w-4" aria-hidden />Add Effect
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+/** An Effect's row: its name and duration, and its fields below while expanded. */
+function SortableEffect({ effect, expanded, onToggle, label, onChange, onRemove }: {
+  effect: Effect;
+  expanded: boolean;
+  onToggle: () => void;
+  label: (name: string) => string;
+  onChange: (effect: Effect) => void;
+  onRemove: () => void;
+}) {
+  const { attributes, listeners, setNodeRef, ...drag } = useSortable({ id: effect.id });
+  const title = label(effect.name) || 'Effect';
+  const id = (field: string) => `effect-${field}-${effect.id}`;
+  const frame = (...path: string[]) => fieldFrame('effects', effect.id, ...path);
+  const duration = effect.duration.kind === 'time' ? formatTimeLeft(effect.duration.hours) : 'Permanent';
+  const writeStats = (statRows: EffectStatRow[]) => onChange({ ...effect, statRows });
+  const writeTraits = (traitRows: EffectTraitRow[]) => onChange({ ...effect, traitRows });
+  const updateStat = (index: number, patch: Partial<EffectStatRow>) => writeStats(effect.statRows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+  return (
+    // The node wraps the row and its fields, so an expanded Effect moves as one piece.
+    <div ref={setNodeRef} style={dragStyle(drag)}>
+      <EditorRow
+        gripProps={{ ...attributes, ...listeners }}
+        selected={false}
+        onSelect={onToggle}
+        selectionLabel={`${expanded ? 'Collapse' : 'Expand'} ${title}`}
+        lead="chevron"
+        collapsed={!expanded}
+        onToggleCollapse={onToggle}
+        attached={expanded}
+        label={title}
+        meta={<span className="block truncate max-sm:max-w-20">{duration}</span>}
+        actions={[{ icon: <X className="h-4 w-4" />, destructive: true, title: `Delete ${title}`, onClick: onRemove }]}
+      />
+      {expanded && (
+        <div className="grid gap-5 rounded-b-md border border-t-0 border-border p-3">
+          <div className="space-y-2" {...frame('name')}>
+            <Label htmlFor={id('name')}>Name</Label>
+            <WorldInput id={id('name')} className="h-8 w-60" value={effect.name} onChange={(e) => onChange({ ...effect, name: e.target.value })} />
+          </div>
+          <div className="space-y-2" {...frame('description')}>
+            <Label htmlFor={id('description')}>Description</Label>
+            <WorldTextarea id={id('description')} rows={2} value={effect.description} onChange={(e) => onChange({ ...effect, description: e.target.value })} />
+          </div>
+          <div className="space-y-2">
+            <Label>Duration</Label>
+            <Hint>Sets how long it lasts when the item sets no duration</Hint>
+            <div className="flex flex-wrap items-center gap-2">
+              <DurationField value={effect.duration} frame={frame('duration')} onChange={(next) => next && onChange({ ...effect, duration: next })} />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label>Stats</Label>
+            <Hint>Changes the stats of whoever has it until it ends</Hint>
+            {effect.statRows.map((row, index) => (
+              <div key={row.id} className="flex flex-wrap items-center gap-2">
+                <StatSelect statId={row.statId} onChange={(statId) => updateStat(index, { statId })} frame={frame('statRows', row.id, 'statId')} />
+                <FacetSelect facet={row.facet} onChange={(facet) => updateStat(index, { facet })} frame={frame('statRows', row.id, 'facet')} />
+                <AmountInput amount={row.amount} onChange={(amount) => updateStat(index, { amount })} frame={frame('statRows', row.id, 'amount')} />
+                <Button variant="ghost" size="icon" aria-label="Remove Stat" onClick={() => writeStats(effect.statRows.filter((_, i) => i !== index))}>
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+            <Button size="sm" onClick={() => writeStats([...effect.statRows, { id: randomUUID(), statId: '', facet: 'value', amount: 0 }])}>Add Stat</Button>
+          </div>
+          <div className="space-y-2">
+            <Label>Traits</Label>
+            <Hint>Gives whoever has it a trait from their own list</Hint>
+            {effect.traitRows.map((row, index) => (
+              <div key={row.id} className="flex flex-wrap items-center gap-2">
+                <TraitSelect
+                  traitId={row.traitId} frame={frame('traitRows', row.id, 'traitId')}
+                  onChange={(traitId) => writeTraits(effect.traitRows.map((r, i) => (i === index ? { ...r, traitId } : r)))}
+                />
+                <Button variant="ghost" size="icon" aria-label="Remove Trait" onClick={() => writeTraits(effect.traitRows.filter((_, i) => i !== index))}>
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+            <Button size="sm" onClick={() => writeTraits([...effect.traitRows, { id: randomUUID(), traitId: '' }])}>Add Trait</Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default EffectsEditor;

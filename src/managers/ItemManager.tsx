@@ -11,7 +11,7 @@ import { SplitNameField, SplitNameRow } from '@/components/editor/SplitNameRow';
 import { HelpButton } from '@/components/HelpButton';
 import { useItemRuleHost } from '@/components/editor/ImageRuleCog';
 import { EntityDescriptionFields, EntityImageWidget } from './EntityFields';
-import { ItemEffectsFields, ItemTraitEffectsFields } from './ItemEffectsFields';
+import { ItemEffectAppliesField, ItemEffectsFields, ItemTraitEffectsFields } from './ItemEffectsFields';
 import { ItemIconField } from './ItemIconField';
 import { ItemRequirementsField } from './ItemRequirementsField';
 import { ItemSlotRuleField } from './ItemSlotRuleField';
@@ -294,6 +294,7 @@ const ItemManager = ({ item, tab, onTabChange, placeholderId, onPlaceholderIdCha
         <div className="space-y-6">
           <ItemEffectsFields item={draft} apply={apply} />
           <ItemTraitEffectsFields item={draft} apply={apply} />
+          <ItemEffectAppliesField item={draft} apply={apply} />
         </div>
       </PanelTabContent>
 

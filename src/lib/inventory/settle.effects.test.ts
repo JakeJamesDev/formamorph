@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest';
+import { applyInventoryOps, settleInventory, type InventoryOp, type InventorySettleWorld } from '.';
+import { activeOwnedTraitIds } from '@/lib/ownedTraitsInPlay';
+import { seedStatBases, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
+import type { Effect, EffectLedger, Item, ItemInstance, ItemEffectLedger, PlayerStat, Trait } from '@/types';
+
+const stat = (id: string, value: number, max = 10): PlayerStat => ({ id, name: id[0].toUpperCase() + id.slice(1), value, min: 0, max } as PlayerStat);
+const trait = (id: string, over: Partial<Trait> = {}): Trait => ({ id, name: id[0].toUpperCase() + id.slice(1), statChanges: [], playerToggle: true, ...over });
+
+const might: Effect = {
+  id: 'might', name: 'Might', description: '', duration: { kind: 'time', hours: 2 },
+  statRows: [{ id: 'm1', statId: 'strength', facet: 'value', amount: 2 }], traitRows: [{ id: 'm2', traitId: 'emboldened' }],
+};
+const omen: Effect = { id: 'omen', name: 'Omen', description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [{ id: 'o1', traitId: 'fated' }] };
+const tonic: Item = { id: 'tonic', name: 'Tonic', statEffects: [], traitEffects: [], equipRequires: [], effectApplies: [{ id: 'a', effectId: 'might' }] };
+const draught: Item = {
+  id: 'draught', name: 'Draught', statEffects: [], traitEffects: [], equipRequires: [],
+  effectApplies: [{ id: 'b', effectId: 'might', duration: { kind: 'time', hours: 6 } }],
+};
+const charm: Item = { id: 'charm', name: 'Charm', statEffects: [], traitEffects: [], equipRequires: [], effectApplies: [{ id: 'c', effectId: 'omen' }] };
+const items = [tonic, draught, charm];
+
+// Automatic, and off while its gate fails, so only a grant could turn it on.
+const fated = trait('fated', { mode: 'alwaysOn', requires: [{ all: [{ kind: 'stat', id: 'strength', operator: '>=', value: 99, unit: 'raw' }] }] });
+const owners = [{ id: 'hero', name: 'Hero', traits: [trait('emboldened'), fated], groups: [] }];
+const traitWorld: TraitWorld = {
+  traits: [], groups: [], entities: [{ id: 'hero', name: 'Hero' }], persona: { source: 'world', entityId: 'hero' },
+  global: { traits: [], groups: [] }, owners, items, itemInstances: [],
+};
+const world: InventorySettleWorld = { items, effects: [might, omen], traits: traitWorld };
+
+interface Play { instances: readonly ItemInstance[]; traits: TraitRuntimeState; ledger: ItemEffectLedger | undefined; effects: EffectLedger; log: string[] }
+
+const start = (): Play => ({
+  instances: [],
+  traits: { stats: [], traits: [], disabledTraitIds: [], appliedValues: {}, entityStats: { hero: seedStatBases([stat('strength', 5)]) }, ownedTraits: { hero: { chosen: [] } } },
+  ledger: undefined, effects: {}, log: [],
+});
+
+/** The validator, then the inventory settle at story hour `now`, as a panel use does. */
+function act(play: Play, ops: InventoryOp[], now = 0): Play {
+  let n = play.instances.length;
+  const { instances, itemUses } = applyInventoryOps(play.instances, ops, { world: { items }, source: 'script', newId: () => `c${n++}` });
+  const settled = settleInventory({ instances, previous: play.instances, traits: play.traits, ledger: play.ledger, effects: play.effects, itemUses, now }, world);
+  return { instances: settled.instances, traits: settled.traits, ledger: settled.ledger, effects: settled.effects, log: settled.log };
+}
+const gain = (itemId: string): InventoryOp => ({ kind: 'gain', itemId, quantity: 1, to: { kind: 'entity', id: 'hero' } });
+const use = (play: Play, itemId: string): InventoryOp =>
+  ({ kind: 'use', instanceId: play.instances.find((c) => c.item.kind === 'item' && c.item.itemId === itemId)!.id });
+const strength = (play: Play) => play.traits.entityStats!.hero.find((s) => s.id === 'strength')!.value;
+const on = (play: Play) => activeOwnedTraitIds(play.traits.ownedTraits ?? {}).hero ?? [];
+
+describe('an item use that applies an Effect', () => {
+  it('puts an Effect Copy on the owner, moves its stat, holds its trait and logs the start', () => {
+    let play = act(start(), [gain('tonic'), gain('tonic')]);
+    play = act(play, [use(play, 'tonic')], 3);
+    expect(play.effects.hero).toEqual([{ copyId: 'hero:might:3', effectId: 'might', startedAt: 3, endsAt: 5, values: { strength: 2 } }]);
+    expect(strength(play)).toBe(7);
+    expect(on(play)).toEqual(['emboldened']);
+    expect(play.log.slice(0, 2)).toEqual(['Might started', 'Might: Strength +2']);
+  });
+
+  it('puts a use from `you` on the played entity that holds the stats', () => {
+    let play = act(start(), [{ kind: 'gain', itemId: 'tonic', quantity: 1, to: { kind: 'you' } }]);
+    play = act(play, [use(play, 'tonic')]);
+    expect(Object.keys(play.effects)).toEqual(['hero']);
+    expect(strength(play)).toBe(7);
+  });
+
+  it('refreshes the timer on a second use, without a second +2', () => {
+    let play = act(start(), [gain('tonic'), gain('tonic')]);
+    play = act(play, [use(play, 'tonic')], 0);
+    play = act(play, [use(play, 'tonic')], 1);
+    expect(play.effects.hero).toHaveLength(1);
+    expect(play.effects.hero[0].endsAt).toBe(3);
+    expect(strength(play)).toBe(7);
+  });
+
+  it('takes the row\'s duration override', () => {
+    let play = act(start(), [gain('draught')]);
+    play = act(play, [use(play, 'draught')], 1);
+    expect(play.effects.hero[0].endsAt).toBe(7);
+  });
+
+  it('keeps holding the trait through a later settle with no use', () => {
+    let play = act(start(), [gain('tonic')]);
+    play = act(play, [use(play, 'tonic')]);
+    const again = settleInventory({ instances: play.instances, traits: play.traits, ledger: play.ledger, effects: play.effects }, world);
+    expect(activeOwnedTraitIds(again.traits.ownedTraits ?? {}).hero).toEqual(['emboldened']);
+    expect(again.effects).toEqual(play.effects);
+  });
+
+  it('refuses an Automatic trait row with a diagnostic', () => {
+    let play = act(start(), [gain('charm')]);
+    play = act(play, [use(play, 'charm')]);
+    expect(play.effects.hero[0]).toMatchObject({ effectId: 'omen' });
+    expect(play.log).toContain('Effect Omen: trait Fated is Automatic');
+  });
+});

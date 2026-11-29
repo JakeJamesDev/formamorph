@@ -16,7 +16,7 @@ import type { ItemEventArgs, TriggerCause, TriggerPurchase } from '@/lib/trigger
 import { timedTraitRow, type ItemUse } from './effects';
 
 export {
-  itemEffectLine, itemEffectLog, settleItemEffects, timedEffectViews, timedKey, type ItemUse, type ItemEffectChange,
+  itemEffectLine, itemEffectLog, settleItemEffects, soonestEnd, timedEffectViews, timedKey, type ItemUse, type ItemEffectChange,
   type TimedEffectNames, type TimedEffectView, type ItemEffectResult, type ItemEffectWorld, type OwnerStatTraits,
 } from './effects';
 export {

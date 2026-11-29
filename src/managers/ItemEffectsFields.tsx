@@ -13,7 +13,7 @@ import { randomUUID } from '@/lib/uuid';
 import { itemTraitOptions } from '@/lib/items';
 import { TURN_TIME_UNITS, joinTurnHours, splitTurnHours, type TurnTimeUnit } from '@/lib/gameClock';
 import { useRuleSource } from '@/contexts/RuleSourceContext';
-import type { Item, ItemEffectDuration, ItemStatEffect, ItemStatFacet, ItemTiming, ItemTraitEffect, Stat, Trait } from '@/types';
+import type { Item, ItemEffectApply, ItemEffectDuration, ItemStatEffect, ItemStatFacet, ItemTiming, ItemTraitEffect, Stat, Trait } from '@/types';
 
 const FACETS: { value: ItemStatFacet; label: string }[] = [
   { value: 'value', label: 'Value' },
@@ -41,9 +41,13 @@ const UNIT_LABELS: Record<TurnTimeUnit, [one: string, many: string]> = {
   weeks: ['Week', 'Weeks'],
 };
 
-/** An After Use row's duration: Permanent, or an amount of story time (Q7). */
-function DurationField({ value, onChange, frame }: {
-  value: ItemEffectDuration | undefined; onChange: (duration: ItemEffectDuration) => void; frame: ReturnType<typeof fieldFrame>;
+/** The pick that leaves an apply row on the Effect's own duration. */
+const EFFECT_DURATION = 'effect';
+
+/** A duration: Permanent, or an amount of story time (Q7). With `inherit`, also the Effect's own duration (`undefined`). */
+export function DurationField({ value, onChange, frame, inherit }: {
+  value: ItemEffectDuration | undefined; onChange: (duration: ItemEffectDuration | undefined) => void; frame: ReturnType<typeof fieldFrame>;
+  inherit?: string;
 }) {
   const hours = value?.kind === 'time' ? value.hours : null;
   const [draft, setDraft] = useState(() => ({ hours, ...splitTurnHours(hours ?? 1) }));
@@ -56,16 +60,20 @@ function DurationField({ value, onChange, frame }: {
     setDraft({ ...merged, hours: usable ?? draft.hours });
     if (usable !== null) onChange({ kind: 'time', hours: usable });
   };
+  const picked = inherit && !value ? EFFECT_DURATION : hours === null ? 'permanent' : draft.unit;
+  const pick = (v: string) => {
+    if (v === EFFECT_DURATION) onChange(undefined);
+    else if (v === 'permanent') onChange({ kind: 'permanent' });
+    else edit({ unit: v as TurnTimeUnit });
+  };
   return (
     <>
-      <Select
-        value={hours === null ? 'permanent' : draft.unit}
-        onValueChange={(v) => (v === 'permanent' ? onChange({ kind: 'permanent' }) : edit({ unit: v as TurnTimeUnit }))}
-      >
-        <SelectTrigger className="w-32" aria-label="Duration" {...frame}>
+      <Select value={picked} onValueChange={pick}>
+        <SelectTrigger className={inherit ? 'w-44' : 'w-32'} aria-label="Duration" {...frame}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
+          {inherit && <SelectItem value={EFFECT_DURATION}>{inherit}</SelectItem>}
           <SelectItem value="permanent">Permanent</SelectItem>
           {TURN_TIME_UNITS.map((unit) => (
             <SelectItem key={unit} value={unit}>{UNIT_LABELS[unit][Number(draft.amount) === 1 ? 0 : 1]}</SelectItem>
@@ -82,19 +90,110 @@ function DurationField({ value, onChange, frame }: {
   );
 }
 
-/** The item's stat effect rows: a stat, a facet, a timing and an amount each (Q50, Q51). */
-export const ItemEffectsFields = ({ item, apply }: { item: Item; apply: (patch: Partial<Item>) => void }) => {
-  const { stats, statGroups, entities, placeholders } = useGameData();
-  const label = (name: string) => labelPlaceholders(name, placeholders);
-  // Each owner's own stats under its name, every stat id once (Q108).
-  const owners = useMemo(() => {
+/** Each entity's own stats under its name, every stat id once (Q108). */
+function useStatOwners() {
+  const { stats, statGroups, entities } = useGameData();
+  return useMemo(() => {
     const seen = new Set<string>();
-    return entities.flatMap((entity) => {
+    const owners = entities.flatMap((entity) => {
       const own = resolvedEntityStats({ stats, statGroups }, entity).filter((s) => !seen.has(s.id) && seen.add(s.id));
       return own.length ? [{ id: entity.id, name: entity.name, stats: own }] : [];
     });
+    return { owners, known: new Map<string, Stat>(owners.flatMap((o) => o.stats.map((s) => [s.id, s]))) };
   }, [entities, stats, statGroups]);
-  const known = useMemo(() => new Map<string, Stat>(owners.flatMap((o) => o.stats.map((s) => [s.id, s]))), [owners]);
+}
+
+/** A stat picker over each entity's own stats, grouped by entity. */
+export function StatSelect({ statId, onChange, frame }: { statId: string; onChange: (statId: string) => void; frame: ReturnType<typeof fieldFrame> }) {
+  const { placeholders } = useGameData();
+  const label = (name: string) => labelPlaceholders(name, placeholders);
+  const { owners, known } = useStatOwners();
+  const stat = known.get(statId);
+  return (
+    <Select value={statId || undefined} onValueChange={onChange}>
+      <SelectTrigger className="w-44" aria-label="Stat" {...frame}>
+        <SelectValue placeholder="Select stat">{stat ? label(stat.name) : statId}</SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        {owners.map((owner) => (
+          <SelectGroup key={owner.id}>
+            <SelectLabel>{label(owner.name)}</SelectLabel>
+            {owner.stats.map((s) => <SelectItem key={s.id} value={s.id}>{label(s.name)}</SelectItem>)}
+          </SelectGroup>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+/** The part of a stat a row moves. */
+export function FacetSelect({ facet, onChange, frame }: { facet: ItemStatFacet; onChange: (facet: ItemStatFacet) => void; frame: ReturnType<typeof fieldFrame> }) {
+  return (
+    <Select value={facet} onValueChange={(v) => onChange(v as ItemStatFacet)}>
+      <SelectTrigger className="w-28" aria-label="Facet" {...frame}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {FACETS.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  );
+}
+
+/** A row's amount, kept to finite numbers. */
+export function AmountInput({ amount, onChange, frame }: { amount: number; onChange: (amount: number) => void; frame: ReturnType<typeof fieldFrame> }) {
+  return (
+    <WorldInput
+      type="number"
+      aria-label="Amount"
+      className="w-24"
+      value={amount}
+      onChange={(e) => {
+        const next = Number(e.target.value);
+        if (Number.isFinite(next)) onChange(next);
+      }}
+      {...frame}
+    />
+  );
+}
+
+/** A trait picker over each owner's own traits, every id once, Automatic ones left out (Q117). */
+export function TraitSelect({ traitId, onChange, frame }: { traitId: string; onChange: (traitId: string) => void; frame: ReturnType<typeof fieldFrame> }) {
+  const source = useRuleSource();
+  const label = (name: string) => (source ? labelPlaceholders(name, source.placeholders) : name);
+  const owners = useMemo(() => itemTraitOptions(source?.gateInput.owners ?? []), [source]);
+  const known = useMemo(() => new Map<string, Trait>(owners.flatMap((o) => o.traits.map((t) => [t.id, t]))), [owners]);
+  const trait = known.get(traitId);
+  return (
+    <Select value={traitId || undefined} onValueChange={onChange}>
+      <SelectTrigger className="w-44" aria-label="Trait" {...frame}>
+        <SelectValue placeholder="Select trait">{trait ? label(trait.name) : traitId}</SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        {owners.map((owner) => (
+          <SelectGroup key={owner.id}>
+            <SelectLabel>{label(owner.name)}</SelectLabel>
+            {owner.traits.map((t) => <SelectItem key={t.id} value={t.id}>{label(t.name)}</SelectItem>)}
+          </SelectGroup>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+const TimingSelect = ({ timing, onChange, frame }: { timing: ItemTiming; onChange: (timing: ItemTiming) => void; frame: ReturnType<typeof fieldFrame> }) => (
+  <Select value={timing} onValueChange={(v) => onChange(v as ItemTiming)}>
+    <SelectTrigger className="w-40" aria-label="Timing" {...frame}>
+      <SelectValue />
+    </SelectTrigger>
+    <SelectContent>
+      {TIMINGS.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
+    </SelectContent>
+  </Select>
+);
+
+/** The item's stat effect rows: a stat, a facet, a timing and an amount each (Q50, Q51). */
+export const ItemEffectsFields = ({ item, apply }: { item: Item; apply: (patch: Partial<Item>) => void }) => {
   const rows = item.statEffects;
   const write = (next: ItemStatEffect[]) => apply({ statEffects: next });
   const update = (index: number, patch: Partial<ItemStatEffect>) => write(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
@@ -106,49 +205,13 @@ export const ItemEffectsFields = ({ item, apply }: { item: Item; apply: (patch: 
       <Hint>Changes the stats of whoever owns it</Hint>
       {rows.map((row, index) => (
         <div key={row.id} className="flex flex-wrap items-center gap-2">
-          <Select value={row.statId || undefined} onValueChange={(statId) => update(index, { statId })}>
-            <SelectTrigger className="w-44" aria-label="Stat" {...fieldFrame('statEffects', row.id, 'statId')}>
-              <SelectValue placeholder="Select stat">{known.get(row.statId) ? label(known.get(row.statId)!.name) : row.statId}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {owners.map((owner) => (
-                <SelectGroup key={owner.id}>
-                  <SelectLabel>{label(owner.name)}</SelectLabel>
-                  {owner.stats.map((s) => <SelectItem key={s.id} value={s.id}>{label(s.name)}</SelectItem>)}
-                </SelectGroup>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={row.facet} onValueChange={(facet) => update(index, { facet: facet as ItemStatFacet })}>
-            <SelectTrigger className="w-28" aria-label="Facet" {...fieldFrame('statEffects', row.id, 'facet')}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {FACETS.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <Select value={row.timing} onValueChange={(timing) => update(index, timingPatch(timing as ItemTiming, row.duration))}>
-            <SelectTrigger className="w-40" aria-label="Timing" {...fieldFrame('statEffects', row.id, 'timing')}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {TIMINGS.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <StatSelect statId={row.statId} onChange={(statId) => update(index, { statId })} frame={fieldFrame('statEffects', row.id, 'statId')} />
+          <FacetSelect facet={row.facet} onChange={(facet) => update(index, { facet })} frame={fieldFrame('statEffects', row.id, 'facet')} />
+          <TimingSelect timing={row.timing} onChange={(timing) => update(index, timingPatch(timing, row.duration))} frame={fieldFrame('statEffects', row.id, 'timing')} />
           {row.timing === 'used' && (
-            <DurationField value={row.duration} onChange={(duration) => update(index, { duration })} frame={fieldFrame('statEffects', row.id, 'duration')} />
+            <DurationField value={row.duration} onChange={(duration) => duration && update(index, { duration })} frame={fieldFrame('statEffects', row.id, 'duration')} />
           )}
-          <WorldInput
-            type="number"
-            aria-label="Amount"
-            className="w-24"
-            value={row.amount}
-            onChange={(e) => {
-              const amount = Number(e.target.value);
-              if (Number.isFinite(amount)) update(index, { amount });
-            }}
-            {...fieldFrame('statEffects', row.id, 'amount')}
-          />
+          <AmountInput amount={row.amount} onChange={(amount) => update(index, { amount })} frame={fieldFrame('statEffects', row.id, 'amount')} />
           <Button variant="ghost" size="icon" aria-label="Remove Stat Effect" onClick={() => write(rows.filter((_, i) => i !== index))}>
             <Trash2 className="h-4 w-4" />
           </Button>
@@ -159,13 +222,8 @@ export const ItemEffectsFields = ({ item, apply }: { item: Item; apply: (patch: 
   );
 };
 
-/** The item's trait effect rows: a trait and a timing each. The picker lists each owner's own traits, every id
- *  once, Automatic ones left out (Q117). */
+/** The item's trait effect rows: a trait and a timing each. */
 export const ItemTraitEffectsFields = ({ item, apply }: { item: Item; apply: (patch: Partial<Item>) => void }) => {
-  const source = useRuleSource();
-  const label = (name: string) => (source ? labelPlaceholders(name, source.placeholders) : name);
-  const owners = useMemo(() => itemTraitOptions(source?.gateInput.owners ?? []), [source]);
-  const known = useMemo(() => new Map<string, Trait>(owners.flatMap((o) => o.traits.map((t) => [t.id, t]))), [owners]);
   const rows = item.traitEffects;
   const write = (next: ItemTraitEffect[]) => apply({ traitEffects: next });
   const update = (index: number, patch: Partial<ItemTraitEffect>) => write(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
@@ -177,29 +235,10 @@ export const ItemTraitEffectsFields = ({ item, apply }: { item: Item; apply: (pa
       <Hint>Gives whoever owns it a trait from their own list</Hint>
       {rows.map((row, index) => (
         <div key={row.id} className="flex flex-wrap items-center gap-2">
-          <Select value={row.traitId || undefined} onValueChange={(traitId) => update(index, { traitId })}>
-            <SelectTrigger className="w-44" aria-label="Trait" {...fieldFrame('traitEffects', row.id, 'traitId')}>
-              <SelectValue placeholder="Select trait">{known.get(row.traitId) ? label(known.get(row.traitId)!.name) : row.traitId}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {owners.map((owner) => (
-                <SelectGroup key={owner.id}>
-                  <SelectLabel>{label(owner.name)}</SelectLabel>
-                  {owner.traits.map((t) => <SelectItem key={t.id} value={t.id}>{label(t.name)}</SelectItem>)}
-                </SelectGroup>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={row.timing} onValueChange={(timing) => update(index, timingPatch(timing as ItemTiming, row.duration))}>
-            <SelectTrigger className="w-40" aria-label="Timing" {...fieldFrame('traitEffects', row.id, 'timing')}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {TIMINGS.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <TraitSelect traitId={row.traitId} onChange={(traitId) => update(index, { traitId })} frame={fieldFrame('traitEffects', row.id, 'traitId')} />
+          <TimingSelect timing={row.timing} onChange={(timing) => update(index, timingPatch(timing, row.duration))} frame={fieldFrame('traitEffects', row.id, 'timing')} />
           {row.timing === 'used' && (
-            <DurationField value={row.duration} onChange={(duration) => update(index, { duration })} frame={fieldFrame('traitEffects', row.id, 'duration')} />
+            <DurationField value={row.duration} onChange={(duration) => duration && update(index, { duration })} frame={fieldFrame('traitEffects', row.id, 'duration')} />
           )}
           <Button variant="ghost" size="icon" aria-label="Remove Trait Effect" onClick={() => write(rows.filter((_, i) => i !== index))}>
             <Trash2 className="h-4 w-4" />
@@ -207,6 +246,47 @@ export const ItemTraitEffectsFields = ({ item, apply }: { item: Item; apply: (pa
         </div>
       ))}
       <Button size="sm" onClick={add}>Add Trait Effect</Button>
+    </div>
+  );
+};
+
+/** The item's After Use rows that apply an Effect: an Effect and a duration each. */
+export const ItemEffectAppliesField = ({ item, apply }: { item: Item; apply: (patch: Partial<Item>) => void }) => {
+  const { effects, placeholders } = useGameData();
+  const label = (name: string) => labelPlaceholders(name, placeholders);
+  const rows = item.effectApplies ?? [];
+  const write = (next: ItemEffectApply[]) => apply({ effectApplies: next });
+  const update = (index: number, next: ItemEffectApply) => write(rows.map((row, i) => (i === index ? next : row)));
+  const add = () => write([...rows, { id: randomUUID(), effectId: effects[0]?.id ?? '' }]);
+  const named = new Map(effects.map((effect) => [effect.id, effect]));
+
+  return (
+    <div className="space-y-2">
+      <Label>After Use Effects</Label>
+      <Hint>Applies an Effect to whoever uses it. Add Effects in <b>Effects</b>.</Hint>
+      {rows.map((row, index) => (
+        <div key={row.id} className="flex flex-wrap items-center gap-2">
+          <Select value={row.effectId || undefined} onValueChange={(effectId) => update(index, { ...row, effectId })}>
+            <SelectTrigger className="w-44" aria-label="Effect" {...fieldFrame('effectApplies', row.id, 'effectId')}>
+              <SelectValue placeholder="Select Effect">{named.has(row.effectId) ? label(named.get(row.effectId)!.name) : row.effectId}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {effects.map((effect) => <SelectItem key={effect.id} value={effect.id}>{label(effect.name) || 'Effect'}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <DurationField
+            value={row.duration} inherit="Effect's Duration" frame={fieldFrame('effectApplies', row.id, 'duration')}
+            onChange={(duration) => {
+              const { duration: _was, ...rest } = row;
+              update(index, duration ? { ...rest, duration } : rest);
+            }}
+          />
+          <Button variant="ghost" size="icon" aria-label="Remove After Use Effect" onClick={() => write(rows.filter((_, i) => i !== index))}>
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      ))}
+      <Button size="sm" onClick={add} disabled={!effects.length}>Add After Use Effect</Button>
     </div>
   );
 };

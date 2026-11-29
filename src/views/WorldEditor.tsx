@@ -94,7 +94,7 @@ import { useWorldStatsAdapter } from '../managers/useWorldStatsAdapter';
 import { useScriptWrites, useWorldScriptsAdapter } from '../managers/useWorldScriptsAdapter';
 import { useWorldToolsAdapter } from '../managers/useWorldToolsAdapter';
 import { useWorldOptionsAdapter } from '../managers/useWorldOptionsAdapter';
-import { CURRENCIES_ID, EQUIPMENT_ID, useWorldItemsAdapter } from '../managers/useWorldItemsAdapter';
+import { CURRENCIES_ID, EFFECTS_ID, EQUIPMENT_ID, useWorldItemsAdapter } from '../managers/useWorldItemsAdapter';
 import { ITEM_PANEL_TABS, itemPanelTabsFor, type ItemPanelTab } from './itemPanelTabs';
 import { useWorldEntitiesAdapter } from '../managers/useWorldEntitiesAdapter';
 import { useWorldLocationsAdapter } from '../managers/useWorldLocationsAdapter';
@@ -461,9 +461,9 @@ const WorldEditorInner = ({
     select(tab, id);
     requestReveal(tab);
   }, [select, requestReveal]);
-  // And over the Items tab, where `equipment` and `currencies` open their pinned entries.
+  // And over the Items tab, where `equipment`, `currencies` and `worldEffects` open their pinned entries.
   useEffect(() => {
-    if (import.meta.env.DEV && devRoute?.tab === 'items' && (devSubtab === EQUIPMENT_ID || devSubtab === CURRENCIES_ID)) select('items', devSubtab);
+    if (import.meta.env.DEV && devRoute?.tab === 'items' && (devSubtab === EQUIPMENT_ID || devSubtab === CURRENCIES_ID || devSubtab === EFFECTS_ID)) select('items', devSubtab);
   }, [devRoute?.tab, devSubtab, select]);
 
   // ── Find & replace ────────────────────────────────────────────────────────

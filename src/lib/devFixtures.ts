@@ -4,7 +4,7 @@
  * or replaying turns. Loaded via dynamic `import()` so each fixture is a separate chunk fetched only when
  * `loadDevFixture` runs (DEV-gated), never in the production bundle. See `devRouter.ts` / [[formamorph-dev-router]].
  */
-import type { Body, Currency, WorldOption, Entity, EntityStatValues, GameLocation, Item, Placement, ScheduleRow, Slot, Traversable, Trait, World, SaveObject, MediaEntry, GalleryLink } from '@/types';
+import type { Body, Currency, Effect, WorldOption, Entity, EntityStatValues, GameLocation, Item, Placement, ScheduleRow, Slot, Traversable, Trait, World, SaveObject, MediaEntry, GalleryLink } from '@/types';
 import { withMembership } from './entityPlaces';
 import { DEFAULT_AVATAR_URL } from './defaultAvatar';
 import { DEFAULT_WORLDS, seedWorldData, type DefaultWorldSeed } from './defaultWorlds';
@@ -195,6 +195,15 @@ const devItems = (valueStatId: string | undefined): Item[] => [
   // None with no image.
   devItem('dev-item-trinket', 'Strange Trinket', 'dev-slot-ring', { slotRule: undefined, icon: 'none' }),
 ];
+/** The `items` fixture's Effect: the Sunfire Elixir applies it, raising the Custom Persona's Vigor for three hours. */
+const DEV_EFFECTS: Effect[] = [{
+  id: 'dev-effect-sunfire', name: 'Sunfire', description: 'Warmth spreads through the limbs.', duration: { kind: 'time', hours: 3 },
+  statRows: [{ id: 'dev-effect-sunfire-max', statId: 'dev-vigor', facet: 'max', amount: 3 }, { id: 'dev-effect-sunfire-value', statId: 'dev-vigor', facet: 'value', amount: 1 }],
+  traitRows: [],
+}];
+/** `items` with the Sunfire Elixir applying Sunfire. */
+const withSunfire = (items: Item[]): Item[] => items.map((item) => (item.id === 'dev-item-elixir'
+  ? { ...item, effectApplies: [{ id: 'dev-apply-sunfire', effectId: 'dev-effect-sunfire' }] } : item));
 /** The `items` fixture's starting Item Instances, on the player. The equipped ones fill the doll. */
 const DEV_PLACEMENTS = ([
   ['dev-item-sword', 1, true], ['dev-item-ring', 1, true], ['dev-item-signet', 1, true], ['dev-item-helmet', 1, true], ['dev-item-amulet', 1, true],
@@ -799,11 +808,12 @@ export async function loadDevFixture(name: string): Promise<DevFixture | null> {
     }
     case 'items': {
       // The white room with three items and two slots: a stacked single-use tonic, a bound three-use wand in Hand, and
-      // a two-handed sword valued in the world's first stat.
+      // a two-handed sword valued in the world's first stat. The Sunfire Elixir applies the Sunfire Effect.
       const world = (await import('./devFixtures/whiteRoomWorld.json')).default as unknown as World;
       return {
         world: {
-          ...world, slots: DEV_SLOTS, bodies: devBodies(), items: devItems(world.stats[0]?.id), currencies: devCurrencies(world.stats[0]?.id), placements: DEV_PLACEMENTS,
+          ...world, slots: DEV_SLOTS, bodies: devBodies(), items: withSunfire(devItems(world.stats[0]?.id)), effects: DEV_EFFECTS,
+          currencies: devCurrencies(world.stats[0]?.id), placements: DEV_PLACEMENTS,
           // Starts in the White Room, so Give has its two entities.
           locations: world.locations.map((l) => (l.id === WHITE_ROOM_ID ? { ...l, isStarting: true } : l)),
           entities: [...world.entities, ...DEV_ITEM_CAST],

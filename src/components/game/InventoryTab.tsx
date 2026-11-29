@@ -360,9 +360,9 @@ export function InventoryTab({
                 <li key={view.key} className="flex min-h-9 items-center gap-2 rounded-md px-2 py-1">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-label">{view.itemName === null ? 'An item' : resolveText(view.itemName)}</p>
-                    <Meta as="p">{resolveText(view.effect)}</Meta>
+                    {view.effect && <Meta as="p">{resolveText(view.effect)}</Meta>}
                   </div>
-                  <Meta className="shrink-0">{formatTimeLeft(view.hoursLeft)} left</Meta>
+                  <Meta className="shrink-0">{view.hoursLeft === null ? 'Permanent' : `${formatTimeLeft(view.hoursLeft)} left`}</Meta>
                 </li>
               ))}
             </ul>

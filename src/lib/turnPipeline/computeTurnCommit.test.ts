@@ -14,10 +14,12 @@ import type { TurnMaterial, TurnPassId, TurnPassSubject, TurnPlanInput, TurnSett
 import type { TurnPassOutcome, TurnResult, TurnRun } from './turnRunner';
 import { CLOCK_TEXT_FORMAT, FLAT_HOURS_PER_TURN, storyMinute, type WorldCalendar } from '@/lib/gameClock';
 import { SchemaRefused, withTextFallback } from '@/lib/aiRequest/responseSchema';
-import type { TurnCommitContext } from './computeTurnCommit';
+import type { TurnCommitContext, TurnEffects } from './computeTurnCommit';
+import { effectLog } from '@/lib/effectSettle';
+import { seedStatBases } from '@/lib/traitRuntime';
 import type { WorldWrites } from '@/lib/statCodeExecutor';
 import { parseTurnContent, serializeTurnContent } from '@/lib/turnDigest';
-import type { Entity, EntityStart, GameLocation, Traversable, TurnToolCall, UniqueState } from '@/types';
+import type { Effect, Entity, EntityStart, GameLocation, PlayerStat, Traversable, TurnToolCall, UniqueState } from '@/types';
 import { oneRoutine } from '@/test/routines';
 
 /**
@@ -1255,5 +1257,47 @@ describe('withCodeLines — lines landed on a stored turn', () => {
   it('hands back the same turn for writes with no line', () => {
     expect(withCodeLines(stored, { pins: ['Kept.'], minutes: 30 }, names)).toBe(stored);
     expect(withCodeLines(stored, undefined, names)).toBe(stored);
+  });
+});
+
+describe('computeTurnCommit — Effects', () => {
+  const blessed: Effect = {
+    id: 'blessed', name: 'Blessed', description: '', duration: { kind: 'time', hours: 2 },
+    statRows: [{ id: 'r', statId: 'strength', facet: 'value', amount: 2 }], traitRows: [],
+  };
+  // Blessed started at hour 9 and ends at 11, an hour into the turn; Strength stands at 7 with its +2.
+  const effects = (endsAt = 11): TurnEffects => ({
+    authored: [blessed],
+    ledger: { hero: [{ copyId: 'c1', effectId: 'blessed', startedAt: endsAt - 2, endsAt, values: { strength: 2 } }] },
+    entityStats: { hero: seedStatBases([{ id: 'strength', name: 'Strength', value: 7, min: 0, max: 10 } as PlayerStat]) },
+    traitsOf: () => [],
+  });
+  const rest = () => runOf([{ id: 'narration', raw: NARRATION }, { id: 'timePassed', raw: '8h' }]);
+
+  it('ends an Effect mid-rest, once the turn\'s time has passed', () => {
+    const { plan, result } = rest();
+    const commit = computeTurnCommit({ result, plan, context: context({ gameTime: 10, effects: effects() }) });
+    expect(commit?.effects?.ended).toEqual([{ holderId: 'hero', copyId: 'c1', effectId: 'blessed' }]);
+    expect(commit?.effects?.ledger).toEqual({});
+    expect(commit?.effects?.entityStats.hero[0].value).toBe(5);
+    expect(effectLog(commit!.effects!)).toEqual(['Blessed ended', 'Blessed: Strength -2']);
+  });
+
+  it('keeps an Effect whose end the turn does not reach', () => {
+    const { plan, result } = rest();
+    const commit = computeTurnCommit({ result, plan, context: context({ gameTime: 10, effects: effects(20) }) });
+    expect(commit?.effects?.ended).toEqual([]);
+  });
+
+  it('reads the clock a code write set, not the pass', () => {
+    const { plan, result } = rest();
+    const commit = computeTurnCommit({ result, plan, context: context({ gameTime: 10, effects: effects(), codeWrites: { minutes: 30 } }) });
+    expect(commit?.clock.elapsedHours).toBe(10.5);
+    expect(commit?.effects?.ended).toEqual([]);
+  });
+
+  it('reads no Effects when the turn holds none', () => {
+    const { plan, result } = rest();
+    expect(computeTurnCommit({ result, plan, context: context() })?.effects).toBeNull();
   });
 });

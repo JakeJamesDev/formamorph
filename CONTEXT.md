@@ -202,6 +202,14 @@ _Avoid_: object, thing, entity (for an item)
 One item in play, kept in the save. It has an Owner or lies at a location, a quantity, an equipped state, a visibility, its uses left, its State and whether it is unidentified. Always written in full.
 _Avoid_: Item Copy, copy (that is a placeholder Copy)
 
+**Effect**:
+A named, timed condition in the world's Effects list, such as Poisoned or Blessed. It has a description, a default duration (Permanent or story time), stat rows that move a stat's value, min, max or regen, and trait rows that hold a trait from the holder's own list. An item's After Use row applies it, with an optional duration. Effects live in the Items tab.
+_Avoid_: buff, debuff, status, condition (as a term), effect (lowercase: an item effect row)
+
+**Effect Copy**:
+One Effect held by one holder, kept in the save's Effect ledger: its start, its end time (none for Permanent) and the value it moved. It ends once the story clock reaches its end time, in the Turn Commit, and reverses exactly the value it moved. Min, max and regen derive from the copies in force. A second application refreshes its end time.
+_Avoid_: instance, stack, active effect
+
 **Action List**:
 The player's panel actions since the last turn, newest last, shown in a tray above the action box. Its shown entries go to the narrator with the next action; the list then closes. Only the newest entry can be undone.
 _Avoid_: action queue, pending actions, history
@@ -211,7 +219,7 @@ One entry in the Action List: a panel action's facts, a hidden flag, a count of 
 _Avoid_: action log entry, pending action
 
 **Use**:
-The one action on an Item Instance: drink, read, blow, spend. It runs the item's After Use effects and When Used scripts, then spends one of the instance's Uses when the item has them. An item can be used when it has Uses, After Use effects or a When Used script. A runtime item's use removes one.
+The one action on an Item Instance: drink, read, blow, spend. It runs the item's After Use effects and When Used scripts, then spends one of the instance's Uses when the item has them. An item can be used when it has Uses, After Use effects, an After Use Effect or a When Used script. A runtime item's use removes one.
 _Avoid_: consume, activate
 
 **Uses**:

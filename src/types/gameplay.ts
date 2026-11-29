@@ -149,6 +149,8 @@ export type PlayerStat = Omit<Stat, 'value'> & {
   codeDelta?: CodeBoundDeltas;
   /** What the item effects in force add to each bound, recomputed from the Item Instances on every change. */
   itemDelta?: CodeBounds;
+  /** What the Effect Copies the holder holds add to each bound, recomputed on every Effect change. */
+  effectDelta?: CodeBounds;
 };
 
 /** A global stat as an older save stores it, with each code-set bound as an absolute number in `codeBounds`. */
@@ -413,6 +415,21 @@ export interface ItemEffectLedger {
   timed?: Record<string, TimedItemEffect>;
 }
 
+/** One Effect held by one holder, from its start until its end. */
+export interface EffectCopy {
+  copyId: string;
+  effectId: string;
+  /** The `gameTime` it started at. */
+  startedAt: number;
+  /** The `gameTime` it ends at. Absent = Permanent. */
+  endsAt?: number;
+  /** Stat id → value delta it moved. Its end negates this. */
+  values: Record<string, number>;
+}
+
+/** Holder id → the Effect Copies it holds. A holder is a stat owner, as the item ledger keys them. */
+export type EffectLedger = Record<string, EffectCopy[]>;
+
 /** One active trait with a Body pick: global (`ownerId` null) or an entity owner's. */
 export interface BodyTraitOn {
   ownerId: string | null;
@@ -515,6 +532,8 @@ export interface GameState {
   runtimeItems?: RuntimeItem[];
   /** What item effects have applied. Absent ⇒ none. */
   itemEffects?: ItemEffectLedger;
+  /** The Effect Copies each holder holds. Absent ⇒ none. */
+  effects?: EffectLedger;
   /** Body state beyond the authored picks. Absent ⇒ none. */
   bodies?: BodyRuntime;
   /** Absent ⇒ none. */

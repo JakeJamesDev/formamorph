@@ -25,6 +25,7 @@ export const SLICE_TYPE_NAMES: Record<SliceName, [string, string]> = {
   bodies: ["Body", "Bodies"],
   placements: ["Placement", "Placements"],
   currencies: ["Currency", "Currencies"],
+  effects: ["Effect", "Effects"],
   options: ["World Option", "World Options"],
 };
 

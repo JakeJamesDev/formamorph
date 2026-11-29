@@ -14,7 +14,7 @@ export const itemStackable = (item: Item): boolean => (item.uses === undefined |
 /** Use applies to it: it has Uses, After Use effects or a When Used script (Q20). */
 export const itemUsable = (item: Item): boolean => item.uses !== undefined
   || item.statEffects.some((row) => row.timing === 'used') || item.traitEffects.some((row) => row.timing === 'used')
-  || !!item.scripts?.some((script) => script.timing === 'used');
+  || !!item.effectApplies?.length || !!item.scripts?.some((script) => script.timing === 'used');
 
 /** The uses an Item Instance of `item` has left: full when it records none. Undefined when the item has no Uses. */
 export const usesLeft = (instance: Pick<ItemInstance, 'state'>, item: Pick<Item, 'uses'> | undefined): number | undefined =>

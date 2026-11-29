@@ -1,0 +1,88 @@
+// Real in-memory storage for saves; must load before anything touches `indexedDB`.
+import 'fake-indexeddb/auto';
+import { describe, it, expect, vi } from 'vitest';
+import { render, act } from '@testing-library/react';
+import { GameplayProvider, useGameplay } from './GameplayContext';
+import { GameDataProvider, useGameData } from './GameDataContext';
+import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
+import { getSaveRecord, putSaveRecord } from '@/components/modals/dbUtils';
+import { worldFixture } from '@/test/gamePanels';
+import { effectViews } from '@/lib/effectSettle';
+import type { Effect, EffectLedger, Entity, GameLocation, SaveRecord } from '@/types';
+
+vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
+
+interface Live {
+  gameplay: ReturnType<typeof useGameplay>;
+  gameData: ReturnType<typeof useGameData>;
+}
+
+const Expose = ({ expose }: { expose: (l: Live) => void }) => {
+  expose({ gameplay: useGameplay(), gameData: useGameData() });
+  return null;
+};
+
+const mount = () => {
+  let live: Live | null = null;
+  render(
+    <GameDataProvider>
+      <PlaceholderSessionProvider>
+        <GameplayProvider>
+          <Expose expose={(l) => { live = l; }} />
+        </GameplayProvider>
+      </PlaceholderSessionProvider>
+    </GameDataProvider>,
+  );
+  return () => {
+    if (!live) throw new Error('contexts not available (did the render throw?)');
+    return live as Live;
+  };
+};
+
+const bram: Entity = { id: 'bram', name: 'Bram', locations: ['cellar'] };
+const cellar = { id: 'cellar', name: 'Cellar', description: '' } as GameLocation;
+const might: Effect = {
+  id: 'might', name: 'Might', description: '', duration: { kind: 'time', hours: 2 },
+  statRows: [{ id: 'r', statId: 'vigor', facet: 'value', amount: 2 }], traitRows: [],
+};
+const ledger: EffectLedger = {
+  bram: [
+    { copyId: 'bram:might:9', effectId: 'might', startedAt: 9, endsAt: 11.5, values: { vigor: 2 } },
+    { copyId: 'bram:oath:1', effectId: 'oath', startedAt: 1, values: {} },
+  ],
+};
+
+const timeLeft = (live: () => Live) => effectViews(live().gameplay.effects, [might], ['bram'], live().gameplay.gameTime, (_h, id) => id)
+  .map((view) => view.hoursLeft);
+
+describe('Effect Copies in a save', () => {
+  it('come back from a save file with the same time left', async () => {
+    const live = mount();
+    await act(async () => { live().gameData.loadWorldData(worldFixture({ entities: [bram], locations: [cellar], effects: [might] })); });
+    await act(async () => {
+      live().gameplay.setGameTime(10);
+      live().gameplay.setEffects(ledger);
+    });
+    expect(timeLeft(live)).toEqual([1.5]);
+    await act(async () => { await live().gameplay.saveGame('slot', 'World', 'w1', 'effects-out'); });
+    const file = JSON.stringify(await getSaveRecord('effects-out'));
+    await putSaveRecord({ ...JSON.parse(file), id: 'effects-in' } as SaveRecord);
+
+    await act(async () => {
+      live().gameplay.setEffects({});
+      live().gameplay.setGameTime(0);
+    });
+    await act(async () => { await live().gameplay.loadGame('effects-in', [cellar], [], [bram]); });
+    expect(live().gameplay.effects).toEqual(ledger);
+    expect(timeLeft(live)).toEqual([1.5]);
+  });
+
+  it("go back to the turn's own when a snapshot is restored, as an undo does", async () => {
+    const live = mount();
+    await act(async () => { live().gameplay.setEffects(ledger); });
+    const before = live().gameplay.saveCurrentGameState();
+    await act(async () => { live().gameplay.setEffects({ bram: [...ledger.bram, { copyId: 'new', effectId: 'might', startedAt: 10, endsAt: 12, values: {} }] }); });
+    await act(async () => { live().gameplay.loadGameState(before, [cellar], { keepLiveHistory: true }); });
+    expect(live().gameplay.effects).toEqual(ledger);
+  });
+});
