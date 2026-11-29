@@ -24,7 +24,7 @@ The card and lorebook importers read the formats and fields SillyTavern reads. A
 
 ## Rulings
 
-Settled with the user on 2026-11-28. Q1–Q13 came from the grill; Q14–Q19 from the spec review; Q20–Q22 from the user's request for one import path.
+Settled with the user on 2026-11-28. Q1–Q13 came from the grill; Q14–Q19 from the spec review; Q20–Q22 from the user's request for one import path; Q23–Q24 from ticket landings.
 
 | # | Ruling |
 |---|---|
@@ -50,6 +50,8 @@ Settled with the user on 2026-11-28. Q1–Q13 came from the grill; Q14–Q19 fro
 | Q20 | A card's embedded lorebook imports through the same path as a bare lorebook file: one parse step and one store step. The card adds only what a bare file cannot know: the character's name for `{{char}}`, and the card name as the fallback book name |
 | Q21 | A card's embedded book that fails to store is named in the toast like a bare book that fails. The entity still lands |
 | Q22 | A card's embedded book takes the card's creator as its library author |
+| Q23 | The legacy-macro rewrite (Q16) also runs on every imported lorebook, bare or embedded, so a card's book still matches its bare form (Q20). Ticket 03 builds it |
+| Q24 | The World Editor's **Import file…** names a card's lorebook that it drops, in the same warning toast. This narrows Q18: the book is still dropped. Ticket 03 builds it |
 
 ## User Stories
 
