@@ -151,6 +151,11 @@ A new world entry, the **Effect**: a named condition that an entity holds for a 
 - R12. A Hidden Effect's bad-row diagnostic stays out of the player's game log. Test Bench and Test Code still report it.
 - R13. A Hidden Effect still moves bars, with the usual delta chips, and its traits show under their own names. Only text that names the Effect is hidden.
 - R14. Script surface: an `effects` table keyed by Effect name, like `currencies`. Each entry has id, name, description and tags (the shape `self` reuses), plus `apply(who, hours?)` and `remove(who)`. Holders read `effects` (name, tags, hours left or null for Permanent, copies; soonest end first) and call `removeEffects(tag)`. Writes queue as world writes and land through the settle at the inventory step. Reads show the state at the run's start. Tags match trimmed and case-insensitive. Scripts can read Hidden Effects.
+- R15. An item-applied copy keeps the face of the instance that applied it. A hidden instance's copy logs and lists as the item's hidden face, and an unidentified instance's copy uses its unidentified face, as timed rows do today. The copy records that face. This is apart from the per-Effect Hidden flag.
+- R16. After Use stat and trait rows lose `duration`; they are always permanent. The migration strips the field, and the item editor's After Use rows lose the Duration picker. Timed work goes through an apply-Effect row.
+- R17. When one item has several timed groups, each migrated Effect name carries the duration: "Potion (1 hour)", "Potion (30 minutes)", "Potion (1 hour 30 minutes)".
+- R18. Save conversion: rows of one group with different end times become one copy with the latest end time and merged deltas. A group split across stat owner and tree owner for the player goes on the stat owner.
+- R19. The save gains a format: a non-empty Effect ledger signals it. A prior reader drops the ledger, so deltas never reverse and stats misread.
 - R10. Refresh sets the end time from the new application's duration. A Permanent application therefore makes a timed copy Permanent.
 
 ## Testing Decisions
