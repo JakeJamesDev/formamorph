@@ -3,7 +3,7 @@
 import { randomUUID } from "@/lib/uuid";
 import type { Entity, Dictionary, Opening, LibraryDetails } from '@/types';
 import { readPngTextChunks } from './sdMetadata';
-import { convertLorebook } from './lorebookImport';
+import { importLorebook } from './lorebookImport';
 import { canonicalBuiltins } from './builtinPlaceholders';
 
 /** The subset of card fields we read. V2/V3 nest these under `data`; V1 is flat. */
@@ -88,7 +88,7 @@ function convertCard(data: TavernData): TavernImport {
   const entity = cardToEntity(data);
   // A book entry has no owning entity, so it names the character as plain text.
   const book = data.character_book
-    ? convertLorebook({ character_book: data.character_book }, { fallbackName: entity.name, character: entity.name })
+    ? importLorebook({ character_book: data.character_book }, { fallbackName: entity.name, character: entity.name })?.book ?? null
     : null;
   const author = str(data.creator);
   const tags = Array.isArray(data.tags) ? [...new Set(data.tags.map(str).filter(Boolean))] : [];

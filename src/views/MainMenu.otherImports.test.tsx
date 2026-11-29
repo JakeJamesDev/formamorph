@@ -129,6 +129,24 @@ describe('importing dictionaries from the Main Menu', () => {
     expect(report.lines).toEqual(["Couldn't import Gatehouse Lore.json.", 'The storage is full.']);
     expect(report.details).toContain('Encountered full disk');
   });
+
+  it('stores native, World Info and card-shaped files, and keeps one row for a listing picked twice', async () => {
+    await open();
+    const listed = { ...JSON.parse(await dictionaryFile('Listed Lore').text()), source: { sourceId: 'listing-lore' } };
+
+    pickDictionaries(
+      dictionaryFile('Native Lore'),
+      json('Info Lore.json', { entries: { 0: { uid: 0, key: ['well'], content: 'The well is dry.' } } }),
+      json('Card Lore.json', { spec: 'chara_card_v2', data: { name: 'Wren', character_book: { entries: [{ keys: ['gate'], content: '{{char}} waits.' }] } } }),
+      json('Listed Lore.json', listed),
+      json('Listed Lore again.json', listed),
+    );
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Imported 5 dictionaries.'));
+    const names = (await DictionaryStorageService.getDictionaryMetadata()).map((meta) => meta.name);
+    expect(names.filter((name) => ['Native Lore', 'Info Lore', 'Wren', 'Listed Lore'].includes(name)).sort())
+      .toEqual(['Info Lore', 'Listed Lore', 'Native Lore', 'Wren']);
+  });
 });
 
 describe('importing entities from the Main Menu', () => {
@@ -179,15 +197,30 @@ describe('importing entities from the Main Menu', () => {
     expect(report.details).toContain('Transaction aborted');
   });
 
-  it('keeps a card that stored when its lorebook fails', async () => {
+  it('keeps a card that stored when its lorebook fails, and names the lorebook as skipped', async () => {
     await open();
-    vi.spyOn(DictionaryStorageService, 'storeDictionary').mockRejectedValue(new Error('Transaction aborted'));
+    vi.spyOn(DictionaryStorageService, 'storeDictionary').mockRejectedValue(quotaError());
 
     pickEntities(tavernCard('Wren Watcher', true));
 
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Imported 1 entity.'));
-    expect(toast.warning).not.toHaveBeenCalled();
+    const report = await toastReport(toast.warning);
+    expect(report.lines).toEqual(['Imported 1 entity.', "Couldn't import the lorebook in Wren Watcher.json.", 'The storage is full.']);
+    expect(report.details).toContain('Encountered full disk');
+    expect((await EntityStorageService.getEntityMetadata()).map((meta) => meta.name)).toContain('Wren Watcher');
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("credits a card's lorebook to the card's creator in the library", async () => {
+    await open();
+
+    pickEntities(json('Wren Watcher.json', {
+      spec: 'chara_card_v2',
+      data: { name: 'Wren Watcher', creator: 'Rowan', character_book: { name: 'Gate Lore', entries: [{ keys: ['gate'], content: 'The gate sticks.' }] } },
+    }));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Imported 1 entity, 1 lorebook.'));
+    const book = (await DictionaryStorageService.getDictionaryMetadata()).find((meta) => meta.name === 'Gate Lore');
+    expect(book?.author).toBe('Rowan');
   });
 });
 

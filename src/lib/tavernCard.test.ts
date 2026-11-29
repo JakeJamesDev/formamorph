@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { readTavernCard } from './tavernCard';
+import { readTavernCard, readTavernJson } from './tavernCard';
 import { openingWeight } from './openings';
 import { CHARACTER_NAME, PLAYER_NAME } from './builtinPlaceholders';
+import { parseDictionaryImport } from './dictionaryFile';
+import type { Dictionary } from '@/types';
 
 const PNG_SIG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const enc = new TextEncoder();
@@ -161,5 +163,47 @@ Scenario: ${CHARACTER_NAME.token} with ${PLAYER_NAME.token}`);
     const entity = read({ data: { name: 'Bram', description: 'a smith', alternate_greetings: [] } });
     expect(entity).not.toHaveProperty('openings');
     expect(entity).not.toHaveProperty('openingWeights');
+  });
+});
+
+describe('a card lorebook imports as the same lorebook would as a bare file', () => {
+  const CARD_NAME = 'Wren';
+  const lorebooks: [string, Record<string, unknown>][] = [
+    ['a named spec book with book-level defaults', {
+      name: 'Gate Lore', description: 'What the watch knows.', scan_depth: 3, recursive_scanning: true,
+      entries: [
+        { keys: ['gate'], content: '{{char}} keeps the gate shut.', insertion_order: 2, position: 'after_char' },
+        { keys: ['oath', 'vow'], content: 'Sworn to {{user}}.', secondary_keys: ['night'], selective: true, selectiveLogic: 2, insertion_order: 1, position: 'before_char', scan_depth: 1 },
+        { keys: [], content: 'The town sleeps early.', constant: true, enabled: false, case_sensitive: true, extensions: { note: 'kept' } },
+      ],
+    }],
+    ['an unnamed book, named by the fallback', { entries: [{ keys: ['well'], content: 'The well is dry.' }] }],
+    ['a World Info export with legacy names', {
+      entries: {
+        0: { uid: 0, key: ['lamp', 'lantern'], keysecondary: ['oil'], selectiveLogic: 3, content: '<p>{{char}} trims the lamp.</p>', comment: 'Lamp', disable: false, order: 10, position: 0, matchWholeWords: true },
+        1: { uid: 1, key: 'bell, chime', content: 'The bell rings at dusk.', disable: true, order: 5, position: 1, excludeRecursion: true },
+      },
+    }],
+  ];
+
+  // Ids are random per import, so the comparison drops them.
+  const withoutIds = (book: Dictionary | null) => book && { ...book, id: '', entries: book.entries.map((e) => ({ ...e, id: '' })) };
+  const asCharacter = (book: Dictionary) => JSON.parse(JSON.stringify(withoutIds(book)).split(CHARACTER_NAME.token).join(CARD_NAME));
+  const card = (character_book: unknown) => ({ spec: 'chara_card_v2', data: { name: CARD_NAME, character_book } });
+
+  it.each(lorebooks)('%s', (_label, lorebook) => {
+    const bare = parseDictionaryImport(structuredClone(lorebook), CARD_NAME);
+    const fromJson = readTavernJson(JSON.stringify(card(lorebook)))!.book;
+    const fromPng = readTavernCard(png('chara', b64(JSON.stringify(card(lorebook)))))!.book;
+    expect(withoutIds(fromJson)).toEqual(asCharacter(bare));
+    expect(withoutIds(fromPng)).toEqual(asCharacter(bare));
+  });
+
+  it('writes the char macro as the card name, where the bare file keeps the chip', () => {
+    const [, lorebook] = lorebooks[0];
+    const bare = parseDictionaryImport(structuredClone(lorebook), CARD_NAME);
+    const fromCard = readTavernJson(JSON.stringify(card(lorebook)))!.book!;
+    expect(bare.entries.find((e) => e.key.includes('gate'))!.value).toBe(`${CHARACTER_NAME.token} keeps the gate shut.`);
+    expect(fromCard.entries.find((e) => e.key.includes('gate'))!.value).toBe(`${CARD_NAME} keeps the gate shut.`);
   });
 });

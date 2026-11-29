@@ -113,7 +113,18 @@ export interface LorebookOptions {
   character?: string;
 }
 
-export function convertLorebook(raw: unknown, { fallbackName, character }: LorebookOptions = {}): Dictionary | null {
+/** What a lorebook import gives. */
+export interface LorebookImport {
+  book: Dictionary;
+}
+
+/** The one lorebook entry point: bare lorebook files and card-embedded books both import through it. */
+export function importLorebook(raw: unknown, options: LorebookOptions = {}): LorebookImport | null {
+  const book = convertLorebook(raw, options);
+  return book ? { book } : null;
+}
+
+function convertLorebook(raw: unknown, { fallbackName, character }: LorebookOptions): Dictionary | null {
   if (!raw || typeof raw !== 'object') return null;
   const obj = raw as Record<string, unknown>;
   const data = (obj.data && typeof obj.data === 'object' ? obj.data : undefined) as Record<string, unknown> | undefined;

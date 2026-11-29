@@ -236,6 +236,8 @@ const WORLD_NOT_FOUND = 'World not found';
 const FIRST_RUN_WORLD_ID = 'emberwatch';
 /** How long the What's New load-time fetch waits; the dialog still applies its own wait on open. */
 const WHATS_NEW_PREFETCH_MS = 4000;
+/** The import toasts' noun for a dictionary, a bare file or a card's lorebook. */
+const DICTIONARY_NOUN = { one: 'dictionary', many: 'dictionaries' };
 
 
 /** The library's card-type tabs, with their icon + label, so the top switcher and the mobile bottom bar
@@ -1195,12 +1197,16 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
     }
   };
 
-  // Persist a dictionary and show its card — shared by the dictionary import and the lorebooks inside
-  // imported character cards.
-  const addDictionaryToLibrary = async (book: Dictionary, libraryDetails?: { author?: string }) => {
+  // The one store step for an imported book, from a bare dictionary file or a character card.
+  const storeImportedDictionary = async (book: Dictionary, links: ComponentFileLinks, libraryDetails?: { author?: string }) => {
+    // A file naming a listing refreshes the copy the player already holds, rather than adding a second row.
+    if (links.source?.sourceId) {
+      await storeComponentFile('dictionary', book, links, libraryDetails);
+      return;
+    }
     const now = new Date().toISOString();
     await DictionaryStorageService.storeDictionary({ id: book.id, name: book.name, createdAt: now, lastAccessed: now, data: book, libraryDetails });
-    setDictionaries(prev => [...prev, { id: book.id, name: book.name, entryCount: book.entries.length, createdAt: now, lastAccessed: now }]);
+    setDictionaries(prev => [...prev, { id: book.id, name: book.name, entryCount: book.entries.length, createdAt: now, lastAccessed: now, author: libraryDetails?.author, libraryDetails }]);
   };
 
   // Import one or more world `.json` files into the library. Bad files are skipped; a single combined
@@ -1276,7 +1282,6 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
   const importDictionaryFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = filesFrom(event);
     if (!files.length) return;
-    const dictionaryNoun = { one: 'dictionary', many: 'dictionaries' };
     const parsed: { book: Dictionary; links: ComponentFileLinks; libraryDetails?: { author?: string }; fileName: string }[] = [];
     let ok = 0;
     const skipped: SkippedImport[] = [];
@@ -1300,18 +1305,15 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
 
     for (const { book, links, libraryDetails, fileName } of parsed) {
       try {
-        // Through the same store either way: a file naming a listing refreshes the copy of it the player
-        // already holds, rather than leaving a batch import with two rows of one name.
-        if (links.source?.sourceId) await storeComponentFile('dictionary', book, links, libraryDetails);
-        else await addDictionaryToLibrary(book, libraryDetails);
+        await storeImportedDictionary(book, links, libraryDetails);
         ok++;
       } catch (error) {
         console.error('Error importing dictionary:', book.name, error);
-        skipped.push({ fileName, cause: storageCause(error, dictionaryNoun), error });
+        skipped.push({ fileName, cause: storageCause(error, DICTIONARY_NOUN), error });
       }
     }
     await refreshDictionaries();
-    if (ok || skipped.length) importReportToast(ok, skipped, dictionaryNoun);
+    if (ok || skipped.length) importReportToast(ok, skipped, DICTIONARY_NOUN);
   };
 
   // Import one or more character images (our WebP cards or SillyTavern PNGs) into the library. One combined
@@ -1375,8 +1377,14 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
             continue; // the card never landed, so its lorebook has nothing to attach to
           }
           if (book) {
-            try { await addDictionaryToLibrary(book); lorebooks++; }
-            catch (err) { console.error('Error adding lorebook for:', entity.name, err); } // the card still landed
+            // The card's creator is its book's author too. A failed book is skipped; the card still landed.
+            try {
+              await storeImportedDictionary(book, {}, libraryDetails?.author ? { author: libraryDetails.author } : undefined);
+              lorebooks++;
+            } catch (error) {
+              console.error('Error adding lorebook for:', entity.name, error);
+              skipped.push({ fileName: `the lorebook in ${fileName}`, cause: storageCause(error, DICTIONARY_NOUN), error });
+            }
           }
         }
       };
