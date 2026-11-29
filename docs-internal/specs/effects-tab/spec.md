@@ -27,6 +27,7 @@ Follows the closed Effects spec (`docs-internal/specs/effects/`). Its rulings st
 - Q18. Groups in Simple mode match Items: Add Group shows only in Advanced, and existing groups still show in the tree.
 - Q19. Author-facing Effect lists (the After Use select, Test Bench, script completions) follow tree order, still flat. Play order does not change.
 - Q20. The find bar gains a Group Name target for Effect groups, as for item groups.
+- Q21. Effects search results show in tree order with no drag grip. Reorder and regroup happen in the tree only. The Items search drag, which moves nothing under tree order, is a separate fix.
 
 ## Problem Statement
 
