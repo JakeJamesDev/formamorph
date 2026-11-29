@@ -156,6 +156,7 @@ A new world entry, the **Effect**: a named condition that an entity holds for a 
 - R17. When one item has several timed groups, each migrated Effect name carries the duration: "Potion (1 hour)", "Potion (30 minutes)", "Potion (1 hour 30 minutes)".
 - R18. Save conversion: rows of one group with different end times become one copy with the latest end time and merged deltas. A group split across stat owner and tree owner for the player goes on the stat owner.
 - R19. The save gains a format: a non-empty Effect ledger signals it. A prior reader drops the ledger, so deltas never reverse and stats misread. World and save format 15 name release 3.9.1 (the user's call).
+- R20. Test Code lists each Effect call a script makes, as it lists currency calls. It runs no Effect settle.
 - R10. Refresh sets the end time from the new application's duration. A Permanent application therefore makes a timed copy Permanent.
 
 ## Testing Decisions
