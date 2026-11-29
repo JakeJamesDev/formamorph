@@ -147,6 +147,7 @@ A new world entry, the **Effect**: a named condition that an entity holds for a 
 - R7. The Effects manager is a system node inside the Items tab, like Currencies and Equipment. It reuses the item row editors, so it adds no new visual pattern.
 - R8. 01 records `additive` in the world type decisions: both fields are plain additions an older reader skips (the newer-content-gate break rule). Ticket 02 records the new world format, because removing timed rows from items is a change a 3.9 reader misreads.
 - R9. Log lines read "<Effect> started" and "<Effect> ended", with the stat delta lines under the Effect's name. The Effects section is one list of Effect Copies and old timed rows, soonest end first.
+- R10. Refresh sets the end time from the new application's duration. A Permanent application therefore makes a timed copy Permanent.
 
 ## Testing Decisions
 
