@@ -109,7 +109,7 @@ export const NEWER_CONTENT_ERROR = 'NewerContentError';
 /** Content this app cannot read, refused at its boundary. */
 export class NewerContentError extends WrittenImportError {
   constructor(readonly kind: ContentKind, readonly format: number) {
-    super(`This ${KIND_NOUNS[kind]} needs a newer Formamorph.`);
+    super(`This ${KIND_NOUNS[kind]} requires a Formamorph update.`);
     this.name = NEWER_CONTENT_ERROR;
   }
 }

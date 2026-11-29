@@ -727,7 +727,7 @@ describe('useDownloadCoordinator', () => {
       await waitFor(() => expect(result.current.coord.pendingDownload).not.toBeNull());
       expect(result.current.worlds).toHaveLength(1);
       expect(result.current.coord.pendingDownload?.failures)
-        .toEqual([{ id: 'add-1', name: 'Extra', message: 'This entity needs a newer Formamorph.' }]);
+        .toEqual([{ id: 'add-1', name: 'Extra', message: 'This entity requires a Formamorph update.' }]);
       expect(saveDownloadToLibrary.mock.calls.map((call) => call[2].sourceId)).toEqual(['add-1', 'add-2']);
       expect(requestClientUpdate).not.toHaveBeenCalled();
     });

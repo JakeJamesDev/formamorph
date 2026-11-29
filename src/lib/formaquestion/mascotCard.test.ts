@@ -103,7 +103,7 @@ describe('a refused mascot card', () => {
   });
 
   it('refuses a newer format', () => {
-    expect(() => parseMascotCardData(edited('format', 3))).toThrow('This mascot card needs a newer Formamorph.');
+    expect(() => parseMascotCardData(edited('format', 3))).toThrow('This mascot card requires a Formamorph update.');
   });
 
   it.each<[string, unknown]>([

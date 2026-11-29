@@ -34,7 +34,7 @@ describe('a locked library tile', () => {
     const onSelect = view(locked(), layout);
 
     expect(screen.getByText('Glass Archive')).toBeTruthy();
-    expect(screen.getByText('Needs a newer Formamorph')).toBeTruthy();
+    expect(screen.getByText('Update Required')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Update' }));
 
     expect(requestClientUpdate).toHaveBeenCalledWith({ feature: 'This world', minVersion: '' });

@@ -84,6 +84,8 @@ export interface ListingDetails {
   visibility?: ListingVisibility;
   /** The format the listing's content needs now. Absent for an Avatar and against an older server. */
   format?: number;
+  /** The first release that reads `format`, when the server knows it. */
+  minVersion?: string;
   /** The listing ids a world requires today, resolved or not. */
   requiredDependencies?: string[];
   /** The worlds a component is offered for today, with the world author's answer to each. */
@@ -1153,6 +1155,7 @@ class WorldStorageService {
           modelLicense: body.data?.modelLicense,
           visibility: body.data?.visibility,
           ...(typeof body.data?.format === 'number' ? { format: body.data.format } : {}),
+          ...(typeof body.data?.min_version === 'string' && body.data.min_version ? { minVersion: body.data.min_version } : {}),
           requiredDependencies: (body.data?.requiredDependencies ?? []).map(
             (row: { id?: string } | string) => (typeof row === 'string' ? row : String(row?.id ?? '')),
           ).filter(Boolean),

@@ -107,7 +107,7 @@ describe('sanitize / compat', () => {
   it('refuses a newer format', () => {
     const shared = buildSharedPreset(base, APP);
     const r = parseSharedJson(JSON.stringify({ ...shared, format: 99 }), APP);
-    expect(r).toEqual({ ok: false, warnings: [], error: 'This prompt preset needs a newer Formamorph.' });
+    expect(r).toEqual({ ok: false, warnings: [], error: 'This prompt preset requires a Formamorph update.' });
   });
 
   it('reads the plain-string reasoning an older export carried, folding none into the switch', () => {

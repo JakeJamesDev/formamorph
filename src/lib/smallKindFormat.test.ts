@@ -83,7 +83,7 @@ describe.each(CASES)('the $kind file', (entry) => {
     expect(() => read(released)).not.toThrow();
   });
 
-  const refusal = `This ${NOUNS[kind]} needs a newer Formamorph.`;
+  const refusal = `This ${NOUNS[kind]} requires a Formamorph update.`;
 
   it('refuses a higher format, whatever else the file holds', () => {
     const newer = { formamorphKind: kind, format: SMALL_KIND_FORMATS[kind] + 1, appVersion: '99.0.0' };

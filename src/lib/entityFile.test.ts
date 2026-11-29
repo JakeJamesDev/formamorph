@@ -266,7 +266,7 @@ describe('importing a character card from a newer Formamorph', () => {
 
   it('refuses a card in a newer format', async () => {
     const newer = { ...buildEntityCardData(entity), format: READABLE_FORMATS.entity + 1 };
-    await expect(importCharacterFile(cardFile(newer))).rejects.toThrow('This entity needs a newer Formamorph.');
+    await expect(importCharacterFile(cardFile(newer))).rejects.toThrow('This entity requires a Formamorph update.');
   });
 
   it("opens a newer app's card whose shape this app reads, and a released card with only `version`", async () => {

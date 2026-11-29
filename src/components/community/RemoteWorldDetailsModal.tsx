@@ -186,7 +186,7 @@ export function RemoteWorldDetailsModal({
   const [associations, setAssociations] = useState<WorldAssociation[] | undefined>(undefined);
   const [listingVisibility, setListingVisibility] = useState<ListingVisibility | undefined>(undefined);
   // The format the listing read answered with, which outranks the catalog row's. A cached read never sets it.
-  const [freshFormat, setFreshFormat] = useState<number | undefined>(undefined);
+  const [freshFormat, setFreshFormat] = useState<{ format: number; minVersion?: string } | undefined>(undefined);
   // The author's waiting update as the listing read says, undefined until it answers.
   const [pendingUpdate, setPendingUpdate] = useState<PendingUpdate | null | undefined>(undefined);
   const [tab, setTab] = useState<ChangelogTab>('comments');
@@ -376,7 +376,7 @@ export function RemoteWorldDetailsModal({
       onAnonymousLikes?.(fresh.details.anonymousLikes);
       // Read now, never from the disk cache: a marker clears when the likes behind it age out.
       setFreshLikesMarker(fresh.details.likesMarker);
-      setFreshFormat(fresh.details.format);
+      setFreshFormat(fresh.details.format === undefined ? undefined : { format: fresh.details.format, minVersion: fresh.details.minVersion });
       apply(fresh.details);
     } else if (fresh.status === 'gone' || !cached) {
       apply(null);
@@ -539,13 +539,13 @@ export function RemoteWorldDetailsModal({
   // Shown only where the shell installs; the website's downloads are files.
   const installs = capabilities.localLibrary && Boolean(onContextualDownload);
   const need = world && installs
-    ? listingNeed(freshFormat === undefined ? world : { ...world, format: freshFormat })
+    ? listingNeed(freshFormat === undefined ? world : { ...world, format: freshFormat.format, min_version: freshFormat.minVersion })
       ?? requiredSourceNeed(world, downloadPlan.dependencies)
     : undefined;
   const supporter = world && {
     world, kind: kindOf(world), signedIn: isAuthenticated, downloadState: downloadStateForWorld(world),
   };
-  const needLine = need && <NeedsVersion kind={need.kind} format={need.format} subject={need.subject} inline />;
+  const needLine = need && <NeedsVersion kind={need.kind} format={need.format} minVersion={need.minVersion} subject={need.subject} inline />;
   // Drawn after the whole action block, so no button moves for it.
   const needState = world && needLine && (isSupporterOnly(world) && supporter
     ? <SupporterNeedsVersion {...supporter}>{needLine}</SupporterNeedsVersion>

@@ -41,6 +41,6 @@ describe('the Worlds merge', () => {
 
     const [row] = await WorldStorageService.getWorldMetadata({ includeHidden: true });
     expect(row).toMatchObject({ id: 'w-newer', name: 'Glass Archive', sourceId: 'srv-9', tags: [], lockedFormat: READABLE_FORMATS.world + 1 });
-    await expect(WorldStorageService.getWorldData('w-newer')).rejects.toThrow('needs a newer Formamorph');
+    await expect(WorldStorageService.getWorldData('w-newer')).rejects.toThrow('requires a Formamorph update');
   });
 });

@@ -4,15 +4,19 @@ import { requestClientUpdate } from '@/components/modals/UpdateRequiredDialog';
 
 const SUBJECTS: Partial<Record<ContentKind, string>> = { world: 'This world', save: 'This save', entity: 'This entity', dictionary: 'This dictionary' };
 
-/** The short line a locked tile or listing shows. */
-export function needsVersionText(kind: ContentKind, format: number): string {
-  const release = formatRelease(kind, format);
-  return release ? `Needs ${release}` : 'Needs a newer Formamorph';
+/** The release to name: this app's own table, else the server's `min_version` for a listing. */
+const releaseOf = (kind: ContentKind, format: number, minVersion?: string): string | undefined =>
+  formatRelease(kind, format) ?? (minVersion || undefined);
+
+/** The short label a locked tile or listing shows. */
+export function needsVersionText(kind: ContentKind, format: number, minVersion?: string): string {
+  const release = releaseOf(kind, format, minVersion);
+  return release ? `Requires ${release}` : 'Update Required';
 }
 
 /** Raise the Update Required dialog for content this app cannot read. */
-export function offerContentUpdate(kind: ContentKind, format: number): void {
-  requestClientUpdate({ feature: SUBJECTS[kind] ?? 'This content', minVersion: formatRelease(kind, format) ?? '' });
+export function offerContentUpdate(kind: ContentKind, format: number, minVersion?: string): void {
+  requestClientUpdate({ feature: SUBJECTS[kind] ?? 'This content', minVersion: releaseOf(kind, format, minVersion) ?? '' });
 }
 
 /**

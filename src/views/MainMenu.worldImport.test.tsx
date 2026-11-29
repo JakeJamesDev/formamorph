@@ -81,7 +81,7 @@ describe('importing worlds from the Main Menu', () => {
     importFiles(new File([JSON.stringify(newer)], 'Far Shore.json', { type: 'application/json' }));
 
     const report = await toastReport(toast.error);
-    expect(report.lines).toEqual(["Couldn't import Far Shore.json.", 'This world needs a newer Formamorph.']);
+    expect(report.lines).toEqual(["Couldn't import Far Shore.json.", 'This world requires a Formamorph update.']);
     expect(await libraryNames()).toEqual(before);
   });
 

@@ -89,7 +89,12 @@ describe('a card for a listing this app cannot read', () => {
     expect(download).toBeDisabled();
     fireEvent.click(download);
     expect(onDownload).not.toHaveBeenCalled();
-    expect(screen.getByText('Needs a newer Formamorph')).toBeInTheDocument();
+    expect(screen.getByText('Update Required')).toBeInTheDocument();
+  });
+
+  it('names the release the server sends with the listing', () => {
+    card(listing({ format: NEWER, min_version: '3.10.0' }));
+    expect(screen.getByText('Requires 3.10.0')).toBeInTheDocument();
   });
 
   it('offers Update without opening the listing', () => {
@@ -180,7 +185,7 @@ describe('the details of a listing this app cannot read', () => {
 
     expect(await screen.findByRole('button', { name: 'Re-download World' })).toBeDisabled();
     expect(screen.queryByText('Update Available')).not.toBeInTheDocument();
-    expect(screen.getByText('Needs a newer Formamorph')).toBeInTheDocument();
+    expect(screen.getByText('Update Required')).toBeInTheDocument();
   });
 
   it('takes the fresh listing read over an older catalog row', async () => {
@@ -188,14 +193,14 @@ describe('the details of a listing this app cannot read', () => {
       .mockResolvedValue({ status: 'ok', details: { anonymousLikes: false, changelog: [], format: NEWER } });
     details(listing());
 
-    expect(await screen.findByText('Needs a newer Formamorph')).toBeInTheDocument();
+    expect(await screen.findByText('Update Required')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Download World' })).toBeDisabled();
   });
 
   it('draws the state after the actions of a tall listing, outside the block that pins Download', async () => {
     details(listing({ kind: 'entity', format: READABLE_FORMATS.entity + 1 }));
 
-    const state = await screen.findByText('Needs a newer Formamorph');
+    const state = await screen.findByText('Update Required');
     const pinned = screen.getByRole('button', { name: 'Download Entity' }).closest('.mt-auto');
     expect(pinned).not.toBeNull();
     expect(pinned).not.toContainElement(state);
@@ -205,7 +210,7 @@ describe('the details of a listing this app cannot read', () => {
     vi.spyOn(WorldStorageService, 'fetchDependencies').mockResolvedValue([source(READABLE_FORMATS.dictionary + 1)]);
     details(listing());
 
-    expect(await screen.findByText('Shared Lore: Needs a newer Formamorph')).toBeInTheDocument();
+    expect(await screen.findByText('Shared Lore: Update Required')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Download World/ })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Update' }));
     expect(requestClientUpdate).toHaveBeenCalledWith({ feature: 'This dictionary', minVersion: '' });
@@ -216,7 +221,7 @@ describe('the details of a listing this app cannot read', () => {
     details(listing());
 
     expect(await screen.findByRole('button', { name: /^Download World \+ 1 Item/ })).toBeEnabled();
-    expect(screen.queryByText(/Needs a newer/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Update Required/)).not.toBeInTheDocument();
   });
 });
 
@@ -229,7 +234,7 @@ describe('linked content this app cannot read', () => {
   it('says so on a required row, in place of Included', () => {
     render(<DownloadLinkedContent review={planFor([source(READABLE_FORMATS.dictionary + 1)], [])} />);
 
-    expect(screen.getByText('Dictionary · Needs a newer Formamorph')).toBeInTheDocument();
+    expect(screen.getByText('Dictionary · Update Required')).toBeInTheDocument();
     expect(screen.queryByText(/Included/)).not.toBeInTheDocument();
   });
 
@@ -245,7 +250,7 @@ describe('linked content this app cannot read', () => {
     const list = screen.getByRole('tabpanel');
     expect(within(list).getByRole('checkbox', { name: 'New Ferryman' })).toBeDisabled();
     expect(within(list).getByRole('checkbox', { name: 'Old Ferryman' })).toBeEnabled();
-    expect(within(list).getByText('Entity · ann · Needs a newer Formamorph')).toBeInTheDocument();
+    expect(within(list).getByText('Entity · ann · Update Required')).toBeInTheDocument();
   });
 });
 

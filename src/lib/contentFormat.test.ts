@@ -30,7 +30,7 @@ describe('the gate', () => {
   it('throws a written refusal for content it cannot read', () => {
     const newer = { ...plainWorld, format: READABLE_FORMATS.world + 1 };
     expect(() => assertReadable('world', newer)).toThrow(NewerContentError);
-    expect(() => assertReadable('world', newer)).toThrow('This world needs a newer Formamorph.');
+    expect(() => assertReadable('world', newer)).toThrow('This world requires a Formamorph update.');
     expect(assertReadable('world', plainWorld)).toBe(plainWorld);
   });
 

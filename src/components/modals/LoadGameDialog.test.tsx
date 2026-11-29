@@ -105,7 +105,7 @@ describe('saves in a newer format', () => {
     fireEvent.change(document.getElementById('save-upload')!, { target: { files: [fileOf({ formamorphKind: 'save', ...file })] } });
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
-    expect(toastTexts(toast.error)).toEqual(["Couldn't import harbor.json.This save needs a newer Formamorph.View Details →"]);
+    expect(toastTexts(toast.error)).toEqual(["Couldn't import harbor.json.This save requires a Formamorph update.View Details →"]);
     expect(db.putSaveRecord).not.toHaveBeenCalled();
   });
 
@@ -140,7 +140,7 @@ describe('saves in a newer format', () => {
 
     fireEvent.click(screen.getByText('Harbor Night'));
     expect(screen.queryByRole('button', { name: 'Load save “Harbor Night”' })).toBeNull();
-    expect(screen.getByText('Needs a newer Formamorph')).toBeTruthy();
+    expect(screen.getByText('Update Required')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Update' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Export save “Harbor Night”' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Delete save “Harbor Night”' })).toBeTruthy();

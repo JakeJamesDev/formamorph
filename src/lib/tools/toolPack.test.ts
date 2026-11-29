@@ -46,7 +46,7 @@ describe('the Tool pack', () => {
 
   it('refuses a pack from a newer format', () => {
     const newer = JSON.stringify({ formamorphKind: 'toolPack', format: 3, appVersion: '99.0.0', tools: [script] });
-    expect(() => parseToolPack(newer)).toThrow('This Tool pack needs a newer Formamorph.');
+    expect(() => parseToolPack(newer)).toThrow('This Tool pack requires a Formamorph update.');
   });
 
   it('drops a malformed Tool with a warning and keeps the rest', () => {

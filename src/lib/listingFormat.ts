@@ -10,6 +10,8 @@ import type { WorldRecord } from '@/components/WorldDetails';
 export interface ListingNeed {
   kind: ContentKind;
   format: number;
+  /** The first release that reads `format`, from the server's `min_version`. */
+  minVersion?: string;
   /** The required source that needs it, named when the listing itself reads. */
   subject?: string;
 }
@@ -19,7 +21,9 @@ export function listingNeed(listing: WorldRecord): ListingNeed | undefined {
   const kind = kindOf(listing);
   if (kind === 'model') return undefined;
   const format = lockedFormat(kind, listing);
-  return format === undefined ? undefined : { kind, format };
+  if (format === undefined) return undefined;
+  const minVersion = typeof listing.min_version === 'string' && listing.min_version ? listing.min_version : undefined;
+  return { kind, format, ...(minVersion ? { minVersion } : {}) };
 }
 
 /** The state to show for a listing: a refused one offers no update, so a held copy reads as current. */

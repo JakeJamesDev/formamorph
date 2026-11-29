@@ -149,7 +149,7 @@ describe('useDeviceDownload', () => {
     await act(async () => { await result.current.download(listing); });
 
     expect(mocks.downloadBlob).not.toHaveBeenCalled();
-    expect(toastTexts(vi.mocked(toast.error)).join(' ')).toContain(`This ${kind} needs a newer Formamorph.`);
+    expect(toastTexts(vi.mocked(toast.error)).join(' ')).toContain(`This ${kind} requires a Formamorph update.`);
   });
 
   it('writes existing entity cards and dictionary files in their importable formats', async () => {
@@ -271,7 +271,7 @@ describe('useDeviceDownload', () => {
 
     await act(async () => { await result.current.download(presetListing); });
 
-    expect(toastTexts(vi.mocked(toast.error)).join()).toContain('This prompt preset needs a newer Formamorph.');
+    expect(toastTexts(vi.mocked(toast.error)).join()).toContain('This prompt preset requires a Formamorph update.');
     expect(mocks.downloadBlob).not.toHaveBeenCalled();
   });
 

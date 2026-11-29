@@ -104,7 +104,7 @@ describe('a refused mascot card file', () => {
   it('refuses a card from a newer format', async () => {
     const json = JSON.stringify({ formamorphKind: 'mascot', version: 9, appVersion: '9.0.0', images: [], rig: {} });
     await expect(readMascotCard(new Blob([embedEntityCard(webp(), json, { w: 1, h: 1 })])))
-      .rejects.toThrow('This mascot card needs a newer Formamorph.');
+      .rejects.toThrow('This mascot card requires a Formamorph update.');
   });
 
   it('refuses a card with a bad field by name', async () => {

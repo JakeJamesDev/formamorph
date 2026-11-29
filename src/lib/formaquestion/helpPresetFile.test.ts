@@ -237,7 +237,7 @@ describe('parseHelpPresetFile', () => {
   });
 
   it('refuses a newer format', () => {
-    expect(refused({ ...good(), format: 3 })).toThrow('This Formaquestion preset needs a newer Formamorph.');
+    expect(refused({ ...good(), format: 3 })).toThrow('This Formaquestion preset requires a Formamorph update.');
   });
 
   it.each([

@@ -202,6 +202,7 @@ export const RemoteWorldCard = memo(function RemoteWorldCard({
           <NeedsVersion
             kind={need.kind}
             format={need.format}
+            minVersion={need.minVersion}
             inline={layout !== 'split'}
             // Clear of the name and the hover actions: beside Download on wide art, between the two on tall art.
             className={cn(

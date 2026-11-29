@@ -245,7 +245,7 @@ describe('app writes that keep the stored content', () => {
     await writtenByNewerApp(WORLD);
     await restoreOf(WORLD);
 
-    await expect(WorldStorageService.updateWorldContent('w1', (data) => ({ ...data, entities: [] }))).rejects.toThrow('needs a newer Formamorph');
+    await expect(WorldStorageService.updateWorldContent('w1', (data) => ({ ...data, entities: [] }))).rejects.toThrow('requires a Formamorph update');
     expect(dataFormat(await rawRecord('worlds', 'w1'))).toBe(READABLE_FORMATS.world + 1);
   });
 });

@@ -91,8 +91,8 @@ describe('a dictionary file’s placeholders', () => {
 describe('parseDictionaryFile', () => {
   it('refuses a file in a newer format, through either reader', () => {
     const newer = { ...buildDictionaryFile(book()), format: READABLE_FORMATS.dictionary + 1 };
-    expect(() => parseDictionaryFile(newer)).toThrow('This dictionary needs a newer Formamorph.');
-    expect(() => parseDictionaryImport(newer)).toThrow('This dictionary needs a newer Formamorph.');
+    expect(() => parseDictionaryFile(newer)).toThrow('This dictionary requires a Formamorph update.');
+    expect(() => parseDictionaryImport(newer)).toThrow('This dictionary requires a Formamorph update.');
   });
 
   it("reads a newer app's file whose shape this app reads, and a released file with only `version`", () => {

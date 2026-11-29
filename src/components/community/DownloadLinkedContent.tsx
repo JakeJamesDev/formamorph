@@ -17,7 +17,7 @@ const TAB_NOTES = {
   community: "Other authors offer these add-ons for this world. The world author hasn't reviewed them.",
 } as const;
 
-const needText = (need: ListingNeed): string => needsVersionText(need.kind, need.format);
+const needText = (need: ListingNeed): string => needsVersionText(need.kind, need.format, need.minVersion);
 
 /** Who published a listing, for the line under its name. */
 const authorOf = (listing: AddonRow): string => listing.author?.username || 'Another author';

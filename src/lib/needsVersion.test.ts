@@ -5,24 +5,35 @@ vi.mock('@/components/modals/UpdateRequiredDialog', () => ({ requestClientUpdate
 
 import { NewerContentError, READABLE_FORMATS } from './contentFormat';
 import { WORLD_FORMATS } from './worldFormat';
-import { needsVersionText, offerNewerContentUpdate } from './needsVersion';
+import { needsVersionText, offerContentUpdate, offerNewerContentUpdate } from './needsVersion';
 
 afterEach(() => requestClientUpdate.mockClear());
 
 describe('needsVersionText', () => {
   it('names the release when the format has one', () => {
     const known = WORLD_FORMATS.at(-1)!;
-    expect(needsVersionText('world', known.format)).toBe(`Needs ${known.release}`);
+    expect(needsVersionText('world', known.format)).toBe(`Requires ${known.release}`);
   });
 
-  it('says a newer Formamorph when no release is known', () => {
-    expect(needsVersionText('world', READABLE_FORMATS.world + 1)).toBe('Needs a newer Formamorph');
+  it('says Update Required when no release is known', () => {
+    expect(needsVersionText('world', READABLE_FORMATS.world + 1)).toBe('Update Required');
+  });
+
+  it('names the server release for a format past this app', () => {
+    expect(needsVersionText('world', READABLE_FORMATS.world + 1, '3.10.0')).toBe('Requires 3.10.0');
+  });
+});
+
+describe('offerContentUpdate', () => {
+  it('hands the server release to the Update Required dialog', () => {
+    offerContentUpdate('entity', READABLE_FORMATS.entity + 1, '3.10.0');
+    expect(requestClientUpdate).toHaveBeenCalledWith({ feature: 'This entity', minVersion: '3.10.0' });
   });
 });
 
 describe('offerNewerContentUpdate', () => {
   it('raises the update offer for a newer-content refusal, from a worker reply too', () => {
-    const fromWorker = Object.assign(new Error('This world needs a newer Formamorph.'), {
+    const fromWorker = Object.assign(new Error('This world requires a Formamorph update.'), {
       name: 'NewerContentError', kind: 'world', format: READABLE_FORMATS.world + 1,
     });
 
