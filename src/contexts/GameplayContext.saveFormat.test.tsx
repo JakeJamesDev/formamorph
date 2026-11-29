@@ -5,7 +5,7 @@ import { render, act } from '@testing-library/react';
 import { GameplayProvider, useGameplay } from './GameplayContext';
 import { GameDataProvider } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
-import { getSaveRecord, putSaveRecord } from '@/components/modals/dbUtils';
+import { copySaveRecord, getSaveRecord } from '@/components/modals/dbUtils';
 import { SAVE_FORMAT } from '@/lib/saveFormat';
 import type { SaveRecord } from '@/types';
 import legacySave from '@/lib/__fixtures__/legacy-save-1.2.1.json';
@@ -44,7 +44,7 @@ describe('loading a stored save by its format', () => {
     await act(async () => { live().setOpeningAction('I walk the pier.'); });
     await act(async () => { await live().saveGame('slot', 'World', 'w1', 'newer'); });
     const stored = await getSaveRecord('newer') as SaveRecord;
-    await putSaveRecord({ ...stored, format: SAVE_FORMAT + 1 } as SaveRecord);
+    await copySaveRecord({ ...stored, format: SAVE_FORMAT + 1 } as SaveRecord);
 
     await act(async () => { live().setOpeningAction('Stale.'); });
     let loaded: boolean | undefined;
@@ -57,7 +57,7 @@ describe('loading a stored save by its format', () => {
 
   it('still loads a released numeric-version save', async () => {
     const live = mount();
-    await putSaveRecord({ ...legacySave, id: 'legacy' } as unknown as SaveRecord);
+    await copySaveRecord({ ...legacySave, id: 'legacy' } as unknown as SaveRecord);
     await act(async () => { expect(await live().loadGame('legacy', [])).toBe(true); });
     expect(update.requestClientUpdate).not.toHaveBeenCalled();
   });
@@ -67,7 +67,7 @@ describe('loading a stored save by its format', () => {
     await act(async () => { live().setOpeningAction('I walk the pier.'); });
     await act(async () => { await live().saveGame('slot', 'World', 'w1', 'readable'); });
     const stored = await getSaveRecord('readable') as SaveRecord;
-    await putSaveRecord({ ...stored, format: SAVE_FORMAT } as SaveRecord);
+    await copySaveRecord({ ...stored, format: SAVE_FORMAT } as SaveRecord);
 
     await act(async () => { live().setOpeningAction('Stale.'); });
     await act(async () => { expect(await live().loadGame('readable', [])).toBe(true); });

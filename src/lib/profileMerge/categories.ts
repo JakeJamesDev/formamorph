@@ -7,7 +7,7 @@ import type { SaveRecord } from '@/types';
 import { getAllReadable } from '@/lib/idb';
 import { libraryRevision } from '@/lib/linkedContent';
 import { STORE_TARGETS } from '@/lib/backupRestore';
-import { getAllSaveRecords, getOrder, getSaveRecord, putSaveRecord, setOrder } from '@/components/modals/dbUtils';
+import { getAllSaveRecords, getOrder, getSaveRecord, copySaveRecord, setOrder } from '@/components/modals/dbUtils';
 import { openWorldLibrary, readAllWorldMeta } from '@/lib/worldLibrary';
 import type { IdRecord } from '@/lib/backupIndex';
 import type { SaveMeta } from '@/lib/saveOrdering';
@@ -108,7 +108,7 @@ function savesCategory(bridge: ProfileMergeBridge): MergeCategory {
     copy: async (item) => {
       // The AppData profile wrote this record as a SaveRecord; the read boundary migrates its shape on load.
       const record = (await readRecord(bridge, MERGE_KEYS.saves, item.id)) as unknown as SaveRecord;
-      await putSaveRecord(importedSave(record, await getSaveRecord(item.id)));
+      await copySaveRecord(importedSave(record, await getSaveRecord(item.id)));
     },
     finish: appendImportedSaves,
   };

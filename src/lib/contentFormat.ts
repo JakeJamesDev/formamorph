@@ -130,6 +130,12 @@ export function stampContent(kind: ContentKind, content: object): Record<string,
   return { ...stampFields(kind, rest), ...rest };
 }
 
+/** `content` as a library write stores it: no file stamp, and `format` set to what its shape needs now. */
+export function withStoredFormat<T extends object>(kind: ContentKind, content: T): T {
+  const { [KIND_FIELD]: _kind, [FORMAT_FIELD]: _format, ...rest } = content as Record<string, unknown>;
+  return { ...rest, [FORMAT_FIELD]: WRITTEN_FORMATS[kind](rest) } as T;
+}
+
 /** The three standard fields a file of `kind` holding `content` (with no stamp of its own) starts with. */
 export function stampFields<K extends ContentKind>(kind: K, content: object): { formamorphKind: K; format: number; appVersion: string } {
   return { [KIND_FIELD]: kind, [FORMAT_FIELD]: WRITTEN_FORMATS[kind](content), [APP_VERSION_FIELD]: APP_VERSION };

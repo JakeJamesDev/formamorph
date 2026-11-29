@@ -609,8 +609,18 @@ async function putRaw(store: string, record: object): Promise<void> {
 
 const NEWER = READABLE_FORMATS.world + 1;
 
+/** Write `record` and its row as a backup restore or profile merge does: as it is, stamp included. */
+async function restoreWorld(record: StoredWorldRecord): Promise<void> {
+  const db = await openWorldLibrary();
+  try {
+    await putWorldRecords(db, [record]);
+  } finally {
+    db.close();
+  }
+}
+
 describe('a world in a newer format', () => {
-  /** A downloaded world a newer app wrote: a listing link, a cover, tags and a linked copy. */
+  /** A world a newer app stored, then restored here: a listing link, a cover, tags and a linked copy. */
   const newerWorld = (): StoredWorldRecord => world('n', {
     description: 'Glass halls.', thumbnail: 'data:image/png;base64,AAA', sourceId: 'srv-n', downloadedAt: 'D1',
     sourceUpdatedAt: 'U1', sourceAuthorId: 'u-ann', supporterCopy: { listingId: 'srv-n', accountId: 'acc', revision: 1 },
@@ -622,7 +632,7 @@ describe('a world in a newer format', () => {
   });
 
   it('lists as a locked row that keeps every record field and nothing read from the content', async () => {
-    await WorldStorageService.storeWorld(newerWorld());
+    await restoreWorld(newerWorld());
 
     const [row] = await WorldStorageService.getWorldMetadata({ includeHidden: true });
 
@@ -637,13 +647,13 @@ describe('a world in a newer format', () => {
   });
 
   it('refuses to open by id, which is how a save opens its world too', async () => {
-    await WorldStorageService.storeWorld(newerWorld());
+    await restoreWorld(newerWorld());
 
     await expect(WorldStorageService.getWorldData('n')).rejects.toBeInstanceOf(NewerContentError);
   });
 
   it('can be deleted', async () => {
-    await WorldStorageService.storeWorld(newerWorld());
+    await restoreWorld(newerWorld());
 
     await WorldStorageService.deleteWorld('n');
 
@@ -652,7 +662,7 @@ describe('a world in a newer format', () => {
   });
 
   it('opens once readable content is stored over it, and keeps its listing link', async () => {
-    await WorldStorageService.storeWorld(newerWorld());
+    await restoreWorld(newerWorld());
 
     // An update writes the same id; the listing link is sticky, so it comes from the locked row.
     await WorldStorageService.storeWorld(world('n'));
@@ -664,7 +674,7 @@ describe('a world in a newer format', () => {
   });
 
   it('stays locked on list while its format is above this app', async () => {
-    await WorldStorageService.storeWorld(newerWorld());
+    await restoreWorld(newerWorld());
     await WorldStorageService.getWorldMetadata();
 
     const [row] = await WorldStorageService.getWorldMetadata({ includeHidden: true });

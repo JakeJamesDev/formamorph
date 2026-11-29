@@ -7,7 +7,7 @@ const toast = vi.hoisted(() => ({ info: vi.fn(), success: vi.fn(), error: vi.fn(
 vi.mock('react-toastify', () => ({ toast, ToastContainer: () => null }));
 
 const db = vi.hoisted(() => ({
-  getAllSaveRecords: vi.fn(), deleteSaveRecord: vi.fn(), putSaveRecord: vi.fn(),
+  getAllSaveRecords: vi.fn(), deleteSaveRecord: vi.fn(), putSaveRecord: vi.fn(), copySaveRecord: vi.fn(),
   migrateLegacySaves: vi.fn(), getOrder: vi.fn(), setOrder: vi.fn(),
 }));
 vi.mock('./dbUtils', () => db);
@@ -188,7 +188,7 @@ describe('saves moved from another device', () => {
 
   it('rebinds a stored save to the installed world and cold-loads it there', async () => {
     db.getAllSaveRecords.mockResolvedValue([moved]);
-    db.putSaveRecord.mockResolvedValue(undefined);
+    db.copySaveRecord.mockResolvedValue(undefined);
     const onLoad = vi.fn();
     render(<LoadGameDialog open onOpenChange={() => {}} onLoad={onLoad} />);
 
@@ -196,7 +196,7 @@ describe('saves moved from another device', () => {
     fireEvent.click(await screen.findByText('Harbor Night'));
 
     await waitFor(() => expect(onLoad).toHaveBeenCalledWith('s1', 'w1'));
-    expect(db.putSaveRecord).toHaveBeenCalledWith(expect.objectContaining({ id: 's1', worldId: 'w1' }));
+    expect(db.copySaveRecord).toHaveBeenCalledWith(expect.objectContaining({ id: 's1', worldId: 'w1' }));
   });
 });
 

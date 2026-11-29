@@ -1,5 +1,6 @@
 import { LibraryStore, lockedRecordRow, type StoredRecord } from './LibraryStore';
-import { assertReadable, gateContent } from '@/lib/contentFormat';
+import { assertReadable, gateContent, withStoredFormat } from '@/lib/contentFormat';
+import { withoutStamp } from '@/lib/contentStamp';
 import { migrateEntityImages } from '@/lib/entityImages';
 import { entityPicture } from '@/lib/entityLook';
 import { describePlaceholders } from '@/lib/placeholders';
@@ -21,6 +22,7 @@ class EntityStorageService {
     dbName: 'entitiesDB',
     storeName: 'entities',
     noun: 'Entity',
+    stamp: (data) => withStoredFormat('entity', data),
     // Library cards have no world or playthrough behind them, so chips render display-only against the
     // defs the standalone character carries — same treatment its community listing gets. The name goes
     // through it too: a card titled with a chip would otherwise read as a raw placement id. Converted once
@@ -79,7 +81,7 @@ class EntityStorageService {
    *  text takes the current surface, its old Presence and Movement go and its stat lists keep to the records they can hold here — the single read boundary the editor and
    *  add-to-world both go through. */
   async getEntityData(id: string): Promise<Entity> {
-    const stored = assertReadable('entity', await this.store.getData(id));
+    const stored = withoutStamp(assertReadable('entity', await this.store.getData(id))) as unknown as Entity;
     const entity = migrateEntityRoutine(migrateEntityImages(migrateEntityScriptText(migrateEntityMorphBindings(migrateEntityStatScripts(migrateEntityStatFields(migrateEntityGlobalTargets(migrateEntityRequirementRows(stored))))))));
     return {
       ...entity,

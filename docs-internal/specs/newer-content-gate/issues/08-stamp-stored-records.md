@@ -1,6 +1,6 @@
 # 08: Stamp Stored Records
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: 03, 04
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: medium
@@ -20,9 +20,19 @@ Spec: Q46, Q55; stories 19, 22.
 
 ## Acceptance criteria
 
-- [ ] Each of the four kinds stores `format` on every library write, equal to its detector's answer
-- [ ] A backup holding a record with a format above this app's restores it as a locked row or locked save (fake-indexeddb test per kind)
-- [ ] Profile merge of the same record locks it
-- [ ] A record with no `format` still derives and opens through the detector fallback
-- [ ] Reinstating the bug (stamp not written) fails the restore test
-- [ ] Changelog fragment written
+- [x] Each of the four kinds stores `format` on every library write, equal to its detector's answer (`storedFormat.test.ts`, "stamp the detector's answer on an app write", per kind)
+- [x] A backup holding a record with a format above this app's restores it as a locked row or locked save (fake-indexeddb test per kind) ("lock after a backup made by a newer app is restored", per kind)
+- [x] Profile merge of the same record locks it ("lock after a profile merge copies one from a newer app", per kind)
+- [x] A record with no `format` still derives and opens through the detector fallback ("derive and open through the detector")
+- [x] Reinstating the bug (stamp not written) fails the restore test (stamp removed from `withStoredFormat`: 14 of 16 red, every restore and merge case among them)
+- [x] Changelog fragment written (`docs-internal/changelog.d/newer-content-gate-08.md`)
+
+## Landed
+
+Q57 rulings applied: the stamp lives in `record.data.format` (worlds, entities, dictionaries) and top-level on saves. Only content writes stamp. Restore, merge, save rebinds and `linkWorldToListing` copy it as it is (`copySaveRecord` for saves). `updateWorldContent` refuses a world this app cannot read. Every library read strips the stamp. The `lockedComponents` dev fixture now seeds its newer records as a restore does.
+
+**Not verified**
+- None.
+
+**For you**
+- None: the change shows only across two app versions, and the tests cover it.

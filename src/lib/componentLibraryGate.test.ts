@@ -5,6 +5,8 @@ import { libraryItems, saveDownloadToLibrary } from './librarySources';
 import { NEWER_CONTENT_ERROR, READABLE_FORMATS, stampContent } from './contentFormat';
 import DictionaryStorageService from '@/services/DictionaryStorageService';
 import EntityStorageService from '@/services/EntityStorageService';
+import { STORE_TARGETS } from './backupRestore';
+import type { IdRecord } from './backupIndex';
 import type { Dictionary, Entity } from '@/types';
 
 vi.mock('@/services/AuthService', () => ({ default: { getCurrentUser: () => null } }));
@@ -12,10 +14,20 @@ vi.mock('@/services/AuthService', () => ({ default: { getCurrentUser: () => null
 const NEWER_ENTITY = READABLE_FORMATS.entity + 1;
 const NEWER_DICTIONARY = READABLE_FORMATS.dictionary + 1;
 
-/** A record an app without the gate stored from a newer listing: the listing's stamp rode in with it. */
+/** Content a newer app stored, stamp and all. */
 const newerEntity = { id: 'n', name: 'Wren', playerDescription: 'Keeps the light.', tags: ['coast'], persona: true, format: NEWER_ENTITY } as unknown as Entity;
 const newerBook = { id: 'n', name: 'Lore', description: 'Fen lore.', tags: ['fen'], entries: [], format: NEWER_DICTIONARY } as unknown as Dictionary;
 const listing = { sourceId: 'listing-1', name: 'Wren', sourceUpdatedAt: 'T9' };
+
+/** Write `record` as a backup restore or profile merge does: as it is, stamp included. */
+async function restore(category: 'entities' | 'dictionaries', record: IdRecord): Promise<void> {
+  const db = await STORE_TARGETS[category].open();
+  try {
+    await STORE_TARGETS[category].write(db, [record]);
+  } finally {
+    db.close();
+  }
+}
 
 beforeEach(async () => {
   for (const row of await EntityStorageService.getEntityMetadata()) await EntityStorageService.deleteEntity(row.id);
@@ -24,7 +36,7 @@ beforeEach(async () => {
 
 describe('an entity in a newer format already in the library', () => {
   beforeEach(async () => {
-    await EntityStorageService.storeEntity({ id: 'n', name: 'Wren', data: newerEntity, sourceId: 'listing-1', downloadedAt: 'T1', dirty: true });
+    await restore('entities', { id: 'n', name: 'Wren', data: newerEntity, sourceId: 'listing-1', downloadedAt: 'T1', dirty: true });
   });
 
   it('lists as a locked row that keeps its record fields and nothing read from content', async () => {
@@ -52,7 +64,7 @@ describe('an entity in a newer format already in the library', () => {
 
 describe('a dictionary in a newer format already in the library', () => {
   beforeEach(async () => {
-    await DictionaryStorageService.storeDictionary({ id: 'n', name: 'Lore', data: newerBook, sourceId: 'listing-1' });
+    await restore('dictionaries', { id: 'n', name: 'Lore', data: newerBook, sourceId: 'listing-1' });
   });
 
   it('lists as a locked row with nothing read from content', async () => {
@@ -76,7 +88,7 @@ describe('installing a downloaded entity or dictionary', () => {
   });
 
   it('refuses to land on an edited copy this app cannot read, and leaves that copy', async () => {
-    await EntityStorageService.storeEntity({ id: 'held', name: 'Wren', data: newerEntity, sourceId: 'listing-1', dirty: true });
+    await restore('entities', { id: 'held', name: 'Wren', data: newerEntity, sourceId: 'listing-1', dirty: true });
     await expect(saveDownloadToLibrary('entity', { id: 'x', name: 'Wren' } as Entity, listing))
       .rejects.toMatchObject({ name: NEWER_CONTENT_ERROR, kind: 'entity', format: NEWER_ENTITY });
     const [row] = await EntityStorageService.getEntityMetadata();
@@ -84,7 +96,7 @@ describe('installing a downloaded entity or dictionary', () => {
   });
 
   it('replaces an unedited copy this app cannot read, and the copy opens', async () => {
-    await EntityStorageService.storeEntity({ id: 'held', name: 'Wren', data: newerEntity, sourceId: 'listing-1', dirty: false });
+    await restore('entities', { id: 'held', name: 'Wren', data: newerEntity, sourceId: 'listing-1', dirty: false });
     const installed = await saveDownloadToLibrary('entity', { id: 'x', name: 'Wren' } as Entity, listing);
     expect(installed.libraryId).toBe('held');
     expect((await EntityStorageService.getEntityMetadata())[0].lockedFormat).toBeUndefined();

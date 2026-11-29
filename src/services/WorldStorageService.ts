@@ -34,7 +34,8 @@ import type {
 } from '@/types';
 import { likesMarkerOf } from '@/lib/likesMarker';
 import { coverData } from '@/lib/mediaImages';
-import { NewerContentError, gateContent } from '@/lib/contentFormat';
+import { NewerContentError, assertReadable, gateContent, withStoredFormat } from '@/lib/contentFormat';
+import { withoutStamp } from '@/lib/contentStamp';
 import {
   INSTALL_HEADER_NAME, installHeaderInUse, noteInstallHeaderRefused, readerInstallId, storedInstallId,
 } from '@/lib/anonymousLikes';
@@ -418,9 +419,10 @@ class WorldStorageService {
     let wrote = false;
     await writeAfterRead(transaction, transaction.objectStore(WORLD_STORE).get(worldId), (record) => {
       if (!record?.data || typeof record.data !== 'object') throw new Error('World not found');
-      const revised = revise(record.data as Record<string, unknown>);
-      if (revised === record.data) return;
-      putWorldRecord(transaction, { ...record, data: revised });
+      const content = withoutStamp(assertReadable('world', record.data));
+      const revised = revise(content);
+      if (revised === content) return;
+      putWorldRecord(transaction, { ...record, data: withStoredFormat('world', revised) });
       wrote = true;
     });
     if (wrote) announceWorldSaved(worldId);
@@ -481,7 +483,7 @@ class WorldStorageService {
               reject('Invalid world data format');
             } else {
               // Add the ID to the data before returning it
-              const worldData = request.result.data;
+              const worldData = withoutStamp(request.result.data);
               worldData.id = worldId; // Ensure the ID is included in the returned data
               resolve(worldData);
             }
@@ -535,7 +537,7 @@ class WorldStorageService {
         sourceAuthorId: world.sourceAuthorId ?? existing?.sourceAuthorId,
         sourceHash: world.sourceHash ?? existing?.sourceHash,
         supporterCopy: world.supporterCopy ?? existing?.supporterCopy,
-        data: world.data,
+        data: withStoredFormat('world', world.data),
         // createdAt is sticky: stamped once on first store, preserved across later saves.
         createdAt: existing?.createdAt ?? new Date().toISOString(),
         lastAccessed: new Date().toISOString()

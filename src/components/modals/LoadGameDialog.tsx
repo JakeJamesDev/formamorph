@@ -13,7 +13,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { EditorDndContext, StableSortableContext } from '@/components/dnd/EditorDndContext';
 import { ConfirmDialog } from '../ConfirmDialog';
 import {
-  getAllSaveRecords, deleteSaveRecord, putSaveRecord, migrateLegacySaves, getOrder, setOrder,
+  getAllSaveRecords, deleteSaveRecord, putSaveRecord, copySaveRecord, migrateLegacySaves, getOrder, setOrder,
 } from './dbUtils';
 import { serializeJsonBlob, terminateWorker as terminateExportWorker } from '../../lib/jsonFileWorkerUtils';
 import { APP_VERSION, isSaveEnvelope, migrateSave } from '../../lib/version';
@@ -196,7 +196,7 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
       // A save moved between devices names its world's old id; rebind it to the world installed here.
       for (const rebound of rebindOrphanedSaves(all, worldRefs)) {
         try {
-          await putSaveRecord(rebound);
+          await copySaveRecord(rebound);
           all[all.findIndex(r => r.id === rebound.id)] = rebound;
         } catch (error) {
           console.error('Error rebinding save:', rebound.id, error);

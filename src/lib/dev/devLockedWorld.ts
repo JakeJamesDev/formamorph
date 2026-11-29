@@ -26,15 +26,24 @@ export async function installDevLockedWorld(): Promise<void> {
 
 /** `fixture=lockedComponents`: an entity and a dictionary in formats this build cannot read, beside a readable one each. */
 async function installDevLockedComponents(): Promise<void> {
-  const [{ default: entities }, { default: dictionaries }] = await Promise.all([
-    import('@/services/EntityStorageService'), import('@/services/DictionaryStorageService'),
+  const [{ default: entities }, { default: dictionaries }, { STORE_TARGETS }] = await Promise.all([
+    import('@/services/EntityStorageService'), import('@/services/DictionaryStorageService'), import('@/lib/backupRestore'),
   ]);
+  // A newer app's records arrive as a restore writes them; an app write here would stamp this build's format.
+  const restore = async (category: 'entities' | 'dictionaries', record: { id: string; name: string; sourceId?: string; data: object }) => {
+    const db = await STORE_TARGETS[category].open();
+    try {
+      await STORE_TARGETS[category].write(db, [record]);
+    } finally {
+      db.close();
+    }
+  };
   const newerEntity = { id: 'dev-locked-entity', name: 'Vesper', format: READABLE_FORMATS.entity + 1 };
   const newerBook = { id: 'dev-locked-dictionary', name: 'Glass Lore', entries: [], format: READABLE_FORMATS.dictionary + 1 };
   await Promise.all([
-    entities.storeEntity({ id: newerEntity.id, name: newerEntity.name, sourceId: 'dev-locked-entity-listing', data: newerEntity }),
+    restore('entities', { id: newerEntity.id, name: newerEntity.name, sourceId: 'dev-locked-entity-listing', data: newerEntity }),
     entities.storeEntity({ id: 'dev-readable-entity', name: 'Sorrel', data: { id: 'dev-readable-entity', name: 'Sorrel' } }),
-    dictionaries.storeDictionary({ id: newerBook.id, name: newerBook.name, data: newerBook }),
+    restore('dictionaries', { id: newerBook.id, name: newerBook.name, data: newerBook }),
     dictionaries.storeDictionary({ id: 'dev-readable-dictionary', name: 'Fen Lore', data: { id: 'dev-readable-dictionary', name: 'Fen Lore', entries: [] } }),
   ]);
 }

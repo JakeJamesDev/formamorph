@@ -60,6 +60,8 @@ export interface LibraryStoreOptions<T, M> {
   toMetadata: (record: StoredRecord<T>) => M;
   /** Rejects a structurally malformed payload. Presence of `data` is already checked separately. */
   isValid?: (data: T) => boolean;
+  /** Stamps the payload a store call writes; restore and merge write records without it. */
+  stamp?: (data: T) => T;
 }
 
 /**
@@ -78,6 +80,7 @@ export class LibraryStore<T, M> {
   private readonly lowerNoun: string;
   private readonly toMetadata: (record: StoredRecord<T>) => M;
   private readonly isValid: (data: T) => boolean;
+  private readonly stamp: (data: T) => T;
 
   constructor(options: LibraryStoreOptions<T, M>) {
     this.dbName = options.dbName;
@@ -86,6 +89,7 @@ export class LibraryStore<T, M> {
     this.lowerNoun = options.noun.toLowerCase();
     this.toMetadata = options.toMetadata;
     this.isValid = options.isValid ?? (() => true);
+    this.stamp = options.stamp ?? ((data) => data);
     // Warm the connection on construction so the first read isn't waiting on the open; every operation
     // still awaits `ensureInitialized`, so this is an optimization rather than a precondition.
     void this.initialize().catch(() => { /* retried by ensureInitialized */ });
@@ -145,7 +149,7 @@ export class LibraryStore<T, M> {
       store.put({
         id: record.id,
         name: record.name,
-        data: record.data,
+        data: this.stamp(record.data),
         libraryDetails: record.libraryDetails ?? existing?.libraryDetails,
         // Read-merged and never cleared, so an editor save or a plain re-save can't unmark the item.
         supporterCopy: existing?.supporterCopy ?? record.supporterCopy,

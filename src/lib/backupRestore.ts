@@ -4,7 +4,7 @@
  */
 import type { SaveRecord } from '@/types';
 import { openDatabase, transactionDone } from './idb';
-import { putSaveRecord } from '@/components/modals/dbUtils';
+import { copySaveRecord } from '@/components/modals/dbUtils';
 import { WORLD_LIBRARY_DB, WORLD_STORE, openWorldLibrary, putWorldRecords } from './worldLibrary';
 import {
   RECORD_IMAGES,
@@ -58,7 +58,7 @@ async function writeStore(target: StoreTarget, records: IdRecord[]): Promise<voi
 /** Write records for one category back into its store (saves route through the dbUtils helper). */
 async function restoreCategory(category: BackupCategory, records: IdRecord[]): Promise<void> {
   if (category === 'saves') {
-    for (const rec of records) await putSaveRecord(rec as unknown as SaveRecord);
+    for (const rec of records) await copySaveRecord(rec as unknown as SaveRecord);
     return;
   }
   await writeStore(STORE_TARGETS[category], records);

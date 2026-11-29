@@ -1,5 +1,6 @@
 import { LibraryStore, lockedRecordRow, type StoredRecord } from './LibraryStore';
-import { assertReadable, gateContent } from '@/lib/contentFormat';
+import { assertReadable, gateContent, withStoredFormat } from '@/lib/contentFormat';
+import { withoutStamp } from '@/lib/contentStamp';
 import { migrateCarriedPlaceholders, migrateEntryKeys } from '@/lib/version';
 import { carriedPlaceholders } from '@/lib/placeholderHomes';
 import { describePlaceholders } from '@/lib/placeholders';
@@ -17,6 +18,7 @@ class DictionaryStorageService {
     dbName: 'dictionariesDB',
     storeName: 'dictionaries',
     noun: 'Dictionary',
+    stamp: (data) => withStoredFormat('dictionary', data),
     isValid: (dictionary) => Array.isArray(dictionary.entries),
     toMetadata: (record) => {
       const verdict = gateContent('dictionary', record.data ?? {});
@@ -69,7 +71,7 @@ class DictionaryStorageService {
    * caller (editor, add-to-world, selection) goes through.
    */
   async getDictionaryData(id: string): Promise<Dictionary> {
-    const book = assertReadable('dictionary', await this.store.getData(id));
+    const book = withoutStamp(assertReadable('dictionary', await this.store.getData(id))) as unknown as Dictionary;
     return {
       ...book,
       entries: (book.entries ?? []).map(migrateEntryKeys),

@@ -1,5 +1,6 @@
 import { randomUUID } from "@/lib/uuid";
 import { cachedConnection, getAllReadable, promisifyRequest, transactionDone } from '@/lib/idb';
+import { withStoredFormat } from '@/lib/contentFormat';
 import type { SaveRecord } from '@/types';
 
 export const DB_NAME = 'FORMAMORPH_DB';
@@ -24,8 +25,11 @@ export const initDB = cachedConnection(DB_NAME, DB_VERSION, [
 const store = async (name: string, mode: IDBTransactionMode) =>
   (await initDB()).transaction([name], mode).objectStore(name);
 
-/** Resolves at commit: a full disk aborts the transaction after the put request succeeded. */
-export const putSaveRecord = async (record: SaveRecord) => {
+/** Store a save the app wrote, stamped with the format its shape needs. */
+export const putSaveRecord = (record: SaveRecord) => copySaveRecord(withStoredFormat('save', record));
+
+/** Store a save record as it is, stamp included. Resolves at commit: a full disk aborts it after the put. */
+export const copySaveRecord = async (record: SaveRecord) => {
   const transaction = (await initDB()).transaction([STORE_NAME], 'readwrite');
   transaction.objectStore(STORE_NAME).put(record);
   await transactionDone(transaction);
