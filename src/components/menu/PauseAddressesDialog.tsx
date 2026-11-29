@@ -21,7 +21,7 @@ interface PauseAddressesDialogProps {
 }
 
 /**
- * Asks how long to pause new accounts and feedback from one account's recent addresses.
+ * Asks how long to pause new accounts, feedback and reports from one account's recent networks.
  */
 export function PauseAddressesDialog({
   open, onOpenChange, username, onConfirm, busy = false,
@@ -38,8 +38,8 @@ export function PauseAddressesDialog({
             <ShieldOff className="h-4 w-4" /> Pause {username}’s Addresses?
           </DialogTitle>
           <DialogDescription>
-            Nobody on the networks {username} used in the last 7 days can create an account or send
-            feedback until the pause ends. Other people on those networks are paused too.
+            Nobody on the networks {username} used in the last 7 days can create an account, send
+            feedback or report until the pause ends. Other people on those networks are paused too.
           </DialogDescription>
         </DialogHeader>
 

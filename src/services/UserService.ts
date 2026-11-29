@@ -1,4 +1,4 @@
-import type { AddressPause, FeedItem, FollowedUser, LikeGiven, LinkedAccount, ProfileCreation, PublicProfile } from '@/types';
+import type { ActivePause, AddressPause, FeedItem, FollowedUser, LikeGiven, LinkedAccount, ProfileCreation, PublicProfile } from '@/types';
 import { kindOf, kindParam } from '@/lib/catalogKinds';
 import { likeCountOf } from '@/lib/likeCount';
 import { moderationStatus } from '@/lib/listingModeration';
@@ -285,22 +285,7 @@ class UserService {
   }
 
   /**
-   * The active address pause placed from one account. Staff only.
-   *
-   * @param userId - The account
-   * @returns The pause, with a zero count when there is none
-   */
-  async fetchAddressPause(userId: string): Promise<AddressPause> {
-    const response = await fetch(`${this.apiUrl}/users/${encodeURIComponent(userId)}/address-block`, {
-      headers: authHeaders(),
-    });
-    const body = await this.unwrap<{ data: AddressPause }>(response, 'Failed to load the address pause');
-
-    return body.data;
-  }
-
-  /**
-   * Pause new accounts and feedback from the addresses one account used in the last week. Staff only.
+   * Pause new accounts, feedback and reports from the networks one account used in the last week. Staff only.
    *
    * @param userId - The account whose addresses to pause
    * @param days - How long the pause lasts
@@ -318,7 +303,7 @@ class UserService {
   }
 
   /**
-   * End the address pause placed from one account. Staff only.
+   * End every address pause placed from one account. Staff only.
    *
    * @param userId - The account
    * @returns The pause after ending it, with a zero count
@@ -331,6 +316,31 @@ class UserService {
     const body = await this.unwrap<{ data: AddressPause }>(response, 'Failed to end the address pause');
 
     return body.data;
+  }
+
+  /**
+   * Every active address pause, including those whose account was erased. Staff only.
+   *
+   * @returns The pauses, latest end first
+   */
+  async fetchActivePauses(): Promise<ActivePause[]> {
+    const response = await fetch(`${this.apiUrl}/address-pauses`, { headers: authHeaders() });
+    const body = await this.unwrap<{ data: ActivePause[] }>(response, 'Failed to load the paused networks');
+
+    return body.data ?? [];
+  }
+
+  /**
+   * End one address pause by its id. Staff only.
+   *
+   * @param pauseId - The pause
+   */
+  async endPauseById(pauseId: string): Promise<void> {
+    const response = await fetch(`${this.apiUrl}/address-pauses/${encodeURIComponent(pauseId)}`, {
+      method: 'DELETE',
+      headers: authHeaders(),
+    });
+    await this.unwrap(response, 'Failed to end the pause');
   }
 }
 

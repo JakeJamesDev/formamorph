@@ -6,7 +6,7 @@ import MessageService from '@/services/MessageService';
 import UserService from '@/services/UserService';
 import ReviewService from '@/services/ReviewService';
 import { toast } from 'react-toastify';
-import type { AddressPause, LinkedAccount, SentMessage } from '@/types';
+import type { ActivePause, AddressPause, LinkedAccount, SentMessage } from '@/types';
 
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
@@ -1064,13 +1064,10 @@ describe('linked accounts', () => {
     ...over,
   });
 
-  const NO_PAUSE: AddressPause = { count: 0, expiresAt: null };
-
-  /** Render one row and open its linked accounts, with the server's answers stubbed. */
-  const openLinked = async (accounts: LinkedAccount[], pause: AddressPause = NO_PAUSE) => {
+  /** Render one row and open its linked accounts, with the server's answer stubbed. */
+  const openLinked = async (accounts: LinkedAccount[]) => {
     stubFetch([userRow({ id: 'u1', username: 'alice', status: 'normal' })]);
     const fetchLinked = vi.spyOn(UserService, 'fetchLinkedAccounts').mockResolvedValue(accounts);
-    vi.spyOn(UserService, 'fetchAddressPause').mockResolvedValue(pause);
 
     render(<ManageUsersTab active />);
     await screen.findByText('alice');
@@ -1082,7 +1079,6 @@ describe('linked accounts', () => {
   it('asks the server only once the row is opened', async () => {
     stubFetch([userRow({ id: 'u1', username: 'alice', status: 'normal' })]);
     const fetchLinked = vi.spyOn(UserService, 'fetchLinkedAccounts').mockResolvedValue([linkedAccount()]);
-    vi.spyOn(UserService, 'fetchAddressPause').mockResolvedValue(NO_PAUSE);
 
     render(<ManageUsersTab active />);
     await screen.findByText('alice');
@@ -1148,42 +1144,6 @@ describe('linked accounts', () => {
     await waitFor(() => expect(lastQuery().get('search')).toBe('other_one'));
   });
 
-  it('pauses the subject’s addresses for the chosen length', async () => {
-    await openLinked([linkedAccount()]);
-    const paused: AddressPause = { count: 2, expiresAt: '2026-12-05T10:00:00.000Z' };
-    const pauseAddresses = vi.spyOn(UserService, 'pauseAddresses').mockResolvedValue(paused);
-
-    expect(await screen.findByText('This account’s addresses are not paused')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Pause Addresses' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Pause' }));
-
-    await waitFor(() => expect(pauseAddresses).toHaveBeenCalledWith('u1', 7));
-    expect(await screen.findByText(/from 2 addresses paused until/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'End Pause' })).toBeTruthy();
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-  });
-
-  it('ends an active pause', async () => {
-    await openLinked([linkedAccount()], { count: 1, expiresAt: '2026-12-05T10:00:00.000Z' });
-    const endPause = vi.spyOn(UserService, 'endAddressPause').mockResolvedValue(NO_PAUSE);
-
-    fireEvent.click(await screen.findByRole('button', { name: 'End Pause' }));
-
-    await waitFor(() => expect(endPause).toHaveBeenCalledWith('u1'));
-    expect(await screen.findByRole('button', { name: 'Pause Addresses' })).toBeTruthy();
-  });
-
-  it('keeps the dialog open and says why when the pause is refused', async () => {
-    await openLinked([linkedAccount()]);
-    vi.spyOn(UserService, 'pauseAddresses').mockRejectedValue(new Error('This account has no Signals from the last 7 days'));
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Pause Addresses' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Pause' }));
-
-    await waitFor(() => expect(vi.mocked(toast.error)).toHaveBeenCalled());
-    expect(screen.getByRole('dialog')).toBeTruthy();
-  });
-
   it('is not offered to an account that is not staff', async () => {
     viewer.current = { id: 'n1', username: 'ordinary', accountType: 'normal' };
     stubFetch([userRow({ id: 'u1', username: 'alice', status: 'normal' })]);
@@ -1192,5 +1152,93 @@ describe('linked accounts', () => {
     await screen.findByText('alice');
 
     expect(screen.queryByRole('button', { name: 'Linked accounts for alice' })).toBeNull();
+  });
+});
+
+/**
+ * Address pauses — staff stop new accounts, feedback and reports from the networks one account used.
+ *
+ * The row carries its pause from the user list, so nothing is fetched per row and no stale read can
+ * overwrite what the last action set.
+ */
+describe('address pauses', () => {
+  const PAUSED: AddressPause = { count: 2, expiresAt: '2026-12-05T10:00:00.000Z' };
+
+  const renderRow = async (over: Record<string, unknown> = {}) => {
+    stubFetch([userRow({ id: 'u1', username: 'alice', status: 'normal', ...over })]);
+    render(<ManageUsersTab active />);
+    await screen.findByText('alice');
+  };
+
+  it('pauses a row’s addresses for the chosen length', async () => {
+    await renderRow({ addressPause: { count: 0, expiresAt: null } });
+    const pauseAddresses = vi.spyOn(UserService, 'pauseAddresses').mockResolvedValue(PAUSED);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pause alice’s addresses' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Pause' }));
+
+    await waitFor(() => expect(pauseAddresses).toHaveBeenCalledWith('u1', 7));
+    expect(await screen.findByRole('button', { name: 'End the pause on alice’s addresses' })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('ends a row’s active pause', async () => {
+    await renderRow({ addressPause: PAUSED });
+    const endPause = vi.spyOn(UserService, 'endAddressPause').mockResolvedValue({ count: 0, expiresAt: null });
+
+    fireEvent.click(screen.getByRole('button', { name: 'End the pause on alice’s addresses' }));
+
+    await waitFor(() => expect(endPause).toHaveBeenCalledWith('u1'));
+    expect(await screen.findByRole('button', { name: 'Pause alice’s addresses' })).toBeTruthy();
+  });
+
+  it('keeps the same width when the label switches', async () => {
+    await renderRow({ addressPause: { count: 0, expiresAt: null } });
+    vi.spyOn(UserService, 'pauseAddresses').mockResolvedValue(PAUSED);
+    const before = screen.getByRole('button', { name: 'Pause alice’s addresses' }).className;
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pause alice’s addresses' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Pause' }));
+    const after = (await screen.findByRole('button', { name: 'End the pause on alice’s addresses' })).className;
+
+    expect(before).toContain('w-36');
+    expect(after).toContain('w-36');
+  });
+
+  it('keeps the dialog open and says why when the pause is refused', async () => {
+    await renderRow();
+    vi.spyOn(UserService, 'pauseAddresses').mockRejectedValue(new Error('This account has no Signals from the last 7 days'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pause alice’s addresses' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Pause' }));
+
+    await waitFor(() => expect(vi.mocked(toast.error)).toHaveBeenCalled());
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  it('is not offered to a mod on an admin’s row', async () => {
+    viewer.current = { id: 'm1', username: 'a-mod', accountType: 'mod' };
+    await renderRow({ accountType: 'admin' });
+
+    expect(screen.queryByRole('button', { name: 'Pause alice’s addresses' })).toBeNull();
+  });
+
+  it('lists every pause, a deleted account’s too, and ends one', async () => {
+    await renderRow();
+    const pauses: ActivePause[] = [
+      { id: 'p1', sourceUserId: null, sourceUsername: null, count: 1, createdAt: '2026-11-28T10:00:00.000Z', expiresAt: '2026-12-05T10:00:00.000Z' },
+      { id: 'p2', sourceUserId: 'u1', sourceUsername: 'alice', count: 2, createdAt: '2026-11-28T10:00:00.000Z', expiresAt: '2026-12-01T10:00:00.000Z' },
+    ];
+    vi.spyOn(UserService, 'fetchActivePauses').mockResolvedValue(pauses);
+    const endById = vi.spyOn(UserService, 'endPauseById').mockResolvedValue();
+
+    fireEvent.click(screen.getByRole('button', { name: /Paused Networks/ }));
+    expect(await screen.findByText('Deleted account')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'End the pause from a deleted account' }));
+
+    await waitFor(() => expect(endById).toHaveBeenCalledWith('p1'));
+    await waitFor(() => expect(screen.queryByText('Deleted account')).toBeNull());
+    expect(screen.getByRole('button', { name: 'End the pause from alice' })).toBeTruthy();
   });
 });

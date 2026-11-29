@@ -262,12 +262,22 @@ export interface LinkedMoment {
   browserFamily: string;
 }
 
-/** A staff pause on new accounts and feedback from the addresses one account used recently. */
+/** A staff pause on new accounts, feedback and reports from the networks one account used recently. */
 export interface AddressPause {
-  /** How many address hashes are paused. Zero when there is no active pause. */
+  /** How many networks are paused. Zero when there is no active pause. */
   count: number;
   /** When the pause ends, or null when there is none. */
   expiresAt: string | null;
+}
+
+/** One active pause in the staff list. A null source is an account that was erased. */
+export interface ActivePause {
+  id: string;
+  sourceUserId: string | null;
+  sourceUsername: string | null;
+  count: number;
+  createdAt: string;
+  expiresAt: string;
 }
 
 /** Another account that acted from one of a subject's network addresses, with both sides of the link.

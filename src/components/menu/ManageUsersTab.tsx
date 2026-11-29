@@ -1,7 +1,8 @@
 import { Fragment, useState, useEffect, useRef } from "react";
 import { toast } from "react-toastify";
 import { toastError } from "@/lib/linkToast";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, History, ImageOff, Link2, Mail, MailCheck, RotateCcw, ShieldCheck } from "lucide-react";
+import { formatServerDateTime } from "@/lib/serverDate";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, History, ImageOff, Link2, Mail, MailCheck, RotateCcw, ShieldCheck, ShieldOff } from "lucide-react";
 import { SearchField } from "@/components/ui/search-field";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -14,6 +15,7 @@ import { ASSIGNABLE_ROLES, ROLE_LABELS, canModerate, isAdmin, isStaff, roleOf, t
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { LinkedAccountsPanel } from "@/components/menu/LinkedAccountsPanel";
 import { PauseAddressesDialog } from "@/components/menu/PauseAddressesDialog";
+import { PausedNetworksDialog } from "@/components/menu/PausedNetworksDialog";
 import { MessageComposerDialog, type ComposerTarget } from "@/components/menu/MessageComposerDialog";
 import { SentMessagesDialog } from "@/components/menu/SentMessagesDialog";
 import { MailHistoryDialog } from "@/components/menu/MailHistoryDialog";
@@ -124,11 +126,10 @@ export function ManageUsersTab({ active }: ManageUsersTabProps) {
   // The last answer per row, so a count survives collapsing. Every open still asks the server again —
   // the log is meant to hold one entry per look, not one per account.
   const [linkedFor, setLinkedFor] = useState<Map<string, LinkedAccount[]>>(new Map());
-  // Each opened row's address pause, read when its linked panel opens.
-  const [pauseFor, setPauseFor] = useState<Map<string, AddressPause>>(new Map());
   // Set to the user whose addresses the pause dialog is about to pause.
   const [pendingPause, setPendingPause] = useState<WorldRecord | null>(null);
   const [pauseBusy, setPauseBusy] = useState(false);
+  const [showPausedNetworks, setShowPausedNetworks] = useState(false);
 
   // The app's one profile dialog, so a staff member sees an account exactly as the room does.
   const { openProfile } = useUserProfile();
@@ -435,9 +436,6 @@ export function ManageUsersTab({ active }: ManageUsersTabProps) {
       setOpenLinked((open) => (open?.id === userId ? next : open));
 
     setOpenLinked({ id: userId, loading: true });
-    UserService.fetchAddressPause(userId)
-      .then((pause) => setPauseFor((prev) => new Map(prev).set(userId, pause)))
-      .catch((error) => toastError(error, 'Failed to load the address pause'));
     try {
       const accounts = await UserService.fetchLinkedAccounts(userId);
       setLinkedFor((prev) => new Map(prev).set(userId, accounts));
@@ -448,6 +446,14 @@ export function ManageUsersTab({ active }: ManageUsersTabProps) {
     }
   };
 
+  /** The row's active address pause, as the user list carries it. */
+  const pauseOf = (user: WorldRecord): AddressPause =>
+    (user.addressPause as AddressPause | undefined) ?? { count: 0, expiresAt: null };
+
+  /** Put the server's answer on one row. */
+  const setRowPause = (userId: string, pause: AddressPause) =>
+    setUsers((prev) => prev.map((row) => (userIdOf(row) === userId ? { ...row, addressPause: pause } : row)));
+
   /** Pause the dialog's user's recent addresses, closing the dialog once the server accepts. */
   const confirmPause = async (days: number) => {
     if (!pendingPause) return;
@@ -457,7 +463,7 @@ export function ManageUsersTab({ active }: ManageUsersTabProps) {
     try {
       const pause = await UserService.pauseAddresses(userId, days);
       if (!mountedRef.current) return;
-      setPauseFor((prev) => new Map(prev).set(userId, pause));
+      setRowPause(userId, pause);
       toast.success(`Paused ${usernameOf(pendingPause)}’s addresses for ${days} days`);
       setPendingPause(null);
     } catch (error) {
@@ -475,7 +481,7 @@ export function ManageUsersTab({ active }: ManageUsersTabProps) {
     try {
       const pause = await UserService.endAddressPause(userId);
       if (!mountedRef.current) return;
-      setPauseFor((prev) => new Map(prev).set(userId, pause));
+      setRowPause(userId, pause);
       toast.success(`Ended the pause on ${usernameOf(user)}’s addresses`);
     } catch (error) {
       toastError(error, 'Failed to end the address pause');
@@ -537,6 +543,12 @@ export function ManageUsersTab({ active }: ManageUsersTabProps) {
             >
               <History className="mr-2 h-4 w-4" /> All Messages ({directTotal})
             </Button>
+
+            {viewerIsStaff && (
+              <Button variant="outline" size="sm" onClick={() => setShowPausedNetworks(true)}>
+                <ShieldOff className="mr-2 h-4 w-4" /> Paused Networks
+              </Button>
+            )}
 
             {selected.size > 0 && (
               <Button variant="ghost" size="sm" onClick={() => setSelected(new Map())}>
@@ -866,6 +878,35 @@ export function ManageUsersTab({ active }: ManageUsersTabProps) {
                                 </Button>
                               </Tip>
                             )}
+
+                            {/* Fixed width, so switching between the two labels never moves a control. */}
+                            {viewerIsStaff && mayModerate(user) && (pauseOf(user).expiresAt ? (
+                              <Tip tip={`Paused until ${formatServerDateTime(pauseOf(user).expiresAt as string)}`} labelsChild={false}>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="w-36"
+                                  disabled={pauseBusy}
+                                  aria-label={`End the pause on ${usernameOf(user)}’s addresses`}
+                                  onClick={() => endPause(user)}
+                                >
+                                  End Pause
+                                </Button>
+                              </Tip>
+                            ) : (
+                              <Tip tip="Pause new accounts, feedback and reports from their recent networks" labelsChild={false}>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="w-36 text-destructive hover:text-destructive/80"
+                                  disabled={pauseBusy}
+                                  aria-label={`Pause ${usernameOf(user)}’s addresses`}
+                                  onClick={() => setPendingPause(user)}
+                                >
+                                  Pause Addresses
+                                </Button>
+                              </Tip>
+                            ))}
                           </div>
                         </td>
                         </tr>
@@ -877,10 +918,6 @@ export function ManageUsersTab({ active }: ManageUsersTabProps) {
                                 accounts={linked}
                                 loading={expanded.loading}
                                 onFind={findAccount}
-                                pause={pauseFor.get(userId)}
-                                onPause={() => setPendingPause(user)}
-                                onEndPause={() => endPause(user)}
-                                pauseBusy={pauseBusy}
                               />
                             </td>
                           </tr>
@@ -993,6 +1030,12 @@ export function ManageUsersTab({ active }: ManageUsersTabProps) {
         setPendingTermsReset(null);
       }}
       onCancel={() => setPendingTermsReset(null)}
+    />
+
+    <PausedNetworksDialog
+      open={showPausedNetworks}
+      onOpenChange={setShowPausedNetworks}
+      onEnded={fetchUsers}
     />
 
     <PauseAddressesDialog
