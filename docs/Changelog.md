@@ -22,6 +22,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **The Weather Mask brush editor shows the mask in magenta, cyan, or black and white.** Magenta is the new default, and Show Mask in the Weather Mask menu also tints in magenta. An eye button hides or shows the mask.
   - **SillyTavern Import:**
     - **A SillyTavern card now keeps its example dialogue, Character's Note, nickname and group greetings.** A warning lists dropped fields, such as the system prompt and creator notes.
+    - **The World Editor now warns you when a card import leaves out the card's lorebook.** The warning names the lorebook.
+    - **You can import Agnai, NovelAI and RisuAI lorebooks as dictionaries.** NovelAI lorebooks work as `.json` or `.png` files. A warning names probability when a RisuAI activation chance is below 100%.
   - **Effects:**
     - **Items can apply named Effects that change stats or give traits for a set story time.** Make them under Effects in the Items tab. The Inventory tab lists yours with the time left, and each one undoes its change when it ends.
   - **Daily Check-In now sends your device language and AI Language choice.** The AI Language goes as a listed language or "other," never your typed words. Turning the switch off stops the whole send.

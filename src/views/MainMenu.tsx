@@ -100,7 +100,7 @@ import { updateBridge } from '@/lib/updates/updateBridge';
 import { useIsMobile } from '@/lib/useIsMobile';
 import { WhatsNewHost } from '@/components/whatsNew/WhatsNewHost';
 import { WhatsNewVersionButton } from '@/components/whatsNew/WhatsNewVersionButton';
-import { parseDictionaryImport } from '@/lib/dictionaryFile';
+import { parseDictionaryImport, readDictionaryImportRaw } from '@/lib/dictionaryFile';
 import { readLibraryDetails } from '@/lib/contentAuthor';
 import { importCharacterFile } from '@/lib/entityFile';
 import { withCarriedVrm } from '@/lib/entityVrmCarry';
@@ -1287,7 +1287,7 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
     if (files.length > 1 || skipped.length) importReportToast(stored, skipped, worldNoun);
   };
 
-  // Import one or more standalone dictionary `.json` files. Bad files are skipped. `parseDictionaryImport`
+  // Import one or more dictionary files: `.json`, or a NovelAI lorebook `.png`. Bad files are skipped. `parseDictionaryImport`
   // regenerates the book + entry ids, so re-imports never collide.
   const importDictionaryFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = filesFrom(event);
@@ -1300,7 +1300,7 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
       try {
         // Foreign lorebooks (ST / character cards) carry no internal name — fall back to the filename.
         const fallbackName = file.name.replace(/\.[^.]+$/, '');
-        const raw = JSON.parse(await file.text());
+        const raw = await readDictionaryImportRaw(file);
         parsed.push({ ...parseDictionaryImport(raw, fallbackName), links: readComponentFileLinks(raw), libraryDetails: readLibraryDetails(raw), fileName: file.name });
       } catch (error) {
         console.error('Error importing dictionary:', file.name, error);
@@ -2341,7 +2341,7 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
         type="file"
         ref={dictionaryImportRef}
         onChange={importDictionaryFile}
-        accept=".json,application/json"
+        accept=".json,application/json,.png,image/png"
         multiple
         className="hidden"
       />

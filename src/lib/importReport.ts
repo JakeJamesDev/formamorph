@@ -11,17 +11,22 @@ export interface ImportReport {
   unappliedSettings: string[];
   /** Names of outlet entries, which import turned off. */
   outletEntries: string[];
+  /** The name of a card's lorebook on a surface that imports only the entity. */
+  skippedLorebook?: string;
 }
 
 export const emptyImportReport = (): ImportReport => ({ droppedFields: [], unappliedSettings: [], outletEntries: [] });
 
 export function isEmptyImportReport(report: ImportReport): boolean {
-  return !report.droppedFields.length && !report.unappliedSettings.length && !report.outletEntries.length;
+  return !report.droppedFields.length && !report.unappliedSettings.length && !report.outletEntries.length
+    && !report.skippedLorebook;
 }
 
 /** Both reports in one; a setting named by both appears once. */
 export function mergeImportReports(a: ImportReport, b: ImportReport): ImportReport {
+  const skippedLorebook = a.skippedLorebook ?? b.skippedLorebook;
   return {
+    ...(skippedLorebook ? { skippedLorebook } : {}),
     droppedFields: [...a.droppedFields, ...b.droppedFields],
     unappliedSettings: [...new Set([...a.unappliedSettings, ...b.unappliedSettings])],
     outletEntries: [...a.outletEntries, ...b.outletEntries],
@@ -34,6 +39,7 @@ export function importReportNames(report: ImportReport): string[] {
     ...report.droppedFields.map(({ field }) => field),
     ...report.unappliedSettings,
     ...(report.outletEntries.length ? ['outlet entries'] : []),
+    ...(report.skippedLorebook ? [`the lorebook “${report.skippedLorebook}”`] : []),
   ];
 }
 
@@ -41,6 +47,7 @@ export function importReportNames(report: ImportReport): string[] {
 export function importReportDetails(fileName: string, report: ImportReport): string {
   return [
     fileName,
+    ...(report.skippedLorebook ? [`Lorebook not imported: ${report.skippedLorebook}`] : []),
     ...(report.unappliedSettings.length ? [`Settings that don't apply: ${report.unappliedSettings.join(', ')}`] : []),
     ...(report.outletEntries.length ? [`Outlet entries, turned off: ${report.outletEntries.join(', ')}`] : []),
     ...report.droppedFields.map(({ field, text }) => `Not imported, ${field}:\n${text}`),

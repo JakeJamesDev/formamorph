@@ -1,6 +1,6 @@
 import { randomUUID } from "@/lib/uuid";
 import type { Dictionary, DictionaryEntry } from '@/types';
-import { CHARACTER_NAME, canonicalBuiltins } from './builtinPlaceholders';
+import { CHARACTER_NAME, canonicalImportedText } from './builtinPlaceholders';
 import { escapeRegExp } from './utils';
 import type { ImportReport } from './importReport';
 
@@ -10,7 +10,8 @@ import type { ImportReport } from './importReport';
  * THIRD-PARTY-NOTICES.md), which documents the `Lorebook` entry shape. Also tolerates SillyTavern's World
  * Info export, whose `entries` is an object map with legacy field names (`key`/`keysecondary`/`disable`…).
  * Entry settings resolve as SillyTavern's `convertCharacterBook` reads them: `extensions` first, then the
- * top level.
+ * top level. Agnai, NovelAI and RisuAI books are first mapped to World Info entries, as SillyTavern's
+ * `convertAgnaiMemoryBook`, `convertNovelLorebook` and `convertRisuLorebook` map them.
  *
  * Not covered in v1 (documented limitations): token-budget trimming, and full V3 decorator semantics beyond
  * stripping leading `@@…` decorator lines from content.
@@ -106,7 +107,7 @@ function convertEntry(
   const read = (name: string, camel = name): unknown => ext[name] ?? raw[name] ?? raw[camel];
 
   const rawKeys = asKeywordList(raw.keys ?? raw.key);
-  const canonical = canonicalBuiltins(
+  const canonical = canonicalImportedText(
     stripDecorators(typeof raw.content === 'string' ? raw.content : typeof raw.value === 'string' ? raw.value : ''),
   );
   // split/join, so a `$` in the name is never read as a replacement pattern.
@@ -180,6 +181,95 @@ function convertEntry(
   return { entry, unapplied, outlet };
 }
 
+/** A lorebook's entries and the book-level values the conversion reads. */
+interface SourceBook {
+  list: RawEntry[];
+  name?: unknown;
+  description?: unknown;
+  scanDepth?: unknown;
+  recursive?: boolean;
+}
+
+const records = (v: unknown): RawEntry[] => (Array.isArray(v) ? v.filter(isRecord) : []);
+
+/** SillyTavern puts every entry of the three foreign formats before the character. */
+const ST_BEFORE_CHAR = 0;
+
+function fromNovel(book: Record<string, unknown>): SourceBook {
+  return {
+    list: records(book.entries).map((e) => ({
+      position: ST_BEFORE_CHAR,
+      key: e.keys,
+      comment: e.displayName,
+      content: e.text,
+      selective: false,
+      order: (isRecord(e.contextConfig) ? e.contextConfig.budgetPriority : undefined) ?? 0,
+      disable: !e.enabled,
+    })),
+  };
+}
+
+function fromAgnai(book: Record<string, unknown>): SourceBook {
+  return {
+    name: book.name,
+    description: book.description,
+    list: records(book.entries).map((e) => ({
+      position: ST_BEFORE_CHAR,
+      key: e.keywords,
+      comment: e.name,
+      content: e.entry,
+      selective: false,
+      order: e.weight,
+      disable: !e.enabled,
+    })),
+  };
+}
+
+function fromRisu(book: Record<string, unknown>): SourceBook {
+  return {
+    list: records(book.data).map((e) => ({
+      position: ST_BEFORE_CHAR,
+      key: e.key,
+      keysecondary: e.secondkey,
+      comment: e.comment,
+      content: e.content,
+      constant: e.alwaysActive,
+      selective: e.selective,
+      order: e.insertorder,
+      // Only a chance below 100 is a loss.
+      probability: typeof e.activationPercent === 'number' ? Math.min(e.activationPercent, 100) : undefined,
+    })),
+  };
+}
+
+/** The converter for another app's format, in SillyTavern's detection order. */
+function foreignReader(book: Record<string, unknown>) {
+  if (book.lorebookVersion !== undefined) return fromNovel;
+  if (book.kind === 'memory') return fromAgnai;
+  if (book.type === 'risu') return fromRisu;
+  return null;
+}
+
+/** The first candidate in another app's format, converted. */
+function readForeignBook(candidates: (Record<string, unknown> | undefined)[]): SourceBook | null {
+  for (const c of candidates) {
+    const reader = c && foreignReader(c);
+    if (reader) return reader(c);
+  }
+  return null;
+}
+
+/** The first candidate with World Info or card-book `entries`. */
+function readGenericBook(candidates: (Record<string, unknown> | undefined)[]): SourceBook | null {
+  for (const c of candidates) {
+    const list = entryArray(c);
+    if (c && list) {
+      return { list, name: c.name, description: c.description, scanDepth: c.scan_depth, recursive: c.recursive_scanning === true };
+    }
+  }
+  return null;
+}
+
 /** The `entries` collection from a lorebook object as an array, or `null` if absent/empty-shaped. */
 function entryArray(source: Record<string, unknown> | undefined): RawEntry[] | null {
   const raw = source?.entries;
@@ -214,31 +304,25 @@ function convertLorebook(raw: unknown, { fallbackName, character }: LorebookOpti
   const data = (obj.data && typeof obj.data === 'object' ? obj.data : undefined) as Record<string, unknown> | undefined;
   const asObj = (v: unknown) => (v && typeof v === 'object' ? (v as Record<string, unknown>) : undefined);
 
-  // Find the lorebook object: a card's embedded book, a standalone {spec:'lorebook_v3',data}, or a raw book.
-  const candidates = [asObj(data?.character_book), data, asObj(obj.character_book), obj];
-  let book: Record<string, unknown> | undefined;
-  let list: RawEntry[] | null = null;
-  for (const c of candidates) {
-    const entries = entryArray(c);
-    if (entries) { book = c; list = entries; break; }
-  }
-  if (!book || !list) return null;
+  const embedded = [asObj(data?.character_book), asObj(obj.character_book)];
+  // Foreign checks run first: a NovelAI book also has `entries`, which the generic path would take.
+  // The generic candidates are a card's embedded book, a `{spec:'lorebook_v3',data}`, or a raw book.
+  const source = readForeignBook([obj, ...embedded])
+    ?? readGenericBook([embedded[0], data, embedded[1], obj]);
+  if (!source) return null;
 
-  const bookDefaults = {
-    scanDepth: firstNumber(book.scan_depth),
-    recursive: book.recursive_scanning === true,
-  };
-  const converted = list.map((e) => convertEntry(e, bookDefaults, character)).filter((e): e is ConvertedEntry => e !== null);
+  const bookDefaults = { scanDepth: firstNumber(source.scanDepth), recursive: source.recursive };
+  const converted = source.list.map((e) => convertEntry(e, bookDefaults, character)).filter((e): e is ConvertedEntry => e !== null);
   if (converted.length === 0) return null;
   const entries = converted.map((c) => c.entry);
   // Order by imported insertion order (then priority) so injection order roughly matches the source.
   entries.sort((a, b) => (a.priority ?? Number.MAX_SAFE_INTEGER) - (b.priority ?? Number.MAX_SAFE_INTEGER));
 
   const name =
-    (typeof book.name === 'string' && book.name) ||
+    (typeof source.name === 'string' && source.name) ||
     (typeof data?.name === 'string' && data.name) ||
     fallbackName || 'Imported Dictionary';
-  const description = typeof book.description === 'string' && book.description ? book.description : undefined;
+  const description = typeof source.description === 'string' && source.description ? source.description : undefined;
 
   const report: ImportReport = {
     droppedFields: [],

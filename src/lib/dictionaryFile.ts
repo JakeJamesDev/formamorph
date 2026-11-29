@@ -4,6 +4,7 @@ import { WrittenImportError } from './writtenImportError';
 import { assertReadable, stampFields } from './contentFormat';
 import { WORLD_FILE_KIND, SAVE_FILE_KIND, migrateCarriedPlaceholders, migrateEntryKeys } from './version';
 import { importLorebook } from './lorebookImport';
+import { decodeBase64Utf8, readPngTextChunks } from './sdMetadata';
 import { emptyImportReport, type ImportReport } from './importReport';
 import type { WorldAssociation } from './compatibleWorlds';
 import type { ComponentFileLinks, ComponentFileSource } from './componentFileLinks';
@@ -101,9 +102,30 @@ export function parseDictionaryFile(raw: unknown): Dictionary {
   };
 }
 
+/** The lorebook JSON a NovelAI PNG holds in its `naidata` text chunk. */
+function readNovelAiPng(bytes: Uint8Array): unknown {
+  const data = readPngTextChunks(bytes).get('naidata');
+  if (data) {
+    try {
+      return JSON.parse(decodeBase64Utf8(data));
+    } catch {
+      // Damaged data gets the same cause as no data.
+    }
+  }
+  throw new WrittenImportError('This PNG has no readable NovelAI lorebook.');
+}
+
+/** The unparsed content of a picked dictionary file: its JSON text, or the lorebook inside a PNG. */
+export async function readDictionaryImportRaw(
+  file: File, parseJson: (text: string) => unknown = JSON.parse,
+): Promise<unknown> {
+  if (/\.png$/i.test(file.name)) return readNovelAiPng(new Uint8Array(await file.arrayBuffer()));
+  return parseJson(await file.text());
+}
+
 /**
  * Parse any importable dictionary file into a book and what its import could not keep: our native format,
- * or a foreign lorebook (SillyTavern World Info / Character Card V2/V3 `character_book`) via `importLorebook`.
+ * or a foreign lorebook (SillyTavern, a card's `character_book`, Agnai, NovelAI or RisuAI) via `importLorebook`.
  * `fallbackName` (e.g. the uploaded file's name) titles lorebooks that carry no internal name. Throws a
  * targeted message for a world/save file and a generic one for anything unrecognized.
  */
@@ -116,5 +138,5 @@ export function parseDictionaryImport(raw: unknown, fallbackName?: string): { bo
   }
   const lorebook = importLorebook(raw, { fallbackName });
   if (lorebook) return lorebook;
-  throw new WrittenImportError('This file is not a dictionary. Import a Formamorph dictionary or a SillyTavern lorebook.');
+  throw new WrittenImportError('This file is not a dictionary. Import a Formamorph dictionary or a SillyTavern, Agnai, NovelAI, or RisuAI lorebook.');
 }

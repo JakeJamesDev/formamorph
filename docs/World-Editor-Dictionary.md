@@ -26,7 +26,7 @@ A dictionary entry uses no context until a keyword matches. Mention the Gloamwat
 
 > 💡 A comma doesn't split keywords. When a keyword holds commas, the field offers to split it. A **Regex** entry gets no offer.
 
-To add a dictionary from your library, select **Add to Dictionary**, then **Add From Library…**. **Import Dictionary…** in the same menu adds one from a file. It reads a Formamorph dictionary, a SillyTavern World Info file, or a character card's lorebook.
+To add a dictionary from your library, select **Add to Dictionary**, then **Add From Library…**. **Import Dictionary…** in the same menu adds one from a file. It reads a Formamorph dictionary, a character card's lorebook, or a SillyTavern, Agnai, NovelAI, or RisuAI lorebook. A NovelAI lorebook can be a `.json` or a `.png` file.
 
 To check which entries activate for a scene, use the Test Bench's [Triggers](Test-Bench#triggers) tab.
 

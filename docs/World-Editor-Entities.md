@@ -45,7 +45,7 @@ To add a copy of an entity from your library, select the **+** button, then **Ad
 
 > 💡 You can pick several files at once. A SillyTavern persona backup `.json` imports as personas.
 
-You can also import a card directly into a world. On the **Entities** tab, select the **+** button, then **Import Entity…**. Pick the file, keep or clear **Link through my library**, and select **Add Entity**. This route doesn't bring in the card's lorebook.
+You can also import a card directly into a world. On the **Entities** tab, select the **+** button, then **Import Entity…**. Pick the file, keep or clear **Link through my library**, and select **Add Entity**. This route doesn't bring in the card's lorebook. A warning names the lorebook.
 
 See [SillyTavern cards](#sillytavern-cards) for what each part of the card becomes.
 

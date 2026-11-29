@@ -8,6 +8,7 @@ import { acceptAgeGate } from '@/lib/ageGate';
 import { toastTexts } from '@/test/toastText';
 import { closeErrorDetails, getErrorDetailsState } from '@/lib/errorDetails';
 import { embedEntityCard } from '@/lib/entityCard';
+import { textPng } from '@/test/textPng';
 import DictionaryStorageService from '@/services/DictionaryStorageService';
 import EntityStorageService from '@/services/EntityStorageService';
 import ModelStorageService from '@/services/ModelStorageService';
@@ -63,6 +64,8 @@ const lossyBook = {
   ],
 };
 const lossyCard = (name: string) => json(`${name}.json`, { spec: 'chara_card_v2', data: { name, character_book: lossyBook } });
+
+const pngFile = (name: string, keyword: string, text: string) => new File([textPng(keyword, text)], name, { type: 'image/png' });
 
 /** A card image whose payload is a file of another kind. */
 const cardImageOf = (kind: string) => new File(
@@ -127,6 +130,20 @@ describe('importing dictionaries from the Main Menu', () => {
     expect(report.lines).toEqual(["Couldn't import cut.json.", "This isn't a valid dictionary file."]);
     expect(report.lines.join(' ')).not.toMatch(/JSON/);
     expect(report.details).toMatch(/JSON/);
+  });
+
+  it('stores the lorebook inside a NovelAI PNG, and names why another PNG was refused', async () => {
+    await open();
+    const store = vi.spyOn(DictionaryStorageService, 'storeDictionary');
+    const lorebook = btoa(JSON.stringify({ lorebookVersion: 5, entries: [{ keys: ['gate'], text: 'The gate sticks.', enabled: true }] }));
+
+    pickDictionaries(pngFile('Picture Lore.png', 'naidata', lorebook), pngFile('Portrait.png', 'Comment', 'hello'));
+
+    const report = await toastReport(toast.warning);
+    expect(report.lines.join(' ')).toContain('This PNG has no readable NovelAI lorebook.');
+    expect(report.lines.join(' ')).toContain('Portrait.png');
+    expect(store).toHaveBeenCalledTimes(1);
+    expect(store.mock.calls[0][0]).toMatchObject({ name: 'Picture Lore', data: { entries: [{ value: 'The gate sticks.' }] } });
   });
 
   it('names the file when storage is full', async () => {

@@ -8,7 +8,7 @@ import EntityEditorModal from '@/components/modals/EntityEditorModal';
 import ImportContentModal from '@/components/modals/ImportContentModal';
 import LinkToLibraryModal from '@/components/modals/LinkToLibraryModal';
 import type { LibraryPick } from '@/components/modals/AddFromLibraryModal';
-import { parseDictionaryImport } from '@/lib/dictionaryFile';
+import { parseDictionaryImport, readDictionaryImportRaw } from '@/lib/dictionaryFile';
 import { readLibraryDetails } from '@/lib/contentAuthor';
 import { contentLinkStatusLine } from '@/lib/contentLink';
 import { isHelpSeen } from '@/lib/helpSeenStore';
@@ -628,13 +628,16 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
     const kind = importKindRef.current;
     try {
       if (kind === 'dictionary') {
-        const raw = await parseJsonText(await file.text());
+        const raw = await readDictionaryImportRaw(file, parseJsonText);
         const { book: item, report } = parseDictionaryImport(raw, file.name.replace(/\.[^.]+$/, ''));
         setImportReview({ kind, item, libraryDetails: readLibraryDetails(raw), fileName: file.name, report });
       } else {
-        // The card's book is not imported here, so its report is left out.
-        const { entity: item, libraryDetails, vrm, report } = await importCharacterFile(file, { deferVrm: true });
-        setImportReview({ kind, item, libraryDetails, vrm, fileName: file.name, report });
+        // The card's book is not imported here, so the report names it in place of the book's own losses.
+        const { entity: item, book, libraryDetails, vrm, report } = await importCharacterFile(file, { deferVrm: true });
+        setImportReview({
+          kind, item, libraryDetails, vrm, fileName: file.name,
+          report: book ? { ...report, skippedLorebook: book.name } : report,
+        });
       }
     } catch (error) {
       toastError(error, 'Could not read this file.');

@@ -40,11 +40,16 @@ You get a `.json` file with the world's name.
 A lorebook inside a SillyTavern card also comes in, as a dictionary. If you import one file that names worlds, a review opens. See [Importing an Entity or Dictionary File](LinkedContent#importing-an-entity-or-dictionary-file).
 
 ## How to Import a Dictionary
-<!-- keywords: lorebook, sillytavern, load, add, upload, json, world info, worldbook, lore file, codex, knowledge base, encyclopedia -->
+<!-- keywords: lorebook, sillytavern, load, add, upload, json, png, agnai, memory book, novelai, risuai, world info, worldbook, lore file, codex, knowledge base, encyclopedia -->
 <!-- route: mainMenu.dictionaries#import-dictionary -->
 
 1. On the **Dictionaries** tab, select **Import Dictionary**.
-2. Select one or more `.json` files. A Formamorph dictionary and a SillyTavern World Info lorebook both work.
+2. Select one or more files. These work:
+   - A Formamorph dictionary (`.json`)
+   - A SillyTavern World Info lorebook (`.json`)
+   - An Agnai memory book (`.json`)
+   - A NovelAI lorebook (`.json` or `.png`)
+   - A RisuAI lorebook (`.json`)
 
 If you import one file that names worlds, a review opens. See [Importing an Entity or Dictionary File](LinkedContent#importing-an-entity-or-dictionary-file).
 
@@ -68,6 +73,8 @@ Some SillyTavern settings don't apply in Formamorph:
 | Insert at a depth, and its role | The entry goes to **Foreground Lore**. |
 | Matching against descriptions, personas or notes | The entry matches against the story only. |
 | Outlet entries | The entry imports turned off, with its text. |
+
+A RisuAI activation chance below 100% counts as probability.
 
 When a file uses one of these, the import shows a warning that names the file and its settings. Select **View Details** to see each outlet entry.
 

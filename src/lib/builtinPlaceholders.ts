@@ -141,6 +141,11 @@ export function canonicalBuiltins(text: string): string {
   return ROW_RES.reduce((out, { row, re }) => out.replace(re, row.token), text);
 }
 
+/** SillyTavern card and lorebook text with every macro spelling as its chip. The legacy angle-bracket spellings
+ *  count in imported text only. */
+export const canonicalImportedText = (text: string): string =>
+  canonicalBuiltins(text.replace(/<USER>/gi, USER_TOKEN).replace(/<(?:BOT|CHAR)>/gi, CHAR_TOKEN));
+
 /** A design-time surface has no playthrough, so each Built-in reads as its label. */
 export function labelBuiltins(text: string): string {
   return ROW_RES.reduce((out, { row, re }) => out.replace(re, row.label), text);

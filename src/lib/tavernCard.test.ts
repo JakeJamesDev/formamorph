@@ -193,6 +193,19 @@ describe('a card lorebook imports as the same lorebook would as a bare file', ()
           extensions: { position: 7, outlet_name: 'tides', exclude_recursion: false } },
       ],
     }],
+    ['a book with the legacy macros', { entries: [{ keys: ['dock'], content: '<USER> meets <Bot> and <char> at the dock.' }] }],
+    ['an Agnai memory book', {
+      kind: 'memory', name: 'Harbor Memory',
+      entries: [{ name: 'Tide', keywords: ['tide'], entry: '{{char}} reads the tide.', weight: 5, enabled: false }],
+    }],
+    ['a NovelAI book', {
+      lorebookVersion: 5,
+      entries: [{ displayName: 'Well', keys: ['well'], text: '{{char}} drew the last water.', enabled: true, contextConfig: { budgetPriority: 400 } }],
+    }],
+    ['a RisuAI book', {
+      type: 'risu',
+      data: [{ key: 'gate', secondkey: 'night', comment: 'Gate', content: '{{char}} bars the gate.', selective: true, insertorder: 1, activationPercent: 40 }],
+    }],
   ];
 
   // Ids are random per import, so the comparison drops them.
@@ -208,6 +221,12 @@ describe('a card lorebook imports as the same lorebook would as a bare file', ()
       expect(withoutIds(fromCard.book)).toEqual(asCharacter(bare.book));
       expect(fromCard.bookReport).toEqual(bare.report);
     }
+  });
+
+  it('writes the legacy macros in an entry as chips', () => {
+    const [, lorebook] = lorebooks.find(([label]) => label.includes('legacy macros'))!;
+    const { book: bare } = parseDictionaryImport(structuredClone(lorebook), CARD_NAME);
+    expect(bare.entries[0].value).toBe(`${PLAYER_NAME.token} meets ${CHARACTER_NAME.token} and ${CHARACTER_NAME.token} at the dock.`);
   });
 
   it('reports the same lost settings and outlet entries for both', () => {

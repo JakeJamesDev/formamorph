@@ -11,6 +11,12 @@ const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const isPng = (bytes: Uint8Array): boolean =>
   bytes.length >= 8 && PNG_SIGNATURE.every((b, i) => bytes[i] === b);
 
+/** Decode a base64 string as UTF-8; `atob` alone mangles non-ASCII text. */
+export function decodeBase64Utf8(b64: string): string {
+  const binary = atob(b64.trim());
+  return new TextDecoder('utf-8').decode(Uint8Array.from(binary, (c) => c.charCodeAt(0)));
+}
+
 /** All PNG text chunks as keyword→value (tEXt + uncompressed iTXt). Empty for non-PNG. */
 export function readPngTextChunks(bytes: Uint8Array): Map<string, string> {
   const map = new Map<string, string>();

@@ -2,9 +2,9 @@
 
 import { randomUUID } from "@/lib/uuid";
 import type { Entity, Dictionary, Opening, LibraryDetails } from '@/types';
-import { readPngTextChunks } from './sdMetadata';
+import { decodeBase64Utf8, readPngTextChunks } from './sdMetadata';
 import { importLorebook } from './lorebookImport';
-import { canonicalBuiltins, CHARACTER_NAME, PLAYER_NAME } from './builtinPlaceholders';
+import { canonicalImportedText } from './builtinPlaceholders';
 import { emptyImportReport, type DroppedField, type ImportReport } from './importReport';
 
 /** The subset of card fields we read. V2/V3 nest these under `data`; V1 is flat. */
@@ -40,13 +40,6 @@ export interface TavernImport {
   bookReport: ImportReport;
 }
 
-/** Decode a base64 string as UTF-8 (the card JSON is UTF-8, so `atob` alone would mangle non-ASCII). */
-function decodeBase64Utf8(b64: string): string {
-  const binary = atob(b64.trim());
-  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
-  return new TextDecoder('utf-8').decode(bytes);
-}
-
 /** The card's field object (unwrapping the V2/V3 `data` envelope), or null if the PNG carries no card. */
 function readCardData(bytes: Uint8Array): TavernData | null {
   const chunks = readPngTextChunks(bytes);
@@ -71,10 +64,6 @@ const asRecord = (v: unknown): Record<string, unknown> =>
 
 const asList = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
-/** Card text with every macro spelling as its chip. The legacy angle-bracket spellings count in card text only. */
-const cardText = (text: string): string =>
-  canonicalBuiltins(text.replace(/<USER>/gi, PLAYER_NAME.token).replace(/<(?:BOT|CHAR)>/gi, CHARACTER_NAME.token));
-
 /** Example dialogue with each `<START>` marker line blank, and none leading. */
 const exampleDialogue = (v: unknown): string =>
   str(v).replace(/\r\n/g, '\n').replace(/^[^\S\n]*<START>[^\S\n]*$/gim, '').trim();
@@ -86,7 +75,7 @@ function cardToEntity(data: TavernData): Entity {
   const scenario = str(data.scenario);
   const note = str(asRecord(asRecord(data.extensions).depth_prompt).prompt);
   const dialogue = exampleDialogue(data.mes_example);
-  const aiDescription = cardText([
+  const aiDescription = canonicalImportedText([
     str(data.description),
     personality && `Personality: ${personality}`,
     scenario && `Scenario: ${scenario}`,
@@ -109,7 +98,7 @@ function cardOpenings(data: TavernData): Opening[] {
   return [data.first_mes, ...asList(data.alternate_greetings), ...asList(data.group_only_greetings)]
     .map(str)
     .filter(Boolean)
-    .map((text) => ({ id: randomUUID(), text: cardText(text), kind: 'narration' }));
+    .map((text) => ({ id: randomUUID(), text: canonicalImportedText(text), kind: 'narration' }));
 }
 
 /** A dropped value as the player reads it; empty when nothing is lost. */
