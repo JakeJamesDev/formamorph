@@ -95,6 +95,8 @@ interface CodeAreaProps {
   items?: readonly { id: string; name: string }[];
   /** The world's Currencies by code name, listed by the Variable menu. */
   currencies?: readonly { id: string; name: string }[];
+  /** The world's Effects by code name, listed by the Variable menu. */
+  effects?: readonly { id: string; name: string }[];
   /** The Variable menu's tree where the surface has no stat maps, built on each open. Absent there, no menu. With stat
    *  maps, these groups come before the stat tree's. */
   variables?: () => readonly VariableNode[];
@@ -314,13 +316,13 @@ export function CodeArea(props: CodeAreaProps) {
 
   // A template has no world, so its tree types over each name.
   const variableTree = useCallback(() => {
-    const { slots: template, statNames, owner, placeholders, traits, entities, locations, items, currencies, optionNames, surface, variables } = latest.current;
+    const { slots: template, statNames, owner, placeholders, traits, entities, locations, items, currencies, effects, optionNames, surface, variables } = latest.current;
     if (!surface.statMaps) return variables?.() ?? [];
     // A box that gives a menu beside stat maps, such as a World Tool's arguments, lists it first.
     const tree = [
       ...variables?.() ?? [],
       ...buildVariableTree(
-        template ? undefined : { statNames, placeholders, traits, entities, locations, items, currencies, optionNames }, owner, surface.selfIs ?? 'stat', timingGlobalsOf(surface),
+        template ? undefined : { statNames, placeholders, traits, entities, locations, items, currencies, effects, optionNames }, owner, surface.selfIs ?? 'stat', timingGlobalsOf(surface),
       ),
     ];
     return surface.readOnly ? readOnlyTree(tree) : tree;

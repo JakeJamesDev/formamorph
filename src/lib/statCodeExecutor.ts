@@ -5,6 +5,7 @@ import type {
 import { MEDIA_MEMBER_KIND, MEDIA_NAME_MEMBERS, type MediaWrite } from './mediaOverrides';
 import { optionValue, snapNumber, valuedOptions } from './worldOptions';
 import type { SlotOwner } from './bodies';
+import type { EffectCodeWrite, HeldEffectRow } from './effectSettle';
 import type { InventoryOp } from './inventory';
 import { itemArgsAt, type ItemEventArgs } from './triggerArgs';
 import { clamp } from './utils';
@@ -271,6 +272,8 @@ export interface WorldWrites {
   inventory?: InventoryOp[];
   /** Every `body` assignment on an entity entry or the persona, in call order (Q14). */
   bodies?: BodyWrite[];
+  /** Every `apply`, `remove` and `removeEffects` call, in call order. */
+  effects?: EffectCodeWrite[];
 }
 
 /** One `body` assignment: the owner key (the empty string is the played Persona, else the entity id) and the pick it sets. */
@@ -1113,7 +1116,7 @@ const ENTITY_VERBS = ['move', 'follow', 'unfollow', 'meet', 'diary'] as const;
 /** The fields on an entity entry that a write never reaches. */
 const ENTITY_READ_ONLY_FIELDS = [
   'id', 'category', 'name', 'type', 'pronouns', 'inScene', 'met', 'location', 'following', 'waiting', 'kind', 'action', 'held', 'knownIn', 'knownInPlaces', 'description', 'summary', 'aliases', 'traits', 'placeholders',
-  'stats', 'items', 'body', ...MEDIA_NAME_MEMBERS.entity, 'layers', 'instances', 'move', 'follow', 'unfollow', 'meet', 'diary',
+  'stats', 'items', 'effects', 'removeEffects', 'body', ...MEDIA_NAME_MEMBERS.entity, 'layers', 'instances', 'move', 'follow', 'unfollow', 'meet', 'diary',
 ] as const;
 
 /** Each Generic entity's Generic Entity Instances as its `instances` reads them: `[Start id, location code name]`. */
@@ -1351,6 +1354,9 @@ const entitiesPrelude = (
     `  define(values, 'met', { enumerable: true, get: () => !!data.met || (!who.unknown && !who.played && meets.has(who.id || who.name)) });`,
     // The items prelude runs later; the getter reads it once code runs.
     `  define(values, 'items', { enumerable: true, get: () => (who.unknown ? Object.freeze([]) : ${ITEMS_AT}(itemsKey, data.holding)) });`,
+    // The effects prelude runs later, as the items prelude does.
+    `  define(values, 'effects', { enumerable: true, get: () => (who.unknown ? Object.freeze([]) : ${EFFECTS_AT}(itemsKey)) });`,
+    `  define(values, 'removeEffects', { enumerable: true, value: (tag) => ${REMOVE_EFFECTS}(who, tag) });`,
     // `body` reads the Body in force, or the one this run assigned unless a trait forces its own (Q14).
     `  const held = data.body || { id: null, locked: false };`,
     `  let assigned;`,
@@ -1755,6 +1761,103 @@ const itemsPrelude = (
         instanceId: event.instanceId, args, hits: Object.fromEntries(Object.entries(args).map(([key, value]) => [key, hitOf(key, value)])),
       })}, Object.defineProperty, ${GONE_INSTANCE});`,
     ] : []),
+  ].join('\n');
+};
+
+/** One Effect as `effects` lists it, under the name code reads it by. */
+export interface SandboxEffect {
+  id: string;
+  name: string;
+  description: string;
+  tags: readonly string[];
+}
+
+/** One Effect a holder holds, as its `effects` lists it. */
+export type SandboxHeldEffect = HeldEffectRow;
+
+// The readers an entity entry's `effects` and `removeEffects` call, which the effects prelude binds.
+const EFFECTS_AT = '__formamorphEffectsAt';
+const REMOVE_EFFECTS = '__formamorphRemoveEffects';
+
+/** The fields of an `effects` entry, then its verbs. */
+export const EFFECT_ENTRY_FIELDS = ['id', 'category', 'name', 'description', 'tags'] as const;
+export const EFFECT_VERBS = ['apply', 'remove'] as const;
+
+/**
+ * The `effects` prelude, after the entity prelude. A verb lists an Effect write, which lands through the Effect
+ * settle when the turn ends; a read shows the copies held when the run began. A holder is an entity entry, the
+ * persona or an entity's name. An unknown Effect name is a blank entry whose verbs stop the script.
+ */
+const effectsPrelude = (
+  effects: readonly SandboxEffect[], held: Readonly<Record<string, readonly SandboxHeldEffect[]>>, { byName, persona }: KeyedEntities, reads: HostReads,
+): string => {
+  const you: SlotOwner = { kind: 'you' };
+  const holderOf = (entity: SandboxEntity): SlotOwner | null => (holdsForPlayer(entity, persona) ? you : entity.id ? { kind: 'entity', id: entity.id } : null);
+  const named = [...new Map(effects.map((effect) => [effect.name, effect]))];
+  const slots = lazyEntrySlots(reads, named, ([name, { id, description, tags }]) => ({ id, description, tags, path: `${memberPath('effects', name)}.` }));
+  const spec = {
+    effects: named.map(([name], at) => [name, slots.slots[at], EFFECT_VERBS, null]),
+    all: slots.all,
+    held,
+    holders: reads.deferred(() => ({
+      ids: Object.fromEntries([
+        ...(persona.id ? [[persona.id, you]] : []),
+        ...[...byName.values()].flatMap((entity) => { const holder = holderOf(entity); return holder && entity.id ? [[entity.id, holder]] : []; }),
+      ]),
+      names: Object.fromEntries([...byName].flatMap(([name, entity]) => { const holder = holderOf(entity); return holder ? [[name, holder]] : []; })),
+    })),
+  };
+  return [
+    `const [effects, ${EFFECTS_AT}, ${REMOVE_EFFECTS}] = ((spec, lock, note, writes, read, entryMap) => {`,
+    `  const fail = (message) => {`,
+    `    writes.unknown.push(message);`,
+    `    throw new Error(message);`,
+    `  };`,
+    `  const own = (target, key) => Object.prototype.hasOwnProperty.call(target, key);`,
+    `  const verb = (target, path, name, call) => ${B}.define(target, name, { enumerable: true, get: () => call, set: () => note(path + name) });`,
+    `  let holders = null;`,
+    `  const lookup = () => holders || (holders = read(spec.holders));`,
+    // With no persona played, the blank `persona` is the player.
+    `  const holderOf = (value, call) => {`,
+    `    if (value && value === persona && !value.id) return { kind: 'you' };`,
+    `    const id = value && typeof value === 'object' && typeof value.id === 'string' ? value.id : '';`,
+    `    const hit = id ? (own(lookup().ids, id) ? lookup().ids[id] : undefined) : typeof value === 'string' ? (own(lookup().names, value) ? lookup().names[value] : undefined) : undefined;`,
+    `    return hit || fail(call + ' needs an entity or the persona the game has, not ' + (typeof value === 'string' ? '"' + value + '"' : String(value && value.name !== undefined ? '"' + value.name + '"' : value)));`,
+    `  };`,
+    `  const durationOf = (hours, call) => {`,
+    `    if (hours === undefined) return {};`,
+    `    if (hours === 'permanent') return { duration: { kind: 'permanent' } };`,
+    `    if (typeof hours !== 'number' || !Number.isFinite(hours) || hours <= 0) throw new TypeError(call + ' needs a number of hours above 0, or "permanent"');`,
+    `    return { duration: { kind: 'time', hours } };`,
+    `  };`,
+    `  const fields = ${JSON.stringify([...EFFECT_ENTRY_FIELDS, ...EFFECT_VERBS])};`,
+    `  const noRows = () => [];`,
+    `  const build = (key, data, unknown) => {`,
+    `    const path = unknown ? (/^[A-Za-z_$][\\w$]*$/.test(key) ? 'effects.' + key : 'effects[' + JSON.stringify(key) + ']') + '.' : data.path;`,
+    `    const tags = ${B}.freeze(${B}.map(data.tags, (tag) => tag));`,
+    `    const out = lock({ id: data.id, category: 'effect', name: unknown ? '' : key, description: data.description, tags }, ${JSON.stringify(EFFECT_ENTRY_FIELDS)}, path, note);`,
+    `    const known = () => { if (unknown) fail('The world has no Effect named "' + key + '"'); };`,
+    `    verb(out, path, 'apply', (who, hours) => {`,
+    `      known();`,
+    `      writes.effects.push({ kind: 'apply', effectId: data.id, holder: holderOf(who, path + 'apply'), ...durationOf(hours, path + 'apply') });`,
+    `    });`,
+    `    verb(out, path, 'remove', (who) => {`,
+    `      known();`,
+    `      writes.effects.push({ kind: 'remove', effectId: data.id, holder: holderOf(who, path + 'remove') });`,
+    `    });`,
+    `    return [${B}.freeze(out), noRows, ${JSON.stringify(EFFECT_VERBS)}, (${FORWARD_SETTERS})(out, fields)];`,
+    `  };`,
+    `  const table = entryMap(fields, spec.effects, { id: '', description: '', tags: [] }, build, { all: spec.all })[0];`,
+    `  const lists = ${B}.create(null);`,
+    `  const row = (one) => ${B}.freeze({ name: one.name, tags: ${B}.freeze(${B}.map(one.tags, (tag) => tag)), hoursLeft: one.hoursLeft, copies: one.copies });`,
+    `  const at = (key) => lists[key] || (lists[key] = ${B}.freeze(${B}.map(own(spec.held, key) ? spec.held[key] : [], row)));`,
+    `  const remove = (who, tag) => {`,
+    `    if (who.unknown || (!who.played && !who.id)) fail('The game has no entity named "' + who.name + '"');`,
+    `    if (typeof tag !== 'string' || !tag.trim()) throw new TypeError((who.played ? 'persona' : 'entities.' + who.name) + '.removeEffects needs a tag');`,
+    `    writes.effects.push({ kind: 'removeTag', tag, holder: who.played ? { kind: 'you' } : { kind: 'entity', id: who.id } });`,
+    `  };`,
+    `  return [table, at, remove];`,
+    `})(JSON.parse(${JSON.stringify(JSON.stringify(spec))}), ${LOCK_FIELDS}, ${LOOSE_NOTE}, ${WORLD_WRITES}, ${HOST_READ}, ${ENTRY_MAP});`,
   ].join('\n');
 };
 
@@ -2301,6 +2404,10 @@ export interface StatCodeRunOptions {
   itemEvent?: SandboxItemEvent;
   /** The world's Currencies, which `currencies` lists. Absent, it lists none. */
   currencies?: readonly SandboxCurrency[];
+  /** The world's Effects, which `effects` lists. Absent, it lists none. */
+  effects?: readonly SandboxEffect[];
+  /** The Effects each holder holds, by `you` or `entity:<id>`, which a holder's `effects` reads. Absent, none holds one. */
+  heldEffects?: Readonly<Record<string, readonly SandboxHeldEffect[]>>;
   /** What `currencies` reads and settles. Absent, a call on an entry reads as untracked and refuses a payment. */
   money?: SandboxMoney;
   /** The world's Bodies, which `body` reads and a `body` assignment can name. Absent, no name is a Body. */
@@ -2547,7 +2654,7 @@ const MOVE_TURN = '__formamorphMoveTurn';
 
 /** The globals a read-only run reads through its view, the surface of a user Tool (Q24). */
 const READ_ONLY_GLOBALS = [
-  'entities', 'persona', 'locations', 'location', 'memories', 'clock', 'turn', 'opening', 'stats', 'traits', 'placeholders', 'dictionaries', 'items', 'options', 'world',
+  'entities', 'persona', 'locations', 'location', 'memories', 'clock', 'turn', 'opening', 'stats', 'traits', 'placeholders', 'dictionaries', 'items', 'effects', 'options', 'world',
 ] as const;
 
 const READ_ONLY_VIEW_OF = '__formamorphReadOnlyView';
@@ -2633,7 +2740,7 @@ const worldPrelude = (
   bodies: readonly SandboxBodyDef[],
 ): string => [
   `const [${MOVE_TURN}, discover, memories, ${ADVANCE_CLOCK}, ${ENTITY_WRITE}, ${WORLD_WRITES}] = ((places, cast, open, rows, lockEntry, note, bodies) => {`,
-  `  const writes = { location: null, minutes: 0, advanced: false, weather: null, discover: [], memory: [], pins: [], namedWrites: [], diary: [], entities: [], memoryWrites: [], inventory: [], bodies: [], media: [], unknown: [], maybe: [], unknownMemories: [] };`,
+  `  const writes = { location: null, minutes: 0, advanced: false, weather: null, discover: [], memory: [], pins: [], namedWrites: [], diary: [], entities: [], memoryWrites: [], inventory: [], bodies: [], effects: [], media: [], unknown: [], maybe: [], unknownMemories: [] };`,
   `  const fail = (message) => {`,
   `    writes.unknown.push(message);`,
   `    throw new Error(message);`,
@@ -2922,9 +3029,9 @@ const openingPrelude = (opening: SandboxOpening | null, keyed: KeyedEntities, { 
 function readWorldWrites(dump: string): { writes?: WorldWrites; maybeDiary?: string[]; unknownMemories?: string[]; media?: MediaWrite[] } | { error: string } {
   const parsed: unknown = JSON.parse(dump);
   if (!parsed || typeof parsed !== 'object') return {};
-  const { location, minutes, advanced, weather, discover, memory, pins, namedWrites, diary, entities, memoryWrites, inventory, bodies, media, unknown, maybe, unknownMemories } = parsed as {
+  const { location, minutes, advanced, weather, discover, memory, pins, namedWrites, diary, entities, memoryWrites, inventory, bodies, effects, media, unknown, maybe, unknownMemories } = parsed as {
     location: string | null; minutes: number; advanced: boolean; weather: WeatherKind | null; discover: DiscoverWrite[]; memory: string[]; pins: string[]; namedWrites: NamedWrite[];
-    diary: DiaryWrite[]; entities: EntityCodeWrite[]; memoryWrites: MemoryWrite[]; inventory: InventoryOp[]; bodies: BodyWrite[]; media: MediaWrite[];
+    diary: DiaryWrite[]; entities: EntityCodeWrite[]; memoryWrites: MemoryWrite[]; inventory: InventoryOp[]; bodies: BodyWrite[]; effects: EffectCodeWrite[]; media: MediaWrite[];
     unknown: string[]; maybe: string[]; unknownMemories: string[];
   };
   if (unknown.length) return { error: unknown[0] };
@@ -2941,6 +3048,7 @@ function readWorldWrites(dump: string): { writes?: WorldWrites; maybeDiary?: str
     ...(memoryWrites.length ? { memoryWrites } : {}),
     ...(inventory.length ? { inventory } : {}),
     ...(bodies.length ? { bodies } : {}),
+    ...(effects.length ? { effects } : {}),
   };
   return {
     ...(Object.keys(writes).length ? { writes } : {}),
@@ -3048,7 +3156,7 @@ export const executeStatCode = async (
     clock, readings, turn = NO_TURN, choicesWritable = false, worldOptions = [], optionValues, enabled, placeholders = [], traits = [], entities = [], persona = EMPTY_PERSONA, owner,
     dictionaries = [], resolveEntryValue, narration, selfTrait, switchedTrait, prompts = scriptPrompts, places = NO_PLACES, discovered = [], args,
     openCast = false, memories = [], notes = '', readOnly = false, items = [], itemEvent, bodies = [], randomSeed,
-    currencies = [], money, media, weather, opening = null,
+    currencies = [], money, media, weather, opening = null, effects = [], heldEffects = {},
   }: StatCodeRunOptions = {},
 ): Promise<StatCodeResult> => {
   // If code is empty, return null (use the manually set value)
@@ -3217,6 +3325,7 @@ export const executeStatCode = async (
         `${STAT_WRITES}(), ${OWNER_STAT_WRITES}(), ${ENTITY_STAT_WRITES}(), ${currentStat ? `${SELF_ASSIGNED}.includes('value') ? self.value : null` : 'null'}`,
         reads,
       ),
+      effectsPrelude(effects, heldEffects, keyed, reads),
       // An accessor, so `notes = x` drops and lists the write as a locked field does.
       `Object.defineProperty(globalThis, 'notes', { enumerable: true, get: () => ${JSON.stringify(notes)}, set: () => ${LOOSE_NOTE}('notes') });`,
       ...(readOnly ? [`const ${READ_ONLY_VIEW_OF} = (${READ_ONLY_VIEW})(${LOOSE_NOTE});`] : []),

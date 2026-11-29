@@ -12,7 +12,7 @@ A script can use only these objects. In the table, a word in angle brackets is a
 | --- | --- | --- | --- |
 | `self` | `id`, `category`, `name`, `type`, `description`, `enabled`, `min`, `max`, `value`, `regen`, `hidden`, `descriptor`, `previous`, `delta` | `self.value` | `self.value = <n>` |
 | `stats` | `id`, `category`, `name`, `type`, `description`, `enabled`, `min`, `max`, `value`, `regen`, `hidden`, `descriptor`, `previous`, `delta` | `stats.<Stat>.value` | `stats.<Stat>.value = <n>` |
-| `owner` | `id`, `category`, `name`, `type`, `pronouns`, `inScene`, `met`, `location`, `following`, `waiting`, `kind`, `action`, `held`, `knownIn`, `knownInPlaces`, `description`, `summary`, `aliases`, `traits`, `placeholders`, `stats`, `items`, `body`, `image`, `sound`, `layers`, `instances`, `move()`, `follow()`, `unfollow()`, `meet()`, `diary()` | `owner.stats.<Stat>.value` | `owner.stats.<Stat>.value = <n>` |
+| `owner` | `id`, `category`, `name`, `type`, `pronouns`, `inScene`, `met`, `location`, `following`, `waiting`, `kind`, `action`, `held`, `knownIn`, `knownInPlaces`, `description`, `summary`, `aliases`, `traits`, `placeholders`, `stats`, `items`, `effects`, `removeEffects()`, `body`, `image`, `sound`, `layers`, `instances`, `move()`, `follow()`, `unfollow()`, `meet()`, `diary()` | `owner.stats.<Stat>.value` | `owner.stats.<Stat>.value = <n>` |
 | `clock` | `day`, `daypart`, `hour`, `minute`, `deltaHours`, `elapsedHours`, `previous`, `advance()` | `clock.day` | `clock.advance(<n>)` |
 | `turn` | `action`, `number`, `narration`, `choices` | `turn.number` | `turn.choices = [<text>]`, After the AI only |
 | `opening` | `category`, `id`, `name`, `owner`, `kind`, `self`, `time`, `weather`, `text` | `opening.name` | Read-only |
@@ -22,12 +22,13 @@ A script can use only these objects. In the table, a word in angle brackets is a
 | `memories` | `id`, `category`, `turn`, `timestamp`, `day`, `daypart`, `text`, `name`, `custom`, `kept`, `inContext`, `pinned`, `forgotten`, `append()`, `pin()`, `forget()`, `edit()`, `remove()` | `memories.length` | `memories.pin(<text>)` |
 | `notes` | — | `notes` | Read-only |
 | `traits` | `enabled`, `acquired`, `id`, `category`, `name`, `mode`, `available`, `group`, `playerToggle` | `traits.<Trait>.enabled` | `traits.<Trait>.enabled = true` |
-| `persona` | `id`, `category`, `name`, `type`, `pronouns`, `inScene`, `met`, `location`, `following`, `waiting`, `kind`, `action`, `held`, `knownIn`, `knownInPlaces`, `description`, `summary`, `aliases`, `traits`, `placeholders`, `stats`, `items`, `body`, `image`, `sound`, `layers`, `instances` | `persona.traits.<Trait>.enabled` | `persona.traits.<Trait>.enabled = true` |
-| `entities` | `id`, `category`, `name`, `type`, `pronouns`, `inScene`, `met`, `location`, `following`, `waiting`, `kind`, `action`, `held`, `knownIn`, `knownInPlaces`, `description`, `summary`, `aliases`, `traits`, `placeholders`, `stats`, `items`, `body`, `image`, `sound`, `layers`, `instances`, `move()`, `follow()`, `unfollow()`, `meet()`, `diary()` | `entities.<Entity>.stats.<Stat>.value` | `entities.<Entity>.traits.<Trait>.enabled = true` |
+| `persona` | `id`, `category`, `name`, `type`, `pronouns`, `inScene`, `met`, `location`, `following`, `waiting`, `kind`, `action`, `held`, `knownIn`, `knownInPlaces`, `description`, `summary`, `aliases`, `traits`, `placeholders`, `stats`, `items`, `effects`, `removeEffects()`, `body`, `image`, `sound`, `layers`, `instances` | `persona.traits.<Trait>.enabled` | `persona.traits.<Trait>.enabled = true` |
+| `entities` | `id`, `category`, `name`, `type`, `pronouns`, `inScene`, `met`, `location`, `following`, `waiting`, `kind`, `action`, `held`, `knownIn`, `knownInPlaces`, `description`, `summary`, `aliases`, `traits`, `placeholders`, `stats`, `items`, `effects`, `removeEffects()`, `body`, `image`, `sound`, `layers`, `instances`, `move()`, `follow()`, `unfollow()`, `meet()`, `diary()` | `entities.<Entity>.stats.<Stat>.value` | `entities.<Entity>.traits.<Trait>.enabled = true` |
 | `placeholders` | `id`, `name`, `value`, `values`, `text`, `roll()`, `pin()`, `unpin()` | `placeholders.<Placeholder>.text` | `placeholders.<Placeholder>.pin(<text>)` |
 | `dictionaries` | `id`, `category`, `name`, `enabled`, `entries`, `placeholders` | `dictionaries.<Dictionary>.enabled` | `dictionaries.<Dictionary>.enabled = true` |
 | `items` | `id`, `category`, `name`, `unidentifiedName`, `unidentifiedDescription`, `placeholders`, `instances`, `give()` | `items.<Item>.instances.length` | `items.<Item>.give(persona)` |
 | `currencies` | `id`, `category`, `name`, `kind`, `balance()`, `pay()` | `currencies.<Currency>.balance(persona)` | `currencies.<Currency>.pay(persona, null, <n>)` |
+| `effects` | `id`, `category`, `name`, `description`, `tags`, `apply()`, `remove()` | `effects.<Effect>.tags` | `effects.<Effect>.apply(persona)` |
 | `options` | — | `options.<Option>` | `options.<Option> = true` |
 | `world` | `music`, `weather` | `world.music`, `world.weather` | `world.music = "<Sound>"`, `world.weather = "<Kind>"` |
 | `console` | `log()` | — | `console.log(<text>)` |
@@ -576,6 +577,7 @@ When the player plays no entity, `persona` is an empty entry:
 | `placeholders` | The placeholders the entity owns. See [Owned Placeholders](#owned-placeholders) |
 | `stats` | The entity's own stats by name. Entries take writes |
 | `items` | The Item Instances the entity owns. See [Items](#items). Read-only |
+| `effects` | The Effects the entity has, soonest end first. See [Effects](#effects). Read-only |
 | `body` | The entity's Body in force, or `null`. Assign a Body name to set its base Body. See [Bodies](#bodies) |
 | `image` | The name of the Media List image the entity shows first, or `null`. Assign an image's name to show it. See [Media](#media) |
 | `sound` | The name of the Media List sound the entity plays, or `null`. Assign a sound's name to play it. See [Media](#media) |
@@ -586,6 +588,7 @@ When the player plays no entity, `persona` is an empty entry:
 | `unfollow()` | Stops a Unique entity following or waiting, so it goes back to its usual places. Ignored on a Generic entity |
 | `meet()` | The player meets the entity. See [Meeting Entities](#meeting-entities) |
 | `diary(line)` | Adds a line to the entity's diary. See [Diary](#diary) |
+| `removeEffects(tag)` | Ends every Effect with that tag on the entity. See [Effects](#effects) |
 
 Each entry in an entity's `stats` has the [same members as a `stats` entry](#stat-properties), `previous` and `delta` included.
 
@@ -879,6 +882,34 @@ if (!toll.paid) player.toast("You can't pay the toll.");
 - **An unknown Currency or party stops the script with an error.**
 - **A user Tool reads `balance` and can't pay.** Calling `pay` stops the Tool with an error.
 - **Test Code and the Test Bench apply nothing.** **Test Code** lists each `pay` with its result. With no persona in play, `persona` holds only what the world places on the player, and a Global Stat. A payment it can't afford is refused. To test with a persona's own money, select a persona in the Test Bench.
+
+### Effects
+<!-- keywords: effects, effect, apply, remove, removeEffects, tag, tags, poison, curse, blessing, buff, condition, cure, cleanse, hours left, copies -->
+
+`effects` holds every Effect of the world by code name. Each entry has `id`, `category`, `name`, `description`, `tags` and two calls. The world's **Effects** entry on the **Items** tab sets them up.
+
+| Call | What it does |
+| --- | --- |
+| `effects.<Effect>.apply(to, hours)` | Gives the Effect to an entity or the persona. Without `hours` it lasts its own duration. Pass a number of hours, or `"permanent"` |
+| `effects.<Effect>.remove(from)` | Ends the Effect on an entity or the persona |
+| `<holder>.removeEffects(tag)` | Ends every Effect with that tag on the entity or the persona |
+
+`to` and `from` are an entity or the persona, as an entry or by name. Each entity entry and `persona` has `effects`: the Effects it has, soonest end first. Each one has `name`, `tags`, `hoursLeft` and `copies`. `hoursLeft` is `null` for a Permanent Effect.
+
+```javascript
+// The spring washes every poison away.
+persona.removeEffects("poison");
+// The trap poisons whoever walks in, for 2 hours.
+effects.Poisoned.apply(entities.Guard, 2);
+```
+
+- **A call lands when the script ends.** The change goes through the same rules as an item's: a second **apply** sets a new end time, and the change undoes itself when the Effect ends.
+- **`effects` on a holder reads the start of the script.** A call in the same script doesn't change it.
+- **A tag matches in any letter case.** `"Poison"` and `"poison"` are one tag.
+- **Scripts see every Effect, hidden ones included.**
+- **An unknown Effect or holder stops the script with an error.**
+- **A user Tool reads `effects` and can't call them.**
+- **Test Code applies nothing.** It lists each call with its holder.
 
 ### World Options
 <!-- keywords: options, world options, setting, switch, flag, choice, on or off, setup, unlock, open a door, hidden flag -->

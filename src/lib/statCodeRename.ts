@@ -35,7 +35,7 @@ import {
 } from './statCodeTargets';
 
 /** The name-keyed maps a rename can reach. */
-export type RenameRoot = 'stats' | 'placeholders' | 'traits' | 'locations' | 'options' | 'media' | 'layers' | 'openings';
+export type RenameRoot = 'stats' | 'placeholders' | 'traits' | 'locations' | 'options' | 'effects' | 'media' | 'layers' | 'openings';
 
 /** The roots that are maps code looks a name up in; a location, a Media Entry and an Opening are named by a literal
  *  instead, and a Layer by a key under any media owner's `layers`. */

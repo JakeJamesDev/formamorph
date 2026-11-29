@@ -29,6 +29,7 @@ import {
 } from '@/lib/sandboxSnapshot';
 import type { MediaList, ScriptTiming, Stat, Trait, World } from '@/types';
 import { isLayerWrite, type MediaWrite } from '@/lib/mediaOverrides';
+import type { EffectCodeWrite } from '@/lib/effectSettle';
 import { drawnOpeningSourcesOf, withDrawnOpening, type OpeningKey } from '@/lib/drawnOpening';
 
 /** Test Code names each bound a run wrote with its Details field label. */
@@ -233,6 +234,19 @@ const mediaWriteLines = (
   return `${at}.layers[${JSON.stringify(layer)}].${write.field} = ${value}`;
 });
 
+/** One line per Effect call, as code names the Effect and its holder. */
+const effectWriteLines = (
+  writes: readonly EffectCodeWrite[], effectName: (id: string) => string, entityNames: ReadonlyMap<string, string>,
+): string[] => writes.map((write) => {
+  const you = write.holder.kind === 'you';
+  const holder = write.holder.kind === 'you' ? 'persona' : entityNames.get(write.holder.id) ?? write.holder.id;
+  if (write.kind === 'removeTag') return `${you ? 'persona' : memberPath('entities', holder)}.removeEffects: ${write.tag}`;
+  const at = memberPath('effects', effectName(write.effectId));
+  if (write.kind === 'remove') return `${at}.remove: ${holder}`;
+  const lasts = !write.duration ? '' : write.duration.kind === 'permanent' ? ', permanent' : `, ${write.duration.hours} hours`;
+  return `${at}.apply: ${holder}${lasts}`;
+});
+
 /** One line per `pay` call as code names its Currency: the amount and parties, and why a refused one failed. */
 const paymentLines = (
   payments: readonly ScriptPayment[], currencyName: (id: string) => string, entityNames: ReadonlyMap<string, string>,
@@ -268,6 +282,7 @@ export async function runTestCode(
   const entityNames = new Map((world.entities ?? []).map((entity) => [entity.id, statCodeName(entity.name, list)]));
   const { locations } = codeLocationsOf(world.locations ?? [], list);
   const currencyName = (id: string) => statCodeName(world.currencies?.find((currency) => currency.id === id)?.name ?? id, list);
+  const effectName = (id: string) => statCodeName(world.effects?.find((effect) => effect.id === id)?.name ?? id, list);
   const assumed = [...new Set((missing ?? []).filter(({ kind }) => kind === 'stat').map(({ segments }) => segments[0]))];
   const snapshot = testCodeSnapshotOf(world, timing, { pendingPersona: pending, persona, opening, ...(assumed.length && { assumedStats: assumed }) });
   const unit: ScriptRunUnit = {
@@ -308,6 +323,7 @@ export async function runTestCode(
     ...worldWriteLines(outcome.worldWrites, locations, entityNames),
     ...mediaWriteLines(outcome.mediaWrites ?? [], world.worldOverview?.mediaList, locations, entityNames),
     ...paymentLines(outcome.payments ?? [], currencyName, entityNames),
+    ...effectWriteLines(outcome.worldWrites?.effects ?? [], effectName, entityNames),
   ];
   const keep = missing ? droppedFilter(missing) : KEEP_DROPPED;
   const dropped = [

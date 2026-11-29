@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { phMap, phNode } from '@/test/sandboxPlaceholders';
 import { executeStatCode, type CodeBoundField } from './statCodeExecutor';
 import {
-  BUILTIN_MEMBERS, CLOCK_MEMBERS, CLOCK_PREVIOUS_FIELDS, LOCATION_ENTRY_FIELDS, LOCATION_MEMBERS, DELTA_FIELDS, DICTIONARY_FIELDS, DELTA_MEMBERS, ENTITY_FIELDS, LANGUAGE_NAMES, PERSONA_FIELDS, placeholderEntryFields, PREVIOUS_FIELDS, SANDBOX_BUILTINS, SANDBOX_GLOBALS,
+  BUILTIN_MEMBERS, CLOCK_MEMBERS, CLOCK_PREVIOUS_FIELDS, EFFECT_FIELDS, LOCATION_ENTRY_FIELDS, LOCATION_MEMBERS, DELTA_FIELDS, DICTIONARY_FIELDS, DELTA_MEMBERS, ENTITY_FIELDS, LANGUAGE_NAMES, PERSONA_FIELDS, placeholderEntryFields, PREVIOUS_FIELDS, SANDBOX_BUILTINS, SANDBOX_GLOBALS,
   SELF_WRITABLE_FIELDS, STAT_FIELDS, TRAIT_ENTRY_FIELDS, nearestSurfaceName,
 } from './statCodeSurface';
 import { runStatCodeTurn } from './statCodeTurn';
@@ -78,6 +78,18 @@ describe('the described surface against the sandbox that provides it', () => {
     const places = { locations: [{ id: 'l1', name: 'Mill' }], location: null };
     await expect(executeStatCode(`return Object.keys(locations.Mill).sort().join(',') === ${JSON.stringify(expected)} ? 1 : 0;`, stats, stats[0], { places }))
       .resolves.toEqual({ value: 1, error: null });
+  });
+
+  // The verbs stay out of the entry's keys, as `currencies` and `items` keep theirs.
+  it('describes every field of an effects entry, each verb a call, and nothing it does not', async () => {
+    const isCall = (entry: { detail: string }) => entry.detail.startsWith('(');
+    const fields = EFFECT_FIELDS.filter((entry) => !isCall(entry)).map((entry) => entry.name).sort().join(',');
+    const verbs = JSON.stringify(EFFECT_FIELDS.filter(isCall).map((entry) => entry.name));
+    const effects = [{ id: 'fx', name: 'Poisoned', description: '', tags: [] }];
+    await expect(executeStatCode(
+      `return Object.keys(effects.Poisoned).sort().join(',') === ${JSON.stringify(fields)} && ${verbs}.every((verb) => typeof effects.Poisoned[verb] === 'function') ? 1 : 0;`,
+      stats, stats[0], { effects },
+    )).resolves.toEqual({ value: 1, error: null });
   });
 
   // Retired routes; the load rewrite moves released code off them.

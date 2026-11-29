@@ -13,7 +13,7 @@ import {
   isPlaceholderEntryMember, memberStep, placeholderPathMap, type PlaceholderPathMap, type PlaceholderPathNode,
 } from '@/lib/statCodePaths';
 import {
-  CLOCK_MEMBERS, CLOCK_PREVIOUS_FIELDS, CURRENCY_FIELDS, TURN_MEMBERS, LOCATION_ENTRY_FIELDS, LOCATION_EXIT_FIELDS, LOCATION_MEMBERS, MEMORY_ENTRY_FIELDS, MEMORY_MEMBERS, DELTA_FIELDS, DELTA_MEMBERS, DICTIONARY_ENTRY_FIELDS, DICTIONARY_FIELDS, ENTITY_FIELDS, ITEM_FIELDS, NARRATION_FIELDS,
+  CLOCK_MEMBERS, CLOCK_PREVIOUS_FIELDS, CURRENCY_FIELDS, EFFECT_FIELDS, TURN_MEMBERS, LOCATION_ENTRY_FIELDS, LOCATION_EXIT_FIELDS, LOCATION_MEMBERS, MEMORY_ENTRY_FIELDS, MEMORY_MEMBERS, DELTA_FIELDS, DELTA_MEMBERS, DICTIONARY_ENTRY_FIELDS, DICTIONARY_FIELDS, ENTITY_FIELDS, ITEM_FIELDS, NARRATION_FIELDS,
   NARRATION_GLOBAL, partialPlayerCalls, PERSONA_FIELDS, PLAYER_CALL_ENTRIES, PLAYER_GLOBAL, PREVIOUS_FIELDS, SANDBOX_GLOBALS, SELF_TRAIT_FIELDS,
   STAT_CODE_SURFACE, STAT_FIELDS, SWITCHED_TRAIT_FIELDS, SWITCHED_TRAIT_GLOBAL, TRAIT_ENTRY_FIELDS, TRAIT_SCRIPT_SURFACE, placeholderEntryFields,
   INSTANCE_GLOBAL, ITEM_INSTANCE_FIELDS, OPENING_MEMBERS, WORLD_MEMBERS,
@@ -28,6 +28,8 @@ export type VariableTreeNames = Pick<AnalysisOptions, 'statNames' | 'placeholder
   currencies?: readonly { id: string; name: string }[];
   /** The World Option names. Absent, World Options is one type-over row. */
   optionNames?: readonly string[];
+  /** The world's Effects by code name. Absent, Effects is one type-over row. */
+  effects?: readonly { id: string; name: string }[];
 };
 
 /** What an owned or Blueprint stat's `owner` holds, for the menu's Owner group. A null owner or name list is the
@@ -454,6 +456,10 @@ export function buildVariableTree(
   const currencyRows = names
     ? keyedLastWins(names.currencies ?? []).map((currency) => ({ name: currency.name, trail: [], children: fields(keyed(currencies, currency.name), CURRENCY_FIELDS) }))
     : templateRows(currencies, (at) => fields(at, CURRENCY_FIELDS));
+  const effects = root('effects');
+  const effectRows = names
+    ? keyedLastWins(names.effects ?? []).map((effect) => ({ name: effect.name, trail: [], children: fields(keyed(effects, effect.name), EFFECT_FIELDS) }))
+    : templateRows(effects, (at) => fields(at, EFFECT_FIELDS));
   // An Option is its own value: picking its row inserts the read itself.
   const options = root('options');
   const optionRow = (at: Path, name: string): VariableNameRow => ({
@@ -497,6 +503,7 @@ export function buildVariableTree(
     nameList('Dictionaries', dictionaryRows, 'No dictionaries in this world', globalInfo('dictionaries')),
     nameList('Items', itemRows, 'No items in this world', globalInfo('items')),
     nameList('Currencies', currencyRows, 'No currencies in this world', globalInfo('currencies')),
+    nameList('Effects', effectRows, 'No Effects in this world', globalInfo('effects')),
     nameList('World Options', optionRows, 'No World Options in this world', globalInfo('options')),
     { kind: 'group', label: 'Clock', info: globalInfo('clock'), children: clockFields(root('clock')) },
     { kind: 'group', label: 'Turn', info: globalInfo('turn'), children: fields(root('turn'), timing.turn ?? TURN_MEMBERS) },

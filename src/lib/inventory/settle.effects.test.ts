@@ -91,6 +91,24 @@ describe('an item use that applies an Effect', () => {
     expect(again.effects).toEqual(play.effects);
   });
 
+  it('lands a script write on `you` on the played entity, its trait held as an item use holds it', () => {
+    const play = start();
+    const settled = settleInventory({
+      instances: [], traits: play.traits, ledger: undefined, effects: {}, now: 4,
+      effectWrites: [{ kind: 'apply', effectId: 'might', holder: { kind: 'you' }, duration: { kind: 'time', hours: 1 } }],
+    }, world);
+    expect(settled.effects.hero).toEqual([{ copyId: 'hero:might:4', effectId: 'might', startedAt: 4, endsAt: 5, values: { strength: 2 } }]);
+    expect(activeOwnedTraitIds(settled.traits.ownedTraits ?? {}).hero).toEqual(['emboldened']);
+    expect(settled.log.slice(0, 2)).toEqual(['Might started', 'Might: Strength +2']);
+    const removed = settleInventory({
+      instances: [], traits: settled.traits, ledger: settled.ledger, effects: settled.effects, now: 4.5,
+      effectWrites: [{ kind: 'remove', effectId: 'might', holder: { kind: 'entity', id: 'hero' } }],
+    }, world);
+    expect(removed.effects).toEqual({});
+    expect(removed.traits.entityStats!.hero.find((s) => s.id === 'strength')!.value).toBe(5);
+    expect(activeOwnedTraitIds(removed.traits.ownedTraits ?? {}).hero ?? []).toEqual([]);
+  });
+
   it('refuses an Automatic trait row with a diagnostic', () => {
     let play = act(start(), [gain('charm')]);
     play = act(play, [use(play, 'charm')]);

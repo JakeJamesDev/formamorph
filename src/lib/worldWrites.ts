@@ -29,6 +29,7 @@ export function mergeWorldWrites(earlier: WorldWrites | undefined, later: WorldW
   const memoryWrites = [...earlier.memoryWrites ?? [], ...later.memoryWrites ?? []];
   const inventory = [...earlier.inventory ?? [], ...later.inventory ?? []];
   const bodies = [...earlier.bodies ?? [], ...later.bodies ?? []];
+  const effects = [...earlier.effects ?? [], ...later.effects ?? []];
   return {
     ...(location === undefined ? {} : { location }),
     ...(minutes === undefined ? {} : { minutes }),
@@ -42,7 +43,15 @@ export function mergeWorldWrites(earlier: WorldWrites | undefined, later: WorldW
     ...(memoryWrites.length ? { memoryWrites } : {}),
     ...(inventory.length ? { inventory } : {}),
     ...(bodies.length ? { bodies } : {}),
+    ...(effects.length ? { effects } : {}),
   };
+}
+
+/** `writes` without their Effect writes; undefined when nothing else is left. */
+export function withoutEffects(writes: WorldWrites | undefined): WorldWrites | undefined {
+  if (!writes?.effects) return writes;
+  const { effects: _landed, ...rest } = writes;
+  return Object.keys(rest).length ? rest : undefined;
 }
 
 /** The base Bodies `writes` set, by owner key; the last write to an owner wins. Undefined when it sets none. */

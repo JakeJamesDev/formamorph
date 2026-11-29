@@ -3,10 +3,11 @@
  * `snapshotOf`, then call `run` per Script unit and `switchesOf` per result. Owner entries, `self`, the cast, the
  * placeholders, the dictionaries, the places and the switched trait are assembled here and nowhere else.
  */
-import type { Entity, Item, ItemInstance, ItemInstanceWhere, ItemScriptTiming, Placeholder, Stat, Trait } from '@/types';
+import { heldEffectRows } from './effectSettle';
+import type { Effect, Entity, Item, ItemInstance, ItemInstanceWhere, ItemScriptTiming, Placeholder, Stat, Trait } from '@/types';
 import {
   EMPTY_REPLY, executeStatCode, keyedEntities, type EntityTraitWrites, type KeyedEntities, type NarrationInput, type SandboxEntity, type SandboxPlace,
-  type SandboxBodyDef, type SandboxCurrency, type SandboxItem, type SandboxItemEvent, type SandboxMoney, type SandboxItemInstance, type SandboxLocationLinks, type SandboxPlaceholderNode, type SandboxPlaces, type SandboxStats, type SandboxTrait, type StatCodeResult, type StatCodeRunOptions, type StatTurnInputs,
+  type SandboxBodyDef, type SandboxCurrency, type SandboxEffect, type SandboxHeldEffect, type SandboxItem, type SandboxItemEvent, type SandboxMoney, type SandboxItemInstance, type SandboxLocationLinks, type SandboxPlaceholderNode, type SandboxPlaces, type SandboxStats, type SandboxTrait, type StatCodeResult, type StatCodeRunOptions, type StatTurnInputs,
   type SandboxTurn, type SwitchedTrait, type TraitWrite,
 } from './statCodeExecutor';
 import { bodyDefsOf, bodyReadingOf } from './bodies';
@@ -270,6 +271,8 @@ interface Board {
   itemInstance: (instance: ItemInstance) => SandboxItemInstance;
   bodyDefs: SandboxBodyDef[];
   currencies: SandboxCurrency[];
+  effects: SandboxEffect[];
+  heldEffects: Record<string, SandboxHeldEffect[]>;
   /** A run's money, over the state as it stands at the start of the run. Absent, the world has no Currency. */
   money?: () => SandboxMoney;
 }
@@ -374,9 +377,17 @@ function boardOf(state: SandboxState, { readings, pendingPersona, assumedStats =
     playedIds: played && played !== PENDING_PERSONA_ID ? [played] : [],
     statsOn: (ownerId, stats) => stats.filter((stat) => (ownerId === null ? state.enabled : ownerEnabled.get(ownerId))?.[stat.id] !== false),
   }) : undefined;
+  const authoredEffects = state.effects?.authored ?? [];
+  const effectsById = new Map(authoredEffects.map((effect) => [effect.id, effect]));
+  const effectName = (effect: Effect) => statCodeName(effect.name, placeholderDefs);
+  const heldEffects = Object.fromEntries(Object.entries(state.effects?.ledger ?? {}).map(([holderId, copies]) => [
+    holderId === 'you' || holderId === played ? 'you' : `entity:${holderId}`,
+    heldEffectRows(copies, effectsById, state.effects?.now ?? 0, effectName),
+  ]));
   return {
     stats: scopeStats(globalStats, globalEnabled, readings?.global),
-    traits, inPlay, placeholderDefs, ownerStats, items, itemInstance,
+    traits, inPlay, placeholderDefs, ownerStats, items, itemInstance, heldEffects,
+    effects: authoredEffects.map((effect): SandboxEffect => ({ id: effect.id, name: effectName(effect), description: effect.description, tags: effect.tags ?? [] })),
     currencies: currencyList.map((currency): SandboxCurrency => ({ id: currency.id, name: statCodeName(currency.name, placeholderDefs), kind: currency.backing.kind })),
     ...(money ? { money } : {}),
     bodyDefs: state.bodies ? bodyDefsOf(state.bodies.world) : [],
@@ -493,6 +504,7 @@ export function snapshotOf(state: SandboxState, options: SnapshotOptions = {}): 
       ...(state.notes && { notes: state.notes }), ...(unit.readOnly && { readOnly: true }),
       ...(itemEvent ? { items: itemEvent.items } : read.items.length && { items: read.items }),
       ...(read.currencies.length && { currencies: read.currencies }),
+      ...(read.effects.length && { effects: read.effects, heldEffects: read.heldEffects }),
       ...(read.money && { money: read.money() }),
       ...(read.bodyDefs.length && { bodies: read.bodyDefs }),
       ...(state.media && { media: state.media }),

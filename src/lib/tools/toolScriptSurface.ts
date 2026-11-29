@@ -24,7 +24,7 @@ export function argEntry(param: ToolParam): SurfaceEntry {
 
 /** The script globals a user Tool reads, in the order an author meets them (spec: Surface). */
 const USER_TOOL_GLOBALS = [
-  'stats', 'clock', 'turn', 'opening', 'locations', 'location', 'memories', 'notes', 'placeholders', 'traits', 'entities', 'persona', 'dictionaries', 'items', 'currencies', 'options', 'world', 'console',
+  'stats', 'clock', 'turn', 'opening', 'locations', 'location', 'memories', 'notes', 'placeholders', 'traits', 'entities', 'persona', 'dictionaries', 'items', 'currencies', 'effects', 'options', 'world', 'console',
 ];
 
 const fieldsOnly = (entries: readonly SurfaceEntry[]) => entries.filter((entry) => !isMethodEntry(entry));
@@ -40,6 +40,7 @@ const USER_TOOL_GLOBAL: Readonly<Record<string, Partial<SurfaceEntry>>> = {
   },
   notes: { info: 'The player’s notes. It’s empty in the World Editor and with no world open.' },
   items: { info: 'Every item in the world by name, with its own placeholders and every Item Instance of it. Use items["Two Words"] for a name with a space.' },
+  effects: { info: 'Every Effect in the world by name. Use effects["Two Words"] for a name with a space.' },
   currencies: { info: 'Every Currency in the world by name. Call currencies.Gold.balance to read what an entity or the persona has. A Tool can’t pay. Use currencies["Two Words"] for a name with a space.' },
   options: {
     access: 'readOnly',

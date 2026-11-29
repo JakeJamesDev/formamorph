@@ -80,6 +80,19 @@ describe('the Effects entry', () => {
     expect(ctx().items[0]).not.toHaveProperty('effectApplies');
   });
 
+  it('adds a tag to an Effect, keeps it through a reload, and drops a repeat in another case', () => {
+    const { ctx } = renderItemsTab(world({ effects: [{ ...steady, tags: ['calm'] }] }), 'advanced');
+    expect(ctx().effects[0].tags).toEqual(['calm']);
+    openEffects();
+    const field = screen.getByPlaceholderText('Add tag');
+    fireEvent.change(field, { target: { value: 'Poison' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(ctx().effects[0].tags).toEqual(['calm', 'Poison']);
+    fireEvent.change(field, { target: { value: 'CALM' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(ctx().effects[0].tags).toEqual(['calm', 'Poison']);
+  });
+
   it('drops an Effect record without an id on load', () => {
     const { ctx } = renderItemsTab(world({ effects: [steady, { name: 'Broken' } as Effect] }), 'advanced');
     expect(ctx().effects).toEqual([steady]);

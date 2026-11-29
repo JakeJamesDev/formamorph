@@ -5,7 +5,9 @@
  */
 import { deriveEffectiveStats, movement, negated, settleValues } from '@/lib/traitRuntime';
 import { formatStatDelta } from '@/lib/statBar';
+import { hasTag } from '@/lib/effects';
 import { FACET_LABEL, soonestEnd } from '@/lib/inventory/effects';
+import type { SlotOwner } from '@/lib/bodies';
 import type {
   CodeBounds, Effect, EffectCopy, EffectLedger, EffectStatRow, EntityStatValues, ItemEffectDuration, ItemStatFacet, PlayerStat, Trait,
 } from '@/types';
@@ -18,6 +20,18 @@ export interface EffectApplication {
   duration?: ItemEffectDuration;
 }
 
+/** One script write, which the settle lands in call order after the applications. */
+export type EffectWrite =
+  | ({ kind: 'apply' } & EffectApplication)
+  | { kind: 'remove'; holderId: string; effectId: string }
+  | { kind: 'removeTag'; holderId: string; tag: string };
+
+/** One script call that writes an Effect, by the holder it names; the inventory settle finds the holder's stat owner. */
+export type EffectCodeWrite =
+  | { kind: 'apply'; effectId: string; holder: SlotOwner; duration?: ItemEffectDuration }
+  | { kind: 'remove'; effectId: string; holder: SlotOwner }
+  | { kind: 'removeTag'; tag: string; holder: SlotOwner };
+
 export interface EffectSettleState {
   ledger: EffectLedger | undefined;
   entityStats: EntityStatValues;
@@ -28,6 +42,8 @@ export interface EffectSettleState {
   /** Copy ids to end, as a commit's expiry names them. */
   end?: readonly string[];
   applications?: readonly EffectApplication[];
+  /** Script writes, landed after `applications`. */
+  writes?: readonly EffectWrite[];
 }
 
 export interface EffectSettleWorld {
@@ -109,7 +125,8 @@ function copyIdFor(copies: readonly EffectCopy[], holderId: string, effectId: st
 }
 
 /**
- * Ends the copies `state` names or whose end time has come, then applies each application. A second
+ * Ends the copies `state` names or whose end time has come, applies each application, then lands each script
+ * write in order: an apply as an application, a removal by Effect or by tag as an end. A second
  * application of a held Effect refreshes its end time (Refresh); Permanent stays Permanent. A row naming a stat
  * the holder lacks is skipped with a diagnostic. Never changes its inputs.
  */
@@ -171,11 +188,11 @@ export function settleEffects(state: EffectSettleState, world: EffectSettleWorld
   ending.sort(([, a], [, b]) => (a.endsAt ?? Infinity) - (b.endsAt ?? Infinity));
   for (const [holderId, copy] of ending) endCopy(holderId, copy);
 
-  for (const application of state.applications ?? []) {
+  const apply = (application: EffectApplication) => {
     const effect = effects.get(application.effectId);
     if (!effect) {
       report(`No Effect ${application.effectId}`);
-      continue;
+      return;
     }
     const { holderId } = application;
     const endsAt = durationEnd(application.duration ?? effect.duration, state.now);
@@ -187,7 +204,7 @@ export function settleEffects(state: EffectSettleState, world: EffectSettleWorld
         const { endsAt: _was, ...rest } = held;
         ledger[holderId] = copies.map((copy) => (copy === held ? { ...rest, ...(endsAt !== undefined && { endsAt }) } : copy));
       }
-      continue;
+      return;
     }
     const rows = effect.statRows.filter((row) => {
       if (has(holderId, row.statId)) return true;
@@ -203,6 +220,16 @@ export function settleEffects(state: EffectSettleState, world: EffectSettleWorld
     ledger[holderId] = ledger[holderId].map((c) => (c === copy ? { ...copy, values } : c));
     events.push({ kind: 'started', ...eventSource(effect) });
     logMoves(effect, holderId, values, rows.filter((row) => row.facet !== 'value'), 1);
+  };
+  const removeWhere = (holderId: string, match: (effect: Effect | undefined) => boolean) => {
+    for (const copy of ledger[holderId] ?? []) if (match(effects.get(copy.effectId))) endCopy(holderId, copy);
+  };
+
+  for (const application of state.applications ?? []) apply(application);
+  for (const write of state.writes ?? []) {
+    if (write.kind === 'apply') apply(write);
+    else if (write.kind === 'remove') removeWhere(write.holderId, (effect) => effect?.id === write.effectId);
+    else removeWhere(write.holderId, (effect) => !!effect && hasTag(effect, write.tag));
   }
 
   return { ledger, entityStats, events, diagnostics, playerDiagnostics, ended };
@@ -279,4 +306,27 @@ export function effectViews(
     }
   }
   return views.sort(soonestEnd);
+}
+
+/** One held Effect as a script reads it: a holder's copies of it grouped. */
+export interface HeldEffectRow {
+  name: string;
+  tags: readonly string[];
+  /** Hours until its soonest copy ends; null = Permanent. */
+  hoursLeft: number | null;
+  copies: number;
+}
+
+/** A holder's copies grouped by Effect, soonest end first, Permanent last. A copy of a deleted Effect is left out. */
+export function heldEffectRows(copies: readonly EffectCopy[], effects: ReadonlyMap<string, Effect>, now: number, nameOf: (effect: Effect) => string = (e) => e.name): HeldEffectRow[] {
+  const rows = new Map<string, HeldEffectRow>();
+  for (const copy of copies) {
+    const effect = effects.get(copy.effectId);
+    if (!effect) continue;
+    const left = copy.endsAt === undefined ? null : Math.max(0, copy.endsAt - now);
+    const row = rows.get(effect.id);
+    if (!row) rows.set(effect.id, { name: nameOf(effect), tags: effect.tags ?? [], hoursLeft: left, copies: 1 });
+    else rows.set(effect.id, { ...row, copies: row.copies + 1, hoursLeft: row.hoursLeft === null ? left : left === null ? row.hoursLeft : Math.min(row.hoursLeft, left) });
+  }
+  return [...rows.values()].sort((a, b) => (a.hoursLeft ?? Infinity) - (b.hoursLeft ?? Infinity));
 }

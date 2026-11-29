@@ -92,6 +92,21 @@ describe('an Effect at the end of a turn', () => {
     localStorage.setItem('FORMAMORPH_endpointUrl', 'http://127.0.0.1:5190/v1/chat/completions');
     localStorage.setItem('FORMAMORPH_thinkingMode', 'off');
   });
+  it('lands a script’s apply through the settle: the copy, its +5, its trait and its log line', async () => {
+    renderGameViewer({ ...world, scripts: [{ id: 's', name: 'Steady', timing: 'before', code: 'effects.Steady.apply(persona, "permanent");' }] }, {
+      inGameplay: <Probe />, initialPersona: { ref: { source: 'world', entityId: 'ash' } },
+    });
+    stubEndpoint();
+    await screen.findByPlaceholderText(/Type your action/);
+    fireEvent.change(screen.getByPlaceholderText(/Type your action/), { target: { value: 'I breathe.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(gameplay().logEntries.map((entry) => entry.text)).toContain('Steady started'));
+    expect(gameplay().effects.ash).toMatchObject([{ effectId: 'steady', values: { nerve: 5 } }]);
+    expect(gameplay().effects.ash[0].endsAt).toBeUndefined();
+    await waitFor(() => expect(nerve()).toBe(55));
+    await waitFor(() => expect(isBrave()).toBe(true));
+  });
+
   it('ends once the turn\'s time passes its end, and gives back its +5', async () => {
     // The turn takes four hours, past the two the Effect lasts.
     renderGameViewer({ ...world, scripts: [{ id: 'b', name: 'Before', timing: 'before', code: 'clock.advance(240);' }] }, {

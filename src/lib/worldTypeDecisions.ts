@@ -11,4 +11,5 @@ export const WORLD_TYPE_DECISIONS: readonly WorldTypeDecision[] = [
   { hash: '02d491ff8ddb97b9', decision: 'baseline', note: 'The 3.9.0 shape, world format 14.' },
   { hash: 'd53573cd71791c5c', decision: 'additive', note: 'Effects: the world gains `effects` and an item gains `effectApplies`.' },
   { hash: '0449583423b9a957', decision: 'additive', note: 'Hidden Effects: an Effect gains the optional `hidden`.' },
+  { hash: 'cd04263344a66133', decision: 'additive', note: 'Effect tags: an Effect gains `tags`.' },
 ];

@@ -841,6 +841,8 @@ export interface Effect {
   traitRows: EffectTraitRow[];
   /** No panel, log line or tooltip names it; its rows still act. Absent = visible. */
   hidden?: boolean;
+  /** The author's group names, which a script removes by. Absent = none. */
+  tags?: string[];
 }
 
 /** One After Use row of an item that applies an Effect to the item's owner. */

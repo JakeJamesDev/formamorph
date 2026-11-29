@@ -34,7 +34,8 @@ import { EXIT_TO_MENU_PROMPT } from "@/lib/leavePrompts";
 import { useGameplay } from "@/contexts/GameplayContext";
 import { useAccountDeletion } from "@/contexts/AccountDeletionContext";
 import { EMPTY_REPLY, type SandboxMemory, type SandboxOpening, type SandboxTurn, type StatClock, type WorldWrites } from "@/lib/statCodeExecutor";
-import { advancedClock, baseWritesOf, mergeWorldWrites } from "@/lib/worldWrites";
+import { advancedClock, baseWritesOf, mergeWorldWrites, withoutEffects } from "@/lib/worldWrites";
+import type { EffectCodeWrite } from "@/lib/effectSettle";
 import { addScriptPins, pruneScriptPins, withScriptPins } from "@/lib/scriptPins";
 import { addNamedWrites, pruneNamedMemories, withNamedWrites } from "@/lib/namedMemories";
 import { notesAfter, pinsAfter, textEditsAfter } from "@/lib/memoryWrites";
@@ -2319,12 +2320,14 @@ const GameViewer = ({
         const result = await runStatCodeTurn({ ...prepared.turn, prompts: silentPrompts, ...mode });
         const left = prepared.writtenBy(result);
         const baseWrites = baseWritesOf(result.worldWrites);
-        if (!items || (!result.items && !baseWrites)) return left;
+        const effectWrites = result.worldWrites?.effects;
+        if (!items || (!result.items && !baseWrites && !effectWrites)) return left;
         const base = left ?? over;
         const instances = result.items?.instances ?? items.instances;
         const settled = settleInventory({
           instances, previous: result.items?.from ?? items.instances, traits: codeStateOver(base, liveTraitStateRef.current, traits),
           ledger: items.effects, effects: items.effectCopies, itemUses: result.items?.itemUses ?? [], now: gameTime, bodies: items.bodies, ...(baseWrites && { baseWrites }),
+          ...(effectWrites && { effectWrites }),
         }, settleWorldOf(worldHolding(gatedWorld(), { ...items, instances })));
         items = heldItemsOf(settled);
         return codeStateOf(settled.traits, base);
@@ -4439,6 +4442,7 @@ const GameViewer = ({
   const scriptInventoryRef = useRef<((from: readonly ItemInstance[], written: (so: StatCodeTurnResult) => TurnCodeState | null, replay?: QuietReplay) => Pick<InventoryStep, 'apply' | 'settle'>) | null>(null);
   // The settle of the live traits and Item Instances, with the base Bodies a script wrote. Defined further down.
   const settleLiveRef = useRef<((totals: ActionTotals, baseWrites?: Record<string, BodyPick>) => void) | null>(null);
+  const landEffectWritesRef = useRef<((writes: readonly EffectCodeWrite[], totals: ActionTotals, over?: TraitRuntimeState) => void) | null>(null);
   // The totals of one between-turn action. Its root makes them and hands them to every pass it starts; nothing keeps them.
   const startActionTotals = useCallback(() => actionTotals(addLogEntry), [addLogEntry]);
   // The Item Instances and item effects a turn started with, which a discarded turn puts back. Null between turns.
@@ -4627,6 +4631,7 @@ const GameViewer = ({
           itemInstances: itemsNow.instances, items: worldItems, slots: worldSlots,
           weather: scriptWeather,
           ...(worldCurrencies.length ? { money: { currencies: worldCurrencies, placements: worldPlacements } } : {}),
+          ...(worldEffects?.length ? { effects: { authored: worldEffects, ledger: itemsNow.effectCopies, now: gameTime } } : {}),
           bodies: {
             world: {
               ...inventoryWorld, traitPicks: traitPicksInPlay(itemsNow.bodies, liveTraitStateRef.current, world),
@@ -4687,6 +4692,12 @@ const GameViewer = ({
             landScriptInventoryRef.current?.(inventory, result.items, totals, codeStateOver(writtenBy(result), liveTraitStateRef.current, traits), baseWrites);
             result = { ...result, worldWrites: withoutInventory(result.worldWrites) };
           }
+          // A script's Effect writes land here, once, through the Effect settle.
+          const effectWrites = result.worldWrites?.effects;
+          if (effectWrites?.length) {
+            landEffectWritesRef.current?.(effectWrites, totals, codeStateOver(writtenBy(result), liveTraitStateRef.current, traits));
+            result = { ...result, worldWrites: withoutEffects(result.worldWrites) };
+          }
           // A script's Body writes apply here, once, and settle at once (Q56). They apply after the inventory writes the
           // chain checked under them, or this settle would fire the chain's unequips again.
           if (baseWrites) {
@@ -4746,6 +4757,8 @@ const GameViewer = ({
           const inventory = result.worldWrites?.inventory;
           const baseWrites = baseWritesOf(result.worldWrites);
           if (inventory?.length && result.items) landScriptInventoryRef.current?.(inventory, result.items, totals, undefined, baseWrites);
+          const effectWrites = result.worldWrites?.effects;
+          if (effectWrites?.length) landEffectWritesRef.current?.(effectWrites, totals);
           setCodePins((prev) => withPinWrites(prev, result.pinWrites));
           setLoreToggles((prev) => withLoreWrites(prev, result.loreWrites));
           setMediaOverrides((prev) => withMediaWrites(prev, result.mediaWrites));
@@ -4757,7 +4770,7 @@ const GameViewer = ({
           addStatDeltas(null, appliedStatDeltas(resolveStatNames(latest.stats, resolvePH), resolveStatNames(landed.stats, resolvePH)));
           // A trait or Body change settles at once between turns, as a Traits tab toggle does (Q56). A running turn settles at its commit.
           if (baseWrites || (landed !== latest && !abortControllerRef.current)) settleLiveRef.current?.(totals, baseWrites);
-          return { written: null, gateStats: result.gateStats, world: withoutBodies(withoutInventory(result.worldWrites)) };
+          return { written: null, gateStats: result.gateStats, world: withoutEffects(withoutBodies(withoutInventory(result.worldWrites))) };
         };
         return { turn, finish, writtenBy };
       } catch (error) {
@@ -4767,7 +4780,7 @@ const GameViewer = ({
     },
     [setGlobalStats, setEntityStats, entityOwnersOf, entityInForceUnder, addStatDeltas, setCodePins, setLoreToggles, setMediaOverrides, worldOverview?.mediaList, worldOverview?.bgm, currentBook, resolvePH, resolveFor, statCodePlaceholders, pinsFor, traits, authoredStats, worldScripts, scriptTabWorld, resolveTraitText, gatedWorld, codeEntities, statEntities, inForceOn, liveScene, presence, libraryIn, locations, currentLocation, discoveredEntities,
       scriptPlacesNow, resolveEntityText, setGlobalTraits, setDisabledTraitIds, setAppliedTraitValues, setCascadeOffTraitIds, setOwnedTraits, addLogEntry, playPrompts, commitTraitState,
-      worldItems, worldSlots, inventoryWorld, personaRef, startActionTotals],
+      worldItems, worldSlots, inventoryWorld, personaRef, startActionTotals, worldEffects, gameTime],
   );
 
   // Runs one timing's scripts over this turn and lays the result: a turn with no stat response runs it directly.
@@ -6215,10 +6228,13 @@ const GameViewer = ({
   /** `instances` settled over `live` and committed, `previous` naming the items whose grants leave; the
    *  settle fires the switch scripts. Hands back the settle's auto-unequip events. */
   const commitItemInstances = useCallback(
-    (instances: readonly ItemInstance[], previous: readonly ItemInstance[], lines: readonly string[], itemUses: readonly ItemUse[], totals: ActionTotals, live: TraitRuntimeState = liveTraitStateRef.current, baseWrites?: Record<string, BodyPick>, chainOff?: readonly ItemInstance[]): ItemScriptEvent[] => {
+    (instances: readonly ItemInstance[], previous: readonly ItemInstance[], lines: readonly string[], itemUses: readonly ItemUse[], totals: ActionTotals, live: TraitRuntimeState = liveTraitStateRef.current, baseWrites?: Record<string, BodyPick>, chainOff?: readonly ItemInstance[], effectWrites?: readonly EffectCodeWrite[]): ItemScriptEvent[] => {
       const world = gatedWorld();
       const settled = settleInventory(
-        { instances, previous, traits: live, ledger: liveItemsRef.current.effects, effects: liveItemsRef.current.effectCopies, itemUses, now: gameTime, bodies: liveItemsRef.current.bodies, ...(baseWrites && { baseWrites }), ...(chainOff && { chainOff }) },
+        {
+          instances, previous, traits: live, ledger: liveItemsRef.current.effects, effects: liveItemsRef.current.effectCopies, itemUses, now: gameTime, bodies: liveItemsRef.current.bodies,
+          ...(baseWrites && { baseWrites }), ...(chainOff && { chainOff }), ...(effectWrites && { effectWrites }),
+        },
         settleWorldOf(world),
       );
       liveItemsRef.current = heldItemsOf(settled);
@@ -6282,6 +6298,14 @@ const GameViewer = ({
     if (unequips.length) void runItemEvents(unequips, totals);
   }, [applyScriptOps, commitItemInstances, runItemEvents]);
   landScriptInventoryRef.current = landScriptInventory;
+
+  /** A run's Effect writes, settled over the live state and committed once; `over` is the state the run wrote. */
+  const landEffectWrites = useCallback((writes: readonly EffectCodeWrite[], totals: ActionTotals, over?: TraitRuntimeState) => {
+    const live = liveItemsRef.current.instances;
+    const unequips = commitItemInstances(live, live, [], [], totals, over, undefined, undefined, writes);
+    if (unequips.length) void runItemEvents(unequips, totals);
+  }, [commitItemInstances, runItemEvents]);
+  landEffectWritesRef.current = landEffectWrites;
 
   /** The live Item Instances and traits settled at once, with the base Bodies a script wrote: a Body or trait change
    *  unequips, fires When Unequipped and writes the Body line now, as a Traits tab toggle does (Q56). */

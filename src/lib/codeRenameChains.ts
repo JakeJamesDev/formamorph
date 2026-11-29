@@ -11,7 +11,7 @@ import type { SyntaxNode } from '@lezer/common';
 import { MEDIA_MEMBER_KIND } from './mediaOverrides';
 
 /** Every global a chain can hang off. */
-export type ChainRoot = 'stats' | 'placeholders' | 'traits' | 'owner' | 'entities' | 'persona' | 'dictionaries' | 'options';
+export type ChainRoot = 'stats' | 'placeholders' | 'traits' | 'owner' | 'entities' | 'persona' | 'dictionaries' | 'options' | 'effects';
 
 /** One key of a member chain hanging off a map, and what it takes to rewrite that key alone. */
 export interface CodeRenameKey {

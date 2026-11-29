@@ -220,6 +220,7 @@ export function ScriptBox({ script, label, onChange, context, reveal, autoFocus,
           openingNames={analysis.openingNames}
           items={names.items}
           currencies={names.currencies}
+          effects={names.effects}
           lookup={analysis.lookup}
           navigation={navigation}
           revealLine={reveal?.line}

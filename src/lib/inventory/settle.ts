@@ -17,7 +17,7 @@ import {
 } from '@/lib/traitRuntime';
 import type { RowState } from '@/lib/traitGates';
 import { ruleText } from '@/lib/traitGateLine';
-import { effectLog, effectTraitHolds, settleEffects, type EffectApplication } from '@/lib/effectSettle';
+import { effectLog, effectTraitHolds, settleEffects, type EffectApplication, type EffectCodeWrite, type EffectWrite } from '@/lib/effectSettle';
 import type {
   Body, BodyRuntime, BodyTraitOn, Effect, EffectLedger, EntityStatValues, Item, ItemInstance, ItemEffectLedger, PersonaRef, Slot, TimedItemEffect, Trait,
 } from '@/types';
@@ -38,6 +38,8 @@ export interface InventorySettleState {
   effects?: EffectLedger;
   /** The uses this settle starts, from the validator's result. */
   itemUses?: readonly ItemUse[];
+  /** The script Effect writes this settle lands, in call order, after the uses' Effects. */
+  effectWrites?: readonly EffectCodeWrite[];
   /** The story clock's `gameTime`, which timed effects end by and start from. Absent: none ends. */
   now?: number;
   /** The Body state before the change. Absent ⇒ none. */
@@ -136,16 +138,26 @@ function reader(world: InventorySettleWorld) {
     return name ? resolve(name) : 'An item';
   };
 
+  /** The settle writes `codeWrites` make, each on the stat owner of its holder. */
+  const writesOf = (codeWrites: readonly EffectCodeWrite[], entityStats: EntityStatValues): EffectWrite[] => codeWrites.flatMap((write): EffectWrite[] => {
+    const holderId = statOwnerOf(write.holder, { persona, entities: world.entities }, entityStats);
+    if (holderId === null) return [];
+    if (write.kind === 'removeTag') return [{ kind: 'removeTag', holderId, tag: write.tag }];
+    return [{ kind: write.kind, holderId, effectId: write.effectId, ...(write.kind === 'apply' && write.duration && { duration: write.duration }) }];
+  });
+
   /** One pass: grants and stat effects from `effectInstances`, then the trait gates, which read `instances`. `itemUses` start
-   *  their After Use rows, so only one pass gets them. */
+   *  their After Use rows and `codeWrites` land, so only one pass gets them. */
   const pass = (
     state: Omit<InventorySettleState, 'instances'>, effectInstances: readonly ItemInstance[], instances: readonly ItemInstance[], itemUses?: readonly ItemUse[],
+    codeWrites?: readonly EffectCodeWrite[],
   ): Pass => {
     const tw = traitWorld(instances);
     // This settle's uses apply their Effects first, so the grants and the item bounds read the copies they start.
     const applications = itemUses ? applicationsOf(itemUses, state.traits.entityStats ?? {}) : [];
-    const applied = applications.length ? settleEffects(
-      { ledger: state.effects, entityStats: state.traits.entityStats ?? {}, now: state.now ?? 0, applications },
+    const writes = codeWrites ? writesOf(codeWrites, state.traits.entityStats ?? {}) : [];
+    const applied = applications.length || writes.length ? settleEffects(
+      { ledger: state.effects, entityStats: state.traits.entityStats ?? {}, now: state.now ?? 0, applications, writes },
       { effects: world.effects }, (id) => entityStatTraitsInForce(state.traits.ownedTraits, tw, id),
     ) : null;
     const effects = applied?.ledger ?? state.effects ?? {};
@@ -251,7 +263,7 @@ export function settleInventory(state: InventorySettleState, world: InventorySet
     events.push({ timing: 'unequipped', itemId: instance.item.itemId, instanceId: instance.id, where: instance.where, quantity: instance.quantity, by: 'rule' });
   };
   for (let n = 1; ; n += 1) {
-    const done = read.pass(current, instances, instances, n === 1 ? state.itemUses : undefined);
+    const done = read.pass(current, instances, instances, n === 1 ? state.itemUses : undefined, n === 1 ? state.effectWrites : undefined);
     current = { ...done, ...(state.now !== undefined && { now: state.now }) };
     log.push(...done.log);
     cascade.push(...done.cascade);

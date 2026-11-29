@@ -179,6 +179,7 @@ export const SANDBOX_GLOBALS: readonly SurfaceEntry[] = [
   { name: 'dictionaries', detail: 'object', info: 'Every dictionary in the game by name, with its own placeholders. A dictionary the player turned off isn’t listed. Use dictionaries["Two Words"] for a name with a space.' },
   { name: 'items', detail: 'object', info: 'Every item in the world by name, with its own placeholders and every Item Instance of it. Call items.Lamp.give to give one. Use items["Two Words"] for a name with a space.' },
   { name: 'currencies', detail: 'object', info: 'Every Currency in the world by name. Call currencies.Gold.balance to read what an owner has, and currencies.Gold.pay to move money. Use currencies["Two Words"] for a name with a space.' },
+  { name: 'effects', detail: 'object', info: 'Every Effect in the world by name. Call effects.Poisoned.apply to give one to an entity or the persona, and effects.Poisoned.remove to end it. Use effects["Two Words"] for a name with a space.' },
   {
     name: 'options', detail: 'object',
     info: 'Every World Option by name, hidden ones included. A Choice reads its value’s name, an On or Off reads true or false, and a Number reads its number. Set one to change it. Use options["Two Words"] for a name with a space.',
@@ -296,6 +297,9 @@ export const GENERIC_INSTANCE_FIELDS: readonly SurfaceEntry[] = withAccess([
   { name: 'layers', detail: 'object', info: 'The Layers of the Layered Image this instance shows, by name; a value set here beats the entity’s own' },
 ], ['image', 'sound'], 'writable');
 
+const HELD_EFFECTS_INFO = 'The Effects it has as the script starts, soonest end first, each with its name, tags, hoursLeft and copies';
+const REMOVE_EFFECTS_INFO = 'Ends every Effect it has with this tag, in any letter case, when the script ends';
+
 /** The members of `persona`. The members are read-only except `body`; a trait switches through its own `enabled`, and a
  *  stats entry takes writes to its value, min, max, regen and hidden while its identity fields stay read-only. */
 export const PERSONA_FIELDS: readonly SurfaceEntry[] = withAccess([
@@ -321,11 +325,13 @@ export const PERSONA_FIELDS: readonly SurfaceEntry[] = withAccess([
   { name: 'placeholders', detail: 'object', info: 'The persona’s own placeholders by name, or empty when the player plays no entity' },
   { name: 'stats', detail: 'object', info: 'The persona’s own stats by name, each a stats entry, or empty when the player plays no entity' },
   { name: 'items', detail: 'array', info: 'The Item Instances the player owns, carried and equipped, each with the fields of an Item Instance entry' },
+  { name: 'effects', detail: 'array', info: HELD_EFFECTS_INFO },
   { name: 'body', detail: 'object | null', info: BODY_INFO },
   { name: 'image', detail: 'string | null', info: ENTITY_IMAGE_INFO },
   { name: 'sound', detail: 'string | null', info: ENTITY_SOUND_INFO },
   { name: 'layers', detail: 'object', info: LAYERS_INFO },
   { name: 'instances', detail: 'array', info: INSTANCES_INFO },
+  { name: 'removeEffects', detail: '(tag) => void', info: REMOVE_EFFECTS_INFO },
 ], ['body', 'image', 'sound'], 'writable', OWNER_MAPS);
 
 /** The members of one entry in `entities`, and of `owner`. The members are read-only; a trait switches through
@@ -354,6 +360,7 @@ export const ENTITY_FIELDS: readonly SurfaceEntry[] = withAccess([
   { name: 'placeholders', detail: 'object', info: 'The entity’s own placeholders by name. Use entities.Mira.placeholders["Two Words"] for a name with a space.' },
   { name: 'stats', detail: 'object', info: 'The entity’s own stats by name, each with the fields of a stats entry. Entries take writes to value, min, max, regen and hidden. Use entities.Mira.stats["Two Words"] for a name with a space.' },
   { name: 'items', detail: 'array', info: 'The Item Instances the entity owns, carried and equipped, each with the fields of an Item Instance entry' },
+  { name: 'effects', detail: 'array', info: HELD_EFFECTS_INFO },
   { name: 'body', detail: 'object | null', info: BODY_INFO },
   { name: 'image', detail: 'string | null', info: ENTITY_IMAGE_INFO },
   { name: 'sound', detail: 'string | null', info: ENTITY_SOUND_INFO },
@@ -364,6 +371,7 @@ export const ENTITY_FIELDS: readonly SurfaceEntry[] = withAccess([
   { name: 'unfollow', detail: '() => void', info: 'Stops a Unique entity following or waiting when the turn ends, so it goes back to its usual places. A Generic entity ignores it.' },
   { name: 'meet', detail: '() => void', info: 'Makes the player meet the entity, so they see its name. Ignored when met is already true.' },
   { name: 'diary', detail: '(line) => void', info: 'Adds a line to the entity’s diary for this turn, after the AI’s entry. An entity the game doesn’t have stops the script with an error.' },
+  { name: 'removeEffects', detail: '(tag) => void', info: REMOVE_EFFECTS_INFO },
 ], ['body', 'image', 'sound'], 'writable', OWNER_MAPS);
 
 /** The members of one Item Instance, in `items[x].instances`, an entity's `items` or a location's `items`. Only `image`
@@ -413,6 +421,17 @@ export const CURRENCY_FIELDS: readonly SurfaceEntry[] = readOnlyEntries([
   { name: 'kind', detail: 'string', info: '"stat", "items" or "name": what backs the Currency' },
   { name: 'balance', detail: '(owner) => number | null', info: 'What an entity or the persona has, by entry or by name, or null when it has no balance. Counts every write so far, this script’s own included.', keptOnReadOnly: true },
   { name: 'pay', detail: '(payer, payee, amount) => { paid, reason }', info: 'Moves money as the game does, with change, and answers { paid, reason }. A null payer is income and a null payee takes the money out of the world.' },
+]);
+
+/** The members of one entry in `effects`. The fields are read-only; a verb's change applies when the script ends. */
+export const EFFECT_FIELDS: readonly SurfaceEntry[] = readOnlyEntries([
+  { name: 'id', detail: 'string', info: 'Unique id of the Effect' },
+  { name: 'category', detail: 'string', info: 'Always "effect", the kind of entry this is' },
+  { name: 'name', detail: 'string', info: 'Code name of the Effect' },
+  { name: 'description', detail: 'string', info: 'Description of the Effect' },
+  { name: 'tags', detail: 'string[]', info: 'Tags of the Effect, which removeEffects matches' },
+  { name: 'apply', detail: '(to, hours?) => void', info: 'Gives the Effect to an entity or the persona for its own duration, the hours you pass, or "permanent"' },
+  { name: 'remove', detail: '(from) => void', info: 'Ends every copy of the Effect that an entity or the persona has, by entry or by name' },
 ]);
 
 /** The members of one entry in a dictionary's `entries`. Only `enabled` and `constant` take a write. */

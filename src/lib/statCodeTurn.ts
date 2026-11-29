@@ -1,5 +1,5 @@
 import type {
-  CascadeOffTraitIds, CodeBounds, CodePins, Connection, Currency, Dictionary, Entity, EntityPositions, EntityStatValues, GameLocation, Item, ItemInstance, LoreToggles,
+  CascadeOffTraitIds, CodeBounds, CodePins, Connection, Currency, Dictionary, Effect, EffectLedger, Entity, EntityPositions, EntityStatValues, GameLocation, Item, ItemInstance, LoreToggles,
   OwnedTraitStates, Placeholder, Placement, PersonaRef, PlayerStat, Script, Slot, Trait,
 } from '@/types';
 import type { BodyWorld } from './bodies';
@@ -122,6 +122,9 @@ export interface SandboxState {
   /** The world's Currencies and the Placements that track a shopkeeper's Currency Items, which `currencies` reads and pays
    *  over. Absent ⇒ no Currency. */
   money?: { currencies: readonly Currency[]; placements: readonly Placement[] };
+  /** The world's Effects and the copies held, which `effects` and each holder's `effects` read; `now` is the story
+   *  clock's `gameTime`. Absent ⇒ no Effect. */
+  effects?: { authored: readonly Effect[]; ledger: EffectLedger | undefined; now: number };
   /** The Bodies `body` reads, with the picks that decide which is in force. Absent ⇒ no Bodies. */
   bodies?: { world: BodyWorld & { slots?: readonly Slot[] }; persona: PersonaRef | undefined };
 }

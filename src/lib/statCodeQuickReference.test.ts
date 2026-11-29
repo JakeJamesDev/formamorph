@@ -11,7 +11,7 @@ import { codeDiagnostics, statCodeDiagnostics, type AnalysisOptions } from './st
 import { executeStatCode, type StatCodeResult, type StatCodeRunOptions } from './statCodeExecutor';
 import { scriptMoney } from './scriptMoney';
 import {
-  CLOCK_MEMBERS, CURRENCY_FIELDS, ITEM_FIELDS, OPENING_MEMBERS, TURN_MEMBERS, LOCATION_ENTRY_FIELDS, LOCATION_MEMBERS, MEMORY_ENTRY_FIELDS, MEMORY_MEMBERS, SELF_WRITABLE_FIELDS, DICTIONARY_FIELDS, ENTITY_FIELDS, PERSONA_FIELDS, placeholderEntryFields, SANDBOX_GLOBALS, STAT_FIELDS, WORLD_MEMBERS,
+  CLOCK_MEMBERS, CURRENCY_FIELDS, EFFECT_FIELDS, ITEM_FIELDS, OPENING_MEMBERS, TURN_MEMBERS, LOCATION_ENTRY_FIELDS, LOCATION_MEMBERS, MEMORY_ENTRY_FIELDS, MEMORY_MEMBERS, SELF_WRITABLE_FIELDS, DICTIONARY_FIELDS, ENTITY_FIELDS, PERSONA_FIELDS, placeholderEntryFields, SANDBOX_GLOBALS, STAT_FIELDS, WORLD_MEMBERS,
   STAT_CODE_SURFACE, TRAIT_ENTRY_FIELDS, scriptSurface,
 } from './statCodeSurface';
 import type { SurfaceEntry } from './codeSurface';
@@ -87,6 +87,7 @@ const world = {
   dictionaries: [{ name: 'Dictionary', id: 'dictionary', placeholders: dictionaryOwns, entries: [entry] }],
   places: { locations: [{ id: 'location', name: 'Location' }], location: { id: 'location', name: 'Location' } },
   items: [{ id: 'item', name: 'Item', instances: [{ id: 'copy', where: { kind: 'you' as const }, quantity: 1, equipped: false, slot: '', occupies: [], allowed: [], hidden: false }] }],
+  effects: [{ id: 'effect', name: 'Effect', description: '', tags: [] }],
   // One Media List entry of each kind, named as the guide's slots name them.
   media: {
     entries: [{ id: 'image', name: 'Image', kind: 'image' as const }, { id: 'sound', name: 'Sound', kind: 'sound' as const }],
@@ -170,6 +171,7 @@ const SURFACE_MEMBERS: Record<string, readonly SurfaceEntry[]> = {
   dictionaries: DICTIONARY_FIELDS,
   items: ITEM_FIELDS,
   currencies: CURRENCY_FIELDS,
+  effects: EFFECT_FIELDS,
   // Keyed by the world's Option names; no member of its own.
   options: [],
   world: WORLD_MEMBERS,

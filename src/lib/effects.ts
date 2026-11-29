@@ -34,8 +34,25 @@ export const parseEffects = (raw: unknown): Effect[] => listOf(raw).flatMap((val
     statRows: listOf(value.statRows).flatMap(parseStatRow),
     traitRows: listOf(value.traitRows).flatMap(parseTraitRow),
     ...(value.hidden === true && { hidden: true }),
+    ...withTags(listOf(value.tags).filter((tag): tag is string => typeof tag === 'string')),
   }];
 });
+
+/** `{ tags }` with each tag trimmed, blanks and repeats dropped; empty when none is left. */
+export function withTags(tags: readonly string[]): { tags?: string[] } {
+  const kept = new Map<string, string>();
+  for (const tag of tags.map((one) => one.trim())) if (tag && !kept.has(tagKey(tag))) kept.set(tagKey(tag), tag);
+  return kept.size ? { tags: [...kept.values()] } : {};
+}
+
+/** The form two tags compare in: trimmed, case folded. */
+export const tagKey = (tag: string): string => tag.trim().toLowerCase();
+
+/** Whether `effect` carries `tag`. */
+export function hasTag(effect: Pick<Effect, 'tags'>, tag: string): boolean {
+  const key = tagKey(tag);
+  return !!key && (effect.tags ?? []).some((own) => tagKey(own) === key);
+}
 
 /** A new, empty Effect. */
 export const blankEffect = (name = 'New Effect'): Effect =>

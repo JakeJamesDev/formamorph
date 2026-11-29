@@ -10,11 +10,14 @@ import { EditorDndContext, StableSortableContext } from '@/components/dnd/Editor
 import { Hint } from '@/components/ui/typography';
 import { WorldInput, WorldTextarea } from '@/components/editor/WorldField';
 import { useCardCollapse } from '@/lib/cardCollapse';
-import { blankEffect } from '@/lib/effects';
+import { KeywordChips } from '@/components/KeywordChips';
+import { blankEffect, withTags } from '@/lib/effects';
 import { formatTimeLeft } from '@/lib/gameClock';
 import { fieldFrame } from '@/lib/historyField';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { dragStyle, droppedMove } from '@/lib/sortableDrag';
+import { statCodeName } from '@/lib/statCodeNames';
+import { useRenameField } from '@/lib/useCodeRename';
 import { randomUUID } from '@/lib/uuid';
 import type { Effect, EffectStatRow, EffectTraitRow } from '@/types';
 import { AmountInput, DurationField, FacetSelect, StatSelect, TraitSelect } from './ItemEffectsFields';
@@ -47,6 +50,8 @@ const EffectsEditor = () => {
                     expanded={collapse.isOpen(effect.id)}
                     onToggle={() => collapse.toggle(effect.id)}
                     label={(name) => labelPlaceholders(name, placeholders)}
+                    siblings={effects}
+                    codeNameOf={(name) => statCodeName(name, placeholders)}
                     onChange={updateEffect}
                     onRemove={() => removeEffect(effect.id)}
                   />
@@ -64,8 +69,10 @@ const EffectsEditor = () => {
 };
 
 /** An Effect's row: its name and duration, and its fields below while expanded. */
-function SortableEffect({ effect, expanded, onToggle, label, onChange, onRemove }: {
+function SortableEffect({ effect, expanded, onToggle, label, siblings, codeNameOf, onChange, onRemove }: {
   effect: Effect;
+  siblings: readonly Effect[];
+  codeNameOf: (name: string) => string;
   expanded: boolean;
   onToggle: () => void;
   label: (name: string) => string;
@@ -73,6 +80,7 @@ function SortableEffect({ effect, expanded, onToggle, label, onChange, onRemove 
   onRemove: () => void;
 }) {
   const { attributes, listeners, setNodeRef, ...drag } = useSortable({ id: effect.id });
+  const rename = useRenameField({ root: 'effects', value: effect.name, siblings, ownId: effect.id, codeNameOf });
   const title = label(effect.name) || 'Effect';
   const id = (field: string) => `effect-${field}-${effect.id}`;
   const frame = (...path: string[]) => fieldFrame('effects', effect.id, ...path);
@@ -100,11 +108,27 @@ function SortableEffect({ effect, expanded, onToggle, label, onChange, onRemove 
         <div className="grid gap-5 rounded-b-md border border-t-0 border-border p-3">
           <div className="space-y-2" {...frame('name')}>
             <Label htmlFor={id('name')}>Name</Label>
-            <WorldInput id={id('name')} className="h-8 w-60" value={effect.name} onChange={(e) => onChange({ ...effect, name: e.target.value })} />
+            <WorldInput
+              id={id('name')} className="h-8 w-60" value={effect.name} onChange={(e) => onChange({ ...effect, name: e.target.value })}
+              onFocus={rename.onFocus} onBlur={rename.onBlur} onKeyDown={(e) => { if (e.key === 'Enter') rename.onSubmit(); }}
+            />
           </div>
           <div className="space-y-2" {...frame('description')}>
             <Label htmlFor={id('description')}>Description</Label>
             <WorldTextarea id={id('description')} rows={2} value={effect.description} onChange={(e) => onChange({ ...effect, description: e.target.value })} />
+          </div>
+          <div className="space-y-2" {...frame('tags')}>
+            <Label>Tags</Label>
+            <Hint>Lets a script end every Effect with this tag at once</Hint>
+            <KeywordChips
+              keywords={effect.tags ?? []}
+              placeholder="Press Enter after each tag"
+              addPlaceholder="Add tag"
+              onChange={(tags) => {
+                const { tags: _old, ...rest } = effect;
+                onChange({ ...rest, ...withTags(tags) });
+              }}
+            />
           </div>
           <div className="space-y-2">
             <label className="flex w-fit cursor-pointer items-center space-x-2" {...frame('hidden')}>
