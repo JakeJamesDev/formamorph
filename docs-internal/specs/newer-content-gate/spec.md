@@ -94,6 +94,7 @@ A dev build stamps a new format only when its content uses a new shape. So a wor
 
 - Readers accept the old names on released files, as legacy reads: an old format field reads as `format`, and `version` on worlds, saves, entities and dictionaries reads as `appVersion`. Writers emit only the new names.
 - A file with no `formamorphKind` is identified by its old marker or by its shape, as today.
+- The `formamorphKind` strings, which are also the gate's kind keys: `world`, `save`, `entity`, `dictionary`, `mascot`, `prompt`, `toolPack`, `helpPreset`, `statTemplatePack` (Q45). They match the listing kind where one exists, and compound names are camelCase.
 - **The renames break shipped readers of four kinds, and that is accepted (Q36).** Shipped readers of mascot cards, help presets, tool packs and prompt presets require their old marker or format field, so they refuse renamed files. By the break rule, the rename is a new format for those kinds. Their renamed files are format 2, and their released files read as format 1:
   - Prompt preset and mascot listings: the server's frozen table returns 426 to shipped clients, which show Update Required instead of a parse error.
   - Files moved by hand: shipped apps refuse them with their existing "not a … file" message.
@@ -160,7 +161,10 @@ A dev build stamps a new format only when its content uses a new shape. So a wor
 - World rows are stored. A locked world row is a stub with one optional field, `lockedFormat`. It keeps every record-level field (name, listing link, download and update stamps, supporter marker), so updates and overwrites still find it. It drops only the fields derived from content: cover, tags, blurb and linked copies. When the list is read and `lockedFormat` is at or below this app's highest world format, the row is derived and the field is cleared.
 - A locked tile shows "Needs 3.x" with Update and can still be deleted.
 - One IndexedDB version bump derives every world row again, to repair rows that an older app derived before the gate.
-- Backup restore writes every record as it is. The rows then lock or derive by the rules above.
+- Backup restore and profile merge write every record as it is. The rows then lock or derive by the rules above (Q46).
+- A locked stub keeps id, name, author, the listing link and stamp fields, dirty, supporter marker, created and accessed times. The record-level description and stored cover are content-derived and drop too (Q47).
+- The locked tile's Update raises the existing Update Required dialog, so the platform action, progress and failure text are shared (Q14).
+- An update to a locked copy whose new content is readable overwrites it in place with no review, then derives. A dirty locked copy is never overwritten: its edits came from a newer app, so the update goes in beside it as a second copy with the same listing link, through the existing "keep a copy" path. New content that is still newer is refused before any write (Q48).
 
 **Server (Q4, Q8, Q17, Q26, Q37)**
 - Listings store `format` as an integer column, read from the content at publish and at update, and held with pending updates. Reading content to answer a gate check costs a download, so the column is required.
