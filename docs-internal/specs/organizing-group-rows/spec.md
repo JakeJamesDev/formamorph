@@ -1,6 +1,7 @@
 # Spec: Organizing Group Rows
 
-Status: ready-for-human
+Status: done
+Status note: Closed 2026-11-29; spec unit plus ticket 01, last landing bb325f429. Review: spec text corrected. Closed red: lint fails only in worlds-wip/ (31 errors, another effort); test green.
 
 An **organizing group** holds only a name and a place in the tree. It has no effect on play or on the AI. A **purpose group** carries authored fields that do. This spec gives organizing groups their own row look so authors can tell the two kinds apart.
 
@@ -20,8 +21,8 @@ An **organizing group** holds only a name and a place in the tree. It has no eff
 - Q17. The organizing label keeps font-medium. Only the color changes.
 - Q18. A folder nested inside the Blueprints group gets the organizing row. Only the Blueprints group itself keeps the current row, and its contents still count as blueprints.
 - Q19. An organizing row is one slim line, like the Openings context rows: small text and no 56px floor. Copy and X stay, shrink to fit and drop their outline. Leaf rows and purpose rows keep their height. (User, from the approval frames.)
-- Q20. From the prototype: an organizing row is a divider header. A folder icon opens and closes with the group, followed by a small uppercase muted label, a rule running to the count, and the count. The row is short (no 56px floor). (Replaces Q3 and Q19 for the look.)
-- Q21. Organizing rows carry no Copy or X. A selected organizing group's panel puts Delete Group and Duplicate on the left of its frozen footer row. Delete Group still promotes the children with no prompt. (Replaces Q10 and Q19 for the actions.)
+- Q20. From the prototype: an organizing row is a divider header. A folder icon opens and closes with the group, followed by a small uppercase muted label, a rule running to the count, and the count. The row is short (no 56px floor). (Replaces Q3, Q17 and Q19 for the look.)
+- Q21. Organizing rows carry no Copy or X. A selected organizing group's panel puts Delete Group and Duplicate on the left of its frozen footer row. Delete Group still promotes the children with no prompt. (Replaces Q10, Q16 and Q19 for the actions.)
 - Q22. A group kind with no duplicate today (Placeholder groups) shows Delete Group alone. The Blueprints group stays as it is.
 
 ## Problem Statement
@@ -30,7 +31,7 @@ In the World Editor, a group that only sorts records looks exactly like a group 
 
 ## Solution
 
-Organizing groups in the Entities, Items, Effects and Placeholders lists get a quieter row: muted text, like a section header, with a count of what is directly inside. They still select, open their panel, fold, drag, copy and delete as before. Stat and Trait groups, and the Blueprints placeholder group, keep the current group row, so the stronger look now means "this group does something". Separately, undo and redo on an item or item group now open the Items tab, as they already do for every other list.
+Organizing groups in the Entities, Items, Effects and Placeholders lists get a quieter row: a short divider header with a folder icon and a count of what is directly inside. They still select, open their panel, fold and drag as before; copy and delete move into the panel's footer. Stat and Trait groups, and the Blueprints placeholder group, keep the current group row, so the stronger look now means "this group does something". Separately, undo and redo on an item or item group now open the Items tab, as they already do for every other list.
 
 ## User Stories
 
@@ -52,7 +53,7 @@ Organizing groups in the Entities, Items, Effects and Placeholders lists get a q
 16. As an author, I want a new group to select itself and open its panel as it does today, so that I can name it at once.
 17. As an author, I want a find bar match on a group name to select the group as it does today, so that Find keeps working.
 18. As an author, I want to drag records into, out of and between organizing groups as before, so that the new look costs me nothing.
-19. As an author, I want Copy and X on an organizing row to work as before, so that I can still duplicate and delete groups.
+19. As an author, I want Delete Group and Duplicate in a selected organizing group's panel footer, so that I can still delete and duplicate groups without cluttering the rows.
 20. As an author, I want deleting an organizing group to still move its contents up one level, so that I never lose records.
 21. As an author, I want an undo or redo of an item change to open the Items tab and select the item, so that I see what changed.
 22. As an author, I want an undo or redo of an item group change to open the Items tab and select the group, so that I see what changed.
@@ -62,12 +63,13 @@ Organizing groups in the Entities, Items, Effects and Placeholders lists get a q
 
 ## Implementation Decisions
 
-- **One organizing group row.** One shared row-spec helper gives every organizing group the same lead chevron, group icon, muted label style and count meta, so the four trees do not repeat it. Stat and Trait trees and the Blueprints placeholder group do not use it.
+- **One organizing group row.** One shared row-spec helper gives every organizing group the same lead chevron, folder icon by fold state, divider label, rule and count meta, with no row actions (Q20, Q21), so the four trees do not repeat it. Stat and Trait trees and the Blueprints placeholder group do not use it.
 - **Shared row stays the renderer.** The helper builds on the existing editor row and SortableTree row spec. No new row component.
 - **Count.** The meta slot shows the number of direct children, records and groups together. It hides at zero.
-- **Selection unchanged.** The row selects on click, shows the normal selected highlight, and opens the existing group panel. Group panels, the add-group handlers, the find bar targets and the reveal flow do not change.
+- **Selection unchanged.** The row selects on click, shows the normal selected highlight, and opens the existing group panel. The add-group handlers, the find bar targets and the reveal flow do not change.
 - **History reveal.** The slice-to-tab map gains `items` and `itemGroups`, both to the Items tab. `slots`, `bodies`, `placements` and `currencies` stay out.
-- **Styling.** Muted text color at full opacity, through the existing text tokens. A selected row uses the standard selected styles, not a muted variant.
+- **Styling.** Muted text color at full opacity, through the existing text tokens, on a short row (Q20). A selected row uses the standard selected styles, not a muted variant.
+- **Footer actions.** Each organizing group panel puts Delete Group and Duplicate in the lead of its frozen detail footer; Placeholder groups show Delete Group alone (Q21, Q22).
 - **Design System.** The organizing row is a variant of the group row. The Design System doc and its dev-router showcase gain an entry for it. The user approves light and dark frames before it lands.
 - **No data change.** No world, save or export shape change.
 
@@ -77,6 +79,7 @@ Organizing groups in the Entities, Items, Effects and Placeholders lists get a q
 - **Seam 1, SortableTree.** Prior art: the SortableTree tests. An organizing row renders muted with its direct-child count. A click selects it and gives it the selected state. The chevron folds it without selecting.
 - **Seam 1, per tree.** Prior art: the TraitTree, PlaceholderList and WorldStatTree tests. One render each for Entities, Items, Effects and Placeholders shows the organizing row. Trait, Stat and the Blueprints group show the purpose row.
 - **Seam 2, history reveal.** Prior art: the history reveal tests. An `items` Step and an `itemGroups` Step each reveal the Items tab.
+- **Seam 3, the group panel footer.** Prior art: the list adapter tests. On each of the four tabs, a selected organizing group's footer shows its buttons; Delete Group promotes the children and clears the selection; Duplicate opens the copy.
 - Each guard fails when its bug returns: remove the helper from one tree, or drop the `itemGroups` entry, and a test goes red.
 
 ## Out of Scope
