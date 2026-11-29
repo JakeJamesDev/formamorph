@@ -26,6 +26,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **You can import Agnai, NovelAI and RisuAI lorebooks as dictionaries.** NovelAI lorebooks work as `.json` or `.png` files. A warning names probability when a RisuAI activation chance is below 100%.
   - **Effects:**
     - **Items can apply named Effects that change stats or give traits for a set story time.** Make them on the **Effects** tab, under **Combat** in the World Editor. The Inventory tab lists yours with the time left, and each one undoes its change when it ends.
+    - **The World Editor's Effects tab can sort Effects into nested groups.** Drag an Effect into a group to move it, as on the Items tab.
     - **An entity's Inventory card and popup list its Effects, and an Effect can be Hidden from the player.** A Hidden Effect still changes stats and gives traits, but no panel or log line names it.
     - **Scripts can give, end and read Effects, and end every Effect with a tag at once.** Add tags to an Effect on its **Profile** tab. Test Code lists each call, and renaming an Effect updates the scripts that name it.
     - **A world's timed After Use item rows now become Effects named after the item.** Saved games keep their running boosts. An Effect from a hidden or unidentified item keeps that item's hidden or unidentified name.
