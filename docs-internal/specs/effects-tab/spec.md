@@ -24,6 +24,9 @@ Follows the closed Effects spec (`docs-internal/specs/effects/`). Its rulings st
 - Q15. Changelog: no new line. The ticket writes no fragment; the spec session rewrites the two unreleased lines that place Effects in the Items tab, on main, right after the landing.
 - Q16. The undo and redo reveal opens the Effects tab for an Effect change. Items stays out of this effort.
 - Q17. Effect fields keep their current controls (plain name input with the rename offer, no placeholder name field); only their layout changes.
+- Q18. Groups in Simple mode match Items: Add Group shows only in Advanced, and existing groups still show in the tree.
+- Q19. Author-facing Effect lists (the After Use select, Test Bench, script completions) follow tree order, still flat. Play order does not change.
+- Q20. The find bar gains a Group Name target for Effect groups, as for item groups.
 
 ## Problem Statement
 
