@@ -175,4 +175,26 @@ describe('a stat re-roll\'s Effect step', () => {
       expect({ nerve: nerve(), ends: endTimes(), lines: effectLines(from) }).toEqual(liveTurn);
     },
   );
+
+  // After the AI sets the turn to four hours once the copy already landed; it ends six hours after that (R32).
+  const sixHourStack = bleed({ stackMode: 'stack', duration: { kind: 'time', hours: 6 } });
+  const copies = () => ({ nerve: nerve(), ends: endTimes(), started: gameplay().effects.ash?.map((copy) => copy.startedAt) });
+
+  it('ends an After the AI copy relative to the final end time when that script changes the minutes, as the re-roll does', async () => {
+    const { calls } = await useThenPlay(worldOf(sixHourStack, { scripts: [script('apply', 'after', 'effects.Bleed.apply(persona); clock.advance(240);')] }), 0);
+    expect(gameplay().gameTime).toBe(4);
+    await waitFor(() => expect(endTimes()).toEqual([10]));
+    const liveTurn = copies();
+    expect(liveTurn).toEqual({ nerve: 45, ends: [10], started: [4] });
+    await rerollStats(calls);
+    expect(copies()).toEqual(liveTurn);
+  });
+
+  // The stat re-roll does not land During AI Output writes yet (turn-landing ticket 06), so only the live turn is checked.
+  it('ends a During AI Output copy relative to the final end time in the live turn', async () => {
+    const scripts = [script('apply', 'output', 'effects.Bleed.apply(persona);'), script('rest', 'after', 'clock.advance(240);')];
+    await useThenPlay(worldOf(sixHourStack, { scripts }), 0);
+    expect(gameplay().gameTime).toBe(4);
+    await waitFor(() => expect(copies()).toEqual({ nerve: 45, ends: [10], started: [4] }));
+  });
 });

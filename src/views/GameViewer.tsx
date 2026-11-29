@@ -235,7 +235,7 @@ import { readNarration, selectVisitorAdditions, presentSceneEntities, splitParti
 import { planTurn, planHasPass } from "../lib/turnPipeline/planTurn";
 import { runTurn, type TurnAdvance, type TurnRequestAdapter } from "../lib/turnPipeline/turnRunner";
 import { createPendingRequests } from "../lib/turnPipeline/pendingRequests";
-import { effectLog, effectViews, settleEffects } from "@/lib/effectSettle";
+import { effectLog, effectViews, retimeCopies, settleEffects } from "@/lib/effectSettle";
 import {
   commitEntityMoves, computeTurnCommit, entityMovesOf, turnEffectsAt, withCodeLines, withCodeWrites, type EffectTickCopy, type TurnCommit,
   type TurnCommitContext,
@@ -3421,8 +3421,10 @@ const GameViewer = ({
     // Stop pressed while the reveal was still draining — bail before committing choices/stats/snapshot.
     // abortGeneration already kept the narration.
     if (signal.aborted) return;
-    // From here every Effect application starts at the turn's end (R31).
-    effectTimeRef.current = turn.context.gameTime + commit.turnHours;
+    // From here every Effect application starts at the turn's end (R31), retimed once the final end is known (R32).
+    const provisionalEnd = turn.context.gameTime + commit.turnHours;
+    const copiesAtNarration = liveItemsRef.current.effectCopies;
+    effectTimeRef.current = provisionalEnd;
 
     const holdForScripts = choicesScriptedRef.current;
     const turnSeq = turnSeqRef.current;
@@ -3525,6 +3527,12 @@ const GameViewer = ({
     else if (extraHours < 0) setGameTime((prev) => prev + extraHours);
     const turnEnd = final.clock.elapsedHours ?? turn.context.gameTime + final.turnHours;
     effectTimeRef.current = turnEnd;
+    const heldCopies = liveItemsRef.current.effectCopies;
+    const retimed = heldCopies && retimeCopies(heldCopies, copiesAtNarration, provisionalEnd, turnEnd, worldEffects);
+    if (retimed && retimed !== heldCopies) {
+      liveItemsRef.current = { ...liveItemsRef.current, effectCopies: retimed };
+      setEffectCopies(retimed);
+    }
     const codeTarget = final.codeMove && final.codeMove !== turn.location?.id ? locations.find((loc) => loc.id === final.codeMove) : undefined;
     if (codeTarget) {
       // The landing reports this move's Weather Change with the turn's weather below.

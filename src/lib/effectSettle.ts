@@ -271,6 +271,30 @@ export function settleEffects(state: EffectSettleState, world: EffectSettleWorld
   return { ledger, entityStats, events, diagnostics, playerDiagnostics, ended };
 }
 
+/**
+ * `ledger` with what the applications made at `from` since `before` set, moved to `to`: new copies' start and
+ * end, and Refresh end times. An Extend's end reads the held copy, never the clock, so it stays (R32).
+ */
+export function retimeCopies(
+  ledger: EffectLedger, before: EffectLedger | undefined, from: number, to: number, effects: readonly Effect[] | undefined,
+): EffectLedger {
+  const shift = to - from;
+  if (!shift) return ledger;
+  const extendIds = new Set((effects ?? []).filter((effect) => effect.stackMode === 'extend').map((effect) => effect.id));
+  let changed = false;
+  const retimed = Object.fromEntries(Object.entries(ledger).map(([holderId, copies]) => [holderId, copies.map((copy) => {
+    const prior = before?.[holderId]?.find((earlier) => earlier.copyId === copy.copyId);
+    const started = !prior && copy.startedAt === from;
+    const refreshed = !!prior && copy.endsAt !== prior.endsAt && !extendIds.has(copy.effectId);
+    if (!started && !refreshed) return copy;
+    changed = true;
+    return {
+      ...copy, ...(started && { startedAt: to }), ...(copy.endsAt !== undefined && { endsAt: copy.endsAt + shift }),
+    };
+  })]));
+  return changed ? retimed : ledger;
+}
+
 /** The log line for one event: "Blessed started", "Blessed: Strength +2". Null when a change rounds to nothing. */
 export function effectEventLine(event: EffectEvent, resolve: (text: string) => string = (text) => text): string | null {
   const name = resolve(event.effectName);
