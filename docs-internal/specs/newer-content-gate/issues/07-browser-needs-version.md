@@ -26,6 +26,6 @@ Spec: Q2, Q4, Q14, Q37; stories 3, 7, 12.
 - [ ] Download's position and size match between a readable and a newer listing (measured)
 - [ ] A pending update above what the app reads shows as "Needs 3.x"
 - [ ] A format missing from the copy table shows "a newer Formamorph"
-- [ ] Changelog fragment written
+- [ ] Changelog fragment written. It also covers ticket 06's server side: shipped apps get the Update Required dialog for content they cannot read
 
 For you: browse a newer-format listing and judge the wording.

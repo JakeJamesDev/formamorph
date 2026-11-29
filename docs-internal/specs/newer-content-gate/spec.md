@@ -186,6 +186,11 @@ A dev build stamps a new format only when its content uses a new shape. So a wor
 - The dependencies list returns 426 when the world, or any required source, is above what the client reads. That prevents shipped clients from installing sources one by one before they hit the refusal.
 - The 426 body sets one `feature` string per refusal type, not per listing, because the shipped dialog deduplicates on `feature` alone. It sets `minVersion` from the copy table, or leaves it empty, which shipped dialogs render as "a newer version of Formamorph".
 - A pending update the player cannot read shows as "Needs 3.x".
+- `X-Formamorph-Formats` syntax: comma-separated `kind=integer` pairs with the Q45 kind keys, for example `world=14,entity=12,dictionary=3,prompt=2,mascot=2`. Unknown kinds are ignored. A malformed header is ignored whole, so the frozen table applies, and a kind the header omits falls back to the frozen row (Q58).
+- Frozen row choice without the formats header: below v2.17.0, unparseable or missing client header → the oldest row; above the last frozen release → the last frozen row (Q59).
+- The add-ons list never refuses. Each row carries `format`, and an add-on's own content download refuses (Q53, Q60).
+- 426 `feature` strings use the client's kind nouns, as in "This entity", "This mascot card" and "This prompt preset", plus "A required source" for a source refused through the dependencies list. `minVersion` is the first release that reads the format, or empty; for the dependencies list, it is the highest among the refused listings, or empty when any of them has none (Q61).
+- Avatar listings store `format` as null and no door checks them (Q39, Q62).
 
 **Copy (Q2, Q14)**
 - An optional table maps formats to their first release. It is used only for the "Needs 3.x" text. Without an entry, the copy says a newer Formamorph is needed. A missing or stale entry changes copy only, never a refusal.
