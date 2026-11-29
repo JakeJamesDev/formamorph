@@ -125,13 +125,13 @@ describe('parseDictionaryFile', () => {
 
 describe('parseDictionaryImport', () => {
   it('passes a native dictionary file through', () => {
-    const parsed = parseDictionaryImport(buildDictionaryFile(book()));
+    const { book: parsed } = parseDictionaryImport(buildDictionaryFile(book()));
     expect(parsed.name).toBe('Lore');
     expect(parsed.entries).toHaveLength(2);
   });
 
   it('converts a foreign lorebook, titling it from the fallback name', () => {
-    const parsed = parseDictionaryImport({ entries: [{ keys: ['a'], content: 'x' }] }, 'From File');
+    const { book: parsed } = parseDictionaryImport({ entries: [{ keys: ['a'], content: 'x' }] }, 'From File');
     expect(parsed.name).toBe('From File');
     expect(parsed.entries).toHaveLength(1);
   });

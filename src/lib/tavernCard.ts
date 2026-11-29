@@ -5,6 +5,7 @@ import type { Entity, Dictionary, Opening, LibraryDetails } from '@/types';
 import { readPngTextChunks } from './sdMetadata';
 import { importLorebook } from './lorebookImport';
 import { canonicalBuiltins } from './builtinPlaceholders';
+import { emptyImportReport, type ImportReport } from './importReport';
 
 /** The subset of card fields we read. V2/V3 nest these under `data`; V1 is flat. */
 interface TavernData {
@@ -24,6 +25,10 @@ export interface TavernImport {
   entity: Entity;
   book: Dictionary | null;
   libraryDetails: LibraryDetails;
+  /** What the card itself lost. */
+  report: ImportReport;
+  /** What the embedded book lost; it applies only where the book is stored. */
+  bookReport: ImportReport;
 }
 
 /** Decode a base64 string as UTF-8 (the card JSON is UTF-8, so `atob` alone would mangle non-ASCII). */
@@ -87,12 +92,18 @@ export function readTavernCard(bytes: Uint8Array): TavernImport | null {
 function convertCard(data: TavernData): TavernImport {
   const entity = cardToEntity(data);
   // A book entry has no owning entity, so it names the character as plain text.
-  const book = data.character_book
-    ? importLorebook({ character_book: data.character_book }, { fallbackName: entity.name, character: entity.name })?.book ?? null
+  const lorebook = data.character_book
+    ? importLorebook({ character_book: data.character_book }, { fallbackName: entity.name, character: entity.name })
     : null;
   const author = str(data.creator);
   const tags = Array.isArray(data.tags) ? [...new Set(data.tags.map(str).filter(Boolean))] : [];
-  return { entity, book, libraryDetails: { ...(author ? { author } : {}), tags } };
+  return {
+    entity,
+    book: lorebook?.book ?? null,
+    libraryDetails: { ...(author ? { author } : {}), tags },
+    report: emptyImportReport(),
+    bookReport: lorebook?.report ?? emptyImportReport(),
+  };
 }
 
 /** Read a standalone V1/V2/V3 card, keeping an HTTP(S) avatar as a linked portrait. */

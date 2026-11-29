@@ -48,6 +48,29 @@ A lorebook inside a SillyTavern card also comes in, as a dictionary. If you impo
 
 If you import one file that names worlds, a review opens. See [Importing an Entity or Dictionary File](LinkedContent#importing-an-entity-or-dictionary-file).
 
+## What a SillyTavern Lorebook Keeps
+<!-- keywords: lorebook settings, world info, missing settings, warning, probability, group, sticky, cooldown, outlet, depth, regex, secondary keys -->
+
+A lorebook from a SillyTavern card or a World Info file keeps:
+
+- Trigger Keywords, Secondary Keywords and their logic
+- Whole-word matching, case sensitivity and scan depth
+- Whether other entries can trigger an entry
+- Keywords written as `/pattern/`, which match as patterns
+
+Entries placed before the character or in the example messages go to **Background Lore**. Every other placement goes to **Foreground Lore**.
+
+Some SillyTavern settings don't apply in Formamorph:
+
+| Setting | What happens |
+|---|---|
+| Probability, groups, sticky, cooldown and delay | The entry imports without them. |
+| Insert at a depth, and its role | The entry goes to **Foreground Lore**. |
+| Matching against descriptions, personas or notes | The entry matches against the story only. |
+| Outlet entries | The entry imports turned off, with its text. |
+
+When a file uses one of these, the import shows a warning that names the file and its settings. Select **View Details** to see each outlet entry.
+
 ## How to Export an Entity or a Dictionary
 <!-- keywords: character card, lorebook, save to file, download, share, webp, json, send to friend, extract, bot, portrait image, single item backup, lore pack -->
 <!-- route: mainMenu -->

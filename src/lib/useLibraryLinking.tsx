@@ -16,6 +16,8 @@ import { carryMap, placedIn, withCarriedRoutine } from '@/lib/entityPresence';
 import { namedPlacesOf, withMembership } from '@/lib/entityPlaces';
 import { adoptCardVrm, importCharacterFile, type CardVrmFields } from '@/lib/entityFile';
 import { parseJsonText } from '@/lib/jsonFileWorkerUtils';
+import { importReportToast, type ImportNoun } from '@/lib/importFiles';
+import { isEmptyImportReport, type ImportReport } from '@/lib/importReport';
 import type { LiveWorld } from '@/lib/componentUpdateRun';
 import { useComponentUpdates } from '@/lib/useComponentUpdates';
 import {
@@ -52,6 +54,10 @@ const NO_VRMS: ReadonlyMap<string, LibraryVrm> = new Map();
 const NO_HASHES: ReadonlyMap<string, string> = new Map();
 
 const HELP_TOPIC = 'library.linkedContent';
+const IMPORT_NOUNS: Record<LibraryKind, ImportNoun> = {
+  entity: { one: 'entity', many: 'entities' },
+  dictionary: { one: 'dictionary', many: 'dictionaries' },
+};
 
 /** One entry in the selected item's dropdown. */
 export interface LinkMenuItem {
@@ -170,6 +176,8 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
     libraryDetails?: Awaited<ReturnType<typeof importCharacterFile>>['libraryDetails'];
     /** A card's Avatar, held until the review is confirmed. */
     vrm?: CardVrmFields;
+    fileName: string;
+    report: ImportReport;
   } | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [connect, setConnect] = useState<ConnectFlow | null>(null);
@@ -621,11 +629,12 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
     try {
       if (kind === 'dictionary') {
         const raw = await parseJsonText(await file.text());
-        const item = parseDictionaryImport(raw, file.name.replace(/\.[^.]+$/, ''));
-        setImportReview({ kind, item, libraryDetails: readLibraryDetails(raw) });
+        const { book: item, report } = parseDictionaryImport(raw, file.name.replace(/\.[^.]+$/, ''));
+        setImportReview({ kind, item, libraryDetails: readLibraryDetails(raw), fileName: file.name, report });
       } else {
-        const { entity: item, libraryDetails, vrm } = await importCharacterFile(file, { deferVrm: true });
-        setImportReview({ kind, item, libraryDetails, vrm });
+        // The card's book is not imported here, so its report is left out.
+        const { entity: item, libraryDetails, vrm, report } = await importCharacterFile(file, { deferVrm: true });
+        setImportReview({ kind, item, libraryDetails, vrm, fileName: file.name, report });
       }
     } catch (error) {
       toastError(error, 'Could not read this file.');
@@ -637,7 +646,7 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
     const review = importReview;
     setImportReview(null);
     if (!review) return;
-    const { kind, libraryDetails, vrm } = review;
+    const { kind, libraryDetails, vrm, fileName, report } = review;
     let { item } = review;
     if (vrm) {
       try {
@@ -659,6 +668,7 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
       }
     }
     beginAdd([entry]);
+    if (!isEmptyImportReport(report)) importReportToast(1, [], IMPORT_NOUNS[kind], '', [{ fileName, report }]);
   }, [beginAdd, importReview, locations, mounted, placeholders]);
 
   /** The world was saved or rolled back, so nothing is waiting on it any more. */

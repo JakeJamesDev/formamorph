@@ -33,6 +33,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 - **👤 User-facing**
   - **Library:**
     - **A SillyTavern card's lorebook that fails to import is now named in the import message.** The entity still imports. A card's lorebook also lists the card's creator as its author.
+    - **SillyTavern lorebooks keep their Secondary Keywords and entry settings when you import them.** Keywords match as SillyTavern matches them, and entries go to Background or Foreground Lore as SillyTavern places them. A warning names the settings Formamorph can't apply.
   - **Community Creations downloads now show their progress.** The progress bar fills as a world, entity or dictionary arrives.
   - **The desktop, Android and web builds of Formamorph are smaller.** 3.9.0 carried about 130 MB of bundled world art that the game never loads.
   - **macOS no longer says the Mac desktop app is damaged.** On first launch, open it from Privacy & Security in System Settings with Open Anyway.

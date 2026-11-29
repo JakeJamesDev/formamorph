@@ -3,6 +3,7 @@ import type { Dictionary, DictionaryEntry, Placeholder, LibraryDetails } from '@
 import { WrittenImportError } from './writtenImportError';
 import { APP_VERSION, WORLD_FILE_KIND, SAVE_FILE_KIND, migrateCarriedPlaceholders, migrateEntryKeys } from './version';
 import { importLorebook } from './lorebookImport';
+import { emptyImportReport, type ImportReport } from './importReport';
 import type { WorldAssociation } from './compatibleWorlds';
 import type { ComponentFileLinks, ComponentFileSource } from './componentFileLinks';
 import { chipTexts } from './linkedContent';
@@ -99,19 +100,19 @@ export function parseDictionaryFile(raw: unknown): Dictionary {
 }
 
 /**
- * Parse any importable dictionary file into a book: our native format, or a foreign lorebook
- * (SillyTavern World Info / Character Card V2/V3 `character_book`) via `importLorebook`. `fallbackName`
- * (e.g. the uploaded file's name) titles lorebooks that carry no internal name. Throws a targeted message
- * for a world/save file and a generic one for anything unrecognized.
+ * Parse any importable dictionary file into a book and what its import could not keep: our native format,
+ * or a foreign lorebook (SillyTavern World Info / Character Card V2/V3 `character_book`) via `importLorebook`.
+ * `fallbackName` (e.g. the uploaded file's name) titles lorebooks that carry no internal name. Throws a
+ * targeted message for a world/save file and a generic one for anything unrecognized.
  */
-export function parseDictionaryImport(raw: unknown, fallbackName?: string): Dictionary {
+export function parseDictionaryImport(raw: unknown, fallbackName?: string): { book: Dictionary; report: ImportReport } {
   if (raw && typeof raw === 'object') {
     const kind = (raw as Record<string, unknown>).formamorphKind;
-    if (kind === DICTIONARY_FILE_KIND) return parseDictionaryFile(raw);
+    if (kind === DICTIONARY_FILE_KIND) return { book: parseDictionaryFile(raw), report: emptyImportReport() };
     if (kind === WORLD_FILE_KIND) throw new WrittenImportError("That's a world file. Import it from the Worlds tab.");
     if (kind === SAVE_FILE_KIND) throw new WrittenImportError("That's a save file, not a dictionary.");
   }
   const lorebook = importLorebook(raw, { fallbackName });
-  if (lorebook) return lorebook.book;
+  if (lorebook) return lorebook;
   throw new WrittenImportError('This file is not a dictionary. Import a Formamorph dictionary or a SillyTavern lorebook.');
 }

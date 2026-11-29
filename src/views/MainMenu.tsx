@@ -112,7 +112,8 @@ import { entityPicture } from '@/lib/entityLook';
 import { withOptimizeProgress } from '@/lib/optimizeProgress';
 import { remoteWorldImages } from '@/lib/embedRemoteImages';
 import { warmCachedImages } from '@/lib/remoteImageCache';
-import { filesFrom, importReportToast, storageCause, worldFileCause, type SkippedImport } from '@/lib/importFiles';
+import { filesFrom, importReportToast, storageCause, worldFileCause, type SkippedImport, type StoredImport } from '@/lib/importFiles';
+import { mergeImportReports, type ImportReport } from '@/lib/importReport';
 import { dictionaryFileCause, writtenCause } from '@/lib/writtenImportError';
 import CommunityBrowserHost from './CommunityBrowserHost';
 import { WorldDetailsColumn, DateTimeText, type WorldRecord } from "@/components/WorldDetails";
@@ -1283,15 +1284,16 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
   const importDictionaryFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = filesFrom(event);
     if (!files.length) return;
-    const parsed: { book: Dictionary; links: ComponentFileLinks; libraryDetails?: { author?: string }; fileName: string }[] = [];
+    const parsed: { book: Dictionary; report: ImportReport; links: ComponentFileLinks; libraryDetails?: { author?: string }; fileName: string }[] = [];
     let ok = 0;
     const skipped: SkippedImport[] = [];
+    const reports: StoredImport[] = [];
     for (const file of files) {
       try {
         // Foreign lorebooks (ST / character cards) carry no internal name — fall back to the filename.
         const fallbackName = file.name.replace(/\.[^.]+$/, '');
         const raw = JSON.parse(await file.text());
-        parsed.push({ book: parseDictionaryImport(raw, fallbackName), links: readComponentFileLinks(raw), libraryDetails: readLibraryDetails(raw), fileName: file.name });
+        parsed.push({ ...parseDictionaryImport(raw, fallbackName), links: readComponentFileLinks(raw), libraryDetails: readLibraryDetails(raw), fileName: file.name });
       } catch (error) {
         console.error('Error importing dictionary:', file.name, error);
         skipped.push({ fileName: file.name, cause: dictionaryFileCause(error), error });
@@ -1304,17 +1306,18 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
       return;
     }
 
-    for (const { book, links, libraryDetails, fileName } of parsed) {
+    for (const { book, report, links, libraryDetails, fileName } of parsed) {
       try {
         await storeImportedDictionary(book, links, libraryDetails);
         ok++;
+        reports.push({ fileName, report });
       } catch (error) {
         console.error('Error importing dictionary:', book.name, error);
         skipped.push({ fileName, cause: storageCause(error, DICTIONARY_NOUN), error });
       }
     }
     await refreshDictionaries();
-    if (ok || skipped.length) importReportToast(ok, skipped, DICTIONARY_NOUN);
+    if (ok || skipped.length) importReportToast(ok, skipped, DICTIONARY_NOUN, '', reports);
   };
 
   // Import one or more character images (our WebP cards or SillyTavern PNGs) into the library. One combined
@@ -1333,6 +1336,7 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
     const entityNoun = { one: 'entity', many: 'entities' };
     const parsed: (Awaited<ReturnType<typeof importCharacterFile>> & { fileName: string })[] = [];
     const skipped: SkippedImport[] = [];
+    const reports: StoredImport[] = [];
     let lorebooks = 0;
     for (const file of files) {
       try { parsed.push({ ...(await importCharacterFile(file)), fileName: file.name }); }
@@ -1358,7 +1362,8 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
       const total = mode === 'off' ? 0 : parsed.reduce((n, p) => n + embeddedImageFiles(p.entity).length, 0);
       const storeAll = async (tick: (done: number) => void) => {
         let done = 0;
-        for (const { entity, book, links, libraryDetails, fileName } of parsed) {
+        for (const { entity, book, links, libraryDetails, fileName, report, bookReport } of parsed) {
+          let cardReport = report;
           // Guarded per card: a portrait can blow the storage quota mid-batch, and that must not drop the rest.
           try {
             const record = await applyEntityImagesOptimize(entity, mode, () => tick(++done));
@@ -1382,16 +1387,18 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
             try {
               await storeImportedDictionary(book, {}, libraryDetails?.author ? { author: libraryDetails.author } : undefined);
               lorebooks++;
+              cardReport = mergeImportReports(cardReport, bookReport);
             } catch (error) {
               console.error('Error adding lorebook for:', entity.name, error);
               skipped.push({ fileName: `the lorebook in ${fileName}`, cause: storageCause(error, DICTIONARY_NOUN), error });
             }
           }
+          reports.push({ fileName, report: cardReport });
         }
       };
       if (total) await withOptimizeProgress(total, storeAll);
       else await storeAll(() => {});
-      importReportToast(stored, skipped, entityNoun, lorebooks ? `, ${lorebooks} lorebook${lorebooks === 1 ? '' : 's'}` : '');
+      importReportToast(stored, skipped, entityNoun, lorebooks ? `, ${lorebooks} lorebook${lorebooks === 1 ? '' : 's'}` : '', reports);
     } else if (skipped.length) {
       importReportToast(0, skipped, entityNoun);
     }

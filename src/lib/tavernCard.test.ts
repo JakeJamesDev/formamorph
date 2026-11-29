@@ -184,6 +184,15 @@ describe('a card lorebook imports as the same lorebook would as a bare file', ()
         1: { uid: 1, key: 'bell, chime', content: 'The bell rings at dusk.', disable: true, order: 5, position: 1, excludeRecursion: true },
       },
     }],
+    ['a SillyTavern export with settings that do not apply', {
+      name: 'Dock Lore',
+      entries: [
+        { id: 0, keys: ['/ships?/i'], secondary_keys: ['storm'], content: 'Ships wait out the storm.', insertion_order: 1, enabled: true, position: 'after_char', use_regex: true,
+          extensions: { position: 4, depth: 2, role: 1, selectiveLogic: 2, probability: 40, useProbability: true, group: 'harbor', match_whole_words: true } },
+        { id: 1, keys: ['tide'], content: 'The tide is low.', insertion_order: 2, enabled: true, position: 'after_char', use_regex: true,
+          extensions: { position: 7, outlet_name: 'tides', exclude_recursion: false } },
+      ],
+    }],
   ];
 
   // Ids are random per import, so the comparison drops them.
@@ -193,15 +202,26 @@ describe('a card lorebook imports as the same lorebook would as a bare file', ()
 
   it.each(lorebooks)('%s', (_label, lorebook) => {
     const bare = parseDictionaryImport(structuredClone(lorebook), CARD_NAME);
-    const fromJson = readTavernJson(JSON.stringify(card(lorebook)))!.book;
-    const fromPng = readTavernCard(png('chara', b64(JSON.stringify(card(lorebook)))))!.book;
-    expect(withoutIds(fromJson)).toEqual(asCharacter(bare));
-    expect(withoutIds(fromPng)).toEqual(asCharacter(bare));
+    const fromJson = readTavernJson(JSON.stringify(card(lorebook)))!;
+    const fromPng = readTavernCard(png('chara', b64(JSON.stringify(card(lorebook)))))!;
+    for (const fromCard of [fromJson, fromPng]) {
+      expect(withoutIds(fromCard.book)).toEqual(asCharacter(bare.book));
+      expect(fromCard.bookReport).toEqual(bare.report);
+    }
+  });
+
+  it('reports the same lost settings and outlet entries for both', () => {
+    const [, lorebook] = lorebooks.find(([label]) => label.includes('settings that do not apply'))!;
+    expect(readTavernJson(JSON.stringify(card(lorebook)))!.bookReport).toEqual({
+      droppedFields: [],
+      unappliedSettings: ['probability', 'group', 'depth', 'role', 'outlet_name'],
+      outletEntries: ['tide'],
+    });
   });
 
   it('writes the char macro as the card name, where the bare file keeps the chip', () => {
     const [, lorebook] = lorebooks[0];
-    const bare = parseDictionaryImport(structuredClone(lorebook), CARD_NAME);
+    const { book: bare } = parseDictionaryImport(structuredClone(lorebook), CARD_NAME);
     const fromCard = readTavernJson(JSON.stringify(card(lorebook)))!.book!;
     expect(bare.entries.find((e) => e.key.includes('gate'))!.value).toBe(`${CHARACTER_NAME.token} keeps the gate shut.`);
     expect(fromCard.entries.find((e) => e.key.includes('gate'))!.value).toBe(`${CARD_NAME} keeps the gate shut.`);

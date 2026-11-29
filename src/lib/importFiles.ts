@@ -5,6 +5,7 @@ import { filesFrom } from '@/lib/filesFrom';
 import { linkToast } from '@/lib/linkToast';
 import { DISK_WRITE_CAUSE, isDiskWriteError, isQuotaError } from '@/lib/saveFailureToast';
 import { NEWER_CONTENT_ERROR } from '@/lib/contentFormat';
+import { importReportDetails, importReportNames, isEmptyImportReport, type ImportReport } from '@/lib/importReport';
 
 /**
  * Shared bits of the multi-file import handlers (worlds, characters, dictionaries, saves), which all follow
@@ -74,24 +75,39 @@ export function worldFileCause(error: unknown): string {
 const skippedDetails = ({ fileName, cause, error }: SkippedImport): string =>
   [fileName, cause, ...(error === undefined ? [] : [describeError(error, cause).details])].join('\n');
 
+/** One stored file and what its import could not keep. */
+export interface StoredImport {
+  fileName: string;
+  report: ImportReport;
+}
+
 /**
- * The summary with its skipped files. One skipped file shows its name and cause; several keep the count.
- * View Details lists each file, cause and raw failure. Warns when anything was imported, errors when nothing was.
+ * The summary with its skipped files and the stored files whose report is not empty. One skipped or lossy file is named; several keep a count.
+ * View Details lists each skipped file's cause and raw failure, then each lossy file's report. Warns when
+ * anything was imported, errors when nothing was.
  */
 export function importReportToast(
   ok: number,
   skipped: readonly SkippedImport[],
   noun: ImportNoun,
   extra = '',
+  stored: readonly StoredImport[] = [],
 ): void {
-  if (!skipped.length) {
+  const lossy = stored.filter(({ report }) => !isEmptyImportReport(report));
+  if (!skipped.length && !lossy.length) {
     importSummaryToast(ok, 0, noun, extra);
     return;
   }
   const imported = importedCount(ok, noun, extra);
   const lines = skipped.length === 1
     ? [...(ok ? [`${imported}.`] : []), `Couldn't import ${skipped[0].fileName}.`, skipped[0].cause]
-    : [`${imported} (${skipped.length} skipped).`];
-  const entry = { message: lines.join(' '), details: skipped.map(skippedDetails).join('\n\n') };
+    : [skipped.length ? `${imported} (${skipped.length} skipped).` : `${imported}.`];
+  if (lossy.length === 1) lines.push(`Parts of ${lossy[0].fileName} didn't import: ${importReportNames(lossy[0].report).join(', ')}.`);
+  else if (lossy.length) lines.push(`Parts of ${lossy.length} files didn't import.`);
+  const details = [
+    ...skipped.map(skippedDetails),
+    ...lossy.map(({ fileName, report }) => importReportDetails(fileName, report)),
+  ];
+  const entry = { message: lines.join(' '), details: details.join('\n\n') };
   linkToast(lines, 'View Details →', () => showErrorDetails(entry), {}, ok ? 'warning' : 'error');
 }

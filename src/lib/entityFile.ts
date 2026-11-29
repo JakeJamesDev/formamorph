@@ -20,6 +20,7 @@ import type { Dictionary, MediaList, OnMap } from '@/types';
 import { storedOnMap } from './onMap';
 import { embedEntityCard, readEntityCard } from './entityCard';
 import { readTavernCard, readTavernJson } from './tavernCard';
+import { emptyImportReport, type ImportReport } from './importReport';
 import { IMAGE_CAPS, bytesToDataUrl, dataUrlMime, measureDataUrl, optimizeImageDataUrl, optimizeToWebpDataUrl } from './imageOptim';
 import { entityPicture } from './entityLook';
 import { FLAT_LOSSLESS, pictureFile } from './layeredFlatten';
@@ -537,7 +538,11 @@ export async function importEntityCard(file: File): Promise<Entity> {
 export async function importCharacterFile(
   file: File,
   { deferVrm = false }: { deferVrm?: boolean } = {},
-): Promise<{ entity: Entity; book: Dictionary | null; links: ComponentFileLinks; libraryDetails?: LibraryDetails; vrm?: CardVrmFields }> {
+): Promise<{
+  entity: Entity; book: Dictionary | null; links: ComponentFileLinks; libraryDetails?: LibraryDetails; vrm?: CardVrmFields;
+  /** What the card lost; `bookReport` is what its book lost. */
+  report: ImportReport; bookReport: ImportReport;
+}> {
   if (file.type === 'application/json' || /\.json$/i.test(file.name)) {
     const tavern = readTavernJson(await file.text());
     if (!tavern) throw new WrittenImportError("This JSON isn't a SillyTavern character card.");
@@ -554,7 +559,10 @@ export async function importCharacterFile(
       throw new WrittenImportError('This entity card is corrupted.');
     }
     const parsed = parseEntityCardData(raw, bytesToDataUrl(bytes, 'image/webp'));
-    const read = { book: null, links: readComponentFileLinks(raw), libraryDetails: readLibraryDetails(raw) };
+    const read = {
+      book: null, links: readComponentFileLinks(raw), libraryDetails: readLibraryDetails(raw),
+      report: emptyImportReport(), bookReport: emptyImportReport(),
+    };
     return deferVrm
       ? { entity: parsed, vrm: cardVrmFields(raw), ...read }
       : { entity: await adoptCardVrm(parsed, cardVrmFields(raw)), ...read };

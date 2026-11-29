@@ -1,18 +1,24 @@
 import { randomUUID } from "@/lib/uuid";
 import type { Dictionary, DictionaryEntry } from '@/types';
 import { CHARACTER_NAME, canonicalBuiltins } from './builtinPlaceholders';
+import { escapeRegExp } from './utils';
+import type { ImportReport } from './importReport';
 
 /**
  * Convert an open-format lorebook into a Formamorph dictionary ("book"), or return `null` if `raw` isn't a
  * recognizable lorebook. Grounded in the Character Card V3 spec (MIT © 2024 Kwaroran — see
  * THIRD-PARTY-NOTICES.md), which documents the `Lorebook` entry shape. Also tolerates SillyTavern's World
  * Info export, whose `entries` is an object map with legacy field names (`key`/`keysecondary`/`disable`…).
+ * Entry settings resolve as SillyTavern's `convertCharacterBook` reads them: `extensions` first, then the
+ * top level.
  *
  * Not covered in v1 (documented limitations): token-budget trimming, and full V3 decorator semantics beyond
  * stripping leading `@@…` decorator lines from content.
  */
 
 type RawEntry = Record<string, unknown>;
+
+const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
 /** Read a keyword list from either an array (spec) or a comma-separated string (some ST fields). */
 function asKeywordList(value: unknown): string[] {
@@ -21,12 +27,56 @@ function asKeywordList(value: unknown): string[] {
   return [];
 }
 
-/** Map a lorebook position (V3 spec string or ST numeric) to our Background/Foreground placement. */
-function mapPosition(pos: unknown): 'before' | 'after' | undefined {
-  if (typeof pos === 'string') return pos.startsWith('before') ? 'before' : 'after'; // before_char / after_char
-  if (typeof pos === 'number') return pos === 0 || pos === 2 ? 'before' : 'after'; // ST: 0/2 = before char/EM
-  return undefined;
+/** SillyTavern's numeric positions. */
+const ST_AT_DEPTH = 4;
+const ST_OUTLET = 7;
+const ST_BACKGROUND = new Set([0, 5, 6]); // before char, example messages top and bottom
+
+/** A numeric position (ST) wins over the V3 `before_char`/`after_char` string. */
+function readPosition(numeric: unknown, text: unknown): { position?: 'before' | 'after'; outlet: boolean } {
+  if (typeof numeric === 'number') {
+    return { position: ST_BACKGROUND.has(numeric) ? 'before' : 'after', outlet: numeric === ST_OUTLET };
+  }
+  if (typeof text === 'string') return { position: text.startsWith('before') ? 'before' : 'after', outlet: false };
+  return { outlet: false };
 }
+
+/** A `/pattern/flags` key parsed as SillyTavern's `parseRegexFromString` does, or null for a plain key. */
+function parseRegexKey(key: string): { pattern: string; flags: string } | null {
+  const match = /^\/([\w\W]+?)\/([gimsuy]*)$/.exec(key);
+  if (!match || /(^|[^\\])\//.test(match[1])) return null;
+  const pattern = match[1].replaceAll('\\/', '/');
+  try { new RegExp(pattern, match[2]); } catch { return null; }
+  return { pattern, flags: match[2] };
+}
+
+const isOn = (v: unknown) => v === true;
+const isNonBlank = (v: unknown) => typeof v === 'string' && v.trim() !== '';
+const isNonZero = (v: unknown) => typeof v === 'number' && v !== 0;
+
+/** Unapplied settings by card-book name; `camel` is the World Info spelling. */
+const UNAPPLIED: { name: string; camel: string; reported: (v: unknown) => boolean }[] = [
+  { name: 'group', camel: 'group', reported: isNonBlank },
+  { name: 'outlet_name', camel: 'outletName', reported: isNonBlank },
+  { name: 'automation_id', camel: 'automationId', reported: isNonBlank },
+  { name: 'group_override', camel: 'groupOverride', reported: isOn },
+  { name: 'prevent_recursion', camel: 'preventRecursion', reported: isOn },
+  { name: 'delay_until_recursion', camel: 'delayUntilRecursion', reported: (v) => v === true || (typeof v === 'number' && v > 0) },
+  { name: 'ignore_budget', camel: 'ignoreBudget', reported: isOn },
+  { name: 'vectorized', camel: 'vectorized', reported: isOn },
+  { name: 'group_weight', camel: 'groupWeight', reported: (v) => typeof v === 'number' && v !== 100 },
+  { name: 'use_group_scoring', camel: 'useGroupScoring', reported: isOn },
+  { name: 'sticky', camel: 'sticky', reported: isNonZero },
+  { name: 'cooldown', camel: 'cooldown', reported: isNonZero },
+  { name: 'delay', camel: 'delay', reported: isNonZero },
+  { name: 'triggers', camel: 'triggers', reported: (v) => Array.isArray(v) && v.length > 0 },
+  { name: 'match_persona_description', camel: 'matchPersonaDescription', reported: isOn },
+  { name: 'match_character_description', camel: 'matchCharacterDescription', reported: isOn },
+  { name: 'match_character_personality', camel: 'matchCharacterPersonality', reported: isOn },
+  { name: 'match_character_depth_prompt', camel: 'matchCharacterDepthPrompt', reported: isOn },
+  { name: 'match_scenario', camel: 'matchScenario', reported: isOn },
+  { name: 'match_creator_notes', camel: 'matchCreatorNotes', reported: isOn },
+];
 
 /** Strip leading V3 decorator lines (`@@position`, `@@depth`, …) from content; their semantics aren't applied. */
 function stripDecorators(content: string): string {
@@ -41,11 +91,21 @@ function firstNumber(...values: unknown[]): number | undefined {
   return undefined;
 }
 
+interface ConvertedEntry {
+  entry: DictionaryEntry;
+  unapplied: string[];
+  outlet: boolean;
+}
+
 /** Convert one lorebook entry to a `DictionaryEntry`, honoring book-level scan/recursion defaults. */
 function convertEntry(
   raw: RawEntry, book: { scanDepth?: number; recursive?: boolean }, character?: string,
-): DictionaryEntry | null {
-  const keys = asKeywordList(raw.keys ?? raw.key);
+): ConvertedEntry | null {
+  const ext = isRecord(raw.extensions) ? raw.extensions : {};
+  /** A setting from `extensions`, then the top level under its card-book or World Info spelling. */
+  const read = (name: string, camel = name): unknown => ext[name] ?? raw[name] ?? raw[camel];
+
+  const rawKeys = asKeywordList(raw.keys ?? raw.key);
   const canonical = canonicalBuiltins(
     stripDecorators(typeof raw.content === 'string' ? raw.content : typeof raw.value === 'string' ? raw.value : ''),
   );
@@ -53,30 +113,56 @@ function convertEntry(
   const value = character ? canonical.split(CHARACTER_NAME.token).join(character) : canonical;
   const constant = raw.constant === true;
   // Drop pure noise, but keep a keyless "always inject" (constant) entry.
-  if (!value && keys.length === 0 && !constant) return null;
+  if (!value && rawKeys.length === 0 && !constant) return null;
 
   const name =
     (typeof raw.name === 'string' && raw.name) ||
     (typeof raw.comment === 'string' && raw.comment) ||
-    keys[0] || 'Imported Entry';
-  // spec uses `enabled`; ST uses `disable` (inverted).
-  const enabled = raw.enabled != null ? raw.enabled === true : raw.disable != null ? !raw.disable : true;
-  const useRegex = raw.use_regex === true;
-  const matchWholeWords = raw.matchWholeWords === true; // ST-only; V3 has no equivalent
-  const caseSensitive = (raw.case_sensitive ?? raw.caseSensitive) === true;
-  // secondary_keys only gate when `selective` is on (spec), and are ignored under regex.
-  const secondary = !useRegex && raw.selective !== false ? asKeywordList(raw.secondary_keys ?? raw.keysecondary) : [];
-  const position = mapPosition(raw.position);
-  const scanDepth = firstNumber(raw.scan_depth, raw.scanDepth, book.scanDepth);
+    rawKeys[0] || 'Imported Entry';
+  const unapplied: string[] = [];
+  const { position, outlet } = readPosition(ext.position ?? (typeof raw.position === 'number' ? raw.position : undefined), raw.position);
+  // spec uses `enabled`; ST uses `disable` (inverted). An outlet entry has no place to render.
+  const enabled = !outlet && (raw.enabled != null ? raw.enabled === true : raw.disable != null ? !raw.disable : true);
+
+  // `use_regex` is never read: ST writes it on every export. Regex is on only when every primary key is `/…/`.
+  const primaryRegex = rawKeys.map(parseRegexKey);
+  const useRegex = rawKeys.length > 0 && primaryRegex.every((r) => r !== null);
+  const secondaryRaw = raw.selective !== false ? asKeywordList(raw.secondary_keys ?? raw.keysecondary) : [];
+  let keys = rawKeys;
+  let secondary = secondaryRaw;
+  let caseSensitive = read('case_sensitive', 'caseSensitive') === true;
+  if (useRegex) {
+    const secondaryRegex = secondaryRaw.map(parseRegexKey);
+    const regexFlags = [...primaryRegex, ...secondaryRegex].flatMap((r) => (r ? [r.flags] : []));
+    keys = primaryRegex.map((r) => r!.pattern);
+    secondary = secondaryRaw.map((key, i) => secondaryRegex[i]?.pattern ?? escapeRegExp(key));
+    // Under regex, each key's flags set its case, as in ST.
+    caseSensitive = !regexFlags.every((flags) => flags.includes('i'));
+    if (regexFlags.some((flags) => /[msu]/.test(flags))) unapplied.push('regex flags');
+  }
+
+  const matchWholeWords = read('match_whole_words', 'matchWholeWords') === true;
+  const scanDepth = firstNumber(read('scan_depth', 'scanDepth'), book.scanDepth);
   const priority = firstNumber(raw.priority, raw.insertion_order, raw.order);
-  // book-level recursive_scanning enables recursion; an ST entry can opt out via excludeRecursion.
-  const recursive = book.recursive === true && raw.excludeRecursion !== true;
+  // book-level recursive_scanning enables recursion; an ST entry can opt out via exclude_recursion.
+  const recursive = book.recursive === true && read('exclude_recursion', 'excludeRecursion') !== true;
+
+  // ST defaults useProbability to true when absent.
+  const probability = read('probability');
+  if (read('useProbability') !== false && typeof probability === 'number' && probability !== 100) unapplied.push('probability');
+  for (const { name: setting, camel, reported } of UNAPPLIED) if (reported(read(setting, camel))) unapplied.push(setting);
+  const atDepth = (ext.position ?? raw.position) === ST_AT_DEPTH;
+  if (atDepth) {
+    unapplied.push('depth');
+    const role = read('role');
+    if (typeof role === 'number' && role !== 0) unapplied.push('role');
+  }
 
   const entry: DictionaryEntry = { id: randomUUID(), name, key: keys, value };
   if (secondary.length) {
     entry.secondaryKeys = secondary;
     // ST `selectiveLogic`: 0 AND_ANY (default), 1 NOT_ALL, 2 NOT_ANY, 3 AND_ALL → our exclude/all flags.
-    const logic = typeof raw.selectiveLogic === 'number' ? raw.selectiveLogic : 0;
+    const logic = read('selectiveLogic');
     if (logic === 1) { entry.secondaryExclude = true; entry.secondaryAll = true; }
     else if (logic === 2) { entry.secondaryExclude = true; }
     else if (logic === 3) { entry.secondaryAll = true; }
@@ -90,10 +176,8 @@ function convertEntry(
   if (position) entry.position = position;
   if (scanDepth != null) entry.scanDepth = scanDepth;
   if (priority != null) entry.priority = priority;
-  if (raw.extensions && typeof raw.extensions === 'object' && !Array.isArray(raw.extensions)) {
-    entry.extensions = raw.extensions as Record<string, unknown>;
-  }
-  return entry;
+  if (isRecord(raw.extensions)) entry.extensions = raw.extensions;
+  return { entry, unapplied, outlet };
 }
 
 /** The `entries` collection from a lorebook object as an array, or `null` if absent/empty-shaped. */
@@ -116,15 +200,15 @@ export interface LorebookOptions {
 /** What a lorebook import gives. */
 export interface LorebookImport {
   book: Dictionary;
+  report: ImportReport;
 }
 
 /** The one lorebook entry point: bare lorebook files and card-embedded books both import through it. */
 export function importLorebook(raw: unknown, options: LorebookOptions = {}): LorebookImport | null {
-  const book = convertLorebook(raw, options);
-  return book ? { book } : null;
+  return convertLorebook(raw, options);
 }
 
-function convertLorebook(raw: unknown, { fallbackName, character }: LorebookOptions): Dictionary | null {
+function convertLorebook(raw: unknown, { fallbackName, character }: LorebookOptions): LorebookImport | null {
   if (!raw || typeof raw !== 'object') return null;
   const obj = raw as Record<string, unknown>;
   const data = (obj.data && typeof obj.data === 'object' ? obj.data : undefined) as Record<string, unknown> | undefined;
@@ -144,8 +228,9 @@ function convertLorebook(raw: unknown, { fallbackName, character }: LorebookOpti
     scanDepth: firstNumber(book.scan_depth),
     recursive: book.recursive_scanning === true,
   };
-  const entries = list.map((e) => convertEntry(e, bookDefaults, character)).filter((e): e is DictionaryEntry => e !== null);
-  if (entries.length === 0) return null;
+  const converted = list.map((e) => convertEntry(e, bookDefaults, character)).filter((e): e is ConvertedEntry => e !== null);
+  if (converted.length === 0) return null;
+  const entries = converted.map((c) => c.entry);
   // Order by imported insertion order (then priority) so injection order roughly matches the source.
   entries.sort((a, b) => (a.priority ?? Number.MAX_SAFE_INTEGER) - (b.priority ?? Number.MAX_SAFE_INTEGER));
 
@@ -155,5 +240,10 @@ function convertLorebook(raw: unknown, { fallbackName, character }: LorebookOpti
     fallbackName || 'Imported Dictionary';
   const description = typeof book.description === 'string' && book.description ? book.description : undefined;
 
-  return { id: randomUUID(), name, enabled: true, ...(description ? { description } : {}), entries };
+  const report: ImportReport = {
+    droppedFields: [],
+    unappliedSettings: [...new Set(converted.flatMap((c) => c.unapplied))],
+    outletEntries: converted.filter((c) => c.outlet).map((c) => c.entry.name),
+  };
+  return { book: { id: randomUUID(), name, enabled: true, ...(description ? { description } : {}), entries }, report };
 }

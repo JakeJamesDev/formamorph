@@ -22,11 +22,37 @@ describe('importLorebook — Character Card V3 lorebook (array entries)', () => 
     expect(e.constant).toBeUndefined();
   });
 
-  it('maps use_regex and drops secondary keys under regex (spec)', () => {
-    const d = bookOf({ entries: [{ keys: ['drag.n'], content: 'x', use_regex: true, secondary_keys: ['red'] }] });
-    const e = d!.entries[0];
-    expect(e.useRegex).toBe(true);
-    expect(e.secondaryKeys).toBeUndefined();
+  it('turns regex on only when every primary key is written as /pattern/flags, whatever use_regex says', () => {
+    const all = bookOf({ entries: [{ keys: ['/drag.n/i', '/wyrm/i'], content: 'x', use_regex: false }] })!.entries[0];
+    const mixed = bookOf({ entries: [{ keys: ['/drag.n/i', 'wyrm'], content: 'x', use_regex: true }] })!.entries[0];
+    expect(all).toMatchObject({ useRegex: true, key: ['drag.n', 'wyrm'] });
+    expect(all.caseSensitive).toBeUndefined();
+    expect(mixed.useRegex).toBeUndefined();
+    expect(mixed.key).toEqual(['/drag.n/i', 'wyrm']);
+  });
+
+  it('keeps secondary keys under regex: /pattern/ ones as patterns, plain ones escaped', () => {
+    const e = bookOf({ entries: [{ keys: ['/a\\/b/i'], content: 'x', secondary_keys: ['/re+d/i', 'a.b'] }] })!.entries[0];
+    expect(e).toMatchObject({ useRegex: true, key: ['a/b'], secondaryKeys: ['re+d', 'a\\.b'] });
+  });
+
+  it('takes case from the regex flags: insensitive only when every regex key has i', () => {
+    const mixed = bookOf({ entries: [{ keys: ['/a/i', '/b/'], content: 'x', case_sensitive: false }] })!.entries[0];
+    const allI = bookOf({ entries: [{ keys: ['/a/i'], content: 'x', extensions: { case_sensitive: true } }] })!.entries[0];
+    expect(mixed.caseSensitive).toBe(true);
+    expect(allI.caseSensitive).toBeUndefined();
+  });
+
+  it('reports regex flags other than i once, and none for i, g or y', () => {
+    const report = (keys: string[]) => importLorebook({ entries: [{ keys, content: 'x' }] })!.report.unappliedSettings;
+    expect(report(['/a/gim', '/b/s'])).toEqual(['regex flags']);
+    expect(report(['/a/giy'])).toEqual([]);
+  });
+
+  it('keeps a /pattern/ secondary key as written when the primaries are plain', () => {
+    const e = bookOf({ entries: [{ keys: ['a'], content: 'x', secondary_keys: ['/b/i'] }] })!.entries[0];
+    expect(e.useRegex).toBeUndefined();
+    expect(e.secondaryKeys).toEqual(['/b/i']);
   });
 
   it('keeps secondary keys only when `selective` is not false', () => {
@@ -117,6 +143,115 @@ describe('importLorebook — SillyTavern World Info (object-map entries)', () =>
     });
     const e = d!.entries[0];
     expect(e).toMatchObject({ name: 'Ghost', key: ['ghost'], secondaryKeys: ['pale'], value: 'A specter.', enabled: false, position: 'before', priority: 3 });
+  });
+});
+
+/** One entry shaped as SillyTavern's `convertWorldInfoToCharacterBook` writes it, with `extensions` overrides. */
+const stExport = (extensions: Record<string, unknown> = {}, top: Record<string, unknown> = {}) => ({
+  id: 0, keys: ['harbor'], secondary_keys: ['storm'], comment: 'Harbor', content: 'Boats stay in.', constant: false,
+  selective: true, insertion_order: 100, enabled: true, position: 'before_char', use_regex: true,
+  extensions: {
+    position: 0, exclude_recursion: false, display_index: 0, probability: null, useProbability: false, depth: 4,
+    selectiveLogic: 0, outlet_name: '', group: '', group_override: false, group_weight: null, prevent_recursion: false,
+    delay_until_recursion: false, scan_depth: null, match_whole_words: null, use_group_scoring: false,
+    case_sensitive: null, automation_id: '', role: 0, vectorized: false, sticky: null, cooldown: null, delay: null,
+    match_persona_description: false, match_character_description: false, match_character_personality: false,
+    match_character_depth_prompt: false, match_scenario: false, match_creator_notes: false, triggers: [],
+    ignore_budget: false, ...extensions,
+  },
+  ...top,
+});
+const cardBook = (...entries: unknown[]) => ({ spec: 'chara_card_v2', data: { name: 'Wren', character_book: { entries } } });
+const reportOf = (...entries: unknown[]) => importLorebook(cardBook(...entries))!.report;
+
+describe('importLorebook — a card book exported by SillyTavern', () => {
+  it('keeps secondary keys and NOT_ANY logic from extensions, with use_regex true on plain keys', () => {
+    const e = bookOf(cardBook(stExport({ selectiveLogic: 2 })))!.entries[0];
+    expect(e).toMatchObject({ key: ['harbor'], secondaryKeys: ['storm'], secondaryExclude: true });
+    expect(e.useRegex).toBeUndefined();
+    expect(e.secondaryAll).toBeUndefined();
+  });
+
+  it('applies match_whole_words, case_sensitive, scan_depth and exclude_recursion from extensions', () => {
+    const book = { recursive_scanning: true, entries: [
+      stExport({ match_whole_words: true, case_sensitive: true, scan_depth: 3 }),
+      stExport({ exclude_recursion: true }),
+    ] };
+    const [kept, excluded] = bookOf(book)!.entries;
+    expect(kept).toMatchObject({ matchWholeWords: true, caseSensitive: true, scanDepth: 3, recursive: true });
+    expect(excluded.recursive).toBeUndefined();
+  });
+
+  it('places numeric positions: 0, 5, 6 in Background, 1 to 4 in Foreground, 7 turned off', () => {
+    const at = (position: number) => bookOf(cardBook(stExport({ position })))!.entries[0];
+    for (const p of [0, 5, 6]) expect(at(p).position).toBe('before');
+    for (const p of [1, 2, 3, 4]) expect(at(p).position).toBe('after');
+    expect(at(7)).toMatchObject({ position: 'after', enabled: false, value: 'Boats stay in.' });
+    expect(at(1).enabled).toBeUndefined();
+  });
+
+  it('lists outlet entries by name', () => {
+    expect(reportOf(stExport({ position: 7 }), stExport({ position: 1 }, { comment: 'Pier' })).outletEntries).toEqual(['Harbor']);
+  });
+
+  it('reports nothing for an ordinary SillyTavern export', () => {
+    expect(reportOf(stExport(), stExport({ position: 1 }))).toEqual({ droppedFields: [], unappliedSettings: [], outletEntries: [] });
+  });
+
+  it.each([
+    ['group', { group: 'docks' }],
+    ['outlet_name', { outlet_name: 'tides' }],
+    ['automation_id', { automation_id: 'a1' }],
+    ['group_override', { group_override: true }],
+    ['prevent_recursion', { prevent_recursion: true }],
+    ['delay_until_recursion', { delay_until_recursion: true }],
+    ['delay_until_recursion', { delay_until_recursion: 2 }],
+    ['ignore_budget', { ignore_budget: true }],
+    ['vectorized', { vectorized: true }],
+    ['group_weight', { group_weight: 50 }],
+    ['use_group_scoring', { use_group_scoring: true }],
+    ['sticky', { sticky: 2 }],
+    ['cooldown', { cooldown: 3 }],
+    ['delay', { delay: 1 }],
+    ['triggers', { triggers: ['continue'] }],
+    ['match_persona_description', { match_persona_description: true }],
+    ['match_character_description', { match_character_description: true }],
+    ['match_character_personality', { match_character_personality: true }],
+    ['match_character_depth_prompt', { match_character_depth_prompt: true }],
+    ['match_scenario', { match_scenario: true }],
+    ['match_creator_notes', { match_creator_notes: true }],
+    ['probability', { probability: 50, useProbability: true }],
+    ['depth', { position: 4 }],
+  ])('reports %s when it differs from its default', (setting, extensions) => {
+    expect(reportOf(stExport(extensions)).unappliedSettings).toEqual([setting]);
+  });
+
+  it.each([
+    ['group_weight at 100', { group_weight: 100 }],
+    ['delay_until_recursion at 0', { delay_until_recursion: 0 }],
+    ['probability at 100', { probability: 100, useProbability: true }],
+    ['probability while useProbability is false', { probability: 30, useProbability: false }],
+    ['role on an entry not at depth', { role: 1, position: 1 }],
+  ])('does not report %s', (_label, extensions) => {
+    expect(reportOf(stExport(extensions)).unappliedSettings).toEqual([]);
+  });
+
+  it('counts an absent useProbability as true', () => {
+    const { useProbability: _, ...extensions } = stExport({ probability: 30 }).extensions;
+    expect(reportOf({ ...stExport(), extensions }).unappliedSettings).toEqual(['probability']);
+  });
+
+  it('reports role only on an at-depth entry', () => {
+    expect(reportOf(stExport({ position: 4, role: 2 })).unappliedSettings).toEqual(['depth', 'role']);
+  });
+
+  it('names a setting once however many entries use it', () => {
+    expect(reportOf(stExport({ group: 'a' }), stExport({ group: 'b' }), stExport({ group: 'c' })).unappliedSettings).toEqual(['group']);
+  });
+
+  it('reads a World Info export\'s top-level spelling and reports it by the card-book name', () => {
+    const report = importLorebook({ entries: { 0: { key: ['a'], content: 'x', position: 4, preventRecursion: true, useProbability: true, probability: 10 } } })!.report;
+    expect(report.unappliedSettings).toEqual(['probability', 'prevent_recursion', 'depth']);
   });
 });
 

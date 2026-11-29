@@ -1,6 +1,6 @@
 # 02: Embedded Book Settings and Import Report
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: 01
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
@@ -17,14 +17,24 @@ Spec: Q8, Q11–Q15, Q18; stories 8–20, 31–36.
 
 ## Acceptance criteria
 
-- [ ] A card book shaped like SillyTavern's `convertWorldInfoToCharacterBook` output (with `use_regex: true` and `selectiveLogic` NOT_ANY in `extensions`) imports with its secondary keywords and exclude logic
-- [ ] That test fails with the `extensions` read removed, and fails with `use_regex` honored again
-- [ ] `match_whole_words`, `case_sensitive`, `scan_depth` and `exclude_recursion` from `extensions` reach the entry
-- [ ] An entry with all keys in `/…/` form uses regex; one plain key turns it off
-- [ ] Positions 0, 5, 6 land in Background; 1–4 in Foreground; 7 imports disabled and is listed as an outlet entry
-- [ ] Each setting in the spec's table is reported when it differs from its default, and not when it is at the default; `probability` is ignored while `useProbability` is false
-- [ ] A setting used by many entries appears once in the report
-- [ ] A clean batch shows the success toast; a lossy batch shows a warning naming the lossy file; View Details lists its unapplied settings and outlet entries
-- [ ] A card that failed to store adds nothing to the report
-- [ ] The World Editor's **Import file…** shows the report after confirm
-- [ ] The Library doc page is updated; changelog fragment written
+- [x] A card book shaped like SillyTavern's `convertWorldInfoToCharacterBook` output (with `use_regex: true` and `selectiveLogic` NOT_ANY in `extensions`) imports with its secondary keywords and exclude logic. `lorebookImport.test.ts` "keeps secondary keys and NOT_ANY logic from extensions, with use_regex true on plain keys"
+- [x] That test fails with the `extensions` read removed, and fails with `use_regex` honored again. Both mutations run: the first turned 28 tests red, the second turned that test alone red
+- [x] `match_whole_words`, `case_sensitive`, `scan_depth` and `exclude_recursion` from `extensions` reach the entry. "applies match_whole_words, case_sensitive, scan_depth and exclude_recursion from extensions"
+- [x] An entry with all keys in `/…/` form uses regex; one plain key turns it off. "turns regex on only when every primary key is written as /pattern/flags…", plus the secondary, case-flag and "regex flags" tests per the spec session's ruling
+- [x] Positions 0, 5, 6 land in Background; 1–4 in Foreground; 7 imports disabled and is listed as an outlet entry. "places numeric positions…" and "lists outlet entries by name"
+- [x] Each setting in the spec's table is reported when it differs from its default, and not when it is at the default; `probability` is ignored while `useProbability` is false. `it.each` over every table row plus "does not report…" cases and "reports nothing for an ordinary SillyTavern export"
+- [x] A setting used by many entries appears once in the report. "names a setting once however many entries use it"
+- [x] A clean batch shows the success toast; a lossy batch shows a warning naming the lossy file; View Details lists its unapplied settings and outlet entries. `MainMenu.otherImports.test.tsx`: the existing clean batch, "warns about a lossy file by name…" (body names its settings per the spec session's toast ruling), "counts several lossy files…", and the entity variant
+- [x] A card that failed to store adds nothing to the report. "reports nothing lost for a card that failed to store" and "…for a card's lorebook that failed to store"; the second goes red with the book report merged before the store
+- [x] The World Editor's **Import file…** shows the report after confirm. `useLibraryLinking.importReport.test.tsx`: shown after confirm, not after cancel; red with the toast guard inverted
+- [x] The Library doc page is updated; changelog fragment written. `docs/Library.md` "What a SillyTavern Lorebook Keeps"; `docs-internal/changelog.d/sillytavern-import-refresh-02.md`
+
+## Landed
+
+**Not verified**
+- None. No live browser check was run: every surface is a toast whose text the view tests read.
+
+**For you**
+- Import a SillyTavern-exported card with a lorebook that uses groups or probability from **Import Entity**: the toast should read "Parts of <file> didn't import: group, probability.", and View Details should list each setting. Check that the line reads well.
+- Import a plain SillyTavern-exported card with an ordinary lorebook: no warning should appear.
+- For tickets 03 and 04: the card reader returns `report` (card fields) and `bookReport` apart. The main menu merges them only after the book stores.
