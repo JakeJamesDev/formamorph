@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { Entity, Item, Placeholder, Script, Stat, StatGroup, Tool, Trait, TraitGroup } from '@/types';
+import type { Effect, Entity, Item, Placeholder, Script, Stat, StatGroup, Tool, Trait, TraitGroup } from '@/types';
 import { encodePlaceholderToken } from '@/lib/placeholders';
 import { statCodeName } from '@/lib/statCodeNames';
 import type { RenamedStat } from '@/lib/statCodeRename';
@@ -17,9 +17,9 @@ const stat = (id: string, name: string, code: string): Stat =>
 
 const store: {
   stats: Stat[]; statGroups: StatGroup[]; traits: Trait[]; traitGroups: TraitGroup[]; entities: Entity[]; placeholders: Placeholder[];
-  worldScripts: Script[]; worldTools: Tool[]; items: Item[]; rerender: () => void;
+  worldScripts: Script[]; worldTools: Tool[]; items: Item[]; effects: Effect[]; rerender: () => void;
 } = {
-  stats: [], statGroups: [], traits: [], traitGroups: [], entities: [], placeholders: [], worldScripts: [], worldTools: [], items: [], rerender: () => {},
+  stats: [], statGroups: [], traits: [], traitGroups: [], entities: [], placeholders: [], worldScripts: [], worldTools: [], items: [], effects: [], rerender: () => {},
 };
 
 vi.mock('@/contexts/GameDataContext', () => ({
@@ -32,6 +32,11 @@ vi.mock('@/contexts/GameDataContext', () => ({
     worldScripts: store.worldScripts,
     worldTools: store.worldTools,
     items: store.items,
+    effects: store.effects,
+    updateEffect: (next: Effect) => {
+      store.effects = store.effects.map((entry) => (entry.id === next.id ? next : entry));
+      store.rerender();
+    },
     updateItem: (next: Item) => {
       store.items = store.items.map((entry) => (entry.id === next.id ? next : entry));
       store.rerender();
@@ -108,6 +113,7 @@ const Harness = (props: Parameters<typeof NameField>[0]) => {
 };
 
 const item: Item = { id: 'torch', name: 'Torch', statEffects: [], traitEffects: [], equipRequires: [] };
+const effect: Effect = { id: 'venom', name: 'Venom', description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [] };
 
 const codeOf = (id: string) => codeAt(store.stats.find((entry) => entry.id === id));
 const beforeCodeOf = (id: string) => codeAt(store.stats.find((entry) => entry.id === id), 'before');
@@ -133,6 +139,7 @@ beforeEach(() => {
   store.worldScripts = [];
   store.worldTools = [];
   store.items = [];
+  store.effects = [];
   store.stats = [
     stat('a', 'Health', 'return stats.Health.value * 2;'),
     stat('b', 'Stamina', `return stats['Health'].max - 1;`),
@@ -309,6 +316,34 @@ describe('the rename offer', () => {
     await user.click(screen.getByRole('checkbox'));
     await user.click(screen.getByRole('button', { name: 'Update Code' }));
     expect(store.items[0].scripts?.[0].code).toBe('owner.stats.Gust.value += 1;');
+  });
+
+  it('carries a stat rename into an Effect script', async () => {
+    store.stats = [stat('g', 'Gale', '')];
+    store.effects = [{ ...effect, scripts: [{ id: 't', timing: 'eachTurn', code: 'stats.Gale.value -= 1;' }] }];
+    render(<Harness root="stats" initial="Gale" otherNames={[]} renamed={{ id: 'g' }} />);
+    const user = await renameTo('Gust');
+
+    expect(screen.getByText(/The code of 1 Effect names the stat “Gale” 1 time\./)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Update Code' }));
+    expect(store.effects[0].scripts).toEqual([{ id: 't', timing: 'eachTurn', code: 'stats.Gust.value -= 1;' }]);
+  });
+
+  it('asks about an Effect script’s owner key when another holder has a stat of the old name', async () => {
+    store.stats = [];
+    store.entities = [
+      { id: 'ann', name: 'Ann', stats: [stat('g', 'Gale', '')] },
+      { id: 'bo', name: 'Bo', stats: [stat('h', 'Gale', '')] },
+    ];
+    store.effects = [{ ...effect, scripts: [{ id: 't', timing: 'eachTurn', code: 'owner.stats.Gale.value -= 1;' }] }];
+    render(<Harness root="stats" initial="Gale" otherNames={[]} renamed={{ id: 'g', entityId: 'ann' }} />);
+    const user = await renameTo('Gust');
+
+    expect(screen.getByText(/Another entity that can hold the Effect also has a stat named “Gale”/)).toBeInTheDocument();
+    expect(screen.getByText('Effect “Venom”, line 1')).toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: 'Update Code' }));
+    expect(store.effects[0].scripts?.[0].code).toBe('owner.stats.Gust.value -= 1;');
   });
 
   it('asks with the count, and rewrites every script on Yes', async () => {

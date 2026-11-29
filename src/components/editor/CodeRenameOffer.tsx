@@ -38,7 +38,7 @@ const renamedNoun = (plan: CodeRenamePlan) =>
 
 const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
 
-/** Whose code the plan rewrites: its stats, its traits, the world's scripts, then its World Tools, each counted where there are any. */
+/** Whose code the plan rewrites: its stats, traits, world scripts, World Tools, items, then Effects, each counted where there are any. */
 function codeOwnersText(plan: CodeRenamePlan): string {
   const traits = plan.edits.filter(({ home }) => isTraitHome(home)).length;
   const stats = plan.edits.filter(({ home }) => isStatHome(home)).length;
@@ -46,12 +46,14 @@ function codeOwnersText(plan: CodeRenamePlan): string {
   const scripts = world ? Object.keys(world.scripts).length : 0;
   const tools = plan.edits.filter(({ home }) => home.kind === 'tool').length;
   const items = plan.edits.filter(({ home }) => home.kind === 'item').length;
+  const effects = plan.edits.filter(({ home }) => home.kind === 'effect').length;
   return [
     ...(stats ? [`${stats} ${plural(stats, 'stat', 'stats')}`] : []),
     ...(traits ? [`${traits} ${plural(traits, 'trait', 'traits')}`] : []),
     ...(scripts ? [`${scripts} world ${plural(scripts, 'script', 'scripts')}`] : []),
     ...(tools ? [`${tools} World ${plural(tools, 'Tool', 'Tools')}`] : []),
     ...(items ? [`${items} ${plural(items, 'item', 'items')}`] : []),
+    ...(effects ? [`${effects} ${plural(effects, 'Effect', 'Effects')}`] : []),
   ].join(' and ');
 }
 
@@ -76,8 +78,15 @@ function whereText({ home, name, entity, scriptNumber }: PickBox, line: number):
   const owner = home.kind === 'world' ? `World script${scriptNumber ? ` ${scriptNumber}` : ''}`
     : home.kind === 'tool' ? `Tool “${name}”`
       : home.kind === 'item' ? `Item “${name}”${scriptNumber ? ` script ${scriptNumber}` : ''}`
+      : home.kind === 'effect' ? `Effect “${name}”${scriptNumber ? ` script ${scriptNumber}` : ''}`
       : entity !== undefined ? `${entity}’s ${kind} “${name}”` : `${kind === 'trait' ? 'Trait' : 'Stat'} “${name}”`;
   return `${owner}, line ${line}`;
+}
+
+/** What a holder's pick holds: the item, the Effect, or either where the picks sit in both. */
+function heldNoun(plan: CodeRenamePlan): string {
+  const kinds = new Set(unsureOf(plan).map(({ box }) => box.home.kind));
+  return !kinds.has('effect') ? 'the item' : kinds.has('item') ? 'the item or Effect' : 'the Effect';
 }
 
 /** Why a pick may name something else: another Layer of the name, or another holder's stat. */
@@ -85,7 +94,7 @@ const sharedNameText = (plan: CodeRenamePlan) => (plan.root === 'layers'
   ? `Another Layered Image also has a Layer named “${plan.oldName}”`
   : plan.root === 'openings'
     ? `Another owner may also have an Opening named “${plan.oldName}”`
-    : `Another entity that can hold the item also has a stat named “${plan.oldName}”`);
+    : `Another entity that can hold ${heldNoun(plan)} also has a stat named “${plan.oldName}”`);
 
 /** What the dialog says above the picks: after a sure count, or alone. */
 const unsureLead = (plan: CodeRenamePlan, count: number) =>
@@ -115,6 +124,7 @@ export function CodeRenameProvider({ children }: { children: ReactNode }) {
     [world?.worldOverview?.mediaList, world?.locations],
   );
   const items = useMemo(() => world?.items ?? [], [world?.items]);
+  const effects = useMemo(() => world?.effects ?? [], [world?.effects]);
   const worldOpenings = world?.worldOverview?.openings;
   const updateStat = world?.updateStat;
   const updateTrait = world?.updateTrait;
@@ -122,6 +132,7 @@ export function CodeRenameProvider({ children }: { children: ReactNode }) {
   const setWorldScripts = world?.setWorldScripts;
   const setWorldTools = world?.setWorldTools;
   const updateItem = world?.updateItem;
+  const updateEffect = world?.updateEffect;
   // A queue, because one Replace All can rename several things at once. Requests are held rather than
   // plans: each answer rewrites code the next request has to read, so a plan is built only once its
   // request reaches the front.
@@ -136,14 +147,14 @@ export function CodeRenameProvider({ children }: { children: ReactNode }) {
         ? openingRenameScope({ worldOpenings, entities, locations: layered.locations ?? [] }, openingOwner, request.oldName, placeholders.list)
         : null;
       const plan = planCodeRename({
-        ...request, stats, statGroups, traits, traitGroups, entities, dictionaries, placeholders, worldScripts, worldTools, items, traitOwnerMaps: maps,
+        ...request, stats, statGroups, traits, traitGroups, entities, dictionaries, placeholders, worldScripts, worldTools, items, effects, traitOwnerMaps: maps,
         ...(request.root === 'layers' ? layered : {}),
         ...(opening && { opening }),
       });
       if (plan) return { plan, through: i };
     }
     return null;
-  }, [queue, stats, statGroups, traits, traitGroups, entities, dictionaries, placeholders, worldScripts, worldTools, items, layered, worldOpenings]);
+  }, [queue, stats, statGroups, traits, traitGroups, entities, dictionaries, placeholders, worldScripts, worldTools, items, effects, layered, worldOpenings]);
   const plan: CodeRenamePlan | null = pending?.plan ?? null;
   // What the dialog reads, kept past the answer: the plan goes as soon as the question is settled, and the
   // body would otherwise empty while the dialog is still animating out.
@@ -156,8 +167,8 @@ export function CodeRenameProvider({ children }: { children: ReactNode }) {
   }, [pending, queue.length]);
 
   // Held in a ref so the callback the name fields take never changes identity.
-  const latest = useRef({ stats, traits, worldScripts, worldTools, items, updateStat, updateTrait, updateItem, editEntity, setWorldScripts, setWorldTools });
-  latest.current = { stats, traits, worldScripts, worldTools, items, updateStat, updateTrait, updateItem, editEntity, setWorldScripts, setWorldTools };
+  const latest = useRef({ stats, traits, worldScripts, worldTools, items, effects, updateStat, updateTrait, updateItem, updateEffect, editEntity, setWorldScripts, setWorldTools });
+  latest.current = { stats, traits, worldScripts, worldTools, items, effects, updateStat, updateTrait, updateItem, updateEffect, editEntity, setWorldScripts, setWorldTools };
 
   const offer = useCallback<OfferCodeRename>((request) => {
     setQueue((waiting) => [...waiting, request]);
@@ -183,8 +194,8 @@ export function CodeRenameProvider({ children }: { children: ReactNode }) {
     if (!plan) return;
     const edits = plan.pickBoxes ? pickedEdits(plan.pickBoxes, picked).edits : plan.edits;
     const {
-      stats: worldStats, traits: worldTraits, worldScripts: ownScripts, worldTools: ownTools, items: worldItems, updateStat: write, updateTrait: writeTrait,
-      updateItem: writeItem, editEntity: edit, setWorldScripts: writeWorldScripts, setWorldTools: writeWorldTools,
+      stats: worldStats, traits: worldTraits, worldScripts: ownScripts, worldTools: ownTools, items: worldItems, effects: worldEffects, updateStat: write, updateTrait: writeTrait,
+      updateItem: writeItem, updateEffect: writeEffect, editEntity: edit, setWorldScripts: writeWorldScripts, setWorldTools: writeWorldTools,
     } = latest.current;
     const byId = new Map(worldStats.map((stat) => [stat.id, stat]));
     const traitById = new Map(worldTraits.map((trait) => [trait.id, trait]));
@@ -201,6 +212,9 @@ export function CodeRenameProvider({ children }: { children: ReactNode }) {
       } else if (home.kind === 'item') {
         const item = worldItems.find((entry) => entry.id === home.itemId);
         if (item && writeItem) writeItem({ ...item, scripts: withScriptCode(item.scripts ?? [], scripts) });
+      } else if (home.kind === 'effect') {
+        const effect = worldEffects.find((entry) => entry.id === home.effectId);
+        if (effect && writeEffect) writeEffect({ ...effect, scripts: withScriptCode(effect.scripts ?? [], scripts) });
       } else if (home.kind === 'trait') {
         const trait = traitById.get(home.traitId);
         if (trait && writeTrait) writeTrait(rewritten(trait, scripts));

@@ -14,6 +14,7 @@ import { hasEntityKey, statCodeName, statsByCodeName } from './statCodeNames';
 import { filledCodeBoxes } from './statCodeTiming';
 import { filledScripts, hasCode, type ScriptHome } from './scripts';
 import { SCRIPT_TIMING_OF_TOOL, toolTimingOf } from './tools/worldTools';
+import type { EffectScriptHome } from './worldScripts';
 import { effectiveLinkTrait, linkTraitState } from './blueprints';
 import { blueprintItemIds, isDescendantGroup } from './traitTree';
 import {
@@ -230,6 +231,30 @@ export function itemScriptBoxes(world: ItemScriptsSource): ItemScriptBox[] {
   return (world.items ?? []).flatMap(({ id, name, scripts }) => (id === undefined ? [] : filledScripts({ scripts }).map(
     (script): ItemScriptBox => ({ home: { kind: 'item', itemId: id }, ...script, script, item: { id, name }, owner: null, runs: [] }),
   )));
+}
+
+/** One Effect's Each Turn script that holds code. Its `owner` is whoever holds the Effect Copy, which authoring can't know. */
+export interface EffectScriptBox extends Script {
+  home: EffectScriptHome;
+  script: Script;
+  effect: { id: string; name: string };
+  owner: null;
+  runs: TraitRun[];
+}
+
+/** What a walk of Effect scripts reads from a world. */
+export interface EffectScriptsSource {
+  effects?: readonly { id: string; name: string; scripts?: Script[] }[];
+}
+
+/** Whether a box is an Effect script's. */
+export const isEffectScriptBox = (box: { home: { kind: string } }): box is EffectScriptBox => box.home.kind === 'effect';
+
+/** Each Effect's filled scripts, in Effects-tab and stored order. */
+export function effectScriptBoxes(world: EffectScriptsSource): EffectScriptBox[] {
+  return (world.effects ?? []).flatMap(({ id, name, scripts }) => filledScripts({ scripts }).map(
+    (script): EffectScriptBox => ({ home: { kind: 'effect', effectId: id }, ...script, script, effect: { id, name }, owner: null, runs: [] }),
+  ));
 }
 
 /** Where a World Tool's script is authored: the Tool on the Tools tab. */
