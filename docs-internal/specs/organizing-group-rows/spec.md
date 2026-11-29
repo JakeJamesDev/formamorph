@@ -1,0 +1,89 @@
+# Spec: Organizing Group Rows
+
+Status: ready-for-agent
+
+An **organizing group** holds only a name and a place in the tree. It has no effect on play or on the AI. A **purpose group** carries authored fields that do. This spec gives organizing groups their own row look so authors can tell the two kinds apart.
+
+## Rulings
+
+- Q1. A group gets the organizing row when it holds only a name and a position: Entity groups, Item groups, Effect groups, and Placeholder groups other than Blueprints. Stat and Trait groups keep the current group row. Locations, dictionaries and currencies have no authored groups and are untouched.
+- Q3. An unselected organizing row reads as a section header: muted text color at full opacity. It never uses opacity, so it never reads as disabled.
+- Q4. The row shows a right-aligned count of its direct children, items and groups together.
+- Q5. The Effect group panel landed with Effects Tab ticket 02 and stays.
+- Q10. Copy, X, drag and delete behave as they do today. Delete still promotes the children with no prompt.
+- Q11. The Blueprints placeholder group keeps its current row and panel.
+- Q12. History reveal gains entries for `items` and `itemGroups`, so an undo or redo Step on either opens the Items tab and selects the record.
+- Q13. A click on the row selects the group and opens its panel. The chevron folds. New group, the find bar's Group Name target, and undo reveal select the group as they do today. (Replaces Q2, Q7, Q8 and Q9.)
+- Q14. Rename stays in the panel's Group Name field only. (Replaces Q6.)
+- Q15. A selected organizing row shows the normal selected highlight.
+
+## Problem Statement
+
+In the World Editor, a group that only sorts records looks exactly like a group that changes play. A Trait group sets pick counts and sends a heading to the AI. An Item group does nothing but hold items. An author scanning a tree cannot tell which folders matter without opening each one.
+
+## Solution
+
+Organizing groups in the Entities, Items, Effects and Placeholders lists get a quieter row: muted text, like a section header, with a count of what is directly inside. They still select, open their panel, fold, drag, copy and delete as before. Stat and Trait groups, and the Blueprints placeholder group, keep the current group row, so the stronger look now means "this group does something". Separately, undo and redo on an item or item group now open the Items tab, as they already do for every other list.
+
+## User Stories
+
+1. As an author, I want organizing groups to look quieter than purpose groups, so that I can see at a glance which folders change play.
+2. As an author, I want an Item group row to show muted text, so that I read it as a folder heading.
+3. As an author, I want an Entity group row to show muted text, so that the Entities list reads the same way as Items.
+4. As an author, I want an Effect group row to show muted text, so that the Effects list matches Items.
+5. As an author, I want a Placeholder group row to show muted text, so that the Placeholders list matches the others.
+6. As an author, I want the Blueprints placeholder group to keep its current row, so that I see that it behaves differently from my own groups.
+7. As an author, I want Stat group rows to keep their current look, so that I know they send a heading to the AI.
+8. As an author, I want Trait group rows to keep their current look, so that I know they set pick counts and AI headings.
+9. As an author, I want an organizing row to show how many records and groups sit directly inside it, so that I know what a folded group holds.
+10. As an author, I want the count to cover only direct children, so that it matches what unfolding shows next.
+11. As an author, I want a muted row to stay at full opacity, so that it never looks disabled.
+12. As an author, I want a click on an organizing row to select it and open its panel, so that I can rename it and read its hint.
+13. As an author, I want a selected organizing row to show the same highlight as any other row, so that selection always looks the same.
+14. As an author, I want the chevron to fold an organizing group without selecting it, so that I can tidy the tree without changing the pane.
+15. As an author, I want to rename an organizing group in its panel's Group Name field, so that there is one place to rename.
+16. As an author, I want a new group to select itself and open its panel as it does today, so that I can name it at once.
+17. As an author, I want a find bar match on a group name to select the group as it does today, so that Find keeps working.
+18. As an author, I want to drag records into, out of and between organizing groups as before, so that the new look costs me nothing.
+19. As an author, I want Copy and X on an organizing row to work as before, so that I can still duplicate and delete groups.
+20. As an author, I want deleting an organizing group to still move its contents up one level, so that I never lose records.
+21. As an author, I want an undo or redo of an item change to open the Items tab and select the item, so that I see what changed.
+22. As an author, I want an undo or redo of an item group change to open the Items tab and select the group, so that I see what changed.
+23. As an author working in Simple mode, I want existing organizing groups to show the new row, so that both modes look alike.
+24. As an author in the dark theme, I want the muted row to stay readable, so that headers do not fade into the background.
+25. As an author on a narrow pane, I want the count to stay visible when a long group name truncates, so that I can still see what is inside.
+
+## Implementation Decisions
+
+- **One organizing group row.** One shared row-spec helper gives every organizing group the same lead chevron, group icon, muted label style and count meta, so the four trees do not repeat it. Stat and Trait trees and the Blueprints placeholder group do not use it.
+- **Shared row stays the renderer.** The helper builds on the existing editor row and SortableTree row spec. No new row component.
+- **Count.** The meta slot shows the number of direct children, records and groups together. It hides at zero.
+- **Selection unchanged.** The row selects on click, shows the normal selected highlight, and opens the existing group panel. Group panels, the add-group handlers, the find bar targets and the reveal flow do not change.
+- **History reveal.** The slice-to-tab map gains `items` and `itemGroups`, both to the Items tab. `slots`, `bodies`, `placements` and `currencies` stay out.
+- **Styling.** Muted text color at full opacity, through the existing text tokens. A selected row uses the standard selected styles, not a muted variant.
+- **Design System.** The organizing row is a variant of the group row. The Design System doc and its dev-router showcase gain an entry for it. The user approves light and dark frames before it lands.
+- **No data change.** No world, save or export shape change.
+
+## Testing Decisions
+
+- Good tests check what the author sees and can do: row text style, count text, selection and fold. They never check class lists alone or helper internals.
+- **Seam 1, SortableTree.** Prior art: the SortableTree tests. An organizing row renders muted with its direct-child count. A click selects it and gives it the selected state. The chevron folds it without selecting.
+- **Seam 1, per tree.** Prior art: the TraitTree, PlaceholderList and WorldStatTree tests. One render each for Entities, Items, Effects and Placeholders shows the organizing row. Trait, Stat and the Blueprints group show the purpose row.
+- **Seam 2, history reveal.** Prior art: the history reveal tests. An `items` Step and an `itemGroups` Step each reveal the Items tab.
+- Each guard fails when its bug returns: remove the helper from one tree, or drop the `itemGroups` entry, and a test goes red.
+
+## Out of Scope
+
+- Inline rename, a pencil button or double-click rename.
+- Selection changes, or removing any group panel.
+- A delete confirmation.
+- History reveal for `slots`, `bodies`, `placements` and `currencies`.
+- Stat and Trait group rows.
+- The Openings context row.
+- Groups in search results.
+
+## Further Notes
+
+- The glossary's **Group** is the Locations Canvas frame. "Organizing group" and "purpose group" are working terms in this spec. Adding them to the glossary is the user's call.
+- Effects Tab Q16 kept Items out of history reveal. Q12 here closes that gap.
+- Frames for approval: `.scratch/frames/organizing-groups-light.png` and `.scratch/frames/organizing-groups-dark.png` at 1280 wide, with an Items tree showing nested organizing groups and one selected.
