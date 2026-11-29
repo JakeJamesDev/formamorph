@@ -19,5 +19,6 @@ An Effect can carry an Each Turn script. While the Effect holds, the script runs
 - [ ] The script reads elapsed minutes; a 3-hour rest runs it once with 180.
 - [ ] A Stack Effect with three copies runs the script three times.
 - [ ] A stat re-roll produces the same stats and log lines as the live turn.
+- [ ] A stat re-roll runs expiry too, at the live turn's time. Reproduce first: a review read from code that `handleRegenerateStats` restores the pre-turn ledger and replays uses, but only the live commit calls `landEffectExpiry`, so a copy that ended that turn may come back (an extra Stack copy, or an Extend on the revived copy). A test covers a copy ending on the re-rolled turn under Stack and Extend.
 - [ ] Test Code can run an Each Turn script against a sample holder.
 - [ ] Changelog fragment written.
