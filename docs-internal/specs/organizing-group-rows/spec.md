@@ -20,6 +20,9 @@ An **organizing group** holds only a name and a place in the tree. It has no eff
 - Q17. The organizing label keeps font-medium. Only the color changes.
 - Q18. A folder nested inside the Blueprints group gets the organizing row. Only the Blueprints group itself keeps the current row, and its contents still count as blueprints.
 - Q19. An organizing row is one slim line, like the Openings context rows: small text and no 56px floor. Copy and X stay, shrink to fit and drop their outline. Leaf rows and purpose rows keep their height. (User, from the approval frames.)
+- Q20. From the prototype: an organizing row is a divider header. A folder icon opens and closes with the group, followed by a small uppercase muted label, a rule running to the count, and the count. The row is short (no 56px floor). (Replaces Q3 and Q19 for the look.)
+- Q21. Organizing rows carry no Copy or X. A selected organizing group's panel puts Delete Group and Duplicate on the left of its frozen footer row. Delete Group still promotes the children with no prompt. (Replaces Q10 and Q19 for the actions.)
+- Q22. A group kind with no duplicate today (Placeholder groups) shows Delete Group alone. The Blueprints group stays as it is.
 
 ## Problem Statement
 
@@ -88,6 +91,7 @@ Organizing groups in the Entities, Items, Effects and Placeholders lists get a q
 
 ## Further Notes
 
+- **Prototype.** Question: what should an organizing row look like, since the landed slim row felt cramped and its bare Copy and X looked off? Verdict: variant F, the divider header with the folder icon on a short row, with the actions in the panel footer (Q20 to Q22). Branch `prototype/organizing-group-rows` at `3dfb8fad1`. Run it with `npx vite --port 5361 --strictPort --force` in its worktree, then open `/?variant=F#dev?modal=worldEditor&tab=items`. The world is `.scratch/ogr/emberwatch-groups.json` in that worktree, loaded through `__fmDev.editWorld`. The footer is wired for Items only.
 - The glossary's **Group** is the Locations Canvas frame. "Organizing group" and "purpose group" are working terms in this spec. Adding them to the glossary is the user's call.
 - Effects Tab Q16 kept Items out of history reveal. Q12 here closes that gap.
 - Frames for approval: `.scratch/frames/organizing-groups-light.png` and `.scratch/frames/organizing-groups-dark.png` at 1280 wide, with an Items tree showing nested organizing groups and one selected.
