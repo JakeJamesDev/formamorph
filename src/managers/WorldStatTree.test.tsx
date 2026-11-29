@@ -100,6 +100,13 @@ describe('entity nodes on the Stats tab', () => {
     expect(ctx().stats.map((s) => s.id)).toEqual(['hp', 'luck']);
   });
 
+  it('keeps a stat group on the purpose row', () => {
+    renderStatsTab(WORLD, 'advanced');
+    const group = treeRows('Bond')[0];
+    expect(group).not.toHaveClass('text-muted-foreground');
+    expect(group.textContent).toBe('Bond');
+  });
+
   it('opens a link row on the link\'s panel, and Detach turns it into the entity\'s own stat', () => {
     const linked = {
       ...WORLD,

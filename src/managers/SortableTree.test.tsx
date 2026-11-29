@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { encodePlaceholderToken } from '@/lib/placeholders';
 import { phValues } from '@/test/placeholderValues';
@@ -146,6 +146,83 @@ describe('editing one trait in the trait tree', () => {
 
     expect(screen.getByText('Elinor')).toBeInTheDocument();
     expect(drawn).toEqual(['Elinor']);
+  });
+});
+
+describe('an organizing group row', () => {
+  const GROUPS: EntityGroup[] = [
+    { id: 'town', name: 'Townsfolk', parentId: null, order: 0 },
+    { id: 'guard', name: 'Guards', parentId: 'town', order: 0 },
+    { id: 'empty', name: 'Strays', parentId: null, order: 1 },
+  ];
+  // Townsfolk holds Guards and Ada directly; Bram sits one level further down.
+  const MEMBERS = [
+    { ...entity('ada', 'Ada'), groupId: 'town' }, { ...entity('bram', 'Bram'), groupId: 'guard' }, entity('cyn', 'Cyn'),
+  ] as Entity[];
+
+  const onSelect = vi.fn();
+  function Host({ initial = MEMBERS }: { initial?: Entity[] }) {
+    const [entities, setEntities] = useState(initial);
+    const [selectedId, setSelectedId] = useState<string | null>(null);
+    world.entities = entities;
+    world.groups = GROUPS;
+    world.rename = (id, groupId) => setEntities((prev) => prev.map((e) => (e.id === id ? { ...e, groupId } : e)));
+    return <EntityTree selectedId={selectedId} onSelect={(id) => { onSelect(id); setSelectedId(id); }} />;
+  }
+  const row = (name: string) => screen.getByText(name).closest<HTMLElement>('div.cursor-pointer')!;
+
+  beforeEach(() => onSelect.mockClear());
+
+  it('reads muted at full opacity, beside a leaf row that does not', () => {
+    render(<Host />);
+    expect(row('Townsfolk')).toHaveClass('text-muted-foreground');
+    expect(row('Townsfolk').style.opacity).toBe('1');
+    expect(row('Ada')).not.toHaveClass('text-muted-foreground');
+  });
+
+  it('stands one slim line tall, selected or not, while a leaf keeps the full row', async () => {
+    const user = userEvent.setup();
+    render(<Host />);
+    expect(row('Townsfolk')).not.toHaveClass('min-h-14');
+    expect(row('Ada')).toHaveClass('min-h-14');
+    await user.click(screen.getByText('Townsfolk'));
+    expect(row('Townsfolk')).not.toHaveClass('min-h-14');
+    for (const button of within(row('Townsfolk')).getAllByRole('button', { name: /Duplicate|Delete/ })) {
+      expect(button).toHaveClass('h-6', 'w-6', 'border-transparent');
+      expect(button).not.toHaveClass('border-border');
+    }
+  });
+
+  it('counts its direct children, groups and records together, and shows nothing at zero', () => {
+    render(<Host />);
+    expect(row('Townsfolk').textContent).toBe('Townsfolk2');
+    expect(row('Guards').textContent).toBe('Guards1');
+    expect(row('Strays').textContent).toBe('Strays');
+  });
+
+  it('recounts when a record moves into the group', () => {
+    render(<Host />);
+    act(() => world.rename?.('cyn', 'town'));
+    expect(row('Townsfolk').textContent).toBe('Townsfolk3');
+  });
+
+  it('keeps its count while folded, and folds without selecting', async () => {
+    const user = userEvent.setup();
+    render(<Host />);
+    await user.click(within(row('Townsfolk')).getByRole('button', { name: 'Collapse group' }));
+    expect(screen.queryByText('Ada')).toBeNull();
+    expect(row('Townsfolk').textContent).toBe('Townsfolk2');
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('selects on click and takes the normal selected style', async () => {
+    const user = userEvent.setup();
+    render(<Host />);
+    await user.click(screen.getByText('Townsfolk'));
+    expect(onSelect).toHaveBeenCalledWith('town');
+    expect(row('Townsfolk')).toHaveAttribute('data-editor-row-selected');
+    expect(row('Townsfolk')).toHaveClass('bg-primary', 'text-primary-foreground');
+    expect(row('Townsfolk')).not.toHaveClass('text-muted-foreground');
   });
 });
 

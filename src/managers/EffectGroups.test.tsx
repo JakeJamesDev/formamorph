@@ -63,6 +63,14 @@ describe('Effect groups on the Effects tab', () => {
     expect(treeRow('Poisons')).toBeDefined();
   });
 
+  it('draws a group as an organizing row with its direct-child count', () => {
+    renderEffectsTab(grouped(), 'advanced');
+    expect(treeRow('Debuffs')).toHaveClass('text-muted-foreground');
+    // Curse and Poisons; Venom sits one level further down.
+    expect(treeRow('Debuffs')!.textContent).toBe('Debuffs2');
+    expect(treeRow('Calm')).not.toHaveClass('text-muted-foreground');
+  });
+
   it('shows each tree row’s duration', () => {
     renderEffectsTab(grouped(), 'advanced');
     expect(within(treeRow('Venom')!).getByText('1 h')).toBeTruthy();

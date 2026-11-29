@@ -1,6 +1,6 @@
 import { createElement, useMemo, useState, type ReactNode } from 'react';
 import { Link2, ArrowUpFromLine, CornerDownRight } from 'lucide-react';
-import { BlueprintIcon, GroupIcon } from '@/lib/elementIcons';
+import { BlueprintIcon } from '@/lib/elementIcons';
 import { OWNER_ICONS } from '@/components/prompt/OwnerHeading';
 import { removePlaceholderGroup } from '@/lib/placeholderGroups';
 import { blueprintMoveRefusal, copyName, type BlueprintRefusal } from '@/lib/placeholderBlueprints';
@@ -24,6 +24,7 @@ import { usePlaceholderRowActions } from './usePlaceholderRowActions';
 import { SortableTree, type SortableTreeAdapter } from './SortableTree';
 import type { TreeCollapse } from '@/components/treeCollapse';
 import { chipInput } from './chipInput';
+import { childCounts, organizingGroupRow } from './organizingGroupRow';
 
 /**
  * The Placeholders tab's tree. A value that is exactly one chip nests what it names, so the list already
@@ -75,6 +76,7 @@ const PlaceholderList = ({ selectedId, onSelect, openDuplicate, collapse }: {
     () => new Set(nodes.map((r) => r.parentId).filter((id): id is string => id !== null)),
     [nodes],
   );
+  const counts = useMemo(() => childCounts(nodes.map((r) => r.parentId)), [nodes]);
   const usedByMap = useMemo(() => placeholderUsedByMap(placeholders), [placeholders]);
 
   const onDrop = (activeId: string, overId: string, offsetLeft: number, collapsed: Set<string>) => {
@@ -99,7 +101,7 @@ const PlaceholderList = ({ selectedId, onSelect, openDuplicate, collapse }: {
     rowDeps: [scope],
     rowInputs: (node) => {
       if (node.kind === 'owner') return [chipInput(placeholders, node.owner.name)];
-      if (node.kind !== 'placeholder') return [];
+      if (node.kind !== 'placeholder') return [counts.get(node.id)];
       const { copy, removeBlocked } = rowRules(node);
       const usedBy = node.holderId === null ? usedByMap.get(node.placeholder.id) : undefined;
       return [
@@ -139,11 +141,8 @@ const PlaceholderList = ({ selectedId, onSelect, openDuplicate, collapse }: {
         // A folder over shared rows: deleting it lifts what it holds to its parent. Nothing to duplicate,
         // since a copy of the placeholders inside would need re-minting nobody asked for.
         return {
-          lead: 'chevron',
-          collapseLabels: ['Expand group', 'Collapse group'],
-          icon: <GroupIcon className="h-4 w-4 shrink-0" />,
+          ...organizingGroupRow(counts.get(node.id) ?? 0),
           label: node.group.name,
-          labelClass: 'font-medium',
           remove: () => {
             if (!lists || !setLists) return;
             const next = removePlaceholderGroup(lists.placeholderGroups ?? [], lists.placeholders ?? [], node.id);

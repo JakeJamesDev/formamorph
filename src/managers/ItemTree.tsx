@@ -1,8 +1,9 @@
+import { useMemo } from 'react';
 import { useGameData } from '@/contexts/GameDataContext';
-import { GroupIcon } from '@/lib/elementIcons';
 import { applyItemDrop, itemDropDepth, visibleItemRows, type FlatItemNode } from '@/lib/itemGroupTree';
 import { SortableTree, type SortableTreeAdapter } from './SortableTree';
 import { chipInput } from './chipInput';
+import { childCounts, organizingGroupRow } from './organizingGroupRow';
 import { TREE_INDENT } from '@/components/EditorRow';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
 import type { TreeCollapse } from '@/components/treeCollapse';
@@ -20,10 +21,15 @@ const ItemTree = ({ selectedId, onSelect, collapse, onDuplicate, onRemoveItem }:
 }) => {
   const { items, itemGroups, setItems, setItemGroups, removeItemGroup, placeholders } = useGameData();
 
+  const counts = useMemo(
+    () => childCounts([...itemGroups.map((g) => g.parentId), ...items.map((l) => l.groupId)]),
+    [itemGroups, items],
+  );
+
   const adapter: SortableTreeAdapter<FlatItemNode> = {
     visibleDeps: [itemGroups, items],
     rowDeps: [],
-    rowInputs: (node) => [chipInput(placeholders, node.kind === 'group' ? node.group?.name : node.leaf?.name)],
+    rowInputs: (node) => [chipInput(placeholders, node.kind === 'group' ? node.group?.name : node.leaf?.name), counts.get(node.id)],
     placeholders,
     getVisible: (collapsed) => visibleItemRows(itemGroups, items, collapsed),
     projectDepth: (visible, activeId, overId, offsetLeft) => itemDropDepth(visible, activeId, overId, offsetLeft, TREE_INDENT),
@@ -35,11 +41,8 @@ const ItemTree = ({ selectedId, onSelect, collapse, onDuplicate, onRemoveItem }:
     rowSpec: (node) => {
       const isGroup = node.kind === 'group';
       return {
-        lead: isGroup ? 'chevron' : 'none',
-        collapseLabels: ['Expand group', 'Collapse group'],
-        icon: isGroup ? <GroupIcon className="h-4 w-4 shrink-0" /> : undefined,
+        ...(isGroup ? organizingGroupRow(counts.get(node.id) ?? 0) : { lead: 'none' as const }),
         label: <PlaceholderText text={isGroup ? node.group?.name ?? '' : node.leaf?.name ?? ''} placeholders={placeholders} />,
-        labelClass: isGroup ? 'font-medium' : undefined,
         remove: () => { if (isGroup) removeItemGroup(node.id); else onRemoveItem(node.id); },
         duplicate: () => onDuplicate(node.id),
       };

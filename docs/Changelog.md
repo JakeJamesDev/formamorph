@@ -46,6 +46,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Worlds, entities, dictionaries and saves in your library now record the oldest Formamorph version that opens them.** Restore a backup or merge a profile into an older version, and anything it can't open stays locked.
   - **Community Creations shows the Formamorph version a listing requires, disables its Download, and offers Update.** A copy you already have offers no update that you can't open. Older released versions now get the Update Required dialog for content they can't read.
   - **A Supporter Mascot update from a newer Formamorph version now shows in the Mascot tab with Update.** Your current mascot keeps working until you update.
+  - **World Editor groups that only sort entities, items, effects or placeholders now show muted rows with counts.** Each count covers what sits directly inside. Stat groups, trait groups and Blueprints look as before.
 - **🛠️ Developer tooling**
   - **`narration-layout-probe.mjs` measures whether moving the changing scene blocks after history costs narration quality.** It replays captured requests in three layouts and reports the shared prefix between turns, reply metrics, and blind pairs for judging.
 
@@ -55,6 +56,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Library:**
     - **A SillyTavern card's lorebook that fails to import is now named in the import message.** The entity still imports. A card's lorebook also lists the card's creator as its author.
     - **SillyTavern lorebooks keep their Secondary Keywords and entry settings when you import them.** Keywords match as SillyTavern matches them, and entries go to Background or Foreground Lore as SillyTavern places them. A warning names the settings Formamorph can't apply.
+  - **World Editor:**
+    - **Undo and redo of an item or item group change now open the Items tab.** The item or group is selected.
   - **Community Creations downloads now show their progress.** The progress bar fills as a world, entity or dictionary arrives.
   - **The desktop, Android and web builds of Formamorph are smaller.** 3.9.0 carried about 130 MB of bundled world art that the game never loads.
   - **macOS no longer says the Mac desktop app is damaged.** On first launch, open it from Privacy & Security in System Settings with Open Anyway.

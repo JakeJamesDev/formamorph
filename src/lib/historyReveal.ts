@@ -40,6 +40,8 @@ const SLICE_TABS: Partial<Record<SliceName, RevealTab>> = {
   connections: 'locations',
   entities: 'entities',
   entityGroups: 'entities',
+  items: 'items',
+  itemGroups: 'items',
   traits: 'traits',
   traitGroups: 'traits',
   dictionaries: 'dictionary',

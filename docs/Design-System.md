@@ -780,6 +780,7 @@ Open `#dev?modal=designSystem&tab=icon-grid-picker`. The reference uses local st
 | --- | --- |
 | Choose one simple destination | Use `CompactSelectionRow`. Do not reserve absent control columns or add sorting. |
 | Edit or order authored items | Use `SortableList`, `SortableRow`, and `EditorRow`; preserve selection, metadata, duplicate/delete controls, and the detail editor. |
+| Show a group that only sorts records | Draw it as an organizing row: one slim line in small muted text at full opacity (chevron, folder icon, label and count), with a right-aligned count of its direct children, hidden at zero. Its row actions shrink to 24px with no outline, and keep the hover fill and focus ring. A selected row uses the standard selected styles and keeps its height. Spread `organizingGroupRow` into the tree's row spec. A group that carries fields play or the AI reads, such as a Stat group, a Trait group or Blueprints, keeps the unmuted group row. |
 | Open settings for a whole list | Pin one `EditorRow` above the list, with no grip, no actions and a divider under it, through the List Editor adapter's `pinned` rows. It never drags, stays under any search, and shows when the list is empty. The Items tab's **Equipment Settings** uses it. |
 | Edit records that hold their own ordered rows | Use an expandable `EditorRow` (chevron, grip, name, meta summary, delete) with an attached bordered body below it. The body holds the record's fields and a nested `EditorRowList` that is its own drag boundary. Morphie's layers and the World Editor's Bodies use it. |
 | Show some owners inside their real nesting | Draw the listed owners as `EditorRow`s at their tree depth. A parent location or folder that holds no listed owner, but has one below it, shows as a dim context row: its icon and name at 60–70% opacity, no selection, no actions except its fold chevron. The Openings tab uses it. |
@@ -794,6 +795,7 @@ Keep controls that change the collection outside its scrolling pane when they mu
 | Need | Component |
 | --- | --- |
 | World Editor row, selection, metadata, and actions | [`EditorRow.tsx`](../src/components/EditorRow.tsx) |
+| Organizing group row | [`organizingGroupRow.tsx`](../src/managers/organizingGroupRow.tsx) |
 | World Editor sorting and item actions | [`SortableList.tsx`](../src/components/SortableList.tsx) |
 | Save metadata, ordering, selection, export, and delete | [`SaveList.tsx`](../src/components/modals/SaveList.tsx) and [`LoadGameDialog.tsx`](../src/components/modals/LoadGameDialog.tsx) |
 | Bounded list viewport | [`scroll-area.tsx`](../src/components/ui/scroll-area.tsx) |

@@ -50,6 +50,12 @@ describe('revealTarget', () => {
       .toEqual({ tab: 'effects', id: 'poisons' });
   });
 
+  it.each(['items', 'itemGroups'] as const)('sends an %s Step to the Items tab with its record', (slice) => {
+    // Reveal reads the id only, so one record stands in for both slices.
+    const added = [{ id: 'lamp' }] as unknown as WorldSlices[typeof slice];
+    expect(revealTarget(stepOf(slice, [], added), emptyWorld({ [slice]: added }))).toEqual({ tab: 'items', id: 'lamp' });
+  });
+
   it('marks a record the move removed as gone', () => {
     const added = [stat('hunger')];
     const step = stepOf('stats', [], added);

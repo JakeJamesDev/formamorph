@@ -138,6 +138,18 @@ describe('removing a system node', () => {
   });
 });
 
+describe('trait group rows', () => {
+  it('keeps a trait group and Blueprints on the purpose row', () => {
+    const world = { ...FULL, traitGroups: [...FULL.traitGroups!, { id: 'g-origin', name: 'Origin', parentId: null }] };
+    renderTraitsTab(world, 'advanced');
+    expect(treeRow('Origin')).not.toHaveClass('text-muted-foreground');
+    expect(treeRow('Blueprints')).not.toHaveClass('text-muted-foreground');
+    // No child count: the row reads as its name alone.
+    expect(treeRow('Origin')!.textContent).toBe('Origin');
+    expect(treeRow('Blueprints')!.textContent).toBe('Blueprints');
+  });
+});
+
 describe('system nodes in Basic', () => {
   it("shows Blueprints and the Custom Persona entity's node, still editable", () => {
     const { ctx } = renderTraitsTab(FULL, 'simple');

@@ -70,6 +70,8 @@ export interface TreeRowSpec {
   fixed?: boolean;
   /** Dims the row at rest, as an off entry is dimmed. */
   faded?: boolean;
+  /** Draws the row as a section header: one slim line, muted at full opacity while unselected. */
+  heading?: boolean;
 }
 
 /** What a specific tree plugs into the shared scaffold. */
@@ -181,6 +183,7 @@ function TreeRowBase<N extends { id: string; depth: number }>({
       metaTitle={row.metaTitle}
       overridden={row.overridden}
       actions={actions}
+      heading={row.heading}
     />
   );
 }

@@ -1,6 +1,6 @@
 # Spec: Organizing Group Rows
 
-Status: ready-for-agent
+Status: ready-for-human
 
 An **organizing group** holds only a name and a place in the tree. It has no effect on play or on the AI. A **purpose group** carries authored fields that do. This spec gives organizing groups their own row look so authors can tell the two kinds apart.
 
@@ -16,6 +16,10 @@ An **organizing group** holds only a name and a place in the tree. It has no eff
 - Q13. A click on the row selects the group and opens its panel. The chevron folds. New group, the find bar's Group Name target, and undo reveal select the group as they do today. (Replaces Q2, Q7, Q8 and Q9.)
 - Q14. Rename stays in the panel's Group Name field only. (Replaces Q6.)
 - Q15. A selected organizing row shows the normal selected highlight.
+- Q16. Muted covers the chevron, group icon, label and count. Grip, Copy and X stay as they are. A selected row uses the normal selected styles.
+- Q17. The organizing label keeps font-medium. Only the color changes.
+- Q18. A folder nested inside the Blueprints group gets the organizing row. Only the Blueprints group itself keeps the current row, and its contents still count as blueprints.
+- Q19. An organizing row is one slim line, like the Openings context rows: small text and no 56px floor. Copy and X stay, shrink to fit and drop their outline. Leaf rows and purpose rows keep their height. (User, from the approval frames.)
 
 ## Problem Statement
 
@@ -87,3 +91,18 @@ Organizing groups in the Entities, Items, Effects and Placeholders lists get a q
 - The glossary's **Group** is the Locations Canvas frame. "Organizing group" and "purpose group" are working terms in this spec. Adding them to the glossary is the user's call.
 - Effects Tab Q16 kept Items out of history reveal. Q12 here closes that gap.
 - Frames for approval: `.scratch/frames/organizing-groups-light.png` and `.scratch/frames/organizing-groups-dark.png` at 1280 wide, with an Items tree showing nested organizing groups and one selected.
+
+## Landed
+
+The user approved the final light and dark frames: `.scratch/organizing-group-rows/frames/organizing-groups-light.png` and `.scratch/organizing-group-rows/frames/organizing-groups-dark.png`.
+
+**Not verified**
+
+- Entity, Effect and Placeholder trees in a real browser. Their render tests pass; only the Items tree and the showcase card were viewed.
+- Mobile width. The slim row's 24px actions were not tried on a touch screen.
+- A real drag over slim rows in a browser.
+
+**For you**
+
+- Drag items into, out of and between groups on the Items tab, and check that the slim rows take the drop well.
+- On a phone, check that Copy and X on a group row are easy to tap.

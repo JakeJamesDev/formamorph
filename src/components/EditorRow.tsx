@@ -20,6 +20,9 @@ export const treeRowPaddingLeft = (depth: number): number => ROW_PADDING_X + dep
  *  with no actions as tall as one with them, rather than letting the icon buttons decide the height. */
 const EDITOR_ROW_PADDING = 'p-2 min-h-14';
 
+/** A heading row is one slim line, as tall as its small icon buttons. */
+const HEADING_ROW_PADDING = 'px-2 py-0.5 text-label';
+
 /** The space between rows. Read as row height by anyone comparing two tabs, so it belongs with the row's
  *  own metrics rather than with each list that happens to draw one. */
 const EDITOR_ROW_GAP = 'flex flex-col gap-1';
@@ -86,6 +89,9 @@ export interface EditorRowProps {
   overridden?: string;
   actions?: EditorRowAction[];
 
+  /** Draws the row as a section header: one slim line, muted while unselected. */
+  heading?: boolean;
+
   /** The row heads a body attached below it, so only its top corners round. */
   attached?: boolean;
   className?: string;
@@ -119,6 +125,7 @@ export function EditorRow({
   metaTitle,
   overridden,
   actions,
+  heading,
   attached,
   className,
 }: EditorRowProps) {
@@ -133,10 +140,11 @@ export function EditorRow({
       // the find bar selects an item in a tree it never rendered.
       data-editor-row-selected={selected || undefined}
       className={cn(
-        EDITOR_ROW_PADDING,
+        heading ? HEADING_ROW_PADDING : EDITOR_ROW_PADDING,
         'cursor-pointer transition-colors flex items-center gap-1',
         attached ? 'rounded-t-md' : 'rounded-md',
         selected ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary',
+        heading && !selected && 'text-muted-foreground',
         className,
       )}
     >
@@ -234,6 +242,8 @@ export function EditorRow({
             size="icon"
             className={cn(
               'shrink-0',
+              // A slim row has no room around an outline, so its icons stand bare.
+              heading && 'h-6 w-6 border-transparent',
               chrome,
               action.destructive && !action.disabledReason && !action.disabled && DESTRUCTIVE_ROW_ACTION_HOVER,
               action.disabledReason && 'cursor-not-allowed opacity-50',

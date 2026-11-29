@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Save, Shield } from 'lucide-react';
 import { EditorRow, EditorRowList } from '@/components/EditorRow';
+import { GroupIcon } from '@/lib/elementIcons';
+import { organizingGroupRow } from '@/managers/organizingGroupRow';
 import { SortableList, type SortableListItem } from '@/components/SortableList';
 import { SaveList, type SaveListItem } from '@/components/modals/SaveList';
 import { Button } from '@/components/ui/button';
@@ -115,6 +117,60 @@ function WorldEditorListReference() {
   );
 }
 
+// A purpose group beside organizing groups, in the order a tree draws them.
+const GROUP_SAMPLES = [
+  { id: 'purpose', name: 'Origin', depth: 0 },
+  { id: 'gear', name: 'Gear', depth: 0, count: 3 },
+  { id: 'tools', name: 'Tools for the Long Walk Across the Salt Marsh', depth: 1, count: 12 },
+  { id: 'spare', name: 'Spare Parts', depth: 1, count: 0 },
+];
+
+function GroupRowReference() {
+  const [selectedId, setSelectedId] = useState('tools');
+  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (id: string) => setFolded((current) => {
+    const next = new Set(current);
+    if (!next.delete(id)) next.add(id);
+    return next;
+  });
+
+  // Samples are in tree order, so a folded group hides the deeper rows that follow it.
+  let foldedDepth = Infinity;
+  const visible = GROUP_SAMPLES.filter(({ id, depth }) => {
+    if (depth > foldedDepth) return false;
+    foldedDepth = folded.has(id) ? depth : Infinity;
+    return true;
+  });
+
+  return (
+    <Card role="region" aria-labelledby="group-row-title">
+      <CardHeader>
+        <CardTitle id="group-row-title" className="text-heading">Group Rows</CardTitle>
+        <CardDescription>Shows a trait group above muted groups that only sort records, with item counts</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <EditorRowList>
+          {visible.map(({ id, name, depth, count }) => (
+            <EditorRow
+              key={id}
+              depth={depth}
+              {...(count === undefined
+                ? { lead: 'chevron', collapseLabels: ['Expand group', 'Collapse group'], icon: <GroupIcon className="h-4 w-4 shrink-0" />, labelClass: 'font-medium' }
+                : organizingGroupRow(count))}
+              label={name}
+              selected={selectedId === id}
+              onSelect={() => setSelectedId(id)}
+              selectionLabel={`Select ${name}`}
+              collapsed={folded.has(id)}
+              onToggleCollapse={() => toggle(id)}
+            />
+          ))}
+        </EditorRowList>
+      </CardContent>
+    </Card>
+  );
+}
+
 function SaveLoadListReference() {
   const [rows, setRows] = useState(SAVE_ITEMS);
   const [saveName, setSaveName] = useState('New Tidemark Save');
@@ -170,6 +226,7 @@ export function RichListReferences() {
     <div className="grid gap-6 xl:grid-cols-2">
       <WorldEditorListReference />
       <SaveLoadListReference />
+      <GroupRowReference />
     </div>
   );
 }

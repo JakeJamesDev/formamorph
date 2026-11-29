@@ -147,6 +147,13 @@ describe('item groups', () => {
     expect(ctx().items.map((i) => i.name)).toEqual(['New Item']);
   });
 
+  it('draws a group as an organizing row with its direct-child count', () => {
+    renderItemsTab(GROUPED, 'advanced');
+    expect(treeRow('Tools')).toHaveClass('text-muted-foreground');
+    expect(treeRow('Tools')!.textContent).toBe('Tools1');
+    expect(treeRow('Lamp')).not.toHaveClass('text-muted-foreground');
+  });
+
   it('collapses every group from the toolbar, hiding the items inside', () => {
     renderItemsTab(GROUPED, 'advanced');
     expect(treeRow('Lamp')).toBeDefined();

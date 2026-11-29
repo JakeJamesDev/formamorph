@@ -248,6 +248,22 @@ describe('PlaceholderList — folders over the shared list', () => {
     expect(indent(row('Hair'))).not.toBe(indent(row('Town')));
   });
 
+  it('draws a folder as an organizing row, and the Blueprints group as a purpose row', () => {
+    const groups: PlaceholderGroup[] = [
+      { id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' },
+      { id: 'classes', name: 'Classes', parentId: 'bp' },
+      ...GROUPS,
+    ];
+    render(<WorldHarness initial={GROUPED} groups={groups} />);
+    const groupRow = (name: string) => screen.getByText(name).closest<HTMLElement>('div.cursor-pointer')!;
+    expect(groupRow('Body')).toHaveClass('text-muted-foreground');
+    expect(groupRow('Body').textContent).toBe('Body1');
+    // A folder inside Blueprints only organizes.
+    expect(groupRow('Classes')).toHaveClass('text-muted-foreground');
+    expect(groupRow('Blueprints')).not.toHaveClass('text-muted-foreground');
+    expect(groupRow('Blueprints').textContent).toBe('Blueprints');
+  });
+
   it('deletes a folder and lifts what it held to the loose rows', () => {
     render(<WorldHarness initial={GROUPED} groups={GROUPS} />);
     const folder = screen.getByRole('button', { name: 'Collapse group' }).parentElement as HTMLElement;

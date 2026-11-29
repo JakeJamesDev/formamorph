@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useGameData } from '@/contexts/GameDataContext';
-import { GroupIcon } from '@/lib/elementIcons';
 import { applyEffectDrop, effectDropDepth, visibleEffectRows, type FlatEffectNode } from '@/lib/effectGroupTree';
 import { SortableTree, type SortableTreeAdapter } from './SortableTree';
 import { chipInput } from './chipInput';
+import { childCounts, organizingGroupRow } from './organizingGroupRow';
 import { TREE_INDENT } from '@/components/EditorRow';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
 import type { TreeCollapse } from '@/components/treeCollapse';
@@ -23,10 +23,15 @@ const EffectTree = ({ selectedId, onSelect, collapse, onDuplicate, onRemoveEffec
 }) => {
   const { effects, effectGroups, setEffects, setEffectGroups, removeEffectGroup, placeholders } = useGameData();
 
+  const counts = useMemo(
+    () => childCounts([...effectGroups.map((g) => g.parentId), ...effects.map((l) => l.groupId)]),
+    [effectGroups, effects],
+  );
+
   const adapter: SortableTreeAdapter<FlatEffectNode> = {
     visibleDeps: [effectGroups, effects],
     rowDeps: [],
-    rowInputs: (node) => [chipInput(placeholders, node.kind === 'group' ? node.group?.name : node.leaf?.name)],
+    rowInputs: (node) => [chipInput(placeholders, node.kind === 'group' ? node.group?.name : node.leaf?.name), counts.get(node.id)],
     placeholders,
     getVisible: (collapsed) => visibleEffectRows(effectGroups, effects, collapsed),
     projectDepth: (visible, activeId, overId, offsetLeft) => effectDropDepth(visible, activeId, overId, offsetLeft, TREE_INDENT),
@@ -38,12 +43,10 @@ const EffectTree = ({ selectedId, onSelect, collapse, onDuplicate, onRemoveEffec
     rowSpec: (node) => {
       const isGroup = node.kind === 'group';
       return {
-        lead: isGroup ? 'chevron' : 'none',
-        collapseLabels: ['Expand group', 'Collapse group'],
-        icon: isGroup ? <GroupIcon className="h-4 w-4 shrink-0" /> : undefined,
+        ...(isGroup ? organizingGroupRow(counts.get(node.id) ?? 0) : { lead: 'none' as const }),
         label: <PlaceholderText text={isGroup ? node.group?.name ?? '' : node.leaf?.name ?? ''} placeholders={placeholders} />,
-        labelClass: isGroup ? 'font-medium' : undefined,
-        meta: node.leaf ? effectMeta(node.leaf) : undefined,
+        // A leaf's end text; a group's count comes with its row.
+        ...(node.leaf ? { meta: effectMeta(node.leaf) } : {}),
         remove: () => { if (isGroup) removeEffectGroup(node.id); else onRemoveEffect(node.id); },
         duplicate: () => onDuplicate(node.id),
       };
