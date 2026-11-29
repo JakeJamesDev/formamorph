@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readTavernCard, readTavernJson } from './tavernCard';
 import { openingWeight } from './openings';
-import { CHARACTER_NAME, PLAYER_NAME } from './builtinPlaceholders';
+import { CHARACTER_NAME, PLAYER_NAME, hasBuiltin } from './builtinPlaceholders';
 import { parseDictionaryImport } from './dictionaryFile';
 import type { Dictionary } from '@/types';
 
@@ -225,5 +225,101 @@ describe('a card lorebook imports as the same lorebook would as a bare file', ()
     const fromCard = readTavernJson(JSON.stringify(card(lorebook)))!.book!;
     expect(bare.entries.find((e) => e.key.includes('gate'))!.value).toBe(`${CHARACTER_NAME.token} keeps the gate shut.`);
     expect(fromCard.entries.find((e) => e.key.includes('gate'))!.value).toBe(`${CARD_NAME} keeps the gate shut.`);
+  });
+});
+
+describe('a SillyTavern card keeps what Formamorph can hold and reports the rest', () => {
+  const full = {
+    name: 'Mara', nickname: '  Mags ', description: 'A ferrywoman.', personality: 'Patient', scenario: 'At the dock',
+    mes_example: '<START>\n{{user}}: Hello?\n{{char}}: Mind the plank.\r\n  <start>  \r\n<USER>: Why?\n<BOT>: <Char> says so.',
+    first_mes: '<bot> waves at <user>.', alternate_greetings: ['Welcome back.'], group_only_greetings: ['All of you, aboard.'],
+    system_prompt: 'Stay terse. {{ Char }} <USER>', post_history_instructions: 'No lists.', creator_notes: 'Use a low temperature.',
+    creatorcomment: 'Older note.', character_version: '1.2',
+    extensions: {
+      depth_prompt: { prompt: '<CHAR> never lies to {{user}}.', depth: 4, role: 'system' },
+      world: 'Dock Lore', regex_scripts: [{ scriptName: 'tidy' }], talkativeness: '0.8',
+    },
+  };
+  const v3 = (data: object) => ({ spec: 'chara_card_v3', spec_version: '3.0', data });
+  const fromJson = (card: object) => readTavernJson(JSON.stringify(card))!;
+  const fromPng = (card: object) => readTavernCard(png('ccv3', b64(JSON.stringify(card))))!;
+  const U = PLAYER_NAME.token;
+  const C = CHARACTER_NAME.token;
+
+  it('folds the labeled parts into the AI description in order, with the legacy macros as chips', () => {
+    expect(fromJson(v3(full)).entity.aiDescription).toBe([
+      'A ferrywoman.',
+      'Personality: Patient',
+      'Scenario: At the dock',
+      `Character's Note: ${C} never lies to ${U}.`,
+      `Example dialogue:\n${U}: Hello?\n${C}: Mind the plank.\n\n${U}: Why?\n${C}: ${C} says so.`,
+    ].join('\n\n'));
+  });
+
+  it('leaves out each part the card does not carry', () => {
+    expect(fromJson(v3({ name: 'Mara', mes_example: '<START>\n', extensions: { depth_prompt: { prompt: ' ' } } })).entity)
+      .not.toHaveProperty('aiDescription');
+  });
+
+  it('adds the group greetings after the alternate greetings as Narration openings', () => {
+    expect(fromJson(v3(full)).entity.openings?.map(({ text, kind }) => [text, kind])).toEqual([
+      [`${C} waves at ${U}.`, 'narration'], ['Welcome back.', 'narration'], ['All of you, aboard.', 'narration'],
+    ]);
+  });
+
+  it('keeps the legacy spellings out of the accepted Built-in spellings', () => {
+    expect(hasBuiltin('<user> <bot> <char>')).toBe(false);
+  });
+
+  it('adds a trimmed nickname as an alias', () => {
+    expect(fromJson(v3(full)).entity.aliases).toEqual(['Mags']);
+  });
+
+  it.each(['mara', ' MARA ', '', '   ', 7, undefined])('adds no alias for the nickname %j', (nickname) => {
+    expect(fromJson(v3({ name: 'Mara', nickname })).entity).not.toHaveProperty('aliases');
+  });
+
+  it('reports every dropped field with its raw text, in a fixed order', () => {
+    expect(fromJson(v3(full)).report).toEqual({
+      droppedFields: [
+        { field: 'system_prompt', text: 'Stay terse. {{ Char }} <USER>' },
+        { field: 'post_history_instructions', text: 'No lists.' },
+        { field: 'creator_notes', text: 'Use a low temperature.' },
+        { field: 'character_version', text: '1.2' },
+        { field: 'extensions.world', text: 'Dock Lore' },
+        { field: 'extensions.regex_scripts', text: JSON.stringify([{ scriptName: 'tidy' }], null, 2) },
+        { field: 'extensions.talkativeness', text: '0.8' },
+      ],
+      unappliedSettings: [],
+      outletEntries: [],
+    });
+  });
+
+  it.each([0.5, '0.5', '', null])('reports nothing for empty fields and talkativeness %j', (talkativeness) => {
+    const card = v3({
+      name: 'Mara', system_prompt: '', post_history_instructions: '  ', creator_notes: '', character_version: '',
+      extensions: { world: '', regex_scripts: [], talkativeness },
+    });
+    expect(fromJson(card).report.droppedFields).toEqual([]);
+  });
+
+  it('reports a talkativeness of 0', () => {
+    expect(fromJson(v3({ name: 'Mara', extensions: { talkativeness: 0 } })).report.droppedFields)
+      .toEqual([{ field: 'extensions.talkativeness', text: '0' }]);
+  });
+
+  it('names V1 creator notes creatorcomment when the card has no creator_notes', () => {
+    expect(fromJson({ name: 'Bram', description: 'A smith.', creatorcomment: 'Be kind.' }).report.droppedFields)
+      .toEqual([{ field: 'creatorcomment', text: 'Be kind.' }]);
+  });
+
+  it('gives the same entity, book, library details and reports from a JSON card and a PNG card', () => {
+    const card = v3({ ...full, creator: 'Rowan', tags: ['Guide'], character_book: { entries: [{ keys: ['dock'], content: 'A landing.' }] } });
+    const plain = ({ entity, book, ...rest }: ReturnType<typeof fromJson>) => ({
+      ...rest,
+      entity: { ...entity, id: '', openings: entity.openings?.map((o) => ({ ...o, id: '' })) },
+      book: book && { ...book, id: '', entries: book.entries.map((e) => ({ ...e, id: '' })) },
+    });
+    expect(plain(fromPng(card))).toEqual(plain(fromJson(card)));
   });
 });

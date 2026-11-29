@@ -558,18 +558,43 @@ The narrator never sees the images or their rules.
 > 💡 **Locations have rules too.** A location's background images take the same rules. There, a condition with no owner reads the persona. See [Background Visibility rules](World-Editor-Locations#background-visibility-rules).
 
 ## SillyTavern cards
-<!-- keywords: field mapping, what converts, card fields, alternate greetings, example dialogue, v2 spec, user tag, char tag -->
+<!-- keywords: field mapping, what converts, card fields, alternate greetings, group greetings, example dialogue, character's note, nickname, creator notes, system prompt, dropped fields, warning, v2 spec, v3 spec, user tag, char tag, bot tag -->
 
-Import a SillyTavern PNG or JSON card, and it becomes an entity. The card's description, personality and scenario become the **AI-Facing Description**. Its creator becomes the **Author** and its tags the **Tags**. Example dialogue, creator notes, the system prompt and post-history instructions don't come in. The card's greetings become [Entity Openings](World-Editor-Openings#entity-openings):
+Import a SillyTavern PNG or JSON card, and it becomes an entity. Its creator becomes the **Author** and its tags the **Tags**.
+
+The **AI-Facing Description** starts with the card's description. Each of these fields follows it under a label, in this order:
+
+| On the card | Label |
+|---|---|
+| Personality | **Personality** |
+| Scenario | **Scenario** |
+| Character's Note | **Character's Note**. Its depth and role don't apply. |
+| Example dialogue | **Example dialogue**. Each `<START>` line becomes a blank line. |
+
+The rest of the card maps like this:
 
 | On the card | Becomes |
 |---|---|
+| **Nickname** | One of the entity's **Aliases**, unless it matches the name |
 | **First message** | The entity's first Opening Narration |
-| Each **alternate greeting** | One more Opening Narration, in card order, at weight 1 |
+| Each **alternate greeting**, then each **group greeting** | One more [Entity Opening](World-Editor-Openings#entity-openings), as Opening Narration in card order, at weight 1 |
 | The name macro, `{{char}}` | The **Entity Name** chip, in the entity's description and openings. In the card's lorebook, the entity's name as plain text. |
 | The user macro, `{{user}}` | The [Persona Name chip](Persona-Authoring#the-persona-name-chip) |
+| The old macros `<BOT>`, `<CHAR>` and `<USER>` | The same chips, in the entity's description and openings |
 
-When these openings are in the draw, **Regenerate Narration** on page one shows another greeting, like a swipe in SillyTavern. A card with no first message and no alternate greetings imports with no openings.
+When these openings are in the draw, **Regenerate Narration** on page one shows another greeting, like a swipe in SillyTavern. A card with no greetings imports with no openings.
+
+### Card Fields That Don't Import
+
+Formamorph has no place for these fields:
+
+- `system_prompt` and `post_history_instructions`
+- `creator_notes` (`creatorcomment` on older cards)
+- `character_version`
+- `extensions.world` and `extensions.regex_scripts`
+- `extensions.talkativeness`, when it isn't 0.5
+
+When a card uses one, the import shows a warning. If only one file lost parts, the warning names the file and its fields. Select **View Details** to see each file's fields and copy their text.
 
 > 💡 **The Entity Name chip shows the entity's name, and it follows a rename.** Rename the entity, and its description and openings use the new name.
 

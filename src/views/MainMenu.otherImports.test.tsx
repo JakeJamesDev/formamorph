@@ -264,6 +264,16 @@ describe('importing entities from the Main Menu', () => {
     expect(report.details).toBe("Dock Hand.json\nSettings that don't apply: group\nOutlet entries, turned off: Tide");
   });
 
+  it("names a card's dropped fields, and shows their text in View Details", async () => {
+    await open();
+
+    pickEntities(json('Dock Hand.json', { spec: 'chara_card_v2', data: { name: 'Dock Hand', system_prompt: 'Stay terse.' } }));
+
+    const report = await toastReport(toast.warning);
+    expect(report.lines).toEqual(['Imported 1 entity.', "Parts of Dock Hand.json didn't import: system_prompt."]);
+    expect(report.details).toBe('Dock Hand.json\nNot imported, system_prompt:\nStay terse.');
+  });
+
   it('reports nothing lost for a card that failed to store', async () => {
     await open();
     vi.spyOn(EntityStorageService, 'storeEntity').mockRejectedValueOnce(new Error('Transaction aborted'));

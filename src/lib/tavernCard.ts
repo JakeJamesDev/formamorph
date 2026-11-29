@@ -4,8 +4,8 @@ import { randomUUID } from "@/lib/uuid";
 import type { Entity, Dictionary, Opening, LibraryDetails } from '@/types';
 import { readPngTextChunks } from './sdMetadata';
 import { importLorebook } from './lorebookImport';
-import { canonicalBuiltins } from './builtinPlaceholders';
-import { emptyImportReport, type ImportReport } from './importReport';
+import { canonicalBuiltins, CHARACTER_NAME, PLAYER_NAME } from './builtinPlaceholders';
+import { emptyImportReport, type DroppedField, type ImportReport } from './importReport';
 
 /** The subset of card fields we read. V2/V3 nest these under `data`; V1 is flat. */
 interface TavernData {
@@ -19,6 +19,15 @@ interface TavernData {
   creator?: unknown;
   tags?: unknown;
   avatar?: unknown;
+  mes_example?: unknown;
+  nickname?: unknown;
+  group_only_greetings?: unknown;
+  extensions?: unknown;
+  system_prompt?: unknown;
+  post_history_instructions?: unknown;
+  creator_notes?: unknown;
+  creatorcomment?: unknown;
+  character_version?: unknown;
 }
 
 export interface TavernImport {
@@ -57,26 +66,77 @@ function readCardData(bytes: Uint8Array): TavernData | null {
 
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 
-/** Build an entity from card fields: name, description + personality + scenario folded into `aiDescription`,
- *  and the greetings as openings. Both macros stay in entity text as chips, so a rename reaches them. */
+const asRecord = (v: unknown): Record<string, unknown> =>
+  (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+
+const asList = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+
+/** Card text with every macro spelling as its chip. The legacy angle-bracket spellings count in card text only. */
+const cardText = (text: string): string =>
+  canonicalBuiltins(text.replace(/<USER>/gi, PLAYER_NAME.token).replace(/<(?:BOT|CHAR)>/gi, CHARACTER_NAME.token));
+
+/** Example dialogue with each `<START>` marker line blank, and none leading. */
+const exampleDialogue = (v: unknown): string =>
+  str(v).replace(/\r\n/g, '\n').replace(/^[^\S\n]*<START>[^\S\n]*$/gim, '').trim();
+
+/** Build an entity from card fields. `{{char}}` and `{{user}}` stay in entity text as chips, so a rename reaches them. */
 function cardToEntity(data: TavernData): Entity {
   const name = str(data.name) || 'Imported Character';
-  const parts: string[] = [];
-  if (str(data.description)) parts.push(str(data.description));
-  if (str(data.personality)) parts.push(`Personality: ${str(data.personality)}`);
-  if (str(data.scenario)) parts.push(`Scenario: ${str(data.scenario)}`);
-  const aiDescription = canonicalBuiltins(parts.join('\n\n'));
+  const personality = str(data.personality);
+  const scenario = str(data.scenario);
+  const note = str(asRecord(asRecord(data.extensions).depth_prompt).prompt);
+  const dialogue = exampleDialogue(data.mes_example);
+  const aiDescription = cardText([
+    str(data.description),
+    personality && `Personality: ${personality}`,
+    scenario && `Scenario: ${scenario}`,
+    note && `Character's Note: ${note}`,
+    dialogue && `Example dialogue:\n${dialogue}`,
+  ].filter(Boolean).join('\n\n'));
+  const nickname = str(data.nickname);
+  const aliases = nickname && nickname.toLowerCase() !== name.toLowerCase() ? [nickname] : [];
   const openings = cardOpenings(data);
-  return { id: randomUUID(), name, ...(aiDescription ? { aiDescription } : {}), ...(openings.length ? { openings } : {}) };
+  return {
+    id: randomUUID(), name,
+    ...(aliases.length ? { aliases } : {}),
+    ...(aiDescription ? { aiDescription } : {}),
+    ...(openings.length ? { openings } : {}),
+  };
 }
 
-/** The first message, then each alternate greeting, as Narration rows at the default weight. */
+/** The first message, each alternate greeting, then each group greeting, as Narration rows at the default weight. */
 function cardOpenings(data: TavernData): Opening[] {
-  const alternates: unknown[] = Array.isArray(data.alternate_greetings) ? data.alternate_greetings : [];
-  return [data.first_mes, ...alternates]
+  return [data.first_mes, ...asList(data.alternate_greetings), ...asList(data.group_only_greetings)]
     .map(str)
     .filter(Boolean)
-    .map((text) => ({ id: randomUUID(), text: canonicalBuiltins(text), kind: 'narration' }));
+    .map((text) => ({ id: randomUUID(), text: cardText(text), kind: 'narration' }));
+}
+
+/** A dropped value as the player reads it; empty when nothing is lost. */
+function droppedText(v: unknown): string {
+  if (v === null || v === undefined) return '';
+  if (typeof v !== 'object') return String(v).trim();
+  return Object.keys(v).length ? JSON.stringify(v, null, 2) : '';
+}
+
+// SillyTavern's default, which its exports carry on every card.
+const DEFAULT_TALKATIVENESS = 0.5;
+
+/** The card fields Formamorph has no home for, in report order. */
+function droppedFields(data: TavernData): DroppedField[] {
+  const extensions = asRecord(data.extensions);
+  const talkativeness = droppedText(extensions.talkativeness);
+  const fields: [string, unknown][] = [
+    ['system_prompt', data.system_prompt],
+    ['post_history_instructions', data.post_history_instructions],
+    // V1 spells the creator notes `creatorcomment`.
+    droppedText(data.creator_notes) ? ['creator_notes', data.creator_notes] : ['creatorcomment', data.creatorcomment],
+    ['character_version', data.character_version],
+    ['extensions.world', extensions.world],
+    ['extensions.regex_scripts', extensions.regex_scripts],
+    ['extensions.talkativeness', Number(talkativeness) === DEFAULT_TALKATIVENESS ? '' : talkativeness],
+  ];
+  return fields.map(([field, value]) => ({ field, text: droppedText(value) })).filter(({ text }) => text);
 }
 
 /**
@@ -101,7 +161,7 @@ function convertCard(data: TavernData): TavernImport {
     entity,
     book: lorebook?.book ?? null,
     libraryDetails: { ...(author ? { author } : {}), tags },
-    report: emptyImportReport(),
+    report: { ...emptyImportReport(), droppedFields: droppedFields(data) },
     bookReport: lorebook?.report ?? emptyImportReport(),
   };
 }
