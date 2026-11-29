@@ -66,6 +66,7 @@ const ALLOWED = [
   '@/components/menu/ProfileAvatarEditor',
   '@/lib/ageGate',
   '@/lib/apiBase',
+  '@/lib/clientIdentity',
   '@/lib/communityCaches',
   '@/lib/deletionCancellation',
   '@/lib/hostedAi/unconfirmedCopy',
@@ -207,7 +208,8 @@ describe('the site entry stays out of the game bundle', () => {
     // 76: `unconfirmedCopy`, the one sentence for an unconfirmed pledge, which the app and the allowance section share.
     // 78: `EmailMarkerNotice`, the marked-address notice the game and the site share, and `devEmailMarkerStub`, its DEV-only fixture; both read only `AuthService`.
     // 79: `useEmailRecheck`, the account re-read both email sections run after a send; it reads only `AuthService`.
-    expect(reachableFromSite().size).toBeLessThanOrEqual(79);
+    // 83: `clientIdentity`, the request headers the whole site sends, with `appVersion`, `buildInfo` and `contentFormat`, the formats they name. All pure.
+    expect(reachableFromSite().size).toBeLessThanOrEqual(83);
   });
 
   it('reaches the gesture group helper through the slider and color picker, and nothing behind it', () => {

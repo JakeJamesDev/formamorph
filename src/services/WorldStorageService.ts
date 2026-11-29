@@ -82,6 +82,8 @@ export interface ListingDetails {
   anonymousLikes: boolean;
   modelLicense?: VrmLicense;
   visibility?: ListingVisibility;
+  /** The format the listing's content needs now. Absent for an Avatar and against an older server. */
+  format?: number;
   /** The listing ids a world requires today, resolved or not. */
   requiredDependencies?: string[];
   /** The worlds a component is offered for today, with the world author's answer to each. */
@@ -1150,6 +1152,7 @@ class WorldStorageService {
           anonymousLikes: installHeaderInUse() && body.anonymousLikes === true,
           modelLicense: body.data?.modelLicense,
           visibility: body.data?.visibility,
+          ...(typeof body.data?.format === 'number' ? { format: body.data.format } : {}),
           requiredDependencies: (body.data?.requiredDependencies ?? []).map(
             (row: { id?: string } | string) => (typeof row === 'string' ? row : String(row?.id ?? '')),
           ).filter(Boolean),

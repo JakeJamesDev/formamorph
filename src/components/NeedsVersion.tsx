@@ -11,9 +11,11 @@ import { needsVersionText, offerContentUpdate } from '@/lib/needsVersion';
  * @param compact - The lock and Update alone, with the line for screen readers, for a tile too small for it
  * @param inline - The line and Update side by side, for a list row
  */
-export function NeedsVersion({ kind, format, compact, inline, className }: {
+export function NeedsVersion({ kind, format, subject, compact, inline, className }: {
   kind: ContentKind;
   format: number;
+  /** Names what needs it, when that is not the thing the state sits on. */
+  subject?: string;
   compact?: boolean;
   inline?: boolean;
   className?: string;
@@ -25,7 +27,9 @@ export function NeedsVersion({ kind, format, compact, inline, className }: {
     >
       <p className="flex items-center gap-1.5 text-label text-muted-foreground">
         <Lock className="h-4 w-4 shrink-0" aria-hidden />
-        <span className={cn(compact && 'sr-only')}>{needsVersionText(kind, format)}</span>
+        <span className={cn('min-w-0', compact && 'sr-only')}>
+          {subject ? `${subject}: ` : ''}{needsVersionText(kind, format)}
+        </span>
       </p>
       <Button size="sm" variant="outline" onClick={() => offerContentUpdate(kind, format)}>Update</Button>
     </div>

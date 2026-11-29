@@ -5,6 +5,7 @@ import { toastError } from '@/lib/linkToast';
 import { describeError } from '@/lib/errorDetails';
 import { useMountedRef } from '@/lib/useMountedRef';
 import { isSupporterOnly } from '@/lib/supporterListingAction';
+import { listingNeed, offeredState } from '@/lib/listingFormat';
 import { formatSupporterDate } from '@/lib/supporterEndDate';
 import { SupporterScheduleDialog } from '@/components/community/SupporterScheduleDialog';
 import type { SupporterScheduleSave } from '@/lib/supporterScheduleEdit';
@@ -421,6 +422,11 @@ const CommunityCreationsBrowser = ({
     downloadFor(kind)?.startDownload(record);
   };
 
+  // Filters and sort count only the updates this app can take. The website takes files, so it counts all.
+  const offeredStateForRecord = useCallback((record: WorldRecord): DownloadState => offeredState(
+    downloadStateForRecord(record), capabilities.localLibrary ? listingNeed(record) : undefined,
+  ), [downloadStateForRecord, capabilities.localLibrary]);
+
   /** Use This Preset for a prompt listing whose preset is downloaded; null for anything else. */
   const presetUseFor = (record: WorldRecord | null) => {
     const copy = record && promptLibrary && kindOf(record) === 'prompt' ? promptDownload.copyFor(record) : undefined;
@@ -555,7 +561,7 @@ const CommunityCreationsBrowser = ({
     resetHiddenWorlds, unhideWorld, hiddenWorldName,
     allAuthors, allTags, allModels, filteredRemoteWorlds, totalPages, pagedRemoteWorlds, pinnedRemoteWorlds, hiddenGemIds,
   } = useCommunityBrowserFilters(
-    catalogInView, downloadStateForRecord, open, {
+    catalogInView, offeredStateForRecord, open, {
       tab: browseTab,
       viewerId: currentUser?.id ? String(currentUser.id) : undefined,
       order: browseTab === 'contest' ? contestOrder : undefined,

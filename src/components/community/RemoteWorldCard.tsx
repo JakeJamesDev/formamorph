@@ -4,7 +4,9 @@ import { PinnedMark } from "@/components/community/PinnedMark";
 import { SupporterUntilMark } from "@/components/community/SupporterUntilMark";
 import { canHaveEndDate } from "@/lib/supporterEndDate";
 import { HiddenGemMark } from "@/components/community/HiddenGemMark";
-import { SupporterListingButton } from "@/components/community/SupporterListingButton";
+import { SupporterListingButton, SupporterNeedsVersion } from "@/components/community/SupporterListingButton";
+import { NeedsVersion } from "@/components/NeedsVersion";
+import { listingNeed, offeredState } from "@/lib/listingFormat";
 import { isSupporterOnly } from "@/lib/supporterListingAction";
 import { isPinned } from "@/lib/pinning";
 import { ActionIcon } from "@/lib/actionIcons";
@@ -128,6 +130,9 @@ export const RemoteWorldCard = memo(function RemoteWorldCard({
   // staff moderate the room, not each other — and is checked per listing below.
   const viewerIsStaff = isStaff(currentUser);
   const quarantined = isQuarantined(world);
+  // Only a shell that installs says a listing needs a newer app. The website's downloads are files.
+  const need = onContextualDownload ? listingNeed(world) : undefined;
+  const shownState = offeredState(dlState, need);
 
   // Check if the world is owned by the current user
   // Staff moderate the room, not each other: whether these controls do anything depends on who published
@@ -178,7 +183,7 @@ export const RemoteWorldCard = memo(function RemoteWorldCard({
     <WorldCardShell
       // Highlight worlds with an available update with the semantic info tint + ring.
       frameClassName={cn(
-        dlState === 'update'
+        shownState === 'update'
           ? "border-info bg-info/10 ring-1 ring-info"
           : "bg-card",
       )}
@@ -190,7 +195,28 @@ export const RemoteWorldCard = memo(function RemoteWorldCard({
       description={world.description}
       // An Avatar's description is its generated credit line, so a file crediting nobody has none to show.
       omitEmptyDescription={isAvatar}
-      thumbnailOverlay={downloadProgress !== undefined ? (
+      thumbnailOverlay={<>
+      {/* On the art, which every card has at a fixed size, so no card or control moves for it. */}
+      {need && downloadProgress === undefined && (() => {
+        const state = (
+          <NeedsVersion
+            kind={need.kind}
+            format={need.format}
+            inline={layout !== 'split'}
+            // Clear of the name and the hover actions: beside Download on wide art, between the two on tall art.
+            className={cn(
+              "absolute z-10 rounded-md border bg-background/90",
+              layout === 'split'
+                ? "inset-x-1 top-1/2 mx-auto w-fit -translate-y-1/2"
+                : "left-1 top-1 max-w-[calc(100%-2.75rem)] gap-2 px-2 py-1 [&_button]:h-7 [&_p]:text-meta [&_p]:text-left",
+            )}
+          />
+        );
+        return supporterOnly
+          ? <SupporterNeedsVersion world={world} kind={kindOf(world)} signedIn={isAuthenticated} downloadState={dlState}>{state}</SupporterNeedsVersion>
+          : state;
+      })()}
+      {downloadProgress !== undefined ? (
         // Downloading: a centered status bar. -1 ⇒ size unknown.
         <div
           className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-3/4"
@@ -218,15 +244,16 @@ export const RemoteWorldCard = memo(function RemoteWorldCard({
           {supporterOnly && onContextualDownload && (
             <SupporterListingButton world={world} kind={kindOf(world)} signedIn={isAuthenticated} onSignIn={onGuestLike} variant="card" downloadState={dlState} onDownload={onContextualDownload} />
           )}
-          {!supporterOnly && onContextualDownload && <Tip tip={dlState === 'update' ? "Download the newer version" : dlState === 'refresh' ? `Re-download this ${noun}` : `Download this ${noun}`}>
+          {!supporterOnly && onContextualDownload && <Tip tip={shownState === 'update' ? "Download the newer version" : shownState === 'refresh' ? `Re-download this ${noun}` : `Download this ${noun}`}>
             <button
+              disabled={Boolean(need)}
               onClick={(e) => { e.stopPropagation(); onContextualDownload?.(world, dlState); }}
-              className="p-1 rounded bg-overlay/50 text-white hover:bg-overlay/70 opacity-0 pointer-events-none transition-opacity group-hover:opacity-100 group-hover:pointer-events-auto focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              aria-label={dlState === 'update' ? "Update available" : dlState === 'refresh' ? `Re-download this ${noun}` : `Download this ${noun}`}
+              className="p-1 rounded bg-overlay/50 text-white hover:bg-overlay/70 disabled:text-white/40 disabled:hover:bg-overlay/50 opacity-0 pointer-events-none transition-opacity group-hover:opacity-100 group-hover:pointer-events-auto focus-visible:pointer-events-auto focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label={shownState === 'update' ? "Update available" : shownState === 'refresh' ? `Re-download this ${noun}` : `Download this ${noun}`}
             >
-              {dlState === 'update' ? (
+              {shownState === 'update' ? (
                 <ActionIcon.cloudUpdate className="h-5 w-5" />
-              ) : dlState === 'refresh' ? (
+              ) : shownState === 'refresh' ? (
                 <ActionIcon.cloudRefresh className="h-5 w-5" />
               ) : (
                 <ActionIcon.cloudDownload className="h-5 w-5" />
@@ -244,6 +271,7 @@ export const RemoteWorldCard = memo(function RemoteWorldCard({
           </Tip>}
         </div>
       )}
+      </>}
       thumbnail={!kindHasThumbnail(kindOf(world)) ? (
         <KindArt kind={kindOf(world)} />
       ) : showsMorphArt(world) ? (

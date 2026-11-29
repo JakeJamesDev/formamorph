@@ -30,9 +30,9 @@ import { migrateSoundsToMediaList } from './mediaSounds';
 import { withoutStamp } from './contentStamp';
 import { foldMemoryChanges, type TextRewrite } from './turnTextEdits';
 import { migrateTimedRows } from './timedRowMigration';
+import { APP_VERSION } from './appVersion';
 
-/** Current app version, derived from package.json (see vite.config.js `define`). User-managed. */
-export const APP_VERSION = __APP_VERSION__;
+export { APP_VERSION };
 
 /** The era of pre-2.0 files: worlds had no `version`; saves used the numeric `version: 2`. */
 export const LEGACY_VERSION = '1.2';

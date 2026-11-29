@@ -5,6 +5,8 @@ import { Label } from '@/components/ui/label';
 import { Meta } from '@/components/ui/typography';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { KIND_LABELS, kindOf } from '@/lib/catalogKinds';
+import { listingNeed, type ListingNeed } from '@/lib/listingFormat';
+import { needsVersionText } from '@/lib/needsVersion';
 import { listingId, type AddonRow, type DependencyRow } from '@/lib/worldDependencies';
 import type { WorldDownloadPlan } from '@/lib/useWorldDownloadPlan';
 
@@ -15,18 +17,21 @@ const TAB_NOTES = {
   community: "Other authors offer these add-ons for this world. The world author hasn't reviewed them.",
 } as const;
 
+const needText = (need: ListingNeed): string => needsVersionText(need.kind, need.format);
+
 /** Who published a listing, for the line under its name. */
 const authorOf = (listing: AddonRow): string => listing.author?.username || 'Another author';
 
 function RequiredRow({ row }: { row: DependencyRow }) {
   const listing = row.listing;
   const name = listing?.name || row.id;
+  const need = listing && listingNeed(listing);
   return (
     <li className="min-w-0">
       <p className="truncate text-label font-medium">{name}</p>
       <Meta as="p">
         {row.status === 'ok' && listing
-          ? `${KIND_LABELS[kindOf(listing)].one} · Included`
+          ? `${KIND_LABELS[kindOf(listing)].one} · ${need ? needText(need) : 'Included'}`
           : 'This source is no longer on the server.'}
       </Meta>
     </li>
@@ -40,6 +45,7 @@ function AddonCheckbox({ addon, checked, onChange }: {
 }) {
   const id = listingId(addon);
   const boxId = `addon-${id}`;
+  const need = listingNeed(addon);
   return (
     <li className="flex items-start gap-2">
       {/* The `1lh` sleeve centers the box on the first line of the label beside it. */}
@@ -47,6 +53,7 @@ function AddonCheckbox({ addon, checked, onChange }: {
         <Checkbox
           id={boxId}
           checked={checked}
+          disabled={Boolean(need)}
           onCheckedChange={(next) => onChange(next === true)}
           aria-label={addon.name || 'Untitled'}
         />
@@ -54,7 +61,7 @@ function AddonCheckbox({ addon, checked, onChange }: {
       <div className="min-w-0">
         <Label htmlFor={boxId} className="block truncate">{addon.name || 'Untitled'}</Label>
         <Meta as="p">
-          {KIND_LABELS[kindOf(addon)].one} · {authorOf(addon)}
+          {KIND_LABELS[kindOf(addon)].one} · {authorOf(addon)}{need ? ` · ${needText(need)}` : ''}
         </Meta>
       </div>
     </li>

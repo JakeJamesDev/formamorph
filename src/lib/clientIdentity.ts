@@ -1,9 +1,13 @@
-import { APP_VERSION } from '@/lib/version';
+import { APP_VERSION } from '@/lib/appVersion';
+import { READABLE_FORMATS } from '@/lib/contentFormat';
 import { BUILD_TARGET } from '@/lib/buildInfo';
 import { urlOf } from '@/lib/fetchTarget';
 
 /** The header every request to the community server carries: the version, a space, the platform. */
 export const CLIENT_HEADER = 'X-Formamorph-Client';
+
+/** The header that names the highest format this build reads per kind, as comma-separated `kind=format`. */
+export const FORMATS_HEADER = 'X-Formamorph-Formats';
 
 /** The code the server answers a route that needs a newer client with, under `426 Upgrade Required`. */
 export const CLIENT_UPDATE_REQUIRED = 'CLIENT_UPDATE_REQUIRED';
@@ -56,13 +60,18 @@ export function clientIdentity(): string {
   return `${APP_VERSION} ${clientPlatform()}`;
 }
 
+/** The formats header's value, from the gate's map. */
+function clientFormats(): string {
+  return Object.entries(READABLE_FORMATS).map(([kind, format]) => `${kind}=${format}`).join(',');
+}
+
 /**
  * Stamp every request to the community server with this build, and watch its replies for the one the
  * server sends a build too old for a route.
  *
  * Wraps `fetch` for the same reason the privacy-refusal watch does: a dozen services call it directly,
  * and asking each of them to add a header and recognize a status code is a dozen places to forget. The
- * header is added to requests to `apiUrl` alone, so nothing else the app fetches carries it.
+ * headers are added to requests to `apiUrl` alone, so nothing else the app fetches carries it.
  *
  * A refused request is still refused. The response is returned untouched and its body is read from a
  * clone, because the caller has its own error to report and the gate is only one feature deep.
@@ -86,6 +95,7 @@ export function watchClientVersion(
     // `fetch` merges an init over it rather than replacing it.
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
     headers.set(CLIENT_HEADER, clientIdentity());
+    headers.set(FORMATS_HEADER, clientFormats());
 
     const response = await previous(input, { ...init, headers });
 

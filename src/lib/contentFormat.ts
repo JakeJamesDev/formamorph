@@ -2,7 +2,7 @@
  * The newer-content gate: whether this app reads a piece of content, from the format its shape needs. Every
  * boundary content enters through asks here before any migrator or parser runs.
  */
-import { APP_VERSION } from './version';
+import { APP_VERSION } from './appVersion';
 import { APP_VERSION_FIELD, FORMAT_FIELD, KIND_FIELD, LEGACY_APP_VERSION_FIELD, stampedFormat } from './contentStamp';
 import { WORLD_FORMAT, WORLD_FORMATS, detectWorldFormat } from './worldFormat';
 import { SAVE_FORMAT, SAVE_FORMATS, detectSaveFormat } from './saveFormat';

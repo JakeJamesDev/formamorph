@@ -3,11 +3,15 @@ import { createRoot } from 'react-dom/client';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { App } from './App';
 import { installSiteEmailMarkerStub } from '@/lib/dev/devEmailMarkerStub';
+import { watchClientVersion } from '@/lib/clientIdentity';
+import { API_BASE_URL } from '@/lib/apiBase';
 import { watchRenameRefusal } from './renameRefusal';
 import './site.css';
 
 // Watches every reply for the rename refusal for the life of the page.
 watchRenameRefusal();
+// Sends this build's version and formats. No refusal dialog: downloads here are files the app gates.
+watchClientVersion(API_BASE_URL, () => {});
 // DEV: `/account?fixture=emailMarker-bounce` or `emailMarker-complaint` shows a marked address.
 if (import.meta.env.DEV) installSiteEmailMarkerStub();
 

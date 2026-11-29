@@ -11,7 +11,8 @@ vi.mock('@/lib/buildInfo', () => ({
   buildSignature: () => '',
 }));
 
-const { CLIENT_HEADER, clientPlatform, watchClientVersion } = await import('@/lib/clientIdentity');
+const { CLIENT_HEADER, FORMATS_HEADER, clientPlatform, watchClientVersion } = await import('@/lib/clientIdentity');
+const { READABLE_FORMATS } = await import('@/lib/contentFormat');
 
 const API = 'https://api.example.test/api';
 
@@ -64,12 +65,26 @@ describe('the client identity header', () => {
     expect(sentHeader(inner)).toBe(`${APP_VERSION} web`);
   });
 
+  it('names the highest format this build reads for every kind, in the form the server parses', async () => {
+    const { inner } = arrange(() => reply(200, { success: true }));
+
+    await fetch(`${API}/worlds`);
+
+    const sent = new Headers(inner.mock.calls[0][1]?.headers).get(FORMATS_HEADER) ?? '';
+    expect(sent).toMatch(/^[a-zA-Z]+=\d+(,[a-zA-Z]+=\d+)*$/);
+    const pairs = Object.fromEntries(sent.split(',').map((pair) => pair.split('=')));
+    expect(pairs).toEqual(Object.fromEntries(Object.entries(READABLE_FORMATS).map(([kind, format]) => [kind, String(format)])));
+    expect(pairs).toHaveProperty('world');
+    expect(pairs).toHaveProperty('mascot');
+  });
+
   it('rides nothing else', async () => {
     const { inner } = arrange(() => reply(200, { success: true }));
 
     await fetch('https://cdn.example.test/asset.webp');
 
     expect(sentHeader(inner)).toBeNull();
+    expect(new Headers(inner.mock.calls[0][1]?.headers).get(FORMATS_HEADER)).toBeNull();
   });
 
   it('leaves the caller its own headers', async () => {

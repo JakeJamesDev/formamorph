@@ -8,8 +8,10 @@ import { CalendarClock, Columns2, RectangleVertical, Pencil, Heart, HeartOff, Pi
 import { PinnedMark } from "@/components/community/PinnedMark";
 import { SupporterUntilMark } from "@/components/community/SupporterUntilMark";
 import { canHaveEndDate } from "@/lib/supporterEndDate";
-import { SupporterListingButton } from "@/components/community/SupporterListingButton";
+import { SupporterListingButton, SupporterNeedsVersion } from "@/components/community/SupporterListingButton";
 import { isSupporterOnly } from "@/lib/supporterListingAction";
+import { NeedsVersion } from "@/components/NeedsVersion";
+import { listingNeed, offeredState, requiredSourceNeed } from "@/lib/listingFormat";
 import { isPinned } from "@/lib/pinning";
 import { WorldIcon } from '@/lib/elementIcons';
 import { ActionIcon } from "@/lib/actionIcons";
@@ -183,6 +185,8 @@ export function RemoteWorldDetailsModal({
   // against a server that predates them, which leaves their surfaces off rather than wrong.
   const [associations, setAssociations] = useState<WorldAssociation[] | undefined>(undefined);
   const [listingVisibility, setListingVisibility] = useState<ListingVisibility | undefined>(undefined);
+  // The format the listing read answered with, which outranks the catalog row's. A cached read never sets it.
+  const [freshFormat, setFreshFormat] = useState<number | undefined>(undefined);
   // The author's waiting update as the listing read says, undefined until it answers.
   const [pendingUpdate, setPendingUpdate] = useState<PendingUpdate | null | undefined>(undefined);
   const [tab, setTab] = useState<ChangelogTab>('comments');
@@ -372,6 +376,7 @@ export function RemoteWorldDetailsModal({
       onAnonymousLikes?.(fresh.details.anonymousLikes);
       // Read now, never from the disk cache: a marker clears when the likes behind it age out.
       setFreshLikesMarker(fresh.details.likesMarker);
+      setFreshFormat(fresh.details.format);
       apply(fresh.details);
     } else if (fresh.status === 'gone' || !cached) {
       apply(null);
@@ -399,6 +404,7 @@ export function RemoteWorldDetailsModal({
       setModelLicense(undefined);
       setAssociations(undefined);
       setListingVisibility(undefined);
+      setFreshFormat(undefined);
       setPendingUpdate(undefined);
       setFreshLikesMarker(undefined);
       tabPickedRef.current = false;
@@ -530,19 +536,34 @@ export function RemoteWorldDetailsModal({
     </Tip>
   );
 
+  // Shown only where the shell installs; the website's downloads are files.
+  const installs = capabilities.localLibrary && Boolean(onContextualDownload);
+  const need = world && installs
+    ? listingNeed(freshFormat === undefined ? world : { ...world, format: freshFormat })
+      ?? requiredSourceNeed(world, downloadPlan.dependencies)
+    : undefined;
+  const supporter = world && {
+    world, kind: kindOf(world), signedIn: isAuthenticated, downloadState: downloadStateForWorld(world),
+  };
+  const needLine = need && <NeedsVersion kind={need.kind} format={need.format} subject={need.subject} inline />;
+  // Drawn after the whole action block, so no button moves for it.
+  const needState = world && needLine && (isSupporterOnly(world) && supporter
+    ? <SupporterNeedsVersion {...supporter}>{needLine}</SupporterNeedsVersion>
+    : needLine);
+
   const actions = world && (() => {
     // A Supporter-only listing has no plain download; the in-app shell gets Install, Patreon or Sign In.
     if (isSupporterOnly(world)) {
       return capabilities.localLibrary && onContextualDownload
         ? <SupporterListingButton
           world={world} kind={kindOf(world)} signedIn={isAuthenticated} onSignIn={onGuestLike} variant="details"
-          downloadState={downloadStateForWorld(world)}
+          downloadState={downloadStateForWorld(world)} need={need}
           onDownload={(target, state) => onContextualDownload(target, state, downloadPlan.plan)}
         />
         : null;
     }
     // Mirror the contextual card button (none/refresh/update), icon and all.
-    const dlState = downloadStateForWorld(world);
+    const dlState = offeredState(downloadStateForWorld(world), need);
     const progress = downloadProgress[world._id || world.id];
     // While downloading, swap the button for a status bar (-1 ⇒ size unknown).
     if ((capabilities.localLibrary || capabilities.deviceDownloads) && progress !== undefined) {
@@ -564,6 +585,7 @@ export function RemoteWorldDetailsModal({
     const download = (
       <WorldActionButton
         tone="sky"
+        disabled={Boolean(need)}
         onClick={() => onContextualDownload?.(world, dlState, downloadPlan.plan)}
       >
         <Icon className="mr-2 h-4 w-4" /> {label}{extras}
@@ -700,6 +722,7 @@ export function RemoteWorldDetailsModal({
                 omitEmptyDescription={kindOf(world) === 'model'}
                 tags={portrait ? undefined : world.tags}
                 thumbnail={portrait ? (
+                  <div className="space-y-2">
                   <div className="flex gap-4" data-layout="split">
                     <div className="w-2/5 shrink-0">{art}</div>
                     <div className="min-w-0 flex-1 flex flex-col gap-4 [container-type:inline-size]">
@@ -710,8 +733,11 @@ export function RemoteWorldDetailsModal({
                       {actions && <div className="mt-auto">{actions}</div>}
                     </div>
                   </div>
+                  {/* Under the row, so the button keeps its pin to the art's bottom edge. */}
+                  {needState}
+                  </div>
                 ) : art}
-                actions={portrait ? null : actions}
+                actions={portrait ? null : needState ? <div className="space-y-2">{actions}{needState}</div> : actions}
                 meta={
                   <div className="grid grid-cols-2 gap-4" data-testid="details-meta">
                     {/* Only its author and the staff ever open an unlisted listing, so it says plainly

@@ -39,6 +39,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Save files that need a newer Formamorph are refused at import, and such saves show as locked in Load Game.** A locked save offers Update, Export and Delete, and loads once you update.
   - **Entities and dictionaries that need a newer Formamorph are refused at import and download, and show as locked tiles.** A world that requires one is refused whole, and such an add-on is skipped and reported. Entities and dictionaries you export or publish now record the oldest version that opens them.
   - **Worlds, entities, dictionaries and saves in your library now record the oldest Formamorph version that opens them.** Restore a backup or merge a profile into an older version, and anything it can't open stays locked.
+  - **Community Creations marks listings that need a newer Formamorph, disables their Download, and offers Update.** A copy you already have offers no update that you can't open. Older released versions now get the Update Required dialog for content they can't read.
 - **🛠️ Developer tooling**
   - **`narration-layout-probe.mjs` measures whether moving the changing scene blocks after history costs narration quality.** It replays captured requests in three layouts and reports the shared prefix between turns, reply metrics, and blind pairs for judging.
 
