@@ -1,0 +1,16 @@
+root HelpPresetFile
+AIRequestType = "character" | "choices" | "descriptionBridge" | "descriptionSummary" | "diary" | "director" | "discoverEntity" | "entityLocation" | "help" | "imageTags" | "inventory" | "locationChange" | "milestoneSelect" | "narratedMove" | "narration" | "openingTime" | "sceneTags" | "statUpdates" | "storyboard" | "summary" | "thinking" | "timePassed" | "weather"
+HelpPresetFile = { appVersion: string; formamorphKind: "helpPreset"; format: number; functions: { [key: string]: HelpPresetFileFunction }; name: string; options: HelpPresetOptions; prompts: HelpPromptTexts; readWorld: false | true; tools: HelpPresetFileTool[] }
+HelpPresetFileFunction = { enabled: false | true; maxCalls: number }
+HelpPresetFileTool = { enabled: false | true; tool: Tool }
+HelpPresetOptions = { answer: HelpRequestOptions; create: HelpRequestOptions; intent: HelpRequestOptions; lookup: HelpRequestOptions; pick: HelpRequestOptions }
+HelpPromptTexts = { answer: string; code: string; create: string; intent: string; lookup: string; pick: string; worldEditor: string; worldGame: string }
+HelpRequestOptions = { maxTokens: number; repetitionPenalty: number; temperature: number }
+Intent = "Chat" | "Code" | "Create" | "Help" | "World"
+Tool = { callLimit?: number | undefined; description: string; emptyResult: string; handler: ToolHandler; id: string; intents?: Intent[] | undefined; name: string; offeredTo: AIRequestType[]; params: ToolParam[] }
+ToolHandler = ToolScriptHandler | { body: string; kind: "template" } | { kind: "lookup"; param: string; returns: "full" | "summary"; source: ToolLookupSource }
+ToolLookupSource = "dictionary" | "entities" | "locations" | "memories"
+ToolParam = { description: string; name: string; options: string[]; required: false | true; type: ToolParamType }
+ToolParamType = "boolean" | "enum" | "number" | "string"
+ToolScriptHandler = { code: string; kind: "script"; reply?: string | undefined; stack?: false | true | undefined; timing?: "after" | "call" | "output" | undefined }
+written functions keys: read_guide, roll, test_script

@@ -1,0 +1,9 @@
+root MascotCardData
+DissolveTuning = { durationMs: number }
+JellyTuning = { durationMs: number; overshoot: number; settle: number; squash: number }
+MascotCardData = { appVersion: string; formamorphKind: "mascot"; format: number; images: string[]; name?: string | undefined; rig: MascotCardRig }
+MascotCardLayer = { enabled: false | true; id: string; images: number[]; kind: "expression" | "state"; name: string }
+MascotCardRig = { base: number; layers: MascotCardLayer[]; mask: MascotMask | null; picks: { idle: MascotPick; initial: MascotPick; thinking: MascotPick }; transition: MascotTransition; voice: string }
+MascotMask = { height: number; width: number; x: number; y: number }
+MascotPick = { expression: null | string; state: null | string }
+MascotTransition = { dissolve: DissolveTuning; jelly: JellyTuning; mode: "dissolve" | "jelly" | "none" }

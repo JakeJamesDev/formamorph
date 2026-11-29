@@ -1,0 +1,7 @@
+root StatTemplatePack
+CodeTemplate = TemplateFields & { kind: "itemScript"; timings: ItemScriptTiming[] } | TemplateFields & { kind: "script"; timings: ScriptTiming[] } | TemplateFields & { kind: "worldScript"; timings: ScriptTiming[] } | TemplateFields & { kind: "worldTool"; timings: ToolScriptTiming[] }
+ItemScriptTiming = "equipped" | "gained" | "lost" | "unequipped" | "used"
+ScriptTiming = "after" | "before" | "eachTurn" | "equipped" | "gained" | "lost" | "output" | "start" | "switch" | "unequipped" | "used"
+StatTemplatePack = { appVersion: string; formamorphKind: "statTemplatePack"; format: number; templates: CodeTemplate[] }
+TemplateFields = { code: string; description: string; id: string; name: string }
+ToolScriptTiming = "after" | "call" | "output"

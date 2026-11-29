@@ -1,0 +1,10 @@
+root ToolPack
+AIRequestType = "character" | "choices" | "descriptionBridge" | "descriptionSummary" | "diary" | "director" | "discoverEntity" | "entityLocation" | "help" | "imageTags" | "inventory" | "locationChange" | "milestoneSelect" | "narratedMove" | "narration" | "openingTime" | "sceneTags" | "statUpdates" | "storyboard" | "summary" | "thinking" | "timePassed" | "weather"
+Intent = "Chat" | "Code" | "Create" | "Help" | "World"
+Tool = { callLimit?: number | undefined; description: string; emptyResult: string; handler: ToolHandler; id: string; intents?: Intent[] | undefined; name: string; offeredTo: AIRequestType[]; params: ToolParam[] }
+ToolHandler = ToolScriptHandler | { body: string; kind: "template" } | { kind: "lookup"; param: string; returns: "full" | "summary"; source: ToolLookupSource }
+ToolLookupSource = "dictionary" | "entities" | "locations" | "memories"
+ToolPack = { appVersion: string; formamorphKind: "toolPack"; format: number; tools: Tool[] }
+ToolParam = { description: string; name: string; options: string[]; required: false | true; type: ToolParamType }
+ToolParamType = "boolean" | "enum" | "number" | "string"
+ToolScriptHandler = { code: string; kind: "script"; reply?: string | undefined; stack?: false | true | undefined; timing?: "after" | "call" | "output" | undefined }
