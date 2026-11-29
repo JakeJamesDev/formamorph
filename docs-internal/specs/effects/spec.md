@@ -84,7 +84,7 @@ A new world entry, the **Effect**: a named condition that an entity holds for a 
 
 **World shape** ⚠️ export-shape change
 
-- The world gains an Effects list. An Effect holds: id, name, description, hidden, tell-narrator, tags, stack mode, max copies (Stack only), default duration, stat rows, trait rows, and an optional tick script.
+- The world gains an Effects list. An Effect holds: id, name, description, hidden, tell-narrator, tags, stack mode, max copies (Stack only), default duration, stat rows, trait rows, and optional Each Turn scripts (R28).
 - A stat row is an item stat row without its timing: stat id, facet (value, min, max, regen), amount.
 - A trait row is a trait id.
 - An item's After Use section gains an "apply Effect" row: Effect id plus an optional duration override.
@@ -195,5 +195,6 @@ A good test drives the module through its public input and checks its output: le
 - Both export-shape changes need the reminder in the response every time they are touched.
 - The migration touches shipped data (timed rows shipped in v3.6.0). The user chose it (Q15).
 - "effects" as a lowercase word already describes item rows in docs. User docs (`docs/World-Editor-Items.md`) need an update where they describe timed After Use rows.
-</content>
-</invoke>
+- Renames and Find All Uses for Effect scripts landed outside the tickets, as 596691119 and 27a4c3871, from side sessions ticket 05 started. They close ticket 08's first two criteria.
+- Named follow-ups, not built: a World Tool's saved writes carry no Effect writes, so a stat re-roll that replays a World Tool drops its Effect calls (a save-shape change); `loadGame` takes ten positional parameters; `TimedEffectView` keeps the old "timed" name and fields.
+- Known re-roll gaps: R32's window case, and During AI Output writes, which the stat re-roll drops (turn-landing ticket 06).

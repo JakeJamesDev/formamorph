@@ -10,7 +10,7 @@ Model rationale: migrates shipped world and save data (timed rows shipped in v3.
 
 ## What to build
 
-Every item's timed After Use rows become Effects on load. Rows sharing a duration group into one Effect named after the item (with a duration suffix when an item has more than one group), Refresh mode, visible, told to the narrator. The item gets an apply-Effect row in their place. Permanent After Use rows stay on the item. Migrated ids derive from the item id and the group. A save with running timed rows loads them as Effect Copies with the same end time and value deltas. The item settle drops its timed path. The four bundled worlds with timed rows are migrated in place.
+Every item's timed After Use rows become Effects on load. Rows sharing a duration group into one Effect named after the item (with a duration suffix when an item has more than one group), Refresh mode, visible, told to the narrator. The item gets an apply-Effect row in their place. Permanent After Use rows stay on the item. Migrated ids derive from the item id and the group. A save with running timed rows loads them as Effect Copies with the same end time and value deltas. The item settle drops its timed path. Emberwatch, the one bundled world with timed rows, is migrated in place.
 
 ## Acceptance criteria
 

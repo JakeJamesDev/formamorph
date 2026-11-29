@@ -10,7 +10,7 @@ Model rationale: contained rules inside the settle module ticket 01 builds, plus
 
 ## What to build
 
-Each Effect picks a stack mode: Refresh, Extend or Stack. Extend adds the new duration to the time left. Stack adds a separate copy with its own timer and rows, up to an optional max; at the cap the oldest copy ends and the new one starts. Permanent stays Permanent under every mode. The Effects list shows a copy count for stacked Effects.
+Each Effect picks a stack mode: Refresh, Extend or Stack. Extend adds the new duration to the time left. Stack adds a separate copy with its own timer and rows, up to an optional max; at the cap the oldest copy ends and the new one starts. Permanent stays Permanent under Refresh and Extend; the Stack cap ends the oldest copy, Permanent or not (R24). The Effects list shows a copy count for stacked Effects.
 
 ## Acceptance criteria
 
