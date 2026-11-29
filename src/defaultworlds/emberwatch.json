@@ -3187,9 +3187,6 @@
           "statId": "health",
           "facet": "value",
           "timing": "used",
-          "duration": {
-            "kind": "permanent"
-          },
           "amount": 30,
           "op": "add"
         }
@@ -3210,26 +3207,19 @@
       "imageTags": "paper packet, gray ash, clay cup, steam, chapel candlelight, still life",
       "value": 25,
       "currencyId": "emberwatch-coin",
-      "statEffects": [
-        {
-          "id": "b5248ba2-8760-4ef3-83b0-b173f629ff93",
-          "statId": "faith",
-          "facet": "regen",
-          "timing": "used",
-          "duration": {
-            "kind": "time",
-            "hours": 8
-          },
-          "amount": 3,
-          "op": "add"
-        }
-      ],
+      "statEffects": [],
       "traitEffects": [],
       "equipRequires": [],
       "uses": 1,
       "whenEmpty": {
         "kind": "gone"
-      }
+      },
+      "effectApplies": [
+        {
+          "id": "effect-317d78d14d15be2b-apply",
+          "effectId": "effect-317d78d14d15be2b"
+        }
+      ]
     },
     {
       "id": "6906b031-b1c0-476c-9d67-49f18598aa14",
@@ -3513,9 +3503,6 @@
           "statId": "health",
           "facet": "value",
           "timing": "used",
-          "duration": {
-            "kind": "permanent"
-          },
           "amount": 10,
           "op": "add"
         }
@@ -3603,9 +3590,6 @@
           "statId": "health",
           "facet": "value",
           "timing": "used",
-          "duration": {
-            "kind": "permanent"
-          },
           "amount": 5,
           "op": "add"
         }
@@ -3626,26 +3610,19 @@
       "imageTags": "clay pot, gray salve, herbs, wolfsbane, cottage table, still life",
       "value": 120,
       "currencyId": "emberwatch-coin",
-      "statEffects": [
-        {
-          "id": "765a73f1-eae3-4011-aa6a-c77376d41c3b",
-          "statId": "health",
-          "facet": "regen",
-          "timing": "used",
-          "duration": {
-            "kind": "time",
-            "hours": 24
-          },
-          "amount": 2,
-          "op": "add"
-        }
-      ],
+      "statEffects": [],
       "traitEffects": [],
       "equipRequires": [],
       "uses": 1,
       "whenEmpty": {
         "kind": "gone"
-      }
+      },
+      "effectApplies": [
+        {
+          "id": "effect-75218b7198410983-apply",
+          "effectId": "effect-75218b7198410983"
+        }
+      ]
     },
     {
       "id": "6fe39b61-e6c0-42bf-9f32-61f01087d666",
@@ -3848,22 +3825,18 @@
       "currencyId": "emberwatch-coin",
       "stackable": false,
       "statEffects": [],
-      "traitEffects": [
-        {
-          "id": "b244c0f1-86e5-47de-8159-35d90bb54b1b",
-          "traitId": "b9a0e391-0b61-5a06-bff1-79949753d8a8",
-          "timing": "used",
-          "duration": {
-            "kind": "time",
-            "hours": 8
-          }
-        }
-      ],
+      "traitEffects": [],
       "equipRequires": [],
       "uses": 1,
       "whenEmpty": {
         "kind": "gone"
-      }
+      },
+      "effectApplies": [
+        {
+          "id": "effect-3630707b638e7ff9-apply",
+          "effectId": "effect-3630707b638e7ff9"
+        }
+      ]
     },
     {
       "id": "8f7fcfb8-3c7f-4b09-ab6c-f3679c444975",
@@ -4649,6 +4622,60 @@
           }
         ]
       }
+    }
+  ],
+  "effects": [
+    {
+      "id": "effect-317d78d14d15be2b",
+      "name": "Ember Ash Tea",
+      "description": "",
+      "duration": {
+        "kind": "time",
+        "hours": 8
+      },
+      "statRows": [
+        {
+          "id": "b5248ba2-8760-4ef3-83b0-b173f629ff93",
+          "statId": "faith",
+          "facet": "regen",
+          "amount": 3
+        }
+      ],
+      "traitRows": []
+    },
+    {
+      "id": "effect-75218b7198410983",
+      "name": "Grave Chill Salve",
+      "description": "",
+      "duration": {
+        "kind": "time",
+        "hours": 24
+      },
+      "statRows": [
+        {
+          "id": "765a73f1-eae3-4011-aa6a-c77376d41c3b",
+          "statId": "health",
+          "facet": "regen",
+          "amount": 2
+        }
+      ],
+      "traitRows": []
+    },
+    {
+      "id": "effect-3630707b638e7ff9",
+      "name": "Maelis's Ward Scroll",
+      "description": "",
+      "duration": {
+        "kind": "time",
+        "hours": 8
+      },
+      "statRows": [],
+      "traitRows": [
+        {
+          "id": "b244c0f1-86e5-47de-8159-35d90bb54b1b",
+          "traitId": "b9a0e391-0b61-5a06-bff1-79949753d8a8"
+        }
+      ]
     }
   ]
 }

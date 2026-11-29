@@ -10,7 +10,7 @@ import { playedEntityIds } from '@/lib/scope';
 import { formatStatDelta } from '@/lib/statBar';
 import type {
   AppliedItemEffect, CodeBounds, EntityStatValues, Item, ItemInstance, ItemInstanceWhere, ItemEffectLedger, ItemStatEffect,
-  ItemStatFacet, PersonaRef, PlayerStat, TimedItemEffect, Trait,
+  ItemStatFacet, PersonaRef, PlayerStat, Trait,
 } from '@/types';
 
 /** One use of an authored item: what starts its After Use effects on the Item Instance's owner. */
@@ -37,8 +37,6 @@ export interface ItemEffectState {
   ledger: ItemEffectLedger | undefined;
   /** The uses to start this settle. */
   itemUses?: readonly ItemUse[];
-  /** The story clock's `gameTime`. Absent: no timed effect ends. */
-  now?: number;
 }
 
 /** One stat facet an item effect moved, for the log. */
@@ -56,8 +54,6 @@ export interface ItemEffectResult {
   changes: ItemEffectChange[];
   /** One line per row whose owner lacks its stat (Q50). */
   diagnostics: string[];
-  /** The keys of the timed stat effects that ended because their item or owner no longer exists. */
-  orphaned: string[];
 }
 
 /** Each owner's stat traits in force, which bounds derive from. */
@@ -113,18 +109,9 @@ function wantedSources(instances: readonly ItemInstance[], items: ReadonlyMap<st
   return wanted;
 }
 
-/** The stat row a timed effect runs. */
-const timedRow = (entry: TimedItemEffect, items: ReadonlyMap<string, Item>) =>
-  items.get(entry.itemId)?.statEffects.find((row) => row.id === entry.rowId && row.op === 'add');
-
-/** The trait row a timed effect runs. */
-export const timedTraitRow = (entry: TimedItemEffect, items: ReadonlyMap<string, Item>) =>
-  items.get(entry.itemId)?.traitEffects.find((row) => row.id === entry.rowId);
-
-/** What the sources in `applied` and the running timed stat effects add to each of one owner's bounds, by stat id. */
-function boundDeltas(
-  applied: Readonly<Record<string, AppliedItemEffect>>, timed: Readonly<Record<string, TimedItemEffect>>, ownerId: string,
-  items: ReadonlyMap<string, Item>,
+/** What the sources in `applied` add to each of one owner's bounds, by stat id. */
+export function itemBoundDeltas(
+  applied: Readonly<Record<string, AppliedItemEffect>>, ownerId: string, items: ReadonlyMap<string, Item>,
 ): Map<string, CodeBounds> {
   const out = new Map<string, CodeBounds>();
   const add = (row: ItemStatEffect) => {
@@ -136,18 +123,11 @@ function boundDeltas(
   for (const entry of Object.values(applied)) {
     if (entry.ownerId === ownerId) for (const row of rowsOf(items.get(entry.itemId), entry.timing)) add(row);
   }
-  for (const entry of Object.values(timed)) {
-    const row = entry.row === 'stat' && entry.ownerId === ownerId ? timedRow(entry, items) : undefined;
-    if (row) add(row);
-  }
   return out;
 }
 
-/** The key a running After Use row has on its owner. A second use finds it (Q64). */
-export const timedKey = (ownerId: string, itemId: string, rowId: string): string => `${ownerId}:${itemId}:${rowId}`;
-
 /** `stats` carrying exactly `deltas` as their item bound deltas. */
-function withItemDeltas(stats: readonly PlayerStat[], deltas: ReadonlyMap<string, CodeBounds>): PlayerStat[] {
+export function withItemDeltas(stats: readonly PlayerStat[], deltas: ReadonlyMap<string, CodeBounds>): PlayerStat[] {
   return stats.map((stat) => {
     const delta = deltas.get(stat.id);
     const { itemDelta: _old, ...rest } = stat;
@@ -171,8 +151,6 @@ export function settleItemEffects(state: ItemEffectState, world: ItemEffectWorld
   let entityStats = state.entityStats;
   const applied: Record<string, AppliedItemEffect> = { ...state.ledger?.applied };
   const firstObtained: Record<string, string[]> = { ...state.ledger?.firstObtained };
-  const timed: Record<string, TimedItemEffect> = { ...state.ledger?.timed };
-  const orphaned: string[] = [];
   const changes: ItemEffectChange[] = [];
   const diagnostics: string[] = [];
   const wanted = wantedSources(state.instances, items, world, entityStats);
@@ -181,7 +159,7 @@ export function settleItemEffects(state: ItemEffectState, world: ItemEffectWorld
   const settleOwner = (ownerId: string, deltas: Map<string, number>, followCap: boolean): Record<string, number> => {
     const stats = entityStats[ownerId];
     if (!stats) return {};
-    const derived = deriveEffectiveStats(withItemDeltas(stats, boundDeltas(applied, timed, ownerId, items)), traitsOf(ownerId));
+    const derived = deriveEffectiveStats(withItemDeltas(stats, itemBoundDeltas(applied, ownerId, items)), traitsOf(ownerId));
     const next = settleValues(stats, derived, deltas, followCap);
     entityStats = { ...entityStats, [ownerId]: next };
     return movement(stats, next);
@@ -242,7 +220,7 @@ export function settleItemEffects(state: ItemEffectState, world: ItemEffectWorld
         baseRegen: (stat.baseRegen ?? stat.regen ?? 0) + sum('regen'),
       };
     });
-    const derived = deriveEffectiveStats(withItemDeltas(rebased, boundDeltas(applied, timed, ownerId, items)), traitsOf(ownerId));
+    const derived = deriveEffectiveStats(withItemDeltas(rebased, itemBoundDeltas(applied, ownerId, items)), traitsOf(ownerId));
     const next = settleValues(stats, derived, valueRowDeltas(rows), true);
     entityStats = { ...entityStats, [ownerId]: next };
     logMoves(seenItemName(item, seen), ownerId, movement(stats, next), rows.filter((row) => row.facet !== 'value'), 1);
@@ -259,53 +237,19 @@ export function settleItemEffects(state: ItemEffectState, world: ItemEffectWorld
     applyForGood(ownerId, item, ownedRows(item, ownerId, rowsOf(item, 'firstObtain'), isUnidentified(instance)), instanceSighting(instance));
   }
 
-  // A timed effect ends once the clock reaches its end, or once its item or owner is gone, and reverses what it moved.
-  for (const [key, entry] of Object.entries(timed)) {
-    if (entry.row !== 'stat') continue;
-    const row = timedRow(entry, items);
-    const gone = !row || !entityStats[entry.ownerId];
-    if (!gone && !(state.now !== undefined && state.now >= entry.endsAt)) continue;
-    delete timed[key];
-    if (gone) orphaned.push(key);
-    const moved = settleOwner(entry.ownerId, negated(Object.entries(entry.values ?? {})), false);
-    const item = items.get(entry.itemId);
-    logMoves(item ? seenItemName(item, entry) : null, entry.ownerId, moved, row && row.facet !== 'value' ? [row] : [], -1);
-  }
-
-  // A use starts each After Use row; a row already running restarts its timer instead (Q64).
+  // A use applies each After Use row for good; timed work is an Effect the item applies.
   for (const itemUse of state.itemUses ?? []) {
     const item = items.get(itemUse.itemId);
     const ownerId = item ? statOwnerOf(itemUse.where, world, entityStats) : null;
     if (!item || ownerId === null) continue;
-    const forGood: ItemStatEffect[] = [];
-    for (const row of ownedRows(item, ownerId, rowsOf(item, 'used'), !!itemUse.unidentified)) {
-      if (row.duration?.kind !== 'time') {
-        forGood.push(row);
-        continue;
-      }
-      const key = timedKey(ownerId, item.id, row.id);
-      const endsAt = (state.now ?? 0) + row.duration.hours;
-      if (timed[key]) {
-        timed[key] = { ...timed[key], endsAt };
-        continue;
-      }
-      timed[key] = {
-        row: 'stat', ownerId, itemId: item.id, rowId: row.id, endsAt, values: {},
-        ...storedSighting(itemUse),
-      };
-      const values = settleOwner(ownerId, valueRowDeltas([row]), true);
-      timed[key] = { ...timed[key], values };
-      logMoves(seenItemName(item, itemUse), ownerId, values, row.facet === 'value' ? [] : [row], 1);
-    }
-    applyForGood(ownerId, item, forGood, itemUse);
+    applyForGood(ownerId, item, ownedRows(item, ownerId, rowsOf(item, 'used'), !!itemUse.unidentified), itemUse);
   }
 
   const ledger: ItemEffectLedger = {
     ...(Object.keys(applied).length && { applied }),
     ...(Object.keys(firstObtained).length && { firstObtained }),
-    ...(Object.keys(timed).length && { timed }),
   };
-  return { entityStats, ledger, changes, diagnostics, orphaned };
+  return { entityStats, ledger, changes, diagnostics };
 }
 
 export const FACET_LABEL: Record<ItemStatFacet, (name: string) => string> = {
@@ -324,12 +268,12 @@ export function itemEffectLine(change: ItemEffectChange, resolve: (text: string)
   return `${item}: ${FACET_LABEL[change.facet](resolve(change.statName))} ${amount}`;
 }
 
-/** One running timed effect as the panel shows it. */
+/** One held Effect as the panel's Effects list shows it. */
 export interface TimedEffectView {
   key: string;
-  /** Null for a use from a hidden Item Instance (Q63); the unidentified face for an unidentified one. */
+  /** The name the copy goes by. */
   itemName: string | null;
-  /** "Strength +2", or the granted trait's name. Empty for an Effect that moves no stat. */
+  /** "Strength +2, Max Health +5". Empty for an Effect that moves no stat. */
   effect: string;
   /** Null = Permanent. */
   hoursLeft: number | null;
@@ -340,35 +284,6 @@ export const soonestEnd = (a: Pick<TimedEffectView, 'hoursLeft'>, b: Pick<TimedE
   if (a.hoursLeft === null || b.hoursLeft === null) return (a.hoursLeft === null ? 1 : 0) - (b.hoursLeft === null ? 1 : 0);
   return a.hoursLeft - b.hoursLeft;
 };
-
-/** The names a timed effect's row reads on its owner. */
-export interface TimedEffectNames {
-  stat: (ownerId: string, statId: string) => string;
-  trait: (ownerId: string, traitId: string) => string;
-}
-
-/** The timed effects running on `ownerIds`, soonest end first (Q40). */
-export function timedEffectViews(
-  ledger: ItemEffectLedger | undefined, items: readonly Item[], ownerIds: readonly string[], now: number, names: TimedEffectNames,
-): TimedEffectView[] {
-  const byId = new Map(items.map((item) => [item.id, item]));
-  const views: TimedEffectView[] = [];
-  for (const [key, entry] of Object.entries(ledger?.timed ?? {})) {
-    const item = byId.get(entry.itemId);
-    if (!item || !ownerIds.includes(entry.ownerId)) continue;
-    let effect: string | null = null;
-    if (entry.row === 'stat') {
-      const row = timedRow(entry, byId);
-      const amount = row && formatStatDelta(row.amount);
-      if (row && amount) effect = `${FACET_LABEL[row.facet](names.stat(entry.ownerId, row.statId))} ${amount}`;
-    } else {
-      const row = timedTraitRow(entry, byId);
-      if (row) effect = names.trait(entry.ownerId, row.traitId);
-    }
-    if (effect) views.push({ key, itemName: seenItemName(item, entry), effect, hoursLeft: Math.max(0, entry.endsAt - now) });
-  }
-  return views.sort(soonestEnd);
-}
 
 /** Every log line of one settle: each change, then each diagnostic. */
 export const itemEffectLog = (result: Pick<ItemEffectResult, 'changes' | 'diagnostics'>, resolve?: (text: string) => string): string[] => [

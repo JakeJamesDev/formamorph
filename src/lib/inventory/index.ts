@@ -9,15 +9,15 @@ import { slotsInForce, type BodyWorld } from '@/lib/bodies';
 import { inCast, playsAs } from '@/lib/owners';
 import { optionPlacements } from '@/lib/worldOptions';
 import type {
-  Entity, GameLocation, Item, ItemInstance, ItemInstanceState, ItemInstanceVisibility, ItemInstanceWhere, ItemEffectLedger, ItemRef, ItemScriptTiming, PersonaRef, Placement,
+  Entity, GameLocation, Item, ItemInstance, ItemInstanceState, ItemInstanceVisibility, ItemInstanceWhere, ItemRef, ItemScriptTiming, PersonaRef, Placement,
   InventoryUseAfter, RuntimeItem, Slot, WorldOption, WorldOptionValues,
 } from '@/types';
 import type { ItemEventArgs, TriggerCause, TriggerPurchase } from '@/lib/triggerArgs';
-import { timedTraitRow, type ItemUse } from './effects';
+import type { ItemUse } from './effects';
 
 export {
-  itemEffectLine, itemEffectLog, settleItemEffects, soonestEnd, timedEffectViews, timedKey, type ItemUse, type ItemEffectChange,
-  type TimedEffectNames, type TimedEffectView, type ItemEffectResult, type ItemEffectWorld, type OwnerStatTraits,
+  itemBoundDeltas, itemEffectLine, itemEffectLog, settleItemEffects, soonestEnd, withItemDeltas, type ItemUse, type ItemEffectChange,
+  type TimedEffectView, type ItemEffectResult, type ItemEffectWorld, type OwnerStatTraits,
 } from './effects';
 export {
   applyInventoryPass, inventoryPassSchema, itemNameKey, parseInventoryLines, parseInventoryReply, INVENTORY_JSON_FORMAT,
@@ -501,21 +501,6 @@ const isOrphan = (instance: ItemInstance, targets: InstanceTargets): boolean => 
     case 'location': return !targets.locationIds.has(instance.where.id);
   }
 };
-
-/** `ledger` without the timed trait rows whose item, row or owner entity no longer exists, and their keys. Timed
- *  stat rows drop in the stat settle, which reverses what they moved. */
-export function withoutOrphanTimedTraits(
-  ledger: ItemEffectLedger, targets: Pick<InstanceTargets, 'entityIds'>, items: readonly Item[],
-): { ledger: ItemEffectLedger; dropped: string[] } {
-  const byId = new Map(items.map((item) => [item.id, item]));
-  const dropped = Object.entries(ledger.timed ?? {})
-    .filter(([, e]) => e.row === 'trait' && (!timedTraitRow(e, byId) || !targets.entityIds.has(e.ownerId)))
-    .map(([key]) => key);
-  if (!dropped.length) return { ledger, dropped };
-  const timed = Object.fromEntries(Object.entries(ledger.timed ?? {}).filter(([key]) => !dropped.includes(key)));
-  const { timed: _old, ...rest } = ledger;
-  return { ledger: Object.keys(timed).length ? { ...rest, timed } : rest, dropped };
-}
 
 /** `instances` without the ones whose item, owner entity or location no longer exists (Q60), and the dropped ones.
  *  The same array when none is dropped. */

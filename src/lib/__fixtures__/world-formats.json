@@ -36,6 +36,8 @@
     { "format": 1, "signal": "an unrelated instances name", "world": { "worldOverview": { "name": "W" }, "stats": [{ "id": "s", "name": "S", "code": "const pool = { instances: [] }; return pool.instances.length;" }] } },
     { "format": 14, "signal": "weather and opening Conditions", "world": { "worldOverview": { "name": "W" }, "traits": [{ "id": "t", "name": "T", "requires": [{ "all": [{ "kind": "weather", "weather": ["rain"] }] }] }] } },
     { "format": 14, "signal": "Not on a time Condition", "world": { "worldOverview": { "name": "W" }, "traits": [{ "id": "t", "name": "T", "requires": [{ "all": [{ "kind": "time", "dayparts": ["night"], "not": true }] }] }] } },
-    { "format": 14, "signal": "Layered Images and masks", "world": { "worldOverview": { "name": "W", "mediaList": { "m": { "id": "m", "name": "M", "kind": "layered", "layers": [] } } } } }
+    { "format": 14, "signal": "Layered Images and masks", "world": { "worldOverview": { "name": "W", "mediaList": { "m": { "id": "m", "name": "M", "kind": "layered", "layers": [] } } } } },
+    { "format": 15, "signal": "Effects", "world": { "worldOverview": { "name": "W" }, "effects": [{ "id": "e", "name": "E" }] } },
+    { "format": 15, "signal": "Effects", "world": { "worldOverview": { "name": "W" }, "items": [{ "id": "i", "name": "I", "effectApplies": [{ "id": "a", "effectId": "e" }] }] } }
   ]
 }

@@ -181,6 +181,11 @@ export const WORLD_FORMATS: readonly WorldFormatEntry[] = [
       } },
     ],
   },
+  {
+    format: 15,
+    release: '3.9.1',
+    signals: [{ name: 'Effects', test: (s) => someObject(s, (o, key) => (key === '' && nonEmpty(o.effects)) || (key === 'items' && nonEmpty(o.effectApplies))) }],
+  },
 ];
 
 /** The world signal `name` of world format `format`; throws when there is none, so a rename cannot drop it. */

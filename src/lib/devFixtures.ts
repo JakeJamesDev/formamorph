@@ -155,8 +155,8 @@ const devBackingItem = (id: string, name: string): Item => ({ id, name, playerDe
 const devItems = (valueStatId: string | undefined): Item[] => [
   {
     id: 'dev-item-tonic', name: 'Healing Tonic', playerDescription: 'A small corked bottle of red tonic.', uses: 1,
-    value: 5, currencyId: DEV_NAME_CURRENCY, traitEffects: [], equipRequires: [],
-    statEffects: [{ id: 'dev-effect-tonic', statId: 'dev-vigor', facet: 'value', timing: 'used', duration: { kind: 'time', hours: 2 }, amount: 2, op: 'add' }],
+    value: 5, currencyId: DEV_NAME_CURRENCY, statEffects: [], traitEffects: [], equipRequires: [],
+    effectApplies: [{ id: 'dev-apply-tonic', effectId: 'dev-effect-tonic' }],
   },
   {
     id: 'dev-item-wand', name: 'Ash Wand', playerDescription: 'A wand of pale ash wood.', uses: 3, whenEmpty: { kind: 'stays' }, stackable: false, bound: true,
@@ -195,8 +195,11 @@ const devItems = (valueStatId: string | undefined): Item[] => [
   // None with no image.
   devItem('dev-item-trinket', 'Strange Trinket', 'dev-slot-ring', { slotRule: undefined, icon: 'none' }),
 ];
-/** The `items` fixture's Effect: the Sunfire Elixir applies it, raising the Custom Persona's Vigor for three hours. */
+/** The `items` fixture's Effects: the Healing Tonic raises Vigor for two hours, the Sunfire Elixir raises it for three. */
 const DEV_EFFECTS: Effect[] = [{
+  id: 'dev-effect-tonic', name: 'Healing Tonic', description: '', duration: { kind: 'time', hours: 2 },
+  statRows: [{ id: 'dev-effect-tonic-value', statId: 'dev-vigor', facet: 'value', amount: 2 }], traitRows: [],
+}, {
   id: 'dev-effect-sunfire', name: 'Sunfire', description: 'Warmth spreads through the limbs.', duration: { kind: 'time', hours: 3 },
   statRows: [{ id: 'dev-effect-sunfire-max', statId: 'dev-vigor', facet: 'max', amount: 3 }, { id: 'dev-effect-sunfire-value', statId: 'dev-vigor', facet: 'value', amount: 1 }],
   traitRows: [],

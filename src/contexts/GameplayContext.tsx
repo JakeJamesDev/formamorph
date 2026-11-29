@@ -32,7 +32,8 @@ import {
 import { matchChoicesToAction, CONTINUE_CHOICE } from '../lib/choices';
 import { pageStatDeltas } from '../lib/statChanges';
 import { activeTraits, recoverStatBases, type AppliedTraitValues } from '../lib/traitRuntime';
-import { settleItemEffects, withoutOrphanInstances, withoutOrphanTimedTraits, type OwnerStatTraits } from '../lib/inventory';
+import { settleItemEffects, withoutOrphanInstances, type OwnerStatTraits } from '../lib/inventory';
+import { convertTimedRows } from '../lib/effectMigration';
 import { heldEntityIds, withHeldOwners } from '../lib/ownedTraitState';
 import { pageAssistantIndex, pageNextActionIndex, placeSnapshot } from '../lib/turnHistory';
 import { backfillGameStateStats, refreshGameStateBindings } from '../lib/statBackfill';
@@ -79,6 +80,7 @@ import type {
   ItemInstance,
   RuntimeItem,
   ItemEffectLedger,
+  Effect,
   EffectLedger,
   BodyRuntime,
   LogEntry,
@@ -743,38 +745,35 @@ function useProvideGameplay() {
    *  `worldEntities` given, the owned trait state and stat values of an entity the playthrough no longer holds
    *  are dropped, and each authored entity's missing stats are backfilled. `vrmStore` is the world's Avatar
    *  store, which a pre-per-entity-Avatar save's chosen Avatar remaps against. `entityOn` picks the entities the
-   *  engine places: the In-Play World's. */
+   *  engine places: the In-Play World's. `effects` are the world's, which a save's timed item rows become copies of. */
   const loadGame = useCallback(async (
     saveId: string, locations: GameLocation[], worldStats: Stat[] = [], worldEntities?: readonly (RoutineEntity & Pick<Entity, 'locations' | 'customPersona' | 'stats' | 'enabledWhen'>)[],
     vrmStore?: WorldVrmStore, items?: readonly Item[], ownerStatTraits?: (state: GameState, persona?: PersonaRef) => OwnerStatTraits,
-    connections: readonly Connection[] = [], entityOn: (entity: Pick<Entity, 'id'>) => boolean = () => true,
+    connections: readonly Connection[] = [], entityOn: (entity: Pick<Entity, 'id'>) => boolean = () => true, effects: readonly Effect[] = [],
   ) => {
     const locationIds = locations.map((l) => l.id);
     const orphanIds = new Set<string>();
     /** The state without Item Instances whose item, owner entity or location the playthrough no longer holds, and its
      *  item effects settled, the dropped ones reversed (Q60). */
-    const withoutOrphans = (state: GameState, persona?: PersonaRef): GameState => {
-      if (!items || !worldEntities || (!state.itemInstances?.length && !state.itemEffects?.applied && !state.itemEffects?.timed)) return state;
-      const entityIds = heldEntityIds(worldEntities.map((e) => e.id), state, persona);
+    const withoutOrphans = (raw: GameState, persona?: PersonaRef): GameState => {
+      const entityIds = worldEntities ? heldEntityIds(worldEntities.map((e) => e.id), raw, persona) : null;
+      const converted = items ? convertTimedRows(raw, { items, effects }, (id) => !entityIds || entityIds.has(id)) : { state: raw, dropped: [] };
+      for (const key of converted.dropped) orphanIds.add(`timed:${key}`);
+      const state = converted.state;
+      if (!items || !worldEntities || !entityIds || (!state.itemInstances?.length && !state.itemEffects?.applied)) return state;
       const { instances, dropped } = withoutOrphanInstances(state.itemInstances ?? [], {
         itemIds: new Set(items.map((item) => item.id)), entityIds, locationIds: new Set(locationIds),
         runtimeItemIds: new Set((state.runtimeItems ?? []).map((r) => r.id)),
       });
       for (const instance of dropped) orphanIds.add(instance.id);
-      const traits = withoutOrphanTimedTraits(state.itemEffects ?? {}, { entityIds }, items);
-      for (const key of traits.dropped) orphanIds.add(`timed:${key}`);
-      // Without the owners' traits the bounds can't derive; the ledger keeps the entries, and the next settle reverses them.
-      if (!ownerStatTraits) {
-        return dropped.length || traits.dropped.length
-          ? { ...state, itemInstances: [...instances], ...(traits.dropped.length && { itemEffects: traits.ledger }) } : state;
-      }
+      // Without the owners' traits the bounds can't derive; the next settle brings the ledger in line.
+      if (!ownerStatTraits) return dropped.length ? { ...state, itemInstances: [...instances] } : state;
       // Settled on every load, so the item bounds follow the world's current rows.
       const settled = settleItemEffects(
-        { instances, entityStats: state.entityStats ?? {}, ledger: traits.ledger },
+        { instances, entityStats: state.entityStats ?? {}, ledger: state.itemEffects },
         { items, entities: worldEntities, ...(persona && { persona }) },
         ownerStatTraits(state, persona),
       );
-      for (const key of settled.orphaned) orphanIds.add(`timed:${key}`);
       return {
         ...state, ...(dropped.length && { itemInstances: [...instances] }), entityStats: settled.entityStats, itemEffects: settled.ledger,
       };

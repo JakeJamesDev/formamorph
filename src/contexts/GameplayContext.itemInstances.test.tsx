@@ -7,8 +7,7 @@ import { GameDataProvider, useGameData } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
 import { getSaveRecord, putSaveRecord } from '@/components/modals/dbUtils';
 import { worldFixture } from '@/test/gamePanels';
-import { timedKey } from '@/lib/inventory';
-import type { Entity, GameLocation, Item, ItemInstance, Placement, SaveRecord } from '@/types';
+import type { Effect, EffectLedger, Entity, GameLocation, Item, ItemInstance, Placement, SaveRecord } from '@/types';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 
@@ -97,25 +96,25 @@ describe('Item Instances in a save', () => {
     expect(live().gameplay.itemInstances).toEqual(held);
   });
 
-  it("bring back the turn's running timed effects and runtime items when a re-roll restores its snapshot", async () => {
+  it("bring back the turn's Effect Copies and runtime items when a re-roll restores its snapshot", async () => {
     const live = mount();
     await loadWorld(live);
-    const timed = { 'bram:lamp:row': { row: 'stat' as const, ownerId: 'bram', itemId: 'lamp', rowId: 'row', endsAt: 12, values: { vigor: 2 } } };
+    const copies: EffectLedger = { bram: [{ copyId: 'c', effectId: 'lamp-effect-2h', startedAt: 10, endsAt: 12, values: { vigor: 2 }, itemId: 'lamp' }] };
     const key = { id: 'r1', name: 'Rusty Key' };
     await act(async () => {
       live().gameplay.setItemInstances(held);
-      live().gameplay.setItemEffects({ timed });
+      live().gameplay.setEffects(copies);
       live().gameplay.setRuntimeItems([key]);
     });
     const turnStart = live().gameplay.saveCurrentGameState();
-    // The turn consumed the lamp's use, made another runtime item and ended the timed effect.
+    // The turn consumed the lamp's use, made another runtime item and ended the copy.
     await act(async () => {
       live().gameplay.setItemInstances([instance('later')]);
-      live().gameplay.setItemEffects({});
+      live().gameplay.setEffects({});
       live().gameplay.setRuntimeItems([key, { id: 'r2', name: 'Moonleaf' }]);
     });
     await act(async () => { live().gameplay.loadGameState(turnStart, [cellar], { keepLiveHistory: true }); });
-    expect(live().gameplay.itemEffects).toEqual({ timed });
+    expect(live().gameplay.effects).toEqual(copies);
     expect(live().gameplay.runtimeItems).toEqual([key]);
     expect(live().gameplay.itemInstances).toEqual(held);
   });
@@ -198,18 +197,22 @@ describe('Item Instances in a save', () => {
     expect(live().gameplay.itemInstances).toEqual(held);
     expect(live().gameplay.gameStates[0].itemInstances).toEqual([held[0]]);
   });
-  it('keep a running timed trait on a played library persona, and drop one whose owner is gone (Q132)', async () => {
+  it('turn a running timed trait on a played library persona into an Effect Copy, and drop one whose owner is gone (Q132)', async () => {
     const live = mount();
     await loadWorld(live);
     const base = live().gameplay.saveCurrentGameState();
+    // The world after the load migration: the timed row lives in the tonic's Effect.
     const tonic: Item = {
-      id: 'tonic', name: 'Haste Tonic', uses: 1, statEffects: [], equipRequires: [],
-      traitEffects: [{ id: 'grant', traitId: 'hasted', timing: 'used', duration: { kind: 'time', hours: 2 } }],
+      id: 'tonic', name: 'Haste Tonic', uses: 1, statEffects: [], traitEffects: [], equipRequires: [],
+      effectApplies: [{ id: 'tonic-effect-2h-apply', effectId: 'tonic-effect-2h' }],
+    };
+    const haste: Effect = {
+      id: 'tonic-effect-2h', name: 'Haste Tonic', description: '', duration: { kind: 'time', hours: 2 }, statRows: [], traitRows: [{ id: 'grant', traitId: 'hasted' }],
     };
     const running = (ownerId: string) => ({ row: 'trait', ownerId, itemId: 'tonic', rowId: 'grant', endsAt: 14 });
     const state = {
       ...base, fullMessageHistory: undefined,
-      itemEffects: { timed: { [timedKey('l-wren', 'tonic', 'grant')]: running('l-wren'), [timedKey('gone', 'tonic', 'grant')]: running('gone') } },
+      itemEffects: { timed: { 'l-wren:tonic:grant': running('l-wren'), 'gone:tonic:grant': running('gone') } },
     };
     await putSaveRecord({
       id: 'persona-timed', name: 'persona-timed', version: '3.0.1', currentState: state, stateHistory: [state],
@@ -217,11 +220,12 @@ describe('Item Instances in a save', () => {
     } as unknown as SaveRecord);
 
     await act(async () => {
-      await live().gameplay.loadGame('persona-timed', [cellar], [], [bram], undefined, [lamp, tonic], () => () => []);
+      await live().gameplay.loadGame('persona-timed', [cellar], [], [bram], undefined, [lamp, tonic], () => () => [], [], () => true, [haste]);
     });
-    const kept = { timed: { [timedKey('l-wren', 'tonic', 'grant')]: running('l-wren') } };
-    expect(live().gameplay.itemEffects).toEqual(kept);
-    expect(live().gameplay.gameStates[0].itemEffects).toEqual(kept);
+    const kept = { 'l-wren': [{ copyId: 'l-wren:tonic-effect-2h:12', effectId: 'tonic-effect-2h', startedAt: 12, endsAt: 14, values: {}, itemId: 'tonic' }] };
+    expect(live().gameplay.effects).toEqual(kept);
+    expect(live().gameplay.gameStates[0].effects).toEqual(kept);
+    expect(live().gameplay.itemEffects.timed).toBeUndefined();
     const lines = live().gameplay.logEntries.map((e) => e.text).filter((t) => t.startsWith('Removed'));
     expect(lines).toEqual(['Removed 1 item whose item, owner or location no longer exists']);
   });

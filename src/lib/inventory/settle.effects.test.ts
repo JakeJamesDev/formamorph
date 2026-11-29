@@ -55,7 +55,7 @@ describe('an item use that applies an Effect', () => {
   it('puts an Effect Copy on the owner, moves its stat, holds its trait and logs the start', () => {
     let play = act(start(), [gain('tonic'), gain('tonic')]);
     play = act(play, [use(play, 'tonic')], 3);
-    expect(play.effects.hero).toEqual([{ copyId: 'hero:might:3', effectId: 'might', startedAt: 3, endsAt: 5, values: { strength: 2 } }]);
+    expect(play.effects.hero).toEqual([{ copyId: 'hero:might:3', effectId: 'might', startedAt: 3, endsAt: 5, values: { strength: 2 }, itemId: 'tonic' }]);
     expect(strength(play)).toBe(7);
     expect(on(play)).toEqual(['emboldened']);
     expect(play.log.slice(0, 2)).toEqual(['Might started', 'Might: Strength +2']);
@@ -118,7 +118,7 @@ describe('an item use that applies an Effect', () => {
 });
 
 describe('a Hidden Effect\'s trait row the holder lacks', () => {
-  const lines = (hidden: boolean) => wantedGrants([], { items: new Map(), owners: [] }, {}, {}, [
+  const lines = (hidden: boolean) => wantedGrants([], { items: new Map(), owners: [] }, {}, [], [
     { holderId: 'ash', traitId: 'gone', effectName: 'Curse', ...(hidden && { hidden: true as const }) },
   ]);
 

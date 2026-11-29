@@ -52,7 +52,7 @@ export interface InventoryTabProps {
   resolveText: (text: string) => string;
   /** The image an Item Instance shows now, through its item's rules (Q113). Absent = no thumbnails. */
   imageOf?: (instance: ItemInstance) => Picture | undefined;
-  /** The visible Effects and After Use effects running on the played Persona (Q40). */
+  /** The visible Effect Copies the played Persona holds, soonest end first (Q40). */
   timed?: readonly TimedEffectView[];
   onOps: (ops: InventoryOp[]) => void;
   /** The selected entity's card, between the player's and the location's. */

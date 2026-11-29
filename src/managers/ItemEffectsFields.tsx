@@ -30,10 +30,6 @@ const TIMINGS: { value: ItemTiming; label: string }[] = [
   { value: 'firstObtain', label: 'On First Obtain' },
 ];
 
-/** A new timing, with a one-hour duration when it turns After Use. */
-const timingPatch = (timing: ItemTiming, duration: ItemEffectDuration | undefined) =>
-  ({ timing, ...(timing === 'used' && !duration && { duration: { kind: 'time', hours: 1 } as const }) });
-
 const UNIT_LABELS: Record<TurnTimeUnit, [one: string, many: string]> = {
   minutes: ['Minute', 'Minutes'],
   hours: ['Hour', 'Hours'],
@@ -207,10 +203,7 @@ export const ItemEffectsFields = ({ item, apply }: { item: Item; apply: (patch: 
         <div key={row.id} className="flex flex-wrap items-center gap-2">
           <StatSelect statId={row.statId} onChange={(statId) => update(index, { statId })} frame={fieldFrame('statEffects', row.id, 'statId')} />
           <FacetSelect facet={row.facet} onChange={(facet) => update(index, { facet })} frame={fieldFrame('statEffects', row.id, 'facet')} />
-          <TimingSelect timing={row.timing} onChange={(timing) => update(index, timingPatch(timing, row.duration))} frame={fieldFrame('statEffects', row.id, 'timing')} />
-          {row.timing === 'used' && (
-            <DurationField value={row.duration} onChange={(duration) => duration && update(index, { duration })} frame={fieldFrame('statEffects', row.id, 'duration')} />
-          )}
+          <TimingSelect timing={row.timing} onChange={(timing) => update(index, { timing })} frame={fieldFrame('statEffects', row.id, 'timing')} />
           <AmountInput amount={row.amount} onChange={(amount) => update(index, { amount })} frame={fieldFrame('statEffects', row.id, 'amount')} />
           <Button variant="ghost" size="icon" aria-label="Remove Stat Effect" onClick={() => write(rows.filter((_, i) => i !== index))}>
             <Trash2 className="h-4 w-4" />
@@ -236,10 +229,7 @@ export const ItemTraitEffectsFields = ({ item, apply }: { item: Item; apply: (pa
       {rows.map((row, index) => (
         <div key={row.id} className="flex flex-wrap items-center gap-2">
           <TraitSelect traitId={row.traitId} onChange={(traitId) => update(index, { traitId })} frame={fieldFrame('traitEffects', row.id, 'traitId')} />
-          <TimingSelect timing={row.timing} onChange={(timing) => update(index, timingPatch(timing, row.duration))} frame={fieldFrame('traitEffects', row.id, 'timing')} />
-          {row.timing === 'used' && (
-            <DurationField value={row.duration} onChange={(duration) => duration && update(index, { duration })} frame={fieldFrame('traitEffects', row.id, 'duration')} />
-          )}
+          <TimingSelect timing={row.timing} onChange={(timing) => update(index, { timing })} frame={fieldFrame('traitEffects', row.id, 'timing')} />
           <Button variant="ghost" size="icon" aria-label="Remove Trait Effect" onClick={() => write(rows.filter((_, i) => i !== index))}>
             <Trash2 className="h-4 w-4" />
           </Button>

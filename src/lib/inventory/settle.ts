@@ -8,7 +8,7 @@ import {
   bodyInForce, bodyMisfits, nextTraitsOn, slotOwnerKey, traitBodyPicks, type BodyWorld, type SlotOwner, type TraitBodyPicks,
 } from '@/lib/bodies';
 import { itemRuleStates } from '@/lib/imageVisibility';
-import { instanceSighting, sameWhere, seenItemName, type SourceSighting } from '@/lib/items';
+import { instanceSighting, sameWhere, seenItemName, storedSighting, type SourceSighting } from '@/lib/items';
 import { inAuthoredOrder, isHidden, traitOrderIndex } from '@/lib/traitEffects';
 import { playedEntityIds } from '@/lib/scope';
 import {
@@ -19,7 +19,7 @@ import type { RowState } from '@/lib/traitGates';
 import { ruleText } from '@/lib/traitGateLine';
 import { effectLog, effectTraitHolds, settleEffects, type EffectApplication, type EffectCodeWrite, type EffectWrite } from '@/lib/effectSettle';
 import type {
-  Body, BodyRuntime, BodyTraitOn, Effect, EffectLedger, EntityStatValues, Item, ItemInstance, ItemEffectLedger, PersonaRef, Slot, TimedItemEffect, Trait,
+  Body, BodyRuntime, BodyTraitOn, Effect, EffectLedger, EntityStatValues, Item, ItemInstance, ItemEffectLedger, PersonaRef, Slot, Trait,
 } from '@/types';
 import { itemEffectLog, settleItemEffects, statOwnerOf, type ItemUse } from './effects';
 import type { ItemScriptEvent } from './index';
@@ -40,7 +40,7 @@ export interface InventorySettleState {
   itemUses?: readonly ItemUse[];
   /** The script Effect writes this settle lands, in call order, after the uses' Effects. */
   effectWrites?: readonly EffectCodeWrite[];
-  /** The story clock's `gameTime`, which timed effects end by and start from. Absent: none ends. */
+  /** The story clock's `gameTime`, which the Effects this settle applies start from. Absent ⇒ 0. */
   now?: number;
   /** The Body state before the change. Absent ⇒ none. */
   bodies?: BodyRuntime;
@@ -115,20 +115,23 @@ function reader(world: InventorySettleWorld) {
   // A grant that leaves takes its item along, so its switch-off names the item it last read.
   const lastSources = new Map<string, SourceSighting & { item: Item }>();
   const grantsOf = (
-    effectInstances: readonly ItemInstance[], tw: TraitWorld, ledger?: ItemEffectLedger, itemUses?: readonly ItemUse[], now?: number, effects?: EffectLedger,
+    effectInstances: readonly ItemInstance[], tw: TraitWorld, ledger?: ItemEffectLedger, itemUses?: readonly ItemUse[], effects?: EffectLedger,
   ) =>
     wantedGrants(
       effectInstances, { items, owners: tw.owners ?? [], persona, entities: world.entities }, ledger?.firstObtainTraits,
-      { entries: ledger?.timed, itemUses, now }, effectTraitHolds(effects, world.effects),
+      itemUses, effectTraitHolds(effects, world.effects),
     );
   const remember = (instances: readonly ItemInstance[], ledger: ItemEffectLedger | undefined) => {
     for (const [key, source] of grantsOf(instances, traitWorld(instances), ledger).sources) lastSources.set(key, source);
   };
-  /** The Effects `itemUses` apply, each on the stat owner of its use. */
+  /** The Effects `itemUses` apply, each on the stat owner of its use, under the face its Item Instance showed (R15). */
   const applicationsOf = (itemUses: readonly ItemUse[], entityStats: EntityStatValues): EffectApplication[] => itemUses.flatMap((use) => {
     const holderId = statOwnerOf(use.where, { persona, entities: world.entities }, entityStats);
     const rows = items.get(use.itemId)?.effectApplies ?? [];
-    return holderId === null ? [] : rows.filter((row) => row.effectId).map((row) => ({ holderId, effectId: row.effectId, ...(row.duration && { duration: row.duration }) }));
+    const source = { itemId: use.itemId, ...storedSighting(use) };
+    return holderId === null ? [] : rows.filter((row) => row.effectId).map((row) => ({
+      holderId, effectId: row.effectId, source, ...(row.duration && { duration: row.duration }),
+    }));
   });
   const itemOf = (instance: ItemInstance) => (instance.item.kind === 'item' ? items.get(instance.item.itemId) : undefined);
   /** An instance as the log names it: "An item" when it is hidden (Q63), the unidentified face when unidentified (Q17). */
@@ -158,11 +161,11 @@ function reader(world: InventorySettleWorld) {
     const writes = codeWrites ? writesOf(codeWrites, state.traits.entityStats ?? {}) : [];
     const applied = applications.length || writes.length ? settleEffects(
       { ledger: state.effects, entityStats: state.traits.entityStats ?? {}, now: state.now ?? 0, applications, writes },
-      { effects: world.effects }, (id) => entityStatTraitsInForce(state.traits.ownedTraits, tw, id),
+      { effects: world.effects, items: world.items }, (id) => entityStatTraitsInForce(state.traits.ownedTraits, tw, id),
     ) : null;
     const effects = applied?.ledger ?? state.effects ?? {};
     const traitsIn = applied ? { ...state.traits, entityStats: applied.entityStats } : state.traits;
-    const grants = grantsOf(effectInstances, tw, state.ledger, itemUses, state.now, effects);
+    const grants = grantsOf(effectInstances, tw, state.ledger, itemUses, effects);
     const granted = setGrantedTraits(traitsIn, grants.held, tw);
     const log: string[] = [];
     for (const { ownerId, trait, on } of granted.switched) {
@@ -173,14 +176,8 @@ function reader(world: InventorySettleWorld) {
       log.push(...traitSwitchLog(traitNameIn(tw, trait.id, nameOf, ownerId) ?? trait.name, on ? 'on' : 'off', [], by));
     }
     for (const [key, source] of grants.sources) lastSources.set(key, source);
-    // The grants own the timed trait rows; the stat settle owns the timed stat rows.
-    const timedStats = Object.entries(state.ledger?.timed ?? {}).filter(([, entry]) => entry.row === 'stat');
-    const timed: Record<string, TimedItemEffect> = { ...Object.fromEntries(timedStats), ...grants.timedTraits };
     const itemEffects = settleItemEffects(
-      {
-        instances: effectInstances, entityStats: granted.state.entityStats ?? {}, ledger: { ...state.ledger, timed }, itemUses,
-        ...(state.now !== undefined && { now: state.now }),
-      },
+      { instances: effectInstances, entityStats: granted.state.entityStats ?? {}, ledger: state.ledger, itemUses },
       { items: world.items, entities: world.entities, ...(persona && { persona }) },
       (id) => entityStatTraitsInForce(granted.state.ownedTraits, tw, id),
     );

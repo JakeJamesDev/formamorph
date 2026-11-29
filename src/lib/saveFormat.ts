@@ -55,6 +55,15 @@ export const SAVE_FORMATS: readonly SaveFormatEntry[] = [
     ],
   },
   { format: 14, release: '3.9.0', signals: [{ name: 'turn text edits', test: ({ save }) => isRecord(save.turnTextEdits) }] },
+  {
+    format: 15,
+    release: '3.9.1',
+    signals: [{
+      name: 'Effect ledger',
+      test: ({ save }) => [save.currentState, ...(Array.isArray(save.stateHistory) ? save.stateHistory : [])]
+        .some((state) => isRecord(state) && isRecord(state.effects) && Object.keys(state.effects).length > 0),
+    }],
+  },
 ];
 
 /** The highest save format this app reads. */

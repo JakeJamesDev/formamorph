@@ -1,4 +1,4 @@
-import type { AITurnResult, Effect, EffectLedger, Entity, EntityStatValues, InventoryPassOp, TurnToolCall, WeatherKind } from '@/types';
+import type { AITurnResult, Effect, EffectLedger, Entity, EntityStatValues, InventoryPassOp, Item, TurnToolCall, WeatherKind } from '@/types';
 import { settleEffects, type EffectSettleResult, type HolderStatTraits } from '@/lib/effectSettle';
 import { afterNightfall, isDaylight } from '@/lib/weather';
 import type { StatClock, WorldWrites } from '@/lib/statCodeExecutor';
@@ -76,6 +76,8 @@ export interface TurnCommitContext {
 /** What the Turn Commit's Effect expiry reads. */
 export interface TurnEffects {
   authored: readonly Effect[];
+  /** The items a copy's source names, for its unidentified face. */
+  items?: readonly Item[];
   ledger: EffectLedger | undefined;
   entityStats: EntityStatValues;
   traitsOf: HolderStatTraits;
@@ -139,7 +141,7 @@ const effectsAt = (clock: StatClock, context: TurnCommitContext): EffectSettleRe
   if (!effects?.ledger || !Object.keys(effects.ledger).length) return null;
   return settleEffects(
     { ledger: effects.ledger, entityStats: effects.entityStats, now: clock.elapsedHours ?? context.gameTime, expire: true },
-    { effects: effects.authored }, effects.traitsOf,
+    { effects: effects.authored, ...(effects.items && { items: effects.items }) }, effects.traitsOf,
   );
 };
 

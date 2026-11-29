@@ -789,7 +789,7 @@ export interface EntityGroup {
  *  once on the owner's first obtain. */
 export type ItemTiming = 'equipped' | 'owned' | 'used' | 'firstObtain';
 
-/** How long an After Use effect runs: for good, or a span of story-clock hours. */
+/** How long an Effect Copy lasts: for good, or a span of story-clock hours. */
 export type ItemEffectDuration = { kind: 'permanent' } | { kind: 'time'; hours: number };
 
 /** The part of a stat an item effect row moves. */
@@ -801,8 +801,6 @@ export interface ItemStatEffect {
   statId: string;
   facet: ItemStatFacet;
   timing: ItemTiming;
-  /** Read only under the `used` timing. */
-  duration?: ItemEffectDuration;
   amount: number;
   op: 'add';
 }
@@ -812,8 +810,6 @@ export interface ItemTraitEffect {
   id: string;
   traitId: string;
   timing: ItemTiming;
-  /** Read only under the `used` timing. */
-  duration?: ItemEffectDuration;
 }
 
 /** One stat row of an Effect: it moves a facet of the holder's own stat of `statId` while a copy holds. */

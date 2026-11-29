@@ -10,4 +10,5 @@ export type SaveTypeDecision =
 export const SAVE_TYPE_DECISIONS: readonly SaveTypeDecision[] = [
   { hash: '24ffd34841a204c5', decision: 'baseline', note: 'The 3.9.0 shape, save format 14.' },
   { hash: 'c3945c9f43ce3153', decision: 'additive', note: 'Effects: a state gains `effects`, and a stat gains `effectDelta`.' },
+  { hash: '6dbbe554e8bc4740', decision: 'format', format: 15, note: 'Effects: the Effect ledger, a copy names its item and face, and item rows lose `duration`.' },
 ];

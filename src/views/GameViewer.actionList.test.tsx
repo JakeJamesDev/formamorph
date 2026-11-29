@@ -3,6 +3,7 @@ import { getGameplayText, setGameplayText } from '@/lib/gameplayTextStore';
 import { bodyFixture } from '@/test/bodyFixture';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
+import { migrateTimedRows } from '@/lib/timedRowMigration';
 import { useGameplay } from '@/contexts/GameplayContext';
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import type { Entity, Item, Placement, PlayerStat, Slot, Trait, World } from '@/types';
@@ -20,8 +21,9 @@ const stat = (id: string, name: string): PlayerStat => ({ id, name, type: 'numbe
 const slots: Slot[] = [{ id: 'head', name: 'Head' }];
 const brave: Trait = { id: 'brave', name: 'Brave', statChanges: [] };
 const ash: Entity = { id: 'ash', name: 'Ash', persona: true, personaOnly: true, traits: [brave], stats: [stat('nerve', 'Nerve')] };
-// The script sets the global Calm; the After Use effects add to Ash's Nerve and grant Ash Brave.
-const tonic: Item = {
+// The script sets the global Calm; the timed After Use rows, an Effect after the load migration, add to Ash's Nerve and
+// grant Ash Brave.
+const tonic = {
   id: 'tonic', name: 'Tonic', uses: 1, equipRequires: [],
   statEffects: [{ id: 'n', statId: 'nerve', facet: 'value', timing: 'used', duration: { kind: 'time', hours: 2 }, amount: 5, op: 'add' }],
   traitEffects: [{ id: 'b', traitId: 'brave', timing: 'used', duration: { kind: 'time', hours: 2 } }],
@@ -35,10 +37,14 @@ const placements: Placement[] = [
   { id: 'p-tonic', where: { kind: 'you' }, quantity: 3, source: { kind: 'item', itemId: 'tonic' } },
   { id: 'p-helm', where: { kind: 'you' }, quantity: 1, source: { kind: 'item', itemId: 'helm' } },
 ];
-const world: World = {
-  ...harborWorld({ stats: [stat('calm', 'Calm')], entities: [ash] }), items: [tonic, helm], slots,
-  bodies: [bodyFixture({ id: 'human', name: 'Humanoid', entries: [{ slotId: 'head' }] })], placements,
-};
+const world = ((): World => {
+  const raw: Record<string, unknown> = {
+    ...harborWorld({ stats: [stat('calm', 'Calm')], entities: [ash] }), items: [tonic, helm], slots,
+    bodies: [bodyFixture({ id: 'human', name: 'Humanoid', entries: [{ slotId: 'head' }] })], placements,
+  };
+  migrateTimedRows(raw);
+  return raw as unknown as World;
+})();
 
 let live: ReturnType<typeof useGameplay> | null = null;
 const Probe = () => { live = useGameplay(); return null; };
@@ -89,7 +95,7 @@ describe('the Action List in a game', () => {
     expect(nerve()).toBe(50);
     expect(isBrave()).toBe(false);
     expect(tonics()).toBe(3);
-    expect(gameplay().itemEffects.timed ?? {}).toEqual({});
+    expect(gameplay().effects).toEqual({});
     expect(tray()).toBeNull();
   });
 

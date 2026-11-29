@@ -16,8 +16,8 @@ const YOU = { kind: 'you' } as const;
 const NONE: never[] = [];
 
 /** The live game's half of the panel: the equip check (Q49), the inventory settle that commits the new Item
- *  Instances with their effects, grants, requirements and uses (Q48) and runs their item scripts, and the timed
- *  effects running. */
+ *  Instances with their effects, grants, requirements and uses (Q48) and runs their item scripts, and the Effects
+ *  the player holds. */
 export interface InventoryPanelSettle {
   requirement: (instance: ItemInstance, instances: readonly ItemInstance[]) => string | null;
   commit: (

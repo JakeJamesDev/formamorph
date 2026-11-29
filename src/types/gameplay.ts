@@ -385,7 +385,7 @@ export interface AppliedItemEffect {
   unidentified?: boolean;
 }
 
-/** One running After Use row on an owner, which ends at a story-clock hour (Q40). */
+/** One running timed After Use row, as a save before Effects stores it. Load turns it into an Effect Copy. */
 export interface TimedItemEffect {
   /** A stat row moves the owner's stats; a trait row grants a trait. */
   row: 'stat' | 'trait';
@@ -411,7 +411,7 @@ export interface ItemEffectLedger {
   firstObtained?: Record<string, string[]>;
   /** Trait owner id → the traits On First Obtain and Permanent After Use rows grant it for good (Q121). */
   firstObtainTraits?: Record<string, string[]>;
-  /** `<owner id>:<item id>:<row id>` → the After Use row running there. */
+  /** `<owner id>:<item id>:<row id>` → a timed After Use row a save before Effects holds. Load empties it. */
   timed?: Record<string, TimedItemEffect>;
 }
 
@@ -425,6 +425,12 @@ export interface EffectCopy {
   endsAt?: number;
   /** Stat id → value delta it moved. Its end negates this. */
   values: Record<string, number>;
+  /** The item whose use applied it. Absent = no item. */
+  itemId?: string;
+  /** The applying Item Instance was hidden, so the copy goes by "An item". */
+  hidden?: boolean;
+  /** The applying Item Instance was unidentified, so the copy goes by the item's unidentified face. */
+  unidentified?: boolean;
 }
 
 /** Holder id → the Effect Copies it holds. A holder is a stat owner, as the item ledger keys them. */

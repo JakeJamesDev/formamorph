@@ -132,7 +132,7 @@ An effect row changes one of the owner's own stats. Each row picks a stat, a fac
 |---|---|
 | ⚔️ **While Equipped** | While the item is equipped. Two equipped instances apply twice. |
 | 🎒 **While Owned** | While the owner has the item. Three instances still count once. |
-| 🧪 **After Use** | When the owner uses the item, for a set time or for good. A row here makes the item usable, even with **Uses** blank. |
+| 🧪 **After Use** | When the owner uses the item, for good. A row here makes the item usable, even with **Uses** blank. |
 | ✨ **On First Obtain** | Once, the first time the owner gets the item. It stays after the item is gone. |
 
 - When an effect ends, it gives back exactly what it gave. A +2 that only fit +1 under the maximum takes back 1.
@@ -144,14 +144,14 @@ An effect row changes one of the owner's own stats. Each row picks a stat, a fac
 ### After Use effects
 <!-- keywords: consume, after consumed, use item, drink, potion, buff duration, timed effect, permanent, second dose, refresh, charges, wand, recharge -->
 
-An **After Use** row also picks a **Duration**: **Permanent**, or an amount of story time in minutes, hours, days or weeks.
+An **After Use** row applies for good, again on each use. For a change that wears off, add an **After Use Effect** instead. It picks an Effect and a **Duration**: the **Effect's Duration**, **Permanent**, or an amount of story time. Make Effects under **Effects** in the Items tab.
 
-- 🧪 **Use** shows on an item with **Uses**, **After Use** effects or a **When Used** script. It spends one use.
+- 🧪 **Use** shows on an item with **Uses**, **After Use** rows, an **After Use Effect** or a **When Used** script. It spends one use.
 - 🔋 The last use runs **When Empty** on that one instance. An instance that **Stays** keeps **Use** off until a script recharges it.
 - 📯 An item with **Uses** blank can be used any number of times and never changes.
-- ⏳ A timed effect ends once the story clock passes its duration, and gives back exactly what it gave.
-- 🔁 A second dose while the effect runs restarts its timer. The effect doesn't stack.
-- ♾️ A **Permanent** effect never ends, and each dose applies it again.
+- ⏳ An Effect ends once the story clock passes its duration, and gives back exactly what it gave.
+- 🔁 A second dose while the Effect runs restarts its timer. The Effect doesn't stack.
+- 🙈 An Effect from a hidden item shows as "An item". One from an unidentified item shows the item's unidentified name.
 - 🎲 Each Item Instance keeps its own uses. Giving one wand away moves only its own count.
 
 ### Trait effects
@@ -165,7 +165,7 @@ A trait effect row gives the owner a trait while its timing holds. Each row pick
 - ⏳ The trait's own requirements still apply. A granted trait whose requirement fails turns on once it holds.
 - ✋ The player cannot switch off a trait an item holds on.
 - ✨ **On First Obtain** grants the trait for good.
-- 🧪 **After Use** grants the trait for its duration, or for good when **Permanent**.
+- 🧪 **After Use** grants the trait for good. For a trait that wears off, put it in an Effect.
 - ⚙️ Automatic traits are not offered: they turn on by their own rules.
 
 ## Requirements
