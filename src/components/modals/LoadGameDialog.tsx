@@ -16,7 +16,10 @@ import {
   getAllSaveRecords, deleteSaveRecord, putSaveRecord, migrateLegacySaves, getOrder, setOrder,
 } from './dbUtils';
 import { serializeJsonBlob, terminateWorker as terminateExportWorker } from '../../lib/jsonFileWorkerUtils';
-import { APP_VERSION, isSaveEnvelope, migrateSave, SAVE_FILE_KIND } from '../../lib/version';
+import { APP_VERSION, isSaveEnvelope, migrateSave } from '../../lib/version';
+import { assertReadable, lockedFormat, stampContent } from '@/lib/contentFormat';
+import { withoutStamp } from '@/lib/contentStamp';
+import { writtenCause } from '@/lib/writtenImportError';
 import { useClosingSnapshot } from "@/lib/useClosingSnapshot";
 import { filesFrom, importReportToast, storageCause, type SkippedImport } from "@/lib/importFiles";
 import WorldStorageService from '../../services/WorldStorageService';
@@ -47,6 +50,7 @@ const recordToRow = (r: SaveRecord): SaveRow => ({
   timestamp: r.currentState?.timestamp ? Date.parse(r.currentState.timestamp) : 0,
   gameTime: r.currentState?.gameTime ?? 0,
   isAutosave: r.isAutosave,
+  lockedFormat: lockedFormat('save', r),
   record: r,
 });
 
@@ -290,7 +294,9 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
       // Strip device-local fields from the export: the record id and the autosave marker (an exported
       // autosave re-imports as an ordinary manual save).
       const { id: _id, isAutosave: _auto, supporterCopy: _marker, ...fileData } = row.record;
-      const blob = await serializeJsonBlob({ formamorphKind: SAVE_FILE_KIND, ...fileData }, 2);
+      // A locked save keeps the format it needs: this app's detector cannot see a newer shape.
+      const stamped = stampContent('save', fileData);
+      const blob = await serializeJsonBlob(row.lockedFormat === undefined ? stamped : { ...stamped, format: row.lockedFormat }, 2);
       downloadBlob(blob, `${fileData.name || 'save'}.json`);
     } catch (error) {
       console.error('Error exporting save:', error);
@@ -339,7 +345,14 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
           skipped.push({ fileName: file.name, cause: 'Formamorph cannot read this file.', error });
           continue;
         }
-        const parsed = JSON.parse(text) as SaveRecord & { version?: string | number };
+        let parsed: SaveRecord & { version?: string | number };
+        // A parsed file is untyped JSON; isSaveEnvelope narrows it before migrateSave reads it.
+        try { parsed = withoutStamp(assertReadable('save', JSON.parse(text))) as unknown as SaveRecord; }
+        catch (error) {
+          console.error('Error reading save:', file.name, error);
+          skipped.push({ fileName: file.name, cause: writtenCause(error, "This isn't a valid save file."), error });
+          continue;
+        }
         // migrateSave is idempotent; it also hoists the canonical history + strips snapshot copies for
         // string-version saves, so run it for every envelope, not just numeric-legacy ones. The record is built
         // from its result, so the fields it drops stay dropped.

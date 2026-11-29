@@ -5,21 +5,24 @@
 import { APP_VERSION } from './version';
 import { APP_VERSION_FIELD, FORMAT_FIELD, KIND_FIELD, LEGACY_APP_VERSION_FIELD, stampedFormat } from './contentStamp';
 import { WORLD_FORMAT, WORLD_FORMATS, detectWorldFormat } from './worldFormat';
+import { SAVE_FORMAT, SAVE_FORMATS, detectSaveFormat } from './saveFormat';
 import { SMALL_KIND_FORMATS, detectSmallKindFormat, type SmallKind } from './smallKindFormat';
 import { WrittenImportError } from './writtenImportError';
 
 /** The kinds the gate knows. */
-export type ContentKind = 'world' | SmallKind;
+export type ContentKind = 'world' | 'save' | SmallKind;
 
 /** The highest format this app reads, per kind. */
 export const READABLE_FORMATS: Readonly<Record<ContentKind, number>> = {
   world: WORLD_FORMAT,
+  save: SAVE_FORMAT,
   ...SMALL_KIND_FORMATS,
 };
 
 /** Per kind: the lowest format a raw piece of content's shape needs. */
 const DETECTORS: Readonly<Record<ContentKind, (raw: unknown) => number>> = {
   world: detectWorldFormat,
+  save: detectSaveFormat,
   mascot: (raw) => detectSmallKindFormat('mascot', raw),
   prompt: (raw) => detectSmallKindFormat('prompt', raw),
   toolPack: (raw) => detectSmallKindFormat('toolPack', raw),
@@ -30,6 +33,7 @@ const DETECTORS: Readonly<Record<ContentKind, (raw: unknown) => number>> = {
 /** Per kind: the format a writer stamps on `content`. */
 const WRITTEN_FORMATS: Readonly<Record<ContentKind, (content: object) => number>> = {
   world: detectWorldFormat,
+  save: detectSaveFormat,
   mascot: () => SMALL_KIND_FORMATS.mascot,
   prompt: () => SMALL_KIND_FORMATS.prompt,
   toolPack: () => SMALL_KIND_FORMATS.toolPack,
@@ -40,6 +44,7 @@ const WRITTEN_FORMATS: Readonly<Record<ContentKind, (content: object) => number>
 /** Per kind: each format's first release, for copy only. A format absent here has no known release. */
 const FORMAT_RELEASES: Readonly<Record<ContentKind, ReadonlyMap<number, string>>> = {
   world: new Map(WORLD_FORMATS.map((entry) => [entry.format, entry.release])),
+  save: new Map(SAVE_FORMATS.map((entry) => [entry.format, entry.release])),
   mascot: new Map(),
   prompt: new Map(),
   toolPack: new Map(),
@@ -63,6 +68,15 @@ export function gateContent(kind: ContentKind, raw: unknown): GateVerdict {
   return { readable: format <= READABLE_FORMATS[kind], format };
 }
 
+/**
+ * The format `raw` needs when this app cannot read it as `kind`, else undefined. Skips the detector: it knows
+ * no shape newer than this app's, so only a stamp can lock.
+ */
+export function lockedFormat(kind: ContentKind, raw: unknown): number | undefined {
+  const stamp = stampedFormat(raw);
+  return stamp !== undefined && stamp > READABLE_FORMATS[kind] ? stamp : undefined;
+}
+
 /** The first release that reads `format` of `kind`, when it is known. */
 export function formatRelease(kind: ContentKind, format: number): string | undefined {
   return FORMAT_RELEASES[kind].get(format);
@@ -70,6 +84,7 @@ export function formatRelease(kind: ContentKind, format: number): string | undef
 
 const KIND_NOUNS: Readonly<Record<ContentKind, string>> = {
   world: 'world',
+  save: 'save',
   mascot: 'mascot card',
   prompt: 'prompt preset',
   toolPack: 'Tool pack',

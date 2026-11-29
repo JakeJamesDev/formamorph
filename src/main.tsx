@@ -37,5 +37,6 @@ if (import.meta.env.DEV) {
   void Promise.all([
     import('./lib/dev/devAvatars').then(({ installDevAvatars }) => installDevAvatars()),
     import('./lib/dev/devLockedWorld').then(({ installDevLockedWorld }) => installDevLockedWorld()),
+    import('./lib/dev/devLockedSave').then(({ installDevLockedSave }) => installDevLockedSave()),
   ]).catch(console.error).then(mount)
 } else mount()

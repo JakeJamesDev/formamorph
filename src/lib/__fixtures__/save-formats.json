@@ -1,0 +1,23 @@
+{
+  "about": "One raw save per save format and per save-only signal. Each detects as exactly its format. World shapes sit in the records a save embeds: the cast, the stats, the traits and the dictionaries.",
+  "cases": [
+    { "format": 1, "signal": "a 3.2 save", "save": { "version": "3.2.3", "currentState": { "playerStats": [{ "id": "s", "name": "S", "value": 1 }], "playerTraits": [], "discoveredEntities": [] }, "stateHistory": [] } },
+    { "format": 1, "signal": "a legacy numeric-version save", "save": { "version": 2, "currentState": { "playerStats": [], "playerTraits": [] }, "stateHistory": [] } },
+    { "format": 1, "signal": "new names in messages and embedded records", "save": { "version": "3.2.3", "currentState": { "playerStats": [], "discoveredEntities": [{ "entity": { "id": "e", "name": "E", "aiDescription": "Keeps turnTextEdits and itemInstances in her notes." } }] }, "stateHistory": [], "messageHistory": [{ "role": "user", "content": "{\"instanceId\": 1}" }] } },
+    { "format": 2, "signal": "world shape of 2.19.0", "save": { "currentState": { "playerStats": [{ "id": "s", "name": "S", "code": "return self.value + 1;" }] }, "stateHistory": [] } },
+    { "format": 3, "signal": "world shape of 3.0.0", "save": { "currentState": { "discoveredEntities": [{ "entity": { "id": "e", "name": "E", "aiDescription": "Greets {{user}} at the door." } }] }, "stateHistory": [] } },
+    { "format": 4, "signal": "world shape of 3.1.0", "save": { "currentState": { "discoveredEntities": [{ "entity": { "id": "e", "name": "E", "traitGroups": [{ "id": "g", "name": "G", "maxPicks": 1 }] } }] }, "stateHistory": [] } },
+    { "format": 5, "signal": "world shape of 3.2.0", "save": { "currentState": { "playerStats": [{ "id": "s", "name": "S", "code": "return clock.day;" }] }, "stateHistory": [] } },
+    { "format": 6, "signal": "world shape of 3.2.3", "save": { "currentState": { "playerTraits": [{ "id": "t", "name": "T", "statChanges": [], "requires": [{ "all": [{ "kind": "trait", "traitId": "u" }] }] }] }, "stateHistory": [] } },
+    { "format": 7, "signal": "global stat and trait fields", "save": { "currentState": { "globalStats": [], "globalTraits": [] }, "stateHistory": [] } },
+    { "format": 8, "signal": "world shape of 3.3.1", "save": { "currentState": { "globalStats": [{ "id": "s", "name": "S", "scripts": [{ "id": "c", "timing": "afterTurn", "code": "return 1;" }] }] }, "stateHistory": [] } },
+    { "format": 9, "signal": "world shape of 3.4.0", "save": { "currentState": { "globalStats": [{ "id": "s", "name": "S", "scripts": [{ "id": "c", "timing": "afterTurn", "code": "return player.input.length;" }] }] }, "stateHistory": [] } },
+    { "format": 10, "signal": "chosen Avatar", "save": { "currentState": { "globalStats": [], "characterData": { "name": "P", "chosenVrm": null } }, "stateHistory": [] } },
+    { "format": 11, "signal": "world shape of 3.6.0", "save": { "currentState": { "globalTraits": [{ "id": "t", "name": "T", "statChanges": [], "requires": [{ "all": [{ "kind": "item", "itemId": "i", "status": "owned" }] }] }] }, "stateHistory": [] } },
+    { "format": 12, "signal": "entity engine states", "save": { "currentState": { "globalStats": [], "uniqueStates": { "e": { "follow": true } } }, "stateHistory": [] } },
+    { "format": 13, "signal": "Item Instance keys", "save": { "currentState": { "globalStats": [], "itemInstances": [{ "instanceId": "c1", "itemId": "i" }] }, "stateHistory": [] } },
+    { "format": 13, "signal": "named memory revisions", "save": { "currentState": { "globalStats": [] }, "stateHistory": [], "memoryNotes": [{ "id": "n", "text": "", "anchorTurn": 2, "name": "Oath", "revisions": [{ "text": "", "anchorTurn": 2, "removed": true }] }] } },
+    { "format": 14, "signal": "turn text edits", "save": { "currentState": { "globalStats": [] }, "stateHistory": [], "turnTextEdits": { "t1": { "memory": { "text": "Rewritten.", "source": "player" } } } } },
+    { "format": 14, "signal": "world shape of 3.9.0 in an older snapshot", "save": { "currentState": { "globalStats": [] }, "stateHistory": [{ "discoveredEntities": [{ "entity": { "id": "e", "name": "E", "images": [{ "layered": { "mediaId": "m" } }] } }] }] } }
+  ]
+}

@@ -1,0 +1,12 @@
+/**
+ * Every decision on a change to the `SaveObject` type closure, oldest first. The type snapshot test fails until
+ * the newest entry names the closure's current hash. A change that breaks a prior release's save reader records
+ * the new save format, with its signals in `saveFormat`; any other change records `additive`.
+ */
+export type SaveTypeDecision =
+  | { hash: string; decision: 'baseline' | 'additive'; note: string }
+  | { hash: string; decision: 'format'; format: number; note: string };
+
+export const SAVE_TYPE_DECISIONS: readonly SaveTypeDecision[] = [
+  { hash: '24ffd34841a204c5', decision: 'baseline', note: 'The 3.9.0 shape, save format 14.' },
+];

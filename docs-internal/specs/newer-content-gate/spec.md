@@ -226,6 +226,26 @@ No signal, accepted (Q44). Content that uses only these stamps the lower format,
 
 Empty lists never signal: an empty gallery or Routines list reads the same on the prior release. Not breaks: 2.19.0 `beforeCode` (an added field 2.18 skips), 3.9.0 `migrateAllowedPersonas` (3.8.0 reads the absent field as Any, which matches 3.9). Plain optional additions in every release are left out. The audit notes, with file and line per tag and every candidate judged not a break, are in `world-format-audit.md` beside this spec.
 
+## Save Format Table
+
+One format per release that broke the prior release's save reader (ticket 04's audit, Q49). A save embeds world records: its cast (`discoveredEntities[].entity`), its stats and traits in every snapshot, and its dictionaries. The world signals read those, so every world release is a save format too. The rows below add the save-only breaks. Signals live in `src/lib/saveFormat.ts`, with one fixture per format and per save-only signal in `src/lib/__fixtures__/save-formats.json`.
+
+| Format | Release | Save-only shape change | Misread at the prior release | Signal |
+|---|---|---|---|---|
+| 1 | 2.17.0 | Baseline, legacy numeric `version: 2` saves included | — | none |
+| 2–6 | 2.19.0–3.2.3 | None: world shapes only | — | world signals on embedded records |
+| 7 | 3.3.0 | `playerStats`/`playerTraits` become `globalStats`/`globalTraits`; applied-value and cascade-off maps split into `{ global, owners }` | v3.2.3 `GameplayContext.tsx:292` passes `playerStats` (undefined) to `recoverStatBases`, so the load throws | a `globalStats` or `globalTraits` key |
+| 8–9 | 3.3.1, 3.4.0 | None | — | world signals |
+| 10 | 3.5.0 | `characterData.playerModelId` becomes `chosenVrm` | v3.4.0 `GamePanels.tsx:174` reads `playerModelId`, so the player's Avatar is lost | a `chosenVrm` key |
+| 11 | 3.6.0 | None | — | world signals |
+| 12 | 3.7.0 | `entityFollowers` moves into `uniqueStates[id].follow`; `genericStates` added | v3.6.2 `GameplayContext.tsx:427` reads `entityFollowers`, so followers are lost | a `uniqueStates` or `genericStates` key |
+| 13 | 3.8.0 | Item Copy keys become Item Instance keys; named memories gain `revisions` | v3.7.0 `GameplayContext.tsx:490` reads `itemCopies`, so the inventory empties; `:779` shows a removed named memory as live | `itemInstances`, `instanceId` or `targetInstanceId`; a memory note with `revisions` |
+| 14 | 3.9.0 | `memoryEdits`/`memoryDeleted` fold into `turnTextEdits` | v3.8.0 `GameplayContext.tsx:848` reads `memoryEdits`, so rewrites are lost and deleted memories return | a top-level `turnTextEdits` |
+
+Save-only keys are read outside the embedded world records, so an entity field or message text never signals. A 3.9 save with no memory edits writes no `turnTextEdits` and stamps 3.8's format, which 3.8 reads without loss.
+
+Before 2.17, folded into format 1: body morphs (2.6), dictionary keyword arrays (2.6), the default Avatar id (2.10), the hoisted message history (2.2) and `SceneEntity` objects. Not breaks: `entityVisualPreference: 'avatar'` (3.5; 3.4 falls back to the image), new `scriptTells` kinds (3.8; 3.7 drops unknown entries), head keys in `bodyMorphs` (3.7; applied by name), and plain optional additions.
+
 ## Testing Decisions
 
 - Tests check outcomes at the boundaries: what a player sees and what is stored, never a module's internals.

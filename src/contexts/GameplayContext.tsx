@@ -9,6 +9,8 @@ import { convertSaveFile, terminateWorker } from '../lib/saveConversionWorkerUti
 import { useTtsPlayback } from '../lib/useTtsPlayback';
 import { useStableCallback } from '@/lib/useStableCallback';
 import { APP_VERSION, isSaveEnvelope, migrateSave, migrateLegacySaveState, stripSnapshotHistory } from '../lib/version';
+import { lockedFormat } from '../lib/contentFormat';
+import { offerContentUpdate } from '../lib/needsVersion';
 import { loreEntries, NO_LORE_TOGGLES, playthroughBooks } from '../lib/loreToggles';
 import { NO_WORLD_OPTION_VALUES } from '../lib/worldOptions';
 import { getGameplayText, setGameplayText } from '../lib/gameplayTextStore';
@@ -828,6 +830,11 @@ function useProvideGameplay() {
 
       if (!savedData) {
         addSystemLogEntry('No save data found');
+        return false;
+      }
+      const locked = lockedFormat('save', savedData);
+      if (locked !== undefined) {
+        offerContentUpdate('save', locked);
         return false;
       }
       const saveName = (savedData as SaveRecord).name ?? 'save';

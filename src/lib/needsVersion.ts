@@ -2,7 +2,7 @@
 import { NEWER_CONTENT_ERROR, formatRelease, type ContentKind } from './contentFormat';
 import { requestClientUpdate } from '@/components/modals/UpdateRequiredDialog';
 
-const SUBJECTS: Partial<Record<ContentKind, string>> = { world: 'This world' };
+const SUBJECTS: Partial<Record<ContentKind, string>> = { world: 'This world', save: 'This save' };
 
 /** The short line a locked tile or listing shows. */
 export function needsVersionText(kind: ContentKind, format: number): string {

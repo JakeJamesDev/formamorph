@@ -8,6 +8,7 @@ import { Tip } from '@/components/ui/tooltip';
 import { ActionIcon } from '@/lib/actionIcons';
 import { formatSaveTimestamp } from '@/lib/saveOrdering';
 import { cn } from '@/lib/utils';
+import { NeedsVersion } from '@/components/NeedsVersion';
 
 export interface SaveListItem {
   id: string;
@@ -15,6 +16,8 @@ export interface SaveListItem {
   timestamp: number;
   gameTime: number;
   isAutosave?: boolean;
+  /** The save format this app cannot read, when the save needs a newer Formamorph. The row then cannot be picked. */
+  lockedFormat?: number;
 }
 
 const formatGameTime = (time: number) => {
@@ -42,6 +45,21 @@ function SortableSaveRow<T extends SaveListItem>({ row, disabled, busy, pickLabe
     opacity: isDragging ? 0.5 : 1,
     zIndex: isDragging ? 1 : undefined,
   };
+  const details = (
+    <>
+      <div className="break-words font-medium">
+        {row.name}
+        {row.isAutosave && (
+          <span className="relative -top-[2px] ml-2 inline-block rounded bg-info/15 px-1.5 py-px align-middle text-[10px] font-semibold uppercase leading-none tracking-wide text-info">
+            Auto
+          </span>
+        )}
+      </div>
+      <div className="text-meta opacity-70">
+        {formatSaveTimestamp(row.timestamp)} · Game time {formatGameTime(row.gameTime)}
+      </div>
+    </>
+  );
 
   return (
     <div
@@ -61,32 +79,29 @@ function SortableSaveRow<T extends SaveListItem>({ row, disabled, busy, pickLabe
           <GripVertical className="h-4 w-4" />
         </span>
       </Tip>
-      <div
-        role="button"
-        tabIndex={disabled ? -1 : 0}
-        aria-disabled={disabled}
-        aria-label={pickLabel}
-        className="min-w-0 flex-1 cursor-pointer rounded-sm py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-        onClick={() => { if (!disabled) onPick(row); }}
-        onKeyDown={(event) => {
-          if (!disabled && (event.key === 'Enter' || event.key === ' ')) {
-            event.preventDefault();
-            onPick(row);
-          }
-        }}
-      >
-        <div className="break-words font-medium">
-          {row.name}
-          {row.isAutosave && (
-            <span className="relative -top-[2px] ml-2 inline-block rounded bg-info/15 px-1.5 py-px align-middle text-[10px] font-semibold uppercase leading-none tracking-wide text-info">
-              Auto
-            </span>
-          )}
+      {row.lockedFormat !== undefined ? (
+        <div className="flex min-w-0 flex-1 items-center gap-2 py-2">
+          <div className="min-w-0 flex-1">{details}</div>
+          <NeedsVersion kind="save" format={row.lockedFormat} inline />
         </div>
-        <div className="text-meta opacity-70">
-          {formatSaveTimestamp(row.timestamp)} · Game time {formatGameTime(row.gameTime)}
+      ) : (
+        <div
+          role="button"
+          tabIndex={disabled ? -1 : 0}
+          aria-disabled={disabled}
+          aria-label={pickLabel}
+          className="min-w-0 flex-1 cursor-pointer rounded-sm py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          onClick={() => { if (!disabled) onPick(row); }}
+          onKeyDown={(event) => {
+            if (!disabled && (event.key === 'Enter' || event.key === ' ')) {
+              event.preventDefault();
+              onPick(row);
+            }
+          }}
+        >
+          {details}
         </div>
-      </div>
+      )}
       <Tip tip={exportBlock ?? 'Export save'}>
         <Button
           variant="ghost"

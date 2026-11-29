@@ -21,6 +21,8 @@ vi.mock('../../services/WorldStorageService', () => ({
 }));
 
 import { LoadGameDialog } from './LoadGameDialog';
+import { SAVE_FORMAT } from '@/lib/saveFormat';
+import { APP_VERSION } from '@/lib/version';
 
 const save: SaveRecord = {
   id: 's1', name: 'Harbor Night', worldId: 'w1',
@@ -90,6 +92,82 @@ describe('importing saves', () => {
     expect('memoryEdits' in stored).toBe(false);
     expect('memoryDeleted' in stored).toBe(false);
     expect(stored.name).toBe('Harbor Night');
+  });
+});
+
+describe('saves in a newer format', () => {
+  const newer = { ...save, format: SAVE_FORMAT + 1 } as SaveRecord;
+  const fileOf = (content: object) => new File([JSON.stringify(content)], 'harbor.json', { type: 'application/json' });
+
+  it('refuses a file a newer Formamorph wrote in a newer format, and stores nothing', async () => {
+    await renderDialog();
+    const { id: _id, ...file } = newer;
+    fireEvent.change(document.getElementById('save-upload')!, { target: { files: [fileOf({ formamorphKind: 'save', ...file })] } });
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+    expect(toastTexts(toast.error)).toEqual(["Couldn't import harbor.json.This save needs a newer Formamorph.View Details →"]);
+    expect(db.putSaveRecord).not.toHaveBeenCalled();
+  });
+
+  it('imports a file a newer Formamorph wrote in a format this app reads, with its app version as the stored version', async () => {
+    db.putSaveRecord.mockResolvedValue(undefined);
+    await renderDialog();
+    const { id: _id, ...file } = save;
+    fireEvent.change(document.getElementById('save-upload')!, {
+      target: { files: [fileOf({ formamorphKind: 'save', format: SAVE_FORMAT, appVersion: '9.9.9', ...file, stateHistory: [] })] },
+    });
+
+    await waitFor(() => expect(db.putSaveRecord).toHaveBeenCalledTimes(1));
+    const stored = db.putSaveRecord.mock.calls[0][0] as Record<string, unknown>;
+    expect(stored).toMatchObject({ name: 'Harbor Night', version: APP_VERSION });
+    expect(['format', 'formamorphKind', 'appVersion'].filter((key) => key in stored)).toEqual([]);
+  });
+
+  it('still imports a legacy numeric-version save', async () => {
+    db.putSaveRecord.mockResolvedValue(undefined);
+    await renderDialog();
+    const legacy = { name: 'Old Pier', version: 2, stateHistory: [], currentState: { ...save.currentState, playerStats: [], playerTraits: [] } };
+    fireEvent.change(document.getElementById('save-upload')!, { target: { files: [fileOf(legacy)] } });
+
+    await waitFor(() => expect(db.putSaveRecord).toHaveBeenCalledTimes(1));
+    expect(db.putSaveRecord.mock.calls[0][0]).toMatchObject({ name: 'Old Pier', version: APP_VERSION });
+  });
+
+  it('lists a stored newer-format save as locked: no load, with Update, Export and Delete', async () => {
+    db.getAllSaveRecords.mockResolvedValue([newer]);
+    const onLoad = vi.fn();
+    await renderDialog(onLoad);
+
+    fireEvent.click(screen.getByText('Harbor Night'));
+    expect(screen.queryByRole('button', { name: 'Load save “Harbor Night”' })).toBeNull();
+    expect(screen.getByText('Needs a newer Formamorph')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Update' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Export save “Harbor Night”' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Delete save “Harbor Night”' })).toBeTruthy();
+    expect(screen.queryByText('Loading the save…')).toBeNull();
+    expect(onLoad).not.toHaveBeenCalled();
+  });
+
+  it('exports a locked save with the format it needs, so it stays refused', async () => {
+    db.getAllSaveRecords.mockResolvedValue([newer]);
+    serializeJsonBlob.mockResolvedValue(new Blob());
+    await renderDialog();
+    fireEvent.click(screen.getByRole('button', { name: 'Export save “Harbor Night”' }));
+
+    await waitFor(() => expect(serializeJsonBlob).toHaveBeenCalledTimes(1));
+    expect(serializeJsonBlob.mock.calls[0][0]).toMatchObject({ formamorphKind: 'save', format: SAVE_FORMAT + 1 });
+  });
+
+  it('exports a save with the three standard fields and no stored version', async () => {
+    serializeJsonBlob.mockResolvedValue(new Blob());
+    await renderDialog();
+    fireEvent.click(screen.getByRole('button', { name: 'Export save “Harbor Night”' }));
+
+    await waitFor(() => expect(serializeJsonBlob).toHaveBeenCalledTimes(1));
+    const written = serializeJsonBlob.mock.calls[0][0] as Record<string, unknown>;
+    expect(written).toMatchObject({ formamorphKind: 'save', format: 1, appVersion: APP_VERSION, name: 'Harbor Night' });
+    expect('version' in written).toBe(false);
+    expect('id' in written).toBe(false);
   });
 });
 
