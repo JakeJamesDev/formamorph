@@ -210,7 +210,7 @@ const WorldEditorInner = ({
     updateWorldOverview, addMedia, worldId, worldOverview,
     loadWorldData, getWorldData,
     stats, statGroups, locations, connections, entities, entityGroups, traits, traitGroups, dictionaries, placeholders, placementLetters,
-    worldPlaceholders, placeholderOwners, placeholderGroups, worldTools, worldScripts, items, itemGroups, setItems, setBodies, updateItem, updateItemGroup, effects, updateEffect, updateWorldTool,
+    worldPlaceholders, placeholderOwners, placeholderGroups, worldTools, worldScripts, items, itemGroups, setItems, setBodies, updateItem, updateItemGroup, effects, effectGroups, updateEffect, updateEffectGroup, updateWorldTool,
     addStat, addLocation, addEntity, addTrait, addDictionary,
     addPlaceholder,
     updateStat, updateStatGroup, updateEntity, updateEntityGroup, updateLocation, updateTrait, updateTraitGroup,
@@ -557,12 +557,12 @@ const WorldEditorInner = ({
       worldOverview, stats, statGroups, entities, entityGroups, locations, connections, traits, traitGroups, dictionaries, placeholders,
       placeholderGroups, items, itemGroups, scripts: worldScripts, tools: worldTools, updateWorldOverview, updateStat, updateStatGroup, updateEntity,
       updateEntityGroup, updateLocation, updateConnection, updateTrait, updateTraitGroup, updateDictionary, updateDictionaryEntry,
-      updatePlaceholder, updatePlaceholderGroup, updateItem, updateItemGroup, effects, updateEffect, advanced, writeScripts, updateTool: updateWorldTool,
+      updatePlaceholder, updatePlaceholderGroup, updateItem, updateItemGroup, effects, updateEffect, effectGroups, updateEffectGroup, advanced, writeScripts, updateTool: updateWorldTool,
     }).filter((t) => reachable.has(t.tab));
   }, [searching, visibleTabs, advanced, worldOverview, stats, statGroups, updateStatGroup, entities, entityGroups, locations, connections, traits,
       traitGroups, dictionaries, placeholders, placeholderGroups, items, itemGroups, worldScripts, worldTools, updateWorldOverview, updateStat,
       updateEntity, updateEntityGroup, updateLocation, updateConnection, updateTrait, updateTraitGroup, updateDictionary,
-      updateDictionaryEntry, updatePlaceholder, updatePlaceholderGroup, updateItem, updateItemGroup, effects, updateEffect, writeScripts, updateWorldTool]);
+      updateDictionaryEntry, updatePlaceholder, updatePlaceholderGroup, updateItem, updateItemGroup, effects, updateEffect, effectGroups, updateEffectGroup, writeScripts, updateWorldTool]);
   // A fresh object per navigation, not the bare key: a panel with its own tabs has to re-open the right one
   // even when two consecutive hits sit in the same field and the author flipped tabs between them.
   // `itemId` says which item the hit belongs to — null for Overview's own fields, which sit in no item.
@@ -1105,7 +1105,7 @@ const WorldEditorInner = ({
   const itemsParts = useListEditor(itemsAdapter, { selectedId: selections.items ?? null, onSelect: selectItem, search });
   const selectEffect = useCallback((id: string | null) => select('effects', id), [select]);
   const effectsAdapter = useWorldEffectsAdapter({
-    selectedId: selections.effects ?? null, onSelect: selectEffect, tab: shownEffectTab, onTabChange: setEffectTab, focusField: findField,
+    selectedId: selections.effects ?? null, onSelect: selectEffect, collapse: treeCollapse.stateFor('effects'), tab: shownEffectTab, onTabChange: setEffectTab, focusField: findField,
   });
   const effectsParts = useListEditor(effectsAdapter, { selectedId: selections.effects ?? null, onSelect: selectEffect, search });
   // The entity panel's tab and its trait and placeholder rows live here, so a new entity keeps them.

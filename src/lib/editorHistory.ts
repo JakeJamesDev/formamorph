@@ -1,5 +1,5 @@
 import type {
-  Body, Connection, Currency, Dictionary, Effect, Entity, EntityGroup, GameLocation, Item, ItemGroup, Placeholder, PlaceholderGroup, Placement, Script, Slot, Stat, StatGroup,
+  Body, Connection, Currency, Dictionary, Effect, EffectGroup, Entity, EntityGroup, GameLocation, Item, ItemGroup, Placeholder, PlaceholderGroup, Placement, Script, Slot, Stat, StatGroup,
   StatUpdate, Tool, Trait, TraitGroup, WorldOption, WorldOverview,
 } from "@/types";
 import { canonicalEqual } from "@/lib/canonicalStringify";
@@ -38,6 +38,7 @@ export interface WorldSlices {
   placements: Placement[];
   currencies: Currency[];
   effects: Effect[];
+  effectGroups: EffectGroup[];
   options: WorldOption[];
 }
 
@@ -46,7 +47,7 @@ export type RecordSliceName = Exclude<SliceName, "worldOverview">;
 
 export const WORLD_SLICES: readonly SliceName[] = [
   "worldOverview", "stats", "statGroups", "locations", "connections", "entities", "entityGroups", "traits", "traitGroups",
-  "statUpdates", "dictionaries", "placeholders", "placeholderGroups", "scripts", "tools", "items", "itemGroups", "slots", "bodies", "placements", "currencies", "effects", "options",
+  "statUpdates", "dictionaries", "placeholders", "placeholderGroups", "scripts", "tools", "items", "itemGroups", "slots", "bodies", "placements", "currencies", "effects", "effectGroups", "options",
 ];
 
 /** One record slice's change: only the touched records, absent on a side where the record did not exist. */

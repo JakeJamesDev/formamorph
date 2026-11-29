@@ -854,6 +854,21 @@ export interface Effect {
   tellNarrator?: false;
   /** Each Turn scripts. Absent = none. */
   scripts?: Script[];
+  /** The Effects tab folder it sits in; null or absent = top level. */
+  groupId?: string | null;
+  /** Sibling order among the Effects and groups sharing the same parent. */
+  order?: number;
+}
+
+/** An editor-only folder for organizing Effects, nestable via `parentId`. Never sent to the AI or shown to the
+ *  player. Mirrors `ItemGroup`. */
+export interface EffectGroup {
+  id: string;
+  name: string;
+  /** null = top-level; otherwise the parent group's id. */
+  parentId: string | null;
+  /** Sibling order among the Effects and groups sharing the same parent. */
+  order?: number;
 }
 
 /** One After Use row of an item that applies an Effect to the item's owner. */
@@ -1356,6 +1371,8 @@ export interface World {
   items?: Item[];
   /** Editor-only folders organizing items. Absent = none. */
   itemGroups?: ItemGroup[];
+  /** The Effects tab's folders. Absent = none. */
+  effectGroups?: EffectGroup[];
   /** The world's money, in order. The first is the Default. Absent = none. */
   currencies?: Currency[];
   /** Authored Effects, in editor order. Absent = none. */

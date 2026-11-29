@@ -24,6 +24,7 @@ export function useScriptWorldNames(): ScriptWorldNames {
   const items = gameData?.items;
   const currencies = gameData?.currencies;
   const effects = gameData?.effects;
+  const effectGroups = gameData?.effectGroups;
   const options = gameData?.options;
   const worldEntities = gameData?.entities;
   const worldOpenings = gameData?.worldOverview?.openings;
@@ -34,8 +35,8 @@ export function useScriptWorldNames(): ScriptWorldNames {
   );
   // `stats` is the world's play stats in every box.
   const names = useMemo(() => statCodeWorldNames({
-    playStats: playStats ?? [], playEntities, traits, traitGroups, entityGroups, placeholders, placeholderOwners, dictionaries, locations, items, currencies, effects, options, openingNames,
-  }), [playStats, playEntities, traits, traitGroups, entityGroups, placeholders, placeholderOwners, dictionaries, locations, items, currencies, effects, options, openingNames]);
+    playStats: playStats ?? [], playEntities, traits, traitGroups, entityGroups, placeholders, placeholderOwners, dictionaries, locations, items, currencies, effects, effectGroups, options, openingNames,
+  }), [playStats, playEntities, traits, traitGroups, entityGroups, placeholders, placeholderOwners, dictionaries, locations, items, currencies, effects, effectGroups, options, openingNames]);
   const placeholderPlaces = useMemo(
     () => worldPlaceholderPlaces({ list: placeholders, owners: placeholderOwners, groups: placeholderGroups }),
     [placeholders, placeholderOwners, placeholderGroups],

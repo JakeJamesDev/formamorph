@@ -7,8 +7,9 @@
  * Every authored entity counts as in the game, and `persona` may be any entity that can be played (Q11).
  */
 
-import type { Entity, Placeholder, Script, Stat, StatGroup, StatLink, Tool, Trait, TraitGroup, TraitLink } from '@/types';
+import type { EffectGroup, Entity, Placeholder, Script, Stat, StatGroup, StatLink, Tool, Trait, TraitGroup, TraitLink } from '@/types';
 import { canBePlayer } from './owners';
+import { effectsInTabOrder } from './effectGroupTree';
 import { codeRenameChains, type CodeRenameKey } from './codeRenameChains';
 import { hasEntityKey, statCodeName, statsByCodeName } from './statCodeNames';
 import { filledCodeBoxes } from './statCodeTiming';
@@ -244,7 +245,8 @@ export interface EffectScriptBox extends Script {
 
 /** What a walk of Effect scripts reads from a world. */
 export interface EffectScriptsSource {
-  effects?: readonly { id: string; name: string; scripts?: Script[] }[];
+  effects?: readonly { id: string; name: string; scripts?: Script[]; groupId?: string | null; order?: number }[];
+  effectGroups?: readonly EffectGroup[];
 }
 
 /** Whether a box is an Effect script's. */
@@ -252,7 +254,7 @@ export const isEffectScriptBox = (box: { home: { kind: string } }): box is Effec
 
 /** Each Effect's filled scripts, in Effects-tab and stored order. */
 export function effectScriptBoxes(world: EffectScriptsSource): EffectScriptBox[] {
-  return (world.effects ?? []).flatMap(({ id, name, scripts }) => filledScripts({ scripts }).map(
+  return effectsInTabOrder(world.effectGroups, world.effects ?? []).flatMap(({ id, name, scripts }) => filledScripts({ scripts }).map(
     (script): EffectScriptBox => ({ home: { kind: 'effect', effectId: id }, ...script, script, effect: { id, name }, owner: null, runs: [] }),
   ));
 }

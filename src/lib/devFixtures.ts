@@ -4,7 +4,7 @@
  * or replaying turns. Loaded via dynamic `import()` so each fixture is a separate chunk fetched only when
  * `loadDevFixture` runs (DEV-gated), never in the production bundle. See `devRouter.ts` / [[formamorph-dev-router]].
  */
-import type { Body, Currency, Effect, WorldOption, Entity, EntityStatValues, GameLocation, Item, Placement, ScheduleRow, Slot, Traversable, Trait, World, SaveObject, MediaEntry, GalleryLink, PlayerStat } from '@/types';
+import type { Body, Currency, Effect, EffectGroup, WorldOption, Entity, EntityStatValues, GameLocation, Item, Placement, ScheduleRow, Slot, Traversable, Trait, World, SaveObject, MediaEntry, GalleryLink, PlayerStat } from '@/types';
 import { withMembership } from './entityPlaces';
 import { DEFAULT_AVATAR_URL } from './defaultAvatar';
 import { DEFAULT_WORLDS, seedWorldData, type DefaultWorldSeed } from './defaultWorlds';
@@ -197,13 +197,18 @@ const devItems = (valueStatId: string | undefined): Item[] => [
 ];
 /** The `items` fixture's Effects: the Healing Tonic raises Vigor for two hours, the Sunfire Elixir raises it for three. */
 const DEV_EFFECTS: Effect[] = [{
-  id: 'dev-effect-tonic', name: 'Healing Tonic', description: '', duration: { kind: 'time', hours: 2 },
+  id: 'dev-effect-tonic', name: 'Healing Tonic', description: '', duration: { kind: 'time', hours: 2 }, groupId: 'dev-effect-group-remedies', order: 1,
   statRows: [{ id: 'dev-effect-tonic-value', statId: 'dev-vigor', facet: 'value', amount: 2 }], traitRows: [],
 }, {
-  id: 'dev-effect-sunfire', name: 'Sunfire', description: 'Warmth spreads through the limbs.', duration: { kind: 'time', hours: 3 },
+  id: 'dev-effect-sunfire', name: 'Sunfire', description: 'Warmth spreads through the limbs.', duration: { kind: 'time', hours: 3 }, groupId: 'dev-effect-group-elixirs',
   statRows: [{ id: 'dev-effect-sunfire-max', statId: 'dev-vigor', facet: 'max', amount: 3 }, { id: 'dev-effect-sunfire-value', statId: 'dev-vigor', facet: 'value', amount: 1 }],
   traitRows: [],
 }];
+/** The `items` fixture's Effect groups, one nested in the other. */
+const DEV_EFFECT_GROUPS: EffectGroup[] = [
+  { id: 'dev-effect-group-remedies', name: 'Remedies', parentId: null, order: 0 },
+  { id: 'dev-effect-group-elixirs', name: 'Elixirs', parentId: 'dev-effect-group-remedies', order: 0 },
+];
 /** `items` with the Sunfire Elixir applying Sunfire. */
 const withSunfire = (items: Item[]): Item[] => items.map((item) => (item.id === 'dev-item-elixir'
   ? { ...item, effectApplies: [{ id: 'dev-apply-sunfire', effectId: 'dev-effect-sunfire' }] } : item));
@@ -815,7 +820,7 @@ export async function loadDevFixture(name: string): Promise<DevFixture | null> {
       const world = (await import('./devFixtures/whiteRoomWorld.json')).default as unknown as World;
       return {
         world: {
-          ...world, slots: DEV_SLOTS, bodies: devBodies(), items: withSunfire(devItems(world.stats[0]?.id)), effects: DEV_EFFECTS,
+          ...world, slots: DEV_SLOTS, bodies: devBodies(), items: withSunfire(devItems(world.stats[0]?.id)), effects: DEV_EFFECTS, effectGroups: DEV_EFFECT_GROUPS,
           currencies: devCurrencies(world.stats[0]?.id), placements: DEV_PLACEMENTS,
           // Starts in the White Room, so Give has its two entities.
           locations: world.locations.map((l) => (l.id === WHITE_ROOM_ID ? { ...l, isStarting: true } : l)),

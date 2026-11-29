@@ -17,7 +17,7 @@ import { homeKey, worldScriptEntries, type ScriptEdit } from '@/lib/worldScripts
 import { draftProblems } from '@/lib/tools/toolDraft';
 import { toolNameProblemText } from '@/lib/tools/toolValidation';
 import type {
-  Connection, Dictionary, Effect, Entity, EntityGroup, GameLocation, Item, ItemGroup, Opening, Placeholder, PlaceholderGroup, Script, Stat, StatGroup, Tool, Trait,
+  Connection, Dictionary, Effect, EffectGroup, Entity, EntityGroup, GameLocation, Item, ItemGroup, Opening, Placeholder, PlaceholderGroup, Script, Stat, StatGroup, Tool, Trait,
   TraitGroup, WorldOverview,
 } from '@/types';
 
@@ -135,6 +135,8 @@ export interface SearchSources {
   /** The Effects tab, when the host edits it. */
   effects?: Effect[];
   updateEffect?: (effect: Effect) => void;
+  effectGroups?: EffectGroup[];
+  updateEffectGroup?: (group: EffectGroup) => void;
   /** False in Simple mode, where the item and Effect panels hide their Scripts tabs and those script hits drop. */
   advanced?: boolean;
   /** The world's own scripts; the Scripts tab also lists every stat's and trait's. */
@@ -362,6 +364,15 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
       add(plain, 'description', 'Description', effect.description, (r, v) => ({ ...r, description: v }));
       addEach(plain, 'tags', 'Tags', effect.tags, (r, v) => ({ ...r, tags: v }), (r) => r.tags ?? []);
       if (src.advanced !== false) (effect.scripts ?? []).forEach((script, i) => addScript(add, plain, script, { key: `scripts[${i}].`, caption: 'Script ' }));
+    });
+  }
+
+  const updateEffectGroup = src.updateEffectGroup;
+  if (updateEffectGroup) {
+    (src.effectGroups ?? []).forEach((group) => {
+      const where = { tab: 'effects', itemId: group.id, itemLabel: labeled(group.name, 'Group') };
+      const { add } = bind(`effectGroup:${group.id}`, group, updateEffectGroup);
+      add({ ...where, chipCapable: false }, 'name', 'Group Name', group.name, (r, v) => ({ ...r, name: v }));
     });
   }
 

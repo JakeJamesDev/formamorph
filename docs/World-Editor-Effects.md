@@ -17,7 +17,7 @@ An item's **After Use** row changes a stat for good. An Effect wears off on its 
 
 1. Open the **Effects** tab under **Combat**.
 2. Type the Effect's name in the **Filter Effects** box.
-3. Select the **Add Effect** icon button (+).
+3. Select the **Add to Effects** icon button (+), then **Add Effect**. In Simple mode, select the **Add Effect** icon button (+).
 4. The new Effect opens in the panel. Set its **Duration** on the **Profile** tab.
 5. On the **Changes** tab, add the stats it changes and the traits it gives.
 6. Select **Save**.
@@ -25,9 +25,27 @@ An item's **After Use** row changes a stat for good. An Effect wears off on its 
 - With the box empty, the new Effect is named "New Effect".
 - Each row shows the Effect's duration beside its name.
 - Drag an Effect by its grip to change the order of the list.
+- Search results show Effects only, and you can't drag them.
 - Use the row's buttons to duplicate or delete an Effect. Deleting an Effect also removes it from every item's **After Use Effects**.
 
 An item applies an Effect through its **After Use Effects**, on the item panel's **Effects** tab. See [After Use effects](World-Editor-Items#after-use-effects).
+
+## Effect Groups
+<!-- keywords: effect group, effect folder, organize effects, sort effects, nest groups, delete group, move effect into group -->
+<!-- route: worldEditor.effects#list-toolbar -->
+
+**Advanced mode only.** The **+** button's menu also has **Add Group**.
+
+1. Select the **+** button, then **Add Group**.
+2. Type the **Group Name** in the panel.
+3. Drag an Effect by its grip under the group, a little to the right. Drag a group the same way to put it inside another group.
+
+- 🗂️ Groups are for the editor only. The AI and the player never see them.
+- 🔽 Select a group's arrow to close or open it. The toolbar can close or open every group.
+- 🗑️ When you delete a group, its Effects and groups move up into its place.
+- 📋 When you duplicate a group, you also copy everything inside it.
+- 👁️ Groups that a world already has also show in Simple mode.
+- 📜 An item's **After Use Effects** lists Effects in the same order as this tab, without the groups.
 
 ## Profile
 <!-- keywords: effect name, effect description, tags, hidden effect, tell the ai, duration, permanent, when applied again, refresh, extend, stack, max copies -->

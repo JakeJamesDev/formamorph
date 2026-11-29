@@ -19,7 +19,7 @@ const overview = (name: string): WorldOverview => ({ name } as unknown as WorldO
 const emptyWorld = (over: Partial<WorldSlices> = {}): WorldSlices => ({
   worldOverview: overview('Sedge Landing'), stats: [], statGroups: [], locations: [], connections: [], entities: [], entityGroups: [],
   traits: [], traitGroups: [], statUpdates: [], dictionaries: [], placeholders: [], placeholderGroups: [], scripts: [], tools: [],
-  items: [], itemGroups: [], slots: [], bodies: [], placements: [], currencies: [], effects: [], options: [],
+  items: [], itemGroups: [], slots: [], bodies: [], placements: [], currencies: [], effects: [], effectGroups: [], options: [],
   ...over,
 });
 
@@ -42,6 +42,12 @@ describe('revealTarget', () => {
     const step = stepOf('statGroups', [], added);
     expect(revealTarget(step, emptyWorld({ statGroups: added }))).toEqual({ tab: 'stats', id: 'body' });
     expect(revealTarget(step, emptyWorld({ statGroups: [] }))).toEqual({ tab: 'stats', id: 'body', gone: true });
+  });
+
+  it('names the Effect group an edit added, on the Effects tab', () => {
+    const added = [{ id: 'poisons', name: 'Poisons', parentId: null }];
+    expect(revealTarget(stepOf('effectGroups', [], added), emptyWorld({ effectGroups: added })))
+      .toEqual({ tab: 'effects', id: 'poisons' });
   });
 
   it('marks a record the move removed as gone', () => {

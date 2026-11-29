@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, within, act, cleanup } from '@testing-library/react';
-import { renderEffectsTab, openEffectFieldsTab } from '@/test/effectsTabBench';
+import { renderEffectsTab, openEffectFieldsTab, effectTreeRow, effectTreeRows, selectEffectRow as selectEffect } from '@/test/effectsTabBench';
 import { renderItemsTab } from '@/test/itemsTabBench';
 import { panelWorld } from '@/test/panelBench';
 import { blankItem } from '@/lib/items';
+import { effectsInTabOrder } from '@/lib/effectGroupTree';
 import type { DragEndEvent } from '@dnd-kit/core';
 import type { Effect, Entity, World } from '@/types';
 
@@ -40,7 +41,6 @@ const steady: Effect = {
 const venom: Effect = { id: 'venom', name: 'Venom', description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [] };
 const world = (over: Partial<World> = {}): World => panelWorld({ entities: [hero], items: [blankItem('tonic', 'Tonic')], ...over } as Partial<World>);
 
-const selectEffect = (name: string) => fireEvent.click(screen.getByRole('button', { name: `Select ${name}` }));
 const listedNames = () => screen.queryAllByRole('button', { name: /^Select / }).map((row) => row.getAttribute('aria-label')!.slice('Select '.length));
 const openSelect = (label: string, scope: HTMLElement = document.body) =>
   act(() => { fireEvent.keyDown(within(scope).getByRole('combobox', { name: label }), { key: 'Enter' }); });
@@ -55,10 +55,9 @@ beforeEach(() => { localStorage.clear(); });
 describe('the Effects list', () => {
   it('lists each Effect with its duration', () => {
     renderEffectsTab(world({ effects: [steady, venom] }), 'simple');
-    expect(listedNames()).toEqual(['Steady', 'Venom']);
-    const row = (name: string) => screen.getByRole('button', { name: `Select ${name}` }).parentElement as HTMLElement;
-    expect(within(row('Steady')).getByText('2 h')).toBeTruthy();
-    expect(within(row('Venom')).getByText('Permanent')).toBeTruthy();
+    expect(effectTreeRows()).toEqual([effectTreeRow('Steady'), effectTreeRow('Venom')]);
+    expect(within(effectTreeRow('Steady')!).getByText('2 h')).toBeTruthy();
+    expect(within(effectTreeRow('Venom')!).getByText('Permanent')).toBeTruthy();
   });
 
   it('adds an Effect and selects it at once', () => {
@@ -93,8 +92,9 @@ describe('the Effects list', () => {
   it('moves an Effect to where it is dropped', () => {
     const { ctx } = renderEffectsTab(world({ effects: [steady, venom] }), 'simple');
     act(() => drops.last!({ active: { id: 'venom' }, over: { id: 'steady' } } as DragEndEvent));
-    expect(ctx().effects.map((e) => e.id)).toEqual(['venom', 'steady']);
-    expect(listedNames()).toEqual(['Venom', 'Steady']);
+    // The tree writes sibling order; the world's list keeps its own.
+    expect(effectsInTabOrder(ctx().effectGroups, ctx().effects).map((e) => e.id)).toEqual(['venom', 'steady']);
+    expect(effectTreeRows()).toEqual([effectTreeRow('Venom'), effectTreeRow('Steady')]);
   });
 
   it('filters the list by name', () => {

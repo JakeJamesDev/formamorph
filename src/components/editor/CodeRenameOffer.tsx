@@ -125,6 +125,7 @@ export function CodeRenameProvider({ children }: { children: ReactNode }) {
   );
   const items = useMemo(() => world?.items ?? [], [world?.items]);
   const effects = useMemo(() => world?.effects ?? [], [world?.effects]);
+  const effectGroups = world?.effectGroups;
   const worldOpenings = world?.worldOverview?.openings;
   const updateStat = world?.updateStat;
   const updateTrait = world?.updateTrait;
@@ -147,14 +148,14 @@ export function CodeRenameProvider({ children }: { children: ReactNode }) {
         ? openingRenameScope({ worldOpenings, entities, locations: layered.locations ?? [] }, openingOwner, request.oldName, placeholders.list)
         : null;
       const plan = planCodeRename({
-        ...request, stats, statGroups, traits, traitGroups, entities, dictionaries, placeholders, worldScripts, worldTools, items, effects, traitOwnerMaps: maps,
+        ...request, stats, statGroups, traits, traitGroups, entities, dictionaries, placeholders, worldScripts, worldTools, items, effects, effectGroups, traitOwnerMaps: maps,
         ...(request.root === 'layers' ? layered : {}),
         ...(opening && { opening }),
       });
       if (plan) return { plan, through: i };
     }
     return null;
-  }, [queue, stats, statGroups, traits, traitGroups, entities, dictionaries, placeholders, worldScripts, worldTools, items, effects, layered, worldOpenings]);
+  }, [queue, stats, statGroups, traits, traitGroups, entities, dictionaries, placeholders, worldScripts, worldTools, items, effects, effectGroups, layered, worldOpenings]);
   const plan: CodeRenamePlan | null = pending?.plan ?? null;
   // What the dialog reads, kept past the answer: the plan goes as soon as the question is settled, and the
   // body would otherwise empty while the dialog is still animating out.

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { benchEditorWorld, renderWorldEditorBench, searchWorldField } from '@/test/worldEditorBench';
+import { effectTreeRow, selectEffectRow } from '@/test/effectsTabBench';
 import { blankItem } from '@/lib/items';
 import type { CodeCardNavigation } from '@/lib/codeCardNavigation';
 import type { CodeUse } from '@/lib/codeUses';
@@ -72,7 +73,7 @@ describe('a path to an Effect', () => {
   it('lands a Find All Uses row on the Effect’s Scripts tab, at the line', async () => {
     renderWorldEditorBench(WORLD, 'advanced');
     openSection('Effects');
-    fireEvent.click(screen.getByRole('button', { name: 'Select Calm' }));
+    selectEffectRow('Calm');
     fireEvent.mouseDown(effectFields().getByRole('tab', { name: 'Scripts' }));
     const goToUse = [...boxes.values()][0]?.navigation?.goToUse;
     expect(goToUse, 'the box has Find All Uses').toBeTypeOf('function');
@@ -90,7 +91,7 @@ describe('a path to an Effect', () => {
   it('returns to the Effects tab on undo of an Effect edit', async () => {
     const bench = renderWorldEditorBench(WORLD, 'advanced');
     openSection('Effects');
-    fireEvent.click(screen.getByRole('button', { name: 'Select Venom' }));
+    selectEffectRow('Venom');
     fireEvent.change(nameField(), { target: { value: 'Venom II' } });
     openSection('Items');
     act(() => bench.history().undo());
@@ -98,10 +99,39 @@ describe('a path to an Effect', () => {
     await waitFor(() => expect(selectedSection()).toBe('Effects'));
   });
 
+  it('finds an Effect group by name, opens it and its closed parent', async () => {
+    renderWorldEditorBench({
+      ...WORLD,
+      effectGroups: [
+        { id: 'debuffs', name: 'Debuffs', parentId: null, order: 0 },
+        { id: 'poisons', name: 'Toxin Shelf', parentId: 'debuffs', order: 0 },
+      ],
+    }, 'advanced');
+    openSection('Effects');
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse all Effects' }));
+    expect(screen.queryByText('Toxin Shelf')).toBeNull();
+    openSection('Overview');
+    fireEvent.change(searchWorldField(), { target: { value: 'Toxin' } });
+    await waitFor(() => expect(selectedSection()).toBe('Effects'));
+    await waitFor(() => expect(screen.getByDisplayValue('Toxin Shelf')).toBeTruthy());
+    await waitFor(() => expect(effectTreeRow('Toxin Shelf')).toBeDefined());
+  });
+
+  it('returns to the Effects tab on undo of a group edit', async () => {
+    const bench = renderWorldEditorBench({ ...WORLD, effectGroups: [{ id: 'debuffs', name: 'Debuffs', parentId: null, order: 0 }] }, 'advanced');
+    openSection('Effects');
+    fireEvent.click(screen.getByText('Debuffs', { exact: true }));
+    fireEvent.change(screen.getByDisplayValue('Debuffs'), { target: { value: 'Curses' } });
+    openSection('Items');
+    act(() => bench.history().undo());
+    expect(bench.ctx().effectGroups.map((g) => g.name)).toEqual(['Debuffs']);
+    await waitFor(() => expect(selectedSection()).toBe('Effects'));
+  });
+
   it('opens the right Effect and tab for a find bar hit', async () => {
     renderWorldEditorBench(WORLD, 'advanced');
     openSection('Effects');
-    fireEvent.click(screen.getByRole('button', { name: 'Select Calm' }));
+    selectEffectRow('Calm');
     fireEvent.mouseDown(effectFields().getByRole('tab', { name: 'Changes' }));
     openSection('Overview');
     fireEvent.change(searchWorldField(), { target: { value: 'Burning veins' } });

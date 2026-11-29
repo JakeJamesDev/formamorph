@@ -28,11 +28,12 @@ import { openingNameReferences, type OwnerGuard } from './openingNameCode';
 import { statCodeName } from './statCodeNames';
 import type { TraitOwnerMaps } from './statCodeTraits';
 import type { EffectScriptHome } from './worldScripts';
+import { effectsInTabOrder } from './effectGroupTree';
 import { filledScripts } from './scripts';
 import { WORLD_SCRIPT_OWNER } from './codeUses';
 import {
   boxReferences, effectScriptBoxes, isEffectScriptBox, isItemScriptBox, itemScriptBoxes, nameHomeOf, statCodeBoxes, statCodeOwners, traitCodeBoxes, worldScriptBoxes, worldToolBoxes,
-  type CodeHome, type CodeOwners, type ItemScriptHome, type StatNameHome, type TraitCodeHome, type WorldScriptHome, type WorldToolHome,
+  type CodeHome, type CodeOwners, type EffectScriptsSource, type ItemScriptHome, type StatNameHome, type TraitCodeHome, type WorldScriptHome, type WorldToolHome,
 } from './statCodeTargets';
 
 /** The name-keyed maps a rename can reach. */
@@ -336,7 +337,8 @@ export interface CodeRenameInput {
   /** Every item, for the scripts it holds and the images its slots link. */
   items?: readonly (ImageSlotOwner & { id?: string; scripts?: Script[] })[];
   /** Every Effect, for the Each Turn scripts it holds. */
-  effects?: readonly { id: string; name: string; scripts?: Script[] }[];
+  effects?: EffectScriptsSource['effects'];
+  effectGroups?: EffectScriptsSource['effectGroups'];
 }
 
 /** A named owner of image slots, as a Layer rename reads it. */
@@ -748,7 +750,7 @@ export function planCodeRename(input: CodeRenameInput): CodeRenamePlan | null {
     ...worldToolBoxes(input).map(({ home, tool, id, timing, code }) => ({ home, name: tool.name, scripts: [{ id, timing, code }] })),
     ...(input.items ?? []).flatMap(({ id, name, scripts }) => (id === undefined ? []
       : [{ home: { kind: 'item' as const, itemId: id }, name, scripts: filledScripts({ scripts }) }])),
-    ...(input.effects ?? []).map(({ id, name, scripts }) => ({ home: { kind: 'effect' as const, effectId: id }, name, scripts: filledScripts({ scripts }) })),
+    ...effectsInTabOrder(input.effectGroups, input.effects ?? []).map(({ id, name, scripts }) => ({ home: { kind: 'effect' as const, effectId: id }, name, scripts: filledScripts({ scripts }) })),
     ...stats.map((stat) => ({ home: { kind: 'stat' as const, statId: stat.id }, name: stat.name, scripts: filledScripts(stat) })),
     ...traits.flatMap((trait) => (trait.id === undefined ? []
       : [{ home: { kind: 'trait' as const, traitId: trait.id }, name: trait.name, scripts: filledScripts(trait) }])),

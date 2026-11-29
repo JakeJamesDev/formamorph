@@ -612,6 +612,18 @@ describe('Items, Scripts and Tools', () => {
     });
   });
 
+  it('reaches an Effect group’s name and writes a replace to that group', () => {
+    const { src } = logicSources();
+    const written: unknown[] = [];
+    const group = { id: 'g1', name: 'Bell Curses', parentId: null };
+    const matches = findMatches(
+      collectSearchTargets({ ...src, effectGroups: [group], updateEffectGroup: (next) => written.push(next) }), 'Curses', LOOSE,
+    );
+    expect(matches.map((m) => [m.target.tab, m.target.itemId, m.target.fieldLabel])).toEqual([['effects', 'g1', 'Group Name']]);
+    replaceAll(matches, () => 'Hexes');
+    expect(written).toEqual([{ ...group, name: 'Bell Hexes' }]);
+  });
+
   it('merges a replace across a stat’s name and two of its scripts into one write of that stat', () => {
     // Each write replaces the whole stat from the record it was handed, so apart, the last would undo the rest.
     const { src, writes, scriptEdits } = logicSources();

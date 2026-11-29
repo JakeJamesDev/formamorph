@@ -104,6 +104,8 @@ The import adds a new world. It never replaces the world you exported. Import sk
 | `slots` | | [Slot](#slots-and-bodies)[] | Where items equip, such as Hand. Absent = none |
 | `bodies` | | [Body](#slots-and-bodies)[] | Which slots each owner has. The first is the **Default**. Absent = no owner has slots |
 | `placements` | | [Placement](#starting-items)[] | The Starting Items. Absent = none |
+| `effects` | | [Effect](#effects)[] | The world's Effects. Absent = none |
+| `effectGroups` | | [Group](#effect-groups)[] | Editor-only groups for Effects. Absent = none |
 
 A stored world also has an `id`. Export leaves it out, and import gives the world a new one.
 
@@ -784,6 +786,27 @@ Each stat effect:
 | `op` | ✓ | `"add"` | Write `"add"` |
 
 Each trait effect has `id`, `traitId`, `timing` and `duration`, with the same meanings. The owner holds the trait with that `id` while the timing holds.
+
+## Effects
+<!-- keywords: effect object, effect groups array, effectGroups, effect groupId, effect order -->
+
+An Effect is a named condition that changes stats or gives traits. See [World Editor: Effects](World-Editor-Effects) for its other fields as the editor shows them. These two fields set its place on the **Effects** tab:
+
+| Field | Req. | Type | Meaning |
+|---|---|---|---|
+| `groupId` | | String \| `null` | Editor-only. The [Effect group's](#effect-groups) `id`. Absent or `null` = the top level |
+| `order` | | Number | Editor-only. The order among the Effects and groups in the same place. With no `order`, Effects keep their order in the file |
+
+### Effect Groups
+
+Editor-only groups for Effects.
+
+| Field | Req. | Type | Meaning |
+|---|---|---|---|
+| `id` | ✓ | String | Unique id |
+| `name` | ✓ | String | The group name |
+| `parentId` | ✓ | String \| `null` | The parent group's `id`. `null` = the top level |
+| `order` | | Number | The order among the Effects and groups with the same parent |
 
 ## Currencies
 

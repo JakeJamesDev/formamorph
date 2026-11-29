@@ -11,6 +11,7 @@ import { labelPlaceholders } from '@/lib/placementLetters';
 import { resolvedEntityStats } from '@/lib/statLinks';
 import { randomUUID } from '@/lib/uuid';
 import { itemTraitOptions } from '@/lib/items';
+import { effectsInTabOrder } from '@/lib/effectGroupTree';
 import { TURN_TIME_UNITS, joinTurnHours, splitTurnHours, type TurnTimeUnit } from '@/lib/gameClock';
 import { useRuleSource } from '@/contexts/RuleSourceContext';
 import type { Item, ItemEffectApply, ItemEffectDuration, ItemStatEffect, ItemStatFacet, ItemTiming, ItemTraitEffect, Stat, Trait } from '@/types';
@@ -247,12 +248,13 @@ export const ItemEffectAppliesField = ({ item, apply, onOpenEffects }: {
   /** Opens the World Editor's Effects tab; absent, the hint names it without a link. */
   onOpenEffects?: () => void;
 }) => {
-  const { effects, placeholders } = useGameData();
+  const { effects, effectGroups, placeholders } = useGameData();
+  const listed = effectsInTabOrder(effectGroups, effects);
   const label = (name: string) => labelPlaceholders(name, placeholders);
   const rows = item.effectApplies ?? [];
   const write = (next: ItemEffectApply[]) => apply({ effectApplies: next });
   const update = (index: number, next: ItemEffectApply) => write(rows.map((row, i) => (i === index ? next : row)));
-  const add = () => write([...rows, { id: randomUUID(), effectId: effects[0]?.id ?? '' }]);
+  const add = () => write([...rows, { id: randomUUID(), effectId: listed[0]?.id ?? '' }]);
   const named = new Map(effects.map((effect) => [effect.id, effect]));
 
   return (
@@ -272,7 +274,7 @@ export const ItemEffectAppliesField = ({ item, apply, onOpenEffects }: {
               <SelectValue placeholder="Select Effect">{named.has(row.effectId) ? label(named.get(row.effectId)!.name) : row.effectId}</SelectValue>
             </SelectTrigger>
             <SelectContent>
-              {effects.map((effect) => <SelectItem key={effect.id} value={effect.id}>{label(effect.name) || 'Effect'}</SelectItem>)}
+              {listed.map((effect) => <SelectItem key={effect.id} value={effect.id}>{label(effect.name) || 'Effect'}</SelectItem>)}
             </SelectContent>
           </Select>
           <DurationField

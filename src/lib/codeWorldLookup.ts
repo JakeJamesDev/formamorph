@@ -173,6 +173,7 @@ export interface CodeCardWorld extends PinEditorWorld, WorldScriptsSource, World
   items?: readonly (NonNullable<OwnerWorld['items']>[number] & { scripts?: Script[] })[];
   /** The Effects whose scripts Find All Uses reads. Absent ⇒ none. */
   effects?: EffectScriptsSource['effects'];
+  effectGroups?: EffectScriptsSource['effectGroups'];
   /** The World Options a Requires line can name. Absent ⇒ none. */
   options?: OwnerWorld['options'];
   /** The world's own Openings, which an Opening Condition's line names. Absent ⇒ none. */
