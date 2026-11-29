@@ -81,6 +81,7 @@ class EntityStorageService {
    *  text takes the current surface, its old Presence and Movement go and its stat lists keep to the records they can hold here — the single read boundary the editor and
    *  add-to-world both go through. */
   async getEntityData(id: string): Promise<Entity> {
+    // Stored data is untyped JSON; the gate has refused any shape this app cannot read.
     const stored = withoutStamp(assertReadable('entity', await this.store.getData(id))) as unknown as Entity;
     const entity = migrateEntityRoutine(migrateEntityImages(migrateEntityScriptText(migrateEntityMorphBindings(migrateEntityStatScripts(migrateEntityStatFields(migrateEntityGlobalTargets(migrateEntityRequirementRows(stored))))))));
     return {

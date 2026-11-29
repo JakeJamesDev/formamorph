@@ -91,7 +91,8 @@ export function formatRelease(kind: ContentKind, format: number): string | undef
   return FORMAT_RELEASES[kind].get(format);
 }
 
-const KIND_NOUNS: Readonly<Record<ContentKind, string>> = {
+/** What each kind is called to the player, as in "This world". */
+export const KIND_NOUNS: Readonly<Record<ContentKind, string>> = {
   world: 'world',
   save: 'save',
   entity: 'entity',

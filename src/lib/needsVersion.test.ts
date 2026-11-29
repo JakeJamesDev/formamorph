@@ -29,6 +29,13 @@ describe('offerContentUpdate', () => {
     offerContentUpdate('entity', READABLE_FORMATS.entity + 1, '3.10.0');
     expect(requestClientUpdate).toHaveBeenCalledWith({ feature: 'This entity', minVersion: '3.10.0' });
   });
+
+  it('names a small kind as the player sees it', () => {
+    offerContentUpdate('mascot', READABLE_FORMATS.mascot + 1);
+    offerContentUpdate('prompt', READABLE_FORMATS.prompt + 1);
+    expect(requestClientUpdate.mock.calls.map(([request]) => (request as { feature: string }).feature))
+      .toEqual(['This mascot card', 'This prompt preset']);
+  });
 });
 
 describe('offerNewerContentUpdate', () => {

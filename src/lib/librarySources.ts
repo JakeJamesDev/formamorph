@@ -252,6 +252,7 @@ export async function saveDownloadToLibrary(
   kind: LibraryKind, content: LinkableContent, listing: DownloadedListing,
   libraryDetails?: LibraryDetails,
 ): Promise<InstalledSource> {
+  // Downloaded content is untyped JSON; the gate has refused any shape this app cannot read.
   const readable = withoutStamp(assertReadable(kind, content)) as unknown as LinkableContent;
   const held = (await LIBRARIES[kind].list()).find((record) => record.sourceId === listing.sourceId);
   // An edited copy is kept exactly as it is, and the world's copy follows it. Replacing it here would

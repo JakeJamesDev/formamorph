@@ -1,8 +1,6 @@
 /** What the player is told about content this app cannot read, and the Update it offers. */
-import { NEWER_CONTENT_ERROR, formatRelease, type ContentKind } from './contentFormat';
+import { KIND_NOUNS, NEWER_CONTENT_ERROR, formatRelease, type ContentKind } from './contentFormat';
 import { requestClientUpdate } from '@/components/modals/UpdateRequiredDialog';
-
-const SUBJECTS: Partial<Record<ContentKind, string>> = { world: 'This world', save: 'This save', entity: 'This entity', dictionary: 'This dictionary' };
 
 /** The release to name: this app's own table, else the server's `min_version` for a listing. */
 const releaseOf = (kind: ContentKind, format: number, minVersion?: string): string | undefined =>
@@ -16,7 +14,7 @@ export function needsVersionText(kind: ContentKind, format: number, minVersion?:
 
 /** Raise the Update Required dialog for content this app cannot read. */
 export function offerContentUpdate(kind: ContentKind, format: number, minVersion?: string): void {
-  requestClientUpdate({ feature: SUBJECTS[kind] ?? 'This content', minVersion: releaseOf(kind, format, minVersion) ?? '' });
+  requestClientUpdate({ feature: `This ${KIND_NOUNS[kind]}`, minVersion: releaseOf(kind, format, minVersion) ?? '' });
 }
 
 /**

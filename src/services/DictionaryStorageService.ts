@@ -71,6 +71,7 @@ class DictionaryStorageService {
    * caller (editor, add-to-world, selection) goes through.
    */
   async getDictionaryData(id: string): Promise<Dictionary> {
+    // Stored data is untyped JSON; the gate has refused any shape this app cannot read.
     const book = withoutStamp(assertReadable('dictionary', await this.store.getData(id))) as unknown as Dictionary;
     return {
       ...book,
