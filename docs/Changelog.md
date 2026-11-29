@@ -25,15 +25,15 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **The World Editor now warns you when a card import leaves out the card's lorebook.** The warning names the lorebook.
     - **You can import Agnai, NovelAI and RisuAI lorebooks as dictionaries.** NovelAI lorebooks work as `.json` or `.png` files. A warning names probability when a RisuAI activation chance is below 100%.
   - **Effects:**
-    - **Items can apply named Effects that change stats or give traits for a set story time.** Make them under Effects in the Items tab. The Inventory tab lists yours with the time left, and each one undoes its change when it ends.
+    - **Items can apply named Effects that change stats or give traits for a set story time.** Make them on the **Effects** tab, under **Combat** in the World Editor. The Inventory tab lists yours with the time left, and each one undoes its change when it ends.
     - **An entity's Inventory card and popup list its Effects, and an Effect can be Hidden from the player.** A Hidden Effect still changes stats and gives traits, but no panel or log line names it.
-    - **Scripts can give, end and read Effects, and end every Effect with a tag at once.** Add tags to an Effect under **Effects** in the **Items** tab. Test Code lists each call, and renaming an Effect updates the scripts that name it.
+    - **Scripts can give, end and read Effects, and end every Effect with a tag at once.** Add tags to an Effect on its **Profile** tab. Test Code lists each call, and renaming an Effect updates the scripts that name it.
     - **A world's timed After Use item rows now become Effects named after the item.** Saved games keep their running boosts. An Effect from a hidden or unidentified item keeps that item's hidden or unidentified name.
     - **Each Effect can refresh, extend or stack when applied again, and a stack can have a limit.** Pick it under **When Applied Again**. The Inventory tab lists a stacked Effect once, with its copy count and soonest end.
     - **The AI that writes the story now hears about the Effects you and the entities in the scene are under.** Uncheck Tell the AI on an Effect to keep it from the AI. A Hidden Effect shows only through its signs.
     - **An Effect can run a script each turn it lasts, once per copy, such as poison that hurts over time.** Add it under **Scripts** on the Effect. The script reads the story minutes the turn took, so a long rest runs it once for the whole rest. Renaming a stat, trait or Effect updates these scripts too.
     - **An Effect given by an After the AI or During AI Output script lasts from the turn's final end.** This holds when a script changes the story minutes the turn took. **Regenerate Stats** gives it the same end time.
-  - **Find All Uses now lists the lines in item and Effect scripts, and a click opens that script.** An item's row opens its Scripts tab. An Effect's row opens it under Effects in the Items tab.
+  - **Find All Uses now lists the lines in item and Effect scripts, and a click opens that script.** An item's row opens its Scripts tab. An Effect's row opens that Effect's Scripts tab.
   - **Daily Check-In now sends your device language and AI Language choice.** The AI Language goes as a listed language or "other," never your typed words. Turning the switch off stops the whole send.
   - **Bug reports now name your browser's version.** Samsung Internet and in-app browsers on Android show as themselves, not as Chrome.
   - **World file imports refuse a world made for a newer version of Formamorph, and add nothing to your library.** Worlds you export or publish now record the oldest version that opens them.
