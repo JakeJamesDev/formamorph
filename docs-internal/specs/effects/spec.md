@@ -164,6 +164,10 @@ A new world entry, the **Effect**: a named condition that an entity holds for a 
 - R25. Extend sets the new end to the old end plus the new duration. A Permanent application makes a timed copy Permanent, as R10 does. Refresh and Extend never move value deltas again.
 - R26. Each new Stack copy logs "<Effect> started" with its deltas. A cap replace logs the old copy's ended lines, then the new copy's started lines. Refresh and Extend log nothing.
 - R27. A stacked Effect lists as one row per holder, Effect and shown face: "Bleed ×3", time left as the soonest end, the stat summary as the total over its copies, and trait rows once.
+- R28. Each Turn scripts live in `Effect.scripts` with a new `eachTurn` timing, edited through the item ScriptsSection. The script reads elapsed minutes as `args.minutes`.
+- R29. The copies that tick are those the commit's expiry read, minus those it ended. A copy started this turn does not tick, and a copy a script removed earlier in the turn is skipped. Ticks run in ledger order, once per copy. They run right after expiry lands, before the turn's settle and item scripts. Each tick's writes land at once, so a later tick reads them.
+- R30. Expiry ends a copy only while its end time is still reached, so a Refresh or Extend earlier in the same turn survives.
+- R31. Every Effect application in a turn uses the turn's end time, in the live turn and the re-roll alike. The re-roll runs expiry and ticks through the same helper as the commit. Copy ids may differ between the two; ledger end times, stats and log lines match.
 - R10. Refresh sets the end time from the new application's duration. A Permanent application therefore makes a timed copy Permanent.
 
 ## Testing Decisions
