@@ -207,8 +207,12 @@ A named, timed condition in the world's Effects list, such as Poisoned or Blesse
 _Avoid_: buff, debuff, status, condition (as a term), effect (lowercase: an item effect row)
 
 **Effect Copy**:
-One Effect held by one holder, kept in the save's Effect ledger: its start, its end time (none for Permanent) and the value it moved. It ends once the story clock reaches its end time, in the Turn Commit, and reverses exactly the value it moved. Min, max and regen derive from the copies in force. A second application refreshes its end time.
+One Effect held by one holder, kept in the save's Effect ledger: its start, its end time (none for Permanent) and the value it moved. It ends once the story clock reaches its end time, in the Turn Commit, and reverses exactly the value it moved. Min, max and regen derive from the copies in force. A second application of a held Effect follows its Stack Mode.
 _Avoid_: instance, stack, active effect
+
+**Stack Mode**:
+What a second application of an Effect does to a holder who has it. **Refresh** (the default) restarts the copy's time from the new duration. **Extend** adds the new duration to the time left. **Stack** starts a separate Effect Copy with its own time and rows, up to an optional max; at the max the oldest copy ends first, Permanent or not. Under Refresh and Extend a Permanent copy stays Permanent, and a Permanent application makes a timed copy Permanent. The Effects list shows a stacked Effect once, with its copy count, soonest end and total stat changes.
+_Avoid_: stacking rule, reapply mode
 
 **Action List**:
 The player's panel actions since the last turn, newest last, shown in a tray above the action box. Its shown entries go to the narrator with the next action; the list then closes. Only the newest entry can be undone.

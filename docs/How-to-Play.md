@@ -331,7 +331,7 @@ The buttons are icons. Their tooltips name the item, such as *Use Healing Potion
 Changes apply at once, and the next turn's narration sees them.
 
 - **Money** lists how much you have of each kind of money in the world, such as *1 Gold, 5 Copper*. Hidden and unidentified items don't count.
-- **Effects** lists the effects you have running, with the time left. A second dose restarts an effect's timer; it doesn't stack.
+- **Effects** lists the effects you have running, with the time left. The world sets what a second dose of an Effect does: restart its time, add to it, or stack a copy. A stacked Effect shows once, with its copy count and soonest end.
 - An entity's card on the **Inventory** tab and its popup list its effects the same way. A world can keep some effects hidden.
 - An item with uses shows how many are left under its name.
 - An item can show a State word beside its name, such as *lit* or *sealed*. Copies with different States don't stack.

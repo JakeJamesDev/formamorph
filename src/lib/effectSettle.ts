@@ -142,8 +142,10 @@ export function copyIdFor(copies: readonly EffectCopy[], holderId: string, effec
 
 /**
  * Ends the copies `state` names or whose end time has come, applies each application, then lands each script
- * write in order: an apply as an application, a removal by Effect or by tag as an end. A second
- * application of a held Effect refreshes its end time (Refresh); Permanent stays Permanent. A row naming a stat
+ * write in order: an apply as an application, a removal by Effect or by tag as an end. A second application of
+ * a held Effect follows its stack mode: Refresh restarts the end time, Extend adds the new duration to it, and
+ * Stack starts another copy, ending the oldest ones that its cap leaves no room for. Under Refresh and Extend a
+ * Permanent copy stays Permanent, and a Permanent application makes a timed copy Permanent. A row naming a stat
  * the holder lacks is skipped with a diagnostic. Never changes its inputs.
  */
 export function settleEffects(state: EffectSettleState, world: EffectSettleWorld, traitsOf: HolderStatTraits): EffectSettleResult {
@@ -214,16 +216,24 @@ export function settleEffects(state: EffectSettleState, world: EffectSettleWorld
       return;
     }
     const { holderId } = application;
-    const endsAt = durationEnd(application.duration ?? effect.duration, state.now);
+    const duration = application.duration ?? effect.duration;
+    const endsAt = durationEnd(duration, state.now);
     const copies = ledger[holderId] ?? [];
-    const held = copies.find((copy) => copy.effectId === effect.id);
+    const own = copies.filter((copy) => copy.effectId === effect.id);
+    const held = effect.stackMode === 'stack' ? undefined : own[0];
     if (held) {
-      // Refresh: a new end time; Permanent stays Permanent.
       if (held.endsAt !== undefined) {
+        const next = effect.stackMode === 'extend' ? durationEnd(duration, held.endsAt) : endsAt;
         const { endsAt: _was, ...rest } = held;
-        ledger[holderId] = copies.map((copy) => (copy === held ? { ...rest, ...(endsAt !== undefined && { endsAt }) } : copy));
+        ledger[holderId] = copies.map((copy) => (copy === held ? { ...rest, ...(next !== undefined && { endsAt: next }) } : copy));
       }
       return;
+    }
+    // Made before the cap ends any copy, so the new copy never takes the id of one it replaces.
+    const copyId = copyIdFor(copies, holderId, effect.id, state.now);
+    if (effect.stackMode === 'stack' && effect.maxCopies) {
+      // Ledger order is the order copies started in.
+      for (const oldest of own.slice(0, Math.max(0, own.length - effect.maxCopies + 1))) endCopy(holderId, oldest);
     }
     const rows = effect.statRows.filter((row) => {
       if (has(holderId, row.statId)) return true;
@@ -232,11 +242,11 @@ export function settleEffects(state: EffectSettleState, world: EffectSettleWorld
     });
     const source = application.source ?? {};
     const copy: EffectCopy = {
-      copyId: copyIdFor(copies, holderId, effect.id, state.now), effectId: effect.id, startedAt: state.now,
+      copyId, effectId: effect.id, startedAt: state.now,
       ...(endsAt !== undefined && { endsAt }), values: {},
       ...(source.itemId && { itemId: source.itemId }), ...storedSighting(source),
     };
-    ledger[holderId] = [...copies, copy];
+    ledger[holderId] = [...(ledger[holderId] ?? []), copy];
     const values = settleHolder(holderId, valueDeltas(rows), true);
     ledger[holderId] = ledger[holderId].map((c) => (c === copy ? { ...copy, values } : c));
     events.push({ kind: 'started', ...eventSource(effect, copy) });
@@ -308,30 +318,43 @@ export interface EffectView {
   hoursLeft: number | null;
 }
 
-/** The visible Effects `holderIds` hold, soonest end first, Permanent last. `statName` and `traitName` name a holder's
- *  stat and trait; `items` give a copy's unidentified face. */
+const hoursLeftOf = (copy: EffectCopy, now: number): number | null => (copy.endsAt === undefined ? null : Math.max(0, copy.endsAt - now));
+
+/** The sooner of two times left; null (Permanent) is last. */
+const soonerLeft = (a: number | null, b: number | null): number | null => (a === null ? b : b === null ? a : Math.min(a, b));
+
+/** The visible Effects `holderIds` hold, one row per holder, Effect and shown face, soonest end first, Permanent
+ *  last. A row of several copies counts them in its name, totals their stat rows and lists each trait once.
+ *  `statName` and `traitName` name a holder's stat and trait; `items` give a copy's unidentified face. */
 export function effectViews(
   ledger: EffectLedger | undefined, effects: readonly Effect[] | undefined, holderIds: readonly string[], now: number,
   statName: (holderId: string, statId: string) => string, items: readonly Item[] = [],
   traitName: (holderId: string, traitId: string) => string = (_holder, traitId) => traitId,
 ): EffectView[] {
   const byId = effectsById(effects);
-  const views: EffectView[] = [];
+  const groups = new Map<string, { holderId: string; effect: Effect; name: string; copies: number; hoursLeft: number | null }>();
   for (const holderId of holderIds) {
     for (const copy of ledger?.[holderId] ?? []) {
       const effect = byId.get(copy.effectId);
       if (!effect || effect.hidden) continue;
-      const summary = [
-        ...effect.statRows.flatMap((row) => {
-          const amount = formatStatDelta(row.amount);
-          return amount === null || !row.statId ? [] : [`${FACET_LABEL[row.facet](statName(holderId, row.statId))} ${amount}`];
-        }),
-        ...effect.traitRows.flatMap((row) => (row.traitId ? [traitName(holderId, row.traitId)] : [])),
-      ].join(', ');
-      views.push({ key: `${holderId}:${copy.copyId}`, name: copyName(effect, copy, items), summary, hoursLeft: copy.endsAt === undefined ? null : Math.max(0, copy.endsAt - now) });
+      const name = copyName(effect, copy, items);
+      const key = JSON.stringify([holderId, effect.id, name]);
+      const group = groups.get(key);
+      const left = hoursLeftOf(copy, now);
+      if (!group) groups.set(key, { holderId, effect, name, copies: 1, hoursLeft: left });
+      else groups.set(key, { ...group, copies: group.copies + 1, hoursLeft: soonerLeft(group.hoursLeft, left) });
     }
   }
-  return views.sort(soonestEnd);
+  return [...groups].map(([key, { holderId, effect, name, copies, hoursLeft }]) => {
+    const summary = [
+      ...effect.statRows.flatMap((row) => {
+        const amount = formatStatDelta(row.amount * copies);
+        return amount === null || !row.statId ? [] : [`${FACET_LABEL[row.facet](statName(holderId, row.statId))} ${amount}`];
+      }),
+      ...effect.traitRows.flatMap((row) => (row.traitId ? [traitName(holderId, row.traitId)] : [])),
+    ].join(', ');
+    return { key, name: copies > 1 ? `${name} ×${copies}` : name, summary, hoursLeft };
+  }).sort(soonestEnd);
 }
 
 /** One held Effect as a script reads it: a holder's copies of it grouped. */
@@ -349,10 +372,10 @@ export function heldEffectRows(copies: readonly EffectCopy[], effects: ReadonlyM
   for (const copy of copies) {
     const effect = effects.get(copy.effectId);
     if (!effect) continue;
-    const left = copy.endsAt === undefined ? null : Math.max(0, copy.endsAt - now);
+    const left = hoursLeftOf(copy, now);
     const row = rows.get(effect.id);
     if (!row) rows.set(effect.id, { name: nameOf(effect), tags: effect.tags ?? [], hoursLeft: left, copies: 1 });
-    else rows.set(effect.id, { ...row, copies: row.copies + 1, hoursLeft: row.hoursLeft === null ? left : left === null ? row.hoursLeft : Math.min(row.hoursLeft, left) });
+    else rows.set(effect.id, { ...row, copies: row.copies + 1, hoursLeft: soonerLeft(row.hoursLeft, left) });
   }
   return [...rows.values()].sort((a, b) => (a.hoursLeft ?? Infinity) - (b.hoursLeft ?? Infinity));
 }

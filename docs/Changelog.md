@@ -29,6 +29,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **An entity's Inventory card and popup list its Effects, and an Effect can be Hidden from the player.** A Hidden Effect still changes stats and gives traits, but no panel or log line names it.
     - **Scripts can give, end and read Effects, and end every Effect with a tag at once.** Add tags to an Effect under **Effects** in the **Items** tab. Test Code lists each call, and renaming an Effect updates the scripts that name it.
     - **A world's timed After Use item rows now become Effects named after the item.** Saved games keep their running boosts. An Effect from a hidden or unidentified item keeps that item's hidden or unidentified name.
+    - **Each Effect can refresh, extend or stack when applied again, and a stack can have a limit.** Pick it under **When Applied Again**. The Inventory tab lists a stacked Effect once, with its copy count and soonest end.
   - **Daily Check-In now sends your device language and AI Language choice.** The AI Language goes as a listed language or "other," never your typed words. Turning the switch off stops the whole send.
   - **Bug reports now name your browser's version.** Samsung Internet and in-app browsers on Android show as themselves, not as Chrome.
   - **World file imports refuse a world that needs a newer Formamorph, and add nothing to your library.** Worlds you export or publish now record the oldest version that opens them.

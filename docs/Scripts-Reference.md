@@ -903,7 +903,7 @@ persona.removeEffects("poison");
 effects.Poisoned.apply(entities.Guard, 2);
 ```
 
-- **A call lands when the script ends.** The change goes through the same rules as an item's: a second **apply** sets a new end time, and the change undoes itself when the Effect ends.
+- **A call lands when the script ends.** The change goes through the same rules as an item's: a second **apply** follows the Effect's **When Applied Again** setting, and each change undoes itself when the Effect ends.
 - **`effects` on a holder reads the start of the script.** A call in the same script doesn't change it.
 - **A tag matches in any letter case.** `"Poison"` and `"poison"` are one tag.
 - **Scripts see every Effect, hidden ones included.**

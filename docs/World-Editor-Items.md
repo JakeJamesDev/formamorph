@@ -150,7 +150,7 @@ An **After Use** row applies for good, again on each use. For a change that wear
 - 🔋 The last use runs **When Empty** on that one instance. An instance that **Stays** keeps **Use** off until a script recharges it.
 - 📯 An item with **Uses** blank can be used any number of times and never changes.
 - ⏳ An Effect ends once the story clock passes its duration, and gives back exactly what it gave.
-- 🔁 A second dose while the Effect runs restarts its timer. The Effect doesn't stack.
+- 🔁 The Effect's **When Applied Again** setting decides what a second dose does. **Refresh** restarts its time, **Extend** adds to it, and **Stack** adds another copy, up to **Max Copies**.
 - 🙈 An Effect from a hidden item shows as "An item". One from an unidentified item shows the item's unidentified name.
 - 🎲 Each Item Instance keeps its own uses. Giving one wand away moves only its own count.
 

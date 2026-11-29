@@ -11,16 +11,24 @@ import { Hint } from '@/components/ui/typography';
 import { WorldInput, WorldTextarea } from '@/components/editor/WorldField';
 import { useCardCollapse } from '@/lib/cardCollapse';
 import { KeywordChips } from '@/components/KeywordChips';
-import { blankEffect, withTags } from '@/lib/effects';
+import { OptionSwitcher } from '@/components/SettingsRows';
+import { blankEffect, stackFields, withTags } from '@/lib/effects';
 import { formatTimeLeft } from '@/lib/gameClock';
+import { wholeCount } from '@/lib/items';
 import { fieldFrame } from '@/lib/historyField';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { dragStyle, droppedMove } from '@/lib/sortableDrag';
 import { statCodeName } from '@/lib/statCodeNames';
 import { useRenameField } from '@/lib/useCodeRename';
 import { randomUUID } from '@/lib/uuid';
-import type { Effect, EffectStatRow, EffectTraitRow } from '@/types';
+import type { Effect, EffectStackMode, EffectStatRow, EffectTraitRow } from '@/types';
 import { AmountInput, DurationField, FacetSelect, StatSelect, TraitSelect } from './ItemEffectsFields';
+
+const STACK_MODES: readonly { value: EffectStackMode; label: string; hint: string }[] = [
+  { value: 'refresh', label: 'Refresh', hint: 'Restarts its time' },
+  { value: 'extend', label: 'Extend', hint: 'Adds the new time to the time left' },
+  { value: 'stack', label: 'Stack', hint: 'Adds another copy with its own time and changes' },
+];
 
 /** The Items tab's Effects entry: the world's Effects, each a row that opens to its fields. */
 const EffectsEditor = () => {
@@ -85,6 +93,11 @@ function SortableEffect({ effect, expanded, onToggle, label, siblings, codeNameO
   const id = (field: string) => `effect-${field}-${effect.id}`;
   const frame = (...path: string[]) => fieldFrame('effects', effect.id, ...path);
   const duration = effect.duration.kind === 'time' ? formatTimeLeft(effect.duration.hours) : 'Permanent';
+  const stackMode: EffectStackMode = effect.stackMode ?? 'refresh';
+  const writeStack = (mode: EffectStackMode, maxCopies: number | undefined) => {
+    const { stackMode: _mode, maxCopies: _max, ...rest } = effect;
+    onChange({ ...rest, ...stackFields(mode, maxCopies) });
+  };
   const writeStats = (statRows: EffectStatRow[]) => onChange({ ...effect, statRows });
   const writeTraits = (traitRows: EffectTraitRow[]) => onChange({ ...effect, traitRows });
   const updateStat = (index: number, patch: Partial<EffectStatRow>) => writeStats(effect.statRows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
@@ -149,6 +162,31 @@ function SortableEffect({ effect, expanded, onToggle, label, siblings, codeNameO
             <div className="flex flex-wrap items-center gap-2">
               <DurationField value={effect.duration} frame={frame('duration')} onChange={(next) => next && onChange({ ...effect, duration: next })} />
             </div>
+          </div>
+          <div className="space-y-2" {...frame('stackMode')}>
+            <Label>When Applied Again</Label>
+            <OptionSwitcher
+              ariaLabel="When Applied Again" value={stackMode} options={STACK_MODES}
+              onChange={(next) => writeStack(next, effect.maxCopies)}
+            />
+            {/* Hints stacked in one cell so switching modes doesn't move the fields below. */}
+            <div className="grid">
+              {STACK_MODES.map((mode) => (
+                <Hint key={mode.value} className={`col-start-1 row-start-1${mode.value === stackMode ? '' : ' invisible'}`}>{mode.hint}</Hint>
+              ))}
+            </div>
+          </div>
+          {/* Hidden outside Stack, and still holding its space. */}
+          <div className={`space-y-2${stackMode === 'stack' ? '' : ' invisible'}`} data-testid="effect-max-copies" {...frame('maxCopies')}>
+            <Label htmlFor={id('max-copies')}>Max Copies</Label>
+            <Hint>Replaces the oldest copy at this count. Leave it blank for no limit.</Hint>
+            <WorldInput
+              id={id('max-copies')} type="number" min={1} className="h-8 w-32" value={effect.maxCopies ?? ''}
+              onChange={(e) => {
+                const typed = wholeCount(e.target.value);
+                writeStack('stack', typed === undefined ? undefined : Math.max(1, typed));
+              }}
+            />
           </div>
           <div className="space-y-2">
             <Label>Stats</Label>

@@ -13,4 +13,5 @@ export const WORLD_TYPE_DECISIONS: readonly WorldTypeDecision[] = [
   { hash: '0449583423b9a957', decision: 'additive', note: 'Hidden Effects: an Effect gains the optional `hidden`.' },
   { hash: 'cd04263344a66133', decision: 'additive', note: 'Effect tags: an Effect gains `tags`.' },
   { hash: '6683f8a0000db51f', decision: 'format', format: 15, note: 'Timed After Use rows move into Effects; item rows lose `duration`.' },
+  { hash: '3e7126d2b8cf62ea', decision: 'additive', note: 'Stack modes: an Effect gains the optional `stackMode` and `maxCopies`.' },
 ];

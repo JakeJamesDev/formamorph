@@ -826,6 +826,9 @@ export interface EffectTraitRow {
   traitId: string;
 }
 
+/** What a second application of a held Effect does: restart its time, add to its time, or start another copy. */
+export type EffectStackMode = 'refresh' | 'extend' | 'stack';
+
 /** A named, timed condition an entity can hold. Items apply it; its rows act on the holder. */
 export interface Effect {
   id: string;
@@ -833,6 +836,10 @@ export interface Effect {
   description: string;
   /** How long a copy lasts when its applier sets no duration. */
   duration: ItemEffectDuration;
+  /** Absent = Refresh. */
+  stackMode?: Exclude<EffectStackMode, 'refresh'>;
+  /** The most copies one holder keeps, read only under Stack. Absent = no cap. */
+  maxCopies?: number;
   statRows: EffectStatRow[];
   traitRows: EffectTraitRow[];
   /** No panel, log line or tooltip names it; its rows still act. Absent = visible. */

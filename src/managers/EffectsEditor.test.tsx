@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, fireEvent, within, act } from '@testing-library/react';
+import { screen, fireEvent, within, act, cleanup } from '@testing-library/react';
 import { renderItemsTab } from '@/test/itemsTabBench';
 import { panelWorld } from '@/test/panelBench';
 import { blankItem } from '@/lib/items';
@@ -91,6 +91,43 @@ describe('the Effects entry', () => {
     fireEvent.change(field, { target: { value: 'CALM' } });
     fireEvent.keyDown(field, { key: 'Enter' });
     expect(ctx().effects[0].tags).toEqual(['calm', 'Poison']);
+  });
+
+  it('offers a stack mode, with Max Copies under Stack only, and stores nothing for Refresh', () => {
+    const { ctx } = renderItemsTab(world({ effects: [steady] }), 'simple');
+    openEffects();
+    const pickMode = (name: string) => fireEvent.click(within(screen.getByRole('radiogroup', { name: 'When Applied Again' })).getByRole('radio', { name }));
+    /** The field while it shows; outside Stack it only holds its space. */
+    const maxCopies = () => (screen.getByTestId('effect-max-copies').classList.contains('invisible') ? null : screen.getByRole('spinbutton', { name: 'Max Copies' }));
+    expect(maxCopies()).toBeNull();
+    pickMode('Extend');
+    expect(ctx().effects[0]).toEqual({ ...steady, stackMode: 'extend' });
+    expect(maxCopies()).toBeNull();
+    pickMode('Stack');
+    fireEvent.change(maxCopies()!, { target: { value: '3' } });
+    expect(ctx().getWorldData().effects).toEqual([{ ...steady, stackMode: 'stack', maxCopies: 3 }]);
+    fireEvent.change(maxCopies()!, { target: { value: '0' } });
+    expect(ctx().effects[0].maxCopies).toBe(1);
+    fireEvent.change(maxCopies()!, { target: { value: '' } });
+    expect(ctx().effects[0]).toStrictEqual({ ...steady, stackMode: 'stack' });
+    fireEvent.change(maxCopies()!, { target: { value: '3' } });
+    pickMode('Refresh');
+    expect(ctx().getWorldData().effects).toStrictEqual([steady]);
+  });
+
+  it('reads stack fields from a world file and drops an unusable mode or cap', () => {
+    const loaded = (over: object) => renderItemsTab(world({ effects: [{ ...steady, ...over } as Effect] }), 'simple').ctx().effects[0];
+    expect(loaded({ stackMode: 'stack', maxCopies: 5 })).toStrictEqual({ ...steady, stackMode: 'stack', maxCopies: 5 });
+    cleanup();
+    for (const bad of [{ stackMode: 'ignore' }, { stackMode: 'refresh', maxCopies: 2 }]) {
+      expect(loaded(bad)).toStrictEqual(steady);
+      cleanup();
+    }
+    for (const maxCopies of [0, 1.5, '2']) {
+      expect(loaded({ stackMode: 'stack', maxCopies })).toStrictEqual({ ...steady, stackMode: 'stack' });
+      cleanup();
+    }
+    expect(loaded({ stackMode: 'extend', maxCopies: 2 })).toStrictEqual({ ...steady, stackMode: 'extend' });
   });
 
   it('drops an Effect record without an id on load', () => {

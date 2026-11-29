@@ -130,6 +130,124 @@ describe('settleEffects', () => {
   });
 });
 
+describe('stack modes', () => {
+  const rows = [row('strength', 2), row('health', 5, 'max')];
+  const timed = { kind: 'time', hours: 1 } as const;
+  const forever = { kind: 'permanent' } as const;
+  const modal = (stackMode?: Effect['stackMode'], maxCopies?: number) => effect('bleed', { statRows: rows, ...(stackMode && { stackMode }), ...(maxCopies && { maxCopies }) });
+  const start = () => statsOf(stat('strength', 5, 100), stat('health', 10));
+  type Play = Pick<ReturnType<typeof settleEffects>, 'entityStats' | 'ledger'>;
+  /** Applies `bleed` at each time in turn, each with its own duration override. */
+  const play = (bleed: Effect, ...uses: [now: number, duration?: Effect['duration']][]) => {
+    let state: Play = { entityStats: start(), ledger: {} };
+    const logs: string[][] = [];
+    for (const [now, duration] of uses) {
+      const result = settleEffects({ ...state, now, applications: [{ holderId: 'hero', effectId: 'bleed', ...(duration && { duration }) }] }, { effects: [bleed] }, noTraits);
+      state = result;
+      logs.push(effectLog(result));
+    }
+    const expire = (now: number) => settleEffects({ ...state, now, expire: true }, { effects: [bleed] }, noTraits);
+    return { ...state, logs, expire };
+  };
+  const ends = (state: Play) => (state.ledger.hero ?? []).map((copy) => copy.endsAt);
+  const values = (state: Play) => [heroStat(state.entityStats, 'strength').value, heroStat(state.entityStats, 'health').max];
+
+  it('adds the new duration to the time left under Extend, without moving values again', () => {
+    const extended = play(modal('extend'), [0], [1.5]);
+    expect(ends(extended)).toEqual([4]);
+    expect(values(extended)).toEqual([7, 15]);
+    expect(extended.logs[1]).toEqual([]);
+    expect(extended.expire(3.9).ended).toEqual([]);
+    expect(values(extended.expire(4))).toEqual([5, 10]);
+  });
+
+  it.each([['Refresh', undefined], ['Extend', 'extend' as const]])('keeps Permanent under %s, and a Permanent application makes a timed copy Permanent', (_label, mode) => {
+    expect(ends(play(modal(mode), [0, forever], [1, timed]))).toEqual([undefined]);
+    expect(ends(play(modal(mode), [0, timed], [0.5, forever]))).toEqual([undefined]);
+  });
+
+  it('starts a copy with its own timer and values each time under Stack, and logs it', () => {
+    const stacked = play(modal('stack'), [0], [1]);
+    expect(ends(stacked)).toEqual([2, 3]);
+    expect(values(stacked)).toEqual([9, 20]);
+    expect(stacked.logs[1]).toEqual(['Bleed started', 'Bleed: Strength +2', 'Bleed: Health +5', 'Bleed: Max Health +5']);
+    expect(new Set(stacked.ledger.hero.map((c) => c.copyId)).size).toBe(2);
+  });
+
+  it('reverses only the expiring Stack copy\'s own values', () => {
+    // Strength 5 of 8: the first copy moves 2, the second only 1.
+    let state: Play = { entityStats: statsOf(stat('strength', 5, 8), stat('health', 10)), ledger: {} };
+    const bleed = modal('stack');
+    for (const now of [0, 1]) state = settleEffects({ ...state, now, applications: [{ holderId: 'hero', effectId: 'bleed' }] }, { effects: [bleed] }, noTraits);
+    expect(state.ledger.hero.map((c) => c.values.strength)).toEqual([2, 1]);
+    const first = settleEffects({ ...state, now: 2, expire: true }, { effects: [bleed] }, noTraits);
+    expect(ends(first)).toEqual([3]);
+    expect(values(first)).toEqual([6, 15]);
+    expect(values(settleEffects({ ...first, now: 3, expire: true }, { effects: [bleed] }, noTraits))).toEqual([5, 10]);
+  });
+
+  it('keeps Permanent and timed copies apart under Stack', () => {
+    const stacked = play(modal('stack'), [0, forever], [0, timed]);
+    expect(ends(stacked)).toEqual([undefined, 1]);
+    expect(ends(stacked.expire(99))).toEqual([undefined]);
+  });
+
+  it('ends the oldest copy fully before a new one starts at the cap, Permanent or not', () => {
+    const capped = play(modal('stack', 2), [0, forever], [0, timed], [0.5, timed]);
+    expect(ends(capped)).toEqual([1, 1.5]);
+    expect(values(capped)).toEqual([9, 20]);
+    expect(capped.logs[2]).toEqual([
+      'Bleed ended', 'Bleed: Strength -2', 'Bleed: Health -5', 'Bleed: Max Health -5',
+      'Bleed started', 'Bleed: Strength +2', 'Bleed: Health +5', 'Bleed: Max Health +5',
+    ]);
+  });
+
+  it('gives a replacement a copy id no replaced copy had', () => {
+    const before = play(modal('stack', 1), [0]);
+    const after = play(modal('stack', 1), [0], [0]);
+    expect(after.ledger.hero).toHaveLength(1);
+    expect(after.ledger.hero[0].copyId).not.toBe(before.ledger.hero[0].copyId);
+  });
+
+  it('ends as many of the oldest copies as a lowered cap needs on the next application', () => {
+    const three = play(modal('stack'), [0], [0.25], [0.5]);
+    const lowered = settleEffects({ ledger: three.ledger, entityStats: three.entityStats, now: 1,applications: [{ holderId: 'hero', effectId: 'bleed' }] }, { effects: [modal('stack', 2)] }, noTraits);
+    expect(ends(lowered)).toEqual([2.5, 3]);
+    expect(values(lowered)).toEqual([9, 20]);
+  });
+
+  it('caps each holder on its own', () => {
+    const bleed = modal('stack', 1);
+    const entityStats = { ...start(), bram: start().hero };
+    const result = settleEffects({ ledger: undefined, entityStats, now: 0, applications: [{ holderId: 'hero', effectId: 'bleed' }, { holderId: 'bram', effectId: 'bleed' }] }, { effects: [bleed] }, noTraits);
+    expect(result.ledger.hero).toHaveLength(1);
+    expect(result.ledger.bram).toHaveLength(1);
+  });
+
+  it('lists stacked copies as one row: the count, the totaled rows and the soonest end', () => {
+    const stacked = play(modal('stack'), [0, forever], [0, timed], [0.5, timed]);
+    const views = effectViews(stacked.ledger, [modal('stack')], ['hero'], 0.25, (_h, id) => id);
+    expect(views.map(({ name, summary, hoursLeft }) => [name, summary, hoursLeft])).toEqual([['Bleed ×3', 'strength +6, Max health +15', 0.75]]);
+  });
+
+  it('lists each shown face as its own row, with the trait rows once', () => {
+    const bleed = { ...modal('stack'), traitRows: [{ id: 't', traitId: 'limping' }] };
+    const copy = (copyId: string, over: object = {}) => ({ copyId, effectId: 'bleed', startedAt: 0, values: {}, ...over });
+    const ledger = { hero: [copy('a'), copy('b'), copy('c', { hidden: true }), copy('d', { hidden: true })] };
+    const views = effectViews(ledger, [bleed], ['hero'], 0, (_h, id) => id, [], () => 'Limping');
+    expect(views.map((v) => [v.name, v.summary])).toEqual([
+      ['Bleed ×2', 'strength +4, Max health +10, Limping'], ['An item ×2', 'strength +4, Max health +10, Limping'],
+    ]);
+  });
+
+  it('reads Permanent only when every copy of a row is Permanent, and lists a row per holder', () => {
+    const bleed = modal('stack');
+    const permanent = play(bleed, [0, forever], [0, forever]);
+    const ledger = { ...permanent.ledger, bram: permanent.ledger.hero.slice(0, 1) };
+    expect(effectViews(ledger, [bleed], ['hero', 'bram'], 1, (_h, id) => id).map((v) => [v.name, v.hoursLeft])).toEqual([['Bleed ×2', null], ['Bleed', null]]);
+  });
+});
+
 describe('a Hidden Effect', () => {
   const curse = effect('curse', { hidden: true, statRows: [row('strength', -2), row('mana', 1)], traitRows: [{ id: 'ct', traitId: 'marked' }] });
   const mixed = { effects: [curse, blessed] };

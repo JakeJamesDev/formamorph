@@ -20,6 +20,13 @@ const parseStatRow = (raw: unknown): EffectStatRow[] =>
 const parseTraitRow = (raw: unknown): EffectTraitRow[] =>
   (isRecord(raw) && typeof raw.id === 'string' && typeof raw.traitId === 'string' ? [{ id: raw.id, traitId: raw.traitId }] : []);
 
+/** The stored stack fields: Refresh stores nothing, and only Stack keeps a cap, a whole number of 1 or more. */
+export function stackFields(mode: unknown, maxCopies?: unknown): Pick<Effect, 'stackMode' | 'maxCopies'> {
+  if (mode === 'extend') return { stackMode: 'extend' };
+  if (mode !== 'stack') return {};
+  return { stackMode: 'stack', ...(typeof maxCopies === 'number' && Number.isInteger(maxCopies) && maxCopies >= 1 && { maxCopies }) };
+}
+
 /** The duration a new Effect takes. */
 export const NEW_EFFECT_DURATION: ItemEffectDuration = { kind: 'time', hours: 1 };
 
@@ -33,6 +40,7 @@ export const parseEffects = (raw: unknown): Effect[] => listOf(raw).flatMap((val
     duration: parseDuration(value.duration, NEW_EFFECT_DURATION),
     statRows: listOf(value.statRows).flatMap(parseStatRow),
     traitRows: listOf(value.traitRows).flatMap(parseTraitRow),
+    ...stackFields(value.stackMode, value.maxCopies),
     ...(value.hidden === true && { hidden: true }),
     ...withTags(listOf(value.tags).filter((tag): tag is string => typeof tag === 'string')),
   }];
