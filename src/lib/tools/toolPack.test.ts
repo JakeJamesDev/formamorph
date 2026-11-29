@@ -15,7 +15,7 @@ const script = tool({ id: 'u-2', name: 'roll_dice', handler: { kind: 'script', c
 describe('the Tool pack', () => {
   it('round-trips user Tools through its JSON', () => {
     const pack = buildToolPack([tool(), script], '9.9.9');
-    expect(pack).toEqual({ formamorphTools: 1, appVersion: '9.9.9', tools: [tool(), script] });
+    expect(pack).toEqual({ formamorphKind: 'toolPack', format: 2, appVersion: '9.9.9', tools: [tool(), script] });
     expect(parseToolPack(JSON.stringify(pack))).toEqual({ tools: [tool(), script], warnings: [] });
   });
 
@@ -44,10 +44,9 @@ describe('the Tool pack', () => {
     expect(() => parseToolPack('{"formamorphTools":1,"tools":{}}')).toThrow('That file isn’t a Formamorph Tool pack.');
   });
 
-  it('warns on a pack from a newer format and reads what it can', () => {
-    const { tools, warnings } = parseToolPack(JSON.stringify({ formamorphTools: 2, tools: [script] }));
-    expect(tools).toEqual([script]);
-    expect(warnings).toEqual(['This pack was made with a newer format. Anything unrecognized was skipped.']);
+  it('refuses a pack from a newer format', () => {
+    const newer = JSON.stringify({ formamorphKind: 'toolPack', format: 3, appVersion: '99.0.0', tools: [script] });
+    expect(() => parseToolPack(newer)).toThrow('This Tool pack needs a newer Formamorph.');
   });
 
   it('drops a malformed Tool with a warning and keeps the rest', () => {

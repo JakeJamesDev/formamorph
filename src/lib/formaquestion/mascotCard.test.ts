@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_MASCOT_RIG, type MascotImageRef, type MascotLayer, type MascotLayerKind, type MascotRig } from './mascot';
-import { buildMascotCardData, mascotCardName, mascotRigFromCard, parseMascotCardData, MASCOT_CARD_VERSION } from './mascotCard';
+import { buildMascotCardData, mascotCardName, mascotRigFromCard, parseMascotCardData } from './mascotCard';
 
 const img = (id: string): MascotImageRef => ({ kind: 'stored', id });
 
@@ -73,8 +73,8 @@ describe('the mascot card data', () => {
     expect(JSON.stringify(card.rig)).not.toContain('bundled');
   });
 
-  it('stamps the marker, the card version and the app version', () => {
-    expect(build()).toMatchObject({ formamorphKind: 'mascot', version: MASCOT_CARD_VERSION, appVersion: '3.0.1' });
+  it('stamps the kind, the format and the app version', () => {
+    expect(build()).toMatchObject({ formamorphKind: 'mascot', format: 2, appVersion: '3.0.1' });
   });
 
   it('round-trips the mascot name', () => {
@@ -102,9 +102,8 @@ describe('a refused mascot card', () => {
     expect(() => parseMascotCardData({ formamorphKind: 'entity', version: '3.0.1' })).toThrow("This image isn't a Formamorph mascot card.");
   });
 
-  it('refuses an unknown version by its number', () => {
-    expect(() => parseMascotCardData(edited('version', 2)))
-      .toThrow(`This mascot card is version 2. This build reads version ${MASCOT_CARD_VERSION}.`);
+  it('refuses a newer format', () => {
+    expect(() => parseMascotCardData(edited('format', 3))).toThrow('This mascot card needs a newer Formamorph.');
   });
 
   it.each<[string, unknown]>([

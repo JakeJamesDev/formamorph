@@ -101,7 +101,7 @@ describe('StatTemplateStorageService', () => {
       { id: 'world', kind: 'worldScript', name: 'Start', description: '', code: 'location.move("Inn");', timings: ['start', 'switch'] },
     ];
     const pack = buildTemplatePack(mixed);
-    expect(pack.formamorphTemplates).toBe(2);
+    expect(pack).toMatchObject({ formamorphKind: 'statTemplatePack', format: 2 });
     // The build that wrote the file, beside the shape number import checks — the two answer different
     // questions, and a bare `1` in the file reads as the app's version to anyone opening it.
     expect(pack.appVersion).toBe(APP_VERSION);

@@ -1,6 +1,6 @@
 # 05: Small-Kind Unification
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: 01
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: medium
@@ -21,8 +21,20 @@ Spec: Q31's replacement rule, Q32, Q33, Q36; stories 17, 35, 36.
 
 ## Acceptance criteria
 
-- [ ] Each kind writes the three fields and no old marker
-- [ ] A released file of each kind (old field names) still imports
-- [ ] A file of each kind with a higher `format` is refused with the standard message
-- [ ] A prompt preset or tool pack with a higher format is refused, not imported with a warning
-- [ ] Changelog fragment written, naming that new mascot cards, help presets, tool packs and prompt presets do not open on older apps
+- [x] Each kind writes the three fields and no old marker: `smallKindFormat.test.ts` "writes the three standard fields and no old marker"
+- [x] A released file of each kind (old field names) still imports: `smallKindFormat.test.ts` "reads a released file counted %i as that format"
+- [x] A file of each kind with a higher `format` is refused with the standard message: `smallKindFormat.test.ts` "refuses a higher format, whatever else the file holds"; with the gate disabled, 13 tests failed
+- [x] A prompt preset or tool pack with a higher format is refused, not imported with a warning: `promptPresetShare.test.ts` and `toolPack.test.ts` "refuses … a newer format"
+- [x] Changelog fragment written, naming that new mascot cards, help presets, tool packs and prompt presets do not open on older apps: `changelog.d/newer-content-gate-05.md`
+
+## Landed
+
+- Formats, released counter fields, the kind check and the writer header: `src/lib/smallKindFormat.ts`. The five kinds are in the gate module's maps under the Q45 keys, with no release number for format 2.
+- Saving a released prompt listing to the device restamps it under the standard fields.
+
+**Not verified**
+- Nothing. Every criterion is ticked.
+
+**For you**
+- Export-shape change: new mascot cards, prompt presets, Tool packs and Formaquestion preset files do not open on shipped apps (Q36). Template packs still do.
+- A Supporter Mascot in a newer format is only logged by its sync; the player sees no refusal. The spec's boundary list does not name that path.

@@ -352,7 +352,8 @@ describe('promptPublishPayload', () => {
   it('publishes the share artifact as the content, tuning included', async () => {
     const payload = promptPublishPayload(shared());
     expect(payload.contentData).toMatchObject({
-      kind: 'formamorph-prompt-preset',
+      formamorphKind: 'prompt',
+      format: 2,
       appVersion: '2.0.3',
       values: { systemPrompt: 'Be terse.' },
       samplers: stored.samplers,

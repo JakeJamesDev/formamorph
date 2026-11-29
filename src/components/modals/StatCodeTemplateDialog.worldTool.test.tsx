@@ -150,7 +150,7 @@ describe('a saved World Tool template', () => {
     await user.click(await screen.findByRole('button', { name: 'Mine' }));
     await user.click(screen.getByLabelText('Export templates'));
     const pack = JSON.parse(writeExportPack.mock.calls[0][0] as string);
-    expect(pack.formamorphTemplates).toBe(2);
+    expect(pack).toMatchObject({ formamorphKind: 'statTemplatePack', format: 2 });
     expect(pack.templates).toEqual([expect.objectContaining({ name: 'Mine', kind: 'worldTool', timings: ['call', 'after'] })]);
     expect(pack.templates[0]).not.toHaveProperty('timing');
     first.unmount();

@@ -3,6 +3,8 @@
  * Images sit once each in a table and the rig names them by index. Parse is strict: one bad field refuses
  * the card and names that field. No DOM here; `mascotCardFile` reads and writes the image file.
  */
+import { assertReadable } from '@/lib/contentFormat';
+import { smallKindStamp } from '@/lib/smallKindFormat';
 import { isRecord } from '@/lib/tools/toolValidation';
 import {
   MASCOT_PICK_NAMES, isId, isLayerKind, parseMask, type MascotImageRef, type MascotLayer, type MascotMask, type MascotPick, type MascotPickName,
@@ -11,7 +13,6 @@ import {
 import { MASCOT_TRANSITION_MODES, parseMascotTransition, type MascotTransition, type MascotTransitionMode } from './mascotTransition';
 
 export const MASCOT_CARD_KIND = 'mascot' as const;
-export const MASCOT_CARD_VERSION = 1;
 
 export const NOT_A_MASCOT_CARD = "This image isn't a Formamorph mascot card.";
 
@@ -25,10 +26,10 @@ export interface MascotCardRig extends Omit<MascotRig, 'base' | 'layers'> {
   readonly layers: readonly MascotCardLayer[];
 }
 
-/** The card's metadata. `appVersion` is the build that wrote it, for a person reading the card; `version` gates the read. */
+/** The card's metadata. `appVersion` is the build that wrote it, for a person reading the card; `format` gates the read. */
 export interface MascotCardData {
   readonly formamorphKind: typeof MASCOT_CARD_KIND;
-  readonly version: typeof MASCOT_CARD_VERSION;
+  readonly format: number;
   readonly appVersion: string;
   /** The mascot's name. An import without one names the mascot after the file. */
   readonly name?: string;
@@ -52,9 +53,7 @@ export function buildMascotCardData(name: string, rig: MascotRig, dataOf: (ref: 
   };
   const { base, layers, ...rest } = rig;
   return {
-    formamorphKind: MASCOT_CARD_KIND,
-    version: MASCOT_CARD_VERSION,
-    appVersion,
+    ...smallKindStamp(MASCOT_CARD_KIND, appVersion),
     name,
     images,
     rig: { ...rest, base: carry(base), layers: layers.map((layer) => ({ ...layer, images: layer.images.map(carry) })) },
@@ -168,10 +167,10 @@ function checkImagesUsed(count: number, base: number, layers: readonly MascotCar
   for (let index = 0; index < count; index++) if (!used.has(index)) throw refusal(`images.${index}`);
 }
 
-/** Reads a card's metadata. Throws, naming the problem, on anything but a whole card of this version. */
+/** Reads a card's metadata. Throws, naming the problem, on anything but a whole card this app reads. */
 export function parseMascotCardData(raw: unknown): MascotCardData {
   if (!isRecord(raw) || raw.formamorphKind !== MASCOT_CARD_KIND) throw new Error(NOT_A_MASCOT_CARD);
-  if (raw.version !== MASCOT_CARD_VERSION) throw new Error(`This mascot card is version ${String(raw.version)}. This build reads version ${MASCOT_CARD_VERSION}.`);
+  assertReadable('mascot', raw);
   if (typeof raw.appVersion !== 'string') throw refusal('appVersion');
   if (raw.name !== undefined && typeof raw.name !== 'string') throw refusal('name');
   const name = typeof raw.name === 'string' && raw.name.trim() !== '' ? raw.name.trim() : undefined;
@@ -184,9 +183,7 @@ export function parseMascotCardData(raw: unknown): MascotCardData {
   const picks = readPicks(rig);
   if (typeof rig.voice !== 'string') throw refusal('rig.voice');
   return {
-    formamorphKind: MASCOT_CARD_KIND,
-    version: MASCOT_CARD_VERSION,
-    appVersion: raw.appVersion,
+    ...smallKindStamp(MASCOT_CARD_KIND, raw.appVersion),
     ...(name !== undefined && { name }),
     images,
     rig: { base, layers, mask, picks, voice: rig.voice, transition: readTransition(rig) },

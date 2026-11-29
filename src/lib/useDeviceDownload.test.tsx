@@ -38,7 +38,7 @@ vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), success: vi.fn() } }
 import { toast } from 'react-toastify';
 import { toastTexts } from '@/test/toastText';
 import { PROMPT_TEXT_KEYS } from './promptPresets';
-import { FORMAT_VERSION, SHARE_KIND, parseSharedJson } from './promptPresetShare';
+import { SHARE_KIND, parseSharedJson } from './promptPresetShare';
 import { DEFAULT_MASCOT_RIG, type MascotImageRef, type MascotRig } from './formaquestion/mascot';
 import { buildMascotCardData } from './formaquestion/mascotCard';
 import { readMascotCard, storeMascotCard } from './formaquestion/mascotCardFile';
@@ -56,7 +56,7 @@ const mascotListing = { _id: 'mascot-listing', id: 'mascot-listing', kind: 'masc
 
 /** A preset as the listing serves it: the share artifact the app publishes unchanged. */
 const sharedPreset = {
-  kind: SHARE_KIND, formatVersion: FORMAT_VERSION, appVersion: '3.0.1', name: 'Harbor Voice: Night',
+  formamorphKind: SHARE_KIND, format: 2, appVersion: '3.0.1', name: 'Harbor Voice: Night',
   style: 'markdown', values: { [PROMPT_TEXT_KEYS[0]]: 'Speak like the tide.' },
 };
 
@@ -236,6 +236,27 @@ describe('useDeviceDownload', () => {
     await act(async () => { await result.current.download(presetListing); });
 
     expect(toastTexts(vi.mocked(toast.error))).toContain('This listing is not a Formamorph prompt preset.View Details →');
+    expect(mocks.downloadBlob).not.toHaveBeenCalled();
+  });
+
+  it('saves a released preset listing under the standard fields', async () => {
+    const { formamorphKind: _kind, format: _format, ...content } = sharedPreset;
+    mocks.fetchCatalogContent.mockResolvedValueOnce({ id: 'preset-content', kind: 'formamorph-prompt-preset', formatVersion: 1, ...content });
+    const { result } = renderHook(() => useDeviceDownload());
+
+    await act(async () => { await result.current.download(presetListing); });
+
+    const saved = JSON.parse(await blobText(vi.mocked(mocks.downloadBlob).mock.calls[0][0]));
+    expect(saved).toEqual(sharedPreset);
+  });
+
+  it('refuses a preset listing in a newer format and saves nothing', async () => {
+    mocks.fetchCatalogContent.mockResolvedValueOnce({ id: 'preset-content', ...sharedPreset, format: 3 });
+    const { result } = renderHook(() => useDeviceDownload());
+
+    await act(async () => { await result.current.download(presetListing); });
+
+    expect(toastTexts(vi.mocked(toast.error)).join()).toContain('This prompt preset needs a newer Formamorph.');
     expect(mocks.downloadBlob).not.toHaveBeenCalled();
   });
 

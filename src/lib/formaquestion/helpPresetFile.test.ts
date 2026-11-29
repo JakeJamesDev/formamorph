@@ -6,7 +6,7 @@ import { HELP_CODE_TEST } from './helpCodeTest';
 import { HELP_ROLL } from './helpRoll';
 import { parseHelpPrompt } from './helpChips';
 import {
-  buildHelpPresetFile, HELP_PRESET_FILE_FIELDS, HELP_PRESET_FILE_VERSION, importHelpPresetFile, parseHelpPresetFile, type HelpPresetFile,
+  buildHelpPresetFile, HELP_PRESET_FILE_FIELDS, importHelpPresetFile, parseHelpPresetFile, type HelpPresetFile,
 } from './helpPresetFile';
 import { DEFAULT_HELP_PROMPTS } from './helpPrompt';
 import { activeHelpPreset, DEFAULT_HELP_OPTIONS, DEFAULT_HELP_PRESET_ID, duplicateHelpPreset, editHelpOptions, editHelpPrompt } from './helpPresets';
@@ -71,7 +71,8 @@ describe('buildHelpPresetFile', () => {
   it('carries the preset, its Tools with their switches, and the fixed functions with their limits', () => {
     const file = fileOf(customized());
     expect(file).toMatchObject({
-      formamorphHelpPreset: HELP_PRESET_FILE_VERSION,
+      formamorphKind: 'helpPreset',
+      format: 2,
       appVersion: '9.9.9',
       name: 'Chat Buddy',
       prompts: { answer: 'Answer like a pirate. <NOT_IN_GUIDE>', pick: 'Pick well.', code: 'Give each box as one block.', worldEditor: 'Explain my world.', worldGame: 'No spoilers.' },
@@ -235,9 +236,8 @@ describe('parseHelpPresetFile', () => {
     expect(refused({ formamorphTools: 1, tools: [] })).toThrow(/Formaquestion preset/);
   });
 
-  it('refuses a version this build does not know, newer or older', () => {
-    expect(refused({ ...good(), formamorphHelpPreset: 2 })).toThrow(/version 2/);
-    expect(refused({ ...good(), formamorphHelpPreset: 0 })).toThrow(/version 0/);
+  it('refuses a newer format', () => {
+    expect(refused({ ...good(), format: 3 })).toThrow('This Formaquestion preset needs a newer Formamorph.');
   });
 
   it.each([

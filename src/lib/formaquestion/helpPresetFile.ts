@@ -3,6 +3,8 @@
  * a custom assistant between devices. The file is built from an explicit field list, so no endpoint, token or
  * other device setting rides along. Import applies the whole file or nothing.
  */
+import { assertReadable } from '@/lib/contentFormat';
+import { isSmallKindFile, smallKindStamp } from '@/lib/smallKindFormat';
 import { planToolImport } from '@/lib/tools/toolPack';
 import { isRecord, parseTool } from '@/lib/tools/toolValidation';
 import type { Tool, ToolEnabledMap } from '@/types';
@@ -15,8 +17,6 @@ import { HELP_CODE_TEST } from './helpCodeTest';
 import { HELP_ROLL } from './helpRoll';
 import { HELP_CALL_LIMIT_MAX, type HelpSettings, type HelpSettingsChange } from './helpSettings';
 import { HELP_RESERVED_TOOL_NAMES } from './helpTools';
-
-export const HELP_PRESET_FILE_VERSION = 1;
 
 /** A fixed function's switch and Max Calls per Request. */
 export interface HelpPresetFileFunction {
@@ -32,7 +32,8 @@ export interface HelpPresetFileTool {
 
 /** The help preset file. `appVersion` is the build that wrote it, for a person reading the file. */
 export interface HelpPresetFile {
-  formamorphHelpPreset: number;
+  formamorphKind: 'helpPreset';
+  format: number;
   appVersion: string;
   name: string;
   prompts: HelpPromptTexts;
@@ -45,7 +46,7 @@ export interface HelpPresetFile {
 }
 
 /** Every top-level key of the file. */
-export const HELP_PRESET_FILE_FIELDS: readonly (keyof HelpPresetFile)[] = ['formamorphHelpPreset', 'appVersion', 'name', 'prompts', 'options', 'tools', 'functions', 'readWorld'];
+export const HELP_PRESET_FILE_FIELDS: readonly (keyof HelpPresetFile)[] = ['formamorphKind', 'format', 'appVersion', 'name', 'prompts', 'options', 'tools', 'functions', 'readWorld'];
 
 type SwitchKey = { [K in keyof HelpSettings]: HelpSettings[K] extends boolean ? K : never }[keyof HelpSettings];
 type LimitKey = { [K in keyof HelpSettings]: HelpSettings[K] extends number ? K : never }[keyof HelpSettings];
@@ -71,8 +72,7 @@ export function buildHelpPresetFile(settings: HelpSettings, presetId: string, ap
   const preset = presetId === DEFAULT_HELP_PRESET_ID ? defaultHelpPreset() : settings.presets.presets.find((p) => p.id === presetId);
   if (!preset) return null;
   return {
-    formamorphHelpPreset: HELP_PRESET_FILE_VERSION,
-    appVersion,
+    ...smallKindStamp('helpPreset', appVersion),
     name: preset.name,
     prompts: promptsOf(preset.prompts),
     options: blocksOf(preset.options),
@@ -125,7 +125,7 @@ function readTools(raw: unknown): HelpPresetFileTool[] {
   });
 }
 
-/** Reads a help preset file. Throws, naming the problem, on text that is not a whole file of this version. */
+/** Reads a help preset file. Throws, naming the problem, on text that is not a whole file this app reads. */
 export function parseHelpPresetFile(json: string): HelpPresetFile {
   let parsed: unknown;
   try {
@@ -133,9 +133,10 @@ export function parseHelpPresetFile(json: string): HelpPresetFile {
   } catch {
     throw new Error('That file isn’t valid JSON.');
   }
-  if (!isRecord(parsed) || !('formamorphHelpPreset' in parsed)) throw new Error('That file isn’t a Formaquestion preset.');
-  const version = parsed.formamorphHelpPreset;
-  if (version !== HELP_PRESET_FILE_VERSION) throw new Error(`That preset file is version ${String(version)}. This build reads version ${HELP_PRESET_FILE_VERSION}.`);
+  if (!isRecord(parsed) || !isSmallKindFile('helpPreset', parsed, 'formamorphHelpPreset' in parsed)) {
+    throw new Error('That file isn’t a Formaquestion preset.');
+  }
+  assertReadable('helpPreset', parsed);
   if (!isText(parsed.appVersion)) throw refusal('appVersion');
   if (!isText(parsed.name) || parsed.name.trim() === '') throw refusal('name');
 
@@ -160,8 +161,7 @@ export function parseHelpPresetFile(json: string): HelpPresetFile {
   if (typeof readWorld !== 'boolean') throw refusal('readWorld');
 
   return {
-    formamorphHelpPreset: version,
-    appVersion: parsed.appVersion,
+    ...smallKindStamp('helpPreset', parsed.appVersion),
     name: parsed.name,
     prompts: prompts.texts,
     options,

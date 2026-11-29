@@ -1,24 +1,22 @@
 import type { Tool, ToolEnabledMap } from '@/types';
+import { assertReadable } from '@/lib/contentFormat';
+import { isSmallKindFile, smallKindStamp } from '@/lib/smallKindFormat';
 import { TOOL_NAME_MAX, isRecord, parseTool, sameToolName, toolNameProblem, userCanStore } from './toolValidation';
 
-/**
- * The shared Tool file. `formamorphTools` is the file's own shape version, which import checks; `appVersion`
- * is the build that wrote it, for a person reading the file.
- */
+/** The shared Tool file. Import checks `format`; `appVersion` is the build that wrote it, for a person. */
 export interface ToolPack {
-  formamorphTools: number;
+  formamorphKind: 'toolPack';
+  format: number;
   appVersion: string;
   tools: Tool[];
 }
 
-export const TOOL_PACK_VERSION = 1;
-
 /** A pack of the player's own Tools. */
 export function buildToolPack(tools: readonly Tool[], appVersion: string): ToolPack {
-  return { formamorphTools: TOOL_PACK_VERSION, appVersion, tools: [...tools] };
+  return { ...smallKindStamp('toolPack', appVersion), tools: [...tools] };
 }
 
-/** Read a pack file. Throws on text that isn't a pack; a malformed Tool drops with a warning. */
+/** Read a pack file. Throws on text that isn't a pack or is a newer one; a malformed Tool drops with a warning. */
 export function parseToolPack(json: string, options: { help?: boolean } = {}): { tools: Tool[]; warnings: string[] } {
   let parsed: unknown;
   try {
@@ -26,12 +24,11 @@ export function parseToolPack(json: string, options: { help?: boolean } = {}): {
   } catch {
     throw new Error('That file isn’t valid JSON.');
   }
-  if (!isRecord(parsed) || typeof parsed.formamorphTools !== 'number' || !Array.isArray(parsed.tools)) {
-    throw new Error('That file isn’t a Formamorph Tool pack.');
-  }
-  const { tools, warnings } = parseToolList(parsed.tools, options);
-  if (parsed.formamorphTools > TOOL_PACK_VERSION) warnings.unshift('This pack was made with a newer format. Anything unrecognized was skipped.');
-  return { tools, warnings };
+  const notAPack = () => new Error('That file isn’t a Formamorph Tool pack.');
+  if (!isRecord(parsed) || !isSmallKindFile('toolPack', parsed, typeof parsed.formamorphTools === 'number')) throw notAPack();
+  assertReadable('toolPack', parsed);
+  if (!Array.isArray(parsed.tools)) throw notAPack();
+  return parseToolList(parsed.tools, options);
 }
 
 /** Read a list of untrusted Tools. A malformed Tool drops with a warning. */

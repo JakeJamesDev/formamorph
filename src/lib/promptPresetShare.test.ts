@@ -48,7 +48,7 @@ describe('buildSharedPreset', () => {
     expect(s.reasoning).toBeUndefined();
     expect(s.reasoningBudget).toBeUndefined();
     expect(s.verbatim).toBeUndefined();
-    expect(s.kind).toBe(SHARE_KIND);
+    expect(s.formamorphKind).toBe(SHARE_KIND);
     expect(s.appVersion).toBe(APP);
   });
 });
@@ -104,11 +104,10 @@ describe('sanitize / compat', () => {
     expect(r.warnings.some((w) => w.includes('2.0.3'))).toBe(true);
   });
 
-  it('warns on a newer format version', () => {
+  it('refuses a newer format', () => {
     const shared = buildSharedPreset(base, APP);
-    const r = parseSharedJson(JSON.stringify({ ...shared, formatVersion: 99 }), APP);
-    expect(r.ok).toBe(true);
-    expect(r.warnings.some((w) => /newer format/.test(w))).toBe(true);
+    const r = parseSharedJson(JSON.stringify({ ...shared, format: 99 }), APP);
+    expect(r).toEqual({ ok: false, warnings: [], error: 'This prompt preset needs a newer Formamorph.' });
   });
 
   it('reads the plain-string reasoning an older export carried, folding none into the switch', () => {

@@ -61,12 +61,14 @@ async function deviceFile(kind: CatalogKind, content: unknown, listingId: string
       return { blob: await avatarListingBlob(content as AvatarListingContent), filename: `${listing.name || 'avatar'}.vrm` };
     case 'prompt': {
       // Loaded on use, so the browser chunk the website mounts never carries the preset modules.
-      const { parseSharedContent, presetFileName, serializeSharedJson } = await import('./promptPresetShare');
+      const [{ parseSharedContent, presetFileName, restampSharedPreset, serializeSharedJson }, { assertReadable }] = await Promise.all([import('./promptPresetShare'), import('./contentFormat')]);
       const { id: _listingId, ...shared } = content as SharedPreset & { id?: string };
+      // Asserted first: the generic refusal below would hide the newer-format message.
+      assertReadable('prompt', shared);
       const parsed = parseSharedContent(shared, APP_VERSION);
       // The parser's text says "file"; this source is a listing.
       if (!parsed.ok) throw new Error('This listing is not a Formamorph prompt preset.');
-      return { blob: new Blob([serializeSharedJson(shared)], { type: 'application/json' }), filename: presetFileName(shared.name) };
+      return { blob: new Blob([serializeSharedJson(restampSharedPreset(shared))], { type: 'application/json' }), filename: presetFileName(shared.name) };
     }
     case 'mascot': {
       // Loaded on use, so the browser chunk the website mounts never carries the Mascot modules.

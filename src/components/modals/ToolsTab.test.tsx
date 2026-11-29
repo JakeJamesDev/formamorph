@@ -385,7 +385,7 @@ describe('import and export', () => {
     const { unmount } = render(<Harness initial={toolsState([tool(), script], { 'u-weather': true })} fileTransfer={transfer} />);
     await user.click(screen.getByRole('button', { name: 'Export Tools' }));
     expect(transfer.writeExportPack).toHaveBeenCalledWith(expect.any(String), 'tools.json');
-    expect(JSON.parse(written)).toEqual({ formamorphTools: 1, appVersion: '9.9.9', tools: [tool(), script] });
+    expect(JSON.parse(written)).toEqual({ formamorphKind: 'toolPack', format: 2, appVersion: '9.9.9', tools: [tool(), script] });
     unmount();
 
     render(<Harness initial={userState([tool()])} fileTransfer={transfer} />);

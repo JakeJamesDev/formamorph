@@ -5,24 +5,46 @@
 import { APP_VERSION } from './version';
 import { APP_VERSION_FIELD, FORMAT_FIELD, KIND_FIELD, LEGACY_APP_VERSION_FIELD, stampedFormat } from './contentStamp';
 import { WORLD_FORMAT, WORLD_FORMATS, detectWorldFormat } from './worldFormat';
+import { SMALL_KIND_FORMATS, detectSmallKindFormat, type SmallKind } from './smallKindFormat';
 import { WrittenImportError } from './writtenImportError';
 
 /** The kinds the gate knows. */
-export type ContentKind = 'world';
+export type ContentKind = 'world' | SmallKind;
 
 /** The highest format this app reads, per kind. */
 export const READABLE_FORMATS: Readonly<Record<ContentKind, number>> = {
   world: WORLD_FORMAT,
+  ...SMALL_KIND_FORMATS,
 };
 
 /** Per kind: the lowest format a raw piece of content's shape needs. */
 const DETECTORS: Readonly<Record<ContentKind, (raw: unknown) => number>> = {
   world: detectWorldFormat,
+  mascot: (raw) => detectSmallKindFormat('mascot', raw),
+  prompt: (raw) => detectSmallKindFormat('prompt', raw),
+  toolPack: (raw) => detectSmallKindFormat('toolPack', raw),
+  helpPreset: (raw) => detectSmallKindFormat('helpPreset', raw),
+  statTemplatePack: (raw) => detectSmallKindFormat('statTemplatePack', raw),
+};
+
+/** Per kind: the format a writer stamps on `content`. */
+const WRITTEN_FORMATS: Readonly<Record<ContentKind, (content: object) => number>> = {
+  world: detectWorldFormat,
+  mascot: () => SMALL_KIND_FORMATS.mascot,
+  prompt: () => SMALL_KIND_FORMATS.prompt,
+  toolPack: () => SMALL_KIND_FORMATS.toolPack,
+  helpPreset: () => SMALL_KIND_FORMATS.helpPreset,
+  statTemplatePack: () => SMALL_KIND_FORMATS.statTemplatePack,
 };
 
 /** Per kind: each format's first release, for copy only. A format absent here has no known release. */
 const FORMAT_RELEASES: Readonly<Record<ContentKind, ReadonlyMap<number, string>>> = {
   world: new Map(WORLD_FORMATS.map((entry) => [entry.format, entry.release])),
+  mascot: new Map(),
+  prompt: new Map(),
+  toolPack: new Map(),
+  helpPreset: new Map(),
+  statTemplatePack: new Map(),
 };
 
 export interface GateVerdict {
@@ -46,7 +68,14 @@ export function formatRelease(kind: ContentKind, format: number): string | undef
   return FORMAT_RELEASES[kind].get(format);
 }
 
-const KIND_NOUNS: Readonly<Record<ContentKind, string>> = { world: 'world' };
+const KIND_NOUNS: Readonly<Record<ContentKind, string>> = {
+  world: 'world',
+  mascot: 'mascot card',
+  prompt: 'prompt preset',
+  toolPack: 'Tool pack',
+  helpPreset: 'Formaquestion preset',
+  statTemplatePack: 'template pack',
+};
 
 /** {@link NewerContentError}'s name, which survives a worker's error reply where its class does not. */
 export const NEWER_CONTENT_ERROR = 'NewerContentError';
@@ -68,9 +97,9 @@ export function assertReadable<T>(kind: ContentKind, raw: T): T {
 
 /**
  * `content` as a file or published item writes it: the three standard fields first, then the content without
- * its stored `version`. `format` is the detector's answer, never this app's highest.
+ * its stored `version`. `format` is the one the content's shape needs.
  */
 export function stampContent(kind: ContentKind, content: object): Record<string, unknown> {
   const { [LEGACY_APP_VERSION_FIELD]: _version, [KIND_FIELD]: _kind, [FORMAT_FIELD]: _format, [APP_VERSION_FIELD]: _app, ...rest } = content as Record<string, unknown>;
-  return { [KIND_FIELD]: kind, [FORMAT_FIELD]: DETECTORS[kind](rest), [APP_VERSION_FIELD]: APP_VERSION, ...rest };
+  return { [KIND_FIELD]: kind, [FORMAT_FIELD]: WRITTEN_FORMATS[kind](rest), [APP_VERSION_FIELD]: APP_VERSION, ...rest };
 }

@@ -142,7 +142,7 @@ describe('a saved world script template', () => {
     await user.click(await screen.findByRole('button', { name: 'Mine' }));
     await user.click(screen.getByLabelText('Export templates'));
     const pack = JSON.parse(writeExportPack.mock.calls[0][0] as string);
-    expect(pack.formamorphTemplates).toBe(2);
+    expect(pack).toMatchObject({ formamorphKind: 'statTemplatePack', format: 2 });
     expect(pack.templates).toEqual([expect.objectContaining({ name: 'Mine', kind: 'worldScript', timings: ['after', 'start'] })]);
     first.unmount();
 
