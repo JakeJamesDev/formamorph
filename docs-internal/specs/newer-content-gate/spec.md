@@ -1,8 +1,8 @@
 # Newer-Content Gate — Spec
 
-Status: ready-for-agent
+Status: in-progress
 Spec session: newer-content-gate — spec
-Status note: 2026-11-28, from a 3.9.0 Android crash report, a grill (Q1–Q23) and two design reviews (Q24–Q31). Current rulings: Q2–Q6, Q8, Q11, Q13, Q14, Q15, Q17, Q20, Q23–Q30, Q32–Q34, Q36–Q39. Q24–Q39 replace Q16, Q18, Q19, Q21, Q22, Q31 and Q35. Q1, Q7, Q9, Q10 and Q12 were replaced earlier. A blind third review's corrections are folded in.
+Status note: 2026-11-29, tickets 01–08 landed; the close review opened 09 and 10, and the close waits for them. Rulings run Q1–Q67; a later ruling names the one it replaces (Q55 replaces Q42, Q39 keeps Q13).
 
 ## Problem Statement
 
@@ -31,9 +31,9 @@ Every file and every piece of published content of every Formamorph kind carries
 The formats are numbered back through each kind's history, one for each release that broke it.
 
 - **Content states the format it needs.** At write time, a per-kind detector finds the lowest format whose shape the content uses. That number is stamped as `format`. A world that uses no shape newer than 3.8's stamps 3.8's format, even when 3.10 saves it.
-- **Each app knows the highest format it reads per kind.** Content with a higher format is refused before any migration, parse or library derivation runs. The player sees "Needs a newer Formamorph" (with the release number when it is known) and an Update action.
+- **Each app knows the highest format it reads per kind.** Content with a higher format is refused before any migration, parse or library derivation runs. The player sees "Requires X.Y.Z" when the release is known, else "Update Required", and an Update action (Q67).
 - **Unstamped content gets its format from the same detector.** The app knows every past shape, so the answer is exact. App-version stamps are never read for the gate.
-- **The server stores each listing's format.** Newer clients compare it with what they read, disable Download, and show "Needs 3.x".
+- **The server stores each listing's format.** Newer clients compare it with what they read, disable Download, and show "Requires X.Y.Z".
 - **Shipped clients are protected by a frozen table.** It maps each released version, up to the last release before this change, to the highest format it reads per kind. The table never grows. For a client at or below the last frozen release, every content door returns 426 `CLIENT_UPDATE_REQUIRED` when the listing's format is above what that release reads. Those clients already show their Update Required dialog on 426.
 
 A dev build stamps a new format only when its content uses a new shape. So a world the owner publishes from a dev browser in a released shape passes every client. A world that uses an unreleased shape is refused until players have the release that reads it, with no manual step.
@@ -46,18 +46,18 @@ A dev build stamps a new format only when its content uses a new shape. So a wor
 4. As a player, I want an Update action beside the refusal, so that I can fix it in one step.
 5. As a player on desktop or Android, I want Update to start the app's updater, so that I do not hunt for an installer.
 6. As a player on the web, I want Update to reload onto the current build, so that the refusal clears.
-7. As a player browsing the community, I want listings in a shape I cannot read marked "Needs 3.x" with Download disabled, so that I learn before I wait on a download.
+7. As a player browsing the community, I want listings in a shape I cannot read marked "Requires X.Y.Z" with Download disabled, so that I learn before I wait on a download.
 8. As a player on a shipped app, I want the server to refuse content in a shape my release cannot read, so that I get the Update Required dialog instead of a crash.
 9. As a player on a shipped app, I want content my release reads to keep downloading, so that the gate costs me nothing when the shapes match.
 10. As a player, I want a world's required sources refused together with the world, so that a refused world leaves no orphaned sources behind.
 11. As a player, I want a world's add-ons and updates gated the same way, so that an update to a listing I hold cannot install a shape I cannot read.
-12. As a player, I want an update I cannot read shown as "Needs 3.x", so that it does not look like a failed update.
+12. As a player, I want an update I cannot read shown as "Requires X.Y.Z", so that it does not look like a failed update.
 13. As a player importing a world file, I want the same gate, so that a file from a friend on a newer app cannot break my library.
 14. As a player importing a character or dictionary file, I want the same gate, so that every kind is safe.
 15. As a player importing a save file, I want a save in a newer shape refused, so that it never corrupts a playthrough.
 16. As a player loading a stored save, I want a save in a newer shape locked, so that it waits for the update instead of failing at load.
 17. As a player importing a prompt preset, tool pack, mascot card, help preset or stat template pack, I want it gated by its existing format number, so that one rule covers every file.
-19. As a player with content in a newer shape already in my library, I want it shown as a locked tile marked "Needs 3.x", so that nothing is lost and nothing crashes.
+19. As a player with content in a newer shape already in my library, I want it shown as a locked tile marked "Requires X.Y.Z", so that nothing is lost and nothing crashes.
 20. As a player, I want to delete a locked tile, so that I can clean up content I no longer want.
 21. As a player, I want locked tiles to open by themselves after I update, so that I need no extra step.
 22. As a player who restores a backup made on a newer app, I want everything restored, with only content in newer shapes locked, so that my other items keep working.
@@ -123,7 +123,7 @@ A dev build stamps a new format only when its content uses a new shape. So a wor
 - A plain added field does not need a new format. Older readers skip fields they do not know.
 - Format 1 is the shape v2.17.0 reads, the first row of the frozen table. Breaks before 2.17 fold into format 1. Breaks from 2.18 on get their own formats (Q40).
 - The test for a break is always the prior release reading new-shape content. A removal that the prior release reads correctly (it defaults the missing data) is not a break. A removal the prior release misreads is a break, and Q38 then requires a shape signal that marks it, such as the replacement field (Q41).
-- The stamp lives at the file and publish boundary, not in the stored record. Writers wrap the content as `formamorphKind`, `format`, `appVersion` plus the content. Readers gate the raw content, map `appVersion` (or legacy `version`) back to the internal `version`, and strip `format` and `formamorphKind` before migration. Stored records also carry `format`, written by the detector on every library write, so the stamp is always fresh. Without it, a record a newer app stored would reach an older app through backup restore or profile merge unstamped, read as readable, and crash. This replaces Q42's "no stamp in stored records" (Q55). A stored record with no `format` (written before this change) gets it from the detector. Only writes that supply content stamp; restore, merge and writes that re-put unchanged content keep the stamp they copy, so an older detector never lowers a newer stamp (Q57). The stamp in backup files is additive and needs no backup-format change.
+- The stamp lives at the file and publish boundary, and in stored records as described below. Writers wrap the content as `formamorphKind`, `format`, `appVersion` plus the content. Readers gate the raw content, map `appVersion` (or legacy `version`) back to the internal `version`, and strip `format` and `formamorphKind` before migration. Stored records also carry `format`, written by the detector on every library write, so the stamp is always fresh. Without it, a record a newer app stored would reach an older app through backup restore or profile merge unstamped, read as readable, and crash. This replaces Q42's "no stamp in stored records" (Q55). A stored record with no `format` (written before this change) gets it from the detector. Only writes that supply content stamp; restore, merge and writes that re-put unchanged content keep the stamp they copy, so an older detector never lowers a newer stamp (Q57). The stamp in backup files is additive and needs no backup-format change.
 - Past script-API and chip breaks are detected from the text that uses them, in script code and authored text. A false match only raises the format, so it never under-stamps (Q43).
 - Past changes with no signal, which only change behavior slightly on the older release, get no predicate. The format table lists them as "no signal, accepted" (Q44).
 - Every new format must be detectable from shape (Q38). A field whose meaning changes gets a new name, so the detector can see the change. The detector fixtures enforce this.
@@ -159,7 +159,7 @@ A dev build stamps a new format only when its content uses a new shape. So a wor
 **Library rows (Q6, Q11, Q27)**
 - Entity, dictionary and stored save rows are derived from the full record on every list. The lock check runs at that derivation, so they need no new field.
 - World rows are stored. A locked world row is a stub with one optional field, `lockedFormat`. It keeps every record-level field (name, listing link, download and update stamps, supporter marker), so updates and overwrites still find it. It drops only the fields derived from content: cover, tags, blurb and linked copies. When the list is read and `lockedFormat` is at or below this app's highest world format, the row is derived and the field is cleared.
-- A locked tile shows "Needs 3.x" with Update and can still be deleted.
+- A locked tile shows "Requires X.Y.Z" with Update and can still be deleted.
 - One IndexedDB version bump derives every world row again, to repair rows that an older app derived before the gate.
 - The save detector runs the world predicates over the save's embedded world-shaped content (cast entities, dictionaries, stats, traits), shared with the world detector rather than copied, plus save-only predicates. Save formats are numbered on their own (Q49).
 - A locked save in the Load dialog offers Delete and Export only. Export writes the record as it is, stamped with its detected format. A save refused outside the dialog (Continue, load by id) raises the Update Required dialog and loads nothing (Q50).
@@ -185,7 +185,7 @@ A dev build stamps a new format only when its content uses a new shape. So a wor
   - Either way, a listing above what the client reads returns 426 `CLIENT_UPDATE_REQUIRED`.
 - The dependencies list returns 426 when the world, or any required source, is above what the client reads. That prevents shipped clients from installing sources one by one before they hit the refusal.
 - The 426 body sets one `feature` string per refusal type, not per listing, because the shipped dialog deduplicates on `feature` alone. It sets `minVersion` from the copy table, or leaves it empty, which shipped dialogs render as "a newer version of Formamorph".
-- A pending update the player cannot read shows as "Needs 3.x".
+- A pending update the player cannot read shows as "Requires X.Y.Z".
 - `X-Formamorph-Formats` syntax: comma-separated `kind=integer` pairs with the Q45 kind keys, for example `world=14,entity=12,dictionary=3,prompt=2,mascot=2`. Unknown kinds are ignored. A malformed header is ignored whole, so the frozen table applies, and a kind the header omits falls back to the frozen row (Q58).
 - Frozen row choice without the formats header: below v2.17.0, unparseable or missing client header → the oldest row; above the last frozen release → the last frozen row (Q59).
 - The add-ons list never refuses. Each row carries `format`, and an add-on's own content download refuses (Q53, Q60).
@@ -198,7 +198,7 @@ A dev build stamps a new format only when its content uses a new shape. So a wor
 - The website sends both client headers from its own build, so its device downloads are never refused for current content. It shows no needs-version state, because its downloads are files for an app that gates them at import (Q65).
 
 **Copy (Q2, Q14)**
-- An optional table maps formats to their first release. It is used only for the "Needs 3.x" text. Without an entry, the copy says a newer Formamorph is needed. A missing or stale entry changes copy only, never a refusal.
+- The client table and the server table map formats to their first release, for the "Requires X.Y.Z" label only. Without an entry, the label reads "Update Required". A missing or stale entry changes copy only, never a refusal.
 - The Update action reuses the Update Required dialog's action for each platform. The exact copy follows the Writing Guide.
 
 **WIP worlds**
