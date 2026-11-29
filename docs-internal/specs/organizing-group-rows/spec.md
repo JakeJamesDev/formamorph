@@ -93,7 +93,7 @@ Organizing groups in the Entities, Items, Effects and Placeholders lists get a q
 - A delete confirmation.
 - History reveal for `slots`, `bodies`, `placements` and `currencies`.
 - Stat and Trait group rows.
-- The Openings context row.
+- Dictionary zone headers (Q23).
 - Groups in search results.
 
 ## Further Notes
