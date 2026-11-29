@@ -1,4 +1,3 @@
-import { GroupIcon } from '@/lib/elementIcons';
 import type { TreeRowSpec } from './SortableTree';
 
 /** How many rows sit directly in each group, from every row's parent id. */
@@ -13,8 +12,6 @@ export function childCounts(parentIds: Iterable<string | null | undefined>): Rea
 export const organizingGroupRow = (count: number) => ({
   lead: 'chevron',
   collapseLabels: ['Expand group', 'Collapse group'],
-  icon: <GroupIcon className="h-4 w-4 shrink-0" />,
-  labelClass: 'font-medium',
   heading: true,
   meta: count || undefined,
 }) satisfies Partial<TreeRowSpec>;

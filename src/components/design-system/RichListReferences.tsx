@@ -3,6 +3,8 @@ import { Save, Shield } from 'lucide-react';
 import { EditorRow, EditorRowList } from '@/components/EditorRow';
 import { GroupIcon } from '@/lib/elementIcons';
 import { organizingGroupRow } from '@/managers/organizingGroupRow';
+import GroupFooterActions from '@/managers/GroupFooterActions';
+import { DetailFooter, DetailFooterScope } from '@/components/ui/detail-footer';
 import { SortableList, type SortableListItem } from '@/components/SortableList';
 import { SaveList, type SaveListItem } from '@/components/modals/SaveList';
 import { Button } from '@/components/ui/button';
@@ -128,6 +130,8 @@ const GROUP_SAMPLES = [
 function GroupRowReference() {
   const [selectedId, setSelectedId] = useState('tools');
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
+  const [status, setStatus] = useState('No group action yet');
+  const selected = GROUP_SAMPLES.find((sample) => sample.id === selectedId);
   const toggle = (id: string) => setFolded((current) => {
     const next = new Set(current);
     if (!next.delete(id)) next.add(id);
@@ -146,9 +150,9 @@ function GroupRowReference() {
     <Card role="region" aria-labelledby="group-row-title">
       <CardHeader>
         <CardTitle id="group-row-title" className="text-heading">Group Rows</CardTitle>
-        <CardDescription>Shows a trait group above muted groups that only sort records, with item counts</CardDescription>
+        <CardDescription>Shows a trait group above divider headers that only sort records, with footer actions</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-2">
         <EditorRowList>
           {visible.map(({ id, name, depth, count }) => (
             <EditorRow
@@ -166,6 +170,16 @@ function GroupRowReference() {
             />
           ))}
         </EditorRowList>
+        <DetailFooterScope>
+          {selected?.count !== undefined && (
+            <GroupFooterActions
+              onDelete={() => setStatus(`Deleted “${selected.name}”.`)}
+              onDuplicate={() => setStatus(`Duplicated “${selected.name}”.`)}
+            />
+          )}
+          <DetailFooter />
+        </DetailFooterScope>
+        <Meta as="p" aria-live="polite">{status}</Meta>
       </CardContent>
     </Card>
   );

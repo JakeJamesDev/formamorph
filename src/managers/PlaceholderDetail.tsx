@@ -4,6 +4,7 @@ import { useDevRoute } from '@/lib/devRouter';
 import { placeholderOwnerRef, type PlaceholderOwnerRef } from '@/lib/placeholderHomes';
 import { ownerIdOfNode } from '@/lib/placeholderScopes';
 import { placeholderSelection } from '@/lib/placeholderTree';
+import { removePlaceholderGroup } from '@/lib/placeholderGroups';
 import type { Placeholder } from '@/types';
 import { PLACEHOLDER_PANEL_TABS, type PlaceholderPanelTab } from '@/views/placeholderPanelTabs';
 import PlaceholderManager from './PlaceholderManager';
@@ -55,7 +56,7 @@ export interface PlaceholderDetailParts {
 export function usePlaceholderDetail({
   selectedId, onSelect, onOpenOwner, ownerName, carriedBlueprints, tab: hostTab, onTabChange: onHostTabChange,
 }: PlaceholderDetailProps): PlaceholderDetailParts {
-  const { placeholders, lists, owners } = usePlaceholderStore();
+  const { placeholders, lists, setLists, owners } = usePlaceholderStore();
   const owner = useMemo(() => {
     const ownerId = selectedId && lists ? ownerIdOfNode(selectedId) : null;
     return ownerId && lists ? placeholderOwnerRef(lists, ownerId) ?? null : null;
@@ -75,7 +76,19 @@ export function usePlaceholderDetail({
     }
   }, [devSubtab]);
 
-  if (group) return { detail: <PlaceholderGroupManager key={group.id} group={group} />, footer: null, fills: false };
+  // A folder over shared rows: deleting it lifts what it holds to its parent.
+  const removeFolder = (id: string) => {
+    if (!lists || !setLists) return;
+    const next = removePlaceholderGroup(lists.placeholderGroups ?? [], lists.placeholders ?? [], id);
+    setLists({ placeholders: next.placeholders, entities: lists.entities ?? [], items: lists.items ?? [], dictionaries: lists.dictionaries ?? [], placeholderGroups: next.groups });
+  };
+  if (group) {
+    return {
+      detail: <PlaceholderGroupManager key={group.id} group={group} onDelete={() => removeFolder(group.id)} />,
+      footer: null,
+      fills: false,
+    };
+  }
   if (owner) {
     return {
       detail: <PlaceholderOwnerPanel owner={owner} placeholders={placeholders} onOpen={() => onOpenOwner?.(owner)} />,

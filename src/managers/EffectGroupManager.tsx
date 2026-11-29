@@ -6,9 +6,10 @@ import { ListDetailFirstRow } from '@/components/ui/list-detail';
 import { WorldInput } from '@/components/editor/WorldField';
 import { fieldFrame } from '@/lib/historyField';
 import { Hint } from '@/components/ui/typography';
+import GroupFooterActions, { type GroupFooterProps } from './GroupFooterActions';
 
 /** Right-panel editor for an Effect group: a name only. */
-const EffectGroupManager = ({ group }: { group: EffectGroup }) => {
+const EffectGroupManager = ({ group, onDelete, onDuplicate }: { group: EffectGroup } & Required<GroupFooterProps>) => {
   const { updateEffectGroup } = useGameDataActions();
   const { draft: editingGroup, setField } = useEditingDraft(group, updateEffectGroup);
 
@@ -23,6 +24,7 @@ const EffectGroupManager = ({ group }: { group: EffectGroup }) => {
         </div>
       </ListDetailFirstRow>
       <Hint>Organizes Effects in the editor only. The AI and the player never see groups.</Hint>
+      <GroupFooterActions onDelete={onDelete} onDuplicate={onDuplicate} />
     </div>
   );
 };

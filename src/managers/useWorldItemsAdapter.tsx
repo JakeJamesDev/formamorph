@@ -52,7 +52,7 @@ export function useWorldItemsAdapter({
   focusField?: FocusFieldHint | null;
 }): { adapter: ListEditorAdapter; dialog: ReactNode } {
   const {
-    items, itemGroups, setItems, setItemGroups, addItemGroup, removeItem, currencies, placeholders, placementLetters, placeholderOwners,
+    items, itemGroups, setItems, setItemGroups, addItemGroup, removeItemGroup, removeItem, currencies, placeholders, placementLetters, placeholderOwners,
   } = useGameData();
   const { advanced } = useEditorMode();
   const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
@@ -94,7 +94,16 @@ export function useWorldItemsAdapter({
     if (id === EQUIPMENT_ID) return <EquipmentEditor />;
     if (id === CURRENCIES_ID) return <CurrenciesEditor />;
     const group = id ? groupById.get(id) : undefined;
-    if (group) return <ItemGroupManager key={group.id} group={group} />;
+    if (group) {
+      return (
+        <ItemGroupManager
+          key={group.id}
+          group={group}
+          onDelete={() => removeItemGroup(group.id)}
+          onDuplicate={() => duplicate(group.id)}
+        />
+      );
+    }
     const item = id ? byId.get(id) : undefined;
     if (item) {
       return (

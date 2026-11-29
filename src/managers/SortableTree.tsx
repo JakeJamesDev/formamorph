@@ -70,7 +70,7 @@ export interface TreeRowSpec {
   fixed?: boolean;
   /** Dims the row at rest, as an off entry is dimmed. */
   faded?: boolean;
-  /** Draws the row as a section header: one slim line, muted at full opacity while unselected. */
+  /** Draws the row as a divider header, muted at full opacity while unselected; see `EditorRow`. */
   heading?: boolean;
 }
 

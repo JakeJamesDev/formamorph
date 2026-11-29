@@ -19,7 +19,7 @@ const ItemTree = ({ selectedId, onSelect, collapse, onDuplicate, onRemoveItem }:
   /** An item's delete, which may ask first. */
   onRemoveItem: (id: string) => void;
 }) => {
-  const { items, itemGroups, setItems, setItemGroups, removeItemGroup, placeholders } = useGameData();
+  const { items, itemGroups, setItems, setItemGroups, placeholders } = useGameData();
 
   const counts = useMemo(
     () => childCounts([...itemGroups.map((g) => g.parentId), ...items.map((l) => l.groupId)]),
@@ -43,8 +43,8 @@ const ItemTree = ({ selectedId, onSelect, collapse, onDuplicate, onRemoveItem }:
       return {
         ...(isGroup ? organizingGroupRow(counts.get(node.id) ?? 0) : { lead: 'none' as const }),
         label: <PlaceholderText text={isGroup ? node.group?.name ?? '' : node.leaf?.name ?? ''} placeholders={placeholders} />,
-        remove: () => { if (isGroup) removeItemGroup(node.id); else onRemoveItem(node.id); },
-        duplicate: () => onDuplicate(node.id),
+        // A group's actions live in its panel's footer.
+        ...(isGroup ? {} : { remove: () => onRemoveItem(node.id), duplicate: () => onDuplicate(node.id) }),
       };
     },
   };

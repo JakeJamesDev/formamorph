@@ -3,6 +3,7 @@ import { screen, fireEvent, within, act, cleanup } from '@testing-library/react'
 import { renderEffectsTab, effectTreeRow as treeRow, effectTreeRows } from '@/test/effectsTabBench';
 import { renderItemsTab } from '@/test/itemsTabBench';
 import { panelWorld } from '@/test/panelBench';
+import { footerButton, footerButtons } from '@/test/detailFooter';
 import { blankEffect } from '@/lib/effects';
 import { effectScriptBoxes } from '@/lib/statCodeTargets';
 import { planCodeRename } from '@/lib/statCodeRename';
@@ -86,19 +87,23 @@ describe('Effect groups on the Effects tab', () => {
     expect(treeRow('Venom')).toBeDefined();
   });
 
-  it('deletes a group, moving its rows into its place', () => {
-    const { ctx } = renderEffectsTab(grouped(), 'advanced');
+  it('deletes a group from its panel footer, moving its rows into its place', () => {
+    const { ctx, selectedId } = renderEffectsTab(grouped(), 'advanced');
     openRow('Debuffs');
-    fireEvent.click(within(treeRow('Debuffs')!).getByRole('button', { name: 'Delete' }));
+    expect(within(treeRow('Debuffs')!).queryByRole('button', { name: /Duplicate|Delete/ })).toBeNull();
+    expect(footerButtons()).toEqual(['Delete Group', 'Duplicate']);
+    fireEvent.click(footerButton('Delete Group'));
+    expect(selectedId()).toBeNull();
     expect(ctx().effectGroups).toEqual([expect.objectContaining({ id: 'poisons', parentId: null })]);
     expect(ctx().effects).toHaveLength(3);
     expect(ctx().effects.find((e) => e.id === 'curse')?.groupId).toBeNull();
     expect(screen.queryByText('Group Name')).toBeNull();
   });
 
-  it('duplicates a group with its Effects', () => {
+  it('duplicates a group with its Effects from its panel footer, and opens the copy', () => {
     const { ctx } = renderEffectsTab(grouped(), 'advanced');
-    fireEvent.click(within(treeRow('Poisons')!).getByRole('button', { name: 'Duplicate' }));
+    openRow('Poisons');
+    fireEvent.click(footerButton('Duplicate'));
     expect(ctx().effectGroups.map((g) => g.name)).toEqual(['Debuffs', 'Poisons', 'Poisons (Copy)']);
     expect(ctx().effects.filter((e) => e.name === 'Venom')).toHaveLength(2);
     expect(screen.getByDisplayValue('Poisons (Copy)')).toBeTruthy();

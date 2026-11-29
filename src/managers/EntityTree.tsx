@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useGameData } from '@/contexts/GameDataContext';
 import {
   buildEntityTree, flattenEntityTree, removeChildrenOf, getEntityDropProjection, applyEntityDrop,
-  duplicateEntityNode, type FlatEntityNode,
+  type FlatEntityNode,
 } from '@/lib/entityGroupTree';
 import { SortableTree, type SortableTreeAdapter } from './SortableTree';
 import { chipInput } from './chipInput';
@@ -17,15 +17,16 @@ import type { TreeCollapse } from '@/components/treeCollapse';
 
 /** The Entities tab's folder tree: a flat sortable list where horizontal drag sets nesting depth. Groups are
  *  editor-only folders (never sent to the AI); entities are leaves. Mirrors the Traits tab. */
-const EntityTree = ({ selectedId, onSelect, pendingLinks, collapse }: {
+const EntityTree = ({ selectedId, onSelect, onDuplicate, pendingLinks, collapse }: {
   selectedId: string | null;
   onSelect: (id: string) => void;
+  onDuplicate: (id: string) => void;
   /** Library ids linked this session and not yet saved, for the row markers. */
   pendingLinks?: readonly string[];
   /** The host's collapsed groups, which outlive the tree. */
   collapse?: TreeCollapse;
 }) => {
-  const { entities, entityGroups, setEntities, setEntityGroups, removeEntityGroup, placeholders } = useGameData();
+  const { entities, entityGroups, setEntities, setEntityGroups, placeholders } = useGameData();
   const { advanced } = useEditorMode();
   const { ask: askRemoveEntity, dialog: removeEntityDialog } = useRemoveEntity();
 
@@ -56,13 +57,11 @@ const EntityTree = ({ selectedId, onSelect, pendingLinks, collapse }: {
           icon: <ContentLinkIcon link={node.leaf?.link} pending={pendingLinks} />,
         }),
         label: <PlaceholderText text={isGroup ? node.group?.name ?? '' : node.leaf?.name ?? ''} placeholders={placeholders} />,
-        remove: () => { if (isGroup) removeEntityGroup(node.id); else askRemoveEntity(node.id); },
-        duplicate: () => {
-          const res = duplicateEntityNode(entityGroups, entities, node.id);
-          setEntityGroups(res.groups);
-          setEntities(res.entities);
-          onSelect(res.newId);
-        },
+        // A group's actions live in its panel's footer.
+        ...(isGroup ? {} : {
+          remove: () => askRemoveEntity(node.id),
+          duplicate: () => onDuplicate(node.id),
+        }),
       };
     },
   };

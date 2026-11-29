@@ -6,9 +6,10 @@ import { ListDetailFirstRow } from '@/components/ui/list-detail';
 import { WorldInput } from '@/components/editor/WorldField';
 import { fieldFrame } from '@/lib/historyField';
 import { Hint } from '@/components/ui/typography';
+import GroupFooterActions, { type GroupFooterProps } from './GroupFooterActions';
 
 /** Right-panel editor for an entity group: just a name — groups are editor-only folders with no AI fields. */
-const EntityGroupManager = ({ group }: { group: EntityGroup }) => {
+const EntityGroupManager = ({ group, onDelete, onDuplicate }: { group: EntityGroup } & Required<GroupFooterProps>) => {
   const { updateEntityGroup } = useGameDataActions();
   const { draft: editingGroup, setField } = useEditingDraft(group, updateEntityGroup);
 
@@ -23,6 +24,7 @@ const EntityGroupManager = ({ group }: { group: EntityGroup }) => {
         </div>
       </ListDetailFirstRow>
       <Hint>Organizes entities in the editor only. The AI never sees groups.</Hint>
+      <GroupFooterActions onDelete={onDelete} onDuplicate={onDuplicate} />
     </div>
   );
 };

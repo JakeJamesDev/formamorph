@@ -137,20 +137,7 @@ const PlaceholderList = ({ selectedId, onSelect, openDuplicate, collapse }: {
           },
         };
       }
-      if (node.kind === 'group') {
-        // A folder over shared rows: deleting it lifts what it holds to its parent. Nothing to duplicate,
-        // since a copy of the placeholders inside would need re-minting nobody asked for.
-        return {
-          ...organizingGroupRow(counts.get(node.id) ?? 0),
-          label: node.group.name,
-          remove: () => {
-            if (!lists || !setLists) return;
-            const next = removePlaceholderGroup(lists.placeholderGroups ?? [], lists.placeholders ?? [], node.id);
-            setLists({ placeholders: next.placeholders, entities: lists.entities ?? [], items: lists.items ?? [], dictionaries: lists.dictionaries ?? [], placeholderGroups: next.groups });
-            if (selectedId === node.id) onSelect(null);
-          },
-        };
-      }
+      if (node.kind === 'group') return { ...organizingGroupRow(counts.get(node.id) ?? 0), label: node.group.name };
       if (node.kind === 'owner') {
         // Read off the entity or book, so it is not a row an author can rename, delete or drag; selecting
         // it opens where the owner itself is edited.

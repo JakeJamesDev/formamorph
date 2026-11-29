@@ -36,7 +36,7 @@ export function useWorldEffectsAdapter({ selectedId, onSelect, collapse, tab, on
   focusField?: FocusFieldHint | null;
 }): ListEditorAdapter {
   const {
-    effects, effectGroups, setEffects, setEffectGroups, addEffectGroup, removeEffect, placeholders, placementLetters, placeholderOwners,
+    effects, effectGroups, setEffects, setEffectGroups, addEffectGroup, removeEffectGroup, removeEffect, placeholders, placementLetters, placeholderOwners,
   } = useGameData();
   const { advanced } = useEditorMode();
   const byId = useMemo(() => new Map(effects.map((effect) => [effect.id, effect])), [effects]);
@@ -68,7 +68,16 @@ export function useWorldEffectsAdapter({ selectedId, onSelect, collapse, tab, on
 
   const detail = (id: string | null) => {
     const group = id ? groupById.get(id) : undefined;
-    if (group) return <EffectGroupManager key={group.id} group={group} />;
+    if (group) {
+      return (
+        <EffectGroupManager
+          key={group.id}
+          group={group}
+          onDelete={() => removeEffectGroup(group.id)}
+          onDuplicate={() => duplicate(group.id)}
+        />
+      );
+    }
     const effect = id ? byId.get(id) : undefined;
     if (effect) {
       return <EffectManager key={effect.id} effect={effect} tab={tab} onTabChange={onTabChange} focusField={focusFieldForItem(focusField ?? null, effect.id)} />;

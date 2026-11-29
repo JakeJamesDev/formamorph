@@ -142,10 +142,18 @@ const ListTab = ({ useTab }: { useTab: UseListTab }) => {
   return <PartsLayout parts={parts} dialog={dialog} />;
 };
 
-/** Mount one list tab through the shared List Editor: its toolbar, its rows, and the selected row's panel. */
+/** Mount one list tab through the shared List Editor: its toolbar, its rows, and the selected row's panel.
+ *  `selectedId()` reads the host's selection, which a pane that resolves to nothing does not show. */
 export const renderListTab = (
   world: World, mode: EditorMode, useTab: UseListTab, wrap: (tree: ReactNode) => ReactNode = withEditorProviders,
-) => renderPanelBench(world, mode, wrap(<ListTab useTab={useTab} />));
+) => {
+  let selected: string | null = null;
+  const useWatched: UseListTab = (selection) => {
+    selected = selection.selectedId;
+    return useTab(selection);
+  };
+  return { ...renderPanelBench(world, mode, wrap(<ListTab useTab={useWatched} />)), selectedId: () => selected };
+};
 
 /** Open one tab of the trait panel's own strip. These tabs switch on mouseDown, not click. */
 export const openTraitFieldsTab = (name: string) => fireEvent.mouseDown(

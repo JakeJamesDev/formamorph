@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { $createParagraphNode, $createTextNode, $getRoot, getNearestEditorFromDOMNode } from 'lexical';
 import { renderItemsTab } from '@/test/itemsTabBench';
 import { panelWorld } from '@/test/panelBench';
+import { footerButton, footerButtons } from '@/test/detailFooter';
 import { blankItem } from '@/lib/items';
 import { migrateWorld } from '@/lib/version';
 import type { Body, Currency, Item, Placement, Slot, World } from '@/types';
@@ -151,6 +152,7 @@ describe('item groups', () => {
     renderItemsTab(GROUPED, 'advanced');
     expect(treeRow('Tools')).toHaveClass('text-muted-foreground');
     expect(treeRow('Tools')!.textContent).toBe('Tools1');
+    expect(within(treeRow('Tools')!).queryByRole('button', { name: /Duplicate|Delete/ })).toBeNull();
     expect(treeRow('Lamp')).not.toHaveClass('text-muted-foreground');
   });
 
@@ -181,11 +183,26 @@ describe('item groups', () => {
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Rope', 'Coin']);
   });
 
-  it('keep their items when deleted, which move up into the group\'s place', () => {
-    const { ctx } = renderItemsTab(GROUPED, 'advanced');
-    fireEvent.click(within(row('Tools')).getByRole('button', { name: 'Delete' }));
+  it('keep their items when deleted from the panel footer, which move up into the group\'s place', () => {
+    const { ctx, selectedId } = renderItemsTab(GROUPED, 'advanced');
+    openItem('Tools');
+    expect(footerButtons()).toEqual(['Delete Group', 'Duplicate']);
+    fireEvent.click(footerButton('Delete Group'));
+    expect(selectedId()).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(ctx().itemGroups).toEqual([]);
     expect(ctx().items.map((i) => [i.id, i.groupId ?? null])).toEqual([['lamp', null], ['coin', null]]);
+    expect(screen.queryByText('Group Name')).toBeNull();
+    expect(footerButtons()).toEqual([]);
+  });
+
+  it('duplicate with their items from the panel footer, and open the copy', () => {
+    const { ctx } = renderItemsTab(GROUPED, 'advanced');
+    openItem('Tools');
+    fireEvent.click(footerButton('Duplicate'));
+    expect(ctx().itemGroups.map((g) => g.name)).toEqual(['Tools', 'Tools (Copy)']);
+    expect(ctx().items.filter((i) => i.name === 'Lamp')).toHaveLength(2);
+    expect(screen.getByDisplayValue('Tools (Copy)')).toBeTruthy();
   });
 });
 

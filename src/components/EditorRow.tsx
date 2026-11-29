@@ -1,5 +1,6 @@
 import { forwardRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
-import { GripVertical, ChevronRight, ChevronDown } from 'lucide-react';
+import { GripVertical, ChevronRight, ChevronDown, FolderOpen } from 'lucide-react';
+import { GroupIcon } from '@/lib/elementIcons';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tip } from '@/components/ui/tooltip';
@@ -20,8 +21,8 @@ export const treeRowPaddingLeft = (depth: number): number => ROW_PADDING_X + dep
  *  with no actions as tall as one with them, rather than letting the icon buttons decide the height. */
 const EDITOR_ROW_PADDING = 'p-2 min-h-14';
 
-/** A heading row is one slim line, as tall as its small icon buttons. */
-const HEADING_ROW_PADDING = 'px-2 py-0.5 text-label';
+/** A heading row is short, with no floor height. */
+const HEADING_ROW_PADDING = 'px-2 py-1';
 
 /** The space between rows. Read as row height by anyone comparing two tabs, so it belongs with the row's
  *  own metrics rather than with each list that happens to draw one. */
@@ -89,7 +90,8 @@ export interface EditorRowProps {
   overridden?: string;
   actions?: EditorRowAction[];
 
-  /** Draws the row as a section header: one slim line, muted while unselected. */
+  /** Draws the row as a divider header, muted while unselected: a folder in place of `icon`, open with
+   *  the row, a small uppercase label, and a rule running to the meta. */
   heading?: boolean;
 
   /** The row heads a body attached below it, so only its top corners round. */
@@ -131,6 +133,8 @@ export function EditorRow({
 }: EditorRowProps) {
   // Selected rows sit on the primary fill, so their chrome has to invert with them.
   const chrome = selected ? 'text-primary-foreground' : 'text-muted-foreground';
+  // A heading's label keeps to its text, so the rule takes the rest of the row.
+  const labelLook = heading ? 'text-meta font-semibold uppercase tracking-wider' : 'flex-grow';
   return (
     <div
       ref={setNodeRef}
@@ -206,6 +210,8 @@ export function EditorRow({
             )}
           />
         </span>
+      ) : heading ? (
+        collapsed ? <GroupIcon className="h-4 w-4 shrink-0" aria-hidden /> : <FolderOpen className="h-4 w-4 shrink-0" aria-hidden />
       ) : icon}
       {/* Truncates rather than wrapping: a long name must never push the actions off the row. */}
       {selectionLabel ? (
@@ -214,15 +220,17 @@ export function EditorRow({
           aria-label={selectionLabel}
           onClick={(e) => { e.stopPropagation(); onSelect(); }}
           className={cn(
-            'min-w-0 flex-grow truncate rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+            'min-w-0 truncate rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+            labelLook,
             labelClass,
           )}
         >
           {label}
         </button>
       ) : (
-        <span className={cn('min-w-0 flex-grow truncate', labelClass)}>{label}</span>
+        <span className={cn('min-w-0 truncate', labelLook, labelClass)}>{label}</span>
       )}
+      {heading && <span aria-hidden data-row-rule className={cn('mx-2 h-px min-w-4 flex-grow', selected ? 'bg-primary-foreground/50' : 'bg-border')} />}
       {meta !== undefined && (
         // The meta is the one place a row says something only a tip spells out, so it takes a tab stop of
         // its own — and only while it has a tip to give.
@@ -242,8 +250,6 @@ export function EditorRow({
             size="icon"
             className={cn(
               'shrink-0',
-              // A slim row has no room around an outline, so its icons stand bare.
-              heading && 'h-6 w-6 border-transparent',
               chrome,
               action.destructive && !action.disabledReason && !action.disabled && DESTRUCTIVE_ROW_ACTION_HOVER,
               action.disabledReason && 'cursor-not-allowed opacity-50',

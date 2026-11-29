@@ -59,7 +59,7 @@ function EntityTreeHost() {
   const [entities, setEntities] = useState(NAMES.map((n) => entity(n, n)));
   world.entities = entities;
   world.rename = (id, name) => setEntities((prev) => prev.map((e) => (e.id === id ? { ...e, name } : e)));
-  return <EntityTree selectedId={null} onSelect={() => {}} />;
+  return <EntityTree onDuplicate={() => {}} selectedId={null} onSelect={() => {}} />;
 }
 
 const HAIR: Placeholder = { id: 'hair', name: 'Hair', values: phValues(['red']) };
@@ -70,7 +70,7 @@ function ChipEntityTreeHost() {
   world.placeholders = placeholders;
   world.entities = [entity('chipped', `${CHIP} Ada`), entity('plain', 'Bram'), entity('other', 'Cyn')];
   world.rename = (id, name) => setPlaceholders((prev) => prev.map((p) => (p.id === id ? { ...p, name } : p)));
-  return <EntityTree selectedId={null} onSelect={() => {}} />;
+  return <EntityTree onDuplicate={() => {}} selectedId={null} onSelect={() => {}} />;
 }
 
 function LocationTreeHost() {
@@ -167,7 +167,7 @@ describe('an organizing group row', () => {
     world.entities = entities;
     world.groups = GROUPS;
     world.rename = (id, groupId) => setEntities((prev) => prev.map((e) => (e.id === id ? { ...e, groupId } : e)));
-    return <EntityTree selectedId={selectedId} onSelect={(id) => { onSelect(id); setSelectedId(id); }} />;
+    return <EntityTree onDuplicate={() => {}} selectedId={selectedId} onSelect={(id) => { onSelect(id); setSelectedId(id); }} />;
   }
   const row = (name: string) => screen.getByText(name).closest<HTMLElement>('div.cursor-pointer')!;
 
@@ -180,17 +180,44 @@ describe('an organizing group row', () => {
     expect(row('Ada')).not.toHaveClass('text-muted-foreground');
   });
 
-  it('stands one slim line tall, selected or not, while a leaf keeps the full row', async () => {
+  it('stands short, selected or not, while a leaf keeps the full row', async () => {
     const user = userEvent.setup();
     render(<Host />);
     expect(row('Townsfolk')).not.toHaveClass('min-h-14');
     expect(row('Ada')).toHaveClass('min-h-14');
     await user.click(screen.getByText('Townsfolk'));
     expect(row('Townsfolk')).not.toHaveClass('min-h-14');
-    for (const button of within(row('Townsfolk')).getAllByRole('button', { name: /Duplicate|Delete/ })) {
-      expect(button).toHaveClass('h-6', 'w-6', 'border-transparent');
-      expect(button).not.toHaveClass('border-border');
-    }
+  });
+
+  it('draws a rule between the label and the count, which follows the selected foreground', async () => {
+    const user = userEvent.setup();
+    render(<Host />);
+    const rule = () => row('Townsfolk').querySelector('[data-row-rule]')!;
+    expect(rule().previousElementSibling).toHaveTextContent('Townsfolk');
+    expect(rule().nextElementSibling).toHaveTextContent('2');
+    expect(rule()).toHaveClass('bg-border');
+    expect(screen.getByText('Townsfolk')).not.toHaveClass('flex-grow');
+    expect(row('Ada').querySelector('[data-row-rule]')).toBeNull();
+    await user.click(screen.getByText('Townsfolk'));
+    expect(rule()).toHaveClass('bg-primary-foreground/50');
+  });
+
+  it('shows an open folder while unfolded and a closed one while folded', async () => {
+    const user = userEvent.setup();
+    render(<Host />);
+    const folder = () => row('Townsfolk').querySelector('svg.lucide-folder, svg.lucide-folder-open')!;
+    expect(folder()).toHaveClass('lucide-folder-open');
+    await user.click(within(row('Townsfolk')).getByRole('button', { name: 'Collapse group' }));
+    expect(folder()).toHaveClass('lucide-folder');
+    await user.click(within(row('Townsfolk')).getByRole('button', { name: 'Expand group' }));
+    expect(folder()).toHaveClass('lucide-folder-open');
+  });
+
+  it('offers no Duplicate or Delete, which a leaf row keeps', () => {
+    render(<Host />);
+    expect(within(row('Townsfolk')).queryByRole('button', { name: /Duplicate|Delete/ })).toBeNull();
+    expect(within(row('Ada')).getByRole('button', { name: 'Duplicate' })).toBeInTheDocument();
+    expect(within(row('Ada')).getByRole('button', { name: 'Delete' })).toBeInTheDocument();
   });
 
   it('counts its direct children, groups and records together, and shows nothing at zero', () => {
@@ -307,7 +334,7 @@ describe('a long tree', () => {
 
   function LongTree({ scrolls = true, selectedId = null }: { scrolls?: boolean; selectedId?: string | null }) {
     world.entities = names.map((n) => entity(n, n));
-    const tree = <EntityTree selectedId={selectedId} onSelect={() => {}} />;
+    const tree = <EntityTree onDuplicate={() => {}} selectedId={selectedId} onSelect={() => {}} />;
     return scrolls ? <ScrollArea style={{ height: 600 }}>{tree}</ScrollArea> : tree;
   }
 
@@ -365,7 +392,7 @@ describe('a long tree', () => {
       ...Array.from({ length: 195 }, (_, i) => entity(`top-${i}`, `Top ${i}`)),
     ];
     world.groups = [{ id: 'g', name: 'Group', parentId: null, order: -1 }];
-    render(<ScrollArea style={{ height: 600 }}><EntityTree selectedId={null} onSelect={() => {}} /></ScrollArea>);
+    render(<ScrollArea style={{ height: 600 }}><EntityTree onDuplicate={() => {}} selectedId={null} onSelect={() => {}} /></ScrollArea>);
     const chevron = screen.getByRole('button', { name: 'Collapse group' });
     chevron.focus();
 

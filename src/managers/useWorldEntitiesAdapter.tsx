@@ -48,7 +48,8 @@ export function useWorldEntitiesAdapter({
   pendingLinks: readonly string[];
 }): { adapter: ListEditorAdapter; dialog: ReactNode } {
   const {
-    entities, entityGroups, placeholders, placementLetters, placeholderOwners, addEntity, addEntityGroup, setEntities,
+    entities, entityGroups, placeholders, placementLetters, placeholderOwners, addEntity, addEntityGroup, removeEntityGroup,
+    setEntities, setEntityGroups,
   } = useGameData();
   const { advanced } = useEditorMode();
   const { ask: askRemoveEntity, dialog } = useRemoveEntity();
@@ -69,9 +70,10 @@ export function useWorldEntitiesAdapter({
     addEntityGroup({ id, name: typed || 'New Group', parentId: null, order: rootCount() });
     onSelect(id);
   };
-  // A copy needs fresh ids for what it owns, which the entity tree's duplicate gives it.
+  // A copy needs fresh ids for what it owns, which the node duplicate gives it.
   const duplicate = (id: string) => {
     const res = duplicateEntityNode(entityGroups, entities, id);
+    if (res.groups !== entityGroups) setEntityGroups(res.groups);
     setEntities(res.entities);
     onSelect(res.newId);
   };
@@ -103,7 +105,16 @@ export function useWorldEntitiesAdapter({
 
   const detail = (id: string | null) => {
     const { group, entity } = shown(id);
-    if (group) return <EntityGroupManager key={group.id} group={group} />;
+    if (group) {
+      return (
+        <EntityGroupManager
+          key={group.id}
+          group={group}
+          onDelete={() => removeEntityGroup(group.id)}
+          onDuplicate={() => duplicate(group.id)}
+        />
+      );
+    }
     return entity && (
       <EntityManager
         key={entity.id}
@@ -123,7 +134,7 @@ export function useWorldEntitiesAdapter({
   };
 
   const adapter: ListEditorAdapter = {
-    tree: <EntityTree selectedId={selectedId} onSelect={onSelect} pendingLinks={pendingLinks} collapse={collapse} />,
+    tree: <EntityTree selectedId={selectedId} onSelect={onSelect} onDuplicate={duplicate} pendingLinks={pendingLinks} collapse={collapse} />,
     collapse: { noun: 'entities', parents, state: collapse },
     rows,
     names: { placeholders, letters: placementLetters, owners: placeholderOwners },

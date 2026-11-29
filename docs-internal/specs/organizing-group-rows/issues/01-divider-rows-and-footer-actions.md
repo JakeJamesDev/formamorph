@@ -1,6 +1,6 @@
 # 01: Divider Rows and Footer Actions
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: medium
@@ -26,13 +26,26 @@ Organizing group rows change from the slim muted row to the prototype's variant 
 
 ## Acceptance criteria
 
-- [ ] Entity, Item, Effect and Placeholder (not Blueprints) group rows draw the divider header with the folder icon, the rule and the count on a short row.
-- [ ] The folder icon is open while the group is unfolded and closed while it is folded.
-- [ ] Organizing rows have no Copy or X. Leaf rows and Stat, Trait and Blueprints rows are unchanged.
-- [ ] Selecting an organizing group shows Delete Group and Duplicate on the left of the frozen footer. Placeholder groups show Delete Group only.
-- [ ] Delete Group promotes the children, with no prompt, and clears the selection. Duplicate selects the copy.
-- [ ] Tests at the spec's seams cover the new row (icon by fold state, no actions) and each footer's buttons. Each guard fails when its bug returns.
-- [ ] The Design System entry and the showcase show the new row.
-- [ ] Frames: `.scratch/frames/organizing-rows-f-light.png` and `.scratch/frames/organizing-rows-f-dark.png` at 1280 wide, on Items with nested groups and one group selected so the footer shows.
+- [x] Entity, Item, Effect and Placeholder (not Blueprints) group rows draw the divider header with the folder icon, the rule and the count on a short row. (DOM reads and screenshots on all four tabs, 24px rows.)
+- [x] The folder icon is open while the group is unfolded and closed while it is folded. (`SortableTree.test.tsx`, "shows an open folder while unfolded".)
+- [x] Organizing rows have no Copy or X. Leaf rows and Stat, Trait and Blueprints rows are unchanged. (`SortableTree`, `PlaceholderList`, Items and Effects tab tests; Blueprints checked in the preview. Stat and Trait rows: their tree tests pass in the gates.)
+- [x] Selecting an organizing group shows Delete Group and Duplicate on the left of the frozen footer. Placeholder groups show Delete Group only. (Footer tests on all four tabs, and the preview.)
+- [x] Delete Group promotes the children, with no prompt, and clears the selection. Duplicate selects the copy. (Footer tests read the selection. The List Editor clears a selection whose record is gone, so no handler clears it.)
+- [x] Tests at the spec's seams cover the new row (icon by fold state, no actions) and each footer's buttons. Each guard fails when its bug returns. (Eleven reinstated bugs turned a test red.)
+- [x] The Design System entry and the showcase show the new row. (Showcase card viewed with its footer.)
+- [x] Frames: `.scratch/frames/organizing-rows-f-light.png` and `.scratch/frames/organizing-rows-f-dark.png` at 1280 wide, on Items with nested groups and one group selected so the footer shows. (Both saved.)
 
 For you: select a group on each of the four tabs and check that the footer buttons feel right.
+
+## Landed
+
+Frames: `.scratch/organizing-group-rows-01/frames/organizing-rows-f-light.png` and `.scratch/organizing-group-rows-01/frames/organizing-rows-f-dark.png`.
+
+**Not verified**
+
+- A real drag over the short rows in a browser.
+- The footer and the short rows on a phone.
+
+**For you**
+
+- Select a group on each of the four tabs and check that the footer buttons feel right.

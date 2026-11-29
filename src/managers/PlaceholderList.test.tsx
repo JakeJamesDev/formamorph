@@ -258,19 +258,11 @@ describe('PlaceholderList — folders over the shared list', () => {
     const groupRow = (name: string) => screen.getByText(name).closest<HTMLElement>('div.cursor-pointer')!;
     expect(groupRow('Body')).toHaveClass('text-muted-foreground');
     expect(groupRow('Body').textContent).toBe('Body1');
+    expect(within(groupRow('Body')).queryByRole('button', { name: /Duplicate|Delete/ })).toBeNull();
     // A folder inside Blueprints only organizes.
     expect(groupRow('Classes')).toHaveClass('text-muted-foreground');
     expect(groupRow('Blueprints')).not.toHaveClass('text-muted-foreground');
     expect(groupRow('Blueprints').textContent).toBe('Blueprints');
-  });
-
-  it('deletes a folder and lifts what it held to the loose rows', () => {
-    render(<WorldHarness initial={GROUPED} groups={GROUPS} />);
-    const folder = screen.getByRole('button', { name: 'Collapse group' }).parentElement as HTMLElement;
-    fireEvent.click(within(folder).getByRole('button', { name: 'Delete' }));
-    expect(storedGroups).toEqual([]);
-    expect(stored.find((p) => p.id === 'hair')).not.toHaveProperty('groupId');
-    expect(screen.queryByRole('button', { name: 'Collapse group' })).not.toBeInTheDocument();
   });
 
   it('shows no indent projection for a landing the drop would refuse', () => {

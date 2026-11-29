@@ -21,7 +21,7 @@ const EffectTree = ({ selectedId, onSelect, collapse, onDuplicate, onRemoveEffec
   /** The text at the end of an Effect's row. */
   effectMeta: (effect: Effect) => ReactNode;
 }) => {
-  const { effects, effectGroups, setEffects, setEffectGroups, removeEffectGroup, placeholders } = useGameData();
+  const { effects, effectGroups, setEffects, setEffectGroups, placeholders } = useGameData();
 
   const counts = useMemo(
     () => childCounts([...effectGroups.map((g) => g.parentId), ...effects.map((l) => l.groupId)]),
@@ -47,8 +47,8 @@ const EffectTree = ({ selectedId, onSelect, collapse, onDuplicate, onRemoveEffec
         label: <PlaceholderText text={isGroup ? node.group?.name ?? '' : node.leaf?.name ?? ''} placeholders={placeholders} />,
         // A leaf's end text; a group's count comes with its row.
         ...(node.leaf ? { meta: effectMeta(node.leaf) } : {}),
-        remove: () => { if (isGroup) removeEffectGroup(node.id); else onRemoveEffect(node.id); },
-        duplicate: () => onDuplicate(node.id),
+        // A group's actions live in its panel's footer.
+        ...(isGroup ? {} : { remove: () => onRemoveEffect(node.id), duplicate: () => onDuplicate(node.id) }),
       };
     },
   };
