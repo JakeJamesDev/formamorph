@@ -1,8 +1,8 @@
 # Newer-Content Gate — Spec
 
-Status: in-progress
+Status: done
 Spec session: newer-content-gate — spec
-Status note: 2026-11-29, tickets 01–08 landed; the close review opened 09 and 10, and the close waits for them. Rulings run Q1–Q67; a later ruling names the one it replaces (Q55 replaces Q42, Q39 keeps Q13).
+Status note: 2026-11-29, tickets 01–10 done, last landing d0d67917b. Review: spec text corrected; gaps became tickets 09 and 10, both landed. Gates on 2026-11-29: test green; lint red only in worlds-wip/, outside this effort. Rulings run Q1–Q70; a later ruling names the one it replaces.
 
 ## Problem Statement
 
@@ -191,6 +191,8 @@ A dev build stamps a new format only when its content uses a new shape. So a wor
 - The add-ons list never refuses. Each row carries `format`, and an add-on's own content download refuses (Q53, Q60).
 - 426 `feature` strings use the client's kind nouns, as in "This entity", "This mascot card" and "This prompt preset", plus "A required source" for a source refused through the dependencies list. `minVersion` is the first release that reads the format, or empty; for the dependencies list, it is the highest among the refused listings, or empty when any of them has none (Q61).
 - Avatar listings store `format` as null and no door checks them (Q39, Q62).
+- Small kinds stamp a constant format 2 today, which is exact: every renamed file needs format 2 (Q36). A small-kind format above 2 must bring a detector, and its writers switch to the detected lowest format (Q24). A test holds every small kind at 2 until then (Q68).
+- A Supporter Mascot's newer card is refused before the Supporter cache replaces the old revision, so the held mascot stays whole. A background check shows the needs-version line in the Mascot tab, in space that never moves the picker, and raises no dialog. A player's own install or Download raises the Update Required dialog and shows the same line. The refusal lives in memory; the next check finds it again (Q69). The server's 426 on the Supporter content door counts as the same refusal: that one request opts out of the global Update Required dialog, records the 426's `minVersion`, and leaves the dialog to a player's own action. The refusal drops when the listed revision moves past the refused one (Q70).
 - Every listing row carries `min_version`, the first release that reads its format, from the same server table as the 426 body's `minVersion`, or null when the table has none. The release skill copies each new format's release into that table (Q66).
 - The needs-version label reads "Requires X.Y.Z" from this app's table or the listing's `min_version`, and "Update Required" when neither knows. Refusal sentences read "This <kind> requires a Formamorph update." or, from the server with a version, "... requires Formamorph X.Y.Z." (Q67).
 - "A pending update the player cannot read" is the player's own copy whose listing moved above their format: Update Available becomes the disabled needs-version state. Authors' and staff's held Pending Updates are out of scope (Q63).

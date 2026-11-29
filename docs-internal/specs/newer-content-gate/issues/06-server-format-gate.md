@@ -1,6 +1,6 @@
 # 06: Server Format Gate
 
-Status: ready-for-human
+Status: done
 Base: 877eb5d
 Repo: FormamorphServer
 Blocked by: 01, 03, 05
