@@ -9,6 +9,7 @@ import { inPlayWorldData, playedEntityIdOf, startLocationIdsOpen, startRoutinePi
 import { gatePick } from '@/lib/inPlayGates';
 import { runRowKeys } from '@/lib/worldScripts';
 import { playedEntityIds, scoped } from '@/lib/scope';
+import { playsAs } from '@/lib/owners';
 import type { InventoryPanelSettle, PanelActionList } from '@/components/game/useInventoryPanel';
 import { ActionListTray } from '@/components/game/ActionListTray';
 import { addAction, closeList, listCounts, recordSent, reopenSent, reversalOf, toggleHidden, toldActions, undoNewest, type ActionSnapshot, type ListedAction, type ListedActionFacts, type SentActionList, type SentActionMap, type ToldAction } from '@/lib/actionList';
@@ -6310,9 +6311,8 @@ const GameViewer = ({
   /** A panel write's equip check and settle over the live state; the settle fires the switch scripts and the
    *  item scripts run against the committed state. */
   const inventorySettle = useMemo<InventoryPanelSettle>(() => {
-    /** The player's old timed rows and Effect Copies in one list, soonest end first. */
-    const playerEffectRows = (persona: PersonaRef, world: TraitWorld) => {
-      const holders = playedEntityIds(persona, traitEntities);
+    /** The old timed rows and visible Effect Copies of `holders` in one list, soonest end first. */
+    const effectRows = (holders: readonly string[], world: TraitWorld) => {
       const statName = (ownerId: string, statId: string) => traitState.entityStats?.[ownerId]?.find((s) => s.id === statId)?.name ?? statId;
       const timed = timedEffectViews(itemEffects, worldItems, holders, gameTime, {
         stat: statName, trait: (ownerId, traitId) => traitNameIn(world, traitId, traitName, ownerId) ?? traitId,
@@ -6333,7 +6333,8 @@ const GameViewer = ({
         trackPanelRun(runItemEvents([...events, ...commitItemInstances(instances, previous, lines, itemUses, totals)], totals));
       },
       busy: listBusy,
-      timed: personaRef ? playerEffectRows(personaRef, world) : [],
+      timed: personaRef ? effectRows(playedEntityIds(personaRef, traitEntities), world) : [],
+      timedOf: (ownerIds) => effectRows(ownerIds, world),
     };
   }, [gatedWorld, settleWorldOf, traitState, itemEffects, effectCopies, worldEffects, gameTime, personaRef, worldItems, traitEntities, traitName, commitItemInstances, runItemEvents, traitBodyPicks, startActionTotals, panelActions, listBusy, trackPanelRun]);
 
@@ -7453,6 +7454,7 @@ const GameViewer = ({
               onRegenerate: (signal) => regenerateDiscoveredDescription(found, signal),
             } : undefined}
             diary={found ? { count: readEntryCount(popupDiaries, found.name), onOpen: () => openMemories({ diary: found.name }) } : undefined}
+            effects={found ? inventorySettle.timedOf?.(personaRef && playsAs(found, personaRef) ? playedEntityIds(personaRef, traitEntities) : [found.id]) : undefined}
           />
         );
       })()}

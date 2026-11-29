@@ -26,6 +26,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **You can import Agnai, NovelAI and RisuAI lorebooks as dictionaries.** NovelAI lorebooks work as `.json` or `.png` files. A warning names probability when a RisuAI activation chance is below 100%.
   - **Effects:**
     - **Items can apply named Effects that change stats or give traits for a set story time.** Make them under Effects in the Items tab. The Inventory tab lists yours with the time left, and each one undoes its change when it ends.
+    - **An entity's Inventory card and popup list its Effects, and an Effect can be Hidden from the player.** A Hidden Effect still changes stats and gives traits, but no panel or log line names it.
   - **Daily Check-In now sends your device language and AI Language choice.** The AI Language goes as a listed language or "other," never your typed words. Turning the switch off stops the whole send.
   - **Bug reports now name your browser's version.** Samsung Internet and in-app browsers on Android show as themselves, not as Chrome.
   - **World file imports refuse a world that needs a newer Formamorph, and add nothing to your library.** Worlds you export or publish now record the oldest version that opens them.

@@ -3,6 +3,7 @@ import { arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/so
 import { Plus, Trash2, X } from 'lucide-react';
 import { useGameData } from '@/contexts/GameDataContext';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { EditorRow, EditorRowList } from '@/components/EditorRow';
 import { EditorDndContext, StableSortableContext } from '@/components/dnd/EditorDndContext';
@@ -104,6 +105,19 @@ function SortableEffect({ effect, expanded, onToggle, label, onChange, onRemove 
           <div className="space-y-2" {...frame('description')}>
             <Label htmlFor={id('description')}>Description</Label>
             <WorldTextarea id={id('description')} rows={2} value={effect.description} onChange={(e) => onChange({ ...effect, description: e.target.value })} />
+          </div>
+          <div className="space-y-2">
+            <label className="flex w-fit cursor-pointer items-center space-x-2" {...frame('hidden')}>
+              <Checkbox
+                checked={effect.hidden === true}
+                onCheckedChange={(checked) => {
+                  const { hidden: _was, ...rest } = effect;
+                  onChange(checked === true ? { ...rest, hidden: true } : rest);
+                }}
+              />
+              <span>Hidden</span>
+            </label>
+            <Hint>Hides it from the player. Its changes still apply.</Hint>
           </div>
           <div className="space-y-2">
             <Label>Duration</Label>

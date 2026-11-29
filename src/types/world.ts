@@ -839,6 +839,8 @@ export interface Effect {
   duration: ItemEffectDuration;
   statRows: EffectStatRow[];
   traitRows: EffectTraitRow[];
+  /** No panel, log line or tooltip names it; its rows still act. Absent = visible. */
+  hidden?: boolean;
 }
 
 /** One After Use row of an item that applies an Effect to the item's owner. */

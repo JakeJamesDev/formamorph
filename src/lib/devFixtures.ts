@@ -4,7 +4,7 @@
  * or replaying turns. Loaded via dynamic `import()` so each fixture is a separate chunk fetched only when
  * `loadDevFixture` runs (DEV-gated), never in the production bundle. See `devRouter.ts` / [[formamorph-dev-router]].
  */
-import type { Body, Currency, Effect, WorldOption, Entity, EntityStatValues, GameLocation, Item, Placement, ScheduleRow, Slot, Traversable, Trait, World, SaveObject, MediaEntry, GalleryLink } from '@/types';
+import type { Body, Currency, Effect, WorldOption, Entity, EntityStatValues, GameLocation, Item, Placement, ScheduleRow, Slot, Traversable, Trait, World, SaveObject, MediaEntry, GalleryLink, PlayerStat } from '@/types';
 import { withMembership } from './entityPlaces';
 import { DEFAULT_AVATAR_URL } from './defaultAvatar';
 import { DEFAULT_WORLDS, seedWorldData, type DefaultWorldSeed } from './defaultWorlds';
@@ -20,7 +20,7 @@ const BUNDLED_PREFIX = 'bundled-';
 export const DEV_FIXTURES = [
   'whiteRoom', 'thousandTurns', 'writtenOpening', 'pickedOpening', 'entityStats', 'entityMorphs', 'entityAvatars', 'avatarIcon',
   'entityPresence', 'entityFollowers', 'mapStrangers', 'mapBackground', 'items', 'options', 'lockedPlaces', 'speakerQuotes', 'scriptImages',
-  'enterOptions', 'diaries', 'layeredImages', 'layeredPerf', 'weatherCondition', ...DEFAULT_WORLDS.map((w) => `${BUNDLED_PREFIX}${w.id}`),
+  'enterOptions', 'diaries', 'entityEffects', 'layeredImages', 'layeredPerf', 'weatherCondition', ...DEFAULT_WORLDS.map((w) => `${BUNDLED_PREFIX}${w.id}`),
 ];
 
 // Real-sized images for the long save, fetched from the dev server.
@@ -818,6 +818,49 @@ export async function loadDevFixture(name: string): Promise<DevFixture | null> {
           locations: world.locations.map((l) => (l.id === WHITE_ROOM_ID ? { ...l, isStarting: true } : l)),
           entities: [...world.entities, ...DEV_ITEM_CAST],
         },
+      };
+    }
+    case 'entityEffects': {
+      // A save mid-game where the Courier, In Scene and met, holds a timed Effect, a Permanent one and a Hidden one.
+      const [items, save] = await Promise.all([loadDevFixture('items'), import('./devFixtures/whiteRoomSave.json')]);
+      const saved = save.default as unknown as SaveObject;
+      // `devStat` lists only the fields play reads, hence the cast.
+      const courierStats = [devStat('Stamina', 8, { max: 10 })] as unknown as PlayerStat[];
+      const stamina = (id: string, amount: number) => ({ id: `${id}-row`, statId: 'dev-stamina', facet: 'value' as const, amount });
+      const effects: Effect[] = [
+        ...DEV_EFFECTS,
+        { id: 'dev-effect-winded', name: 'Winded', description: '', duration: { kind: 'time', hours: 2 }, statRows: [stamina('dev-effect-winded', -2)], traitRows: [] },
+        { id: 'dev-effect-oath', name: "Courier's Oath", description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [] },
+        { id: 'dev-effect-tracked', name: 'Tracked', description: '', duration: { kind: 'time', hours: 4 }, statRows: [], traitRows: [], hidden: true },
+      ];
+      // The last turn names the Courier, which puts it In Scene.
+      const history = saved.currentState.fullMessageHistory ?? [];
+      const fullMessageHistory = history.map((message, i) => (i === history.length - 1
+        ? { ...message, content: JSON.stringify({ ...(JSON.parse(message.content) as object), entities: ['Courier'] }) }
+        : message));
+      const copy = (effectId: string, hours: number | null) => {
+        const now = saved.currentState.gameTime ?? 0;
+        return { copyId: `${effectId}-copy`, effectId, startedAt: now, ...(hours !== null && { endsAt: now + hours }), values: {} };
+      };
+      return {
+        world: {
+          ...items!.world, effects,
+          entities: (items!.world.entities ?? []).map((e) => (e.id === 'dev-courier' ? { ...e, stats: courierStats } : e)),
+        },
+        save: {
+          ...saved,
+          currentState: {
+            ...saved.currentState,
+            fullMessageHistory,
+            locationId: WHITE_ROOM_ID,
+            visibleEntities: [{ name: 'Courier', revealed: true }],
+            entityPositions: { 'dev-courier': WHITE_ROOM_ID },
+            metEntities: ['dev-courier'],
+            entityStats: { 'dev-courier': courierStats },
+            effects: { 'dev-courier': [copy('dev-effect-oath', null), copy('dev-effect-winded', 2), copy('dev-effect-tracked', 4)] },
+          },
+        },
+        saveName: 'DEV: Entity Effects',
       };
     }
     case 'entityFollowers': {

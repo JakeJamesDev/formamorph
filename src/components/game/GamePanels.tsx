@@ -107,13 +107,14 @@ import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import { LocationTabBody } from './LocationTabBody';
 import { EntityListRow, EntityListSection } from './EntityListRow';
 import { EntityEquipped } from './EntityEquipped';
-import { visibleWorn } from '@/lib/inventory';
+import { EffectList } from './EffectList';
+import { visibleWorn, type TimedEffectView } from '@/lib/inventory';
 import { TraitsTab } from './TraitsTab';
 import { StatRow } from './StatRow';
 import { rowDelta } from '@/lib/useStatDeltas';
 import type { OwnerId } from '@/lib/scope';
 import { StatGroupSections } from './StatGroupSections';
-import { PanelOwnerCard } from './PanelOwnerCard';
+import { PanelOwnerCard, PanelSubheader } from './PanelOwnerCard';
 import { statPanelLayout } from '@/lib/statGroupTree';
 import { PersonaRow } from './PersonaRow';
 import { YouMark } from './YouMark';
@@ -1384,6 +1385,7 @@ export const MiddlePanel = ({
 const NO_ENTITY = '__none';
 const NO_STAT_GROUPS: StatGroup[] = [];
 const NO_AUTHORED_STATS: Stat[] = [];
+const NO_EFFECT_ROWS: readonly TimedEffectView[] = [];
 const entityItems = (options: StatPanelOption[]) =>
   options.map((option) => (
     <SelectItem key={option.id} value={option.id}>{option.label}{option.you && <YouMark />}</SelectItem>
@@ -1580,8 +1582,12 @@ export const RightPanel = ({
   // The listed entities the player doesn't play. Each tab shows the picker only when one of them has something there.
   const otherOptions = entityOptions.filter((option) => !playedOwners.some((owner) => owner.entity.id === option.id));
   const entitiesShowTraits = otherOptions.some((option) => traitTree.entityNodes.has(option.id));
-  const entitiesShowWorn = otherOptions.some((option) => visibleWorn(itemInstances, { kind: 'entity', id: option.id }).length > 0);
+  const entityEffects = (id: string) => inventorySettle?.timedOf?.([id]) ?? NO_EFFECT_ROWS;
+  const entitiesShowInventory = otherOptions.some(
+    (option) => visibleWorn(itemInstances, { kind: 'entity', id: option.id }).length > 0 || entityEffects(option.id).length > 0,
+  );
   // Only listed entities follow the pick: a library owner out of the scene has no picker row to reach it by.
+  const shownEntityEffects = entitySection ? entityEffects(entitySection.entity.id) : NO_EFFECT_ROWS;
   const hiddenTraitOwners = new Set(otherOptions.filter((option) => option.id !== shownEntity?.id).map((option) => option.id));
   const entityPicker = (
     <div className="flex-shrink-0 px-2 pb-2">
@@ -1613,8 +1619,9 @@ export const RightPanel = ({
   const balances = balanceRows(inventory.currencies ?? [], {
     instances: inventory.instances, placements: [], globalStats: visibleStats.map(({ stat }) => stat), statsOf: () => playedOwners.flatMap((owner) => owner.rows),
   }, inventory.items);
-  // A world with no items and no money keeps its three tabs.
-  const hasInventory = inventory.items.length > 0 || inventory.instances.length > 0 || balances.length > 0;
+  // A world with no items, money or Effects to list keeps its three tabs.
+  const hasInventory = inventory.items.length > 0 || inventory.instances.length > 0 || balances.length > 0
+    || !!inventory.timed?.length || entitiesShowInventory;
   // Whether the descriptor line is part of this world's stat list at all. Held across every row so the list
   // keeps its shape as values move in and out of bands; a world that names none of them pays nothing, and a
   // stat the player never sees can't put the line there for the ones they do.
@@ -1838,12 +1845,12 @@ export const RightPanel = ({
         </TabsContent>
         {hasInventory && (
           <TabsContent value="inventory" className="flex-grow overflow-hidden flex-col data-[state=active]:flex">
-            {entitiesShowWorn && entityPicker}
+            {entitiesShowInventory && entityPicker}
             <div className="min-h-0 flex-grow">
               <InventoryTab
                 {...inventory}
                 balances={balances}
-                entityCard={entitiesShowWorn && shownEntity && entitySection && (
+                entityCard={entitiesShowInventory && shownEntity && entitySection && (
                   <PanelOwnerCard
                     key={shownEntity.id}
                     role="region"
@@ -1856,6 +1863,12 @@ export const RightPanel = ({
                       <p role="status" className="px-2 py-2 text-label text-muted-foreground">Nothing equipped.</p>
                     ) : (
                       <div className="px-2 py-1"><EntityEquipped entity={entitySection.entity} /></div>
+                    )}
+                    {shownEntityEffects.length > 0 && (
+                      <>
+                        <PanelSubheader>Effects</PanelSubheader>
+                        <EffectList rows={shownEntityEffects} resolveText={(text) => resolveEntityText(entitySection.entity, text)} />
+                      </>
                     )}
                   </PanelOwnerCard>
                 )}

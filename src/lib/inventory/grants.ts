@@ -29,6 +29,8 @@ export interface WantedGrants {
   /** The trait rows still running after this settle's expiry and uses, keyed as the ledger keys them. */
   timedTraits: Record<string, TimedItemEffect>;
   diagnostics: string[];
+  /** The lines from Hidden Effects, which only an author surface shows. */
+  hiddenDiagnostics: string[];
 }
 
 /** The running After Use trait rows a settle reads, and the uses it starts. */
@@ -121,10 +123,12 @@ export function wantedGrants(
     if (item && row) hold(entry.ownerId, row.traitId, item, { hidden: !!entry.hidden, unidentified: !!entry.unidentified });
   }
   // An Effect Copy holds its trait rows on the holder's own list.
-  for (const { holderId, traitId, effectName } of effectHolds) {
+  const hiddenDiagnostics = new Set<string>();
+  for (const { holderId, traitId, effectName, hidden } of effectHolds) {
     const trait = traitOf(holderId, traitId);
-    if (!trait) diagnostics.add(`Effect ${effectName}: holder ${holderId} has no trait ${traitId}`);
-    else if (isAlwaysOn(trait)) diagnostics.add(`Effect ${effectName}: trait ${trait.name} is Automatic`);
+    const report = (line: string) => { (hidden ? hiddenDiagnostics : diagnostics).add(line); };
+    if (!trait) report(`Effect ${effectName}: holder ${holderId} has no trait ${traitId}`);
+    else if (isAlwaysOn(trait)) report(`Effect ${effectName}: trait ${trait.name} is Automatic`);
     else hold(holderId, traitId, null, { hidden: true, unidentified: false });
   }
   for (const instance of instances) {
@@ -150,5 +154,5 @@ export function wantedGrants(
       hold(ownerId, trait.id, item, instanceSighting(instance));
     }
   }
-  return { held, sources, firstObtainTraits, timedTraits, diagnostics: [...diagnostics] };
+  return { held, sources, firstObtainTraits, timedTraits, diagnostics: [...diagnostics], hiddenDiagnostics: [...hiddenDiagnostics] };
 }

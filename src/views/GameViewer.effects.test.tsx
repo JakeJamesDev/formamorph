@@ -1,4 +1,5 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
@@ -36,8 +37,8 @@ const nerve = () => gameplay().entityStats.ash?.find((s) => s.id === 'nerve')?.v
 const isBrave = () => !!gameplay().ownedTraits.ash?.granted?.includes('brave');
 const effectsList = () => screen.queryByRole('list', { name: 'Effects' });
 
-async function start() {
-  renderGameViewer(world, { inGameplay: <Probe />, initialPersona: { ref: { source: 'world', entityId: 'ash' } } });
+async function start(over: Partial<World> = {}) {
+  renderGameViewer({ ...world, ...over }, { inGameplay: <Probe />, initialPersona: { ref: { source: 'world', entityId: 'ash' } } });
   await screen.findByPlaceholderText(/Type your action/);
   await waitFor(() => expect(gameplay().itemInstances).toHaveLength(1));
   gameplay().setActiveTab('inventory');
@@ -79,18 +80,18 @@ describe('an Effect applied from the Inventory tab', () => {
   });
 });
 
+/** Answers every request; the stat pass changes nothing. The render stubs fetch, so this runs after it. */
+const stubEndpoint = (narration = 'The night passes.') => vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+  if (!init?.body) return new Response(JSON.stringify({ data: [{ id: 'm' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  const system = (JSON.parse(init.body as string) as { messages: { role: string; content: string }[] }).messages[0]?.content ?? '';
+  return sseResponse(sseReply(system.includes('stat tracker') ? 'No changes' : narration));
+}));
+
 describe('an Effect at the end of a turn', () => {
   beforeEach(() => {
     localStorage.setItem('FORMAMORPH_endpointUrl', 'http://127.0.0.1:5190/v1/chat/completions');
     localStorage.setItem('FORMAMORPH_thinkingMode', 'off');
   });
-  /** Answers every request; the stat pass changes nothing. The render stubs fetch, so this runs after it. */
-  const stubEndpoint = () => vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
-    if (!init?.body) return new Response(JSON.stringify({ data: [{ id: 'm' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-    const system = (JSON.parse(init.body as string) as { messages: { role: string; content: string }[] }).messages[0]?.content ?? '';
-    return sseResponse(sseReply(system.includes('stat tracker') ? 'No changes' : 'The night passes.'));
-  }));
-
   it('ends once the turn\'s time passes its end, and gives back its +5', async () => {
     // The turn takes four hours, past the two the Effect lasts.
     renderGameViewer({ ...world, scripts: [{ id: 'b', name: 'Before', timing: 'before', code: 'clock.advance(240);' }] }, {
@@ -113,5 +114,154 @@ describe('an Effect at the end of a turn', () => {
     expect(gameplay().effects).toEqual({});
     await waitFor(() => expect(isBrave()).toBe(false));
     expect(gameplay().logEntries.map((entry) => entry.text)).toEqual(expect.arrayContaining(['Steady ended', 'Steady: Nerve -5']));
+  });
+});
+
+const hex: Effect = { id: 'hex', name: 'Whisper Hex', description: 'A secret.', hidden: true, duration: { kind: 'time', hours: 2 }, statRows: [{ id: 'h', statId: 'grit', facet: 'max', amount: 4 }], traitRows: [] };
+const sharp: Effect = { id: 'sharp', name: 'Sharp', description: '', duration: { kind: 'time', hours: 2 }, statRows: [{ id: 'g', statId: 'grit', facet: 'value', amount: 3 }], traitRows: [] };
+/** In the Harbor with Ash. */
+const bo: Entity = { id: 'bo', name: 'Bo', locations: ['harbor'], stats: [stat('grit', 'Grit')] };
+/** In no location, so never in the scene. */
+const cy: Entity = { id: 'cy', name: 'Cy', locations: [], stats: [stat('grit', 'Grit')] };
+const copyOf = (effectId: string, values: Record<string, number> = {}) => ({ copyId: `c-${effectId}`, effectId, startedAt: 0, endsAt: 2, values });
+const logText = () => gameplay().logEntries.map((entry) => entry.text);
+const sendAction = (action: string) => {
+  fireEvent.change(screen.getByPlaceholderText(/Type your action/), { target: { value: action } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+};
+/** One turn whose narration names Bo, which puts Bo In Scene. */
+const meetBo = async () => {
+  stubEndpoint('Bo waves at you.');
+  sendAction('I wave at Bo.');
+  await waitFor(() => expect(gameplay().metEntities).toContain('bo'));
+  await waitFor(() => expect(gameplay().isWaitingForAI).toBe(false));
+};
+/** Every text and attribute on the page, open tooltips and accessible names included. */
+const pageSource = () => document.body.innerHTML;
+
+describe('a Hidden Effect in play', () => {
+  /** The Tonic's Effect, hidden under a name no other text holds. */
+  const secret: Effect = { ...steady, name: 'Whisper Curse', hidden: true };
+
+  it('works from an item use with no list row, log line, tooltip or popup naming it', async () => {
+    await start({ effects: [secret] });
+    const use = screen.getByRole('button', { name: 'Use Tonic' });
+    await userEvent.hover(use);
+    expect(await screen.findByText('Use Tonic', { selector: 'div' })).toBeTruthy();
+    expect(pageSource()).not.toContain('Whisper');
+    fireEvent.click(use);
+    await waitFor(() => expect(nerve()).toBe(55));
+    await waitFor(() => expect(isBrave()).toBe(true));
+    expect(gameplay().effects.ash).toHaveLength(1);
+    expect(effectsList()).toBeNull();
+    expect(logText().filter((line) => line.includes('Whisper'))).toEqual([]);
+    expect((await screen.findByRole('region', { name: 'Since Last Turn' })).innerHTML).not.toContain('Whisper');
+    fireEvent.click(screen.getByRole('button', { name: 'Tonic' }));
+    await screen.findByRole('dialog');
+    expect(pageSource()).not.toContain('Whisper');
+  });
+});
+
+describe('a Hidden Effect at the end of a turn', () => {
+  beforeEach(() => {
+    localStorage.setItem('FORMAMORPH_endpointUrl', 'http://127.0.0.1:5190/v1/chat/completions');
+    localStorage.setItem('FORMAMORPH_thinkingMode', 'off');
+  });
+
+  it('ends and gives back its +5 with no log line naming it', async () => {
+    const secret: Effect = { ...steady, name: 'Whisper Curse', hidden: true };
+    renderGameViewer({ ...world, effects: [secret], scripts: [{ id: 'b', name: 'Before', timing: 'before', code: 'clock.advance(240);' }] }, {
+      inGameplay: <Probe />, initialPersona: { ref: { source: 'world', entityId: 'ash' } },
+    });
+    stubEndpoint();
+    await screen.findByPlaceholderText(/Type your action/);
+    await waitFor(() => expect(gameplay().itemInstances).toHaveLength(1));
+    gameplay().setActiveTab('inventory');
+    fireEvent.click(await screen.findByRole('button', { name: 'Use Tonic' }));
+    await waitFor(() => expect(nerve()).toBe(55));
+
+    sendAction('I sleep.');
+    await waitFor(() => expect(gameplay().effects).toEqual({}));
+    await waitFor(() => expect(gameplay().isWaitingForAI).toBe(false));
+    expect(nerve()).toBe(50);
+    expect(logText().filter((line) => line.includes('Whisper'))).toEqual([]);
+    expect(pageSource()).not.toContain('Whisper');
+  });
+});
+
+describe('an entity\'s Effects', () => {
+  const entityWorld = { entities: [ash, bo], effects: [steady, sharp, hex] };
+  /** Bo holds one visible and one Hidden Effect, both ending long after the turn that met Bo. */
+  const hold = () => act(() => {
+    gameplay().setEffects({ bo: [copyOf('sharp'), copyOf('hex')].map((copy) => ({ ...copy, endsAt: gameplay().gameTime + 2 })) });
+  });
+  beforeEach(() => {
+    localStorage.setItem('FORMAMORPH_endpointUrl', 'http://127.0.0.1:5190/v1/chat/completions');
+    localStorage.setItem('FORMAMORPH_thinkingMode', 'off');
+  });
+
+  it('lists the visible ones in the picked entity\'s Inventory card', async () => {
+    await start(entityWorld);
+    await meetBo();
+    hold();
+    gameplay().setActiveTab('inventory');
+    const card = await screen.findByRole('region', { name: 'Bo inventory' });
+    const rows = within(within(card).getByRole('list', { name: 'Effects' })).getAllByRole('listitem');
+    expect(rows.map((item) => item.textContent)).toEqual([expect.stringMatching(/^SharpGrit \+3.+ left$/)]);
+    expect(pageSource()).not.toContain('Whisper');
+  });
+
+  it('lists the visible ones in the entity\'s popup', async () => {
+    await start(entityWorld);
+    await meetBo();
+    hold();
+    await userEvent.click(screen.getByRole('tab', { name: 'Entities' }));
+    // Bo's Entities tab row is the view's pick already, so one click opens the popup.
+    const row = within(screen.getByRole('tabpanel', { name: 'Entities' })).getByRole('button', { name: 'Bo' });
+    expect(row.getAttribute('aria-current')).toBe('true');
+    await userEvent.click(row);
+    const popup = await screen.findByRole('dialog');
+    const list = await within(popup).findByRole('list', { name: 'Effects' });
+    expect(list.textContent).toContain('Sharp');
+    expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+    expect(pageSource()).not.toContain('Whisper');
+  });
+
+  it('opens the Inventory tab in a world with no items once an entity has a visible one', async () => {
+    renderGameViewer({ ...harborWorld({ entities: [bo] }), effects: [sharp, hex] }, { inGameplay: <Probe /> });
+    await screen.findByPlaceholderText(/Type your action/);
+    await waitFor(() => expect(gameplay().entityStats.bo).toBeDefined());
+    await meetBo();
+    expect(screen.queryByRole('tab', { name: 'Inventory' })).toBeNull();
+    act(() => { gameplay().setEffects({ bo: [copyOf('hex')] }); });
+    expect(screen.queryByRole('tab', { name: 'Inventory' })).toBeNull();
+    hold();
+    expect(await screen.findByRole('tab', { name: 'Inventory' })).toBeTruthy();
+  });
+});
+
+describe('an Effect on an entity out of the scene', () => {
+  beforeEach(() => {
+    localStorage.setItem('FORMAMORPH_endpointUrl', 'http://127.0.0.1:5190/v1/chat/completions');
+    localStorage.setItem('FORMAMORPH_thinkingMode', 'off');
+  });
+
+  it('ends on time and gives back its value', async () => {
+    renderGameViewer({ ...world, entities: [ash, cy], effects: [sharp], scripts: [{ id: 'b', name: 'Before', timing: 'before', code: 'clock.advance(240);' }] }, {
+      inGameplay: <Probe />, initialPersona: { ref: { source: 'world', entityId: 'ash' } },
+    });
+    stubEndpoint();
+    await screen.findByPlaceholderText(/Type your action/);
+    await waitFor(() => expect(gameplay().entityStats.cy).toBeDefined());
+    const grit = () => gameplay().entityStats.cy.find((s) => s.id === 'grit')?.value;
+    act(() => {
+      gameplay().setEntityStats((prev) => ({ ...prev, cy: prev.cy.map((s) => ({ ...s, value: 53 })) }));
+      gameplay().setEffects({ cy: [copyOf('sharp', { grit: 3 })] });
+    });
+
+    sendAction('I sleep.');
+    await waitFor(() => expect(logText()).toContain('Sharp ended'));
+    expect(gameplay().effects).toEqual({});
+    expect(grit()).toBe(50);
   });
 });

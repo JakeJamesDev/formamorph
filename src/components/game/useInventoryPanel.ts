@@ -24,6 +24,8 @@ export interface InventoryPanelSettle {
     instances: readonly ItemInstance[], previous: readonly ItemInstance[], lines: readonly string[], itemUses: readonly ItemUse[], events: readonly ItemScriptEvent[],
   ) => void;
   timed?: readonly TimedEffectView[];
+  /** The same list for the stat owners `ownerIds`, as an entity's panel shows it. Absent = none. */
+  timedOf?: (ownerIds: readonly string[]) => readonly TimedEffectView[];
   /** Each owner's winning trait Body pick. Absent = none. */
   traitPicks?: TraitBodyPicks;
   /** Each owner's base Body a script wrote. Absent = none. */

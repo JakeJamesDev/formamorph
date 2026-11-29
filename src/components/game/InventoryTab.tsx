@@ -8,7 +8,6 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tip } from '@/components/ui/tooltip';
 import { Meta } from '@/components/ui/typography';
 import { useDevRoute } from '@/lib/devRouter';
-import { formatTimeLeft } from '@/lib/gameClock';
 import type { BodySlot } from '@/lib/bodies';
 import { fillBoxes } from '@/lib/bodyLayout';
 import { instanceWorthFacts, type BalanceRow } from '@/lib/currency';
@@ -18,6 +17,7 @@ import { byEquipOrder, instanceFace, instanceName, instanceFacts, instanceState,
 import type { InventoryOp, TimedEffectView } from '@/lib/inventory';
 import type { Body, Currency, Item, ItemInstance, ItemInstanceWhere, RuntimeItem, Slot } from '@/types';
 import { ItemModal } from '../modals/ItemModal';
+import { EffectList } from './EffectList';
 import { EquippedSection } from './EquippedSection';
 import { BOUND_TIP, ItemRow } from './ItemRow';
 import { PanelOwnerCard, PanelSubheader } from './PanelOwnerCard';
@@ -52,7 +52,7 @@ export interface InventoryTabProps {
   resolveText: (text: string) => string;
   /** The image an Item Instance shows now, through its item's rules (Q113). Absent = no thumbnails. */
   imageOf?: (instance: ItemInstance) => Picture | undefined;
-  /** The After Use effects running on the played Persona (Q40). */
+  /** The visible Effects and After Use effects running on the played Persona (Q40). */
   timed?: readonly TimedEffectView[];
   onOps: (ops: InventoryOp[]) => void;
   /** The selected entity's card, between the player's and the location's. */
@@ -355,17 +355,7 @@ export function InventoryTab({
         {timed.length > 0 && (
           <>
             <PanelSubheader>Effects</PanelSubheader>
-            <ul aria-label="Effects">
-              {timed.map((view) => (
-                <li key={view.key} className="flex min-h-9 items-center gap-2 rounded-md px-2 py-1">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-label">{view.itemName === null ? 'An item' : resolveText(view.itemName)}</p>
-                    {view.effect && <Meta as="p">{resolveText(view.effect)}</Meta>}
-                  </div>
-                  <Meta className="shrink-0">{view.hoursLeft === null ? 'Permanent' : `${formatTimeLeft(view.hoursLeft)} left`}</Meta>
-                </li>
-              ))}
-            </ul>
+            <EffectList rows={timed} resolveText={resolveText} />
           </>
         )}
       </PanelOwnerCard>

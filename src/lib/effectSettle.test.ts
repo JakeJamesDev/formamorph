@@ -129,3 +129,47 @@ describe('settleEffects', () => {
     ]);
   });
 });
+
+describe('a Hidden Effect', () => {
+  const curse = effect('curse', { hidden: true, statRows: [row('strength', -2), row('mana', 1)], traitRows: [{ id: 'ct', traitId: 'marked' }] });
+  const mixed = { effects: [curse, blessed] };
+  const run = (state: Partial<EffectSettleState> & Pick<EffectSettleState, 'entityStats' | 'now'>) =>
+    settleEffects({ ledger: undefined, ...state }, mixed, noTraits);
+  const started = () => run({ entityStats: statsOf(stat('strength', 5)), now: 0, applications: [{ holderId: 'hero', effectId: 'curse' }, { holderId: 'hero', effectId: 'blessed' }] });
+
+  it('still moves its stat and ends on time', () => {
+    const first = started();
+    expect(heroStat(first.entityStats, 'strength').value).toBe(5);
+    expect(first.ledger.hero).toHaveLength(2);
+    const due = run({ entityStats: first.entityStats, ledger: first.ledger, now: 2, expire: true });
+    expect(due.ledger).toEqual({});
+    expect(heroStat(due.entityStats, 'strength').value).toBe(5);
+  });
+
+  it('adds no line to the player log at its start or end', () => {
+    const first = started();
+    expect(effectLog(first)).toEqual(['Blessed started', 'Blessed: Strength +2']);
+    const due = run({ entityStats: first.entityStats, ledger: first.ledger, now: 2, expire: true });
+    expect(effectLog(due)).toEqual(['Blessed ended', 'Blessed: Strength -2']);
+  });
+
+  it('keeps its diagnostic out of the player log and in the full list', () => {
+    const first = started();
+    expect(first.diagnostics).toEqual(['Effect Curse: holder hero has no stat mana']);
+    expect(first.playerDiagnostics).toEqual([]);
+  });
+
+  it('is in no Effects list', () => {
+    const views = effectViews(started().ledger, mixed.effects, ['hero'], 0, (_, id) => id);
+    expect(views.map((view) => view.name)).toEqual(['Blessed']);
+  });
+
+  it('marks its trait hold, and a visible Effect on the same trait wins', () => {
+    const open = effect('open', { traitRows: [{ id: 'ot', traitId: 'marked' }] });
+    const copy = (effectId: string) => ({ copyId: effectId, effectId, startedAt: 0, values: {} });
+    expect(effectTraitHolds({ hero: [copy('curse')] }, [curse, open])).toEqual([{ holderId: 'hero', traitId: 'marked', effectName: 'Curse', hidden: true }]);
+    for (const order of [['curse', 'open'], ['open', 'curse']]) {
+      expect(effectTraitHolds({ hero: order.map(copy) }, [curse, open])).toEqual([{ holderId: 'hero', traitId: 'marked', effectName: 'Open' }]);
+    }
+  });
+});

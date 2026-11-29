@@ -42,6 +42,20 @@ describe('the Effects entry', () => {
     expect(renderItemsTab(world(), 'advanced').ctx().getWorldData()).not.toHaveProperty('effects');
   });
 
+  it('marks an Effect Hidden, keeps it in the world file, and drops the field when unmarked', () => {
+    const { ctx } = renderItemsTab(world({ effects: [steady] }), 'simple');
+    openEffects();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Hidden' }));
+    expect(ctx().getWorldData().effects).toEqual([{ ...steady, hidden: true }]);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Hidden' }));
+    expect(ctx().getWorldData().effects).toStrictEqual([steady]);
+  });
+
+  it('reads a Hidden Effect from a world file', () => {
+    const hidden = { ...steady, hidden: true };
+    expect(renderItemsTab(world({ effects: [hidden] }), 'simple').ctx().getWorldData().effects).toEqual([hidden]);
+  });
+
   it('creates an Effect, names it, sets its duration and a stat row', () => {
     const { ctx } = renderItemsTab(world(), 'simple');
     openEffects();

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { wantedGrants } from './grants';
 import { applyInventoryOps, settleInventory, type InventoryOp, type InventorySettleWorld } from '.';
 import { activeOwnedTraitIds } from '@/lib/ownedTraitsInPlay';
 import { seedStatBases, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
@@ -95,5 +96,17 @@ describe('an item use that applies an Effect', () => {
     play = act(play, [use(play, 'charm')]);
     expect(play.effects.hero[0]).toMatchObject({ effectId: 'omen' });
     expect(play.log).toContain('Effect Omen: trait Fated is Automatic');
+  });
+});
+
+describe('a Hidden Effect\'s trait row the holder lacks', () => {
+  const lines = (hidden: boolean) => wantedGrants([], { items: new Map(), owners: [] }, {}, {}, [
+    { holderId: 'ash', traitId: 'gone', effectName: 'Curse', ...(hidden && { hidden: true as const }) },
+  ]);
+
+  it('goes to the author list, not to the player log lines as a visible Effect\'s does', () => {
+    const line = 'Effect Curse: holder ash has no trait gone';
+    expect(lines(false)).toMatchObject({ diagnostics: [line], hiddenDiagnostics: [] });
+    expect(lines(true)).toMatchObject({ diagnostics: [], hiddenDiagnostics: [line] });
   });
 });

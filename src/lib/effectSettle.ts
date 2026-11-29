@@ -37,10 +37,10 @@ export interface EffectSettleWorld {
 /** Each holder's stat traits in force, which bounds derive from. */
 export type HolderStatTraits = (holderId: string) => readonly Trait[];
 
-/** One thing a settle did, in order, for the log. */
-export type EffectEvent =
-  | { kind: 'started' | 'ended'; effectName: string }
-  | { kind: 'change'; effectName: string; statName: string; facet: ItemStatFacet; amount: number };
+/** One thing a settle did, in order, for the log. `hidden` marks a Hidden Effect's, which the player's log drops. */
+export type EffectEvent = { effectName: string; hidden?: true } & (
+  | { kind: 'started' | 'ended' }
+  | { kind: 'change'; statName: string; facet: ItemStatFacet; amount: number });
 
 /** One copy that ended. */
 export interface EndedCopy {
@@ -53,8 +53,10 @@ export interface EffectSettleResult {
   ledger: EffectLedger;
   entityStats: EntityStatValues;
   events: EffectEvent[];
-  /** One line per row naming a stat its holder lacks. */
+  /** One line per row naming a stat its holder lacks, Hidden Effects included. */
   diagnostics: string[];
+  /** The `diagnostics` the player's log may show: none from a Hidden Effect. */
+  playerDiagnostics: string[];
   ended: EndedCopy[];
 }
 
@@ -117,6 +119,13 @@ export function settleEffects(state: EffectSettleState, world: EffectSettleWorld
   let entityStats = state.entityStats;
   const events: EffectEvent[] = [];
   const diagnostics: string[] = [];
+  const playerDiagnostics: string[] = [];
+  const report = (line: string, effect?: Effect) => {
+    diagnostics.push(line);
+    if (!effect?.hidden) playerDiagnostics.push(line);
+  };
+  /** The name and Hidden mark an event carries. */
+  const eventSource = (effect: Effect | undefined) => ({ effectName: effect?.name ?? GONE_NAME, ...(effect?.hidden && { hidden: true as const }) });
   const ended: EndedCopy[] = [];
 
   /** Re-derives one holder's bounds under the copies now in `ledger`, then lands `deltas`. */
@@ -130,9 +139,10 @@ export function settleEffects(state: EffectSettleState, world: EffectSettleWorld
   };
   const statName = (holderId: string, statId: string) => entityStats[holderId]?.find((s) => s.id === statId)?.name ?? statId;
   const has = (holderId: string, statId: string) => !!entityStats[holderId]?.some((s) => s.id === statId);
-  const logMoves = (effectName: string, holderId: string, moved: Record<string, number>, bounds: readonly EffectStatRow[], sign: 1 | -1) => {
-    for (const [statId, amount] of Object.entries(moved)) events.push({ kind: 'change', effectName, statName: statName(holderId, statId), facet: 'value', amount });
-    for (const row of bounds) events.push({ kind: 'change', effectName, statName: statName(holderId, row.statId), facet: row.facet, amount: sign * row.amount });
+  const logMoves = (effect: Effect | undefined, holderId: string, moved: Record<string, number>, bounds: readonly EffectStatRow[], sign: 1 | -1) => {
+    const source = eventSource(effect);
+    for (const [statId, amount] of Object.entries(moved)) events.push({ kind: 'change', ...source, statName: statName(holderId, statId), facet: 'value', amount });
+    for (const row of bounds) events.push({ kind: 'change', ...source, statName: statName(holderId, row.statId), facet: row.facet, amount: sign * row.amount });
   };
   const boundRows = (effect: Effect | undefined, holderId: string) =>
     (effect?.statRows ?? []).filter((row) => row.facet !== 'value' && has(holderId, row.statId));
@@ -142,11 +152,10 @@ export function settleEffects(state: EffectSettleState, world: EffectSettleWorld
     if (rest.length) ledger[holderId] = rest;
     else delete ledger[holderId];
     const effect = effects.get(copy.effectId);
-    const name = effect?.name ?? GONE_NAME;
     const bounds = boundRows(effect, holderId);
     const moved = settleHolder(holderId, negated(Object.entries(copy.values)), false);
-    events.push({ kind: 'ended', effectName: name });
-    logMoves(name, holderId, moved, bounds, -1);
+    events.push({ kind: 'ended', ...eventSource(effect) });
+    logMoves(effect, holderId, moved, bounds, -1);
     ended.push({ holderId, copyId: copy.copyId, effectId: copy.effectId });
   };
 
@@ -165,7 +174,7 @@ export function settleEffects(state: EffectSettleState, world: EffectSettleWorld
   for (const application of state.applications ?? []) {
     const effect = effects.get(application.effectId);
     if (!effect) {
-      diagnostics.push(`No Effect ${application.effectId}`);
+      report(`No Effect ${application.effectId}`);
       continue;
     }
     const { holderId } = application;
@@ -182,7 +191,7 @@ export function settleEffects(state: EffectSettleState, world: EffectSettleWorld
     }
     const rows = effect.statRows.filter((row) => {
       if (has(holderId, row.statId)) return true;
-      diagnostics.push(`Effect ${effect.name}: holder ${holderId} has no stat ${row.statId}`);
+      report(`Effect ${effect.name}: holder ${holderId} has no stat ${row.statId}`, effect);
       return false;
     });
     const copy: EffectCopy = {
@@ -192,11 +201,11 @@ export function settleEffects(state: EffectSettleState, world: EffectSettleWorld
     ledger[holderId] = [...copies, copy];
     const values = settleHolder(holderId, valueDeltas(rows), true);
     ledger[holderId] = ledger[holderId].map((c) => (c === copy ? { ...copy, values } : c));
-    events.push({ kind: 'started', effectName: effect.name });
-    logMoves(effect.name, holderId, values, rows.filter((row) => row.facet !== 'value'), 1);
+    events.push({ kind: 'started', ...eventSource(effect) });
+    logMoves(effect, holderId, values, rows.filter((row) => row.facet !== 'value'), 1);
   }
 
-  return { ledger, entityStats, events, diagnostics, ended };
+  return { ledger, entityStats, events, diagnostics, playerDiagnostics, ended };
 }
 
 /** The log line for one event: "Blessed started", "Blessed: Strength +2". Null when a change rounds to nothing. */
@@ -207,10 +216,10 @@ export function effectEventLine(event: EffectEvent, resolve: (text: string) => s
   return amount === null ? null : `${name}: ${FACET_LABEL[event.facet](resolve(event.statName))} ${amount}`;
 }
 
-/** Every log line of one settle: each event, then each diagnostic. */
-export const effectLog = (result: Pick<EffectSettleResult, 'events' | 'diagnostics'>, resolve?: (text: string) => string): string[] => [
-  ...result.events.flatMap((event) => effectEventLine(event, resolve) ?? []),
-  ...result.diagnostics,
+/** One settle's lines in the player's log: each event, then each diagnostic, none from a Hidden Effect. */
+export const effectLog = (result: Pick<EffectSettleResult, 'events' | 'playerDiagnostics'>, resolve?: (text: string) => string): string[] => [
+  ...result.events.flatMap((event) => (event.hidden ? [] : effectEventLine(event, resolve) ?? [])),
+  ...result.playerDiagnostics,
 ];
 
 /** One trait an Effect Copy holds on its holder. */
@@ -218,26 +227,27 @@ export interface EffectTraitHold {
   holderId: string;
   traitId: string;
   effectName: string;
+  /** Only Hidden Effects hold it, so the player's log never names one. */
+  hidden?: true;
 }
 
-/** The traits the copies in `ledger` hold, one per holder and trait. */
+/** The traits the copies in `ledger` hold, one per holder and trait. A visible Effect's hold wins over a Hidden one's. */
 export function effectTraitHolds(ledger: EffectLedger | undefined, effects: readonly Effect[] | undefined): EffectTraitHold[] {
   const byId = effectsById(effects);
-  const seen = new Set<string>();
-  const out: EffectTraitHold[] = [];
+  const holds = new Map<string, EffectTraitHold>();
   for (const [holderId, copies] of Object.entries(ledger ?? {})) {
     for (const copy of copies) {
       const effect = byId.get(copy.effectId);
       if (!effect) continue;
       for (const row of effect.traitRows) {
         const key = `${holderId}:${row.traitId}`;
-        if (!row.traitId || seen.has(key)) continue;
-        seen.add(key);
-        out.push({ holderId, traitId: row.traitId, effectName: effect.name });
+        const held = holds.get(key);
+        if (!row.traitId || (held && (!held.hidden || effect.hidden))) continue;
+        holds.set(key, { holderId, traitId: row.traitId, effectName: effect.name, ...(effect.hidden && { hidden: true as const }) });
       }
     }
   }
-  return out;
+  return [...holds.values()];
 }
 
 /** One held Effect as the Effects list shows it. */
@@ -250,7 +260,7 @@ export interface EffectView {
   hoursLeft: number | null;
 }
 
-/** The Effects `holderIds` hold, soonest end first, Permanent last. `statName` names a holder's stat. */
+/** The visible Effects `holderIds` hold, soonest end first, Permanent last. `statName` names a holder's stat. */
 export function effectViews(
   ledger: EffectLedger | undefined, effects: readonly Effect[] | undefined, holderIds: readonly string[], now: number,
   statName: (holderId: string, statId: string) => string,
@@ -260,7 +270,7 @@ export function effectViews(
   for (const holderId of holderIds) {
     for (const copy of ledger?.[holderId] ?? []) {
       const effect = byId.get(copy.effectId);
-      if (!effect) continue;
+      if (!effect || effect.hidden) continue;
       const summary = effect.statRows.flatMap((row) => {
         const amount = formatStatDelta(row.amount);
         return amount === null || !row.statId ? [] : [`${FACET_LABEL[row.facet](statName(holderId, row.statId))} ${amount}`];

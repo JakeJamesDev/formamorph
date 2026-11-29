@@ -33,6 +33,7 @@ export const parseEffects = (raw: unknown): Effect[] => listOf(raw).flatMap((val
     duration: parseDuration(value.duration, NEW_EFFECT_DURATION),
     statRows: listOf(value.statRows).flatMap(parseStatRow),
     traitRows: listOf(value.traitRows).flatMap(parseTraitRow),
+    ...(value.hidden === true && { hidden: true }),
   }];
 });
 

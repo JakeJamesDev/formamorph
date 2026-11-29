@@ -332,6 +332,7 @@ Changes apply at once, and the next turn's narration sees them.
 
 - **Money** lists how much you have of each kind of money in the world, such as *1 Gold, 5 Copper*. Hidden and unidentified items don't count.
 - **Effects** lists the effects you have running, with the time left. A second dose restarts an effect's timer; it doesn't stack.
+- An entity's card on the **Inventory** tab and its popup list its effects the same way. A world can keep some effects hidden.
 - An item with uses shows how many are left under its name.
 - An item can show a State word beside its name, such as *lit* or *sealed*. Copies with different States don't stack.
 - An unidentified item shows only its unidentified name and description until the story reveals what it is.
