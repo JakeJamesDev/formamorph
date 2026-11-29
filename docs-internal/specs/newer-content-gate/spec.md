@@ -120,6 +120,11 @@ A dev build stamps a new format only when its content uses a new shape. So a wor
   - an existing union, enum or array gains a new kind of member;
   - a field moves or is removed.
 - A plain added field does not need a new format. Older readers skip fields they do not know.
+- Format 1 is the shape v2.17.0 reads, the first row of the frozen table. Breaks before 2.17 fold into format 1. Breaks from 2.18 on get their own formats (Q40).
+- The test for a break is always the prior release reading new-shape content. A removal that the prior release reads correctly (it defaults the missing data) is not a break. A removal the prior release misreads is a break, and Q38 then requires a shape signal that marks it, such as the replacement field (Q41).
+- The stamp lives at the file and publish boundary, not in the stored record. Writers wrap the content as `formamorphKind`, `format`, `appVersion` plus the content. Readers gate the raw content, map `appVersion` (or legacy `version`) back to the internal `version`, and strip `format` and `formamorphKind` before migration. A stored record never carries a stamp that could go stale. Stored records get their format from the detector (Q42).
+- Past script-API and chip breaks are detected from the text that uses them, in script code and authored text. A false match only raises the format, so it never under-stamps (Q43).
+- Past changes with no signal, which only change behavior slightly on the older release, get no predicate. The format table lists them as "no signal, accepted" (Q44).
 - Every new format must be detectable from shape (Q38). A field whose meaning changes gets a new name, so the detector can see the change. The detector fixtures enforce this.
 - One format per container kind. A world's format covers everything it embeds (entities, dictionaries, blueprints). A save's format covers its cast and dictionaries. Required sources are separate listings with their own formats.
 - A kind whose shape has never broken an older reader stays at format 1 and never refuses until it breaks.
