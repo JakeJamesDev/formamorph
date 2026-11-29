@@ -191,6 +191,9 @@ A dev build stamps a new format only when its content uses a new shape. So a wor
 - The add-ons list never refuses. Each row carries `format`, and an add-on's own content download refuses (Q53, Q60).
 - 426 `feature` strings use the client's kind nouns, as in "This entity", "This mascot card" and "This prompt preset", plus "A required source" for a source refused through the dependencies list. `minVersion` is the first release that reads the format, or empty; for the dependencies list, it is the highest among the refused listings, or empty when any of them has none (Q61).
 - Avatar listings store `format` as null and no door checks them (Q39, Q62).
+- "A pending update the player cannot read" is the player's own copy whose listing moved above their format: Update Available becomes the disabled needs-version state. Authors' and staff's held Pending Updates are out of scope (Q63).
+- The needs-version state never changes a card's size or moves its controls. Download stays in place, disabled. In the details view, a required source above what the app reads disables the world's Download, and an unreadable add-on row is disabled with the needs-version text (Q53, Q64). Supporter-only listings disable the same download actions; sign-in and Patreon states stay as they are.
+- The website sends both client headers from its own build, so its device downloads are never refused for current content. It shows no needs-version state, because its downloads are files for an app that gates them at import (Q65).
 
 **Copy (Q2, Q14)**
 - An optional table maps formats to their first release. It is used only for the "Needs 3.x" text. Without an entry, the copy says a newer Formamorph is needed. A missing or stale entry changes copy only, never a refusal.
