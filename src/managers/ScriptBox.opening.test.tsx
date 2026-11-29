@@ -9,7 +9,7 @@ import { OpeningPickProvider } from '@/contexts/OpeningPickContext';
 import { OpeningPickSelect } from '@/components/editor/OpeningPickSelect';
 import { ScriptBox, type ScriptBoxContext } from './ScriptBox';
 
-/** Test Code and the Test Bench share one Opening pick: None first, then the pick either surface made. */
+/** Each Test Code box picks its own Opening, under its Test Code row, while its code reads `opening`. */
 
 vi.mock('@/components/prompt/CodeArea', () => ({
   CodeArea: (props: { value: string; onChange: (next: string) => void; ariaLabel: string }) => (
@@ -26,7 +26,7 @@ const context: ScriptBoxContext = { owner: null, names: statCodeNames(world), wo
 const LABEL = 'World · After the AI';
 const script: Script = { id: 's', timing: 'after', code: 'stats.Health.value = opening === null ? 11 : opening.name === "lantern" ? 77 : 0;' };
 
-/** The World Editor's wiring: one pick, provided to the boxes, with the Bench's picker beside them. */
+/** The World Editor's wiring: the Bench's pick, provided to the boxes, with the Bench's picker beside them. */
 function Editor({ children }: { children: ReactNode }) {
   const pick = useOpeningPick('w1', { ...world, locations: [] });
   return (
@@ -37,9 +37,9 @@ function Editor({ children }: { children: ReactNode }) {
   );
 }
 
-function Box() {
-  const [code, setCode] = useState(script);
-  return <ScriptBox script={code} label={LABEL} context={context} onChange={(next) => setCode({ ...code, code: next })} />;
+function Box({ label = LABEL, initial = script.code }: { label?: string; initial?: string }) {
+  const [code, setCode] = useState({ ...script, code: initial });
+  return <ScriptBox script={code} label={label} context={context} onChange={(next) => setCode({ ...code, code: next })} />;
 }
 
 /** The run's result line, never the code that wrote it. */
@@ -50,34 +50,53 @@ const pickOption = (combobox: HTMLElement, option: string) => {
   fireEvent.keyDown(screen.getByRole('option', { name: option }), { key: 'Enter' });
 };
 
+const testCode = (label = LABEL) => screen.getByRole('button', { name: `Test Code ${label}` });
+const boxPicker = (label = LABEL) => screen.queryByRole('combobox', { name: `Test Opening ${label}` });
+
 beforeEach(() => sessionStorage.clear());
 
-describe('the shared Opening pick', () => {
-  it('reads None in Test Code until the Bench picks an Opening, then reads the pick', async () => {
+describe("a box's own Opening pick", () => {
+  it('reads None and names it, whatever the Bench picks, until the box picks', async () => {
     const user = userEvent.setup();
     render(<Editor><Box /></Editor>);
-    const boxPicker = screen.getByRole('combobox', { name: `Opening ${LABEL}` });
-    expect(boxPicker).toHaveTextContent('None');
-
-    await user.click(screen.getByRole('button', { name: `Test Code ${LABEL}` }));
-    await waitFor(() => expect(result()).toBe('stats.Health.value = 11'));
-
     pickOption(screen.getByRole('combobox', { name: 'Bench Opening' }), 'lantern');
-    expect(boxPicker).toHaveTextContent('lantern');
-    await user.click(screen.getByRole('button', { name: `Test Code ${LABEL}` }));
-    await waitFor(() => expect(result()).toBe('stats.Health.value = 77'));
+    expect(boxPicker()).toHaveTextContent('None');
+
+    await user.click(testCode());
+    await waitFor(() => expect(result()).toBe('Opening: None · stats.Health.value = 11'));
+
+    pickOption(boxPicker()!, 'lantern');
+    await user.click(testCode());
+    await waitFor(() => expect(result()).toBe('Opening: lantern · stats.Health.value = 77'));
   });
 
-  it('keeps the pick for the session, per world', () => {
-    const { unmount } = render(<Editor><Box /></Editor>);
-    pickOption(screen.getByRole('combobox', { name: `Opening ${LABEL}` }), 'lantern');
-    unmount();
-    render(<Editor><Box /></Editor>);
-    expect(screen.getByRole('combobox', { name: 'Bench Opening' })).toHaveTextContent('lantern');
+  it('leaves the Bench and the other boxes on their own picks', () => {
+    render(<Editor><Box /><Box label="Other" /></Editor>);
+    pickOption(boxPicker()!, 'lantern');
+    expect(boxPicker()).toHaveTextContent('lantern');
+    expect(boxPicker('Other')).toHaveTextContent('None');
+    expect(screen.getByRole('combobox', { name: 'Bench Opening' })).toHaveTextContent('None');
+  });
+
+  it('shows only while the code reads `opening`, below the Test Code row', () => {
+    render(<Editor><Box initial="stats.Health.value = 5;" /></Editor>);
+    expect(boxPicker()).toBeNull();
+
+    fireEvent.change(screen.getByLabelText(`Code ${LABEL}`), { target: { value: 'stats.Health.value = opening ? 1 : 2;' } });
+    const picker = boxPicker()!;
+    expect(screen.getByLabelText('Test Opening')).toBe(picker);
+    expect(testCode().compareDocumentPosition(picker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('names no Opening for code that never reads one', async () => {
+    const user = userEvent.setup();
+    render(<Editor><Box initial="stats.Health.value = 5;" /></Editor>);
+    await user.click(testCode());
+    await waitFor(() => expect(result()).toBe('stats.Health.value = 5'));
   });
 
   it('shows no picker outside the World Editor', () => {
     render(<Box />);
-    expect(screen.queryByRole('combobox', { name: `Opening ${LABEL}` })).toBeNull();
+    expect(boxPicker()).toBeNull();
   });
 });

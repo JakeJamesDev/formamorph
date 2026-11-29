@@ -11,6 +11,8 @@ import { migrateStatCodeRoutes } from "@/lib/statCodeRoutes";
 import { runTestCode } from "@/lib/statCodeTestRun";
 import { useOpeningPickContext } from "@/contexts/OpeningPickContext";
 import { OpeningPickSelect } from "@/components/editor/OpeningPickSelect";
+import { pickedOption } from "@/lib/testBench/openingPick";
+import type { OpeningKey } from "@/lib/drawnOpening";
 import type { OpeningFoldWorld } from "@/lib/openingState";
 import type { UnitHome } from "@/lib/sandboxSnapshot";
 import { statBoxAnalysisOptions, type StatCodeNames } from "@/lib/statCodeBoxOptions";
@@ -101,11 +103,15 @@ export function ScriptBox({ script, label, onChange, context, reveal, autoFocus,
   /** The running test's prompts, which its choice rows answer. */
   const prompts = useEditorPromptRun();
   const { close: closePrompts } = prompts;
-  // The World Editor's Opening pick, which the Test Bench shares; elsewhere there is none to pick.
-  const openingPick = useOpeningPickContext();
+  // The World Editor's Openings; elsewhere there is none to pick. The pick itself is this box's own.
+  const openings = useOpeningPickContext()?.groups ?? [];
+  const [openingKey, setOpeningKey] = useState<OpeningKey | null>(null);
+  const openingId = useId();
   const mounted = useMountedRef();
 
   const { timing, code: value } = script;
+  const testsOpening = openings.length > 0 && /\bopening\b/.test(value);
+  const opening = testsOpening ? pickedOption(openings, openingKey) : null;
   const { selfName, names, world, placeholderPlaces, owner, ownerStats, ownerStatNames, lookup, home } = context;
   const selfKind = selfKindOf(home);
   const isStat = selfKind === 'stat';
@@ -174,12 +180,13 @@ export function ScriptBox({ script, label, onChange, context, reveal, autoFocus,
     try {
       // A switch is reported here and never applied.
       const report = await runTestCode(value, timing, home, withOwnerStats(world, owner, ownerStats), {
-        ...(isOutput && { sentence: sample }), prompts: run.host, opening: openingPick?.pick ?? null,
+        ...(isOutput && { sentence: sample }), prompts: run.host, opening: opening?.key ?? null,
       });
       // An edit or an unmount mid-run closed this run, and its report is stale.
       if (!prompts.isCurrent(run)) return;
       // A tell or toast before a failure still showed, so the report keeps it.
       const parts = report.error ? run.notes : [
+        ...(testsOpening ? [`Opening: ${opening?.label ?? 'None'}`] : []),
         ...(report.sentence !== undefined ? [`Sentence: ${report.sentence}`] : []),
         ...(report.value !== null ? [`Result: ${report.value}`] : []), ...report.writes, ...run.notes,
       ];
@@ -274,9 +281,6 @@ export function ScriptBox({ script, label, onChange, context, reveal, autoFocus,
           >
             {testing ? "Testing..." : "Test Code"}
           </Button>
-          {openingPick && openingPick.groups.length > 0 && (
-            <OpeningPickSelect {...openingPick} setPick={(key) => { clearReport(); openingPick.setPick(key); }} label={`Opening ${label}`} className="w-auto max-w-56" />
-          )}
           {hasTemplates && (
             <Button variant="outline" onClick={() => setTemplatesOpen(true)} aria-label={`Templates ${label}`}>
               <SquareFunction className="h-4 w-4 mr-1" />
@@ -294,6 +298,21 @@ export function ScriptBox({ script, label, onChange, context, reveal, autoFocus,
           {problems && <div className="text-warning text-label">{problems}</div>}
         </div>
       </div>
+
+      {/* Below the Test Code row, so typing `opening` adds it without moving the button. */}
+      {testsOpening && (
+        <div className="space-y-1">
+          <Label htmlFor={openingId}>Test Opening</Label>
+          <OpeningPickSelect
+            id={openingId}
+            pick={opening?.key ?? null}
+            groups={openings}
+            setPick={(key) => { clearReport(); setOpeningKey(key); }}
+            label={`Test Opening ${label}`}
+            className="w-auto max-w-56"
+          />
+        </div>
+      )}
 
       {prompts.store && <ScriptPromptLine store={prompts.store} className="mt-3" />}
     </div>

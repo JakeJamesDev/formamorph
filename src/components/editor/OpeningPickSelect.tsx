@@ -7,8 +7,8 @@ import { cn } from '@/lib/utils';
 // Radix has no value for "nothing selected", so None carries a token of its own.
 const NONE = '__none__';
 
-/** The Opening Test Code and the Test Bench run as: None, then every Opening grouped by owner. */
-export function OpeningPickSelect({ pick, groups, setPick, label = 'Opening', className }: OpeningPickHandle & { label?: string; className?: string }) {
+/** The Opening a Test Code box or the Test Bench runs as: None, then every Opening grouped by owner. */
+export function OpeningPickSelect({ pick, groups, setPick, label = 'Opening', id, className }: OpeningPickHandle & { label?: string; id?: string; className?: string }) {
   const options = groups.flatMap((group) => group.options);
   return (
     <Select
@@ -16,7 +16,7 @@ export function OpeningPickSelect({ pick, groups, setPick, label = 'Opening', cl
       onValueChange={(id) => setPick(options.find((option) => option.id === id)?.key ?? null)}
       disabled={options.length === 0}
     >
-      <SelectTrigger size="sm" aria-label={label} className={cn('min-w-0 gap-1', className)}>
+      <SelectTrigger id={id} size="sm" aria-label={label} className={cn('min-w-0 gap-1', className)}>
         <OpeningIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
         <SelectValue />
       </SelectTrigger>

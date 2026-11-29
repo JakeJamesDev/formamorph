@@ -11,7 +11,7 @@ export interface OpeningPickHandle {
   setPick: (key: OpeningKey | null) => void;
 }
 
-/** The one Opening pick of a world, which Test Code and the Test Bench share. Kept for the session, per world. */
+/** The Test Bench's Opening pick of a world. Kept for the session, per world. */
 export function useOpeningPick(worldId: string | null | undefined, world: LensWorld): OpeningPickHandle {
   const [stored, setStored] = useState<{ worldId: string | null | undefined; key: OpeningKey | null }>(
     () => ({ worldId, key: worldId ? readOpeningPick(worldId) : null }),

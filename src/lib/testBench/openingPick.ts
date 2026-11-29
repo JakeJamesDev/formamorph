@@ -1,5 +1,5 @@
 /**
- * The Opening picker Test Code and the Test Bench share: every Opening in the world, grouped by owner, and the
+ * The Opening picker of Test Code and the Test Bench: every Opening in the world, grouped by owner, and the
  * one the author picked, which their runs read as the Drawn Opening. None is the default.
  *
  * Pure and world-shaped: nothing here reads storage or React.
