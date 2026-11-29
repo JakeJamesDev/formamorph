@@ -1,7 +1,7 @@
 # 05: Each Turn Script
 
 Status: ready-for-agent
-Blocked by: 04
+Blocked by: 03, 04
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
 Spec: `docs-internal/specs/effects/spec.md` (Turn Pipeline, Q8, Q10)
