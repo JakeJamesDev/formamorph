@@ -61,7 +61,7 @@ A lorebook from a SillyTavern card or a World Info file keeps:
 - Trigger Keywords, Secondary Keywords and their logic
 - Whole-word matching, case sensitivity and scan depth
 - Whether other entries can trigger an entry
-- Keywords written as `/pattern/`, which match as patterns
+- Patterns, when every Trigger Keyword of an entry is written as `/pattern/`
 
 Entries placed before the character or in the example messages go to **Background Lore**. Every other placement goes to **Foreground Lore**.
 
@@ -70,6 +70,9 @@ Some SillyTavern settings don't apply in Formamorph:
 | Setting | What happens |
 |---|---|
 | Probability, groups, sticky, cooldown and delay | The entry imports without them. |
+| Recursion delays and the setting that stops an entry from triggering others | The entry imports without them. |
+| Budget, vector, automation and trigger settings | The entry imports without them. |
+| Pattern flags other than ignore-case | The pattern imports without them. |
 | Insert at a depth, and its role | The entry goes to **Foreground Lore**. |
 | Matching against descriptions, personas or notes | The entry matches against the story only. |
 | Outlet entries | The entry imports turned off, with its text. |
