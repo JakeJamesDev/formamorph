@@ -147,6 +147,10 @@ A new world entry, the **Effect**: a named condition that an entity holds for a 
 - R7. The Effects manager is a system node inside the Items tab, like Currencies and Equipment. It reuses the item row editors, so it adds no new visual pattern.
 - R8. 01 records `additive` in the world type decisions: both fields are plain additions an older reader skips (the newer-content-gate break rule). Ticket 02 records the new world format, because removing timed rows from items is a change a 3.9 reader misreads.
 - R9. Log lines read "<Effect> started" and "<Effect> ended", with the stat delta lines under the Effect's name. The Effects section is one list of Effect Copies and old timed rows, soonest end first.
+- R11. An entity's Effects show in two places: the Inventory tab's picked-entity card, and the Entity popup beside its stats. An entity or the player with only visible Effects still appears in the Inventory picker.
+- R12. A Hidden Effect's bad-row diagnostic stays out of the player's game log. Test Bench and Test Code still report it.
+- R13. A Hidden Effect still moves bars, with the usual delta chips, and its traits show under their own names. Only text that names the Effect is hidden.
+- R14. Script surface: an `effects` table keyed by Effect name, like `currencies`. Each entry has id, name, description and tags (the shape `self` reuses), plus `apply(who, hours?)` and `remove(who)`. Holders read `effects` (name, tags, hours left or null for Permanent, copies; soonest end first) and call `removeEffects(tag)`. Writes queue as world writes and land through the settle at the inventory step. Reads show the state at the run's start. Tags match trimmed and case-insensitive. Scripts can read Hidden Effects.
 - R10. Refresh sets the end time from the new application's duration. A Permanent application therefore makes a timed copy Permanent.
 
 ## Testing Decisions
