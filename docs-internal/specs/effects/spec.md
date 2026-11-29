@@ -89,8 +89,8 @@ A new world entry, the **Effect**: a named condition that an entity holds for a 
 - A trait row is a trait id.
 - An item's After Use section gains an "apply Effect" row: Effect id plus an optional duration override.
 - Migration in `migrateWorld`, idempotent. For each item, its After Use rows with a story-time duration group by duration. Each group becomes one Effect named after the item (a duration suffix when an item has more than one group), Refresh mode, visible, told to the narrator, no tags, no script. The rows move into the Effect; the item gets an apply-Effect row pointing at it. Permanent After Use rows stay on the item.
-- Migrated Effect ids derive from the item id and the group, so the same world always migrates to the same ids and save migration can find them.
-- The four bundled worlds with timed rows (emberwatch, slime, sugarscape, veilwood) are migrated in place through the `bundled-worlds` skill, and the result is checked against migration output.
+- Migrated Effect ids are a stable hash of the item id and the group's hours (`effect-<16 hex>`), so the same world always migrates to the same ids. Short ids stay out of the bundled fingerprint's authored text. Save conversion finds the Effect through the item's apply rows and the row id.
+- Emberwatch, the one bundled world with timed rows (3 items), is migrated in place through the `bundled-worlds` skill, and the result is checked against migration output.
 
 **Save shape** ⚠️ export-shape change
 
@@ -157,6 +157,8 @@ A new world entry, the **Effect**: a named condition that an entity holds for a 
 - R18. Save conversion: rows of one group with different end times become one copy with the latest end time and merged deltas. A group split across stat owner and tree owner for the player goes on the stat owner.
 - R19. The save gains a format: a non-empty Effect ledger signals it. A prior reader drops the ledger, so deltas never reverse and stats misread. World and save format 15 name release 3.9.1 (the user's call).
 - R20. Test Code lists each Effect call a script makes, as it lists currency calls. It runs no Effect settle.
+- R21. A timed trait grant that ends logs "<Effect> ended", then "Trait switched off: <trait>" with no item source.
+- R22. Removing an item from a world does not end Effect Copies it applied. Each copy ends on its own time.
 - R10. Refresh sets the end time from the new application's duration. A Permanent application therefore makes a timed copy Permanent.
 
 ## Testing Decisions
