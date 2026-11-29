@@ -1,6 +1,6 @@
 # 01: Format Core And World Format
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
@@ -22,14 +22,26 @@ Spec: Q5, Q15, Q20, Q23–Q25, Q28–Q30, Q32, Q34, Q38; stories 1, 2, 13, 24, 2
 
 ## Acceptance criteria
 
-- [ ] The world format table (format → shape change → release) is written in the spec, with the evidence for each break
-- [ ] A world using no shape newer than 3.8's stamps 3.8's world format when this app saves it
-- [ ] A world file with a format above this app's is refused at import, and the library is unchanged
-- [ ] A released world file with `version` and no `format` imports, and the detector assigns its exact format
-- [ ] One detector fixture per world format passes; removing a predicate fails its fixture
-- [ ] Changing a field type in `World` fails the type snapshot until a decision is recorded
-- [ ] Reinstating the bug (gate skipped) fails the import test
+- [x] The world format table (format → shape change → release) is written in the spec, with the evidence for each break: spec "World Format Table"; per-tag file and line in `world-format-audit.md`
+- [x] A world using no shape newer than 3.8's stamps 3.8's world format when this app saves it: `worldFormat.test.ts` "is 3.8's world format … after this app migrates it"
+- [x] A world file with a format above this app's is refused at import, and the library is unchanged: `MainMenu.worldImport.test.tsx` "refuses a world file in a newer format and stores nothing"
+- [x] A released world file with `version` and no `format` imports, and the detector assigns its exact format: `MainMenu.worldImport.test.tsx` "imports a released file …"; exact formats in `contentFormat.test.ts` "detects an unstamped world"
+- [x] One detector fixture per world format passes; removing a predicate fails its fixture: 35 fixtures in `__fixtures__/world-formats.json`: at least one per signal, plus format 1 cases for near misses (array-index stats, names in comments, empty lists); the `option` signal removed failed its fixture (6, not 13)
+- [x] Changing a field type in `World` fails the type snapshot until a decision is recorded: `Entity.aliases` set to `number[]` failed both snapshot tests; restored
+- [x] Reinstating the bug (gate skipped) fails the import test: gate removed from `jsonFileOps` failed the refusal test; restored
 - [ ] The worlds-wip notes describe the gate
-- [ ] Changelog fragment written
+- [x] Changelog fragment written: `changelog.d/newer-content-gate-01.md`
 
-For you: confirm the world format table matches your memory of which releases broke older readers (the spec's format table).
+## Landed
+
+- Gate module: `src/lib/contentFormat.ts` (`READABLE_FORMATS`, `gateContent`, `assertReadable`, `stampContent`, `NewerContentError`). Stamp field names and the legacy read: `src/lib/contentStamp.ts`. World detector: `src/lib/worldFormat.ts`.
+- `stampContent` is the one writer helper for every kind; ticket 03 adds its kinds to `READABLE_FORMATS` and the detector map.
+- `migrateWorld` reads the stamp back (`appVersion` → `version`, `format` and `formamorphKind` dropped), so every world reader takes stamped content without a gate of its own until ticket 02.
+- Type decisions are recorded in `src/lib/worldTypeDecisions.ts`. The newest entry must name the closure hash from `worldTypeSnapshot.test.ts`; the readable closure is `src/lib/__snapshots__/world.types.txt`.
+
+**Not verified**
+- The worlds-wip notes describe the gate: the section "Which apps can open a world" is written in `worlds-wip/README.md`, but the ticket hook blocks commits outside the worktree, so it is uncommitted in that repo.
+
+**For you**
+- Confirm the world format table matches your memory of which releases broke older readers (the spec's format table).
+- Commit the `worlds-wip/README.md` section "Which apps can open a world" in GitHub Desktop.

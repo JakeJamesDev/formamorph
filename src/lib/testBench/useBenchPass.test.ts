@@ -5,7 +5,6 @@ import { act, renderHook } from '@testing-library/react';
 import type { Entity, WorldOverview } from '@/types';
 import { measurePublishBytes } from '@/lib/publishLimits';
 import { worldPublishPayload } from '@/lib/publishPayload';
-import { APP_VERSION } from '@/lib/version';
 import { createBenchReplier } from './benchPass';
 import { createWorldMirror, type WorldPatch } from './worldMirror';
 import { PASS_DEBOUNCE_MS, useBenchPass } from './useBenchPass';
@@ -91,15 +90,15 @@ describe('useBenchPass', () => {
     expect(result.current.bytes).not.toBeNull();
   });
 
-  it('measures the content a publish sends: the stored copy, version stamped, tags included', async () => {
+  it('measures the content a publish sends: stamped, tags included', async () => {
     withWorker();
     const { result } = renderHook(() => useBenchPass(clean));
     await vi.waitFor(() => expect(result.current.bytes).not.toBeNull(), { timeout: 10_000 });
 
-    // A world with no tags publishes `"tags":[]` in its overview, and the stored copy carries `version`. The
-    // server counts both, so the editor's bare world is the wrong thing to measure.
-    expect(result.current.bytes).toBe(measurePublishBytes(worldPublishPayload({ version: APP_VERSION, ...clean }).contentData));
-    expect(result.current.bytes).not.toBe(measurePublishBytes(worldPublishPayload(clean).contentData));
+    // A world with no tags publishes `"tags":[]` in its overview, plus the stamp fields. The server counts
+    // both, so the editor's bare world is the wrong thing to measure.
+    expect(result.current.bytes).toBe(measurePublishBytes(worldPublishPayload(clean).contentData));
+    expect(result.current.bytes).not.toBe(measurePublishBytes(clean));
   });
 
   it('holds the previous answer until the edits stop, then makes one pass for the burst', async () => {

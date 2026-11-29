@@ -27,6 +27,7 @@ import { firstRoutine } from './entityKind';
 import { migrateGalleriesToMediaList } from './mediaGallery';
 import { migrateOtherImagesToMediaList } from './mediaImages';
 import { migrateSoundsToMediaList } from './mediaSounds';
+import { withoutStamp } from './contentStamp';
 import { foldMemoryChanges, type TextRewrite } from './turnTextEdits';
 
 /** Current app version, derived from package.json (see vite.config.js `define`). User-managed. */
@@ -923,7 +924,7 @@ function migrateStatScripts(world: Record<string, unknown>): void {
  * this load-time path, never autonomously re-persisted.
  */
 export function migrateWorld(raw: unknown): World {
-  const world = { ...(raw as Record<string, unknown>) };
+  const world = withoutStamp(raw);
   foldDictionaryIntoBooks(world);
   migrateDictionaryKeys(world);
   migrateEntityGalleries(world);

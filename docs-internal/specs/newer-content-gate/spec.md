@@ -179,6 +179,38 @@ A dev build stamps a new format only when its content uses a new shape. So a wor
 **WIP worlds**
 - The worlds-wip repo's notes record the gate. A world saved on a dev build passes released apps unless it uses a shape whose format moved on main. A breaking change that lands as an unconditional migration moves every world the dev build saves, so bundled-world publishes wait for the release from then on.
 
+## World Format Table
+
+One format per release that broke the prior release's reader (ticket 01's audit, Q40–Q44). "Misread" names the prior release's reader. Signals live in `src/lib/worldFormat.ts`, with one fixture per signal in `src/lib/__fixtures__/world-formats.json`.
+
+| Format | Release | Shape change | Misread at the prior release | Signal |
+|---|---|---|---|---|
+| 1 | 2.17.0 | Baseline: everything v2.17.0 reads, 2.18's content links included | — | none |
+| 2 | 2.19.0 | Stat code on the by-name sandbox: `self`, `stats['X']`, `placeholders`, `traits` | v2.18.0 `statCodeExecutor.ts:124` injects only a `stats` array, so the new code throws | script text, comments stripped (Q43) |
+| 3 | 3.0.0 | Opening cue moves into `openings[]`; `{{user}}` becomes a Player Name chip | v2.19.0 `openingCue.ts:18` reads only `openingCue` and falls back to the default; `placeholders.ts:52` leaves `{{user}}` literal | non-empty `openings`; `{{user}}` in text (Q43) |
+| 4 | 3.1.0 | Connection legs `{a, b, aToB, bToA}`; persona setting split; `exclusive` becomes pick counts; Blueprints | v3.0.1 `locationGraph.ts:71` reads `from`/`to`; `personaPick.ts:8`; `traitSections.ts:68`; `traitSections.ts:41` offers Blueprints originals | leg keys; `startPersona` or `allowedPersonas: 'world'`; `minPicks`/`maxPicks`; `system: 'blueprints'` or `blueprintId` |
+| 5 | 3.2.0 | Stat-code routes: `clock.*`, `entities`, `dictionaries`, `persona` | v3.1.2 `statCodeExecutor.ts:611` declares only the flat clock names | script text (Q43) |
+| 6 | 3.2.3 | `requires` becomes rows `{ all: [...] }` | v3.2.2 `traitGates.ts:180` switches on `kind`, so a row never holds | a `requires` item with `all` and no `kind` |
+| 7 | 3.3.0 | Entity gallery objects; Condition `bearer` becomes `owner`; `stat` Condition; Blueprints stats | v3.2.3 `entityImages.ts:17` keeps strings only; `traitGates.ts:194` reads `bearer`; `traitGates.ts:199` sends `stat` to a group lookup; `GameDataContext.tsx:388` | object in `entity.images`; `owner` on a Condition; `kind: 'stat'`; Blueprints `statGroups` |
+| 8 | 3.3.1 | Stat code boxes become `scripts[]`, on stats and stat-link overrides | v3.3.0 `statCodeTiming.ts:37` reads only the two boxes | `scripts` on a stat or a stat-link override |
+| 9 | 3.4.0 | Script API: `memories.*`, `entities[x].diary()`, `player.input` | v3.3.3 `statCodeExecutor.ts:1155` and `:1237` lack the new names | script text (Q43) |
+| 10 | 3.5.0 | `time` Condition; location galleries; Avatar store | v3.4.0 `traitGates.ts:337`; `imageSlots.ts:33` reads `backgroundImage`; `GameDataContext.tsx:400` | `kind: 'time'`; `location.images`; `vrmStore`, `legacyVrmFallback` or `vrmPick` |
+| 11 | 3.6.0 | `item` Condition | v3.5.2 `traitGates.ts:349` treats it as a group | `kind: 'item'` with `status` |
+| 12 | 3.7.0 | Stat bindings become `{ name }` objects; entity kinds with Starts | v3.6.2 `bodyMorphs.ts:60` keys "[object Object]"; `entityPresence.ts:19` reads only `locations` | a binding object; entity `kind` or `starts` |
+| 13 | 3.8.0 | Media List links; Routines and the `away` action; `option` Condition; script renames | v3.7.0 `entityImages.ts:14` drops slots without `data`; `entityKind.ts:34` reads top-level `starts`; `positionEngine.ts:105` throws on `away`; `traitGates.ts:400`; `statCodeExecutor.ts:213` | a `mediaId`; `entity.routines`; `kind: 'option'`; script text (Q43) |
+| 14 | 3.9.0 | `weather` and `opening` Conditions; Not on a time Condition; Layered Images; mask entries | v3.8.0 `traitGates.ts:450` and `:456`; `mediaList.ts:95` drops entries without `data`; `mediaEntries.ts:20` | those kinds; `not` on `time`; a `layered` or `mask` entry, or a `layered` slot |
+
+No signal, accepted (Q44). Content that uses only these stamps the lower format, and the prior release plays it slightly differently:
+
+| Release | Change |
+|---|---|
+| 3.3.0 | `matchWholeWords` also applies to regex keywords |
+| 3.4.0 | Persona `startingLocationId` dropped; a persona's locations become its starts |
+| 3.5.0 | A world with no Avatars turns 3D on in 3.4.0 |
+| 3.7.0 | `nearbyUsesConnections` dropped; Connections always count toward Nearby |
+
+Empty lists never signal: an empty gallery or Routines list reads the same on the prior release. Not breaks: 2.19.0 `beforeCode` (an added field 2.18 skips), 3.9.0 `migrateAllowedPersonas` (3.8.0 reads the absent field as Any, which matches 3.9). Plain optional additions in every release are left out. The audit notes, with file and line per tag and every candidate judged not a break, are in `world-format-audit.md` beside this spec.
+
 ## Testing Decisions
 
 - Tests check outcomes at the boundaries: what a player sees and what is stored, never a module's internals.

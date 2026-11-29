@@ -4,6 +4,7 @@ import { describeError, showErrorDetails } from '@/lib/errorDetails';
 import { filesFrom } from '@/lib/filesFrom';
 import { linkToast } from '@/lib/linkToast';
 import { DISK_WRITE_CAUSE, isDiskWriteError, isQuotaError } from '@/lib/saveFailureToast';
+import { NEWER_CONTENT_ERROR } from '@/lib/contentFormat';
 
 /**
  * Shared bits of the multi-file import handlers (worlds, characters, dictionaries, saves), which all follow
@@ -62,7 +63,9 @@ export function storageCause(error: unknown, noun: ImportNoun): string {
 
 /** The written cause for a world file that failed before storing: its content, or the read itself. */
 export function worldFileCause(error: unknown): string {
-  const name = (error as { name?: unknown } | null)?.name;
+  const { name, message } = (error ?? {}) as { name?: unknown; message?: unknown };
+  // A worker's error arrives as a plain Error that keeps only its name and message.
+  if (name === NEWER_CONTENT_ERROR && typeof message === 'string') return message;
   return name === 'SyntaxError' || name === 'InvalidWorldDataError'
     ? "This isn't a valid world file."
     : 'Formamorph cannot read this file.';

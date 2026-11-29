@@ -7,6 +7,7 @@ import { DEFAULT_WORLDS, tombstoneDefaultWorld } from '@/lib/defaultWorlds';
 import { acceptAgeGate } from '@/lib/ageGate';
 import { closeErrorDetails, getErrorDetailsState } from '@/lib/errorDetails';
 import WorldStorageService from '@/services/WorldStorageService';
+import { READABLE_FORMATS } from '@/lib/contentFormat';
 
 vi.mock('react-toastify', () => ({
   toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn(), warning: vi.fn() },
@@ -69,6 +70,33 @@ describe('importing worlds from the Main Menu', () => {
     importFiles(worldFile('Fenwick Reach'));
 
     await waitFor(async () => expect(await libraryNames()).toContain('Fenwick Reach'));
+  });
+
+  it('refuses a world file in a newer format and stores nothing', async () => {
+    renderMainMenu();
+    await screen.findByRole('radio', { name: 'Worlds' });
+    const before = await libraryNames();
+    const newer = { ...JSON.parse(await worldFile('Far Shore').text()), formamorphKind: 'world', format: READABLE_FORMATS.world + 1, appVersion: '9.0.0' };
+
+    importFiles(new File([JSON.stringify(newer)], 'Far Shore.json', { type: 'application/json' }));
+
+    const report = await toastReport(toast.error);
+    expect(report.lines).toEqual(["Couldn't import Far Shore.json.", 'This world needs a newer Formamorph.']);
+    expect(await libraryNames()).toEqual(before);
+  });
+
+  it('imports a released file with a version and no format, stored without a stamp', async () => {
+    renderMainMenu();
+    await screen.findByRole('radio', { name: 'Worlds' });
+    const released = { ...JSON.parse(await worldFile('Old Harbor').text()), formamorphKind: 'world', version: '3.8.0' };
+
+    importFiles(new File([JSON.stringify(released)], 'Old Harbor.json', { type: 'application/json' }));
+
+    await waitFor(async () => expect(await libraryNames()).toContain('Old Harbor'));
+    const row = (await WorldStorageService.getWorldMetadata()).find((w) => w.name === 'Old Harbor')!;
+    const stored = await WorldStorageService.getWorldData(row.id);
+    expect(stored).not.toHaveProperty('format');
+    expect(stored).not.toHaveProperty('formamorphKind');
   });
 
   it('names a lone malformed file and its cause, and keeps the parser text in View Details', async () => {

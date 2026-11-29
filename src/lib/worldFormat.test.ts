@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import fixtures from './__fixtures__/world-formats.json';
+import { WORLD_FORMAT, WORLD_FORMATS, detectWorldFormat } from './worldFormat';
+import { migrateWorld } from './version';
+import { stampContent } from './contentFormat';
+
+const { cases } = fixtures as { cases: Array<{ format: number; signal: string; world: Record<string, unknown> }> };
+
+describe('the world detector', () => {
+  it.each(cases.map((c) => [c.format, c.signal, c.world] as const))('detects format %i from its %s', (format, _signal, world) => {
+    expect(detectWorldFormat(world)).toBe(format);
+  });
+
+  it('has a fixture for every signal of every format', () => {
+    const covered = new Set(cases.map((c) => `${c.format}:${c.signal}`));
+    const missing = WORLD_FORMATS.flatMap((entry) => entry.signals.map((s) => `${entry.format}:${s.name}`)).filter((key) => !covered.has(key));
+    expect(missing).toEqual([]);
+  });
+
+  it('numbers its formats 1 up with no gap, and every format past 1 has a signal', () => {
+    expect(WORLD_FORMATS.map((entry) => entry.format)).toEqual(Array.from({ length: WORLD_FORMAT }, (_, i) => i + 1));
+    expect(WORLD_FORMATS.slice(1).filter((entry) => !entry.signals.length)).toEqual([]);
+  });
+
+  it('reads content with no signal as format 1', () => {
+    expect(detectWorldFormat({ worldOverview: { name: 'W' }, entities: [], stats: [] })).toBe(1);
+    expect(detectWorldFormat(null)).toBe(1);
+  });
+
+  it('ignores the macro inside embedded image data', () => {
+    expect(detectWorldFormat({ worldOverview: { name: 'W', thumbnail: 'data:text/plain,{{user}}' } })).toBe(1);
+  });
+});
+
+describe('the stamp a saved world carries', () => {
+  // A world in 3.8's shape: a Media List link, nothing 3.9 added.
+  const shapedFor38 = {
+    version: '3.8.0',
+    worldOverview: { name: 'Harbor', description: '', mediaList: { m: { id: 'm', name: 'Cover', kind: 'image', data: 'data:image/png;base64,AA' } }, thumbnail: { mediaId: 'm' } },
+    stats: [], statUpdates: [], traits: [], dictionaries: [], locations: [],
+    entities: [{ id: 'e', name: 'Wren', kind: 'unique', routines: [{ id: 'r', starts: [] }] }],
+  };
+
+  it("is 3.8's world format for a world that uses nothing newer, after this app migrates it", () => {
+    const stamped = stampContent('world', migrateWorld(shapedFor38));
+    const release38 = WORLD_FORMATS.find((entry) => entry.release === '3.8.0')!.format;
+    expect(stamped.format).toBe(release38);
+    expect(stamped.format).toBeLessThan(WORLD_FORMAT);
+  });
+});

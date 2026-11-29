@@ -58,7 +58,8 @@ describe('useWorldExport', () => {
     expect(promptWorld).toHaveBeenCalledWith(world);
     expect(screen.queryByText('Linked Images')).not.toBeInTheDocument();
     expect(vi.mocked(downloadBlob).mock.calls[0][1]).toBe('Sedge Landing.json');
-    expect(exported()).toMatchObject({ formamorphKind: 'world', version: APP_VERSION });
+    expect(exported()).toMatchObject({ formamorphKind: 'world', format: expect.any(Number), appVersion: APP_VERSION });
+    expect(exported()).not.toHaveProperty('version');
     // The world's own id never rides along in the exported file — imports re-mint it.
     expect(exported()).not.toHaveProperty('id');
   });

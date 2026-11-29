@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { worldPublishPayload } from './publishPayload';
 import { buildPublishBody } from './publishBody';
 import { worldMarkPicks } from './markPicks';
+import { APP_VERSION } from './version';
 import type { Entity, EntityGroup, GalleryLink, LayeredMediaEntry, MediaLayer, MediaList, Stat, StatRequirement, TraitRequirementRow, World } from '@/types';
 
 // The real picker, wrapped so one test can make it throw.
@@ -72,7 +73,10 @@ describe('a world publish’s mark picks', () => {
   it('leaves the content byte-equal to the world it publishes', () => {
     const w = world([entity('ash', [{ mediaId: 'rig' }])]);
     const payload = worldPublishPayload(w);
-    expect(JSON.stringify(payload.contentData)).toBe(JSON.stringify({ ...w, worldOverview: { ...w.worldOverview, tags: [] } }));
+    const { formamorphKind, format, appVersion, ...content } = payload.contentData as Record<string, unknown>;
+    expect({ formamorphKind, format, appVersion }).toEqual({ formamorphKind: 'world', format: 14, appVersion: APP_VERSION });
+    const { version: _stored, ...authored } = w;
+    expect(JSON.stringify(content)).toBe(JSON.stringify({ ...authored, worldOverview: { ...w.worldOverview, tags: [] } }));
   });
 
   it('still publishes, with no picks, when working them out throws', () => {

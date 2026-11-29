@@ -1,0 +1,12 @@
+/**
+ * Every decision on a change to the `World` type closure, oldest first. The type snapshot test fails until the
+ * newest entry names the closure's current hash. A change that breaks a prior release's reader records the
+ * new world format, with its signals in `worldFormat`; any other change records `additive`.
+ */
+export type WorldTypeDecision =
+  | { hash: string; decision: 'baseline' | 'additive'; note: string }
+  | { hash: string; decision: 'format'; format: number; note: string };
+
+export const WORLD_TYPE_DECISIONS: readonly WorldTypeDecision[] = [
+  { hash: '02d491ff8ddb97b9', decision: 'baseline', note: 'The 3.9.0 shape, world format 14.' },
+];

@@ -1,0 +1,187 @@
+/**
+ * The world detector: the lowest world format whose shape a raw world uses. One entry per release that broke
+ * the reader of the release before it; the evidence for each is the spec's world format table. Signals read
+ * raw JSON of any age, before `migrateWorld`, so each one tests only the new shape its release wrote.
+ */
+
+/** What one walk of a raw world collects for the signals. */
+interface WorldShape {
+  /** Every object in the tree, with the key that holds it (an array item takes its array's key). */
+  objects: Array<{ key: string; value: Record<string, unknown> }>;
+  /** Every Condition: the object items of a requirement row's `all` list. */
+  conditions: Record<string, unknown>[];
+  /** Every script and stat-code text. */
+  code: string[];
+  /** Whether authored text holds the Player Name macro. */
+  userMacro: boolean;
+  overview: Record<string, unknown>;
+}
+
+interface WorldSignal {
+  /** What the release wrote, in a few words. */
+  name: string;
+  test: (shape: WorldShape) => boolean;
+}
+
+export interface WorldFormatEntry {
+  format: number;
+  /** The first release that reads this format. */
+  release: string;
+  signals: WorldSignal[];
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+
+const USER_MACRO = /\{\{\s*user\s*\}\}/i;
+const CODE_KEYS = new Set(['code', 'beforeCode']);
+
+function readShape(raw: Record<string, unknown>): WorldShape {
+  const shape: WorldShape = { objects: [], conditions: [], code: [], userMacro: false, overview: isRecord(raw.worldOverview) ? raw.worldOverview : {} };
+  const stack: Array<[string, unknown]> = [['', raw]];
+  while (stack.length) {
+    const [key, value] = stack.pop()!;
+    if (typeof value === 'string') {
+      if (CODE_KEYS.has(key)) shape.code.push(value);
+      else if (!shape.userMacro && !value.startsWith('data:') && USER_MACRO.test(value)) shape.userMacro = true;
+    } else if (Array.isArray(value)) {
+      for (const item of value) {
+        if (key === 'all' && isRecord(item)) shape.conditions.push(item);
+        stack.push([key, item]);
+      }
+    } else if (isRecord(value)) {
+      shape.objects.push({ key, value });
+      for (const [k, v] of Object.entries(value)) stack.push([k, v]);
+    }
+  }
+  return shape;
+}
+
+const someObject = (shape: WorldShape, test: (value: Record<string, unknown>, key: string) => boolean) =>
+  shape.objects.some(({ key, value }) => test(value, key));
+const someCondition = (shape: WorldShape, test: (c: Record<string, unknown>) => boolean) => shape.conditions.some(test);
+const conditionKind = (...kinds: string[]) => (shape: WorldShape) => someCondition(shape, (c) => kinds.includes(c.kind as string));
+const COMMENTS = /\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
+const someCode = (pattern: RegExp) => (shape: WorldShape) => shape.code.some((text) => pattern.test(text.replace(COMMENTS, '')));
+const listOf = (record: Record<string, unknown>, key: string): unknown[] => (Array.isArray(record[key]) ? record[key] as unknown[] : []);
+const nonEmpty = (v: unknown) => Array.isArray(v) && v.length > 0;
+
+/** Every world format, oldest first. Format 1 is the shape v2.17.0 reads and has no signal. */
+export const WORLD_FORMATS: readonly WorldFormatEntry[] = [
+  { format: 1, release: '2.17.0', signals: [] },
+  {
+    format: 2,
+    release: '2.19.0',
+    signals: [
+      { name: 'stat code on the by-name sandbox', test: someCode(/\bself\b|\bstats\s*\[\s*['"`]|\bstats\.(?!find\b|filter\b|map\b|forEach\b|some\b|every\b|reduce\b|length\b)[A-Za-z_$]|\bplaceholders\b|\btraits\b/) },
+    ],
+  },
+  {
+    format: 3,
+    release: '3.0.0',
+    signals: [
+      { name: 'Openings list', test: (s) => nonEmpty(s.overview.openings) || someObject(s, (o, key) => key === 'entities' && nonEmpty(o.openings)) },
+      { name: 'Player Name macro', test: (s) => s.userMacro },
+    ],
+  },
+  {
+    format: 4,
+    release: '3.1.0',
+    signals: [
+      { name: 'Connection legs', test: (s) => someObject(s, (o, key) => key === 'connections' && (typeof o.a === 'string' || typeof o.b === 'string' || 'aToB' in o || 'bToA' in o)) },
+      { name: 'persona setting split', test: (s) => s.overview.allowedPersonas === 'world' || 'startPersona' in s.overview },
+      { name: 'trait pick counts', test: (s) => someObject(s, (o, key) => key === 'traitGroups' && ('maxPicks' in o || 'minPicks' in o)) },
+      { name: 'Blueprints', test: (s) => someObject(s, (o, key) => ((key === 'traitGroups' || key === 'placeholderGroups') && o.system === 'blueprints') || (key === 'placeholders' && typeof o.blueprintId === 'string')) },
+    ],
+  },
+  {
+    format: 5,
+    release: '3.2.0',
+    signals: [{ name: 'stat code routes', test: someCode(/\b(clock|entities|dictionaries|persona)\s*[.[]/) }],
+  },
+  {
+    format: 6,
+    release: '3.2.3',
+    signals: [{ name: 'requirement rows', test: (s) => someObject(s, (o) => listOf(o, 'requires').some((row) => isRecord(row) && Array.isArray(row.all) && !('kind' in row))) }],
+  },
+  {
+    format: 7,
+    release: '3.3.0',
+    signals: [
+      { name: 'entity gallery objects', test: (s) => someObject(s, (o, key) => key === 'entities' && listOf(o, 'images').some(isRecord)) },
+      { name: 'Condition owner key', test: (s) => someCondition(s, (c) => 'owner' in c) },
+      { name: 'stat Condition', test: conditionKind('stat') },
+      { name: 'Blueprints stats', test: (s) => someObject(s, (o, key) => key === 'statGroups' && o.system === 'blueprints') },
+    ],
+  },
+  {
+    format: 8,
+    release: '3.3.1',
+    signals: [
+      { name: 'stat scripts', test: (s) => someObject(s, (o, key) => key === 'stats' && Array.isArray(o.scripts)) },
+      { name: 'stat link scripts', test: (s) => someObject(s, (o, key) => key === 'statLinks' && isRecord(o.overrides) && Object.values(o.overrides).some((side) => isRecord(side) && 'scripts' in side)) },
+    ],
+  },
+  {
+    format: 9,
+    release: '3.4.0',
+    signals: [{ name: 'script API names', test: someCode(/\bmemories\s*\.|\.diary\s*\(|\bplayer\s*\.\s*input\b/) }],
+  },
+  {
+    format: 10,
+    release: '3.5.0',
+    signals: [
+      { name: 'time Condition', test: conditionKind('time') },
+      { name: 'location galleries', test: (s) => someObject(s, (o, key) => key === 'locations' && nonEmpty(o.images)) },
+      { name: 'Avatar store', test: (s) => 'vrmStore' in s.overview || 'legacyVrmFallback' in s.overview || someObject(s, (o, key) => key === 'entities' && 'vrmPick' in o) },
+    ],
+  },
+  {
+    format: 11,
+    release: '3.6.0',
+    signals: [{ name: 'item Condition', test: (s) => someCondition(s, (c) => c.kind === 'item' && (c.status === 'owned' || c.status === 'equipped')) }],
+  },
+  {
+    format: 12,
+    release: '3.7.0',
+    signals: [
+      { name: 'stat binding objects', test: (s) => someObject(s, (o) => listOf(o, 'morphBindings').some(isRecord)) },
+      { name: 'entity kinds', test: (s) => someObject(s, (o, key) => key === 'entities' && (o.kind === 'generic' || o.kind === 'unique' || Array.isArray(o.starts))) },
+    ],
+  },
+  {
+    format: 13,
+    release: '3.8.0',
+    signals: [
+      { name: 'Media List links', test: (s) => someObject(s, (o) => typeof o.mediaId === 'string') },
+      { name: 'Routines', test: (s) => someObject(s, (o, key) => key === 'entities' && nonEmpty(o.routines)) },
+      { name: 'option Condition', test: conditionKind('option') },
+      { name: 'script API renames', test: someCode(/\bmemories\s*\.\s*append\b|\bitems\s*(?:\.\s*[A-Za-z_$][\w$]*|\[[^\]]*\])\s*\.\s*instances\b/) },
+    ],
+  },
+  {
+    format: 14,
+    release: '3.9.0',
+    signals: [
+      { name: 'weather and opening Conditions', test: conditionKind('weather', 'opening') },
+      { name: 'Not on a time Condition', test: (s) => someCondition(s, (c) => c.kind === 'time' && c.not === true) },
+      { name: 'Layered Images and masks', test: (s) => {
+        const list = s.overview.mediaList;
+        const entries = isRecord(list) ? Object.values(list) : [];
+        return entries.some((e) => isRecord(e) && (e.kind === 'layered' || e.kind === 'mask')) || someObject(s, (o, key) => key === 'images' && 'layered' in o);
+      } },
+    ],
+  },
+];
+
+/** The highest world format this app reads. */
+export const WORLD_FORMAT = WORLD_FORMATS[WORLD_FORMATS.length - 1].format;
+
+/** The lowest world format whose shape `raw` uses. Content with no signal is format 1. */
+export function detectWorldFormat(raw: unknown): number {
+  if (!isRecord(raw)) return 1;
+  const shape = readShape(raw);
+  for (let i = WORLD_FORMATS.length - 1; i > 0; i--) {
+    if (WORLD_FORMATS[i].signals.some((signal) => signal.test(shape))) return WORLD_FORMATS[i].format;
+  }
+  return 1;
+}
