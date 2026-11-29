@@ -1375,7 +1375,7 @@ export interface World {
   effectGroups?: EffectGroup[];
   /** The world's money, in order. The first is the Default. Absent = none. */
   currencies?: Currency[];
-  /** Authored Effects, in editor order. Absent = none. */
+  /** Authored Effects, in play order; the editor lists them in tree order. Absent = none. */
   effects?: Effect[];
   /** Equipment slots. Absent = none. */
   slots?: Slot[];

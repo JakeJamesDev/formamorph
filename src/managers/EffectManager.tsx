@@ -68,6 +68,7 @@ const EffectManager = ({ effect, tab, onTabChange, focusField }: {
   const writeStats = (statRows: EffectStatRow[]) => onChange({ ...effect, statRows });
   const writeTraits = (traitRows: EffectTraitRow[]) => onChange({ ...effect, traitRows });
   const updateStat = (index: number, patch: Partial<EffectStatRow>) => writeStats(effect.statRows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+  const updateTrait = (index: number, patch: Partial<EffectTraitRow>) => writeTraits(effect.traitRows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
 
   return (
     <PanelTabs
@@ -188,7 +189,7 @@ const EffectManager = ({ effect, tab, onTabChange, focusField }: {
               <div key={row.id} className="flex flex-wrap items-center gap-2">
                 <TraitSelect
                   traitId={row.traitId} frame={fieldFrame('traitRows', row.id, 'traitId')}
-                  onChange={(traitId) => writeTraits(effect.traitRows.map((r, i) => (i === index ? { ...r, traitId } : r)))}
+                  onChange={(traitId) => updateTrait(index, { traitId })}
                 />
                 <Button variant="ghost" size="icon" aria-label="Remove Trait" onClick={() => writeTraits(effect.traitRows.filter((_, i) => i !== index))}>
                   <Trash2 className="h-4 w-4" />
