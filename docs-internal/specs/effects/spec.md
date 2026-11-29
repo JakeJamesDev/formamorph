@@ -136,6 +136,18 @@ A new world entry, the **Effect**: a named condition that an entity holds for a 
 
 - All labels, hints and help text come from a facts list written per the Writing Guide. The glossary gains **Effect**, **Effect Copy** and **Stack Mode** entries.
 
+**Ticket 01 rulings**
+
+- R1. 01's Effect fields: id, name, description, default duration (the item duration shape, stored in hours; the editor takes hours and minutes), stat rows (id, stat, facet, amount), trait rows (id, trait). Tickets 03–07 add their own fields. An absent field reads as Refresh, visible, told, no tags.
+- R2. Items apply Effects through their own list of apply rows (id, Effect, optional duration override), edited in After Use. It is not a new kind inside the stat rows. No override means the Effect's default duration.
+- R3. The ledger keys by stat owner, as the item ledger does: an entity id, or for the player the played entity that holds stats. Effects never move global stats.
+- R4. Trait rows are live in 01. They hold the trait on the holder through the item grant path: the holder's own tree, and an Automatic trait is refused with a diagnostic.
+- R5. Turn Commit placement: the commit context gains the authored Effects, the ledger and entity stats. `computeTurnCommit` runs expiry at the elapsed clock time, after code clock writes, and returns the settled ledger, stats, log lines and diagnostics. The view lands them before the inventory settle. This turn's applications run inside the inventory settle, which calls the Effect settle.
+- R6. The save holds the ledger as an optional game state field. Min, max and regen derive through an Effect delta on each stat, beside the item delta.
+- R7. The Effects manager is a system node inside the Items tab, like Currencies and Equipment. It reuses the item row editors, so it adds no new visual pattern.
+- R8. 01 records `additive` in the world type decisions: both fields are plain additions an older reader skips (the newer-content-gate break rule). Ticket 02 records the new world format, because removing timed rows from items is a change a 3.9 reader misreads.
+- R9. Log lines read "<Effect> started" and "<Effect> ended", with the stat delta lines under the Effect's name. The Effects section is one list of Effect Copies and old timed rows, soonest end first.
+
 ## Testing Decisions
 
 A good test drives the module through its public input and checks its output: ledger, stats, log lines. It never reaches into internal helpers. Every guard is proven by reinstating the bug and watching the test fail.
