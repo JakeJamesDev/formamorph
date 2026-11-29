@@ -38,6 +38,15 @@ const directSyncAppModules = {
   },
 }
 
+// The fs module cache keys a file by its own source, so a cached glob misses added and removed files.
+// Vitest skips only the literal `import.meta.glob(`, which a type argument (`glob<string>(`) slips past.
+const uncacheGlobImporters = {
+  name: 'uncache-glob-importers',
+  configureVitest({ defineCacheKeyGenerator }) {
+    defineCacheKeyGenerator(({ sourceCode }) => (/import\.meta\.glob\b/.test(sourceCode) ? false : undefined))
+  },
+}
+
 // VITE_FM_HOLD_UPDATES=1: queue every HMR update and full reload per page until that page sends
 // fm:apply-held (the banner in src/lib/dev/heldUpdatesBanner.ts).
 const holdUpdates = {
@@ -149,7 +158,7 @@ const shippedWorlds = shipBundledWorlds(import.meta.dirname)
 const notices = shipNotices(import.meta.dirname)
 
 export default defineConfig({
-  plugins: [react(), directSyncAppModules, holdUpdates, docsIndexMarkdown, whatsNewSummary, whatsNewRecent, sharedCjs, shippedWorlds, stripSeededWorlds(), bundledWorldHashes(shippedWorlds.api.shippedText), notices, stashSourceMaps(), bundledAvatarCheck(), bundledWorldImportCheck(), espeakCheck(), corefDevManifest(import.meta.dirname), remoteOrtRuntime(ortDist, process.env.FORMAMORPH_BUILD === 'web')],
+  plugins: [react(), directSyncAppModules, holdUpdates, uncacheGlobImporters, docsIndexMarkdown, whatsNewSummary, whatsNewRecent, sharedCjs, shippedWorlds, stripSeededWorlds(), bundledWorldHashes(shippedWorlds.api.shippedText), notices, stashSourceMaps(), bundledAvatarCheck(), bundledWorldImportCheck(), espeakCheck(), corefDevManifest(import.meta.dirname), remoteOrtRuntime(ortDist, process.env.FORMAMORPH_BUILD === 'web')],
   cacheDir: process.env.E2E_SYNC_APP ? path.resolve(import.meta.dirname, 'node_modules/.vite-sync-app') : devCacheDir,
   base: './',
   // Maps for reading crash stacks; stashSourceMaps moves them out of the shipped output.
