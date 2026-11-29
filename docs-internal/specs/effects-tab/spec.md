@@ -1,6 +1,7 @@
 # Spec: Effects Tab
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-11-29: tickets 01–02, last landing 82dc29729. Review: spec text corrected; closed with a gap: rendered drag-into-group and nest tests are helper-only (Testing Decisions, seam 1). Closed red: lint fails on 31 errors, all in worlds-wip; tests fail 9 in 6 docs files from a stale Vitest module cache, and those files pass with the cache off.
 Spec session: effects-tab — spec
 
 Follows the closed Effects spec (`docs-internal/specs/effects/`). Its rulings stand; this spec owns only the rulings below. Combat-wide rulings live in `docs-internal/designs/combat/design.md`.
@@ -21,7 +22,7 @@ Follows the closed Effects spec (`docs-internal/specs/effects/`). Its rulings st
 - Q12. No Test Bench rule or finding names an Effect yet. The Effects tab joins the bench's reveal sections so a later finding can land there; no new rule.
 - Q13. The Effect element icon is the Hourglass the pinned row used.
 - Q14. The After Use hint names both the tab and its section, so it reads clearly from the Item panel's own Effects tab. Final wording follows the Writing Guide.
-- Q15. Changelog: no new line. The ticket writes no fragment; the spec session rewrites the two unreleased lines that place Effects in the Items tab, on main, right after the landing.
+- Q15. Changelog: no new line. The ticket writes no fragment; the spec session rewrites the three unreleased lines that place Effects in the Items tab, on main, right after the landing.
 - Q16. The undo and redo reveal opens the Effects tab for an Effect change. Items stays out of this effort.
 - Q17. Effect fields keep their current controls (plain name input with the rename offer, no placeholder name field); only their layout changes.
 - Q18. Groups in Simple mode match Items: Add Group shows only in Advanced, and existing groups still show in the tree.
@@ -86,10 +87,10 @@ Effects get their own **Effects** tab in a new **Combat** section of the World E
 - **Data shape.** `World` gains optional `effectGroups: EffectGroup[]` (absent = none). `EffectGroup` has `id`, `name`, `parentId` (null = top level) and optional `order`. `Effect` gains optional `groupId` (null or absent = top level) and optional `order`. GameDataContext gains `effectGroups`, its setter and an add-group action, as for items.
 - **No migration code.** Effects are not in a released build, so the new fields need no compat or migration. A world without them loads with every Effect at the top level, in its current order.
 - **Item hint link.** The After Use Effects hint on the Item panel's Effects tab links to the Effects tab, using the editor's existing in-editor navigation.
-- **Navigation targets.** The code-use reveal and the find bar resolve an Effect to the `effects` tab, the Effect's id and the right detail tab (`scripts` for script uses). The Test Bench's Effect targets point to the new tab.
+- **Navigation targets.** The code-use reveal and the find bar resolve an Effect to the `effects` tab, the Effect's id and the right detail tab (`scripts` for script uses). The Test Bench's reveal sections include the Effects tab, for a later Effect finding (Q12). The undo and redo reveal opens it too (Q16).
 - **Dev routes and surfaces.** The `effects` World Editor tab and its three panel tabs get dev-router entries and surface labels. The authoring tour needs no new step; any step that names the Items tab for Effects changes to the new tab.
 - **Docs.** The glossary entry for Effect stops saying Effects live in the Items tab. The wiki's Items page drops the Effects section, and a World Editor page for Effects takes it. The world format page documents `effectGroups`, `groupId` and `order`.
-- **Changelog.** Effects are unreleased, so this folds into the existing In Progress Effects entry rather than adding one (Q15).
+- **Changelog.** Effects are unreleased, so the tab move folds into the existing In Progress Effects lines rather than adding one (Q15). Groups are a new capability and get their own line under Effects.
 
 ## Testing Decisions
 
