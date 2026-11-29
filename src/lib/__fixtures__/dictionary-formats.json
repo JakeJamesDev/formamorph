@@ -1,0 +1,9 @@
+{
+  "about": "One raw dictionary per dictionary-format signal, as a library record or listing holds it. Each detects as exactly its format. Shared with the server's detector port.",
+  "cases": [
+    { "format": 1, "signal": "baseline", "dictionary": { "id": "d", "name": "Lore", "entries": [{ "id": "x", "name": "Fen", "key": ["fen"], "value": "A marsh.", "useRegex": true, "matchWholeWords": true }], "placeholders": [{ "id": "p", "name": "Mood", "values": [{ "id": "v", "text": "calm" }] }] } },
+    { "format": 2, "signal": "3:Player Name macro", "dictionary": { "id": "d", "name": "Lore", "entries": [{ "id": "x", "name": "Fen", "key": ["fen"], "value": "{{user}} grew up here." }] } },
+    { "format": 3, "signal": "4:Blueprints", "dictionary": { "id": "d", "name": "Lore", "entries": [], "sharedPlaceholders": [{ "id": "p", "name": "Mood", "blueprintId": "b", "values": [] }] } },
+    { "format": 3, "signal": "4:Character Name macro", "dictionary": { "id": "d", "name": "Lore", "entries": [{ "id": "x", "name": "Fen", "key": ["fen"], "value": "{{char}} knows the fen." }] } }
+  ]
+}

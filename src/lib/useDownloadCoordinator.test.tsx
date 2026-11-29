@@ -18,6 +18,7 @@ type CatalogContent = {
   dictionaries?: unknown[];
   /** An add-on's own content comes back through the same fetch, and names itself rather than a world. */
   name?: string;
+  format?: number;
 };
 const fetchCatalogContent = vi.fn(
   async (..._a: unknown[]): Promise<CatalogContent> => ({ worldOverview: { tags: ['t'], thumbnail: 'data:img' } }),
@@ -681,6 +682,54 @@ describe('useDownloadCoordinator', () => {
       expect(fetchDependencyContent).not.toHaveBeenCalled();
       expect(result.current.worlds).toHaveLength(0);
       expect(requestClientUpdate).toHaveBeenCalledWith({ feature: 'This world', minVersion: '' });
+    });
+
+    it('refuses a readable world whose required source is in a newer format, before any source installs', async () => {
+      fetchCatalogContent.mockResolvedValue({ worldOverview: { tags: ['t'] } } as CatalogContent);
+      fetchDependencies.mockResolvedValue([
+        { id: 'dep-1', status: 'ok', listing: { _id: 'dep-1', name: 'Guide', kind: 'entity', updated_at: 'T9' } },
+        { id: 'dep-2', status: 'ok', listing: { _id: 'dep-2', name: 'Lore', kind: 'dictionary', updated_at: 'T9' } },
+      ]);
+      fetchDependencyContent
+        .mockResolvedValueOnce({ name: 'Guide' })
+        .mockResolvedValueOnce({ name: 'Lore', entries: [], format: READABLE_FORMATS.dictionary + 1 });
+      const { result } = renderHook(() => useHarness([]));
+
+      await act(async () => { await result.current.coord.handleDownloadWorld(remote); });
+
+      expect(saveDownloadToLibrary).not.toHaveBeenCalled();
+      expect(storeWorld).not.toHaveBeenCalled();
+      expect(result.current.worlds).toHaveLength(0);
+      expect(requestClientUpdate).toHaveBeenCalledWith({ feature: 'This dictionary', minVersion: '' });
+    });
+
+    it('refuses a newer-format add-on alone and installs the world and the rest', async () => {
+      const real = await vi.importActual<typeof import('./contentFormat')>('./contentFormat');
+      const gated = async (kind: LibraryKind, content: LinkableContent, listing: DownloadedListing): Promise<InstalledSource> => {
+        real.assertReadable(kind, content);
+        return { sourceId: listing.sourceId, libraryId: `lib-${listing.sourceId}`, name: listing.name ?? 'Source', revision: 'R1' };
+      };
+      saveDownloadToLibrary.mockImplementationOnce(gated).mockImplementationOnce(gated);
+      fetchAddons.mockResolvedValue([
+        { _id: 'add-1', name: 'Extra', kind: 'entity', reviewState: 'approved' },
+        { _id: 'add-2', name: 'More', kind: 'entity', reviewState: 'approved' },
+      ]);
+      fetchCatalogContent
+        .mockResolvedValueOnce({ worldOverview: { tags: ['t'] } })
+        .mockResolvedValueOnce({ name: 'Extra', format: READABLE_FORMATS.entity + 1 })
+        .mockResolvedValueOnce({ name: 'More' });
+      const { result } = renderHook(() => useHarness([]));
+
+      await act(async () => {
+        await result.current.coord.handleDownloadWorld(remote, { addons: [{ id: 'add-1', name: 'Extra' }, { id: 'add-2', name: 'More' }] });
+      });
+
+      await waitFor(() => expect(result.current.coord.pendingDownload).not.toBeNull());
+      expect(result.current.worlds).toHaveLength(1);
+      expect(result.current.coord.pendingDownload?.failures)
+        .toEqual([{ id: 'add-1', name: 'Extra', message: 'This entity needs a newer Formamorph.' }]);
+      expect(saveDownloadToLibrary.mock.calls.map((call) => call[2].sourceId)).toEqual(['add-1', 'add-2']);
+      expect(requestClientUpdate).not.toHaveBeenCalled();
     });
 
     const lockedCopy = (dirty: boolean): WorldRecord => ({

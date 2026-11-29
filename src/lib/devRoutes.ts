@@ -331,5 +331,7 @@ export const DEV_MODAL_TABS = {
 // `fixture=lockedWorld` on a fresh page load stores a world in a newer format, so the library shows its locked tile
 // (`#dev?view=mainMenu&fixture=lockedWorld`, `devLockedWorld.ts`). `fixture=lockedSave` stores a save in a newer
 // format, so Load Game lists it locked under "The Glass Archive" (`devLockedSave.ts`).
+// `fixture=lockedComponents` does the same for an entity and a dictionary (`#dev?view=mainMenu&tab=entities&fixture=lockedComponents`,
+// `tab=dictionaries`).
 // Mid-game boot fixtures live in `devFixtures.ts` (`DEV_FIXTURES`); reached via `bootFixture(name)`.
 // `bundled-<world id>` starts a new game in a bundled world on its first Opening Narration (`fixture=bundled-sugarscape`).

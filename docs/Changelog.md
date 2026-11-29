@@ -30,6 +30,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **New mascot card, prompt preset, Tool pack and Formaquestion preset files don't open in older Formamorph versions.** Older files still import. A mascot card, preset or pack made by a newer Formamorph is now refused.
   - **Worlds that need a newer Formamorph show as locked tiles in your library, with an Update button.** Downloads refuse them, and restored backups keep them locked. A locked world opens once you update, and you can still delete it.
   - **Save files that need a newer Formamorph are refused at import, and such saves show as locked in Load Game.** A locked save offers Update, Export and Delete, and loads once you update.
+  - **Entities and dictionaries that need a newer Formamorph are refused at import and download, and show as locked tiles.** A world that requires one is refused whole, and such an add-on is skipped and reported. Entities and dictionaries you export or publish now record the oldest version that opens them.
 - **🛠️ Developer tooling**
   - **`narration-layout-probe.mjs` measures whether moving the changing scene blocks after history costs narration quality.** It replays captured requests in three layouts and reports the shared prefix between turns, reply metrics, and blind pairs for judging.
 

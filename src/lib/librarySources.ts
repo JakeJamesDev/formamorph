@@ -1,5 +1,7 @@
 import { randomUUID } from '@/lib/uuid';
 import { splitLibraryContent } from './contentAuthor';
+import { NewerContentError, assertReadable } from './contentFormat';
+import { withoutStamp } from './contentStamp';
 import { buildDictionaryFile } from '@/lib/dictionaryFile';
 import { buildEntityCardData } from '@/lib/entityFile';
 import type { TraitWorld } from '@/lib/portableTraits';
@@ -109,7 +111,7 @@ function summarize(kind: LibraryKind, record: LibraryStamps & { id: string; name
 /** How one kind reaches its own library. The two differ only in which service they go through and which
  *  extra field their picker row draws, so that difference lives here rather than at each call site. */
 const LIBRARIES: Record<LibraryKind, {
-  list: () => Promise<(LibraryStamps & { id: string; name: string })[]>;
+  list: () => Promise<(LibraryStamps & { id: string; name: string; lockedFormat?: number })[]>;
   load: (id: string) => Promise<LinkableContent>;
   store: (record: CommunityLink & { id: string; name: string; createdAt: string; data: LinkableContent; libraryDetails?: LibraryDetails; supporterCopy?: LibrarySupporterCopyMarker }) => Promise<void>;
   row: (meta: DictionaryMetadata & EntityMetadata) => Partial<LibraryItemSummary>;
@@ -128,9 +130,9 @@ const LIBRARIES: Record<LibraryKind, {
   },
 };
 
-/** Every item in one library, in stored order — the order the author already knows it in. */
+/** Every item in one library this app reads, in stored order — the order the author already knows it in. */
 export async function libraryItems(kind: LibraryKind): Promise<LibraryItemSummary[]> {
-  const list = await LIBRARIES[kind].list();
+  const list = (await LIBRARIES[kind].list()).filter((meta) => meta.lockedFormat === undefined);
   return list.map((meta) => ({
     ...summarize(kind, meta),
     ...LIBRARIES[kind].row(meta as DictionaryMetadata & EntityMetadata),
@@ -250,15 +252,18 @@ export async function saveDownloadToLibrary(
   kind: LibraryKind, content: LinkableContent, listing: DownloadedListing,
   libraryDetails?: LibraryDetails,
 ): Promise<InstalledSource> {
+  const readable = withoutStamp(assertReadable(kind, content)) as unknown as LinkableContent;
   const held = (await LIBRARIES[kind].list()).find((record) => record.sourceId === listing.sourceId);
   // An edited copy is kept exactly as it is, and the world's copy follows it. Replacing it here would
   // discard the player's own work with no warning; taking the source's version is an update review.
+  // An edited copy this app cannot read holds edits from a newer app, so it is neither replaced nor followed (Q54).
+  if (held?.dirty && held.lockedFormat !== undefined) throw new NewerContentError(kind, held.lockedFormat);
   if (held?.dirty) {
     return { sourceId: listing.sourceId, libraryId: held.id, name: held.name, revision: libraryRevision(held) };
   }
   const id = held?.id ?? randomUUID();
   const now = new Date().toISOString();
-  const shared = splitLibraryContent(await adoptListingVrm(kind, content), listing.authorName);
+  const shared = splitLibraryContent(await adoptListingVrm(kind, readable), listing.authorName);
   const data = { ...shared.content, id };
   const name = data.name?.trim() || listing.name?.trim() || 'Untitled';
   await LIBRARIES[kind].store({

@@ -44,6 +44,7 @@ import { buildMascotCardData } from './formaquestion/mascotCard';
 import { readMascotCard, storeMascotCard } from './formaquestion/mascotCardFile';
 import { useDeviceDownload } from './useDeviceDownload';
 import { coverData } from './mediaImages';
+import { READABLE_FORMATS } from './contentFormat';
 
 const worldListing = {
   _id: 'world-listing', id: 'world-listing', kind: 'world', name: 'Sedge Landing', listingChangelog: 'Website-only metadata',
@@ -135,6 +136,20 @@ describe('useDeviceDownload', () => {
     expect(payload.locations[0].backgroundImage).toBe('https://cdn.example/shore.webp');
     expect(coverData(migrateWorld(payload).worldOverview)).toBe('https://cdn.example/sedge.webp');
     expect(toast.success).toHaveBeenCalledWith('"Sedge Landing" downloaded');
+  });
+
+  it.each([
+    [worldListing, { worldOverview: { name: 'W' } }, 'world'],
+    [entityListing, { name: 'River Warden' }, 'entity'],
+    [dictionaryListing, { name: 'Harbor Terms', entries: [] }, 'dictionary'],
+  ] as const)('writes no file for a $2 listing in a newer format', async (listing, content, kind) => {
+    mocks.fetchCatalogContent.mockResolvedValue({ ...content, format: READABLE_FORMATS[kind] + 1 });
+    const { result } = renderHook(() => useDeviceDownload());
+
+    await act(async () => { await result.current.download(listing); });
+
+    expect(mocks.downloadBlob).not.toHaveBeenCalled();
+    expect(toastTexts(vi.mocked(toast.error)).join(' ')).toContain(`This ${kind} needs a newer Formamorph.`);
   });
 
   it('writes existing entity cards and dictionary files in their importable formats', async () => {

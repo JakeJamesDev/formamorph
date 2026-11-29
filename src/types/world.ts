@@ -1621,6 +1621,8 @@ export interface WorldMetadata extends CommunityLink {
 export interface DictionaryMetadata extends CommunityLink {
   id: string;
   name: string;
+  /** Set when this app cannot read the book: the format its content needs. Derived on every list, never stored. */
+  lockedFormat?: number;
   author?: string;
   libraryDetails?: LibraryDetails;
   /** The book's note, shown on the detailed library card. */
@@ -1646,6 +1648,8 @@ export interface LibraryDetails {
 export interface EntityMetadata extends CommunityLink {
   id: string;
   name: string;
+  /** Set when this app cannot read the entity: the format its content needs. Derived on every list, never stored. */
+  lockedFormat?: number;
   author?: string;
   /** The player-facing blurb, shown on the detailed library card — the same one a listing publishes. */
   description?: string;

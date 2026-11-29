@@ -101,7 +101,7 @@ export async function entityPublishPayload(entity: Entity, libraryDetails?: { au
     name: labelPlaceholders(entity.name, entity.placeholders, { letters: entityPlacementLetters(entity) }) || 'Unnamed Character',
     description: describePlaceholders(entity.playerDescription || entity.aiSummary || '', entity.placeholders),
     thumbnail: primary && await pictureFile(primary, io), // optional; the server supplies stand-in art
-    contentData: libraryDetails?.author ? { ...entity, author: libraryDetails.author } : entity,
+    contentData: stampContent('entity', libraryDetails?.author ? { ...entity, author: libraryDetails.author } : entity),
     tags: entity.tags ?? [],
   };
 }
@@ -114,7 +114,7 @@ export function dictionaryPublishPayload(book: Dictionary, libraryDetails?: { au
     name: book.name || 'Untitled Dictionary',
     description: describePlaceholders(book.description || '', book.placeholders),
     thumbnail: book.thumbnail || undefined, // optional; the server supplies stand-in art
-    contentData: libraryDetails?.author ? { ...book, author: libraryDetails.author } : book,
+    contentData: stampContent('dictionary', libraryDetails?.author ? { ...book, author: libraryDetails.author } : book),
     tags: book.tags ?? [],
   };
 }

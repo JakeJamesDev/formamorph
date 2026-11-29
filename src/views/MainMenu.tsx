@@ -25,7 +25,8 @@ import { clearLibraryModelPicks, deleteModelDescription, findModelUsage, type Mo
 import { clearUserDefaultAvatar, readUserDefaultAvatar, setUserDefaultAvatar } from '@/lib/defaultAvatar';
 import { toast } from 'react-toastify';
 import { toastError } from '@/lib/linkToast';
-import { offerNewerContentUpdate } from '@/lib/needsVersion';
+import { needsVersionText, offerContentUpdate, offerNewerContentUpdate } from '@/lib/needsVersion';
+import { NeedsVersion } from '@/components/NeedsVersion';
 import { withImportedWorldTools } from '@/lib/tools/worldTools';
 import { ThemedToastContainer } from '@/components/ThemedToastContainer';
 import 'react-toastify/dist/ReactToastify.css';
@@ -240,6 +241,13 @@ const FIRST_RUN_WORLD_ID = 'emberwatch';
 const WHATS_NEW_PREFETCH_MS = 4000;
 /** The import toasts' noun for a dictionary, a bare file or a card's lorebook. */
 const DICTIONARY_NOUN = { one: 'dictionary', many: 'dictionaries' };
+
+/** A library tile this app cannot read: the needs-version line and Update over the empty art, and no select. */
+const lockedTileProps = (kind: 'entity' | 'dictionary', format: number, compact?: boolean) => ({
+  placeholder: <NeedsVersion kind={kind} format={format} compact={compact} className="h-full w-full" />,
+  omitEmptyDescription: true,
+  omitEmptyTags: true,
+});
 
 
 /** The library's card-type tabs, with their icon + label, so the top switcher and the mobile bottom bar
@@ -2018,6 +2026,13 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
   const shownWorlds = isLoadingWorlds ? skeletonWorlds : worlds;
   const worldIds = useMemo(() => shownWorlds.map((world) => world.id as string), [shownWorlds]);
   const entityIds = useMemo(() => entities.map((entity) => entity.id), [entities]);
+  // A locked row shows only in its own grid (Q52), opens nothing, and offers Update in place of Check for Updates.
+  const checkUnlessLocked = (kind: 'entity' | 'dictionary', id: string, lockedFormat: number | undefined) => {
+    if (lockedFormat === undefined) void checkForUpdates(kind, id);
+    else offerContentUpdate(kind, lockedFormat);
+  };
+  const readableEntities = useMemo(() => entities.filter((entity) => entity.lockedFormat === undefined), [entities]);
+  const readableDictionaries = useMemo(() => dictionaries.filter((book) => book.lockedFormat === undefined), [dictionaries]);
   const dictionaryIds = useMemo(() => dictionaries.map((dictionary) => dictionary.id), [dictionaries]);
   const modelIds = useMemo(() => models.map((model) => model.id), [models]);
   const worldTiles = useLibraryTiles('worlds', worldIds, !isLoadingWorlds);
@@ -2139,8 +2154,8 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
     <EnterWorldFlow
       ref={entryFlow}
       world={selectedWorld}
-      libraryEntities={entities}
-      libraryDictionaries={dictionaries}
+      libraryEntities={readableEntities}
+      libraryDictionaries={readableDictionaries}
       signedInId={signedInId}
       defaultPersona={defaultPersona}
       showReadme={showReadme}
@@ -2458,15 +2473,19 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
               aspect="portrait"
               fill={fill}
               compact={compact}
-              placeholder={<EntityPlaceholderArt id={entity.id} sourceId={entity.sourceId} name={entity.name} />}
-              onSelect={setEditingEntityId}
+              {...(entity.lockedFormat === undefined
+                ? { placeholder: <EntityPlaceholderArt id={entity.id} sourceId={entity.sourceId} name={entity.name} />, onSelect: setEditingEntityId }
+                : lockedTileProps('entity', entity.lockedFormat, compact))}
               badge={entity.id === defaultPersona && entity.persona ? <DefaultBadge /> : undefined}
               note={entity.id === defaultPersona && entity.persona ? 'Default persona' : undefined}
             />
           )}
-          onCheckUpdates={(id) => { void checkForUpdates('entity', id); }}
+          onCheckUpdates={(id) => { checkUnlessLocked('entity', id, entities.find((e) => e.id === id)?.lockedFormat); }}
           onDuplicate={(id) => { void handleDuplicateEntity(id); }}
-          blockOf={(id, action) => supporterCopyBlock(entities.find((e) => e.id === id), action)}
+          blockOf={(id, action) => {
+            const entity = entities.find((e) => e.id === id);
+            return entity?.lockedFormat !== undefined ? needsVersionText('entity', entity.lockedFormat) : supporterCopyBlock(entity, action);
+          }}
           itemActions={(id) => {
             if (!entities.some((entity) => entity.id === id && entity.persona)) return null;
             return (
@@ -2503,12 +2522,17 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
               layout={layout}
               fill={fill}
               compact={compact}
-              onSelect={setEditingDictionaryId}
+              {...(dictionary.lockedFormat === undefined
+                ? { onSelect: setEditingDictionaryId }
+                : lockedTileProps('dictionary', dictionary.lockedFormat, compact))}
             />
           )}
-          onCheckUpdates={(id) => { void checkForUpdates('dictionary', id); }}
+          onCheckUpdates={(id) => { checkUnlessLocked('dictionary', id, dictionaries.find((d) => d.id === id)?.lockedFormat); }}
           onDuplicate={(id) => { void handleDuplicateDictionary(id); }}
-          blockOf={(id, action) => supporterCopyBlock(dictionaries.find((d) => d.id === id), action)}
+          blockOf={(id, action) => {
+            const book = dictionaries.find((d) => d.id === id);
+            return book?.lockedFormat !== undefined ? needsVersionText('dictionary', book.lockedFormat) : supporterCopyBlock(book, action);
+          }}
           onDelete={setDictionaryToDelete}
         />
       ) : (

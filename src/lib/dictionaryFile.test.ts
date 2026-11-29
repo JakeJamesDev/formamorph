@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildDictionaryFile, parseDictionaryFile, parseDictionaryImport, DICTIONARY_FILE_KIND } from './dictionaryFile';
 import { APP_VERSION } from './version';
+import { READABLE_FORMATS } from './contentFormat';
 import { phValues } from '@/test/placeholderValues';
 import type { Dictionary } from '@/types';
 import { readLibraryDetails } from './contentAuthor';
@@ -31,10 +32,12 @@ describe('buildDictionaryFile', () => {
     }
   });
 
-  it('stamps the discriminator + version and carries name/entries', () => {
+  it('stamps the three standard fields and carries name/entries', () => {
     const file = buildDictionaryFile(book());
     expect(file.formamorphKind).toBe(DICTIONARY_FILE_KIND);
-    expect(file.version).toBe(APP_VERSION);
+    expect(file.format).toBe(1);
+    expect(file.appVersion).toBe(APP_VERSION);
+    expect(file).not.toHaveProperty('version');
     expect(file.name).toBe('Lore');
     expect(file.entries).toHaveLength(2);
   });
@@ -86,6 +89,17 @@ describe('a dictionary file’s placeholders', () => {
 });
 
 describe('parseDictionaryFile', () => {
+  it('refuses a file in a newer format, through either reader', () => {
+    const newer = { ...buildDictionaryFile(book()), format: READABLE_FORMATS.dictionary + 1 };
+    expect(() => parseDictionaryFile(newer)).toThrow('This dictionary needs a newer Formamorph.');
+    expect(() => parseDictionaryImport(newer)).toThrow('This dictionary needs a newer Formamorph.');
+  });
+
+  it("reads a newer app's file whose shape this app reads, and a released file with only `version`", () => {
+    expect(parseDictionaryFile({ ...buildDictionaryFile(book()), appVersion: '9.0.0' }).name).toBe('Lore');
+    expect(parseDictionaryFile({ formamorphKind: DICTIONARY_FILE_KIND, version: '3.9.0', name: 'Lore', entries: [] }).name).toBe('Lore');
+  });
+
   it('round-trips content but regenerates the book id and every entry id', () => {
     const original = book();
     const parsed = parseDictionaryFile(buildDictionaryFile(original));

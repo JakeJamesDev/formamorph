@@ -6,16 +6,19 @@ import { APP_VERSION } from './version';
 import { APP_VERSION_FIELD, FORMAT_FIELD, KIND_FIELD, LEGACY_APP_VERSION_FIELD, stampedFormat } from './contentStamp';
 import { WORLD_FORMAT, WORLD_FORMATS, detectWorldFormat } from './worldFormat';
 import { SAVE_FORMAT, SAVE_FORMATS, detectSaveFormat } from './saveFormat';
+import { DICTIONARY_FORMAT, DICTIONARY_FORMATS, ENTITY_FORMAT, ENTITY_FORMATS, detectDictionaryFormat, detectEntityFormat } from './componentFormat';
 import { SMALL_KIND_FORMATS, detectSmallKindFormat, type SmallKind } from './smallKindFormat';
 import { WrittenImportError } from './writtenImportError';
 
 /** The kinds the gate knows. */
-export type ContentKind = 'world' | 'save' | SmallKind;
+export type ContentKind = 'world' | 'save' | 'entity' | 'dictionary' | SmallKind;
 
 /** The highest format this app reads, per kind. */
 export const READABLE_FORMATS: Readonly<Record<ContentKind, number>> = {
   world: WORLD_FORMAT,
   save: SAVE_FORMAT,
+  entity: ENTITY_FORMAT,
+  dictionary: DICTIONARY_FORMAT,
   ...SMALL_KIND_FORMATS,
 };
 
@@ -23,6 +26,8 @@ export const READABLE_FORMATS: Readonly<Record<ContentKind, number>> = {
 const DETECTORS: Readonly<Record<ContentKind, (raw: unknown) => number>> = {
   world: detectWorldFormat,
   save: detectSaveFormat,
+  entity: detectEntityFormat,
+  dictionary: detectDictionaryFormat,
   mascot: (raw) => detectSmallKindFormat('mascot', raw),
   prompt: (raw) => detectSmallKindFormat('prompt', raw),
   toolPack: (raw) => detectSmallKindFormat('toolPack', raw),
@@ -34,6 +39,8 @@ const DETECTORS: Readonly<Record<ContentKind, (raw: unknown) => number>> = {
 const WRITTEN_FORMATS: Readonly<Record<ContentKind, (content: object) => number>> = {
   world: detectWorldFormat,
   save: detectSaveFormat,
+  entity: detectEntityFormat,
+  dictionary: detectDictionaryFormat,
   mascot: () => SMALL_KIND_FORMATS.mascot,
   prompt: () => SMALL_KIND_FORMATS.prompt,
   toolPack: () => SMALL_KIND_FORMATS.toolPack,
@@ -45,6 +52,8 @@ const WRITTEN_FORMATS: Readonly<Record<ContentKind, (content: object) => number>
 const FORMAT_RELEASES: Readonly<Record<ContentKind, ReadonlyMap<number, string>>> = {
   world: new Map(WORLD_FORMATS.map((entry) => [entry.format, entry.release])),
   save: new Map(SAVE_FORMATS.map((entry) => [entry.format, entry.release])),
+  entity: new Map(ENTITY_FORMATS.formats.map((entry) => [entry.format, entry.release])),
+  dictionary: new Map(DICTIONARY_FORMATS.formats.map((entry) => [entry.format, entry.release])),
   mascot: new Map(),
   prompt: new Map(),
   toolPack: new Map(),
@@ -85,6 +94,8 @@ export function formatRelease(kind: ContentKind, format: number): string | undef
 const KIND_NOUNS: Readonly<Record<ContentKind, string>> = {
   world: 'world',
   save: 'save',
+  entity: 'entity',
+  dictionary: 'dictionary',
   mascot: 'mascot card',
   prompt: 'prompt preset',
   toolPack: 'Tool pack',
@@ -116,5 +127,10 @@ export function assertReadable<T>(kind: ContentKind, raw: T): T {
  */
 export function stampContent(kind: ContentKind, content: object): Record<string, unknown> {
   const { [LEGACY_APP_VERSION_FIELD]: _version, [KIND_FIELD]: _kind, [FORMAT_FIELD]: _format, [APP_VERSION_FIELD]: _app, ...rest } = content as Record<string, unknown>;
-  return { [KIND_FIELD]: kind, [FORMAT_FIELD]: WRITTEN_FORMATS[kind](rest), [APP_VERSION_FIELD]: APP_VERSION, ...rest };
+  return { ...stampFields(kind, rest), ...rest };
+}
+
+/** The three standard fields a file of `kind` holding `content` (with no stamp of its own) starts with. */
+export function stampFields<K extends ContentKind>(kind: K, content: object): { formamorphKind: K; format: number; appVersion: string } {
+  return { [KIND_FIELD]: kind, [FORMAT_FIELD]: WRITTEN_FORMATS[kind](content), [APP_VERSION_FIELD]: APP_VERSION };
 }

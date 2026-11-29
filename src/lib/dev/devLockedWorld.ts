@@ -7,6 +7,7 @@ export const DEV_LOCKED_WORLD_ID = 'dev-locked-world';
 
 /** Runs before the first render, so the menu's first list holds the locked world. */
 export async function installDevLockedWorld(): Promise<void> {
+  if (getDevRoute()?.fixture === 'lockedComponents') return installDevLockedComponents();
   if (getDevRoute()?.fixture !== 'lockedWorld') return;
   const db = await openWorldLibrary();
   try {
@@ -21,4 +22,19 @@ export async function installDevLockedWorld(): Promise<void> {
   } finally {
     db.close();
   }
+}
+
+/** `fixture=lockedComponents`: an entity and a dictionary in formats this build cannot read, beside a readable one each. */
+async function installDevLockedComponents(): Promise<void> {
+  const [{ default: entities }, { default: dictionaries }] = await Promise.all([
+    import('@/services/EntityStorageService'), import('@/services/DictionaryStorageService'),
+  ]);
+  const newerEntity = { id: 'dev-locked-entity', name: 'Vesper', format: READABLE_FORMATS.entity + 1 };
+  const newerBook = { id: 'dev-locked-dictionary', name: 'Glass Lore', entries: [], format: READABLE_FORMATS.dictionary + 1 };
+  await Promise.all([
+    entities.storeEntity({ id: newerEntity.id, name: newerEntity.name, sourceId: 'dev-locked-entity-listing', data: newerEntity }),
+    entities.storeEntity({ id: 'dev-readable-entity', name: 'Sorrel', data: { id: 'dev-readable-entity', name: 'Sorrel' } }),
+    dictionaries.storeDictionary({ id: newerBook.id, name: newerBook.name, data: newerBook }),
+    dictionaries.storeDictionary({ id: 'dev-readable-dictionary', name: 'Fen Lore', data: { id: 'dev-readable-dictionary', name: 'Fen Lore', entries: [] } }),
+  ]);
 }

@@ -1,0 +1,12 @@
+root Dictionary
+BlueprintOverride<number> = { blueprint: number; value: number }
+BlueprintOverride<string> = { blueprint: string; value: string }
+BlueprintOverrides<CopyValueFields> = { text?: BlueprintOverride<string> | undefined; weight?: BlueprintOverride<number> | undefined }
+ContentLink = { bundledFrom?: string | undefined; connections?: undefined | { [key: string]: string }; libraryId?: string | undefined; localReplacement?: false | true | undefined; reviewedRevision?: string | undefined; sourceId?: string | undefined; sourceName?: string | undefined; sourceRevision?: string | undefined }
+CopyValueFields = { text: string; weight: number }
+CopyValueOverrides = BlueprintOverrides<CopyValueFields> & { removed?: true | undefined }
+Dictionary = { description?: string | undefined; enabled?: false | true | undefined; entries: DictionaryEntry[]; id: string; link?: ContentLink | undefined; name: string; placeholders?: Placeholder[] | undefined; sharedPlaceholders?: Placeholder[] | undefined; tags?: string[] | undefined; thumbnail?: null | string | undefined }
+DictionaryEntry = { caseSensitive?: false | true | undefined; constant?: false | true | undefined; enabled?: false | true | undefined; extensions?: undefined | { [key: string]: unknown }; id: string; key: string[]; matchWholeWords?: false | true | undefined; name: string; position?: "after" | "before" | undefined; priority?: number | undefined; recursive?: false | true | undefined; scanDepth?: number | undefined; secondaryAll?: false | true | undefined; secondaryExclude?: false | true | undefined; secondaryKeys?: string[] | undefined; tokenBudget?: number | undefined; useRegex?: false | true | undefined; value: string }
+Placeholder = { blueprintId?: string | undefined; groupId?: null | string | undefined; id: string; name: string; ownerId?: string | undefined; roll?: false | true | undefined; sharedWeights?: undefined | { [key: string]: { [key: string]: number } }; valueOverrides?: undefined | { [key: string]: CopyValueOverrides }; values: PlaceholderValue[]; weights?: undefined | { [key: string]: number } }
+PlaceholderPin = { placeholderId: string; value: string; valueId?: string | undefined }
+PlaceholderValue = { id: string; pins?: PlaceholderPin[] | undefined; text: string }

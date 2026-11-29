@@ -5,7 +5,7 @@
  */
 
 /** What one walk of a raw world collects for the signals. */
-interface WorldShape {
+export interface WorldShape {
   /** Every object in the tree, with the key that holds it (an array item takes its array's key). */
   objects: Array<{ key: string; value: Record<string, unknown> }>;
   /** Every Condition: the object items of a requirement row's `all` list. */
@@ -14,10 +14,12 @@ interface WorldShape {
   code: string[];
   /** Whether authored text holds the Player Name macro. */
   userMacro: boolean;
+  /** Whether authored text holds the Character Name macro. */
+  charMacro: boolean;
   overview: Record<string, unknown>;
 }
 
-interface WorldSignal {
+export interface WorldSignal {
   /** What the release wrote, in a few words. */
   name: string;
   test: (shape: WorldShape) => boolean;
@@ -33,16 +35,21 @@ export interface WorldFormatEntry {
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
 const USER_MACRO = /\{\{\s*user\s*\}\}/i;
+const CHAR_MACRO = /\{\{\s*char\s*\}\}/i;
 const CODE_KEYS = new Set(['code', 'beforeCode']);
 
-function readShape(raw: Record<string, unknown>): WorldShape {
-  const shape: WorldShape = { objects: [], conditions: [], code: [], userMacro: false, overview: isRecord(raw.worldOverview) ? raw.worldOverview : {} };
+/** One walk of a raw tree for the signals. `raw` is a world, or a record placed where a world holds it. */
+export function readShape(raw: Record<string, unknown>): WorldShape {
+  const shape: WorldShape = { objects: [], conditions: [], code: [], userMacro: false, charMacro: false, overview: isRecord(raw.worldOverview) ? raw.worldOverview : {} };
   const stack: Array<[string, unknown]> = [['', raw]];
   while (stack.length) {
     const [key, value] = stack.pop()!;
     if (typeof value === 'string') {
       if (CODE_KEYS.has(key)) shape.code.push(value);
-      else if (!shape.userMacro && !value.startsWith('data:') && USER_MACRO.test(value)) shape.userMacro = true;
+      else if (!value.startsWith('data:')) {
+        if (!shape.userMacro && USER_MACRO.test(value)) shape.userMacro = true;
+        if (!shape.charMacro && CHAR_MACRO.test(value)) shape.charMacro = true;
+      }
     } else if (Array.isArray(value)) {
       for (const item of value) {
         if (key === 'all' && isRecord(item)) shape.conditions.push(item);
@@ -63,6 +70,8 @@ const conditionKind = (...kinds: string[]) => (shape: WorldShape) => someConditi
 const COMMENTS = /\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
 const someCode = (pattern: RegExp) => (shape: WorldShape) => shape.code.some((text) => pattern.test(text.replace(COMMENTS, '')));
 const listOf = (record: Record<string, unknown>, key: string): unknown[] => (Array.isArray(record[key]) ? record[key] as unknown[] : []);
+/** The lists a placeholder sits in: a world's or record's own, and an off-world record's carried shared ones. */
+const PLACEHOLDER_KEYS = new Set(['placeholders', 'sharedPlaceholders']);
 const nonEmpty = (v: unknown) => Array.isArray(v) && v.length > 0;
 
 /** Every world format, oldest first. Format 1 is the shape v2.17.0 reads and has no signal. */
@@ -90,7 +99,8 @@ export const WORLD_FORMATS: readonly WorldFormatEntry[] = [
       { name: 'Connection legs', test: (s) => someObject(s, (o, key) => key === 'connections' && (typeof o.a === 'string' || typeof o.b === 'string' || 'aToB' in o || 'bToA' in o)) },
       { name: 'persona setting split', test: (s) => s.overview.allowedPersonas === 'world' || 'startPersona' in s.overview },
       { name: 'trait pick counts', test: (s) => someObject(s, (o, key) => key === 'traitGroups' && ('maxPicks' in o || 'minPicks' in o)) },
-      { name: 'Blueprints', test: (s) => someObject(s, (o, key) => ((key === 'traitGroups' || key === 'placeholderGroups') && o.system === 'blueprints') || (key === 'placeholders' && typeof o.blueprintId === 'string')) },
+      { name: 'Blueprints', test: (s) => someObject(s, (o, key) => ((key === 'traitGroups' || key === 'placeholderGroups') && o.system === 'blueprints') || (PLACEHOLDER_KEYS.has(key) && typeof o.blueprintId === 'string')) },
+      { name: 'Character Name macro', test: (s) => s.charMacro },
     ],
   },
   {
@@ -172,6 +182,13 @@ export const WORLD_FORMATS: readonly WorldFormatEntry[] = [
     ],
   },
 ];
+
+/** The world signal `name` of world format `format`; throws when there is none, so a rename cannot drop it. */
+export function worldSignal(format: number, name: string): WorldSignal {
+  const signal = WORLD_FORMATS.find((entry) => entry.format === format)?.signals.find((s) => s.name === name);
+  if (!signal) throw new Error(`World format ${format} has no signal "${name}".`);
+  return signal;
+}
 
 /** The highest world format this app reads. */
 export const WORLD_FORMAT = WORLD_FORMATS[WORLD_FORMATS.length - 1].format;

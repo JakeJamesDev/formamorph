@@ -18,6 +18,27 @@ export interface StoredRecord<T> extends CommunityLink {
   supporterCopy?: LibrarySupporterCopyMarker;
 }
 
+/** The grid row of a record this app cannot read: record-level fields only, nothing read from its content. */
+export function lockedRecordRow(record: StoredRecord<unknown>, lockedFormat: number) {
+  return {
+    id: record.id,
+    name: record.name,
+    author: record.libraryDetails?.author,
+    libraryDetails: record.libraryDetails,
+    ...(record.supporterCopy ? { supporterCopy: record.supporterCopy } : {}),
+    createdAt: record.createdAt,
+    lastAccessed: record.lastAccessed,
+    sourceId: record.sourceId,
+    dirty: record.dirty,
+    editedAt: record.editedAt,
+    downloadedAt: record.downloadedAt,
+    sourceUpdatedAt: record.sourceUpdatedAt,
+    sourceAuthorId: record.sourceAuthorId,
+    sourceAuthorName: record.sourceAuthorName,
+    lockedFormat,
+  };
+}
+
 /** A selected library record no longer exists by the time its full data is requested. */
 export class LibraryRecordNotFoundError extends Error {
   constructor(noun: string) {

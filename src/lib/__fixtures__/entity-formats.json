@@ -1,0 +1,33 @@
+{
+  "about": "One raw entity per entity-format signal, as a library record or listing holds it. Each detects as exactly its format. Shared with the server's detector port.",
+  "cases": [
+    { "format": 1, "signal": "baseline", "entity": { "id": "e", "name": "Wren", "images": ["data:image/png;base64,AA"], "locations": ["l1"], "placeholders": [{ "id": "p", "name": "Mood", "values": [{ "id": "v", "text": "calm" }] }] } },
+    { "format": 1, "signal": "stat code before entity stats read it", "entity": { "id": "e", "name": "Wren", "stats": [{ "id": "s", "name": "S", "code": "return self.value + clock.day;" }] } },
+    { "format": 1, "signal": "trait pick counts", "entity": { "id": "e", "name": "Wren", "traitGroups": [{ "id": "g", "name": "G", "maxPicks": 2 }] } },
+    { "format": 2, "signal": "3:Openings list", "entity": { "id": "e", "name": "Wren", "openings": [{ "id": "o", "text": "Wren waves.", "kind": "action" }] } },
+    { "format": 2, "signal": "3:Player Name macro", "entity": { "id": "e", "name": "Wren", "playerDescription": "Wren trusts {{user}}." } },
+    { "format": 3, "signal": "4:Blueprints", "entity": { "id": "e", "name": "Wren", "placeholders": [{ "id": "p", "name": "Mood", "blueprintId": "b", "values": [] }] } },
+    { "format": 3, "signal": "4:Character Name macro", "entity": { "id": "e", "name": "Wren", "aiDescription": "{{char}} keeps the lighthouse." } },
+    { "format": 4, "signal": "6:requirement rows", "entity": { "id": "e", "name": "Wren", "traits": [{ "id": "t", "name": "T", "requires": [{ "all": [{ "kind": "trait", "id": "t2" }] }] }] } },
+    { "format": 5, "signal": "7:entity gallery objects", "entity": { "id": "e", "name": "Wren", "images": [{ "data": "data:image/png;base64,AA" }] } },
+    { "format": 5, "signal": "7:Condition owner key", "entity": { "id": "e", "name": "Wren", "traits": [{ "id": "t", "name": "T", "requires": [{ "all": [{ "kind": "trait", "id": "t2", "owner": "self" }] }] }] } },
+    { "format": 5, "signal": "7:stat Condition", "entity": { "id": "e", "name": "Wren", "traits": [{ "id": "t", "name": "T", "requires": [{ "all": [{ "kind": "stat", "id": "s", "operator": ">", "value": 1 }] }] }] } },
+    { "format": 6, "signal": "8:stat scripts", "entity": { "id": "e", "name": "Wren", "stats": [{ "id": "s", "name": "S", "scripts": [] }] } },
+    { "format": 6, "signal": "8:stat link scripts", "entity": { "id": "e", "name": "Wren", "statLinks": [{ "id": "k", "statId": "s", "overrides": { "value": { "scripts": [] } } }] } },
+    { "format": 7, "signal": "9:script API names", "entity": { "id": "e", "name": "Wren", "stats": [{ "id": "s", "name": "S", "scripts": [{ "id": "c", "code": "memories.pin('tide'); return 1;" }] }] } },
+    { "format": 8, "signal": "10:time Condition", "entity": { "id": "e", "name": "Wren", "traits": [{ "id": "t", "name": "T", "requires": [{ "all": [{ "kind": "time", "dayparts": ["night"] }] }] }] } },
+    { "format": 8, "signal": "10:Avatar store", "entity": { "id": "e", "name": "Wren", "vrmPick": { "kind": "library", "id": "m" } } },
+    { "format": 9, "signal": "11:item Condition", "entity": { "id": "e", "name": "Wren", "traits": [{ "id": "t", "name": "T", "requires": [{ "all": [{ "kind": "item", "id": "i", "status": "owned" }] }] }] } },
+    { "format": 10, "signal": "12:stat binding objects", "entity": { "id": "e", "name": "Wren", "stats": [{ "id": "s", "name": "S", "morphBindings": [{ "name": "Height" }] }] } },
+    { "format": 10, "signal": "12:entity kinds", "entity": { "id": "e", "name": "Wren", "kind": "unique", "starts": [] } },
+    { "format": 11, "signal": "13:Media List links", "entity": { "id": "e", "name": "Wren", "sound": { "mediaId": "m" } } },
+    { "format": 11, "signal": "13:Routines", "entity": { "id": "e", "name": "Wren", "kind": "unique", "routines": [{ "id": "r", "starts": [] }] } },
+    { "format": 11, "signal": "13:option Condition", "entity": { "id": "e", "name": "Wren", "enabledWhen": [{ "all": [{ "kind": "option", "id": "o" }] }] } },
+    { "format": 11, "signal": "13:script API renames", "entity": { "id": "e", "name": "Wren", "stats": [{ "id": "s", "name": "S", "scripts": [{ "id": "c", "code": "memories.append('tide'); return 1;" }] }] } },
+    { "format": 12, "signal": "14:weather and opening Conditions", "entity": { "id": "e", "name": "Wren", "traits": [{ "id": "t", "name": "T", "requires": [{ "all": [{ "kind": "weather", "kinds": ["rain"] }] }] }] } },
+    { "format": 12, "signal": "14:Not on a time Condition", "entity": { "id": "e", "name": "Wren", "traits": [{ "id": "t", "name": "T", "requires": [{ "all": [{ "kind": "time", "dayparts": ["night"], "not": true }] }] }] } },
+    { "format": 12, "signal": "14:Layered Images and masks", "entity": { "id": "e", "name": "Wren", "images": [{ "layered": { "name": "Wren", "layers": [] } }] } },
+    { "format": 12, "signal": "card layered primary", "entity": { "formamorphKind": "entity", "name": "Wren", "primaryLayered": { "name": "Wren", "layers": [] } } },
+    { "format": 5, "signal": "card gallery objects", "entity": { "formamorphKind": "entity", "name": "Wren", "extraImages": [{ "data": "data:image/png;base64,AA" }] } }
+  ]
+}

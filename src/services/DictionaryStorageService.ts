@@ -1,4 +1,5 @@
-import { LibraryStore, type StoredRecord } from './LibraryStore';
+import { LibraryStore, lockedRecordRow, type StoredRecord } from './LibraryStore';
+import { assertReadable, gateContent } from '@/lib/contentFormat';
 import { migrateCarriedPlaceholders, migrateEntryKeys } from '@/lib/version';
 import { carriedPlaceholders } from '@/lib/placeholderHomes';
 import { describePlaceholders } from '@/lib/placeholders';
@@ -18,6 +19,8 @@ class DictionaryStorageService {
     noun: 'Dictionary',
     isValid: (dictionary) => Array.isArray(dictionary.entries),
     toMetadata: (record) => {
+      const verdict = gateContent('dictionary', record.data ?? {});
+      if (!verdict.readable) return { ...lockedRecordRow(record, verdict.format), entryCount: 0, tags: [] };
       // Display-only chip rendering: a library card has no world or rolls behind it, so the book's own
       // carried defs are all there is — same treatment its community listing gets. The name goes through
       // it too, so the library grid and the add picker never print a token.
@@ -66,7 +69,7 @@ class DictionaryStorageService {
    * caller (editor, add-to-world, selection) goes through.
    */
   async getDictionaryData(id: string): Promise<Dictionary> {
-    const book = await this.store.getData(id);
+    const book = assertReadable('dictionary', await this.store.getData(id));
     return {
       ...book,
       entries: (book.entries ?? []).map(migrateEntryKeys),

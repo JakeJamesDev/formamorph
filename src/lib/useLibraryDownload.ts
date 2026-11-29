@@ -9,12 +9,20 @@ import { type WorldRecord } from "@/components/WorldDetails";
 import type { CommunityLink, LibraryDetails } from "@/types";
 import { splitLibraryContent } from './contentAuthor';
 import { adoptListingVrm } from './entityVrmCarry';
+import { assertReadable } from './contentFormat';
+import { withoutStamp } from './contentStamp';
+import { offerContentUpdate, offerNewerContentUpdate } from './needsVersion';
 
 /** A local library record with its community link — the slice this flow needs, whichever kind it is. */
 export interface LibraryRecord extends CommunityLink {
   id: string;
   name: string;
+  /** Set when this app cannot read the copy: the format its content needs. */
+  lockedFormat?: number;
 }
+
+/** The kinds whose listings carry the standard fields and pass the newer-content gate here. */
+const gatedKind = (kind: CatalogKind): kind is 'entity' | 'dictionary' => kind === 'entity' || kind === 'dictionary';
 
 /**
  * How one kind reaches its library. Characters and dictionaries differ only in which service they store
@@ -85,10 +93,12 @@ export function useLibraryDownload<T extends { id?: string }>(target: LibraryTar
       const content = await fetchCatalogContent(listingId, (fraction) =>
         setDownloadProgress((p) => ({ ...p, [listingId]: fraction })));
 
-      const adopted = await adoptListingVrm(target.kind, content as T);
-      const shared = target.kind === 'entity' || target.kind === 'dictionary'
+      // Refused before anything is stored; the stored record holds no stamp.
+      const readable = gatedKind(target.kind) ? withoutStamp(assertReadable(target.kind, content)) : content;
+      const adopted = await adoptListingVrm(target.kind, readable as T);
+      const shared = gatedKind(target.kind)
         ? splitLibraryContent(adopted, listing.author?.username)
-        : { content: content as T, libraryDetails: undefined };
+        : { content: readable as T, libraryDetails: undefined };
       const item = shared.content;
       const final = target.onFetched ? await target.onFetched(item) : item;
 
@@ -114,6 +124,7 @@ export function useLibraryDownload<T extends { id?: string }>(target: LibraryTar
       target.refresh();
       toast.success(`"${listing.name || noun}" downloaded`);
     } catch (error) {
+      if (offerNewerContentUpdate(error)) return;
       console.error(`Error downloading ${target.kind}:`, error);
       toastError(error, `Failed to download ${noun.toLowerCase()}`);
     } finally {
@@ -132,7 +143,13 @@ export function useLibraryDownload<T extends { id?: string }>(target: LibraryTar
     // bar while the other is still streaming — then both store to the same record.
     if (downloadProgress[listingId] !== undefined) return;
 
-    if (copyFor(listing)?.dirty) {
+    const copy = copyFor(listing);
+    // An edited copy this app cannot read holds edits from a newer app, so no update replaces it.
+    if (copy?.dirty && copy.lockedFormat !== undefined && gatedKind(target.kind)) {
+      offerContentUpdate(target.kind, copy.lockedFormat);
+      return;
+    }
+    if (copy?.dirty) {
       setDirtyConfirm(listing);
       return;
     }

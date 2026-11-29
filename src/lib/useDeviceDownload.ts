@@ -16,6 +16,7 @@ import { buildDictionaryFile } from './dictionaryFile';
 import { serializeWorldFile } from './worldFile';
 import { avatarListingBlob } from './avatarDownload';
 import { readLibraryDetails } from './contentAuthor';
+import { assertReadable } from './contentFormat';
 
 /**
  * What a listing's own file says about where it came from and which worlds it suits.
@@ -100,6 +101,8 @@ export function useDeviceDownload() {
       if (!kind) throw new Error(UNKNOWN_KIND);
       const content = await fetchCatalogContent(listingId, (fraction) =>
         setDownloadProgress((progress) => ({ ...progress, [listingId]: fraction })));
+      // A file of content this app cannot read would be written with a format it can.
+      if (kind === 'world' || kind === 'entity' || kind === 'dictionary') assertReadable(kind, content);
       const { blob, filename } = await deviceFile(kind, content, listingId, listing);
       downloadBlob(blob, filename);
       toast.success(`"${listing.name || label}" downloaded`);

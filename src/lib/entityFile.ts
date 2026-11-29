@@ -9,7 +9,8 @@ import { remintOpeningIds } from './openings';
 import { readOpeningKey } from './drawnOpening';
 import { migrateEntityScriptText } from './scriptTextMigration';
 import { WrittenImportError } from './writtenImportError';
-import { APP_VERSION, WORLD_FILE_KIND, SAVE_FILE_KIND, conditionWithOwnerKey, globalRowTarget, migrateCarriedPlaceholders, migrateEntityMorphBindings, migrateEntityStatFields, migrateEntityStatScripts } from './version';
+import { assertReadable, stampFields } from './contentFormat';
+import { WORLD_FILE_KIND, SAVE_FILE_KIND, conditionWithOwnerKey, globalRowTarget, migrateCarriedPlaceholders, migrateEntityMorphBindings, migrateEntityStatFields, migrateEntityStatScripts } from './version';
 import { DICTIONARY_FILE_KIND } from './dictionaryFile';
 import type { WorldAssociation } from './compatibleWorlds';
 import { readComponentFileLinks, type ComponentFileLinks, type ComponentFileSource } from './componentFileLinks';
@@ -44,7 +45,8 @@ export const ENTITY_FILE_KIND = 'entity' as const;
 /** The text payload embedded in a character-card image. The portrait is the image itself, so `image` is omitted. */
 export interface EntityCardData {
   formamorphKind: typeof ENTITY_FILE_KIND;
-  version: string;
+  format: number;
+  appVersion: string;
   name: string;
   author?: string;
   aliases?: string[];
@@ -105,7 +107,7 @@ export interface EntityCardData {
   vrm?: CarriedVrm;
 }
 
-/** The card's text fields, stamped with the current app version. `model`/`sound` are intentionally dropped;
+/** The card's text fields, stamped with the format their shape needs. `model`/`sound` are intentionally dropped;
  *  of the gallery only the slots past the primary are carried, the primary being the card's own pixels.
  *  `available` is the placeholder pool to resolve the entity's used chips from — the world's combined list
  *  for a world entity, or the entity's own carried pool for a library one. `links` is what the card says
@@ -128,9 +130,7 @@ export function buildEntityCardData(
   const shared = portablePlaceholders(sharedPlaceholdersUsed([...chipTexts(entity), ...reworded], [...owned, ...blueprints], available));
   const [primary, ...extras] = portableImages(entity, world, media);
   const enabledWhen = portableEnabledGate(entity, world);
-  return {
-    formamorphKind: ENTITY_FILE_KIND,
-    version: APP_VERSION,
+  const body = {
     name: entity.name,
     ...(libraryDetails?.author ? { author: libraryDetails.author } : {}),
     ...(entity.aliases?.length ? { aliases: entity.aliases } : {}),
@@ -161,6 +161,7 @@ export function buildEntityCardData(
     ...(entity.vrmPick ? { vrmPick: entity.vrmPick } : {}),
     ...(entity.vrm ? { vrm: entity.vrm } : {}),
   };
+  return { ...stampFields(ENTITY_FILE_KIND, body), ...body };
 }
 
 /** A card's Avatar pick and carried file as read, not yet adopted into the Avatar library. */
@@ -191,6 +192,7 @@ export function parseEntityCardData(raw: unknown, pixels?: Base64Data): Entity {
   if (kind === SAVE_FILE_KIND) throw new WrittenImportError("That's a save file, not an entity.");
   if (kind === DICTIONARY_FILE_KIND) throw new WrittenImportError("That's a dictionary, not an entity.");
   if (kind !== ENTITY_FILE_KIND) throw new WrittenImportError('This file is not an entity card.');
+  assertReadable('entity', raw);
   const aliases = Array.isArray(obj.aliases)
     ? (obj.aliases as unknown[]).filter((a): a is string => typeof a === 'string' && !!a.trim())
     : [];

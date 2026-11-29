@@ -10,6 +10,7 @@
     { "format": 3, "signal": "Player Name macro", "world": { "worldOverview": { "name": "W" }, "entities": [{ "id": "e", "name": "Wren", "aiDescription": "Wren waves at {{user}}." }] } },
     { "format": 4, "signal": "Connection legs", "world": { "worldOverview": { "name": "W" }, "connections": [{ "id": "c", "a": "l1", "b": "l2", "aToB": {} }] } },
     { "format": 4, "signal": "persona setting split", "world": { "worldOverview": { "name": "W", "startPersona": "e" } } },
+    { "format": 4, "signal": "Character Name macro", "world": { "worldOverview": { "name": "W" }, "entities": [{ "id": "e", "name": "Wren", "aiDescription": "{{char}} keeps the lighthouse." }] } },
     { "format": 4, "signal": "trait pick counts", "world": { "worldOverview": { "name": "W" }, "traitGroups": [{ "id": "g", "name": "G", "maxPicks": 1 }] } },
     { "format": 4, "signal": "Blueprints", "world": { "worldOverview": { "name": "W" }, "placeholders": [{ "id": "p", "name": "P", "blueprintId": "b" }] } },
     { "format": 5, "signal": "stat code routes", "world": { "worldOverview": { "name": "W" }, "stats": [{ "id": "s", "name": "S", "code": "return clock.day;" }] } },

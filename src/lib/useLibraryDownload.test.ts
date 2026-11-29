@@ -5,6 +5,10 @@ import { renderHook, act, waitFor } from '@testing-library/react';
 import { useLibraryDownload, type LibraryRecord } from './useLibraryDownload';
 import * as fetchModule from './fetchCatalogContent';
 import type { Entity } from '@/types';
+import { READABLE_FORMATS } from './contentFormat';
+import { requestClientUpdate } from '@/components/modals/UpdateRequiredDialog';
+
+vi.mock('@/components/modals/UpdateRequiredDialog', () => ({ requestClientUpdate: vi.fn() }));
 
 const listing = (id: string, updatedAt = '2026-07-02T00:00:00.000Z') =>
   ({ _id: id, name: 'Mara', updated_at: updatedAt });
@@ -173,5 +177,37 @@ describe('useLibraryDownload guards', () => {
     await act(async () => { hook.result.current.startDownload(listing('L2')); });
 
     expect(fetchModule.fetchCatalogContent).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('downloading an entity or dictionary in a newer format', () => {
+  beforeEach(() => vi.mocked(requestClientUpdate).mockClear());
+
+  it.each(['entity', 'dictionary'] as const)('refuses a %s listing before anything is stored', async (kind) => {
+    vi.mocked(fetchModule.fetchCatalogContent).mockResolvedValue({ ...content, entries: [], format: READABLE_FORMATS[kind] + 1 });
+    const store = vi.fn();
+    const hook = renderHook(() => useLibraryDownload<Entity>({ kind, records: [], store, refresh: vi.fn() }));
+    await act(async () => { hook.result.current.startDownload(listing('newer')); });
+    await waitFor(() => expect(requestClientUpdate).toHaveBeenCalledWith(expect.objectContaining({ feature: kind === 'entity' ? 'This entity' : 'This dictionary' })));
+    expect(store).not.toHaveBeenCalled();
+  });
+
+  it('stores a newer app\'s listing whose shape this app reads, without its stamp', async () => {
+    vi.mocked(fetchModule.fetchCatalogContent).mockResolvedValue({ ...content, formamorphKind: 'entity', format: 1, appVersion: '9.0.0' });
+    const { hook, store } = setup();
+    await act(async () => { hook.result.current.startDownload(listing('older-shape')); });
+    await waitFor(() => expect(store).toHaveBeenCalled());
+    expect(store.mock.calls[0][1]).not.toHaveProperty('format');
+    expect(store.mock.calls[0][1]).not.toHaveProperty('formamorphKind');
+  });
+
+  it('never replaces an edited copy this app cannot read, and fetches nothing', async () => {
+    const held: LibraryRecord = { id: 'downloaded-held', name: 'Mara', sourceId: 'L1', dirty: true, lockedFormat: READABLE_FORMATS.entity + 1 };
+    const { hook, store } = setup([held]);
+    act(() => { hook.result.current.startDownload(listing('L1')); });
+    expect(requestClientUpdate).toHaveBeenCalledWith(expect.objectContaining({ feature: 'This entity' }));
+    expect(hook.result.current.dirtyConfirm).toBeNull();
+    expect(fetchModule.fetchCatalogContent).not.toHaveBeenCalled();
+    expect(store).not.toHaveBeenCalled();
   });
 });

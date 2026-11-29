@@ -1,4 +1,5 @@
-import { LibraryStore, type StoredRecord } from './LibraryStore';
+import { LibraryStore, lockedRecordRow, type StoredRecord } from './LibraryStore';
+import { assertReadable, gateContent } from '@/lib/contentFormat';
 import { migrateEntityImages } from '@/lib/entityImages';
 import { entityPicture } from '@/lib/entityLook';
 import { describePlaceholders } from '@/lib/placeholders';
@@ -25,6 +26,8 @@ class EntityStorageService {
     // through it too: a card titled with a chip would otherwise read as a raw placement id. Converted once
     // per record, since both fields read the same defs and the whole library runs this on every render.
     toMetadata: (record) => {
+      const verdict = gateContent('entity', record.data ?? {});
+      if (!verdict.readable) return lockedRecordRow(record, verdict.format);
       const placeholders = carriedPlaceholders({
         placeholders: migrateCarriedPlaceholders(record.data?.placeholders),
         sharedPlaceholders: migrateCarriedPlaceholders(record.data?.sharedPlaceholders),
@@ -76,7 +79,8 @@ class EntityStorageService {
    *  text takes the current surface, its old Presence and Movement go and its stat lists keep to the records they can hold here — the single read boundary the editor and
    *  add-to-world both go through. */
   async getEntityData(id: string): Promise<Entity> {
-    const entity = migrateEntityRoutine(migrateEntityImages(migrateEntityScriptText(migrateEntityMorphBindings(migrateEntityStatScripts(migrateEntityStatFields(migrateEntityGlobalTargets(migrateEntityRequirementRows(await this.store.getData(id)))))))));
+    const stored = assertReadable('entity', await this.store.getData(id));
+    const entity = migrateEntityRoutine(migrateEntityImages(migrateEntityScriptText(migrateEntityMorphBindings(migrateEntityStatScripts(migrateEntityStatFields(migrateEntityGlobalTargets(migrateEntityRequirementRows(stored))))))));
     return {
       ...entity,
       ...(entity.placeholders ? { placeholders: migrateCarriedPlaceholders(entity.placeholders) } : {}),

@@ -3,6 +3,7 @@ import { buildEntityCardData, parseEntityCardData, importCharacterFile, ENTITY_F
 import { readLibraryDetails } from './contentAuthor';
 import { embedEntityCard, readEntityCard } from './entityCard';
 import { PLAYER_NAME } from './builtinPlaceholders';
+import { READABLE_FORMATS } from './contentFormat';
 import { SELF_ENTITY, adoptOwnedTraits } from './portableTraits';
 import type { Entity, Stat } from '@/types';
 
@@ -71,10 +72,12 @@ describe('entity card On Map', () => {
 });
 
 describe('buildEntityCardData', () => {
-  it('drops image/model/sound and stamps kind + version', () => {
+  it('drops image/model/sound and stamps the three standard fields', () => {
     const card = buildEntityCardData(entity);
     expect(card.formamorphKind).toBe(ENTITY_FILE_KIND);
-    expect(typeof card.version).toBe('string');
+    expect(Number.isInteger(card.format)).toBe(true);
+    expect(typeof card.appVersion).toBe('string');
+    expect(card).not.toHaveProperty('version');
     expect(card.name).toBe('Wren');
     expect(card.aiDescription).toBe('Wren knows every channel of the fen.');
     expect(card).not.toHaveProperty('image');
@@ -254,6 +257,22 @@ describe('embed → read → parse chain', () => {
     expect(parsed.aiSummary).toBe('marsh guide');
     expect(parsed.type).toBe('guide');
     expect(parsed.id).not.toBe('orig-id');
+  });
+});
+
+describe('importing a character card from a newer Formamorph', () => {
+  const cardFile = (data: object) =>
+    new File([embedEntityCard(fakeWebp(), JSON.stringify(data), { w: 4, h: 4 })], 'Wren.webp', { type: 'image/webp' });
+
+  it('refuses a card in a newer format', async () => {
+    const newer = { ...buildEntityCardData(entity), format: READABLE_FORMATS.entity + 1 };
+    await expect(importCharacterFile(cardFile(newer))).rejects.toThrow('This entity needs a newer Formamorph.');
+  });
+
+  it("opens a newer app's card whose shape this app reads, and a released card with only `version`", async () => {
+    const { formamorphKind, name } = buildEntityCardData(entity);
+    expect((await importCharacterFile(cardFile({ ...buildEntityCardData(entity), appVersion: '9.0.0' }))).entity.name).toBe('Wren');
+    expect((await importCharacterFile(cardFile({ formamorphKind, version: '3.9.0', name }))).entity.name).toBe('Wren');
   });
 });
 

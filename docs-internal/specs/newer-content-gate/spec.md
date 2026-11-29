@@ -203,7 +203,7 @@ One format per release that broke the prior release's reader (ticket 01's audit,
 | 1 | 2.17.0 | Baseline: everything v2.17.0 reads, 2.18's content links included | — | none |
 | 2 | 2.19.0 | Stat code on the by-name sandbox: `self`, `stats['X']`, `placeholders`, `traits` | v2.18.0 `statCodeExecutor.ts:124` injects only a `stats` array, so the new code throws | script text, comments stripped (Q43) |
 | 3 | 3.0.0 | Opening cue moves into `openings[]`; `{{user}}` becomes a Player Name chip | v2.19.0 `openingCue.ts:18` reads only `openingCue` and falls back to the default; `placeholders.ts:52` leaves `{{user}}` literal | non-empty `openings`; `{{user}}` in text (Q43) |
-| 4 | 3.1.0 | Connection legs `{a, b, aToB, bToA}`; persona setting split; `exclusive` becomes pick counts; Blueprints | v3.0.1 `locationGraph.ts:71` reads `from`/`to`; `personaPick.ts:8`; `traitSections.ts:68`; `traitSections.ts:41` offers Blueprints originals | leg keys; `startPersona` or `allowedPersonas: 'world'`; `minPicks`/`maxPicks`; `system: 'blueprints'` or `blueprintId` |
+| 4 | 3.1.0 | Connection legs `{a, b, aToB, bToA}`; persona setting split; `exclusive` becomes pick counts; Blueprints; `{{char}}` becomes a live chip | v3.0.1 `locationGraph.ts:71` reads `from`/`to`; `personaPick.ts:8`; `traitSections.ts:68`; `traitSections.ts:41` offers Blueprints originals; `tavernCard.ts:37` substitutes `{{char}}` only at import and `placeholders.ts:62` leaves it literal | leg keys; `startPersona` or `allowedPersonas: 'world'`; `minPicks`/`maxPicks`; `system: 'blueprints'` or `blueprintId`; `{{char}}` in text (Q43) |
 | 5 | 3.2.0 | Stat-code routes: `clock.*`, `entities`, `dictionaries`, `persona` | v3.1.2 `statCodeExecutor.ts:611` declares only the flat clock names | script text (Q43) |
 | 6 | 3.2.3 | `requires` becomes rows `{ all: [...] }` | v3.2.2 `traitGates.ts:180` switches on `kind`, so a row never holds | a `requires` item with `all` and no `kind` |
 | 7 | 3.3.0 | Entity gallery objects; Condition `bearer` becomes `owner`; `stat` Condition; Blueprints stats | v3.2.3 `entityImages.ts:17` keeps strings only; `traitGates.ts:194` reads `bearer`; `traitGates.ts:199` sends `stat` to a group lookup; `GameDataContext.tsx:388` | object in `entity.images`; `owner` on a Condition; `kind: 'stat'`; Blueprints `statGroups` |
@@ -245,6 +245,39 @@ One format per release that broke the prior release's save reader (ticket 04's a
 Save-only keys are read outside the embedded world records, so an entity field or message text never signals. A 3.9 save with no memory edits writes no `turnTextEdits` and stamps 3.8's format, which 3.8 reads without loss.
 
 Before 2.17, folded into format 1: body morphs (2.6), dictionary keyword arrays (2.6), the default Avatar id (2.10), the hoisted message history (2.2) and `SceneEntity` objects. Not breaks: `entityVisualPreference: 'avatar'` (3.5; 3.4 falls back to the image), new `scriptTells` kinds (3.8; 3.7 drops unknown entries), head keys in `bodyMorphs` (3.7; applied by name), and plain optional additions.
+
+## Entity Format Table
+
+A listing stores the entity record as it is, and the library keeps it unparsed. The prior release reads it as its own library record (`getEntityData`), then as part of a world once added, so the world table's evidence applies wherever its signal can sit on an entity (Q51). Each format reuses the named world signals; the list is `ENTITY_FORMATS` in `src/lib/componentFormat.ts`, with one fixture per signal in `src/lib/__fixtures__/entity-formats.json`. Entity cards read the same signals, with `extraImages` and `primaryLayered` read as the gallery.
+
+| Format | Release | World signals | Why it reaches an entity |
+|---|---|---|---|
+| 1 | 2.17.0 | none | Baseline |
+| 2 | 3.0.0 | Openings list, Player Name macro | 2.19 Entity has neither `openings` nor a live `{{user}}` |
+| 3 | 3.1.0 | Blueprints, Character Name macro | 3.0.1 Entity already carries `placeholders`, so a copy's `blueprintId` misreads |
+| 4 | 3.2.3 | requirement rows | entity traits exist from 3.1.0; v3.2.2 `entityFile.ts:180` drops rows |
+| 5 | 3.3.0 | entity gallery objects, Condition owner key, stat Condition | v3.2.3 `entityImages.ts:17` keeps strings only |
+| 6 | 3.3.1 | stat scripts, stat link scripts | entity stats exist from 3.3.0 |
+| 7 | 3.4.0 | script API names | entity stat scripts |
+| 8 | 3.5.0 | time Condition, Avatar store (`vrmPick`) | entity traits; the entity's own Avatar pick |
+| 9 | 3.6.0 | item Condition | entity traits |
+| 10 | 3.7.0 | stat binding objects, entity kinds | entity stats; the entity's own kind and Starts |
+| 11 | 3.8.0 | Media List links, Routines, option Condition, script API renames | the entity's own fields and traits |
+| 12 | 3.9.0 | weather and opening Conditions, Not on a time Condition, Layered Images | a `layered` gallery slot |
+
+World-only for entities: 2.19.0 and 3.2.0 stat code, 3.1.0 Connection legs, persona split and pick counts, 3.3.0 Blueprints stats, 3.5.0 location galleries. Entity stats (3.3.0) and entity traits (3.1.0) are fields the prior release drops whole, so older code and trait-group shapes inside them are added fields (Q51).
+
+## Dictionary Format Table
+
+The same reading applies to a book (`DICTIONARY_FORMATS`, fixtures in `src/lib/__fixtures__/dictionary-formats.json`). A book holds entries and placeholders only, so every other world signal is world-only.
+
+| Format | Release | World signals | Why it reaches a book |
+|---|---|---|---|
+| 1 | 2.17.0 | none | Baseline |
+| 2 | 3.0.0 | Player Name macro | an entry Value with `{{user}}` stays literal in 2.19 |
+| 3 | 3.1.0 | Blueprints, Character Name macro | 3.0.1 Dictionary already carries `placeholders`; `{{char}}` stays literal |
+
+No signal, accepted: 3.3.0 `matchWholeWords` on regex keywords (Q44).
 
 ## Testing Decisions
 

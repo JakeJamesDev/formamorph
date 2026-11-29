@@ -1,7 +1,8 @@
 import { randomUUID } from "@/lib/uuid";
 import type { Dictionary, DictionaryEntry, Placeholder, LibraryDetails } from '@/types';
 import { WrittenImportError } from './writtenImportError';
-import { APP_VERSION, WORLD_FILE_KIND, SAVE_FILE_KIND, migrateCarriedPlaceholders, migrateEntryKeys } from './version';
+import { assertReadable, stampFields } from './contentFormat';
+import { WORLD_FILE_KIND, SAVE_FILE_KIND, migrateCarriedPlaceholders, migrateEntryKeys } from './version';
 import { importLorebook } from './lorebookImport';
 import { emptyImportReport, type ImportReport } from './importReport';
 import type { WorldAssociation } from './compatibleWorlds';
@@ -16,7 +17,8 @@ export const DICTIONARY_FILE_KIND = 'dictionary' as const;
 /** The standalone export shape for a single book. */
 export interface DictionaryFile {
   formamorphKind: typeof DICTIONARY_FILE_KIND;
-  version: string;
+  format: number;
+  appVersion: string;
   name: string;
   author?: string;
   description?: string;
@@ -37,7 +39,7 @@ export interface DictionaryFile {
   associations?: WorldAssociation[];
 }
 
-/** Serialize one book to the standalone file shape, stamped with the current app version. `available` is the
+/** Serialize one book to the standalone file shape, stamped with the format its shape needs. `available` is the
  *  placeholder pool to resolve the book's used chips from — the world's combined list, or the book's own
  *  carried pool. `links` is what the file says about its source and the worlds it suits; a file written
  *  without it says nothing about either. */
@@ -50,9 +52,7 @@ export function buildDictionaryFile(
   // Folders are the world's: a def leaves its folder reference behind.
   const owned = portablePlaceholders(book.placeholders ?? []);
   const shared = portablePlaceholders(sharedPlaceholdersUsed(chipTexts(book), owned, available));
-  return {
-    formamorphKind: DICTIONARY_FILE_KIND,
-    version: APP_VERSION,
+  const body = {
     name: book.name,
     ...(libraryDetails?.author ? { author: libraryDetails.author } : {}),
     ...(book.description ? { description: book.description } : {}),
@@ -65,6 +65,7 @@ export function buildDictionaryFile(
     ...(links.source ? { source: links.source } : {}),
     ...(links.associations?.length ? { associations: links.associations } : {}),
   };
+  return { ...stampFields(DICTIONARY_FILE_KIND, body), ...body };
 }
 
 /**
@@ -80,6 +81,7 @@ export function parseDictionaryFile(raw: unknown): Dictionary {
   if (obj.formamorphKind !== DICTIONARY_FILE_KIND) {
     throw new WrittenImportError('This file is not a dictionary. Import worlds from the main menu.');
   }
+  assertReadable('dictionary', raw);
   const entries = Array.isArray(obj.entries) ? (obj.entries as DictionaryEntry[]) : [];
   const tags = Array.isArray(obj.tags)
     ? (obj.tags as unknown[]).filter((t): t is string => typeof t === 'string' && !!t.trim())

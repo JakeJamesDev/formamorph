@@ -261,7 +261,9 @@ export function useDownloadCoordinator(
   ): Promise<DownloadFailure[]> => {
     const failures: DownloadFailure[] = [];
     const worldId = listingId(run.world);
+    const fetched: Array<{ dependency: DependencyRow; listing: WorldRecord; content: unknown; fail: (message: string) => void }> = [];
 
+    // Every source is fetched and gated before any installs: one this app cannot read refuses the world (Q53).
     for (const dependency of dependencies) {
       if (run.installed.some((source) => source.sourceId === dependency.id)) continue;
       const listing = dependency.listing;
@@ -284,10 +286,21 @@ export function useDownloadCoordinator(
         noteSkipped(run, name);
         continue;
       }
+      let content: unknown;
       try {
-        run.installed.push(await installComponent(
-          listing, () => WorldStorageService.fetchDependencyContent(worldId, dependency.id),
-        ));
+        content = await WorldStorageService.fetchDependencyContent(worldId, dependency.id);
+      } catch (error) {
+        fail((error as Error).message || 'Failed to download this source.');
+        continue;
+      }
+      const kind = componentKind(listing);
+      if (kind) assertReadable(kind, content);
+      fetched.push({ dependency, listing, content, fail });
+    }
+
+    for (const { dependency, listing, content, fail } of fetched) {
+      try {
+        run.installed.push(await installComponent(listing, async () => content));
         delete run.requiredFailures[dependency.id];
       } catch (error) {
         fail((error as Error).message || 'Failed to download this source.');

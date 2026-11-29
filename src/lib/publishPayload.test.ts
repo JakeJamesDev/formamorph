@@ -4,6 +4,7 @@ import { buildSharedPreset } from './promptPresetShare';
 import type { PromptPreset, PromptValues } from './promptPresets';
 import type { World, Entity, Dictionary, Placeholder, VrmLicense } from '@/types';
 import { encodePlaceholderToken } from './placeholders';
+import { APP_VERSION } from './version';
 
 import { phValues } from '@/test/placeholderValues';
 const chip = (id: string) => encodePlaceholderToken({ id, mode: 'world', placementId: 'p1' });
@@ -20,6 +21,13 @@ it('publishes library creator credits without mutating world content', async () 
   expect(dictionaryPublishPayload(d, { author: 'River Quill' }).contentData).toMatchObject({ author: 'River Quill' });
   expect(e).not.toHaveProperty('author');
   expect(d).not.toHaveProperty('author');
+});
+
+it('publishes an entity and a dictionary with the three standard fields, at the format their shape needs', async () => {
+  const published = (await entityPublishPayload(entity({ aiDescription: '{{char}} keeps the light.' }))).contentData;
+  expect(published).toMatchObject({ formamorphKind: 'entity', format: 3, appVersion: APP_VERSION, name: 'Mara' });
+  expect(dictionaryPublishPayload(book()).contentData).toMatchObject({ formamorphKind: 'dictionary', format: 1, appVersion: APP_VERSION });
+  expect(dictionaryPublishPayload(book()).contentData).not.toHaveProperty('version');
 });
 
 describe('worldPublishPayload', () => {
@@ -114,9 +122,11 @@ describe('entityPublishPayload', () => {
     expect((await entityPublishPayload(entity())).thumbnail).toBeUndefined();
   });
 
-  it('publishes the character itself as the content', async () => {
+  it('publishes the character itself, under the standard fields, as the content', async () => {
     const e = entity({ image: 'data:portrait' });
-    expect((await entityPublishPayload(e)).contentData).toBe(e);
+    const { formamorphKind, format, appVersion, ...content } = (await entityPublishPayload(e)).contentData as Record<string, unknown>;
+    expect({ formamorphKind, format, appVersion }).toEqual({ formamorphKind: 'entity', format: 1, appVersion: APP_VERSION });
+    expect(content).toEqual(e);
   });
 });
 
@@ -148,9 +158,11 @@ describe('dictionaryPublishPayload', () => {
       .toBe('data:image/webp;base64,AAAA');
   });
 
-  it('publishes the book itself as the content', async () => {
+  it('publishes the book itself, under the standard fields, as the content', () => {
     const b = book();
-    expect(dictionaryPublishPayload(b).contentData).toBe(b);
+    const { formamorphKind, format, appVersion, ...content } = dictionaryPublishPayload(b).contentData as Record<string, unknown>;
+    expect({ formamorphKind, format, appVersion }).toEqual({ formamorphKind: 'dictionary', format: 1, appVersion: APP_VERSION });
+    expect(content).toEqual(b);
   });
 });
 
