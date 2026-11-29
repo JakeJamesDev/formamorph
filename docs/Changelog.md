@@ -24,6 +24,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Bug reports now name your browser's version.** Samsung Internet and in-app browsers on Android show as themselves, not as Chrome.
   - **World file imports refuse a world that needs a newer Formamorph, and add nothing to your library.** Worlds you export or publish now record the oldest version that opens them.
   - **New mascot card, prompt preset, Tool pack and Formaquestion preset files don't open in older Formamorph versions.** Older files still import. A mascot card, preset or pack made by a newer Formamorph is now refused.
+  - **Worlds that need a newer Formamorph show as locked tiles in your library, with an Update button.** Downloads refuse them, and restored backups keep them locked. A locked world opens once you update, and you can still delete it.
 - **🛠️ Developer tooling**
   - **`narration-layout-probe.mjs` measures whether moving the changing scene blocks after history costs narration quality.** It replays captured requests in three layouts and reports the shared prefix between turns, reply metrics, and blind pairs for judging.
 

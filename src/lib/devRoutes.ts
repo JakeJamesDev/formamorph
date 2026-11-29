@@ -328,5 +328,7 @@ export const DEV_MODAL_TABS = {
 // and Avatar Customization (`#dev?modal=avatar&avatars=none`) show their empty states. `lockedMissing` is the same with a
 // world pick that names an Avatar the library lacks (`#dev?modal=avatar&avatars=lockedMissing`).
 // Admin Panel → Policies uses the `subtab=…` slot, and its two are fixed, so they are guarded above.
+// `fixture=lockedWorld` on a fresh page load stores a world in a newer format, so the library shows its locked tile
+// (`#dev?view=mainMenu&fixture=lockedWorld`, `devLockedWorld.ts`).
 // Mid-game boot fixtures live in `devFixtures.ts` (`DEV_FIXTURES`); reached via `bootFixture(name)`.
 // `bundled-<world id>` starts a new game in a bundled world on its first Opening Narration (`fixture=bundled-sugarscape`).

@@ -7,6 +7,7 @@ import { ReviewItemDialog } from "@/components/menu/ReviewItemDialog";
 import { toast } from "react-toastify";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { installReviewWorld } from "@/lib/reviewWorldInstall";
+import { offerNewerContentUpdate } from "@/lib/needsVersion";
 import { REVIEW_TYPE_LABELS, waitedFor } from "@/lib/listingModeration";
 import { toastError } from "@/lib/linkToast";
 import { quarantineDeadline } from "@/lib/quarantine";
@@ -81,7 +82,7 @@ export function ReviewTab({ active, onOpenListing, onChanged, initialItemId }: R
       }
       downloadBlob(new Blob([JSON.stringify(content, null, 2)], { type: 'application/json' }), `${item.name || nounOf(item)}.json`);
     } catch (error) {
-      if (mounted.current) toastError(error, 'Failed to download the content');
+      if (mounted.current && !offerNewerContentUpdate(error)) toastError(error, 'Failed to download the content');
     }
   };
 

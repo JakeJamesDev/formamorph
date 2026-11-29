@@ -13,9 +13,11 @@ import { migrateCarriedPlaceholders } from './version';
 import { atCaller } from './callerStack';
 import { getAllReadable, isReadable, promisifyRequest, readOrNull, transactionDone } from './idb';
 import { announceWorldSaved } from './worldChangeSignal';
+import { READABLE_FORMATS, gateContent } from './contentFormat';
 
 export const WORLD_LIBRARY_DB = 'worldsDB';
-export const WORLD_LIBRARY_VERSION = 2;
+/** Version 3 derives every metadata row again, through the format gate. */
+export const WORLD_LIBRARY_VERSION = 3;
 export const WORLD_STORE = 'worlds';
 export const WORLD_META_STORE = 'worldMeta';
 
@@ -87,25 +89,12 @@ function describeBlurb(record: StoredWorldShape): string {
   }
 }
 
-/**
- * Derive a stored world's metadata record.
- *
- * @param record - The whole stored world record
- */
-export function worldMetaOf(record: StoredWorldShape): WorldMetaRecord {
-  const content = contentOf(record);
-  const overview = content.worldOverview ?? undefined;
-  const stored = typeof record.thumbnail === 'string' ? record.thumbnail : '';
+/** The record-level fields a row keeps whether or not its content can be read. */
+function recordFields(record: StoredWorldShape) {
   return {
     id: record.id,
     name: record.name ?? '',
-    description: describeBlurb(record),
     author: record.author || '',
-    // A remote thumbnail can't render offline and is blocked cross-origin, so the embedded one wins over a URL.
-    thumbnail: (stored && !/^https?:\/\//i.test(stored))
-      ? stored
-      : (coverData(overview ? { thumbnail: overview.thumbnail ?? null, mediaList: overview.mediaList } : undefined) || stored),
-    tags: overview?.tags || [],
     sourceId: record.sourceId,
     dirty: record.dirty,
     editedAt: record.editedAt,
@@ -116,6 +105,31 @@ export function worldMetaOf(record: StoredWorldShape): WorldMetaRecord {
     ...(record.supporterCopy ? { supporterCopy: record.supporterCopy } : {}),
     createdAt: record.createdAt,
     lastAccessed: record.lastAccessed,
+  };
+}
+
+/**
+ * Derive a stored world's metadata record. Content this app cannot read gives a locked row: the record's
+ * own fields, with nothing read from the content.
+ *
+ * @param record - The whole stored world record
+ */
+export function worldMetaOf(record: StoredWorldShape): WorldMetaRecord {
+  const verdict = gateContent('world', record.data ?? {});
+  if (!verdict.readable) {
+    return { ...recordFields(record), description: '', thumbnail: '', tags: [], linkedCopies: [], lockedFormat: verdict.format };
+  }
+  const content = contentOf(record);
+  const overview = content.worldOverview ?? undefined;
+  const stored = typeof record.thumbnail === 'string' ? record.thumbnail : '';
+  return {
+    ...recordFields(record),
+    description: describeBlurb(record),
+    // A remote thumbnail can't render offline and is blocked cross-origin, so the embedded one wins over a URL.
+    thumbnail: (stored && !/^https?:\/\//i.test(stored))
+      ? stored
+      : (coverData(overview ? { thumbnail: overview.thumbnail ?? null, mediaList: overview.mediaList } : undefined) || stored),
+    tags: overview?.tags || [],
     linkedCopies: [
       ...copiesOf(content.entities, 'entity'),
       ...copiesOf(content.dictionaries, 'dictionary'),
@@ -144,12 +158,16 @@ export function openWorldLibrary(onBlocked?: () => void): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(WORLD_LIBRARY_DB, WORLD_LIBRARY_VERSION);
     let metaCreated = false;
-    request.onupgradeneeded = () => {
+    let rederive = false;
+    request.onupgradeneeded = (event) => {
       const db = request.result;
       if (!db.objectStoreNames.contains(WORLD_STORE)) db.createObjectStore(WORLD_STORE, { keyPath: 'id' });
       if (!db.objectStoreNames.contains(WORLD_META_STORE)) {
         db.createObjectStore(WORLD_META_STORE, { keyPath: 'id' });
         metaCreated = true;
+      } else if (event.oldVersion < 3) {
+        // A row derived without the gate can hold fields read from content this app cannot read.
+        rederive = true;
       }
     };
     request.onblocked = () => onBlocked?.();
@@ -158,8 +176,10 @@ export function openWorldLibrary(onBlocked?: () => void): Promise<IDBDatabase> {
       db.addEventListener('versionchange', () => db.close());
       // Saves read sticky fields from metadata, so it is filled before anyone gets the connection.
       // A failed fill leaves the gaps to the list read, which rebuilds them.
-      if (!metaCreated) resolve(db);
-      else readAllWorldMeta(db).catch(() => {}).then(() => resolve(db));
+      if (metaCreated) readAllWorldMeta(db).catch(() => {}).then(() => resolve(db));
+      // Rows are derived in place: a record that no longer reads keeps the row that names it.
+      else if (rederive) rederiveAllWorldMeta(db).catch(() => {}).then(() => resolve(db));
+      else resolve(db);
     };
     request.onerror = () => reject(atCaller(origin, request.error, 'Could not open the world library'));
   });
@@ -195,8 +215,15 @@ export async function readWorldMeta(db: IDBDatabase, id: string): Promise<WorldM
   const meta = await readOrNull<unknown>(
     db.transaction([WORLD_META_STORE], 'readonly').objectStore(WORLD_META_STORE).get(id),
   );
-  return isReadable(meta) ? meta as WorldMetaRecord : undefined;
+  if (!isReadable(meta)) return undefined;
+  const row = meta as WorldMetaRecord;
+  if (!derivesAgain(row)) return row;
+  return (await rebuildWorldMeta(db, [id])).meta[0] ?? row;
 }
+
+/** A locked row whose format this app now reads, so it is derived again on read. */
+const derivesAgain = (row: WorldMetaRecord): boolean =>
+  row.lockedFormat !== undefined && row.lockedFormat <= READABLE_FORMATS.world;
 
 /** The library's metadata, and the stored worlds that have none and can't be read to derive it. */
 export interface WorldMetaRead {
@@ -233,6 +260,12 @@ async function rebuildWorldMeta(db: IDBDatabase, ids: string[]): Promise<WorldMe
   return read;
 }
 
+/** Derive the row of every stored world that reads. */
+async function rederiveAllWorldMeta(db: IDBDatabase): Promise<void> {
+  const ids = await promisifyRequest(db.transaction([WORLD_STORE], 'readonly').objectStore(WORLD_STORE).getAllKeys());
+  await rebuildWorldMeta(db, ids.map(String));
+}
+
 /**
  * Every metadata record in the library.
  *
@@ -244,13 +277,15 @@ export async function readAllWorldMeta(db: IDBDatabase): Promise<WorldMetaRead> 
     getAllReadable<WorldMetaRecord>(db, WORLD_META_STORE),
     promisifyRequest(db.transaction([WORLD_STORE], 'readonly').objectStore(WORLD_STORE).getAllKeys()),
   ]);
-  const listed = new Set(meta.map((m) => m.id));
+  // A locked row whose format this app now reads is derived again, like a missing one.
+  const kept = meta.filter((m) => !derivesAgain(m));
+  const listed = new Set(kept.map((m) => m.id));
   const missing = worldIds.map(String).filter((id) => !listed.has(id));
-  if (missing.length === 0) return { meta, unreadable: [] };
+  if (missing.length === 0) return { meta: kept, unreadable: [] };
 
   const rebuilt = await rebuildWorldMeta(db, missing);
   return {
-    meta: [...meta, ...rebuilt.meta].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+    meta: [...kept, ...rebuilt.meta].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
     unreadable: rebuilt.unreadable,
   };
 }

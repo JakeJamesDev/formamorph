@@ -1576,6 +1576,8 @@ export interface WorldMetadata extends CommunityLink {
   lastAccessed?: string;
   tags?: string[];
   supporterCopy?: SupporterCopyMarker;
+  /** The world format the stored content needs, set only while this app cannot read it. */
+  lockedFormat?: number;
 }
 
 /** Lightweight preview record used by the main-menu dictionary-library grid (no entries). */

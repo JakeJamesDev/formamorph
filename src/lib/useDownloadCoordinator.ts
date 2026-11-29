@@ -5,6 +5,8 @@ import { toastDownloadFailure } from "@/lib/saveFailureToast";
 import { withImportedWorldTools } from "@/lib/tools/worldTools";
 import WorldStorageService from "@/services/WorldStorageService";
 import { migrateWorld } from "@/lib/version";
+import { assertReadable } from "@/lib/contentFormat";
+import { offerNewerContentUpdate } from "@/lib/needsVersion";
 import { fetchCatalogContent } from "@/lib/fetchCatalogContent";
 import { randomUUID } from "@/lib/uuid";
 import { getDownloadState, type DownloadState } from "@/lib/downloadState";
@@ -202,7 +204,8 @@ export function useDownloadCoordinator(
         setDownloadProgress((p) => ({ ...p, [worldId]: fraction })));
     }
 
-    const migrated = migrateWorld(contentData);
+    // Refused here, before the run installs any required source or add-on.
+    const migrated = migrateWorld(assertReadable('world', contentData));
 
     // An author who never filled the field still made the world, so credit the uploader's account name.
     // Only when it is genuinely blank — any authored text, including a pen name, is left alone.
@@ -396,7 +399,8 @@ export function useDownloadCoordinator(
       }
     }
 
-    const record: WorldRecord = { id: run.localId, ...meta, tags: finalData.worldOverview?.tags || [], lastAccessed: now };
+    // The stored content passed the gate, so an overwritten locked copy opens again.
+    const record: WorldRecord = { id: run.localId, ...meta, tags: finalData.worldOverview?.tags || [], lastAccessed: now, lockedFormat: undefined };
     if (run.overwrite) setWorlds((prev) => prev.map((w) => (w.id === run.localId ? { ...w, ...record } : w)));
     else setWorlds((prev) => [...prev, { ...record, isLoading: false }]);
     toast.success(`"${name}" ${run.overwrite ? 'updated' : 'downloaded'}`);
@@ -482,7 +486,7 @@ export function useDownloadCoordinator(
       }
     } catch (error) {
       console.error('Error downloading world:', error);
-      await toastDownloadFailure(error);
+      if (!offerNewerContentUpdate(error)) await toastDownloadFailure(error);
     } finally {
       // Clear the in-flight bar whether it succeeded or failed.
       setDownloadProgress((p) => { const next = { ...p }; delete next[worldId]; return next; });
@@ -519,7 +523,15 @@ export function useDownloadCoordinator(
    * they keep.
    */
   const openWorldUpdateReview = async (world: WorldRecord, localId: string) => {
-    const localName = worlds.find((copy) => copy.id === localId)?.name || world.name || 'This world';
+    const local = worlds.find((copy) => copy.id === localId);
+    // A locked copy has no content this app can review. Its own edits came from a newer app, so an
+    // edited one is kept and the update lands beside it.
+    if (local?.lockedFormat !== undefined) {
+      if (local.dirty) void handleDownloadWorld(world);
+      else void overwriteWorld(world, localId);
+      return;
+    }
+    const localName = local?.name || world.name || 'This world';
     let previous: WorldContentSlices;
     let rows: WorldUpdateRow[];
     try {

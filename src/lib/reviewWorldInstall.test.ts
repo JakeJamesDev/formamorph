@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it, vi } from 'vitest';
 import { installReviewWorld } from './reviewWorldInstall';
 import WorldStorageService from '@/services/WorldStorageService';
+import { NewerContentError, READABLE_FORMATS } from './contentFormat';
 
 vi.mock('@/services/AuthService', () => ({ default: { getCurrentUser: () => null } }));
 
@@ -42,6 +43,15 @@ describe('installReviewWorld', () => {
     const meta = (await WorldStorageService.getWorldMetadata()).find((world) => world.name === name);
     const data = await WorldStorageService.getWorldData(meta!.id as string) as { worldOverview: { author?: string } };
     expect(data.worldOverview.author).toBe('Ferryman');
+  });
+
+  it('refuses a world in a newer format and stores nothing', async () => {
+    const before = await WorldStorageService.getWorldMetadata({ includeHidden: true });
+
+    await expect(installReviewWorld({ ...pending({ name: 'Glass' }), format: READABLE_FORMATS.world + 1 }, { name: 'Glass', author }))
+      .rejects.toBeInstanceOf(NewerContentError);
+
+    expect(await WorldStorageService.getWorldMetadata({ includeHidden: true })).toEqual(before);
   });
 
   it('refuses content that is not a world', async () => {

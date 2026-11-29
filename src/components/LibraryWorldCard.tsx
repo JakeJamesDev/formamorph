@@ -1,6 +1,7 @@
 import SortableWorldCard from '@/components/SortableWorldCard';
 import { PlaceBadges } from '@/components/PlaceBadges';
 import { PatreonMark } from '@/components/PatreonMark';
+import { NeedsVersion } from '@/components/NeedsVersion';
 import { SUPPORTER_WORLD_TIP } from '@/lib/supporterCopy';
 import { placementsBy } from '@/lib/contests';
 import { useWorldOptimizeProgress } from '@/lib/worldOptimizeProgress';
@@ -34,6 +35,9 @@ export function LibraryWorldCard({ world, contests, layout, onSelect, fill, comp
   const supporter = !loading && world.supporterCopy
     ? <PatreonMark label="Supporter world" tip={SUPPORTER_WORLD_TIP} />
     : null;
+  // A locked world shows only its name and what it needs; the grid's menu still deletes it.
+  const lockedFormat = loading ? undefined : world.lockedFormat as number | undefined;
+  const locked = lockedFormat !== undefined;
 
   return (
     <SortableWorldCard
@@ -43,6 +47,9 @@ export function LibraryWorldCard({ world, contests, layout, onSelect, fill, comp
       compact={compact}
       loading={loading}
       progress={progress}
+      placeholder={locked ? <NeedsVersion kind="world" format={lockedFormat} compact={compact} className="h-full w-full" /> : undefined}
+      omitEmptyDescription={locked}
+      omitEmptyTags={locked}
       // The grid tile is all thumbnail, so the badge overlays it; the detailed card has a body to put
       // the same line in. Only the overlay is guarded — that slot wraps whatever it is given in a
       // positioned box, and a box around nothing is still a box.
@@ -52,7 +59,7 @@ export function LibraryWorldCard({ world, contests, layout, onSelect, fill, comp
       note={supporter
         ? <div className="mb-2 flex items-start gap-1">{supporter}<PlaceBadges placements={placements} /></div>
         : <PlaceBadges placements={placements} className="mb-2" />}
-      onSelect={onSelect}
+      onSelect={locked ? undefined : onSelect}
     />
   );
 }

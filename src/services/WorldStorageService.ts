@@ -34,6 +34,7 @@ import type {
 } from '@/types';
 import { likesMarkerOf } from '@/lib/likesMarker';
 import { coverData } from '@/lib/mediaImages';
+import { NewerContentError, gateContent } from '@/lib/contentFormat';
 import {
   INSTALL_HEADER_NAME, installHeaderInUse, noteInstallHeaderRefused, readerInstallId, storedInstallId,
 } from '@/lib/anonymousLikes';
@@ -456,7 +457,11 @@ class WorldStorageService {
           if (request.result) {
             //console.log('Retrieved world data:', request.result);
             // Validate the world data structure
-            if (!request.result.data || typeof request.result.data !== 'object') {
+            const data = request.result.data;
+            const verdict = data && typeof data === 'object' ? gateContent('world', data) : undefined;
+            if (verdict && !verdict.readable) {
+              reject(new NewerContentError('world', verdict.format));
+            } else if (!verdict) {
               console.error('Missing or invalid data object');
               reject('Invalid world data format');
             } else if (!request.result.data.worldOverview ||

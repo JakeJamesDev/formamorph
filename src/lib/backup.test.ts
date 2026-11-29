@@ -24,6 +24,7 @@ import { STORE_TARGETS, type StoreTarget } from '@/lib/backupRestore';
 import {
   WORLD_LIBRARY_DB, WORLD_META_STORE, WORLD_STORE, worldMetaOf, type WorldMetaRecord,
 } from '@/lib/worldLibrary';
+import { READABLE_FORMATS } from '@/lib/contentFormat';
 
 /** The file `saveBackup` writes for a bundle. */
 const backupFile = (bundle: unknown) => new Blob(jsonParts(bundle, 3));
@@ -348,6 +349,21 @@ describe('backup round trip (IndexedDB)', () => {
     expect(await readAll('worldsDB', 'worlds')).toEqual([{ id: 'w1', name: 'Keep' }]);
     // The worker writes each world's metadata beside it, so the library lists exactly what was restored.
     expect(await readAll(WORLD_LIBRARY_DB, WORLD_META_STORE)).toEqual([worldMetaOf({ id: 'w1', name: 'Keep' })]);
+  });
+
+  it('restores a world in a newer format as it is, behind a locked row', async () => {
+    const newer = {
+      id: 'w9', name: 'Glass Archive', thumbnail: 'data:image/png;base64,AAA', sourceId: 'srv-9',
+      data: { format: READABLE_FORMATS.world + 1, worldOverview: { tags: ['glass'] }, entities: [] },
+    };
+    const index = await worldsIndex([newer]);
+
+    await restoreBackup({ index, plans: await analyzeBackup(index), overwrite: NO_OVERWRITE, modes: {}, webpSupported: false });
+
+    expect(await readAll(WORLD_LIBRARY_DB, WORLD_STORE)).toEqual([newer]);
+    expect(await readAll<WorldMetaRecord>(WORLD_LIBRARY_DB, WORLD_META_STORE)).toEqual([expect.objectContaining({
+      id: 'w9', name: 'Glass Archive', sourceId: 'srv-9', thumbnail: '', tags: [], lockedFormat: READABLE_FORMATS.world + 1,
+    })]);
   });
 
   it('round-trips worlds and their metadata through a backup and a restore', async () => {

@@ -12,8 +12,9 @@ import { clearDeletedDefaultWorlds, readDeletedDefaultWorlds } from '@/lib/defau
 import { encodePlaceholderToken } from '@/lib/placeholders';
 import { promisifyRequest } from '@/lib/idb';
 import {
-  WORLD_LIBRARY_DB, WORLD_META_STORE, WORLD_STORE, openWorldLibrary, putWorldRecord, putWorldRecords, worldMetaOf, type WorldMetaRecord,
+  WORLD_LIBRARY_DB, WORLD_LIBRARY_VERSION, WORLD_META_STORE, WORLD_STORE, openWorldLibrary, putWorldRecord, putWorldRecords, readWorldMeta, worldMetaOf, type WorldMetaRecord,
 } from './worldLibrary';
+import { NewerContentError, READABLE_FORMATS } from './contentFormat';
 import { bundledWorlds } from '@/lib/bundledWorldText';
 import { refuseReads } from '@/test/idbRefusal';
 
@@ -193,7 +194,7 @@ describe('the version 2 upgrade', () => {
     const blocked = vi.fn();
 
     const newer = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open(WORLD_LIBRARY_DB, 3);
+      const request = indexedDB.open(WORLD_LIBRARY_DB, WORLD_LIBRARY_VERSION + 1);
       request.onblocked = blocked;
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
@@ -593,5 +594,171 @@ describe('a stored cover that is a Media List link', () => {
     db.close();
     const [listed] = await WorldStorageService.getWorldMetadata();
     expect(listed.thumbnail).toBe('');
+  });
+});
+
+/** Write `record` into `store` as it is, past the metadata derivation. */
+async function putRaw(store: string, record: object): Promise<void> {
+  const db = await openWorldLibrary();
+  try {
+    await promisifyRequest(db.transaction([store], 'readwrite').objectStore(store).put(record));
+  } finally {
+    db.close();
+  }
+}
+
+const NEWER = READABLE_FORMATS.world + 1;
+
+describe('a world in a newer format', () => {
+  /** A downloaded world a newer app wrote: a listing link, a cover, tags and a linked copy. */
+  const newerWorld = (): StoredWorldRecord => world('n', {
+    description: 'Glass halls.', thumbnail: 'data:image/png;base64,AAA', sourceId: 'srv-n', downloadedAt: 'D1',
+    sourceUpdatedAt: 'U1', sourceAuthorId: 'u-ann', supporterCopy: { listingId: 'srv-n', accountId: 'acc', revision: 1 },
+    data: {
+      ...world('n').data,
+      format: NEWER,
+      entities: [{ id: 'e1', name: 'Mara', link: { libraryId: 'lib-1' } }],
+    } as StoredWorldRecord['data'],
+  });
+
+  it('lists as a locked row that keeps every record field and nothing read from the content', async () => {
+    await WorldStorageService.storeWorld(newerWorld());
+
+    const [row] = await WorldStorageService.getWorldMetadata({ includeHidden: true });
+
+    expect(row).toMatchObject({
+      id: 'n', name: 'World n', author: 'Ann', sourceId: 'srv-n', downloadedAt: 'D1', sourceUpdatedAt: 'U1',
+      sourceAuthorId: 'u-ann', supporterCopy: { listingId: 'srv-n' },
+      description: '', thumbnail: '', tags: [], lockedFormat: NEWER,
+    });
+    expect(await WorldStorageService.linkedCopies('lib-1')).toEqual([]);
+    expect(await WorldStorageService.getWorldListingLink('n')).toEqual({ sourceId: 'srv-n', downloadedAt: 'D1' });
+    await expectMetaInSync();
+  });
+
+  it('refuses to open by id, which is how a save opens its world too', async () => {
+    await WorldStorageService.storeWorld(newerWorld());
+
+    await expect(WorldStorageService.getWorldData('n')).rejects.toBeInstanceOf(NewerContentError);
+  });
+
+  it('can be deleted', async () => {
+    await WorldStorageService.storeWorld(newerWorld());
+
+    await WorldStorageService.deleteWorld('n');
+
+    expect(await WorldStorageService.getWorldMetadata({ includeHidden: true })).toEqual([]);
+    await expectMetaInSync();
+  });
+
+  it('opens once readable content is stored over it, and keeps its listing link', async () => {
+    await WorldStorageService.storeWorld(newerWorld());
+
+    // An update writes the same id; the listing link is sticky, so it comes from the locked row.
+    await WorldStorageService.storeWorld(world('n'));
+
+    const [row] = await WorldStorageService.getWorldMetadata({ includeHidden: true });
+    expect(row.lockedFormat).toBeUndefined();
+    expect(row).toMatchObject({ sourceId: 'srv-n', tags: ['marsh'] });
+    await expect(WorldStorageService.getWorldData('n')).resolves.toMatchObject({ id: 'n' });
+  });
+
+  it('stays locked on list while its format is above this app', async () => {
+    await WorldStorageService.storeWorld(newerWorld());
+    await WorldStorageService.getWorldMetadata();
+
+    const [row] = await WorldStorageService.getWorldMetadata({ includeHidden: true });
+
+    expect(row.lockedFormat).toBe(NEWER);
+  });
+
+  it('derives a locked row again once this app reads its format, and it opens', async () => {
+    // Locked by an older app, at a format this app reads.
+    const record = world('r', { sourceId: 'srv-r' });
+    await putRaw(WORLD_STORE, record);
+    await putRaw(WORLD_META_STORE, { ...worldMetaOf(record), tags: [], lockedFormat: READABLE_FORMATS.world });
+
+    const [row] = await WorldStorageService.getWorldMetadata();
+
+    expect(row.lockedFormat).toBeUndefined();
+    expect(row).toMatchObject({ sourceId: 'srv-r', tags: ['marsh'] });
+    await expectMetaInSync();
+    await expect(WorldStorageService.getWorldData('r')).resolves.toMatchObject({ id: 'r' });
+  });
+
+  it('derives that row on a single-row read too', async () => {
+    const record = world('r', { sourceId: 'srv-r' });
+    await putRaw(WORLD_STORE, record);
+    await putRaw(WORLD_META_STORE, { ...worldMetaOf(record), tags: [], lockedFormat: READABLE_FORMATS.world });
+    const db = await openWorldLibrary();
+
+    const row = await readWorldMeta(db, 'r');
+    db.close();
+
+    expect(row?.lockedFormat).toBeUndefined();
+    expect(row).toMatchObject({ sourceId: 'srv-r', tags: ['marsh'] });
+  });
+});
+
+describe('the version 3 upgrade', () => {
+  /** A library as a version 2 build left it: worlds, and the rows it derived. */
+  async function seedVersion2(records: StoredWorldRecord[], rows: object[]): Promise<void> {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open(WORLD_LIBRARY_DB, 2);
+      request.onupgradeneeded = () => {
+        request.result.createObjectStore(WORLD_STORE, { keyPath: 'id' });
+        request.result.createObjectStore(WORLD_META_STORE, { keyPath: 'id' });
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const tx = db.transaction([WORLD_STORE, WORLD_META_STORE], 'readwrite');
+    for (const record of records) tx.objectStore(WORLD_STORE).put(record);
+    for (const row of rows) tx.objectStore(WORLD_META_STORE).put(row);
+    await new Promise((resolve) => { tx.oncomplete = resolve; });
+    db.close();
+  }
+
+  const newer = world('n', {
+    sourceId: 'srv-n',
+    data: {
+      ...world('n').data,
+      worldOverview: { name: 'World n', tags: ['glass'], thumbnail: { mediaId: 'm1' } },
+      format: NEWER,
+    } as StoredWorldRecord['data'],
+  });
+  // What a version 2 build derived from it: the cover link, the tags, and no lock.
+  const staleRow = { ...worldMetaOf(world('n')), sourceId: 'srv-n', thumbnail: { mediaId: 'm1' }, tags: ['glass'] };
+
+  it('derives every row again, so a row derived before the gate locks', async () => {
+    await seedVersion2([newer, world('a')], [staleRow, { ...worldMetaOf(world('a')), name: 'Stale name' }]);
+
+    const meta = await WorldStorageService.getWorldMetadata();
+
+    expect(meta.find((m) => m.id === 'n')).toMatchObject({ sourceId: 'srv-n', thumbnail: '', tags: [], lockedFormat: NEWER });
+    expect(meta.find((m) => m.id === 'a')?.name).toBe('World a');
+    await expectMetaInSync();
+  });
+
+  it('keeps the row of a world whose record no longer reads, with its name and listing link', async () => {
+    const lostRow = { ...worldMetaOf(world('lost')), name: 'Salt Reach', sourceId: 'srv-lost' };
+    await seedVersion2([world('lost'), world('a')], [lostRow, worldMetaOf(world('a'))]);
+    refuseReads({ [WORLD_STORE]: ['lost'] });
+
+    const meta = await WorldStorageService.getWorldMetadata();
+
+    expect(meta.find((m) => m.id === 'lost')).toMatchObject({ name: 'Salt Reach', sourceId: 'srv-lost' });
+  });
+
+  it('derives the rows once, not on every open', async () => {
+    await seedVersion2([world('a')], []);
+    await WorldStorageService.getWorldMetadata();
+    WorldStorageService.db?.close();
+    WorldStorageService.db = null;
+    await putRaw(WORLD_META_STORE, { ...worldMetaOf(world('a')), name: 'Kept row' });
+
+    const meta = await WorldStorageService.getWorldMetadata();
+
+    expect(meta.map((m) => m.name)).toEqual(['Kept row']);
   });
 });

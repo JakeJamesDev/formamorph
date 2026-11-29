@@ -25,6 +25,7 @@ import { clearLibraryModelPicks, deleteModelDescription, findModelUsage, type Mo
 import { clearUserDefaultAvatar, readUserDefaultAvatar, setUserDefaultAvatar } from '@/lib/defaultAvatar';
 import { toast } from 'react-toastify';
 import { toastError } from '@/lib/linkToast';
+import { offerNewerContentUpdate } from '@/lib/needsVersion';
 import { withImportedWorldTools } from '@/lib/tools/worldTools';
 import { ThemedToastContainer } from '@/components/ThemedToastContainer';
 import 'react-toastify/dist/ReactToastify.css';
@@ -659,7 +660,7 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
       onLoadSaveGame(saveId);
     } catch (error) {
       console.error('Cold-load failed:', error);
-      toastError(error, { headline: "Couldn't load that save's world." });
+      if (!offerNewerContentUpdate(error)) toastError(error, { headline: "Couldn't load that save's world." });
     }
   };
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -1193,7 +1194,7 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
         setShowWorldModal(true);
       }
     } catch (error) {
-      console.error('Error loading world data:', error);
+      if (!offerNewerContentUpdate(error)) console.error('Error loading world data:', error);
     }
   };
 

@@ -1,4 +1,5 @@
 import { migrateWorld } from '@/lib/version';
+import { assertReadable } from '@/lib/contentFormat';
 import { withImportedWorldTools } from '@/lib/tools/worldTools';
 import { resolveImportedWorld } from '@/lib/worldBundleRun';
 import { randomUUID } from '@/lib/uuid';
@@ -20,7 +21,7 @@ export const reviewCopyName = (name: string) => `${name} (Pending Review)`;
 export async function installReviewWorld(
   content: unknown, item: Pick<ReviewQueueItem, 'name' | 'author'>,
 ): Promise<string> {
-  const migrated = migrateWorld(content);
+  const migrated = migrateWorld(assertReadable('world', content));
   assertWorldFields(migrated);
   const uploader = item.author?.username?.trim();
   if (migrated.worldOverview && !migrated.worldOverview.author?.trim() && uploader) {

@@ -79,6 +79,7 @@ import { Tip } from "@/components/ui/tooltip";
 import { Meta } from "@/components/ui/typography";
 import { toast } from "react-toastify";
 import { toastError } from "@/lib/linkToast";
+import { offerNewerContentUpdate } from "@/lib/needsVersion";
 import { LoadFailureBoundary } from "@/components/LoadFailureBoundary";
 import { cancelOpenPrompts, isNotice, scriptPrompts, silentPrompts, type ScriptPromptHost } from "@/lib/scriptPrompts";
 import { isScriptPromptSample, SCRIPT_PROMPT_SAMPLES } from "@/lib/devScriptPromptSamples";
@@ -7220,7 +7221,7 @@ const GameViewer = ({
         return loaded;
       } catch (error) {
         console.error('Cross-world load failed:', error);
-        toastError(error, { headline: "Couldn't load that save's world." });
+        if (!offerNewerContentUpdate(error)) toastError(error, { headline: "Couldn't load that save's world." });
         return false;
       }
     }

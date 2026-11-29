@@ -53,12 +53,15 @@ vi.mock('@/lib/librarySources', () => ({
 vi.mock('@/lib/version', () => ({ migrateWorld: (w: unknown) => w }));
 vi.mock('@/lib/uuid', () => ({ randomUUID: () => 'fixed' }));
 vi.mock('react-toastify', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+const requestClientUpdate = vi.fn();
+vi.mock('@/components/modals/UpdateRequiredDialog', () => ({ requestClientUpdate: (r: unknown) => requestClientUpdate(r) }));
 
 import { toast } from 'react-toastify';
 import { toastTexts } from '@/test/toastText';
 import { useDownloadCoordinator } from './useDownloadCoordinator';
 import { isWorldOptimizing } from './worldOptimizeProgress';
 import type { World } from '@/types';
+import { READABLE_FORMATS } from './contentFormat';
 
 // Drive the hook with a stateful `worlds` list so we can observe add vs replace.
 const useHarness = (initial: WorldRecord[]) => {
@@ -656,6 +659,60 @@ describe('useDownloadCoordinator', () => {
       await waitFor(() => expect(toastTexts(vi.mocked(toast.error))).toContain('Server said noView Details →'));
       expect(result.current.coord.worldUpdateReview).toBeNull();
       expect(storeWorld).not.toHaveBeenCalled();
+    });
+  });
+  describe('newer-format worlds', () => {
+    const newer = READABLE_FORMATS.world + 1;
+
+    it('refuses a world in a newer format before it installs any source or add-on', async () => {
+      fetchCatalogContent.mockResolvedValue({ format: newer, worldOverview: { tags: ['t'] } } as CatalogContent);
+      fetchDependencies.mockResolvedValue([
+        { id: 'dep-1', status: 'ok', listing: { _id: 'dep-1', name: 'Guide', kind: 'entity', updated_at: 'T9' } },
+      ]);
+      fetchAddons.mockResolvedValue([{ _id: 'add-1', name: 'Extra', kind: 'entity' }]);
+      const { result } = renderHook(() => useHarness([]));
+
+      await act(async () => {
+        await result.current.coord.handleDownloadWorld(remote, { addons: [{ id: 'add-1', name: 'Extra' }] });
+      });
+
+      expect(storeWorld).not.toHaveBeenCalled();
+      expect(saveDownloadToLibrary).not.toHaveBeenCalled();
+      expect(fetchDependencyContent).not.toHaveBeenCalled();
+      expect(result.current.worlds).toHaveLength(0);
+      expect(requestClientUpdate).toHaveBeenCalledWith({ feature: 'This world', minVersion: '' });
+    });
+
+    const lockedCopy = (dirty: boolean): WorldRecord => ({
+      id: 'local-1', name: 'Sedge Landing', sourceId: 'remote-1', dirty, lockedFormat: newer, isLoading: false,
+    });
+
+    const update = async (result: { current: ReturnType<typeof useHarness> }) => {
+      await act(async () => { result.current.coord.handleContextualDownload(remote, 'update'); });
+      await act(async () => { result.current.coord.handleChooseOverwrite(); });
+    };
+
+    it('updates an unedited locked copy in place, with no review, and the copy opens again', async () => {
+      const { result } = renderHook(() => useHarness([lockedCopy(false)]));
+
+      await update(result);
+
+      await waitFor(() => expect(storeWorld).toHaveBeenCalledWith(expect.objectContaining({ id: 'local-1' })));
+      expect(getWorldData).not.toHaveBeenCalled();
+      expect(result.current.coord.worldUpdateReview).toBeNull();
+      await waitFor(() => expect(result.current.worlds[0].lockedFormat).toBeUndefined());
+      expect(result.current.worlds).toHaveLength(1);
+    });
+
+    it('keeps an edited locked copy and lands the update beside it', async () => {
+      const { result } = renderHook(() => useHarness([lockedCopy(true)]));
+
+      await update(result);
+
+      await waitFor(() => expect(result.current.worlds).toHaveLength(2));
+      expect(storeWorld).not.toHaveBeenCalledWith(expect.objectContaining({ id: 'local-1' }));
+      expect(result.current.worlds[0]).toMatchObject({ id: 'local-1', lockedFormat: newer });
+      expect(result.current.worlds[1]).toMatchObject({ id: 'downloaded-fixed', sourceId: 'remote-1' });
     });
   });
 });

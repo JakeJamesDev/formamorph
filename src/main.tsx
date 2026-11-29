@@ -32,6 +32,10 @@ const mount = () => createRoot(document.getElementById('root')!).render(
     <App />
 )
 
-// The avatars route rewrites the library before anything lists it.
-if (import.meta.env.DEV) void import('./lib/dev/devAvatars').then(({ installDevAvatars }) => installDevAvatars()).catch(console.error).then(mount)
-else mount()
+// The avatars and locked-world routes rewrite the libraries before anything lists them.
+if (import.meta.env.DEV) {
+  void Promise.all([
+    import('./lib/dev/devAvatars').then(({ installDevAvatars }) => installDevAvatars()),
+    import('./lib/dev/devLockedWorld').then(({ installDevLockedWorld }) => installDevLockedWorld()),
+  ]).catch(console.error).then(mount)
+} else mount()
