@@ -53,7 +53,7 @@ export const SCRIPT_TIMING_DESCRIPTION: Record<ScriptTiming, string> = {
   equipped: 'Runs when one of its Item Instances is equipped. Use it for effects the effect rows can’t express.',
   unequipped: 'Runs when one of its Item Instances is unequipped, swapped out included. Use it to undo what equipping did.',
   used: 'Runs when one of its Item Instances is used. Use it for what the use does.',
-  eachTurn: 'Runs once each turn while a character has this Effect, once for each copy, such as poison that hurts over time. args.minutes holds the story minutes the turn took.',
+  eachTurn: 'Runs once each turn while an entity has this Effect, once for each copy, such as poison that hurts over time. args.minutes holds the story minutes the turn took.',
 };
 
 /** Anything that holds scripts: a stat, a trait, the world, an item. */

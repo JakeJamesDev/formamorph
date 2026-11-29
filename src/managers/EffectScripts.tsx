@@ -27,7 +27,7 @@ export function EffectScripts({ effect, ownerName, reveal, onChange }: {
         <Label>Scripts</Label>
         <HelpButton topicId="worldEditor.scriptBox" className="h-6 w-6" />
       </div>
-      <Hint>Runs code once each turn while a character has it, once for each copy, such as poison that hurts over time. Code reads the minutes the turn took.</Hint>
+      <Hint>Runs each turn, once per copy, like poison that hurts over time.</Hint>
       <ScriptsSection
         scripts={effect.scripts ?? []}
         onChange={onChange}
