@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronRight, MapPinOff, Plus } from 'lucide-react';
-import { EditorRow, EditorRowList, treeRowPaddingLeft } from '@/components/EditorRow';
+import {
+  DIVIDER_LABEL, DIVIDER_ROW, DividerRule, EditorRow, EditorRowList, treeRowPaddingLeft,
+} from '@/components/EditorRow';
 import { ListSearchToolbar } from '@/components/ListToolbar';
 import type { ListEditorParts } from '@/components/listEditorHooks';
 import type { ListSearch } from '@/components/listToolbarHooks';
@@ -186,7 +188,7 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
               <div
                 key={row.key}
                 data-testid="openings-context-row"
-                className="flex items-center gap-1 px-2 py-1 text-label text-muted-foreground"
+                className={cn(DIVIDER_ROW, 'flex items-center gap-1 text-muted-foreground')}
                 style={{ paddingLeft: treeRowPaddingLeft(row.depth) }}
               >
                 {row.parent ? (
@@ -200,8 +202,9 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
                   </button>
                 ) : <span className="w-4 shrink-0" aria-hidden />}
                 <span className="w-6 shrink-0" aria-hidden />
-                <Icon className="h-4 w-4 shrink-0 opacity-60" aria-hidden />
-                <span className="min-w-0 truncate opacity-70">{name}</span>
+                <Icon className="h-4 w-4 shrink-0" aria-hidden />
+                <span className={cn('min-w-0 truncate', DIVIDER_LABEL)}>{name}</span>
+                <DividerRule />
               </div>
             );
           })}

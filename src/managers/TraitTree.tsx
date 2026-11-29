@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { joinedList } from '@/components/editor/joinedList';
 import { originalsOf, useTraitStore } from '@/contexts/TraitStoreContext';
 import { Link2, Lock, Unlink } from 'lucide-react';
-import { BlueprintIcon, EntityIcon, GroupIcon } from '@/lib/elementIcons';
+import { BlueprintIcon, GroupIcon } from '@/lib/elementIcons';
 import {
   getOwnedTraitDropProjection, applyOwnedTraitDrop, duplicateTraitNode, entityRootTraitTree, linkRowRemovable,
   getEntityRootDropProjection, applyEntityRootDrop,
@@ -13,6 +13,7 @@ import { DropRefusalNotice } from '@/components/editor/DropRefusalNotice';
 import { removeOwnedItem, withOwnedTraits } from '@/lib/ownedTraits';
 import { detachLink, removeLink } from '@/lib/traitLinks';
 import { SortableTree, type SortableTreeAdapter, type TreeRowSpec } from './SortableTree';
+import { entityOwnerRow } from './entityOwnerRow';
 import { chipInput } from './chipInput';
 import { useRemoveWorldTrait } from './useRemoveWorldTrait';
 import { TREE_INDENT } from '@/components/EditorRow';
@@ -265,12 +266,8 @@ const TraitTree = ({ selectedId, onSelect, collapse }: {
       const entity = tree.entityNodes.get(node.id);
       if (entity) {
         return {
-          lead: 'chevron',
-          collapseLabels: ['Expand entity', 'Collapse entity'],
-          icon: <EntityIcon className="h-4 w-4 shrink-0" aria-hidden />,
+          ...entityOwnerRow(entity),
           label: <PlaceholderText text={entity.name} placeholders={placeholders} />,
-          labelClass: 'font-medium',
-          meta: entity.customPersona ? 'Custom Persona' : entity.persona ? 'Playable' : 'Entity',
         };
       }
       const isGroup = node.kind === 'group';

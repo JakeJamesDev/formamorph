@@ -5,7 +5,6 @@ import { joinedList } from '@/components/editor/joinedList';
 import { TREE_INDENT } from '@/components/EditorRow';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
 import { useGameData } from '@/contexts/GameDataContext';
-import { EntityIcon } from '@/lib/elementIcons';
 import { useEditorMode } from '@/lib/editorMode';
 import { heldReasonText } from '@/lib/heldReasons';
 import { duplicateOwnedStatNode, removeOwnedStat } from '@/lib/ownedStats';
@@ -19,6 +18,7 @@ import { SortableTree, type SortableTreeAdapter } from './SortableTree';
 import { useOwnedStatDelete } from './useOwnedStatDelete';
 import { statRowSpec, type StatRowActions } from './statRowSpec';
 import { chipInput } from './chipInput';
+import { entityOwnerRow } from './entityOwnerRow';
 
 /** The line after a refused drop: why the dragged stat stays with its owner. The dragged item stays put. */
 export function StatDropRefusalNotice({ refusal, placeholders, onDismiss }: {
@@ -152,12 +152,8 @@ const WorldStatTree = ({ tree, selectedId, onSelect, world, emptyHint, collapse 
       const entity = tree.entityNodes.get(node.id);
       if (entity) {
         return {
-          lead: 'chevron',
-          collapseLabels: ['Expand entity', 'Collapse entity'],
-          icon: <EntityIcon className="h-4 w-4 shrink-0" aria-hidden />,
+          ...entityOwnerRow(entity),
           label: <PlaceholderText text={entity.name} placeholders={placeholders} />,
-          labelClass: 'font-medium',
-          meta: entity.customPersona ? 'Custom Persona' : entity.persona ? 'Playable' : 'Entity',
         };
       }
       const owned = tree.owned.get(node.id);

@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { expectDividerRow } from '@/test/dividerRow';
 import { useMemo, useState } from 'react';
 import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import { encodePlaceholderToken } from '@/lib/placeholders';
 import { PlaceholderStoreProvider, placeholderStore } from '@/contexts/PlaceholderStoreContext';
 import { phValues } from '@/test/placeholderValues';
-import type { Entity, Placeholder, PlaceholderGroup } from '@/types';
+import type { Dictionary, Entity, Placeholder, PlaceholderGroup } from '@/types';
 import type { PlaceholderSlices } from '@/lib/placeholderHomes';
 import PlaceholderList from './PlaceholderList';
 import type { SortableTreeAdapter } from './SortableTree';
@@ -209,12 +210,12 @@ describe('PlaceholderList — the tree', () => {
 
 /** The list over a whole world's lists, folders included, as the World Editor mounts it. */
 let storedGroups: PlaceholderGroup[] = [];
-function WorldHarness({ initial, groups, entities = [], copiesInUse, onRemove }: {
-  initial: Placeholder[]; groups: PlaceholderGroup[]; entities?: Entity[]; copiesInUse?: Map<string, Set<string>>;
+function WorldHarness({ initial, groups, entities = [], dictionaries = [], copiesInUse, onRemove }: {
+  initial: Placeholder[]; groups: PlaceholderGroup[]; entities?: Entity[]; dictionaries?: Dictionary[]; copiesInUse?: Map<string, Set<string>>;
   /** Takes the store's delete, which here reaches only the world list; the app routes it to the owner's. */
   onRemove?: (id: string) => void;
 }) {
-  const [lists, setLists] = useState<PlaceholderSlices>({ placeholders: initial, entities, items: [], dictionaries: [], placeholderGroups: groups });
+  const [lists, setLists] = useState<PlaceholderSlices>({ placeholders: initial, entities, items: [], dictionaries, placeholderGroups: groups });
   stored = lists.placeholders;
   storedGroups = lists.placeholderGroups ?? [];
   const store = useMemo(() => ({
@@ -282,6 +283,23 @@ describe('PlaceholderList — folders over the shared list', () => {
     act(() => adapter!.onDrop('gear', 'body', 0, new Set()));
     expect(storedGroups.map((g) => [g.id, g.order])).toEqual([['body', 1], ['gear', 0]]);
     expect(stored).toBe(GROUPED);
+  });
+});
+
+describe('PlaceholderList — owner rows', () => {
+  const wick: Entity = { id: 'wick', name: 'Odd Wick', placeholders: [P('scar', 'Scar', ['jagged'])] };
+  const lore = { id: 'lore', name: 'Fen Lore', placeholders: [P('reed', 'Reed', ['tall'])] } as unknown as Dictionary;
+
+  it.each([
+    ['entity', 'Odd Wick', 'user', 'wick'],
+    ['dictionary', 'Fen Lore', 'book-open', 'lore'],
+  ])('draws the %s owner as a divider row with its icon and no meta, and a click opens it', (_kind, name, icon, id) => {
+    render(<WorldHarness initial={[]} groups={[]} entities={[wick]} dictionaries={[lore]} />);
+    const owner = screen.getByText(name).closest<HTMLElement>('div.cursor-pointer')!;
+    expectDividerRow(owner, name, icon);
+    expect(owner.textContent).toBe(name);
+    fireEvent.click(owner);
+    expect(select).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(id));
   });
 });
 

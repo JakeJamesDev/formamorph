@@ -12,6 +12,6 @@ export function childCounts(parentIds: Iterable<string | null | undefined>): Rea
 export const organizingGroupRow = (count: number) => ({
   lead: 'chevron',
   collapseLabels: ['Expand group', 'Collapse group'],
-  heading: true,
+  heading: 'folder',
   meta: count || undefined,
 }) satisfies Partial<TreeRowSpec>;

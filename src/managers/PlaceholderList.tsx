@@ -146,7 +146,7 @@ const PlaceholderList = ({ selectedId, onSelect, openDuplicate, collapse }: {
           collapseLabels: [`Expand ${node.owner.name}`, `Collapse ${node.owner.name}`],
           icon: createElement(OWNER_ICONS[node.owner.kind], { className: 'h-4 w-4 shrink-0' }),
           label: <PlaceholderText text={node.owner.name} placeholders={placeholders} />,
-          labelClass: 'font-medium',
+          heading: 'icon',
           fixed: true,
         };
       }

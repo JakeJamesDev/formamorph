@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { expectDividerRow } from '@/test/dividerRow';
 import { screen, fireEvent, within } from '@testing-library/react';
 import { panelWorld } from '@/test/panelBench';
 import { renderTraitsTab } from '@/test/traitsTabBench';
@@ -56,6 +57,17 @@ const entity = (ctx: () => { entities: World['entities'] }, id: string) => ctx()
 beforeEach(() => { localStorage.clear(); });
 
 describe('entity nodes on the Traits tab', () => {
+  it('draws a node as a divider row with the entity icon and its kind, and a click opens the entity panel', () => {
+    renderTraitsTab(WORLD, 'advanced');
+    const node = entityNodeRow('Ash')!;
+    expectDividerRow(node, 'Ash', 'user');
+    expect(node.querySelector('[data-row-rule]')!.nextElementSibling).toHaveTextContent('Playable');
+    expect(screen.queryByRole('button', { name: 'Open Entity' })).toBeNull();
+    fireEvent.click(node);
+    expect(entityNodeRow('Ash')).toHaveAttribute('data-editor-row-selected');
+    expect(screen.getByRole('button', { name: 'Open Entity' })).toBeInTheDocument();
+  });
+
   it('shows a node with a user icon for each entity that owns a trait, and none for one that owns nothing', () => {
     renderTraitsTab(WORLD, 'advanced');
     const node = entityNodeRow('Ash')!;

@@ -21,8 +21,13 @@ export const treeRowPaddingLeft = (depth: number): number => ROW_PADDING_X + dep
  *  with no actions as tall as one with them, rather than letting the icon buttons decide the height. */
 const EDITOR_ROW_PADDING = 'p-2 min-h-14';
 
-/** A heading row is short, with no floor height. */
-const HEADING_ROW_PADDING = 'px-2 py-1';
+/** The divider header's look, shared with headers drawn beside EditorRows: no floor height, label then rule. */
+export const DIVIDER_ROW = 'px-2 py-1';
+export const DIVIDER_LABEL = 'text-meta font-semibold uppercase tracking-wider';
+
+export const DividerRule = ({ selected }: { selected?: boolean }) => (
+  <span aria-hidden data-row-rule className={cn('mx-2 h-px min-w-4 flex-grow', selected ? 'bg-primary-foreground/50' : 'bg-border')} />
+);
 
 /** The space between rows. Read as row height by anyone comparing two tabs, so it belongs with the row's
  *  own metrics rather than with each list that happens to draw one. */
@@ -90,9 +95,9 @@ export interface EditorRowProps {
   overridden?: string;
   actions?: EditorRowAction[];
 
-  /** Draws the row as a divider header, muted while unselected: a folder in place of `icon`, open with
-   *  the row, a small uppercase label, and a rule running to the meta. */
-  heading?: boolean;
+  /** Draws the row as a divider header, muted while unselected: a small uppercase label and a rule running
+   *  to the meta. It leads with `icon`, or with a folder that opens with the row. */
+  heading?: 'icon' | 'folder';
 
   /** The row heads a body attached below it, so only its top corners round. */
   attached?: boolean;
@@ -133,8 +138,7 @@ export function EditorRow({
 }: EditorRowProps) {
   // Selected rows sit on the primary fill, so their chrome has to invert with them.
   const chrome = selected ? 'text-primary-foreground' : 'text-muted-foreground';
-  // A heading's label keeps to its text, so the rule takes the rest of the row.
-  const labelLook = heading ? 'text-meta font-semibold uppercase tracking-wider' : 'flex-grow';
+  const labelLook = heading ? DIVIDER_LABEL : 'flex-grow';
   return (
     <div
       ref={setNodeRef}
@@ -144,7 +148,7 @@ export function EditorRow({
       // the find bar selects an item in a tree it never rendered.
       data-editor-row-selected={selected || undefined}
       className={cn(
-        heading ? HEADING_ROW_PADDING : EDITOR_ROW_PADDING,
+        heading ? DIVIDER_ROW : EDITOR_ROW_PADDING,
         'cursor-pointer transition-colors flex items-center gap-1',
         attached ? 'rounded-t-md' : 'rounded-md',
         selected ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary',
@@ -210,7 +214,7 @@ export function EditorRow({
             )}
           />
         </span>
-      ) : heading ? (
+      ) : heading === 'folder' ? (
         collapsed ? <GroupIcon className="h-4 w-4 shrink-0" aria-hidden /> : <FolderOpen className="h-4 w-4 shrink-0" aria-hidden />
       ) : icon}
       {/* Truncates rather than wrapping: a long name must never push the actions off the row. */}
@@ -230,7 +234,7 @@ export function EditorRow({
       ) : (
         <span className={cn('min-w-0 truncate', labelLook, labelClass)}>{label}</span>
       )}
-      {heading && <span aria-hidden data-row-rule className={cn('mx-2 h-px min-w-4 flex-grow', selected ? 'bg-primary-foreground/50' : 'bg-border')} />}
+      {heading && <DividerRule selected={selected} />}
       {meta !== undefined && (
         // The meta is the one place a row says something only a tip spells out, so it takes a tab stop of
         // its own — and only while it has a tip to give.

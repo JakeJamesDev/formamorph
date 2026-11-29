@@ -8,7 +8,7 @@
 // depth-based nesting (see TraitTree history), which is why this passes `restrictYToScrollAncestor` rather
 // than taking the shared layer's vertical-list default.
 import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { EditorRow, type EditorRowAction } from '@/components/EditorRow';
+import { EditorRow, type EditorRowAction, type EditorRowProps } from '@/components/EditorRow';
 import { X, Copy } from 'lucide-react';
 import {
   pointerWithin, closestCenter,
@@ -71,7 +71,7 @@ export interface TreeRowSpec {
   /** Dims the row at rest, as an off entry is dimmed. */
   faded?: boolean;
   /** Draws the row as a divider header, muted at full opacity while unselected; see `EditorRow`. */
-  heading?: boolean;
+  heading?: EditorRowProps['heading'];
 }
 
 /** What a specific tree plugs into the shared scaffold. */

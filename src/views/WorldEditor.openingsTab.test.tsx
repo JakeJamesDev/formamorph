@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { expectDividerRow } from '@/test/dividerRow';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
@@ -131,6 +132,26 @@ describe('the World Editor Openings tab', () => {
     expect(within(pane('editor-list')).queryByRole('button', { name: 'Select Black Fen' })).toBeNull();
     expect(within(pane('editor-list')).queryByRole('button', { name: 'Select Drifter' })).toBeNull();
     expect(within(pane('editor-list')).queryByRole('button', { name: 'Select Salt Marsh' })).toBeNull();
+  });
+
+  it.each([
+    ['location', 'Black Fen', 'map-pin'],
+    ['folder', 'River Folk', 'folder'],
+  ])('draws a %s context row as a divider header with its icon, which only folds', async (_kind, name, icon) => {
+    await openOpeningsTab();
+    const context = () => within(pane('editor-list')).getByText(name).closest<HTMLElement>('[data-testid="openings-context-row"]')!;
+    expectDividerRow(context(), name, icon);
+    expect(context().textContent).toBe(name);
+    expect(context().querySelector('.opacity-60, .opacity-70')).toBeNull();
+    expect(context()).not.toHaveClass('cursor-pointer');
+    const held = selectedOwner();
+    const shown = listRows().length;
+    fireEvent.click(context());
+    expect(selectedOwner()).toBe(held);
+    expect(listRows()).toHaveLength(shown);
+    fireEvent.click(within(context()).getByRole('button', { name: `Collapse ${name}` }));
+    expect(selectedOwner()).toBe(held);
+    expect(listRows().length).toBeLessThan(shown);
   });
 
   it("shows the selected owner's openings, with its No Starting Location note", async () => {

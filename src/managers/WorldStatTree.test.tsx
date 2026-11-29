@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { expectDividerRow } from '@/test/dividerRow';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { panelWorld } from '@/test/panelBench';
 import { renderStatsTab } from '@/test/statsTabBench';
@@ -59,6 +60,17 @@ const maxInput = () => screen.getAllByText('Max').find((el) => el.tagName === 'L
 beforeEach(() => { localStorage.clear(); });
 
 describe('entity nodes on the Stats tab', () => {
+  it('draws a node as a divider row with the entity icon and its kind, and a click opens the entity panel', () => {
+    renderStatsTab(WORLD, 'advanced');
+    const node = entityNodeRow('Ash')!;
+    expectDividerRow(node, 'Ash', 'user');
+    expect(node.querySelector('[data-row-rule]')!.nextElementSibling).toHaveTextContent('Playable');
+    expect(screen.queryByRole('button', { name: 'Open Entity' })).toBeNull();
+    fireEvent.click(node);
+    expect(entityNodeRow('Ash')).toHaveAttribute('data-editor-row-selected');
+    expect(screen.getByRole('button', { name: 'Open Entity' })).toBeInTheDocument();
+  });
+
   it('shows a node with a user icon for each entity that owns a stat, and none for one that owns nothing', () => {
     renderStatsTab(WORLD, 'advanced');
     const node = entityNodeRow('Ash')!;

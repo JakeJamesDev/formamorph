@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Save, Shield } from 'lucide-react';
 import { EditorRow, EditorRowList } from '@/components/EditorRow';
 import { GroupIcon } from '@/lib/elementIcons';
+import { entityOwnerRow } from '@/managers/entityOwnerRow';
 import { organizingGroupRow } from '@/managers/organizingGroupRow';
 import GroupFooterActions from '@/managers/GroupFooterActions';
 import { DetailFooter, DetailFooterScope } from '@/components/ui/detail-footer';
@@ -125,6 +126,7 @@ const GROUP_SAMPLES = [
   { id: 'gear', name: 'Gear', depth: 0, count: 3 },
   { id: 'tools', name: 'Tools for the Long Walk Across the Salt Marsh', depth: 1, count: 12 },
   { id: 'spare', name: 'Spare Parts', depth: 1, count: 0 },
+  { id: 'owner', name: 'Odd Wick', depth: 0, entity: {} },
 ];
 
 function GroupRowReference() {
@@ -150,17 +152,19 @@ function GroupRowReference() {
     <Card role="region" aria-labelledby="group-row-title">
       <CardHeader>
         <CardTitle id="group-row-title" className="text-heading">Group Rows</CardTitle>
-        <CardDescription>Shows a trait group above divider headers that only sort records, with footer actions</CardDescription>
+        <CardDescription>Shows a trait group above divider headers for an owner and for sorting groups, with footer actions</CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">
         <EditorRowList>
-          {visible.map(({ id, name, depth, count }) => (
+          {visible.map(({ id, name, depth, count, entity }) => (
             <EditorRow
               key={id}
               depth={depth}
-              {...(count === undefined
-                ? { lead: 'chevron', collapseLabels: ['Expand group', 'Collapse group'], icon: <GroupIcon className="h-4 w-4 shrink-0" />, labelClass: 'font-medium' }
-                : organizingGroupRow(count))}
+              {...(entity
+                ? entityOwnerRow(entity)
+                : count === undefined
+                  ? { lead: 'chevron', collapseLabels: ['Expand group', 'Collapse group'], icon: <GroupIcon className="h-4 w-4 shrink-0" />, labelClass: 'font-medium' }
+                  : organizingGroupRow(count))}
               label={name}
               selected={selectedId === id}
               onSelect={() => setSelectedId(id)}
