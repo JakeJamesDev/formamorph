@@ -15,7 +15,7 @@ import { nearestName, readOnlyEntries, surfaceKnownNames, withAccess, type CodeS
 import { STAT_CODE_GUIDE_LINKS } from '@/lib/codeGuideLinks';
 import type { PlaceholderKindNoun } from '@/lib/placeholders';
 import type { ItemScriptTiming, ScriptTiming } from '@/types';
-import { isItemTiming } from '@/lib/scripts';
+import { isEffectTiming, isItemTiming } from '@/lib/scripts';
 import { ITEM_ARGS_FIELDS, type ItemArgsField } from '@/lib/triggerArgs';
 
 /** An object's members as its completion detail: `{ a, b }`. */
@@ -682,6 +682,10 @@ const SWITCH_ARGS_MEMBERS: SurfaceEntry[] = [{
 }];
 const SWITCH_ARGS_GLOBAL: SurfaceEntry = { name: 'args', detail: '{}', info: 'What the trait switch passed this script', access: 'readOnly' };
 const EMPTY_ARGS_GLOBAL: SurfaceEntry = { name: 'args', detail: '{}', info: 'Empty in this timing', access: 'readOnly' };
+const EACH_TURN_ARGS_MEMBERS: SurfaceEntry[] = [{
+  name: 'minutes', detail: 'number', access: 'readOnly', info: 'Story minutes the turn took. A 3-hour rest reads 180.',
+}];
+const EACH_TURN_ARGS_GLOBAL: SurfaceEntry = { name: 'args', detail: '{}', info: 'What the turn passed this script', access: 'readOnly' };
 
 /** `instance`, which an item timing's script reads. */
 export const INSTANCE_GLOBAL: SurfaceEntry = {
@@ -708,8 +712,9 @@ export const scriptSurface = (surface: CodeSurface, timing: ScriptTiming): CodeS
   const objects = timingObjects(timing);
   const item = isItemTiming(timing);
   const switched = timing === 'switch';
-  const args = item ? itemArgsMembers(timing) : switched ? SWITCH_ARGS_MEMBERS : [];
-  const argsGlobal = item ? ITEM_ARGS_GLOBAL : switched ? SWITCH_ARGS_GLOBAL : EMPTY_ARGS_GLOBAL;
+  const eachTurn = isEffectTiming(timing);
+  const args = item ? itemArgsMembers(timing) : switched ? SWITCH_ARGS_MEMBERS : eachTurn ? EACH_TURN_ARGS_MEMBERS : [];
+  const argsGlobal = item ? ITEM_ARGS_GLOBAL : switched ? SWITCH_ARGS_GLOBAL : eachTurn ? EACH_TURN_ARGS_GLOBAL : EMPTY_ARGS_GLOBAL;
   return {
     ...surface,
     globals: [
@@ -747,8 +752,21 @@ export const ITEM_SCRIPT_SURFACE: CodeSurface = {
       : entry)),
 };
 
+/** An Effect script's surface: a world script's, with `self` as the Effect and `owner` as the character that has it (R28). */
+export const EFFECT_SCRIPT_SURFACE: CodeSurface = {
+  ...WORLD_SCRIPT_SURFACE,
+  label: 'an Effect script',
+  globals: SANDBOX_GLOBALS.map((entry) => (entry.name === 'self'
+    ? { name: 'self', detail: shapeOf(EFFECT_FIELDS), info: 'The Effect this script belongs to, as its effects entry', access: 'readOnly' }
+    : entry.name === 'owner'
+      ? { ...entry, info: 'The entity or persona that has the Effect, with the fields of an entities entry' }
+      : entry)),
+};
+
 /** Each home's surface, by the kind of home a script is on. */
-export const SCRIPT_SURFACES = { stat: STAT_CODE_SURFACE, trait: TRAIT_SCRIPT_SURFACE, world: WORLD_SCRIPT_SURFACE, item: ITEM_SCRIPT_SURFACE } as const;
+export const SCRIPT_SURFACES = {
+  stat: STAT_CODE_SURFACE, trait: TRAIT_SCRIPT_SURFACE, world: WORLD_SCRIPT_SURFACE, item: ITEM_SCRIPT_SURFACE, effect: EFFECT_SCRIPT_SURFACE,
+} as const;
 
 /**
  * The stat-code name an unknown identifier was most likely meant to be, or null when nothing is close

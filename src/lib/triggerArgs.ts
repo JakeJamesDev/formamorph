@@ -49,6 +49,9 @@ export const SAMPLE_SWITCH_ARGS: SwitchEventArgs = { by: 'player' };
 /** The fixed item event an editor run reads (Q11): one instance at the persona, from and to nowhere, no buy, used on nothing. */
 export const SAMPLE_ITEM_ARGS: ItemEventArgs = { quantity: 1, by: 'story', from: null, to: null, purchase: null, target: null };
 
+/** The tick an editor run reads: a one-hour turn. */
+export const SAMPLE_EACH_TURN_ARGS = { minutes: 60 } as const;
+
 /** `args` as `timing` reads it: the fields outside the timing's list dropped. */
 export const itemArgsAt = (timing: ItemScriptTiming, args: ItemEventArgs): Partial<ItemEventArgs> =>
   Object.fromEntries(ITEM_ARGS_FIELDS[timing].flatMap((field) => (field in args ? [[field, args[field]]] : [])));

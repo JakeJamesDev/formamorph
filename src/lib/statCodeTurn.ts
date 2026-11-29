@@ -2,7 +2,7 @@ import type {
   CascadeOffTraitIds, CodeBounds, CodePins, Connection, Currency, Dictionary, Effect, EffectLedger, Entity, EntityPositions, EntityStatValues, GameLocation, Item, ItemInstance, LoreToggles,
   OwnedTraitStates, Placeholder, Placement, PersonaRef, PlayerStat, Script, Slot, Trait,
 } from '@/types';
-import type { BodyWorld } from './bodies';
+import type { BodyWorld, SlotOwner } from './bodies';
 import { bareLoreWrite, withLoreWrites, type LoreWrite } from './loreToggles';
 import { withMediaWrites, type MediaWrite } from './mediaOverrides';
 import {
@@ -216,6 +216,8 @@ export interface StatCodeTurn {
   replayed?: readonly ReplayedTrigger[];
   /** The Item Instance event an item run fires on: its item's scripts of the event's timing run alone. */
   itemEvent?: ItemEventRun;
+  /** The Effect Copy an Each Turn run ticks: its Effect's Each Turn scripts run alone. */
+  effectTick?: EffectTick;
   /** How a script's inventory writes apply, before the next script runs. */
   inventory: InventoryStep;
 }
@@ -225,6 +227,15 @@ export interface ItemEventRun {
   event: ItemScriptEvent;
   item: Pick<Item, 'id' | 'name' | 'scripts'>;
   itemName: string;
+}
+
+/** One Effect Copy's tick: `self` is its Effect, `owner` its holder, and `args.minutes` the story minutes the turn took (R28). */
+export interface EffectTick {
+  effect: Pick<Effect, 'id' | 'name' | 'scripts'>;
+  /** The Effect's name as the player reads it. */
+  effectName: string;
+  holder: SlotOwner;
+  minutes: number;
 }
 
 /** The `args` an item event passes its scripts. */
@@ -450,6 +461,8 @@ interface ScriptUnit {
   trait?: Trait;
   /** An item script's item name, as the player reads it. */
   itemName?: string;
+  /** An Effect script's Effect name, as the player reads it. */
+  effectName?: string;
   script: Script;
   /** A World Tool call's arguments; absent on a Script. */
   args?: ScriptTrigger['args'];
@@ -769,6 +782,25 @@ export async function runItemScripts(
   return { ...base, result: { ...chained, ...(rest ? { worldWrites: rest } : {}) }, ops: worldWrites?.inventory ?? [] };
 }
 
+/**
+ * One Effect Copy's Each Turn scripts over `turn`, as an item run: their inventory writes apply through `inventory`
+ * and fire item events, and their trait switches fire switch runs (R28).
+ */
+export async function runEffectTick(turn: StatCodeTurn, tick: EffectTick, inventory: InventoryStep, totals?: ActionTotals): Promise<ItemRunsResult> {
+  const start: StatCodeTurn = { ...turn, inventory };
+  const action = actionRunsOf(start, totals);
+  const steps: StatCodeTurnResult[] = [];
+  const base = () => ({ diagnostics: action.log, itemUses: action.itemUses, offByBody: action.offByBody });
+  if (!filledScriptsAt(tick.effect, 'eachTurn').length) return { ...base(), instances: start.state.itemInstances ?? [], result: null, ops: [] };
+  const { switched: _w, switchedFrom: _f, itemEvent: _i, ...rest } = nestedRunBase(start);
+  const step = await runScripts({ ...rest, timing: 'eachTurn', effectTick: tick }, ACTION_TOP, action);
+  steps.push(step);
+  const end = afterRun(start, step);
+  const { items: _landed, worldWrites, ...chained } = chainedResult(start, steps, end);
+  const left = withoutInventory(worldWrites);
+  return { ...base(), instances: end.state.itemInstances ?? [], result: { ...chained, ...(left ? { worldWrites: left } : {}) }, ops: worldWrites?.inventory ?? [] };
+}
+
 /** `events`' item scripts in order, at `itemLevel`, each over the state the run before left. Every run joins `steps`. */
 async function itemRuns(
   turn: StatCodeTurn, events: readonly ItemScriptEvent[], { switchDepth, itemLevel }: RunNesting, steps: StatCodeTurnResult[], action: ActionRuns,
@@ -876,7 +908,7 @@ function itemRunOf(turn: StatCodeTurn, itemEvent: ItemEventRun): StatCodeTurn {
 
 /** `turn` without what only the run that fired a nested run owns. */
 function nestedRunBase(turn: StatCodeTurn) {
-  const { triggers: _t, replayed: _r, triggersOnly: _o, narration: _n, timingStart: _s, ...rest } = turn;
+  const { triggers: _t, replayed: _r, triggersOnly: _o, narration: _n, timingStart: _s, effectTick: _e, ...rest } = turn;
   return rest;
 }
 
@@ -1128,6 +1160,14 @@ function planOf(turn: StatCodeTurn, began: TimingStart, allScripts = false): Run
       home: { kind: 'item', item: itemEvent.item, where: itemEvent.event.where }, stat: null, itemName: itemEvent.itemName, script,
     }));
   }
+  const { effectTick } = turn;
+  if (effectTick) {
+    for (const run of runs) run.units = [];
+    const { effect, holder, effectName } = effectTick;
+    globalRun.units = filledScriptsAt(effect, 'eachTurn').map((script): ScriptUnit => ({
+      home: { kind: 'effect', effect: { id: effect.id, name: effect.name }, holder }, stat: null, effectName, script,
+    }));
+  }
   return {
     entries: rowedUnits(runs.flatMap((run) => run.units.map((unit) => ({ unit, run, script: unit.script }))), turn.rowOrder, state.ownerTraits),
     readings: { global: globalRun.inputs, owners: Object.fromEntries(entityRuns.map((run) => [run.owner.id, run.inputs])) },
@@ -1146,8 +1186,8 @@ const scriptWritesFrom = (stat: PlayerStat | null, result: StatCodeResult, owner
 });
 
 /** The name a trait switch's log line gives a script: its stat's or trait's as the player reads it, else its own. */
-const switcherName = (turn: StatCodeTurn, { stat, trait, itemName, script }: ScriptUnit) =>
-  (stat ? turn.statNameOf(stat) : trait ? turn.traitNameOf(trait) : itemName ?? scriptLabel(script, WORLD_OWNER));
+const switcherName = (turn: StatCodeTurn, { stat, trait, itemName, effectName, script }: ScriptUnit) =>
+  (stat ? turn.statNameOf(stat) : trait ? turn.traitNameOf(trait) : itemName ?? effectName ?? scriptLabel(script, WORLD_OWNER));
 
 /** `turn` with `unit`'s writes applied, as the next script finds it. */
 function afterWrites(turn: StatCodeTurn, began: TimingStart, unit: ScriptUnit, writes: ScriptWrites, snapshot: SandboxSnapshot): { step: StatCodeTurnResult; next: StatCodeTurn } {
@@ -1198,8 +1238,9 @@ async function runScripts(turn: StatCodeTurn, nesting: RunNesting = ACTION_TOP, 
   const triggers = (turn.choicesOnly ? [] : turn.triggers ?? []).map(({ name, code, args }) => toolUnit(name, code, { args }));
   const replayed = (turn.choicesOnly ? [] : turn.replayed ?? []).map(({ name, writes }) => toolUnit(name, '', { writes: scriptWritesOf(writes) }));
   /** A script's name in the logs: its stat's or trait's, else its own name or the world-and-timing fallback. */
-  const whoRan = ({ stat, trait, itemName, script, args }: ScriptUnit) => (stat ? `Stat ${stat.name}`
-    : trait ? `Trait ${trait.name}` : itemName !== undefined ? `Item ${itemName}` : `${args ? 'Tool' : 'Script'} ${scriptLabel(script, WORLD_OWNER)}`);
+  const whoRan = ({ stat, trait, itemName, effectName, script, args }: ScriptUnit) => (stat ? `Stat ${stat.name}`
+    : trait ? `Trait ${trait.name}` : itemName !== undefined ? `Item ${itemName}` : effectName !== undefined ? `Effect ${effectName}`
+      : `${args ? 'Tool' : 'Script'} ${scriptLabel(script, WORLD_OWNER)}`);
   // The sentence a During AI Output run hands from one script to the next.
   let sentence = timing === 'output' ? turn.narration?.sentence : undefined;
   // The choices an After the AI script left, which the next one reads (Q14). Unset until a script changes them.
@@ -1238,8 +1279,9 @@ async function runScripts(turn: StatCodeTurn, nesting: RunNesting = ACTION_TOP, 
       return;
     }
     const { stat, script, args } = unit;
+    const runArgs = args ?? (turn.effectTick && { minutes: turn.effectTick.minutes });
     const result = await snapshot.run({
-      home: unit.home, timing, code: script.code, ...(args && { args }), ...(prompts && { prompts }),
+      home: unit.home, timing, code: script.code, ...(runArgs && { args: runArgs }), ...(prompts && { prompts }),
       ...(timing === 'switch' && turn.switched && { switched: { event: turn.switched, world: switchedWorldOf(now, turn.switched) } }),
       ...(itemEvent && {
         itemEvent: {

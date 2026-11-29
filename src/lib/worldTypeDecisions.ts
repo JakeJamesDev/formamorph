@@ -15,4 +15,5 @@ export const WORLD_TYPE_DECISIONS: readonly WorldTypeDecision[] = [
   { hash: '6683f8a0000db51f', decision: 'format', format: 15, note: 'Timed After Use rows move into Effects; item rows lose `duration`.' },
   { hash: '3e7126d2b8cf62ea', decision: 'additive', note: 'Stack modes: an Effect gains the optional `stackMode` and `maxCopies`.' },
   { hash: '8864d4c457e976d0', decision: 'additive', note: 'Narrator Effects: an Effect gains the optional `tellNarrator`.' },
+  { hash: '56c338cf4d7e38fe', decision: 'additive', note: 'Each Turn: an Effect gains the optional `scripts`, and a script timing gains `eachTurn`.' },
 ];

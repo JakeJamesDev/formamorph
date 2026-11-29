@@ -23,6 +23,7 @@ import { useRenameField } from '@/lib/useCodeRename';
 import { randomUUID } from '@/lib/uuid';
 import type { Effect, EffectStackMode, EffectStatRow, EffectTraitRow } from '@/types';
 import { AmountInput, DurationField, FacetSelect, StatSelect, TraitSelect } from './ItemEffectsFields';
+import { EffectScripts } from './EffectScripts';
 
 const STACK_MODES: readonly { value: EffectStackMode; label: string; hint: string }[] = [
   { value: 'refresh', label: 'Refresh', hint: 'Restarts its time' },
@@ -232,6 +233,13 @@ function SortableEffect({ effect, expanded, onToggle, label, siblings, codeNameO
             ))}
             <Button size="sm" onClick={() => writeTraits([...effect.traitRows, { id: randomUUID(), traitId: '' }])}>Add Trait</Button>
           </div>
+          <EffectScripts
+            effect={effect} ownerName={title}
+            onChange={(scripts) => {
+              const { scripts: _old, ...rest } = effect;
+              onChange(scripts?.length ? { ...rest, scripts } : rest);
+            }}
+          />
         </div>
       )}
     </div>

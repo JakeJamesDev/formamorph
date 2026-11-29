@@ -1,6 +1,7 @@
 import type { AITurnResult, Effect, EffectLedger, Entity, EntityStatValues, InventoryPassOp, Item, TurnToolCall, WeatherKind } from '@/types';
 import { settleEffects, type EffectSettleResult, type HolderStatTraits } from '@/lib/effectSettle';
 import { afterNightfall, isDaylight } from '@/lib/weather';
+import { filledScriptsAt } from '@/lib/scripts';
 import type { StatClock, WorldWrites } from '@/lib/statCodeExecutor';
 import { mergeWorldWrites } from '@/lib/worldWrites';
 import type { ClockReading, WorldCalendar } from '@/lib/gameClock';
@@ -124,6 +125,8 @@ export interface TurnCommit {
   passWeather: WeatherKind | null;
   /** The Effect Copies that ended once the turn's time passed. Null when the turn reads no Effects. */
   effects: EffectSettleResult | null;
+  /** The copies whose Each Turn scripts run after the expiry lands, in ledger order (R29). */
+  effectTicks: EffectTickCopy[];
   /** The nightfall rule turned Bright Sun into Clear, so the change plays no foreground. */
   nightfall: boolean;
 }
@@ -135,14 +138,38 @@ const withNightfall = (passWeather: WeatherKind | null, clock: StatClock): Pick<
   return { weather, nightfall: weather !== passWeather };
 };
 
-/** The expiry at the turn's end: every copy whose end time the clock reached ends. */
-const effectsAt = (clock: StatClock, context: TurnCommitContext): EffectSettleResult | null => {
-  const effects = context.effects;
-  if (!effects?.ledger || !Object.keys(effects.ledger).length) return null;
-  return settleEffects(
-    { ledger: effects.ledger, entityStats: effects.entityStats, now: clock.elapsedHours ?? context.gameTime, expire: true },
+/** One Effect Copy whose Each Turn scripts run this turn. */
+export interface EffectTickCopy {
+  holderId: string;
+  copyId: string;
+  effectId: string;
+}
+
+/** The Effect step of a turn that ends at `now`: the expiry, then the copies that tick. */
+export interface TurnEffectStep {
+  expiry: EffectSettleResult | null;
+  ticks: EffectTickCopy[];
+}
+
+/** The Effect step at `now`, the turn's end: every copy whose end time it reached ends, then each copy still
+ *  held whose Effect has an Each Turn script ticks, once per copy (R29). The re-roll runs it too. */
+export function turnEffectsAt(effects: TurnEffects | undefined, now: number): TurnEffectStep {
+  if (!effects?.ledger || !Object.keys(effects.ledger).length) return { expiry: null, ticks: [] };
+  const expiry = settleEffects(
+    { ledger: effects.ledger, entityStats: effects.entityStats, now, expire: true },
     { effects: effects.authored, ...(effects.items && { items: effects.items }) }, effects.traitsOf,
   );
+  const scripted = new Set(effects.authored.filter((effect) => filledScriptsAt(effect, 'eachTurn').length).map((effect) => effect.id));
+  const ticks = Object.entries(expiry.ledger).flatMap(([holderId, copies]) => copies
+    .filter((copy) => scripted.has(copy.effectId))
+    .map(({ copyId, effectId }) => ({ holderId, copyId, effectId })));
+  return { expiry, ticks };
+}
+
+/** The Effect step at the turn's end. */
+const effectsAt = (clock: StatClock, context: TurnCommitContext): Pick<TurnCommit, 'effects' | 'effectTicks'> => {
+  const { expiry, ticks } = turnEffectsAt(context.effects, clock.elapsedHours ?? context.gameTime);
+  return { effects: expiry, effectTicks: ticks };
 };
 
 /** Every outcome one pass produced, in dispatch order. A failed request is left out — it answered nothing. */
@@ -277,7 +304,7 @@ export function computeTurnCommit({ result, plan, context }: TurnCommitInput): T
     inventoryOps,
     passWeather,
     ...withNightfall(passWeather, clock),
-    effects: effectsAt(clock, context),
+    ...effectsAt(clock, context),
   }, context.codeWrites, context);
 }
 
@@ -329,7 +356,7 @@ export function commitEntityMoves(
 export function withCodeWrites(commit: TurnCommit, writes: WorldWrites | undefined, context: TurnCommitContext): TurnCommit {
   if (!writes) return commit;
   const codeWrites = mergeWorldWrites(commit.codeWrites ?? undefined, writes) ?? null;
-  let { turn, discoveries, suggestedLocation, codeMove, turnHours, clock, weather, nightfall, effects } = commit;
+  let { turn, discoveries, suggestedLocation, codeMove, turnHours, clock, weather, nightfall, effects, effectTicks } = commit;
 
   if (writes.location !== undefined) {
     codeMove = writes.location;
@@ -342,7 +369,7 @@ export function withCodeWrites(commit: TurnCommit, writes: WorldWrites | undefin
     turnHours = minutes / 60;
     turn = { ...turn, timeDelta: turnHours };
     clock = { ...clock, deltaHours: turnHours, elapsedHours: (clock.elapsedHours ?? 0) - (clock.deltaHours ?? 0) + turnHours };
-    effects = effectsAt(clock, context);
+    ({ effects, effectTicks } = effectsAt(clock, context));
   }
   // A script's set replaces the pass's answer, and the nightfall rule reads the final weather at the turn's end,
   // so a set of Bright Sun that ends at night is Clear. A world whose weather cannot change keeps none.
@@ -365,7 +392,7 @@ export function withCodeWrites(commit: TurnCommit, writes: WorldWrites | undefin
   if (entities !== turn.entities) turn = { ...turn, entities };
 
   turn = withCodeLines(turn, writes, context.diaryNames);
-  return { ...commit, turn, discoveries, suggestedLocation, codeMove, turnHours, clock, codeWrites, weather, nightfall, effects };
+  return { ...commit, turn, discoveries, suggestedLocation, codeMove, turnHours, clock, codeWrites, weather, nightfall, effects, effectTicks };
 }
 
 /**

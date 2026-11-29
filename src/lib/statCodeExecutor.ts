@@ -1790,6 +1790,7 @@ export const EFFECT_VERBS = ['apply', 'remove'] as const;
  */
 const effectsPrelude = (
   effects: readonly SandboxEffect[], held: Readonly<Record<string, readonly SandboxHeldEffect[]>>, { byName, persona }: KeyedEntities, reads: HostReads,
+  ownerIsPlayer: boolean,
 ): string => {
   const you: SlotOwner = { kind: 'you' };
   const holderOf = (entity: SandboxEntity): SlotOwner | null => (holdsForPlayer(entity, persona) ? you : entity.id ? { kind: 'entity', id: entity.id } : null);
@@ -1817,9 +1818,9 @@ const effectsPrelude = (
     `  const verb = (target, path, name, call) => ${B}.define(target, name, { enumerable: true, get: () => call, set: () => note(path + name) });`,
     `  let holders = null;`,
     `  const lookup = () => holders || (holders = read(spec.holders));`,
-    // With no persona played, the blank `persona` is the player.
+    // With no persona played, the blank `persona` is the player, and so is the `owner` of a copy the player holds.
     `  const holderOf = (value, call) => {`,
-    `    if (value && value === persona && !value.id) return { kind: 'you' };`,
+    `    if (value && (value === persona || (${ownerIsPlayer} && value === owner)) && !value.id) return { kind: 'you' };`,
     `    const id = value && typeof value === 'object' && typeof value.id === 'string' ? value.id : '';`,
     `    const hit = id ? (own(lookup().ids, id) ? lookup().ids[id] : undefined) : typeof value === 'string' ? (own(lookup().names, value) ? lookup().names[value] : undefined) : undefined;`,
     `    return hit || fail(call + ' needs an entity or the persona the game has, not ' + (typeof value === 'string' ? '"' + value + '"' : String(value && value.name !== undefined ? '"' + value.name + '"' : value)));`,
@@ -1859,6 +1860,18 @@ const effectsPrelude = (
     `  return [table, at, remove];`,
     `})(JSON.parse(${JSON.stringify(JSON.stringify(spec))}), ${LOCK_FIELDS}, ${LOOSE_NOTE}, ${WORLD_WRITES}, ${HOST_READ}, ${ENTRY_MAP});`,
   ].join('\n');
+};
+
+/** An Effect script's `self`: the `effects` entry of the Effect `effectId` names, verbs included. None when it has none. */
+const selfEffectPrelude = (effects: readonly SandboxEffect[], effectId: string | undefined): string[] => {
+  const name = effectId === undefined ? undefined : effects.find((effect) => effect.id === effectId)?.name;
+  if (name === undefined) return [];
+  return [
+    `((self, entry, define) => {`,
+    `  for (const key of Reflect.ownKeys(entry)) define(self, key, Object.getOwnPropertyDescriptor(entry, key));`,
+    `  Object.freeze(self);`,
+    `})(self, effects[${JSON.stringify(name)}], Object.defineProperty);`,
+  ];
 };
 
 /** One Currency as `currencies` lists it, under the name code reads it by. */
@@ -2408,6 +2421,10 @@ export interface StatCodeRunOptions {
   effects?: readonly SandboxEffect[];
   /** The Effects each holder holds, by `you` or `entity:<id>`, which a holder's `effects` reads. Absent, none holds one. */
   heldEffects?: Readonly<Record<string, readonly SandboxHeldEffect[]>>;
+  /** An Effect script's Effect, by id: `self` reads its `effects` entry. */
+  selfEffect?: string;
+  /** `owner` is the player, so an Effect verb takes it as the persona even when no persona is played. */
+  ownerIsPlayer?: boolean;
   /** What `currencies` reads and settles. Absent, a call on an entry reads as untracked and refuses a payment. */
   money?: SandboxMoney;
   /** The world's Bodies, which `body` reads and a `body` assignment can name. Absent, no name is a Body. */
@@ -3156,7 +3173,7 @@ export const executeStatCode = async (
     clock, readings, turn = NO_TURN, choicesWritable = false, worldOptions = [], optionValues, enabled, placeholders = [], traits = [], entities = [], persona = EMPTY_PERSONA, owner,
     dictionaries = [], resolveEntryValue, narration, selfTrait, switchedTrait, prompts = scriptPrompts, places = NO_PLACES, discovered = [], args,
     openCast = false, memories = [], notes = '', readOnly = false, items = [], itemEvent, bodies = [], randomSeed,
-    currencies = [], money, media, weather, opening = null, effects = [], heldEffects = {},
+    currencies = [], money, media, weather, opening = null, effects = [], heldEffects = {}, selfEffect, ownerIsPlayer = false,
   }: StatCodeRunOptions = {},
 ): Promise<StatCodeResult> => {
   // If code is empty, return null (use the manually set value)
@@ -3325,7 +3342,8 @@ export const executeStatCode = async (
         `${STAT_WRITES}(), ${OWNER_STAT_WRITES}(), ${ENTITY_STAT_WRITES}(), ${currentStat ? `${SELF_ASSIGNED}.includes('value') ? self.value : null` : 'null'}`,
         reads,
       ),
-      effectsPrelude(effects, heldEffects, keyed, reads),
+      effectsPrelude(effects, heldEffects, keyed, reads, ownerIsPlayer),
+      ...selfEffectPrelude(effects, selfEffect),
       // An accessor, so `notes = x` drops and lists the write as a locked field does.
       `Object.defineProperty(globalThis, 'notes', { enumerable: true, get: () => ${JSON.stringify(notes)}, set: () => ${LOOSE_NOTE}('notes') });`,
       ...(readOnly ? [`const ${READ_ONLY_VIEW_OF} = (${READ_ONLY_VIEW})(${LOOSE_NOTE});`] : []),

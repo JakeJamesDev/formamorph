@@ -4,7 +4,7 @@
  * the executor, so the editor, the readers and the migration can import it without pulling QuickJS in.
  */
 
-import type { ItemScriptTiming, Script, ScriptTiming } from '@/types';
+import type { EffectScriptTiming, ItemScriptTiming, Script, ScriptTiming } from '@/types';
 
 /** Every timing of a stat, a trait or the world, in the order a turn reaches them: the lists and menus an author reads. */
 export const SCRIPT_TIMINGS = ['start', 'before', 'output', 'after', 'switch'] as const satisfies readonly ScriptTiming[];
@@ -19,6 +19,13 @@ export const ITEM_SCRIPT_TIMINGS = ['gained', 'lost', 'equipped', 'unequipped', 
 export const isItemTiming = (timing: ScriptTiming): timing is ItemScriptTiming =>
   (ITEM_SCRIPT_TIMINGS as readonly ScriptTiming[]).includes(timing);
 
+/** The timings an Effect's scripts run at (R28). */
+export const EFFECT_SCRIPT_TIMINGS = ['eachTurn'] as const satisfies readonly EffectScriptTiming[];
+
+/** Whether `timing` is one of an Effect's. */
+export const isEffectTiming = (timing: ScriptTiming): timing is EffectScriptTiming =>
+  (EFFECT_SCRIPT_TIMINGS as readonly ScriptTiming[]).includes(timing);
+
 /** A timing's name wherever an author reads it. */
 export const SCRIPT_TIMING_LABEL: Record<ScriptTiming, string> = {
   before: 'Before the AI',
@@ -31,6 +38,7 @@ export const SCRIPT_TIMING_LABEL: Record<ScriptTiming, string> = {
   equipped: 'When Equipped',
   unequipped: 'When Unequipped',
   used: 'When Used',
+  eachTurn: 'Each Turn',
 };
 
 /** When a timing runs and what it is for, shown when an author selects the timing. */
@@ -45,6 +53,7 @@ export const SCRIPT_TIMING_DESCRIPTION: Record<ScriptTiming, string> = {
   equipped: 'Runs when one of its Item Instances is equipped. Use it for effects the effect rows can’t express.',
   unequipped: 'Runs when one of its Item Instances is unequipped, swapped out included. Use it to undo what equipping did.',
   used: 'Runs when one of its Item Instances is used. Use it for what the use does.',
+  eachTurn: 'Runs once each turn while a character has this Effect, once for each copy, such as poison that hurts over time. args.minutes holds the story minutes the turn took.',
 };
 
 /** Anything that holds scripts: a stat, a trait, the world, an item. */

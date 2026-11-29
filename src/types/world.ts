@@ -34,8 +34,12 @@ export type ThresholdUnit = 'raw' | 'percent';
 export type RegenUnit = 'minutes' | 'hours' | 'days' | 'weeks';
 
 /** When a script runs: before the turn's AI calls, after the AI's asks and regen land, on each completed
- *  narration sentence, once at a new playthrough's start, when a trait switches in play, or on an item's events. */
-export type ScriptTiming = 'before' | 'after' | 'output' | 'start' | 'switch' | ItemScriptTiming;
+ *  narration sentence, once at a new playthrough's start, when a trait switches in play, on an item's events, or
+ *  once per turn while an Effect holds. */
+export type ScriptTiming = 'before' | 'after' | 'output' | 'start' | 'switch' | ItemScriptTiming | EffectScriptTiming;
+
+/** When an Effect's script runs: once per turn per Effect Copy, after expiry (R28). */
+export type EffectScriptTiming = 'eachTurn';
 
 /** When an item's script runs: its Item Instance is gained, lost, equipped, unequipped or used (Q33). */
 export type ItemScriptTiming = 'gained' | 'lost' | 'equipped' | 'unequipped' | 'used';
@@ -848,6 +852,8 @@ export interface Effect {
   tags?: string[];
   /** False keeps it out of the narrator's prompt. Absent = told. */
   tellNarrator?: false;
+  /** Each Turn scripts. Absent = none. */
+  scripts?: Script[];
 }
 
 /** One After Use row of an item that applies an Effect to the item's owner. */

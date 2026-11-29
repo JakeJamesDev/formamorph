@@ -107,11 +107,48 @@ describe('settleEffects', () => {
     expect(heroStat(result.entityStats, 'strength').value).toBe(6);
   });
 
-  it('ends a named copy, as a commit landing does', () => {
+  it('ends a named copy at its end time, as a commit landing does', () => {
     const started = apply(statsOf(stat('strength', 5)), 'blessed');
-    const ended = settle({ entityStats: started.entityStats, ledger: started.ledger, now: 0, end: ['hero:blessed:0'] });
+    const ended = settle({ entityStats: started.entityStats, ledger: started.ledger, now: 2, end: ['hero:blessed:0'] });
     expect(ended.ledger).toEqual({});
     expect(heroStat(ended.entityStats, 'strength').value).toBe(5);
+  });
+
+  it.each([['refresh', 4], ['extend', 4]] as const)(
+    'keeps a named copy that a %s application at the turn\'s end moved, as one copy ending at %s',
+    (mode, endsAt) => {
+      const once = effect('once', { statRows: [row('strength', 2)], ...(mode === 'extend' && { stackMode: 'extend' as const }) });
+      const one = { effects: [once] };
+      const started = settleEffects({ ledger: undefined, entityStats: statsOf(stat('strength', 5)), now: 0, applications: [{ holderId: 'hero', effectId: 'once' }] }, one, noTraits);
+      // The turn ends at 2, where the copy is due; the application there ends it, then starts a fresh copy.
+      const again = settleEffects({ ledger: started.ledger, entityStats: started.entityStats, now: 2, applications: [{ holderId: 'hero', effectId: 'once' }] }, one, noTraits);
+      const landed = settleEffects({ ledger: again.ledger, entityStats: again.entityStats, now: 2, end: ['hero:once:0'] }, one, noTraits);
+      expect(landed.ledger.hero.map((copy) => copy.endsAt)).toEqual([endsAt]);
+      expect(heroStat(landed.entityStats, 'strength').value).toBe(7);
+      expect(effectLog(again)).toEqual(['Once ended', 'Once: Strength -2', 'Once started', 'Once: Strength +2']);
+      expect(landed.ended).toEqual([]);
+    },
+  );
+
+  it('keeps a named copy a Refresh moved before its end time', () => {
+    const first = apply(statsOf(stat('strength', 5)), 'blessed', 0);
+    const refreshed = apply(first.entityStats, 'blessed', 1, first.ledger);
+    const landed = settle({ entityStats: refreshed.entityStats, ledger: refreshed.ledger, now: 2, end: ['hero:blessed:0'] });
+    expect(landed.ended).toEqual([]);
+    expect(landed.ledger.hero[0].endsAt).toBe(3);
+  });
+
+  it('ends a Stack Effect\'s due copies before a new copy starts, so they leave the cap', () => {
+    const bleed = effect('bleed', { stackMode: 'stack', maxCopies: 2, statRows: [row('strength', -1)] });
+    const one = { effects: [bleed] };
+    const at = (now: number, hours: number, ledger?: EffectSettleState['ledger'], entityStats = statsOf(stat('strength', 5))) =>
+      settleEffects({ ledger, entityStats, now, applications: [{ holderId: 'hero', effectId: 'bleed', duration: { kind: 'time', hours } }] }, one, noTraits);
+    const a = at(0, 4);
+    const b = at(1, 1, a.ledger, a.entityStats);
+    // At 2 the newer copy is due: it ends as expiry, so the cap keeps the older one.
+    const c = at(2, 2, b.ledger, b.entityStats);
+    expect(c.ledger.hero.map((copy) => copy.startedAt)).toEqual([0, 2]);
+    expect(heroStat(c.entityStats, 'strength').value).toBe(3);
   });
 
   it('holds trait rows while a copy holds', () => {

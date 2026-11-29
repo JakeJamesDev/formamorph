@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OpeningFoldWorld } from '@/lib/openingState';
 import { runTestCode } from '@/lib/statCodeTestRun';
+import { scriptHomeOf } from '@/lib/scriptBoxHome';
 import type { Effect, Entity, GameLocation } from '@/types';
 
 const entity = (id: string, name: string): Entity => ({ id, name, description: '', locations: [], stats: [], traits: [] }) as Entity;
@@ -39,6 +40,12 @@ describe('Test Code with Effects', () => {
       ],
     });
     expect(world).toEqual(before);
+  });
+
+  it('runs an Each Turn script on the persona as its sample holder, over a one-hour turn', async () => {
+    const home = scriptHomeOf({ kind: 'effect', effectId: 'poison' }, { ...world, stats: [], statGroups: [], traits: [], traitGroups: [], entities: world.entities ?? [] }, []);
+    const report = await runTestCode('self.apply(owner, args.minutes / 30);', 'eachTurn', home, world);
+    expect(report).toMatchObject({ error: null, writes: ['effects.Poisoned.apply: persona, 2 hours'] });
   });
 
   it('reads the world’s Effects, and no copy on a new game', async () => {

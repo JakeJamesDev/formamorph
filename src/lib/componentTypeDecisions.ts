@@ -10,6 +10,7 @@ export type ComponentTypeDecision =
 
 export const ENTITY_TYPE_DECISIONS: readonly ComponentTypeDecision[] = [
   { hash: 'ee01a0add8531f28', decision: 'baseline', note: 'The 3.9.0 shape, entity format 12.' },
+  { hash: '3a217e24b31e2b64', decision: 'additive', note: 'Each Turn: a script timing gains `eachTurn`, which only an Effect holds.' },
 ];
 
 export const DICTIONARY_TYPE_DECISIONS: readonly ComponentTypeDecision[] = [

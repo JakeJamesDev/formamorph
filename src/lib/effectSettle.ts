@@ -45,7 +45,8 @@ export interface EffectSettleState {
   now: number;
   /** End every copy whose end time `now` has reached. Only the Turn Commit expires. */
   expire?: boolean;
-  /** Copy ids to end, as a commit's expiry names them. */
+  /** Copy ids to end, as a commit's expiry names them. A named copy ends only while `now` still reaches its end
+   *  time, so a copy that a Refresh or Extend moved meanwhile holds (R30). */
   end?: readonly string[];
   applications?: readonly EffectApplication[];
   /** Script writes, landed after `applications`. */
@@ -202,8 +203,8 @@ export function settleEffects(state: EffectSettleState, world: EffectSettleWorld
   const named = new Set(state.end ?? []);
   for (const [holderId, copies] of Object.entries(ledger)) {
     for (const copy of copies) {
-      const due = state.expire && copy.endsAt !== undefined && state.now >= copy.endsAt;
-      if (due || named.has(copy.copyId)) ending.push([holderId, copy]);
+      const due = copy.endsAt !== undefined && state.now >= copy.endsAt;
+      if (due && (state.expire || named.has(copy.copyId))) ending.push([holderId, copy]);
     }
   }
   ending.sort(([, a], [, b]) => (a.endsAt ?? Infinity) - (b.endsAt ?? Infinity));
@@ -216,6 +217,10 @@ export function settleEffects(state: EffectSettleState, world: EffectSettleWorld
       return;
     }
     const { holderId } = application;
+    // Expiry comes before applications: the holder's copies of it whose end time `now` reached end first (R30).
+    for (const due of (ledger[holderId] ?? []).filter((copy) => copy.effectId === effect.id && copy.endsAt !== undefined && state.now >= copy.endsAt)) {
+      endCopy(holderId, due);
+    }
     const duration = application.duration ?? effect.duration;
     const endsAt = durationEnd(duration, state.now);
     const copies = ledger[holderId] ?? [];

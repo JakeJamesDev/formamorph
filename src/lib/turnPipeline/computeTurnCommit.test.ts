@@ -1299,5 +1299,57 @@ describe('computeTurnCommit — Effects', () => {
   it('reads no Effects when the turn holds none', () => {
     const { plan, result } = rest();
     expect(computeTurnCommit({ result, plan, context: context() })?.effects).toBeNull();
+    expect(computeTurnCommit({ result, plan, context: context() })?.effectTicks).toEqual([]);
+  });
+
+  describe('Each Turn', () => {
+    const tick = (code = 'owner.stats.Strength.value -= 1;') => [{ id: 's', timing: 'eachTurn' as const, code }];
+    const poison: Effect = { ...blessed, id: 'poison', name: 'Poison', duration: { kind: 'permanent' }, statRows: [], scripts: tick() };
+    const bleed: Effect = { ...blessed, id: 'bleed', name: 'Bleed', stackMode: 'stack', statRows: [], scripts: tick() };
+    const copy = (copyId: string, effectId: string, startedAt: number, endsAt?: number) =>
+      ({ copyId, effectId, startedAt, ...(endsAt !== undefined && { endsAt }), values: {} });
+    // As the turn began (after its Before the AI scripts): a Poison, three Bleeds, one ending mid-turn, and a Blessed with no script.
+    const held = (): TurnEffects => ({
+      ...effects(),
+      authored: [blessed, poison, bleed],
+      ledger: {
+        hero: [copy('p', 'poison', 0), copy('b1', 'bleed', 9, 11), copy('b2', 'bleed', 10, 20), copy('b3', 'bleed', 10, 20), copy('c1', 'blessed', 9, 11)],
+        mira: [copy('m', 'poison', 3)],
+      },
+    });
+
+    it('runs expiry first: a copy that ended does not tick, and each scripted copy left ticks once, in ledger order', () => {
+      const { plan, result } = rest();
+      const commit = computeTurnCommit({ result, plan, context: context({ gameTime: 10, effects: held() }) })!;
+      expect(commit.effects?.ended.map((ended) => ended.copyId)).toEqual(['b1', 'c1']);
+      expect(commit.effectTicks).toEqual([
+        { holderId: 'hero', copyId: 'p', effectId: 'poison' },
+        { holderId: 'hero', copyId: 'b2', effectId: 'bleed' },
+        { holderId: 'hero', copyId: 'b3', effectId: 'bleed' },
+        { holderId: 'mira', copyId: 'm', effectId: 'poison' },
+      ]);
+    });
+
+    it('ticks a Before the AI copy shorter than the turn never: it ends at expiry', () => {
+      const { plan, result } = rest();
+      // A one-hour copy the Before the AI scripts started at the turn's start, in an eight-hour turn.
+      const commit = computeTurnCommit({
+        result, plan, context: context({ gameTime: 10, effects: { ...held(), ledger: { hero: [copy('short', 'poison', 10, 11)] } } }),
+      })!;
+      expect(commit.effects?.ended.map((ended) => ended.copyId)).toEqual(['short']);
+      expect(commit.effectTicks).toEqual([]);
+    });
+
+    it('reads the clock a code write set for its ticks too', () => {
+      const { plan, result } = rest();
+      const commit = computeTurnCommit({ result, plan, context: context({ gameTime: 10, effects: held(), codeWrites: { minutes: 30 } }) })!;
+      expect(commit.effectTicks.map((each) => each.copyId)).toEqual(['p', 'b1', 'b2', 'b3', 'm']);
+    });
+
+    it('ticks no copy of an Effect whose scripts hold no code', () => {
+      const { plan, result } = rest();
+      const blank = { ...held(), authored: [blessed, { ...poison, scripts: tick('  ') }, { ...bleed, scripts: [] }] };
+      expect(computeTurnCommit({ result, plan, context: context({ gameTime: 10, effects: blank }) })!.effectTicks).toEqual([]);
+    });
   });
 });

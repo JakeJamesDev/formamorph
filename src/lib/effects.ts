@@ -1,6 +1,6 @@
 /** Authored Effects: parsing a world file's list, a new Effect, and the item rows that name one. */
 import { randomUUID } from '@/lib/uuid';
-import type { Effect, EffectStatRow, EffectTraitRow, Item, ItemEffectDuration } from '@/types';
+import type { Effect, EffectStatRow, EffectTraitRow, Item, ItemEffectDuration, Script } from '@/types';
 
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
 const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
@@ -19,6 +19,13 @@ const parseStatRow = (raw: unknown): EffectStatRow[] =>
 
 const parseTraitRow = (raw: unknown): EffectTraitRow[] =>
   (isRecord(raw) && typeof raw.id === 'string' && typeof raw.traitId === 'string' ? [{ id: raw.id, traitId: raw.traitId }] : []);
+
+/** An Effect's Each Turn script from untrusted input; anything else is dropped. */
+const parseScript = (raw: unknown): Script[] =>
+  (isRecord(raw) && typeof raw.id === 'string' && raw.timing === 'eachTurn' && typeof raw.code === 'string' ? [{
+    id: raw.id, timing: 'eachTurn', code: raw.code,
+    ...(typeof raw.name === 'string' && { name: raw.name }), ...(typeof raw.order === 'number' && Number.isFinite(raw.order) && { order: raw.order }),
+  }] : []);
 
 /** The stored stack fields: Refresh stores nothing, and only Stack keeps a cap, a whole number of 1 or more. */
 export function stackFields(mode: unknown, maxCopies?: unknown): Pick<Effect, 'stackMode' | 'maxCopies'> {
@@ -44,8 +51,11 @@ export const parseEffects = (raw: unknown): Effect[] => listOf(raw).flatMap((val
     ...(value.hidden === true && { hidden: true }),
     ...withTags(listOf(value.tags).filter((tag): tag is string => typeof tag === 'string')),
     ...(value.tellNarrator === false && { tellNarrator: false as const }),
+    ...scriptsField(listOf(value.scripts).flatMap(parseScript)),
   }];
 });
+
+const scriptsField = (scripts: Script[]): Pick<Effect, 'scripts'> => (scripts.length ? { scripts } : {});
 
 /** `{ tags }` with each tag trimmed, blanks and repeats dropped; empty when none is left. */
 export function withTags(tags: readonly string[]): { tags?: string[] } {

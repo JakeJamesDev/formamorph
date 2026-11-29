@@ -3,7 +3,7 @@
 
 import type { ChatMessage, ScriptTiming } from '@/types';
 import { noticeHost, SHOW_SIZES, SHOW_WRAPS, type ScriptPromptHost, type ShowSize, type ShowWrap } from './scriptPrompts';
-import { ITEM_SCRIPT_TIMINGS } from './scripts';
+import { EFFECT_SCRIPT_TIMINGS, ITEM_SCRIPT_TIMINGS } from './scripts';
 import { parseTurnContent, pruneTurnMap } from './turnDigest';
 
 /** When a tell's run happened: a script timing, or `call` for a world Tool's On Call run and the item scripts it fires (Q33). */
@@ -32,10 +32,11 @@ export const isImageTell = (tell: ScriptTell): tell is ScriptImageTell => 'image
 /** A turn's tells by turn id, in call order. */
 export type TellMap = Record<string, ScriptTell[]>;
 
-/** The timings a stats re-roll runs again, its settle's switch and item scripts included (Q34, Q36); never `call` (Q33). */
-export const REROLLED_TIMINGS: readonly TellTiming[] = ['start', 'before', 'after', 'switch', ...ITEM_SCRIPT_TIMINGS];
+/** The timings a stats re-roll runs again, its settle's switch and item scripts and its Each Turn scripts included (Q34, Q36);
+ *  never `call` (Q33). */
+export const REROLLED_TIMINGS: readonly TellTiming[] = ['start', 'before', 'after', 'switch', ...ITEM_SCRIPT_TIMINGS, ...EFFECT_SCRIPT_TIMINGS];
 
-const TIMINGS: readonly TellTiming[] = ['before', 'after', 'output', 'start', 'switch', 'call', ...ITEM_SCRIPT_TIMINGS];
+const TIMINGS: readonly TellTiming[] = ['before', 'after', 'output', 'start', 'switch', 'call', ...ITEM_SCRIPT_TIMINGS, ...EFFECT_SCRIPT_TIMINGS];
 
 /** The timings whose images show above the narration (Q11, Q30). */
 const ABOVE_TIMINGS: readonly TellTiming[] = ['start', 'before', 'call'];

@@ -3,7 +3,7 @@
  * surface that edits a Script names its home with a `ScriptHomeRef`; this decides `self` and the Owner from it.
  */
 
-import type { Entity, Item, Placeholder, Stat, Trait, TraitGroup } from '@/types';
+import type { Effect, Entity, Item, Placeholder, Stat, Trait, TraitGroup } from '@/types';
 import { statLinksBoundTo } from './portableStats';
 import type { UnitHome, UnitOwner } from './sandboxSnapshot';
 import { statCodeName, statCodeNamed } from './statCodeNames';
@@ -19,6 +19,8 @@ export interface ScriptBoxWorld extends StatLinkWorld {
   entities: readonly Entity[];
   /** Absent off world, where no item's box opens. */
   items?: readonly Pick<Item, 'id' | 'name'>[];
+  /** Absent off world, where no Effect's box opens. */
+  effects?: readonly Pick<Effect, 'id' | 'name'>[];
 }
 
 /** The world a library entity's boxes read: the entity, its stat links bound to the lists they read, and those
@@ -87,6 +89,11 @@ export function scriptHomeOf(ref: ScriptHomeRef, world: ScriptBoxWorld, placehol
     case 'item': {
       const found = world.items?.find((item) => item.id === ref.itemId);
       return { kind: 'item', item: { id: ref.itemId, name: statCodeName(found?.name, placeholders) }, where: { kind: 'you' } };
+    }
+    // The editor's sample holder is the persona.
+    case 'effect': {
+      const found = world.effects?.find((effect) => effect.id === ref.effectId);
+      return { kind: 'effect', effect: { id: ref.effectId, name: statCodeName(found?.name, placeholders) }, holder: { kind: 'you' } };
     }
   }
 }

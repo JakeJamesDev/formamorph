@@ -57,7 +57,7 @@ ScheduleAction = { idle: number; kind: "wander"; places: WanderPlace[] } | { kin
 ScheduleRange = { end: number; start: number }
 ScheduleRow = { action: ScheduleAction; id: string; strict?: false | true | undefined; time: "allDay" | ScheduleRange }
 Script = { code: string; id: string; name?: string | undefined; order?: number | undefined; timing: ScriptTiming }
-ScriptTiming = "after" | "before" | "equipped" | "gained" | "lost" | "output" | "start" | "switch" | "unequipped" | "used"
+ScriptTiming = "after" | "before" | "eachTurn" | "equipped" | "gained" | "lost" | "output" | "start" | "switch" | "unequipped" | "used"
 Stat = { colorBindings?: ColorBinding[] | undefined; description: string; descriptors: StatDescriptor[]; enabled?: false | true | undefined; groupId?: null | string | undefined; hidden?: false | true | undefined; id: string; max: number; min: number; morphBindings?: MorphBinding[] | undefined; name: string; noDecrease?: false | true | undefined; noDecreaseMax?: false | true | undefined; noIncrease?: false | true | undefined; noIncreaseMax?: false | true | undefined; order?: number | undefined; regen: number; regenUnit?: "days" | "hours" | "minutes" | "weeks" | undefined; scripts?: Script[] | undefined; starting?: number | undefined; thresholdUnit?: "percent" | "raw" | undefined; type: StatType; value?: number | undefined }
 StatChange = { interval?: string | undefined; statId: string; target?: "global" | undefined; type?: "max" | "min" | "regen" | "starting" | undefined; value: number }
 StatComparison = "<" | "<=" | "=" | ">" | ">=" | "≠"

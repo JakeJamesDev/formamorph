@@ -4,7 +4,7 @@
  * them should pull the turn runner — and the QuickJS engine behind it — in to do it.
  */
 
-import type { ItemScriptTiming, Script } from '@/types';
+import type { EffectScriptTiming, ItemScriptTiming, Script } from '@/types';
 import { filledScripts, SCRIPT_TIMING_LABEL, type ScriptHome } from './scripts';
 
 /** The two timings a stat's Code tab shows a box for. */
@@ -12,8 +12,8 @@ export type StatCodeTiming = 'before' | 'after';
 
 /** The timings the runner runs over a turn's stats: the two boxes, At Game Start before the opening, During
  *  AI Output, which runs one narration sentence at a time, When a Trait Switches, once per switch, and the item
- *  timings, once per Item Instance event. */
-export type RunTiming = StatCodeTiming | 'start' | 'output' | 'switch' | ItemScriptTiming;
+ *  timings, once per Item Instance event, and Each Turn, once per Effect Copy. */
+export type RunTiming = StatCodeTiming | 'start' | 'output' | 'switch' | ItemScriptTiming | EffectScriptTiming;
 
 /** Whether a run reads the turn's starting state: no ask, no regen and every delta zero. */
 export const readsTurnStart = (timing: RunTiming): boolean => timing !== 'after';
@@ -34,7 +34,7 @@ export const TIMING_LABEL = SCRIPT_TIMING_LABEL;
 /** A box's name where its stat is named beside it, as in a Find All Uses row. */
 export const TIMING_SHORT: Record<Script['timing'], string> = {
   before: 'Before', after: 'After', output: 'Output', start: 'Start', switch: 'Switch',
-  gained: 'Gained', lost: 'Lost', equipped: 'Equipped', unequipped: 'Unequipped', used: 'Used',
+  gained: 'Gained', lost: 'Lost', equipped: 'Equipped', unequipped: 'Unequipped', used: 'Used', eachTurn: 'Each Turn',
 };
 
 /** The confirm before a template replaces a box's code. */

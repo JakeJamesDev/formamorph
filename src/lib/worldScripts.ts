@@ -19,10 +19,13 @@ import {
 } from './statCodeTargets';
 
 /** Where a script is stored: the world's own list, or a stat's or trait's home as Find All Uses names it. */
-export type ScriptHomeRef = WorldScriptHome | CodeHome | TraitCodeHome | ItemScriptHome;
+export type ScriptHomeRef = WorldScriptHome | CodeHome | TraitCodeHome | ItemScriptHome | EffectScriptHome;
 
 /** Where an item's scripts are authored: the item's own list. */
 export type ItemScriptHome = { kind: 'item'; itemId: string };
+
+/** Where an Effect's scripts are authored: the Effect's own list. */
+export type EffectScriptHome = { kind: 'effect'; effectId: string };
 
 /** What the tree reads from a world. */
 export interface ScriptTreeWorld {
@@ -62,6 +65,7 @@ export const homeKey = (home: ScriptHomeRef): string => {
     case 'entityTrait': return `entityTrait/${home.entityId}/${home.traitId}`;
     case 'traitLink': return `traitLink/${home.entityId}/${home.linkId}/${home.traitId}`;
     case 'item': return `item/${home.itemId}`;
+    case 'effect': return `effect/${home.effectId}`;
   }
 };
 

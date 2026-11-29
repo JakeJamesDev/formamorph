@@ -10,7 +10,7 @@ import {
   type SandboxBodyDef, type SandboxCurrency, type SandboxEffect, type SandboxHeldEffect, type SandboxItem, type SandboxItemEvent, type SandboxMoney, type SandboxItemInstance, type SandboxLocationLinks, type SandboxPlaceholderNode, type SandboxPlaces, type SandboxStats, type SandboxTrait, type StatCodeResult, type StatCodeRunOptions, type StatTurnInputs,
   type SandboxTurn, type SwitchedTrait, type TraitWrite,
 } from './statCodeExecutor';
-import { bodyDefsOf, bodyReadingOf } from './bodies';
+import { bodyDefsOf, bodyReadingOf, type SlotOwner } from './bodies';
 import { statCodeName, statCodeNamed } from './statCodeNames';
 import { navigableDestinationEntries } from './locationContext';
 import { isFar, isTwoWay, parentIndex } from './locationGraph';
@@ -48,7 +48,9 @@ export type UnitHome =
   | { kind: 'world' }
   | { kind: 'tool' }
   /** An item's script, run on one Item Instance event at `where` (Q67). */
-  | { kind: 'item'; item: Pick<Item, 'id' | 'name'>; where: ItemInstanceWhere };
+  | { kind: 'item'; item: Pick<Item, 'id' | 'name'>; where: ItemInstanceWhere }
+  /** An Effect's script, run on one Effect Copy its holder holds (R28). */
+  | { kind: 'effect'; effect: Pick<Effect, 'id' | 'name'>; holder: SlotOwner };
 
 /** Whose `owner` a Script runs under. */
 export type UnitOwner =
@@ -72,6 +74,7 @@ export function ownerOfHome(home: UnitHome): UnitOwner {
       const { where } = home;
       return where.kind === 'you' ? { kind: 'persona' } : where.kind === 'entity' ? { kind: 'entity', entityId: where.id } : { kind: 'none' };
     }
+    case 'effect': return home.holder.kind === 'you' ? { kind: 'persona' } : { kind: 'entity', entityId: home.holder.id };
     default: return { kind: 'none' };
   }
 }
@@ -511,6 +514,7 @@ export function snapshotOf(state: SandboxState, options: SnapshotOptions = {}): 
       ...(state.weather && { weather: state.weather }),
       ...(state.opening && { opening: state.opening }),
       ...(itemEvent && { itemEvent: itemEvent.event }),
+      ...(unit.home.kind === 'effect' && { selfEffect: unit.home.effect.id, ...(unit.home.holder.kind === 'you' && { ownerIsPlayer: true }) }),
     };
   };
   const snapshot: SandboxSnapshot = {

@@ -49,9 +49,9 @@ export interface ScriptBoxContext {
   home: UnitHome;
 }
 
-/** What `self` is in a box: a stat, a trait, an item, or nothing on a world script. */
+/** What `self` is in a box: a stat, a trait, an item, an Effect, or nothing on a world script. */
 const selfKindOf = (home: UnitHome): keyof typeof SCRIPT_SURFACES =>
-  ('stat' in home ? 'stat' : 'trait' in home ? 'trait' : home.kind === 'item' ? 'item' : 'world');
+  ('stat' in home ? 'stat' : 'trait' in home ? 'trait' : home.kind === 'item' || home.kind === 'effect' ? home.kind : 'world');
 
 /** `world` with an entity Owner holding the stats the panel holds, so a library entity, which no world has,
  *  still runs with its `owner.stats`. */
