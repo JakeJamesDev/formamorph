@@ -33,7 +33,6 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **The AI that writes the story now hears about the Effects you and the entities in the scene are under.** Uncheck Tell the AI on an Effect to keep it from the AI. A Hidden Effect shows only through its signs.
     - **An Effect can run a script each turn it lasts, once per copy, such as poison that hurts over time.** Add it under **Scripts** on the Effect. The script reads the story minutes the turn took, so a long rest runs it once for the whole rest. Renaming a stat, trait or Effect updates these scripts too.
     - **An Effect given by an After the AI or During AI Output script lasts from the turn's final end.** This holds when a script changes the story minutes the turn took. **Regenerate Stats** gives it the same end time.
-    - **An Effect on you gives its trait when you play a library persona and your Custom Persona holds the stats.** A saved game's running item boost stays one Effect there as well.
   - **Find All Uses now lists the lines in item and Effect scripts, and a click opens that script.** An item's row opens its Scripts tab. An Effect's row opens it under Effects in the Items tab.
   - **Daily Check-In now sends your device language and AI Language choice.** The AI Language goes as a listed language or "other," never your typed words. Turning the switch off stops the whole send.
   - **Bug reports now name your browser's version.** Samsung Internet and in-app browsers on Android show as themselves, not as Chrome.

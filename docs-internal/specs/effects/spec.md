@@ -1,6 +1,7 @@
 # Spec: Effects
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-11-29: tickets 01–09, last landing 7f710c338. Review: spec text corrected; one gap fixed by ticket 09. Closed red: lint fails on 31 errors, all in the separate worlds-wip repo; tests green (2223 files, 39822 tests).
 Spec session: effects — spec
 
 First of four efforts: **Effects → Skills → Party → Combat**. Every ruling for all four lives in `docs-internal/designs/combat/design.md`; this spec owns the Effects rulings and copies them below.
