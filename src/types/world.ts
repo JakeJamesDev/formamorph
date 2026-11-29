@@ -846,6 +846,8 @@ export interface Effect {
   hidden?: boolean;
   /** The author's group names, which a script removes by. Absent = none. */
   tags?: string[];
+  /** False keeps it out of the narrator's prompt. Absent = told. */
+  tellNarrator?: false;
 }
 
 /** One After Use row of an item that applies an Effect to the item's owner. */

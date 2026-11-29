@@ -51,6 +51,22 @@ describe('the Effects entry', () => {
     expect(ctx().getWorldData().effects).toStrictEqual([steady]);
   });
 
+  it('tells the AI by default, stores the off state, and drops the field when switched back on', () => {
+    const { ctx } = renderItemsTab(world({ effects: [steady] }), 'simple');
+    openEffects();
+    const tell = () => screen.getByRole('checkbox', { name: 'Tell the AI' });
+    expect(tell()).toBeChecked();
+    fireEvent.click(tell());
+    expect(ctx().getWorldData().effects).toEqual([{ ...steady, tellNarrator: false }]);
+    fireEvent.click(tell());
+    expect(ctx().getWorldData().effects).toStrictEqual([steady]);
+  });
+
+  it('reads an untold Effect from a world file', () => {
+    const untold = { ...steady, tellNarrator: false as const };
+    expect(renderItemsTab(world({ effects: [untold] }), 'simple').ctx().getWorldData().effects).toEqual([untold]);
+  });
+
   it('reads a Hidden Effect from a world file', () => {
     const hidden = { ...steady, hidden: true };
     expect(renderItemsTab(world({ effects: [hidden] }), 'simple').ctx().getWorldData().effects).toEqual([hidden]);

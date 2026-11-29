@@ -1,4 +1,5 @@
 import type {
+  Effect, EffectLedger,
   Connection, Currency, DictionaryEntry, Entity, GameLocation, Item, ItemInstance, PersonaRef, Placement, RuntimeItem, Placeholder, PlayerStat, Trait, TraitGroup,
   WeatherKind,
 } from '@/types';
@@ -72,6 +73,10 @@ export interface ChipScene {
   itemInstances?: readonly ItemInstance[];
   /** The runtime items the Inventory pass made. None when absent. */
   runtimeItems?: readonly RuntimeItem[];
+  /** The world's authored Effects. None when absent. */
+  effects?: readonly Effect[];
+  /** The Effect Copies each holder is under. None when absent. */
+  effectLedger?: EffectLedger;
   /** The world's Currencies. None when absent. */
   currencies?: readonly Currency[];
   /** The world's Placements, which say whose balance the author set. None when absent. */

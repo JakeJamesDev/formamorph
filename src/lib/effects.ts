@@ -43,6 +43,7 @@ export const parseEffects = (raw: unknown): Effect[] => listOf(raw).flatMap((val
     ...stackFields(value.stackMode, value.maxCopies),
     ...(value.hidden === true && { hidden: true }),
     ...withTags(listOf(value.tags).filter((tag): tag is string => typeof tag === 'string')),
+    ...(value.tellNarrator === false && { tellNarrator: false as const }),
   }];
 });
 

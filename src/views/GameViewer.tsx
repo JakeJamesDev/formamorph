@@ -3041,6 +3041,8 @@ const GameViewer = ({
     items: worldItems,
     itemInstances,
     runtimeItems,
+    effects: worldEffects,
+    effectLedger: effectCopies,
     currencies: worldCurrencies,
     placements: worldPlacements,
     strangerLabels,

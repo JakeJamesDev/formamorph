@@ -1,4 +1,4 @@
-import type { Currency, Entity, GameLocation, Item, ItemInstance, Placeholder, Stat, StatGroup, Trait, TraitGroup, WorldOverview } from '@/types';
+import type { Currency, Effect, EffectLedger, Entity, GameLocation, Item, ItemInstance, Placeholder, Stat, StatGroup, Trait, TraitGroup, WorldOverview } from '@/types';
 import type { ResolvedPersona } from '../persona';
 import { authoredChipScene, type AuthoredWorld } from './authoredScene';
 import { ownerStatParts } from '../statContext';
@@ -118,6 +118,21 @@ const CURRENCIES: Currency[] = [{ id: 'tide-money', name: 'Coin', backing: { kin
 const STAT_GROUPS: StatGroup[] = [{ id: 'body', name: 'Body', aiDescription: 'What the coast has done to the traveler.', parentId: null }];
 const TRAIT_GROUPS: TraitGroup[] = [{ id: 'habits', name: 'Habits', aiDescription: 'Ways the traveler cannot help.', parentId: null }];
 
+const effect = (id: string, name: string, description: string, over: Partial<Effect> = {}): Effect => ({
+  id, name, description, duration: { kind: 'time', hours: 2 }, statRows: [], traitRows: [], ...over,
+});
+// Wren holds two copies and a Hidden Effect, so the Effects chip shows its count and its mark.
+const EFFECTS: Effect[] = [
+  effect('soaked', 'Soaked', 'Wet through from the drizzle.'),
+  effect('salt-sting', 'Salt Sting', 'Cuts that burn in the spray.'),
+  effect('tide-mark', 'Tide Mark', 'The sea has claimed it and will call it back.', { hidden: true }),
+];
+const copy = (copyId: string, effectId: string, endsAt?: number) => ({ copyId, effectId, startedAt: 57, ...(endsAt !== undefined && { endsAt }), values: {} });
+const SAMPLE_EFFECT_LEDGER: EffectLedger = {
+  traveler: [copy('c-soaked', 'soaked', 60)],
+  wren: [copy('c-sting-1', 'salt-sting', 59), copy('c-sting-2', 'salt-sting', 61), copy('c-tide', 'tide-mark')],
+};
+
 /** The sample world the Settings preview renders when no game runs. */
 const SAMPLE_WORLD: AuthoredWorld = {
   worldOverview: overview,
@@ -204,6 +219,8 @@ export function sampleChipScene(): ChipScene {
     playedStats: ownerStatParts([persona.entity], { [persona.entity.id]: travelerStats }),
     inSceneIds: [wren.id],
     itemInstances: [...travelerItems, ...(authored.itemInstances ?? [])],
+    effects: EFFECTS,
+    effectLedger: SAMPLE_EFFECT_LEDGER,
     notes: 'Traveler is looking for the person who sold them a false map.',
     // Day 3, evening on the default calendar.
     time: { elapsed: 58 },

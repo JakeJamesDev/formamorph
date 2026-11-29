@@ -157,6 +157,19 @@ function SortableEffect({ effect, expanded, onToggle, label, siblings, codeNameO
             <Hint>Hides it from the player. Its changes still apply.</Hint>
           </div>
           <div className="space-y-2">
+            <label className="flex w-fit cursor-pointer items-center space-x-2" {...frame('tellNarrator')}>
+              <Checkbox
+                checked={effect.tellNarrator !== false}
+                onCheckedChange={(checked) => {
+                  const { tellNarrator: _was, ...rest } = effect;
+                  onChange(checked === true ? rest : { ...rest, tellNarrator: false });
+                }}
+              />
+              <span>Tell the AI</span>
+            </label>
+            <Hint>Sends its name and description to the AI that writes the narration</Hint>
+          </div>
+          <div className="space-y-2">
             <Label>Duration</Label>
             <Hint>Sets how long it lasts when the item sets no duration</Hint>
             <div className="flex flex-wrap items-center gap-2">

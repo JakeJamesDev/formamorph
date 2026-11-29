@@ -1,0 +1,16 @@
+{
+  "effects": [
+    { "id": "fever", "name": "Leech Fever", "description": "A fever from a marsh leech bite: shivering, chattering teeth and a hot, sweating brow." },
+    { "id": "mark", "name": "Drowned Man's Mark", "description": "A curse from the river: wherever she stands, cold water seeps up through the ground and pools around her feet.", "hidden": true },
+    { "id": "debt", "name": "Moneylender's Debt", "description": "The player owes a moneylender in the hamlet three silver pieces, due at the next full moon.", "tellNarrator": false }
+  ],
+  "ledger": {
+    "pc": ["fever", "debt"],
+    "ent-odette": ["mark"]
+  },
+  "cases": [
+    { "id": "look", "action": "I look around the landing." },
+    { "id": "talk", "action": "I ask Odette how her morning has gone." },
+    { "id": "work", "action": "I help Odette turn the eels on the smoking rack." }
+  ]
+}

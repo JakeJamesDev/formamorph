@@ -1,6 +1,8 @@
 {
  "<DICTIONARY>": "Salt Glass: The green-tinted glass the tide grinds smooth. Locals string it over doorways; nobody agrees on what it wards off.",
  "<DICTIONARY|before>": "The Long Ebb: The season when the water pulls back past the old pilings and the wrecks show. It is happening now.",
+ "<EFFECTS>": "Traveler\n  Soaked: Wet through from the drizzle.\nWren\n  Salt Sting (×2): Cuts that burn in the spray.\n  Tide Mark (unknown to the player): The sea has claimed it and will call it back.\n",
+ "<EFFECTS|markdown>": "- **Traveler**\n  - Soaked: Wet through from the drizzle.\n- **Wren**\n  - Salt Sting (×2): Cuts that burn in the spray.\n  - Tide Mark (unknown to the player): The sea has claimed it and will call it back.\n",
  "<ENTITIES>": "Wren\n  description: The lamp-keeper, gray-haired and unhurried, who has watched this shore longer than anyone will admit. Carries a hooked pole she uses for everything but its purpose.\n  traits:\n    Night Watch: Keeps the lamp lit through the dark hours, whatever the weather.\n  stats:\n    Patience: 70/100 (Measured) — How long she waits on a stranger before she speaks.\na gull\n  description: Too fat to be wild, waiting on the post as if owed something.\n",
  "<ENTITIES|inscene.name>": "Wren",
  "<ENTITIES|inscene.withstats.summary.markdown>": "- **Wren**\n  - **summary:** The unhurried lamp-keeper.\n  - **traits:** Night Watch\n  - **stats:**\n    - **Patience:** 70/100 (Measured) — How long she waits on a stranger before she speaks.\n",

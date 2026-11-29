@@ -51,6 +51,7 @@ describe('default prompts carry the expected variable chips', () => {
       '<LOCATION|reachable.summary.markdown>',
       '<ENTITIES|norange.nodescription.markdown>',
       '<INVENTORY|markdown>',
+      '<EFFECTS|markdown>',
       '<ENTITIES|sublocations.markdown>',
       '<ENTITIES|reachable.summary.markdown>',
       '<ENTITIES|known.summary.markdown>',

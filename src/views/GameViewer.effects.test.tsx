@@ -280,3 +280,43 @@ describe('an Effect on an entity out of the scene', () => {
     expect(grit()).toBe(50);
   });
 });
+
+describe('the narrator and Effects', () => {
+  const untold: Effect = { ...sharp, id: 'untold', name: 'Ledger Mark', description: 'Bookkeeping.', tellNarrator: false };
+  const told: Effect = { ...steady, description: 'Hands that do not shake.' };
+  beforeEach(() => {
+    localStorage.setItem('FORMAMORPH_endpointUrl', 'http://127.0.0.1:5190/v1/chat/completions');
+    localStorage.setItem('FORMAMORPH_thinkingMode', 'off');
+  });
+
+  it('sends the player\'s and the In Scene entities\' told Effects in the narration request, a Hidden one marked', async () => {
+    // Dee stands in the Harbor too, but the story never shows her, so she is never In Scene.
+    const dee: Entity = { id: 'dee', name: 'Dee', locations: ['harbor'], stats: [stat('grit', 'Grit')] };
+    await start({ entities: [ash, bo, cy, dee], effects: [told, sharp, hex, untold] });
+    await meetBo();
+    act(() => {
+      const ends = gameplay().gameTime + 2;
+      gameplay().setEffects({
+        ash: [{ ...copyOf('steady'), endsAt: ends }],
+        bo: [copyOf('hex'), copyOf('untold')].map((copy) => ({ ...copy, endsAt: ends })),
+        cy: [{ ...copyOf('sharp'), endsAt: ends }],
+        dee: [{ ...copyOf('sharp'), endsAt: ends }],
+      });
+    });
+    const systems: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+      if (!init?.body) return new Response(JSON.stringify({ data: [{ id: 'm' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      const system = (JSON.parse(init.body as string) as { messages: { role: string; content: string }[] }).messages[0]?.content ?? '';
+      systems.push(system);
+      return sseResponse(sseReply(system.includes('stat tracker') ? 'No changes' : 'Bo nods.'));
+    }));
+    sendAction('I talk to Bo.');
+    await waitFor(() => expect(gameplay().isWaitingForAI).toBe(false));
+    const narration = systems.find((system) => system.includes('narrator stage'));
+    expect(narration).toContain('## Effects');
+    expect(narration).toContain('- **Ash**\n  - Steady: Hands that do not shake.\n');
+    expect(narration).toContain('- **Bo**\n  - Whisper Hex (unknown to the player): A secret.\n');
+    expect(narration).not.toContain('Ledger Mark');
+    expect(narration).not.toContain('Sharp');
+  });
+});

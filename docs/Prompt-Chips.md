@@ -58,7 +58,7 @@ The **Now Message** offers **Location**, **Entities**, **Time** and **Notes**.
 | **Content** | **Traits** | Sends each trait's **Description**, or the **Name** only, one per line under its group heading |
 | **Include** | **Entities**, **Persona** | Sends each entity's **Traits** and **Stats**, each on or off. On **Entities**, **Movement** sends whether a character follows the player, waits, or can't leave right now. |
 | **Stat Detail** | **Stats**, **Entities**, **Persona** | Sends **Range**, **Descriptor** and **Description** for each stat. With all three off, the chip sends stat names only. |
-| **Format** | **Stats**, **Traits**, **Location**, **Entities**, **Persona**, **Inventory** | Shapes the text as **Simple**, **Markdown** or **XML** |
+| **Format** | **Stats**, **Traits**, **Location**, **Entities**, **Persona**, **Inventory**, **Effects** | Shapes the text as **Simple**, **Markdown** or **XML** |
 | **Mode** | **Dictionary**, placeholder chips | Picks **Foreground** or **Background** lore. On a placeholder chip, picks **World** or **Unique**. |
 | **Label** | Placeholder chips set to **Unique** | Names the chip |
 | **Header**, **Prepend**, **Append** | Placement fields, below a rule | **Header** starts a section. **Prepend** and **Append** wrap the value. A chip with no value sends none of them. |
@@ -85,6 +85,22 @@ The **Inventory** chip tells the AI who has which items in the scene. In a world
 - **A stack shows its count**, such as ×3.
 - **When you, the entities here and the location hold no items, the chip sends `N/A`.** With a **Header**, **Prepend** or **Append**, it sends nothing.
 - **The built-in presets hold it in the narration prompt.** A preset you made keeps its prompts as you saved them. To add the chip, select **Inventory** in the bar above the editor.
+
+## The Effects Chip
+<!-- keywords: effects chip, effects in the prompt, what the narrator knows about effects, poisoned, cursed, conditions, tell the ai, hidden effect -->
+
+The **Effects** chip tells the AI which Effects you and the entities in the scene are under.
+
+| Who | What it sends |
+|---|---|
+| 🧍 You | Each of your Effects with **Tell the AI** checked: its name and **Description** |
+| 👥 Each entity in the scene | The same, for that entity's Effects |
+
+- **An entity is in the scene when it's at your location and took part in the story in one of the last 3 turns.**
+- **An Effect you hold more than once shows once, with its count**, such as ×3.
+- **A Hidden Effect is marked unknown to the player.** The AI can show its signs, so a curse you can't see can still show in the story. An Effect from a hidden or unidentified item is marked the same way.
+- **When neither you nor an entity in the scene has an Effect with Tell the AI checked, the chip sends `N/A`.** With a **Header**, **Prepend** or **Append**, it sends nothing.
+- **The built-in presets hold it in the narration prompt.** A preset you made keeps its prompts as you saved them. To add the chip, select **Effects** in the bar above the editor.
 
 ## How to Send Only Entities With Stats
 <!-- keywords: only entities with stats, only npcs with stats, filter entities by stats, skip entities without stats, send only characters that own stats, entities that have traits, keep cast short, trim the entity list, stat pass cast -->
