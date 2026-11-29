@@ -114,6 +114,22 @@ describe('statUses', () => {
     ]);
   });
 
+  it('lists an item’s and an Effect’s uses by their id and name, with `owner` as any holder', () => {
+    const items = [{ id: 'tonic', name: 'Tonic', scripts: [{ id: 'drink', timing: 'used' as const, code: 'self.uses = 1;\nowner.stats.Health.max = 50;' }] }];
+    const effects = [{
+      id: 'poison', name: 'Poison',
+      scripts: [{ id: 'tick', timing: 'eachTurn' as const, code: '// hurts\nstats.Alert.value -= 1;\nowner.stats.Health.value -= args.minutes;' }],
+    }];
+    const at = { traits: [], traitGroups: [], items, effects };
+    expect(statUses(statCodeOwners(world), { statId: 'mara-health', entityId: 'mara' }, at).filter((use) => use.item || use.effect)).toEqual([
+      { entityId: null, rowId: 'tonic', item: true, timing: 'used', scriptId: 'drink', name: 'Tonic', line: 2, noOwners: false },
+      { entityId: null, rowId: 'poison', effect: true, timing: 'eachTurn', scriptId: 'tick', name: 'Poison', line: 3, noOwners: false },
+    ]);
+    expect(statUses(statCodeOwners(world), { statId: 'alert' }, at).filter((use) => use.item || use.effect)).toEqual([
+      { entityId: null, rowId: 'poison', effect: true, timing: 'eachTurn', scriptId: 'tick', name: 'Poison', line: 2, noOwners: false },
+    ]);
+  });
+
   it('reads no code from a World Tool that is a lookup or a template', () => {
     const lookup = { ...scriptWorldTool('l', 'look', ''), handler: { kind: 'template' as const, body: 'stats.Alert.value' } };
     expect(statUses(statCodeOwners(world), { statId: 'alert' }, { traits: [], traitGroups: [], worldTools: [lookup] })).toEqual([]);

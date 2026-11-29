@@ -25,6 +25,14 @@ export function useCardCollapse(ids: readonly string[]) {
         if (!next.delete(id)) next.add(id);
         return next;
       }),
+    /** Opens one row, leaving an open row as it is. */
+    open: (id: string) =>
+      setCollapsed((prev) => {
+        if (!prev.has(id)) return prev;
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      }),
     /** Starts over on a fresh list of ids, by the open-on-mount rule. */
     reset: (next: readonly string[]) => setCollapsed(initialCollapsed(next)),
   };

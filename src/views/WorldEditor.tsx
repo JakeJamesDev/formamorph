@@ -673,11 +673,17 @@ const WorldEditorInner = ({
   }, [getWorldData, addEntity, navigateToBenchItem]);
   useHelpWorldSource(editorToolWorld, getWorldData, { lean: 'editor', world: getWorldData, open: openWorldSource, addEntity: addEntityDraft, supporterCopy: () => supporterCopy });
   // A Find All Uses row: select the box's stat or trait; its panel opens the Scripts tab and the box takes the caret.
-  const goToCodeUse = useCallback(({ entityId, rowId, trait, world, tool, timing, scriptId, line }: CodeUse) => {
-    requestCodeUseReveal({ entityId, rowId, ...(trait && { trait }), ...(world && { world }), ...(tool && { tool }), timing, scriptId, line });
+  const goToCodeUse = useCallback(({ entityId, rowId, trait, world, tool, item, effect, timing, scriptId, line }: CodeUse) => {
+    requestCodeUseReveal({
+      entityId, rowId, ...(trait && { trait }), ...(world && { world }), ...(tool && { tool }), ...(item && { item }), ...(effect && { effect }),
+      timing, scriptId, line,
+    });
     // A world script's one place is its row on the Scripts tab, and a World Tool's is its row on the Tools tab.
     if (world) return navigateToBenchItem('scripts', scriptEntryKey({ kind: 'world' }, scriptId));
     if (tool) return navigateToBenchItem('tools', rowId);
+    // Every Effect's scripts sit in the Items tab's Effects entry.
+    if (effect) return navigateToBenchItem('items', EFFECTS_ID);
+    if (item) return navigateToBenchItem('items', rowId);
     const tab = trait ? 'traits' : 'stats';
     if (!entityId) return navigateToBenchItem(tab, rowId);
     if (trait) setEntityTraitId(rowId);

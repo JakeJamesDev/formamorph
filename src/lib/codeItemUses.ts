@@ -7,11 +7,17 @@ import { boxOwnerOf, codeBoxOwnerOf } from './codeBoxOwner';
 import { codeCard, reachedPlaceholderOwners, type CodeCardItem } from './codeCards';
 import { boxUses, type CodeUse } from './codeUses';
 import { traitBoxSelf, type CodeBox, type CodeCardWorld, type CodeWorldLookup } from './codeWorldLookup';
+import type { CodeSurface } from './codeSurface';
 import type { SurfaceAnalysisOptions } from './statCodeAnalysis';
 import { cardWorldNames, statBoxAnalysisOptions } from './statCodeBoxOptions';
 import { parseCode, resolveCodeName } from './statCodeResolver';
-import { scriptSurface, STAT_CODE_SURFACE, TRAIT_SCRIPT_SURFACE, WORLD_SCRIPT_SURFACE } from './statCodeSurface';
-import { statCodeBoxes, traitCodeBoxes, worldScriptBoxes, worldToolBoxes, type CodeOwners } from './statCodeTargets';
+import {
+  EFFECT_SCRIPT_SURFACE, ITEM_SCRIPT_SURFACE, scriptSurface, STAT_CODE_SURFACE, TRAIT_SCRIPT_SURFACE, WORLD_SCRIPT_SURFACE,
+} from './statCodeSurface';
+import {
+  effectScriptBoxes, itemScriptBoxes, statCodeBoxes, traitCodeBoxes, worldScriptBoxes, worldToolBoxes, type CodeOwners, type EffectScriptBox,
+  type ItemScriptBox,
+} from './statCodeTargets';
 import { worldToolSurface } from './tools/worldToolSurface';
 import { toolTimingOf } from './tools/worldTools';
 
@@ -107,5 +113,15 @@ export function itemUses(
     });
     return boxUses(owners, box, matchingOffsets(box.code, options, matches));
   });
-  return [...worldBoxUses, ...statBoxUses, ...traitBoxUses, ...toolBoxUses];
+  // An item's or Effect's box reads as its editor reads it: no owner, and `self` the item or Effect, which no lookup holds.
+  const heldUses = (surface: CodeSurface) => (box: ItemScriptBox | EffectScriptBox) => {
+    const options = statBoxAnalysisOptions(names, {
+      selfName: '', surface: scriptSurface(surface, box.timing),
+      lookup: lookupOf({ owner: null, timing: box.timing, self: traitBoxSelf('', '') }),
+    });
+    return boxUses(owners, box, matchingOffsets(box.code, options, matches));
+  };
+  const itemBoxUses = itemScriptBoxes(world).flatMap(heldUses(ITEM_SCRIPT_SURFACE));
+  const effectBoxUses = effectScriptBoxes(world).flatMap(heldUses(EFFECT_SCRIPT_SURFACE));
+  return [...worldBoxUses, ...statBoxUses, ...traitBoxUses, ...toolBoxUses, ...itemBoxUses, ...effectBoxUses];
 }

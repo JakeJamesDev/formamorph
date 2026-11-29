@@ -138,6 +138,20 @@ describe('Find All Uses for other kinds', () => {
     ]);
   });
 
+  it('lists an item’s and an Effect’s uses at their lines, reading each script with no owner', () => {
+    const at: CodeCardWorld = {
+      ...world,
+      items: [{ id: 'tonic', name: 'Tonic', scripts: [{ id: 'drink', timing: 'used', code: '// sip\nif (traits.Brave.enabled) memories.append("Bold.");' }] }],
+      effects: [{ id: 'poison', name: 'Poison', scripts: [{ id: 'tick', timing: 'eachTurn', code: 'const b = traits.Brave;' }] }],
+    };
+    const owners = statCodeOwners({ ...at, placeholders });
+    const uses = statBoxLookup(owners, { owner: null, timing: 'after', self: courage }, at).uses({ kind: 'trait', traitId: 'brave' });
+    expect(uses.filter((use) => use.item || use.effect)).toEqual([
+      { entityId: null, rowId: 'tonic', item: true, timing: 'used', scriptId: 'drink', name: 'Tonic', line: 2, noOwners: false },
+      { entityId: null, rowId: 'poison', effect: true, timing: 'eachTurn', scriptId: 'tick', name: 'Poison', line: 1, noOwners: false },
+    ]);
+  });
+
   it('lists a World Tool’s uses at the Tool’s line, reading its script with args and no self', () => {
     const at: CodeCardWorld = {
       ...world, worldTools: [scriptWorldTool('travel-id', 'travel', 'const where = args.place;\nif (traits.Brave.enabled) memories.append("Bold.");', 'after')],

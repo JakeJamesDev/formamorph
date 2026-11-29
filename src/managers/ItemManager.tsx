@@ -18,6 +18,7 @@ import { ItemSlotRuleField } from './ItemSlotRuleField';
 import { ItemScripts } from './ItemScripts';
 import { ImageGallery, ImageTags } from './ImageTagsField';
 import ScopedPlaceholdersSection from './ScopedPlaceholdersSection';
+import { useCodeUseReveal } from '@/lib/codeUseReveal';
 import { useEditingDraft } from '@/lib/useEditingDraft';
 import { useEditorMode } from '@/lib/editorMode';
 import { fieldFrame } from '@/lib/historyField';
@@ -222,6 +223,12 @@ const ItemManager = ({ item, tab, onTabChange, placeholderId, onPlaceholderIdCha
     if (owning) onTabChange(owning);
   }, [focusField, onTabChange]);
 
+  // A Find All Uses row bound for one of this item's scripts shows it on the Scripts tab.
+  const reveal = useCodeUseReveal(item.id, null, 'item');
+  useEffect(() => {
+    if (reveal) onTabChange('scripts');
+  }, [reveal, onTabChange]);
+
   return (
     <PanelTabs
       tabs={itemPanelTabsFor(advanced)}
@@ -304,7 +311,9 @@ const ItemManager = ({ item, tab, onTabChange, placeholderId, onPlaceholderIdCha
 
       {advanced && (
         <PanelTabContent value="scripts">
-          <ItemScripts item={draft} ownerName={labelPlaceholders(draft.name, placeholders)} onChange={(scripts) => setField('scripts', scripts)} />
+          <ItemScripts
+            item={draft} ownerName={labelPlaceholders(draft.name, placeholders)} reveal={reveal} onChange={(scripts) => setField('scripts', scripts)}
+          />
         </PanelTabContent>
       )}
 

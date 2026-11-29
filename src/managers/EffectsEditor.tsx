@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { type DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { Plus, Trash2, X } from 'lucide-react';
@@ -10,6 +11,7 @@ import { EditorDndContext, StableSortableContext } from '@/components/dnd/Editor
 import { Hint } from '@/components/ui/typography';
 import { WorldInput, WorldTextarea } from '@/components/editor/WorldField';
 import { useCardCollapse } from '@/lib/cardCollapse';
+import { useCodeUseReveal } from '@/lib/codeUseReveal';
 import { KeywordChips } from '@/components/KeywordChips';
 import { OptionSwitcher } from '@/components/SettingsRows';
 import { blankEffect, stackFields, withTags } from '@/lib/effects';
@@ -58,6 +60,7 @@ const EffectsEditor = () => {
                     effect={effect}
                     expanded={collapse.isOpen(effect.id)}
                     onToggle={() => collapse.toggle(effect.id)}
+                    onOpen={() => collapse.open(effect.id)}
                     label={(name) => labelPlaceholders(name, placeholders)}
                     siblings={effects}
                     codeNameOf={(name) => statCodeName(name, placeholders)}
@@ -78,17 +81,24 @@ const EffectsEditor = () => {
 };
 
 /** An Effect's row: its name and duration, and its fields below while expanded. */
-function SortableEffect({ effect, expanded, onToggle, label, siblings, codeNameOf, onChange, onRemove }: {
+function SortableEffect({ effect, expanded, onToggle, onOpen, label, siblings, codeNameOf, onChange, onRemove }: {
   effect: Effect;
   siblings: readonly Effect[];
   codeNameOf: (name: string) => string;
   expanded: boolean;
   onToggle: () => void;
+  /** Opens the row, leaving an open row as it is. */
+  onOpen: () => void;
   label: (name: string) => string;
   onChange: (effect: Effect) => void;
   onRemove: () => void;
 }) {
   const { attributes, listeners, setNodeRef, ...drag } = useSortable({ id: effect.id });
+  // A Find All Uses row bound for one of this Effect's scripts opens the row, so its box can show the line.
+  const reveal = useCodeUseReveal(effect.id, null, 'effect');
+  useEffect(() => {
+    if (reveal) onOpen();
+  }, [reveal, onOpen]);
   const rename = useRenameField({ root: 'effects', value: effect.name, siblings, ownId: effect.id, codeNameOf });
   const title = label(effect.name) || 'Effect';
   const id = (field: string) => `effect-${field}-${effect.id}`;
@@ -234,7 +244,7 @@ function SortableEffect({ effect, expanded, onToggle, label, siblings, codeNameO
             <Button size="sm" onClick={() => writeTraits([...effect.traitRows, { id: randomUUID(), traitId: '' }])}>Add Trait</Button>
           </div>
           <EffectScripts
-            effect={effect} ownerName={title}
+            effect={effect} ownerName={title} reveal={reveal}
             onChange={(scripts) => {
               const { scripts: _old, ...rest } = effect;
               onChange(scripts?.length ? { ...rest, scripts } : rest);

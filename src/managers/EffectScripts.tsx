@@ -3,16 +3,19 @@ import { Label } from "@/components/ui/label";
 import { Hint } from "@/components/ui/typography";
 import { HelpButton } from "@/components/HelpButton";
 import { EFFECT_SCRIPT_TIMINGS } from "@/lib/scripts";
+import type { CodeUseReveal } from "@/lib/codeUseReveal";
 import type { ScriptHomeRef } from "@/lib/worldScripts";
 import type { Effect, Script } from "@/types";
 import { ScriptsSection } from "./ScriptsSection";
 import { useScriptBoxContext } from "./useScriptBoxContext";
 
 /** An Effect's scripts. They run once per turn per Effect Copy, with `self` as the Effect and `owner` as its holder (R28). */
-export function EffectScripts({ effect, ownerName, onChange }: {
+export function EffectScripts({ effect, ownerName, reveal, onChange }: {
   effect: Effect;
   /** The Effect's name as the author reads it, which a script with a blank name reads as. */
   ownerName: string;
+  /** A Find All Uses row bound for one of these scripts. */
+  reveal?: CodeUseReveal | null;
   onChange: (scripts: Script[] | undefined) => void;
 }) {
   const home = useMemo<ScriptHomeRef>(() => ({ kind: 'effect', effectId: effect.id }), [effect.id]);
@@ -30,6 +33,7 @@ export function EffectScripts({ effect, ownerName, onChange }: {
         onChange={onChange}
         ownerName={ownerName}
         context={context}
+        reveal={reveal}
         timings={EFFECT_SCRIPT_TIMINGS}
       />
     </div>

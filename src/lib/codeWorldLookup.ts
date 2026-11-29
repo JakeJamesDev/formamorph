@@ -5,7 +5,7 @@
  */
 
 import type {
-  Connection, Dictionary, Entity, EntityGroup, GameLocation, Placeholder, ScriptTiming, Stat, StatGroup, Trait, TraitGroup,
+  Connection, Dictionary, Entity, EntityGroup, GameLocation, Placeholder, Script, ScriptTiming, Stat, StatGroup, Trait, TraitGroup,
 } from '@/types';
 import { idsAt, samplePlacement, type PlacesOf } from './entityPlaces';
 import { startRoutinePick } from './inPlayWorld';
@@ -23,7 +23,10 @@ import { blueprintGroupStats } from './statLinks';
 import { placeholderPathMap } from './statCodePaths';
 import { codeDictionaries } from './statCodePlaceholders';
 import type { StatOwner, TraitOwner } from './statCodeResolver';
-import { blueprintTraitRunners, overridesScripts, statCodeOwners, type CodeOwner, type CodeOwners, type WorldScriptsSource, type WorldToolsSource } from './statCodeTargets';
+import {
+  blueprintTraitRunners, overridesScripts, statCodeOwners, type CodeOwner, type CodeOwners, type EffectScriptsSource, type WorldScriptsSource,
+  type WorldToolsSource,
+} from './statCodeTargets';
 import { entityTraitNames, worldTraitPlaces } from './statCodeTraits';
 import { clauseText, conditionClauses, gateTrees } from './traitGates';
 import { openingPickGroups } from './testBench/openingPick';
@@ -166,8 +169,10 @@ export interface CodeCardWorld extends PinEditorWorld, WorldScriptsSource, World
   locations?: readonly GameLocation[];
   /** Absent ⇒ none. */
   connections?: readonly Connection[];
-  /** The authored items a Requires line can name. Absent ⇒ none. */
-  items?: OwnerWorld['items'];
+  /** The authored items a Requires line can name, with the scripts Find All Uses reads. Absent ⇒ none. */
+  items?: readonly (NonNullable<OwnerWorld['items']>[number] & { scripts?: Script[] })[];
+  /** The Effects whose scripts Find All Uses reads. Absent ⇒ none. */
+  effects?: EffectScriptsSource['effects'];
   /** The World Options a Requires line can name. Absent ⇒ none. */
   options?: OwnerWorld['options'];
   /** The world's own Openings, which an Opening Condition's line names. Absent ⇒ none. */
