@@ -6,7 +6,7 @@ import MessageService from '@/services/MessageService';
 import UserService from '@/services/UserService';
 import ReviewService from '@/services/ReviewService';
 import { toast } from 'react-toastify';
-import type { LinkedAccount, SentMessage } from '@/types';
+import type { AddressPause, LinkedAccount, SentMessage } from '@/types';
 
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
@@ -1064,10 +1064,13 @@ describe('linked accounts', () => {
     ...over,
   });
 
-  /** Render one row and open its linked accounts, with the server's answer stubbed. */
-  const openLinked = async (accounts: LinkedAccount[]) => {
+  const NO_PAUSE: AddressPause = { count: 0, expiresAt: null };
+
+  /** Render one row and open its linked accounts, with the server's answers stubbed. */
+  const openLinked = async (accounts: LinkedAccount[], pause: AddressPause = NO_PAUSE) => {
     stubFetch([userRow({ id: 'u1', username: 'alice', status: 'normal' })]);
     const fetchLinked = vi.spyOn(UserService, 'fetchLinkedAccounts').mockResolvedValue(accounts);
+    vi.spyOn(UserService, 'fetchAddressPause').mockResolvedValue(pause);
 
     render(<ManageUsersTab active />);
     await screen.findByText('alice');
@@ -1079,6 +1082,7 @@ describe('linked accounts', () => {
   it('asks the server only once the row is opened', async () => {
     stubFetch([userRow({ id: 'u1', username: 'alice', status: 'normal' })]);
     const fetchLinked = vi.spyOn(UserService, 'fetchLinkedAccounts').mockResolvedValue([linkedAccount()]);
+    vi.spyOn(UserService, 'fetchAddressPause').mockResolvedValue(NO_PAUSE);
 
     render(<ManageUsersTab active />);
     await screen.findByText('alice');
@@ -1142,6 +1146,42 @@ describe('linked accounts', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Find other_one in the table' }));
 
     await waitFor(() => expect(lastQuery().get('search')).toBe('other_one'));
+  });
+
+  it('pauses the subject’s addresses for the chosen length', async () => {
+    await openLinked([linkedAccount()]);
+    const paused: AddressPause = { count: 2, expiresAt: '2026-12-05T10:00:00.000Z' };
+    const pauseAddresses = vi.spyOn(UserService, 'pauseAddresses').mockResolvedValue(paused);
+
+    expect(await screen.findByText('This account’s addresses are not paused')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Pause Addresses' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Pause' }));
+
+    await waitFor(() => expect(pauseAddresses).toHaveBeenCalledWith('u1', 7));
+    expect(await screen.findByText(/from 2 addresses paused until/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'End Pause' })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('ends an active pause', async () => {
+    await openLinked([linkedAccount()], { count: 1, expiresAt: '2026-12-05T10:00:00.000Z' });
+    const endPause = vi.spyOn(UserService, 'endAddressPause').mockResolvedValue(NO_PAUSE);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'End Pause' }));
+
+    await waitFor(() => expect(endPause).toHaveBeenCalledWith('u1'));
+    expect(await screen.findByRole('button', { name: 'Pause Addresses' })).toBeTruthy();
+  });
+
+  it('keeps the dialog open and says why when the pause is refused', async () => {
+    await openLinked([linkedAccount()]);
+    vi.spyOn(UserService, 'pauseAddresses').mockRejectedValue(new Error('This account has no Signals from the last 7 days'));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Pause Addresses' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Pause' }));
+
+    await waitFor(() => expect(vi.mocked(toast.error)).toHaveBeenCalled());
+    expect(screen.getByRole('dialog')).toBeTruthy();
   });
 
   it('is not offered to an account that is not staff', async () => {

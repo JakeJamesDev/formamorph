@@ -262,6 +262,14 @@ export interface LinkedMoment {
   browserFamily: string;
 }
 
+/** A staff pause on new accounts and feedback from the addresses one account used recently. */
+export interface AddressPause {
+  /** How many address hashes are paused. Zero when there is no active pause. */
+  count: number;
+  /** When the pause ends, or null when there is none. */
+  expiresAt: string | null;
+}
+
 /** Another account that acted from one of a subject's network addresses, with both sides of the link.
  *  Staff-only, and evidence for a person rather than a verdict — nothing acts on it. */
 export interface LinkedAccount {

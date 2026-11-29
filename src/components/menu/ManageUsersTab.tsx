@@ -13,6 +13,7 @@ import { StatusPill } from "@/components/StatusPill";
 import { ASSIGNABLE_ROLES, ROLE_LABELS, canModerate, isAdmin, isStaff, roleOf, type Role } from "@/lib/roles";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { LinkedAccountsPanel } from "@/components/menu/LinkedAccountsPanel";
+import { PauseAddressesDialog } from "@/components/menu/PauseAddressesDialog";
 import { MessageComposerDialog, type ComposerTarget } from "@/components/menu/MessageComposerDialog";
 import { SentMessagesDialog } from "@/components/menu/SentMessagesDialog";
 import { MailHistoryDialog } from "@/components/menu/MailHistoryDialog";
@@ -26,7 +27,7 @@ import ReviewService from "@/services/ReviewService";
 import { useListingReviewMeta } from "@/lib/useListingReviewMeta";
 import { useUserProfile } from "@/contexts/userProfileStore";
 import { type WorldRecord } from "@/components/WorldDetails";
-import type { AdminUser, LinkedAccount, SentMessage } from "@/types";
+import type { AddressPause, AdminUser, LinkedAccount, SentMessage } from "@/types";
 import { Tip } from "@/components/ui/tooltip";
 import { useMountedRef } from "@/lib/useMountedRef";
 import { SuspendDialog } from "@/components/menu/SuspendDialog";
@@ -123,6 +124,11 @@ export function ManageUsersTab({ active }: ManageUsersTabProps) {
   // The last answer per row, so a count survives collapsing. Every open still asks the server again —
   // the log is meant to hold one entry per look, not one per account.
   const [linkedFor, setLinkedFor] = useState<Map<string, LinkedAccount[]>>(new Map());
+  // Each opened row's address pause, read when its linked panel opens.
+  const [pauseFor, setPauseFor] = useState<Map<string, AddressPause>>(new Map());
+  // Set to the user whose addresses the pause dialog is about to pause.
+  const [pendingPause, setPendingPause] = useState<WorldRecord | null>(null);
+  const [pauseBusy, setPauseBusy] = useState(false);
 
   // The app's one profile dialog, so a staff member sees an account exactly as the room does.
   const { openProfile } = useUserProfile();
@@ -429,6 +435,9 @@ export function ManageUsersTab({ active }: ManageUsersTabProps) {
       setOpenLinked((open) => (open?.id === userId ? next : open));
 
     setOpenLinked({ id: userId, loading: true });
+    UserService.fetchAddressPause(userId)
+      .then((pause) => setPauseFor((prev) => new Map(prev).set(userId, pause)))
+      .catch((error) => toastError(error, 'Failed to load the address pause'));
     try {
       const accounts = await UserService.fetchLinkedAccounts(userId);
       setLinkedFor((prev) => new Map(prev).set(userId, accounts));
@@ -436,6 +445,42 @@ export function ManageUsersTab({ active }: ManageUsersTabProps) {
     } catch (error) {
       forThisRow(null);
       toastError(error, 'Failed to load their linked accounts');
+    }
+  };
+
+  /** Pause the dialog's user's recent addresses, closing the dialog once the server accepts. */
+  const confirmPause = async (days: number) => {
+    if (!pendingPause) return;
+    const userId = userIdOf(pendingPause);
+
+    setPauseBusy(true);
+    try {
+      const pause = await UserService.pauseAddresses(userId, days);
+      if (!mountedRef.current) return;
+      setPauseFor((prev) => new Map(prev).set(userId, pause));
+      toast.success(`Paused ${usernameOf(pendingPause)}’s addresses for ${days} days`);
+      setPendingPause(null);
+    } catch (error) {
+      toastError(error, 'Failed to pause their addresses');
+    } finally {
+      if (mountedRef.current) setPauseBusy(false);
+    }
+  };
+
+  /** End one user's address pause now. */
+  const endPause = async (user: WorldRecord) => {
+    const userId = userIdOf(user);
+
+    setPauseBusy(true);
+    try {
+      const pause = await UserService.endAddressPause(userId);
+      if (!mountedRef.current) return;
+      setPauseFor((prev) => new Map(prev).set(userId, pause));
+      toast.success(`Ended the pause on ${usernameOf(user)}’s addresses`);
+    } catch (error) {
+      toastError(error, 'Failed to end the address pause');
+    } finally {
+      if (mountedRef.current) setPauseBusy(false);
     }
   };
 
@@ -832,6 +877,10 @@ export function ManageUsersTab({ active }: ManageUsersTabProps) {
                                 accounts={linked}
                                 loading={expanded.loading}
                                 onFind={findAccount}
+                                pause={pauseFor.get(userId)}
+                                onPause={() => setPendingPause(user)}
+                                onEndPause={() => endPause(user)}
+                                pauseBusy={pauseBusy}
                               />
                             </td>
                           </tr>
@@ -944,6 +993,14 @@ export function ManageUsersTab({ active }: ManageUsersTabProps) {
         setPendingTermsReset(null);
       }}
       onCancel={() => setPendingTermsReset(null)}
+    />
+
+    <PauseAddressesDialog
+      open={pendingPause !== null}
+      onOpenChange={(isOpen) => { if (!isOpen && !pauseBusy) setPendingPause(null); }}
+      username={pendingPause ? usernameOf(pendingPause) : ''}
+      onConfirm={confirmPause}
+      busy={pauseBusy}
     />
 
     <SuspendDialog

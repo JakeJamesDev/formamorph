@@ -1,10 +1,11 @@
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tip } from "@/components/ui/tooltip";
 import { Meta } from "@/components/ui/typography";
 import { StatusPill } from "@/components/StatusPill";
 import { describeAccountAge } from "@/lib/accountAge";
 import { formatServerDateTime, parseServerDate } from "@/lib/serverDate";
-import type { LinkedAccount, LinkedMoment } from "@/types";
+import type { AddressPause, LinkedAccount, LinkedMoment } from "@/types";
 
 /** How old an account is now, in seconds, or null when its signup cannot be read. */
 const ageSeconds = (createdAt: string): number | null => {
@@ -45,20 +46,56 @@ interface LinkedAccountsPanelProps {
   loading: boolean;
   /** Bring one of these accounts up in the table behind the panel. */
   onFind: (username: string) => void;
+  /** The subject's active address pause. Undefined while unknown, which hides the control. */
+  pause?: AddressPause;
+  /** Open the dialog that pauses the subject's recent addresses. */
+  onPause?: () => void;
+  /** End the subject's address pause. */
+  onEndPause?: () => void;
+  /** Disables the pause control while a request runs. */
+  pauseBusy?: boolean;
+}
+
+/** The pause line above the list: what is paused now, and the one control that changes it. */
+function PauseControl({ pause, onPause, onEndPause, busy }: {
+  pause: AddressPause; onPause?: () => void; onEndPause?: () => void; busy: boolean;
+}) {
+  const active = pause.count > 0 && pause.expiresAt !== null;
+
+  return (
+    <div className="mb-3 flex items-center justify-between gap-3">
+      <Meta>
+        {active
+          ? `New accounts and feedback from ${pause.count} ${pause.count === 1 ? 'address' : 'addresses'} paused until ${formatServerDateTime(pause.expiresAt as string)}`
+          : 'This account’s addresses are not paused'}
+      </Meta>
+      {active ? (
+        <Button size="sm" variant="outline" onClick={onEndPause} disabled={busy}>End Pause</Button>
+      ) : (
+        <Button size="sm" variant="outline" className="text-destructive hover:text-destructive/80" onClick={onPause} disabled={busy}>
+          Pause Addresses
+        </Button>
+      )}
+    </div>
+  );
 }
 
 /**
  * The accounts that have acted from one of this account's network addresses.
  *
  * Both sides of every link are shown, because only the moments themselves separate a ring from two
- * people in one house. Nothing here acts on anybody: suspending and clearing likes stay the tools.
+ * people in one house. The one action here is the address pause, which acts on the subject's addresses.
  */
-export function LinkedAccountsPanel({ accounts, loading, onFind }: LinkedAccountsPanelProps) {
+export function LinkedAccountsPanel({
+  accounts, loading, onFind, pause, onPause, onEndPause, pauseBusy = false,
+}: LinkedAccountsPanelProps) {
   if (loading || !accounts) {
     return <Skeleton className="h-16 w-full" aria-label="Loading linked accounts" />;
   }
 
   return (
+    <>
+    {pause && <PauseControl pause={pause} onPause={onPause} onEndPause={onEndPause} busy={pauseBusy} />}
     <ul className="space-y-3">
       {accounts.map((account) => (
         <li key={account.id} className="rounded-md border bg-background p-3">
@@ -91,5 +128,6 @@ export function LinkedAccountsPanel({ accounts, loading, onFind }: LinkedAccount
         </li>
       ))}
     </ul>
+    </>
   );
 }

@@ -1,4 +1,4 @@
-import type { FeedItem, FollowedUser, LikeGiven, LinkedAccount, ProfileCreation, PublicProfile } from '@/types';
+import type { AddressPause, FeedItem, FollowedUser, LikeGiven, LinkedAccount, ProfileCreation, PublicProfile } from '@/types';
 import { kindOf, kindParam } from '@/lib/catalogKinds';
 import { likeCountOf } from '@/lib/likeCount';
 import { moderationStatus } from '@/lib/listingModeration';
@@ -282,6 +282,55 @@ class UserService {
     );
 
     return Number(body.data?.removed) || 0;
+  }
+
+  /**
+   * The active address pause placed from one account. Staff only.
+   *
+   * @param userId - The account
+   * @returns The pause, with a zero count when there is none
+   */
+  async fetchAddressPause(userId: string): Promise<AddressPause> {
+    const response = await fetch(`${this.apiUrl}/users/${encodeURIComponent(userId)}/address-block`, {
+      headers: authHeaders(),
+    });
+    const body = await this.unwrap<{ data: AddressPause }>(response, 'Failed to load the address pause');
+
+    return body.data;
+  }
+
+  /**
+   * Pause new accounts and feedback from the addresses one account used in the last week. Staff only.
+   *
+   * @param userId - The account whose addresses to pause
+   * @param days - How long the pause lasts
+   * @returns The pause now in place
+   */
+  async pauseAddresses(userId: string, days: number): Promise<AddressPause> {
+    const response = await fetch(`${this.apiUrl}/users/${encodeURIComponent(userId)}/address-block`, {
+      method: 'PUT',
+      headers: authHeaders(true),
+      body: JSON.stringify({ days }),
+    });
+    const body = await this.unwrap<{ data: AddressPause }>(response, 'Failed to pause their addresses');
+
+    return body.data;
+  }
+
+  /**
+   * End the address pause placed from one account. Staff only.
+   *
+   * @param userId - The account
+   * @returns The pause after ending it, with a zero count
+   */
+  async endAddressPause(userId: string): Promise<AddressPause> {
+    const response = await fetch(`${this.apiUrl}/users/${encodeURIComponent(userId)}/address-block`, {
+      method: 'DELETE',
+      headers: authHeaders(),
+    });
+    const body = await this.unwrap<{ data: AddressPause }>(response, 'Failed to end the address pause');
+
+    return body.data;
   }
 }
 
