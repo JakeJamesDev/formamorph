@@ -3,8 +3,10 @@ import { migrateWorld } from './version';
 import { convertTimedRows } from './effectMigration';
 import { durationText, migratedEffectId } from './timedRowMigration';
 import { effectLog, settleEffects } from './effectSettle';
-import { deriveEffectiveStats } from './traitRuntime';
-import type { GameState, ItemEffectLedger, PlayerStat } from '@/types';
+import { deriveEffectiveStats, type TraitWorld } from './traitRuntime';
+import { settleInventory } from './inventory';
+import { activeOwnedTraitIds } from './ownedTraitsInPlay';
+import type { GameState, ItemEffectLedger, PlayerStat, Trait } from '@/types';
 
 const time = (hours: number) => ({ kind: 'time', hours });
 const POTION = migratedEffectId('potion', 1);
@@ -139,5 +141,52 @@ describe('convertTimedRows', () => {
     const plain = { entityStats: {} } as unknown as GameState;
     expect(convertTimedRows(plain, authored)).toEqual({ state: plain, dropped: [] });
     expect(convertTimedRows(converted.state, authored).state).toBe(converted.state);
+  });
+});
+
+describe('convertTimedRows for a player whose stat owner and tree owner differ', () => {
+  const world = migrateWorld(shipped());
+  // A library persona holds the trait tree; the Custom Persona entity holds the stats.
+  const persona = { source: 'library' as const, entityId: 'me' };
+  const entities = [{ id: 'body', name: 'Body', customPersona: true }];
+  const authored = { items: world.items!, effects: world.effects!, persona, entities };
+  /** What 3.9.0 saved after a Potion's use: stat rows on the stats' holder, the trait row on the tree's owner. */
+  const splitSave = (): GameState => {
+    const itemEffects: ItemEffectLedger = {
+      timed: {
+        'body:potion:p1': { row: 'stat', ownerId: 'body', itemId: 'potion', rowId: 'p1', endsAt: 3, values: {} },
+        'body:potion:p2': { row: 'stat', ownerId: 'body', itemId: 'potion', rowId: 'p2', endsAt: 3, values: { health: 4 } },
+        'me:potion:p5': { row: 'trait', ownerId: 'me', itemId: 'potion', rowId: 'p5', endsAt: 3.5 },
+      },
+    };
+    return {
+      entityStats: { body: [health(13, 15, { max: 5 })] }, itemEffects,
+      ownedTraits: { me: { chosen: [] }, body: { chosen: [] } },
+    } as unknown as GameState;
+  };
+  const converted = convertTimedRows(splitSave(), authored);
+
+  it('makes one copy on the stat owner, with the latest end time and the merged deltas', () => {
+    expect(converted.state.effects).toEqual({
+      body: [{ copyId: `body:${POTION}:2.5`, effectId: POTION, startedAt: 2.5, endsAt: 3.5, values: { health: 4 }, itemId: 'potion' }],
+    });
+  });
+
+  it('holds the trait on the tree owner while the copy runs, and ends it with the copy', () => {
+    const hasted: Trait = { id: 'hasted', name: 'Hasted', statChanges: [], playerToggle: true };
+    const traits: TraitWorld = {
+      traits: [], groups: [], entities, persona, global: { traits: [], groups: [] }, items: world.items!, itemInstances: [],
+      owners: [{ id: 'me', name: 'Me', traits: [hasted], groups: [] }, { id: 'body', name: 'Body', traits: [], groups: [] }],
+    };
+    const settleWorld = { items: world.items!, effects: world.effects!, traits, entities };
+    const state = converted.state;
+    const runtime = { stats: [], traits: [], disabledTraitIds: [], appliedValues: {}, entityStats: state.entityStats, ownedTraits: state.ownedTraits };
+    const running = settleInventory({ instances: [], traits: runtime, ledger: state.itemEffects, effects: state.effects, now: 3 }, settleWorld);
+    expect(activeOwnedTraitIds(running.traits.ownedTraits ?? {})).toMatchObject({ me: ['hasted'], body: [] });
+    const ended = settleEffects({ ledger: running.effects, entityStats: running.traits.entityStats!, now: 3.5, expire: true }, authored, () => []);
+    expect(ended.ledger).toEqual({});
+    const after = settleInventory({ instances: [], traits: { ...running.traits, entityStats: ended.entityStats }, ledger: running.ledger, effects: ended.ledger, now: 3.5 }, settleWorld);
+    expect(activeOwnedTraitIds(after.traits.ownedTraits ?? {}).me ?? []).toEqual([]);
+    expect(after.traits.entityStats!.body[0]).toMatchObject({ value: 9, max: 10 });
   });
 });

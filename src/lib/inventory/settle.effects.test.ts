@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { wantedGrants } from './grants';
+import { effectTraitOwnerOf, wantedGrants } from './grants';
 import { applyInventoryOps, settleInventory, type InventoryOp, type InventorySettleWorld } from '.';
 import { activeOwnedTraitIds } from '@/lib/ownedTraitsInPlay';
+import { settleEffects } from '@/lib/effectSettle';
 import { seedStatBases, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
 import type { Effect, EffectLedger, Item, ItemInstance, ItemEffectLedger, PlayerStat, Trait } from '@/types';
 
@@ -114,6 +115,40 @@ describe('an item use that applies an Effect', () => {
     play = act(play, [use(play, 'charm')]);
     expect(play.effects.hero[0]).toMatchObject({ effectId: 'omen' });
     expect(play.log).toContain('Effect Omen: trait Fated is Automatic');
+  });
+});
+
+describe('a `you` use whose Effect trait sits in another played entity\'s tree', () => {
+  // A library persona holds the trait; the Custom Persona entity holds the stats.
+  const splitTraits: TraitWorld = {
+    ...traitWorld, persona: { source: 'library', entityId: 'me' }, entities: [{ id: 'body', name: 'Body', customPersona: true }],
+    owners: [{ id: 'me', name: 'Me', traits: [trait('emboldened')], groups: [] }, { id: 'body', name: 'Body', traits: [], groups: [] }],
+  };
+  const split: InventorySettleWorld = { ...world, traits: splitTraits, entities: splitTraits.entities };
+  const traits: TraitRuntimeState = {
+    stats: [], traits: [], disabledTraitIds: [], appliedValues: {},
+    entityStats: { body: seedStatBases([stat('strength', 5)]) }, ownedTraits: { me: { chosen: [] }, body: { chosen: [] } },
+  };
+
+  it('puts the copy on the stat owner and holds the trait on the tree owner until the copy ends', () => {
+    const [tonicInYou] = applyInventoryOps([], [{ kind: 'gain', itemId: 'tonic', quantity: 1, to: { kind: 'you' } }], { world: { items }, source: 'script', newId: () => 'c0' }).instances;
+    const { instances, itemUses } = applyInventoryOps([tonicInYou], [{ kind: 'use', instanceId: 'c0' }], { world: { items }, source: 'script', newId: () => 'c1' });
+    const used = settleInventory({ instances, previous: [tonicInYou], traits, ledger: undefined, effects: {}, itemUses, now: 1 }, split);
+    expect(Object.keys(used.effects)).toEqual(['body']);
+    expect(used.traits.entityStats!.body.find((s) => s.id === 'strength')!.value).toBe(7);
+    expect(activeOwnedTraitIds(used.traits.ownedTraits ?? {})).toMatchObject({ me: ['emboldened'], body: [] });
+    expect(used.log.join('\n')).not.toContain('has no trait');
+    const ended = settleEffects({ ledger: used.effects, entityStats: used.traits.entityStats!, now: 3, expire: true }, { effects: [might, omen], items }, () => []);
+    const after = settleInventory({ instances: used.instances, traits: { ...used.traits, entityStats: ended.entityStats }, ledger: used.ledger, effects: ended.ledger, now: 3 }, split);
+    expect(after.effects).toEqual({});
+    expect(activeOwnedTraitIds(after.traits.ownedTraits ?? {}).me ?? []).toEqual([]);
+  });
+
+  it('names the trait\'s owner for the Inventory tab: the tree owner for the player, the holder for anyone else', () => {
+    const players = { owners: splitTraits.owners ?? [], persona: splitTraits.persona!, entities: splitTraits.entities };
+    expect(effectTraitOwnerOf('body', 'emboldened', players)).toBe('me');
+    expect(effectTraitOwnerOf('body', 'missing', players)).toBe('body');
+    expect(effectTraitOwnerOf('hero', 'emboldened', players)).toBe('hero');
   });
 });
 

@@ -3,14 +3,17 @@
  * end times and value deltas. Idempotent.
  */
 import { copyIdFor, effectBoundDeltas, effectsById, withEffectDeltas } from '@/lib/effectSettle';
-import { itemBoundDeltas, withItemDeltas } from '@/lib/inventory/effects';
+import { itemBoundDeltas, statOwnerOf, withItemDeltas } from '@/lib/inventory/effects';
 import { storedSighting } from '@/lib/items';
-import type { Effect, EffectCopy, EffectLedger, GameState, Item, TimedItemEffect } from '@/types';
+import { playedEntityIds } from '@/lib/scope';
+import type { Effect, EffectCopy, EffectLedger, GameState, Item, PersonaRef, TimedItemEffect } from '@/types';
 
-/** The world a save conversion reads: the migrated items and Effects. */
+/** The world a save conversion reads: the migrated items and Effects, and who the player is. */
 export interface TimedConversionWorld {
   items: readonly Item[];
   effects: readonly Effect[];
+  persona?: PersonaRef;
+  entities?: readonly { id: string; customPersona?: boolean }[];
 }
 
 /** The Effect the entry's row moved into: one its item applies that holds the row. A gone row's entry gets an id no
@@ -29,15 +32,18 @@ export interface TimedConversion {
 
 /**
  * `state` with its running timed rows as Effect Copies: one copy per holder and migrated Effect, ending at the latest
- * end time among its rows and carrying their value deltas. A row whose owner `held` rejects is dropped. Each touched
- * holder's item and Effect bound deltas are re-derived, so the bounds in force are unchanged. The same state when it
- * has no timed rows.
+ * end time among its rows and carrying their value deltas. A played entity's row goes on the player's stat owner (R18).
+ * A row whose owner `held` rejects is dropped. Each touched holder's item and Effect bound deltas are re-derived, so
+ * the bounds in force are unchanged. The same state when it has no timed rows.
  */
 export function convertTimedRows(state: GameState, world: TimedConversionWorld, held: (ownerId: string) => boolean = () => true): TimedConversion {
   if (!state.itemEffects?.timed) return { state, dropped: [] };
   const entries = Object.entries(state.itemEffects.timed);
   const dropped = entries.filter(([, entry]) => !held(entry.ownerId)).map(([key]) => key);
-  const timed = entries.filter(([key]) => !dropped.includes(key)).map(([, entry]) => entry);
+  const played = world.persona ? playedEntityIds(world.persona, world.entities) : [];
+  const statOwner = statOwnerOf({ kind: 'you' }, world, state.entityStats ?? {});
+  const timed = entries.filter(([key]) => !dropped.includes(key))
+    .map(([, entry]) => (statOwner !== null && played.includes(entry.ownerId) ? { ...entry, ownerId: statOwner } : entry));
   const effects = effectsById(world.effects);
   const items = new Map(world.items.map((item) => [item.id, item]));
   const ledger: EffectLedger = Object.fromEntries(Object.entries(state.effects ?? {}).map(([id, copies]) => [id, [...copies]]));

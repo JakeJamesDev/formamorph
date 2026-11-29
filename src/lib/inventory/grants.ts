@@ -44,6 +44,14 @@ function treeOwnerOf(where: ItemInstanceWhere, traitId: string, world: GrantWorl
   return played.find(holds) ?? null;
 }
 
+/** The owner whose list an Effect Copy on `holderId` holds `traitId` on: for a played holder, the played entity whose
+ *  tree has it; otherwise, or when none has it, the holder. */
+export function effectTraitOwnerOf(holderId: string, traitId: string, world: Pick<GrantWorld, 'owners' | 'persona' | 'entities'>): string {
+  const played = world.persona ? playedEntityIds(world.persona, world.entities) : [];
+  if (!played.includes(holderId)) return holderId;
+  return played.find((id) => !!world.owners.find((o) => o.id === id)?.traits.some((t) => t.id === traitId)) ?? holderId;
+}
+
 const whereText = (where: ItemInstanceWhere): string => (where.kind === 'you' ? 'you' : where.id);
 
 /**
@@ -87,9 +95,9 @@ export function wantedGrants(
     }
   }
   for (const [ownerId, ids] of Object.entries(firstObtainTraits)) for (const id of ids) hold(ownerId, id, null, { hidden: true, unidentified: false });
-  // An Effect Copy holds its trait rows on the holder's own list.
   const hiddenDiagnostics = new Set<string>();
-  for (const { holderId, traitId, effectName, hidden } of effectHolds) {
+  for (const { holderId: copyHolderId, traitId, effectName, hidden } of effectHolds) {
+    const holderId = effectTraitOwnerOf(copyHolderId, traitId, world);
     const trait = traitOf(holderId, traitId);
     const report = (line: string) => { (hidden ? hiddenDiagnostics : diagnostics).add(line); };
     if (!trait) report(`Effect ${effectName}: holder ${holderId} has no trait ${traitId}`);

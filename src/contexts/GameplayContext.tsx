@@ -757,7 +757,8 @@ function useProvideGameplay() {
      *  item effects settled, the dropped ones reversed (Q60). */
     const withoutOrphans = (raw: GameState, persona?: PersonaRef): GameState => {
       const entityIds = worldEntities ? heldEntityIds(worldEntities.map((e) => e.id), raw, persona) : null;
-      const converted = items ? convertTimedRows(raw, { items, effects }, (id) => !entityIds || entityIds.has(id)) : { state: raw, dropped: [] };
+      const player = { ...(persona && { persona }), ...(worldEntities && { entities: worldEntities }) };
+      const converted = items ? convertTimedRows(raw, { items, effects, ...player }, (id) => !entityIds || entityIds.has(id)) : { state: raw, dropped: [] };
       for (const key of converted.dropped) orphanIds.add(`timed:${key}`);
       const state = converted.state;
       if (!items || !worldEntities || !entityIds || (!state.itemInstances?.length && !state.itemEffects?.applied)) return state;

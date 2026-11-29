@@ -4,6 +4,7 @@ import { idLog, openingFold, openingPersonaOf, standaloneStateOf } from '@/lib/o
 import {
   applyInventoryOps, applyInventoryPass, passOwners, equipRequirement, settleInventory, settleTraitsWithItems, statEffectItems, traitPicksInPlay, type ItemUse, type InventoryOp, type ItemScriptEvent,
 } from '@/lib/inventory';
+import { effectTraitOwnerOf } from '@/lib/inventory/grants';
 import { hasCode, isEffectTiming, isItemTiming } from '@/lib/scripts';
 import { inPlayWorldData, playedEntityIdOf, startLocationIdsOpen, startRoutinePick } from '@/lib/inPlayWorld';
 import { gatePick } from '@/lib/inPlayGates';
@@ -6416,7 +6417,9 @@ const GameViewer = ({
     /** The visible Effect Copies of `holders`, soonest end first. */
     const effectRows = (holders: readonly string[], world: TraitWorld) => {
       const statName = (ownerId: string, statId: string) => traitState.entityStats?.[ownerId]?.find((s) => s.id === statId)?.name ?? statId;
-      const traitOf = (ownerId: string, traitId: string) => traitNameIn(world, traitId, traitName, ownerId) ?? traitId;
+      const players = { owners: world.owners ?? [], ...(world.persona && { persona: world.persona }), ...(world.entities && { entities: world.entities }) };
+      const traitOf = (ownerId: string, traitId: string) =>
+        traitNameIn(world, traitId, traitName, effectTraitOwnerOf(ownerId, traitId, players)) ?? traitId;
       return effectViews(effectCopies, worldEffects, holders, gameTime, statName, worldItems, traitOf)
         .map((view) => ({ key: view.key, itemName: view.name, effect: view.summary, hoursLeft: view.hoursLeft }));
     };
