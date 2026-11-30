@@ -3063,6 +3063,7 @@ const GameViewer = ({
     runtimeItems,
     effects: worldEffects,
     modifierLedger: modifierCopies,
+    gameTime,
     currencies: worldCurrencies,
     placements: worldPlacements,
     strangerLabels,

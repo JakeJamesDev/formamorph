@@ -82,6 +82,8 @@ export interface LiveSceneSources {
   effects?: readonly Effect[];
   /** The Modifier copies each holder holds. None when absent. */
   modifierLedger?: ModifierLedger;
+  /** The story clock's `gameTime`, which timed Modifiers end against; set while `time` is null too. 0 when absent. */
+  gameTime?: number;
   /** The world's Currencies. None when absent. */
   currencies?: readonly Currency[];
   /** The world's Placements. None when absent. */
@@ -206,6 +208,7 @@ export function liveChipScene(
     runtimeItems: sources.runtimeItems,
     effects: sources.effects,
     modifierLedger: sources.modifierLedger,
+    gameTime: box?.elapsed ?? sources.gameTime,
     currencies: sources.currencies,
     placements: sources.placements,
     equipment: sources.equipment,
@@ -243,16 +246,16 @@ const inForceByOwner = (states: OwnedTraitStates | undefined): OwnedTraitsInForc
 export function useLiveChipScene(sources: LiveSceneSources): (location?: GameLocation | null, box?: SceneWrites | null) => ChipScene {
   const {
     overview, stats, statPlacement, traits, traitGroups, ownedTraits, global, owners, entityStats, options, optionValues, playedEntities, resolve, resolveTrait, resolveEntity, persona,
-    location, locations, connections, canEnter, entities, allEntities, standings, participants, notes, time, placeholders, items, itemInstances, runtimeItems, effects, modifierLedger, currencies, placements, strangerLabels, equipment, movement,
+    location, locations, connections, canEnter, entities, allEntities, standings, participants, notes, time, placeholders, items, itemInstances, runtimeItems, effects, modifierLedger, gameTime, currencies, placements, strangerLabels, equipment, movement,
   } = sources;
   return useCallback(
     (at?: GameLocation | null, box?: SceneWrites | null) => liveChipScene({
       overview, stats, statPlacement, traits, traitGroups, ownedTraits, global, owners, entityStats, options, optionValues, playedEntities, resolve, resolveTrait, resolveEntity, persona,
-      location, locations, connections, canEnter, entities, allEntities, standings, participants, notes, time, placeholders, items, itemInstances, runtimeItems, effects, modifierLedger, currencies, placements, strangerLabels, equipment, movement,
+      location, locations, connections, canEnter, entities, allEntities, standings, participants, notes, time, placeholders, items, itemInstances, runtimeItems, effects, modifierLedger, gameTime, currencies, placements, strangerLabels, equipment, movement,
     }, at, box),
     [
       overview, stats, statPlacement, traits, traitGroups, ownedTraits, global, owners, entityStats, options, optionValues, playedEntities, resolve, resolveTrait, resolveEntity, persona,
-      location, locations, connections, canEnter, entities, allEntities, standings, participants, notes, time, placeholders, items, itemInstances, runtimeItems, effects, modifierLedger, currencies, placements, strangerLabels, equipment, movement,
+      location, locations, connections, canEnter, entities, allEntities, standings, participants, notes, time, placeholders, items, itemInstances, runtimeItems, effects, modifierLedger, gameTime, currencies, placements, strangerLabels, equipment, movement,
     ],
   );
 }

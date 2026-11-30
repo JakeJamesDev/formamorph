@@ -109,7 +109,7 @@ const compass = item('brass-compass', 'Brass Compass', 'Swings toward the neares
 // Wren carries a stack, and a charm lies hidden at the Landing, so the Inventory chip shows each kind of row.
 const ITEMS = [
   compass, item('rope', 'Coil of Rope', undefined, 12), item('lamp-oil', 'Flask of Lamp Oil', undefined, 5), item('nails', 'Bent Nail'), item('charm', 'Salt Glass Charm'),
-  item('tide-bit', 'Copper Bit'), item('tide-crown', 'Silver Crown'),
+  item('tide-bit', 'Copper Bit'), item('tide-crown', 'Silver Crown'), item('tonic', 'Kelp Tonic', 'A bitter draught that keeps the cold out.'),
 ];
 // The traveler and Wren hold Items and a gull doesn't, so the chip shows a balance on some owners only.
 const CURRENCIES: Currency[] = [{ id: 'tide-money', name: 'Coin', backing: { kind: 'items', items: [{ itemId: 'tide-bit', worth: 1 }, { itemId: 'tide-crown', worth: 10 }] } }];
@@ -129,7 +129,8 @@ const EFFECTS: Effect[] = [
 ];
 const copy = (copyId: string, effectId: string, endsAt?: number) => ({ copyId, origin: { kind: 'effect' as const, effectId }, startedAt: 57, ...(endsAt !== undefined && { endsAt }), values: {} });
 const SAMPLE_MODIFIER_LEDGER: ModifierLedger = {
-  traveler: [copy('c-soaked', 'soaked', 60)],
+  // The tonic's timed row shows a plain Modifier's line.
+  traveler: [copy('c-soaked', 'soaked', 60), { copyId: 'c-tonic', origin: { kind: 'row', itemId: 'tonic', rowId: 'warm' }, startedAt: 57, endsAt: 63, values: {} }],
   wren: [copy('c-sting-1', 'salt-sting', 59), copy('c-sting-2', 'salt-sting', 61), copy('c-tide', 'tide-mark')],
 };
 
@@ -224,6 +225,7 @@ export function sampleChipScene(): ChipScene {
     notes: 'Traveler is looking for the person who sold them a false map.',
     // Day 3, evening on the default calendar.
     time: { elapsed: 58 },
+    gameTime: 58,
     weather: 'rain',
   };
 }

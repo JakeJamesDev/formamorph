@@ -77,6 +77,8 @@ export interface ChipScene {
   effects?: readonly Effect[];
   /** The Modifier copies each holder holds. None when absent. */
   modifierLedger?: ModifierLedger;
+  /** The story clock's `gameTime`, which timed Modifiers end against; set while `time` is null too. 0 when absent. */
+  gameTime?: number;
   /** The world's Currencies. None when absent. */
   currencies?: readonly Currency[];
   /** The world's Placements, which say whose balance the author set. None when absent. */

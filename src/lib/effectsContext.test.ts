@@ -62,7 +62,7 @@ describe('the narration prompt’s Effects', () => {
 
 describe('buildEffectsContext', () => {
   const base: EffectsScene = {
-    effects: EFFECTS, ledger: {}, player: { name: 'You', holderIds: ['me', 'body'] }, holders: [{ id: 'wren', name: 'Wren' }],
+    effects: EFFECTS, items: [], ledger: {}, now: 0, player: { name: 'You', holderIds: ['me', 'body'] }, holders: [{ id: 'wren', name: 'Wren' }],
   };
 
   it('lists a Stack Effect once with its copy count, soonest end first, Permanent last', () => {

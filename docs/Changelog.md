@@ -50,6 +50,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Items and Effects can set a Body, as traits do, and the newest Body wins.** Add a Body row on an item's Effects tab or an Effect's Changes tab. A trait's Body row moves to its Stats tab. Worlds and saves convert on load.
     - **A World Editor trait can now give its owner another trait or an Effect while the trait is active.** Use **Add Trait** and **Add Effect** on its **Stats** tab. Both end when the trait ends, unless something else still gives them.
     - **Hover or tap a stat in the Stats tab to see what changes it, with each amount and time left.** Expanding a trait shows what gives it, and the Inventory tab names what set your Body. Companions work the same way. Before a game, Option lists show each change once, with its characters: "Affection +70 · Roxanne, Coco".
+    - **The AI that writes the story now hears about timed item boosts, such as a potion, while they last.** It gets the item's name, its AI description and the time left, but no numbers. Equipped and owned items and traits stay out.
   - **Find All Uses now lists the lines in item and Effect scripts, and a click opens that script.** An item's row opens its Scripts tab. An Effect's row opens that Effect's Scripts tab.
   - **Each script's Test Code now has its own Test Opening, below the Test Code button.** It shows when the script uses `opening`. A pick there changes no other script or the Test Bench, and the result names the Opening it ran as.
   - **Daily Check-In now sends your device language and AI Language choice.** The AI Language goes as a listed language or "other," never your typed words. Turning the switch off stops the whole send.
@@ -72,6 +73,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Modifiers:**
     - **A dev route previews the stat breakdown, trait sources, Body line, Effects tab and callout on fixture data.** `#dev?modal=modifierDisplay&tab=<state>` shows the player and an entity side by side, before the panels read real Modifiers.
   - **`narration-layout-probe.mjs` measures whether moving the changing scene blocks after history costs narration quality.** It replays captured requests in three layouts and reports the shared prefix between turns, reply metrics, and blind pairs for judging.
+  - **A new prompt probe measures whether the story AI mentions a timed item boost, such as a potion, later on.** It compares the Effects line against a run without it and against a named Effect, and counts any hours or amounts that leak.
 
 #### ➖ Removed
 
