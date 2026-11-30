@@ -1,7 +1,7 @@
 # Spec: Organizing Group Rows
 
-Status: ready-for-agent
-Status note: Reopened 2026-11-29 for ticket 02 (owner header rows, Q23 to Q26). The first close was a463bcad2: spec unit plus ticket 01, last landing bb325f429.
+Status: done
+Status note: Closed 2026-11-29: tickets 01 to 02 plus the Q27 to Q32 fold-ins, last landing 07ddbec2e. Review: spec text corrected; three trivial fixes in fe7a0d0ed. Tests green on 2026-11-29; lint red only on gitignored worlds-wip/ files.
 
 An **organizing group** holds only a name and a place in the tree. It has no effect on play or on the AI. A **purpose group** carries authored fields that do. This spec gives organizing groups their own row look so authors can tell the two kinds apart.
 
@@ -123,3 +123,12 @@ The user approved the final light and dark frames: `.scratch/organizing-group-ro
 
 - Drag items into, out of and between groups on the Items tab, and check that the slim rows take the drop well.
 - On a phone, check that Copy and X on a group row are easy to tap.
+
+### Second round (Q23 to Q32)
+
+Ticket 02 landed Q23 to Q26 in `3e091a2d8`. The spec session folded Q27 to Q32 in on main, each from an approved prototype: `87ab4421d` and `04f72704b` (grip first, no spacer), `5aba794ed` (group guides), `05efb78b9` (Openings), `07ddbec2e` (row buttons and parent-row rule). Frames: `.scratch/group-gutter/frames/main-sheet.png`, `.scratch/group-gutter/frames/openings-nogrip-sheet.png` and `.scratch/row-buttons/main-sheet.png`.
+
+**Not verified**
+
+- The Library tabs in a browser. They reuse the same trees.
+- Long parent names: the rule after the name takes width, so they truncate sooner.
