@@ -785,13 +785,13 @@ const TRAIT_STEPS: readonly TourStep[] = [
     body: 'Press "Add Stat" and pick your stat. A Value row moves the stat while the trait is on.',
     isComplete: (world, items) => {
       const stat = liveTourItem(world, items, 'stat');
-      return !!stat && !!tourTrait(world, items)?.modifiers.some((row) => row.statId === stat);
+      return !!stat && !!tourTrait(world, items)?.modifiers.some((row) => row.kind === 'stat' && row.statId === stat);
     },
     useExample: (api, world, items) => {
       const trait = tourTrait(world, items);
       const stat = liveTourItem(world, items, 'stat');
       if (!trait || !stat) return;
-      const at = trait.modifiers.findIndex((row) => row.statId === stat);
+      const at = trait.modifiers.findIndex((row) => row.kind === 'stat' && row.statId === stat);
       const row = { id: trait.modifiers[at]?.id ?? randomUUID(), kind: 'stat' as const, statId: stat, facet: 'value' as const, amount: TIDE_TOUCHED.seaChange };
       api.updateTrait({
         ...trait,

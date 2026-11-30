@@ -1,6 +1,6 @@
 # 05: Body as a Modifier
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: 03, 04
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: medium
@@ -14,10 +14,23 @@ Items, traits and Effects can each carry a Body row. The most recent Body Modifi
 
 ## Acceptance criteria
 
-- [ ] The shared row list offers a Body row on items, traits and Effects.
-- [ ] The Modifier settle resolves the Body by most recent in force, with fallback to the next and then to the base. Tested directly.
-- [ ] `migrateWorld` moves trait Body rows into Modifier rows; twice gives the same result.
-- [ ] An Effect with a Body row changes the Body while it holds and restores the prior Body when it ends; misfit instances unequip.
-- [ ] The Body user doc describes Body rows on items and Effects.
-- [ ] Changelog fragment written.
-- [ ] Response carries the export-shape reminder.
+- [x] The shared row list offers a Body row on items, traits and Effects. `TraitManager.test` "the Body row", `EffectManager.test` "Body rows on items and Effects" (items per When; Effects keep their own editor per ruling Q-d); frames below.
+- [x] The Modifier settle resolves the Body by most recent in force, with fallback to the next and then to the base. Tested directly. `settle.bodies.test` "Body Modifiers from items and Effects" (traits, items, Effects, renewals, timed and Instant rows); 14 guards mutation-tested.
+- [x] `migrateWorld` moves trait Body rows into Modifier rows; twice gives the same result. `traitRowMigration.test` Body describe, Link overrides included; save `traitsOn` → `sourcesOn` tested beside it.
+- [x] An Effect with a Body row changes the Body while it holds and restores the prior Body when it ends; misfit instances unequip. `settle.bodies.test` "changes the Body while an Effect with a Body row holds…", through the commit expiry step.
+- [x] The Body user doc describes Body rows on items and Effects. `docs/World-Editor-Traits.md` Body, `World-Editor-Items.md` Effects, `World-Editor-Effects.md` Changes.
+- [x] Changelog fragment written. `docs-internal/changelog.d/modifiers-05.md`.
+- [x] Response carries the export-shape reminder.
+
+## Landed
+
+**Not verified**
+
+- Every acceptance box is ticked. Not covered: an entity with no stats never gets an Instant First Obtain Body row, since First Obtain waits for the owner's stats (existing rule for stat rows).
+- A library entity's Link override, migrated off-world, does not gain its original's Body row; only `migrateWorld` knows the originals.
+- Between an Effect's expiry and the settle that follows it in the same commit, the panel still reads the ended Body for that moment.
+
+**For you**
+
+- A trait, an item and an Effect each with a Body row, in play: equip, use and apply them in different orders, and watch the newest win and the older one take over when it ends. World Editor → Traits → Stats, Items → Effects, Combat → Effect → Changes.
+- Frames: `.scratch/modifiers-05/frames/trait-body-row-dark-800.jpg`, `.scratch/modifiers-05/frames/item-body-rows-dark-800.jpg`, `.scratch/modifiers-05/frames/effect-body-row-dark-800.jpg`.

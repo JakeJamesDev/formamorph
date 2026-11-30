@@ -18,7 +18,7 @@ type LookTraitFields = Pick<Trait, "id" | "morphPins" | "colorPins">;
 
 /** The active traits of one Avatar and the order they switched on in. */
 export interface LookTraits {
-  /** The switch-on order play keeps (`BodyRuntime.traitsOn`), oldest first. */
+  /** The switch-on order play keeps (the trait entries of `BodyRuntime.sourcesOn`), oldest first. */
   on: readonly BodyTraitOn[];
   /** The active traits, in tree order. One missing from `on` counts as switched on after every listed one. */
   active: readonly LookTrait[];

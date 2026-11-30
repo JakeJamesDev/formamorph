@@ -1,13 +1,14 @@
 // What reads a stat on its owner: the trait rows that reach it, as play routes them, and every script that names
 // it: stat, trait and world. A move to another owner that would leave one of them pointing at nothing is refused.
 
-import type { Entity, Placeholder, Script, Stat, Trait, TraitGroup, TraitRow, TraitStatToggle } from '@/types';
+import type { Entity, Placeholder, Script, Stat, Trait, TraitGroup, TraitStatRow, TraitStatToggle } from '@/types';
 import { resolveOwners } from './owners';
 import { filledScripts } from './scripts';
 import { routeTargets, routesIn, statCodeOwners, type StatTarget, type TraitRun } from './statCodeTargets';
 import { worldScriptList } from './worldScripts';
 import { globalStatsOf, resolvedEntityStats, type StatLinkWorld } from './statLinks';
 import { statRowSide } from './traitTree';
+import { traitStatRows } from '@/lib/traitRows';
 
 /** What a stat reader reads from a world. */
 export interface StatReaderWorld extends StatLinkWorld {
@@ -44,12 +45,12 @@ function traitReader(world: StatReaderWorld, from: string | null, moved: Readonl
   for (const owner of [{ entity: null, traits: resolved.global.traits }, ...resolved.owners]) {
     const entity = owner.entity;
     const own = entity ? new Set(resolvedEntityStats(world, entity).map((s) => s.id)) : new Set<string>();
-    const reaches = (row: TraitRow | TraitStatToggle) => (entity
+    const reaches = (row: TraitStatRow | TraitStatToggle) => (entity
       ? reachedOwner(statRowSide(row, own, global), entity.id)
       : global.has(row.statId) ? null : undefined);
     for (const trait of owner.traits) {
       const rows = [
-        ...trait.modifiers.map((row) => ['change', row] as const),
+        ...traitStatRows(trait).map((row) => ['change', row] as const),
         ...(trait.statToggles ?? []).map((row) => ['toggle', row] as const),
       ];
       for (const [kind, row] of rows) {

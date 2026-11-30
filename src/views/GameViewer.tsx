@@ -2,7 +2,7 @@ import { resolveSound, type SoundValue } from '@/lib/mediaSounds';
 import { randomUUID } from "@/lib/uuid";
 import { idLog, openingFold, openingPersonaOf, standaloneStateOf } from '@/lib/openingState';
 import {
-  applyInventoryOps, applyInventoryPass, passOwners, equipRequirement, settleInventory, settleTraitsWithItems, statEffectItems, traitPicksInPlay, type ItemUse, type InventoryOp, type ItemScriptEvent,
+  applyInventoryOps, applyInventoryPass, passOwners, equipRequirement, settleInventory, settleTraitsWithItems, statEffectItems, bodyPicksInPlay, type ItemUse, type InventoryOp, type ItemScriptEvent,
 } from '@/lib/inventory';
 import { effectTraitOwnerOf } from '@/lib/inventory/grants';
 import { hasCode, isEffectTiming, isItemTiming } from '@/lib/scripts';
@@ -118,6 +118,7 @@ import { usePlayOpening } from "@/lib/usePlayOpening";
 import { customPersonaEntity } from "@/lib/blueprints";
 import { bodyPickEntities, type SlotOwner } from "@/lib/bodies";
 import { avatarLookTraits } from "@/lib/avatarLook";
+import { traitSourcesOn } from "@/lib/bodySources";
 import { statsInTreeOrder } from "@/lib/statGroupTree";
 import { playedNames, worldEntitiesOf, type PersonaPick } from "@/lib/persona";
 import { resolveWorldPrompt, appliedWorldPrompt, worldPromptChipValues, useWorldPromptOptOut } from "@/lib/worldPrompt";
@@ -1098,11 +1099,14 @@ const GameViewer = ({
     }),
     [globalStats, chosenTraits, disabledTraitIds, appliedTraitValues, cascadeOffTraitIds, ownedTraits, entityStats],
   );
-  // The equip check, the panel and the prompts read each owner's Body in force, trait Body rows included (Q13, Q54).
-  const traitBodyPicks = useMemo(() => traitPicksInPlay(bodies, traitState, gatedWorld()), [bodies, traitState, gatedWorld]);
+  // The equip check, the panel and the prompts read each owner's Body in force, Body Modifiers included (Q13, Q54).
+  const bodyPicks = useMemo(
+    () => bodyPicksInPlay(bodies, traitState, gatedWorld(), { items: worldItems, effects: worldEffects }),
+    [bodies, traitState, gatedWorld, worldItems, worldEffects],
+  );
   const inventoryWorldInForce = useMemo(
-    () => ({ ...inventoryWorld, traitPicks: traitBodyPicks, basePicks: bodies.base }),
-    [inventoryWorld, traitBodyPicks, bodies.base],
+    () => ({ ...inventoryWorld, modifierPicks: bodyPicks, basePicks: bodies.base }),
+    [inventoryWorld, bodyPicks, bodies.base],
   );
   const sceneEquipment = useMemo(() => ({ world: inventoryWorldInForce, persona: personaRef }), [inventoryWorldInForce, personaRef]);
   // A Custom Persona pick lies dormant under a world persona, so only the held picks are active.
@@ -2853,7 +2857,7 @@ const GameViewer = ({
     const scope = traitForceScope({
       traits: viewChosenTraits, disabledTraitIds: viewDisabledTraitIds, ownedTraits: viewOwnedTraits, entityStats: viewEntityStats,
     }, gatedWorld());
-    return avatarLookTraits({ ...scope, global: inAuthoredOrder(scope.global, traitOrder) }, viewBodies.traitsOn ?? []);
+    return avatarLookTraits({ ...scope, global: inAuthoredOrder(scope.global, traitOrder) }, traitSourcesOn(viewBodies.sourcesOn ?? []));
   }, [viewChosenTraits, viewDisabledTraitIds, viewOwnedTraits, viewEntityStats, viewBodies, traitOrder, gatedWorld]);
 
   // Tree order, which orders color blends.
@@ -4669,7 +4673,7 @@ const GameViewer = ({
           ...(worldEffects?.length ? { effects: { authored: worldEffects, ledger: itemsNow.modifierCopies, now: effectTimeRef.current ?? gameTime } } : {}),
           bodies: {
             world: {
-              ...inventoryWorld, traitPicks: traitPicksInPlay(itemsNow.bodies, liveTraitStateRef.current, world),
+              ...inventoryWorld, modifierPicks: bodyPicksInPlay(itemsNow.bodies, liveTraitStateRef.current, world, { items: worldItems, effects: worldEffects }),
               basePicks: itemsNow.bodies.base,
             },
             persona: personaRef,
@@ -6241,11 +6245,11 @@ const GameViewer = ({
   const applyScriptOps = useCallback((instances: readonly ItemInstance[], ops: readonly InventoryOp[], over: TraitRuntimeState = liveTraitStateRef.current, replay?: HeldItems, baseWrites?: Record<string, BodyPick>) => {
     const { effects, modifierCopies: copies, bodies: heldBodies } = replay ?? liveItemsRef.current;
     return applyInventoryOps(instances, ops, {
-      world: { ...inventoryWorld, traitPicks: traitPicksInPlay(heldBodies, over, gatedWorld()), basePicks: { ...heldBodies.base, ...baseWrites } },
+      world: { ...inventoryWorld, modifierPicks: bodyPicksInPlay(heldBodies, over, gatedWorld(), { items: worldItems, effects: worldEffects }), basePicks: { ...heldBodies.base, ...baseWrites } },
       source: 'script', newId: randomUUID, persona: personaRef,
       requirement: equipRequirement({ traits: over, ledger: effects, modifiers: copies, now: gameTime }, settleWorldOf(worldHolding(gatedWorld(), replay))),
     });
-  }, [inventoryWorld, personaRef, gameTime, settleWorldOf, gatedWorld]);
+  }, [inventoryWorld, personaRef, gameTime, settleWorldOf, gatedWorld, worldItems, worldEffects]);
   scriptInventoryRef.current = (from, written, replay) => {
     const chainTraits = (so: StatCodeTurnResult) => codeStateOver(written(so) ?? replay?.base ?? null, liveTraitStateRef.current, traits);
     const held = () => replay?.items ?? liveItemsRef.current;
@@ -6431,7 +6435,7 @@ const GameViewer = ({
     const settleWorld = settleWorldOf(world);
     return {
       requirement: equipRequirement({ traits: traitState, ledger: itemEffects, modifiers: modifierCopies, now: gameTime }, settleWorld),
-      traitPicks: traitBodyPicks,
+      modifierPicks: bodyPicks,
       basePicks: bodies.base,
       actions: panelActions,
       commit: (instances, previous, lines, itemUses, events) => {
@@ -6442,7 +6446,7 @@ const GameViewer = ({
       timed: personaRef ? effectRows(playedEntityIds(personaRef, traitEntities), world) : [],
       timedOf: (ownerIds) => effectRows(ownerIds, world),
     };
-  }, [gatedWorld, settleWorldOf, traitState, itemEffects, modifierCopies, worldEffects, gameTime, personaRef, worldItems, traitEntities, traitName, commitItemInstances, runItemEvents, traitBodyPicks, startActionTotals, panelActions, listBusy, trackPanelRun]);
+  }, [gatedWorld, settleWorldOf, traitState, itemEffects, modifierCopies, worldEffects, gameTime, personaRef, worldItems, traitEntities, traitName, commitItemInstances, runItemEvents, bodyPicks, startActionTotals, panelActions, listBusy, trackPanelRun]);
 
   /** The present items whose stat effects the game applies, which the stat request names (Q53). */
   const statItemNames = (location: GameLocation | null): string[] =>
@@ -6492,7 +6496,7 @@ const GameViewer = ({
       },
     }, {
       // The Bodies it applies over: a script can have written one since the render.
-      world: { ...inventoryWorld, traitPicks: traitPicksInPlay(from.bodies, traitsBefore, world), basePicks: from.bodies.base },
+      world: { ...inventoryWorld, modifierPicks: bodyPicksInPlay(from.bodies, traitsBefore, world, { items: worldItems, effects: worldEffects }), basePicks: from.bodies.base },
       newId: randomUUID, persona: personaRef,
       requirement: equipRequirement({ traits: traitsBefore, ledger: from.effects, modifiers: from.modifierCopies, now: gameTime }, settleWorld),
     });

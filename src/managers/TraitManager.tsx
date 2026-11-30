@@ -4,9 +4,7 @@ import { useTraitStore } from '@/contexts/TraitStoreContext';
 import { useEditingDraft } from '@/lib/useEditingDraft';
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Trash2 } from "lucide-react";
 import { EntityIcon } from '@/lib/elementIcons';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PanelTabContent, PanelTabs } from "@/components/ui/panel-tabs";
 import { globalStatsOf, resolvedEntityStats } from '@/lib/statLinks';
 import type { SurfaceLedgerName } from "@/components/ui/surface";
@@ -30,7 +28,7 @@ import { TraitScripts } from './TraitScripts';
 import { offWorldOf, traitPanelHome } from '@/lib/scriptBoxHome';
 import { useCodeUseReveal } from '@/lib/codeUseReveal';
 import type {
-  BodyPick, ColorPin, Entity, FocusFieldHint, MorphPin, Placeholder, PlaceholderPin, Stat, StatGroup, Trait, TraitLinkFields, TraitRequirement, TraitRequirementRow, TraitRow, TraitStatToggle,
+  ColorPin, Entity, FocusFieldHint, MorphPin, Placeholder, PlaceholderPin, Stat, StatGroup, Trait, TraitLinkFields, TraitRequirement, TraitRequirementRow, TraitRow, TraitStatToggle,
 } from '@/types';
 import { StatRowSelect, StatRowsEditor, type StatChoices } from '@/components/editor/StatRowsEditor';
 import { ModifierRowsEditor } from './ModifierRowsEditor';
@@ -104,8 +102,8 @@ const SliderOverlapNote = ({ others, placeholders, onOpen }: {
 };
 
 const NO_MORPH_PINS: readonly MorphPin[] = [];
-/** A trait's rows are stat rows. */
-const TRAIT_ROW_KINDS = ['stat'] as const;
+/** The rows a trait offers. */
+const TRAIT_ROW_KINDS = ['stat', 'body'] as const;
 const NO_COLOR_PINS: readonly ColorPin[] = [];
 
 /** Whose stat each of an owner's trait rows moves, as play routes it. */
@@ -114,9 +112,6 @@ const ownerRowSide = (world: { stats: Stat[]; statGroups: StatGroup[] }, owner: 
   const global = new Set(globalStatsOf(world.stats, world.statGroups).map((s) => s.id));
   return (row: StatRow) => statRowSide(row, own, global);
 };
-
-/** The Body row's None item, kept apart from every Body id. */
-const NONE_BODY = 'none:';
 
 /**
  * Right-panel editor for one trait, split across Details, Availability, Stats, Appearance, Pins and Scripts.
@@ -158,7 +153,6 @@ const TraitManager = ({
 }) => {
   const {
     updateTrait, editEntity, stats, statGroups, placeholders, placementLetters, placeholderOwners, traits, traitGroups, pinWorld, entities, entityRoot,
-    bodies,
   } = useTraitStore();
   const ownerId = owner?.id;
   // A linked trait's scripts run as the trait it brings, on the link's owner.
@@ -208,9 +202,6 @@ const TraitManager = ({
   // Computed off the saved world (edits write through on every keystroke), so the note follows a drag or a
   // change in another trait without any extra plumbing.
   const conflicts = traitConflicts({ ...editingTrait, statToggles: globalToggles }, traits, traitGroups);
-
-  const bodyRow = editingTrait.body;
-  const setBodyPick = (pick: BodyPick) => apply({ body: { pick } });
 
   // Slider pins act on the owner's model, else the player's; the picker lists the same sliders a stat's does.
   const morphPins = editingTrait.morphPins ?? NO_MORPH_PINS;
@@ -274,10 +265,9 @@ const TraitManager = ({
   if (!editingTrait) return null;
 
   // Each Appearance field shows when it has a row or the author can add one; a panel with none takes no tab.
-  const showBody = !!(bodies || bodyRow);
   const showSliders = !readOnly || morphPins.length > 0;
   const showColors = !readOnly || colorPins.length > 0;
-  const tabs = traitPanelTabsFor(advanced).filter((t) => t.value !== 'appearance' || showBody || showSliders || showColors);
+  const tabs = traitPanelTabsFor(advanced).filter((t) => t.value !== 'appearance' || showSliders || showColors);
   // An owner's trait changes the owner's own stats, and the global stats whoever is played (Q18).
   const statLabel = (name: string) => labelPlaceholders(name, placeholders, { letters: placementLetters, owners: placeholderOwners });
   // An owner's own stats include its links; the global stats leave the Blueprints out.
@@ -368,8 +358,8 @@ const TraitManager = ({
   const statsPanel = (
     <>
     <div data-tour-anchor="trait-stat-changes" className="space-y-2">
-      <LabelRow reset={resetControl('modifiers', 'Stat Changes')}>
-        <Label>Stat Changes</Label>
+      <LabelRow reset={resetControl('modifiers', 'Changes')}>
+        <Label>Changes</Label>
         <HelpButton topicId="worldEditor.statChanges" className="h-6 w-6" />
       </LabelRow>
       <ModifierRowsEditor<TraitRow>
@@ -425,39 +415,6 @@ const TraitManager = ({
           onClose={() => setPreviewOpen(false)}
         />
       )}
-      {showBody && (
-      <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <Label>Body</Label>
-          <HelpButton topicId="worldEditor.traitBody" className="h-6 w-6" />
-        </div>
-        {bodyRow ? (
-          <div className="flex space-x-2">
-            <Select
-              value={bodyRow.pick ? (bodyRow.pick.kind === 'none' ? NONE_BODY : bodyRow.pick.id) : ''}
-              onValueChange={(v) => setBodyPick(v === NONE_BODY ? { kind: 'none' } : { kind: 'body', id: v })}
-              disabled={readOnly}
-            >
-              <SelectTrigger aria-label="Body" {...fieldFrame('body')}>
-                <SelectValue placeholder="Select Body" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NONE_BODY}>None</SelectItem>
-                {(bodies ?? []).map((body) => (
-                  <SelectItem key={body.id} value={body.id}>{statLabel(body.name)}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button variant="ghost" size="icon" aria-label="Remove Body" disabled={readOnly} onClick={() => apply({ body: undefined })}>
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          </div>
-        ) : !readOnly && (
-          <Button size="sm" onClick={() => apply({ body: {} })}>Add Body</Button>
-        )}
-      </div>
-      )}
-
       {showSliders && (
       <div className="space-y-2" {...fieldFrame('morphPins')}>
         <div className="flex items-center gap-2">

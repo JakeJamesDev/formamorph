@@ -100,7 +100,7 @@ describe('the trait slider pins the Avatars read', () => {
   it('reads the switch-on order the paged-back turn kept', async () => {
     renderGameViewer({ ...harborWorld(), traits: [human, elf] }, { inGameplay: <Probe />, initialTraits: ['human', 'elf'] });
     await screen.findByPlaceholderText(/Type your action/);
-    const on = (...ids: string[]) => ({ traitsOn: ids.map((traitId) => ({ ownerId: null, traitId })) });
+    const on = (...ids: string[]) => ({ sourcesOn: ids.map((traitId) => ({ kind: 'trait' as const, ownerId: null, traitId })) });
     // Back then Elf switched on first, so Human won; now Human switched on first, so Elf wins.
     const before = { ...gameplay().saveCurrentGameState(), bodies: on('elf', 'human') };
     act(() => {

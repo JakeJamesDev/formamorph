@@ -186,7 +186,8 @@ describe('the Preview beside the row actions', () => {
     renderTraitsTab(WORLD, 'advanced');
     searchFor('Filter Traits', 'Tamer');
     selectFound('Rook › Beast Tamer');
-    openTab('Appearance');
+    // A read-only trait with no Appearance rows has no Appearance tab, so its Preview has nowhere to sit.
+    expect(screen.queryByRole('tab', { name: 'Appearance' })).toBeNull();
 
     expect(footerSides()).toEqual({ left: [], right: ['Edit Blueprint', 'Reset to Blueprint'] });
   });

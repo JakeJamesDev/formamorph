@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { bodyFixture } from '@/test/bodyFixture';
 import { applyInventoryOps, settleInventory, type InventoryOp, type InventorySettleWorld } from '.';
+import { bodyPicksInPlay } from './settle';
+import { bodyReadingOf } from '@/lib/bodies';
+import { settleModifiers } from '@/lib/modifierSettle';
 import { seedStatBases, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
-import type { Body, BodyRuntime, Item, ItemInstance, ItemInstanceWhere, ItemEffectLedger, ModifierLedger, PersonaRef, PlayerStat, Slot, Trait } from '@/types';
+import type { Body, BodyPick, BodyRuntime, Effect, Item, ItemTiming, ItemInstance, ItemInstanceWhere, ItemEffectLedger, ModifierLedger, PersonaRef, PlayerStat, Slot, Trait } from '@/types';
 
 const stat = (id: string, value: number): PlayerStat => ({ id, name: 'Strength', value, min: 0, max: 20 } as PlayerStat);
 const item = (id: string, name: string, over: Partial<Item> = {}): Item =>
   ({ id, name, stackable: false, modifiers: [], equipRequires: [], ...over });
-const trait = (id: string, over: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], playerToggle: true, ...over });
-const sets = (id: string): Trait['body'] => ({ pick: { kind: 'body', id } });
+/** A trait; `body` becomes its Body row. */
+const trait = (id: string, { body, ...over }: Partial<Trait> & { body?: { pick?: BodyPick } } = {}): Trait =>
+  ({ id, name: id, modifiers: body ? [{ id: `${id}:body`, kind: 'body', ...body }] : [], playerToggle: true, ...over });
+const sets = (id: string): { pick: BodyPick } => ({ pick: { kind: 'body', id } });
 
 const slots: Slot[] = [
   { id: 'hand', name: 'Hand' }, { id: 'head', name: 'Head' }, { id: 'collar', name: 'Collar' }, { id: 'main', name: 'Main Hand' }, { id: 'off', name: 'Off Hand' },
@@ -46,8 +51,8 @@ const sirTraits = [trait('maim', { body: sets('maimed') }), trait('losesGrip', {
 const heroRef: PersonaRef = { source: 'world', entityId: 'hero' };
 const otherRef: PersonaRef = { source: 'world', entityId: 'other' };
 const entities = [
-  { id: 'hero', name: 'Hero', persona: true }, { id: 'other', name: 'Other', persona: true, body: sets('cat')!.pick },
-  { id: 'rex', name: 'Rex' }, { id: 'sir', name: 'Sir', body: sets('knight')!.pick },
+  { id: 'hero', name: 'Hero', persona: true }, { id: 'other', name: 'Other', persona: true, body: sets('cat').pick },
+  { id: 'rex', name: 'Rex' }, { id: 'sir', name: 'Sir', body: sets('knight').pick },
 ];
 
 const traitWorld = (persona: PersonaRef = heroRef): TraitWorld => ({
@@ -161,12 +166,12 @@ describe('trait Body rows', () => {
     expect(cat.bodyLog).toEqual(["Rex's Body: Cat"]);
     const wolf = rexOn(cat, ['catCurse', 'wolfForm']);
     expect(wolf.bodyLog).toEqual(["Rex's Body: Wolf"]);
-    expect(wolf.bodies.traitsOn).toEqual([{ ownerId: 'rex', traitId: 'catCurse' }, { ownerId: 'rex', traitId: 'wolfForm' }]);
+    expect(wolf.bodies.sourcesOn).toEqual([{ kind: 'trait', ownerId: 'rex', traitId: 'catCurse' }, { kind: 'trait', ownerId: 'rex', traitId: 'wolfForm' }]);
     const back = rexOn(wolf, ['catCurse']);
     expect(back.bodyLog).toEqual(["Rex's Body: Cat"]);
     const cured = rexOn(back, []);
     expect(cured.bodyLog).toEqual(["Rex's Body: Humanoid"]);
-    expect(cured.bodies.traitsOn).toBeUndefined();
+    expect(cured.bodies.sourcesOn).toBeUndefined();
   });
 
   it('breaks a same-commit tie by trait tree order: the later trait wins', () => {
@@ -191,17 +196,17 @@ describe('trait Body rows', () => {
   it('keeps a trait with only slider pins in the switch-on order, and leaves Body picks alone', () => {
     const cat = rexOn(start(), ['catCurse']);
     const eared = rexOn(cat, ['catCurse', 'elfEars']);
-    expect(eared.bodies.traitsOn).toEqual([{ ownerId: 'rex', traitId: 'catCurse' }, { ownerId: 'rex', traitId: 'elfEars' }]);
+    expect(eared.bodies.sourcesOn).toEqual([{ kind: 'trait', ownerId: 'rex', traitId: 'catCurse' }, { kind: 'trait', ownerId: 'rex', traitId: 'elfEars' }]);
     expect(eared.bodyLog).toEqual([]);
     const cured = rexOn(eared, ['elfEars']);
     expect(cured.bodyLog).toEqual(["Rex's Body: Humanoid"]);
-    expect(cured.bodies.traitsOn).toEqual([{ ownerId: 'rex', traitId: 'elfEars' }]);
+    expect(cured.bodies.sourcesOn).toEqual([{ kind: 'trait', ownerId: 'rex', traitId: 'elfEars' }]);
   });
 
   it('keeps a trait with only color pins in the switch-on order, and leaves Body picks alone', () => {
     const cat = rexOn(start(), ['catCurse']);
     const drow = rexOn(cat, ['catCurse', 'drowSkin']);
-    expect(drow.bodies.traitsOn).toEqual([{ ownerId: 'rex', traitId: 'catCurse' }, { ownerId: 'rex', traitId: 'drowSkin' }]);
+    expect(drow.bodies.sourcesOn).toEqual([{ kind: 'trait', ownerId: 'rex', traitId: 'catCurse' }, { kind: 'trait', ownerId: 'rex', traitId: 'drowSkin' }]);
     expect(drow.bodyLog).toEqual([]);
   });
 
@@ -220,7 +225,7 @@ describe('trait Body rows', () => {
     const blank = rexOn(armed, ['blank']);
     expect(worn(blank, rex)).toEqual(['helm']);
     expect(blank.bodyLog).toEqual([]);
-    expect(blank.bodies.traitsOn).toBeUndefined();
+    expect(blank.bodies.sourcesOn).toBeUndefined();
   });
 
   it('settles a persona change onto the new persona\'s Body', () => {
@@ -353,5 +358,120 @@ describe('the Slot Rule in the Body settle', () => {
       expect(worn(after, sir)).toEqual(['greatsword']);
       expect(after.events).toEqual([]);
     });
+  });
+});
+
+describe('Body Modifiers from items and Effects', () => {
+  const cat = sets('cat').pick;
+  const bodyRow = (id: string, when: ItemTiming, pick: BodyPick, hours?: number) =>
+    ({ id, when, kind: 'body' as const, pick, ...(hours !== undefined && { duration: { kind: 'time' as const, hours } }) });
+  // A hood that holds the Cat Body while worn; a charm that holds it while owned.
+  const catHood = item('catHood', 'Cat Hood', { slotRule: { mode: 'either', slotIds: ['head'] }, modifiers: [bodyRow('h1', 'equipped', cat)] });
+  const catCharm = item('catCharm', 'Cat Charm', { modifiers: [bodyRow('m1', 'owned', cat)] });
+  const catDraught = item('catDraught', 'Cat Draught', { modifiers: [bodyRow('d1', 'used', cat, 2)] });
+  const wolfElixir = item('wolfElixir', 'Wolf Elixir', { modifiers: [bodyRow('w1', 'used', sets('wolf').pick)] });
+  const shrinkHex: Effect = {
+    id: 'shrinkHex', name: 'Shrink Hex', description: '', duration: { kind: 'time', hours: 2 }, statRows: [], traitRows: [],
+    bodyRows: [{ id: 'x1', pick: sets('tiny').pick }],
+  };
+  const moreItems = [...items, catHood, catCharm, catDraught, wolfElixir];
+  const world = (): InventorySettleWorld => ({ ...settleWorld(), items: moreItems, effects: [shrinkHex] });
+  const gain = (play: Play, itemId: string, to: ItemInstanceWhere, equip = false): Settled => {
+    const n = play.instances.length;
+    const gained = applyInventoryOps(play.instances, [{ kind: 'gain', itemId, quantity: 1, to }], {
+      world: { items: moreItems, slots, bodies, entities }, source: 'script', newId: () => `g${n}`, persona: heroRef,
+    }).instances;
+    const instances = equip
+      ? applyInventoryOps(gained, [{ kind: 'equip', instanceId: `g${n}` }], { world: { items: moreItems, slots, bodies, entities }, source: 'script', newId: () => `g${n}x`, persona: heroRef }).instances
+      : gained;
+    return settleAt({ ...play, instances }, 0);
+  };
+  const settleAt = (play: Play, now: number, extra: Partial<Parameters<typeof settleInventory>[0]> = {}): Settled => {
+    const settled = settleInventory({ instances: play.instances, traits: play.traits, ledger: play.ledger, modifiers: play.modifiers, bodies: play.bodies, now, ...extra }, world());
+    return { ...settled, ledger: settled.ledger };
+  };
+  const rexTraitsOn = (play: Play, ids: string[]): Settled => settleAt({ ...play, traits: { ...play.traits, ownedTraits: { rex: { chosen: ids } } } }, 0);
+  const hexRex = (play: Play, now: number): Settled => settleAt(play, now, { effectWrites: [{ kind: 'apply', effectId: 'shrinkHex', holder: rex }] });
+  /** The turn's expiry at `now`, then the settle that follows it, as a commit runs them. */
+  const expireAt = (play: Play, now: number): Settled => {
+    const expiry = settleModifiers({ ledger: play.modifiers, entityStats: play.traits.entityStats ?? {}, now, expire: true }, { effects: [shrinkHex], items: moreItems }, () => []);
+    return settleAt({ ...play, modifiers: expiry.ledger, traits: { ...play.traits, entityStats: expiry.entityStats } }, now);
+  };
+  const use = (play: Play, itemId: string, where: ItemInstanceWhere, now: number): Settled =>
+    settleAt(play, now, { itemUses: [{ itemId, where, hidden: false }] });
+
+  it('sets the Body while an equipped row holds, unequips what the Body lacks, and restores the base when it comes off', () => {
+    const armed = wear(start(), rex, 'sword');
+    const hooded = gain(armed, 'catHood', rex, true);
+    expect(hooded.bodyLog).toEqual(["Rex's Body: Cat. Unequipped Sword"]);
+    expect(worn(hooded, rex)).toEqual(['catHood']);
+    const off = settleAt({ ...hooded, instances: hooded.instances.map(({ equipped: _off, ...c }) => c) }, 0);
+    expect(off.bodyLog).toEqual(["Rex's Body: Humanoid"]);
+  });
+
+  it('lets the most recent source win across traits and items, and falls back to the next most recent', () => {
+    const wolf = rexTraitsOn(start(), ['wolfForm']);
+    const charmed = gain(wolf, 'catCharm', rex);
+    expect(charmed.bodyLog).toEqual(["Rex's Body: Cat"]);
+    // The trait goes off under the newer charm: the charm still holds.
+    const traitOff = rexTraitsOn(charmed, []);
+    expect(traitOff.bodyLog).toEqual([]);
+    // The charm leaves while the trait holds: the trait takes over again.
+    const dropped = settleAt({ ...charmed, instances: [] }, 0);
+    expect(dropped.bodyLog).toEqual(["Rex's Body: Wolf"]);
+  });
+
+  it('changes the Body while an Effect with a Body row holds and restores the prior Body when it ends; misfits unequip', () => {
+    const armed = wear(start(), rex, 'sword', 'dagger');
+    const cursed = hexRex(armed, 0);
+    expect(cursed.bodyLog).toEqual(["Rex's Body: Tiny. Unequipped Dagger"]);
+    expect(worn(cursed, rex)).toEqual(['sword']);
+    const wolf = rexTraitsOn(cursed, ['wolfForm']);
+    expect(wolf.bodyLog).toEqual(["Rex's Body: Wolf. Unequipped Sword"]);
+    // The Hex ends under the newer trait: Wolf stays.
+    expect(expireAt(wolf, 2).bodyLog).toEqual([]);
+    // With no trait, its end restores the base Body.
+    const plain = rexTraitsOn(cursed, []);
+    expect(expireAt(plain, 2).bodyLog).toEqual(["Rex's Body: Humanoid"]);
+  });
+
+  it('makes an accepted re-application of a held Effect the most recent Body', () => {
+    const wolf = rexTraitsOn(hexRex(start(), 0), ['wolfForm']);
+    expect(wolf.bodyLog).toEqual(["Rex's Body: Wolf"]);
+    const again = hexRex(wolf, 1);
+    expect(again.bodyLog).toEqual(["Rex's Body: Tiny"]);
+  });
+
+  it('holds a timed After Use Body row for its hours, then restores the base', () => {
+    const owned = gain(start(), 'catDraught', you);
+    const drunk = use(owned, 'catDraught', you, 0);
+    expect(drunk.bodyLog).toEqual(['Body: Cat']);
+    expect(expireAt(drunk, 1).bodyLog).toEqual([]);
+    expect(expireAt(drunk, 2).bodyLog).toEqual(['Body: Humanoid']);
+  });
+
+  it('writes the base Body for good from an Instant After Use row, under any Body Modifier in force', () => {
+    const owned = gain(start(), 'wolfElixir', rex);
+    const drunk = use(owned, 'wolfElixir', rex, 0);
+    expect(drunk.bodyLog).toEqual(["Rex's Body: Wolf"]);
+    expect(drunk.bodies.base).toEqual({ rex: sets('wolf').pick });
+    const cursed = rexTraitsOn(drunk, ['catCurse']);
+    expect(cursed.bodyLog).toEqual(["Rex's Body: Cat"]);
+    // The trait ends: the written base holds, not the authored Humanoid.
+    expect(rexTraitsOn(cursed, []).bodyLog).toEqual(["Rex's Body: Wolf"]);
+  });
+
+  it('writes the base Body for good from an Effect applied as Instant, keeping no copy', () => {
+    const cursed = settleAt(start(), 0, { effectWrites: [{ kind: 'apply', effectId: 'shrinkHex', holder: rex, duration: { kind: 'instant' } }] });
+    expect(cursed.bodyLog).toEqual(["Rex's Body: Tiny"]);
+    expect(cursed.bodies.base).toEqual({ rex: sets('tiny').pick });
+    expect(cursed.modifiers).toEqual({});
+  });
+
+  it('reads as locked to a script while an item holds the Body', () => {
+    const charmed = gain(start(), 'catCharm', rex);
+    const picks = bodyPicksInPlay(charmed.bodies, charmed.traits, world().traits, world());
+    expect(bodyReadingOf({ bodies, entities, modifierPicks: picks }, rex, heroRef)).toEqual({ id: 'cat', locked: true });
+    expect(bodyReadingOf({ bodies, entities }, rex, heroRef)).toEqual({ id: 'humanoid', locked: false });
   });
 });

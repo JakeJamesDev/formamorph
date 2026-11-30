@@ -45,7 +45,7 @@ import { parseWorldTools } from '@/lib/tools/worldTools';
 import {
   parseItems, parsePlacements, parseSlots, withoutItemPlacements, withoutPlacementsAt, withoutSlotRefs,
 } from '@/lib/items';
-import { parseBodies, withoutBodyRows, withoutEntityBodyRefs, withoutSlotEntries } from '@/lib/bodies';
+import { parseBodies, withoutBodyRows, withoutEffectBodyRows, withoutEntityBodyRefs, withoutSlotEntries } from '@/lib/bodies';
 import { parseCurrencies } from '@/lib/currency/parse';
 import { parseEffects, withoutEffectApplies } from '@/lib/effects';
 import { removeEffectGroupNode } from '@/lib/effectGroupTree';
@@ -507,12 +507,14 @@ function useProvideGameData() {
     setBodies(prev => withoutSlotEntries(prev, slotId));
   }, []);
 
-  // Entities that picked a removed Body fall back to the Default, and trait Body rows naming it go blank.
+  // Entities that picked a removed Body fall back to the Default, and Body rows naming it go blank.
   const removeBody = useCallback((bodyId: string) => {
     const next = latest.current.bodies.filter(body => body.id !== bodyId);
     setBodies(next);
     setEntities(prev => withoutEntityBodyRefs(prev, bodyId));
     setTraits(prev => withoutBodyRows(prev, bodyId));
+    setItems(prev => withoutBodyRows(prev, bodyId));
+    setEffects(prev => withoutEffectBodyRows(prev, bodyId));
   }, []);
 
   const loadWorldMetadata = useCallback(async () => {

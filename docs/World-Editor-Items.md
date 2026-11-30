@@ -120,7 +120,7 @@ The description the player sees until the item is identified. It sits directly u
 <!-- keywords: stat effects, bonus, buff, equip bonus, raise strength, max health, regen, while equipped, while owned, first obtain, after use, after consumed, potion, duration, timed effect -->
 <!-- route: worldEditorItem.effects -->
 
-The **Effects** tab is one list of rows in four groups. Each group has **Add Stat**, **Add Trait** and **Add Effect**.
+The **Effects** tab is one list of rows in four groups. Each group has **Add Stat**, **Add Trait** and **Add Effect**, and **Add Body** when the world has a Body.
 
 | Group | When its rows act |
 |---|---|
@@ -134,6 +134,7 @@ The **Effects** tab is one list of rows in four groups. Each group has **Add Sta
 | 📈 **Stat** | Changes one of the owner's own stats by an amount |
 | 🧬 **Trait** | Gives the owner a trait from their own list |
 | ✨ **Effect** | Applies an Effect from the [**Effects** tab](World-Editor-Effects) under **Combat**, at a **Power** |
+| 🐺 **Body** | Sets the owner's [Body](#bodies), one row per group |
 
 A stat row picks the part of the stat it changes:
 
@@ -150,14 +151,15 @@ A stat row picks the part of the stat it changes:
 - ↩️ When a row stops, it gives back exactly what it gave. A +2 that only fit +1 under the maximum takes back 1.
 - 📈 A stat resting at its maximum rises with a **Max** row, as it does with a trait.
 - ✨ An **Effect** row keeps its Effect on the owner while the item is worn or carried. Its duration doesn't apply.
+- 🐺 A **Body** row sets the owner's Body while the item is worn or carried. A wolf pelt can turn its wearer into a *Wolf*.
 - 🎬 Starting items act when the game starts.
 
 ### On First Obtain and After Use
 <!-- keywords: consume, after consumed, use item, drink, potion, buff duration, timed effect, instant, second dose, stack, charges, wand, recharge -->
 
-These rows act once, each time they fire. A **Stat** or **Trait** row lasts for the **Duration** you pick:
+These rows act once, each time they fire. A **Stat**, **Trait** or **Body** row lasts for the **Duration** you pick:
 
-- ⚡ **Instant** acts for good. A **Min**, **Max** or **Regen** change becomes part of the stat itself. A trait stays on for good.
+- ⚡ **Instant** acts for good. A **Min**, **Max** or **Regen** change becomes part of the stat itself. A trait stays on for good. A Body becomes the owner's own Body; a newer Body row from a trait, item or Effect still wins while it holds.
 - ⏳ An amount of story time wears off at the end and gives back exactly what it gave.
 - 🥤 A second use runs beside the first, so two drinks count in full and each ends on its own time. To cap them, or to restart the time instead, use an Effect.
 
@@ -169,7 +171,8 @@ An **Effect** row's **Duration** is the **Effect's Duration**, **Instant**, **Pe
 - 🎲 Each Item Instance keeps its own uses. Giving one wand away moves only its own count.
 
 ### Rules for every row
-<!-- keywords: trait effects, grant trait, cursed ring, give trait, item trait, missing stat -->
+<!-- keywords: trait effects, grant trait, cursed ring, give trait, item trait, missing stat, body row, transform item -->
+- 🐺 When traits, items and Effects each set a Body, the newest one wins. When it ends, the one before it takes over. See [Body](World-Editor-Traits#body) on the Traits page.
 
 - 👤 An owner without the stat or trait skips the row, and the log says so. The player's own stats come from the persona, not the Global Stats.
 - 🙈 The log names the item for each change. A hidden item shows as "An item"; an unidentified one shows its unidentified name.
@@ -324,7 +327,7 @@ The **Custom Persona** entity's Body is also the player's when they pick **None*
 A slot or Body nothing uses deletes at once. One in use asks first, and says what changes:
 
 - **Slot:** its Body entries go, and items that equip into it drop it from their **Slots**.
-- **Body:** the entities that picked it go back to **Default**, and trait Body rows that named it go blank.
+- **Body:** the entities that picked it go back to **Default**, and the Body rows of traits, items and Effects that named it go blank.
 
 ## Starting Items
 <!-- keywords: starting items, starting gear, give items, place items, loot, hidden item, treasure, merchant stock, persona items -->

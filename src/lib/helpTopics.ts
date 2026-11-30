@@ -429,18 +429,7 @@ A disabled stat isn't shown to the player or sent to the AI. Its Regen and scrip
 
 When two active traits change the same stat, the trait lower in the trait list wins. The row says when this applies, and it links to the other trait.`,
   },
-  'worldEditor.traitBody': {
-    title: 'Body',
-    wikiPage: 'World-Editor-Traits',
-    wikiAnchor: 'body',
-    body: `Changes which equipment slots the trait's owner has while the trait is active. For example, a *Wolf Form* trait sets the Body to *Wolf*, which has no hand slots.
 
-- A world trait changes the player. An entity's own trait changes that entity.
-- **None** leaves no slots at all.
-- Items in a slot the new Body lacks come off and stay in the inventory. Where a slot holds fewer items, the item equipped last comes off first.
-
-When two active traits set a Body, the one switched on last wins. When it switches off, the one before it takes over. With none left, the Body goes back to the one the owner started with.`,
-  },
   'worldEditor.traitSliders': {
     title: 'Sliders',
     wikiPage: 'World-Editor-Traits',

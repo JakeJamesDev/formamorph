@@ -32,6 +32,7 @@ import { entityTraitNames, worldTraitPlaces } from './statCodeTraits';
 import { clauseText, conditionClauses, gateTrees } from './traitGates';
 import { openingPickGroups } from './testBench/openingPick';
 import type { LensWorld } from './testBench/lens';
+import { traitStatRows } from '@/lib/traitRows';
 
 /** Where an item no single entity owns lives: global scope, the world's placeholder tree, or under Blueprints. */
 export type CodeItemScope = 'global' | 'world' | 'blueprint';
@@ -251,7 +252,7 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
     return stat ? owners.codeName(stat.name) : 'a missing stat';
   };
   const changesOf = (trait: Trait): string[] => [
-    ...trait.modifiers.map((row) => {
+    ...traitStatRows(trait).map((row) => {
       const unit = stats.get(row.statId)?.type === 'percentage' ? '%' : '';
       return `${FACET_LABEL[row.facet](statName(row.statId))} ${signedAmount(row.amount, unit)}`;
     }),

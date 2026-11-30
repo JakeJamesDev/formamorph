@@ -18,6 +18,7 @@ import {
 } from './ownerTree';
 import { traitReaderOutsideBlueprints, type TraitReader, type TraitReaderWorld } from './traitMoveReaders';
 import { randomUUID } from './uuid';
+import { traitStatRows } from '@/lib/traitRows';
 
 export type TraitTreeNode = GroupTreeNode<TraitGroup, Trait>;
 export type FlatTraitNode = FlatTreeNode<TraitGroup, Trait>;
@@ -267,10 +268,10 @@ export type OwnedTraitDrop =
   | { kind: 'refused'; refusal: TraitDropRefusal };
 
 /** Whether the trait changes stats: stat changes or stat toggles. */
-export const hasStatEffects = (t: Trait): boolean => t.modifiers.length > 0 || (t.statToggles?.length ?? 0) > 0;
+export const hasStatEffects = (t: Trait): boolean => traitStatRows(t).length > 0 || (t.statToggles?.length ?? 0) > 0;
 
 /** The trait's stat changes and stat toggles, each naming one stat. */
-export const statRows = (t: Trait): readonly StatRow[] => [...t.modifiers, ...(t.statToggles ?? [])];
+export const statRows = (t: Trait): readonly StatRow[] => [...traitStatRows(t), ...(t.statToggles ?? [])];
 
 /** One stat change or stat toggle, as routing reads it. */
 export type StatRow = Pick<StatChange, 'statId' | 'target'>;

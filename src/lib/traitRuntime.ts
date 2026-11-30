@@ -15,7 +15,7 @@ import type { SwitchCause } from './triggerArgs';
 import type { OpeningKey } from './drawnOpening';
 import type {
   BodyRuntime, CascadeOffTraitIds, CodeBoundDeltas, CodeBounds, Daypart, EntityStatValues, ItemInstance, ItemEffectLedger, LegacyCodeBoundsStat, ModifierLedger, OwnedTraitPicks, OwnedTraitStates, PersonaRef,
-  PlayerStat, Stat, Trait, TraitGroup, TraitRow, WeatherKind,
+  PlayerStat, Stat, Trait, TraitGroup, TraitStatRow, WeatherKind,
 } from '@/types';
 import { clamp } from './utils';
 import { addBoundDeltas } from './modifierDelta';
@@ -30,6 +30,7 @@ import {
 } from './traitGates';
 import { mapScoped, partOf, playedEntityIds, scoped, scopedEntries, type OwnerId, type Scoped } from './scope';
 import { optionStatTraits } from './worldOptions';
+import { isTraitStatRow, traitStatRows } from '@/lib/traitRows';
 
 /** What a trait's last switch actually moved: record key → stat id → value delta, keyed as `recordKey` and
  *  `ownStatsRecordKey` (lib/ownedTraitState) spell it. */
@@ -131,7 +132,7 @@ const ownStatIds = (state: Pick<TraitForceState, 'entityStats'>, ownerId: string
 
 /** The trait with only the stat changes and toggles `keep` accepts; the same trait when it accepts all. */
 function withStatRows(trait: Trait, keep: (row: StatRow) => boolean): Trait {
-  const modifiers = trait.modifiers.filter(keep);
+  const modifiers = trait.modifiers.filter((row) => !isTraitStatRow(row) || keep(row));
   const statToggles = trait.statToggles?.filter(keep);
   if (modifiers.length === trait.modifiers.length && statToggles?.length === trait.statToggles?.length) return trait;
   return { ...trait, modifiers, ...(statToggles ? { statToggles } : {}) };
@@ -213,7 +214,7 @@ const keyedStatTraits = (state: TraitForceState, world: TraitWorld): [string, Tr
 
 /** Summed trait contributions to one stat, per axis: the traits' rows through the Modifier delta. */
 function traitContributions(statId: string, traits: readonly Trait[]) {
-  const delta = addBoundDeltas(new Map(), traits.flatMap((trait) => trait.modifiers.filter((row) => row.statId === statId))).get(statId);
+  const delta = addBoundDeltas(new Map(), traits.flatMap((trait) => traitStatRows(trait).filter((row) => row.statId === statId))).get(statId);
   return { min: delta?.min ?? 0, max: delta?.max ?? 0, regen: delta?.regen ?? 0 };
 }
 
@@ -372,7 +373,7 @@ export function recoverStatBases(stats: PlayerStat[], active: readonly Trait[]):
 
 /** Summed value-row deltas per stat id — accumulated before any clamp, so two rows on one stat give the same
  *  result whichever order the author wrote them in. */
-function valueDeltas(rows: readonly TraitRow[]): Map<string, number> {
+function valueDeltas(rows: readonly TraitStatRow[]): Map<string, number> {
   const out = new Map<string, number>();
   for (const row of rows) {
     if (row.facet !== 'value') continue;
@@ -409,7 +410,7 @@ export function settleValues(
 
 /** `stats` with the starting rows of `sources` added under bounds derived from `active`, as a trait's apply. */
 const withStartingRows = (stats: PlayerStat[], sources: readonly Trait[], active: readonly Trait[]): PlayerStat[] =>
-  settleValues(stats, deriveEffectiveStats(stats, active), valueDeltas(sources.flatMap((s) => s.modifiers)), true);
+  settleValues(stats, deriveEffectiveStats(stats, active), valueDeltas(sources.flatMap(traitStatRows)), true);
 
 /** `state` with the Option values' starting rows applied once, at a game's start. No record is kept, since
  *  nothing ever reverses them. */
@@ -497,8 +498,8 @@ function settleSwitch(
   const deltas = reversing
     ? negated(Object.entries(record))
     : on
-      ? valueDeltas(trait.modifiers)
-      : negated(valueDeltas(trait.modifiers));
+      ? valueDeltas(traitStatRows(trait))
+      : negated(valueDeltas(traitStatRows(trait)));
   const next = settleValues(stats, derived, deltas, !reversing && on);
   // Recorded even when nothing moved: an empty record is the statement "this switch moved nothing", which is
   // exactly what stops a bound-swallowed penalty from paying out on the way off. Absent means unrecorded.
@@ -513,7 +514,7 @@ function moveStats(state: TraitRuntimeState, trait: Trait, on: boolean, key: str
 
 /** Whether any of the trait's rows names one of `stats`. */
 const changesAny = (trait: Trait, stats: readonly PlayerStat[]): boolean =>
-  trait.modifiers.some((row) => stats.some((s) => s.id === row.statId));
+  traitStatRows(trait).some((row) => stats.some((s) => s.id === row.statId));
 
 /** {@link settleSwitch} on an entity's own stats, its lists already moved; the same state when the entity
  *  holds no stats, or the trait changes none of them and has nothing to reverse. */
@@ -782,7 +783,7 @@ export type OwnRowsOut = NonNullable<GateInput['statsWithout']>;
 
 /** The ids a trait's rows and its record name. */
 const touchedIds = (trait: Trait, record: Record<string, number> | undefined): Set<string> =>
-  new Set([...trait.modifiers.map((row) => row.statId), ...(trait.statToggles ?? []).map((t) => t.statId), ...Object.keys(record ?? {})]);
+  new Set([...traitStatRows(trait).map((row) => row.statId), ...(trait.statToggles ?? []).map((t) => t.statId), ...Object.keys(record ?? {})]);
 
 /** One scope's stats read twice: under every source in force, and with one trait left out, whose record moved them. */
 interface ScopeWithout {

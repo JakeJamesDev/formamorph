@@ -9,6 +9,7 @@ import { executeStatCode, type SandboxEntity } from './statCodeExecutor';
 import { statCodeNamed } from './statCodeNames';
 import { runRules } from './testBench/rules';
 import type { Entity, Stat, World } from '@/types';
+import { isTraitStatRow } from '@/lib/traitRows';
 import { codeAt } from '@/test/scriptFixtures';
 
 const raws = import.meta.glob<string>('@/defaultworlds/*.json', { query: '?raw', import: 'default', eager: true });
@@ -66,7 +67,7 @@ describe.each(OWNING)('the %s world', (id) => {
     };
     for (const owner of owners) {
       const ids = new Set(reachable(owner.entity).map((s) => s.id));
-      const rows = owner.traits.flatMap((t) => (t.modifiers ?? []).map((c) => ({ trait: t.name, statId: c.statId })));
+      const rows = owner.traits.flatMap((t) => (t.modifiers ?? []).filter(isTraitStatRow).map((c) => ({ trait: t.name, statId: c.statId })));
       const dead = rows.filter((row) => !ids.has(row.statId)).map((row) => `${row.trait}: ${row.statId}`);
       expect(dead, owner.id).toEqual([]);
     }
@@ -112,7 +113,7 @@ describe.each(LOOSE_ROWS)('the %s world: %s', (id, traitName, statName) => {
     const persona = customPersona(world);
     const loose = world.stats.find((s) => s.name === statName)!;
     const trait = persona.traits?.find((t) => t.name === traitName);
-    expect(trait?.modifiers.some((c) => c.statId === loose.id)).toBe(true);
+    expect(trait?.modifiers.some((c) => c.kind === 'stat' && c.statId === loose.id)).toBe(true);
     expect(resolvedEntityStats(statWorld(world), persona).some((s) => s.id === loose.id)).toBe(false);
   });
 });

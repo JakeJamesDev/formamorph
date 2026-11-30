@@ -8,7 +8,7 @@ import { resolvedEntityStats } from '@/lib/statLinks';
 import { itemTraitOptions } from '@/lib/items';
 import { TURN_TIME_UNITS, joinTurnHours, splitTurnHours, type TurnTimeUnit } from '@/lib/gameClock';
 import { useRuleSource } from '@/contexts/RuleSourceContext';
-import type { ItemEffectDuration, ItemStatFacet, Stat, Trait } from '@/types';
+import type { BodyPick, ItemEffectDuration, ItemStatFacet, Stat, Trait } from '@/types';
 
 const FACETS: { value: ItemStatFacet; label: string }[] = [
   { value: 'value', label: 'Value' },
@@ -182,6 +182,27 @@ export function TraitSelect({ traitId, onChange, frame }: { traitId: string; onC
             {owner.traits.map((t) => <SelectItem key={t.id} value={t.id}>{label(t.name)}</SelectItem>)}
           </SelectGroup>
         ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+const NONE_BODY = 'none:';
+
+/** A Body picker: None, then the world's Bodies. */
+export function BodySelect({ pick, onChange, frame, disabled }: {
+  pick: BodyPick | undefined; onChange: (pick: BodyPick) => void; frame: ReturnType<typeof fieldFrame>; disabled?: boolean;
+}) {
+  const { bodies, placeholders } = useGameData();
+  const value = pick ? (pick.kind === 'none' ? NONE_BODY : pick.id) : '';
+  return (
+    <Select value={value || undefined} onValueChange={(v) => onChange(v === NONE_BODY ? { kind: 'none' } : { kind: 'body', id: v })} disabled={disabled}>
+      <SelectTrigger className="w-44" aria-label="Body" {...frame}>
+        <SelectValue placeholder="Select Body" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={NONE_BODY}>None</SelectItem>
+        {bodies.map((body) => <SelectItem key={body.id} value={body.id}>{labelPlaceholders(body.name, placeholders)}</SelectItem>)}
       </SelectContent>
     </Select>
   );

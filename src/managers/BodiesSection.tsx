@@ -32,7 +32,7 @@ const ENTRY_LIST_MODIFIERS = [restrictToVerticalAxis, restrictToParentElement];
 
 /** The world's Bodies in order, as expandable rows: a name, a layout and slot entries with a capacity. The first is the Default. */
 const BodiesSection = () => {
-  const { bodies, setBodies, removeBody, slots, entities, traits } = useGameData();
+  const { bodies, setBodies, removeBody, slots, entities, traits, items, effects } = useGameData();
   const [pending, setPending] = useState<{ body: Body; text: string } | null>(null);
   const collapse = useCardCollapse(bodies.map((b) => b.id));
   const [snap, setSnap] = useBodyLayoutSnap();
@@ -41,7 +41,7 @@ const BodiesSection = () => {
   const add = () => setBodies([...bodies, newBody(randomUUID(), 'New Body')]);
   const duplicate = (body: Body) => setBodies(duplicateAfter(bodies, body.id, copyWithFreshRolls).list);
   const askRemove = (body: Body) => {
-    const text = bodyUsedBy(entities, traits, body.id);
+    const text = bodyUsedBy(entities, traits, body.id, items, effects);
     if (text) setPending({ body, text });
     else removeBody(body.id);
   };

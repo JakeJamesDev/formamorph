@@ -46,6 +46,7 @@ vi.mock('@/contexts/GameDataContext', () => {
     entities: [],
     locations: store.locations,
     placeholders: WORLD,
+    effects: [], effectGroups: [],
     bodies: [{ id: 'humanoid', name: 'Humanoid', entries: [] }, { id: 'wolf', name: 'Wolf', entries: [] }],
     updateTrait: (next: Trait) => {
       store.writes.push(next);
@@ -96,21 +97,23 @@ beforeEach(() => {
 });
 
 describe('the Body row', () => {
-  it('adds a blank row, picks a Body from None and the world Bodies, and removes the row', async () => {
+  const bodyRows = () => store.trait.modifiers.filter((row) => row.kind === 'body');
+  it('adds one blank row to the rows list, picks a Body from None and the world Bodies, and removes the row', async () => {
     const user = userEvent.setup();
-    renderManager('appearance');
-    expect(screen.getByRole('button', { name: 'About Body' })).toBeInTheDocument();
+    renderManager('stats');
     await user.click(screen.getByRole('button', { name: 'Add Body' }));
-    expect(store.trait.body).toEqual({});
+    expect(bodyRows()).toEqual([{ id: expect.any(String), kind: 'body' }]);
+    // One Body row per trait: the button goes once the row is there.
+    expect(screen.queryByRole('button', { name: 'Add Body' })).toBeNull();
     await user.click(screen.getByRole('combobox', { name: 'Body' }));
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['None', 'Humanoid', 'Wolf']);
     await user.click(screen.getByRole('option', { name: 'Wolf' }));
-    expect(store.trait.body).toEqual({ pick: { kind: 'body', id: 'wolf' } });
+    expect(bodyRows()).toMatchObject([{ kind: 'body', pick: { kind: 'body', id: 'wolf' } }]);
     await user.click(screen.getByRole('combobox', { name: 'Body' }));
     await user.click(screen.getByRole('option', { name: 'None' }));
-    expect(store.trait.body).toEqual({ pick: { kind: 'none' } });
+    expect(bodyRows()).toMatchObject([{ kind: 'body', pick: { kind: 'none' } }]);
     await user.click(screen.getByRole('button', { name: 'Remove Body' }));
-    expect(store.trait.body).toBeUndefined();
+    expect(bodyRows()).toEqual([]);
     expect(screen.getByRole('button', { name: 'Add Body' })).toBeInTheDocument();
   });
 });

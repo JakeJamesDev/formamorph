@@ -1,6 +1,6 @@
 /** Authored Effects: parsing a world file's list, a new Effect, and the item rows that name one. */
 import { randomUUID } from '@/lib/uuid';
-import type { Effect, EffectStatRow, EffectTraitRow, Item, ItemEffectDuration, Script } from '@/types';
+import type { Effect, EffectBodyRow, EffectStatRow, EffectTraitRow, Item, ItemEffectDuration, Script } from '@/types';
 
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
 const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
@@ -20,6 +20,14 @@ const parseStatRow = (raw: unknown): EffectStatRow[] =>
 
 const parseTraitRow = (raw: unknown): EffectTraitRow[] =>
   (isRecord(raw) && typeof raw.id === 'string' && typeof raw.traitId === 'string' ? [{ id: raw.id, traitId: raw.traitId }] : []);
+
+/** An Effect's Body row; a pick that is neither None nor a Body id leaves it blank. */
+const parseBodyRow = (raw: unknown): EffectBodyRow[] => {
+  if (!isRecord(raw) || typeof raw.id !== 'string') return [];
+  const pick = isRecord(raw.pick) && (raw.pick.kind === 'none' ? { kind: 'none' as const }
+    : raw.pick.kind === 'body' && typeof raw.pick.id === 'string' ? { kind: 'body' as const, id: raw.pick.id } : undefined);
+  return [{ id: raw.id, ...(pick && { pick }) }];
+};
 
 /** An Effect's Each Turn script from untrusted input; anything else is dropped. */
 const parseScript = (raw: unknown): Script[] =>
@@ -48,6 +56,7 @@ export const parseEffects = (raw: unknown): Effect[] => listOf(raw).flatMap((val
     duration: parseDuration(value.duration, NEW_EFFECT_DURATION),
     statRows: listOf(value.statRows).flatMap(parseStatRow),
     traitRows: listOf(value.traitRows).flatMap(parseTraitRow),
+    ...bodyRowsField(listOf(value.bodyRows).flatMap(parseBodyRow).slice(0, 1)),
     ...stackFields(value.stackMode, value.maxCopies),
     ...(value.perSource === true && { perSource: true as const }),
     ...(value.hidden === true && { hidden: true }),
@@ -60,6 +69,7 @@ export const parseEffects = (raw: unknown): Effect[] => listOf(raw).flatMap((val
 });
 
 const scriptsField = (scripts: Script[]): Pick<Effect, 'scripts'> => (scripts.length ? { scripts } : {});
+const bodyRowsField = (bodyRows: EffectBodyRow[]): Pick<Effect, 'bodyRows'> => (bodyRows.length ? { bodyRows } : {});
 
 /** `{ tags }` with each tag trimmed, blanks and repeats dropped; empty when none is left. */
 export function withTags(tags: readonly string[]): { tags?: string[] } {
@@ -84,7 +94,9 @@ export const blankEffect = (name = 'New Effect'): Effect =>
 /** An Effect copy with fresh row ids, so its rows never share an id with its source's. */
 export function remintEffectCopy(effect: Effect): Effect {
   const fresh = <T extends { id: string }>(rows: T[]) => rows.map((row) => ({ ...row, id: randomUUID() }));
-  return { ...effect, statRows: fresh(effect.statRows), traitRows: fresh(effect.traitRows) };
+  return {
+    ...effect, statRows: fresh(effect.statRows), traitRows: fresh(effect.traitRows), ...(effect.bodyRows && { bodyRows: fresh(effect.bodyRows) }),
+  };
 }
 
 /** `items` without the Apply Effect rows that apply `effectId`; the same array when none did. */

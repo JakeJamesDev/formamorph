@@ -239,7 +239,7 @@ describe('parseEntityCardData', () => {
     expect(parsed.traitLinks![0].overrides!.smite.modifiers)
       .toEqual({ value: [{ id: 'smite:0', kind: 'stat', statId: 'rage', facet: 'max', amount: 1, target: 'global' }], blueprint: [] });
     expect(parsed.traits![0].requires).toEqual([{ all: [{ kind: 'trait', id: 'w-brave', owner }] }]);
-    expect(parseEntityCardData(JSON.parse(JSON.stringify(buildEntityCardData(parsed)))).traits![0].modifiers[0].target).toBe('global');
+    expect(parseEntityCardData(JSON.parse(JSON.stringify(buildEntityCardData(parsed)))).traits![0].modifiers[0]).toMatchObject({ target: 'global' });
   });
 
   it('defaults a missing name', () => {

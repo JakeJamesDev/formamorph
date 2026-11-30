@@ -238,7 +238,7 @@ export const SURFACE_MAP: Partial<Record<SurfaceId, Required<DocTarget>>> = {
   'worldEditorStat.code': { page: 'World-Editor-Stats', anchor: 'scripts' },
   'worldEditorTrait.details': { page: 'World-Editor-Traits', anchor: 'the-panel' },
   'worldEditorTrait.availability': { page: 'World-Editor-Traits', anchor: 'availability' },
-  'worldEditorTrait.appearance': { page: 'World-Editor-Traits', anchor: 'body' },
+  'worldEditorTrait.appearance': { page: 'World-Editor-Traits', anchor: 'sliders' },
   'worldEditorTrait.stats': { page: 'World-Editor-Traits', anchor: 'stat-changes' },
   'worldEditorTrait.pins': { page: 'World-Editor-Traits', anchor: 'placeholder-pins' },
   'worldEditorTrait.scripts': { page: 'World-Editor-Traits', anchor: 'scripts' },

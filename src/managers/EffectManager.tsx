@@ -19,8 +19,8 @@ import { statCodeName } from '@/lib/statCodeNames';
 import { useRenameField } from '@/lib/useCodeRename';
 import { randomUUID } from '@/lib/uuid';
 import { effectPanelTabsFor, effectTabForField, type EffectPanelTab } from '@/views/effectPanelTabs';
-import type { Effect, EffectStackMode, EffectStatRow, EffectTraitRow, FocusFieldHint } from '@/types';
-import { AmountInput, DurationField, FacetSelect, StatSelect, TraitSelect } from './ItemEffectsFields';
+import type { Effect, EffectBodyRow, EffectStackMode, EffectStatRow, EffectTraitRow, FocusFieldHint } from '@/types';
+import { AmountInput, BodySelect, DurationField, FacetSelect, StatSelect, TraitSelect } from './ItemEffectsFields';
 import { EffectScripts } from './EffectScripts';
 
 const STACK_MODES: readonly { value: EffectStackMode; label: string; hint: string }[] = [
@@ -40,7 +40,7 @@ const EffectManager = ({ effect, tab, onTabChange, focusField }: {
   /** The search target the find bar just navigated to; its field's tab opens. */
   focusField?: FocusFieldHint | null;
 }) => {
-  const { effects, updateEffect: onChange, placeholders } = useGameData();
+  const { effects, updateEffect: onChange, placeholders, bodies } = useGameData();
   const { advanced } = useEditorMode();
 
   // Before the reveal, which is a timer behind this render: the field it looks for has to be mounting by then.
@@ -67,6 +67,11 @@ const EffectManager = ({ effect, tab, onTabChange, focusField }: {
   };
   const writeStats = (statRows: EffectStatRow[]) => onChange({ ...effect, statRows });
   const writeTraits = (traitRows: EffectTraitRow[]) => onChange({ ...effect, traitRows });
+  const bodyRows = effect.bodyRows ?? [];
+  const writeBodies = (next: EffectBodyRow[]) => {
+    const { bodyRows: _was, ...rest } = effect;
+    onChange(next.length ? { ...rest, bodyRows: next } : rest);
+  };
   const updateStat = (index: number, patch: Partial<EffectStatRow>) => writeStats(effect.statRows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
   const updateTrait = (index: number, patch: Partial<EffectTraitRow>) => writeTraits(effect.traitRows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
 
@@ -211,6 +216,21 @@ const EffectManager = ({ effect, tab, onTabChange, focusField }: {
             ))}
             <Button size="sm" onClick={() => writeTraits([...effect.traitRows, { id: randomUUID(), traitId: '' }])}>Add Trait</Button>
           </div>
+          {(bodies.length > 0 || bodyRows.length > 0) && (
+            <div className="space-y-2">
+              <Label>Body</Label>
+              <Hint>Sets the Body of whoever has it until it ends</Hint>
+              {bodyRows.map((row) => (
+                <div key={row.id} className="flex flex-wrap items-center gap-2">
+                  <BodySelect pick={row.pick} onChange={(pick) => writeBodies([{ ...row, pick }])} frame={fieldFrame('bodyRows', row.id, 'pick')} />
+                  <Button variant="ghost" size="icon" aria-label="Remove Body" onClick={() => writeBodies([])}>
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              ))}
+              {!bodyRows.length && <Button size="sm" onClick={() => writeBodies([{ id: randomUUID() }])}>Add Body</Button>}
+            </div>
+          )}
         </div>
       </PanelTabContent>
 

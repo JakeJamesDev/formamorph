@@ -1,6 +1,6 @@
 import { randomUUID } from "@/lib/uuid";
 import type {
-  World, SaveObject, Stat, StatGroup, GameState, Trait, TraitGroup, Entity, PlayerStat, Connection, ConnectionLeg, GameLocation, Placeholder, PlaceholderValue,
+  BodyRuntime, BodySourceOn, BodyTraitOn, World, SaveObject, Stat, StatGroup, GameState, Trait, TraitGroup, Entity, PlayerStat, Connection, ConnectionLeg, GameLocation, Placeholder, PlaceholderValue,
   Opening, TraitRequirement, EntityStart, ScheduleRow, Traversable, SavedAppliedValues,
 } from '@/types';
 import { PLAYER_START } from '@/types';
@@ -1013,6 +1013,19 @@ export function migrateLegacySaveState(state: GameState): GameState {
   return migrateSnapshotAiMax(migrateSnapshotTraitRows(migrateSnapshotScripts(next)));
 }
 
+/** A snapshot's Body state as a save before Body Modifiers stores it. */
+type PreModifierBodies = Omit<BodyRuntime, 'sourcesOn'> & { traitsOn?: BodyTraitOn[]; sourcesOn?: BodySourceOn[] };
+
+/** A snapshot's `bodies.traitsOn` as trait entries of `bodies.sourcesOn`, in the same order. Idempotent. */
+function migrateSnapshotBodySources(state: GameState): GameState {
+  const bodies = state.bodies as PreModifierBodies | undefined;
+  if (!bodies || !('traitsOn' in bodies)) return state;
+  const { traitsOn, ...rest } = bodies;
+  const traits = (traitsOn ?? []).map((on): BodySourceOn => ({ kind: 'trait', ownerId: on.ownerId, traitId: on.traitId }));
+  const sourcesOn = [...traits, ...(rest.sourcesOn ?? [])];
+  return { ...state, bodies: { ...rest, ...(sourcesOn.length && { sourcesOn }) } };
+}
+
 /** Drop a snapshot's own `fullMessageHistory` copy — the canonical history lives once at
  *  `SaveObject.messageHistory`. Returns the same reference when there's nothing to strip (idempotent). */
 export function stripSnapshotHistory(state: GameState): GameState {
@@ -1154,8 +1167,11 @@ export function migrateSnapshotAiMax(state: GameState): GameState {
 type PreModifierTraitSnapshot = GameState & { appliedTraitValues?: SavedAppliedValues };
 
 /** A snapshot with its saved traits' Stat Changes as Modifier rows, its discovered entities' too, and its trait
- *  records as trait copies in the Modifier ledger. The same snapshot when none needs it. Idempotent. */
-export function migrateSnapshotTraitRows(state: GameState): GameState {
+ *  records as trait copies in the Modifier ledger, and its Body trait order as Body sources. The same snapshot when
+ *  none needs it. Idempotent. */
+export const migrateSnapshotTraitRows = (state: GameState): GameState => migrateSnapshotBodySources(migrateSnapshotModifierRows(state));
+
+function migrateSnapshotModifierRows(state: GameState): GameState {
   const { appliedTraitValues: saved, ...rest }: PreModifierTraitSnapshot = state;
   const globalTraits = migrateTraitListRows(state.globalTraits);
   const discoveredEntities = state.discoveredEntities && mapList((d) => withField(d, 'entity', migrateEntityTraitRows))(state.discoveredEntities) as GameState['discoveredEntities'];

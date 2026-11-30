@@ -1422,7 +1422,7 @@ describe('migrateWorld — global scope (Q5, Q19)', () => {
     ]);
     expect(world.traits[0].statToggles).toEqual([{ statId: 'rage', enabled: true, target: 'global' }]);
     const [mira2] = world.entities;
-    expect(mira2.traits![0].modifiers[0].target).toBe('global');
+    expect(mira2.traits![0].modifiers[0]).toMatchObject({ target: 'global' });
     const linkRow = { id: 'smite:0', kind: 'stat', statId: 'rage', facet: 'regen', amount: 3, target: 'global' };
     expect(mira2.traitLinks![0].overrides!.smite.modifiers).toEqual({ value: [linkRow], blueprint: [linkRow] });
     expect(JSON.stringify(world)).not.toContain('"player"');

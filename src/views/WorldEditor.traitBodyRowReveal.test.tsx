@@ -4,8 +4,9 @@ import { benchEditorWorld, openEditorTab, openTraitFieldsTab, renderWorldEditorB
 import { frames } from '@/test/landing';
 import { reloadTourProgress } from '@/lib/authoringTour/progress';
 import type { World } from '@/types';
+import { bodyFixture } from '@/test/bodyFixture';
 
-/** Undoing a trait's Body edit reopens the Appearance tab the edit was made on. */
+/** Undoing a trait's Body row edit reopens the Stats tab the edit was made on. */
 
 vi.mock('../services/WorldStorageService', () => ({
   default: {
@@ -26,6 +27,7 @@ vi.mock('react-toastify', () => ({
 
 const WORLD: World = benchEditorWorld({
   traits: [{ id: 't-calm', name: 'Calm', modifiers: [], groupId: null, order: 0 }],
+  bodies: [bodyFixture({ id: 'wolf', name: 'Wolf', entries: [] })],
 } as Partial<World>);
 
 const step = (action: () => void | Promise<void>) => act(async () => {
@@ -41,20 +43,20 @@ beforeEach(() => {
 });
 
 describe('the trait panel after an undo', () => {
-  it('opens Appearance for a Body edit made there, from another tab', async () => {
+  it('opens Stats for a Body row added there, from another tab', async () => {
     const { ctx } = renderWorldEditorBench(WORLD, 'advanced');
     openEditorTab(/Traits/);
     fireEvent.click(screen.getAllByText('Calm', { exact: true })[0]);
-    openTraitFieldsTab('Appearance');
+    openTraitFieldsTab('Stats');
     await step(() => { fireEvent.click(screen.getByRole('button', { name: 'Add Body' })); });
-    expect(ctx().traits[0].body).toEqual({});
+    expect(ctx().traits[0].modifiers).toEqual([{ id: expect.any(String), kind: 'body' }]);
 
     openTraitFieldsTab('Details');
     expect(within(traitStrip()).getByRole('tab', { name: 'Details' })).toHaveAttribute('aria-selected', 'true');
     await step(() => { fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true }); });
     await frames(2);
 
-    expect(ctx().traits[0].body).toBeUndefined();
-    expect(within(traitStrip()).getByRole('tab', { name: 'Appearance' })).toHaveAttribute('aria-selected', 'true');
+    expect(ctx().traits[0].modifiers).toEqual([]);
+    expect(within(traitStrip()).getByRole('tab', { name: 'Stats' })).toHaveAttribute('aria-selected', 'true');
   });
 });

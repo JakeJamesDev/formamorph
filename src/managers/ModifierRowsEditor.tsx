@@ -7,25 +7,26 @@ import { fieldFrame } from '@/lib/historyField';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { randomUUID } from '@/lib/uuid';
 import { effectsInTabOrder } from '@/lib/effectGroupTree';
-import type { EffectModifierRow, ModifierRow, StatModifierRow, TraitModifierRow } from '@/types';
-import { AmountInput, DurationField, FacetSelect, PowerInput, StatSelect, TraitSelect } from './ItemEffectsFields';
+import type { BodyModifierRow, EffectModifierRow, ModifierRow, StatModifierRow, TraitModifierRow } from '@/types';
+import { AmountInput, BodySelect, DurationField, FacetSelect, PowerInput, StatSelect, TraitSelect } from './ItemEffectsFields';
 
 /** The field list a row's history frames sit under. */
 const FIELD = 'modifiers';
 
-const REMOVE_LABEL = { stat: 'Remove Stat', trait: 'Remove Trait', effect: 'Remove Effect' } as const;
+const REMOVE_LABEL = { stat: 'Remove Stat', trait: 'Remove Trait', effect: 'Remove Effect', body: 'Remove Body' } as const;
 
-const ALL_KINDS: readonly ModifierRow['kind'][] = ['stat', 'trait', 'effect'];
+const ALL_KINDS: readonly ModifierRow['kind'][] = ['stat', 'trait', 'effect', 'body'];
 
 /** A new row of `kind`, before its source adds its own fields. */
 const blankRow = (kind: ModifierRow['kind'], effectId: string): ModifierRow => {
   const id = randomUUID();
   if (kind === 'stat') return { id, kind, statId: '', facet: 'value', amount: 0 };
   if (kind === 'trait') return { id, kind, traitId: '' };
+  if (kind === 'body') return { id, kind };
   return { id, kind, effectId };
 };
 
-/** One list of Modifier rows: stat changes, traits and Apply Effects, each with its fields. `once` shows the duration
+/** One list of Modifier rows: stat changes, traits, Apply Effects and one Body, each with its fields. `once` shows the duration
  *  of rows that act once; `adopt` gives a new row its source's own fields; `kinds` are the rows the list offers.
  *  `statPicker` replaces a stat row's stat Select. Items and traits share it. */
 export function ModifierRowsEditor<T extends ModifierRow>({ rows, onChange, once, adopt, kinds = ALL_KINDS, statPicker }: {
@@ -36,7 +37,7 @@ export function ModifierRowsEditor<T extends ModifierRow>({ rows, onChange, once
   kinds?: readonly ModifierRow['kind'][];
   statPicker?: (row: T & StatModifierRow, onPick: (row: T & StatModifierRow) => void, frame: ReturnType<typeof fieldFrame>) => ReactNode;
 }) {
-  const { effects, effectGroups, placeholders } = useGameData();
+  const { effects, effectGroups, placeholders, bodies } = useGameData();
   const listed = effectsInTabOrder(effectGroups, effects);
   const named = new Map(effects.map((effect) => [effect.id, effect]));
   const label = (name: string) => labelPlaceholders(name, placeholders);
@@ -50,7 +51,7 @@ export function ModifierRowsEditor<T extends ModifierRow>({ rows, onChange, once
   };
 
   /** A plain row's duration, Instant or story time, where the row acts once. */
-  const plainDuration = (row: T & (StatModifierRow | TraitModifierRow), index: number) => once && (
+  const plainDuration = (row: T & (StatModifierRow | TraitModifierRow | BodyModifierRow), index: number) => once && (
     <DurationField
       plain value={row.duration} frame={fieldFrame(FIELD, row.id, 'duration')}
       onChange={(duration) => update(index, withDuration(row, duration?.kind === 'time' ? duration : undefined))}
@@ -69,6 +70,12 @@ export function ModifierRowsEditor<T extends ModifierRow>({ rows, onChange, once
   const traitRow = (row: T & TraitModifierRow, index: number) => (
     <>
       <TraitSelect traitId={row.traitId} onChange={(traitId) => update(index, { ...row, traitId })} frame={fieldFrame(FIELD, row.id, 'traitId')} />
+      {plainDuration(row, index)}
+    </>
+  );
+  const bodyRow = (row: T & BodyModifierRow, index: number) => (
+    <>
+      <BodySelect pick={row.pick} onChange={(pick) => update(index, { ...row, pick })} frame={fieldFrame(FIELD, row.id, 'pick')} />
       {plainDuration(row, index)}
     </>
   );
@@ -105,6 +112,7 @@ export function ModifierRowsEditor<T extends ModifierRow>({ rows, onChange, once
           {row.kind === 'stat' && statRow(row as T & StatModifierRow, index)}
           {row.kind === 'trait' && traitRow(row as T & TraitModifierRow, index)}
           {row.kind === 'effect' && effectRow(row as T & EffectModifierRow, index)}
+          {row.kind === 'body' && bodyRow(row as T & BodyModifierRow, index)}
           <Button variant="ghost" size="icon" aria-label={REMOVE_LABEL[row.kind]} onClick={() => remove(index)}>
             <Trash2 className="h-4 w-4" />
           </Button>
@@ -114,6 +122,7 @@ export function ModifierRowsEditor<T extends ModifierRow>({ rows, onChange, once
         {kinds.includes('stat') && <Button size="sm" onClick={() => add('stat')}>Add Stat</Button>}
         {kinds.includes('trait') && <Button size="sm" onClick={() => add('trait')}>Add Trait</Button>}
         {kinds.includes('effect') && <Button size="sm" onClick={() => add('effect')} disabled={!effects.length}>Add Effect</Button>}
+        {kinds.includes('body') && bodies.length > 0 && !rows.some((row) => row.kind === 'body') && <Button size="sm" onClick={() => add('body')}>Add Body</Button>}
       </div>
     </div>
   );

@@ -74,8 +74,8 @@ Select a trait to open its panel.
 |---|---|---|
 | **Details** | **Name** and the two descriptions | Simple and Advanced |
 | **Availability** | **Mode**, **Starts**, **In Game** and [**Requires**](#requirements) | Simple and Advanced |
-| **Stats** | **Stat Changes** and **Stat Availability** in Advanced mode | Simple and Advanced |
-| **Appearance** | [**Body**](#body), [**Sliders**](#sliders) and [**Colors**](#colors) | Simple and Advanced |
+| **Stats** | **Changes**, with stat rows and a [**Body**](#body) row, and **Stat Availability** in Advanced mode | Simple and Advanced |
+| **Appearance** | [**Sliders**](#sliders) and [**Colors**](#colors) | Simple and Advanced |
 | **Pins** | **Placeholder Pins** | Advanced only |
 | **Scripts** | [Scripts](#scripts) | Advanced only |
 
@@ -150,19 +150,21 @@ A disabled stat isn't shown to the player or sent to the AI. Its Regen and scrip
 
 ## Body
 <!-- keywords: transformation, wolf form, change shape, equipment slots, lose slots, unequip on transform, curse body -->
-<!-- route: worldEditorTrait.appearance -->
+<!-- route: worldEditorTrait.stats -->
 
 A Body row changes which equipment slots the trait's owner has while the trait is active. For example, a *Wolf Form* trait sets the Body to *Wolf*, which has no hand slots.
 
-- Select **Add Body**, then pick a Body in the menu. **None** leaves no slots at all.
+- On the **Stats** tab, select **Add Body**, then pick a Body in the menu. **None** leaves no slots at all.
+- A trait has one Body row. **Add Body** shows when the world has a Body.
 - A world trait changes the player. An entity's own trait changes that entity.
 - Items in a slot the new Body lacks come off and stay in the inventory. Where a slot holds fewer items, the item equipped last comes off first.
 - The game log shows the change, such as *Body: Wolf. Unequipped Iron Helm*.
 
-When two active traits set a Body, the one switched on last wins. When it switches off, the one before it takes over. With none left, the Body goes back to the one the owner started with.
+Items and [Effects](World-Editor-Effects) can have Body rows too. When several set a Body, the newest one wins: the trait switched on last, the item equipped or picked up last, or the Effect applied last. When it ends, the one before it takes over. With none left, the Body goes back to the one the owner started with.
 
 ## Sliders
 <!-- keywords: elf ears, ear shape, trait changes avatar, set slider, lock slider, race look, head features trait -->
+<!-- route: worldEditorTrait.appearance -->
 
 **Sliders** set the [Avatar's](Avatars#in-the-game) sliders while the trait is active. For example, an *Elf* trait sets Ear Shape to 1, and a *Human* trait sets it to 0.
 

@@ -4,9 +4,8 @@
  * whose owner's Body no longer holds it, unequips and its effects reverse (Q12, Q48); the passes repeat to a
  * fixed point under a cap (Q66). Pure.
  */
-import {
-  bodyInForce, bodyMisfits, nextTraitsOn, slotOwnerKey, traitBodyPicks, type BodyWorld, type SlotOwner, type TraitBodyPicks,
-} from '@/lib/bodies';
+import { bodyInForce, bodyMisfits, slotOwnerKey, type BodyPicks, type BodyWorld, type SlotOwner } from '@/lib/bodies';
+import { activeBodySources, bodyPicksOf, effectBodyPick, holderBodyKey, nextSourcesOn } from '@/lib/bodySources';
 import { itemRuleStates } from '@/lib/imageVisibility';
 import { instanceSighting, sameWhere, seenItemName, storedSighting, type SourceSighting } from '@/lib/items';
 import { inAuthoredOrder, isHidden, traitOrderIndex } from '@/lib/traitEffects';
@@ -22,7 +21,7 @@ import {
   type RowApplication,
 } from '@/lib/modifierSettle';
 import type {
-  Body, BodyRuntime, BodyTraitOn, Effect, ModifierLedger, EntityStatValues, Item, ItemInstance, ItemInstanceWhere, ItemEffectLedger, ItemTiming, PersonaRef, Slot,
+  Body, BodyModifierRow, BodyPick, BodyRuntime, BodySourceOn, BodyTraitOn, Effect, ModifierLedger, EntityStatValues, Item, ItemInstance, ItemInstanceWhere, ItemEffectLedger, ItemTiming, PersonaRef, Slot,
   StatModifierRow, Trait, TraitModifierRow,
 } from '@/types';
 import type { StoredSighting } from '@/lib/items';
@@ -50,7 +49,7 @@ export interface InventorySettleState {
   /** The Body state before the change. Absent ⇒ none. */
   bodies?: BodyRuntime;
   /** Base Bodies a script wrote since `bodies`, by owner key. They replace the owner's base and settle with the rest. */
-  baseWrites?: TraitBodyPicks;
+  baseWrites?: BodyPicks;
   /** The Item Instances a Body took off earlier in a script chain, which this settle's Body line names too. */
   chainOff?: readonly ItemInstance[];
 }
@@ -77,7 +76,7 @@ export interface InventorySettleWorld {
   quietUnequips?: boolean;
 }
 
-export type SettleBodies = Omit<BodyWorld, 'traitPicks' | 'basePicks'> & { slots?: readonly Slot[] };
+export type SettleBodies = Omit<BodyWorld, 'modifierPicks' | 'basePicks'> & { slots?: readonly Slot[] };
 
 export interface InventorySettleResult {
   instances: readonly ItemInstance[];
@@ -102,12 +101,16 @@ export interface InventorySettleResult {
 /** One item's rows of one When acting once on a holder. */
 interface Act {
   holderId: string;
+  /** The owner key whose base Body an Instant Body row writes. Null = an owner with no Body. */
+  bodyOwner: string | null;
   item: Item;
   when: Extract<ItemTiming, 'used' | 'firstObtain'>;
   sighting: StoredSighting;
 }
 
 interface Pass {
+  /** The base Bodies Instant Body rows wrote, by owner key. */
+  bodyWrites: Record<string, BodyPick>;
   traits: TraitRuntimeState;
   ledger: ItemEffectLedger;
   modifiers: ModifierLedger;
@@ -139,12 +142,16 @@ function reader(world: InventorySettleWorld) {
     for (const [key, source] of grantsOf(instances, traitWorld(instances), ledger).sources) lastSources.set(key, source);
   };
   const ownerOf = (where: ItemInstanceWhere, entityStats: EntityStatValues) => statOwnerOf(where, { persona, entities: world.entities }, entityStats);
+  const played = persona ? playedEntityIds(persona, world.entities) : [];
+  /** The owner key a `where`'s Body goes by, the played entities' the played Persona's. */
+  const bodyOwnerOf = (where: ItemInstanceWhere): string | null =>
+    (where.kind === 'location' ? null : where.kind === 'you' || played.includes(where.id) ? '' : where.id);
   /** The rows `itemUses` start, After Use rows on each use's stat owner, then `firsts`' First Obtain rows. */
   const actsOf = (itemUses: readonly ItemUse[], firsts: readonly Act[], entityStats: EntityStatValues): Act[] => [
     ...itemUses.flatMap((use) => {
       const holderId = ownerOf(use.where, entityStats);
       const item = items.get(use.itemId);
-      return holderId === null || !item ? [] : [{ holderId, item, when: 'used' as const, sighting: storedSighting(use) }];
+      return holderId === null || !item ? [] : [{ holderId, bodyOwner: bodyOwnerOf(use.where), item, when: 'used' as const, sighting: storedSighting(use) }];
     }),
     ...firsts,
   ];
@@ -156,12 +163,26 @@ function reader(world: InventorySettleWorld) {
       ...(row.power !== undefined && { power: row.power }),
     }]));
   });
-  /** The plain stat and trait rows `acts` start, Instant or timed. */
+  /** The plain stat and trait rows `acts` start, Instant or timed, and their timed Body rows. */
   const rowApplicationsOf = (acts: readonly Act[], timed: boolean): RowApplication[] => acts.flatMap(({ holderId, item, when, sighting }) => {
-    const rows = item.modifiers.filter((row): row is (StatModifierRow | TraitModifierRow) & { when: ItemTiming } =>
-      row.when === when && (row.kind === 'stat' || row.kind === 'trait') && (plainHours(row) !== null) === timed);
+    const rows = item.modifiers.filter((row): row is (StatModifierRow | TraitModifierRow | BodyModifierRow) & { when: ItemTiming } =>
+      row.when === when && (row.kind === 'stat' || row.kind === 'trait' || (row.kind === 'body' && !!row.pick && timed)) && (plainHours(row) !== null) === timed);
     return rows.length ? [{ holderId, itemId: item.id, rows, sighting }] : [];
   });
+  /** The base Bodies written for good, in order: `acts`' Instant Body rows, then Instant Effects' Body rows. */
+  const bodyWritesOf = (acts: readonly Act[], applied: readonly EffectApplication[]): Record<string, BodyPick> => {
+    const out: Record<string, BodyPick> = {};
+    for (const { bodyOwner, item, when } of acts) {
+      if (bodyOwner === null) continue;
+      for (const row of item.modifiers) if (row.when === when && row.kind === 'body' && row.pick && plainHours(row) === null) out[bodyOwner] = row.pick;
+    }
+    for (const application of applied) {
+      const effect = world.effects?.find((one) => one.id === application.effectId);
+      const pick = effectBodyPick(effect);
+      if (effect && pick && (application.duration ?? effect.duration).kind === 'instant') out[holderBodyKey(application.holderId, played)] = pick;
+    }
+    return out;
+  };
   /** Each owner's first Item Instance of an item with First Obtain rows, which those rows start once (Q4). An owner with no
    *  stats yet, such as `you` before a persona, keeps its First Obtain for later. */
   const firstObtainsOf = (instances: readonly ItemInstance[], done: Readonly<Record<string, readonly string[]>>, entityStats: EntityStatValues) => {
@@ -173,7 +194,7 @@ function reader(world: InventorySettleWorld) {
       const holderId = ownerOf(instance.where, entityStats);
       if (holderId === null || !entityStats[holderId] || firstObtained[holderId]?.includes(item.id)) continue;
       firstObtained[holderId] = [...firstObtained[holderId] ?? [], item.id];
-      firsts.push({ holderId, item, when: 'firstObtain', sighting: storedSighting(instanceSighting(instance)) });
+      firsts.push({ holderId, bodyOwner: bodyOwnerOf(instance.where), item, when: 'firstObtain', sighting: storedSighting(instanceSighting(instance)) });
     }
     return { firstObtained, firsts };
   };
@@ -209,13 +230,15 @@ function reader(world: InventorySettleWorld) {
     const statsBefore = state.traits.entityStats ?? {};
     const { firstObtained, firsts } = firstObtainsOf(effectInstances, state.ledger?.firstObtained ?? {}, statsBefore);
     const acts = actsOf(itemUses ?? [], firsts, statsBefore);
+    const applications = applicationsOf(acts);
+    const writes = codeWrites && writesOf(codeWrites, statsBefore);
     const wants = heldWants(effectInstances, { items: world.items, entities: world.entities, ...(persona && { persona }) }, statsBefore);
     const modifierWorld = { effects: world.effects, items: world.items };
     // The Effects and timed rows start first, so the grants and the bounds read the copies they start.
     const applied = settleModifiers(
       {
-        ledger: state.modifiers, entityStats: statsBefore, now, heldEffects: wants.heldEffects, applications: applicationsOf(acts),
-        rowApplications: rowApplicationsOf(acts, true), ...(codeWrites && { writes: writesOf(codeWrites, statsBefore) }),
+        ledger: state.modifiers, entityStats: statsBefore, now, heldEffects: wants.heldEffects, applications,
+        rowApplications: rowApplicationsOf(acts, true), ...(writes && { writes }),
       },
       modifierWorld, (id) => entityStatTraitsInForce(state.traits.ownedTraits, tw, id),
     );
@@ -239,6 +262,7 @@ function reader(world: InventorySettleWorld) {
     const moved = held.entityStats === (granted.state.entityStats ?? {}) ? granted.state : { ...granted.state, entityStats: held.entityStats };
     const settled = settleTraits(moved, tw, nameOf);
     return {
+      bodyWrites: bodyWritesOf(acts, [...applications, ...(writes ?? []).flatMap((write) => (write.kind === 'apply' ? [write] : []))]),
       traits: settled.state,
       ledger: {
         ...(Object.keys(firstObtained).length && { firstObtained }),
@@ -276,13 +300,19 @@ function traitLookup(world: TraitWorld, acquired: readonly Trait[]): (on: BodyTr
     : owners.get(on.ownerId)?.find((t) => t.id === on.traitId));
 }
 
-/** Each owner's winning trait Body pick under `traitsOn`. */
-const picksOf = (traitsOn: readonly BodyTraitOn[], world: TraitWorld, acquired: readonly Trait[], persona: PersonaRef | undefined) =>
-  traitBodyPicks(traitsOn, traitLookup(world, acquired), persona ? playedEntityIds(persona, world.entities) : []);
+/** Each owner's winning Body pick under `sourcesOn`. */
+const picksOf = (
+  sourcesOn: readonly BodySourceOn[], world: TraitWorld, acquired: readonly Trait[], persona: PersonaRef | undefined,
+  authored: Pick<InventorySettleWorld, 'items' | 'effects'>,
+) => bodyPicksOf(sourcesOn, {
+  traitOf: traitLookup(world, acquired), items: authored.items, effects: authored.effects,
+  played: persona ? playedEntityIds(persona, world.entities) : [],
+});
 
-/** Each owner's winning trait Body pick, as play reads it between settles. */
-export const traitPicksInPlay = (bodies: BodyRuntime, traits: TraitRuntimeState, world: TraitWorld): TraitBodyPicks =>
-  picksOf(bodies.traitsOn ?? [], world, traits.traits, world.persona);
+/** Each owner's winning Body pick, as play reads it between settles. */
+export const bodyPicksInPlay = (
+  bodies: BodyRuntime, traits: TraitRuntimeState, world: TraitWorld, authored: Pick<InventorySettleWorld, 'items' | 'effects'>,
+): BodyPicks => picksOf(bodies.sourcesOn ?? [], world, traits.traits, world.persona, authored);
 
 const unequipped = (instance: ItemInstance): ItemInstance => {
   const { equipped: _off, ...rest } = instance;
@@ -300,11 +330,11 @@ export function settleInventory(state: InventorySettleState, world: InventorySet
   if (state.previous) read.remember(state.previous, state.ledger);
   const persona = world.persona ?? world.traits.persona;
   const globalOrder = traitOrderIndex(world.traits.traits, world.traits.groups);
-  const before = state.bodies?.traitsOn ?? [];
-  const baseBefore: TraitBodyPicks = state.bodies?.base ?? {};
-  const baseAfter: TraitBodyPicks = state.baseWrites ? { ...baseBefore, ...state.baseWrites } : baseBefore;
-  let traitsOn: readonly BodyTraitOn[] = before;
-  let picks: TraitBodyPicks = {};
+  const before = state.bodies?.sourcesOn ?? [];
+  const baseBefore: BodyPicks = state.bodies?.base ?? {};
+  let baseAfter: BodyPicks = state.baseWrites ? { ...baseBefore, ...state.baseWrites } : baseBefore;
+  let sourcesOn: readonly BodySourceOn[] = before;
+  let picks: BodyPicks = {};
   let instances = state.instances;
   let current: Omit<InventorySettleState, 'instances'> = state;
   const log: string[] = [];
@@ -318,16 +348,20 @@ export function settleInventory(state: InventorySettleState, world: InventorySet
   };
   for (let n = 1; ; n += 1) {
     const done = read.pass(current, instances, instances, n === 1 ? state.itemUses : undefined, n === 1 ? state.effectWrites : undefined);
-    current = { ...done, ...(state.now !== undefined && { now: state.now }) };
+    const { bodyWrites, ...passed } = done;
+    current = { ...passed, ...(state.now !== undefined && { now: state.now }) };
+    if (Object.keys(bodyWrites).length) baseAfter = { ...baseAfter, ...bodyWrites };
     log.push(...done.log);
     cascade.push(...done.cascade);
     cascadeNames.push(...done.cascadeNames);
     const tw: TraitWorld = { ...world.traits, itemInstances: instances };
     const scope = traitForceScope(current.traits, tw);
     // Global traits are held in acquisition order; a same-commit tie goes by tree order (Q40).
-    traitsOn = nextTraitsOn(traitsOn, { ...scope, global: inAuthoredOrder(scope.global, globalOrder) });
-    picks = picksOf(traitsOn, tw, current.traits.traits, persona);
-    const misfits = world.bodies ? bodyMisfits(instances, { ...world.bodies, items: world.items, traitPicks: picks, basePicks: baseAfter }, persona) : [];
+    sourcesOn = nextSourcesOn(sourcesOn, activeBodySources(
+      { traits: { ...scope, global: inAuthoredOrder(scope.global, globalOrder) }, instances, ledger: current.modifiers }, world,
+    ));
+    picks = picksOf(sourcesOn, tw, current.traits.traits, persona, world);
+    const misfits = world.bodies ? bodyMisfits(instances, { ...world.bodies, items: world.items, modifierPicks: picks, basePicks: baseAfter }, persona) : [];
     const failing = instances.filter((instance) => {
       if (!instance.equipped || misfits.includes(instance)) return false;
       const rows = read.requirementStates(current, instance, instances);
@@ -352,14 +386,14 @@ export function settleInventory(state: InventorySettleState, world: InventorySet
   const named = [...new Map([...stillOff, ...offByBody].map((instance) => [instance.id, instance])).values()];
   const bodyLog = world.bodies ? bodyChangeLog({
     world: world.bodies,
-    before: { picks: picksOf(before, world.traits, state.traits.traits, was), base: baseBefore, persona: was },
+    before: { picks: picksOf(before, world.traits, state.traits.traits, was, world), base: baseBefore, persona: was },
     after: { picks, base: baseAfter, persona },
     offByBody: named, instanceName: read.instanceName, resolve: world.resolve ?? same,
   }) : [];
-  const { traitsOn: _was, base: _base, ...rest } = state.bodies ?? {};
+  const { sourcesOn: _was, base: _base, ...rest } = state.bodies ?? {};
   const bodies: BodyRuntime = {
     ...rest,
-    ...(traitsOn.length ? { traitsOn: [...traitsOn] } : {}),
+    ...(sourcesOn.length ? { sourcesOn: [...sourcesOn] } : {}),
     ...(Object.keys(baseAfter).length ? { base: baseAfter } : {}),
   };
   return {
@@ -370,8 +404,8 @@ export function settleInventory(state: InventorySettleState, world: InventorySet
 
 interface BodyChange {
   world: SettleBodies;
-  before: { picks: TraitBodyPicks; base: TraitBodyPicks; persona: PersonaRef | undefined };
-  after: { picks: TraitBodyPicks; base: TraitBodyPicks; persona: PersonaRef | undefined };
+  before: { picks: BodyPicks; base: BodyPicks; persona: PersonaRef | undefined };
+  after: { picks: BodyPicks; base: BodyPicks; persona: PersonaRef | undefined };
   offByBody: readonly ItemInstance[];
   instanceName: (instance: ItemInstance) => string;
   resolve: (text: string) => string;
@@ -388,8 +422,8 @@ function bodyChangeLog(change: BodyChange): string[] {
   const owners: SlotOwner[] = [{ kind: 'you' }, ...[...entityIds].filter(Boolean).map((id) => ({ kind: 'entity' as const, id }))];
   const nameOf = (body: Body | undefined) => (body ? change.resolve(body.name) : 'None');
   return owners.flatMap((owner) => {
-    const was = bodyInForce({ ...world, traitPicks: before.picks, basePicks: before.base }, owner, before.persona);
-    const is = bodyInForce({ ...world, traitPicks: after.picks, basePicks: after.base }, owner, after.persona);
+    const was = bodyInForce({ ...world, modifierPicks: before.picks, basePicks: before.base }, owner, before.persona);
+    const is = bodyInForce({ ...world, modifierPicks: after.picks, basePicks: after.base }, owner, after.persona);
     if (was?.id === is?.id) return [];
     const key = slotOwnerKey(owner);
     const off = change.offByBody.filter((instance) => instance.where.kind !== 'location' && slotOwnerKey(instance.where) === key).map(change.instanceName);

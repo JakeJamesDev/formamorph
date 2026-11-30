@@ -18,10 +18,10 @@ vi.mock('@/components/prompt/PlaceholderField', () => ({
     <input aria-label={props.ariaLabel} value={props.value} readOnly={props.readOnly} onChange={() => {}} />,
 }));
 
-// The stat rows' editor reads the world's Effects; this world has none.
+// The rows' editor reads the world's Effects and Bodies; this world has none.
 vi.mock('@/contexts/GameDataContext', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/contexts/GameDataContext')>()),
-  useGameData: () => ({ effects: [], effectGroups: [], placeholders: [], stats: [], statGroups: [], entities: [] }),
+  useGameData: () => ({ effects: [], effectGroups: [], bodies: [], placeholders: [], stats: [], statGroups: [], entities: [] }),
 }));
 
 const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
@@ -165,7 +165,7 @@ describe('LinkedTraitManager', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add Stat' }));
     expect(seen.entities[0].traitLinks![0].overrides?.paladin?.modifiers)
       .toEqual({ value: [{ id: expect.any(String), kind: 'stat', statId: '', facet: 'value', amount: 0 }], blueprint: [] });
-    expect(screen.getByRole('button', { name: 'Reset Stat Changes' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reset Changes' })).toBeInTheDocument();
   });
 
   it('keeps Stat Availability read-only on a link', () => {

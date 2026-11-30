@@ -442,6 +442,8 @@ export interface ModifierCopy {
   power?: number;
   /** The holder that applied it. Absent = the world. */
   from?: string;
+  /** How many re-applications Refresh or Extend accepted. Absent = none. */
+  renewals?: number;
   /** Stat id → value delta it moved. Its end negates this. */
   values: Record<string, number>;
   /** The item whose use applied it. Absent = no item. */
@@ -456,17 +458,25 @@ export interface ModifierCopy {
  *  `GLOBAL_STATS_HOLDER` for the global stats. */
 export type ModifierLedger = Record<string, ModifierCopy[]>;
 
-/** One active trait with a Body pick: global (`ownerId` null) or an entity owner's. */
+/** One active trait with a Body pick or a look pin: global (`ownerId` null) or an entity owner's. */
 export interface BodyTraitOn {
   ownerId: string | null;
   traitId: string;
 }
 
+/** One Body or look source in force: a trait, an item's held Body row on the owner it holds for (by slot owner key),
+ *  or a Modifier copy with the Body it sets, kept so the Body before its end reads after the copy is gone.
+ *  `renewals` counts a copy's accepted re-applications, so one moves it last. */
+export type BodySourceOn =
+  | ({ kind: 'trait' } & BodyTraitOn)
+  | { kind: 'item'; owner: string; source: HeldItemSource; rowId: string }
+  | { kind: 'copy'; holderId: string; copyId: string; pick: BodyPick; renewals?: number };
+
 /** The Body state play keeps beyond the authored picks. */
 export interface BodyRuntime {
-  /** The active Body-setting traits, oldest switch-on first. The last one an owner holds wins (Q13). Absent ⇒ none. */
-  traitsOn?: BodyTraitOn[];
-  /** Each owner's base Body a script wrote, by owner key (the empty string is the played Persona). Absent ⇒ the authored picks. */
+  /** The Body and look sources in force, oldest first. The last one with a Body an owner holds wins. Absent ⇒ none. */
+  sourcesOn?: BodySourceOn[];
+  /** Each owner's base Body a script or an Instant row wrote, by owner key (the empty string is the played Persona). Absent ⇒ the authored picks. */
   base?: Record<string, BodyPick>;
 }
 

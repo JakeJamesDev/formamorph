@@ -16,7 +16,7 @@ import { faceName, storedSighting, type StoredSighting } from '@/lib/items';
 import { addBoundDeltas } from '@/lib/modifierDelta';
 import type {
   CodeBounds, Effect, HeldItemSource, ModifierCopy, ModifierLedger, EntityStatValues, Item, ItemEffectDuration, ItemStatFacet, PlayerStat,
-  StatModifierRow, Trait, TraitModifierRow,
+  BodyModifierRow, StatModifierRow, Trait, TraitModifierRow,
 } from '@/types';
 
 /** One application of an Effect to a holder. */
@@ -33,12 +33,12 @@ export interface EffectApplication {
   source?: CopySource;
 }
 
-/** One item's plain stat and trait rows acting once on a holder: Instant rows act for good, timed rows start a copy
- *  each. Instant trait rows are the grants' to hold. */
+/** One item's plain rows acting once on a holder: Instant rows act for good, timed rows start a copy each. Instant
+ *  trait rows are the grants' to hold, and Instant Body rows the inventory settle's. */
 export interface RowApplication {
   holderId: string;
   itemId: string;
-  rows: readonly (StatModifierRow | TraitModifierRow)[];
+  rows: readonly (StatModifierRow | TraitModifierRow | BodyModifierRow)[];
   /** How the Item Instance looked. */
   sighting: StoredSighting;
 }
@@ -506,6 +506,7 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
         const { power: _old, ...rest } = next;
         next = { ...rest, ...(power !== 1 && { power }) };
       }
+      next = { ...next, renewals: (held.renewals ?? 0) + 1 };
       ledger[holderId] = copies.map((copy) => (copy === held ? next : copy));
       if (power > heldPower) {
         // The stronger copy moves the difference and records what actually moved, so its end reverses exactly that.

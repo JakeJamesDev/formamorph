@@ -78,3 +78,75 @@ describe('a shipped save\'s trait records', () => {
     expect(off.stats[0].value).toBe(7);
   });
 });
+
+describe('migrateWorld — a trait Body row becomes a Body Modifier row', () => {
+  const raw = () => ({
+    version: APP_VERSION,
+    traits: [
+      { id: 'wolfForm', name: 'Wolf Form', statChanges: [{ statId: 'hp', value: 2, type: 'max' }], body: { pick: { kind: 'body', id: 'wolf' } } },
+      { id: 'ghost', name: 'Ghost', body: { pick: { kind: 'none' } } },
+      { id: 'blank', name: 'Blank', modifiers: [], body: {} },
+    ],
+    entities: [{ id: 'ash', name: 'Ash', traits: [{ id: 'catCurse', name: 'Cat Curse', modifiers: [], body: { pick: { kind: 'body', id: 'cat' } } }] }],
+  });
+
+  it('moves the pick into a Body row after the stat rows, a blank row staying blank, on world and entity traits', () => {
+    const world = migrateWorld(raw());
+    expect(world.traits.map((t) => t.modifiers)).toEqual([
+      [{ id: 'wolfForm:0', kind: 'stat', statId: 'hp', facet: 'max', amount: 2 }, { id: 'wolfForm:body', kind: 'body', pick: { kind: 'body', id: 'wolf' } }],
+      [{ id: 'ghost:body', kind: 'body', pick: { kind: 'none' } }],
+      [{ id: 'blank:body', kind: 'body' }],
+    ]);
+    expect(world.traits.every((t) => !('body' in t))).toBe(true);
+    expect(world.entities[0].traits![0].modifiers).toEqual([{ id: 'catCurse:body', kind: 'body', pick: { kind: 'body', id: 'cat' } }]);
+  });
+
+  it('gives the same world twice', () => {
+    const once = migrateWorld(raw());
+    expect(migrateWorld(JSON.parse(JSON.stringify(once)))).toEqual(once);
+  });
+
+  it("keeps the original's Body row on both sides of a Link's Stat Changes override", () => {
+    const base = raw();
+    // A Link's original sits under Blueprints.
+    const world = migrateWorld({
+      ...base,
+      traitGroups: [{ id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
+      traits: base.traits.map((t) => ({ ...t, groupId: 'bp' })),
+      entities: [{
+        id: 'ash', name: 'Ash',
+        traitLinks: [{
+          id: 'l', originalId: 'wolfForm', kind: 'trait', originalName: 'Wolf Form', groupId: null,
+          overrides: { wolfForm: { statChanges: { value: [{ statId: 'hp', value: 4, type: 'max' }], blueprint: [{ statId: 'hp', value: 2, type: 'max' }] } } },
+        }],
+      }],
+    });
+    const body = { id: 'wolfForm:body', kind: 'body', pick: { kind: 'body', id: 'wolf' } };
+    expect(world.entities[0].traitLinks![0].overrides!.wolfForm).toEqual({ modifiers: {
+      value: [{ id: 'wolfForm:0', kind: 'stat', statId: 'hp', facet: 'max', amount: 4 }, body],
+      blueprint: [{ id: 'wolfForm:0', kind: 'stat', statId: 'hp', facet: 'max', amount: 2 }, body],
+    } });
+    // The blueprint side matches the original, so the override reads as current.
+    expect(world.entities[0].traitLinks![0].overrides!.wolfForm.modifiers!.blueprint).toEqual(world.traits[0].modifiers);
+  });
+});
+
+describe("a shipped save's Body trait order", () => {
+  const saved = (): SaveObject => ({
+    name: 'Shipped', version: APP_VERSION, stateHistory: [],
+    currentState: {
+      globalStats: [], globalTraits: [{ id: 'wolfForm', name: 'Wolf Form', body: { pick: { kind: 'body', id: 'wolf' } } }],
+      bodies: { traitsOn: [{ ownerId: 'ash', traitId: 'catCurse' }, { ownerId: null, traitId: 'wolfForm' }], base: { ash: { kind: 'none' } } },
+    },
+  }) as unknown as SaveObject;
+
+  it('loads as trait sources in the same order, beside the base it kept, and its traits carry Body rows', () => {
+    const { currentState } = migrateSave(saved());
+    expect(currentState.bodies).toEqual({
+      sourcesOn: [{ kind: 'trait', ownerId: 'ash', traitId: 'catCurse' }, { kind: 'trait', ownerId: null, traitId: 'wolfForm' }],
+      base: { ash: { kind: 'none' } },
+    });
+    expect(currentState.globalTraits[0].modifiers).toEqual([{ id: 'wolfForm:body', kind: 'body', pick: { kind: 'body', id: 'wolf' } }]);
+    expect(migrateSave(JSON.parse(JSON.stringify(migrateSave(saved())))).currentState.bodies).toEqual(currentState.bodies);
+  });
+});

@@ -17,12 +17,13 @@ import { allPlaceholders } from '@/lib/placeholderHomes';
 import { decodePlaceholderToken, encodePlaceholderToken, parsePlaceholderText } from '@/lib/placeholders';
 import { chancePercent } from '@/lib/routineTime';
 import { randomUUID } from '@/lib/uuid';
-import { PLAYER_START, PLAYER_START_LABEL, type Connection, type DictionaryEntry, type Entity, type Item, type Placeholder, type ScheduleAction, type Script, type Stat, type Tool, type Trait, type World, type WorldOption } from '@/types';
+import { PLAYER_START, PLAYER_START_LABEL, type BodyPick, type Connection, type DictionaryEntry, type Entity, type Item, type Placeholder, type ScheduleAction, type Script, type Stat, type Tool, type Trait, type World, type WorldOption } from '@/types';
 import { sourceKey, type WorldItemKind, type WorldSource } from './helpWorldSource';
+import { traitStatRows } from '@/lib/traitRows';
 
 /** The world slices the index reads: an editor's live world. */
 export type WorldIndexInput = Pick<World, 'worldOverview' | 'stats' | 'locations' | 'entities' | 'traits' | 'dictionaries'>
-  & Partial<Pick<World, 'scripts' | 'tools' | 'items' | 'effects' | 'currencies' | 'placeholders' | 'connections' | 'entityGroups' | 'options'>>;
+  & Partial<Pick<World, 'scripts' | 'tools' | 'items' | 'effects' | 'bodies' | 'currencies' | 'placeholders' | 'connections' | 'entityGroups' | 'options'>>;
 
 export interface WorldIndex {
   /** The world's sections, searched like the guide's. */
@@ -125,11 +126,13 @@ export function buildWorldIndex(world: WorldIndexInput): WorldIndex {
   const text = (value: string | undefined) => chipText(value ?? '', placeholders);
   const statName = (id: string, own: readonly Stat[] = []) => [...own, ...world.stats].find((stat) => stat.id === id)?.name ?? id;
   const effectName = (id: string) => world.effects?.find((effect) => effect.id === id)?.name ?? id;
+  const bodyName = (pick: BodyPick | undefined) => (!pick ? 'not set' : pick.kind === 'none' ? 'None' : world.bodies?.find((body) => body.id === pick.id)?.name ?? pick.id);
   /** One item row as the page lists it: "Health (value) +30 for 8 hours", "Trait Warded", "Effect Poison". */
   const rowText = (row: Item['modifiers'][number]): string => {
     const span = row.kind !== 'effect' && row.duration && (row.when === 'used' || row.when === 'firstObtain') ? ` for ${durationText(row.duration.hours)}` : '';
     if (row.kind === 'stat') return `${statName(row.statId)} (${row.facet}) ${row.amount > 0 ? '+' : ''}${row.amount}${span}`;
     if (row.kind === 'trait') return `Trait ${traitName(row.traitId)}${span}`;
+    if (row.kind === 'body') return `Body ${bodyName(row.pick)}${span}`;
     return `Effect ${effectName(row.effectId)}${row.power !== undefined ? ` at power ${row.power}` : ''}`;
   };
   const traitName = (id: string) => world.traits.find((trait) => trait.id === id)?.name ?? world.entities.flatMap((entity) => entity.traits ?? []).find((trait) => trait.id === id)?.name ?? id;
@@ -166,7 +169,7 @@ export function buildWorldIndex(world: WorldIndexInput): WorldIndex {
     facts(owner && `Trait of ${owner}`, trait.isDefault && 'On by default', trait.playerToggle && 'Player can switch it', trait.mode === 'alwaysOn' && 'Always on', trait.mode === 'hidden' && 'Hidden'),
     field('Player Description', text(trait.playerDescription)),
     field('AI Description', text(trait.aiDescription)),
-    trait.modifiers.length > 0 && `**Stat Changes:**\n${trait.modifiers.map((row) => `- ${FACET_LABEL[row.facet](statName(row.statId, own))}: ${row.amount > 0 ? '+' : ''}${row.amount}`).join('\n')}`,
+    traitStatRows(trait).length > 0 && `**Stat Changes:**\n${traitStatRows(trait).map((row) => `- ${FACET_LABEL[row.facet](statName(row.statId, own))}: ${row.amount > 0 ? '+' : ''}${row.amount}`).join('\n')}`,
     scriptsBlock(trait.scripts, text),
   ));
 

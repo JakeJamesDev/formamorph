@@ -7,7 +7,7 @@ import { GameDataProvider, useGameData } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
 import { getSaveRecord, putSaveRecord } from '@/components/modals/dbUtils';
 import { worldFixture } from '@/test/gamePanels';
-import type { Effect, ModifierLedger, Entity, GameLocation, Item, ItemInstance, Placement, SaveRecord } from '@/types';
+import type { BodySourceOn, Effect, ModifierLedger, Entity, GameLocation, Item, ItemInstance, Placement, SaveRecord } from '@/types';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 
@@ -253,28 +253,28 @@ describe('Item Instances in a save', () => {
 });
 
 describe('Body state in a save', () => {
-  const traitsOn = [{ ownerId: 'bram', traitId: 'cat' }, { ownerId: null, traitId: 'wolf' }];
+  const sourcesOn: BodySourceOn[] = [{ kind: 'trait', ownerId: 'bram', traitId: 'cat' }, { kind: 'trait', ownerId: null, traitId: 'wolf' }];
 
   it('comes back from a save file, in switch-on order', async () => {
     const live = mount();
     await loadWorld(live);
-    await act(async () => { live().gameplay.setBodies({ traitsOn }); });
+    await act(async () => { live().gameplay.setBodies({ sourcesOn }); });
     await act(async () => { await live().gameplay.saveGame('slot', 'World', 'w1', 'bodies-out'); });
     const file = JSON.stringify(await getSaveRecord('bodies-out'));
     await putSaveRecord({ ...JSON.parse(file), id: 'bodies-in' } as SaveRecord);
 
     await act(async () => { live().gameplay.setBodies({}); });
     await load(live, 'bodies-in');
-    expect(live().gameplay.bodies).toEqual({ traitsOn });
+    expect(live().gameplay.bodies).toEqual({ sourcesOn });
   });
 
   it("goes back to the turn's own when a re-roll restores its snapshot", async () => {
     const live = mount();
     await loadWorld(live);
-    await act(async () => { live().gameplay.setBodies({ traitsOn }); });
+    await act(async () => { live().gameplay.setBodies({ sourcesOn }); });
     const turnStart = live().gameplay.saveCurrentGameState();
     await act(async () => { live().gameplay.setBodies({}); });
     await act(async () => { live().gameplay.loadGameState(turnStart, [cellar], { keepLiveHistory: true }); });
-    expect(live().gameplay.bodies).toEqual({ traitsOn });
+    expect(live().gameplay.bodies).toEqual({ sourcesOn });
   });
 });

@@ -100,15 +100,17 @@ Each dose has a power, 1 unless an item or a script sets another. Power multipli
 - 📚 Under **Stack**, each copy keeps its own power.
 
 ## Changes
-<!-- keywords: effect stats, effect traits, stat rows, trait rows, value, min, max, regen -->
+<!-- keywords: effect stats, effect traits, stat rows, trait rows, value, min, max, regen, body row, curse body, transform -->
 <!-- route: worldEditorEffect.changes -->
 
 | Section | What it holds |
 |---|---|
 | **Stats** | Rows that change a stat's **Value**, **Min**, **Max** or **Regen** by an amount |
 | **Traits** | Rows that give a trait from the holder's own list |
+| **Body** | One row that sets the holder's Body. It shows when the world has a Body. |
 
-- ⏳ When the Effect ends, each row gives back exactly what it gave.
+- ⏳ When the Effect ends, each row gives back exactly what it gave. A Body row hands the Body back to the one before it.
+- 🐺 A Body row ignores **Power**. When traits, items and Effects each set a Body, the newest one wins. Applying the Effect again makes it the newest. See [Body](World-Editor-Traits#body) on the Traits page.
 
 ## Scripts
 <!-- keywords: effect scripts, each turn, damage over time, poison tick -->

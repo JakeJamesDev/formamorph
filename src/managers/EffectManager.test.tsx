@@ -7,6 +7,7 @@ import { blankItem } from '@/lib/items';
 import { effectsInTabOrder } from '@/lib/effectGroupTree';
 import type { DragEndEvent } from '@dnd-kit/core';
 import type { Effect, EffectModifierRow, Entity, Item, World } from '@/types';
+import { bodyFixture } from '@/test/bodyFixture';
 
 /** The Effects tab's list and Effect panel, and an item's After Use Effects rows. */
 
@@ -307,5 +308,47 @@ describe('an item\'s Apply Effect rows', () => {
     }
     fireEvent.change(power(), { target: { value: '' } });
     expect(row()).not.toHaveProperty('power');
+  });
+});
+
+describe('Body rows on items and Effects', () => {
+  const bodies = [bodyFixture({ id: 'wolf', name: 'Wolf', entries: [] })];
+
+  it('adds one Body row per item When, timed only where the row acts once', () => {
+    const { ctx } = renderItemsTab(world({ bodies }), 'advanced');
+    fireEvent.click(within(screen.getAllByLabelText('Drag to reorder or nest').map((g) => g.parentElement as HTMLElement)
+      .find((r) => within(r).queryByText('Tonic', { exact: true }))!).getByText('Tonic', { exact: true }));
+    fireEvent.mouseDown(within(screen.getByRole('tablist', { name: 'Item Fields' })).getByRole('tab', { name: 'Effects' }));
+    const equipped = () => screen.getByRole('region', { name: 'While Equipped' });
+    const afterUse = () => screen.getByRole('region', { name: 'After Use' });
+    fireEvent.click(within(equipped()).getByRole('button', { name: 'Add Body' }));
+    expect(within(equipped()).queryByRole('button', { name: 'Add Body' })).toBeNull();
+    expect(within(equipped()).queryByRole('combobox', { name: 'Duration' })).toBeNull();
+    pickOption('Body', 'Wolf', equipped());
+    fireEvent.click(within(afterUse()).getByRole('button', { name: 'Add Body' }));
+    pickOption('Duration', 'Hour', afterUse());
+    expect(ctx().items[0].modifiers).toEqual([
+      { id: expect.any(String), kind: 'body', pick: { kind: 'body', id: 'wolf' }, when: 'equipped' },
+      { id: expect.any(String), kind: 'body', when: 'used', duration: { kind: 'time', hours: 1 } },
+    ]);
+  });
+
+  it('adds one Body row to an Effect, keeps it through the world file, and removes it', () => {
+    const { ctx } = renderEffectsTab(world({ effects: [venom], bodies }), 'simple');
+    selectEffect('Venom');
+    openEffectFieldsTab('Changes');
+    fireEvent.click(screen.getByRole('button', { name: 'Add Body' }));
+    expect(screen.queryByRole('button', { name: 'Add Body' })).toBeNull();
+    pickOption('Body', 'None');
+    expect(ctx().getWorldData().effects).toEqual([{ ...venom, bodyRows: [{ id: expect.any(String), pick: { kind: 'none' } }] }]);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Body' }));
+    expect(ctx().getWorldData().effects).toStrictEqual([venom]);
+  });
+
+  it('offers no Body row in a world without Bodies', () => {
+    renderEffectsTab(world({ effects: [venom] }), 'simple');
+    selectEffect('Venom');
+    openEffectFieldsTab('Changes');
+    expect(screen.queryByRole('button', { name: 'Add Body' })).toBeNull();
   });
 });

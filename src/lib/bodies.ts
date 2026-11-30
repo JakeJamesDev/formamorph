@@ -5,21 +5,20 @@
 import { boxLabel, parseAspect, parseBackdrop, parseEntryLayout, type BoxRef } from '@/lib/bodyLayout';
 import { itemsInSlot, occupiedSlots, ruleGaps, ruleKeeps } from '@/lib/items';
 import { usedByText } from '@/lib/usedByText';
-import { sameTraitOn } from '@/lib/avatarLook';
-import type { Body, BodyEntry, BodyPick, BodyTraitOn, Item, ItemInstance, ItemInstanceWhere, PersonaRef, Slot, SlotRule, Trait, TraitBodyRow } from '@/types';
+import type { Body, BodyEntry, BodyPick, Effect, EffectBodyRow, Item, ItemInstance, ItemInstanceWhere, PersonaRef, Slot, SlotRule, Trait } from '@/types';
 
 /** The authored slice the resolver reads. An absent slice reads as empty. */
 export interface BodyWorld {
   bodies?: readonly Body[];
   entities?: readonly { id: string; name?: string; body?: BodyPick; customPersona?: boolean }[];
-  /** Each owner's winning trait Body pick, by {@link slotOwnerKey}. Absent = none. */
-  traitPicks?: TraitBodyPicks;
-  /** Each owner's base Body a script wrote, by {@link slotOwnerKey}. It yields to a trait pick (Q14). Absent = none. */
-  basePicks?: TraitBodyPicks;
+  /** Each owner's winning Body Modifier pick, by {@link slotOwnerKey}. Absent = none. */
+  modifierPicks?: BodyPicks;
+  /** Each owner's base Body a script or an Instant row wrote, by {@link slotOwnerKey}. It yields to a Body Modifier (Q14). Absent = none. */
+  basePicks?: BodyPicks;
 }
 
-/** Owner key → the Body pick its winning trait sets. */
-export type TraitBodyPicks = Readonly<Record<string, BodyPick>>;
+/** Owner key → the Body pick its winning Body Modifier sets. */
+export type BodyPicks = Readonly<Record<string, BodyPick>>;
 
 /** One slot of a Body, as the panel and the validator read it. */
 export interface BodySlot {
@@ -30,7 +29,7 @@ export interface BodySlot {
 /** An owner that can equip: the played Persona or an entity. */
 export type SlotOwner = Exclude<ItemInstanceWhere, { kind: 'location' }>;
 
-/** The key an owner's trait pick sits under: the empty string for the played Persona, else the entity id. */
+/** The key an owner's Body pick sits under: the empty string for the played Persona, else the entity id. */
 export const slotOwnerKey = (owner: SlotOwner): string => (owner.kind === 'you' ? '' : owner.id);
 
 /** A Body's name as the editor shows it. */
@@ -51,7 +50,7 @@ const bodyOfPick = (bodies: readonly Body[], pick: BodyPick | undefined): Body |
 };
 
 /**
- * The Body in force for an owner: its winning trait's pick first (Q13), then the base a script wrote (Q14).
+ * The Body in force for an owner: its winning Body Modifier's pick first, then the base a script or an Instant row wrote (Q14).
  * Otherwise an entity reads its own pick; one the world lacks, such as a library or AI-introduced character,
  * takes the Default. The played Persona reads
  * a world persona's own pick, and under None or a library persona the Custom Persona entity's (Q9, Q31).
@@ -60,7 +59,7 @@ const bodyOfPick = (bodies: readonly Body[], pick: BodyPick | undefined): Body |
 export function bodyInForce(world: BodyWorld, owner: SlotOwner, persona: PersonaRef | undefined): Body | undefined {
   const bodies = world.bodies ?? [];
   if (!bodies.length) return undefined;
-  const forced = world.traitPicks?.[slotOwnerKey(owner)] ?? world.basePicks?.[slotOwnerKey(owner)];
+  const forced = world.modifierPicks?.[slotOwnerKey(owner)] ?? world.basePicks?.[slotOwnerKey(owner)];
   if (forced) return bodyOfPick(bodies, forced);
   const entities = world.entities ?? [];
   const entity = owner.kind === 'entity' ? entities.find((e) => e.id === owner.id)
@@ -89,9 +88,9 @@ export const bodyDefsOf = (world: BodyWorld & { slots?: readonly Slot[] }): { id
     id: body.id, name: body.name, slots: bodySlots(body, world.slots ?? []).map(({ slot, capacity }) => ({ name: slot.name, capacity })),
   }));
 
-/** The owner's Body in force as a script reads it: its id (null = none), and whether a trait forces it so a script's write waits (Q14). */
+/** The owner's Body in force as a script reads it: its id (null = none), and whether a Body Modifier forces it so a script's write waits (Q14). */
 export function bodyReadingOf(world: BodyWorld, owner: SlotOwner, persona: PersonaRef | undefined): { id: string | null; locked: boolean } {
-  return { id: bodyInForce(world, owner, persona)?.id ?? null, locked: !!world.traitPicks?.[slotOwnerKey(owner)] };
+  return { id: bodyInForce(world, owner, persona)?.id ?? null, locked: !!world.modifierPicks?.[slotOwnerKey(owner)] };
 }
 
 /** Why the owner's authored Body refuses a starting equip: no Body, or it lacks the slots the rule needs. */
@@ -127,8 +126,7 @@ export const slotEntryCount = (bodies: readonly Body[], slotId: string): number 
   bodies.reduce((n, body) => n + body.entries.filter((e) => e.slotId === slotId).length, 0);
 
 /** Whether the entity picks the Body by id. */
-export const picksBody = (entity: { body?: BodyPick }, bodyId: string): boolean =>
-  entity.body?.kind === 'body' && entity.body.id === bodyId;
+export const picksBody = (entity: { body?: BodyPick }, bodyId: string): boolean => picksBodyId(entity.body, bodyId);
 
 /** `entities` with picks of the Body set back to Default. */
 export function withoutBodyPicks<E extends { body?: BodyPick }>(entities: E[], bodyId: string): E[] {
@@ -146,34 +144,57 @@ export const slotUsedBy = (items: readonly Item[], bodies: readonly Body[], slot
   { count: itemsInSlot(items, slotId), one: 'item', many: 'items', clause: (n) => `clears the slot on ${n}` },
 ]);
 
-type BodyRowTrait = { body?: TraitBodyRow };
-type BodyPicker = { body?: BodyPick; traits?: readonly BodyRowTrait[] };
+/** A source whose rows can set a Body. */
+type BodyRowSource = { modifiers?: readonly { kind: string; pick?: BodyPick }[] };
+type BodyPicker = { body?: BodyPick; traits?: readonly BodyRowSource[] };
 
-/** Whether the trait's Body row picks the Body by id. */
-const rowPicksBody = (trait: BodyRowTrait, bodyId: string): boolean =>
-  trait.body?.pick?.kind === 'body' && trait.body.pick.id === bodyId;
+/** Whether the pick names the Body by id. */
+const picksBodyId = (pick: BodyPick | undefined, bodyId: string): boolean => pick?.kind === 'body' && pick.id === bodyId;
 
-/** The trait Body rows that pick the Body: the world's traits plus the ones entities own. */
-export const bodyRowCount = (traits: readonly BodyRowTrait[], entities: readonly BodyPicker[], bodyId: string): number =>
-  [...traits, ...entities.flatMap((e) => e.traits ?? [])].filter((t) => rowPicksBody(t, bodyId)).length;
+/** Whether the row is a Body row that picks the Body by id. */
+const rowPicksBody = (row: { kind: string; pick?: BodyPick }, bodyId: string): boolean => row.kind === 'body' && picksBodyId(row.pick, bodyId);
 
-/** `traits` with their Body rows for the Body blanked. */
-export function withoutBodyRows<T extends BodyRowTrait>(traits: T[], bodyId: string): T[] {
-  if (!traits.some((t) => rowPicksBody(t, bodyId))) return traits;
-  return traits.map((t) => (rowPicksBody(t, bodyId) ? { ...t, body: {} } : t));
+/** How many of the source's Body rows pick the Body. */
+const bodyRowsIn = (source: BodyRowSource, bodyId: string): number => (source.modifiers ?? []).filter((row) => rowPicksBody(row, bodyId)).length;
+
+/** The Body rows that pick the Body: on the world's traits, items and Effects, and on the traits entities own. */
+export const bodyRowCount = (
+  traits: readonly BodyRowSource[], entities: readonly BodyPicker[], bodyId: string, items: readonly BodyRowSource[] = [],
+  effects: readonly Pick<Effect, 'bodyRows'>[] = [],
+): number =>
+  [...traits, ...entities.flatMap((e) => e.traits ?? []), ...items].reduce((n, source) => n + bodyRowsIn(source, bodyId), 0)
+  + effects.reduce((n, effect) => n + (effect.bodyRows ?? []).filter((row) => picksBodyId(row.pick, bodyId)).length, 0);
+
+/** `sources` with their Body rows for the Body blanked. */
+export function withoutBodyRows<T extends { modifiers: readonly { kind: string; pick?: BodyPick }[] }>(sources: T[], bodyId: string): T[] {
+  if (!sources.some((source) => bodyRowsIn(source, bodyId))) return sources;
+  return sources.map((source) => (bodyRowsIn(source, bodyId)
+    ? { ...source, modifiers: source.modifiers.map((row) => (rowPicksBody(row, bodyId) ? (({ pick: _gone, ...rest }) => rest)(row) : row)) }
+    : source));
+}
+
+/** `effects` with their Body rows for the Body blanked. */
+export function withoutEffectBodyRows<T extends Pick<Effect, 'bodyRows'>>(effects: T[], bodyId: string): T[] {
+  const picks = (row: EffectBodyRow) => picksBodyId(row.pick, bodyId);
+  if (!effects.some((effect) => effect.bodyRows?.some(picks))) return effects;
+  return effects.map((effect) => (effect.bodyRows?.some(picks)
+    ? { ...effect, bodyRows: effect.bodyRows.map((row) => (picks(row) ? { id: row.id } : row)) }
+    : effect));
 }
 
 /** `entities` with their picks of the Body back to Default and their own traits' rows for it blanked. */
 export function withoutEntityBodyRefs<E extends { body?: BodyPick; traits?: Trait[] }>(entities: E[], bodyId: string): E[] {
   const picked = withoutBodyPicks(entities, bodyId);
-  if (!picked.some((e) => e.traits?.some((t) => rowPicksBody(t, bodyId)))) return picked;
+  if (!picked.some((e) => e.traits?.some((t) => bodyRowsIn(t, bodyId)))) return picked;
   return picked.map((e) => (e.traits ? { ...e, traits: withoutBodyRows(e.traits, bodyId) } : e));
 }
 
-/** The confirm line for deleting a Body: the picks that go back to Default and the trait Body rows it blanks. */
-export const bodyUsedBy = (entities: readonly BodyPicker[], traits: readonly BodyRowTrait[], bodyId: string): string | null => usedByText([
+/** The confirm line for deleting a Body: the picks that go back to Default and the Body rows it blanks. */
+export const bodyUsedBy = (
+  entities: readonly BodyPicker[], traits: readonly BodyRowSource[], bodyId: string, items: readonly BodyRowSource[] = [], effects: readonly Pick<Effect, 'bodyRows'>[] = [],
+): string | null => usedByText([
   { count: entities.filter((e) => picksBody(e, bodyId)).length, one: 'pick', many: 'picks', clause: (n) => `resets ${n} to Default` },
-  { count: bodyRowCount(traits, entities, bodyId), one: 'trait Body row', many: 'trait Body rows', clause: (n) => `clears ${n}` },
+  { count: bodyRowCount(traits, entities, bodyId, items, effects), one: 'Body row', many: 'Body rows', clause: (n) => `clears ${n}` },
 ]);
 
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
@@ -194,42 +215,6 @@ export const parseBodies = (raw: unknown): Body[] => (Array.isArray(raw) ? raw :
       aspect,
     };
   });
-
-/** The active traits as one settle reads them: global ones, and each entity owner's in its tree order. */
-export interface BodyTraitScope {
-  global: readonly Trait[];
-  owners: Readonly<Record<string, readonly Trait[]>>;
-}
-
-/** Whether the trait's switch-on order matters: it picks a Body or holds an Avatar slider or color. */
-const ordered = (trait: Trait | undefined): boolean =>
-  !!trait?.body?.pick || !!trait?.morphPins?.length || !!trait?.colorPins?.length;
-
-/** `previous` without the Body- or look-setting traits no longer active, then the newly active ones in tree
- *  order, so the latest switch-on comes last (Q13, Q40). The same array when nothing moved. */
-export function nextTraitsOn(previous: readonly BodyTraitOn[], scope: BodyTraitScope): readonly BodyTraitOn[] {
-  const active: BodyTraitOn[] = [
-    ...scope.global.filter(ordered).map((t) => ({ ownerId: null, traitId: t.id })),
-    ...Object.entries(scope.owners).flatMap(([ownerId, traits]) => traits.filter(ordered).map((t) => ({ ownerId, traitId: t.id }))),
-  ];
-  const kept = previous.filter((on) => active.some((a) => sameTraitOn(a, on)));
-  const added = active.filter((a) => !kept.some((on) => sameTraitOn(on, a)));
-  return kept.length === previous.length && !added.length ? previous : [...kept, ...added];
-}
-
-/** Each owner's winning trait Body pick: the last of `traitsOn` it holds whose row picks a Body. Global traits and
- *  a played entity's own traits set the played Persona's (Q24). */
-export function traitBodyPicks(
-  traitsOn: readonly BodyTraitOn[], traitOf: (on: BodyTraitOn) => Trait | undefined, played: readonly string[],
-): TraitBodyPicks {
-  const picks: Record<string, BodyPick> = {};
-  for (const on of traitsOn) {
-    const pick = traitOf(on)?.body?.pick;
-    if (!pick) continue;
-    picks[on.ownerId === null || played.includes(on.ownerId) ? '' : on.ownerId] = pick;
-  }
-  return picks;
-}
 
 /** The equipped Item Instances the owners' Bodies in force no longer hold: every instance that occupies a slot its Body
  *  lacks, the most recently equipped where a capacity dropped (Q12, Q40), and an instance its item's rule no longer

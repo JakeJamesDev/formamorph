@@ -445,17 +445,10 @@ export interface Trait {
   mode?: TraitMode;
   /** Scripts with this trait as `self`. Absent = none. */
   scripts?: Script[];
-  /** The Body its owner takes while it is active. Absent = no Body row. */
-  body?: TraitBodyRow;
   /** Avatar sliders held while it is active. Absent = none. */
   morphPins?: MorphPin[];
   /** Avatar colors set while it is active, one per channel. Absent = none. */
   colorPins?: ColorPin[];
-}
-
-/** A trait's Body row. Absent `pick` = blank: the row sets no Body. */
-export interface TraitBodyRow {
-  pick?: BodyPick;
 }
 
 /** A trait's non-Optional mode. */
@@ -833,12 +826,25 @@ export interface EffectModifierRow {
   power?: number;
 }
 
-/** One change a source makes: a stat change, a trait or an applied Effect. */
-export type ModifierRow = StatModifierRow | TraitModifierRow | EffectModifierRow;
+/** A row that sets the holder's Body. The most recent Body row in force wins. Absent `pick` = blank: the row sets
+ *  no Body. */
+export interface BodyModifierRow {
+  id: string;
+  kind: 'body';
+  pick?: BodyPick;
+  /** Read only where a row acts once. Absent = Instant, which writes the holder's base Body for good. */
+  duration?: PlainRowDuration;
+}
+
+/** One change a source makes: a stat change, a trait, an applied Effect or a Body. */
+export type ModifierRow = StatModifierRow | TraitModifierRow | EffectModifierRow | BodyModifierRow;
 
 /** One row of a trait, held while the trait holds. A value row moves the stat's value and reverses when the trait
  *  goes off. `target` as on {@link StatChange}. */
-export type TraitRow = StatModifierRow & { target?: StatRowTarget };
+export type TraitRow = TraitStatRow | BodyModifierRow;
+
+/** A trait's stat row. `target` as on {@link StatChange}. */
+export type TraitStatRow = StatModifierRow & { target?: StatRowTarget };
 
 /** One row of an item, under the When it acts at. */
 export type ItemModifierRow = ModifierRow & { when: ItemTiming };
@@ -855,6 +861,12 @@ export interface EffectStatRow {
 export interface EffectTraitRow {
   id: string;
   traitId: string;
+}
+
+/** The Body row of an Effect: the holder takes the Body while a copy holds. Absent `pick` = blank. */
+export interface EffectBodyRow {
+  id: string;
+  pick?: BodyPick;
 }
 
 /** What a second application of a held Effect does: restart its time, add to its time, or start another copy. */
@@ -875,6 +887,8 @@ export interface Effect {
   perSource?: true;
   statRows: EffectStatRow[];
   traitRows: EffectTraitRow[];
+  /** At most one. Absent = none. */
+  bodyRows?: EffectBodyRow[];
   /** No panel, log line or tooltip names it; its rows still act. Absent = visible. */
   hidden?: boolean;
   /** The author's group names, which a script removes by. Absent = none. */
