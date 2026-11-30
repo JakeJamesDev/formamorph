@@ -417,15 +417,20 @@ export interface LegacyItemEffectLedger extends ItemEffectLedger {
   timed?: Record<string, TimedItemEffect>;
 }
 
-/** An item source that holds while its Item Instances do: once per owner and item While Owned, per Item Instance
- *  While Equipped. */
-export type HeldItemSource = { itemId: string } & ({ when: 'owned' } | { when: 'equipped'; instanceId: string });
+/** What a held copy lasts as long as: an item, once per owner While Owned or per Item Instance While Equipped; or a
+ *  trait, `ownerId` null for a global trait. */
+export type HeldSource =
+  | ({ itemId: string } & ({ when: 'owned' } | { when: 'equipped'; instanceId: string }))
+  | { when: 'trait'; ownerId: string | null; traitId: string };
+
+/** An item's held source. */
+export type HeldItemSource = Extract<HeldSource, { itemId: string }>;
 
 /** What made a Modifier copy: a named Effect's application (an Effect Copy), held while `held` holds when set; a
  *  timed plain item row's application; an item's While Owned or While Equipped stat rows; or a trait's rows while
  *  the trait holds, `ownerId` null for a global trait. */
 export type ModifierOrigin =
-  | { kind: 'effect'; effectId: string; held?: HeldItemSource & { rowId: string } }
+  | { kind: 'effect'; effectId: string; held?: HeldSource & { rowId: string } }
   | { kind: 'row'; itemId: string; rowId: string }
   | ({ kind: 'held' } & HeldItemSource)
   | { kind: 'trait'; ownerId: string | null; traitId: string };

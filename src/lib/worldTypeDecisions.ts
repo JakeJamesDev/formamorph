@@ -20,4 +20,5 @@ export const WORLD_TYPE_DECISIONS: readonly WorldTypeDecision[] = [
   { hash: '19b479beecfa0992', decision: 'additive', note: 'Effect power: a duration gains `instant`, an Effect gains the optional `perSource`, and an After Use Effect row gains the optional `power`.' },
   { hash: '69dead9ec2ccce7a', decision: 'format', format: 15, note: 'Item rows: `statEffects`, `traitEffects` and `effectApplies` become one `modifiers` list of rows under a When.' },
   { hash: '197803ee0b2904a0', decision: 'format', format: 15, note: 'Trait rows: trait `statChanges` become `modifiers` rows, and the Link override `statChanges` becomes `modifiers`.' },
+  { hash: '0f7ef084c2af9240', decision: 'additive', note: 'Trait, Effect and Body rows on traits: a trait row may also grant a trait, apply an Effect or set a Body, and an Effect gains Body rows. Still format 15.' },
 ];

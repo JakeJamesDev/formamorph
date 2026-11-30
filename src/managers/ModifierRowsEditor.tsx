@@ -28,14 +28,15 @@ const blankRow = (kind: ModifierRow['kind'], effectId: string): ModifierRow => {
 
 /** One list of Modifier rows: stat changes, traits, Apply Effects and one Body, each with its fields. `once` shows the duration
  *  of rows that act once; `adopt` gives a new row its source's own fields; `kinds` are the rows the list offers.
- *  `statPicker` replaces a stat row's stat Select. Items and traits share it. */
-export function ModifierRowsEditor<T extends ModifierRow>({ rows, onChange, once, adopt, kinds = ALL_KINDS, statPicker }: {
+ *  `statPicker` replaces a stat row's stat Select; `traitOwnerId` limits trait rows to that owner's tree. Items and traits share it. */
+export function ModifierRowsEditor<T extends ModifierRow>({ rows, onChange, once, adopt, kinds = ALL_KINDS, statPicker, traitOwnerId }: {
   rows: readonly T[];
   onChange: (rows: T[]) => void;
   once: boolean;
   adopt: (row: ModifierRow) => T;
   kinds?: readonly ModifierRow['kind'][];
   statPicker?: (row: T & StatModifierRow, onPick: (row: T & StatModifierRow) => void, frame: ReturnType<typeof fieldFrame>) => ReactNode;
+  traitOwnerId?: string;
 }) {
   const { effects, effectGroups, placeholders, bodies } = useGameData();
   const listed = effectsInTabOrder(effectGroups, effects);
@@ -69,7 +70,9 @@ export function ModifierRowsEditor<T extends ModifierRow>({ rows, onChange, once
   );
   const traitRow = (row: T & TraitModifierRow, index: number) => (
     <>
-      <TraitSelect traitId={row.traitId} onChange={(traitId) => update(index, { ...row, traitId })} frame={fieldFrame(FIELD, row.id, 'traitId')} />
+      <TraitSelect
+        traitId={row.traitId} onChange={(traitId) => update(index, { ...row, traitId })} frame={fieldFrame(FIELD, row.id, 'traitId')} ownerId={traitOwnerId}
+      />
       {plainDuration(row, index)}
     </>
   );

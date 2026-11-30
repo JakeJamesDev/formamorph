@@ -111,7 +111,7 @@ describe('the World Editor trait panel tabs', () => {
     expect(panelLabels()).toEqual(['Changes', 'Stat Availability']);
     expect(screen.getByRole('button', { name: 'Add Stat' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add Stat Availability' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'About Stat Changes' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'About Changes' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'About Stat Availability' })).toBeInTheDocument();
   });
 

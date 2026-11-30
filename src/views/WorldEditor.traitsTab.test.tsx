@@ -175,7 +175,7 @@ describe('the trait panel and the editor mode', () => {
   const openTab = (name: RegExp) => fireEvent.mouseDown(screen.getByRole('tab', { name }));
 
   const FIELD_LABELS =
-    /^(Name|Player-Facing Description|AI-Facing Description|Requires|Stat Changes|Stat Availability|Placeholder Pins)$/;
+    /^(Name|Player-Facing Description|AI-Facing Description|Requires|Changes|Stat Availability|Placeholder Pins)$/;
 
   /** Every field label the panel shows, in document order. The panel's own strip carries a Stats tab and a
    *  Details tab, so the match is taken from the panel body rather than the whole editor. */

@@ -17,4 +17,5 @@ export const SAVE_TYPE_DECISIONS: readonly SaveTypeDecision[] = [
   { hash: '8fa975211f5f29f4', decision: 'format', format: 15, note: 'Item rows: the item ledger keeps first-obtain bookkeeping only; held and timed item rows are Modifier copies, and `itemDelta` folds into `modifierDelta`.' },
   { hash: '4dd7e82a1e93dc1a', decision: 'format', format: 15, note: 'Trait rows: saved traits hold `modifiers` rows, and `appliedTraitValues` become trait copies in the Modifier ledger.' },
   { hash: '65dec987b27a3049', decision: 'format', format: 15, note: 'One write path: a stat drops `aiMaxDelta`, which folds into `baseMax` as an Instant cap move.' },
+  { hash: '3780856412c35d18', decision: 'additive', note: 'Trait, Effect and Body rows on traits: trait rows may grant, apply an Effect or set a Body, and a trait-held Effect Copy names its trait as `held`. Still format 15.' },
 ];

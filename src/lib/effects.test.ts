@@ -1,5 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { parseEffects } from './effects';
+import { parseEffects, withoutEntityEffectApplies, withoutTraitEffectApplies } from './effects';
+import type { Entity, Trait } from '@/types';
+
+describe('removing an Effect from the traits that apply it', () => {
+  const blessed: Trait = {
+    id: 'b', name: 'Blessed', modifiers: [{ id: 'e1', kind: 'effect', effectId: 'gone' }, { id: 'e2', kind: 'effect', effectId: 'kept' }, { id: 't', kind: 'trait', traitId: 'x' }],
+  };
+  const plain: Trait = { id: 'p', name: 'Plain', modifiers: [] };
+
+  it("drops only that Effect's rows, from world traits and entities' own traits", () => {
+    expect(withoutTraitEffectApplies([blessed, plain], 'gone')).toEqual([{ ...blessed, modifiers: blessed.modifiers.slice(1) }, plain]);
+    const knight: Entity = { id: 'k', name: 'Knight', traits: [blessed] };
+    expect(withoutEntityEffectApplies([knight], 'gone')[0].traits![0].modifiers).toEqual(blessed.modifiers.slice(1));
+  });
+
+  it('hands back the same lists when nothing applies it', () => {
+    const traits = [blessed, plain];
+    const entities: Entity[] = [{ id: 'k', name: 'Knight', traits }];
+    expect(withoutTraitEffectApplies(traits, 'none')).toBe(traits);
+    expect(withoutEntityEffectApplies(entities, 'none')).toBe(entities);
+  });
+});
 
 describe('parseEffects', () => {
   const base = { id: 'poison', name: 'Poison', duration: { kind: 'permanent' } };

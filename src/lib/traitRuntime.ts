@@ -376,7 +376,7 @@ export function recoverStatBases(stats: PlayerStat[], active: readonly Trait[]):
 function valueDeltas(rows: readonly TraitStatRow[]): Map<string, number> {
   const out = new Map<string, number>();
   for (const row of rows) {
-    if (row.facet !== 'value') continue;
+    if (!isTraitStatRow(row) || row.facet !== 'value') continue;
     out.set(row.statId, (out.get(row.statId) ?? 0) + row.amount);
   }
   return out;

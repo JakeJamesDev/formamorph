@@ -163,11 +163,15 @@ export function PowerInput({ power, onChange, frame }: { power: number | undefin
   );
 }
 
-/** A trait picker over each owner's own traits, every id once, Automatic ones left out (Q117). */
-export function TraitSelect({ traitId, onChange, frame }: { traitId: string; onChange: (traitId: string) => void; frame: ReturnType<typeof fieldFrame> }) {
+/** A trait picker over each owner's own traits, every id once, Automatic ones left out (Q117); `ownerId` keeps one owner's. */
+export function TraitSelect({ traitId, onChange, frame, ownerId }: {
+  traitId: string; onChange: (traitId: string) => void; frame: ReturnType<typeof fieldFrame>; ownerId?: string;
+}) {
   const source = useRuleSource();
   const label = (name: string) => (source ? labelPlaceholders(name, source.placeholders) : name);
-  const owners = useMemo(() => itemTraitOptions(source?.gateInput.owners ?? []), [source]);
+  const owners = useMemo(
+    () => itemTraitOptions((source?.gateInput.owners ?? []).filter((owner) => ownerId === undefined || owner.id === ownerId)), [source, ownerId],
+  );
   const known = useMemo(() => new Map<string, Trait>(owners.flatMap((o) => o.traits.map((t) => [t.id, t]))), [owners]);
   const trait = known.get(traitId);
   return (

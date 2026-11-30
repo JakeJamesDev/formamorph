@@ -103,7 +103,7 @@ const SliderOverlapNote = ({ others, placeholders, onOpen }: {
 
 const NO_MORPH_PINS: readonly MorphPin[] = [];
 /** The rows a trait offers. */
-const TRAIT_ROW_KINDS = ['stat', 'body'] as const;
+const TRAIT_ROW_KINDS = ['stat', 'trait', 'effect', 'body'] as const;
 const NO_COLOR_PINS: readonly ColorPin[] = [];
 
 /** Whose stat each of an owner's trait rows moves, as play routes it. */
@@ -368,6 +368,7 @@ const TraitManager = ({
         once={false}
         kinds={TRAIT_ROW_KINDS}
         adopt={(row) => row as TraitRow}
+        traitOwnerId={traitOwner?.id}
         statPicker={(row, onPick, frame) => (
           <div className="w-44">
             <StatRowSelect row={row} onPick={onPick} choices={statChoices} label={statLabel} side={rowSide(row)} frame={frame} ariaLabel="Stat" />

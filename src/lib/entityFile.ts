@@ -369,11 +369,17 @@ const rowTarget = (row: Record<string, unknown>): { target?: 'global' } => {
 const ROW_FACETS: readonly unknown[] = ['value', 'min', 'max', 'regen'] satisfies ItemStatFacet[];
 
 /** A card's trait rows, Stat Changes already moved into them. */
-const cardTraitRows = (raw: unknown): TraitRow[] => (Array.isArray(raw) ? raw : []).flatMap((c): TraitRow[] =>
-  (isRecord(c) && c.kind === 'stat' && typeof c.id === 'string' && typeof c.statId === 'string' && typeof c.amount === 'number'
-    && ROW_FACETS.includes(c.facet)
+const cardTraitRows = (raw: unknown): TraitRow[] => (Array.isArray(raw) ? raw : []).flatMap((c): TraitRow[] => {
+  if (!isRecord(c) || typeof c.id !== 'string') return [];
+  if (c.kind === 'trait') return typeof c.traitId === 'string' ? [{ id: c.id, kind: 'trait', traitId: c.traitId }] : [];
+  if (c.kind === 'effect') {
+    if (typeof c.effectId !== 'string') return [];
+    return [{ id: c.id, kind: 'effect', effectId: c.effectId, ...(typeof c.power === 'number' && c.power > 0 && { power: c.power }) }];
+  }
+  return c.kind === 'stat' && typeof c.statId === 'string' && typeof c.amount === 'number' && ROW_FACETS.includes(c.facet)
     ? [{ id: c.id, kind: 'stat', statId: c.statId, facet: c.facet as ItemStatFacet, amount: c.amount, ...rowTarget(c) }]
-    : []));
+    : [];
+});
 
 const cardStatToggles = (raw: unknown): TraitStatToggle[] => (Array.isArray(raw) ? raw : []).flatMap((t): TraitStatToggle[] =>
   (isRecord(t) && typeof t.statId === 'string' && typeof t.enabled === 'boolean' ? [{ statId: t.statId, enabled: t.enabled, ...rowTarget(t) }] : []));

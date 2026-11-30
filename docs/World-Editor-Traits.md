@@ -58,7 +58,7 @@ To remove a condition, select the **×** after it. To remove a whole row, select
 | **Name** | Always. The AI gets only the name when the AI-Facing Description is blank. |
 | **AI-Facing Description** | Yes. It tells the AI what the trait means. |
 | **Player-Facing Description** | **Never** |
-| **Stat Changes**, **Stat Availability**, **Placeholder Pins** | **Never** |
+| Stat rows in **Changes**, **Stat Availability**, **Placeholder Pins** | **Never** |
 
 A blank **AI-Facing Description** is fine for a name that explains itself, such as *Left-Handed*.
 
@@ -74,7 +74,7 @@ Select a trait to open its panel.
 |---|---|---|
 | **Details** | **Name** and the two descriptions | Simple and Advanced |
 | **Availability** | **Mode**, **Starts**, **In Game** and [**Requires**](#requirements) | Simple and Advanced |
-| **Stats** | **Changes**, with stat rows and a [**Body**](#body) row, and **Stat Availability** in Advanced mode | Simple and Advanced |
+| **Stats** | **Changes** ([stat](#stat-changes), [trait and Effect rows](#trait-and-effect-rows) and a [**Body**](#body) row) and **Stat Availability** in Advanced mode | Simple and Advanced |
 | **Appearance** | [**Sliders**](#sliders) and [**Colors**](#colors) | Simple and Advanced |
 | **Pins** | **Placeholder Pins** | Advanced only |
 | **Scripts** | [Scripts](#scripts) | Advanced only |
@@ -110,7 +110,7 @@ A curse is an **Automatic** trait that requires the cursed item. The player pick
 
 ### Hidden traits
 
-Use a **Hidden** trait for a secret bonus or a hidden nature. It can carry **Stat Changes**, and visible stat bars move with them.
+Use a **Hidden** trait for a secret bonus or a hidden nature. It can carry stat rows in **Changes**, and visible stat bars move with them.
 
 - Its name shows only in tools for authors: the Prompt viewer and the **Test Bench**.
 - The requirement lines of other traits skip it, and skip **Not** conditions on it too.
@@ -140,6 +140,25 @@ The AI never reads Stat Changes. It reads that you're *Sickly*, not that the tra
 Min and Max follow different rules on purpose. A trait can put the Max anywhere. A trait can never put a stat below the range you designed.
 
 On an entity's trait, the rows change that entity's own stats. The stat list shows its stats, then a **Global** group with the global stats. See [Entity Traits and Stats](#entity-traits-and-stats).
+
+## Trait and Effect Rows
+<!-- keywords: trait gives trait, grant trait, trait applies effect, aura, curse holds effect, linked traits -->
+
+The **Changes** list also takes two more kinds of row:
+
+| Button | The row | While the trait is active |
+|---|---|---|
+| **Add Trait** | Picks a trait | The owner has that trait too. |
+| **Add Effect** | Picks an Effect and a **Power** | The owner has that Effect. **Power** multiplies its stat amounts. |
+
+Both end when the trait ends, unless something else still gives them, such as an item or another trait.
+
+- An Effect from a trait has no time limit. It lasts exactly as long as the trait, like one from an equipped item.
+- A trait that another trait gives can have its own trait rows, so one trait can bring a chain of others.
+- Traits that give each other in a loop never keep each other on. Switch off the one that started it, and the whole loop goes.
+- **Automatic** and **Hidden** traits can't be given. Their requirements alone decide.
+
+On an entity's trait, the trait list shows that entity's traits. On a world trait, it shows every entity's traits, and the player gets the trait from the character they play.
 
 ## Stat Availability
 <!-- keywords: unlock a meter, mana for mages, class specific bar, show bar only if, turn on gauge, conditional meter -->

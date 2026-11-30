@@ -840,8 +840,8 @@ export interface BodyModifierRow {
 export type ModifierRow = StatModifierRow | TraitModifierRow | EffectModifierRow | BodyModifierRow;
 
 /** One row of a trait, held while the trait holds. A value row moves the stat's value and reverses when the trait
- *  goes off. `target` as on {@link StatChange}. */
-export type TraitRow = TraitStatRow | BodyModifierRow;
+ *  goes off. `target` as on {@link StatChange}. A trait or Apply Effect row ignores its duration. */
+export type TraitRow = TraitStatRow | TraitModifierRow | EffectModifierRow | BodyModifierRow;
 
 /** A trait's stat row. `target` as on {@link StatChange}. */
 export type TraitStatRow = StatModifierRow & { target?: StatRowTarget };

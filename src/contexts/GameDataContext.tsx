@@ -47,7 +47,7 @@ import {
 } from '@/lib/items';
 import { parseBodies, withoutBodyRows, withoutEffectBodyRows, withoutEntityBodyRefs, withoutSlotEntries } from '@/lib/bodies';
 import { parseCurrencies } from '@/lib/currency/parse';
-import { parseEffects, withoutEffectApplies } from '@/lib/effects';
+import { parseEffects, withoutEffectApplies, withoutEntityEffectApplies, withoutTraitEffectApplies } from '@/lib/effects';
 import { removeEffectGroupNode } from '@/lib/effectGroupTree';
 import {
   bodyWithoutMedia, entityWithoutMedia, itemWithoutMedia, locationWithoutMedia, overviewWithoutMedia, renameMediaEntry,
@@ -482,10 +482,12 @@ function useProvideGameData() {
     setItems(prev => withoutCurrencyRefs(prev, currencyId));
   }, []);
 
-  // Items applying a removed Effect lose those rows.
+  // Items and traits applying a removed Effect lose those rows.
   const removeEffect = useCallback((effectId: string) => {
     setEffects(prev => prev.filter(effect => effect.id !== effectId));
     setItems(prev => withoutEffectApplies(prev, effectId));
+    setTraits(prev => withoutTraitEffectApplies(prev, effectId));
+    setEntities(prev => withoutEntityEffectApplies(prev, effectId));
   }, []);
 
   const addEffectGroup = useCallback((newGroup: EffectGroup) => {

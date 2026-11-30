@@ -77,12 +77,12 @@ import { conditionsOf } from '@/lib/requirementRows';
 import { isAlwaysOn } from '@/lib/traitEffects';
 import { blueprintItemIds, offeredWorldTraits, statRows, statRowSide, type StatRow } from '@/lib/traitTree';
 import { globalStatsOf, resolvedEntityStats } from '@/lib/statLinks';
+import { traitStatRows } from '@/lib/traitRows';
 import type {
   DictionaryEntry, Entity, GalleryImage, GalleryLink, GameLocation, PersonaRef, Placeholder, PlaceholderPin, PlaceholderValue, Script, Stat, StatDescriptor,
   StatRequirement, Trait, TraitGroup, TraitLink, TraitRequirement, TraitRequirementRow, World, Opening, WeatherKind, WeatherRequirement,
   LayeredMediaEntry, LayerVariant, MediaLayer,
 } from '@/types';
-import { isTraitStatRow } from '@/lib/traitRows';
 
 /**
  * The world a rule reads — the editor's live payload, which carries no record id or version.
@@ -1665,7 +1665,7 @@ const statPercentageBounds: Rule = {
  *  single trait reads only that trait's own numbers. */
 const traitContribution = (stat: Stat, trait: Trait, facet: 'value' | 'min'): number => {
   let total = 0;
-  for (const row of (trait.modifiers ?? []).filter(isTraitStatRow)) {
+  for (const row of traitStatRows({ modifiers: trait.modifiers ?? [] })) {
     if (row.statId === stat.id && row.facet === facet) total += row.amount;
   }
   return total;
@@ -1753,7 +1753,7 @@ const statAiLockFrozen: Rule = {
   summary: (count) => `${count} stats block AI changes, and nothing else changes them`,
   check: (world) => {
     const movedByTrait = new Set((world.traits ?? []).flatMap((trait) =>
-      (trait.modifiers ?? []).filter(isTraitStatRow).filter((row) => row.facet === 'value').map((row) => row.statId),
+      traitStatRows({ modifiers: trait.modifiers ?? [] }).filter((row) => row.facet === 'value').map((row) => row.statId),
     ));
     return (world.stats ?? [])
       .filter((stat) => stat.noIncrease && stat.noDecrease && noBoxes(stat) && !stat.regen
@@ -2404,7 +2404,7 @@ const gateReportOf = (world: RuleWorld): GateReport => {
   for (const gate of held) {
     const overridden = !!gate.link?.overrides?.[gate.trait.id]?.requires;
     // A gate leaves its trait's own rows out (Q32), but regen keeps moving the value turn by turn (Q34).
-    const effects = (gate.trait.modifiers ?? []).filter(isTraitStatRow).filter((row) => row.facet === 'regen');
+    const effects = traitStatRows({ modifiers: gate.trait.modifiers ?? [] }).filter((row) => row.facet === 'regen');
     const reported = new Set<string>();
     (gate.trait.requires ?? []).forEach((row, i) => row.all.forEach((req, j) => {
       if (req.kind !== 'stat' || (gate.link && (!overridden || inOriginal(gate, req)))) return;

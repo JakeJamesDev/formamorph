@@ -1,6 +1,6 @@
 /** Authored Effects: parsing a world file's list, a new Effect, and the item rows that name one. */
 import { randomUUID } from '@/lib/uuid';
-import type { Effect, EffectBodyRow, EffectStatRow, EffectTraitRow, Item, ItemEffectDuration, Script } from '@/types';
+import type { Effect, EffectBodyRow, EffectStatRow, EffectTraitRow, Item, ItemEffectDuration, Script, Trait, TraitRow } from '@/types';
 
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
 const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
@@ -97,6 +97,22 @@ export function remintEffectCopy(effect: Effect): Effect {
   return {
     ...effect, statRows: fresh(effect.statRows), traitRows: fresh(effect.traitRows), ...(effect.bodyRows && { bodyRows: fresh(effect.bodyRows) }),
   };
+}
+
+/** `traits`, and each entity's own traits, without the Apply Effect rows that apply `effectId`; the same array when none did. */
+export function withoutTraitEffectApplies<T extends { modifiers: readonly TraitRow[] }>(traits: T[], effectId: string): T[] {
+  const applies = (row: TraitRow) => row.kind === 'effect' && row.effectId === effectId;
+  if (!traits.some((trait) => trait.modifiers.some(applies))) return traits;
+  return traits.map((trait) => (trait.modifiers.some(applies) ? { ...trait, modifiers: trait.modifiers.filter((row) => !applies(row)) } : trait));
+}
+
+/** `entities` whose own traits apply `effectId` without those rows; the same array when none did. */
+export function withoutEntityEffectApplies<E extends { traits?: Trait[] }>(entities: E[], effectId: string): E[] {
+  const next = entities.map((entity) => {
+    const traits = entity.traits && withoutTraitEffectApplies(entity.traits, effectId);
+    return traits === entity.traits ? entity : { ...entity, traits };
+  });
+  return next.some((entity, i) => entity !== entities[i]) ? next : entities;
 }
 
 /** `items` without the Apply Effect rows that apply `effectId`; the same array when none did. */

@@ -15,7 +15,7 @@ import type { SlotOwner } from '@/lib/bodies';
 import { faceName, storedSighting, type StoredSighting } from '@/lib/items';
 import { addBoundDeltas } from '@/lib/modifierDelta';
 import type {
-  CodeBounds, Effect, HeldItemSource, ModifierCopy, ModifierLedger, EntityStatValues, Item, ItemEffectDuration, ItemStatFacet, PlayerStat,
+  CodeBounds, Effect, HeldItemSource, HeldSource, ModifierCopy, ModifierLedger, EntityStatValues, Item, ItemEffectDuration, ItemStatFacet, PlayerStat,
   BodyModifierRow, StatModifierRow, Trait, TraitModifierRow,
 } from '@/types';
 
@@ -50,8 +50,11 @@ export interface HeldWant {
   sighting: StoredSighting;
 }
 
-/** An item source's Apply Effect row whose Effect Copy should be held on a holder while the source holds. */
-export interface HeldEffectWant extends HeldWant {
+/** An item's or a trait's Apply Effect row whose Effect Copy should be held on a holder while the source holds. */
+export interface HeldEffectWant {
+  holderId: string;
+  source: HeldSource;
+  sighting: StoredSighting;
   rowId: string;
   effectId: string;
   /** Absent = 1. */
@@ -100,8 +103,10 @@ export interface ModifierSettleState {
   end?: readonly string[];
   /** Every item source whose stat rows should hold. Absent = the held stat copies stay as they are. */
   held?: readonly HeldWant[];
-  /** Every Apply Effect row an item source should hold. Absent = the held Effect Copies stay as they are. */
+  /** Every Apply Effect row an item source should hold. Absent = the item-held Effect Copies stay as they are. */
   heldEffects?: readonly HeldEffectWant[];
+  /** Every Apply Effect row a trait in force should hold. Absent = the trait-held Effect Copies stay as they are. */
+  traitEffects?: readonly HeldEffectWant[];
   applications?: readonly EffectApplication[];
   /** Plain item rows acting once, after `applications`. */
   rowApplications?: readonly RowApplication[];
@@ -280,12 +285,13 @@ export function copyIdFor(copies: readonly ModifierCopy[], holderId: string, sou
 }
 
 /** The key a held source goes by within one holder. */
-const heldParts = (source: HeldItemSource, rowId?: string): string[] =>
-  [source.itemId, source.when, source.when === 'equipped' ? source.instanceId : '', rowId ?? ''];
-const heldKey = (source: HeldItemSource, rowId?: string): string => heldParts(source, rowId).join('\u0000');
+const heldParts = (source: HeldSource, rowId?: string): string[] => (source.when === 'trait'
+  ? ['trait', source.ownerId ?? '', source.traitId, rowId ?? '']
+  : [source.itemId, source.when, source.when === 'equipped' ? source.instanceId : '', rowId ?? '']);
+const heldKey = (source: HeldSource, rowId?: string): string => heldParts(source, rowId).join('\u0000');
 
 /** The copy id a held source's copy goes by; a save conversion makes the same one. */
-export const heldCopyId = (source: HeldItemSource, rowId?: string): string => `held:${heldParts(source, rowId).join(':')}`;
+export const heldCopyId = (source: HeldSource, rowId?: string): string => `held:${heldParts(source, rowId).join(':')}`;
 
 /** The held source a copy holds under, as `heldKey` reads it; null for a copy with an end. */
 const copyHeldKey = (copy: ModifierCopy): string | null => {
@@ -296,8 +302,15 @@ const copyHeldKey = (copy: ModifierCopy): string | null => {
 };
 
 /** A held source as a copy's origin stores it. */
-const heldSource = (source: HeldItemSource): HeldItemSource =>
-  (source.when === 'equipped' ? { itemId: source.itemId, when: 'equipped', instanceId: source.instanceId } : { itemId: source.itemId, when: 'owned' });
+function heldSource(source: HeldItemSource): HeldItemSource;
+function heldSource(source: HeldSource): HeldSource;
+function heldSource(source: HeldSource): HeldSource {
+  if (source.when === 'trait') return { when: 'trait', ownerId: source.ownerId, traitId: source.traitId };
+  return source.when === 'equipped' ? { itemId: source.itemId, when: 'equipped', instanceId: source.instanceId } : { itemId: source.itemId, when: 'owned' };
+}
+
+/** Whether a copy is an Effect Copy held by a trait. */
+export const isTraitHeldCopy = (copy: Pick<ModifierCopy, 'origin'>): boolean => copy.origin.kind === 'effect' && copy.origin.held?.when === 'trait';
 
 /**
  * Ends the copies `state` names or whose end time has come, brings held copies in line with their sources, applies each
@@ -398,14 +411,14 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
   for (const [holderId, copy] of ending) endCopy(holderId, copy);
 
   /** Ends the held copies of one kind no want names, refreshes the face of those still wanted, and starts the rest. */
-  const reconcileHeld = <W extends HeldWant>(
-    wants: readonly W[], kind: 'held' | 'effect', keyOf: (want: W) => string, start: (want: W) => void,
+  const reconcileHeld = <W extends Pick<HeldWant, 'holderId' | 'sighting'>>(
+    wants: readonly W[], owns: (copy: ModifierCopy) => boolean, keyOf: (want: W) => string, start: (want: W) => void,
   ) => {
     const wanted = new Map(wants.map((want) => [`${want.holderId}\u0001${keyOf(want)}`, want]));
     for (const [holderId, copies] of Object.entries({ ...ledger })) {
       for (const copy of copies) {
         const key = copyHeldKey(copy);
-        if (key === null || copy.origin.kind !== kind) continue;
+        if (key === null || !owns(copy)) continue;
         const want = wanted.get(`${holderId}\u0001${key}`);
         wanted.delete(`${holderId}\u0001${key}`);
         if (!want) {
@@ -421,8 +434,7 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
     for (const want of wanted.values()) start(want);
   };
 
-  if (state.heldEffects) {
-    reconcileHeld(state.heldEffects, 'effect', (want) => `effect\u0000${want.effectId}\u0000${heldKey(want.source, want.rowId)}`, (want) => {
+  const startHeldEffect = (want: HeldEffectWant) => {
       const effect = effects.get(want.effectId);
       if (!effect) return;
       const { holderId } = want;
@@ -435,15 +447,19 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
       const copy = startCopy(holderId, {
         copyId: heldCopyId(want.source, want.rowId),
         origin: { kind: 'effect', effectId: effect.id, held: { ...heldSource(want.source), rowId: want.rowId } },
-        startedAt: state.now, ...(power !== 1 && { power }), from: holderId, values: {}, itemId: want.source.itemId, ...storedSighting(want.sighting),
+        startedAt: state.now, ...(power !== 1 && { power }), from: holderId, values: {},
+        ...('itemId' in want.source && { itemId: want.source.itemId }), ...storedSighting(want.sighting),
       }, rows, power);
       events.push({ kind: 'started', ...eventSource(copy) });
       logMoves(eventSource(copy), holderId, copy.values, rows.filter((row) => row.facet !== 'value'), power);
-    });
-  }
+  };
+  const heldEffectKey = (want: HeldEffectWant) => `effect\u0000${want.effectId}\u0000${heldKey(want.source, want.rowId)}`;
+  const isEffectCopy = (copy: ModifierCopy) => copy.origin.kind === 'effect';
+  if (state.heldEffects) reconcileHeld(state.heldEffects, (copy) => isEffectCopy(copy) && !isTraitHeldCopy(copy), heldEffectKey, startHeldEffect);
+  if (state.traitEffects) reconcileHeld(state.traitEffects, isTraitHeldCopy, heldEffectKey, startHeldEffect);
 
   if (state.held) {
-    reconcileHeld(state.held, 'held', (want) => heldKey(want.source), (want) => {
+    reconcileHeld(state.held, (copy) => copy.origin.kind === 'held', (want) => heldKey(want.source), (want) => {
       const { holderId, source } = want;
       const authored = (items.get(source.itemId)?.modifiers ?? []).filter((row): row is StatModifierRow & { when: typeof row.when } => row.kind === 'stat' && row.when === source.when);
       const rows = itemRowsHeld(holderId, source.itemId, authored, want.sighting);

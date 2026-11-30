@@ -551,6 +551,22 @@ describe('a character card’s owned traits', () => {
     expect(parsed.traitGroups).toEqual([{ id: 'g', name: 'G', parentId: null }]);
   });
 
+  it('reads trait and Apply Effect rows and drops their junk', () => {
+    const parsed = parseEntityCardData({
+      formamorphKind: 'entity', name: 'X',
+      traits: [{
+        id: 'a', name: 'A',
+        modifiers: [
+          { id: 'r0', kind: 'trait', traitId: 'b' }, { id: 'r1', kind: 'trait', traitId: 3 },
+          { id: 'r2', kind: 'effect', effectId: 'e', power: 2 }, { id: 'r3', kind: 'effect', effectId: 'e', power: -1 }, { id: 'r4', kind: 'effect' },
+        ],
+      }],
+    });
+    expect(parsed.traits![0].modifiers).toEqual([
+      { id: 'r0', kind: 'trait', traitId: 'b' }, { id: 'r2', kind: 'effect', effectId: 'e', power: 2 }, { id: 'r3', kind: 'effect', effectId: 'e' },
+    ]);
+  });
+
   it('are absent, with no error, on a card written before owned traits', () => {
     expect(buildEntityCardData(entity)).not.toHaveProperty('traits');
     const parsed = parseEntityCardData({ formamorphKind: 'entity', name: 'Old' });

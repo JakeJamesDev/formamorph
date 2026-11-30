@@ -403,10 +403,10 @@ The field takes placeholders and rolls.`,
 The field takes placeholders and rolls.`,
   },
   'worldEditor.statChanges': {
-    title: 'Stat Changes',
+    title: 'Changes',
     wikiPage: 'World-Editor-Traits',
     wikiAnchor: 'stat-changes',
-    body: `Changes a stat while this trait is active. Each row has a stat, the part to change, and a number.
+    body: `Changes the owner while this trait is active. A stat row has a stat, the part to change, and a number.
 
 **Each row adds to the stat. It doesn't set it.** \`+20\` on a stat at 50 gives 70, not 20.
 
@@ -417,7 +417,9 @@ The field takes placeholders and rolls.`,
 
 On an entity's trait, the rows change that entity's own stats.
 
-**The AI never reads Stat Changes.** It reads that you're *Sickly*, not that the trait costs you 20 Vigor. The change shows only in the stat's value.`,
+**The AI never reads Stat Changes.** It reads that you're *Sickly*, not that the trait costs you 20 Vigor. The change shows only in the stat's value.
+
+**Add Trait** gives the owner another trait while this one is active. **Add Effect** gives it an Effect for exactly as long, at the **Power** you set. Both end when this trait ends, unless something else still gives them.`,
   },
   'worldEditor.statAvailability': {
     title: 'Stat Availability',
