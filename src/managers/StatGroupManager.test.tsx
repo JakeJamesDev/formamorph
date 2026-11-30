@@ -12,8 +12,8 @@ vi.mock('@/components/prompt/PlaceholderField', () => ({
   default: ({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) => (
     <textarea aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} />
   ),
-  PlaceholderNameField: ({ ariaLabel, value, onChange }: { ariaLabel?: string; value: string; onChange: (v: string) => void }) => (
-    <input aria-label={ariaLabel} value={value} onChange={(e) => onChange(e.target.value)} />
+  PlaceholderNameField: ({ ariaLabel, value, onChange, readOnly }: { ariaLabel?: string; value: string; onChange: (v: string) => void; readOnly?: boolean }) => (
+    <input aria-label={ariaLabel} value={value} readOnly={readOnly} onChange={(e) => onChange(e.target.value)} />
   ),
 }));
 
@@ -24,6 +24,14 @@ describe('StatGroupManager', () => {
     render(<StatGroupManager group={group} write={() => {}} />);
     expect(screen.getByLabelText('Group Name')).toHaveValue('Body');
     expect(screen.getByLabelText('AI-Facing Description')).toHaveValue('What the body can take.');
+  });
+
+  it('shows the Blueprints group as a locked name and a hint, since the AI never reads it', () => {
+    render(<StatGroupManager group={{ ...group, name: 'Blueprints', system: 'blueprints' }} write={() => {}} />);
+    expect(screen.getByLabelText('Group Name')).toHaveAttribute('readonly');
+    expect(screen.getByText(/^Holds blueprints\./)).toBeInTheDocument();
+    expect(screen.queryByLabelText('AI-Facing Description')).toBeNull();
+    expect(screen.queryByRole('checkbox')).toBeNull();
   });
 
   it('writes the whole group with the renamed name, keeping every other field', () => {

@@ -53,6 +53,11 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 - **🛠️ Developer tooling**
   - **`narration-layout-probe.mjs` measures whether moving the changing scene blocks after history costs narration quality.** It replays captured requests in three layouts and reports the shared prefix between turns, reply metrics, and blind pairs for judging.
 
+#### ➖ Removed
+
+- **👤 User-facing**
+  - **The Blueprints group's panel on the World Editor's Traits and Stats tabs now shows only its name.** Its descriptions, pick count and AI heading never reached play. Its name stays Blueprints, as on the Placeholders tab.
+
 #### 🔧 Fixed
 
 - **👤 User-facing**

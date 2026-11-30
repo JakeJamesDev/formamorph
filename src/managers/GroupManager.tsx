@@ -33,7 +33,8 @@ const countOf = (text: string): number | undefined =>
   (text.trim() === '' ? undefined : Math.max(0, Math.round(Number(text) || 0)));
 
 /** Right-panel editor for a trait group: name + audience-split descriptions (blank-friendly). An `ownerId`
- *  makes it that entity's group, and edits write to the entity. A link shows its original here `readOnly`,
+ *  makes it that entity's group, and edits write to the entity. The Blueprints group keeps its name and shows
+ *  nothing else. A link shows its original here `readOnly`,
  *  with its own lines in `detailsHeader` and `detailsFooter`. */
 const GroupManager = ({ group, ownerId, readOnly = false, detailsHeader, detailsFooter }: {
   group: TraitGroup;
@@ -54,6 +55,7 @@ const GroupManager = ({ group, ownerId, readOnly = false, detailsHeader, details
 
   if (!editingGroup) return null;
   const preset = customFor === editingGroup.id ? 'custom' : presetOf(editingGroup);
+  const blueprints = editingGroup.system === 'blueprints';
 
   const nameField = (
     <div className="space-y-2" {...fieldFrame('name')}>
@@ -64,10 +66,20 @@ const GroupManager = ({ group, ownerId, readOnly = false, detailsHeader, details
         onChange={(v) => handleChange('name', v)}
         placeholders={placeholders}
         ariaLabel="Group Name"
-        readOnly={readOnly}
+        readOnly={readOnly || blueprints}
       />
     </div>
   );
+
+  // Blueprints is never picked or sent to the AI, so only its name shows.
+  if (blueprints) {
+    return (
+      <div className="space-y-4">
+        <ListDetailFirstRow>{nameField}</ListDetailFirstRow>
+        <Hint>Holds blueprints. The player never picks these traits. Each entity gets one through a link, which you can change for that entity alone.</Hint>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">

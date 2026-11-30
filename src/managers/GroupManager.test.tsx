@@ -35,6 +35,16 @@ describe('GroupManager', () => {
     expect(bold.compareDocumentPosition(aiLabel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('shows the Blueprints group as a locked name and a hint, since the player never picks it', () => {
+    render(<GroupManager group={{ ...group, name: 'Blueprints', system: 'blueprints', minPicks: 1, maxPicks: 1 }} />);
+    expect(screen.getByLabelText('Group Name')).toHaveAttribute('contenteditable', 'false');
+    expect(screen.getByText(/^Holds blueprints\./)).toBeInTheDocument();
+    for (const field of ['Player-Facing Description', 'AI-Facing Description', 'Pick Count']) {
+      expect(screen.queryByText(field)).toBeNull();
+    }
+    expect(screen.queryByRole('checkbox')).toBeNull();
+  });
+
   describe('pick count', () => {
     const written = () => data.updateTraitGroup.mock.lastCall?.[0];
     const pick = (value: string) => fireEvent.change(screen.getByLabelText('Pick Count'), { target: { value } });

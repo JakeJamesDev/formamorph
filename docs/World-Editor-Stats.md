@@ -281,6 +281,7 @@ The **Stats** tab shows a node for each entity that owns stats. Select a stat un
 **Advanced mode only.** A link gives a blueprint stat to an entity without a copy. Stat links follow the same model as [trait links](World-Editor-Blueprints#links).
 
 - **Make a Blueprints group.** Select the **Add to Stats** icon button (+), then **Add Blueprints Group**, and drag a stat or group into it. A blueprint stat isn't a global stat. It reaches play only through links.
+- **Blueprints has only a name, and you can't change it.** The player never sees the group, and the AI never reads it.
 - **Link from the blueprint.** Select a blueprint stat or group, then select **Link To…** in the footer. Check each entity that gets it.
 - **Link from the entity.** On the entity's **Stats** tab, select the **Add to** *entity name* icon button (+), then **Link Stat**, and pick the blueprint. Or drag a blueprint onto an entity's node.
 - **Change it for one entity.** Select the link row, which shows a link icon, and change a field. **Reset** returns one field to the blueprint. **Reset to Blueprint** in the footer returns them all.

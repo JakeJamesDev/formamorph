@@ -53,6 +53,7 @@ To change the trait for every entity that links it, select **Edit Blueprint** in
 A blueprint is an item that exists to be linked or copied. A link or a copy follows its blueprint until you edit it. The player is never offered a trait under Blueprints. Those traits reach play only through links. Keep the originals there that only some entities get, such as classes and races.
 
 - **A world has one Blueprints group.** It stays at the top level. **Add Blueprints Group** leaves the menu while one exists.
+- **Blueprints has only a name, and you can't change it.** The player never sees the group, and the AI never reads it.
 - **New items start at the top level.** **Add Trait** and **Add Group** never add inside Blueprints. Drag the new item in.
 - **Entities can't go under Blueprints.** Blueprints holds world traits and groups only.
 - **Remove it, and each linked item becomes its entities' own trait.** Every link into Blueprints is [detached](#detach), and the linked originals are deleted. Unlinked traits move to the top level, where the player can pick them. A confirmation asks first and gives the link count.
