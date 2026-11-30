@@ -37,5 +37,5 @@ For you: the breakdown's feel on hover and tap in play, on the player and a comp
 **For you**
 
 - For you: the breakdown's feel on hover and tap in play, on the player and a companion. Frames: `.scratch/modifiers-08/frames/stat-breakdown-light.png`, `stat-breakdown-dark.png`, `stat-breakdown-mobile.png`.
-- An Option row on an entity's stat now reads "Wolf: Max Health +10": the change line gained an owner prefix the Design System's change line does not list yet. Approve or change it.
+- Grouped owners (follow-up, approved): identical changes on several characters fold into one line, "Affection +70 · Roxanne, Coco, …", with the first six names and a **+N more** button. Frames: `.scratch/modifiers-08/frames/option-owners-light.png`, `option-owners-dark.png`, and the `-open` pair after **+N more**. Check it on Sunmeadow's Pokémon Master Option.
 - A trait's sources in a real game: expand a trait granted by an item, an Effect and another trait (Traits tab).

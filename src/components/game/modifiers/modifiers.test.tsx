@@ -4,6 +4,7 @@ import { StatBreakdownList, StatBreakdownPopover } from './StatBreakdown';
 import { ModifierCallout, CALLOUT_MS } from './ModifierCallout';
 import { BodySourceLine, TraitSourceList } from './SourceLines';
 import { EffectRows } from './EffectsTab';
+import { ChangeList } from './ChangeList';
 import type { StatBreakdownView } from './types';
 
 const VIEW: StatBreakdownView = {
@@ -219,5 +220,32 @@ describe('EffectRows', () => {
   it('says so when the holder has no Effects', () => {
     render(<EffectRows rows={[]} />);
     expect(screen.getByRole('status').textContent).toBe('No effects to show.');
+  });
+});
+
+describe('ChangeList', () => {
+  const affection = (owner: string, amount = 70) => ({ key: owner, kind: 'stat' as const, statName: 'Affection', facet: 'value' as const, amount, owner });
+  const names = ['Roxanne', 'Coco', 'Clementine', 'Mira', 'Sol', 'Dawn', 'Ivy', 'Fern'];
+
+  it('folds identical changes into one line naming their owners in list order', () => {
+    render(<ChangeList label="Pokémon Master changes" changes={[
+      affection('Roxanne'), affection('Coco'), affection('Wren', 40), affection('Clementine'),
+      { key: 'gold', kind: 'stat', statName: 'Gold', facet: 'value', amount: 5 },
+    ]} />);
+    expect(lines(screen.getByRole('list', { name: 'Pokémon Master changes' }))).toEqual([
+      'Affection +70 · Roxanne, Coco, Clementine', 'Affection +40 · Wren', 'Gold +5',
+    ]);
+  });
+
+  it('names the first six owners and opens the rest in place from the keyboard', () => {
+    render(<ChangeList label="changes" changes={names.map((name) => affection(name))} />);
+    const list = screen.getByRole('list', { name: 'changes' });
+    expect(lines(list)).toEqual(['Affection +70 · Roxanne, Coco, Clementine, Mira, Sol, Dawn +2 more']);
+    const more = within(list).getByRole('button', { name: '+2 more' });
+    more.focus();
+    expect(more).toHaveFocus();
+    fireEvent.click(more);
+    expect(lines(list)).toEqual([`Affection +70 · ${names.join(', ')}`]);
+    expect(within(list).queryByRole('button')).toBeNull();
   });
 });

@@ -2818,13 +2818,14 @@ Open `#dev?modal=designSystem&tab=inventory-tab`, or `#dev?view=gameViewer&fixtu
 
 **Purpose:** Show the player what acts on a stat, a trait or a Body, which Effects they hold, and what just applied.
 
-> ✅ **Approved.** The user approved the stat breakdown, trait sources, Body line, Effects tab and callout on 2026-11-30 (Modifiers ticket 11), from the prototype on fixture data.
+> ✅ **Approved.** The user approved the stat breakdown, trait sources, Body line, Effects tab and callout on 2026-11-30 (Modifiers ticket 11), from the prototype on fixture data, and grouped owners the same day.
 
 **Density:** Compact, like the Stats and Traits tabs. Every change line uses one style.
 
 ### Composition
 
 - 🧾 **Change line.** One style in every tab: meta text, the name in the foreground color, and the amount in `text-success` or `text-destructive`. Stats read "Max Health +10" or "Health -2 / h". Traits read "Trait: Warded" and Bodies "Body: Wolf Form".
+- 👥 **Grouped owners.** The same change on several characters is one line, with their names after a middle dot in authored order: "Affection +70 · Roxanne, Coco, Clementine". One character still reads "Health -2 / h · Wolf". Past six names, a **+N more** button shows the rest in place.
 - 📊 **Stat breakdown.** A popover under the stat row: the stat and its value, a **Base** line, then one line per source with its time left and amount. **Max**, **Min** and **Regen** groups follow, each only when it has a line. The name, the readout and the bar all open it; on an editable row only the name does.
 - 🖱️ **Hover and pin.** A mouse opens it on hover. While unpinned it lets the pointer through, so moving down the list opens each row's breakdown in turn, at once. A click or a tap pins it; a second click or a click outside closes it.
 - 🧬 **Trait sources.** Inside the trait's inline expansion: **From**, one line per source with its time left, then the trait's changes. A trait the player picked, or one that starts on, shows no **From**.

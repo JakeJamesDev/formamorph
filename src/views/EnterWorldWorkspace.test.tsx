@@ -1597,7 +1597,7 @@ describe('EnterWorldWorkspace World Options', () => {
     const lines = (name: string) => Array.from(screen.getByRole('radio', { name }).closest('label')!.querySelectorAll('li')).map((li) => li.textContent);
     expect(lines('Easy')).toEqual(['Gold +100']);
     expect(lines('Hard')).toEqual(['Gold -1 / h']);
-    expect(screen.getByRole('checkbox', { name: /Hardcore/ }).closest('label')!.textContent).toMatch(/Wolf: Health -2 \/ h$/);
+    expect(screen.getByRole('checkbox', { name: /Hardcore/ }).closest('label')!.textContent).toMatch(/Health -2 \/ h · Wolf$/);
   });
 
   it("lists each value's Starting Items after its stat rows, by recipient, and leaves out hidden and broken rows", () => {

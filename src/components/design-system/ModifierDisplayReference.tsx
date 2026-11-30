@@ -14,8 +14,9 @@ import { StatRow } from '@/components/game/StatRow';
 import { TraitsTab } from '@/components/game/TraitsTab';
 import { EffectsTab, type EffectsOwner } from '@/components/game/modifiers/EffectsTab';
 import { BodySourceLine } from '@/components/game/modifiers/SourceLines';
+import { ChangeList } from '@/components/game/modifiers/ChangeList';
 import type {
-  BodySourceView, ModifierCalloutView, StatBreakdownView, TraitSourceView,
+  BodySourceView, ChangeView, ModifierCalloutView, StatBreakdownView, TraitSourceView,
 } from '@/components/game/modifiers/types';
 import type { OwnerId } from '@/lib/scope';
 import type { Body, Item, ItemInstance, PlayerStat, Slot, Trait, TraitGroup, TraitsPanelView } from '@/types';
@@ -257,6 +258,13 @@ function HolderPanel({ id, holder, state, onState }: { id: 'player' | 'mira'; ho
   );
 }
 
+/** One Option's changes on many characters, as the Enter World screen lists them. */
+const GROUPED_CHANGES: ChangeView[] = [
+  ...['Roxanne', 'Coco', 'Clementine', 'Mira', 'Sol', 'Dawn', 'Ivy', 'Fern', 'Opal'].map((owner): ChangeView => (
+    { key: `aff-${owner}`, kind: 'stat', statName: 'Affection', facet: 'value', amount: 70, owner })),
+  { key: 'aff-wren', kind: 'stat', statName: 'Affection', facet: 'value', amount: 40, owner: 'Wren' },
+];
+
 const routedState = (tab: string | undefined): ModifierDisplayState | null =>
   ((MODIFIER_DISPLAY_STATES as readonly string[]).includes(tab ?? '') ? tab as ModifierDisplayState : null);
 
@@ -279,6 +287,7 @@ export function ModifierDisplayReference() {
           <li>The Body line names the Body, what set it and its time left.</li>
           <li><strong>Effects</strong> lists named Effects. Expand one for what it changes.</li>
           <li>A callout over the touched row names what just applied, then fades.</li>
+          <li>The same change on several characters is one line that names them. Past six names, <strong>+N more</strong> shows the rest.</li>
         </Hint>
         <div className="flex flex-wrap gap-1.5" role="toolbar" aria-label="States">
           {MODIFIER_DISPLAY_STATES.map((s) => (
@@ -292,6 +301,10 @@ export function ModifierDisplayReference() {
       <CardContent className="flex flex-wrap items-start gap-4">
         <HolderPanel key={`player-${state}`} id="player" holder={PLAYER} state={state} onState={setState} />
         <HolderPanel key={`mira-${state}`} id="mira" holder={MIRA} state={state} onState={setState} />
+        <section aria-label="Grouped Changes" className="w-72 rounded-md border p-3">
+          <p className="mb-1 text-label font-medium">Pokémon Master</p>
+          <ChangeList label="Pokémon Master changes" changes={GROUPED_CHANGES} />
+        </section>
       </CardContent>
     </Card>
   );
