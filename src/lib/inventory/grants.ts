@@ -24,6 +24,8 @@ export interface WantedGrants {
   held: Record<string, string[]>;
   /** `<owner id>:<trait id>` → the first item holding it, and whether every Item Instance behind it is hidden. */
   sources: Map<string, SourceSighting & { item: Item }>;
+  /** `<owner id>:<trait id>` → every item holding it While Owned or Equipped, each with how its Item Instances look. */
+  granters: Map<string, (SourceSighting & { item: Item })[]>;
   /** Owner id → the traits On First Obtain and After Use rows granted for good, this settle's included. */
   firstObtainTraits: Record<string, string[]>;
   diagnostics: string[];
@@ -69,12 +71,19 @@ export function wantedGrants(
 ): WantedGrants {
   const held: Record<string, string[]> = {};
   const sources = new Map<string, SourceSighting & { item: Item }>();
+  const granters = new Map<string, (SourceSighting & { item: Item })[]>();
   const firstObtainTraits: Record<string, string[]> = Object.fromEntries(Object.entries(firstObtained).map(([id, ids]) => [id, [...ids]]));
   const diagnostics = new Set<string>();
-  const hold = (ownerId: string, traitId: string, item: Item | null, sighting: SourceSighting) => {
+  const hold = (ownerId: string, traitId: string, item: Item | null, sighting: SourceSighting, whileHeld = false) => {
     if (!(held[ownerId] ??= []).includes(traitId)) held[ownerId].push(traitId);
     if (!item) return;
     const key = grantKey(ownerId, traitId);
+    if (whileHeld) {
+      const list = granters.get(key) ?? [];
+      const same = list.find((one) => one.item === item);
+      if (same) foldSighting(same, sighting);
+      else granters.set(key, [...list, { item, ...sighting }]);
+    }
     const seen = sources.get(key);
     if (!seen) sources.set(key, { item, ...sighting });
     else if (seen.item === item) foldSighting(seen, sighting);
@@ -136,8 +145,8 @@ export function wantedGrants(
         const forGood = (firstObtainTraits[ownerId] ??= []);
         if (!forGood.includes(trait.id)) forGood.push(trait.id);
       }
-      hold(ownerId, trait.id, item, instanceSighting(instance));
+      hold(ownerId, trait.id, item, instanceSighting(instance), row.when !== 'firstObtain');
     }
   }
-  return { held, sources, firstObtainTraits, diagnostics: [...diagnostics], hiddenDiagnostics: [...hiddenDiagnostics] };
+  return { held, sources, granters, firstObtainTraits, diagnostics: [...diagnostics], hiddenDiagnostics: [...hiddenDiagnostics] };
 }

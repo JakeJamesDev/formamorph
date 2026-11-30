@@ -164,6 +164,9 @@ export interface OptionStatWorld {
 /** The id prefix of an Option value's stat source, which no authored trait carries. */
 const OPTION_SOURCE = 'option:';
 
+/** The Option id an Option value's stat source id names, or null for any other id. */
+export const optionOfSource = (id: string): string | null => (id.startsWith(OPTION_SOURCE) ? id.slice(OPTION_SOURCE.length).split(':')[0] : null);
+
 /** An Option's rows that move `ownerId`'s stats (undefined = the global stats), with the owner field dropped. */
 const ownerOptionRows = <R extends { ownerId?: string }>(rows: readonly R[], ownerId: string | undefined): Omit<R, 'ownerId'>[] =>
   rows.filter((row) => row.ownerId === ownerId).map(({ ownerId: _owner, ...row }) => row);

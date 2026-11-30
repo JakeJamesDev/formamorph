@@ -103,7 +103,7 @@ describe('Option stat rows in play', () => {
     gameplay().setActiveTab('options');
     const tab = await screen.findByTestId('world-options-tab');
     const lines = Array.from(tab.querySelectorAll('li')).map((li) => li.textContent);
-    expect(lines).toEqual(['Gold: +100 (max)', 'Gold: +2 (regen)', 'Gold: -50 (max)']);
+    expect(lines).toEqual(['Max Gold +100', 'Gold +2 / h', 'Max Gold -50']);
   });
 
   it('adds nothing to the AI request but what the stat values carry', async () => {

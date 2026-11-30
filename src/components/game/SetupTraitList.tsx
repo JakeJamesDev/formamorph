@@ -14,7 +14,7 @@ import { isAlwaysOn, isDormant, isShown } from '@/lib/traitEffects';
 import { statRowSide } from '@/lib/traitTree';
 import { traitAvatarChanges } from '@/lib/avatarChanges';
 import { AvatarChangeIcon } from './AvatarChangeIcon';
-import { StatChangeItem } from './StatChangeItem';
+import { ChangeList } from './modifiers/ChangeList';
 import type { Stat, Trait, TraitGroup, TraitStatRow } from '@/types';
 import { traitStatRows } from '@/lib/traitRows';
 
@@ -177,13 +177,13 @@ export function SetupTraitList({
           {line && (
             <span className={cn('mt-1 block text-meta', locked ? 'text-foreground' : 'text-muted-foreground')}>{line}</span>
           )}
-          {changes.length > 0 && (
-            <ul className="mt-2 list-inside list-disc text-helper text-muted-foreground">
-              {changes.map(({ change, stat }, index) => (
-                <StatChangeItem key={index} label={resolveTraitText(trait, stat.name)} value={change.amount} type={change.facet === 'value' ? undefined : change.facet} />
-              ))}
-            </ul>
-          )}
+          <ChangeList
+            label={`${trait.name} changes`}
+            className="mt-1"
+            changes={changes.map(({ change, stat }, index) => ({
+              key: String(index), kind: 'stat' as const, statName: resolveTraitText(trait, stat.name), facet: change.facet, amount: change.amount,
+            }))}
+          />
         </span>
       </Row>
     );

@@ -6,6 +6,7 @@ import { Pencil, RefreshCw, Loader2, X } from "lucide-react";
 import { EntityCardBody, EntityDescription } from '../game/EntityCard';
 import { EntityAvatar } from '../game/EntityAvatar';
 import { EntityEquipped } from '../game/EntityEquipped';
+import { EntityBodySource } from '../game/EntityBodySource';
 import { EffectList } from '../game/EffectList';
 import type { TimedEffectView } from '@/lib/inventory';
 import { usePlayAvatars } from '@/lib/usePlayAvatars';
@@ -208,7 +209,10 @@ export const EntityModal = ({ entity, isOpen, onOpenChange, editing, diary, effe
                   {entity.name}&apos;s diary · {diary.count} {diary.count === 1 ? 'entry' : 'entries'}
                 </button>
               )}
-              <EntityEquipped entity={entity} />
+              <div>
+                <EntityBodySource entity={entity} />
+                <EntityEquipped entity={entity} />
+              </div>
               {effects.length > 0 && (
                 <section aria-label="Effects" className="flex flex-col gap-1">
                   <p className="text-meta uppercase tracking-wide text-muted-foreground">Effects</p>

@@ -1,6 +1,6 @@
 import { optionItemLines, optionRowLines, type OptionRowLinesWorld } from '@/lib/optionStatRowLines';
 import { cn } from '@/lib/utils';
-import { StatChangeItem } from './StatChangeItem';
+import { ChangeList } from './modifiers/ChangeList';
 import type { OptionStatChange, PersonaRef, Placement } from '@/types';
 
 /** The Option context a list needs: the world's stats and entities, and whether this is the in-play tab. */
@@ -12,7 +12,7 @@ export interface OptionRowsView {
   persona?: PersonaRef;
 }
 
-/** One Option value's stat rows under its name, in the trait-list form ("Gold: +100"), then its Starting Items
+/** One Option value's stat rows under its name, in the change style ("Gold +100"), then its Starting Items
  *  outside the in-play tab. Draws nothing when no row is readable. `lead` names a Boolean's state ("When On"). */
 export function OptionStatRowList({ rows, items, view, resolveText, lead, className }: {
   rows: readonly OptionStatChange[] | undefined;
@@ -29,10 +29,17 @@ export function OptionStatRowList({ rows, items, view, resolveText, lead, classN
   return (
     <>
       {lead && <span className="mt-2 block text-meta text-muted-foreground">{lead}</span>}
-      <ul className={cn('mt-1 list-inside list-disc text-helper text-muted-foreground', className)} data-testid="option-stat-rows">
-        {lines.map((line, index) => <StatChangeItem key={index} label={line.label} value={line.value} type={line.type} />)}
-        {itemLines.map((line, index) => <li key={`item-${index}`}>{line}</li>)}
-      </ul>
+      <div className={cn('mt-1', className)} data-testid="option-stat-rows">
+        <ChangeList
+          label="Changes"
+          changes={lines.map((line, index) => ({ key: String(index), kind: 'stat' as const, statName: line.label, ...(line.owner && { owner: line.owner }), facet: line.type ?? 'value', amount: line.value }))}
+        />
+        {itemLines.length > 0 && (
+          <ul className="list-inside list-disc text-helper text-muted-foreground">
+            {itemLines.map((line, index) => <li key={`item-${index}`}>{line}</li>)}
+          </ul>
+        )}
+      </div>
     </>
   );
 }

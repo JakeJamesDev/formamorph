@@ -18,7 +18,9 @@ import { narrationOf } from '@/lib/aiResponse';
 import { usePlayAvatars } from '@/lib/usePlayAvatars';
 import { useIsMobile } from '@/lib/useIsMobile';
 import { traitOrderIndex, activeStatEnabled, refreshChosenTraits } from '@/lib/traitEffects';
-import { entityStatTraitsInForce, listableGlobalTraits, statTraitsInForce, traitGateInput, type TraitWorld } from '@/lib/traitRuntime';
+import { entityStatTraitsInForce, listableGlobalTraits, ownerStatTraitSources, statTraitsInForce, traitGateInput, type TraitWorld } from '@/lib/traitRuntime';
+import { GLOBAL_STATS_HOLDER } from '@/lib/traitCopies';
+import { useModifierBreakdowns } from './useModifierBreakdowns';
 import {
   activeOwnedTraitIds, ownerTraitTree, inSceneTraitTree, inPlayOwners, playerEntityIds, rowOwner, withOwnerNames, withStrangerNames,
 } from '@/lib/ownedTraitsInPlay';
@@ -107,6 +109,7 @@ import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import { LocationTabBody } from './LocationTabBody';
 import { EntityListRow, EntityListSection } from './EntityListRow';
 import { EntityEquipped } from './EntityEquipped';
+import { EntityBodySource } from './EntityBodySource';
 import { EffectList } from './EffectList';
 import { visibleWorn, type TimedEffectView } from '@/lib/inventory';
 import { TraitsTab } from './TraitsTab';
@@ -1554,6 +1557,16 @@ export const RightPanel = ({
     [viewTraitState, globalStats, viewEntityStats, gateWorld],
   );
   const traitGates = React.useMemo(() => gateStates(gateInput), [gateInput]);
+  const { statBreakdownsOf, bodySourceOf, traitSourcesOf } = useModifierBreakdowns();
+  const traitSourceOf = React.useMemo(
+    () => traitSourcesOf({ ...viewTraitState, stats: globalStats, entityStats: viewEntityStats }, gateWorld),
+    [traitSourcesOf, viewTraitState, globalStats, viewEntityStats, gateWorld],
+  );
+  const forceState = React.useMemo(() => ({ ...viewTraitState, entityStats: viewEntityStats }), [viewTraitState, viewEntityStats]);
+  const globalBreakdowns = React.useMemo(
+    () => statBreakdownsOf(GLOBAL_STATS_HOLDER, globalStats, ownerStatTraitSources(forceState, gateWorld, null)),
+    [statBreakdownsOf, globalStats, forceState, gateWorld],
+  );
   const mediaOverrides = useViewedMediaOverrides();
   // Each entity's own traits switch its stats on and off, on the viewed turn.
   const entityInForce = React.useCallback(
@@ -1651,7 +1664,9 @@ export const RightPanel = ({
   );
 
   /** One owner's stat rows, under its own groups. Keyed by owner, so a pick starts every row's band flash fresh. */
-  const ownerStatRows = (owner: StatPanelOwner) => (
+  const ownerStatRows = (owner: StatPanelOwner) => {
+    const breakdowns = statBreakdownsOf(owner.entity.id, owner.rows, ownerStatTraitSources(forceState, gateWorld, owner.entity.id));
+    return (
     <StatGroupSections
       key={owner.entity.id}
       nodes={statPanelLayout(owner.groups, owner.stats, owner.rows, (stat) => stat.id)}
@@ -1669,6 +1684,7 @@ export const RightPanel = ({
           locked={statsLocked}
           reserveDescriptorLine={owner.rows.some((row) => (row.descriptors?.length ?? 0) > 0)}
           avatarInUse={avatars.inUse(owner.entity)}
+          breakdown={breakdowns[stat.id] && { view: breakdowns[stat.id] }}
           onCommitValue={(value) => listStatEdit(
             { kind: 'stat', stat: { id: stat.id, name: stat.name }, owner: { id: owner.entity.id, name: owner.entity.name }, from: stat.value, to: value },
             () => commitManualEntityStatEdit(owner.entity.id, stat.id, value),
@@ -1676,7 +1692,8 @@ export const RightPanel = ({
         />
       )}
     />
-  );
+    );
+  };
   // On a past page show the viewed turn's location (Location tab); live otherwise.
   const displayLocation = isViewingPast
     ? (locations.find((l) => l.id === viewLocationId) ?? currentLocation)
@@ -1756,6 +1773,7 @@ export const RightPanel = ({
                           locked={statsLocked}
                           reserveDescriptorLine={anyDescriptors}
                           avatarInUse={!!avatars.played}
+                          breakdown={globalBreakdowns[stat.id] && { view: globalBreakdowns[stat.id] }}
                           onCommitValue={(value) => listStatEdit(
                             { kind: 'stat', stat: { id: stat.id, name: stat.name }, from: stat.value, to: value },
                             () => {
@@ -1838,6 +1856,7 @@ export const RightPanel = ({
                 const entity = traitTree.entityNodes.get(ownerId);
                 return !!entity && avatars.inUse(entity);
               }}
+              sourcesOf={traitSourceOf}
               cascade={traitCascade}
               onDismissCascade={onDismissTraitCascade}
             />
@@ -1849,6 +1868,7 @@ export const RightPanel = ({
             <div className="min-h-0 flex-grow">
               <InventoryTab
                 {...inventory}
+                bodySource={bodySourceOf('') ?? undefined}
                 balances={balances}
                 entityCard={entitiesShowInventory && shownEntity && entitySection && (
                   <PanelOwnerCard
@@ -1859,6 +1879,7 @@ export const RightPanel = ({
                     entity
                     className="mt-2"
                   >
+                    <EntityBodySource entity={entitySection.entity} />
                     {visibleWorn(itemInstances, { kind: 'entity', id: entitySection.entity.id }).length === 0 ? (
                       <p role="status" className="px-2 py-2 text-label text-muted-foreground">Nothing equipped.</p>
                     ) : (

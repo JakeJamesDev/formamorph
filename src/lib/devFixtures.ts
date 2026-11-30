@@ -839,15 +839,23 @@ export async function loadDevFixture(name: string): Promise<DevFixture | null> {
         { id: 'dev-effect-winded', name: 'Winded', description: '', duration: { kind: 'time', hours: 2 }, statRows: [stamina('dev-effect-winded', -2)], traitRows: [] },
         { id: 'dev-effect-oath', name: "Courier's Oath", description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [] },
         { id: 'dev-effect-tracked', name: 'Tracked', description: '', duration: { kind: 'time', hours: 4 }, statRows: [], traitRows: [], hidden: true },
+        {
+          id: 'dev-effect-steeled', name: 'Steeled', description: '', duration: { kind: 'time', hours: 3 }, traitRows: [],
+          statRows: [{ id: 'dev-steeled-value', statId: 'stat-resolve', facet: 'value', amount: 3 }, { id: 'dev-steeled-regen', statId: 'stat-warmth', facet: 'regen', amount: 1 }],
+        },
+        {
+          id: 'dev-effect-marked', name: 'Marked', description: '', duration: { kind: 'permanent' }, traitRows: [], hidden: true,
+          statRows: [{ id: 'dev-marked-value', statId: 'stat-resolve', facet: 'value', amount: -1 }],
+        },
       ];
       // The last turn names the Courier, which puts it In Scene.
       const history = saved.currentState.fullMessageHistory ?? [];
       const fullMessageHistory = history.map((message, i) => (i === history.length - 1
         ? { ...message, content: JSON.stringify({ ...(JSON.parse(message.content) as object), entities: ['Courier'] }) }
         : message));
-      const copy = (effectId: string, hours: number | null) => {
+      const copy = (effectId: string, hours: number | null, values: Record<string, number> = {}) => {
         const now = saved.currentState.gameTime ?? 0;
-        return { copyId: `${effectId}-copy`, origin: { kind: 'effect' as const, effectId }, startedAt: now, ...(hours !== null && { endsAt: now + hours }), values: {} };
+        return { copyId: `${effectId}-copy`, origin: { kind: 'effect' as const, effectId }, startedAt: now, ...(hours !== null && { endsAt: now + hours }), values };
       };
       return {
         world: {
@@ -864,7 +872,11 @@ export async function loadDevFixture(name: string): Promise<DevFixture | null> {
             entityPositions: { 'dev-courier': WHITE_ROOM_ID },
             metEntities: ['dev-courier'],
             entityStats: { 'dev-courier': courierStats },
-            modifiers: { 'dev-courier': [copy('dev-effect-oath', null), copy('dev-effect-winded', 2), copy('dev-effect-tracked', 4)] },
+            // The player's copies sit under the global stats' holder key, the empty string.
+            modifiers: {
+              'dev-courier': [copy('dev-effect-oath', null), copy('dev-effect-winded', 2, { 'dev-stamina': -2 }), copy('dev-effect-tracked', 4)],
+              '': [copy('dev-effect-steeled', 3, { 'stat-resolve': 3 }), copy('dev-effect-marked', null, { 'stat-resolve': -1 })],
+            },
           },
         },
         saveName: 'DEV: Entity Effects',

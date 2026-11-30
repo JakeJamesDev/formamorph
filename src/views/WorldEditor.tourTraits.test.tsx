@@ -256,7 +256,7 @@ describe('In Game — Traits', () => {
     fireEvent.click(noteButton('Use Example')!);
     const sees = playerSees()!;
     await waitFor(() => expect(within(sees).getByText('15 / 100')).toBeInTheDocument());
-    expect(within(sees).getByRole('listitem')).toHaveTextContent('Sea Change: +15');
+    expect(within(sees).getByRole('listitem')).toHaveTextContent('Sea Change +15');
     // The traits block never lists stat changes, so nothing in it is marked.
     const narration = reader('Narration Prompt')!;
     expect(readText(narration)).toBe(`## Global Traits\n- **Tide-Touched:** ${TIDE_TOUCHED_AI}`);

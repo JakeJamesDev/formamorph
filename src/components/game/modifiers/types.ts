@@ -46,7 +46,7 @@ export interface BodySourceView {
 
 /** One thing a trait or a held Effect changes; an Effect's amounts are summed over its copies. */
 export type ChangeView =
-  | { key: string; kind: 'stat'; statName: string; facet: StatFacet; amount: number }
+  | { key: string; kind: 'stat'; statName: string; facet: StatFacet; amount: number; /** The entity whose stat it is, when not the reader's own. */ owner?: string }
   | { key: string; kind: 'trait'; traitName: string }
   | { key: string; kind: 'body'; bodyName: string };
 

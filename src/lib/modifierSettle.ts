@@ -157,7 +157,7 @@ const BOUND_FACETS = ['min', 'max', 'regen'] as const;
 const GONE_NAME = 'An Effect';
 
 /** The name a copy of a deleted or hidden item goes by. */
-const HIDDEN_ITEM = 'An item';
+export const HIDDEN_ITEM = 'An item';
 
 /** The name an Instant write's events go by; empty for a world-level script. */
 export const instantName = (source: InstantSource): string =>
@@ -226,7 +226,7 @@ export function copyStatRows(copy: Pick<ModifierCopy, 'origin' | 'power'>, looku
 }
 
 /** The trait ids a copy holds on its holder. A held stat copy holds none: its source's trait rows are grants. */
-function copyTraitIds(copy: ModifierCopy, lookup: ModifierLookup): string[] {
+export function copyTraitIds(copy: ModifierCopy, lookup: ModifierLookup): string[] {
   const { origin } = copy;
   if (origin.kind === 'effect') return (lookup.effects.get(origin.effectId)?.traitRows ?? []).map((row) => row.traitId).filter(Boolean);
   if (origin.kind !== 'row') return [];

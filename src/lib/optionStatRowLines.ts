@@ -1,13 +1,14 @@
-// The stat rows of one Option value as the player reads them, in the trait-list form ("Gold: +100").
+// The stat rows of one Option value as the player reads them.
 
 import { placementRecipient } from './inventory';
 import { faceName, itemHasUnidentifiedFace } from './items';
 import { resolvedEntityStatTree, type StatLinkWorld } from './statLinks';
 import type { Entity, GameLocation, Item, OptionStatChange, PersonaRef, Placement, Stat } from '@/types';
 
-/** One listed row: the stat's name (with the owner, "Wolf: Health"), the change and the facet. */
+/** One listed row: the stat's name, its owner's for an entity stat, the change and the facet. */
 export interface OptionRowLine {
   label: string;
+  owner?: string;
   value: number;
   /** Absent for a starting row, which the list shows bare. */
   type?: 'min' | 'max' | 'regen';
@@ -42,18 +43,13 @@ export function optionRowLines(
   for (const row of rows ?? []) {
     const starting = !row.type || row.type === 'starting';
     if (play && starting) continue;
-    let label: string;
-    let stat: Stat | undefined;
-    if (row.ownerId) {
-      const owner = ownerOf(row.ownerId);
-      stat = owner?.stats.get(row.statId);
-      label = `${resolveText(owner?.name ?? '')}: ${resolveText(stat?.name ?? '')}`;
-    } else {
-      stat = globals.get(row.statId);
-      label = resolveText(stat?.name ?? '');
-    }
+    const owner = row.ownerId ? ownerOf(row.ownerId) : undefined;
+    const stat = row.ownerId ? owner?.stats.get(row.statId) : globals.get(row.statId);
     if (!stat || stat.hidden === true) continue;
-    out.push({ label, value: row.value, ...(row.type === 'min' || row.type === 'max' || row.type === 'regen' ? { type: row.type } : {}) });
+    out.push({
+      label: resolveText(stat.name), ...(owner && { owner: resolveText(owner.name) }), value: row.value,
+      ...(row.type === 'min' || row.type === 'max' || row.type === 'regen' ? { type: row.type } : {}),
+    });
   }
   return out;
 }

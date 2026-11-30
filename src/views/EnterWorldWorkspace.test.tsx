@@ -377,7 +377,7 @@ describe('EnterWorldWorkspace', () => {
     expect(screen.getByText('Known around Sedge.')).toBeInTheDocument();
     expect(
       screen.getByText(
-        (_, element) => element?.tagName === 'LI' && element.textContent === 'Sedge Standing: +5',
+        (_, element) => element?.tagName === 'LI' && element.textContent === 'Sedge Standing +5',
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Secret/)).not.toBeInTheDocument();
@@ -1393,7 +1393,7 @@ describe('EnterWorldWorkspace cast pages', () => {
     };
     render(<CastHarness cast={{ ...castWorld, entities: [howling, bob] }} />);
     await user.click(within(nav()).getByRole('button', { name: /^Ash/ }));
-    expect(within(screen.getByRole('main')).getByRole('listitem')).toHaveTextContent('Howl: +2');
+    expect(within(screen.getByRole('main')).getByRole('listitem')).toHaveTextContent('Howl +2');
   });
 
   it("shows an owned trait's change to its owner's own stat on a group page under the owner", async () => {
@@ -1406,7 +1406,7 @@ describe('EnterWorldWorkspace cast pages', () => {
     };
     render(<CastHarness cast={{ ...castWorld, entities: [howling, bob] }} />);
     await user.click(within(nav()).getByRole('button', { name: /^Pack/ }));
-    expect(within(screen.getByRole('main')).getByRole('listitem')).toHaveTextContent('Howl: +4 (regen)');
+    expect(within(screen.getByRole('main')).getByRole('listitem')).toHaveTextContent('Howl +4 / h');
   });
 
   it("shows slot 0 on an entity's page even when slot 0 carries a Visibility rule that would hide it in play", async () => {
@@ -1595,9 +1595,9 @@ describe('EnterWorldWorkspace World Options', () => {
     const wolf = { id: 'wolf', name: 'Wolf', stats: [stat('hp', 'Health')] } as unknown as Entity;
     render(<Harness options={rowed} stats={[stat('gold', 'Gold'), stat('luck', 'Luck', true)]} traitEntities={[wolf]} onOptionChange={vi.fn()} />);
     const lines = (name: string) => Array.from(screen.getByRole('radio', { name }).closest('label')!.querySelectorAll('li')).map((li) => li.textContent);
-    expect(lines('Easy')).toEqual(['Gold: +100']);
-    expect(lines('Hard')).toEqual(['Gold: -1 (regen)']);
-    expect(screen.getByRole('checkbox', { name: /Hardcore/ }).closest('label')!.textContent).toMatch(/Wolf: Health: -2 \(regen\)$/);
+    expect(lines('Easy')).toEqual(['Gold +100']);
+    expect(lines('Hard')).toEqual(['Gold -1 / h']);
+    expect(screen.getByRole('checkbox', { name: /Hardcore/ }).closest('label')!.textContent).toMatch(/Wolf: Health -2 \/ h$/);
   });
 
   it("lists each value's Starting Items after its stat rows, by recipient, and leaves out hidden and broken rows", () => {
@@ -1625,7 +1625,7 @@ describe('EnterWorldWorkspace World Options', () => {
       />,
     );
     const lines = Array.from(screen.getByRole('radio', { name: 'Full' }).closest('label')!.querySelectorAll('li')).map((li) => li.textContent);
-    expect(lines).toEqual(['Gold: +5', 'Potion ×3', 'Wolf: Rope', 'Den: Rope ×2', 'Strange Sphere']);
+    expect(lines).toEqual(['Gold +5', 'Potion ×3', 'Wolf: Rope', 'Den: Rope ×2', 'Strange Sphere']);
   });
 
   it("lists a Starting Item where the new game puts it under the picked persona, and drops one an out-of-play entity would get", () => {

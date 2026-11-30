@@ -1018,6 +1018,11 @@ function useProvideGameplay() {
   const viewAppliedTraitValues = viewedSnapshot ? pastApplied : appliedTraitValues;
   const viewEntityStats = viewedSnapshot ? (viewedSnapshot.entityStats ?? EMPTY_ENTITY_STATS) : entityStats;
   const viewBodies = viewedSnapshot ? (viewedSnapshot.bodies ?? NO_BODIES) : bodies;
+  // The shown turn's Modifier copies, the traits' value copies included.
+  const liveModifiers = useMemo(() => withTraitCopies(modifiers, appliedTraitValues), [modifiers, appliedTraitValues]);
+  const viewModifiers = viewedSnapshot ? viewedLedger : liveModifiers;
+  const viewItemInstances = viewedSnapshot ? (viewedSnapshot.itemInstances ?? NO_ITEM_INSTANCES) : itemInstances;
+  const viewItemEffects = viewedSnapshot ? (viewedSnapshot.itemEffects ?? NO_ITEM_EFFECTS) : itemEffects;
   // What the shown turn moved each entity stat: live, this turn's; on a past page, that turn's record.
   const viewEntityStatChanges = viewedSnapshot ? (viewedSnapshot.entityStatChanges ?? EMPTY_ENTITY_CHANGES) : entityStatChanges;
   const viewCodePins = viewedSnapshot ? (viewedSnapshot.codePins ?? EMPTY_PINS) : codePins;
@@ -1305,6 +1310,9 @@ function useProvideGameplay() {
     viewAppliedTraitValues,
     viewEntityStats,
     viewBodies,
+    viewModifiers,
+    viewItemInstances,
+    viewItemEffects,
     viewEntityStatChanges,
     viewCodePins,
     viewWorldOptionValues,

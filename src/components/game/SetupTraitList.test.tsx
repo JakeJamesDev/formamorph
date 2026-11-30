@@ -55,7 +55,7 @@ describe('SetupTraitList outside the setup dialog', () => {
     expect(screen.getByText('Dockhand')).toBeInTheDocument();
     expect(screen.getByText('You hauled nets for years.')).toBeInTheDocument();
     // A hidden stat's change still applies; the list just never names it.
-    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Grit: +2', 'Grit: -1 (max)']);
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Grit +2', 'Max Grit -1']);
   });
 
   it('shows an entity owner its own stat changes and the global ones, played or not (Q18, Q30)', () => {
@@ -65,7 +65,7 @@ describe('SetupTraitList outside the setup dialog', () => {
     } as Trait;
     const owned = { traits: [sworn], groups: [], picks: null, ownerId: 'ent-1', ownStats: [resolve] };
     view(owned);
-    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Resolve: +3', 'Grit: +1']);
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Resolve +3', 'Grit +1']);
   });
 
   it('offers a max-one group as one choice at most', () => {

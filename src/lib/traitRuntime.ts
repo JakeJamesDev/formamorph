@@ -206,6 +206,15 @@ export const entityStatTraitsInForce = (
 export const ownerStatTraitsInForce = (state: TraitForceState, world: TraitWorld, ownerId: OwnerId): Trait[] =>
   (ownerId === null ? statTraitsInForce(state, world) : entityStatTraitsInForce(state.ownedTraits, world, ownerId));
 
+/** {@link ownerStatTraitsInForce} with the owner each trait is of: null for global traits and Option rows on global stats. */
+export const ownerStatTraitSources = (state: TraitForceState, world: TraitWorld, ownerId: OwnerId): { ownerId: string | null; trait: Trait }[] =>
+  (ownerId === null
+    ? [
+      ...[...optionStatTraits(world), ...heldGlobalTraits(activeTraits(state.traits, state.disabledTraitIds), world)].map((trait) => ({ ownerId: null, trait })),
+      ...globalRowTraitsByOwner(state, world).map(([owner, trait]) => ({ ownerId: owner, trait })),
+    ]
+    : entityStatTraitsInForce(state.ownedTraits, world, ownerId).map((trait) => ({ ownerId, trait })));
+
 /** Each stat trait in force with its record key, so two worlds' sets compare by what the record is under. */
 const keyedStatTraits = (state: TraitForceState, world: TraitWorld): [string, Trait][] => [
   ...heldGlobalTraits(activeTraits(state.traits, state.disabledTraitIds), world).map((t): [string, Trait] => [t.id, t]),

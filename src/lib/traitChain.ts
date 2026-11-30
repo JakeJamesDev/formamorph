@@ -39,6 +39,8 @@ export interface TraitChain {
   held: Record<string, string[]>;
   /** `<owner id>:<trait id>` → the trait in force whose rows granted it, first found. */
   sources: Map<string, { ownerId: OwnerId; trait: Trait }>;
+  /** `<owner id>:<trait id>` → every trait in force whose rows grant it, in the order found. */
+  granters: Map<string, { ownerId: OwnerId; trait: Trait }[]>;
   /** The Effect Copies the traits in force hold, each on its holder. */
   effects: HeldEffectWant[];
   diagnostics: string[];
@@ -59,6 +61,7 @@ export function traitChain(
       if (follow(state, rootGrants, world, gates, grantKey(ownerId, traitId)).held[ownerId]?.includes(traitId)) continue;
       chain.held[ownerId] = chain.held[ownerId].filter((id) => id !== traitId);
       chain.sources.delete(grantKey(ownerId, traitId));
+      chain.granters.delete(grantKey(ownerId, traitId));
     }
   }
   return chain;
@@ -75,6 +78,7 @@ function follow(
   const effects = new Map((world.effects ?? []).map((effect) => [effect.id, effect]));
   const held: Record<string, string[]> = Object.fromEntries(Object.entries(rootGrants).map(([id, ids]) => [id, [...ids]]));
   const sources = new Map<string, { ownerId: OwnerId; trait: Trait }>();
+  const granters = new Map<string, { ownerId: OwnerId; trait: Trait }[]>();
   const wants = new Map<string, HeldEffectWant>();
   const diagnostics = new Set<string>();
   const seen = new Set<string>();
@@ -96,7 +100,10 @@ function follow(
     if (!trait) return report(`${label}: owner ${ownerId} has no trait ${traitId}`);
     if (isAlwaysOn(trait)) return report(`${label}: trait ${trait.name} is Automatic`);
     if (!(held[ownerId] ??= []).includes(trait.id)) held[ownerId].push(trait.id);
-    if (!sources.has(grantKey(ownerId, trait.id))) sources.set(grantKey(ownerId, trait.id), source);
+    const key = grantKey(ownerId, trait.id);
+    if (!sources.has(key)) sources.set(key, source);
+    const list = granters.get(key) ?? [];
+    if (!list.some((one) => one.ownerId === source.ownerId && one.trait.id === source.trait.id)) granters.set(key, [...list, source]);
     if (traitUnlocked(gates, ownerId, trait.id)) visit(ownerId, trait);
   };
 
@@ -138,7 +145,7 @@ function follow(
       }
     }
   }
-  return { held, sources, effects: [...wants.values()], diagnostics: [...diagnostics] };
+  return { held, sources, granters, effects: [...wants.values()], diagnostics: [...diagnostics] };
 }
 
 /** The first trait whose rows grant `traitId` on `ownerId`, which a switch-off names once its source is gone. */

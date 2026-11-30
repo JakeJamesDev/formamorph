@@ -1,6 +1,6 @@
 # 08: Stat and Trait Breakdowns
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: 05, 06, 11
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
@@ -16,14 +16,26 @@ Read ticket 11's "Notes for tickets 08 and 09" first: pass `breakdown` for every
 
 ## Acceptance criteria
 
-- [ ] The stat breakdown, trait sources and body source line use ticket 11's approved components, wired to real data.
-- [ ] A breakdown view-model returns, per stat, the Modifiers in force with source name, amount and time left; per trait, its granting sources; for Body, the winning source chain. Tested directly.
-- [ ] Hidden Effects read "Unknown source"; hidden and unidentified items use the log's names. Tested in the view-model.
-- [ ] Stats show the breakdown on hover and tap; traits show sources when expanded; the body view names the source. GamePanels harness tests for the player and an entity.
-- [ ] The stat and trait rows keep their positions while a breakdown opens.
-- [ ] The pre-game trait and Option lists use the approved change style in place of the old "Strength: +2 (max)" bullets.
-- [ ] EntityEquipped's uppercase "EQUIPPED" heading matches the approved Modifier Display pattern.
-- [ ] Frames `.scratch/frames/stat-breakdown-light.png` and `.scratch/frames/stat-breakdown-dark.png` at 1280 wide, and `.scratch/frames/stat-breakdown-mobile.png` at 375 wide.
-- [ ] Changelog fragment written.
+- [x] The stat breakdown, trait sources and body source line use ticket 11's approved components, wired to real data. `StatRow` `breakdown`, `TraitsTab` `sourcesOf`, `InventoryTab` `bodySource` and `EntityBodySource`, through `useModifierBreakdowns`.
+- [x] A breakdown view-model returns, per stat, the Modifiers in force with source name, amount and time left; per trait, its granting sources; for Body, the winning source chain. Tested directly. `src/lib/modifierBreakdown.test.ts` and `modifierBreakdown.traitSources.test.ts`, on ledgers the real settles made.
+- [x] Hidden Effects read "Unknown source"; hidden and unidentified items use the log's names. Tested in the view-model. Hidden traits read "Unknown source" too (spec session ruling).
+- [x] Stats show the breakdown on hover and tap; traits show sources when expanded; the body view names the source. GamePanels harness tests for the player and an entity. `GamePanels.breakdown.test.tsx`, six cases.
+- [x] The stat and trait rows keep their positions while a breakdown opens. `e2e/stat-breakdown.spec.ts` measures every stat row while each breakdown opens, desktop and mobile, in the real game. A trait's sources open inline and move the rows below, as ruled.
+- [x] The pre-game trait and Option lists use the approved change style in place of the old "Strength: +2 (max)" bullets. `ChangeList`; `StatChangeItem` removed; `SetupTraitList`, `EnterWorldWorkspace` and `GameViewer.optionStatRows` tests read the new lines.
+- [x] EntityEquipped's uppercase "EQUIPPED" heading matches the approved Modifier Display pattern. `PanelSubheader`.
+- [x] Frames `.scratch/frames/stat-breakdown-light.png` and `.scratch/frames/stat-breakdown-dark.png` at 1280 wide, and `.scratch/frames/stat-breakdown-mobile.png` at 375 wide. Written by `e2e/stat-breakdown.spec.ts` on the `entityEffects` dev fixture.
+- [x] Changelog fragment written.
 
 For you: the breakdown's feel on hover and tap in play, on the player and a companion.
+
+## Landed
+
+**Not verified**
+
+- Viewing a past page: the hook reads the snapshot's ledger, Item Instances and item ledger, but no test pages back, since the harness's turn snapshots carry no Modifier ledger.
+
+**For you**
+
+- For you: the breakdown's feel on hover and tap in play, on the player and a companion. Frames: `.scratch/modifiers-08/frames/stat-breakdown-light.png`, `stat-breakdown-dark.png`, `stat-breakdown-mobile.png`.
+- An Option row on an entity's stat now reads "Wolf: Max Health +10": the change line gained an owner prefix the Design System's change line does not list yet. Approve or change it.
+- A trait's sources in a real game: expand a trait granted by an item, an Effect and another trait (Traits tab).

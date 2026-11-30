@@ -16,7 +16,7 @@ function changeText(change: ChangeView) {
   if (change.kind === 'trait') return <>Trait: {change.traitName}</>;
   if (change.kind === 'body') return <>Body: {change.bodyName}</>;
   const name = change.facet === 'max' || change.facet === 'min' ? `${FACET_LABELS[change.facet]} ${change.statName}` : change.statName;
-  return <>{name} <Amount amount={change.amount} facet={change.facet} /></>;
+  return <>{change.owner && `${change.owner}: `}{name} <Amount amount={change.amount} facet={change.facet} /></>;
 }
 
 /** What something changes, in the one style the Stats, Traits and Effects tabs share. */
