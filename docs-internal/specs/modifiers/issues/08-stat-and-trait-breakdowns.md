@@ -12,6 +12,8 @@ Model rationale: a new view-model wired into several panels for the player and e
 
 A player hovers or taps a stat and sees every source acting on it, with amount and time left. Expanding a trait shows what granted it. The body view names what set the Body. A Hidden Effect's line reads "Unknown source"; hidden and unidentified items use the log's names. Entity panels and the entity modal get the same. One breakdown view-model per holder feeds all of these.
 
+Read ticket 11's "Notes for tickets 08 and 09" first: pass `breakdown` for every shown stat, the pass-through CSS rule, and the shared hand-off state. Ticket 11 did not place the components in the entity modal; this ticket does.
+
 ## Acceptance criteria
 
 - [ ] The stat breakdown, trait sources and body source line use ticket 11's approved components, wired to real data.
