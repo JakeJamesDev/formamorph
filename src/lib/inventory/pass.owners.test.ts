@@ -11,7 +11,7 @@ const resolve = (text: string) => resolvePlaceholders(text, { placeholders: [FIR
 const entity = (over: Partial<Entity>): Entity =>
   ({ id: 'e', name: 'x', playerDescription: '', aiDescription: '', ...over }) as Entity;
 
-const tonic: Item = { id: 'tonic', name: 'Tonic', statEffects: [], traitEffects: [], equipRequires: [] };
+const tonic: Item = { id: 'tonic', name: 'Tonic', modifiers: [], equipRequires: [] };
 const you = { kind: 'you' } as const;
 const instance = (id: string, where: ItemInstance['where']): ItemInstance =>
   ({ id, item: { kind: 'item', itemId: 'tonic' }, where, quantity: 1, visibility: 'visible' });

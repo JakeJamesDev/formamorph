@@ -4,7 +4,7 @@ import { startingInstances, type StartWorld } from '.';
 import { parsePlacements } from '@/lib/items';
 import type { Entity, Item, Placement } from '@/types';
 
-const dagger: Item = { id: 'dagger', name: 'Dagger', stackable: false, statEffects: [], traitEffects: [], equipRequires: [], slotRule: { mode: 'either', slotIds: ['main', 'off'] } };
+const dagger: Item = { id: 'dagger', name: 'Dagger', stackable: false, modifiers: [], equipRequires: [], slotRule: { mode: 'either', slotIds: ['main', 'off'] } };
 const you = { kind: 'you' } as const;
 const place = (over: Partial<Placement> = {}): Placement =>
   ({ id: 'p', where: you, quantity: 1, equipped: true, source: { kind: 'item', itemId: 'dagger' }, ...over });

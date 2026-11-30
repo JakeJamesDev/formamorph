@@ -161,8 +161,7 @@ export function turnEffectsAt(effects: TurnEffects | undefined, now: number): Tu
   );
   const scripted = new Set(effects.authored.filter((effect) => filledScriptsAt(effect, 'eachTurn').length).map((effect) => effect.id));
   const ticks = Object.entries(expiry.ledger).flatMap(([holderId, copies]) => copies
-    .filter((copy) => scripted.has(copy.origin.effectId))
-    .map(({ copyId, origin }) => ({ holderId, copyId, effectId: origin.effectId })));
+    .flatMap(({ copyId, origin }) => (origin.kind === 'effect' && scripted.has(origin.effectId) ? [{ holderId, copyId, effectId: origin.effectId }] : [])));
   return { expiry, ticks };
 }
 

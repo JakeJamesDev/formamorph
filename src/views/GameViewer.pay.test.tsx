@@ -22,7 +22,7 @@ const funds = stat('funds', 'Funds', 50);
 const vigor = stat('vigor', 'Vigor', 50);
 const CREDITS: Currency = { id: 'credits', name: 'Credits', backing: { kind: 'stat', statId: 'funds' } };
 const backingItem = (id: string, name: string, scripts: Item['scripts'] = []): Item =>
-  ({ id, name, stackable: true, statEffects: [], traitEffects: [], equipRequires: [], scripts });
+  ({ id, name, stackable: true, modifiers: [], equipRequires: [], scripts });
 // Losing a Gold lowers Vigor through the coin's own When Lost script.
 const gold = backingItem('gold', 'Gold', [{ id: 'gold-lost', timing: 'lost', code: 'stats.Vigor.value -= 1;' }]);
 const copper = backingItem('copper', 'Copper');

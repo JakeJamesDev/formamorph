@@ -7,7 +7,7 @@ import { playedEntityIds } from '@/lib/scope';
 import { isAlwaysOn } from '@/lib/traitEffects';
 import type { GateOwner } from '@/lib/traitGates';
 import type { EffectTraitHold } from '@/lib/modifierSettle';
-import type { Item, ItemInstance, ItemInstanceWhere, ItemTraitEffect, PersonaRef } from '@/types';
+import type { Item, ItemInstance, ItemInstanceWhere, ItemTiming, PersonaRef, TraitModifierRow } from '@/types';
 import type { ItemUse } from './effects';
 
 /** The slice the grants read. */
@@ -33,7 +33,11 @@ export interface WantedGrants {
 
 export const grantKey = (ownerId: string, traitId: string): string => `${ownerId}:${traitId}`;
 
-const rowsOf = (item: Item, timing: ItemTraitEffect['timing']) => (item.traitEffects ?? []).filter((row) => row.timing === timing);
+/** The trait rows of `item` the grants hold at `timing`: every one While Owned or Equipped, the Instant ones once. */
+const rowsOf = (item: Item, timing: ItemTiming): (TraitModifierRow & { when: ItemTiming })[] => item.modifiers.filter(
+  (row): row is TraitModifierRow & { when: ItemTiming } => row.kind === 'trait' && row.when === timing
+    && (timing === 'owned' || timing === 'equipped' || !(row.duration?.kind === 'time' && row.duration.hours > 0)),
+);
 
 /** The owner whose tree holds `traitId` for an instance at `where`, or null. */
 function treeOwnerOf(where: ItemInstanceWhere, traitId: string, world: GrantWorld): string | null {
@@ -96,12 +100,12 @@ export function wantedGrants(
   }
   const hiddenDiagnostics = new Set<string>();
   /** The trait an Effect's row names on the owner whose list holds it; undefined, with a diagnostic, when none can. */
-  const effectTrait = ({ holderId: copyHolderId, traitId, effectName, hidden }: EffectTraitHold) => {
+  const effectTrait = ({ holderId: copyHolderId, traitId, sourceLabel, hidden }: EffectTraitHold) => {
     const holderId = effectTraitOwnerOf(copyHolderId, traitId, world);
     const trait = traitOf(holderId, traitId);
     const report = (line: string) => { (hidden ? hiddenDiagnostics : diagnostics).add(line); };
-    if (!trait) report(`Effect ${effectName}: holder ${holderId} has no trait ${traitId}`);
-    else if (isAlwaysOn(trait)) report(`Effect ${effectName}: trait ${trait.name} is Automatic`);
+    if (!trait) report(`${sourceLabel}: holder ${holderId} has no trait ${traitId}`);
+    else if (isAlwaysOn(trait)) report(`${sourceLabel}: trait ${trait.name} is Automatic`);
     else return { holderId, trait };
     return undefined;
   };
@@ -128,7 +132,7 @@ export function wantedGrants(
         diagnostics.add(`Item ${faceName(item, isUnidentified(instance))}: trait ${trait.name} is Automatic`);
         continue;
       }
-      if (row.timing === 'firstObtain') {
+      if (row.when === 'firstObtain') {
         const forGood = (firstObtainTraits[ownerId] ??= []);
         if (!forGood.includes(trait.id)) forGood.push(trait.id);
       }

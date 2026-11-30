@@ -10,7 +10,7 @@ import { buildNarrationPrompt } from './turnPipeline/narrationPrompt';
 import { inventoryRequest } from './turnPipeline/turnPasses';
 
 const item = (id: string, name: string, text: Partial<Item> = {}): Item => ({
-  id, name, statEffects: [], traitEffects: [], equipRequires: [], ...text,
+  id, name, modifiers: [], equipRequires: [], ...text,
 });
 let next = 0;
 const instance = (itemId: string, where: ItemInstanceWhere, extra: Partial<ItemInstance> = {}): ItemInstance => ({

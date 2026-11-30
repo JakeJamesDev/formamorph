@@ -44,7 +44,7 @@ describe('power', () => {
 
   it('leaves trait rows alone', () => {
     const play = run([might], statsOf(stat('strength', 5, 100), stat('health', 10)), [0, { effectId: 'might', power: 3 }]);
-    expect(effectTraitHolds(play.ledger, [might])).toEqual([{ holderId: 'hero', traitId: 'brave', effectName: 'Might' }]);
+    expect(effectTraitHolds(play.ledger, { effects: [might] })).toEqual([{ holderId: 'hero', traitId: 'brave', sourceLabel: 'Effect Might' }]);
   });
 
   it('stores nothing at power 1, the default', () => {
@@ -85,7 +85,7 @@ describe('Instant', () => {
 
   it('grants its trait rows for good', () => {
     const play = run([strike], statsOf(stat('health', 10, 20)), [0, { effectId: 'strike' }]);
-    expect(play.results[0].instantTraits).toEqual([{ holderId: 'hero', traitId: 'scarred', effectName: 'Strike' }]);
+    expect(play.results[0].instantTraits).toEqual([{ holderId: 'hero', traitId: 'scarred', sourceLabel: 'Effect Strike' }]);
   });
 
   it('comes from an application duration too, and never touches a held copy of the same Effect', () => {

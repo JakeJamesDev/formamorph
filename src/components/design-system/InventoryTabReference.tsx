@@ -24,7 +24,7 @@ const BODIES: Body[] = parseBodies([{
 }]);
 const BODY_SLOTS = bodySlots(BODIES[0], SLOTS);
 const item = (id: string, name: string, over: Partial<Item>): Item =>
-  ({ id, name, statEffects: [], traitEffects: [], equipRequires: [], ...over });
+  ({ id, name, modifiers: [], equipRequires: [], ...over });
 const ITEMS: Item[] = [
   item('tonic', 'Healing Tonic', { uses: 1 }),
   item('wand', 'Ash Wand', { uses: 3, whenEmpty: { kind: 'stays' }, stackable: false, bound: true, slotRule: { mode: 'either', slotIds: ['hand', 'off-hand'] } }),

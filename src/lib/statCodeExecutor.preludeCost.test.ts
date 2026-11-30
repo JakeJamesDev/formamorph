@@ -53,7 +53,7 @@ function largeWorld(): { options: StatCodeRunOptions; owner: SandboxEntity } {
       id, name: `Resident ${at}`, traits: [], placeholders: Array.from({ length: 6 }, (_, slot) => placeholder(`${id}-p${slot}`, `Trait ${slot}`, at * 10 + slot)),
     })) as Entity[],
     items: Array.from({ length: 64 }, (_, at) => ({
-      id: `i${at}`, name: `Item ${at}`, statEffects: [], traitEffects: [], equipRequires: [], placeholders: at % 4 ? [] : [placeholder(`i${at}-p`, 'Finish', at)],
+      id: `i${at}`, name: `Item ${at}`, modifiers: [], equipRequires: [], placeholders: at % 4 ? [] : [placeholder(`i${at}-p`, 'Finish', at)],
     })) as Item[],
     dictionaries: [{ id: 'lore', name: 'Lore', entries: Array.from({ length: 40 }, (_, at) => ({ id: `d${at}`, name: `Entry ${at}`, key: [`key ${at}`], value: text(at, 200) })) }] as Dictionary[],
   };

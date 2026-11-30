@@ -14,12 +14,11 @@ const might: Effect = {
   statRows: [{ id: 'm1', statId: 'strength', facet: 'value', amount: 2 }], traitRows: [{ id: 'm2', traitId: 'emboldened' }],
 };
 const omen: Effect = { id: 'omen', name: 'Omen', description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [{ id: 'o1', traitId: 'fated' }] };
-const tonic: Item = { id: 'tonic', name: 'Tonic', statEffects: [], traitEffects: [], equipRequires: [], effectApplies: [{ id: 'a', effectId: 'might' }] };
+const tonic: Item = { id: 'tonic', name: 'Tonic', modifiers: [{ id: 'a', kind: 'effect', effectId: 'might', when: 'used' }], equipRequires: [] };
 const draught: Item = {
-  id: 'draught', name: 'Draught', statEffects: [], traitEffects: [], equipRequires: [],
-  effectApplies: [{ id: 'b', effectId: 'might', duration: { kind: 'time', hours: 6 } }],
+  id: 'draught', name: 'Draught', modifiers: [{ id: 'b', kind: 'effect', effectId: 'might', duration: { kind: 'time', hours: 6 }, when: 'used' }], equipRequires: [],
 };
-const charm: Item = { id: 'charm', name: 'Charm', statEffects: [], traitEffects: [], equipRequires: [], effectApplies: [{ id: 'c', effectId: 'omen' }] };
+const charm: Item = { id: 'charm', name: 'Charm', modifiers: [{ id: 'c', kind: 'effect', effectId: 'omen', when: 'used' }], equipRequires: [] };
 const items = [tonic, draught, charm];
 
 // Automatic, and off while its gate fails, so only a grant could turn it on.
@@ -111,7 +110,7 @@ describe('an item use that applies an Effect', () => {
   });
 
   it('applies at the row\'s power, from the item\'s user', () => {
-    const elixir: Item = { ...tonic, id: 'elixir', name: 'Elixir', effectApplies: [{ id: 'e', effectId: 'might', power: 2 }] };
+    const elixir: Item = { ...tonic, id: 'elixir', name: 'Elixir', modifiers: [{ id: 'e', kind: 'effect', effectId: 'might', power: 2, when: 'used' }] };
     const strong = { ...world, items: [...items, elixir] };
     const [held] = applyInventoryOps([], [gain('elixir')], { world: { items: strong.items }, source: 'script', newId: () => 'c0' }).instances;
     const { instances, itemUses } = applyInventoryOps([held], [{ kind: 'use', instanceId: 'c0' }], { world: { items: strong.items }, source: 'script', newId: () => 'c1' });
@@ -193,7 +192,7 @@ describe('a `you` use whose Effect trait sits in another played entity\'s tree',
 
 describe('a Hidden Effect\'s trait row the holder lacks', () => {
   const lines = (hidden: boolean) => wantedGrants([], { items: new Map(), owners: [] }, {}, [], [
-    { holderId: 'ash', traitId: 'gone', effectName: 'Curse', ...(hidden && { hidden: true as const }) },
+    { holderId: 'ash', traitId: 'gone', sourceLabel: 'Effect Curse', ...(hidden && { hidden: true as const }) },
   ]);
 
   it('goes to the author list, not to the player log lines as a visible Effect\'s does', () => {

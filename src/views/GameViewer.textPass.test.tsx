@@ -20,7 +20,7 @@ vi.mock('react-toastify', () => ({
 const ENDPOINT = 'http://127.0.0.1:5190/v1/chat/completions';
 const MODEL = 'm';
 
-const lantern: Item = { id: 'lantern', name: 'Lantern', stackable: false, statEffects: [], traitEffects: [], equipRequires: [] };
+const lantern: Item = { id: 'lantern', name: 'Lantern', stackable: false, modifiers: [], equipRequires: [] };
 // A character who can follow, standing on the harbor where the player starts.
 const bram = migrateEntityRoutine({ id: 'bram', name: 'Bram', locations: ['harbor'], movement: 'follow' } as unknown as Entity);
 const base = harborWorld({ entities: [bram] });

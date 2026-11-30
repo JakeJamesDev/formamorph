@@ -4,7 +4,7 @@ import { applyInventoryOps, type InventoryCall, type InventoryOp } from '.';
 import type { Item, ItemInstance } from '@/types';
 
 const item = (id: string, over: Partial<Item> = {}): Item =>
-  ({ id, name: id, statEffects: [], traitEffects: [], equipRequires: [], ...over });
+  ({ id, name: id, modifiers: [], equipRequires: [], ...over });
 
 const potion = item('potion', { uses: 1 });
 const ring = item('ring', { stackable: false, slotRule: { mode: 'either', slotIds: ['finger'] } });

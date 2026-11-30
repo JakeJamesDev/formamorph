@@ -11,7 +11,7 @@ vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 const PLAIN = 'data:image/png;base64,UExBSU4=';
 const CURSED = 'data:image/png;base64,Q1VSU0Vk=';
 const item = (id: string, name: string, over: Partial<Item> = {}): Item =>
-  ({ id, name, statEffects: [], traitEffects: [], equipRequires: [], ...over });
+  ({ id, name, modifiers: [], equipRequires: [], ...over });
 const slots: Slot[] = [{ id: 'hand', name: 'Hand' }];
 const items = [
   item('coin', 'Coin'),

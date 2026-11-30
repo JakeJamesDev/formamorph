@@ -35,6 +35,8 @@ function heldEffects(scene: EffectsScene, holderIds: readonly string[]): HeldEff
   const held = new Map<string, HeldEffect>();
   const copies: ModifierCopy[] = holderIds.flatMap((id) => scene.ledger?.[id] ?? []);
   for (const copy of copies) {
+    // A held source's copy is told with its item, a plain row's with ticket 10's line.
+    if (copy.origin.kind !== 'effect' || copy.origin.held) continue;
     const effect = byId.get(copy.origin.effectId);
     if (!effect || effect.tellNarrator === false || !effect.name.trim()) continue;
     const ends = copy.endsAt ?? Infinity;

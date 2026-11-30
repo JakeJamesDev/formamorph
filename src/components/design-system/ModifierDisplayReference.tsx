@@ -144,7 +144,7 @@ const BODIES: Body[] = parseBodies([{
   ],
 }]);
 const BODY_SLOTS = bodySlots(BODIES[0], SLOTS);
-const ITEMS: Item[] = [{ id: 'pelt', name: 'Wolf Pelt', statEffects: [], traitEffects: [], equipRequires: [], stackable: false, slotRule: { mode: 'either', slotIds: ['hand'] } }];
+const ITEMS: Item[] = [{ id: 'pelt', name: 'Wolf Pelt', modifiers: [], equipRequires: [], stackable: false, slotRule: { mode: 'either', slotIds: ['hand'] } }];
 const INSTANCES: ItemInstance[] = [
   { id: 'p', item: { kind: 'item', itemId: 'pelt' }, where: { kind: 'you' }, quantity: 1, visibility: 'visible', equipped: { slotId: 'hand', order: 1 } },
 ];

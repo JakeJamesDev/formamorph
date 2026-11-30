@@ -17,11 +17,16 @@ import {
 } from '@/lib/traitRuntime';
 import type { RowState } from '@/lib/traitGates';
 import { ruleText } from '@/lib/traitGateLine';
-import { effectLog, effectTraitHolds, settleModifiers, type EffectApplication, type EffectCodeWrite, type EffectTraitHold, type EffectWrite } from '@/lib/modifierSettle';
+import {
+  effectLog, effectTraitHolds, plainHours, settleModifiers, type EffectApplication, type EffectCodeWrite, type EffectTraitHold, type EffectWrite,
+  type RowApplication,
+} from '@/lib/modifierSettle';
 import type {
-  Body, BodyRuntime, BodyTraitOn, Effect, ModifierLedger, EntityStatValues, Item, ItemInstance, ItemEffectLedger, PersonaRef, Slot, Trait,
+  Body, BodyRuntime, BodyTraitOn, Effect, ModifierLedger, EntityStatValues, Item, ItemInstance, ItemInstanceWhere, ItemEffectLedger, ItemTiming, PersonaRef, Slot,
+  StatModifierRow, Trait, TraitModifierRow,
 } from '@/types';
-import { itemEffectLog, settleItemEffects, statOwnerOf, type ItemUse } from './effects';
+import type { StoredSighting } from '@/lib/items';
+import { heldWants, statOwnerOf, type ItemUse } from './effects';
 import type { ItemScriptEvent } from './index';
 import { grantKey, wantedGrants } from './grants';
 
@@ -94,6 +99,14 @@ export interface InventorySettleResult {
   offByBody: readonly ItemInstance[];
 }
 
+/** One item's rows of one When acting once on a holder. */
+interface Act {
+  holderId: string;
+  item: Item;
+  when: Extract<ItemTiming, 'used' | 'firstObtain'>;
+  sighting: StoredSighting;
+}
+
 interface Pass {
   traits: TraitRuntimeState;
   ledger: ItemEffectLedger;
@@ -120,22 +133,50 @@ function reader(world: InventorySettleWorld) {
   ) =>
     wantedGrants(
       effectInstances, { items, owners: tw.owners ?? [], persona, entities: world.entities }, ledger?.firstObtainTraits,
-      itemUses, effectTraitHolds(modifiers, world.effects), instantTraits,
+      itemUses, effectTraitHolds(modifiers, { effects: world.effects, items: world.items }), instantTraits,
     );
   const remember = (instances: readonly ItemInstance[], ledger: ItemEffectLedger | undefined) => {
     for (const [key, source] of grantsOf(instances, traitWorld(instances), ledger).sources) lastSources.set(key, source);
   };
-  /** The Effects `itemUses` apply, each on the stat owner of its use, under the face its Item Instance showed (R15). */
-  const applicationsOf = (itemUses: readonly ItemUse[], entityStats: EntityStatValues): EffectApplication[] => itemUses.flatMap((use) => {
-    const holderId = statOwnerOf(use.where, { persona, entities: world.entities }, entityStats);
-    const rows = items.get(use.itemId)?.effectApplies ?? [];
-    const source = { itemId: use.itemId, ...storedSighting(use) };
-    // The item's user applies it.
-    return holderId === null ? [] : rows.filter((row) => row.effectId).map((row) => ({
+  const ownerOf = (where: ItemInstanceWhere, entityStats: EntityStatValues) => statOwnerOf(where, { persona, entities: world.entities }, entityStats);
+  /** The rows `itemUses` start, After Use rows on each use's stat owner, then `firsts`' First Obtain rows. */
+  const actsOf = (itemUses: readonly ItemUse[], firsts: readonly Act[], entityStats: EntityStatValues): Act[] => [
+    ...itemUses.flatMap((use) => {
+      const holderId = ownerOf(use.where, entityStats);
+      const item = items.get(use.itemId);
+      return holderId === null || !item ? [] : [{ holderId, item, when: 'used' as const, sighting: storedSighting(use) }];
+    }),
+    ...firsts,
+  ];
+  /** The Effects `acts` apply, under the face its Item Instance showed (R15). The item's user applies it. */
+  const applicationsOf = (acts: readonly Act[]): EffectApplication[] => acts.flatMap(({ holderId, item, when, sighting }) => {
+    const source = { itemId: item.id, ...sighting };
+    return item.modifiers.flatMap((row) => (row.when !== when || row.kind !== 'effect' || !row.effectId ? [] : [{
       holderId, effectId: row.effectId, source, from: holderId, ...(row.duration && { duration: row.duration }),
       ...(row.power !== undefined && { power: row.power }),
-    }));
+    }]));
   });
+  /** The plain stat and trait rows `acts` start, Instant or timed. */
+  const rowApplicationsOf = (acts: readonly Act[], timed: boolean): RowApplication[] => acts.flatMap(({ holderId, item, when, sighting }) => {
+    const rows = item.modifiers.filter((row): row is (StatModifierRow | TraitModifierRow) & { when: ItemTiming } =>
+      row.when === when && (row.kind === 'stat' || row.kind === 'trait') && (plainHours(row) !== null) === timed);
+    return rows.length ? [{ holderId, itemId: item.id, rows, sighting }] : [];
+  });
+  /** Each owner's first Item Instance of an item with First Obtain rows, which those rows start once (Q4). An owner with no
+   *  stats yet, such as `you` before a persona, keeps its First Obtain for later. */
+  const firstObtainsOf = (instances: readonly ItemInstance[], done: Readonly<Record<string, readonly string[]>>, entityStats: EntityStatValues) => {
+    const firstObtained: Record<string, string[]> = Object.fromEntries(Object.entries(done).map(([id, ids]) => [id, [...ids]]));
+    const firsts: Act[] = [];
+    for (const instance of instances) {
+      const item = itemOf(instance);
+      if (!item || !(instance.quantity > 0) || !item.modifiers.some((row) => row.when === 'firstObtain')) continue;
+      const holderId = ownerOf(instance.where, entityStats);
+      if (holderId === null || !entityStats[holderId] || firstObtained[holderId]?.includes(item.id)) continue;
+      firstObtained[holderId] = [...firstObtained[holderId] ?? [], item.id];
+      firsts.push({ holderId, item, when: 'firstObtain', sighting: storedSighting(instanceSighting(instance)) });
+    }
+    return { firstObtained, firsts };
+  };
   const itemOf = (instance: ItemInstance) => (instance.item.kind === 'item' ? items.get(instance.item.itemId) : undefined);
   /** An instance as the log names it: "An item" when it is hidden (Q63), the unidentified face when unidentified (Q17). */
   const instanceName = (instance: ItemInstance) => {
@@ -164,16 +205,22 @@ function reader(world: InventorySettleWorld) {
     codeWrites?: readonly EffectCodeWrite[],
   ): Pass => {
     const tw = traitWorld(instances);
-    // This settle's uses apply their Effects first, so the grants and the item bounds read the copies they start.
-    const applications = itemUses ? applicationsOf(itemUses, state.traits.entityStats ?? {}) : [];
-    const writes = codeWrites ? writesOf(codeWrites, state.traits.entityStats ?? {}) : [];
-    const applied = applications.length || writes.length ? settleModifiers(
-      { ledger: state.modifiers, entityStats: state.traits.entityStats ?? {}, now: state.now ?? 0, applications, writes },
-      { effects: world.effects, items: world.items }, (id) => entityStatTraitsInForce(state.traits.ownedTraits, tw, id),
-    ) : null;
-    const modifiers = applied?.ledger ?? state.modifiers ?? {};
-    const traitsIn = applied ? { ...state.traits, entityStats: applied.entityStats } : state.traits;
-    const grants = grantsOf(effectInstances, tw, state.ledger, itemUses, modifiers, applied?.instantTraits);
+    const now = state.now ?? 0;
+    const statsBefore = state.traits.entityStats ?? {};
+    const { firstObtained, firsts } = firstObtainsOf(effectInstances, state.ledger?.firstObtained ?? {}, statsBefore);
+    const acts = actsOf(itemUses ?? [], firsts, statsBefore);
+    const wants = heldWants(effectInstances, { items: world.items, entities: world.entities, ...(persona && { persona }) }, statsBefore);
+    const modifierWorld = { effects: world.effects, items: world.items };
+    // The Effects and timed rows start first, so the grants and the bounds read the copies they start.
+    const applied = settleModifiers(
+      {
+        ledger: state.modifiers, entityStats: statsBefore, now, heldEffects: wants.heldEffects, applications: applicationsOf(acts),
+        rowApplications: rowApplicationsOf(acts, true), ...(codeWrites && { writes: writesOf(codeWrites, statsBefore) }),
+      },
+      modifierWorld, (id) => entityStatTraitsInForce(state.traits.ownedTraits, tw, id),
+    );
+    const traitsIn = applied.entityStats === statsBefore ? state.traits : { ...state.traits, entityStats: applied.entityStats };
+    const grants = grantsOf(effectInstances, tw, state.ledger, itemUses, applied.ledger, applied.instantTraits);
     const granted = setGrantedTraits(traitsIn, grants.held, tw);
     const log: string[] = [];
     for (const { ownerId, trait, on } of granted.switched) {
@@ -184,19 +231,21 @@ function reader(world: InventorySettleWorld) {
       log.push(...traitSwitchLog(traitNameIn(tw, trait.id, nameOf, ownerId) ?? trait.name, on ? 'on' : 'off', [], by));
     }
     for (const [key, source] of grants.sources) lastSources.set(key, source);
-    const itemEffects = settleItemEffects(
-      { instances: effectInstances, entityStats: granted.state.entityStats ?? {}, ledger: state.ledger, itemUses },
-      { items: world.items, entities: world.entities, ...(persona && { persona }) },
-      (id) => entityStatTraitsInForce(granted.state.ownedTraits, tw, id),
+    // The held sources and Instant rows land once the grants hold, so a bound a granted trait moves is in force.
+    const held = settleModifiers(
+      { ledger: applied.ledger, entityStats: granted.state.entityStats ?? {}, now, held: wants.held, rowApplications: rowApplicationsOf(acts, false) },
+      modifierWorld, (id) => entityStatTraitsInForce(granted.state.ownedTraits, tw, id),
     );
-    const moved = itemEffects.entityStats === (granted.state.entityStats ?? {}) ? granted.state : { ...granted.state, entityStats: itemEffects.entityStats };
+    const moved = held.entityStats === (granted.state.entityStats ?? {}) ? granted.state : { ...granted.state, entityStats: held.entityStats };
     const settled = settleTraits(moved, tw, nameOf);
-    const forGood = Object.keys(grants.firstObtainTraits).length ? { firstObtainTraits: grants.firstObtainTraits } : {};
     return {
       traits: settled.state,
-      ledger: { ...itemEffects.ledger, ...forGood },
-      modifiers,
-      log: [...(applied ? effectLog(applied, resolve) : []), ...log, ...itemEffectLog(itemEffects, resolve), ...grants.diagnostics, ...settled.log],
+      ledger: {
+        ...(Object.keys(firstObtained).length && { firstObtained }),
+        ...(Object.keys(grants.firstObtainTraits).length && { firstObtainTraits: grants.firstObtainTraits }),
+      },
+      modifiers: held.ledger,
+      log: [...effectLog(applied, resolve), ...log, ...effectLog(held, resolve), ...grants.diagnostics, ...settled.log],
       cascade: settled.cascade,
       cascadeNames: settled.cascadeNames,
     };
@@ -363,19 +412,20 @@ export function equipRequirement(state: Omit<InventorySettleState, 'instances'>,
 
 /**
  * Item grants, item effects, trait gates and equip requirements settled together over `state` (Q48, Q123).
- * The same state, and no `items`, when nothing moves. It applies no Effect, so `held.modifiers` only holds their traits.
+ * The same state, and no `items`, when nothing moves. It applies no Effect, but brings the held copies in line.
  */
 export function settleTraitsWithItems(
   state: TraitRuntimeState, held: Pick<InventorySettleState, 'instances' | 'ledger' | 'now' | 'bodies' | 'modifiers'>, world: InventorySettleWorld,
 ): GatedTraitResult {
   const settled = settleInventory({ ...held, traits: state }, world);
   const itemsMoved = settled.instances !== held.instances || JSON.stringify(settled.ledger) !== JSON.stringify(held.ledger ?? {})
+    || JSON.stringify(settled.modifiers) !== JSON.stringify(held.modifiers ?? {})
     || JSON.stringify(settled.bodies) !== JSON.stringify(held.bodies) || settled.bodyLog.length > 0;
   if (settled.traits === state && !itemsMoved) return { state, log: settled.log, cascade: [], cascadeNames: [] };
   return {
     state: settled.traits === state ? { ...state } : settled.traits, log: settled.log, cascade: settled.cascade, cascadeNames: settled.cascadeNames,
     items: {
-      instances: settled.instances, ledger: settled.ledger, bodies: settled.bodies, bodyLog: settled.bodyLog,
+      instances: settled.instances, ledger: settled.ledger, modifiers: settled.modifiers, bodies: settled.bodies, bodyLog: settled.bodyLog,
       bodyUnequipped: settled.bodyUnequipped, events: settled.events,
     },
   };

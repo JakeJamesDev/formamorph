@@ -4,7 +4,7 @@ import { applyInventoryPass, type PassScene } from '.';
 import type { InventoryPassOp, Item, ItemInstance, RuntimeItem } from '@/types';
 
 const item = (id: string, name: string, over: Partial<Item> = {}): Item =>
-  ({ id, name, statEffects: [], traitEffects: [], equipRequires: [], ...over });
+  ({ id, name, modifiers: [], equipRequires: [], ...over });
 const ids = () => { let i = 0; return () => `n${i++}`; };
 
 const tonic = item('tonic', 'Tonic', { uses: 1 });

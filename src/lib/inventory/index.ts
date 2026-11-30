@@ -16,8 +16,7 @@ import type { ItemEventArgs, TriggerCause, TriggerPurchase } from '@/lib/trigger
 import type { ItemUse } from './effects';
 
 export {
-  itemBoundDeltas, itemEffectLine, itemEffectLog, settleItemEffects, soonestEnd, withItemDeltas, type ItemUse, type ItemEffectChange,
-  type TimedEffectView, type ItemEffectResult, type ItemEffectWorld, type OwnerStatTraits,
+  heldWants, settleHeldItems, soonestEnd, type ItemUse, type TimedEffectView, type ItemEffectWorld, type OwnerStatTraits,
 } from './effects';
 export {
   applyInventoryPass, inventoryPassSchema, itemNameKey, parseInventoryLines, parseInventoryReply, INVENTORY_JSON_FORMAT,
@@ -59,7 +58,7 @@ export function statEffectItems(
   const here = (where: ItemInstanceWhere) => where.kind === 'you'
     || (where.kind === 'entity' ? scene.entityIds.includes(where.id) : where.id === scene.locationId);
   const ids = new Set(instances.flatMap((c) => (c.item.kind === 'item' && c.visibility === 'visible' && here(c.where) ? [c.item.itemId] : [])));
-  return items.filter((item) => ids.has(item.id) && item.statEffects.length > 0);
+  return items.filter((item) => ids.has(item.id) && item.modifiers.some((row) => row.kind === 'stat'));
 }
 
 /** Where a placement's Item Instances go under `persona`, or null when its owner is not in play (Q54, Q82). */

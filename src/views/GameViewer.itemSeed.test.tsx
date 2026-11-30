@@ -15,8 +15,8 @@ vi.mock('react-toastify', () => ({
   ToastContainer: () => null,
 }));
 
-const lantern: Item = { id: 'lantern', name: 'Lantern', statEffects: [], traitEffects: [], equipRequires: [] };
-const oar: Item = { id: 'oar', name: 'Oar', stackable: false, statEffects: [], traitEffects: [], equipRequires: [] };
+const lantern: Item = { id: 'lantern', name: 'Lantern', modifiers: [], equipRequires: [] };
+const oar: Item = { id: 'oar', name: 'Oar', stackable: false, modifiers: [], equipRequires: [] };
 const ferryman: Entity = { id: 'ferryman', name: 'Ferryman', persona: true, locations: ['harbor'] };
 const placements: Placement[] = [
   { id: 'p-you', where: { kind: 'you' }, quantity: 1, source: { kind: 'item', itemId: 'lantern' } },

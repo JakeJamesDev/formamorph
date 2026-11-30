@@ -103,7 +103,7 @@ const ossery: Entity = {
 };
 
 const item = (id: string, name: string, aiSummary?: string, value?: number): Item => ({
-  id, name, ...(aiSummary && { aiSummary }), ...(value !== undefined && { value, currencyId: 'tide-money' }), statEffects: [], traitEffects: [], equipRequires: [],
+  id, name, ...(aiSummary && { aiSummary }), ...(value !== undefined && { value, currencyId: 'tide-money' }), modifiers: [], equipRequires: [],
 });
 const compass = item('brass-compass', 'Brass Compass', 'Swings toward the nearest wreck, not north.', 150);
 // Wren carries a stack, and a charm lies hidden at the Landing, so the Inventory chip shows each kind of row.

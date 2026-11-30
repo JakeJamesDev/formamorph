@@ -10,7 +10,7 @@ import { playerViewScene, playerViewState, type PlayerViewReach } from './player
 
 const RING: Item = {
   id: 'ring', name: 'Ring of Curses', playerDescription: 'It binds the wearer.', aiDescription: 'Cursed by the lich.',
-  unidentifiedName: 'Plain Ring', unidentifiedDescription: 'A dull band.', statEffects: [], traitEffects: [], equipRequires: [],
+  unidentifiedName: 'Plain Ring', unidentifiedDescription: 'A dull band.', modifiers: [], equipRequires: [],
 };
 const copy = (id: string, unidentified: boolean): ItemInstance => ({
   id, item: { kind: 'item', itemId: 'ring' }, where: { kind: 'you' }, quantity: 1, visibility: 'visible', ...(unidentified && { state: { unidentified: true } }),

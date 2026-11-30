@@ -14,7 +14,7 @@ import type { ItemScriptEvent } from './inventory';
 import type { SwitchCause } from './triggerArgs';
 import type { OpeningKey } from './drawnOpening';
 import type {
-  BodyRuntime, CascadeOffTraitIds, CodeBoundDeltas, CodeBounds, Daypart, EntityStatValues, ItemInstance, ItemEffectLedger, LegacyCodeBoundsStat, OwnedTraitPicks, OwnedTraitStates, PersonaRef,
+  BodyRuntime, CascadeOffTraitIds, CodeBoundDeltas, CodeBounds, Daypart, EntityStatValues, ItemInstance, ItemEffectLedger, LegacyCodeBoundsStat, ModifierLedger, OwnedTraitPicks, OwnedTraitStates, PersonaRef,
   PlayerStat, Stat, StatChange, Trait, TraitGroup, WeatherKind,
 } from '@/types';
 import { clamp } from './utils';
@@ -241,12 +241,11 @@ const CODE_BOUND_KEYS = ['min', 'max', 'regen'] as const satisfies readonly (key
 function boundsUnderCode(stat: PlayerStat, active: readonly Trait[]): Required<CodeBoundDeltas> {
   const base = bases(stat);
   const contrib = traitContributions(stat.id, active);
-  const item = stat.itemDelta;
-  const effect = stat.modifierDelta;
+  const modifier = stat.modifierDelta;
   return {
-    min: base.min + contrib.min + (item?.min ?? 0) + (effect?.min ?? 0),
-    max: base.max + contrib.max + (stat.aiMaxDelta ?? 0) + (item?.max ?? 0) + (effect?.max ?? 0),
-    regen: base.regen + contrib.regen + (item?.regen ?? 0) + (effect?.regen ?? 0),
+    min: base.min + contrib.min + (modifier?.min ?? 0),
+    max: base.max + contrib.max + (stat.aiMaxDelta ?? 0) + (modifier?.max ?? 0),
+    regen: base.regen + contrib.regen + (modifier?.regen ?? 0),
   };
 }
 
@@ -1136,6 +1135,7 @@ export interface GatedTraitResult {
   items?: {
     instances: readonly ItemInstance[];
     ledger: ItemEffectLedger;
+    modifiers: ModifierLedger;
     bodies: BodyRuntime;
     /** The Body change lines, apart from `log` (Q41, Q42). */
     bodyLog: readonly string[];

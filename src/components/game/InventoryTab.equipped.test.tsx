@@ -14,7 +14,7 @@ const body = (aspect: number): Body => ({
   entries: [{ slotId: 'hand', boxes: [{ x: 0, y: 0, w: 0.5, h: 0.5 }] }, { slotId: 'head', boxes: [{ x: 0.5, y: 0, w: 0.5, h: 0.25 }] }],
 });
 const item = (id: string, name: string, over: Partial<Item> = {}): Item =>
-  ({ id, name, stackable: false, statEffects: [], traitEffects: [], equipRequires: [], ...over });
+  ({ id, name, stackable: false, modifiers: [], equipRequires: [], ...over });
 const items = [
   item('sword', LONG, { slotRule: { mode: 'either', slotIds: ['hand'] } }),
   item('halberd', 'Halberd', { slotRule: { mode: 'all', slotIds: ['hand', 'head'] } }),

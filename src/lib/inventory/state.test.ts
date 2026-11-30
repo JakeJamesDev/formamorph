@@ -3,7 +3,7 @@ import { applyInventoryOps, seedItemInstances, type InventoryOp } from '.';
 import type { Item, ItemInstance, RuntimeItem } from '@/types';
 
 const item = (id: string, name: string, over: Partial<Item> = {}): Item =>
-  ({ id, name, statEffects: [], traitEffects: [], equipRequires: [], ...over });
+  ({ id, name, modifiers: [], equipRequires: [], ...over });
 
 const letter = item('letter', 'Letter', { uses: 1, whenEmpty: { kind: 'changesState', state: ' opened ' }, state: 'sealed' });
 const lantern = item('lantern', 'Lantern', { state: 'unlit' });

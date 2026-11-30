@@ -38,7 +38,7 @@ const mount = () => {
   };
 };
 
-const lamp: Item = { id: 'lamp', name: 'Lamp', statEffects: [], traitEffects: [], equipRequires: [] };
+const lamp: Item = { id: 'lamp', name: 'Lamp', modifiers: [], equipRequires: [] };
 const bram: Entity = { id: 'bram', name: 'Bram', locations: ['cellar'] };
 const cellar = { id: 'cellar', name: 'Cellar', description: '' } as GameLocation;
 const lampOnYou: Placement = { id: 'p1', where: { kind: 'you' }, quantity: 1, source: { kind: 'item', itemId: 'lamp' } };
@@ -203,8 +203,7 @@ describe('Item Instances in a save', () => {
     const base = live().gameplay.saveCurrentGameState();
     // The world after the load migration: the timed row lives in the tonic's Effect.
     const tonic: Item = {
-      id: 'tonic', name: 'Haste Tonic', uses: 1, statEffects: [], traitEffects: [], equipRequires: [],
-      effectApplies: [{ id: 'tonic-effect-2h-apply', effectId: 'tonic-effect-2h' }],
+      id: 'tonic', name: 'Haste Tonic', uses: 1, modifiers: [{ id: 'tonic-effect-2h-apply', kind: 'effect', effectId: 'tonic-effect-2h', when: 'used' }], equipRequires: [],
     };
     const haste: Effect = {
       id: 'tonic-effect-2h', name: 'Haste Tonic', description: '', duration: { kind: 'time', hours: 2 }, statRows: [], traitRows: [{ id: 'grant', traitId: 'hasted' }],
@@ -225,7 +224,7 @@ describe('Item Instances in a save', () => {
     const kept = { 'l-wren': [{ copyId: 'l-wren:tonic-effect-2h:12', origin: { kind: 'effect' as const, effectId: 'tonic-effect-2h' }, startedAt: 12, endsAt: 14, values: {}, itemId: 'tonic' }] };
     expect(live().gameplay.modifiers).toEqual(kept);
     expect(live().gameplay.gameStates[0].modifiers).toEqual(kept);
-    expect(live().gameplay.itemEffects.timed).toBeUndefined();
+    expect(live().gameplay.itemEffects).not.toHaveProperty('timed');
     const lines = live().gameplay.logEntries.map((e) => e.text).filter((t) => t.startsWith('Removed'));
     expect(lines).toEqual(['Removed 1 item whose item, owner or location no longer exists']);
   });

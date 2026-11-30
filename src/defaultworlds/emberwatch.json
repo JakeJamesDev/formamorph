@@ -3004,8 +3004,7 @@
       "value": 1,
       "currencyId": "emberwatch-coin",
       "stackable": true,
-      "statEffects": [],
-      "traitEffects": [],
+      "modifiers": [],
       "equipRequires": []
     },
     {
@@ -3018,8 +3017,7 @@
       "value": 10,
       "currencyId": "emberwatch-coin",
       "stackable": true,
-      "statEffects": [],
-      "traitEffects": [],
+      "modifiers": [],
       "equipRequires": []
     },
     {
@@ -3032,8 +3030,7 @@
       "value": 100,
       "currencyId": "emberwatch-coin",
       "stackable": true,
-      "statEffects": [],
-      "traitEffects": [],
+      "modifiers": [],
       "equipRequires": []
     },
     {
@@ -3053,8 +3050,7 @@
           "7c1e4f02-9a3b-4d68-b5e1-2f6a8d0c3b97"
         ]
       },
-      "statEffects": [],
-      "traitEffects": [],
+      "modifiers": [],
       "equipRequires": [
         {
           "all": [
@@ -3092,25 +3088,24 @@
           "58c8bc32-9dfa-47f2-affe-0a032671cbf4"
         ]
       },
-      "statEffects": [
+      "modifiers": [
         {
           "id": "0876b548-60d0-4d65-9e31-52f5e0671e45",
+          "when": "equipped",
+          "kind": "stat",
           "statId": "faith",
           "facet": "max",
-          "timing": "equipped",
-          "amount": 20,
-          "op": "add"
+          "amount": 20
         },
         {
           "id": "c3fbc775-3d9e-4959-8d48-6d3852ef9749",
+          "when": "equipped",
+          "kind": "stat",
           "statId": "faith",
           "facet": "regen",
-          "timing": "equipped",
-          "amount": 2,
-          "op": "add"
+          "amount": 2
         }
       ],
-      "traitEffects": [],
       "equipRequires": [
         {
           "all": [
@@ -3149,17 +3144,16 @@
           "7c1e4f02-9a3b-4d68-b5e1-2f6a8d0c3b97"
         ]
       },
-      "statEffects": [
+      "modifiers": [
         {
           "id": "c7330ad4-13db-422e-a80b-8cf5d2aaac66",
+          "when": "equipped",
+          "kind": "stat",
           "statId": "mana",
           "facet": "max",
-          "timing": "equipped",
-          "amount": 25,
-          "op": "add"
+          "amount": 25
         }
       ],
-      "traitEffects": [],
       "equipRequires": [
         {
           "all": [
@@ -3181,17 +3175,16 @@
       "imageTags": "potion bottle, green liquid, cork stopper, herbs, wooden table, still life",
       "value": 60,
       "currencyId": "emberwatch-coin",
-      "statEffects": [
+      "modifiers": [
         {
           "id": "f172b3bf-bd47-4d05-84a8-5dd0c1eea362",
+          "when": "used",
+          "kind": "stat",
           "statId": "health",
           "facet": "value",
-          "timing": "used",
-          "amount": 30,
-          "op": "add"
+          "amount": 30
         }
       ],
-      "traitEffects": [],
       "equipRequires": [],
       "uses": 1,
       "whenEmpty": {
@@ -3207,19 +3200,19 @@
       "imageTags": "paper packet, gray ash, clay cup, steam, chapel candlelight, still life",
       "value": 25,
       "currencyId": "emberwatch-coin",
-      "statEffects": [],
-      "traitEffects": [],
+      "modifiers": [
+        {
+          "id": "effect-317d78d14d15be2b-apply",
+          "when": "used",
+          "kind": "effect",
+          "effectId": "effect-317d78d14d15be2b"
+        }
+      ],
       "equipRequires": [],
       "uses": 1,
       "whenEmpty": {
         "kind": "gone"
-      },
-      "effectApplies": [
-        {
-          "id": "effect-317d78d14d15be2b-apply",
-          "effectId": "effect-317d78d14d15be2b"
-        }
-      ]
+      }
     },
     {
       "id": "6906b031-b1c0-476c-9d67-49f18598aa14",
@@ -3238,12 +3231,12 @@
           "e97ee514-725f-4b62-8a79-9ea920d3db51"
         ]
       },
-      "statEffects": [],
-      "traitEffects": [
+      "modifiers": [
         {
           "id": "5d80b1fb-51a3-40c4-9f6a-393d4064f8d5",
-          "traitId": "49fb8c17-184b-5a21-a738-b583265d56c3",
-          "timing": "equipped"
+          "when": "equipped",
+          "kind": "trait",
+          "traitId": "49fb8c17-184b-5a21-a738-b583265d56c3"
         }
       ],
       "equipRequires": [],
@@ -3268,17 +3261,16 @@
           "bf8a9e30-4a2e-4710-b294-9324688bbd3c"
         ]
       },
-      "statEffects": [
+      "modifiers": [
         {
           "id": "896344da-242a-40c2-abb6-0181c339bd4a",
+          "when": "equipped",
+          "kind": "stat",
           "statId": "health",
           "facet": "max",
-          "timing": "equipped",
-          "amount": 20,
-          "op": "add"
+          "amount": 20
         }
       ],
-      "traitEffects": [],
       "equipRequires": []
     },
     {
@@ -3290,17 +3282,16 @@
       "imageTags": "silver coins, ancient coinage, bearded king profile, tarnish, scattered on stone, still life",
       "value": 40,
       "currencyId": "emberwatch-coin",
-      "statEffects": [
+      "modifiers": [
         {
           "id": "0c624bf8-abdb-4fee-b0bf-279a444ce63d",
+          "when": "firstObtain",
+          "kind": "stat",
           "statId": "faith",
           "facet": "value",
-          "timing": "firstObtain",
-          "amount": -5,
-          "op": "add"
+          "amount": -5
         }
       ],
-      "traitEffects": [],
       "equipRequires": []
     },
     {
@@ -3312,8 +3303,7 @@
       "imageTags": "broken iron crown, half crown, dull red gems, sheared metal edge, frost, dark fantasy",
       "stackable": false,
       "bound": true,
-      "statEffects": [],
-      "traitEffects": [],
+      "modifiers": [],
       "equipRequires": [],
       "scripts": [
         {
@@ -3339,8 +3329,7 @@
           "b9c8a35a-3873-4bf7-a5db-b23593a63d07"
         ]
       },
-      "statEffects": [],
-      "traitEffects": [],
+      "modifiers": [],
       "equipRequires": [],
       "scripts": [
         {
@@ -3368,17 +3357,16 @@
           "e97ee514-725f-4b62-8a79-9ea920d3db51"
         ]
       },
-      "statEffects": [
+      "modifiers": [
         {
           "id": "f5818e0e-54a0-43b0-91f6-b4bbce671237",
+          "when": "equipped",
+          "kind": "stat",
           "statId": "health",
           "facet": "max",
-          "timing": "equipped",
-          "amount": 10,
-          "op": "add"
+          "amount": 10
         }
       ],
-      "traitEffects": [],
       "equipRequires": [
         {
           "all": [
@@ -3408,8 +3396,7 @@
           "7c1e4f02-9a3b-4d68-b5e1-2f6a8d0c3b97"
         ]
       },
-      "statEffects": [],
-      "traitEffects": [],
+      "modifiers": [],
       "equipRequires": []
     },
     {
@@ -3429,8 +3416,7 @@
           "7c1e4f02-9a3b-4d68-b5e1-2f6a8d0c3b97"
         ]
       },
-      "statEffects": [],
-      "traitEffects": [],
+      "modifiers": [],
       "equipRequires": []
     },
     {
@@ -3443,8 +3429,7 @@
       "value": 100,
       "currencyId": "emberwatch-coin",
       "stackable": false,
-      "statEffects": [],
-      "traitEffects": [],
+      "modifiers": [],
       "equipRequires": []
     },
     {
@@ -3464,8 +3449,7 @@
           "7c1e4f02-9a3b-4d68-b5e1-2f6a8d0c3b97"
         ]
       },
-      "statEffects": [],
-      "traitEffects": [],
+      "modifiers": [],
       "equipRequires": []
     },
     {
@@ -3484,8 +3468,7 @@
           "bf8a9e30-4a2e-4710-b294-9324688bbd3c"
         ]
       },
-      "statEffects": [],
-      "traitEffects": [],
+      "modifiers": [],
       "equipRequires": []
     },
     {
@@ -3497,17 +3480,16 @@
       "imageTags": "bread, dried sausage, cheese wedge, cloth bundle, travel food, still life",
       "value": 8,
       "currencyId": "emberwatch-coin",
-      "statEffects": [
+      "modifiers": [
         {
           "id": "79fe98ba-87bc-4be3-87e1-0141efc3d6dd",
+          "when": "used",
+          "kind": "stat",
           "statId": "health",
           "facet": "value",
-          "timing": "used",
-          "amount": 10,
-          "op": "add"
+          "amount": 10
         }
       ],
-      "traitEffects": [],
       "equipRequires": [],
       "uses": 1,
       "whenEmpty": {
@@ -3531,8 +3513,7 @@
           "7c1e4f02-9a3b-4d68-b5e1-2f6a8d0c3b97"
         ]
       },
-      "statEffects": [],
-      "traitEffects": [],
+      "modifiers": [],
       "equipRequires": []
     },
     {
@@ -3552,17 +3533,16 @@
           "7c1e4f02-9a3b-4d68-b5e1-2f6a8d0c3b97"
         ]
       },
-      "statEffects": [
+      "modifiers": [
         {
           "id": "f4c76351-dd42-40ef-8821-b443e6844494",
+          "when": "equipped",
+          "kind": "stat",
           "statId": "mana",
           "facet": "max",
-          "timing": "equipped",
-          "amount": 10,
-          "op": "add"
+          "amount": 10
         }
       ],
-      "traitEffects": [],
       "equipRequires": [
         {
           "all": [
@@ -3584,17 +3564,16 @@
       "imageTags": "round bread loaf, brown crust, flour dust, bread stall, cloth, still life",
       "value": 3,
       "currencyId": "emberwatch-coin",
-      "statEffects": [
+      "modifiers": [
         {
           "id": "d44c0e37-2ac1-4419-bee0-c689356e4afe",
+          "when": "used",
+          "kind": "stat",
           "statId": "health",
           "facet": "value",
-          "timing": "used",
-          "amount": 5,
-          "op": "add"
+          "amount": 5
         }
       ],
-      "traitEffects": [],
       "equipRequires": [],
       "uses": 1,
       "whenEmpty": {
@@ -3610,19 +3589,19 @@
       "imageTags": "clay pot, gray salve, herbs, wolfsbane, cottage table, still life",
       "value": 120,
       "currencyId": "emberwatch-coin",
-      "statEffects": [],
-      "traitEffects": [],
+      "modifiers": [
+        {
+          "id": "effect-75218b7198410983-apply",
+          "when": "used",
+          "kind": "effect",
+          "effectId": "effect-75218b7198410983"
+        }
+      ],
       "equipRequires": [],
       "uses": 1,
       "whenEmpty": {
         "kind": "gone"
-      },
-      "effectApplies": [
-        {
-          "id": "effect-75218b7198410983-apply",
-          "effectId": "effect-75218b7198410983"
-        }
-      ]
+      }
     },
     {
       "id": "6fe39b61-e6c0-42bf-9f32-61f01087d666",
@@ -3632,8 +3611,7 @@
       "aiSummary": "The captain's key to the founders' records case.",
       "imageTags": "iron key, black metal, leather thong, old key, wooden table, still life",
       "stackable": false,
-      "statEffects": [],
-      "traitEffects": [],
+      "modifiers": [],
       "equipRequires": []
     },
     {
@@ -3653,17 +3631,16 @@
           "e97ee514-725f-4b62-8a79-9ea920d3db51"
         ]
       },
-      "statEffects": [
+      "modifiers": [
         {
           "id": "b28911b1-168c-4223-81b3-9f8b596fd991",
+          "when": "equipped",
+          "kind": "stat",
           "statId": "mana",
           "facet": "max",
-          "timing": "equipped",
-          "amount": 20,
-          "op": "add"
+          "amount": 20
         }
       ],
-      "traitEffects": [],
       "equipRequires": [
         {
           "all": [
@@ -3686,8 +3663,7 @@
       "value": 20,
       "currencyId": "emberwatch-coin",
       "stackable": false,
-      "statEffects": [],
-      "traitEffects": [],
+      "modifiers": [],
       "equipRequires": []
     },
     {
@@ -3707,12 +3683,12 @@
           "e97ee514-725f-4b62-8a79-9ea920d3db51"
         ]
       },
-      "statEffects": [],
-      "traitEffects": [
+      "modifiers": [
         {
           "id": "70341981-8b20-4d13-9cde-394c575e179d",
-          "traitId": "257de5e1-c723-5b99-961d-05fac3f3583c",
-          "timing": "equipped"
+          "when": "equipped",
+          "kind": "trait",
+          "traitId": "257de5e1-c723-5b99-961d-05fac3f3583c"
         }
       ],
       "equipRequires": []
@@ -3725,8 +3701,7 @@
       "aiSummary": "The lowland council's sealed reply to Captain Blackwell.",
       "imageTags": "folded letter, blue wax seal, heavy paper, heath grass, mossy stone, still life",
       "stackable": false,
-      "statEffects": [],
-      "traitEffects": [],
+      "modifiers": [],
       "equipRequires": [],
       "uses": 1,
       "whenEmpty": {
@@ -3745,8 +3720,7 @@
       "value": 50,
       "currencyId": "emberwatch-coin",
       "stackable": false,
-      "statEffects": [],
-      "traitEffects": [],
+      "modifiers": [],
       "equipRequires": []
     },
     {
@@ -3766,17 +3740,16 @@
           "e97ee514-725f-4b62-8a79-9ea920d3db51"
         ]
       },
-      "statEffects": [
+      "modifiers": [
         {
           "id": "af5dde28-ff70-4aff-8dc9-d9456f5193e9",
+          "when": "equipped",
+          "kind": "stat",
           "statId": "health",
           "facet": "max",
-          "timing": "equipped",
-          "amount": 5,
-          "op": "add"
+          "amount": 5
         }
       ],
-      "traitEffects": [],
       "equipRequires": []
     },
     {
@@ -3791,25 +3764,24 @@
       "value": 300,
       "currencyId": "emberwatch-coin",
       "stackable": false,
-      "statEffects": [
+      "modifiers": [
         {
           "id": "160a6362-ef82-44c1-89b1-c3044c8b98e0",
+          "when": "owned",
+          "kind": "stat",
           "statId": "health",
           "facet": "max",
-          "timing": "owned",
-          "amount": 10,
-          "op": "add"
+          "amount": 10
         },
         {
           "id": "f40dcedc-5ac4-4691-baec-03d7ae068ab2",
+          "when": "owned",
+          "kind": "stat",
           "statId": "faith",
           "facet": "max",
-          "timing": "owned",
-          "amount": -10,
-          "op": "add"
+          "amount": -10
         }
       ],
-      "traitEffects": [],
       "equipRequires": []
     },
     {
@@ -3824,19 +3796,19 @@
       "value": 500,
       "currencyId": "emberwatch-coin",
       "stackable": false,
-      "statEffects": [],
-      "traitEffects": [],
+      "modifiers": [
+        {
+          "id": "effect-3630707b638e7ff9-apply",
+          "when": "used",
+          "kind": "effect",
+          "effectId": "effect-3630707b638e7ff9"
+        }
+      ],
       "equipRequires": [],
       "uses": 1,
       "whenEmpty": {
         "kind": "gone"
-      },
-      "effectApplies": [
-        {
-          "id": "effect-3630707b638e7ff9-apply",
-          "effectId": "effect-3630707b638e7ff9"
-        }
-      ]
+      }
     },
     {
       "id": "8f7fcfb8-3c7f-4b09-ab6c-f3679c444975",
@@ -3847,17 +3819,16 @@
       "imageTags": "gold cup, dented, tarnished, ancient goblet, frost, stone, still life",
       "value": 250,
       "currencyId": "emberwatch-coin",
-      "statEffects": [
+      "modifiers": [
         {
           "id": "3a9078e4-c305-493a-b7f8-53c47b4e5287",
+          "when": "firstObtain",
+          "kind": "stat",
           "statId": "faith",
           "facet": "value",
-          "timing": "firstObtain",
-          "amount": -5,
-          "op": "add"
+          "amount": -5
         }
       ],
-      "traitEffects": [],
       "equipRequires": []
     },
     {
@@ -3869,8 +3840,7 @@
       "imageTags": "clay flask, cork stopper, oil, market stall, rope, still life",
       "value": 30,
       "currencyId": "emberwatch-coin",
-      "statEffects": [],
-      "traitEffects": [],
+      "modifiers": [],
       "equipRequires": [],
       "uses": 1,
       "whenEmpty": {

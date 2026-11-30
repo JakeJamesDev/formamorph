@@ -147,8 +147,6 @@ export type PlayerStat = Omit<Stat, 'value'> & {
   aiMaxDelta?: number;
   /** How far stat code has moved each bound, kept apart like `aiMaxDelta` so every layer stays derived. */
   codeDelta?: CodeBoundDeltas;
-  /** What the item effects in force add to each bound, recomputed from the Item Instances on every change. */
-  itemDelta?: CodeBounds;
   /** What the Modifier copies the holder holds add to each bound, recomputed on every Modifier change. */
   modifierDelta?: CodeBounds;
 };
@@ -371,7 +369,8 @@ export interface ItemInstance {
   state?: ItemInstanceState;
 }
 
-/** One While Owned or While Equipped source in force on an owner, and the values it actually moved. */
+/** One While Owned or While Equipped source in force on an owner, as a save before Modifiers stores it. Load turns
+ *  it into a held Modifier copy. */
 export interface AppliedItemEffect {
   /** The entity whose own stats it moves. */
   ownerId: string;
@@ -403,28 +402,40 @@ export interface TimedItemEffect {
   unidentified?: boolean;
 }
 
-/** The item effects in force. Bound facets are derived from the Item Instances and recorded nowhere. */
+/** The first-obtain bookkeeping of item rows. */
 export interface ItemEffectLedger {
+  /** Stat owner id → the items whose On First Obtain rows it got. */
+  firstObtained?: Record<string, string[]>;
+  /** Trait owner id → the traits Instant On First Obtain and After Use rows grant it for good (Q121). */
+  firstObtainTraits?: Record<string, string[]>;
+}
+
+/** The item ledger as a save before Modifiers stores it. Load moves `applied` and `timed` into the Modifier ledger. */
+export interface LegacyItemEffectLedger extends ItemEffectLedger {
   /** Source key → what it applied. */
   applied?: Record<string, AppliedItemEffect>;
-  /** Stat owner id → the items whose On First Obtain effects it got. */
-  firstObtained?: Record<string, string[]>;
-  /** Trait owner id → the traits On First Obtain and Permanent After Use rows grant it for good (Q121). */
-  firstObtainTraits?: Record<string, string[]>;
-  /** `<owner id>:<item id>:<row id>` → a timed After Use row a save before Effects holds. Load empties it. */
+  /** `<owner id>:<item id>:<row id>` → a running timed After Use row. */
   timed?: Record<string, TimedItemEffect>;
 }
 
-/** What made a Modifier copy: a named Effect's application (an Effect Copy). */
-export type ModifierOrigin = { kind: 'effect'; effectId: string };
+/** An item source that holds while its Item Instances do: once per owner and item While Owned, per Item Instance
+ *  While Equipped. */
+export type HeldItemSource = { itemId: string } & ({ when: 'owned' } | { when: 'equipped'; instanceId: string });
 
-/** One timed or Permanent Modifier copy held by one holder, from its start until its end. */
+/** What made a Modifier copy: a named Effect's application (an Effect Copy), held while `held` holds when set; a
+ *  timed plain item row's application; or an item's While Owned or While Equipped stat rows. */
+export type ModifierOrigin =
+  | { kind: 'effect'; effectId: string; held?: HeldItemSource & { rowId: string } }
+  | { kind: 'row'; itemId: string; rowId: string }
+  | ({ kind: 'held' } & HeldItemSource);
+
+/** One Modifier copy held by one holder, from its start until its end, its source's end, or for good. */
 export interface ModifierCopy {
   copyId: string;
   origin: ModifierOrigin;
   /** The `gameTime` it started at. */
   startedAt: number;
-  /** The `gameTime` it ends at. Absent = Permanent. */
+  /** The `gameTime` it ends at. Absent = Permanent, or while its held source holds. */
   endsAt?: number;
   /** Multiplies its Effect's stat amounts. Absent = 1. */
   power?: number;

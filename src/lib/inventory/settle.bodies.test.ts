@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { bodyFixture } from '@/test/bodyFixture';
 import { applyInventoryOps, settleInventory, type InventoryOp, type InventorySettleWorld } from '.';
 import { seedStatBases, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
-import type { Body, BodyRuntime, Item, ItemInstance, ItemInstanceWhere, ItemEffectLedger, PersonaRef, PlayerStat, Slot, Trait } from '@/types';
+import type { Body, BodyRuntime, Item, ItemInstance, ItemInstanceWhere, ItemEffectLedger, ModifierLedger, PersonaRef, PlayerStat, Slot, Trait } from '@/types';
 
 const stat = (id: string, value: number): PlayerStat => ({ id, name: 'Strength', value, min: 0, max: 20 } as PlayerStat);
 const item = (id: string, name: string, over: Partial<Item> = {}): Item =>
-  ({ id, name, stackable: false, statEffects: [], traitEffects: [], equipRequires: [], ...over });
+  ({ id, name, stackable: false, modifiers: [], equipRequires: [], ...over });
 const trait = (id: string, over: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], playerToggle: true, ...over });
 const sets = (id: string): Trait['body'] => ({ pick: { kind: 'body', id } });
 
@@ -22,7 +22,7 @@ const bodies: Body[] = [
   bodyFixture({ id: 'maimed', name: 'Maimed', entries: [{ slotId: 'main' }] }),
   bodyFixture({ id: 'gripless', name: 'Gripless', entries: [{ slotId: 'off' }] }),
 ];
-const sword = item('sword', 'Sword', { slotRule: { mode: 'either', slotIds: ['hand'] }, statEffects: [{ id: 'e1', statId: 'strength', facet: 'value', timing: 'equipped', amount: 3, op: 'add' }] });
+const sword = item('sword', 'Sword', { slotRule: { mode: 'either', slotIds: ['hand'] }, modifiers: [{ id: 'e1', kind: 'stat', statId: 'strength', facet: 'value', when: 'equipped', amount: 3 }] });
 const dagger = item('dagger', 'Dagger', { slotRule: { mode: 'either', slotIds: ['hand'] } });
 const helm = item('helm', 'Helm', { slotRule: { mode: 'either', slotIds: ['head'] } });
 const greatsword = item('greatsword', 'Greatsword', { slotRule: { mode: 'all', slotIds: ['main', 'off'] } });
@@ -63,7 +63,7 @@ const settleWorld = (persona: PersonaRef = heroRef, previousPersona?: PersonaRef
   ...(previousPersona && { previousPersona }),
 });
 
-interface Play { instances: readonly ItemInstance[]; traits: TraitRuntimeState; ledger: ItemEffectLedger | undefined; bodies: BodyRuntime }
+interface Play { instances: readonly ItemInstance[]; traits: TraitRuntimeState; ledger: ItemEffectLedger | undefined; modifiers?: ModifierLedger; bodies: BodyRuntime }
 type Settled = Play & ReturnType<typeof settleInventory>;
 
 const rex = { kind: 'entity', id: 'rex' } as const;
@@ -81,7 +81,7 @@ const start = (): Play => ({
 });
 
 const settle = (play: Play, world = settleWorld()): Settled => {
-  const settled = settleInventory({ instances: play.instances, traits: play.traits, ledger: play.ledger, bodies: play.bodies }, world);
+  const settled = settleInventory({ instances: play.instances, traits: play.traits, ledger: play.ledger, modifiers: play.modifiers, bodies: play.bodies }, world);
   return { ...settled, ledger: settled.ledger };
 };
 
@@ -244,7 +244,7 @@ describe('trait Body rows', () => {
 describe('a script-written base Body', () => {
   const wolfBase = { rex: { kind: 'body', id: 'wolf' } } as const;
   const baseOn = (play: Play, baseWrites: NonNullable<Parameters<typeof settleInventory>[0]['baseWrites']>): Settled =>
-    ({ ...play, ...settleInventory({ instances: play.instances, traits: play.traits, ledger: play.ledger, bodies: play.bodies, baseWrites }, settleWorld()) }) as Settled;
+    ({ ...play, ...settleInventory({ instances: play.instances, traits: play.traits, ledger: play.ledger, modifiers: play.modifiers, bodies: play.bodies, baseWrites }, settleWorld()) }) as Settled;
 
   it('sets the base, unequips what it lacks, reverses the effects exactly and fires When Unequipped', () => {
     const armed = wear(start(), rex, 'sword', 'helm');

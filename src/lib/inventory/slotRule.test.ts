@@ -7,7 +7,7 @@ import type { Body, Item, ItemInstance, Slot, SlotRule } from '@/types';
 const either = (...slotIds: string[]): SlotRule => ({ mode: 'either', slotIds });
 const all = (...slotIds: string[]): SlotRule => ({ mode: 'all', slotIds });
 const item = (id: string, slotRule: SlotRule): Item =>
-  ({ id, name: id, stackable: false, slotRule, statEffects: [], traitEffects: [], equipRequires: [] });
+  ({ id, name: id, stackable: false, slotRule, modifiers: [], equipRequires: [] });
 
 const slots: Slot[] = [{ id: 'main', name: 'Main Hand' }, { id: 'off', name: 'Off Hand' }, { id: 'ring', name: 'Ring' }];
 const bodies: Body[] = [

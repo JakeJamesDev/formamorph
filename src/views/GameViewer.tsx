@@ -2192,7 +2192,7 @@ const GameViewer = ({
     commitTraitState(traitState);
     setItemInstances(state.itemInstances ?? []);
     setItemEffects(itemEffects.ledger);
-    setModifierCopies({});
+    setModifierCopies(itemEffects.modifiers);
     setBodies(openedBodies);
     resetEntityStats(openedStats);
   };
@@ -6080,8 +6080,9 @@ const GameViewer = ({
     liveItemsRef.current = heldItemsOf(result.items);
     if (result.items.instances !== itemInstances) setItemInstances([...result.items.instances]);
     setItemEffects(result.items.ledger);
+    setModifierCopies(result.items.modifiers);
     setBodies(result.items.bodies);
-  }, [itemInstances, setItemInstances, setItemEffects, setBodies]);
+  }, [itemInstances, setItemInstances, setItemEffects, setModifierCopies, setBodies]);
   const runItemEventsRef = useRef<((events: readonly ItemScriptEvent[], totals: ActionTotals) => Promise<void>) | null>(null);
   /** Hands back the item script runs the settle started, if any. */
   const commitGatedTraits = useCallback(
@@ -6235,11 +6236,11 @@ const GameViewer = ({
   /** Script inventory writes through the Inventory module, checked against `over`, else the live state, and the
    *  Bodies in force under it with `baseWrites` on top (Q41, Q58). The render's Bodies can be behind a write. */
   const applyScriptOps = useCallback((instances: readonly ItemInstance[], ops: readonly InventoryOp[], over: TraitRuntimeState = liveTraitStateRef.current, replay?: HeldItems, baseWrites?: Record<string, BodyPick>) => {
-    const { effects, bodies: heldBodies } = replay ?? liveItemsRef.current;
+    const { effects, modifierCopies: copies, bodies: heldBodies } = replay ?? liveItemsRef.current;
     return applyInventoryOps(instances, ops, {
       world: { ...inventoryWorld, traitPicks: traitPicksInPlay(heldBodies, over, gatedWorld()), basePicks: { ...heldBodies.base, ...baseWrites } },
       source: 'script', newId: randomUUID, persona: personaRef,
-      requirement: equipRequirement({ traits: over, ledger: effects, now: gameTime }, settleWorldOf(worldHolding(gatedWorld(), replay))),
+      requirement: equipRequirement({ traits: over, ledger: effects, modifiers: copies, now: gameTime }, settleWorldOf(worldHolding(gatedWorld(), replay))),
     });
   }, [inventoryWorld, personaRef, gameTime, settleWorldOf, gatedWorld]);
   scriptInventoryRef.current = (from, written, replay) => {
@@ -6397,12 +6398,12 @@ const GameViewer = ({
       settleWorldOf(world),
     );
     const moved = settled.instances !== held.instances || JSON.stringify(settled.ledger) !== JSON.stringify(held.effects ?? {})
-      || JSON.stringify(settled.bodies) !== JSON.stringify(held.bodies) || settled.bodyLog.length > 0;
+      || JSON.stringify(settled.modifiers) !== JSON.stringify(held.modifierCopies ?? {}) || JSON.stringify(settled.bodies) !== JSON.stringify(held.bodies) || settled.bodyLog.length > 0;
     if (settled.traits === live && !moved) return;
     commitGatedTraits({
       state: settled.traits, log: settled.log, cascade: settled.cascade, cascadeNames: settled.cascadeNames,
       items: {
-        instances: settled.instances, ledger: settled.ledger, bodies: settled.bodies, bodyLog: settled.bodyLog,
+        instances: settled.instances, ledger: settled.ledger, modifiers: settled.modifiers, bodies: settled.bodies, bodyLog: settled.bodyLog,
         bodyUnequipped: settled.bodyUnequipped, events: settled.events,
       },
     }, 'a script', totals);
@@ -6426,7 +6427,7 @@ const GameViewer = ({
     const world = gatedWorld();
     const settleWorld = settleWorldOf(world);
     return {
-      requirement: equipRequirement({ traits: traitState, ledger: itemEffects, now: gameTime }, settleWorld),
+      requirement: equipRequirement({ traits: traitState, ledger: itemEffects, modifiers: modifierCopies, now: gameTime }, settleWorld),
       traitPicks: traitBodyPicks,
       basePicks: bodies.base,
       actions: panelActions,
@@ -6490,7 +6491,7 @@ const GameViewer = ({
       // The Bodies it applies over: a script can have written one since the render.
       world: { ...inventoryWorld, traitPicks: traitPicksInPlay(from.bodies, traitsBefore, world), basePicks: from.bodies.base },
       newId: randomUUID, persona: personaRef,
-      requirement: equipRequirement({ traits: traitsBefore, ledger: from.effects, now: gameTime }, settleWorld),
+      requirement: equipRequirement({ traits: traitsBefore, ledger: from.effects, modifiers: from.modifierCopies, now: gameTime }, settleWorld),
     });
     const paid = !!result.stats && (result.stats.globalStats !== traitsBefore.stats || result.stats.entityStats !== entityStatsBefore);
     if (!paid && sameInstances(result.instances, from.instances)) return { result, moved: null };
@@ -6658,7 +6659,7 @@ const GameViewer = ({
       commitTraitState(opening.traitState);
       setItemInstances(opening.state.itemInstances ?? []);
       setItemEffects(opening.itemEffects.ledger);
-      setModifierCopies({});
+      setModifierCopies(opening.itemEffects.modifiers);
       setBodies(opening.bodies);
       setRuntimeItems([]);
       for (const line of opening.itemEffects.log) addLogEntry(resolvePH(line));

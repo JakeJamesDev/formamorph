@@ -22,7 +22,7 @@ const ENDPOINT = 'http://127.0.0.1:5190/v1/chat/completions';
 const MODEL = 'm';
 
 const gem: Item = {
-  id: 'gem', name: 'Gem', stackable: false, statEffects: [], traitEffects: [], equipRequires: [],
+  id: 'gem', name: 'Gem', stackable: false, modifiers: [], equipRequires: [],
   scripts: [{ id: 'gained', timing: 'gained', code: 'player.show("Gem Art"); player.tell("The gem glints.");' } as Script],
 };
 const vigor: PlayerStat = { id: 'vigor', name: 'Vigor', type: 'number', description: '', min: 0, max: 100, regen: 0, descriptors: [], value: 50 };
@@ -190,7 +190,7 @@ describe('Regenerate Stats (Q33, Q34)', () => {
 
   it('drops a between-turns panel equip’s entries with the equip, which the re-roll rolls back (Q35)', async () => {
     const helm: Item = {
-      id: 'helm', name: 'Helm', slotRule: { mode: 'either', slotIds: ['head'] }, statEffects: [], traitEffects: [], equipRequires: [],
+      id: 'helm', name: 'Helm', slotRule: { mode: 'either', slotIds: ['head'] }, modifiers: [], equipRequires: [],
       scripts: [{ id: 'on', timing: 'equipped', code: 'player.tell("The helm fits.");' }],
     };
     const placements: Placement[] = [{ id: 'p-helm', where: { kind: 'you' }, quantity: 1, source: { kind: 'item', itemId: 'helm' } }];

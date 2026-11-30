@@ -29,7 +29,7 @@ const world = (): StatCodeOwners => {
 
 const CREDITS: Currency = { id: 'credits', name: 'Credits', backing: { kind: 'stat', statId: 'funds' } };
 const MONEY: Currency = { id: 'coin', name: 'Coin', backing: { kind: 'items', items: [{ itemId: 'copper', worth: 1 }, { itemId: 'gold', worth: 100 }] } };
-const item = (id: string, name: string): Item => ({ id, name, statEffects: [], traitEffects: [], equipRequires: [], stackable: true });
+const item = (id: string, name: string): Item => ({ id, name, modifiers: [], equipRequires: [], stackable: true });
 const moneyInstance = (id: string, itemId: string, quantity: number): ItemInstance =>
   ({ id, item: { kind: 'item', itemId }, where: { kind: 'you' }, quantity, visibility: 'visible' });
 

@@ -140,7 +140,7 @@ describe('PlaceholderSessionProvider', () => {
     const w = world();
     w.items = [{
       id: 'lamp', name: `${tok(GLOW.id, 'item-name')} Lamp`, playerDescription: `It burns ${tok(GLOW.id, 'item-desc')}.`,
-      placeholders: [GLOW], statEffects: [], traitEffects: [], equipRequires: [],
+      placeholders: [GLOW], modifiers: [], equipRequires: [],
     }];
     const h = mount();
     h.loadWorld(w);

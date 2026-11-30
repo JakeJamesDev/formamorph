@@ -26,9 +26,9 @@ An item's **After Use** row changes a stat for good. An Effect wears off on its 
 - Each row shows the Effect's duration beside its name.
 - Drag an Effect by its grip to change the order of the list.
 - Search results show Effects only, and you can't drag them.
-- Use the row's buttons to duplicate or delete an Effect. Deleting an Effect also removes it from every item's **After Use Effects**.
+- Use the row's buttons to duplicate or delete an Effect. Deleting an Effect also removes every item row that applies it.
 
-An item applies an Effect through its **After Use Effects**, on the item panel's **Effects** tab. See [After Use effects](World-Editor-Items#after-use-effects).
+An item applies an Effect through an **Effect** row on the item panel's **Effects** tab. See [Effects](World-Editor-Items#effects).
 
 ## Presets
 <!-- keywords: effect preset, template, quick effect, damage over time, heal over time, stat buff, stat debuff, instant damage, instant heal -->
@@ -68,7 +68,7 @@ A preset makes an Effect with one stat row and a **Duration** already filled in.
 - 🗑️ When you delete a group, its Effects and groups move up into its place.
 - 📋 When you duplicate a group, you also copy everything inside it.
 - 👁️ Groups that a world already has also show in Simple mode.
-- 📜 An item's **After Use Effects** lists Effects in the same order as this tab, without the groups.
+- 📜 An item's **Effect** rows list Effects in the same order as this tab, without the groups.
 
 ## Profile
 <!-- keywords: effect name, effect description, tags, hidden effect, tell the ai, duration, instant, permanent, when applied again, refresh, extend, stack, max copies, power, weaker, stronger, separate by source, per source -->

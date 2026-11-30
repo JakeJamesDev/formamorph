@@ -112,7 +112,7 @@ const Harness = (props: Parameters<typeof NameField>[0]) => {
   );
 };
 
-const item: Item = { id: 'torch', name: 'Torch', statEffects: [], traitEffects: [], equipRequires: [] };
+const item: Item = { id: 'torch', name: 'Torch', modifiers: [], equipRequires: [] };
 const effect: Effect = { id: 'venom', name: 'Venom', description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [] };
 
 const codeOf = (id: string) => codeAt(store.stats.find((entry) => entry.id === id));

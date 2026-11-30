@@ -38,6 +38,6 @@
     { "format": 14, "signal": "Not on a time Condition", "world": { "worldOverview": { "name": "W" }, "traits": [{ "id": "t", "name": "T", "requires": [{ "all": [{ "kind": "time", "dayparts": ["night"], "not": true }] }] }] } },
     { "format": 14, "signal": "Layered Images and masks", "world": { "worldOverview": { "name": "W", "mediaList": { "m": { "id": "m", "name": "M", "kind": "layered", "layers": [] } } } } },
     { "format": 15, "signal": "Effects", "world": { "worldOverview": { "name": "W" }, "effects": [{ "id": "e", "name": "E" }] } },
-    { "format": 15, "signal": "Effects", "world": { "worldOverview": { "name": "W" }, "items": [{ "id": "i", "name": "I", "effectApplies": [{ "id": "a", "effectId": "e" }] }] } }
+    { "format": 15, "signal": "Item Modifier Rows", "world": { "worldOverview": { "name": "W" }, "items": [{ "id": "i", "name": "I", "modifiers": [{ "id": "a", "when": "owned", "kind": "stat", "statId": "s", "facet": "value", "amount": 1 }] }] } }
   ]
 }

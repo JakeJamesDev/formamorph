@@ -153,8 +153,8 @@ describe('settleModifiers', () => {
 
   it('holds trait rows while a copy holds', () => {
     const cursed = effect('cursed', { traitRows: [{ id: 't', traitId: 'curse' }] });
-    expect(effectTraitHolds({ hero: [{ copyId: 'c', origin: { kind: 'effect' as const, effectId: 'cursed' }, startedAt: 0, values: {} }] }, [cursed]))
-      .toEqual([{ holderId: 'hero', traitId: 'curse', effectName: 'Cursed' }]);
+    expect(effectTraitHolds({ hero: [{ copyId: 'c', origin: { kind: 'effect' as const, effectId: 'cursed' }, startedAt: 0, values: {} }] }, { effects: [cursed] }))
+      .toEqual([{ holderId: 'hero', traitId: 'curse', sourceLabel: 'Effect Cursed' }]);
   });
 
   it('lists the views soonest end first, Permanent last', () => {
@@ -322,9 +322,9 @@ describe('a Hidden Effect', () => {
   it('marks its trait hold, and a visible Effect on the same trait wins', () => {
     const open = effect('open', { traitRows: [{ id: 'ot', traitId: 'marked' }] });
     const copy = (effectId: string) => ({ copyId: effectId, origin: { kind: 'effect' as const, effectId }, startedAt: 0, values: {} });
-    expect(effectTraitHolds({ hero: [copy('curse')] }, [curse, open])).toEqual([{ holderId: 'hero', traitId: 'marked', effectName: 'Curse', hidden: true }]);
+    expect(effectTraitHolds({ hero: [copy('curse')] }, { effects: [curse, open] })).toEqual([{ holderId: 'hero', traitId: 'marked', sourceLabel: 'Effect Curse', hidden: true }]);
     for (const order of [['curse', 'open'], ['open', 'curse']]) {
-      expect(effectTraitHolds({ hero: order.map(copy) }, [curse, open])).toEqual([{ holderId: 'hero', traitId: 'marked', effectName: 'Open' }]);
+      expect(effectTraitHolds({ hero: order.map(copy) }, { effects: [curse, open] })).toEqual([{ holderId: 'hero', traitId: 'marked', sourceLabel: 'Effect Open' }]);
     }
   });
 });

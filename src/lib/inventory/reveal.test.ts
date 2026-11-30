@@ -4,7 +4,7 @@ import { applyInventoryOps, type InventoryCall } from '.';
 import type { Item, ItemInstance } from '@/types';
 
 const item = (id: string, over: Partial<Item> = {}): Item =>
-  ({ id, name: id, statEffects: [], traitEffects: [], equipRequires: [], ...over });
+  ({ id, name: id, modifiers: [], equipRequires: [], ...over });
 const ids = () => { let i = 0; return () => `n${i++}`; };
 const you = { kind: 'you' } as const;
 const cellar = { kind: 'location', id: 'cellar' } as const;

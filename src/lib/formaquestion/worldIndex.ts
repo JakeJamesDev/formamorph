@@ -8,7 +8,8 @@ import { createDocsIndex, type DocSection, type DocsIndex } from '@/lib/docs/doc
 import { presenceOf, type PlacesWorld } from '@/lib/entityPlaces';
 import { PANEL_TRAVEL_LABELS, travelLabelText } from '@/components/editor/connectionTravel';
 import { isGeneric, isUnique, traversableOf, startsOf } from '@/lib/entityKind';
-import { WHEN_EMPTY_LABEL, stateWord, whenEmptyOf } from '@/lib/items';
+import { ITEM_WHEN_LABEL, WHEN_EMPTY_LABEL, stateWord, whenEmptyOf } from '@/lib/items';
+import { durationText } from '@/lib/timedRowMigration';
 import { isFar, isTwoWay } from '@/lib/locationGraph';
 import { presenceLines, timeText } from '@/lib/locationPresenceReasons';
 import { allPlaceholders } from '@/lib/placeholderHomes';
@@ -20,7 +21,7 @@ import { sourceKey, type WorldItemKind, type WorldSource } from './helpWorldSour
 
 /** The world slices the index reads: an editor's live world. */
 export type WorldIndexInput = Pick<World, 'worldOverview' | 'stats' | 'locations' | 'entities' | 'traits' | 'dictionaries'>
-  & Partial<Pick<World, 'scripts' | 'tools' | 'items' | 'currencies' | 'placeholders' | 'connections' | 'entityGroups' | 'options'>>;
+  & Partial<Pick<World, 'scripts' | 'tools' | 'items' | 'effects' | 'currencies' | 'placeholders' | 'connections' | 'entityGroups' | 'options'>>;
 
 export interface WorldIndex {
   /** The world's sections, searched like the guide's. */
@@ -122,6 +123,14 @@ export function buildWorldIndex(world: WorldIndexInput): WorldIndex {
   const placeholders = placeholdersOf(world);
   const text = (value: string | undefined) => chipText(value ?? '', placeholders);
   const statName = (id: string, own: readonly Stat[] = []) => [...own, ...world.stats].find((stat) => stat.id === id)?.name ?? id;
+  const effectName = (id: string) => world.effects?.find((effect) => effect.id === id)?.name ?? id;
+  /** One item row as the page lists it: "Health (value) +30 for 8 hours", "Trait Warded", "Effect Poison". */
+  const rowText = (row: Item['modifiers'][number]): string => {
+    const span = row.kind !== 'effect' && row.duration && (row.when === 'used' || row.when === 'firstObtain') ? ` for ${durationText(row.duration.hours)}` : '';
+    if (row.kind === 'stat') return `${statName(row.statId)} (${row.facet}) ${row.amount > 0 ? '+' : ''}${row.amount}${span}`;
+    if (row.kind === 'trait') return `Trait ${traitName(row.traitId)}${span}`;
+    return `Effect ${effectName(row.effectId)}${row.power !== undefined ? ` at power ${row.power}` : ''}`;
+  };
   const traitName = (id: string) => world.traits.find((trait) => trait.id === id)?.name ?? world.entities.flatMap((entity) => entity.traits ?? []).find((trait) => trait.id === id)?.name ?? id;
   const locationName = (id: string) => world.locations.find((location) => location.id === id)?.name ?? id;
   const pages: WorldPage[] = [];
@@ -255,8 +264,7 @@ export function buildWorldIndex(world: WorldIndexInput): WorldIndex {
       field('Unidentified Description', text(item.unidentifiedDescription)),
       field('AI Description', text(item.aiDescription)),
       field('AI Summary', text(item.aiSummary)),
-      item.statEffects.length > 0 && `**Stat Effects:**\n${item.statEffects.map((effect) => `- ${statName(effect.statId)} (${effect.facet}, ${effect.timing}): ${effect.amount > 0 ? '+' : ''}${effect.amount}`).join('\n')}`,
-      item.traitEffects.length > 0 && `**Trait Effects:**\n${item.traitEffects.map((effect) => `- ${traitName(effect.traitId)} (${effect.timing})`).join('\n')}`,
+      item.modifiers.length > 0 && `**Effects:**\n${item.modifiers.map((row) => `- ${ITEM_WHEN_LABEL[row.when]}: ${rowText(row)}`).join('\n')}`,
       scriptsBlock(item.scripts, text),
     ));
   }

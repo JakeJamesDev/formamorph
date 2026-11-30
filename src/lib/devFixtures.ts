@@ -137,7 +137,7 @@ const devBodies = (): Body[] => [
   },
 ];
 const devItem = (id: string, name: string, slotId: string, extra: Partial<Item> = {}): Item => ({
-  id, name, stackable: false, slotRule: { mode: 'either', slotIds: [slotId] }, statEffects: [], traitEffects: [], equipRequires: [], ...extra,
+  id, name, stackable: false, slotRule: { mode: 'either', slotIds: [slotId] }, modifiers: [], equipRequires: [], ...extra,
 });
 const DEV_NAME_CURRENCY = 'dev-currency-silver';
 const DEV_STAT_CURRENCY = 'dev-currency-credits';
@@ -151,32 +151,31 @@ const devCurrencies = (statId: string | undefined): Currency[] => [
     backing: { kind: 'items', items: [{ itemId: 'dev-item-copper', worth: 1 }, { itemId: 'dev-item-silver-bit', worth: 10 }, { itemId: 'dev-item-gold', worth: 100 }] },
   },
 ];
-const devBackingItem = (id: string, name: string): Item => ({ id, name, playerDescription: `A ${name.toLowerCase()} coin.`, statEffects: [], traitEffects: [], equipRequires: [] });
+const devBackingItem = (id: string, name: string): Item => ({ id, name, playerDescription: `A ${name.toLowerCase()} coin.`, modifiers: [], equipRequires: [] });
 const devItems = (valueStatId: string | undefined): Item[] => [
   {
     id: 'dev-item-tonic', name: 'Healing Tonic', playerDescription: 'A small corked bottle of red tonic.', uses: 1,
-    value: 5, currencyId: DEV_NAME_CURRENCY, statEffects: [], traitEffects: [], equipRequires: [],
-    effectApplies: [{ id: 'dev-apply-tonic', effectId: 'dev-effect-tonic' }],
+    value: 5, currencyId: DEV_NAME_CURRENCY, modifiers: [{ id: 'dev-apply-tonic', when: 'used', kind: 'effect', effectId: 'dev-effect-tonic' }], equipRequires: [],
   },
   {
     id: 'dev-item-wand', name: 'Ash Wand', playerDescription: 'A wand of pale ash wood.', uses: 3, whenEmpty: { kind: 'stays' }, stackable: false, bound: true,
-    slotRule: { mode: 'either', slotIds: ['dev-slot-hand', 'dev-slot-off-hand'] }, statEffects: [], traitEffects: [], equipRequires: [],
+    slotRule: { mode: 'either', slotIds: ['dev-slot-hand', 'dev-slot-off-hand'] }, modifiers: [], equipRequires: [],
   },
   {
     id: 'dev-item-sword', name: 'Greatsword of the Ashen Vigil', playerDescription: 'A long two-handed blade.', images: [{ data: portrait('#6b7a8f') }], slotRule: { mode: 'all', slotIds: ['dev-slot-hand', 'dev-slot-off-hand'] },
     ...(valueStatId ? { value: 40, currencyId: DEV_STAT_CURRENCY } : {}),
-    statEffects: [], traitEffects: [], equipRequires: [],
+    modifiers: [], equipRequires: [],
   },
   devBackingItem('dev-item-copper', 'Copper'),
   devBackingItem('dev-item-silver-bit', 'Silver Bit'),
   devBackingItem('dev-item-gold', 'Gold'),
   {
     id: 'dev-item-pouch', name: 'Coin Pouch', playerDescription: 'A pouch that clinks.', value: 105, currencyId: DEV_ITEM_CURRENCY,
-    statEffects: [], traitEffects: [], equipRequires: [],
+    modifiers: [], equipRequires: [],
   },
   {
     id: 'dev-item-ring', name: 'Silver Ring', playerDescription: 'A plain silver band.', stackable: false, slotRule: { mode: 'either', slotIds: ['dev-slot-ring'] },
-    statEffects: [], traitEffects: [], equipRequires: [],
+    modifiers: [], equipRequires: [],
   },
   devItem('dev-item-helmet', 'Iron Helmet', 'dev-slot-head'),
   devItem('dev-item-amulet', 'Amulet of the Tide', 'dev-slot-neck'),
@@ -211,7 +210,7 @@ const DEV_EFFECT_GROUPS: EffectGroup[] = [
 ];
 /** `items` with the Sunfire Elixir applying Sunfire. */
 const withSunfire = (items: Item[]): Item[] => items.map((item) => (item.id === 'dev-item-elixir'
-  ? { ...item, effectApplies: [{ id: 'dev-apply-sunfire', effectId: 'dev-effect-sunfire' }] } : item));
+  ? { ...item, modifiers: [{ id: 'dev-apply-sunfire', when: 'used', kind: 'effect', effectId: 'dev-effect-sunfire' }] } : item));
 /** The `items` fixture's starting Item Instances, on the player. The equipped ones fill the doll. */
 const DEV_PLACEMENTS = ([
   ['dev-item-sword', 1, true], ['dev-item-ring', 1, true], ['dev-item-signet', 1, true], ['dev-item-helmet', 1, true], ['dev-item-amulet', 1, true],

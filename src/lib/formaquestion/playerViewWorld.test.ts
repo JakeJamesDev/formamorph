@@ -20,7 +20,7 @@ const trait = (id: string, extra: Partial<Trait> = {}): Trait =>
 const item = (id: string): Item => ({
   id, name: id, playerDescription: `${id} player text.`, aiDescription: `${id} AI secret.`,
   // One effect on a hidden stat, which the cut must drop; its other fields don't matter here.
-  statEffects: [{ statId: 'dread' }] as unknown as Item['statEffects'], traitEffects: [], equipRequires: [],
+  modifiers: [{ kind: 'stat', statId: 'dread' }] as unknown as Item['modifiers'], equipRequires: [],
 });
 const instance = (id: string, itemId: string, where: ItemInstance['where'], visibility: ItemInstance['visibility'] = 'visible'): ItemInstance => ({
   id, item: { kind: 'item', itemId }, where, quantity: 1, visibility,
@@ -112,7 +112,7 @@ describe('playerViewScene', () => {
   });
 
   it('holds met items and visible instances, with no effects', () => {
-    expect(cut.items).toEqual([expect.objectContaining({ id: 'key', aiDescription: 'key player text.', statEffects: [] })]);
+    expect(cut.items).toEqual([expect.objectContaining({ id: 'key', aiDescription: 'key player text.', modifiers: [] })]);
     expect(ids(cut.itemInstances)).toEqual(['c1']);
   });
 

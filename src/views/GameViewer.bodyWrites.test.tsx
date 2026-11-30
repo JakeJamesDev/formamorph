@@ -24,11 +24,11 @@ const bodies: Body[] = [
 const calm: PlayerStat = { id: 'calm', name: 'Calm', type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [] };
 const unequipScript: Script = { id: 'off', timing: 'unequipped', code: 'stats.Calm.value = 99;' };
 const helm: Item = {
-  id: 'helm', name: 'Helm', slotRule: { mode: 'either', slotIds: ['head'] }, statEffects: [], traitEffects: [], equipRequires: [], scripts: [unequipScript],
+  id: 'helm', name: 'Helm', slotRule: { mode: 'either', slotIds: ['head'] }, modifiers: [], equipRequires: [], scripts: [unequipScript],
 };
 const placements: Placement[] = [{ id: 'p-helm', where: { kind: 'you' }, quantity: 1, equipped: true, source: { kind: 'item', itemId: 'helm' } }];
 const howl: Trait = { id: 'howl', name: 'Howl', statChanges: [], playerToggle: true };
-const collar: Item = { id: 'collar', name: 'Collar', slotRule: { mode: 'either', slotIds: ['collar'] }, statEffects: [], traitEffects: [], equipRequires: [] };
+const collar: Item = { id: 'collar', name: 'Collar', slotRule: { mode: 'either', slotIds: ['collar'] }, modifiers: [], equipRequires: [] };
 const held: Placement = { id: 'p-collar', where: { kind: 'you' }, quantity: 1, source: { kind: 'item', itemId: 'collar' } };
 
 const bodyScript = (code: string): Script => ({ id: 'sw', timing: 'switch', code });
@@ -105,7 +105,7 @@ describe('a Body written by a script between turns', () => {
 
   it('settles at once when an item script writes the Body', async () => {
     const hand: Slot = { id: 'hand', name: 'Hand' };
-    const sword: Item = { id: 'sword', name: 'Sword', slotRule: { mode: 'either', slotIds: ['hand'] }, statEffects: [], traitEffects: [], equipRequires: [] };
+    const sword: Item = { id: 'sword', name: 'Sword', slotRule: { mode: 'either', slotIds: ['hand'] }, modifiers: [], equipRequires: [] };
     const wolfHelm: Item = { ...helm, scripts: [{ id: 'off', timing: 'unequipped', code: 'persona.body = "Wolf";' }] };
     const armed: Placement[] = [
       { id: 'p-helm', where: { kind: 'you' }, quantity: 1, equipped: true, source: { kind: 'item', itemId: 'helm' } },
@@ -139,7 +139,7 @@ describe('a Body written by a script between turns', () => {
 
 describe('an equip right after a Body write', () => {
   const EQUIP = 'persona.items.find((instance) => instance.item === "Collar").equip();';
-  const gem: Item = { id: 'gem', name: 'Gem', stackable: false, statEffects: [], traitEffects: [], equipRequires: [], scripts: [] };
+  const gem: Item = { id: 'gem', name: 'Gem', stackable: false, modifiers: [], equipRequires: [], scripts: [] };
   // A give, since a landing can lay a stat write over a second run's.
   const counted: Item = { ...helm, scripts: [{ id: 'off', timing: 'unequipped', code: 'stats.Calm.value += 1; items.Gem.give(location);' }] };
   const onHowl = (code: string): Script => ({ id: 'sw', timing: 'switch', code: `if (trait.name === "Howl" && trait.enabled) { ${code} }` });

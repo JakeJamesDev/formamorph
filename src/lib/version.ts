@@ -30,6 +30,7 @@ import { migrateSoundsToMediaList } from './mediaSounds';
 import { withoutStamp } from './contentStamp';
 import { foldMemoryChanges, type TextRewrite } from './turnTextEdits';
 import { migrateTimedRows } from './timedRowMigration';
+import { migrateItemRows } from './itemRowMigration';
 import { APP_VERSION } from './appVersion';
 
 export { APP_VERSION };
@@ -955,6 +956,7 @@ export function migrateWorld(raw: unknown): World {
   migrateOtherImagesToMediaList(world);
   migrateSoundsToMediaList(world);
   migrateTimedRows(world);
+  migrateItemRows(world);
   if (world.version === APP_VERSION) return world as unknown as World;
 
   if (Array.isArray(world.stats)) {

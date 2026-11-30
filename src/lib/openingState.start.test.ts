@@ -72,7 +72,7 @@ describe('Enter World and the library entity editor read the defaults', () => {
 });
 
 describe('the second settle draws nothing again', () => {
-  const lamp = { id: 'lamp', name: 'Lamp', statEffects: [], traitEffects: [], equipRequires: [] };
+  const lamp = { id: 'lamp', name: 'Lamp', modifiers: [], equipRequires: [] };
   const world: OpeningFoldWorld = {
     ...worldOf(overview()), items: [lamp],
     placements: [

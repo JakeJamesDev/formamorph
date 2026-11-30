@@ -14,7 +14,7 @@ vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 
 /** Each Inventory tab action reaches the Action List as facts, after it runs (ticket 01). */
 
-const item = (id: string, name: string, over: Partial<Item> = {}): Item => ({ id, name, statEffects: [], traitEffects: [], equipRequires: [], ...over });
+const item = (id: string, name: string, over: Partial<Item> = {}): Item => ({ id, name, modifiers: [], equipRequires: [], ...over });
 const items = [
   item('tonic', 'Tonic', { uses: 1 }),
   item('coin', 'Coin'),

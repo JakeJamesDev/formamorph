@@ -25,7 +25,7 @@ const keeperAt = { kind: 'entity', id: 'e-keeper' } as const;
 const vault = { kind: 'location', id: 'loc-vault' } as const;
 
 const COIN: Currency = { id: 'coin', name: 'Coin', backing: { kind: 'items', items: [{ itemId: 'i-copper', worth: 1 }] } };
-const copper: Item = { id: 'i-copper', name: 'Copper', stackable: true, statEffects: [], traitEffects: [], equipRequires: [] };
+const copper: Item = { id: 'i-copper', name: 'Copper', stackable: true, modifiers: [], equipRequires: [] };
 
 // Gained writes its own stat and Lost its own: the purchase in the thousands, the side in the ones.
 const CODE = `
@@ -37,7 +37,7 @@ const RECORD: Partial<Record<ItemScriptTiming, string>> = {
   lost: `${CODE} stats.Lost.value += buy(args.purchase) + side(args.to);`,
 };
 const gem: Item = {
-  id: 'i-gem', name: 'Gem', stackable: false, value: 5, currencyId: 'coin', statEffects: [], traitEffects: [], equipRequires: [],
+  id: 'i-gem', name: 'Gem', stackable: false, value: 5, currencyId: 'coin', modifiers: [], equipRequires: [],
   scripts: (['gained', 'lost'] as const).map((timing, i) => ({ id: `gem-${i}`, timing, code: RECORD[timing] ?? '' })),
 };
 const ITEMS = [gem, copper];
@@ -158,7 +158,7 @@ describe('the Gift Raises a Stat template', () => {
   const ring: Item = { ...gem, id: 'i-ring', name: 'Ring', scripts: [{ id: 'ring-0', timing: 'gained', code: filled }] };
   // A box whose own gain moves the player's Ring to Keeper: a script's move.
   const box: Item = {
-    id: 'i-box', name: 'Gift Box', stackable: false, statEffects: [], traitEffects: [], equipRequires: [],
+    id: 'i-box', name: 'Gift Box', stackable: false, modifiers: [], equipRequires: [],
     scripts: [{ id: 'box-0', timing: 'gained', code: "items.Ring.instances.find((i) => i.owner === 'Ash').moveTo(entities.Keeper);" }],
   };
   const items = [ring, box, copper];

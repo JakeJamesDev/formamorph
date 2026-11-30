@@ -159,7 +159,7 @@ function playerItem(item: Item, row: PlayerViewItem): Item {
   return {
     id, name: row.name, playerDescription: row.description, aiDescription: row.description,
     ...price, stackable, uses, whenEmpty, state: stateWord(state), bound, slotRule, placeholders,
-    statEffects: [], traitEffects: [], equipRequires: [],
+    modifiers: [], equipRequires: [],
   };
 }
 

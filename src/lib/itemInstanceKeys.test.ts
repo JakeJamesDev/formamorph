@@ -64,7 +64,7 @@ describe('migrateSave — Item Instance keys', () => {
       { kind: 'transfer', instanceId: 'c1', to: { kind: 'you' }, quantity: 2 },
       { kind: 'use', instanceId: 'c1', targetInstanceId: 'c2' },
     ]);
-    const world = { items: [{ id: 'lamp', name: 'Lamp', uses: 5, statEffects: [], traitEffects: [], equipRequires: [] },{ id: 'key', name: 'Key', statEffects: [], traitEffects: [], equipRequires: [] }], slots: [], bodies: [] };
+    const world = { items: [{ id: 'lamp', name: 'Lamp', uses: 5, modifiers: [], equipRequires: [] },{ id: 'key', name: 'Key', modifiers: [], equipRequires: [] }], slots: [], bodies: [] };
     let n = 0;
     const result = applyInventoryOps([lamp, key], ops, { world, source: 'tool', newId: () => `n${n++}` } as never);
     expect(result.diagnostics).toEqual([]);

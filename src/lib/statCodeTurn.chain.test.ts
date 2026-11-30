@@ -359,7 +359,7 @@ describe('penalties', () => {
 describe('two scripts on one item event', () => {
   it('read each other’s writes through runItemScripts', async () => {
     const gem: Item = {
-      id: 'gem', name: 'Gem', stackable: false, statEffects: [], traitEffects: [], equipRequires: [],
+      id: 'gem', name: 'Gem', stackable: false, modifiers: [], equipRequires: [],
       scripts: [
         { id: 'a', timing: 'gained', code: TAKE },
         { id: 'b', timing: 'gained', code: READ },

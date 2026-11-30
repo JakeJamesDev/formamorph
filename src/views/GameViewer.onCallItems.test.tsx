@@ -25,7 +25,7 @@ const MODEL = 'm';
 const stat = (id: string, name: string, value: number): PlayerStat =>
   ({ id, name, type: 'number', description: '', min: 0, max: 1000, value, regen: 0, descriptors: [] });
 const item = (id: string, name: string, over: Partial<Item> = {}): Item =>
-  ({ id, name, stackable: false, statEffects: [], traitEffects: [], equipRequires: [], scripts: [], ...over });
+  ({ id, name, stackable: false, modifiers: [], equipRequires: [], scripts: [], ...over });
 const script = (id: string, timing: Script['timing'], code: string): Script => ({ id, timing, code });
 const tool = (code: string): Tool => ({ ...scriptWorldTool('fetch', 'fetch', code, 'call'), offeredTo: ['narration'] });
 
@@ -204,7 +204,7 @@ describe('Regenerate Choices', () => {
     ['alone', []],
     ['with an Inventory pass that settles again', gain],
   ])('reads an earlier script’s item effect once, %s', async (_case, pass) => {
-    const charm = item('charm', 'Charm', { statEffects: [{ id: 'e1', statId: 'funds', facet: 'value', timing: 'owned', amount: 5, op: 'add' }] });
+    const charm = item('charm', 'Charm', { modifiers: [{ id: 'e1', kind: 'stat', statId: 'funds', facet: 'value', when: 'owned', amount: 5 }] });
     const calls = await playOneTurn(worldOf({
       items: [charm, GEM],
       scripts: [

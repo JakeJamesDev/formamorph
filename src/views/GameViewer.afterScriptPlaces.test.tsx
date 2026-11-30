@@ -200,7 +200,7 @@ describe('an After the AI script', () => {
       stats: [...world.stats, flag('giftMaelaWaiting'), flag('giftAshaAtWell')],
       // The player finds a ribbon; an After script sends Maela to the hut at the turn's end.
       items: [{
-        id: 'ribbon', name: 'Ribbon', stackable: false, statEffects: [], traitEffects: [], equipRequires: [],
+        id: 'ribbon', name: 'Ribbon', stackable: false, modifiers: [], equipRequires: [],
         scripts: [{
           id: 'ribbon-gained', timing: 'gained',
           code: 'stats.giftMaelaWaiting.value = entities.Maela.waiting ? 1 : 0;\nstats.giftAshaAtWell.value = entities.Asha.location === "Well" ? 1 : 0;',

@@ -39,8 +39,7 @@ const following = (ids: string[], positions: Record<string, string>) => ({
 const vigor: PlayerStat = { id: 'vigor', name: 'Vigor', type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [] };
 // Lies in the store; its stat effect puts its name in the stat request where it is present.
 const ledger: Item = {
-  id: 'ledger', name: 'Shop Ledger', stackable: false, traitEffects: [], equipRequires: [],
-  statEffects: [{ id: 'r1', statId: 'vigor', amount: 1, timing: 'owned', facet: 'value', op: 'add' }],
+  id: 'ledger', name: 'Shop Ledger', stackable: false, modifiers: [{ id: 'r1', kind: 'stat', statId: 'vigor', amount: 1, when: 'owned', facet: 'value' }], equipRequires: [],
 };
 
 // Partial world: harborWorld supplies the rest, and the item and placement fields are the ones the passes read.

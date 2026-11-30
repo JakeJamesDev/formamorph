@@ -7,7 +7,7 @@ import { executeStatCode, type SandboxEntity, type SandboxItem, type StatCodeRun
 import { scriptMoney, type ScriptMoneyState } from './scriptMoney';
 import type { Currency, Item, ItemInstance, ItemInstanceWhere, PlayerStat, Stat } from '@/types';
 
-const item = (id: string, name: string): Item => ({ id, name, statEffects: [], traitEffects: [], equipRequires: [], stackable: true });
+const item = (id: string, name: string): Item => ({ id, name, modifiers: [], equipRequires: [], stackable: true });
 const items = [item('copper', 'Copper'), item('silver', 'Silver'), item('gold', 'Gold')];
 const MONEY: Currency = {
   id: 'coin', name: 'Coin',

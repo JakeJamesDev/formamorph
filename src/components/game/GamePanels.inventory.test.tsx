@@ -13,7 +13,7 @@ vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 
 const item = (id: string, name: string, over: Partial<Item> = {}): Item =>
-  ({ id, name, statEffects: [], traitEffects: [], equipRequires: [], ...over });
+  ({ id, name, modifiers: [], equipRequires: [], ...over });
 const slots: Slot[] = [{ id: 'hand', name: 'Hand' }, { id: 'head', name: 'Head' }, { id: 'tail', name: 'Tail' }];
 const bodies: Body[] = [bodyFixture({ id: 'humanoid', name: 'Humanoid', entries: [{ slotId: 'hand', capacity: 2 }, { slotId: 'head' }] })];
 const items = [
@@ -28,9 +28,9 @@ const items = [
   item('spike', 'Spike', { stackable: false, slotRule: { mode: 'either', slotIds: ['tail'] } }),
   item('tonic', 'Tonic', { uses: 1 }),
   item('wand', 'Ash Wand', { uses: 3, whenEmpty: { kind: 'stays' }, stackable: false, slotRule: { mode: 'either', slotIds: ['hand'] } }),
-  item('horn', 'War Horn', { statEffects: [{ id: 'h', statId: 'nerve', facet: 'value', timing: 'used', amount: 1, op: 'add' }] }),
+  item('horn', 'War Horn', { modifiers: [{ id: 'h', kind: 'stat', statId: 'nerve', facet: 'value', when: 'used', amount: 1 }] }),
   item('lamp', 'Oil Lamp', { uses: 1, whenEmpty: { kind: 'stays' } }),
-  item('ring', 'Ring of Curses', { unidentifiedName: 'Plain Ring', slotRule: { mode: 'either', slotIds: ['hand'] }, statEffects: [{ id: 'r', statId: 'nerve', facet: 'value', timing: 'used', amount: -1, op: 'add' }] }),
+  item('ring', 'Ring of Curses', { unidentifiedName: 'Plain Ring', slotRule: { mode: 'either', slotIds: ['hand'] }, modifiers: [{ id: 'r', kind: 'stat', statId: 'nerve', facet: 'value', when: 'used', amount: -1 }] }),
 ];
 const yard = { id: 'yard', name: 'Yard' } as GameLocation;
 const hall = { id: 'hall', name: 'Hall' } as GameLocation;

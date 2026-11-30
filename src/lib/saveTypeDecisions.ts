@@ -14,4 +14,5 @@ export const SAVE_TYPE_DECISIONS: readonly SaveTypeDecision[] = [
   { hash: 'a62ae912aaf8f0cb', decision: 'additive', note: 'Each Turn: a script timing gains `eachTurn`, which only an Effect holds.' },
   { hash: '30875a0d53677822', decision: 'additive', note: 'Modifiers: the unreleased Effect ledger becomes the Modifier ledger (`modifiers`, a copy names its `origin`), and `effectDelta` becomes `modifierDelta`. Still format 15.' },
   { hash: 'b5225c100d07c1fa', decision: 'additive', note: 'Effect power: a Modifier copy gains the optional `power` and `from`.' },
+  { hash: '8fa975211f5f29f4', decision: 'format', format: 15, note: 'Item rows: the item ledger keeps first-obtain bookkeeping only; held and timed item rows are Modifier copies, and `itemDelta` folds into `modifierDelta`.' },
 ];

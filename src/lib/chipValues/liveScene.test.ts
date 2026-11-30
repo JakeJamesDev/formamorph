@@ -78,7 +78,7 @@ describe('the live adapter', () => {
 
     it('reads who the author gave items through the world’s Placements', () => {
       const placements: Placement[] = [{ id: 'p', where: { kind: 'entity', id: 'harbormaster' }, quantity: 1, source: { kind: 'item', itemId: 'copper' } }];
-      const items: Item[] = [{ id: 'copper', name: 'Copper', statEffects: [], traitEffects: [], equipRequires: [] }];
+      const items: Item[] = [{ id: 'copper', name: 'Copper', modifiers: [], equipRequires: [] }];
       expect(read({ currencies: [money], items, placements })).toContain('- **Harbormaster**\n  - **balance:** 0 Copper');
     });
   });

@@ -180,7 +180,7 @@ describe.each([
 describe('Test Code on a world with an Items Currency', () => {
   const PRICED: World = {
     ...LINKED,
-    items: [{ id: 'copper', name: 'Copper', statEffects: [], traitEffects: [], equipRequires: [], stackable: true }],
+    items: [{ id: 'copper', name: 'Copper', modifiers: [], equipRequires: [], stackable: true }],
     placements: [{ id: 'p-copper', where: { kind: 'entity', id: 'ash' }, quantity: 3, source: { kind: 'item', itemId: 'copper' } }],
     currencies: [{ id: 'coin', name: 'Coin', backing: { kind: 'items', items: [{ itemId: 'copper', worth: 1 }] } }],
   };

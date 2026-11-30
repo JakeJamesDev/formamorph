@@ -52,8 +52,8 @@ const world = {
     { id: 'beasts', name: 'Bestiary', enabled: false, entries: [{ id: 'wolf', name: 'Wolf', key: ['wolf'], value: 'Gray.' }] },
   ] as Dictionary[],
   items: [
-    { id: 'lamp', name: 'Brass Lamp', placeholders: [ph('l-glow', 'Glow', ['dim'])], statEffects: [], traitEffects: [], equipRequires: [] },
-    { id: 'wand', name: 'Wand', statEffects: [], traitEffects: [], equipRequires: [] },
+    { id: 'lamp', name: 'Brass Lamp', placeholders: [ph('l-glow', 'Glow', ['dim'])], modifiers: [], equipRequires: [] },
+    { id: 'wand', name: 'Wand', modifiers: [], equipRequires: [] },
   ] as Item[],
   traits: [authoredTrait('t-brave', 'Brave'), authoredTrait('t-iron', 'Iron Will')],
 };

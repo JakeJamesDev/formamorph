@@ -6,7 +6,7 @@ import { balanceOf, backingStatIds, currenciesSettle } from './currency';
 import { applyPaymentStats, planPayment, type PaymentStat, type PaymentState } from './currency/payment';
 import { readStatedPrice } from './currency/price';
 
-const item = (id: string, name: string): Item => ({ id, name, statEffects: [], traitEffects: [], equipRequires: [], stackable: true });
+const item = (id: string, name: string): Item => ({ id, name, modifiers: [], equipRequires: [], stackable: true });
 const items = [item('copper', 'Copper'), item('silver', 'Silver Coin'), item('gold', 'Gold'), item('shell', 'Shell')];
 const MONEY: Currency = {
   id: 'coin', name: 'Coin',

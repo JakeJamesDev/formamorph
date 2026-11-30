@@ -36,7 +36,7 @@ const RECORD: Partial<Record<ItemScriptTiming, string>> = {
 };
 
 const item = (id: string, name: string, timings: ItemScriptTiming[], over: Partial<Item> = {}): Item => ({
-  id, name, stackable: false, statEffects: [], traitEffects: [], equipRequires: [],
+  id, name, stackable: false, modifiers: [], equipRequires: [],
   scripts: timings.map((timing, i) => ({ id: `${id}-${i}`, timing, code: RECORD[timing] ?? '' })), ...over,
 });
 const instance = (id: string, itemId: string, where: ItemInstance['where'], over: Partial<ItemInstance> = {}): ItemInstance =>

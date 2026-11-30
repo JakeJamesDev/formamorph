@@ -35,7 +35,7 @@ const world = (traits: Trait[] = []): StatCodeOwners => {
 
 const scripts = (timing: ScriptTiming | ItemScriptTiming, ...codes: string[]): Script[] => codes.map((code, i) => ({ id: `${timing}${i}`, timing, code }));
 const item = (id: string, name: string, over: Partial<Item> = {}): Item =>
-  ({ id, name, stackable: false, statEffects: [], traitEffects: [], equipRequires: [], ...over });
+  ({ id, name, stackable: false, modifiers: [], equipRequires: [], ...over });
 const instance = (id: string, itemId: string, quantity = 1): ItemInstance => ({ id, item: { kind: 'item', itemId }, where: { kind: 'you' }, quantity, visibility: 'visible' });
 const trait = (id: string, name: string, own: Script[] = []): Trait => ({ id, name, statChanges: [], scripts: own });
 

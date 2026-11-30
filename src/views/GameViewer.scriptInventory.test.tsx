@@ -21,7 +21,7 @@ const stat = (id: string, name: string, value: number): PlayerStat =>
   ({ id, name, type: 'number', description: '', min: 0, max: 100, value, regen: 0, descriptors: [] });
 const vigor = stat('vigor', 'Vigor', 50);
 const item = (id: string, name: string, over: Partial<Item> = {}): Item =>
-  ({ id, name, stackable: false, statEffects: [], traitEffects: [], equipRequires: [], scripts: [], ...over });
+  ({ id, name, stackable: false, modifiers: [], equipRequires: [], scripts: [], ...over });
 const gem = item('gem', 'Gem');
 const sworn: Trait = { id: 'sworn', name: 'Sworn', statChanges: [], playerToggle: true };
 const ash: Entity = { id: 'ash', name: 'Ash', persona: true, personaOnly: true };
@@ -133,7 +133,7 @@ describe('a turn’s script inventory writes', () => {
 
   it('keep a later script’s write on an instance an earlier script made, in a switch run the commit fires', async () => {
     // The commit's settle grants the trait, and the run it fires starts before the commit renders.
-    const charm = item('charm', 'Charm', { traitEffects: [{ id: 'grant', traitId: 'sworn', timing: 'owned' }] });
+    const charm = item('charm', 'Charm', { modifiers: [{ id: 'grant', kind: 'trait', traitId: 'sworn', when: 'owned' }] });
     await playOneTurn(WORLD_WITH({
       items: [charm, item('box', 'Box')],
       scripts: [

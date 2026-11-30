@@ -14,7 +14,7 @@ import { runToolScript } from '@/lib/tools/toolScript';
 import { buildToolSnapshot } from '@/lib/tools/toolSnapshot';
 import type { Currency, Entity, GameLocation, Item, Placement, Stat, WorldOverview } from '@/types';
 
-const item = (id: string, name: string): Item => ({ id, name, statEffects: [], traitEffects: [], equipRequires: [], stackable: true });
+const item = (id: string, name: string): Item => ({ id, name, modifiers: [], equipRequires: [], stackable: true });
 const stat = (id: string, name: string, value: number): Stat => ({ id, name, type: 'number', description: '', min: 0, max: 1000, value, regen: 0, descriptors: [] });
 const entity = (id: string, name: string, over: Partial<Entity> = {}): Entity =>
   ({ id, name, description: '', locations: [], stats: [], traits: [], ...over }) as Entity;

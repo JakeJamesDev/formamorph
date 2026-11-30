@@ -20,7 +20,7 @@ vi.mock('react-toastify', () => ({
 
 const vigor: PlayerStat = { id: 'vigor', name: 'Vigor', type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [] };
 const brave: Trait = { id: 'brave', name: 'Brave', statChanges: [], playerToggle: true };
-const key: Item = { id: 'key', name: 'Brass Key', stackable: false, statEffects: [], traitEffects: [], equipRequires: [] };
+const key: Item = { id: 'key', name: 'Brass Key', stackable: false, modifiers: [], equipRequires: [] };
 /** An After the AI script that takes Brave on the turn it runs. */
 const takeBrave: Script = { id: 'take-brave', timing: 'after', code: 'traits.Brave.enabled = true;' };
 

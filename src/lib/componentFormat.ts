@@ -39,7 +39,7 @@ export const ENTITY_FORMATS: ComponentFormats = {
   // trait-group shapes older than them never mark an entity (Q51). The rest, Effects included, live only in a world.
   worldOnly: new Set([
     '2:stat code on the by-name sandbox', '4:Connection legs', '4:persona setting split', '4:trait pick counts',
-    '5:stat code routes', '7:Blueprints stats', '10:location galleries', '15:Effects',
+    '5:stat code routes', '7:Blueprints stats', '10:location galleries', '15:Effects', '15:Item Modifier Rows',
   ]),
 };
 
@@ -57,7 +57,7 @@ export const DICTIONARY_FORMATS: ComponentFormats = {
     '9:script API names', '10:time Condition', '10:location galleries', '10:Avatar store', '11:item Condition',
     '12:stat binding objects', '12:entity kinds', '13:Media List links', '13:Routines', '13:option Condition',
     '13:script API renames', '14:weather and opening Conditions', '14:Not on a time Condition',
-    '14:Layered Images and masks', '15:Effects',
+    '14:Layered Images and masks', '15:Effects', '15:Item Modifier Rows',
   ]),
 };
 

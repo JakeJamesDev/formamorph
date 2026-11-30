@@ -768,24 +768,26 @@ An item is a kind of object. During the game, a save holds Item Instances of it.
 | `state` | | String | The State word each Item Instance starts with. Absent = none |
 | `bound` | | Boolean | `true` = the player can't drop or give its instances |
 | `slotRule` | | Object | The [slots](#slots-and-bodies) it equips into: `{ "mode": "either", "slotIds": ["<slot id>", …] }` takes one of them, the first free in this order. `"mode": "all"` takes all of them. Absent = not equippable |
-| `statEffects` | ✓ | Stat effect[] | Changes to the owner's own stats. See below |
-| `traitEffects` | ✓ | Trait effect[] | Traits the owner holds. See below |
+| `modifiers` | ✓ | Item row[] | What the item does to its owner. See below |
 | `equipRequires` | ✓ | [Requirement row](#trait-requirements)[] | Any one row that holds lets an owner equip it. Empty = any owner can |
 | `scripts` | | [Script](#scripts)[] | Code that runs on an event of one of its Item Instances. `timing` is `"gained"`, `"lost"`, `"equipped"`, `"unequipped"` or `"used"` |
 
-Each stat effect:
+Each item row:
 
 | Field | Req. | Type | Meaning |
 |---|---|---|---|
 | `id` | ✓ | String | Unique id |
-| `statId` | ✓ | String | The owner's stat with this `id` |
-| `facet` | ✓ | `"value"` \| `"min"` \| `"max"` \| `"regen"` | The part of the stat it changes |
-| `timing` | ✓ | `"equipped"` \| `"owned"` \| `"used"` \| `"firstObtain"` | **While Equipped**, **While Owned**, **After Use** or **On First Obtain** |
-| `duration` | | Object | Under `"used"` only: `{ "kind": "permanent" }`, or `{ "kind": "time", "hours": N }` of story time |
-| `amount` | ✓ | Number | The amount to add. Negative subtracts |
-| `op` | ✓ | `"add"` | Write `"add"` |
+| `when` | ✓ | `"equipped"` \| `"owned"` \| `"firstObtain"` \| `"used"` | **While Equipped**, **While Owned**, **On First Obtain** or **After Use** |
+| `kind` | ✓ | `"stat"` \| `"trait"` \| `"effect"` | What the row changes |
+| `statId` | | String | `"stat"` only: the owner's stat with this `id` |
+| `facet` | | `"value"` \| `"min"` \| `"max"` \| `"regen"` | `"stat"` only: the part of the stat it changes |
+| `amount` | | Number | `"stat"` only: the amount to add. Negative subtracts |
+| `traitId` | | String | `"trait"` only: the owner's trait with this `id` |
+| `effectId` | | String | `"effect"` only: the [Effect](#effects) it applies |
+| `power` | | Number | `"effect"` only: multiplies the Effect's stat amounts. Absent = 1 |
+| `duration` | | Object | Under `"firstObtain"` and `"used"` only. A `"stat"` or `"trait"` row takes `{ "kind": "time", "hours": N }` of story time; absent = Instant, for good. An `"effect"` row also takes `{ "kind": "instant" }` or `{ "kind": "permanent" }`; absent = the Effect's own duration |
 
-Each trait effect has `id`, `traitId`, `timing` and `duration`, with the same meanings. The owner holds the trait with that `id` while the timing holds.
+Under `"equipped"` and `"owned"`, every row holds while the item does. A timed row applied again runs as a second copy.
 
 ## Effects
 <!-- keywords: effect object, effect groups array, effectGroups, effect groupId, effect order -->

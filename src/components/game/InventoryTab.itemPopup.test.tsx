@@ -8,7 +8,7 @@ import type { Currency, Item, ItemInstance, Slot } from '@/types';
 
 const IMAGE = 'data:image/webp;base64,AAAA';
 const item = (id: string, name: string, over: Partial<Item> = {}): Item =>
-  ({ id, name, statEffects: [], traitEffects: [], equipRequires: [], ...over });
+  ({ id, name, modifiers: [], equipRequires: [], ...over });
 const items = [
   item('wand', 'Ash Wand', { playerDescription: 'A wand of pale ash wood.', uses: 3, whenEmpty: { kind: 'stays' }, bound: true }),
   item('coin', 'Coin', { playerDescription: 'A worn coin.' }),

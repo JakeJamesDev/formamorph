@@ -20,10 +20,10 @@ vi.mock('react-toastify', () => ({
 const vigor: PlayerStat = { id: 'vigor', name: 'Vigor', type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [] };
 // Finding the key lifts Vigor through its When Gained script.
 const key: Item = {
-  id: 'key', name: 'Brass Key', stackable: false, statEffects: [], traitEffects: [], equipRequires: [],
+  id: 'key', name: 'Brass Key', stackable: false, modifiers: [], equipRequires: [],
   scripts: [{ id: 'key-gained', timing: 'gained', code: 'stats.Vigor.value += 5;' }],
 };
-const lantern: Item = { id: 'lantern', name: 'Lantern', stackable: false, statEffects: [], traitEffects: [], equipRequires: [] };
+const lantern: Item = { id: 'lantern', name: 'Lantern', stackable: false, modifiers: [], equipRequires: [] };
 // An After the AI script that leaves a lantern on the harbor every turn.
 const giveLantern: Script = { id: 'give-lantern', timing: 'after', code: 'items.Lantern.give(locations.Harbor);' };
 const WORLD: World = { ...harborWorld({ stats: [vigor] }), items: [key, lantern], scripts: [giveLantern] };

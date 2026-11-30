@@ -6,7 +6,7 @@ import { panelWorld } from '@/test/panelBench';
 import { blankItem } from '@/lib/items';
 import { effectsInTabOrder } from '@/lib/effectGroupTree';
 import type { DragEndEvent } from '@dnd-kit/core';
-import type { Effect, Entity, World } from '@/types';
+import type { Effect, EffectModifierRow, Entity, Item, World } from '@/types';
 
 /** The Effects tab's list and Effect panel, and an item's After Use Effects rows. */
 
@@ -86,12 +86,12 @@ describe('the Effects list', () => {
   });
 
   it('deletes an Effect, and an item applying it loses that row', () => {
-    const tonic = { ...blankItem('tonic', 'Tonic'), effectApplies: [{ id: 'a', effectId: 'steady' }] };
+    const tonic: Item = { ...blankItem('tonic', 'Tonic'), modifiers: [{ id: 'a', kind: 'effect', effectId: 'steady', when: 'used' }] };
     const { ctx } = renderEffectsTab(world({ effects: [steady], items: [tonic] }), 'advanced');
     selectEffect('Steady');
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(ctx().effects).toEqual([]);
-    expect(ctx().items[0]).not.toHaveProperty('effectApplies');
+    expect(ctx().items[0].modifiers).toEqual([]);
     expect(screen.queryByLabelText('Name')).toBeNull();
   });
 
@@ -265,36 +265,47 @@ describe('an Effect\'s fields', () => {
   });
 });
 
-describe('an item\'s After Use Effects', () => {
-  it('adds a row on the first Effect with the Effect\'s duration, then overrides it', () => {
-    const { ctx } = renderItemsTab(world({ effects: [steady] }), 'advanced');
+describe('an item\'s Apply Effect rows', () => {
+  /** Opens Tonic's Effects tab and adds an Apply Effect row under `when`; returns a reader of that row in the store. */
+  const addApply = (ctx: () => { items: Item[] }, when = 'After Use') => {
     fireEvent.click(within(screen.getAllByLabelText('Drag to reorder or nest').map((g) => g.parentElement as HTMLElement)
       .find((r) => within(r).queryByText('Tonic', { exact: true }))!).getByText('Tonic', { exact: true }));
     fireEvent.mouseDown(within(screen.getByRole('tablist', { name: 'Item Fields' })).getByRole('tab', { name: 'Effects' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add After Use Effect' }));
-    expect(ctx().items[0].effectApplies).toEqual([{ id: expect.any(String), effectId: 'steady' }]);
-    pickOption('Duration', 'Hour');
-    expect(ctx().items[0].effectApplies?.[0].duration).toEqual({ kind: 'time', hours: 1 });
-    pickOption('Duration', 'Effect\'s Duration');
-    expect(ctx().items[0].effectApplies?.[0]).not.toHaveProperty('duration');
-    pickOption('Duration', 'Instant');
-    expect(ctx().items[0].effectApplies?.[0].duration).toEqual({ kind: 'instant' });
+    fireEvent.click(within(screen.getByRole('region', { name: when })).getByRole('button', { name: 'Add Effect' }));
+    return () => ctx().items[0].modifiers.find((row) => row.kind === 'effect') as EffectModifierRow & { when: string };
+  };
+  const afterUse = () => screen.getByRole('region', { name: 'After Use' });
+
+  it('adds a row on the first Effect with the Effect\'s duration, then overrides it', () => {
+    const { ctx } = renderItemsTab(world({ effects: [steady] }), 'advanced');
+    const row = addApply(ctx);
+    expect(row()).toEqual({ id: expect.any(String), kind: 'effect', effectId: 'steady', when: 'used' });
+    pickOption('Duration', 'Hour', afterUse());
+    expect(row().duration).toEqual({ kind: 'time', hours: 1 });
+    pickOption('Duration', 'Effect\'s Duration', afterUse());
+    expect(row()).not.toHaveProperty('duration');
+    pickOption('Duration', 'Instant', afterUse());
+    expect(row().duration).toEqual({ kind: 'instant' });
+  });
+
+  it('holds a While Equipped row while worn, so it sets no duration', () => {
+    const { ctx } = renderItemsTab(world({ effects: [steady] }), 'advanced');
+    const row = addApply(ctx, 'While Equipped');
+    expect(row()).toEqual({ id: expect.any(String), kind: 'effect', effectId: 'steady', when: 'equipped' });
+    expect(within(screen.getByRole('region', { name: 'While Equipped' })).queryByRole('combobox', { name: 'Duration' })).toBeNull();
   });
 
   it('sets a row\'s power, refuses 0 and below, and drops it when blank', () => {
     const { ctx } = renderItemsTab(world({ effects: [steady] }), 'advanced');
-    fireEvent.click(within(screen.getAllByLabelText('Drag to reorder or nest').map((g) => g.parentElement as HTMLElement)
-      .find((r) => within(r).queryByText('Tonic', { exact: true }))!).getByText('Tonic', { exact: true }));
-    fireEvent.mouseDown(within(screen.getByRole('tablist', { name: 'Item Fields' })).getByRole('tab', { name: 'Effects' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add After Use Effect' }));
-    const power = () => screen.getByRole('spinbutton', { name: 'Power' });
+    const row = addApply(ctx);
+    const power = () => within(afterUse()).getByRole('spinbutton', { name: 'Power' });
     fireEvent.change(power(), { target: { value: '2.5' } });
-    expect(ctx().items[0].effectApplies?.[0].power).toBe(2.5);
+    expect(row().power).toBe(2.5);
     for (const refused of ['0', '-1']) {
       fireEvent.change(power(), { target: { value: refused } });
-      expect(ctx().items[0].effectApplies?.[0].power).toBe(2.5);
+      expect(row().power).toBe(2.5);
     }
     fireEvent.change(power(), { target: { value: '' } });
-    expect(ctx().items[0].effectApplies?.[0]).not.toHaveProperty('power');
+    expect(row()).not.toHaveProperty('power');
   });
 });

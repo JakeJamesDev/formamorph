@@ -11,7 +11,7 @@ const body: Body = {
   entries: [{ slotId: 'head', boxes: [{ x: 0, y: 0, w: 0.5, h: 0.5 }] }],
 };
 const item = (id: string, name: string, over: Partial<Item> = {}): Item =>
-  ({ id, name, stackable: false, statEffects: [], traitEffects: [], equipRequires: [], ...over });
+  ({ id, name, stackable: false, modifiers: [], equipRequires: [], ...over });
 const carried = (itemId: string, over: Partial<ItemInstance> = {}): ItemInstance =>
   ({ id: `c-${itemId}`, item: { kind: 'item', itemId }, where: { kind: 'you' }, quantity: 1, visibility: 'visible', ...over });
 const worn = (itemId: string, over: Partial<ItemInstance> = {}): ItemInstance => carried(itemId, { equipped: { slotId: 'head', order: 1 }, ...over });

@@ -91,8 +91,8 @@ describe('settling traits on save load', () => {
     expect(commit.mock.calls[0][0].state.stats[0]).toMatchObject({ max: 70, value: 70 });
   });
 
-  it('keeps the AI, item and code deltas when it re-derives (Q30)', () => {
-    const held: PlayerStat = { ...stat, max: 100, value: 100, aiMaxDelta: 5, itemDelta: { max: 7 }, codeDelta: { max: -2 } };
+  it('keeps the AI, Modifier and code deltas when it re-derives (Q30)', () => {
+    const held: PlayerStat = { ...stat, max: 100, value: 100, aiMaxDelta: 5, modifierDelta: { max: 7 }, codeDelta: { max: -2 } };
     const commit = loadInto(saved({ stats: [held] }), { traits: [], groups: [] });
     expect(commit.mock.calls[0][0].state.stats[0]).toMatchObject({ max: 110, value: 100 });
   });

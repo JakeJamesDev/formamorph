@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { seedStatBases } from '@/lib/traitRuntime';
-import { effectLog, effectsById, heldEffectRows, settleModifiers, type ModifierSettleState, type EffectWrite } from './modifierSettle';
+import { effectLog, effectsById, heldEffectRows, settleModifiers, type ModifierSettleState, type EffectWrite, effectIdOf } from './modifierSettle';
 import type { Effect, EffectStatRow, EntityStatValues, PlayerStat } from '@/types';
 
 const stat = (id: string, value: number): PlayerStat =>
@@ -26,14 +26,14 @@ const applyAll = (holderId: string) => settle({ writes: [poison, venom, blessed]
 describe('settleModifiers script writes', () => {
   it.each(['hero', 'guard'])('applies each Effect a write names on %s', (holder) => {
     const done = applyAll(holder);
-    expect(done.ledger[holder].map((copy) => copy.origin.effectId)).toEqual(['poison', 'venom', 'blessed']);
+    expect(done.ledger[holder].map((copy) => effectIdOf(copy))).toEqual(['poison', 'venom', 'blessed']);
     expect(health(holder, done.entityStats)).toBe(5);
   });
 
   it.each(['hero', 'guard'])('removes one Effect by its id on %s, reversing only its value', (holder) => {
     const held = applyAll(holder);
     const done = settle({ ledger: held.ledger, entityStats: held.entityStats, writes: [{ kind: 'remove', holderId: holder, effectId: 'poison' }] });
-    expect(done.ledger[holder].map((copy) => copy.origin.effectId)).toEqual(['venom', 'blessed']);
+    expect(done.ledger[holder].map((copy) => effectIdOf(copy))).toEqual(['venom', 'blessed']);
     expect(health(holder, done.entityStats)).toBe(8);
     expect(effectLog(done)).toEqual(['Poison ended', 'Poison: Health +3']);
   });
@@ -41,7 +41,7 @@ describe('settleModifiers script writes', () => {
   it.each(['hero', 'guard'])('removes every Effect with a tag on %s, in any letter case, and no other', (holder) => {
     const held = applyAll(holder);
     const done = settle({ ledger: held.ledger, entityStats: held.entityStats, writes: [{ kind: 'removeTag', holderId: holder, tag: ' POISON ' }] });
-    expect(done.ledger[holder].map((copy) => copy.origin.effectId)).toEqual(['blessed']);
+    expect(done.ledger[holder].map((copy) => effectIdOf(copy))).toEqual(['blessed']);
     expect(health(holder, done.entityStats)).toBe(10);
     expect(done.ended.map((end) => end.effectId)).toEqual(['poison', 'venom']);
   });

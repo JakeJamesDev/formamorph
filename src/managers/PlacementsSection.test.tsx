@@ -13,7 +13,7 @@ vi.mock('../services/WorldStorageService', () => ({
 }));
 
 const gear = (id: string, name: string, over: Partial<Item> = {}): Item =>
-  ({ id, name, statEffects: [], traitEffects: [], equipRequires: [], ...over });
+  ({ id, name, modifiers: [], equipRequires: [], ...over });
 const helm = gear('helm', 'Helm', { slotRule: { mode: 'either', slotIds: ['head'] } });
 const gauntlets = gear('gauntlets', 'Gauntlets', { slotRule: { mode: 'all', slotIds: ['hand', 'head'] } });
 const circlet = gear('circlet', 'Circlet', { slotRule: { mode: 'either', slotIds: ['head', 'hand'] } });

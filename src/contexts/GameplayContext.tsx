@@ -32,7 +32,7 @@ import {
 import { matchChoicesToAction, CONTINUE_CHOICE } from '../lib/choices';
 import { pageStatDeltas } from '../lib/statChanges';
 import { activeTraits, recoverStatBases, type AppliedTraitValues } from '../lib/traitRuntime';
-import { settleItemEffects, withoutOrphanInstances, type OwnerStatTraits } from '../lib/inventory';
+import { settleHeldItems, withoutOrphanInstances, type OwnerStatTraits } from '../lib/inventory';
 import { convertTimedRows } from '../lib/effectMigration';
 import { heldEntityIds, withHeldOwners } from '../lib/ownedTraitState';
 import { pageAssistantIndex, pageNextActionIndex, placeSnapshot } from '../lib/turnHistory';
@@ -761,7 +761,7 @@ function useProvideGameplay() {
       const converted = items ? convertTimedRows(raw, { items, effects, ...player }, (id) => !entityIds || entityIds.has(id)) : { state: raw, dropped: [] };
       for (const key of converted.dropped) orphanIds.add(`timed:${key}`);
       const state = converted.state;
-      if (!items || !worldEntities || !entityIds || (!state.itemInstances?.length && !state.itemEffects?.applied)) return state;
+      if (!items || !worldEntities || !entityIds || (!state.itemInstances?.length && !state.modifiers)) return state;
       const { instances, dropped } = withoutOrphanInstances(state.itemInstances ?? [], {
         itemIds: new Set(items.map((item) => item.id)), entityIds, locationIds: new Set(locationIds),
         runtimeItemIds: new Set((state.runtimeItems ?? []).map((r) => r.id)),
@@ -769,14 +769,16 @@ function useProvideGameplay() {
       for (const instance of dropped) orphanIds.add(instance.id);
       // Without the owners' traits the bounds can't derive; the next settle brings the ledger in line.
       if (!ownerStatTraits) return dropped.length ? { ...state, itemInstances: [...instances] } : state;
-      // Settled on every load, so the item bounds follow the world's current rows.
-      const settled = settleItemEffects(
-        { instances, entityStats: state.entityStats ?? {}, ledger: state.itemEffects },
-        { items, entities: worldEntities, ...(persona && { persona }) },
+      // Settled on every load, so the held copies follow the world's current rows.
+      const settled = settleHeldItems(
+        { instances, entityStats: state.entityStats ?? {}, modifiers: state.modifiers, now: state.gameTime ?? 0 },
+        { items, effects, entities: worldEntities, ...(persona && { persona }) },
         ownerStatTraits(state, persona),
       );
+      const { modifiers: _was, ...rest } = state;
       return {
-        ...state, ...(dropped.length && { itemInstances: [...instances] }), entityStats: settled.entityStats, itemEffects: settled.ledger,
+        ...rest, ...(dropped.length && { itemInstances: [...instances] }), entityStats: settled.entityStats,
+        ...(Object.keys(settled.ledger).length && { modifiers: settled.ledger }),
       };
     };
     /** One log line for every orphan the load dropped, across the state and its history. */

@@ -799,22 +799,45 @@ export type ItemEffectDuration = { kind: 'instant' } | { kind: 'permanent' } | {
 /** The part of a stat an item effect row moves. */
 export type ItemStatFacet = 'value' | 'min' | 'max' | 'regen';
 
-/** One stat effect row of an item. It acts on the owner's own stat of `statId`. */
-export interface ItemStatEffect {
+/** How long a plain row's change lasts: a span of story-clock hours. Absent = Instant. */
+export type PlainRowDuration = { kind: 'time'; hours: number };
+
+/** A row that moves a facet of the holder's own stat of `statId`. */
+export interface StatModifierRow {
   id: string;
+  kind: 'stat';
   statId: string;
   facet: ItemStatFacet;
-  timing: ItemTiming;
   amount: number;
-  op: 'add';
+  /** Read only where a row acts once. Absent = Instant. */
+  duration?: PlainRowDuration;
 }
 
-/** One trait effect row of an item: the owner holds the trait while the timing holds. */
-export interface ItemTraitEffect {
+/** A row that gives the holder a trait from its own list. */
+export interface TraitModifierRow {
   id: string;
+  kind: 'trait';
   traitId: string;
-  timing: ItemTiming;
+  /** Read only where a row acts once. Absent = Instant. */
+  duration?: PlainRowDuration;
 }
+
+/** A row that applies a named Effect to the holder. */
+export interface EffectModifierRow {
+  id: string;
+  kind: 'effect';
+  effectId: string;
+  /** Read only where a row acts once. Absent = the Effect's own duration. */
+  duration?: ItemEffectDuration;
+  /** Multiplies the Effect's stat amounts. Absent = 1. */
+  power?: number;
+}
+
+/** One change a source makes: a stat change, a trait or an applied Effect. */
+export type ModifierRow = StatModifierRow | TraitModifierRow | EffectModifierRow;
+
+/** One row of an item, under the When it acts at. */
+export type ItemModifierRow = ModifierRow & { when: ItemTiming };
 
 /** One stat row of an Effect: it moves a facet of the holder's own stat of `statId` while a copy holds. */
 export interface EffectStatRow {
@@ -871,16 +894,6 @@ export interface EffectGroup {
   parentId: string | null;
   /** Sibling order among the Effects and groups sharing the same parent. */
   order?: number;
-}
-
-/** One After Use row of an item that applies an Effect to the item's owner. */
-export interface ItemEffectApply {
-  id: string;
-  effectId: string;
-  /** Absent = the Effect's own duration. */
-  duration?: ItemEffectDuration;
-  /** Multiplies the Effect's stat amounts. Absent = 1. */
-  power?: number;
 }
 
 /** One Item of an Items-backed Currency: an item and its worth in the base unit. The smallest Item is worth 1. */
@@ -942,10 +955,8 @@ export interface Item {
   bound?: boolean;
   /** The slots it equips into. Absent = not equippable. */
   slotRule?: SlotRule;
-  statEffects: ItemStatEffect[];
-  traitEffects: ItemTraitEffect[];
-  /** The Effects a use applies to the owner. Absent = none. */
-  effectApplies?: ItemEffectApply[];
+  /** What it changes on its owner, each row under its When. */
+  modifiers: ItemModifierRow[];
   /** Any one row that holds lets an owner equip it. Empty = always. */
   equipRequires: TraitRequirementRow[];
   /** Runs on its Item Instances' events, only at the item timings. */

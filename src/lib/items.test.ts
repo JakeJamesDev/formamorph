@@ -39,7 +39,7 @@ describe('itemStackable', () => {
 describe('parseItems', () => {
   it('fills the lists a hand-edited item leaves out and drops records with no id', () => {
     const parsed = parseItems([{ id: 'a', name: 'Lamp' }, { name: 'No Id' }, 'junk']);
-    expect(parsed).toEqual([{ id: 'a', name: 'Lamp', statEffects: [], traitEffects: [], equipRequires: [] }]);
+    expect(parsed).toEqual([{ id: 'a', name: 'Lamp', modifiers: [], equipRequires: [] }]);
   });
 
   it('reads a missing list as no items', () => {
@@ -51,16 +51,16 @@ describe('duplicateItem', () => {
   it('puts a renamed copy right after the source, with fresh ids for it and its rows', () => {
     const source = item({
       id: 'lamp', name: 'Lamp',
-      statEffects: [{ id: 'fx', statId: 's', facet: 'value', timing: 'owned', amount: 1, op: 'add' }],
-      traitEffects: [{ id: 'tx', traitId: 't', timing: 'equipped' }],
+      modifiers: [{ id: 'fx', kind: 'stat', statId: 's', facet: 'value', when: 'owned', amount: 1 }, { id: 'tx', kind: 'trait', traitId: 't', when: 'equipped' }],
     });
     const { items, newId } = duplicateItem([source, item({ id: 'key' })], 'lamp');
     expect(items.map((i) => i.name)).toEqual(['Lamp', 'Lamp (Copy)', 'key']);
     const copy = items[1];
     expect(copy.id).toBe(newId);
     expect(newId).not.toBe('lamp');
-    expect(copy.statEffects[0].id).not.toBe('fx');
-    expect(copy.traitEffects[0].id).not.toBe('tx');
+    expect(copy.modifiers.map((row) => row.id)).not.toContain('fx');
+    expect(copy.modifiers.map((row) => row.id)).not.toContain('tx');
+    expect(copy.modifiers).toHaveLength(2);
     expect(items[0]).toBe(source);
   });
 

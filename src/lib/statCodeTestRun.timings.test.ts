@@ -75,7 +75,7 @@ describe('Test Code on a When a Trait Switches script', () => {
 });
 
 describe('Test Code on an item script', () => {
-  const gem: Item = { id: 'gem', name: 'Gem', stackable: false, statEffects: [], traitEffects: [], equipRequires: [] };
+  const gem: Item = { id: 'gem', name: 'Gem', stackable: false, modifiers: [], equipRequires: [] };
   const home = { kind: 'item' as const, item: gem, where: { kind: 'you' as const } };
   const code = `
     if (self.name !== 'Gem' || instance.quantity !== 1 || instance.item !== 'Gem' || !persona.items.includes(instance)) throw new Error('instance');

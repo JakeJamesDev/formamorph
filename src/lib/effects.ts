@@ -87,13 +87,9 @@ export function remintEffectCopy(effect: Effect): Effect {
   return { ...effect, statRows: fresh(effect.statRows), traitRows: fresh(effect.traitRows) };
 }
 
-/** `items` without the After Use rows that apply `effectId`; the same array when none did. */
+/** `items` without the Apply Effect rows that apply `effectId`; the same array when none did. */
 export function withoutEffectApplies(items: Item[], effectId: string): Item[] {
-  if (!items.some((item) => item.effectApplies?.some((row) => row.effectId === effectId))) return items;
-  return items.map((item) => {
-    if (!item.effectApplies?.some((row) => row.effectId === effectId)) return item;
-    const { effectApplies, ...rest } = item;
-    const kept = effectApplies.filter((row) => row.effectId !== effectId);
-    return kept.length ? { ...rest, effectApplies: kept } : rest;
-  });
+  const applies = (row: Item['modifiers'][number]) => row.kind === 'effect' && row.effectId === effectId;
+  if (!items.some((item) => item.modifiers.some(applies))) return items;
+  return items.map((item) => (item.modifiers.some(applies) ? { ...item, modifiers: item.modifiers.filter((row) => !applies(row)) } : item));
 }

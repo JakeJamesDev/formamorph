@@ -4,7 +4,7 @@ import { applyInventoryPass, inventoryPassSchema, parseInventoryLines, parseInve
 import type { Currency, InventoryPassOp, Item, ItemInstance, Placement, PlayerStat } from '@/types';
 
 const item = (id: string, name: string, over: Partial<Item> = {}): Item =>
-  ({ id, name, statEffects: [], traitEffects: [], equipRequires: [], ...over });
+  ({ id, name, modifiers: [], equipRequires: [], ...over });
 const ids = () => { let i = 0; return () => `n${i++}`; };
 
 const copper = item('copper', 'Copper', { stackable: true });

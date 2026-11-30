@@ -37,7 +37,7 @@ The item panel works like the entity panel.
 | **Profile** | The name with the **Unidentified Name** beside it, the [**Icon**](#icon), the images with their rules, and the image tags |
 | **Descriptions** | The player-facing description with the **Unidentified Description** under it, the AI-facing descriptions, and in Advanced mode the **AI-Facing Summary** |
 | **Properties** | Value, Stackable, Uses, State, When Empty, Bound and Slots |
-| **Effects** | The stat and trait effect rows: what the item does to its owner |
+| **Effects** | What the item does to its owner, as rows under **While Equipped**, **While Owned**, **On First Obtain** and **After Use** |
 | **Requirements** | The [Equip Requirements](#requirements) |
 | **Scripts** | The item's [scripts](#scripts) (Advanced mode only) |
 | **Placeholders** | The item's own placeholders (Advanced mode only) |
@@ -120,52 +120,63 @@ The description the player sees until the item is identified. It sits directly u
 <!-- keywords: stat effects, bonus, buff, equip bonus, raise strength, max health, regen, while equipped, while owned, first obtain, after use, after consumed, potion, duration, timed effect -->
 <!-- route: worldEditorItem.effects -->
 
-An effect row changes one of the owner's own stats. Each row picks a stat, a facet, a timing and an amount.
+The **Effects** tab is one list of rows in four groups. Each group has **Add Stat**, **Add Trait** and **Add Effect**.
 
-| Facet | What it changes |
+| Group | When its rows act |
+|---|---|
+| ⚔️ **While Equipped** | While the item is equipped. Two equipped instances act twice. |
+| 🎒 **While Owned** | While the owner has the item. Three instances still count once. |
+| ✨ **On First Obtain** | Once, the first time the owner gets the item. |
+| 🧪 **After Use** | Each time the owner uses the item. A row here makes the item usable, even with **Uses** blank. |
+
+| Row | What it does |
+|---|---|
+| 📈 **Stat** | Changes one of the owner's own stats by an amount |
+| 🧬 **Trait** | Gives the owner a trait from their own list |
+| ✨ **Effect** | Applies an Effect from the [**Effects** tab](World-Editor-Effects) under **Combat**, at a **Power** |
+
+A stat row picks the part of the stat it changes:
+
+| Part | What it changes |
 |---|---|
 | **Value** | The stat's current value |
 | **Min** / **Max** | The stat's lowest or highest value |
 | **Regen** | How much the stat recovers over time |
 
-| Timing | When it applies |
-|---|---|
-| ⚔️ **While Equipped** | While the item is equipped. Two equipped instances apply twice. |
-| 🎒 **While Owned** | While the owner has the item. Three instances still count once. |
-| 🧪 **After Use** | When the owner uses the item, for good. A row here makes the item usable, even with **Uses** blank. |
-| ✨ **On First Obtain** | Once, the first time the owner gets the item. It stays after the item is gone. |
+### While Equipped and While Owned
+<!-- keywords: equip bonus, ring, sword, armor, held, while worn -->
 
-- When an effect ends, it gives back exactly what it gave. A +2 that only fit +1 under the maximum takes back 1.
-- A stat resting at its maximum rises with a **Max** effect, as it does with a trait.
-- Starting items apply their effects when the game starts.
-- An owner without the stat skips the row, and the log says so. The player's own stats come from the persona, not the Global Stats.
-- The log names the item for each change. A hidden item shows as "An item".
+- 🔁 Every row holds while the item does, and stops when it is unequipped or lost.
+- ↩️ When a row stops, it gives back exactly what it gave. A +2 that only fit +1 under the maximum takes back 1.
+- 📈 A stat resting at its maximum rises with a **Max** row, as it does with a trait.
+- ✨ An **Effect** row keeps its Effect on the owner while the item is worn or carried. Its duration doesn't apply.
+- 🎬 Starting items act when the game starts.
 
-### After Use effects
-<!-- keywords: consume, after consumed, use item, drink, potion, buff duration, timed effect, permanent, second dose, refresh, charges, wand, recharge -->
+### On First Obtain and After Use
+<!-- keywords: consume, after consumed, use item, drink, potion, buff duration, timed effect, instant, second dose, stack, charges, wand, recharge -->
 
-An **After Use** row applies for good, again on each use. For a change that wears off, add an **After Use Effect** instead. It picks an Effect, a **Duration** and a **Power**. The **Duration** is the **Effect's Duration**, **Instant**, **Permanent**, or an amount of story time. **Power** multiplies the Effect's stat changes; leave it blank for 1. Make Effects on the [**Effects** tab](World-Editor-Effects) under **Combat**.
+These rows act once, each time they fire. A **Stat** or **Trait** row lasts for the **Duration** you pick:
 
-- 🧪 **Use** shows on an item with **Uses**, **After Use** rows, an **After Use Effect** or a **When Used** script. It spends one use.
+- ⚡ **Instant** acts for good. A **Min**, **Max** or **Regen** change becomes part of the stat itself. A trait stays on for good.
+- ⏳ An amount of story time wears off at the end and gives back exactly what it gave.
+- 🥤 A second use runs beside the first, so two drinks count in full and each ends on its own time. To cap them, or to restart the time instead, use an Effect.
+
+An **Effect** row's **Duration** is the **Effect's Duration**, **Instant**, **Permanent**, or an amount of story time. **Power** multiplies the Effect's stat changes; leave it blank for 1. The Effect's **When Applied Again** setting decides what a second dose does.
+
+- 🧪 **Use** shows on an item with **Uses**, **After Use** rows or a **When Used** script. It spends one use.
 - 🔋 The last use runs **When Empty** on that one instance. An instance that **Stays** keeps **Use** off until a script recharges it.
 - 📯 An item with **Uses** blank can be used any number of times and never changes.
-- ⏳ An Effect ends once the story clock passes its duration, and gives back exactly what it gave.
-- 🔁 The Effect's **When Applied Again** setting decides what a second dose does. **Refresh** restarts its time, **Extend** adds to it, and **Stack** adds another copy, up to **Max Copies**.
-- 🙈 An Effect from a hidden item shows as "An item". One from an unidentified item shows the item's unidentified name.
 - 🎲 Each Item Instance keeps its own uses. Giving one wand away moves only its own count.
 
-### Trait effects
-<!-- keywords: trait effects, grant trait, cursed ring, give trait, item trait -->
+### Rules for every row
+<!-- keywords: trait effects, grant trait, cursed ring, give trait, item trait, missing stat -->
 
-A trait effect row gives the owner a trait while its timing holds. Each row picks a trait and a timing.
-
-- 🧬 The trait comes from the owner's own list: an entity's traits, or the played persona's. An owner without that trait skips the row, and the log says so.
-- 🔒 The trait stays on while any source holds it. A trait the owner picked stays when the item leaves.
-- 🚫 An item grant counts toward no Pick Count and switches off no other trait in its group.
+- 👤 An owner without the stat or trait skips the row, and the log says so. The player's own stats come from the persona, not the Global Stats.
+- 🙈 The log names the item for each change. A hidden item shows as "An item"; an unidentified one shows its unidentified name.
+- 🔒 A trait stays on while any source holds it. A trait the owner picked stays when the item leaves.
+- 🚫 An item's trait counts toward no Pick Count and switches off no other trait in its group.
 - ⏳ The trait's own requirements still apply. A granted trait whose requirement fails turns on once it holds.
 - ✋ The player cannot switch off a trait an item holds on.
-- ✨ **On First Obtain** grants the trait for good.
-- 🧪 **After Use** grants the trait for good. For a trait that wears off, put it in an Effect.
 - ⚙️ Automatic traits are not offered: they turn on by their own rules.
 
 ## Requirements

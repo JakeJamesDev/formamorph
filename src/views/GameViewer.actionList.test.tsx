@@ -30,7 +30,7 @@ const tonic = {
   scripts: [{ id: 'u', timing: 'used', code: 'stats.Calm.value = 90;' }],
 };
 const helm: Item = {
-  id: 'helm', name: 'Helm', slotRule: { mode: 'either', slotIds: ['head'] }, statEffects: [], traitEffects: [], equipRequires: [],
+  id: 'helm', name: 'Helm', slotRule: { mode: 'either', slotIds: ['head'] }, modifiers: [], equipRequires: [],
   scripts: [{ id: 'off', timing: 'unequipped', code: 'stats.Calm.value = 10;' }],
 };
 const placements: Placement[] = [

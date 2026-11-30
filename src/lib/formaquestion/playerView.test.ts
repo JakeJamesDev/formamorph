@@ -31,7 +31,7 @@ const WORLD: PlayerViewInput['world'] = {
   traits: [trait('linked')],
   items: (['key', 'coin', 'gem', 'map'] as const).map((id) => ({
     id, name: id, playerDescription: `${id} player text.`, aiDescription: `${id} AI secret.`,
-    statEffects: [], traitEffects: [], equipRequires: [],
+    modifiers: [], equipRequires: [],
   })),
 } satisfies Pick<World, 'entities' | 'locations' | 'traits' | 'items'>;
 

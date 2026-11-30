@@ -67,7 +67,7 @@ describe('the Items list', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add to Items' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add Item' }));
     const added = ctx().items.find((i) => i.name === 'Rope');
-    expect(added).toMatchObject({ statEffects: [], traitEffects: [], equipRequires: [] });
+    expect(added).toMatchObject({ modifiers: [], equipRequires: [] });
     expect(ctx().items.at(-1)?.id).toBe(added?.id);
   });
 });

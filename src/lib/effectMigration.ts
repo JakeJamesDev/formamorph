@@ -1,12 +1,15 @@
 /**
- * A save's running timed After Use rows become Effect Copies of the Effects `migrateTimedRows` made, keeping their
- * end times and value deltas. Idempotent.
+ * A save's item ledger from before Modifiers moves into the Modifier ledger: each running timed After Use row becomes an
+ * Effect Copy of the Effect `migrateTimedRows` made, and each While Owned or While Equipped record becomes a held copy,
+ * keeping their end times and value deltas. Idempotent.
  */
-import { copyIdFor, modifierBoundDeltas, effectsById, withModifierDeltas } from '@/lib/modifierSettle';
-import { itemBoundDeltas, statOwnerOf, withItemDeltas } from '@/lib/inventory/effects';
+import { copyIdFor, effectsById, heldCopyId, lookupOf, modifierBoundDeltas, withModifierDeltas } from '@/lib/modifierSettle';
+import { statOwnerOf } from '@/lib/inventory/effects';
 import { storedSighting } from '@/lib/items';
 import { playedEntityIds } from '@/lib/scope';
-import type { Effect, ModifierCopy, ModifierLedger, GameState, Item, PersonaRef, TimedItemEffect } from '@/types';
+import type {
+  Effect, EntityStatValues, GameState, HeldItemSource, Item, LegacyItemEffectLedger, ModifierCopy, ModifierLedger, PersonaRef, PlayerStat, TimedItemEffect,
+} from '@/types';
 
 /** The world a save conversion reads: the migrated items and Effects, and who the player is. */
 export interface TimedConversionWorld {
@@ -19,7 +22,7 @@ export interface TimedConversionWorld {
 /** The Effect the entry's row moved into: one its item applies that holds the row. A gone row's entry gets an id no
  *  Effect has, so its copy still ends on time. */
 function effectOf(entry: TimedItemEffect, items: ReadonlyMap<string, Item>, effects: ReadonlyMap<string, Effect>): string {
-  const found = (items.get(entry.itemId)?.effectApplies ?? []).map((row) => effects.get(row.effectId))
+  const found = (items.get(entry.itemId)?.modifiers ?? []).flatMap((row) => (row.kind === 'effect' ? [effects.get(row.effectId)] : []))
     .find((effect) => effect && (entry.row === 'stat' ? effect.statRows : effect.traitRows).some((row) => row.id === entry.rowId));
   return found?.id ?? `${entry.itemId}:gone`;
 }
@@ -30,15 +33,21 @@ export interface TimedConversion {
   dropped: string[];
 }
 
+/** A stat as a save before Modifiers stores it, with the item bound deltas apart. */
+type LegacyItemDeltaStat = PlayerStat & { itemDelta?: unknown };
+
 /**
- * `state` with its running timed rows as Effect Copies: one copy per holder and migrated Effect, ending at the latest
- * end time among its rows and carrying their value deltas. A played entity's row goes on the player's stat owner (R18).
- * A row whose owner `held` rejects is dropped. Each touched holder's item and Effect bound deltas are re-derived, so
- * the bounds in force are unchanged. The same state when it has no timed rows.
+ * `state` with its item ledger in the Modifier ledger. Running timed rows become Effect Copies: one per holder and
+ * migrated Effect, ending at the latest end time among its rows and carrying their value deltas; a played entity's row
+ * goes on the player's stat owner (R18). Each While Owned and While Equipped record becomes a held copy with the values
+ * it moved. A record whose owner `held` rejects is dropped. Every stat's item bound delta folds into its Modifier delta,
+ * so the bounds in force are unchanged. The same state when it holds no such record.
  */
 export function convertTimedRows(state: GameState, world: TimedConversionWorld, held: (ownerId: string) => boolean = () => true): TimedConversion {
-  if (!state.itemEffects?.timed) return { state, dropped: [] };
-  const entries = Object.entries(state.itemEffects.timed);
+  const legacy = state.itemEffects as LegacyItemEffectLedger | undefined;
+  const hasItemDelta = Object.values(state.entityStats ?? {}).some((stats) => stats.some((stat) => 'itemDelta' in stat));
+  if (!legacy?.timed && !legacy?.applied && !hasItemDelta) return { state, dropped: [] };
+  const entries = Object.entries(legacy?.timed ?? {});
   const dropped = entries.filter(([, entry]) => !held(entry.ownerId)).map(([key]) => key);
   const played = world.persona ? playedEntityIds(world.persona, world.entities) : [];
   const statOwner = statOwnerOf({ kind: 'you' }, world, state.entityStats ?? {});
@@ -61,18 +70,40 @@ export function convertTimedRows(state: GameState, world: TimedConversionWorld, 
   }
   for (const [key, copy] of made) {
     const holderId = key.slice(0, key.indexOf('\u0000'));
-    const duration = effects.get(copy.origin.effectId)?.duration;
+    const effectId = copy.origin.kind === 'effect' ? copy.origin.effectId : '';
+    const duration = effects.get(effectId)?.duration;
     const startedAt = duration?.kind === 'time' ? copy.endsAt! - duration.hours : copy.endsAt!;
     const copies = ledger[holderId] ?? [];
-    ledger[holderId] = [...copies, { ...copy, copyId: copyIdFor(copies, holderId, copy.origin.effectId, startedAt), startedAt }];
+    ledger[holderId] = [...copies, { ...copy, copyId: copyIdFor(copies, holderId, effectId, startedAt), startedAt }];
   }
-  const applied = state.itemEffects.applied ?? {};
-  const holders = new Set(timed.map((entry) => entry.ownerId));
-  const entityStats = Object.fromEntries(Object.entries(state.entityStats ?? {}).map(([id, stats]) => [id, holders.has(id)
-    ? withModifierDeltas(withItemDeltas(stats, itemBoundDeltas(applied, id, items)), modifierBoundDeltas(ledger[id] ?? [], effects))
-    : stats]));
-  const { timed: _converted, ...itemEffects } = state.itemEffects;
-  const modifiersOut = Object.keys(ledger).length ? { modifiers: ledger } : {};
-  const { modifiers: _was, ...rest } = state;
-  return { state: { ...rest, itemEffects, ...modifiersOut, ...(state.entityStats && { entityStats }) }, dropped };
+  for (const [key, entry] of Object.entries(legacy?.applied ?? {})) {
+    if (!held(entry.ownerId)) continue;
+    const instanceId = key.slice(`equipped:${entry.ownerId}:`.length);
+    const source: HeldItemSource = entry.timing === 'equipped'
+      ? { itemId: entry.itemId, when: 'equipped', instanceId }
+      : { itemId: entry.itemId, when: 'owned' };
+    const origin: ModifierCopy['origin'] = { kind: 'held', ...source };
+    const copyId = heldCopyId(source);
+    const copies = ledger[entry.ownerId] ?? [];
+    if (copies.some((copy) => copy.copyId === copyId)) continue;
+    ledger[entry.ownerId] = [...copies, { copyId, origin, startedAt: 0, values: { ...entry.values }, itemId: entry.itemId, ...storedSighting(entry) }];
+  }
+  const lookup = lookupOf(world);
+  const entityStats: EntityStatValues = Object.fromEntries(Object.entries(state.entityStats ?? {}).map(([id, stats]) => {
+    const stripped = stats.map((stat) => {
+      if (!('itemDelta' in stat)) return stat;
+      const { itemDelta: _folded, ...rest } = stat as LegacyItemDeltaStat;
+      return rest;
+    });
+    return [id, withModifierDeltas(stripped, modifierBoundDeltas(ledger[id] ?? [], lookup))];
+  }));
+  const { timed: _timed, applied: _applied, ...itemEffects } = legacy ?? {};
+  const { modifiers: _was, itemEffects: _old, ...rest } = state;
+  return {
+    state: {
+      ...rest, ...(Object.keys(itemEffects).length && { itemEffects }), ...(Object.keys(ledger).length && { modifiers: ledger }),
+      ...(state.entityStats && { entityStats }),
+    },
+    dropped,
+  };
 }

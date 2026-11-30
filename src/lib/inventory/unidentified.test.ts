@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { applyInventoryOps, applyInventoryPass, seedItemInstances, settleItemEffects, itemEffectLog, type InventoryCall, type PassScene } from '.';
-import type { EntityStatValues, InventoryPassOp, Item, ItemInstance, PlayerStat } from '@/types';
+import { applyInventoryOps, applyInventoryPass, seedItemInstances, settleHeldItems, type InventoryCall, type PassScene } from '.';
+import { effectLog } from '@/lib/modifierSettle';
+import type { EntityStatValues, InventoryPassOp, Item, ItemInstance, ItemModifierRow, PlayerStat } from '@/types';
 
 const item = (id: string, over: Partial<Item> = {}): Item =>
-  ({ id, name: id, statEffects: [], traitEffects: [], equipRequires: [], ...over });
+  ({ id, name: id, modifiers: [], equipRequires: [], ...over });
 const ids = () => { let i = 0; return () => `n${i++}`; };
 const you = { kind: 'you' } as const;
 const cellar = { kind: 'location', id: 'cellar' } as const;
@@ -78,31 +79,31 @@ describe('unidentified Item Instances', () => {
 
 describe('unidentified effects and log', () => {
   const str: PlayerStat = { id: 'str', name: 'Strength', type: 'number', description: '', min: 0, max: 20, value: 10, regen: 0, descriptors: [] };
-  const cursed = { ...ring, statEffects: [{ id: 'r1', statId: 'str', facet: 'value' as const, timing: 'owned' as const, amount: -2, op: 'add' as const }] };
+  const cursed: Item = { ...ring, modifiers: [{ id: 'r1', kind: 'stat', statId: 'str', facet: 'value', when: 'owned', amount: -2 } satisfies ItemModifierRow] };
   const stats: EntityStatValues = { ash: [str] };
-  const settle = (instances: ItemInstance[]) => settleItemEffects(
-    { instances, entityStats: stats, ledger: undefined }, { items: [cursed], persona: { source: 'world', entityId: 'ash' }, entities: [{ id: 'ash' }] }, () => [],
+  const settle = (instances: ItemInstance[]) => settleHeldItems(
+    { instances, entityStats: stats, modifiers: undefined, now: 0 }, { items: [cursed], persona: { source: 'world', entityId: 'ash' }, entities: [{ id: 'ash' }] }, () => [],
   );
 
   it('applies the effects of an unidentified item and logs them under its unidentified name (Q17)', () => {
     const result = settle([instance('a', 'ring', unknown)]);
     expect(result.entityStats.ash[0].value).toBe(8);
-    expect(itemEffectLog(result)).toEqual(['Plain Ring: Strength -2']);
+    expect(effectLog(result)).toEqual(['Plain Ring: Strength -2']);
   });
 
   it('logs the true name once any instance behind the source is identified', () => {
-    expect(itemEffectLog(settle([instance('a', 'ring', unknown), instance('b', 'ring', { where: you })]))).toEqual(['Ring of Curses: Strength -2']);
+    expect(effectLog(settle([instance('a', 'ring', unknown), instance('b', 'ring', { where: you })]))).toEqual(['Ring of Curses: Strength -2']);
   });
 
   it('keeps the unidentified face while the only identified instance is hidden, and names no item when all are hidden (Q39)', () => {
-    expect(itemEffectLog(settle([instance('h', 'ring', { visibility: 'hidden' }), instance('a', 'ring', unknown)]))).toEqual(['Plain Ring: Strength -2']);
-    expect(itemEffectLog(settle([instance('h', 'ring', { visibility: 'hidden' }), instance('a', 'ring', { visibility: 'hidden', ...unknown })])))
+    expect(effectLog(settle([instance('h', 'ring', { visibility: 'hidden' }), instance('a', 'ring', unknown)]))).toEqual(['Plain Ring: Strength -2']);
+    expect(effectLog(settle([instance('h', 'ring', { visibility: 'hidden' }), instance('a', 'ring', { visibility: 'hidden', ...unknown })])))
       .toEqual(['An item: Strength -2']);
   });
 
   it('names a missing stat by the face the player sees', () => {
-    const noStat = settleItemEffects(
-      { instances: [instance('a', 'ring', unknown)], entityStats: { ash: [] }, ledger: undefined },
+    const noStat = settleHeldItems(
+      { instances: [instance('a', 'ring', unknown)], entityStats: { ash: [] }, modifiers: undefined, now: 0 },
       { items: [cursed], persona: { source: 'world', entityId: 'ash' }, entities: [{ id: 'ash' }] }, () => [],
     );
     expect(noStat.diagnostics).toEqual(['Item Plain Ring: owner ash has no stat str']);

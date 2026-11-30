@@ -21,14 +21,14 @@ describe('duplicateItemNode', () => {
     const lamp = item('lamp', 'tools', 0, {
       name: 'Lamp of {{ph:own-color:world:pl1}}',
       placeholders: [{ id: 'own-color', name: 'Color', values: [{ id: 'v1', text: 'brass' }] }],
-      statEffects: [{ id: 'fx', statId: 's', facet: 'value', timing: 'owned', amount: 1, op: 'add' }],
+      modifiers: [{ id: 'fx', kind: 'stat', statId: 's', facet: 'value', when: 'owned', amount: 1 }],
     });
     const res = duplicateItemNode(GROUPS, [lamp], 'tools');
     const groupCopy = res.groups.find((g) => g.id === res.newId)!;
     expect(groupCopy.name).toBe('Tools (Copy)');
     const copy = res.items.find((i) => i.groupId === res.newId)!;
     expect(copy.id).not.toBe('lamp');
-    expect(copy.statEffects[0].id).not.toBe('fx');
+    expect(copy.modifiers[0].id).not.toBe('fx');
     expect(copy.placeholders![0].id).not.toBe('own-color');
     expect(copy.name).toContain(copy.placeholders![0].id);
     expect(res.items[0].placeholders![0].id).toBe('own-color');

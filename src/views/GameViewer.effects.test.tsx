@@ -23,7 +23,7 @@ const steady: Effect = {
   id: 'steady', name: 'Steady', description: '', duration: { kind: 'time', hours: 2 },
   statRows: [{ id: 'n', statId: 'nerve', facet: 'value', amount: 5 }], traitRows: [{ id: 'b', traitId: 'brave' }],
 };
-const tonic: Item = { id: 'tonic', name: 'Tonic', uses: 1, equipRequires: [], statEffects: [], traitEffects: [], effectApplies: [{ id: 'a', effectId: 'steady' }] };
+const tonic: Item = { id: 'tonic', name: 'Tonic', uses: 1, equipRequires: [], modifiers: [{ id: 'a', kind: 'effect', effectId: 'steady', when: 'used' }], };
 const placements: Placement[] = [{ id: 'p-tonic', where: { kind: 'you' }, quantity: 2, source: { kind: 'item', itemId: 'tonic' } }];
 const world: World = { ...harborWorld({ entities: [ash] }), items: [tonic], effects: [steady], placements };
 

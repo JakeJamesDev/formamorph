@@ -6,7 +6,7 @@ import { effectLog, settleModifiers } from './modifierSettle';
 import { deriveEffectiveStats, type TraitWorld } from './traitRuntime';
 import { settleInventory } from './inventory';
 import { activeOwnedTraitIds } from './ownedTraitsInPlay';
-import type { GameState, ItemEffectLedger, PlayerStat, Trait } from '@/types';
+import type { GameState, ItemInstance, LegacyItemEffectLedger, PlayerStat, Trait } from '@/types';
 
 const time = (hours: number) => ({ kind: 'time', hours });
 const POTION = migratedEffectId('potion', 1);
@@ -52,12 +52,14 @@ describe('migrateWorld moves timed After Use rows into Effects', () => {
 
   it('points each item at its Effects and keeps its other rows without a duration', () => {
     const [potion, tea, rock] = world.items!;
-    expect(potion.effectApplies).toEqual([{ id: `${POTION}-apply`, effectId: POTION }]);
-    expect(potion.statEffects).toEqual([statRow('p3', 'health', 10), statRow('p4', 'health', 1, undefined, 'value', 'owned')]);
-    expect(potion.traitEffects).toEqual([traitRow('p6', 'blessed')]);
-    expect(tea.effectApplies?.map((row) => row.effectId)).toEqual([TEA_SHORT, TEA_LONG]);
-    expect(tea.statEffects).toEqual([]);
-    expect(rock).toEqual(shipped().items[2]);
+    expect(potion.modifiers).toEqual([
+      { id: 'p3', when: 'used', kind: 'stat', statId: 'health', facet: 'value', amount: 10 },
+      { id: 'p4', when: 'owned', kind: 'stat', statId: 'health', facet: 'value', amount: 1 },
+      { id: 'p6', when: 'used', kind: 'trait', traitId: 'blessed' },
+      { id: `${POTION}-apply`, when: 'used', kind: 'effect', effectId: POTION },
+    ]);
+    expect(tea.modifiers.map((row) => (row.kind === 'effect' ? row.effectId : row.kind))).toEqual([TEA_SHORT, TEA_LONG]);
+    expect(rock).toEqual({ id: 'rock', name: 'Rock', modifiers: [], equipRequires: [] });
   });
 
   it('gives the same world when it runs again, and the same ids on a fresh run', () => {
@@ -72,7 +74,7 @@ describe('migrateWorld moves timed After Use rows into Effects', () => {
     Object.assign(raw.items[0], { effectApplies: [{ id: 'own', effectId: 'might' }] });
     const migrated = migrateWorld({ ...raw, effects: [authored] });
     expect(migrated.effects?.[0]).toEqual(authored);
-    expect(migrated.items![0].effectApplies?.map((row) => row.id)).toEqual(['own', `${POTION}-apply`]);
+    expect(migrated.items![0].modifiers.filter((row) => row.kind === 'effect').map((row) => row.id)).toEqual(['own', `${POTION}-apply`]);
   });
 });
 
@@ -95,7 +97,7 @@ const health = (value: number, max: number, itemDelta?: { max: number }): Player
 
 /** What 3.9.0 saved after a hidden Potion's use at hour 2: Health 9 became 13, Max Health 10 became 15, both ending at hour 3. */
 const saved = (): GameState => {
-  const itemEffects: ItemEffectLedger = {
+  const itemEffects: LegacyItemEffectLedger = {
     timed: {
       'hero:potion:p1': { row: 'stat', ownerId: 'hero', itemId: 'potion', rowId: 'p1', endsAt: 3, values: {}, hidden: true },
       'hero:potion:p2': { row: 'stat', ownerId: 'hero', itemId: 'potion', rowId: 'p2', endsAt: 3, values: { health: 4 }, hidden: true },
@@ -115,13 +117,13 @@ describe('convertTimedRows', () => {
     expect(converted.state.modifiers).toEqual({
       hero: [{ copyId: `hero:${POTION}:2`, origin: { kind: 'effect' as const, effectId: POTION }, startedAt: 2, endsAt: 3, values: { health: 4 }, itemId: 'potion', hidden: true }],
     });
-    expect(converted.state.itemEffects).toEqual({});
+    expect(converted.state).not.toHaveProperty('itemEffects');
     expect(converted.dropped).toEqual(['gone:potion:p2']);
   });
 
   it('moves the bound from the item delta to the Effect delta, so the bounds in force are unchanged', () => {
     const [stat] = converted.state.entityStats!.hero;
-    expect(stat.itemDelta).toBeUndefined();
+    expect(stat).not.toHaveProperty('itemDelta');
     expect(stat.modifierDelta).toEqual({ max: 5 });
     expect(deriveEffectiveStats([stat], [])[0]).toMatchObject({ value: 13, max: 15 });
   });
@@ -152,7 +154,7 @@ describe('convertTimedRows for a player whose stat owner and tree owner differ',
   const authored = { items: world.items!, effects: world.effects!, persona, entities };
   /** What 3.9.0 saved after a Potion's use: stat rows on the stats' holder, the trait row on the tree's owner. */
   const splitSave = (): GameState => {
-    const itemEffects: ItemEffectLedger = {
+    const itemEffects: LegacyItemEffectLedger = {
       timed: {
         'body:potion:p1': { row: 'stat', ownerId: 'body', itemId: 'potion', rowId: 'p1', endsAt: 3, values: {} },
         'body:potion:p2': { row: 'stat', ownerId: 'body', itemId: 'potion', rowId: 'p2', endsAt: 3, values: { health: 4 } },
@@ -188,5 +190,60 @@ describe('convertTimedRows for a player whose stat owner and tree owner differ',
     const after = settleInventory({ instances: [], traits: { ...running.traits, entityStats: ended.entityStats }, ledger: running.ledger, modifiers: ended.ledger, now: 3.5 }, settleWorld);
     expect(activeOwnedTraitIds(after.traits.ownedTraits ?? {}).me ?? []).toEqual([]);
     expect(after.traits.entityStats!.body[0]).toMatchObject({ value: 9, max: 10 });
+  });
+});
+
+describe('convertTimedRows for While Owned and While Equipped records', () => {
+  /** A 3.9.0 world: a sword that adds 2 Strength while equipped, an amulet that adds 5 Max Health while owned. */
+  const world = migrateWorld({
+    version: '3.9.0', worldOverview: { name: 'W' },
+    items: [
+      { id: 'sword', name: 'Sword', statEffects: [statRow('s1', 'strength', 2, undefined, 'value', 'equipped')], traitEffects: [], equipRequires: [] },
+      { id: 'amulet', name: 'Amulet', statEffects: [statRow('a1', 'health', 5, undefined, 'max', 'owned')], traitEffects: [], equipRequires: [] },
+    ],
+  });
+  const strength = (value: number): PlayerStat =>
+    ({ id: 'strength', name: 'Strength', value, min: 0, max: 10, baseMin: 0, baseMax: 10, baseRegen: 0, regen: 0 } as PlayerStat);
+  const instances: ItemInstance[] = [
+    { id: 'sw', item: { kind: 'item', itemId: 'sword' }, where: { kind: 'entity', id: 'hero' }, quantity: 1, visibility: 'visible', equipped: { slotId: 'hand', order: 1 } },
+    { id: 'am', item: { kind: 'item', itemId: 'amulet' }, where: { kind: 'entity', id: 'hero' }, quantity: 1, visibility: 'visible' },
+  ];
+  /** What 3.9.0 saved: the sword had moved Strength 9 to 10 (a gain of 1, clamped), the amulet raised Max Health to 15. */
+  const save = (): GameState => ({
+    entityStats: { hero: [strength(10), health(13, 15, { max: 5 })] },
+    itemInstances: instances,
+    itemEffects: {
+      applied: {
+        'equipped:hero:sw': { ownerId: 'hero', itemId: 'sword', timing: 'equipped', values: { strength: 1 } },
+        'owned:hero:amulet': { ownerId: 'hero', itemId: 'amulet', timing: 'owned', values: {} },
+      },
+      firstObtained: { hero: ['relic'] },
+    },
+  } as unknown as GameState);
+  const traits: TraitWorld = {
+    traits: [], groups: [], entities: [{ id: 'hero', name: 'Hero' }], global: { traits: [], groups: [] }, items: world.items!, itemInstances: instances,
+    owners: [{ id: 'hero', name: 'Hero', traits: [], groups: [] }],
+  };
+  const settleWorld = { items: world.items!, traits, entities: [{ id: 'hero' }] };
+  const converted = convertTimedRows(save(), { items: world.items!, effects: [] }).state;
+  const runtime = () => ({ stats: [], traits: [], disabledTraitIds: [], appliedValues: {}, entityStats: converted.entityStats, ownedTraits: {} });
+
+  it('makes each record a held copy with the values it moved, and keeps the first-obtain bookkeeping', () => {
+    expect(converted.modifiers?.hero.map(({ origin, values }) => ({ origin, values }))).toEqual([
+      { origin: { kind: 'held', itemId: 'sword', when: 'equipped', instanceId: 'sw' }, values: { strength: 1 } },
+      { origin: { kind: 'held', itemId: 'amulet', when: 'owned' }, values: {} },
+    ]);
+    expect(converted.itemEffects).toEqual({ firstObtained: { hero: ['relic'] } });
+    expect(converted.entityStats!.hero[1].modifierDelta).toEqual({ max: 5 });
+  });
+
+  it('a turn later, applies nothing twice, and unequipping gives back exactly what the sword moved', () => {
+    const settled = settleInventory({ instances, traits: runtime(), ledger: converted.itemEffects, modifiers: converted.modifiers, now: 4 }, settleWorld);
+    expect(settled.log).toEqual([]);
+    expect(settled.traits.entityStats!.hero.map((s) => [s.id, s.value, s.max])).toEqual([['strength', 10, 10], ['health', 13, 15]]);
+    const off = instances.map((instance) => (instance.id === 'sw' ? { ...instance, equipped: undefined } : instance));
+    const unequipped = settleInventory({ instances: off, traits: settled.traits, ledger: settled.ledger, modifiers: settled.modifiers, now: 4 }, settleWorld);
+    expect(unequipped.traits.entityStats!.hero.map((s) => [s.id, s.value, s.max])).toEqual([['strength', 9, 10], ['health', 13, 15]]);
+    expect(unequipped.log).toEqual(['Sword: Strength -1']);
   });
 });

@@ -18,7 +18,7 @@ vi.mock('react-toastify', () => ({
 const stat = (id: string, name: string): PlayerStat => ({ id, name, type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [] });
 const ash: Entity = { id: 'ash', name: 'Ash', persona: true, personaOnly: true, traits: [], stats: [stat('nerve', 'Nerve')] };
 const tonic = (effectId: string, quantity = 1): { item: Item; placement: Placement } => ({
-  item: { id: 'tonic', name: 'Tonic', uses: 1, equipRequires: [], statEffects: [], traitEffects: [], effectApplies: [{ id: 'a', effectId }] },
+  item: { id: 'tonic', name: 'Tonic', uses: 1, equipRequires: [], modifiers: [{ id: 'a', kind: 'effect', effectId, when: 'used' }], },
   placement: { id: 'p-tonic', where: { kind: 'you' }, quantity, source: { kind: 'item', itemId: 'tonic' } },
 });
 const eachTurn = (code: string): Script[] => [{ id: 'tick', timing: 'eachTurn', code }];

@@ -4,8 +4,9 @@ import { applyInventoryOps, settleInventory, type InventoryOp, type InventorySet
 import { activeOwnedTraitIds } from '@/lib/ownedTraitsInPlay';
 import { effectLog, effectViews, settleModifiers } from '@/lib/modifierSettle';
 import { migratedEffectId, migrateTimedRows } from '@/lib/timedRowMigration';
+import { migrateItemRows } from '@/lib/itemRowMigration';
 import { entityStatTraitsInForce, seedStatBases, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
-import type { Effect, ModifierLedger, Item, ItemInstance, ItemInstanceWhere, ItemEffectLedger, ItemStatEffect, ItemTraitEffect, PlayerStat, StatChange, Trait } from '@/types';
+import type { Effect, ModifierLedger, Item, ItemInstance, ItemInstanceWhere, ItemEffectLedger, PlayerStat, StatChange, Trait } from '@/types';
 
 const stat = (id: string, value: number, max = 10): PlayerStat => ({ id, name: id[0].toUpperCase() + id.slice(1), value, min: 0, max } as PlayerStat);
 let r = 0;
@@ -13,12 +14,15 @@ let r = 0;
 type Duration = { kind: 'permanent' } | { kind: 'time'; hours: number };
 const hours = (n: number): Duration => ({ kind: 'time', hours: n });
 const PERMANENT: Duration = { kind: 'permanent' };
-const after = (statId: string, amount: number, duration: Duration, facet: ItemStatEffect['facet'] = 'value'): ItemStatEffect =>
-  ({ id: `s${r++}`, statId, facet, timing: 'used', duration, amount, op: 'add' }) as ItemStatEffect;
-const grantAfter = (traitId: string, duration: Duration): ItemTraitEffect =>
-  ({ id: `t${r++}`, traitId, timing: 'used', duration }) as ItemTraitEffect;
-const item = (id: string, name: string, over: Partial<Item> = {}): Item =>
-  ({ id, name, statEffects: [], traitEffects: [], equipRequires: [], ...over });
+/** An After Use stat row as 3.9.0 writes it. */
+const after = (statId: string, amount: number, duration: Duration, facet: 'value' | 'min' | 'max' | 'regen' = 'value') =>
+  ({ id: `s${r++}`, statId, facet, timing: 'used', duration, amount, op: 'add' });
+/** An After Use trait row as 3.9.0 writes it. */
+const grantAfter = (traitId: string, duration: Duration) => ({ id: `t${r++}`, traitId, timing: 'used', duration });
+/** An item as 3.9.0 writes it, before the load migration. */
+type RawItem = Omit<Partial<Item>, 'modifiers'> & { statEffects?: unknown[]; traitEffects?: unknown[] };
+const item = (id: string, name: string, over: RawItem = {}): Item =>
+  ({ id, name, modifiers: [], statEffects: [], traitEffects: [], equipRequires: [], ...over }) as unknown as Item;
 const trait = (id: string, statChanges: StatChange[] = []): Trait =>
   ({ id, name: id[0].toUpperCase() + id.slice(1), statChanges, playerToggle: true });
 
@@ -26,6 +30,7 @@ const trait = (id: string, statChanges: StatChange[] = []): Trait =>
 function migrated(raw: Item[]): { items: Item[]; effects: Effect[] } {
   const world: Record<string, unknown> = JSON.parse(JSON.stringify({ items: raw }));
   migrateTimedRows(world);
+  migrateItemRows(world);
   return { items: world.items as Item[], effects: (world.effects ?? []) as Effect[] };
 }
 
@@ -309,7 +314,7 @@ describe('uses and When Empty', () => {
   it('turns one instance of a stack into a carried instance of its Becomes target, seeded with its own Uses', () => {
     const bottle = item('bottle', 'Empty Bottle', { uses: 2, whenEmpty: { kind: 'stays' } });
     const potion = item('potion', 'Potion', { uses: 1, whenEmpty: { kind: 'becomes', itemId: 'bottle' }, statEffects: [after('strength', 1, PERMANENT)] });
-    const list = [...items, bottle, potion];
+    const list = [...items, ...migrated([bottle, potion]).items];
     let play = act(start([stat('strength', 3)]), [gain('potion', 2)], list);
     play = act(play, [use(play, 'potion')], list);
     expect(instancesOf(play, 'potion').map((c) => c.quantity)).toEqual([1]);
@@ -320,7 +325,7 @@ describe('uses and When Empty', () => {
   it('keeps a hidden instance’s Becomes result hidden', () => {
     const bottle = item('bottle', 'Empty Bottle');
     const potion = item('potion', 'Potion', { uses: 1, whenEmpty: { kind: 'becomes', itemId: 'bottle' } });
-    const list = [...items, bottle, potion];
+    const list = [...items, ...migrated([bottle, potion]).items];
     const hidden: ItemInstance = { id: 'hp', item: { kind: 'item', itemId: 'potion' }, where: hero, quantity: 1, visibility: 'hidden' };
     const play = act({ ...start([]), instances: [hidden] }, [{ kind: 'use', instanceId: 'hp' }], list);
     expect(instancesOf(play, 'bottle')).toMatchObject([{ where: hero, visibility: 'hidden' }]);
@@ -353,7 +358,7 @@ describe('uses and When Empty', () => {
 
   it('fires the effects of an item with no Uses and leaves the instance as it was', () => {
     const horn = item('horn', 'War Horn', { statEffects: [after('strength', 1, PERMANENT)] });
-    const list = [...items, horn];
+    const list = [...items, ...migrated([horn]).items];
     let play = act(start([stat('strength', 3)]), [gain('horn')], list);
     const before = instancesOf(play, 'horn');
     play = act(play, [use(play, 'horn')], list);

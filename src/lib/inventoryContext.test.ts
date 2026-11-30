@@ -8,7 +8,7 @@ import { activeValues, addPreset } from './promptPresets';
 import { buildNarrationPrompt } from './turnPipeline/narrationPrompt';
 
 const item = (id: string, name: string, text: Partial<Item> = {}): Item => ({
-  id, name, statEffects: [], traitEffects: [], equipRequires: [], ...text,
+  id, name, modifiers: [], equipRequires: [], ...text,
 });
 let next = 0;
 const instance = (itemId: string, where: ItemInstanceWhere, extra: Partial<ItemInstance> = {}): ItemInstance => ({

@@ -32,7 +32,7 @@ import { startRead } from './openings';
 import type { OpeningKey } from './drawnOpening';
 import { resolveEntityText, type PlaceholderMode } from './placeholders';
 import type {
-  BodyRuntime, Entity, EntityStatValues, PersonaRef, ItemEffectLedger, Opening, OwnedTraitPicks, Placeholder, Trait, World, WorldOptionValues,
+  BodyRuntime, Entity, EntityStatValues, PersonaRef, ItemEffectLedger, ModifierLedger, Opening, OwnedTraitPicks, Placeholder, Trait, World, WorldOptionValues,
 } from '@/types';
 
 /** The authored slice the fold reads. An absent slice reads as empty, as an editor's half-built world can be. */
@@ -80,8 +80,8 @@ export interface OpeningFold {
   startingTraits: { trait: Trait; ownerId: OwnerId }[];
   /** The trait slice as play's trait state holds it. */
   traitState: TraitRuntimeState;
-  /** What the seeded Item Instances' effects applied, for the ledger, and the start log with names unresolved. */
-  itemEffects: { ledger: ItemEffectLedger; log: string[] };
+  /** What the seeded Item Instances' rows applied, for the ledgers, and the start log with names unresolved. */
+  itemEffects: { ledger: ItemEffectLedger; modifiers: ModifierLedger; log: string[] };
   /** Which Body-setting traits opened on, in order. */
   bodies: BodyRuntime;
   /** Every owner's traits, stats, items and Options after the setup picks, as the gates read them (Q12). */
@@ -137,7 +137,7 @@ export function openingFold(
   const opening = startingTraitState(authored, held, traitWorld, picks.owned, seedEntityStats(statEntities));
   let traitState = opening.state;
   // A starting equip that fails its requirement stays carried; none logs, and no script fires (Q37, Q50).
-  const settleWorld = { items: world.items ?? [], traits: traitWorld, persona: ref, entities, quietUnequips: true };
+  const settleWorld = { items: world.items ?? [], effects: world.effects, traits: traitWorld, persona: ref, entities, quietUnequips: true };
   const itemInstances = startingInstances(startWorld, ref, newId, equipRequirement({ traits: traitState, ledger: undefined }, settleWorld));
   // Seeded Item Instances apply their effects, On First Obtain included (Q59).
   const items = settleInventory(
@@ -175,8 +175,8 @@ export function openingFold(
     items: world.items ?? [],
     slots: world.slots ?? [],
     ...(world.currencies?.length ? { money: { currencies: world.currencies, placements: world.placements ?? [] } } : {}),
-    // A new game holds no Effect Copy.
-    ...(world.effects?.length ? { effects: { authored: world.effects, ledger: undefined, now: 0 } } : {}),
+    // A new game holds only the Effect Copies its starting items hold.
+    ...(world.effects?.length ? { effects: { authored: world.effects, ledger: items.modifiers, now: 0 } } : {}),
     media: sandboxMediaOf({
       list: world.worldOverview?.mediaList, overrides: {}, entities, personaId: played?.id, locations, items: world.items ?? [],
       itemInstances: playWorld.itemInstances ?? [], music: world.worldOverview?.bgm, gate: () => gate,
@@ -184,7 +184,7 @@ export function openingFold(
   };
   const startingTraits = [...held.map((trait) => ({ trait, ownerId: null })), ...opening.appliedRows];
   const gate = traitGateInput(traitState, playWorld);
-  return { state, entityStats, startingTraits, traitState, itemEffects: { ledger: items.ledger, log: items.log }, bodies: items.bodies, gate };
+  return { state, entityStats, startingTraits, traitState, itemEffects: { ledger: items.ledger, modifiers: items.modifiers, log: items.log }, bodies: items.bodies, gate };
 }
 
 /** The `SandboxState` of turn one. */

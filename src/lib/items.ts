@@ -2,19 +2,18 @@ import { remintScopedPlaceholders } from '@/lib/placeholderHomes';
 import { remapPlaceholderIds, remintPlaceholdersDeep } from '@/lib/placeholders';
 import { randomUUID } from '@/lib/uuid';
 import { isAlwaysOn } from '@/lib/traitEffects';
-import type { Item, ItemInstance, ItemInstanceState, ItemRequirement, ItemWhenEmpty, Placement, PlacementWhere, RuntimeItem, Slot, SlotRule, Trait } from '@/types';
+import type { Item, ItemInstance, ItemTiming, ItemInstanceState, ItemRequirement, ItemWhenEmpty, Placement, PlacementWhere, RuntimeItem, Slot, SlotRule, Trait } from '@/types';
 
 /** A new item with every list empty. */
 export const blankItem = (id: string, name = 'New Item'): Item =>
-  ({ id, name, statEffects: [], traitEffects: [], equipRequires: [] });
+  ({ id, name, modifiers: [], equipRequires: [] });
 
 /** Uses 2 or more rule stacking out, since each instance counts its own; otherwise stacking is on unless switched off. */
 export const itemStackable = (item: Item): boolean => (item.uses === undefined || item.uses <= 1) && item.stackable !== false;
 
 /** Use applies to it: it has Uses, After Use effects or a When Used script (Q20). */
 export const itemUsable = (item: Item): boolean => item.uses !== undefined
-  || item.statEffects.some((row) => row.timing === 'used') || item.traitEffects.some((row) => row.timing === 'used')
-  || !!item.effectApplies?.length || !!item.scripts?.some((script) => script.timing === 'used');
+  || item.modifiers.some((row) => row.when === 'used') || !!item.scripts?.some((script) => script.timing === 'used');
 
 /** The uses an Item Instance of `item` has left: full when it records none. Undefined when the item has no Uses. */
 export const usesLeft = (instance: Pick<ItemInstance, 'state'>, item: Pick<Item, 'uses'> | undefined): number | undefined =>
@@ -86,6 +85,11 @@ export function foldSighting(seen: SourceSighting, next: SourceSighting): void {
   if (!next.hidden) seen.unidentified = seen.hidden ? next.unidentified : seen.unidentified && next.unidentified;
   seen.hidden &&= next.hidden;
 }
+
+/** How the editor and Formaquestion name each When of an item row. */
+export const ITEM_WHEN_LABEL: Record<ItemTiming, string> = {
+  equipped: 'While Equipped', owned: 'While Owned', firstObtain: 'On First Obtain', used: 'After Use',
+};
 
 /** How the editor and Formaquestion name each When Empty outcome. */
 export const WHEN_EMPTY_LABEL: Record<ItemWhenEmpty['kind'], string> = {
@@ -167,8 +171,7 @@ export function parseItems(raw: unknown): Item[] {
     return {
       ...item,
       name: typeof item.name === 'string' ? item.name : '',
-      statEffects: listOf(item.statEffects),
-      traitEffects: listOf(item.traitEffects),
+      modifiers: listOf(item.modifiers),
       equipRequires: listOf(item.equipRequires),
       ...(rule && { slotRule: rule }),
     };
@@ -227,7 +230,7 @@ export function duplicateItem(items: readonly Item[], id: string): { items: Item
 /** Fresh ids for what a copied item owns: its effect rows and its own placeholders, its chips re-aimed at them. */
 export function remintItemCopy(copy: Item): Item {
   const fresh = <T extends { id: string }>(rows: T[]) => rows.map((row) => ({ ...row, id: randomUUID() }));
-  const next: Item = { ...copy, statEffects: fresh(copy.statEffects), traitEffects: fresh(copy.traitEffects) };
+  const next: Item = { ...copy, modifiers: fresh(copy.modifiers) };
   if (!next.placeholders?.length) return next;
   const { placeholders, idMap } = remintScopedPlaceholders(next.placeholders);
   return mapItemChips({ ...next, placeholders }, (text) => remapPlaceholderIds(text, idMap));

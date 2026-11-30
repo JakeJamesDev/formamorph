@@ -108,7 +108,7 @@ describe('openingStateOf', () => {
   });
 
   it("carries the seeded Item Instances, with the played Persona entity's placements on the player", () => {
-    const lamp = { id: 'lamp', name: 'Lamp', statEffects: [], traitEffects: [], equipRequires: [] };
+    const lamp = { id: 'lamp', name: 'Lamp', modifiers: [], equipRequires: [] };
     const state = openingStateOf({
       ...world,
       items: [lamp],
@@ -124,9 +124,9 @@ describe('openingStateOf', () => {
   });
   it("puts the seeded Item Instances' effects in place on the first turn, On First Obtain included (Q59)", () => {
     const row = (id: string, statId: string, amount: number, timing: 'owned' | 'firstObtain', facet: 'value' | 'max' = 'value') =>
-      ({ id, statId, amount, timing, facet, op: 'add' as const });
-    const ledger = { id: 'ledger', name: 'Ledger', statEffects: [row('r1', 'stock', 2, 'owned')], traitEffects: [], equipRequires: [] };
-    const charm = { id: 'charm', name: 'Charm', statEffects: [row('r2', 'vigor', 5, 'firstObtain', 'max'), row('r3', 'vigor', 1, 'firstObtain')], traitEffects: [], equipRequires: [] };
+      ({ id, kind: 'stat' as const, statId, amount, when: timing, facet });
+    const ledger = { id: 'ledger', name: 'Ledger', modifiers: [row('r1', 'stock', 2, 'owned')], equipRequires: [] };
+    const charm = { id: 'charm', name: 'Charm', modifiers: [row('r2', 'vigor', 5, 'firstObtain', 'max'), row('r3', 'vigor', 1, 'firstObtain')], equipRequires: [] };
     const fold = openingFold({
       ...world,
       items: [ledger, charm],
@@ -145,7 +145,7 @@ describe('openingStateOf', () => {
 
 describe('openingFold — Equipped placements', () => {
   const gear = (id: string, slotId: string, over: Partial<Item> = {}): Item =>
-    ({ id, name: id, slotRule: { mode: 'either', slotIds: [slotId] }, statEffects: [], traitEffects: [], equipRequires: [], ...over });
+    ({ id, name: id, slotRule: { mode: 'either', slotIds: [slotId] }, modifiers: [], equipRequires: [], ...over });
   const place = (id: string, where: Placement['where'], itemId: string, over: Partial<Placement> = {}): Placement =>
     ({ id, where, quantity: 1, equipped: true, source: { kind: 'item', itemId }, ...over });
   const you = { kind: 'you' } as const;
@@ -187,7 +187,7 @@ describe('openingFold — Equipped placements', () => {
   });
 
   it("applies While Equipped effects on the first turn, and an Equipped item's state is the one scripts read", () => {
-    const helm = gear('helm', 'head', { statEffects: [{ id: 'r', statId: 'stock', facet: 'value', timing: 'equipped', amount: 2, op: 'add' }] });
+    const helm = gear('helm', 'head', { modifiers: [{ id: 'r', kind: 'stat', statId: 'stock', facet: 'value', when: 'equipped', amount: 2 }] });
     const fold = openingFold({ ...kit, items: [helm], placements: [place('p1', you, 'helm')] }, undefined, { ref: { source: 'world', entityId: 'albus' } });
     // Albus's Stock 4 + the equipped helm's 2.
     expect(valueOf(fold.entityStats.albus, 'stock')).toBe(6);
@@ -219,7 +219,7 @@ describe('openingFold — Equipped placements', () => {
 
   it("unequips a starting item another one's effect leaves short of its requirement, with no log line (Q50)", () => {
     // The sword needs Stock 4, which Albus has until the helm's While Equipped -2 applies.
-    const helm = gear('helm', 'head', { statEffects: [{ id: 'r', statId: 'stock', facet: 'value', timing: 'equipped', amount: -2, op: 'add' }] });
+    const helm = gear('helm', 'head', { modifiers: [{ id: 'r', kind: 'stat', statId: 'stock', facet: 'value', when: 'equipped', amount: -2 }] });
     const sword = gear('sword', 'hand', { equipRequires: [{ all: [{ kind: 'stat', id: 'stock', operator: '>=', value: 4, unit: 'raw' }] }] });
     const fold = openingFold({
       ...kit, items: [helm, sword], placements: [place('p1', you, 'sword'), place('p2', you, 'helm')],
@@ -252,7 +252,7 @@ describe('openingFold — Equipped placements', () => {
 });
 
 describe('openingFold — Option Starting Items', () => {
-  const potion: Item = { id: 'potion', name: 'Potion', statEffects: [], traitEffects: [], equipRequires: [] };
+  const potion: Item = { id: 'potion', name: 'Potion', modifiers: [], equipRequires: [] };
   const give = (id: string, quantity: number, where: Placement['where'] = { kind: 'you' }): Placement =>
     ({ id, where, quantity, source: { kind: 'item', itemId: 'potion' } });
   const supplies: WorldOption = {

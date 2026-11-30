@@ -296,8 +296,8 @@ describe('reference-integrity rules', () => {
   it('flags an item that becomes a deleted item when used up, and quiets when the target exists or Uses is blank', () => {
     const becomes = (itemId: string, uses?: number) => base({
       items: [
-        { id: 'potion', name: 'Potion', statEffects: [], traitEffects: [], equipRequires: [], uses, whenEmpty: { kind: 'becomes', itemId } },
-        { id: 'bottle', name: 'Empty Bottle', statEffects: [], traitEffects: [], equipRequires: [] },
+        { id: 'potion', name: 'Potion', modifiers: [], equipRequires: [], uses, whenEmpty: { kind: 'becomes', itemId } },
+        { id: 'bottle', name: 'Empty Bottle', modifiers: [], equipRequires: [] },
       ],
     });
     const found = only(becomes('gone', 1), 'item-becomes-missing-item');
@@ -4879,7 +4879,7 @@ describe('dictionary visibility rules', () => {
 
   it('leaves a disabled entry alone when an item script switches it on', () => {
     const relic: Item = {
-      id: 'i1', name: 'Relic', statEffects: [], traitEffects: [], equipRequires: [],
+      id: 'i1', name: 'Relic', modifiers: [], equipRequires: [],
       scripts: [{ id: 'is1', timing: 'gained', code: 'dictionaries.Book.entries.Herbs.enabled = true;' }],
     };
     expect(flaggedIds(base({ dictionaries: [herbs()], items: [relic] }))).toEqual([]);

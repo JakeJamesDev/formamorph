@@ -18,4 +18,5 @@ export const WORLD_TYPE_DECISIONS: readonly WorldTypeDecision[] = [
   { hash: '56c338cf4d7e38fe', decision: 'additive', note: 'Each Turn: an Effect gains the optional `scripts`, and a script timing gains `eachTurn`.' },
   { hash: '21ccfc5b84edbdf6', decision: 'additive', note: 'Effect groups: the world gains `effectGroups`, and an Effect gains the optional `groupId` and `order`.' },
   { hash: '19b479beecfa0992', decision: 'additive', note: 'Effect power: a duration gains `instant`, an Effect gains the optional `perSource`, and an After Use Effect row gains the optional `power`.' },
+  { hash: '69dead9ec2ccce7a', decision: 'format', format: 15, note: 'Item rows: `statEffects`, `traitEffects` and `effectApplies` become one `modifiers` list of rows under a When.' },
 ];

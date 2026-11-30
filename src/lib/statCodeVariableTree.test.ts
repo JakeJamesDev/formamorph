@@ -60,7 +60,7 @@ const world = {
     ],
   }] as Dictionary[],
   items: [{
-    id: 'lamp', name: 'Brass Lamp', placeholders: [ph('l-glow', 'Glow', ['dim'])], statEffects: [], traitEffects: [], equipRequires: [],
+    id: 'lamp', name: 'Brass Lamp', placeholders: [ph('l-glow', 'Glow', ['dim'])], modifiers: [], equipRequires: [],
   }] as Item[],
 };
 

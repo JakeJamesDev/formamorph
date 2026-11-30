@@ -7,7 +7,7 @@ import { presentEntityIds } from '@/lib/entityPresence';
 import type { Entity, Item, ItemInstance, Placement, PlacementWhere } from '@/types';
 
 const item = (id: string, over: Partial<Item> = {}): Item =>
-  ({ id, name: id, statEffects: [], traitEffects: [], equipRequires: [], ...over });
+  ({ id, name: id, modifiers: [], equipRequires: [], ...over });
 let n = 0;
 const place = (itemId: string, where: PlacementWhere, quantity = 1, hidden?: boolean): Placement =>
   ({ id: `p${n++}`, where, quantity, ...(hidden && { hidden }), source: { kind: 'item', itemId } });
@@ -102,8 +102,8 @@ describe('instancesAt', () => {
 });
 
 describe('statEffectItems', () => {
-  const boost = { id: 's', statId: 'hp', facet: 'value', timing: 'equipped', amount: 1, op: 'add' } as const;
-  const effectItems = ['mine', 'held', 'floor', 'secret', 'away', 'elsewhere'].map((id) => item(id, { statEffects: [boost] }));
+  const boost = { id: 's', kind: 'stat', statId: 'hp', facet: 'value', when: 'equipped', amount: 1 } as const;
+  const effectItems = ['mine', 'held', 'floor', 'secret', 'away', 'elsewhere'].map((id) => item(id, { modifiers: [boost] }));
   const scene = { locationId: 'cellar', entityIds: ['bram'] };
   const of = (itemId: string, where: ItemInstance['where'], over: Partial<ItemInstance> = {}) =>
     instance(itemId, { item: { kind: 'item', itemId }, where, ...over });

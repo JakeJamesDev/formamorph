@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { migrateTimedRows } from './timedRowMigration';
+import { migrateItemRows } from './itemRowMigration';
 import { settleModifiers } from './modifierSettle';
 import { seedStatBases } from './traitRuntime';
 import { bundledWorldIds, bundledWorldText } from '@/test/bundledWorldFiles';
@@ -8,19 +9,19 @@ import type { PlayerStat, World } from '@/types';
 const worlds = bundledWorldIds().map((id) => [id, JSON.parse(bundledWorldText(id)) as World] as const);
 
 describe.each(worlds)('the bundled %s world', (_id, world) => {
-  it('stores its items in the migrated shape: no row carries a duration, and migration changes nothing', () => {
-    const rows = (world.items ?? []).flatMap((item) => [...item.statEffects, ...item.traitEffects]);
-    expect(rows.filter((row) => 'duration' in row)).toEqual([]);
-    // The timed-row step is the only one that touches items and Effects; the full migrateWorld reads the images too.
+  it('stores its items in the migrated shape, and migration changes nothing', () => {
+    expect((world.items ?? []).filter((item) => !Array.isArray(item.modifiers))).toEqual([]);
+    // The timed-row and item-row steps are the only ones that touch items and Effects; the full migrateWorld reads the images too.
     const slice: Record<string, unknown> = structuredClone({ items: world.items, effects: world.effects });
     migrateTimedRows(slice);
+    migrateItemRows(slice);
     expect(slice).toEqual({ items: world.items, effects: world.effects });
   });
 
   it('applies only Effects it has, whose rows name its own stats and traits', () => {
     const text = JSON.stringify(world);
     const effectIds = new Set((world.effects ?? []).map((effect) => effect.id));
-    const applied = (world.items ?? []).flatMap((item) => item.effectApplies ?? []).map((row) => row.effectId);
+    const applied = (world.items ?? []).flatMap((item) => item.modifiers.flatMap((row) => (row.kind === 'effect' ? [row.effectId] : [])));
     expect(applied.filter((id) => !effectIds.has(id))).toEqual([]);
     const statIds = new Set((world.stats ?? []).map((stat) => stat.id));
     for (const effect of world.effects ?? []) {
@@ -34,12 +35,13 @@ describe.each(worlds)('the bundled %s world', (_id, world) => {
 describe('the emberwatch items that applied timed rows', () => {
   const world = worlds.find(([id]) => id === 'emberwatch')![1];
   const item = (name: string) => world.items!.find((candidate) => candidate.name === name)!;
+  const applied = (name: string) => item(name).modifiers.flatMap((row) => (row.kind === 'effect' ? [row.effectId] : []))[0];
   const hero = () => ({ hero: seedStatBases((world.stats ?? []).map((stat) => ({ ...stat, value: stat.min })) as PlayerStat[]) });
 
   it.each([['Ember Ash Tea', 'faith', 3, 8], ['Grave Chill Salve', 'health', 2, 24]] as const)(
     '%s still raises %s regen by %i for %i hours',
     (name, statId, amount, hours) => {
-      const applications = item(name).effectApplies!.map((row) => ({ holderId: 'hero', effectId: row.effectId }));
+      const applications = item(name).modifiers.flatMap((row) => (row.kind === 'effect' ? [{ holderId: 'hero', effectId: row.effectId }] : []));
       const used = settleModifiers({ ledger: undefined, entityStats: hero(), now: 0, applications }, world, () => []);
       const regen = (stats: typeof used.entityStats) => stats.hero.find((stat) => stat.id === statId)!.modifierDelta?.regen ?? 0;
       expect(regen(used.entityStats)).toBe(amount);
@@ -50,7 +52,7 @@ describe('the emberwatch items that applied timed rows', () => {
   );
 
   it("still grants Maelis's Ward Scroll trait for eight hours", () => {
-    const [ward] = world.effects!.filter((effect) => effect.id === item("Maelis's Ward Scroll").effectApplies![0].effectId);
+    const [ward] = world.effects!.filter((effect) => effect.id === applied("Maelis's Ward Scroll"));
     expect(ward).toMatchObject({ duration: { kind: 'time', hours: 8 }, traitRows: [{ traitId: 'b9a0e391-0b61-5a06-bff1-79949753d8a8' }] });
   });
 });

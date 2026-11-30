@@ -102,7 +102,7 @@ describe('the At Game Start timing', () => {
   });
 
   it("reads an Equipped placement's Item Instance as equipped, in its slot", async () => {
-    const helm = { id: 'helm', name: 'Helm', slotRule: { mode: 'either' as const, slotIds: ['head'] }, statEffects: [], traitEffects: [], equipRequires: [] };
+    const helm = { id: 'helm', name: 'Helm', slotRule: { mode: 'either' as const, slotIds: ['head'] }, modifiers: [], equipRequires: [] };
     const slots = [{ id: 'head', name: 'Head' }];
     const { state } = openingFold({
       items: [helm], slots, bodies: [bodyFixture({ id: 'humanoid', name: 'Humanoid', entries: [{ slotId: 'head' }] })],

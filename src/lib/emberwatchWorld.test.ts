@@ -449,8 +449,11 @@ describe('the Emberwatch items', () => {
     for (const item of items) {
       for (const slotId of item.slotRule?.slotIds ?? []) expect(slotIds).toContain(slotId);
       if (item.currencyId !== undefined) expect((world.currencies ?? []).map((currency) => currency.id)).toContain(item.currencyId);
-      for (const row of item.statEffects) expect(statIds).toContain(row.statId);
-      for (const row of item.traitEffects) expect(traitIds).toContain(row.traitId);
+      for (const row of item.modifiers) {
+        if (row.kind === 'stat') expect(statIds).toContain(row.statId);
+        if (row.kind === 'trait') expect(traitIds).toContain(row.traitId);
+        if (row.kind === 'effect') expect((world.effects ?? []).map((effect) => effect.id)).toContain(row.effectId);
+      }
       for (const row of item.equipRequires) for (const condition of row.all) expect(traitIds).toContain(condition.id);
     }
     const placed = new Set([...world.entities, ...world.locations].map((owner) => owner.id));

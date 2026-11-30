@@ -22,7 +22,7 @@ vi.mock('@/contexts/GameDataContext', () => {
     worldOverview: overview, updateWorldOverview: () => {}, updateEntity: () => {}, updateLocation: () => {},
     entities, locations, stats: [] as Stat[], statGroups: [], traits: [] as Trait[], traitGroups: [],
     dictionaries: [] as Dictionary[], placeholders: [] as Placeholder[],
-    items: [{ id: 'copper', name: 'Copper', statEffects: [], traitEffects: [], equipRequires: [] }],
+    items: [{ id: 'copper', name: 'Copper', modifiers: [], equipRequires: [] }],
     placements: [{ id: 'p1', where: { kind: 'entity', id: 'ent1' }, quantity: 2, source: { kind: 'item', itemId: 'copper' } }],
     currencies: [{ id: 'coin', name: 'Coin', backing: { kind: 'items', items: [{ itemId: 'copper', worth: 1 }] } }],
   });

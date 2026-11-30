@@ -20,13 +20,13 @@ vi.mock('react-toastify', () => ({
 const stat = (id: string, name: string): PlayerStat =>
   ({ id, name, type: 'number', description: '', min: 0, max: 100000, value: 0, regen: 0, descriptors: [] });
 const item = (id: string, name: string, over: Partial<Item> = {}): Item =>
-  ({ id, name, stackable: false, statEffects: [], traitEffects: [], equipRequires: [], scripts: [], ...over });
+  ({ id, name, stackable: false, modifiers: [], equipRequires: [], scripts: [], ...over });
 const script = (id: string, timing: Script['timing'], code: string): Script => ({ id, timing, code });
 const toggle = (id: string, name: string): Trait => ({ id, name, statChanges: [], playerToggle: true });
 
 const sworn: Trait = { id: 'sworn', name: 'Sworn', statChanges: [] };
 const ash: Entity = { id: 'ash', name: 'Ash', persona: true, personaOnly: true, traits: [sworn] };
-const charm = (over: Partial<Item> = {}) => item('charm', 'Charm', { traitEffects: [{ id: 'grant', traitId: 'sworn', timing: 'owned' }], ...over });
+const charm = (over: Partial<Item> = {}) => item('charm', 'Charm', { modifiers: [{ id: 'grant', kind: 'trait', traitId: 'sworn', when: 'owned' }], ...over });
 
 /** Lever gives the Charm, the Charm grants Sworn, and Sworn's switch-on takes the Charm back, which switches Sworn off,
  *  which gives it again. The brake sits past the total: an unguarded loop never yields, and would hang the test run. */
