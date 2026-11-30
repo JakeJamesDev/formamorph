@@ -41,7 +41,6 @@ const LocationTree = ({ selectedId, onSelect, collapse }: {
       if (next !== locations) setLocations(next);
     },
     rowSpec: (node) => ({
-      // Every location can hold children, so non-parents reserve the chevron slot for alignment.
       lead: parentIds.has(node.id) ? 'chevron' : 'none',
       collapseLabels: ['Expand sub-locations', 'Collapse sub-locations'],
       label: <PlaceholderText text={node.location.name} placeholders={placeholders} />,

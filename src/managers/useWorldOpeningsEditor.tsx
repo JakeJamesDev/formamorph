@@ -203,7 +203,6 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
                 icon={<Icon className="h-4 w-4 shrink-0" aria-hidden />}
                 label={name}
                 guides={guidesOf.get(row.key)}
-                className={row.parent ? undefined : 'cursor-default hover:bg-transparent'}
                 testId="openings-context-row"
               />
             );
