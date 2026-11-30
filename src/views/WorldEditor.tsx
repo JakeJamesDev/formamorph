@@ -5,6 +5,7 @@ import { useWorldHistoryMoves } from '@/contexts/worldRecorder';
 import { useHistoryChords } from '@/components/editor/useHistoryChords';
 import { DevEditorPrompts } from '@/components/editor/DevEditorPrompts';
 import { HistoryPill } from '@/components/editor/HistoryPill';
+import { EditorRowDeselectProvider } from '@/components/EditorRow';
 import { useDevRoute } from '@/lib/devRouter';
 import { useSurfaceTab } from '@/components/ui/surface';
 import { isSurfaceTarget, routeText, TARGET_ATTRIBUTE, targetAttribute, type TargetAttribute } from '@/lib/surface/surfaceTargets';
@@ -1298,7 +1299,7 @@ const WorldEditorInner = ({
   const listContent = (
     <>
       {activeTab === "overview" && <WorldOverviewManager />}
-      {listEditorParts?.list}
+      <EditorRowDeselectProvider value={listEditorParts?.onBack ?? null}>{listEditorParts?.list}</EditorRowDeselectProvider>
       {removeWorldTraitDialog}
       {removeWorldStatDialog}
       {removeItemDialog}

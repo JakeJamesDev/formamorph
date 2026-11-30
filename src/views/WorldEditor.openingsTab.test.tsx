@@ -137,17 +137,18 @@ describe('the World Editor Openings tab', () => {
   it.each([
     ['location', 'Black Fen', 'map-pin'],
     ['folder', 'River Folk', 'folder'],
-  ])('draws a %s context row as a divider header with its icon, which only folds', async (_kind, name, icon) => {
+  ])('draws a %s context row as a divider header with its icon, which folds on a click anywhere', async (_kind, name, icon) => {
     await openOpeningsTab();
     const context = () => within(pane('editor-list')).getByText(name).closest<HTMLElement>('[data-testid="openings-context-row"]')!;
     expectDividerRow(context(), name, icon);
     expect(context().textContent).toBe(name);
     expect(context().querySelector('.opacity-60, .opacity-70')).toBeNull();
-    expect(context()).not.toHaveClass('cursor-pointer');
     const held = selectedOwner();
     const shown = listRows().length;
     fireEvent.click(context());
     expect(selectedOwner()).toBe(held);
+    expect(listRows().length).toBeLessThan(shown);
+    fireEvent.click(within(context()).getByText(name));
     expect(listRows()).toHaveLength(shown);
     fireEvent.click(within(context()).getByRole('button', { name: `Collapse ${name}` }));
     expect(selectedOwner()).toBe(held);
@@ -160,6 +161,16 @@ describe('the World Editor Openings tab', () => {
     expect(paneHeading()).toBe('Old Mill');
     expect(paneCards()).toHaveLength(1);
     expect(pane('editor-detail')).toHaveTextContent("Isn't a starting location, so its openings never come up");
+  });
+
+  it('deselects the selected owner when its row is clicked again, falling back to the World', async () => {
+    await openOpeningsTab();
+    const fallback = selectedOwner();
+    selectOwner('Old Mill');
+    expect(selectedOwner()).toBe('Old Mill');
+    selectOwner('Old Mill');
+    expect(selectedOwner()).toBe(fallback);
+    expect(paneHeading()).not.toBe('Old Mill');
   });
 
   it('adds a blank opening to the selected owner, This World included', async () => {

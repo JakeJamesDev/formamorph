@@ -1,11 +1,42 @@
 import { render, fireEvent, cleanup, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { EditorRow, EditorRowList, TREE_INDENT } from './EditorRow';
+import { EditorRow, EditorRowDeselectProvider, EditorRowList, TREE_INDENT } from './EditorRow';
 
 afterEach(cleanup);
 
 describe('EditorRow', () => {
+  it.each([
+    ['the row body', () => screen.getByText('Vigor')],
+    ['its selection label', () => screen.getByRole('button', { name: 'Select Vigor' })],
+  ])('deselects inside a list that can clear its selection when %s of the selected row is clicked', (_where, target) => {
+    const onSelect = vi.fn();
+    const deselect = vi.fn();
+    const { rerender } = render(
+      <EditorRowDeselectProvider value={deselect}>
+        <EditorRow selected onSelect={onSelect} label="Vigor" selectionLabel="Select Vigor" />
+      </EditorRowDeselectProvider>,
+    );
+    fireEvent.click(target());
+    expect(deselect).toHaveBeenCalledTimes(1);
+    expect(onSelect).not.toHaveBeenCalled();
+    rerender(
+      <EditorRowDeselectProvider value={deselect}>
+        <EditorRow selected={false} onSelect={onSelect} label="Vigor" selectionLabel="Select Vigor" />
+      </EditorRowDeselectProvider>,
+    );
+    fireEvent.click(target());
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(deselect).toHaveBeenCalledTimes(1);
+  });
+
+  it('selects again when a selected row is clicked outside a list that can clear its selection', () => {
+    const onSelect = vi.fn();
+    render(<EditorRow selected onSelect={onSelect} label="Vigor" />);
+    fireEvent.click(screen.getByText('Vigor'));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+
   it('selects when the row body is clicked', () => {
     const onSelect = vi.fn();
     render(<EditorRow selected={false} onSelect={onSelect} label="Vigor" />);

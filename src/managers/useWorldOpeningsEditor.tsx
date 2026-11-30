@@ -184,12 +184,17 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
             const Icon = row.context === 'location' ? LocationIcon : GroupIcon;
             const name = label(row.name) || (row.context === 'location' ? 'Unnamed Location' : 'Unnamed Folder');
             return (
-              // Context only: a parent that holds no listed owner. It never selects, but it folds.
+              // Context only: a parent that holds no listed owner. It never selects; a click anywhere folds it.
               <div
                 key={row.key}
                 data-testid="openings-context-row"
-                className={cn(DIVIDER_ROW, 'flex items-center gap-1 text-muted-foreground')}
+                className={cn(
+                  DIVIDER_ROW,
+                  'flex items-center gap-1 text-muted-foreground',
+                  row.parent && 'cursor-pointer rounded-md transition-colors hover:bg-secondary',
+                )}
                 style={{ paddingLeft: treeRowPaddingLeft(row.depth) }}
+                onClick={row.parent ? () => toggleFold(row.key) : undefined}
               >
                 {row.parent ? (
                   <button

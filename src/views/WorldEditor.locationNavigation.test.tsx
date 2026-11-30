@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { selectRowOf } from '@/test/selectRow';
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { asMobile, benchEditorWorld, clickFlask, openEditorTab, renderWorldEditorBench, searchWorldField } from '@/test/worldEditorBench';
 import type { World } from '@/types';
@@ -73,7 +74,7 @@ const treeRow = (name: string) => {
 const selectLocation = async (name = 'The Veilwood') => {
   // The rail or, on mobile, the Sections bar; either one may still be mounting.
   await waitFor(() => openEditorTab(/^Locations/));
-  fireEvent.click(treeRow(name));
+  selectRowOf(treeRow(name));
   await screen.findByRole('tablist', { name: 'Location Fields' });
 };
 

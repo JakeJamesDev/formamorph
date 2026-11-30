@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { selectRowOf } from '@/test/selectRow';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { benchEditorWorld, openEditorTab, renderWorldEditorBench, shownEditorTab } from '@/test/worldEditorBench';
 import { frames } from '@/test/landing';
@@ -76,7 +77,7 @@ const rowKey = (label: string) => tree!.getVisible(new Set()).find((row) => {
 })!.id;
 
 const openScripts = () => openEditorTab(/^Scripts/);
-const selectRow = (label: string) => fireEvent.click(screen.getAllByText(label).find((el) => !el.closest('[role="group"]'))!);
+const selectRow = (label: string) => selectRowOf(screen.getAllByText(label).find((el) => !el.closest('[role="group"]'))!);
 const codeBox = (label: string) => screen.getByRole('textbox', { name: `Code ${label}` }) as HTMLTextAreaElement;
 
 beforeEach(() => {

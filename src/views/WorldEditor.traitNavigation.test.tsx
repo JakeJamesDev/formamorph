@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { selectRowOf } from '@/test/selectRow';
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { benchEditorWorld, clickFlask, renderWorldEditorBench, searchWorldField } from '@/test/worldEditorBench';
 import type { World } from '@/types';
@@ -70,7 +71,7 @@ const openPanelTab = (name: string) => fireEvent.mouseDown(panelTab(name));
 /** Select the trait from the Traits list, the way an author reaches its panel. */
 const selectTrait = async (name = 'Sedge-Born') => {
   fireEvent.mouseDown(await screen.findByRole('tab', { name: /Traits/ }));
-  fireEvent.click(screen.getByText(name));
+  selectRowOf(screen.getByText(name));
   await screen.findByRole('tablist', { name: 'Trait Fields' });
 };
 

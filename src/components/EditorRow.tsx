@@ -1,4 +1,4 @@
-import { forwardRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
+import { createContext, forwardRef, useContext, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { GripVertical, ChevronRight, ChevronDown, FolderOpen } from 'lucide-react';
 import { GroupIcon } from '@/lib/elementIcons';
 import { Button } from '@/components/ui/button';
@@ -104,6 +104,10 @@ export interface EditorRowProps {
   className?: string;
 }
 
+/** Clears a list's selection. Provided around a list-detail list, so a click on its selected row deselects it. */
+const EditorRowDeselect = createContext<(() => void) | null>(null);
+export const EditorRowDeselectProvider = EditorRowDeselect.Provider;
+
 /**
  * One row of a World Editor list: grip, optional chevron and enabled toggle, a label, optional trailing
  * meta, and icon actions. Every list and tree in the editor draws through this, so spacing, truncation,
@@ -139,11 +143,17 @@ export function EditorRow({
   // Selected rows sit on the primary fill, so their chrome has to invert with them.
   const chrome = selected ? 'text-primary-foreground' : 'text-muted-foreground';
   const labelLook = heading ? DIVIDER_LABEL : 'flex-grow';
+  const deselect = useContext(EditorRowDeselect);
+  const press = (e: { stopPropagation: () => void }) => {
+    e.stopPropagation();
+    if (selected && deselect) deselect();
+    else onSelect();
+  };
   return (
     <div
       ref={setNodeRef}
       style={depth ? { ...style, paddingLeft: treeRowPaddingLeft(depth) } : style}
-      onClick={(e) => { e.stopPropagation(); onSelect(); }}
+      onClick={press}
       // Marks the row for anything that has to bring the selection on screen without owning the list —
       // the find bar selects an item in a tree it never rendered.
       data-editor-row-selected={selected || undefined}
@@ -222,7 +232,7 @@ export function EditorRow({
         <button
           type="button"
           aria-label={selectionLabel}
-          onClick={(e) => { e.stopPropagation(); onSelect(); }}
+          onClick={press}
           className={cn(
             'min-w-0 truncate rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
             labelLook,

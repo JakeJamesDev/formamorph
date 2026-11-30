@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { selectRowOf } from '@/test/selectRow';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import DictionaryEditorModal from './DictionaryEditorModal';
 import { SettingsProvider } from '@/contexts/SettingsContext';
@@ -67,7 +68,7 @@ const openPanelTab = (name: string) => fireEvent.mouseDown(panelTab(name));
 /** The list half of the split: the entry tree and its + row. */
 const entryList = () => document.querySelector('[data-list-detail]')!.children[0] as HTMLElement;
 
-const selectEntry = (name: string) => fireEvent.click(within(entryList()).getByText(name));
+const selectEntry = (name: string) => selectRowOf(within(entryList()).getByText(name));
 
 describe('the library dictionary editor’s entry panel', () => {
   it('offers the same two tabs, opening on Details', () => {

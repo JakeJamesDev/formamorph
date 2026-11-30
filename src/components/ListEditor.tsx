@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { ListDetail } from '@/components/ui/list-detail';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useListEditor, type ListEditorAdapter } from '@/components/listEditorHooks';
+import { EditorRowDeselectProvider } from '@/components/EditorRow';
 
 /** Side by side splits the pane into list and detail; stacked pushes the detail over the list. */
 export type ListEditorLayout = 'sideBySide' | 'stacked';
@@ -35,11 +36,13 @@ export function ListEditor({ adapter, layout, selectedId, onSelect, backLabel, t
       list={
         <div className="flex h-full min-h-0 flex-col">
           {parts.toolbar('p-2 pb-0', { children: toolbarChildren })}
-          {parts.ownsSlot ? <div className="min-h-0 flex-1">{parts.list}</div> : (
-            <ScrollArea className="min-h-0 flex-1">
-              <div className="p-2">{parts.list}</div>
-            </ScrollArea>
-          )}
+          <EditorRowDeselectProvider value={parts.onBack}>
+            {parts.ownsSlot ? <div className="min-h-0 flex-1">{parts.list}</div> : (
+              <ScrollArea className="min-h-0 flex-1">
+                <div className="p-2">{parts.list}</div>
+              </ScrollArea>
+            )}
+          </EditorRowDeselectProvider>
         </div>
       }
       detail={detailHeader ? <>{detailHeader}{parts.detail}</> : parts.detail}
