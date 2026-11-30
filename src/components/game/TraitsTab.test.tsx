@@ -284,10 +284,10 @@ describe('the traits tab keeps how the player left it', () => {
   it('keeps a revealed stat-change list open', () => {
     const view = renderTraits(TRAITS, GROUPS, ['t-strong']);
     fireEvent.click(screen.getByRole('button', { name: /Strong Back/ }));
-    expect(screen.getByText(/Vigor/)).toHaveTextContent('Vigor: +10');
+    expect(screen.getByText(/Vigor/)).toHaveTextContent('Vigor +10');
 
     leaveAndReturn(view);
-    expect(screen.getByText(/Vigor/)).toHaveTextContent('Vigor: +10');
+    expect(screen.getByText(/Vigor/)).toHaveTextContent('Vigor +10');
   });
 
   it('keeps the fold across a page change while the section list stays the same', () => {
@@ -859,7 +859,7 @@ describe('a trait row reveals what it does', () => {
     expect(screen.queryByText(/\+10/)).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: /Strong Back/ }));
-    expect(screen.getByText(/Vigor/)).toHaveTextContent('Vigor: +10');
+    expect(screen.getByText(/Vigor/)).toHaveTextContent('Vigor +10');
   });
 
   it("reads an entity's trait changes against its own stats first, then the global stats, played or not (Q30)", () => {
@@ -880,14 +880,14 @@ describe('a trait row reveals what it does', () => {
     const { unmount } = owned(false);
     fireEvent.click(screen.getByRole('button', { name: /Dwarf/ }));
     // Unplayed, the row Hesk doesn't own still reaches the global Vigor, and her own Health keeps its id.
-    expect(screen.getByText(/Health:/)).toHaveTextContent('Health: +10 (max)');
-    expect(screen.getByText(/Vigor:/)).toHaveTextContent('Vigor: +3');
+    expect(screen.getByText(/Max Health/)).toHaveTextContent('Max Health +10');
+    expect(screen.getByText(/^Vigor/)).toHaveTextContent('Vigor +3');
     unmount();
 
     owned(true);
     fireEvent.click(screen.getByRole('button', { name: /Dwarf/ }));
-    expect(screen.getByText(/Health:/)).toHaveTextContent('Health: +10 (max)');
-    expect(screen.getByText(/Vigor:/)).toHaveTextContent('Vigor: +3');
+    expect(screen.getByText(/Max Health/)).toHaveTextContent('Max Health +10');
+    expect(screen.getByText(/^Vigor/)).toHaveTextContent('Vigor +3');
   });
 
   it("reads a played persona's row with the global target against the global stat, past its own with that id", () => {
@@ -906,7 +906,7 @@ describe('a trait row reveals what it does', () => {
       },
     });
     fireEvent.click(screen.getByRole('button', { name: /Vow/ }));
-    expect(screen.getAllByText(/Health:/).map((line) => line.textContent)).toEqual(['Health: +4']);
+    expect(screen.getAllByText(/^Health$/).map((line) => line.textContent)).toEqual(['Health +4']);
   });
 
   it('leaves a hidden stat out of the list the player reads', () => {
@@ -921,7 +921,7 @@ describe('a trait row reveals what it does', () => {
     })];
     renderTraits(traits, [], ['t-old']);
     fireEvent.click(screen.getByRole('button', { name: /Relic/ }));
-    expect(screen.getByText(/Vigor/)).toHaveTextContent('Vigor: +3');
+    expect(screen.getByText(/Vigor/)).toHaveTextContent('Vigor +3');
     expect(screen.queryByText(/stat-deleted/)).toBeNull();
   });
 
@@ -929,7 +929,7 @@ describe('a trait row reveals what it does', () => {
     const traits = [T('t-tough', 'Thick Skin', { statChanges: [{ statId: 'vigor', value: 5, type: 'max' }] })];
     renderTraits(traits, [], ['t-tough']);
     fireEvent.click(screen.getByRole('button', { name: /Thick Skin/ }));
-    expect(screen.getByText(/Vigor/)).toHaveTextContent('Vigor: +5 (max)');
+    expect(screen.getByText(/Vigor/)).toHaveTextContent('Max Vigor +5');
   });
 
   it("reads a stat name through the trait's own pin, so a pinning trait shows its own value", () => {
@@ -943,7 +943,7 @@ describe('a trait row reveals what it does', () => {
       seed: (gameplay) => gameplay.setPlaceholderRolls({ world: { 'ph-town': 'Sedge' }, unique: {} }),
     });
     fireEvent.click(screen.getByRole('button', { name: /Sworn/ }));
-    expect(screen.getByText(/Standing/)).toHaveTextContent('Marrow Standing: +5');
+    expect(screen.getByText(/Standing/)).toHaveTextContent('Marrow Standing +5');
   });
 
   it('offers no reveal for a trait that changes nothing', () => {

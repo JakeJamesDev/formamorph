@@ -18,6 +18,7 @@ import { CodeCardReference } from '@/components/design-system/CodeCardReference'
 import { VariableMenuReference } from '@/components/design-system/VariableMenuReference';
 import { YouMarkReference } from '@/components/design-system/YouMarkReference';
 import { BodyLayoutReference } from '@/components/design-system/BodyLayoutReference';
+import { ModifierDisplayReference } from '@/components/design-system/ModifierDisplayReference';
 import { InventoryTabReference } from '@/components/design-system/InventoryTabReference';
 import { SegmentedMultiSelectReference } from '@/components/design-system/SegmentedMultiSelectReference';
 import { CollapsingSegmentedReference } from '@/components/design-system/CollapsingSegmentedReference';
@@ -600,6 +601,12 @@ const DESIGN_SYSTEM_REFERENCES: readonly ReferenceDefinition[] = [
     label: 'Body Layout',
     description: 'A figure with movable, sizable boxes beside the rows they belong to',
     Component: BodyLayoutReference,
+  },
+  {
+    id: 'modifier-display',
+    label: 'Modifier Display',
+    description: 'What acts on a stat, trait or Body, the Effects tab, and the callout when something applies',
+    Component: ModifierDisplayReference,
   },
   {
     id: 'paired-tiles',

@@ -38,7 +38,7 @@ export const SURFACE_EXCLUSIONS: Partial<Record<SurfaceId, SurfaceExclusionReaso
       ...tabsOf('adminPanelModeration')],
     'staff',
   ),
-  ...excludeAll(['designSystem', 'mentionReading', 'scriptPrompt', ...tabsOf('scriptPrompt'), ...tabsOf('gameViewerAttach'), ...tabsOf('gameViewerAllowance'), ...tabsOf('worldEditorHistory'), ...tabsOf('whatsNew')], 'dev'),
+  ...excludeAll(['designSystem', 'modifierDisplay', ...tabsOf('modifierDisplay'), 'mentionReading', 'scriptPrompt', ...tabsOf('scriptPrompt'), ...tabsOf('gameViewerAttach'), ...tabsOf('gameViewerAllowance'), ...tabsOf('worldEditorHistory'), ...tabsOf('whatsNew')], 'dev'),
   ...excludeAll(DEV_PANE_MODALS, 'dev'),
 };
 

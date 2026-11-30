@@ -903,6 +903,10 @@ b {
 .stat-band-flash {
   animation: stat-band-flash 1.2s ease-out both;
 }
+/* A floating layer that lets the pointer through: Radix's positioning wrapper would otherwise still catch it. */
+[data-radix-popper-content-wrapper]:has(> [data-pass-through]) {
+  pointer-events: none;
+}
 /* Slide the base fill from the turn's previous value to its value (via CSS vars) so it always animates from
    the correct origin — the same mechanism for a live change and for paging between turns, keeping the fill
    in step with the grow band regardless of navigation. */

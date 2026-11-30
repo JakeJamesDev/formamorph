@@ -116,6 +116,7 @@ const DIALOGS: Record<DevModal, DialogRoute> = {
   imageSetup: { ancestor: null },
   exitApp: { ancestor: null },
   designSystem: { ancestor: null },
+  modifierDisplay: { ancestor: null },
 
   // Dev-only mounts of one pane on canned props; players reach these panes through their real hosts.
   ...(Object.fromEntries(DEV_PANE_MODALS.map((id) => [id, { ancestor: null }])) as Record<DevPaneModal, DialogRoute>),
@@ -129,6 +130,7 @@ const LEDGERS: Record<TabKey, LedgerRoute> = {
   gameViewerAllowance: { ancestor: 'gameViewer' },
   scriptPrompt: { ancestor: 'gameViewer' },
   designSystemGroupPicker: { ancestor: 'mainMenu' },
+  modifierDisplay: { ancestor: 'modifierDisplay' },
 
   settings: { parent: 'settings' },
   settingsEndpoints: { parent: 'settings.endpoints' },

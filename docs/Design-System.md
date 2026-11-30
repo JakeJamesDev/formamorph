@@ -2814,6 +2814,56 @@ Button names are verb-first and name the item: "Equip Greatsword", "Drop Ash Wan
 
 Open `#dev?modal=designSystem&tab=inventory-tab`, or `#dev?view=gameViewer&fixture=items&tab=inventory` for the tab in a game.
 
+## Pattern: Modifier Display
+
+**Purpose:** Show the player what acts on a stat, a trait or a Body, which Effects they hold, and what just applied.
+
+> ✅ **Approved.** The user approved the stat breakdown, trait sources, Body line, Effects tab and callout on 2026-11-30 (Modifiers ticket 11), from the prototype on fixture data.
+
+**Density:** Compact, like the Stats and Traits tabs. Every change line uses one style.
+
+### Composition
+
+- 🧾 **Change line.** One style in every tab: meta text, the name in the foreground color, and the amount in `text-success` or `text-destructive`. Stats read "Max Health +10" or "Health -2 / h". Traits read "Trait: Warded" and Bodies "Body: Wolf Form".
+- 📊 **Stat breakdown.** A popover under the stat row: the stat and its value, a **Base** line, then one line per source with its time left and amount. **Max**, **Min** and **Regen** groups follow, each only when it has a line. The name, the readout and the bar all open it; on an editable row only the name does.
+- 🖱️ **Hover and pin.** A mouse opens it on hover. While unpinned it lets the pointer through, so moving down the list opens each row's breakdown in turn, at once. A click or a tap pins it; a second click or a click outside closes it.
+- 🧬 **Trait sources.** Inside the trait's inline expansion: **From**, one line per source with its time left, then the trait's changes. A trait the player picked, or one that starts on, shows no **From**.
+- 🐺 **Body line.** One meta line above the figure, or above an entity's **Equipped** list: "Wolf Form · Moonlit Curse · 6 h left".
+- ⏳ **Effects tab.** Between Traits and Inventory. Each Effect is a trait-style row: its name, ×N for copies, the time left or **Permanent** at the end, and the description under it. A chevron expands the changes, summed over the copies, at the bottom. Rows start collapsed.
+- 💬 **Callout.** A small bubble above the touched row's end: the source's name and the change, "Healing Tonic +12 Health". It lets the pointer through and fades after 4 seconds.
+
+### Production mapping
+
+| Need | Component |
+| --- | --- |
+| The change line | `ChangeList` in [`ChangeList.tsx`](../src/components/game/modifiers/ChangeList.tsx) |
+| The breakdown and its trigger | `StatBreakdownPopover` in [`StatBreakdown.tsx`](../src/components/game/modifiers/StatBreakdown.tsx), through `StatRow`'s `breakdown` prop |
+| Trait sources and the Body line | `TraitSourceList` and `BodySourceLine` in [`SourceLines.tsx`](../src/components/game/modifiers/SourceLines.tsx), through `TraitsTab`'s `sourcesOf` and `InventoryTab`'s `bodySource` |
+| The Effects tab | `EffectsTab` in [`EffectsTab.tsx`](../src/components/game/modifiers/EffectsTab.tsx) |
+| The callout | `ModifierCallout` in [`ModifierCallout.tsx`](../src/components/game/modifiers/ModifierCallout.tsx), through `StatRow`'s `callout` prop |
+| The props each takes | [`types.ts`](../src/components/game/modifiers/types.ts) |
+| Isolated reference | [`ModifierDisplayReference.tsx`](../src/components/design-system/ModifierDisplayReference.tsx) |
+
+### Responsive behavior
+
+On mobile a tap opens and pins the breakdown, since there is no hover. The breakdown and the callout float over the rows, so opening either moves no row. A trait's expansion opens inline and moves the rows below it, as it always has.
+
+### State reference
+
+| State | Treatment |
+| --- | --- |
+| Hidden Effect | Its line reads **Unknown source**. It is never listed in the Effects tab. |
+| Hidden or unidentified item | Its line uses the name the log uses, such as **An item**. |
+| World-level script | The callout shows the change with no source name. |
+| Plain timed row, such as a potion | In the breakdown and callout; never in the Effects tab. |
+| No Effects | "No effects to show." |
+
+### Writing review
+
+Source names are authored and keep their own voice. Times read "6 h left" and "1 h 10 min left". **Unknown source** is reserved for Hidden Effects.
+
+Open `#dev?modal=designSystem&tab=modifier-display`, or `#dev?modal=modifierDisplay&tab=<state>` for one state on its own page.
+
 ## Pattern: License Rows
 
 **Purpose:** Let a player scan hundreds of named texts and read one.

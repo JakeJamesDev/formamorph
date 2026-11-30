@@ -19,6 +19,8 @@ import type { Body, Currency, Item, ItemInstance, ItemInstanceWhere, RuntimeItem
 import { ItemModal } from '../modals/ItemModal';
 import { EffectList } from './EffectList';
 import { EquippedSection } from './EquippedSection';
+import { BodySourceLine } from './modifiers/SourceLines';
+import type { BodySourceView } from './modifiers/types';
 import { BOUND_TIP, ItemRow } from './ItemRow';
 import { PanelOwnerCard, PanelSubheader } from './PanelOwnerCard';
 
@@ -57,6 +59,8 @@ export interface InventoryTabProps {
   onOps: (ops: InventoryOp[]) => void;
   /** The selected entity's card, between the player's and the location's. */
   entityCard?: ReactNode;
+  /** What set the Body in force. Absent shows no line. */
+  bodySource?: BodySourceView;
 }
 
 const YOU: ItemInstanceWhere = { kind: 'you' };
@@ -211,7 +215,7 @@ function EquipButton({ instance, item, name, slots, disabled, resolveText, onOps
 /** The game panel's Inventory tab: the played Persona's figure with their equipped items, then carried items,
  *  then a card for what lies at the location. */
 export function InventoryTab({
-  ownerName, instances, lying, items, currencies = [], balances = [], runtimeItems = [], body, slots, worldSlots, present, locationId, locationName, disabled, resolveText, imageOf, timed = [], onOps, entityCard,
+  ownerName, instances, lying, items, currencies = [], balances = [], runtimeItems = [], body, slots, worldSlots, present, locationId, locationName, disabled, resolveText, imageOf, timed = [], onOps, entityCard, bodySource,
 }: InventoryTabProps) {
   const byId = new Map(items.map((item) => [item.id, item]));
   const runtimeById = new Map(runtimeItems.map((item) => [item.id, item]));
@@ -286,6 +290,7 @@ export function InventoryTab({
       <PanelOwnerCard
         role="region" aria-label={`${ownerName ?? 'Your'} inventory`} name={ownerName ?? 'You'} entity you={ownerName !== null}
       >
+        {body && bodySource && <BodySourceLine view={bodySource} />}
         {body && entries.length > 0 && (
           <EquippedSection
             body={{ ...body, entries }}

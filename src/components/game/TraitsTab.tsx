@@ -20,7 +20,6 @@ import type { Entity, Stat, StatChange, Trait, TraitGroup, TraitsPanelView } fro
 import { Tip } from '@/components/ui/tooltip';
 import { textVariants } from '@/components/ui/typography';
 import { gateLine } from '@/lib/traitGateLine';
-import { StatChangeItem } from '@/components/game/StatChangeItem';
 import { isAlwaysOn, isHidden } from '@/lib/traitEffects';
 import { statRowSide } from '@/lib/traitTree';
 import { traitAvatarChanges } from '@/lib/avatarChanges';
@@ -28,6 +27,10 @@ import { AvatarChangeIcon } from './AvatarChangeIcon';
 import { TraitCascadeNotice, type TraitCascade } from './SetupTraitList';
 import { YouMark } from './YouMark';
 import { PanelOwnerCard, PanelSubheader } from './PanelOwnerCard';
+import { TraitSourceList } from './modifiers/SourceLines';
+import { ChangeList } from './modifiers/ChangeList';
+import { facetOf } from './modifiers/modifierText';
+import type { TraitSourceView } from './modifiers/types';
 
 /** What a trait's stat-change list needs of a stat: its name, and whether the player may see it at all. */
 export type TraitTabStat = Pick<Stat, 'id' | 'name'> & Pick<Partial<Stat>, 'hidden'>;
@@ -66,6 +69,8 @@ export interface TraitsTabProps {
   onDismissCascade?: () => void;
   /** Whether the owner's Avatar is in use. Absent shows no Avatar icon on any trait. */
   avatarInUse?: (ownerId: OwnerId) => boolean;
+  /** What grants each trait, shown in its expansion. Absent or empty shows no sources. */
+  sourcesOf?: (traitId: string, ownerId: OwnerId) => readonly TraitSourceView[];
 }
 
 /** The same set with `key` added if it was absent, removed if it was there. */
@@ -87,7 +92,7 @@ const seedOpen = (sections: TraitSection[], isOff: (id: string, ownerId: OwnerId
 
 export const TraitsTab = ({
   traits, groups, entityNodes, playerEntityIds = NO_IDS, stats, ownerStats, isOff, readOnly, onToggleTrait, resolveTraitText, hiddenOwners, emptyOwner, view, setView,
-  gates, cascade, onDismissCascade, avatarInUse,
+  gates, cascade, onDismissCascade, avatarInUse, sourcesOf,
 }: TraitsTabProps) => {
   const entityNodeIds = React.useMemo(() => new Set(entityNodes?.keys() ?? []), [entityNodes]);
   const isPlayer = (entityId: string | null | undefined) => !!entityId && playerEntityIds.includes(entityId);
@@ -176,6 +181,8 @@ export const TraitsTab = ({
     const changes = trait.statChanges
       .map((change) => ({ change, stat: statOf(ownerId, change) }))
       .filter((c): c is { change: StatChange; stat: TraitTabStat } => c.stat !== undefined && c.stat.hidden !== true);
+    const sources = sourcesOf?.(trait.id, ownerId) ?? [];
+    const expandable = changes.length > 0 || sources.length > 0;
     const isExpanded = view.expanded.has(rowKey);
     const description = describe(trait, ownerId).trim();
     const toggleLabel = `${off ? 'Switch on' : 'Switch off'} ${trait.name}`;
@@ -222,7 +229,7 @@ export const TraitsTab = ({
         {/* A trait's own text self-pins (its name already did, via the resolved collection), so a pinning
             trait's row reads its own value whatever else is switched on. */}
         <div className="min-w-0 flex-1">
-          {changes.length > 0 ? (
+          {expandable ? (
             <button
               type="button"
               className="flex w-full items-start gap-1 text-left"
@@ -233,7 +240,7 @@ export const TraitsTab = ({
                 {name}
                 {description && <span className="block text-label text-muted-foreground">{description}</span>}
               </span>
-              {/* The row's only sign that it has stat changes to show, and the only feedback that it is open. */}
+              {/* The row's only sign that it has more to show, and the only feedback that it is open. */}
               <ChevronDown
                 className={cn('mt-1 h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform',
                   !isExpanded && '-rotate-90')}
@@ -246,12 +253,17 @@ export const TraitsTab = ({
             </>
           )}
           {line && <p className={cn('text-meta', locked ? 'text-foreground' : 'text-muted-foreground')}>{line}</p>}
-          {isExpanded && changes.length > 0 && (
-            <ul className="mt-1 list-inside list-disc text-helper text-muted-foreground">
-              {changes.map(({ change, stat }, i) => (
-                <StatChangeItem key={i} label={resolveTraitText(trait, stat.name, ownerId)} value={change.value} type={change.type} />
-              ))}
-            </ul>
+          {isExpanded && <TraitSourceList sources={sources} traitName={trait.name} />}
+          {isExpanded && (
+            <ChangeList
+              label={`${trait.name} changes`}
+              className="mt-1"
+              changes={changes.map(({ change, stat }, i) => ({
+                key: String(i), kind: 'stat' as const, statName: resolveTraitText(trait, stat.name, ownerId),
+                facet: facetOf(change),
+                amount: change.value,
+              }))}
+            />
           )}
         </div>
       </div>

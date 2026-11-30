@@ -45,6 +45,9 @@ import type { PersonaPick } from '@/lib/persona';
 const DesignSystemShowcase = import.meta.env.DEV
   ? lazy(() => import('./views/DesignSystemShowcase'))
   : null;
+const ModifierDisplayPrototype = import.meta.env.DEV
+  ? lazy(() => import('./views/ModifierDisplayPrototype'))
+  : null;
 const DevPaneRoutes = import.meta.env.DEV
   ? lazy(() => import('./components/dev/DevPaneRoutes'))
   : null;
@@ -256,14 +259,16 @@ function AppViews() {
 function App() {
   const devRoute = useDevRoute();
   const showDesignSystem = import.meta.env.DEV && devRoute?.modal === 'designSystem';
+  const showModifierDisplay = import.meta.env.DEV && devRoute?.modal === 'modifierDisplay';
 
   // The reference stays outside app providers so it cannot start storage, account, or endpoint work.
-  if (showDesignSystem && DesignSystemShowcase) {
+  const DevPage = showModifierDisplay ? ModifierDisplayPrototype : showDesignSystem ? DesignSystemShowcase : null;
+  if (DevPage) {
     return (
       <ThemeProvider defaultTheme="system" storageKey="vite-ui-theme">
         <TooltipProvider>
-          <Suspense fallback={<main className="min-h-screen bg-background p-8 text-foreground">Loading design system…</main>}>
-            <DesignSystemShowcase />
+          <Suspense fallback={<main className="min-h-screen bg-background p-8 text-foreground">Loading…</main>}>
+            <DevPage />
           </Suspense>
         </TooltipProvider>
       </ThemeProvider>

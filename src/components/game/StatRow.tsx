@@ -9,6 +9,9 @@ import { Slider } from '@/components/ui/slider';
 import { Tip } from '@/components/ui/tooltip';
 import { statAvatarChanges } from '@/lib/avatarChanges';
 import { AvatarChangeIcon } from './AvatarChangeIcon';
+import { StatBreakdownPopover } from './modifiers/StatBreakdown';
+import { ModifierCallout } from './modifiers/ModifierCallout';
+import type { ModifierCalloutView, StatBreakdownView } from './modifiers/types';
 
 /** How long a value has to settle before its band is announced, so scrubbing through five bands is one
  *  announcement rather than five. */
@@ -144,6 +147,10 @@ export interface StatRowProps {
   onCommitValue: (value: number) => void;
   /** The owner's Avatar is in use, which shows the Avatar icon when the stat changes it. */
   avatarInUse?: boolean;
+  /** What acts on the stat. Absent leaves the row with no breakdown. */
+  breakdown?: { view: StatBreakdownView; defaultOpen?: boolean };
+  /** What just applied to the stat; `hold` keeps it up for a still frame. */
+  callout?: { view: ModifierCalloutView | null; hold?: boolean };
 }
 
 /**
@@ -158,7 +165,7 @@ export interface StatRowProps {
  */
 export const StatRow = ({
   stat, change, barDelta, draining, page, isViewingPast, snap, fading, editable, locked = false,
-  reserveDescriptorLine, onCommitValue, avatarInUse = false,
+  reserveDescriptorLine, onCommitValue, avatarInUse = false, breakdown, callout,
 }: StatRowProps) => {
   const reduce = usePrefersReducedMotion();
   const chipStill = useSnapped(`${page}-${change}`, snap);
@@ -196,61 +203,97 @@ export const StatRow = ({
     return () => clearTimeout(timer);
   }, [bandText]);
 
-  return (
-    <div className="mb-2">
-      <div className="flex justify-between items-center">
-        <span className="inline-flex items-center gap-1.5">
-          {stat.name}
-          <AvatarChangeIcon names={statAvatarChanges(stat)} inUse={avatarInUse} />
-        </span>
-        <div className="flex items-center gap-2">
-          {shownChange && (
-            <span
-              key={`${page}-${change}`}
-              className={`${chipStill ? '' : isViewingPast ? 'stat-delta-text-in' : (fading ? 'stat-delta-text-out' : 'stat-delta-text')} text-label ${change > 0 ? 'text-success' : 'text-destructive'}`}
-            >
-              {shownChange}
-            </span>
-          )}
-          {editable ? (
-            <span className="flex items-center gap-1">
-              <StatValueField
-                stat={stat}
-                value={stat.value}
-                disabled={locked}
-                onCommit={onCommitValue}
-                onType={() => { typed.current = true; }}
-              />
-              <span>{suffix}</span>
-            </span>
-          ) : (
-            <span>{shownValue}{suffix}</span>
-          )}
-        </div>
+  const nameLabel = (
+    <span className="inline-flex items-center gap-1.5">
+      {stat.name}
+      <AvatarChangeIcon names={statAvatarChanges(stat)} inUse={avatarInUse} />
+    </span>
+  );
+  const readout = editable ? (
+    <span className="flex items-center gap-1">
+      <StatValueField
+        stat={stat}
+        value={stat.value}
+        disabled={locked}
+        onCommit={onCommitValue}
+        onType={() => { typed.current = true; }}
+      />
+      <span>{suffix}</span>
+    </span>
+  ) : (
+    <span>{shownValue}{suffix}</span>
+  );
+  const chip = shownChange && (
+    <span
+      key={`${page}-${change}`}
+      className={`${chipStill ? '' : isViewingPast ? 'stat-delta-text-in' : (fading ? 'stat-delta-text-out' : 'stat-delta-text')} text-label ${change > 0 ? 'text-success' : 'text-destructive'}`}
+    >
+      {shownChange}
+    </span>
+  );
+  // An editable row's readout and slider are controls, so there only the name opens the breakdown.
+  const breakdownTrigger = (content: React.ReactNode) => (breakdown ? (
+    <StatBreakdownPopover statName={stat.name} value={stat.value} view={breakdown.view} defaultOpen={breakdown.defaultOpen}>
+      <div
+        role="button"
+        tabIndex={0}
+        aria-label={`${stat.name} breakdown`}
+        // A key on a control inside, such as the Avatar icon, is that control's own.
+        onKeyDown={(event) => {
+          if (event.target !== event.currentTarget) return;
+          if (event.key === ' ') event.preventDefault();
+          if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.click(); }
+        }}
+        onKeyUp={(event) => {
+          if (event.target === event.currentTarget && event.key === ' ') event.currentTarget.click();
+        }}
+        className={`cursor-default rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset`}
+      >
+        {content}
       </div>
+    </StatBreakdownPopover>
+  ) : <div>{content}</div>);
+  const bar = (
+    <StatBar
+      value={stat.value}
+      min={stat.min}
+      max={stat.max}
+      // While reviewing a past turn this is that turn's change, painted as a persistent animate-in band;
+      // live it is the transient held/draining delta. Both feed the same (value − delta → value) geometry.
+      delta={barDelta}
+      draining={draining}
+      animKey={isViewingPast ? page : undefined}
+      snap={snap}
+    />
+  );
+
+  const row = (
+    <div className="mb-2">
       {editable ? (
-        <Slider
-          // Whole-step slider, so it tracks the rounded readout rather than a fractional value.
-          value={[shownValue]}
-          min={stat.min}
-          max={stat.max}
-          step={1}
-          disabled={locked}
-          className="mt-2"
-          onValueChange={(next) => onCommitValue(next[0])}
-        />
-      ) : (
-        <StatBar
-          value={stat.value}
-          min={stat.min}
-          max={stat.max}
-          // While reviewing a past turn this is that turn's change, painted as a persistent animate-in band;
-          // live it is the transient held/draining delta. Both feed the same (value − delta → value) geometry.
-          delta={barDelta}
-          draining={draining}
-          animKey={isViewingPast ? page : undefined}
-          snap={snap}
-        />
+        <>
+          <div className="flex justify-between items-center">
+            {breakdownTrigger(nameLabel)}
+            <div className="flex items-center gap-2">{chip}{readout}</div>
+          </div>
+          <Slider
+            // Whole-step slider, so it tracks the rounded readout rather than a fractional value.
+            value={[shownValue]}
+            min={stat.min}
+            max={stat.max}
+            step={1}
+            disabled={locked}
+            className="mt-2"
+            onValueChange={(next) => onCommitValue(next[0])}
+          />
+        </>
+      ) : breakdownTrigger(
+        <>
+          <div className="flex justify-between items-center">
+            {nameLabel}
+            <span className="flex items-center gap-2">{chip}{readout}</span>
+          </div>
+          {bar}
+        </>,
       )}
       {(band || reserveDescriptorLine) && (
         // Truncated with the full text on hover, so a paragraph-length band can't push the list around.
@@ -267,4 +310,6 @@ export const StatRow = ({
       <span role="status" aria-live="polite" className="sr-only">{announced}</span>
     </div>
   );
+  // Always wrapped, so a callout arriving never remounts the row.
+  return <ModifierCallout callout={callout?.view ?? null} hold={callout?.hold}>{row}</ModifierCallout>;
 };

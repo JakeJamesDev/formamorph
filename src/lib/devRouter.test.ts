@@ -26,6 +26,7 @@ import { PLACEHOLDER_PANEL_TABS } from '@/views/placeholderPanelTabs';
 import { DICTIONARY_EDITOR_TABS } from '@/views/dictionaryEditorTabs';
 import { MAIN_MENU_CARD_TABS } from '@/views/mainMenuTabs';
 import { FORMAQUESTION_TABS } from '@/components/formaquestion/formaquestionTabs';
+import { MODIFIER_DISPLAY_STATES } from '@/components/design-system/modifierDisplayStates';
 import { FORMAQUESTION_SETTINGS_TABS } from '@/components/formaquestion/formaquestionSettingsTabs';
 import { GAME_LEFT_PANEL_TABS, GAME_RIGHT_PANEL_TABS } from '@/components/game/panelTabs';
 import { NARRATION_LAYOUTS } from '@/contexts/settingsDefaults';
@@ -69,6 +70,9 @@ function parseHash(hash: string): ParsedRoute | null {
 describe('dev-router hash parsing', () => {
   it('covers every profile merge dialog step', () => {
     expect([...DEV_MODAL_TABS.profileMerge]).toEqual([...PROFILE_MERGE_STEPS]);
+  });
+  it('covers every Modifier display state', () => {
+    expect([...DEV_MODAL_TABS.modifierDisplay]).toEqual([...MODIFIER_DISPLAY_STATES]);
   });
   it('covers every library dictionary editor tab', () => {
     expect([...DEV_MODAL_TABS.dictionaryEditor]).toEqual(DICTIONARY_EDITOR_TABS.map((tab) => tab.value));
