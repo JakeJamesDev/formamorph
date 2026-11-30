@@ -19,6 +19,8 @@ A player hovers or taps a stat and sees every source acting on it, with amount a
 - [ ] Hidden Effects read "Unknown source"; hidden and unidentified items use the log's names. Tested in the view-model.
 - [ ] Stats show the breakdown on hover and tap; traits show sources when expanded; the body view names the source. GamePanels harness tests for the player and an entity.
 - [ ] The stat and trait rows keep their positions while a breakdown opens.
+- [ ] The pre-game trait and Option lists use the approved change style in place of the old "Strength: +2 (max)" bullets.
+- [ ] EntityEquipped's uppercase "EQUIPPED" heading matches the approved Modifier Display pattern.
 - [ ] Frames `.scratch/frames/stat-breakdown-light.png` and `.scratch/frames/stat-breakdown-dark.png` at 1280 wide, and `.scratch/frames/stat-breakdown-mobile.png` at 375 wide.
 - [ ] Changelog fragment written.
 
