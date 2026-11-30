@@ -137,7 +137,7 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
     </span>
   );
 
-  const lead = (parent: boolean) => (parent ? 'chevron' : parentKeys.length ? 'spacer' : undefined);
+  const lead = (parent: boolean) => (parent ? 'chevron' as const : undefined);
 
   const ownerRow = (owner: OpeningsTabOwner, depth: number, parent = false, isCollapsed = false) => {
     const Icon = KIND_ICON[owner.kind];
@@ -207,7 +207,7 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
                   >
                     {row.collapsed ? <ChevronRight className="h-4 w-4" aria-hidden /> : <ChevronDown className="h-4 w-4" aria-hidden />}
                   </button>
-                ) : <span className="w-4 shrink-0" aria-hidden />}
+                ) : null}
                 <Icon className="h-4 w-4 shrink-0" aria-hidden />
                 <span className={cn('min-w-0 truncate', DIVIDER_LABEL)}>{name}</span>
                 <DividerRule />

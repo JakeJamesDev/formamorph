@@ -198,7 +198,7 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
       // The runner skips a disabled stat's scripts.
       const off = !!entry.box && 'stat' in entry.box && !isStatOn(entry.box.stat);
       return {
-        lead: 'spacer',
+        lead: 'none',
         faded: off,
         label: <PlaceholderText text={entry.label} placeholders={placeholders} />,
         ...((entry.entity || off) && {

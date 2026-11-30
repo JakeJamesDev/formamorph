@@ -31,9 +31,9 @@ describe('EditorRow', () => {
   });
 
   it.each([
-    ['a divider row', 'icon' as const, ['Drag Vigor', 'Collapse Vigor']],
-    ['any other row', undefined, ['Collapse Vigor', 'Drag Vigor']],
-  ])('orders the grip and the chevron on %s', (_kind, heading, order) => {
+    ['a divider row', 'icon' as const],
+    ['any other row', undefined],
+  ])('puts the grip before the chevron on %s', (_kind, heading) => {
     render(
       <EditorRow
         selected={false}
@@ -45,7 +45,15 @@ describe('EditorRow', () => {
         gripProps={{ role: 'button', tabIndex: 0, 'aria-label': 'Drag Vigor' }}
       />,
     );
-    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label')).filter((l) => /Vigor$/.test(l ?? ''))).toEqual(order);
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label')).filter((l) => /Vigor$/.test(l ?? ''))).toEqual(['Drag Vigor', 'Collapse Vigor']);
+  });
+
+  it('starts the label right after the grip on a row with no chevron', () => {
+    const { container } = render(
+      <EditorRow selected={false} onSelect={vi.fn()} label="Vigor" gripProps={{ 'aria-label': 'Drag Vigor' }} />,
+    );
+    expect(container.querySelector('span[aria-hidden="true"]')).toBeNull();
+    expect(screen.getByLabelText('Drag Vigor').closest('span')?.nextElementSibling).toHaveTextContent('Vigor');
   });
 
   it('selects again when a selected row is clicked outside a list that can clear its selection', () => {

@@ -72,8 +72,8 @@ export interface EditorRowProps {
   /** Adds a keyboard-operable selection target around the row label. */
   selectionLabel?: string;
 
-  /** 'chevron' for a collapsible row, 'spacer' to reserve the slot so siblings stay aligned. */
-  lead?: 'chevron' | 'spacer';
+  /** 'chevron' for a collapsible row. */
+  lead?: 'chevron';
   collapsed?: boolean;
   onToggleCollapse?: () => void;
   /** aria-labels for the chevron as [expand, collapse]. */
@@ -158,8 +158,6 @@ export function EditorRow({
     >
       {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
     </button>
-  ) : lead === 'spacer' ? (
-    <span className="w-4 shrink-0" aria-hidden="true" />
   ) : null;
   // The grip takes its tab stop from the caller's drag attributes, so it is already reachable.
   const gripSlot = grip ? (
@@ -195,8 +193,9 @@ export function EditorRow({
         className,
       )}
     >
-      {/* A divider row leads with its grip, in line with the grips of the rows at its depth. */}
-      {heading ? <>{gripSlot}{leadSlot}</> : <>{leadSlot}{gripSlot}</>}
+      {/* The grip leads, so the grips of every row at one depth line up. */}
+      {gripSlot}
+      {leadSlot}
       {checkbox && (
         <Tip tip={checkbox.checked ? 'Enabled. Click to disable.' : 'Disabled. Click to enable.'}>
           <Checkbox

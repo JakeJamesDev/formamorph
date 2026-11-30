@@ -40,8 +40,8 @@ const NO_INPUTS: readonly unknown[] = [];
 
 /** Presentation + actions for one row, produced by the tree's adapter. */
 export interface TreeRowSpec {
-  /** 'chevron' = collapsible; 'spacer' = reserve the chevron slot for alignment; 'none' = no slot. */
-  lead: 'chevron' | 'spacer' | 'none';
+  /** 'chevron' = collapsible; 'none' = no chevron. */
+  lead: 'chevron' | 'none';
   /** aria-labels for the chevron button as [expand, collapse]. */
   collapseLabels?: [string, string];
   /** Optional icon between the grip and the label (e.g. a folder for groups). */

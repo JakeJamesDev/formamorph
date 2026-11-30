@@ -29,6 +29,8 @@ An **organizing group** holds only a name and a place in the tree. It has no eff
 - Q25. The right end keeps what the row shows today: the Stats and Traits entity rows keep Entity, Playable or Custom Persona after the rule. Rows with no meta today show none.
 - Q26. Owner divider rows use the same short height as organizing rows. Selection and fold behave as today: Stats and Traits owner rows open the entity panel, Placeholders owner rows open where the owner is edited, and Openings context rows only fold.
 - Q27. From the prototype: every divider row puts the grip slot first and the chevron second, so its grip lines up with the grips of the rows at its depth. Openings context rows fold on a click anywhere on the row. Prototype branch `prototype/divider-grip-order` at `244c90e46`.
+- Q28. Every `EditorRow` with a chevron puts the grip first too: Stat, Trait, Blueprints and linked groups, dictionary books, and expandable records such as Bodies and Morphie layers. (Extends Q27 beyond divider rows.)
+- Q29. A row with no chevron reserves no chevron slot: grip, then its label. The `spacer` lead is gone, in Locations, Placeholders, Openings and Scripts.
 
 ## Problem Statement
 

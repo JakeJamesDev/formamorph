@@ -174,7 +174,7 @@ const PlaceholderList = ({ selectedId, onSelect, openDuplicate, collapse }: {
       const copyGlyph = <Link2 className="h-3.5 w-3.5 opacity-50" />;
       return {
         // Every placeholder can hold another, so a row holding none reserves the slot for alignment.
-        lead: parentRowIds.has(node.id) ? 'chevron' : 'spacer',
+        lead: parentRowIds.has(node.id) ? 'chevron' : 'none',
         collapseLabels: ['Expand nested placeholders', 'Collapse nested placeholders'],
         icon: shared ? jump(placeholder.id, `Shared, opens ${placeholder.name}`, <CornerDownRight className="h-3.5 w-3.5" />)
           // A scoped list holds no blueprint row to open.
