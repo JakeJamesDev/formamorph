@@ -1,5 +1,6 @@
 import React from 'react';
 import type { EffectEvent } from '@/lib/modifierSettle';
+import { useMountedRef } from '@/lib/useMountedRef';
 import { CALLOUT_MS } from './modifiers/ModifierCallout';
 import { amountText } from './modifiers/modifierText';
 import type { ModifierCalloutView, ModifierSource, StatFacet } from './modifiers/types';
@@ -86,12 +87,10 @@ export function useModifierCalloutHost(resolve: (text: string) => string) {
   const counter = React.useRef(0);
   const timers = React.useRef(new Set<ReturnType<typeof setTimeout>>());
   const batch = React.useRef<EffectEvent[] | null>(null);
-  const mounted = React.useRef(true);
+  const mounted = useMountedRef();
   React.useEffect(() => {
-    mounted.current = true;
     const pending = timers.current;
     return () => {
-      mounted.current = false;
       for (const timer of pending) clearTimeout(timer);
       pending.clear();
     };

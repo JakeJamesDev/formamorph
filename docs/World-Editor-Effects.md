@@ -9,7 +9,7 @@ An Effect is a named condition that changes stats or gives traits for a while: P
 ## Why it exists
 <!-- keywords: wears off, temporary boost, potion lasts, timed buff -->
 
-An item's **After Use** row changes a stat for good. An Effect wears off on its own once its time runs out, and gives back exactly what it gave. The player sees it in the **Inventory** tab with the time left.
+An item's **After Use** row changes a stat for good. An Effect wears off on its own once its time runs out, and gives back exactly what it gave. The player sees it in the **Effects** tab with the time left.
 
 ## How to Add an Effect
 <!-- keywords: create effect, new effect, make effect, add poison, add buff -->

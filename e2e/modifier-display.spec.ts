@@ -70,7 +70,7 @@ test.describe('Modifier display', () => {
     await expect(breakdown(page, 'Health')).toBeVisible();
     for (let i = 1; i < names.length; i++) {
       await walk(page, points[i - 1], points[i]);
-      // The one before closes, and taking the next with it was the bug.
+      // The one before closes without taking the next with it.
       await expect(breakdown(page, names[i - 1])).toBeHidden();
       await expect(breakdown(page, names[i])).toBeVisible();
       await page.waitForTimeout(600);

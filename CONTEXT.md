@@ -207,7 +207,7 @@ One change to a stat facet (value, min, max or regen), a trait or a Body: a hold
 _Avoid_: buff, bonus, stat effect
 
 **Effect**:
-A named, timed condition in the world's Effects list, such as Poisoned or Blessed: a package of Modifier rows with identity. It has a description, a default duration (Permanent or story time), stat rows that move a stat's value, min, max or regen, and trait rows that hold a trait from the holder's own list. An item's After Use row applies it, with an optional duration. A Hidden Effect acts as any other, but no panel, tooltip or player log line names it, its diagnostics included. Each Effect's Tell the AI switch, on by default, sends its name and description to the narrator through the `<EFFECTS>` chip while the player or an In Scene entity holds it; a Hidden one goes marked unknown to the player. Effects live in the World Editor's Effects tab, under Combat.
+A named, timed condition in the world's Effects list, such as Poisoned or Blessed: a package of Modifier rows with identity. It has a description, a default duration (Instant, Permanent or story time), stat rows that move a stat's value, min, max or regen, trait rows that hold a trait from the holder's own list, and Body rows. An Apply Effect row on an item or trait, or a script, applies it at a power that multiplies its stat rows, with an optional duration. Its per-source switch keeps one copy chain per applying holder. A Hidden Effect acts as any other, but no panel, tooltip or player log line names it, its diagnostics included. Each Effect's Tell the AI switch, on by default, sends its name and description to the narrator through the `<EFFECTS>` chip while the player or an In Scene entity holds it; a Hidden one goes marked unknown to the player. Effects live in the World Editor's Effects tab, under Combat.
 _Avoid_: buff, debuff, status, condition (as a term), effect (lowercase: an item effect row)
 
 **Effect Copy**:
@@ -215,7 +215,7 @@ One application of an Effect held by one holder: a Modifier copy in the save's M
 _Avoid_: instance, stack, active effect
 
 **Stack Mode**:
-What a second application of an Effect does to a holder who has it. **Refresh** (the default) restarts the copy's time from the new duration. **Extend** adds the new duration to the time left. **Stack** starts a separate Effect Copy with its own time and rows, up to an optional max; at the max the oldest copy ends first, Permanent or not. Under Refresh and Extend a Permanent copy stays Permanent, and a Permanent application makes a timed copy Permanent. The Effects list shows a stacked Effect once, with its copy count, soonest end and total stat changes.
+What a second application of an Effect does to a holder who has it. **Refresh** (the default) restarts the copy's time from the new duration. **Extend** adds the new duration to the time left. **Stack** starts a separate Effect Copy with its own time and rows, up to an optional max; at the max the oldest copy ends first, Permanent or not. Under Refresh and Extend a Permanent copy stays Permanent, and a Permanent application makes a timed copy Permanent. Under Refresh and Extend, an application with lower power than the held copy is refused; Stack gives each copy its own power. With the per-source switch, the mode applies within each source's chain. The Effects list shows a stacked Effect once, with its copy count, soonest end and total stat changes.
 _Avoid_: stacking rule, reapply mode
 
 **Action List**:
