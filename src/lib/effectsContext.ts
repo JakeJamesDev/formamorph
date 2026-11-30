@@ -30,8 +30,6 @@ interface HeldSource {
   soonest: number;
   /** The player can't see it, so the narrator hints at it rather than names it. */
   unknown: boolean;
-  /** The soonest copy's hours left; null for a named Effect, whose line gives none. */
-  hoursLeft: number | null;
 }
 
 /** One copy as a told source: its group key, the key its copies count by, and its line's fields. */
@@ -51,7 +49,7 @@ function effectSource(copy: ModifierCopy, effects: ReadonlyMap<string, Effect>):
     countKey: '',
     source: {
       name: effect.name.trim(), description: effect.description.trim(), copies: 1, soonest: copy.endsAt ?? Infinity,
-      unknown: effect.hidden === true || facedUnknown(copy), hoursLeft: null,
+      unknown: effect.hidden === true || facedUnknown(copy),
     },
   };
 }
@@ -67,7 +65,7 @@ function rowSource(copy: ModifierCopy, items: ReadonlyMap<string, Item>, now: nu
     countKey: copy.origin.rowId,
     source: {
       name: item.name.trim(), description: (item.aiSummary?.trim() || item.aiDescription?.trim()) ?? '', copies: 1, soonest: copy.endsAt ?? Infinity,
-      unknown: facedUnknown(copy), hoursLeft: time.hoursLeft,
+      unknown: facedUnknown(copy),
     },
   };
 }
@@ -93,7 +91,6 @@ function heldSources(scene: EffectsScene, holderIds: readonly string[]): HeldSou
       copies: Math.max(source.copies, count),
       soonest: Math.min(source.soonest, told.source.soonest),
       unknown: source.unknown && told.source.unknown,
-      hoursLeft: source.hoursLeft === null || told.source.hoursLeft === null ? null : Math.min(source.hoursLeft, told.source.hoursLeft),
     };
   }
   return [...held.values()].map(({ source }) => source).sort((a, b) => a.soonest - b.soonest);
@@ -107,15 +104,20 @@ export function timeLeftText(hours: number): string {
   return `${Math.round(hours / 24)} days left`;
 }
 
-/** A source's line: its name with its copy count, the unknown mark and the time left, then its description. */
-function sourceLine(held: HeldSource): string {
+/** A source's line: its name with its copy count, the unknown mark and the soonest copy's time left, then its description. */
+function sourceLine(held: HeldSource, now: number): string {
   const marks = [
     ...(held.copies > 1 ? [`×${held.copies}`] : []),
     ...(held.unknown ? ['unknown to the player'] : []),
-    ...(held.hoursLeft !== null ? [timeLeftText(held.hoursLeft)] : []),
+    ...(Number.isFinite(held.soonest) ? [timeLeftText(Math.max(0, held.soonest - now))] : []),
   ];
   const name = marks.length ? `${held.name} (${marks.join(', ')})` : held.name;
   return held.description ? `${name}: ${held.description}` : name;
+}
+
+/** The player's told sources as `- ` lines, as the Effects block words them; empty when they hold none. */
+export function buildPlayerEffectLines(scene: EffectsScene): string {
+  return heldSources(scene, scene.player.holderIds).map((source) => `- ${sourceLine(source, scene.now)}`).join('\n');
 }
 
 /** The `<EFFECTS>` chip's value: the player's, then each In Scene entity's told sources, one line per source. */
@@ -124,7 +126,7 @@ export function buildEffectsContext(scene: EffectsScene, format: ContextFormat):
   const xml = format === 'xml';
   const block = (name: string, held: readonly HeldSource[]) => {
     if (!held.length) return '';
-    const lines = held.map(sourceLine);
+    const lines = held.map((source) => sourceLine(source, scene.now));
     if (xml) return `<holder>\n  <name>${xmlEscape(name)}</name>\n${lines.map((line) => `  <effect>${xmlEscape(line)}</effect>\n`).join('')}</holder>\n`;
     if (md) return `- **${name}**\n${lines.map((line) => `  - ${line}\n`).join('')}`;
     return `${name}\n${lines.map((line) => `  ${line}\n`).join('')}`;

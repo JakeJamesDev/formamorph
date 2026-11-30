@@ -14,7 +14,7 @@ import { renderPromptTemplate } from './promptTemplate';
 import { PROMPT_TEXT_KEYS } from './promptPresets';
 import {
   defaultSystemPrompt, defaultNarrationUserPrompt, defaultRecapUserPrompt,
-  defaultNowLinePrompt, defaultRehydrateUserPrompt, defaultOocDirectivePrompt, defaultActionListPrompt,
+  defaultNowLinePrompt, defaultRehydrateUserPrompt, defaultOocDirectivePrompt, defaultActionListPrompt, defaultEffectsPrompt,
   INLINE_THINKING_DIRECTIVE,
   PROMPT_TEXT_DEFAULTS,
 } from '@/components/game/GamePrompts';
@@ -50,7 +50,7 @@ const PROMPTS: AnatomyPreviewPrompts = {
   },
 };
 
-const ALL_ON: AnatomyConditions = { recap: true, recall: true, brackets: true, listedActions: true };
+const ALL_ON: AnatomyConditions = { recap: true, recall: true, brackets: true, listedActions: true, heldEffects: true };
 
 /** One hub under a settings/condition combination, with the chip pool composed from the same settings. */
 const hub = (
@@ -169,8 +169,8 @@ describe('the narration hub', () => {
   it('shows all seven editor surfaces with every condition on', () => {
     expect(new Set(labels(preview()))).toEqual(
       new Set([
-        'system-template', 'user-template', 'recap', 'now', 'recall', 'direction', 'action-list',
-        'condensed', 'recalled', 'past-action', 'past-narration', 'listed-actions',
+        'system-template', 'user-template', 'recap', 'now', 'recall', 'direction', 'action-list', 'effects',
+        'condensed', 'recalled', 'past-action', 'past-narration', 'listed-actions', 'held-effects',
       ]),
     );
   });
@@ -180,8 +180,9 @@ describe('the narration hub', () => {
     expect(textOf(blocks, 'recap')).toEqual([defaultRecapUserPrompt]);
     expect(textOf(blocks, 'recall')).toEqual([defaultRehydrateUserPrompt]);
     // A join belongs to the run before it, so each rider is checked where it ends the message.
-    expect(textOf(preview({ listedActions: false }), 'direction')).toEqual([defaultOocDirectivePrompt]);
+    expect(textOf(preview({ listedActions: false, heldEffects: false }), 'direction')).toEqual([defaultOocDirectivePrompt]);
     expect(textOf(blocks, 'action-list')).toEqual([`${defaultActionListPrompt}\n`]);
+    expect(textOf(blocks, 'effects')).toEqual([`${defaultEffectsPrompt}\n`]);
     // The now-line is a template, so what lands is its render against this world's values.
     expect(textOf(blocks, 'now')).toEqual([expect.stringContaining('Now you are at')]);
     expect(textOf(blocks, 'system-template').join('')).toContain('You are the narrator stage');

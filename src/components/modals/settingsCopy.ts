@@ -747,6 +747,12 @@ Each chip adds its own clause and is left out when it has no value. Any mix of c
     sentWhen: 'Sent when Since Last Turn lists anything for the AI',
     info: 'Comes before one line for each action Since Last Turn tells the AI, such as an item you used',
   },
+  effectsMessage: {
+    label: 'Effects Message',
+    description: 'Introduces the Effects on your persona',
+    sentWhen: 'Sent with your action whenever your persona is under an Effect',
+    info: 'Comes before one line for each Effect on your persona, with its name, time left, and what it does. Effects on anyone else in the scene stay in the System Prompt.',
+  },
   directionMessage: {
     label: 'Direction Message',
     description: 'Marks bracketed text as your direction, not speech',

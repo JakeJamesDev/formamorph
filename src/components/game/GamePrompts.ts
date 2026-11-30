@@ -92,6 +92,10 @@ export const defaultOocDirectivePrompt = `The square-bracketed text in the actio
 /** The line above the panel actions a turn tells the narrator, one per line under it. */
 export const defaultActionListPrompt = `Just before this action, the player character did the following. Open this turn by showing each one on the page, in this order:`;
 
+// Background framing with no request to show them; evidence bar: timed-modifier-probe.cli.ts.
+/** The line above the player's own Effects, one per line under it. */
+export const defaultEffectsPrompt = `Still acting on the player character, for when the action meets what one of them changes:`;
+
 /** True when a player action carries an OOC square-bracket directive (used to gate the rider). */
 export function hasOocDirective(action: string): boolean {
   return /\[[^\]]+\]/.test(action);
@@ -648,6 +652,7 @@ export const PROMPT_TEXT_DEFAULTS: PromptValues = {
   rehydrateUserPrompt: defaultRehydrateUserPrompt,
   oocDirectivePrompt: defaultOocDirectivePrompt,
   actionListPrompt: defaultActionListPrompt,
+  effectsPrompt: defaultEffectsPrompt,
   choicesPrompt: defaultChoicesPrompt,
   statUpdatesPrompt: defaultStatUpdatesPrompt,
   locationChangePromptText: defaultLocationChangePrompt,

@@ -449,6 +449,55 @@ describe('turn pass requests', () => {
       });
     });
 
+    describe("the player's Effects", () => {
+      const playerEffects = '- Fire Tonic (3 hours left): Warms the blood.\n- Poisoned: Venom works through the blood.';
+
+      it('ends the request with the Effects line and the player’s Effects, with thinking off', () => {
+        expect(lastMessage('narration', { playerEffects }, {}, { thinkingMode: 'off' })).toBe(`Player: I read the notices.\n\nEFFECTS\n${playerEffects}`);
+      });
+
+      it('follows the told panel actions', () => {
+        const told: TurnPlanInput['toldActions'] = [{ facts: { kind: 'use', item: { key: 'potion', name: 'Healing Potion' }, instanceId: 'c1' }, count: 1 }];
+        expect(lastMessage('narration', { playerEffects }, { toldActions: told }, { thinkingMode: 'off' }))
+          .toBe(`Player: I read the notices.\n\nACTION LIST\n- Used Healing Potion\n\nEFFECTS\n${playerEffects}`);
+      });
+
+      it('adds nothing when the player holds none, or with thinking on', () => {
+        expect(lastMessage('narration', { playerEffects: '' }, {}, { thinkingMode: 'off' })).toBe('Player: I read the notices.');
+        expect(lastMessage('narration', {}, {}, { thinkingMode: 'off' })).toBe('Player: I read the notices.');
+        for (const mode of ['precall', 'inline', 'staged'] as const) {
+          const message = lastMessage('narration', { playerEffects }, {}, { thinkingMode: mode });
+          expect([mode, message.includes('EFFECTS'), message.includes('Fire Tonic')]).toEqual([mode, false, false]);
+        }
+      });
+
+      it('sends the lines alone under a blank Effects line', () => {
+        expect(lastMessage('narration', { playerEffects }, { prompts: { ...TEST_PROMPTS, effects: ' ' } }, { thinkingMode: 'off' }))
+          .toBe(`Player: I read the notices.\n\n${playerEffects}`);
+      });
+
+      it('reaches no other pass', () => {
+        const subject = { name: 'Bram', entity: BRAM, moves: [], moveClock: 0 };
+        for (const record of TURN_PASSES) {
+          if (record.id === 'narration') continue;
+          const subjects = { entityLocationAuto: [subject], entityLocationSuggest: [subject] };
+          const request = record.buildRequest(input({ weather: RAIN_WEATHER }, { thinkingMode: 'off' }), material({ subject, subjects, playerEffects }));
+          const text = [request.systemPrompt, ...request.messages.map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content)))].join('\n');
+          expect([record.id, text.includes('Fire Tonic')]).toEqual([record.id, false]);
+        }
+      });
+
+      it('marks the Effects line as its own editor and the lines as assembled context', () => {
+        const request = build('narration', { playerEffects }, {}, { thinkingMode: 'off' });
+        const content = request.messages[request.messages.length - 1].content as string;
+        const runs = request.anatomy!.messages[request.messages.length - 1];
+        expect(runsTile(content, runs)).toBe(true);
+        const textOf = (label: string) => runs.filter((r) => (r.source ?? r.contextLabel) === label).map((r) => content.slice(r.start, r.end));
+        expect(textOf('effects')).toEqual(['EFFECTS\n']);
+        expect(textOf('held-effects')).toEqual([playerEffects]);
+      });
+    });
+
     it('rides the inline think directive in inline mode only', () => {
       expect(lastMessage('narration', {}, {}, { thinkingMode: 'inline' })).toBe(
         `I read the notices.${INLINE_THINKING_DIRECTIVE}`,

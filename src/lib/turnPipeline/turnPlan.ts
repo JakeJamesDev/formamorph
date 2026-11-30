@@ -105,6 +105,8 @@ export interface TurnPrompts {
   oocDirective: string;
   /** The line above the told panel actions in the narration request. */
   actionList: string;
+  /** The line above the player's own Effects in the narration request. */
+  effects: string;
   /** The text the opening turn's legacy "START GAME" sentinel resolves to: the session's drawn opening
    *  (see lib/openings). */
   openingCue: string;
@@ -231,6 +233,8 @@ export interface TurnMaterial {
   narrationSystemPrompt: string;
   /** Request Anatomy runs over `narrationSystemPrompt`. Empty leaves the system prompt unlabeled. */
   narrationSystemPromptRuns: AnatomyRun[];
+  /** The player's own Effects lines from the narration's scene. Absent or empty ⇒ none. */
+  playerEffects?: string;
   /** The trimmed history the narration rides on; this turn's user message is appended to it. */
   trimmedHistory: ChatMessage[];
   /** Request Anatomy runs, one list per entry of `trimmedHistory`. Empty leaves the history unlabeled. */

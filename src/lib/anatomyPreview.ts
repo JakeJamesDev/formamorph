@@ -44,6 +44,8 @@ export interface AnatomyConditions {
   brackets: boolean;
   /** Since Last Turn lists actions for the AI, which ride the Since Last Turn Message. */
   listedActions: boolean;
+  /** The player is under an effect, which rides the Effects Message. */
+  heldEffects: boolean;
 }
 
 /** The player's live generation settings, as plain data — everything the assembly reads that a player can
@@ -81,6 +83,7 @@ export function anatomyToggleAvailability(
     recall: settings.memoryDigests && settings.semanticMemory && settings.semanticRehydration,
     brackets: true,
     listedActions: true,
+    heldEffects: true,
   };
 }
 
@@ -153,6 +156,9 @@ const FIXTURE_TOLD: ToldAction[] = [
   { facts: { kind: 'use', item: { key: 'lamp-oil', name: 'Lamp Oil' }, instanceId: 'c1' }, count: 1 },
   { facts: { kind: 'give', item: { key: 'map', name: 'Tide Map' }, quantity: 1, to: { id: 'wren', name: 'Wren' } }, count: 1 },
 ];
+
+/** The player's own Effects, as the Effects block words them. */
+const FIXTURE_HELD_EFFECTS = '- Salt Chill (2 hours left): Wet clothes cling and draw the warmth out of the body.';
 
 /** The plan a planning mode hands the narration. Canned with the narrations, and for the same reason: a
  *  plan is what an earlier pass's model wrote this run, not something a setting decides. */
@@ -379,7 +385,7 @@ function fixtureRecap(
   values: TokenValues,
   settings: AnatomyPreviewSettings,
 ): string {
-  return narrationBand(prompts, values, { recap: true, recall: false, brackets: false, listedActions: false }, settings).band.recap;
+  return narrationBand(prompts, values, { recap: true, recall: false, brackets: false, listedActions: false, heldEffects: false }, settings).band.recap;
 }
 
 /** The narration's two assembly steps ahead of its pass: its system prompt, and the banded history the
@@ -462,6 +468,7 @@ function buildNarrationAnatomy(
     narration: '',
     narrationSystemPrompt: prompt,
     narrationSystemPromptRuns: runs,
+    playerEffects: conditions.heldEffects ? FIXTURE_HELD_EFFECTS : '',
     trimmedHistory: band.messages,
     historyRuns: band.runs,
     turnPlan: planningMode ? FIXTURE_TURN_PLAN : '',

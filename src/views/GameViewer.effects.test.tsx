@@ -6,6 +6,7 @@ import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { useGameplay } from '@/contexts/GameplayContext';
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import type { Effect, Entity, Item, Placement, PlayerStat, Trait, World } from '@/types';
+import { defaultEffectsPrompt } from '@/components/game/GamePrompts';
 
 /** An item use that applies an Effect, in the live game: the Effects list, the log, and undo. */
 
@@ -309,19 +310,24 @@ describe('the narrator and Effects', () => {
       });
     });
     const systems: string[] = [];
+    const lastUser = new Map<string, string>();
     vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
       if (!init?.body) return new Response(JSON.stringify({ data: [{ id: 'm' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-      const system = (JSON.parse(init.body as string) as { messages: { role: string; content: string }[] }).messages[0]?.content ?? '';
+      const { messages } = JSON.parse(init.body as string) as { messages: { role: string; content: string }[] };
+      const system = messages[0]?.content ?? '';
       systems.push(system);
+      lastUser.set(system, messages[messages.length - 1]?.content ?? '');
       return sseResponse(sseReply(system.includes('stat tracker') ? 'No changes' : 'Bo nods.'));
     }));
     sendAction('I talk to Bo.');
     await waitFor(() => expect(gameplay().isWaitingForAI).toBe(false));
     const narration = systems.find((system) => system.includes('narrator stage'));
     expect(narration).toContain('## Effects');
-    expect(narration).toContain('- **Ash**\n  - Steady: Hands that do not shake.\n');
-    expect(narration).toContain('- **Bo**\n  - Whisper Hex (unknown to the player): A secret.\n');
+    expect(narration).toContain('- **Ash**\n  - Steady (2 hours left): Hands that do not shake.\n');
+    expect(narration).toContain('- **Bo**\n  - Whisper Hex (unknown to the player, 2 hours left): A secret.\n');
     expect(narration).not.toContain('Ledger Mark');
     expect(narration).not.toContain('Sharp');
+    // The player's own Effects ride the action too; In Scene others' stay in the system prompt.
+    expect(lastUser.get(narration ?? '')?.endsWith(`\n\n${defaultEffectsPrompt}\n- Steady (2 hours left): Hands that do not shake.`)).toBe(true);
   });
 });

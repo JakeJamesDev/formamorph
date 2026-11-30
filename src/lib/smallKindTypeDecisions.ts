@@ -13,7 +13,10 @@ export interface SmallKindTypeDecision {
 
 export const SMALL_KIND_TYPE_DECISIONS: Readonly<Record<SmallKind, readonly SmallKindTypeDecision[]>> = {
   mascot: [{ hash: '7478812bfdbea9f4', decision: 'baseline', note: 'The mascot card at format 2.' }],
-  prompt: [{ hash: 'b1ac7e83a096b0c3', decision: 'baseline', note: 'The prompt preset at format 2.' }],
+  prompt: [
+    { hash: 'b1ac7e83a096b0c3', decision: 'baseline', note: 'The prompt preset at format 2.' },
+    { hash: 'ba1f04857a9891df', decision: 'additive', note: 'values.effectsPrompt, the Effects Message. 3.9.0 drops the unknown key with an "ignored" warning.' },
+  ],
   toolPack: [{ hash: 'ed5243dcfd253da0', decision: 'baseline', note: 'The Tool pack at format 2.' }],
   helpPreset: [{ hash: '703a4c68c692efea', decision: 'baseline', note: 'The help preset at format 2.' }],
   statTemplatePack: [{ hash: '23fd0678951a006b', decision: 'baseline', note: 'The stat template pack at format 2.' }],

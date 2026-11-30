@@ -24,7 +24,8 @@ export type AnatomySource =
   | 'now'
   | 'recall'
   | 'direction'
-  | 'action-list';
+  | 'action-list'
+  | 'effects';
 
 /**
  * What produced a context run the app assembled. A run a chip produced is identified by its token instead
@@ -46,7 +47,8 @@ export type ContextLabel =
   | 'scene-cast'
   | 'reply-format'
   | 'placeholder'
-  | 'listed-actions';
+  | 'listed-actions'
+  | 'held-effects';
 
 /**
  * One run of a message's content. `source` is the editor whose field the run came out of — the text itself
@@ -254,6 +256,7 @@ export const SOURCE_LABELS: Record<AnatomySource, string> = {
   recall: 'Recall Message',
   direction: 'Direction Message',
   'action-list': 'Since Last Turn Message',
+  effects: 'Effects Message',
 };
 
 /** What each assembled run is called on its chip — short and title-case, so a chip stays pill-sized. */
@@ -274,6 +277,7 @@ export const CONTEXT_LABELS: Record<ContextLabel, string> = {
   'reply-format': 'Reply Format',
   placeholder: 'Placeholder',
   'listed-actions': 'Since Last Turn',
+  'held-effects': 'Your Effects',
 };
 
 /** What each assembled run is, in the player's own words — the chip's tooltip. One sentence each, so a
@@ -295,4 +299,5 @@ export const CONTEXT_HINTS: Record<ContextLabel, string> = {
   'reply-format': 'The reply lines the answer is read from',
   placeholder: 'A world placeholder, as this playthrough reads it',
   'listed-actions': 'What you did outside the action box since your last turn',
+  'held-effects': 'The Effects on your persona right now',
 };

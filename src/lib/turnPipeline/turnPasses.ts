@@ -5,7 +5,7 @@ import { renderPromptTemplateRuns, promptTemplatePieces } from '@/lib/promptTemp
 import { layerValues, type TokenValues } from '@/lib/promptValues';
 import {
   tilePieces, trimEndTiled, trimTiled, collapseBlankLines,
-  type AnatomyPiece, type ContextLabel, type TiledRuns,
+  type AnatomyPiece, type AnatomySource, type ContextLabel, type TiledRuns,
 } from '@/lib/requestAnatomy';
 import { NONE_PLACEHOLDER } from '@/lib/promptFallbacks';
 import { estimateTokens } from '@/lib/memoryUtils';
@@ -29,7 +29,7 @@ import { parseChoices } from '@/lib/choices';
 import { parseStatUpdates } from '@/lib/statChanges';
 import { INVENTORY_JSON_FORMAT, INVENTORY_TEXT_FORMAT, inventoryPassSchema, parseInventoryReply } from '@/lib/inventory/pass';
 import { backingStatIds } from '@/lib/currency';
-import { toldLines, type ToldAction } from '@/lib/actionList';
+import { toldLines } from '@/lib/actionList';
 import type { Currency, InventoryPassOp } from '@/types';
 import { statRequestSchema, textPassTargets, type StatRequestSnapshot } from '@/lib/statRequest';
 import {
@@ -593,13 +593,13 @@ const storyboardPass: TurnPassRecord<string> = {
   parseResponse: (raw) => raw,
 };
 
-/** The told panel actions under the preset's wrapper line (Q19). A blank wrapper sends the lines alone. */
-function toldPieces(wrapper: string, told: readonly ToldAction[] | undefined): AnatomyPiece[] {
-  if (!told?.length) return [];
+/** Lines under the preset's wrapper line, after the action; a blank wrapper sends the lines alone. */
+function listPieces(wrapper: string, lines: string, source: AnatomySource, contextLabel: ContextLabel): AnatomyPiece[] {
+  if (!lines) return [];
   return [
     { text: '\n\n', glue: true },
-    ...(wrapper.trim() ? [{ text: wrapper, source: 'action-list' as const }, { text: '\n', glue: true }] : []),
-    { text: toldLines(told), contextLabel: 'listed-actions' },
+    ...(wrapper.trim() ? [{ text: wrapper, source }, { text: '\n', glue: true }] : []),
+    { text: lines, contextLabel },
   ];
 }
 
@@ -638,7 +638,9 @@ export const narrationPass: TurnPassRecord<string> = {
             ...(ridden
               ? [{ text: '\n\n', glue: true }, { text: input.prompts.oocDirective, source: 'direction' as const }]
               : []),
-            ...toldPieces(input.prompts.actionList, input.toldActions),
+            // The told panel actions (Q19), then the player's own Effects.
+            ...listPieces(input.prompts.actionList, input.toldActions?.length ? toldLines(input.toldActions) : '', 'action-list', 'listed-actions'),
+            ...listPieces(input.prompts.effects, material.playerEffects ?? '', 'effects', 'held-effects'),
           ]
         : [{ text: actionText, contextLabel: 'action' }];
     // Both directives ride the final user turn, adjacent to where the model writes — recency is what makes

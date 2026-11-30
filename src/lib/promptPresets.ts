@@ -25,6 +25,7 @@ export const PROMPT_TEXT_KEYS = [
   'rehydrateUserPrompt',
   'oocDirectivePrompt',
   'actionListPrompt',
+  'effectsPrompt',
   'choicesPrompt',
   'statUpdatesPrompt',
   'locationChangePromptText',

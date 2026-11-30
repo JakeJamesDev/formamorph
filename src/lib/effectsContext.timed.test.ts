@@ -33,7 +33,7 @@ describe('timed plain Modifiers in the Effects block', () => {
 
   it('counts applications, not rows, and sorts with named Effects by soonest end', () => {
     const copies = [row('1', 'tonic', 'a', 16), row('2', 'tonic', 'b', 14), row('3', 'tonic', 'a', 20), named('4', 12)];
-    expect(text(copies)).toBe('You\n  Poisoned: Venom works through the blood.\n  Fire Tonic (×2, 4 hours left): Warms the blood.\n');
+    expect(text(copies)).toBe('You\n  Poisoned (2 hours left): Venom works through the blood.\n  Fire Tonic (×2, 4 hours left): Warms the blood.\n');
     expect(text([row('1', 'tonic', 'a', 16), row('2', 'tonic', 'b', 14)])).toBe('You\n  Fire Tonic (4 hours left): Warms the blood.\n');
   });
 

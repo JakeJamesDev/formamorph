@@ -22,6 +22,7 @@ export const TEST_PROMPTS: TurnPrompts = {
   narrationUser: 'Player: <PLAYER ACTION>',
   oocDirective: 'OOC RIDER',
   actionList: 'ACTION LIST',
+  effects: 'EFFECTS',
   openingCue: OPENING_SCENE_CUE,
   choices: 'CHOICES <WORLD DESCRIPTION> <ENTITIES>',
   choicesUser: 'Choices: <PLAYER ACTION> | <NARRATION>',

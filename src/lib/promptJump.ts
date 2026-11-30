@@ -18,9 +18,9 @@ export const PROMPT_TAB_FOR_REQUEST: Partial<Record<AIRequestType, PromptTab>> =
 );
 
 /** The conditional narration lines the Messages view stacks, each its own field there. */
-export type MessageField = 'recap' | 'now' | 'recall' | 'direction' | 'action-list';
+export type MessageField = 'recap' | 'now' | 'recall' | 'direction' | 'action-list' | 'effects';
 
-const MESSAGE_FIELDS: readonly AnatomySource[] = ['recap', 'now', 'recall', 'direction', 'action-list'];
+const MESSAGE_FIELDS: readonly AnatomySource[] = ['recap', 'now', 'recall', 'direction', 'action-list', 'effects'];
 
 /**
  * Where a click lands: which prompt, which editor, which stacked field to scroll to and focus, and which

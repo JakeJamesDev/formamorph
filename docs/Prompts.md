@@ -231,6 +231,7 @@ The **User Message** is the last message of the request. It usually holds your a
 | **Now Message** | At the end of the recap. It says where things stand now. |
 | **Recall Message** | **Scene Recall** brings back an old turn. It marks the scene as the past. |
 | **Direction Message** | Your action has text in `[square brackets]`, while **Thinking** is **Native**. It tells the AI the brackets are your direction as the author. |
+| **Effects Message** | Your persona is under an Effect, while **Thinking** is **Native**. It comes before one line for each Effect, with its name, time left, and what it does. |
 
 A field shows only while its feature can send it.
 

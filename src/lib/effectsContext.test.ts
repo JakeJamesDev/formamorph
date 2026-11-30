@@ -5,7 +5,7 @@ import { chipValues } from './chipValues/chipValues';
 import { sampleChipScene } from './chipValues/sampleScene';
 import type { ChipScene } from './chipValues/chipScene';
 import { buildNarrationPrompt } from './turnPipeline/narrationPrompt';
-import { buildEffectsContext, type EffectsScene } from './effectsContext';
+import { buildEffectsContext, buildPlayerEffectLines, type EffectsScene } from './effectsContext';
 import type { Effect, ModifierCopy, ModifierLedger } from '@/types';
 
 const effect = (id: string, name: string, description: string, over: Partial<Effect> = {}): Effect => ({
@@ -32,16 +32,16 @@ const narration = (chips: ChipScene, template = defaultSystemPrompt) => buildNar
 
 describe('the narration prompt’s Effects', () => {
   const ledger: ModifierLedger = {
-    traveler: [copy('a', 'blessed', 5)],
-    wren: [copy('b', 'poisoned', 3), copy('c', 'cursed'), copy('d', 'marked', 2)],
-    gull: [copy('e', 'poisoned', 4)],
+    traveler: [copy('a', 'blessed', 63)],
+    wren: [copy('b', 'poisoned', 61), copy('c', 'cursed'), copy('d', 'marked', 60)],
+    gull: [copy('e', 'poisoned', 62)],
   };
 
-  it('tells the narrator the player’s and each In Scene entity’s told Effects, a Hidden one marked', () => {
+  it('tells the narrator the player’s and each In Scene entity’s told Effects with time left, a Hidden one marked', () => {
     const prompt = narration(scene(ledger));
     expect(prompt).toContain('## Effects');
-    expect(prompt).toContain('- **Traveler**\n  - Blessed: A warm light rests on the shoulders.\n');
-    expect(prompt).toContain('- **Wren**\n  - Poisoned: Venom works through the blood.\n  - Cursed (unknown to the player): Bad luck follows every step.\n');
+    expect(prompt).toContain('- **Traveler**\n  - Blessed (5 hours left): A warm light rests on the shoulders.\n');
+    expect(prompt).toContain('- **Wren**\n  - Poisoned (3 hours left): Venom works through the blood.\n  - Cursed (unknown to the player): Bad luck follows every step.\n');
   });
 
   it('leaves out an Effect with Tell the AI off, and an entity here but not In Scene', () => {
@@ -65,23 +65,34 @@ describe('buildEffectsContext', () => {
     effects: EFFECTS, items: [], ledger: {}, now: 0, player: { name: 'You', holderIds: ['me', 'body'] }, holders: [{ id: 'wren', name: 'Wren' }],
   };
 
-  it('lists a Stack Effect once with its copy count, soonest end first, Permanent last', () => {
+  it('lists a Stack Effect once with its copy count and its soonest copy’s time left, soonest end first, Permanent last', () => {
     const text = buildEffectsContext({ ...base, ledger: { wren: [copy('1', 'cursed'), copy('2', 'poisoned', 9), copy('3', 'poisoned', 4), copy('4', 'blessed', 6)] } }, 'simple');
-    expect(text).toBe('Wren\n  Poisoned (×2): Venom works through the blood.\n  Blessed: A warm light rests on the shoulders.\n  Cursed (unknown to the player): Bad luck follows every step.\n');
+    expect(text).toBe('Wren\n  Poisoned (×2, 4 hours left): Venom works through the blood.\n  Blessed (6 hours left): A warm light rests on the shoulders.\n  Cursed (unknown to the player): Bad luck follows every step.\n');
+    // A Permanent copy beside a timed one: the timed copy ends first, as the Effects tab shows it.
+    expect(buildEffectsContext({ ...base, ledger: { wren: [copy('1', 'poisoned'), copy('2', 'poisoned', 30)] } }, 'simple'))
+      .toBe('Wren\n  Poisoned (×2, 30 hours left): Venom works through the blood.\n');
   });
 
   it('marks an Effect unknown when every copy goes by a hidden or unidentified item face, and names its real name', () => {
     const faced = (id: string, face: 'hidden' | 'unidentified') => ({ ...copy(id, 'poisoned', 3), [face]: true });
     const text = (copies: ModifierCopy[]) => buildEffectsContext({ ...base, ledger: { wren: copies } }, 'simple');
-    expect(text([faced('1', 'hidden')])).toBe('Wren\n  Poisoned (unknown to the player): Venom works through the blood.\n');
-    expect(text([faced('1', 'unidentified'), faced('2', 'hidden')])).toBe('Wren\n  Poisoned (×2, unknown to the player): Venom works through the blood.\n');
+    expect(text([faced('1', 'hidden')])).toBe('Wren\n  Poisoned (unknown to the player, 3 hours left): Venom works through the blood.\n');
+    expect(text([faced('1', 'unidentified'), faced('2', 'hidden')])).toBe('Wren\n  Poisoned (×2, unknown to the player, 3 hours left): Venom works through the blood.\n');
     // One copy the player sees by name makes the Effect known.
-    expect(text([faced('1', 'hidden'), copy('2', 'poisoned', 5)])).toBe('Wren\n  Poisoned (×2): Venom works through the blood.\n');
+    expect(text([faced('1', 'hidden'), copy('2', 'poisoned', 5)])).toBe('Wren\n  Poisoned (×2, 3 hours left): Venom works through the blood.\n');
+  });
+
+  it('gives the player’s own Effects as lines, worded as the block words them, and nothing for others', () => {
+    const scene = { ...base, ledger: { me: [copy('1', 'blessed')], body: [copy('2', 'poisoned', 1)], wren: [copy('3', 'cursed')] } };
+    expect(buildPlayerEffectLines(scene)).toBe('- Poisoned (1 hour left): Venom works through the blood.\n- Blessed: A warm light rests on the shoulders.');
+    expect(buildPlayerEffectLines({ ...base, ledger: { me: [{ ...copy('1', 'poisoned', 3), hidden: true }] } }))
+      .toBe('- Poisoned (unknown to the player, 3 hours left): Venom works through the blood.');
+    expect(buildPlayerEffectLines({ ...base, ledger: { wren: [copy('1', 'poisoned', 3)] } })).toBe('');
   });
 
   it('gathers the player’s Effects from every played holder into one block', () => {
     const text = buildEffectsContext({ ...base, ledger: { me: [copy('1', 'blessed')], body: [copy('2', 'poisoned', 1)] } }, 'simple');
-    expect(text).toBe('You\n  Poisoned: Venom works through the blood.\n  Blessed: A warm light rests on the shoulders.\n');
+    expect(text).toBe('You\n  Poisoned (1 hour left): Venom works through the blood.\n  Blessed: A warm light rests on the shoulders.\n');
   });
 
   it('reads an Effect with no description by name, and escapes XML', () => {

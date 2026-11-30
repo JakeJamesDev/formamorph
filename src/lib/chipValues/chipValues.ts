@@ -10,7 +10,7 @@ import { movementLabels } from '../movementTag';
 import { slotsInForce } from '../bodies';
 import { balanceOf, type BalanceState } from '../currency';
 import { buildInventoryContext, type InventoryScene } from '../inventoryContext';
-import { buildEffectsContext, type EffectsScene } from '../effectsContext';
+import { buildEffectsContext, buildPlayerEffectLines, type EffectsScene } from '../effectsContext';
 import { joinRuns, mark, textOf, type MarkedText } from '../markedText';
 import { personaContextValues } from '../personaContext';
 import { PLAYER_NAME, PLAYER_NAME_HEADER_KEY } from '../builtinPlaceholders';
@@ -177,6 +177,11 @@ function inventoryScene(scene: ChipScene): InventoryScene {
       equipment: { slots: equipment.world.slots ?? [], slotsOf: (owner) => slotsInForce(equipment.world, owner, equipment.persona) },
     }),
   };
+}
+
+/** The player's own Effects lines, worded as the `<EFFECTS>` block words them; empty when they hold none. */
+export function playerEffectLines(scene: ChipScene): string {
+  return buildPlayerEffectLines(effectsScene(scene));
 }
 
 /** The scene as the Effects block reads it: the played entities' Effects are the player's, then the In Scene others'. */

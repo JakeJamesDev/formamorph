@@ -180,7 +180,7 @@ import { fanOut } from "../lib/aiRequest/fanOut";
 import { rewriteSentences } from "../lib/aiRequest/narrationRewrite";
 import { pageOneLocationId, pageOneNarration, parseTurnContent, pruneTurnMap, survivingTurnIds, recentParticipants, collectCharacterDiary, parsedTurnById, turnDiaries, turnMemory } from "../lib/turnDigest";
 import { farDestinationNames, walkableDestinationEntries } from "../lib/locationContext";
-import { chipValues, entityStatsField } from "../lib/chipValues/chipValues";
+import { chipValues, entityStatsField, playerEffectLines } from "../lib/chipValues/chipValues";
 import { inventoryOwnersIn, sceneRosterValues, useLiveChipScene, type SceneWrites } from "../lib/chipValues/liveScene";
 import { buildToolSnapshot, type ToolScriptSource, type ToolMemorySource } from "../lib/tools/toolSnapshot";
 import { toolCallStatus } from "../lib/tools/toolCallStatus";
@@ -774,6 +774,7 @@ const GameViewer = ({
     narrationUserPrompt,
     oocDirectivePrompt,
     actionListPrompt,
+    effectsPrompt,
     recapUserPrompt,
     rehydrateUserPrompt,
     choicesUserPrompt,
@@ -3198,6 +3199,7 @@ const GameViewer = ({
     narrationUser: narrationUserPrompt,
     oocDirective: oocDirectivePrompt,
     actionList: actionListPrompt,
+    effects: effectsPrompt,
     // This session's opening, resolved: an old save's history holds the sentinel rather than the text.
     openingCue: resolveDrawn(openingCue()),
     choices: resolvedChoicesPrompt,
@@ -3918,7 +3920,7 @@ const GameViewer = ({
         );
         // Track the assembled system-prompt size for the memory-usage breakdown
         setLastPromptChars(prompt.length);
-        return { ctx, prompt, runs, history };
+        return { ctx, prompt, runs, history, playerEffects: playerEffectLines(liveScene(turnLocation, sceneBox())) };
       };
 
       /**
@@ -3936,7 +3938,7 @@ const GameViewer = ({
         relevanceScores = computeRelevanceScores(actionVec);
         lastRelevanceScoresRef.current = relevanceScores;
         lastActionVecRef.current = actionVec;
-        const { ctx, prompt, runs, history } = renderNarration();
+        const { ctx, prompt, runs, history, playerEffects } = renderNarration();
         const { messages: trimmedHistory, runs: historyRuns } = history;
         historyPicks = history.picks;
         narrationBuilt = true;
@@ -3978,6 +3980,7 @@ const GameViewer = ({
           ctx,
           narrationSystemPrompt: prompt,
           narrationSystemPromptRuns: runs,
+          playerEffects,
           trimmedHistory,
           historyRuns,
           lastStory: band?.lastStory ?? lastStory,
@@ -4164,11 +4167,12 @@ const GameViewer = ({
             if (!ctxStale) return;
             ctxStale = false;
             // A Planning On Call write landed after the prompt was built, so the narration reads it (Q44, Q52).
-            const { ctx, prompt, runs, history } = renderNarration(historyPicks);
+            const { ctx, prompt, runs, history, playerEffects } = renderNarration(historyPicks);
             return {
               ctx,
               narrationSystemPrompt: prompt,
               narrationSystemPromptRuns: runs,
+              playerEffects,
               trimmedHistory: history.messages,
               historyRuns: history.runs,
             };
