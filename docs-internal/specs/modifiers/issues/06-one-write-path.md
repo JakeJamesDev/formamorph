@@ -18,13 +18,10 @@ AI stat changes, regen ticks and script stat writes become Instant Modifiers car
 - [x] Stats after a turn match the pre-change engine for AI, regen and script writes (live turn and stat re-roll). The AI and regen tests are ported to the new path with their old numbers; every `statCodeTurn` suite passes unchanged.
 - [x] `aiMaxDelta` and `codeDelta` derive through the Modifier delta, or the landing names why one stays separate. `aiMaxDelta` folds into `baseMax` (`aiMaxMigration.test.ts`). `codeDelta` stays apart: a script sets a bound outright, and the min's floor reads the authored base, so folding it in would let a script dig below that floor.
 - [x] The old item, trait and Effect settle code is gone; no caller remains. Items and Effects already settled through `settleModifiers` (tickets 01, 03); the trait switch keeps its own settle (ticket 04 ruling, spec Q4). The dead `applyAiStatChanges`, `applyAiMaxChanges` and the world-max recovery go.
-- [ ] The live turn and the stat re-roll land the same stats for AI, regen and script writes (shared commit steps, or the Turn Landing's recording port if it has landed by then).
+- [x] The live turn and the stat re-roll land the same stats for AI, regen and script writes (shared commit steps, or the Turn Landing's recording port if it has landed by then). `GameViewer.rerollParity.test.tsx`: one AI answer with a value and a cap ask, a regen tick and an After the AI script write land the same stats and log lines live and on the re-roll; it fails when the re-roll starts from the live stats.
 - [x] Changelog fragment written (developer bucket). `docs-internal/changelog.d/modifiers-06.md`.
 
 ## Landed
-
-**Not verified**
-- Live turn vs stat re-roll: both run `applyStatChanges` → `applyStatResponse`, `applyRegen` and `prepareStatCode` (read from the code), but no test drives both modes, and neither was run in the app.
 
 **For you**
 - Play a turn where the AI moves a stat and a script writes one: the log now shows "Narration: Health -5" and "<script owner>: Health +5" lines (In Game, the log panel).
