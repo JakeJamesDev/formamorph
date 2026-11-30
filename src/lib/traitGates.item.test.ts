@@ -8,7 +8,7 @@ import { requirementTargets } from './requirementTargets';
 import { bindOwnedTraits, portableOwnedTraits, traitWorldOf } from './portableTraits';
 import { scoped, type OwnerId } from './scope';
 
-const T = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], ...extra });
+const T = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
 const ring = (status: ItemRequirement['status'] = 'owned', extra: Partial<ItemRequirement> = {}): ItemRequirement =>
   ({ kind: 'item', id: 'ring', status, ...extra });
 const instance = (id: string, where: ItemInstance['where'], over: Partial<ItemInstance> = {}): ItemInstance =>

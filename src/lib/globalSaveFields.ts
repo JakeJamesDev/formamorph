@@ -1,10 +1,11 @@
 // A snapshot's global scope: the fields a save writes, and the shapes live gameplay state holds them in.
-// Live state keys trait stat records by `recordKey`; a save splits them into a global part and an owners part.
+// Live state keys trait stat records by `recordKey`; a save keeps them as trait copies in the Modifier ledger.
 
 import type {
   CascadeOffTraitIds, CodePins, EntityStatValues, GameState, LoreToggles, MediaOverrides, OwnedTraitStates, PlayerStat, SavedAppliedValues, Trait,
 } from '@/types';
-import { recordKey, splitRecordKey } from './ownedTraitState';
+import { splitRecordKey } from './ownedTraitState';
+import { appliedValuesOf } from './traitCopies';
 import { compactCascadeOff, type AppliedTraitValues } from './traitRuntime';
 
 /** The trait and stat slice of a snapshot, in the shapes live state holds. */
@@ -38,7 +39,7 @@ function legacyCascadeOff(keyed: Readonly<Record<string, string[]>> | undefined)
   return savedCascadeOff({ ...(global ? { global } : {}), owners });
 }
 
-/** Live trait stat records as a save holds them. Absent when there are none. */
+/** Live trait stat records as a `SavedAppliedValues` map. Absent when there are none. */
 export function savedAppliedValues(live: AppliedTraitValues | undefined): SavedAppliedValues | undefined {
   const global: NonNullable<SavedAppliedValues['global']> = {};
   const owners: NonNullable<SavedAppliedValues['owners']> = {};
@@ -51,21 +52,12 @@ export function savedAppliedValues(live: AppliedTraitValues | undefined): SavedA
   return { ...(hasKeys(global) ? { global } : {}), ...(hasKeys(owners) ? { owners } : {}) };
 }
 
-/** Saved trait stat records as live state holds them. */
-export function liveAppliedValues(saved: SavedAppliedValues | undefined): AppliedTraitValues {
-  const live: AppliedTraitValues = { ...saved?.global };
-  for (const [owner, records] of Object.entries(saved?.owners ?? {})) {
-    for (const [rest, record] of Object.entries(records)) live[recordKey(owner, rest)] = record;
-  }
-  return live;
-}
-
 /** A snapshot's trait and stat fields in the shapes live state holds them. */
 export const liveSnapshotOf = (state: GameState): LiveSnapshot => ({
   globalStats: state.globalStats,
   globalTraits: state.globalTraits,
   disabledTraitIds: state.disabledTraitIds,
-  appliedTraitValues: liveAppliedValues(state.appliedTraitValues),
+  appliedTraitValues: appliedValuesOf(state.modifiers),
   cascadeOffTraitIds: state.cascadeOffTraitIds ?? {},
   ownedTraits: state.ownedTraits,
   entityStats: state.entityStats,

@@ -13,6 +13,7 @@ import {
 } from '@/lib/traitRuntime';
 import { inPlayOwners } from '@/lib/ownedTraitsInPlay';
 import { getSaveRecord, putSaveRecord } from '@/components/modals/dbUtils';
+import { appliedValuesOf } from '@/lib/traitCopies';
 import { APP_VERSION } from '@/lib/version';
 import type { LegacyCodeBoundsStat, PlayerStat, SaveObject, SaveRecord, Stat, Trait } from '@/types';
 
@@ -39,7 +40,7 @@ const startStat: PlayerStat = { ...authored, value: 100 };
 const trait: Trait = {
   id: 't',
   name: 'Hale',
-  statChanges: [{ statId: 'vigor', value: 25, type: 'starting' }],
+  modifiers: [{ id: 'r0', kind: 'stat', statId: 'vigor', facet: 'value', amount: 25 }],
   playerToggle: true,
 };
 
@@ -134,7 +135,7 @@ describe('trait movement records across a save/load round trip', () => {
         appliedValues: {},
       });
     });
-    expect(live().saveCurrentGameState().appliedTraitValues).toBeUndefined();
+    expect(live().saveCurrentGameState().modifiers).toBeUndefined();
 
     await act(async () => {
       await live().saveGame('slot', 'World', 'w1', 'save-2');
@@ -148,7 +149,7 @@ describe('trait movement records across a save/load round trip', () => {
 
 describe('the cascade-off list across a save/load round trip', () => {
   // Hale requires Sworn; switching Sworn off cascades Hale off.
-  const sworn: Trait = { id: 's', name: 'Sworn', statChanges: [], playerToggle: true };
+  const sworn: Trait = { id: 's', name: 'Sworn', modifiers: [], playerToggle: true };
   const hale: Trait = { ...trait, requires: [{ all: [{ kind: 'trait', id: 's' }] }] };
   const world = { traits: [sworn, hale], groups: [] };
   const fresh: TraitRuntimeState = { stats: seedStatBases([{ ...startStat, value: 50 }]), traits: [], disabledTraitIds: [], appliedValues: {} };
@@ -196,7 +197,7 @@ describe('the cascade-off list across a save/load round trip', () => {
 });
 
 describe('global fields across a save/load round trip', () => {
-  const sworn: Trait = { id: 's', name: 'Sworn', statChanges: [], playerToggle: true };
+  const sworn: Trait = { id: 's', name: 'Sworn', modifiers: [], playerToggle: true };
   const rampage: PlayerStat = { ...startStat, id: 'rampage', name: 'Rampage', value: 40 };
 
   it('writes the global fields only, never the player-named ones', async () => {
@@ -304,9 +305,7 @@ describe('owned trait state across a save/load round trip', () => {
       live().setAppliedTraitValues({ t: { vigor: 5 }, 'ash/paladin': { vigor: 5 }, 'wren/paladin': { vigor: 5 } });
       live().setPersonaRef({ source: 'world', entityId: 'ash' });
     });
-    expect(live().saveCurrentGameState().appliedTraitValues).toEqual({
-      global: { t: { vigor: 5 } }, owners: { ash: { paladin: { vigor: 5 } }, wren: { paladin: { vigor: 5 } } },
-    });
+    expect(appliedValuesOf(live().saveCurrentGameState().modifiers)).toEqual({ t: { vigor: 5 }, 'ash/paladin': { vigor: 5 }, 'wren/paladin': { vigor: 5 } });
     await act(async () => {
       await live().saveGame('slot', 'World', 'w1', 'save-owned-5');
     });
@@ -427,7 +426,7 @@ describe('owned trait state across a save/load round trip', () => {
   it("loads a save from the system-node era with its Custom Persona pick unheld and nothing under the marked entity's key", async () => {
     // A save from before the mark lists the pick among the player's world traits. The marked entity's tree
     // holds it, so the listed trait is not held, nothing migrates it, and the marked entity has no picks.
-    const wizard: Trait = { id: 'wizard', name: 'Wizard', statChanges: [], groupId: 'classes' };
+    const wizard: Trait = { id: 'wizard', name: 'Wizard', modifiers: [], groupId: 'classes' };
     const world = {
       traits: [wizard],
       traitGroups: [
@@ -466,7 +465,7 @@ describe('owned trait state across a save/load round trip', () => {
 describe('a code trait switch under undo', () => {
   it('restores the pre-switch trait state and the value the switch moved', async () => {
     const live = mount();
-    const drain: Trait = { id: 'd', name: 'Drained', statChanges: [{ statId: 'vigor', value: -30, type: 'starting' }] };
+    const drain: Trait = { id: 'd', name: 'Drained', modifiers: [{ id: 'r0', kind: 'stat', statId: 'vigor', facet: 'value', amount: -30 }] };
     const world = { traits: [trait, drain], groups: [] };
     await act(async () => {
       commit(live(), { stats: seedStatBases([startStat]), traits: [], disabledTraitIds: [], appliedValues: {} });
@@ -489,7 +488,7 @@ describe('a code trait switch under undo', () => {
 });
 
 describe('code deltas across a save/load round trip', () => {
-  const raiseCap: Trait = { id: 'r', name: 'Robust', statChanges: [{ statId: 'vigor', value: 30, type: 'max' }] };
+  const raiseCap: Trait = { id: 'r', name: 'Robust', modifiers: [{ id: 'r0', kind: 'stat', statId: 'vigor', facet: 'max', amount: 30 }] };
   const statOf = (g: Gameplay) => g.globalStats.find((s) => s.id === 'vigor')!;
 
   it('loads a save with no code delta with none, its bounds as saved', async () => {

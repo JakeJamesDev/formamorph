@@ -115,7 +115,7 @@ describe('the on-demand script check', () => {
   it('runs a persona-only entity’s trait Script outside the opening cast, as play with no persona does (ticket 04 ruling)', async () => {
     const albus: Entity = {
       id: 'albus', name: 'Albus', persona: true, personaOnly: true,
-      traits: [{ id: 'sly', name: 'Sly', statChanges: [], scripts: [{ id: 's', timing: 'after', code: 'if (owner.name !== "" || self.enabled) throw new Error("cast");\nentities.Albus.diary("Hm.");' }] }],
+      traits: [{ id: 'sly', name: 'Sly', modifiers: [], scripts: [{ id: 's', timing: 'after', code: 'if (owner.name !== "" || self.enabled) throw new Error("cast");\nentities.Albus.diary("Hm.");' }] }],
     };
     expect((await checkScripts({ ...base([]), entities: [albus] })).map((f) => [f.ruleId, f.message])).toEqual([[
       SCRIPT_UNKNOWN_NAME.id, '“Sly · After the AI” of “Albus” writes a diary for “Albus”, a name no entity has yet. An entity with that name can appear during play.',
@@ -171,9 +171,9 @@ describe('the on-demand script check', () => {
     });
 
     it('still checks a script on an off trait, and it adds nothing to the chain', async () => {
-      const off = (code: string): Trait => ({ id: 'off', name: 'Off', statChanges: [], scripts: [{ id: 'o', timing: 'after', code }] });
+      const off = (code: string): Trait => ({ id: 'off', name: 'Off', modifiers: [], scripts: [{ id: 'o', timing: 'after', code }] });
       // The next row would pass if the off trait's write reached it.
-      const later: Trait = { id: 'next', name: 'Next', statChanges: [], scripts: [read] };
+      const later: Trait = { id: 'next', name: 'Next', modifiers: [], scripts: [read] };
       const found = await checkScripts({ ...base([health()]), traits: [off('stats.Health.value = 90;'), later] });
       expect(found.map((f) => f.message)).toEqual([expect.stringContaining('Next')]);
       const broken = await checkScripts({ ...base([health()]), traits: [off('throw new Error("boom");')] });
@@ -185,11 +185,11 @@ describe('the on-demand script check', () => {
     const fails: Script[] = [{ id: 'f', timing: 'after', code: 'throw new Error("x");' }];
     const ash: Entity = {
       id: 'ash', name: 'Ash', stats: [stat({ id: 'grit', name: 'Grit', scripts: fails })],
-      traits: [{ id: 'grim', name: 'Grim', statChanges: [], scripts: fails }],
+      traits: [{ id: 'grim', name: 'Grim', modifiers: [], scripts: fails }],
     };
     const world: RuleWorld = {
       ...base([stat({ id: 'mana', name: 'Mana', scripts: fails })]),
-      scripts: fails, entities: [ash], traits: [{ id: 'brave', name: 'Brave', statChanges: [], scripts: fails }],
+      scripts: fails, entities: [ash], traits: [{ id: 'brave', name: 'Brave', modifiers: [], scripts: fails }],
     };
     const ran = (await checkScripts(world)).flatMap((f) => f.items);
     expect(ran).toEqual(ruleScripts(world).map(({ item }) => item));
@@ -199,10 +199,10 @@ describe('the on-demand script check', () => {
 
   it('files each failure under the section that holds its script, one finding per script', async () => {
     const fails: Script[] = [{ id: 'f', timing: 'after', code: 'throw new Error("x");' }];
-    const ash: Entity = { id: 'ash', name: 'Ash', traits: [{ id: 'grim', name: 'Grim', statChanges: [], scripts: fails }] };
+    const ash: Entity = { id: 'ash', name: 'Ash', traits: [{ id: 'grim', name: 'Grim', modifiers: [], scripts: fails }] };
     const world: RuleWorld = {
       ...base([stat({ id: 'mana', name: 'Mana', scripts: fails })]),
-      scripts: fails, entities: [ash], traits: [{ id: 'brave', name: 'Brave', statChanges: [], scripts: fails }],
+      scripts: fails, entities: [ash], traits: [{ id: 'brave', name: 'Brave', modifiers: [], scripts: fails }],
     };
     const found = await checkScripts(world);
     expect(found.map((f) => [f.section, f.items.map((item) => item.id)])).toEqual([
@@ -215,7 +215,7 @@ describe('the on-demand script check', () => {
   it('files an unknown-name warning under the section of its script too', async () => {
     const writes: Script[] = [{ id: 'w', timing: 'after', code: 'traits.Nope.enabled = true;' }];
     const found = await checkScripts({
-      ...base([]), scripts: writes, traits: [{ id: 'brave', name: 'Brave', statChanges: [], scripts: writes }],
+      ...base([]), scripts: writes, traits: [{ id: 'brave', name: 'Brave', modifiers: [], scripts: writes }],
     });
     expect(found.map((f) => [f.ruleId, f.section])).toEqual([
       [SCRIPT_UNKNOWN_NAME.id, 'scripts'], [SCRIPT_UNKNOWN_NAME.id, 'traits'],
@@ -226,7 +226,7 @@ describe('the on-demand script check', () => {
     const at = (start: number) => {
       const world = base([stat({ id: 'rage', name: 'Rage', value: start, scripts: boxScripts({ after: 'if (!traits.Berserk.available) throw new Error("locked"); return 1;' }) })]);
       world.traits = [{
-        id: 'berserk', name: 'Berserk', statChanges: [],
+        id: 'berserk', name: 'Berserk', modifiers: [],
         requires: [{ all: [{ kind: 'stat', id: 'rage', operator: '>=', value: 80, unit: 'raw' }] }],
       }];
       return checkScripts(world);
@@ -243,7 +243,7 @@ describe('the on-demand script check', () => {
 
   it('runs code that reads and switches a trait the world has, and reports none', async () => {
     const world = base([stat({ id: 's1', name: 'Fertility', scripts: boxScripts({ after: 'traits.Cursed.enabled = !traits.Cursed.acquired;' }) })]);
-    world.traits = [{ id: 't1', name: 'Cursed', playerDescription: '', aiDescription: '', statChanges: [] }];
+    world.traits = [{ id: 't1', name: 'Cursed', playerDescription: '', aiDescription: '', modifiers: [] }];
     expect(await checkScripts(world)).toEqual([]);
   });
 
@@ -272,7 +272,7 @@ describe('the on-demand script check', () => {
       stat({ id: 's2', name: 'Weave', scripts: boxScripts({ after: 'traits.Cursd.enabled = true; traits.Blessed.enabled = true;' }) }),
     ]);
     world.placeholders = [{ id: 'mood', name: 'Mood', values: [{ id: 'v:calm', text: 'calm' }] }];
-    world.traits = [{ id: 't1', name: 'Cursed', playerDescription: '', aiDescription: '', statChanges: [] }];
+    world.traits = [{ id: 't1', name: 'Cursed', playerDescription: '', aiDescription: '', modifiers: [] }];
     const found = await checkScripts(world);
     expect(found.map((f) => [f.ruleId, f.severity, f.items[0].id])).toEqual([
       [SCRIPT_UNKNOWN_NAME.id, 'warning', 's1'],
@@ -495,7 +495,7 @@ describe('the on-demand script check', () => {
   });
 
   describe('every script and every timing', () => {
-    const brave = (scripts: Script[], over: Partial<Trait> = {}): Trait => ({ id: 'brave', name: 'Brave', statChanges: [], scripts, ...over });
+    const brave = (scripts: Script[], over: Partial<Trait> = {}): Trait => ({ id: 'brave', name: 'Brave', modifiers: [], scripts, ...over });
 
     it('names a named script by its name, timing and stat', async () => {
       const [found] = await checkScripts(base([
@@ -552,7 +552,7 @@ describe('the on-demand script check', () => {
         ...base([stat({ id: 's1', name: 'Mood', scripts: [{ id: 'sw', timing: 'switch', code: reads('Brave') }] })]),
         // Calm is first in the list, Brave first in the tree: its group sits at the top.
         traits: [
-          { id: 'calm', name: 'Calm', statChanges: [], scripts: [{ id: 'own', timing: 'switch' as const, code: `${reads('Calm')} if (self.name !== "Calm") throw new Error("self");` }] },
+          { id: 'calm', name: 'Calm', modifiers: [], scripts: [{ id: 'own', timing: 'switch' as const, code: `${reads('Calm')} if (self.name !== "Calm") throw new Error("self");` }] },
           brave([], { groupId: 'g' }),
         ],
         traitGroups: [{ id: 'g', name: 'Mood', parentId: null }],

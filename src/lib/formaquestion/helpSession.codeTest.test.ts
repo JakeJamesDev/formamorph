@@ -60,7 +60,7 @@ const stat = (name: string, value: number): Stat => ({ id: name.toLowerCase(), n
 const sedge = (): StatCodeWorld => ({
   ...emptyCodeWorld(),
   stats: [stat('Courage', 40), stat('Int', 32)],
-  traits: [{ id: 'brave', name: 'Brave', statChanges: [] }],
+  traits: [{ id: 'brave', name: 'Brave', modifiers: [] }],
 });
 
 // The Mascot is off, so the face call stays out of the offered functions.
@@ -183,8 +183,8 @@ describe('a code test call', () => {
     const world: StatCodeWorld = {
       ...sedge(),
       entities: [
-        { id: 'wren', name: 'Wren', persona: true, traits: [{ id: 'seasoned', name: 'Seasoned', statChanges: [] }] },
-        { id: 'ash', name: 'Ash', traits: [{ id: 'loyal', name: 'Loyal', statChanges: [] }] },
+        { id: 'wren', name: 'Wren', persona: true, traits: [{ id: 'seasoned', name: 'Seasoned', modifiers: [] }] },
+        { id: 'ash', name: 'Ash', traits: [{ id: 'loyal', name: 'Loyal', modifiers: [] }] },
       ],
     };
     const code = [
@@ -213,7 +213,7 @@ describe('a code test call', () => {
   it('lists no pending writes on a run that throws', async () => {
     const world: StatCodeWorld = {
       ...sedge(),
-      entities: [{ id: 'wren', name: 'Wren', persona: true, traits: [{ id: 'seasoned', name: 'Seasoned', statChanges: [] }] }],
+      entities: [{ id: 'wren', name: 'Wren', persona: true, traits: [{ id: 'seasoned', name: 'Seasoned', modifiers: [] }] }],
     };
     const fetchImpl = script(testFrames({ code: 'persona.traits.Seasoned.enabled = true;\nreturn wisdom.value;' }), sseReply('Fixed.'));
     await collect(ask(fetchImpl, {}, { world: openWorld(undefined, () => world) }));
@@ -336,7 +336,7 @@ describe('a code test call in every timing and on every owner', () => {
   // Bram can be played, owns Rage and holds Fierce; Brave is the world's own trait.
   const cast = (): StatCodeWorld => ({
     ...sedge(),
-    entities: [{ id: 'bram', name: 'Bram', persona: true, stats: [stat('Rage', 3)], traits: [{ id: 'fierce', name: 'Fierce', statChanges: [] }] }],
+    entities: [{ id: 'bram', name: 'Bram', persona: true, stats: [stat('Rage', 3)], traits: [{ id: 'fierce', name: 'Fierce', modifiers: [] }] }],
   });
   const testOn = async (world: StatCodeWorld, ...calls: TestCall[]) => {
     const fetchImpl = script(testFrames(...calls), sseReply('Done.'));
@@ -382,7 +382,7 @@ describe('a code test call in every timing and on every owner', () => {
   it('runs a Blueprint trait with an owner of no stats, and an unknown trait as one not held', async () => {
     const world: StatCodeWorld = {
       ...cast(),
-      traits: [...cast().traits, { id: 'wary', name: 'Wary', statChanges: [], groupId: 'bp' }],
+      traits: [...cast().traits, { id: 'wary', name: 'Wary', modifiers: [], groupId: 'bp' }],
       traitGroups: [{ id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
     };
     const [wary, nope] = await testOn(
@@ -424,11 +424,11 @@ describe('a code test call on a half-built world', () => {
     ...sedge(),
     entities: [
       {
-        id: 'wren', name: 'Wren', persona: true, traits: [{ id: 'seasoned', name: 'Seasoned', statChanges: [] }],
+        id: 'wren', name: 'Wren', persona: true, traits: [{ id: 'seasoned', name: 'Seasoned', modifiers: [] }],
         placeholders: [{ id: 'mood', name: 'Mood', values: [{ id: 'calm', text: 'calm' }, { id: 'wary', text: 'wary' }] }],
       },
       {
-        id: 'ash', name: 'Ash', traits: [{ id: 'loyal', name: 'Loyal', statChanges: [] }],
+        id: 'ash', name: 'Ash', traits: [{ id: 'loyal', name: 'Loyal', modifiers: [] }],
         placeholders: [{ id: 'grudge', name: 'Grudge', values: [{ id: 'old', text: 'old' }] }],
       },
     ],

@@ -12,7 +12,7 @@ import { INITIAL_SOURCE_TURN_ID } from './runtimeCharacters';
 const pin = (placeholderId: string, value: string, valueId?: string): PlaceholderPin =>
   ({ placeholderId, value, ...(valueId ? { valueId } : {}) });
 const trait = (id: string, pins: PlaceholderPin[] = [], extra: Partial<Trait> = {}): Trait =>
-  ({ id, name: id, statChanges: [], ...(pins.length ? { placeholderPins: pins } : {}), ...extra });
+  ({ id, name: id, modifiers: [], ...(pins.length ? { placeholderPins: pins } : {}), ...extra });
 const NONE: PersonaRef = { source: 'none' };
 const AS_ALBUS: PersonaRef = { source: 'world', entityId: 'albus' };
 const AS_LIB: PersonaRef = { source: 'library', entityId: 'lib' };

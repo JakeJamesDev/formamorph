@@ -22,7 +22,7 @@ const stat = (over: Partial<PlayerStat>): PlayerStat => ({
   ...over,
 });
 const script = (code: string, over: Partial<Script> = {}): Script => ({ id: code, timing: 'output', code, ...over });
-const calm: Trait = { id: 'calm', name: 'Calm', statChanges: [] };
+const calm: Trait = { id: 'calm', name: 'Calm', modifiers: [] };
 const mood: Placeholder = { id: 'mood', name: 'Mood', values: phValues(['calm', 'angry']) };
 const rolls: PlaceholderRolls = { world: { mood: 'calm' } };
 

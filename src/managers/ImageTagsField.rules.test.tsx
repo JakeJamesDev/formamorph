@@ -25,7 +25,7 @@ const C = 'data:image/webp;base64,CCCC';
 
 const stat = (id: string, name: string, extra: Partial<Stat> = {}): Stat =>
   ({ id, name, type: 'number', description: '', min: 0, max: 100, starting: 10, regen: 0, descriptors: [], ...extra });
-const healed: Trait = { id: 'healed', name: 'Healed', statChanges: [] };
+const healed: Trait = { id: 'healed', name: 'Healed', modifiers: [] };
 const wren: Entity = { id: 'wren', name: 'Wren', traits: [healed], stats: [stat('health', 'Health')] };
 const WREN_HOST = { kind: 'entity', id: 'wren' } as const;
 

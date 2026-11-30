@@ -18,13 +18,13 @@ const groups: TraitGroup[] = [
 
 const traits: Trait[] = [
   {
-    id: 't-sedge', name: 'Sedge-Born', groupId: 'g-origin', statChanges: [], order: 0,
+    id: 't-sedge', name: 'Sedge-Born', groupId: 'g-origin', modifiers: [], order: 0,
     placeholderPins: [{ placeholderId: 'ph-hair', value: 'copper' }],
     statToggles: [{ statId: 's-tide', enabled: true }],
   },
-  { id: 't-reach', name: 'Reach-Born', groupId: 'g-origin', statChanges: [], order: 1 },
-  { id: 't-keen', name: 'Keen Ear', groupId: 'g-gifts', statChanges: [] },
-  { id: 't-loose', name: 'Loose Thread', statChanges: [] },
+  { id: 't-reach', name: 'Reach-Born', groupId: 'g-origin', modifiers: [], order: 1 },
+  { id: 't-keen', name: 'Keen Ear', groupId: 'g-gifts', modifiers: [] },
+  { id: 't-loose', name: 'Loose Thread', modifiers: [] },
 ];
 
 const locations: GameLocation[] = [
@@ -149,7 +149,7 @@ describe('lensWithPersona', () => {
 });
 
 describe('buildLens under a persona', () => {
-  const hardy: Trait = { id: 't-hardy', name: 'Hardy', isDefault: true, statChanges: [], placeholderPins: [{ placeholderId: 'ph-hair', value: 'jet' }] };
+  const hardy: Trait = { id: 't-hardy', name: 'Hardy', isDefault: true, modifiers: [], placeholderPins: [{ placeholderId: 'ph-hair', value: 'jet' }] };
   const wren: Entity = { id: 'e-wren', name: 'Wren', persona: true, traits: [hardy] };
   const newcomer: Entity = { id: 'cp', name: 'Newcomer', customPersona: true, traits: [{ ...hardy, id: 't-new', placeholderPins: [{ placeholderId: 'ph-hair', value: 'ash' }] }] };
   const w = () => world({ entities: [wren, newcomer] });
@@ -247,7 +247,7 @@ describe('pins from every source', () => {
 
   it('reads the band the PC’s own stat changes land the start in, as a fresh game would', () => {
     const shaken = layered({
-      traits: [{ ...traits[0], statChanges: [{ statId: 's-nerve', value: 40, type: 'starting' }] }, ...traits.slice(1)],
+      traits: [{ ...traits[0], modifiers: [{ id: 'r0', kind: 'stat', statId: 's-nerve', facet: 'value', amount: 40 }] }, ...traits.slice(1)],
       stats: [{ id: 's-nerve', name: 'Nerve', type: 'number', value: 5, min: 0, max: 100, descriptors: [
         { id: 'd-low', threshold: 10, description: 'Rattled', placeholderPins: [{ placeholderId: 'ph-hair', value: 'ash' }] },
       ] }] as LensWorld['stats'],
@@ -257,7 +257,7 @@ describe('pins from every source', () => {
   });
 
   it('applies a default trait’s pin with no PC picked, since every playthrough carries it', () => {
-    const w = world({ traits: [...traits, { id: 't-fen', name: 'Fen Blood', isDefault: true, statChanges: [],
+    const w = world({ traits: [...traits, { id: 't-fen', name: 'Fen Blood', isDefault: true, modifiers: [],
       placeholderPins: [{ placeholderId: 'ph-home', value: 'the Fen' }] }] });
     expect(buildLens(w, { personaId: null, pickedTraitId: null, locationId: null }).pins).toEqual({ 'ph-home': 'the Fen' });
   });
@@ -269,9 +269,9 @@ describe('pins from owned traits', () => {
     id: 'ash', name: 'Ash',
     traitGroups: [{ id: 'g-bond', name: 'Bond', parentId: null, maxPicks: 1 }],
     traits: [
-      { id: 't-tamed', name: 'Tamed', groupId: 'g-bond', statChanges: [], isDefault: true,
+      { id: 't-tamed', name: 'Tamed', groupId: 'g-bond', modifiers: [], isDefault: true,
         placeholderPins: [{ placeholderId: 'ph-hair', value: 'jet' }], ...over },
-      { id: 't-wild', name: 'Wild', groupId: 'g-bond', statChanges: [], placeholderPins: [{ placeholderId: 'ph-hair', value: 'ash' }] },
+      { id: 't-wild', name: 'Wild', groupId: 'g-bond', modifiers: [], placeholderPins: [{ placeholderId: 'ph-hair', value: 'ash' }] },
     ],
   }];
 
@@ -330,12 +330,12 @@ describe('the player owner', () => {
   ];
   const blueprinted: Trait[] = [
     {
-      id: 't-paladin', name: 'Paladin', groupId: 'g-classes', statChanges: [], order: 0, isDefault: true,
+      id: 't-paladin', name: 'Paladin', groupId: 'g-classes', modifiers: [], order: 0, isDefault: true,
       placeholderPins: [{ placeholderId: 'ph-hair', valueId: phValueId('ash'), value: 'ash' }],
     },
-    { id: 't-wizard', name: 'Wizard', groupId: 'g-classes', statChanges: [], order: 1 },
+    { id: 't-wizard', name: 'Wizard', groupId: 'g-classes', modifiers: [], order: 1 },
     {
-      id: 't-warded', name: 'Warded', groupId: 'g-blueprints', statChanges: [], isDefault: true,
+      id: 't-warded', name: 'Warded', groupId: 'g-blueprints', modifiers: [], isDefault: true,
       placeholderPins: [{ placeholderId: 'ph-home', value: 'the Reach' }],
     },
   ];
@@ -348,7 +348,7 @@ describe('the player owner', () => {
 
   it('caps the defaults at each group’s max, first in authored order, as a new game does', () => {
     const twoGifts = groups.map((g) => (g.id === 'g-gifts' ? { ...g, maxPicks: 2 } : g));
-    const gifts = ['t-keen', 't-sharp', 't-quick'].map((id, order): Trait => ({ id, name: id, groupId: 'g-gifts', statChanges: [], order, isDefault: true }));
+    const gifts = ['t-keen', 't-sharp', 't-quick'].map((id, order): Trait => ({ id, name: id, groupId: 'g-gifts', modifiers: [], order, isDefault: true }));
     expect(active(world({ traits: gifts, traitGroups: twoGifts }))).toEqual(['t-keen', 't-sharp']);
   });
 
@@ -383,12 +383,12 @@ describe('the player owner', () => {
 describe('a persona trait picked as the lens PC (Q33)', () => {
   const stat = (id: string, over: Record<string, unknown> = {}) =>
     ({ id, name: id, type: 'number', value: 10, min: 0, max: 100, ...over });
-  const knight: Trait = { id: 't-knight', name: 'Knight', groupId: 'cg', order: 0, statChanges: [{ statId: 's-hp', type: 'starting', value: 5 }] };
+  const knight: Trait = { id: 't-knight', name: 'Knight', groupId: 'cg', order: 0, modifiers: [{ id: 'r0', kind: 'stat', statId: 's-hp', facet: 'value', amount: 5 }] };
   const envoy: Trait = {
     id: 't-envoy', name: 'Envoy', groupId: 'cg', order: 1,
-    statChanges: [{ statId: 's-hp', type: 'starting', value: 3, target: 'global' }],
+    modifiers: [{ id: 'r0', kind: 'stat', statId: 's-hp', facet: 'value', amount: 3, target: 'global' }],
   };
-  const warden: Trait = { id: 't-warden', name: 'Warden', groupId: 'cg', order: 2, statChanges: [], statToggles: [{ statId: 's-gate', enabled: true }] };
+  const warden: Trait = { id: 't-warden', name: 'Warden', groupId: 'cg', order: 2, modifiers: [], statToggles: [{ statId: 's-gate', enabled: true }] };
   // The Custom Persona entity owns the class group; `ownStats` are the stats it owns.
   const personaWorld = (ownStats: unknown[]): LensWorld => world({
     stats: [stat('s-hp'), stat('s-gate', { enabled: false })] as LensWorld['stats'],

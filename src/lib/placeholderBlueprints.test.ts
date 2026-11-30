@@ -10,7 +10,7 @@ const chip = (id: string) => encodePlaceholderToken({ id, mode: 'world', placeme
 const value = (id: string, text: string, extra: Partial<PlaceholderValue> = {}): PlaceholderValue => ({ id, text, ...extra });
 const ph = (id: string, name: string, extra: Partial<Placeholder> = {}): Placeholder =>
   ({ id, name, values: [value(`${id}-v`, name)], ...extra });
-const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], ...extra });
+const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
 const entity = (id: string, extra: Partial<Entity> = {}): Entity =>
   ({ id, name: id, playerDescription: '', aiDescription: '', ...extra } as Entity);
 

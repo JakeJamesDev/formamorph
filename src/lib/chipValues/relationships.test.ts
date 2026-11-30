@@ -99,7 +99,7 @@ describe('relationship lines in the Entities chip', () => {
   });
 
   it('lists each relationship in author order, after the description and type, before traits and stats', () => {
-    const oath: Trait = { id: 'oath', name: 'Sworn', aiDescription: 'Bound to the gate.', statChanges: [] };
+    const oath: Trait = { id: 'oath', name: 'Sworn', aiDescription: 'Bound to the gate.', modifiers: [] };
     const grit: PlayerStat = { id: 'grit', name: 'Grit', type: 'number', description: 'Will to go on.', descriptors: [], min: 0, max: 10, value: 4, regen: 0 };
     const sworn = { ...holding(guard, ['watchman', 'friend'], ['merchant', 'brother']), traits: [oath] };
     const value = chipValues(scene([sworn, merchant, watchman, wanderer], {
@@ -185,7 +185,7 @@ describe('the known roster pull-in', () => {
   });
 
   it('renders a pulled entity by summary only, with no traits or stats', () => {
-    const oath: Trait = { id: 'oath', name: 'Sworn', aiDescription: 'Bound to the inn.', statChanges: [] };
+    const oath: Trait = { id: 'oath', name: 'Sworn', aiDescription: 'Bound to the inn.', modifiers: [] };
     const grit: PlayerStat = { id: 'grit', name: 'Grit', type: 'number', description: 'Will to go on.', descriptors: [], min: 0, max: 10, value: 4, regen: 0 };
     const values = chipValues(scene([holding(guard, ['kate', 'mother']), merchant, watchman, wanderer, { ...kate, traits: [oath] }], {
       ownedTraits: { kate: ['oath'] }, ownedStats: { kate: [grit] },

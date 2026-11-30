@@ -4,12 +4,12 @@ import { applyCodeTraitSwitches, type TraitWorld } from './traitRuntime';
 import type { Entity, EntityGroup, Placeholder, Trait, TraitGroup } from '@/types';
 
 describe('savedTraits', () => {
-  const saved: Trait = { id: 'brave', name: 'Brave', statChanges: [{ statId: 'h', value: 10, type: 'starting' }] };
-  const authored: Trait = { id: 'brave', name: 'Bold', playerToggle: true, statChanges: [{ statId: 'h', value: 99, type: 'starting' }] };
+  const saved: Trait = { id: 'brave', name: 'Brave', modifiers: [{ id: 'r0', kind: 'stat', statId: 'h', facet: 'value', amount: 10 }] };
+  const authored: Trait = { id: 'brave', name: 'Bold', playerToggle: true, modifiers: [{ id: 'r0', kind: 'stat', statId: 'h', facet: 'value', amount: 99 }] };
 
   it('re-reads each trait from the world but keeps the stat changes the save settled against', () => {
     const { acquired } = savedTraits({ globalTraits: [saved] }, [authored]);
-    expect(acquired).toEqual([{ ...authored, statChanges: saved.statChanges }]);
+    expect(acquired).toEqual([{ ...authored, modifiers: saved.modifiers }]);
   });
 
   it('reads a save with no switched-off traits, no records and no cascade-off list as empty', () => {
@@ -31,8 +31,8 @@ describe('savedTraits', () => {
 
 describe('sandboxTraits under gates', () => {
   // A code switch-on of a locked trait leaves it acquired and off; the sandbox entry keeps its three fields.
-  const paladin: Trait = { id: 'paladin', name: 'Paladin', statChanges: [] };
-  const plate: Trait = { id: 'plate', name: 'Plate Armor', statChanges: [], requires: [{ all: [{ kind: 'trait', id: 'paladin' }] }] };
+  const paladin: Trait = { id: 'paladin', name: 'Paladin', modifiers: [] };
+  const plate: Trait = { id: 'plate', name: 'Plate Armor', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 'paladin' }] }] };
   const world = { traits: [paladin, plate], groups: [] };
 
   it('reads a locked trait code switched on as acquired and not enabled', () => {
@@ -48,10 +48,10 @@ describe('sandboxTraits under gates', () => {
 
 describe('applyCodeTraitSwitches on an owner’s own trait', () => {
   const group: TraitGroup = { id: 'g', name: 'Mood', parentId: null, maxPicks: 1 };
-  const calm: Trait = { id: 'calm', name: 'Calm', groupId: 'g', statChanges: [] };
-  const angry: Trait = { id: 'angry', name: 'Angry', groupId: 'g', statChanges: [] };
-  const sworn: Trait = { id: 'sworn', name: 'Sworn', mode: 'alwaysOn', statChanges: [] };
-  const fury: Trait = { id: 'fury', name: 'Fury', statChanges: [], requires: [{ all: [{ kind: 'trait', id: 'angry' }] }] };
+  const calm: Trait = { id: 'calm', name: 'Calm', groupId: 'g', modifiers: [] };
+  const angry: Trait = { id: 'angry', name: 'Angry', groupId: 'g', modifiers: [] };
+  const sworn: Trait = { id: 'sworn', name: 'Sworn', mode: 'alwaysOn', modifiers: [] };
+  const fury: Trait = { id: 'fury', name: 'Fury', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 'angry' }] }] };
   const mira = { id: 'mira', name: 'Mira', traits: [calm, angry, sworn, fury], groups: [group] };
   const world: TraitWorld = {
     traits: [], groups: [], entities: [{ id: 'mira', name: 'Mira', persona: true }], persona: { source: 'world', entityId: 'mira' },
@@ -93,12 +93,12 @@ describe('applyCodeTraitSwitches on an owner’s own trait', () => {
 });
 
 describe('entityTraitNames', () => {
-  const cursed: Trait = { id: 'cursed', name: 'Cursed', statChanges: [] };
+  const cursed: Trait = { id: 'cursed', name: 'Cursed', modifiers: [] };
   const link = { id: 'l1', originalId: 'cursed', kind: 'trait' as const, originalName: 'Cursed', groupId: null };
   const entities: Entity[] = [
-    { id: 'mira', name: 'Mira', persona: true, traits: [{ id: 'scarred', name: 'Scarred', statChanges: [] }], traitLinks: [link] },
-    { id: 'ash', name: 'Ash', traits: [{ id: 'loyal', name: 'Loyal', statChanges: [] }] },
-    { id: 'wanderer', name: 'Wanderer', customPersona: true, traits: [{ id: 'marked', name: 'Marked', statChanges: [] }] },
+    { id: 'mira', name: 'Mira', persona: true, traits: [{ id: 'scarred', name: 'Scarred', modifiers: [] }], traitLinks: [link] },
+    { id: 'ash', name: 'Ash', traits: [{ id: 'loyal', name: 'Loyal', modifiers: [] }] },
+    { id: 'wanderer', name: 'Wanderer', customPersona: true, traits: [{ id: 'marked', name: 'Marked', modifiers: [] }] },
   ];
 
   it('lists each entity’s traits, owned or linked, and marks the ones a persona choice can play', () => {
@@ -125,7 +125,7 @@ describe('entityTraitNames', () => {
     ];
     const sky: Placeholder = { id: 'ph-sky', name: 'Sky', values: [{ id: 'v-gray', text: 'Gray' }] };
     const omens: TraitGroup = { id: 'omens', name: 'Omens', parentId: null, order: 0 };
-    const portent: Trait = { id: 'portent', name: 'Portent', statChanges: [], groupId: 'omens' };
+    const portent: Trait = { id: 'portent', name: 'Portent', modifiers: [], groupId: 'omens' };
     const vale: Entity = {
       id: 'vale', name: 'Vale', traitGroups: groups,
       traitLinks: [
@@ -133,8 +133,8 @@ describe('entityTraitNames', () => {
         { id: 'l2', originalId: 'omens', kind: 'group', originalName: 'Omens', groupId: null, order: 1 },
       ],
       traits: [
-        { id: 'keen', name: 'Keen', statChanges: [], order: 2 },
-        { id: 'scarred', name: 'Scarred', statChanges: [], groupId: 'old', order: 0 },
+        { id: 'keen', name: 'Keen', modifiers: [], order: 2 },
+        { id: 'scarred', name: 'Scarred', modifiers: [], groupId: 'old', order: 0 },
       ],
     };
     const world = { traits: [cursed, portent], traitGroups: [omens], entities: [vale] };
@@ -176,9 +176,9 @@ describe('worldTraitPlaces', () => {
 
   it('lists the world’s traits in Traits-tab order, each with its group path under code names', () => {
     const traits: Trait[] = [
-      { id: 'plain', name: 'Plain', statChanges: [], order: 1 },
-      { id: 'touched', name: 'Touched', statChanges: [], groupId: 'storms', order: 0 },
-      { id: 'heir', name: 'Heir', statChanges: [], groupId: 'lineage', order: 0 },
+      { id: 'plain', name: 'Plain', modifiers: [], order: 1 },
+      { id: 'touched', name: 'Touched', modifiers: [], groupId: 'storms', order: 0 },
+      { id: 'heir', name: 'Heir', modifiers: [], groupId: 'lineage', order: 0 },
     ];
     expect(worldTraitPlaces({ traits, traitGroups: groups }, [sky])).toEqual([
       { id: 'heir', name: 'Heir', path: ['Lineage'] },

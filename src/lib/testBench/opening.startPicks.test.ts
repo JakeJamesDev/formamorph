@@ -10,10 +10,10 @@ import { buildOpening, lensStartPicks, type OpeningWorld } from './opening';
 const origin: TraitGroup = { id: 'origin', name: 'Origin', parentId: null, maxPicks: 1 };
 const sex: TraitGroup = { id: 'sex', name: 'Sex', parentId: null };
 const traits: Trait[] = [
-  { id: 'sedge', name: 'Sedge-Born', statChanges: [], groupId: 'origin', isDefault: true },
-  { id: 'reach', name: 'Reach-Born', statChanges: [], groupId: 'origin' },
-  { id: 'female', name: 'Female', statChanges: [], groupId: 'sex', isDefault: true },
-  { id: 'futa', name: 'Futanari', statChanges: [], groupId: 'sex' },
+  { id: 'sedge', name: 'Sedge-Born', modifiers: [], groupId: 'origin', isDefault: true },
+  { id: 'reach', name: 'Reach-Born', modifiers: [], groupId: 'origin' },
+  { id: 'female', name: 'Female', modifiers: [], groupId: 'sex', isDefault: true },
+  { id: 'futa', name: 'Futanari', modifiers: [], groupId: 'sex' },
 ];
 const field: GameLocation = { id: 'field', name: 'Sports Field' };
 const sadiePick = (id: string): TraitRequirement => ({ kind: 'trait', id, owner: { kind: 'entity', id: 'sadie' } });

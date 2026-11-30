@@ -42,13 +42,13 @@ const WORLD: World = benchEditorWorld({
     {
       id: 't1', name: 'Sedge-Born', playerDescription: 'Fen-raised.',
       aiDescription: 'Grew up thawed by peat fires.',
-      statChanges: [], statToggles: [{ statId: 's2', enabled: true }],
+      modifiers: [], statToggles: [{ statId: 's2', enabled: true }],
       placeholderPins: [{ placeholderId: 'p1', value: 'burnished' }],
     },
     {
       // The rival: it claims the same stat, and it carries one Bench finding of its own — a pin naming a
       // placeholder that no longer exists, which the rule pass reports against this trait.
-      id: 't2', name: 'Marsh-Wed', statChanges: [], statToggles: [{ statId: 's2', enabled: false }],
+      id: 't2', name: 'Marsh-Wed', modifiers: [], statToggles: [{ statId: 's2', enabled: false }],
       placeholderPins: [{ placeholderId: 'gone', value: 'sable' }],
     },
   ],

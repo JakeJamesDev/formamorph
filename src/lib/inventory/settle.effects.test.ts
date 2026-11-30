@@ -7,7 +7,7 @@ import { seedStatBases, type TraitRuntimeState, type TraitWorld } from '@/lib/tr
 import type { Effect, ModifierLedger, Item, ItemInstance, ItemEffectLedger, PlayerStat, Trait } from '@/types';
 
 const stat = (id: string, value: number, max = 10): PlayerStat => ({ id, name: id[0].toUpperCase() + id.slice(1), value, min: 0, max } as PlayerStat);
-const trait = (id: string, over: Partial<Trait> = {}): Trait => ({ id, name: id[0].toUpperCase() + id.slice(1), statChanges: [], playerToggle: true, ...over });
+const trait = (id: string, over: Partial<Trait> = {}): Trait => ({ id, name: id[0].toUpperCase() + id.slice(1), modifiers: [], playerToggle: true, ...over });
 
 const might: Effect = {
   id: 'might', name: 'Might', description: '', duration: { kind: 'time', hours: 2 },

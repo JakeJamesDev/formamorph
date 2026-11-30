@@ -86,7 +86,7 @@ describe('runTestCode writes to other stats', () => {
 
 describe('runTestCode at turn one (Q3)', () => {
   // Bram's Boast raises the global Luck once picked; Albus can only be played, so turn one casts only Bram.
-  const boast = { id: 'boast', name: 'Boast', statChanges: [{ statId: 'l', value: 2, type: 'starting' as const }] };
+  const boast = { id: 'boast', name: 'Boast', modifiers: [{ id: 'r0', kind: 'stat' as const, statId: 'l', facet: 'value' as const, amount: 2 }] };
   const turnOne: StatCodeWorld = {
     ...hubWorld,
     entities: [{ id: 'bram', name: 'Bram', traits: [boast] }, { id: 'albus', name: 'Albus', persona: true, personaOnly: true }],
@@ -105,7 +105,7 @@ describe('runTestCode at turn one (Q3)', () => {
 describe('runTestCode trait gates', () => {
   it("reads a stat gate against each stat's authored start", async () => {
     const berserk = {
-      id: 'berserk', name: 'Berserk', statChanges: [],
+      id: 'berserk', name: 'Berserk', modifiers: [],
       requires: [{ all: [{ kind: 'stat' as const, id: 'h', operator: '>=' as const, value: 80, unit: 'raw' as const }] }],
     };
     const at = (value: number): StatCodeWorld => ({ ...world, stats: [{ ...health, value }], traits: [berserk] });

@@ -8,8 +8,8 @@ import { useBenchLens } from './useBenchLens';
 
 const traitGroups: TraitGroup[] = [{ id: 'g-origin', name: 'Origin', parentId: null, maxPicks: 1 }];
 const traits: Trait[] = [
-  { id: 't-sedge', name: 'Sedge-Born', groupId: 'g-origin', statChanges: [], order: 0 },
-  { id: 't-reach', name: 'Reach-Born', groupId: 'g-origin', statChanges: [], order: 1 },
+  { id: 't-sedge', name: 'Sedge-Born', groupId: 'g-origin', modifiers: [], order: 0 },
+  { id: 't-reach', name: 'Reach-Born', groupId: 'g-origin', modifiers: [], order: 1 },
 ];
 const locations: GameLocation[] = [
   { id: 'loc-market', name: 'The Long Market' },

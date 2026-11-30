@@ -17,7 +17,7 @@ vi.mock('react-toastify', () => ({
 }));
 
 const stat = (id: string, name: string): PlayerStat => ({ id, name, type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [] });
-const brave: Trait = { id: 'brave', name: 'Brave', statChanges: [] };
+const brave: Trait = { id: 'brave', name: 'Brave', modifiers: [] };
 const ash: Entity = { id: 'ash', name: 'Ash', persona: true, personaOnly: true, traits: [brave], stats: [stat('nerve', 'Nerve')] };
 const steady: Effect = {
   id: 'steady', name: 'Steady', description: '', duration: { kind: 'time', hours: 2 },

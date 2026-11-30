@@ -230,10 +230,10 @@ describe('TestBench lens bar', () => {
     traitGroups: [{ id: 'g-origin', name: 'Origin', parentId: null, maxPicks: 1 }],
     traits: [
       {
-        id: 't-sedge', name: 'Sedge-Born', groupId: 'g-origin', statChanges: [], order: 0,
+        id: 't-sedge', name: 'Sedge-Born', groupId: 'g-origin', modifiers: [], order: 0,
         placeholderPins: [{ placeholderId: 'ph-hair', value: 'copper' }],
       },
-      { id: 't-reach', name: 'Reach-Born', groupId: 'g-origin', statChanges: [], order: 1 },
+      { id: 't-reach', name: 'Reach-Born', groupId: 'g-origin', modifiers: [], order: 1 },
     ],
     placeholders: [{ id: 'ph-hair', name: 'Hair Color', values: phValues(['ash', 'copper']) }],
     entities: [{ id: 'e-wren', name: 'Wren', persona: true }, { id: 'e-sable', name: 'Sable', persona: true }],

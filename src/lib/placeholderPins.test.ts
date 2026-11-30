@@ -13,7 +13,7 @@ const P = (id: string, values: string[]): Placeholder => ({ id, name: id, values
 const pin = (placeholderId: string, value: string, valueId?: string): PlaceholderPin =>
   ({ placeholderId, value, ...(valueId ? { valueId } : {}) });
 const trait = (id: string, pins: PlaceholderPin[], extra: Partial<Trait> = {}): Trait =>
-  ({ id, name: id, statChanges: [], placeholderPins: pins, ...extra });
+  ({ id, name: id, modifiers: [], placeholderPins: pins, ...extra });
 const location = (id: string, pins: PlaceholderPin[]): GameLocation => ({ id, name: id, placeholderPins: pins });
 /** A stat at `value`, banded by `threshold` with the pins each band lays. */
 const stat = (

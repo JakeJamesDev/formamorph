@@ -10,7 +10,7 @@ import type { Entity, Placeholder, Stat, StatGroup, StatLink, Trait, TraitGroup,
 
 const stat = (id: string, name: string, extra: Partial<Stat> = {}): Stat =>
   ({ id, name, type: 'number', description: '', min: 0, max: 100, value: 0, regen: 0, descriptors: [], ...extra });
-const trait = (id: string, name: string, extra: Partial<Trait> = {}): Trait => ({ id, name, statChanges: [], ...extra });
+const trait = (id: string, name: string, extra: Partial<Trait> = {}): Trait => ({ id, name, modifiers: [], ...extra });
 const braveLink = (id: string): TraitLink => ({ id, originalId: 'brave', kind: 'trait', originalName: 'Brave', groupId: null });
 const howlLink = (id: string): StatLink => ({ id, originalId: 'howl', kind: 'stat', originalName: 'Howl', groupId: null });
 

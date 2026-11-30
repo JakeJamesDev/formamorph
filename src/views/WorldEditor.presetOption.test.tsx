@@ -28,10 +28,10 @@ const options: WorldOption[] = [
   { id: 'start', name: 'Start', type: 'choice', shownToPlayer: true, midGame: false, values: [{ id: 'a', name: 'A' }], default: 'a' },
 ];
 const traits = [
-  { id: 'brave', name: 'Brave', statChanges: [] },
-  { id: 'blessed', name: 'Blessed', statChanges: [], mode: 'alwaysOn' },
+  { id: 'brave', name: 'Brave', modifiers: [] },
+  { id: 'blessed', name: 'Blessed', modifiers: [], mode: 'alwaysOn' },
 ];
-const wolf = { id: 'wolf', name: 'Wolf', traits: [{ id: 'feral', name: 'Feral', statChanges: [] }] };
+const wolf = { id: 'wolf', name: 'Wolf', traits: [{ id: 'feral', name: 'Feral', modifiers: [] }] };
 const WORLD: World = benchEditorWorld({ options, traits, entities: [wolf] } as Partial<World>);
 
 /** Pick a Select's option by keyboard: a click needs pointer capture, which jsdom lacks. */
@@ -186,7 +186,7 @@ describe('a Preset Option on the Options tab', () => {
     };
     const world = benchEditorWorld({
       options: [sized, preset], placeholders: [kin], entities: [hound],
-      traits: [...traits, { id: 'smite', name: `${token} Smite`, statChanges: [], groupId: 'bp' }],
+      traits: [...traits, { id: 'smite', name: `${token} Smite`, modifiers: [], groupId: 'bp' }],
       traitGroups: [{ id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
       locations: [{ id: 'den', name: token, description: '', isStarting: true }],
     } as Partial<World>);
@@ -227,7 +227,7 @@ describe('a Preset Option on the Options tab', () => {
   });
 
   it('drills into Options and traits by owner once the targets pass fifteen', () => {
-    const many = Array.from({ length: 16 }, (_, i) => ({ id: `t${i}`, name: `Trait ${i}`, statChanges: [] }));
+    const many = Array.from({ length: 16 }, (_, i) => ({ id: `t${i}`, name: `Trait ${i}`, modifiers: [] }));
     renderWorldEditorBench(benchEditorWorld({ options, traits: many, entities: [wolf] } as Partial<World>), 'advanced');
     openEditorTab(/Options/);
     fireEvent.click(screen.getByRole('button', { name: 'Select Start' }));

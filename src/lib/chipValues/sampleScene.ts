@@ -54,7 +54,7 @@ const stat = (id: string, name: string, value: number, description: string, band
 });
 
 const trait = (id: string, name: string, aiDescription: string): Trait => ({
-  id, name, aiDescription, isDefault: true, statChanges: [],
+  id, name, aiDescription, isDefault: true, modifiers: [],
 });
 
 /** A Unique entity's routine: one Start at `place`, where it stays all day. */

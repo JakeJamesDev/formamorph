@@ -49,6 +49,29 @@ function StatOptions({ choices, label }: { choices: readonly StatChoices[]; labe
   );
 }
 
+/** A stat row's stat Select over `choices`: on an owner's trait, a Global item points the row at the global stat. */
+export function StatRowSelect<R extends StatRow>({ row, onPick, choices, label, side, disabled, frame, ariaLabel }: {
+  row: R;
+  onPick: (next: R) => void;
+  choices: readonly StatChoices[];
+  label: (name: string) => string;
+  side: StatRowSide;
+  disabled?: boolean;
+  frame: ReturnType<typeof fieldFrame>;
+  ariaLabel?: string;
+}) {
+  return (
+    <Select value={pickerValue(row, side)} onValueChange={(value) => onPick(pickedRow(row, value))} disabled={disabled}>
+      <SelectTrigger {...frame} {...(ariaLabel ? { 'aria-label': ariaLabel } : {})}>
+        <SelectValue placeholder="Select stat" />
+      </SelectTrigger>
+      <SelectContent>
+        <StatOptions choices={choices} label={label} />
+      </SelectContent>
+    </Select>
+  );
+}
+
 /** The stat a row names, with the entity that owns it when it is not a global stat. */
 export interface StatRowTarget {
   statId: string;
@@ -64,13 +87,14 @@ function targetedRow<R extends StatRow>(row: R, target: StatRowTarget): R {
   return { ...rest, ...target } as R;
 }
 
-/** The stat changes and stat toggles a trait or an Option value carries, edited in place. */
+/** The stat changes and stat toggles an Option value carries, or a trait's stat toggles alone, edited in place. */
 export function StatRowsEditor<C extends StatChange, T extends TraitStatToggle>({
   statChanges, onStatChanges, statToggles, onStatToggles, choices, label, sideOf = () => null, showToggles, togglesReadOnly = false,
   changesLabel, togglesLabel, toggleNote, framePrefix = [], ariaPrefix, changesAnchor, statPicker,
 }: {
-  statChanges: readonly C[];
-  onStatChanges: (next: C[]) => void;
+  /** Absent = no stat change list. */
+  statChanges?: readonly C[];
+  onStatChanges?: (next: C[]) => void;
   statToggles: readonly T[];
   onStatToggles: (next: T[]) => void;
   choices: readonly StatChoices[];
@@ -80,7 +104,7 @@ export function StatRowsEditor<C extends StatChange, T extends TraitStatToggle>(
   sideOf?: (row: StatRow) => StatRowSide;
   showToggles: boolean;
   togglesReadOnly?: boolean;
-  changesLabel: ReactNode;
+  changesLabel?: ReactNode;
   togglesLabel: ReactNode;
   /** A line under one toggle, such as a rival that claims the same stat. */
   toggleNote?: (toggle: T) => ReactNode;
@@ -101,21 +125,19 @@ export function StatRowsEditor<C extends StatChange, T extends TraitStatToggle>(
       return <div className="w-56 max-w-[40%] shrink-0" {...frame(list, String(index), 'statId')}>{statPicker(row, (target) => set(targetedRow(row, target)), ariaLabel)}</div>;
     }
     return (
-      <Select value={pickerValue(row, sideOf(row))} onValueChange={(value) => set(pickedRow(row, value))} disabled={disabled}>
-        <SelectTrigger {...frame(list, String(index), 'statId')} {...aria(kind, index, 'Stat')}>
-          <SelectValue placeholder="Select stat" />
-        </SelectTrigger>
-        <SelectContent>
-          <StatOptions choices={choices} label={label} />
-        </SelectContent>
-      </Select>
+      <StatRowSelect
+        row={row} onPick={set} choices={choices} label={label} side={sideOf(row)} disabled={disabled}
+        frame={frame(list, String(index), 'statId')} ariaLabel={ariaLabel}
+      />
     );
   };
-  const setChange = (index: number, next: C) => onStatChanges(statChanges.map((row, i) => (i === index ? next : row)));
+  const setChanges = (next: C[]) => onStatChanges?.(next);
+  const setChange = (index: number, next: C) => setChanges((statChanges ?? []).map((row, i) => (i === index ? next : row)));
   const setToggle = (index: number, next: T) => onStatToggles(statToggles.map((row, i) => (i === index ? next : row)));
 
   return (
     <>
+      {statChanges && (
       <div data-tour-anchor={changesAnchor} className="space-y-2">
         {changesLabel}
         {statChanges.map((statChange, index) => (
@@ -143,14 +165,15 @@ export function StatRowsEditor<C extends StatChange, T extends TraitStatToggle>(
             </Select>
             <Button
               variant="ghost" size="icon" {...(ariaPrefix ? { 'aria-label': `Delete ${ariaPrefix} Stat Change ${index + 1}` } : {})}
-              onClick={() => onStatChanges(statChanges.filter((_, i) => i !== index))}
+              onClick={() => setChanges(statChanges.filter((_, i) => i !== index))}
             >
               <Trash2 className="h-4 w-4" />
             </Button>
           </div>
         ))}
-        <Button size="sm" onClick={() => onStatChanges([...statChanges, { statId: '', value: 0, type: 'min' } as C])}>Add Stat Change</Button>
+        <Button size="sm" onClick={() => setChanges([...statChanges, { statId: '', value: 0, type: 'min' } as C])}>Add Stat Change</Button>
       </div>
+      )}
 
       {showToggles && (
         <div className="space-y-2">

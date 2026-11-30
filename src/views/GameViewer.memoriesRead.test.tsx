@@ -16,7 +16,7 @@ vi.mock('react-toastify', () => ({
 }));
 
 const vigor: PlayerStat = { id: 'vigor', name: 'Vigor', type: 'number', description: '', min: 0, max: 99999, value: 0, regen: 0, descriptors: [] };
-const brave: Trait = { id: 'brave', name: 'Brave', statChanges: [], playerToggle: true };
+const brave: Trait = { id: 'brave', name: 'Brave', modifiers: [], playerToggle: true };
 
 /** Writes one digit per entry, oldest first: 3 for a Custom line, 1 pinned, 2 forgotten, 0 plain. */
 const reader: Script = {

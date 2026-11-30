@@ -6,7 +6,7 @@ import {
   resetLinkTraitOverrides, setCopyValueText, setCopyValueWeight, setLinkEdits, setLinkOverride, withEffectiveCopies, withOverride, withoutOverride,
 } from './blueprints';
 
-const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], ...extra });
+const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
 const link = (id: string, originalId: string, extra: Partial<TraitLink> = {}): TraitLink =>
   ({ id, originalId, kind: 'trait', originalName: originalId, groupId: null, order: 0, ...extra });
 const value = (id: string, text: string): PlaceholderValue => ({ id, text });
@@ -51,7 +51,7 @@ describe('trait links', () => {
   const paladin = trait('paladin', {
     isDefault: true, playerToggle: false, requires: [{ all: [{ kind: 'trait', id: 'brave' }] }],
     placeholderPins: [{ placeholderId: 'garb', value: 'tabard', valueId: 'v-tabard' }],
-    statChanges: [{ statId: 'hp', value: 2, type: 'max' }],
+    modifiers: [{ id: 'r0', kind: 'stat', statId: 'hp', facet: 'max', amount: 2 }],
   });
 
   it('reads the original live when the link overrides nothing', () => {
@@ -61,7 +61,7 @@ describe('trait links', () => {
     expect(linkTraitState(paladin, l)).toEqual({
       record: {
         isDefault: true, playerToggle: false, requires: paladin.requires, placeholderPins: paladin.placeholderPins,
-        statChanges: paladin.statChanges, mode: 'optional', scripts: [],
+        modifiers: paladin.modifiers, mode: 'optional', scripts: [],
       },
       overridden: [], stale: [],
     });
@@ -69,7 +69,7 @@ describe('trait links', () => {
 
   it('normalizes absent trait fields to their off or empty reading', () => {
     expect(linkTraitState(trait('bare'), link('l1', 'bare')).record)
-      .toEqual({ isDefault: false, playerToggle: false, requires: [], placeholderPins: [], statChanges: [], mode: 'optional', scripts: [] });
+      .toEqual({ isDefault: false, playerToggle: false, requires: [], placeholderPins: [], modifiers: [], mode: 'optional', scripts: [] });
   });
 
   it('overrides the mode, and an override to Optional clears the original\'s mode', () => {
@@ -94,18 +94,18 @@ describe('trait links', () => {
     expect(linkTraitState(paladin, l).overridden).toEqual(['isDefault']);
   });
 
-  it('overrides a list as a whole, and playerToggle and statChanges too', () => {
+  it('overrides a list as a whole, and playerToggle and modifiers too', () => {
     let l = setLinkOverride(link('l1', 'classes'), paladin, 'requires', []);
     l = setLinkOverride(l, paladin, 'playerToggle', true);
-    l = setLinkOverride(l, paladin, 'statChanges', [{ statId: 'hp', value: 4, type: 'max' }]);
+    l = setLinkOverride(l, paladin, 'modifiers', [{ id: 'r0', kind: 'stat', statId: 'hp', facet: 'max', amount: 4 }]);
     l = setLinkOverride(l, paladin, 'placeholderPins', [{ placeholderId: 'garb', value: 'robes', valueId: 'v-robes' }]);
     const seen = effectiveLinkTrait(paladin, l);
     expect(seen).toMatchObject({
-      requires: [], playerToggle: true, statChanges: [{ statId: 'hp', value: 4, type: 'max' }],
+      requires: [], playerToggle: true, modifiers: [{ id: 'r0', kind: 'stat', statId: 'hp', facet: 'max', amount: 4 }],
       placeholderPins: [{ placeholderId: 'garb', valueId: 'v-robes' }],
     });
     expect(seen.name).toBe(paladin.name);
-    expect(linkTraitState(paladin, l).overridden).toEqual(['requires', 'placeholderPins', 'playerToggle', 'statChanges']);
+    expect(linkTraitState(paladin, l).overridden).toEqual(['requires', 'placeholderPins', 'playerToggle', 'modifiers']);
   });
 
   it('keys overrides by original trait id, so a linked group holds one map per child', () => {

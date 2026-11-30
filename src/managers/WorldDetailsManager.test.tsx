@@ -43,8 +43,8 @@ const stats = [{
 }] as unknown as Stat[];
 const statGroups: StatGroup[] = [{ id: 'g1', name: 'Body', aiDescription: 'What the cold takes.', parentId: null }];
 const traits = [
-  { id: 't1', name: 'Saltborn', aiDescription: 'The tide reads you as its own.', isDefault: true },
-  { id: 't2', name: 'Landlocked', aiDescription: 'You have never seen the sea.', isDefault: false },
+  { id: 't1', name: 'Saltborn', aiDescription: 'The tide reads you as its own.', isDefault: true, modifiers: [] },
+  { id: 't2', name: 'Landlocked', aiDescription: 'You have never seen the sea.', isDefault: false, modifiers: [] },
 ] as unknown as Trait[];
 
 const placeholders = [{ id: 'p1', name: 'Hair Color', values: ['ash', 'copper'] }] as unknown as Placeholder[];

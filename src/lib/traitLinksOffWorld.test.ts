@@ -10,7 +10,7 @@ import { resolveOwners } from './owners';
 import EntityStorageService from '@/services/EntityStorageService';
 import type { Entity, Trait, TraitLink } from '@/types';
 
-const trait = (id: string, name: string, groupId?: string): Trait => ({ id, name, statChanges: [], ...(groupId ? { groupId } : {}) });
+const trait = (id: string, name: string, groupId?: string): Trait => ({ id, name, modifiers: [], ...(groupId ? { groupId } : {}) });
 
 /** The world the entity leaves: Blueprints holding a Class group of two classes and a Smite, and Albus. */
 const home: TraitWorld = {

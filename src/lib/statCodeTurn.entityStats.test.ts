@@ -17,7 +17,7 @@ const stat = (over: Partial<PlayerStat>): PlayerStat => ({
   baseMin: 0, baseMax: 100, baseRegen: 0, aiMaxDelta: 0, ...over,
 });
 
-const brave: Trait = { id: 'brave', name: 'Brave', statChanges: [] };
+const brave: Trait = { id: 'brave', name: 'Brave', modifiers: [] };
 const bram: Entity = { id: 'bram', name: 'Bram' };
 const odette: Entity = { id: 'odette', name: 'Odette' };
 const probe: Placeholder = { id: 'probe', name: 'Probe', values: phValues(['unset']) };
@@ -163,7 +163,7 @@ describe('runStatCodeTurn entity owners', () => {
   });
 
   it('moves an entity’s own stats when code switches its own trait, and lays the result on the latest values', async () => {
-    const hardy: Trait = { id: 'hardy', name: 'Hardy', statChanges: [{ statId: 'vigor', value: 10, type: 'max' }, { statId: 'vigor', value: 5, type: 'starting' }] };
+    const hardy: Trait = { id: 'hardy', name: 'Hardy', modifiers: [{ id: 'r0', kind: 'stat', statId: 'vigor', facet: 'max', amount: 10 }, { id: 'r1', kind: 'stat', statId: 'vigor', facet: 'value', amount: 5 }] };
     const strong: Entity = { ...bram, traits: [hardy] };
     const entities = [strong, odette];
     const vigor = stat({ id: 'vigor', name: 'Vigor' });

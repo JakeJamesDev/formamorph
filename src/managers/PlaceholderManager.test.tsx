@@ -927,7 +927,7 @@ describe('PlaceholderManager — value pins', () => {
  */
 describe('PlaceholderManager — the Pins section', () => {
   const TOWN = ph({ id: 'town', name: 'Town', values: phValues(['Marrow', 'Fen Town']) });
-  const sworn: Trait = { id: 'sworn', name: 'Sworn', statChanges: [], placeholderPins: [{ placeholderId: 'town', value: 'Marrow' }] };
+  const sworn: Trait = { id: 'sworn', name: 'Sworn', modifiers: [], placeholderPins: [{ placeholderId: 'town', value: 'Marrow' }] };
   const fen: GameLocation = { id: 'fen', name: 'The Fen' };
   const moor: GameLocation = { id: 'moor', name: 'The Moor' };
   const hunger: Stat = {

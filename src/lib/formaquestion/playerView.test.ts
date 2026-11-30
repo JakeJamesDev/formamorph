@@ -18,7 +18,7 @@ const stat = (id: string, extra: Partial<PlayerStat> = {}): PlayerStat => ({
 });
 
 const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({
-  id, name: id, playerDescription: `${id} player text.`, aiDescription: `${id} AI secret.`, statChanges: [], ...extra,
+  id, name: id, playerDescription: `${id} player text.`, aiDescription: `${id} AI secret.`, modifiers: [], ...extra,
 });
 
 const WORLD: PlayerViewInput['world'] = {

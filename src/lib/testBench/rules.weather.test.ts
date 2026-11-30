@@ -48,7 +48,7 @@ describe('the weather Condition Test Bench rule', () => {
   const flagged = (w: RuleWorld) => runRules(w).filter((f) => f.ruleId === COND);
   const rule = (...kinds: WeatherKind[]) => [{ all: [{ kind: 'weather' as const, kinds }] }];
   const withTrait = (requires: ReturnType<typeof rule>, weather: WorldWeather = { allowed: ['clear', 'rain'] }) =>
-    world(weather, { traits: [{ id: 'awning', name: 'Awning', statChanges: [], requires }] });
+    world(weather, { traits: [{ id: 'awning', name: 'Awning', modifiers: [], requires }] });
 
   it('is quiet while every kind is Clear or allowed', () => {
     expect(flagged(withTrait(rule('clear', 'rain')))).toEqual([]);

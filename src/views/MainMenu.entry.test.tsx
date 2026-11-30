@@ -46,8 +46,8 @@ const world = (avatar = false): StoredWorldRecord => ({
     worldOverview: { name: 'Entry World', description: '', author: '', systemPrompt: '', tags: [], ...(avatar ? { legacyVrmFallback: { kind: 'default' } } : {}) },
     stats: [], entities: [], statUpdates: [],
     traits: [
-      { id: 'default', name: 'Default trait', isDefault: true, statChanges: [] },
-      { id: 'extra', name: 'Extra trait', groupId: 'group', statChanges: [] },
+      { id: 'default', name: 'Default trait', isDefault: true, modifiers: [] },
+      { id: 'extra', name: 'Extra trait', groupId: 'group', modifiers: [] },
     ],
     traitGroups: [{ id: 'group', name: 'Other traits' }],
     locations: [
@@ -146,8 +146,8 @@ describe('the retained entry draft', () => {
     ];
     w.data.worldOverview = { ...w.data.worldOverview as object, introReadme: `Introduction town: ${token}` };
     w.data.traits = [
-      { id: 'default', name: 'Default trait', isDefault: true, statChanges: [], placeholderPins: [{ placeholderId: 'town', value: 'Trait town' }] },
-      { id: 'extra', name: 'Extra trait', groupId: 'group', statChanges: [{ statId: 'favor', type: 'starting', value: 20 }] },
+      { id: 'default', name: 'Default trait', isDefault: true, modifiers: [], placeholderPins: [{ placeholderId: 'town', value: 'Trait town' }] },
+      { id: 'extra', name: 'Extra trait', groupId: 'group', modifiers: [{ id: 'r0', kind: 'stat', statId: 'favor', facet: 'value', amount: 20 }] },
     ];
     w.data.traitGroups = [{ id: 'group', name: 'Other traits', playerDescription: `Town: ${token}. Mood: ${mood}.` }];
     w.data.stats = [{ id: 'favor', name: 'Favor', type: 'number', starting: 0, min: 0, max: 100, regen: 0,

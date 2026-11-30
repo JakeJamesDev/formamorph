@@ -153,7 +153,7 @@ describe('the code test stat default', () => {
 describe('the code test trait default', () => {
   // Brave is the open trait. A script that sets Int to 9 ran on Brave; to 1, on anything else.
   const code = "stats.Int.value = self.name === 'Brave' && !self.enabled ? 9 : 1;";
-  const world = (): StatCodeWorld => ({ ...sedge(), traits: [{ id: 'brave', name: 'Brave', statChanges: [] }, { id: 'wary', name: 'Wary', statChanges: [] }] });
+  const world = (): StatCodeWorld => ({ ...sedge(), traits: [{ id: 'brave', name: 'Brave', modifiers: [] }, { id: 'wary', name: 'Wary', modifiers: [] }] });
   const BRAVE: HelpFocus = { kind: 'trait', id: 'brave', name: 'Brave' };
   const asked = async (...calls: Record<string, string>[]) => {
     const fetchImpl = script(testFrames(...calls), sseReply('Done.'));

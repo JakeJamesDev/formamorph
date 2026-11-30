@@ -21,7 +21,7 @@ const stats = [courage, stat('stamina', 'Stamina'), fatigue];
 const brave: Trait = {
   id: 'brave', name: 'Brave', playerDescription: 'Faces danger without flinching.',
   requires: [{ all: [{ kind: 'stat', id: 'courage', operator: '>=', value: 50, unit: 'raw' }] }, { all: [{ kind: 'playingAs', id: 'tom' }] }],
-  statChanges: [{ statId: 'stamina', value: 10, type: 'max' }],
+  modifiers: [{ id: 'r0', kind: 'stat', statId: 'stamina', facet: 'max', amount: 10 }],
   statToggles: [{ statId: 'fatigue', enabled: false }],
 };
 const mood: Placeholder = {

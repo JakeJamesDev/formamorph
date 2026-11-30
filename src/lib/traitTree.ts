@@ -236,7 +236,7 @@ export function entityRootTraitTree(entity: Entity, world: Pick<WorldTraitLists,
       pushLinkRows(tree, world, entity.id, link, original, parent);
       continue;
     }
-    tree.traits.push({ id: link.id, name: link.originalName, statChanges: [], groupId: parent(link.groupId), order: link.order ?? 0 });
+    tree.traits.push({ id: link.id, name: link.originalName, modifiers: [], groupId: parent(link.groupId), order: link.order ?? 0 });
     tree.linkRows.set(link.id, { entityId: entity.id, link, originalId: link.originalId, root: true, unbound: true });
     tree.ownerOf.set(link.id, entity.id);
   }
@@ -267,10 +267,10 @@ export type OwnedTraitDrop =
   | { kind: 'refused'; refusal: TraitDropRefusal };
 
 /** Whether the trait changes stats: stat changes or stat toggles. */
-export const hasStatEffects = (t: Trait): boolean => t.statChanges.length > 0 || (t.statToggles?.length ?? 0) > 0;
+export const hasStatEffects = (t: Trait): boolean => t.modifiers.length > 0 || (t.statToggles?.length ?? 0) > 0;
 
 /** The trait's stat changes and stat toggles, each naming one stat. */
-export const statRows = (t: Trait): readonly StatRow[] => [...t.statChanges, ...(t.statToggles ?? [])];
+export const statRows = (t: Trait): readonly StatRow[] => [...t.modifiers, ...(t.statToggles ?? [])];
 
 /** One stat change or stat toggle, as routing reads it. */
 export type StatRow = Pick<StatChange, 'statId' | 'target'>;

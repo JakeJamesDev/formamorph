@@ -11,7 +11,7 @@ import { boxScripts } from '@/test/scriptFixtures';
 const group = (id: string, parentId: string | null, order: number): TraitGroup =>
   ({ id, name: id, parentId, order });
 const trait = (id: string, groupId: string | null, order: number): Trait =>
-  ({ id, name: id, statChanges: [], groupId, order });
+  ({ id, name: id, modifiers: [], groupId, order });
 
 describe('buildTraitTree', () => {
   it('nests groups and traits and orders siblings by `order`', () => {
@@ -31,8 +31,8 @@ describe('buildTraitTree', () => {
 
   it('falls back to array order when `order` is absent (legacy traits)', () => {
     const traits: Trait[] = [
-      { id: 'a', name: 'a', statChanges: [] },
-      { id: 'b', name: 'b', statChanges: [] },
+      { id: 'a', name: 'a', modifiers: [] },
+      { id: 'b', name: 'b', modifiers: [] },
     ];
     expect(buildTraitTree([], traits).map((n) => n.id)).toEqual(['a', 'b']);
   });
@@ -69,8 +69,8 @@ describe('duplicateTraitNode', () => {
 
   it('places the copy after the original even when items have no explicit order (legacy)', () => {
     const traits: Trait[] = [
-      { id: 'a', name: 'a', statChanges: [] },
-      { id: 'b', name: 'b', statChanges: [] },
+      { id: 'a', name: 'a', modifiers: [] },
+      { id: 'b', name: 'b', modifiers: [] },
     ];
     const { groups: g2, traits: t2, newId } = duplicateTraitNode([], traits, 'a');
     expect(flattenTraitTree(buildTraitTree(g2, t2)).map((n) => n.id)).toEqual(['a', newId, 'b']);
@@ -172,9 +172,9 @@ describe('buildTraitContext', () => {
     { ...group('player', null, 1), name: 'Player' },
   ];
   const traits: Trait[] = [
-    { id: 'storm', name: 'Stormtouched', statChanges: [], groupId: 'world', aiDescription: 'lightning resistance', order: 0 },
-    { id: 'quick', name: 'Quick', statChanges: [], groupId: 'player', aiDescription: '+2 reflexes', order: 0 },
-    { id: 'loner', name: 'Loner', statChanges: [], groupId: null, order: 0 },
+    { id: 'storm', name: 'Stormtouched', modifiers: [], groupId: 'world', aiDescription: 'lightning resistance', order: 0 },
+    { id: 'quick', name: 'Quick', modifiers: [], groupId: 'player', aiDescription: '+2 reflexes', order: 0 },
+    { id: 'loner', name: 'Loner', modifiers: [], groupId: null, order: 0 },
   ];
 
   it('simple: plain labels + indentation, ungrouped first (no bullets or bold)', () => {
@@ -237,7 +237,7 @@ describe('buildTraitContext', () => {
     ];
     const all: Trait[] = [
       traits[0], { ...traits[1] }, { ...traits[2], order: 1 },
-      { id: 'thunder', name: 'Thunderborn', statChanges: [], groupId: 'clan', order: 0 },
+      { id: 'thunder', name: 'Thunderborn', modifiers: [], groupId: 'clan', order: 0 },
     ];
     const ids = ['storm', 'quick', 'loner', 'thunder'];
 
@@ -494,20 +494,20 @@ describe('applyOwnedTraitDrop', () => {
   });
 
   it('moves a root trait with stat changes or stat toggles into a cast entity, its stat effects kept', () => {
-    const strong = { ...trait('paladin', 'class', 0), name: 'Plate Armor', statChanges: [{ statId: 's', value: 1, type: 'min' as const }] };
+    const strong = { ...trait('paladin', 'class', 0), name: 'Plate Armor', modifiers: [{ id: 'r0', kind: 'stat' as const, statId: 's', facet: 'min' as const, amount: 1 }] };
     const out = applyOwnedTraitDrop({ ...worldTraits, traits: [strong, worldTraits.traits[1]] }, [ash], [], 'paladin', 'pack', 0, 24);
-    expect(entityOut(out, 'ash')?.traits?.find((t) => t.id === 'paladin')).toMatchObject({ statChanges: strong.statChanges });
+    expect(entityOut(out, 'ash')?.traits?.find((t) => t.id === 'paladin')).toMatchObject({ modifiers: strong.modifiers });
     const toggled = { ...trait('paladin', 'class', 0), statToggles: [{ statId: 's', enabled: true }] };
     const out2 = applyOwnedTraitDrop({ ...worldTraits, traits: [toggled, worldTraits.traits[1]] }, [ash], [], 'paladin', 'pack', 0, 24);
     expect(entityOut(out2, 'ash')?.traits?.find((t) => t.id === 'paladin')).toMatchObject({ statToggles: toggled.statToggles });
   });
 
   it('moves a root group with stat effects inside it into a cast entity', () => {
-    const strong = { ...trait('paladin', 'class', 0), name: 'Plate Armor', statChanges: [{ statId: 's', value: 1, type: 'min' as const }] };
+    const strong = { ...trait('paladin', 'class', 0), name: 'Plate Armor', modifiers: [{ id: 'r0', kind: 'stat' as const, statId: 's', facet: 'min' as const, amount: 1 }] };
     const world = { traits: [strong, trait('loner', null, 1)], traitGroups: [{ ...group('class', null, 0), name: 'Class' }] };
     // Class dropped below Pack, one level in, lands at Ash's root.
     const out = applyOwnedTraitDrop(world, [ash], [], 'class', 'pack', 24, 24);
-    expect(entityOut(out, 'ash')?.traits?.find((t) => t.id === 'paladin')).toMatchObject({ groupId: 'class', statChanges: strong.statChanges });
+    expect(entityOut(out, 'ash')?.traits?.find((t) => t.id === 'paladin')).toMatchObject({ groupId: 'class', modifiers: strong.modifiers });
   });
 
   it('drags an entity node into a world group, storing its placement', () => {
@@ -551,10 +551,10 @@ describe('applyOwnedTraitDrop', () => {
   });
 
   it('moves a stat trait from one cast entity to another', () => {
-    const stray = { ...bob, traits: [{ ...trait('gruff', null, 0), name: 'Gruff', statChanges: [{ statId: 's', value: 1, type: 'min' as const }] }] };
+    const stray = { ...bob, traits: [{ ...trait('gruff', null, 0), name: 'Gruff', modifiers: [{ id: 'r0', kind: 'stat' as const, statId: 's', facet: 'min' as const, amount: 1 }] }] };
     // Rows: class, paladin, loner, ash, bond, tamed, pack, bob, gruff. Gruff dropped on Pack joins Ash.
     const out = applyOwnedTraitDrop(worldTraits, [ash, stray], [], 'gruff', 'pack', 0, 24);
-    expect(entityOut(out, 'ash')?.traits?.find((t) => t.id === 'gruff')).toMatchObject({ statChanges: stray.traits[0].statChanges });
+    expect(entityOut(out, 'ash')?.traits?.find((t) => t.id === 'gruff')).toMatchObject({ modifiers: stray.traits[0].modifiers });
   });
 });
 
@@ -606,7 +606,7 @@ describe('applyOwnedTraitDrop with links', () => {
   });
 
   it('links a group from under Blueprints, stat effects and all', () => {
-    const strong = { ...world, traits: world.traits.map((t) => (t.id === 'paladin' ? { ...t, statChanges: [{ statId: 's', value: 1, type: 'min' as const }] } : t)) };
+    const strong = { ...world, traits: world.traits.map((t) => (t.id === 'paladin' ? { ...t, modifiers: [{ id: 'r0', kind: 'stat' as const, statId: 's', facet: 'min' as const, amount: 1 }] } : t)) };
     // Classes dropped inside Bond, below Tamed.
     const out = applyOwnedTraitDrop(strong, [ash], [], 'classes', 'tamed', 24, 24, { newLinkId: () => 'new' });
     expect(entityOut(out, 'ash')?.traitLinks).toEqual([
@@ -630,7 +630,7 @@ describe('applyOwnedTraitDrop with links', () => {
   });
 
   it('moves a link to another entity with its own data, refused when that entity already holds the original', () => {
-    const strong = { ...world, traits: world.traits.map((t) => (t.id === 'paladin' ? { ...t, statChanges: [{ statId: 's', value: 1, type: 'min' as const }] } : t)) };
+    const strong = { ...world, traits: world.traits.map((t) => (t.id === 'paladin' ? { ...t, modifiers: [{ id: 'r0', kind: 'stat' as const, statId: 's', facet: 'min' as const, amount: 1 }] } : t)) };
     const l1 = { id: 'l1', originalId: 'classes', kind: 'group' as const, originalName: 'Classes', groupId: null, order: 2, defaults: { paladin: true } };
     const linked = { ...ash, traitLinks: [l1] };
     const bob: Entity = { id: 'bob', name: 'Bob', traits: [trait('gruff', null, 0)] };
@@ -644,7 +644,7 @@ describe('applyOwnedTraitDrop with links', () => {
   });
 
   it('keeps an owned group holding a link inside an entity, and checks the link where it lands', () => {
-    const strong = { ...world, traits: world.traits.map((t) => (t.id === 'loner' ? { ...t, statChanges: [{ statId: 's', value: 1, type: 'min' as const }] } : t)) };
+    const strong = { ...world, traits: world.traits.map((t) => (t.id === 'loner' ? { ...t, modifiers: [{ id: 'r0', kind: 'stat' as const, statId: 's', facet: 'min' as const, amount: 1 }] } : t)) };
     const l1 = { id: 'l1', originalId: 'loner', kind: 'trait' as const, originalName: 'Loner', groupId: 'bond', order: 1 };
     const linked = { ...ash, traitLinks: [l1] };
     // Rows: …, ash, pack, bond (collapsed), bob, gruff. Bond at the top level would carry the link out of Ash.
@@ -695,10 +695,10 @@ describe('applyOwnedTraitDrop with links', () => {
   });
 
   it('moves a world trait with stat effects in with links off, its stat effects kept', () => {
-    const strong = { ...world, traits: world.traits.map((t) => (t.id === 'loner' ? { ...t, statChanges: [{ statId: 's', value: 1, type: 'min' as const }] } : t)) };
+    const strong = { ...world, traits: world.traits.map((t) => (t.id === 'loner' ? { ...t, modifiers: [{ id: 'r0', kind: 'stat' as const, statId: 's', facet: 'min' as const, amount: 1 }] } : t)) };
     const out = applyOwnedTraitDrop(strong, [ash], [], 'loner', 'pack', 0, 24, { createLinks: false });
     expect(out?.kind === 'moved' && out.entities.find((e) => e.id === 'ash')?.traits?.find((t) => t.id === 'loner'))
-      .toMatchObject({ statChanges: [{ statId: 's', value: 1, type: 'min' }] });
+      .toMatchObject({ modifiers: [{ id: 'r0', kind: 'stat', statId: 's', facet: 'min', amount: 1 }] });
   });
 });
 
@@ -885,13 +885,13 @@ describe('system nodes in the one tree', () => {
   });
 
   it('moves a top-level group holding a stat trait into the Custom Persona or a Persona entity, stats kept (Q3)', () => {
-    const elf = { ...trait('elf', 'race', 0), name: 'Elf', statChanges: [{ statId: 's', value: 1, type: 'max' as const }] };
+    const elf = { ...trait('elf', 'race', 0), name: 'Elf', modifiers: [{ id: 'r0', kind: 'stat' as const, statId: 's', facet: 'max' as const, amount: 1 }] };
     const withRace = { traits: [...world.traits, elf], traitGroups: [...world.traitGroups, { ...group('race', null, 2), name: 'Race' }] };
     // Rows: blueprints, classes, paladin, wizard, loner, race, elf, ash, pack, cp (collapsed). Race dropped on the node, one level in.
     const out = drop(withRace, [ash, cp()], 'race', 'cp', 24, ['cp', 'race']);
     const persona = out?.kind === 'moved' ? out.entities.find((e) => e.id === 'cp') : undefined;
     expect(persona?.traitGroups?.map((g) => g.id)).toEqual(['race']);
-    expect(persona?.traits).toMatchObject([{ id: 'elf', groupId: 'race', statChanges: elf.statChanges }]);
+    expect(persona?.traits).toMatchObject([{ id: 'elf', groupId: 'race', modifiers: elf.modifiers }]);
     // The same group onto a Persona-marked entity moves in, and onto a cast entity too.
     const playable = { ...ash, persona: true };
     const played = drop(withRace, [playable], 'race', 'pack', 24, ['race']);

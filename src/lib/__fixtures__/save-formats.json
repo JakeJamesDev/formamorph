@@ -19,6 +19,7 @@
     { "format": 13, "signal": "named memory revisions", "save": { "currentState": { "globalStats": [] }, "stateHistory": [], "memoryNotes": [{ "id": "n", "text": "", "anchorTurn": 2, "name": "Oath", "revisions": [{ "text": "", "anchorTurn": 2, "removed": true }] }] } },
     { "format": 14, "signal": "turn text edits", "save": { "currentState": { "globalStats": [] }, "stateHistory": [], "turnTextEdits": { "t1": { "memory": { "text": "Rewritten.", "source": "player" } } } } },
     { "format": 14, "signal": "world shape of 3.9.0 in an older snapshot", "save": { "currentState": { "globalStats": [] }, "stateHistory": [{ "discoveredEntities": [{ "entity": { "id": "e", "name": "E", "images": [{ "layered": { "mediaId": "m" } }] } }] }] } },
-    { "format": 15, "signal": "Modifier ledger", "save": { "version": "3.9.1", "currentState": { "modifiers": { "hero": [{ "copyId": "c", "origin": { "kind": "effect", "effectId": "e" }, "startedAt": 0, "values": {} }] } }, "stateHistory": [] } }
+    { "format": 15, "signal": "Modifier ledger", "save": { "version": "3.9.1", "currentState": { "modifiers": { "hero": [{ "copyId": "c", "origin": { "kind": "effect", "effectId": "e" }, "startedAt": 0, "values": {} }] } }, "stateHistory": [] } },
+    { "format": 15, "signal": "trait rows in a saved trait", "save": { "currentState": { "globalTraits": [{ "id": "t", "name": "T", "modifiers": [{ "id": "a", "kind": "stat", "statId": "s", "facet": "max", "amount": 1 }] }] }, "stateHistory": [] } }
   ]
 }

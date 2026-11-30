@@ -17,7 +17,7 @@ describe('avatarChangeNames', () => {
   });
 
   it('gives no name for a trait that only picks a Body', () => {
-    const trait = { id: 't', name: 'Elf', statChanges: [], body: { pick: { kind: 'body', id: 'elf' } } } as unknown as Trait;
+    const trait = { id: 't', name: 'Elf', modifiers: [], body: { pick: { kind: 'body', id: 'elf' } } } as unknown as Trait;
     expect(traitAvatarChanges(trait)).toEqual([]);
   });
 

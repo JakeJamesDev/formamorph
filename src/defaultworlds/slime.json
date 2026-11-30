@@ -489,11 +489,13 @@
           "isDefault": true,
           "playerDescription": "You know which pharmacy shelves matter, and your habits slow the spread.",
           "aiDescription": "The player is a night-shift nurse. They know which remedies actually slow the film, how to dress a wound, and how to talk to exhausted officials, and their steady habits slow the spread.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "night_shift_nurse:0",
+              "kind": "stat",
               "statId": "health",
-              "value": 1,
-              "type": "regen"
+              "facet": "regen",
+              "amount": 1
             }
           ]
         },
@@ -504,16 +506,20 @@
           "order": 1,
           "playerDescription": "Twenty years on the Harborfront. You know every gate, gap, and gantry.",
           "aiDescription": "The player worked the Ashburn docks for years: they know the Harborfront’s gates, catwalks, and shortcuts, including the seawall route to the chemical works, and hard work built a durable body.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "dock_worker:0",
+              "kind": "stat",
               "statId": "stamina",
-              "value": 15,
-              "type": "max"
+              "facet": "max",
+              "amount": 15
             },
             {
+              "id": "dock_worker:1",
+              "kind": "stat",
               "statId": "health",
-              "value": 10,
-              "type": "max"
+              "facet": "max",
+              "amount": 10
             }
           ]
         },
@@ -524,16 +530,20 @@
           "order": 2,
           "playerDescription": "You know the school, the shortcuts, and which fences have loose boards.",
           "aiDescription": "The player is an Ashburn High student: young, quick to recover, and intimately familiar with the school-turned-shelter, the alleys between districts, and every fence with a loose board.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "ashburn_student:0",
+              "kind": "stat",
               "statId": "stamina",
-              "value": 2,
-              "type": "regen"
+              "facet": "regen",
+              "amount": 2
             },
             {
+              "id": "ashburn_student:1",
+              "kind": "stat",
               "statId": "panic",
-              "value": -1,
-              "type": "regen"
+              "facet": "regen",
+              "amount": -1
             }
           ]
         },
@@ -545,16 +555,20 @@
           "isDefault": true,
           "playerDescription": "Slow breath, clean decisions.",
           "aiDescription": "The player stays deliberate under pressure — fear drains away quickly and rarely drives their choices.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "steady_hands:0",
+              "kind": "stat",
               "statId": "panic",
-              "value": -2,
-              "type": "regen"
+              "facet": "regen",
+              "amount": -2
             },
             {
+              "id": "steady_hands:1",
+              "kind": "stat",
               "statId": "stamina",
-              "value": 5,
-              "type": "max"
+              "facet": "max",
+              "amount": 5
             }
           ]
         },
@@ -565,21 +579,27 @@
           "order": 1,
           "playerDescription": "First to move, last to tire — and always a little wired.",
           "aiDescription": "The player’s instinct is to move: deep stamina reserves and fast recovery, but their nerves run hot and settle slowly.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "runners_instinct:0",
+              "kind": "stat",
               "statId": "stamina",
-              "value": 20,
-              "type": "max"
+              "facet": "max",
+              "amount": 20
             },
             {
+              "id": "runners_instinct:1",
+              "kind": "stat",
               "statId": "stamina",
-              "value": 2,
-              "type": "regen"
+              "facet": "regen",
+              "amount": 2
             },
             {
+              "id": "runners_instinct:2",
+              "kind": "stat",
               "statId": "panic",
-              "value": 1,
-              "type": "regen"
+              "facet": "regen",
+              "amount": 1
             }
           ]
         },
@@ -590,16 +610,20 @@
           "order": 2,
           "playerDescription": "You take notes while other people scream. It gets you closer than is wise.",
           "aiDescription": "The player is more fascinated than afraid: they can hold themselves together far past the point others break, observing details everyone else misses — and it draws them closer to danger than is wise.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "morbid_curiosity:0",
+              "kind": "stat",
               "statId": "panic",
-              "value": 25,
-              "type": "max"
+              "facet": "max",
+              "amount": 25
             },
             {
+              "id": "morbid_curiosity:1",
+              "kind": "stat",
               "statId": "stamina",
-              "value": -1,
-              "type": "regen"
+              "facet": "regen",
+              "amount": -1
             }
           ]
         },
@@ -610,7 +634,7 @@
           "order": 0,
           "playerDescription": "Two pockets full of diner salt. The slimes have opinions about it.",
           "aiDescription": "The player carries handfuls of diner salt packets: a thrown handful makes any slime recoil and buys seconds, and a salted doorway holds all night. The supply is finite — track its use.",
-          "statChanges": []
+          "modifiers": []
         },
         {
           "id": "long_coat",
@@ -619,11 +643,13 @@
           "order": 1,
           "playerDescription": "Covers the wrists, the temples, the tint. People see a coat, not a condition.",
           "aiDescription": "The player wears a long coat and gloves that hide the visible signs of assimilation — patrols and civilians see a bundled-up resident, not a condition, until the signs pass what fabric can cover.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "long_coat:0",
+              "kind": "stat",
               "statId": "suspicion",
-              "value": 25,
-              "type": "max"
+              "facet": "max",
+              "amount": 25
             }
           ]
         },
@@ -634,11 +660,13 @@
           "order": 2,
           "playerDescription": "Tuned to the quarantine band. Knowing beats guessing.",
           "aiDescription": "The player carries a pocket radio tuned to the quarantine band: they overhear patrol movements, checkpoint rotations, and the municipal broadcast before anyone else reacts to it.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "pocket_radio:0",
+              "kind": "stat",
               "statId": "panic",
-              "value": -1,
-              "type": "regen"
+              "facet": "regen",
+              "amount": -1
             }
           ]
         },
@@ -649,11 +677,13 @@
           "playerToggle": true,
           "playerDescription": "Hold yourself together. The spread slows while you do, and it drains your Stamina fast.",
           "aiDescription": "ACTIVE: the player is fighting the change with everything they have: flexing warmth back into their hands, saying their own name, holding their shape. The spread slows while this holds, and the effort drains their stamina fast.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "fight_it:0",
+              "kind": "stat",
               "statId": "stamina",
-              "value": -3,
-              "type": "regen"
+              "facet": "regen",
+              "amount": -3
             }
           ]
         },
@@ -664,7 +694,7 @@
           "mode": "hidden",
           "playerDescription": "The strain you carry. You learn it by how your body changes.",
           "aiDescription": "The player carries {{ph:b7e2c4a1-5d3f-4e8b-9a6c-2f1d0e7b3c85:world:9a4e2c6b-1f8d-4b37-8e5a-3c0d7f2b6e91}}. Show the strain through the signs of the player's change.",
-          "statChanges": []
+          "modifiers": []
         }
       ],
       "traitGroups": [
@@ -1345,7 +1375,7 @@
           ],
           "playerDescription": "Night hours. Hollis is at the counter, and the remedies are on offer.",
           "aiDescription": "ACTIVE: night hours. Hollis has the Night Pharmacy counter open and rations the iodine, antihistamines and electrolyte salts to whoever answers her questions honestly.",
-          "statChanges": []
+          "modifiers": []
         }
       ],
       "relationships": [

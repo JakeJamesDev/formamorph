@@ -369,8 +369,8 @@ describe('the Bodies section', () => {
     const imp = { kind: 'body' as const, id: 'imp' };
     const world = panelWorld({
       items: ITEMS, slots: SLOTS, bodies: BODIES, placements: PLACEMENTS,
-      traits: [{ id: 'curse', name: 'Imp Curse', statChanges: [], body: { pick: imp } }, { id: 'calm', name: 'Calm', statChanges: [], body: { pick: { kind: 'body', id: 'humanoid' } } }],
-      entities: [{ ...ENTITIES[0], body: undefined, traits: [{ id: 'own', name: 'Own Form', statChanges: [], body: { pick: imp } }] }],
+      traits: [{ id: 'curse', name: 'Imp Curse', modifiers: [], body: { pick: imp } }, { id: 'calm', name: 'Calm', modifiers: [], body: { pick: { kind: 'body', id: 'humanoid' } } }],
+      entities: [{ ...ENTITIES[0], body: undefined, traits: [{ id: 'own', name: 'Own Form', modifiers: [], body: { pick: imp } }] }],
     } as Partial<World>);
     const { ctx } = renderBodiesSection(world, 'simple');
     fireEvent.click(screen.getByRole('button', { name: 'Delete Imp' }));

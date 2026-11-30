@@ -8,7 +8,15 @@
     "systemPrompt": "This is an empty white room for the user to test LLM prompts",
     "use3DModel": false,
     "tags": [],
-    "weather": { "on": true, "allowed": ["rain", "snow", "storm", "brightSun"] }
+    "weather": {
+      "on": true,
+      "allowed": [
+        "rain",
+        "snow",
+        "storm",
+        "brightSun"
+      ]
+    }
   },
   "stats": [
     {
@@ -187,7 +195,7 @@
       "id": "1783535133519",
       "name": "The User",
       "description": "You are The User",
-      "statChanges": []
+      "modifiers": []
     }
   ],
   "statUpdates": [],

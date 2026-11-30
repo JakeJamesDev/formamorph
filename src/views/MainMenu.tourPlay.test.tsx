@@ -32,8 +32,8 @@ const TOUR_WORLD: StoredWorldRecord = {
     },
     stats: [], entities: [], statUpdates: [], dictionaries: [],
     traits: [
-      { id: 'touched', name: 'Tide-Touched', isDefault: true, statChanges: [] },
-      { id: 'dry', name: 'Landlubber', statChanges: [] },
+      { id: 'touched', name: 'Tide-Touched', isDefault: true, modifiers: [] },
+      { id: 'dry', name: 'Landlubber', modifiers: [] },
     ],
     locations: [
       { id: 'tidewell', name: 'The Tidewell', isStarting: true },

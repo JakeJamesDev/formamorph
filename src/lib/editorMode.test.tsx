@@ -16,7 +16,7 @@ const emptyWorld = {
   stats: [{ id: 's1', name: 'Warmth', type: 'number', min: 0, max: 10, regen: 0, descriptors: [] }] as unknown as Stat[],
   entities: [{ id: 'e1', name: 'Wren', aiDescription: 'A lamp-keeper.' }] as unknown as Entity[],
   locations: [{ id: 'l1', name: 'The Jetty', entities: ['e1'] }] as unknown as GameLocation[],
-  traits: [{ id: 't1', name: 'Saltborn', statChanges: [] }] as unknown as Trait[],
+  traits: [{ id: 't1', name: 'Saltborn', modifiers: [] }] as unknown as Trait[],
   dictionaries: [] as Dictionary[],
   placeholders: [] as Placeholder[],
 };

@@ -198,11 +198,11 @@ describe('the rename offer', () => {
 
   it('rewrites a world trait’s script, an entity’s own trait’s and a trait link’s override, counting traits apart', async () => {
     const after = (code: string) => [{ id: 'x', timing: 'after' as const, code }];
-    const howl: Trait = { id: 'howl', name: 'Howl', statChanges: [], groupId: 'bp', scripts: after('stats.Health.value = 1;') };
+    const howl: Trait = { id: 'howl', name: 'Howl', modifiers: [], groupId: 'bp', scripts: after('stats.Health.value = 1;') };
     store.traitGroups = [{ id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' }];
-    store.traits = [{ id: 'brave', name: 'Brave', statChanges: [], scripts: after('stats.Health.value += 1;') }, howl];
+    store.traits = [{ id: 'brave', name: 'Brave', modifiers: [], scripts: after('stats.Health.value += 1;') }, howl];
     store.entities = [{
-      id: 'bram', name: 'Bram', traits: [{ id: 'grim', name: 'Grim', statChanges: [], scripts: after('stats.Health.max = 5;') }],
+      id: 'bram', name: 'Bram', traits: [{ id: 'grim', name: 'Grim', modifiers: [], scripts: after('stats.Health.max = 5;') }],
       traitLinks: [{
         id: 'l-howl', originalId: 'howl', kind: 'trait', originalName: 'Howl', groupId: null,
         overrides: { howl: { scripts: { value: after('stats.Health.value = 2;'), blueprint: howl.scripts! } } },
@@ -279,7 +279,7 @@ describe('the rename offer', () => {
 
   it('carries a trait rename into world scripts', async () => {
     store.stats = [];
-    store.traits = [{ id: 'brave', name: 'Brave', statChanges: [] }];
+    store.traits = [{ id: 'brave', name: 'Brave', modifiers: [] }];
     store.worldScripts = [{ id: 'w1', timing: 'after', code: 'const b = traits.Brave;' }, { id: 'w2', timing: 'start', code: 'traits.Brave.enabled = true;' }];
     render(<Harness root="traits" initial="Brave" otherNames={[]} />);
     const user = await renameTo('Bold');
@@ -291,7 +291,7 @@ describe('the rename offer', () => {
 
   it('carries a trait rename into an item script', async () => {
     store.stats = [];
-    store.traits = [{ id: 'brave', name: 'Brave', statChanges: [] }];
+    store.traits = [{ id: 'brave', name: 'Brave', modifiers: [] }];
     store.items = [{ ...item, scripts: [{ id: 'u', timing: 'used', code: 'traits.Brave.enabled = true;' }] }];
     render(<Harness root="traits" initial="Brave" otherNames={[]} />);
     const user = await renameTo('Bold');

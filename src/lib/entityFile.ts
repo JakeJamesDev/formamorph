@@ -1,6 +1,6 @@
 import { randomUUID } from "@/lib/uuid";
 import type {
-  Base64Data, BlueprintOverride, VrmPick, WorldVrmStore, EmbeddedLayeredImage, Entity, GalleryImage, Opening, PortableLayered, Placeholder, PlaceholderPin, LibraryDetails, RequirementOwner, Stat, StatChange, StatComparison, StatGroup,
+  Base64Data, BlueprintOverride, VrmPick, WorldVrmStore, EmbeddedLayeredImage, Entity, GalleryImage, Opening, PortableLayered, Placeholder, PlaceholderPin, LibraryDetails, RequirementOwner, Stat, StatComparison, TraitRow, ItemStatFacet, StatGroup,
   StatLink, Trait, TraitGroup,
   TraitLink, TraitLinkOverrides, TraitRequirement, TraitRequirementRow, TraitStatToggle,
 } from '@/types';
@@ -8,6 +8,7 @@ import { readLibraryDetails } from './contentAuthor';
 import { remintOpeningIds } from './openings';
 import { readOpeningKey } from './drawnOpening';
 import { migrateEntityScriptText } from './scriptTextMigration';
+import { migrateEntityTraitRows } from './traitRowMigration';
 import { WrittenImportError } from './writtenImportError';
 import { assertReadable, stampFields } from './contentFormat';
 import { WORLD_FILE_KIND, SAVE_FILE_KIND, conditionWithOwnerKey, globalRowTarget, migrateCarriedPlaceholders, migrateEntityMorphBindings, migrateEntityStatFields, migrateEntityStatScripts } from './version';
@@ -365,14 +366,13 @@ const rowTarget = (row: Record<string, unknown>): { target?: 'global' } => {
   return target ? { target } : {};
 };
 
-const cardStatChanges = (raw: unknown): StatChange[] => (Array.isArray(raw) ? raw : []).flatMap((c): StatChange[] =>
-  (isRecord(c) && typeof c.statId === 'string' && typeof c.value === 'number'
-    ? [{
-      statId: c.statId, value: c.value,
-      ...(c.type === 'min' || c.type === 'max' || c.type === 'starting' || c.type === 'regen' ? { type: c.type } : {}),
-      ...(typeof c.interval === 'string' ? { interval: c.interval } : {}),
-      ...rowTarget(c),
-    }]
+const ROW_FACETS: readonly unknown[] = ['value', 'min', 'max', 'regen'] satisfies ItemStatFacet[];
+
+/** A card's trait rows, Stat Changes already moved into them. */
+const cardTraitRows = (raw: unknown): TraitRow[] => (Array.isArray(raw) ? raw : []).flatMap((c): TraitRow[] =>
+  (isRecord(c) && c.kind === 'stat' && typeof c.id === 'string' && typeof c.statId === 'string' && typeof c.amount === 'number'
+    && ROW_FACETS.includes(c.facet)
+    ? [{ id: c.id, kind: 'stat', statId: c.statId, facet: c.facet as ItemStatFacet, amount: c.amount, ...rowTarget(c) }]
     : []));
 
 const cardStatToggles = (raw: unknown): TraitStatToggle[] => (Array.isArray(raw) ? raw : []).flatMap((t): TraitStatToggle[] =>
@@ -398,7 +398,7 @@ function cardLinkOverrides(raw: unknown): TraitLinkOverrides | undefined {
   const playerToggle = cardOverride(raw.playerToggle, cardBoolean);
   const requires = cardOverride(raw.requires, cardRequirements);
   const placeholderPins = cardOverride(raw.placeholderPins, cardList(cardPins));
-  const statChanges = cardOverride(raw.statChanges, cardList(cardStatChanges));
+  const modifiers = cardOverride(raw.modifiers, cardList(cardTraitRows));
   const mode = cardOverride(raw.mode, cardMode);
   const out: TraitLinkOverrides = {
     ...(isDefault ? { isDefault } : {}),
@@ -406,7 +406,7 @@ function cardLinkOverrides(raw: unknown): TraitLinkOverrides | undefined {
     ...(requires ? { requires } : {}),
     ...(placeholderPins ? { placeholderPins } : {}),
     ...(playerToggle ? { playerToggle } : {}),
-    ...(statChanges ? { statChanges } : {}),
+    ...(modifiers ? { modifiers } : {}),
   };
   return Object.keys(out).length ? out : undefined;
 }
@@ -427,7 +427,8 @@ function cardLink(raw: unknown): TraitLink[] {
 }
 
 /** The card's owned traits, groups and links. Stat effects are read as stored; a stat id the world lacks does nothing. */
-function cardOwnedTraits(obj: Record<string, unknown>): Pick<Entity, 'traits' | 'traitGroups' | 'traitLinks'> {
+function cardOwnedTraits(raw: Record<string, unknown>): Pick<Entity, 'traits' | 'traitGroups' | 'traitLinks'> {
+  const obj = migrateEntityTraitRows(raw);
   const traits: Trait[] = (Array.isArray(obj.traits) ? obj.traits : []).filter(hasIdAndName).map((t) => {
     const requires = Array.isArray(t.requires) ? cardRows(t.requires) : [];
     const pins = cardPins(t.placeholderPins);
@@ -435,7 +436,7 @@ function cardOwnedTraits(obj: Record<string, unknown>): Pick<Entity, 'traits' | 
     return {
       id: t.id,
       name: t.name,
-      statChanges: cardStatChanges(t.statChanges),
+      modifiers: cardTraitRows(t.modifiers),
       ...(statToggles.length ? { statToggles } : {}),
       ...(typeof t.playerDescription === 'string' ? { playerDescription: t.playerDescription } : {}),
       ...(typeof t.aiDescription === 'string' ? { aiDescription: t.aiDescription } : {}),

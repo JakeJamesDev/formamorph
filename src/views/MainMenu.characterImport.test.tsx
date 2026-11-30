@@ -55,7 +55,7 @@ describe('importing a character card from the Main Menu', () => {
   it('stores each image with its own rule, slot 0’s included', async () => {
     const wren: Entity = {
       id: 'wren', name: 'Wren Rulecard', stats: [{ id: 'hp', name: 'Health', type: 'number', description: '', min: 0, max: 100, regen: 0, descriptors: [] }],
-      traits: [{ id: 't-knight', name: 'Knight', statChanges: [] }],
+      traits: [{ id: 't-knight', name: 'Knight', modifiers: [] }],
       images: [{ data: 'data:image/webp;base64,AAAA', requires: hurt }, { data: B, requires: knight }],
     };
     const bytes = embedEntityCard(fakeWebp(), JSON.stringify(buildEntityCardData(wren)), { w: 4, h: 4 });

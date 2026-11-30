@@ -9,7 +9,7 @@ import { scoped } from './scope';
 import { isShown } from './traitEffects';
 import type { Entity, PersonaRef, Trait, TraitGroup, TraitLink } from '@/types';
 
-const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], ...extra });
+const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
 const group = (id: string, parentId: string | null, order: number, extra: Partial<TraitGroup> = {}): TraitGroup =>
   ({ id, name: id, parentId, order, ...extra });
 const link = (id: string, originalId: string, kind: TraitLink['kind'], extra: Partial<TraitLink> = {}): TraitLink =>
@@ -141,17 +141,17 @@ describe('resolveOwners: links', () => {
       paladin: {
         requires: { value: [{ all: [{ kind: 'trait' as const, id: 'brave' }] }], blueprint: [] },
         playerToggle: { value: true, blueprint: false },
-        statChanges: { value: [{ statId: 'zeal', value: 2, type: 'min' as const }], blueprint: [] },
+        modifiers: { value: [{ id: 'r0', kind: 'stat' as const, statId: 'zeal', facet: 'min' as const, amount: 2 }], blueprint: [] },
       },
     };
     const b = owner(world({ entities: [{ ...albus, traitLinks: [{ ...albus.traitLinks![0], overrides }] }] }), 'albus');
     expect(b.traits.find((t) => t.id === 'paladin')).toMatchObject({
       name: 'Paladin', groupId: 'classes', isDefault: true,
-      requires: [{ all: [{ kind: 'trait', id: 'brave' }] }], playerToggle: true, statChanges: [{ statId: 'zeal', value: 2, type: 'min' }],
+      requires: [{ all: [{ kind: 'trait', id: 'brave' }] }], playerToggle: true, modifiers: [{ id: 'r0', kind: 'stat', statId: 'zeal', facet: 'min', amount: 2 }],
     });
     const wizard = b.traits.find((t) => t.id === 'wizard')!;
     expect(wizard.playerToggle).toBeFalsy();
-    expect(wizard.statChanges).toEqual([]);
+    expect(wizard.modifiers).toEqual([]);
     expect(b.linkOf.get('paladin')?.id).toBe('l-classes');
   });
 

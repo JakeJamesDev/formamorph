@@ -5,8 +5,8 @@ import { gateOf, gateStates } from './traitGates';
 import { libraryGateInput } from './libraryGateInput';
 import type { Entity, Opening, Trait, WorldOverview } from '@/types';
 
-const rainOnly: Trait = { id: 'rainy', name: 'Rainy', statChanges: [], playerToggle: true, requires: [{ all: [{ kind: 'weather', kinds: ['rain'] }] }] };
-const nightOnly: Trait = { id: 'nocturnal', name: 'Nocturnal', statChanges: [], playerToggle: true, requires: [{ all: [{ kind: 'time', dayparts: ['night'] }] }] };
+const rainOnly: Trait = { id: 'rainy', name: 'Rainy', modifiers: [], playerToggle: true, requires: [{ all: [{ kind: 'weather', kinds: ['rain'] }] }] };
+const nightOnly: Trait = { id: 'nocturnal', name: 'Nocturnal', modifiers: [], playerToggle: true, requires: [{ all: [{ kind: 'time', dayparts: ['night'] }] }] };
 
 const overview = (extra: Partial<WorldOverview> = {}): WorldOverview =>
   ({ weather: { allowed: ['clear', 'rain', 'snow'] }, ...extra }) as WorldOverview;

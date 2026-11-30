@@ -82,7 +82,7 @@ describe('the document walk', () => {
         relationships: [{ targetId: 'you', label: 'ent-rel' }] }],
       locations: [{ id: 'l', name: 'loc', aiSummary: 'loc-ais' }],
       connections: [{ id: 'c', a: 'l', b: 'l2', aToB: { hint: 'hint-ab' }, bToA: { hint: 'hint-ba' } }],
-      traits: [{ id: 't', name: 'trait', statChanges: [] }],
+      traits: [{ id: 't', name: 'trait', modifiers: [] }],
       traitGroups: [{ id: 'g', name: 'group', parentId: null }],
       stats: [{
         id: 's', name: 'stat', type: 'number', description: 'stat-desc', min: 0, max: 1, regen: 0,
@@ -139,8 +139,8 @@ describe('the document walk', () => {
       ],
       traitGroups: [{ id: 'tg', name: 'Origins', parentId: null, order: 1 }],
       traits: [
-        { id: 't-later', name: 't-later', groupId: 'tg', statChanges: [], order: 0 },
-        { id: 't-first', name: 't-first', groupId: null, statChanges: [], order: 0 },
+        { id: 't-later', name: 't-later', groupId: 'tg', modifiers: [], order: 0 },
+        { id: 't-first', name: 't-first', groupId: null, modifiers: [], order: 0 },
       ],
     });
     expect(texts).toEqual(['first', 'later', 't-first', 't-later', 'Origins']);
@@ -151,7 +151,7 @@ describe('the document walk', () => {
       entities: [{ id: 'e', name: chip('town', 'p-ent') }],
       locations: [{ id: 'l', name: chip('town', 'p-loc') }],
       connections: [{ id: 'c', a: 'l', b: 'l2', aToB: { hint: `to ${chip('town', 'p-hint')}` } }],
-      traits: [{ id: 't', name: chip('town', 'p-trait'), statChanges: [] }],
+      traits: [{ id: 't', name: chip('town', 'p-trait'), modifiers: [] }],
       stats: [{ id: 's', name: chip('town', 'p-stat'), type: 'number' as const, description: '', min: 0, max: 1, regen: 0, descriptors: [] }],
       dictionaries: [{ id: 'd', name: 'book', entries: [{ id: 'en', name: chip('town', 'p-entry'), key: [], value: '' }] }],
       worldOverview: { systemPrompt: chip('town', 'p-ov') } as never,

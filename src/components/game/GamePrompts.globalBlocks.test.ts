@@ -139,7 +139,7 @@ describe("the persona's stats beside the global blocks", () => {
 
   it('opens at "## Global Traits" for a world with world traits and no persona', () => {
     // No bundled world holds a world trait with no persona, so Open Chat gains one here.
-    const trait = { id: 'steady', name: 'Steady', aiDescription: 'Keeps a level head.', statChanges: [], isDefault: true, playerToggle: true };
+    const trait = { id: 'steady', name: 'Steady', aiDescription: 'Keeps a level head.', modifiers: [], isDefault: true, playerToggle: true };
     const out = renderFor(JSON.stringify({ ...JSON.parse(openChatRaw), traits: [trait] }));
     expect(out).toContain('\n## Global Traits\n');
     expect(out).toContain('Keeps a level head.');
@@ -160,8 +160,8 @@ describe("the persona's stats beside the global blocks", () => {
 describe('the played entities in the narration request under each persona source (Q11, Q28)', () => {
   const nerve: PlayerStat = { ...calm, id: 'nerve', name: 'Nerve', description: 'Courage.', value: 70 };
   const destruction: PlayerStat = { ...calm, id: 'destruction', name: 'Destruction', description: 'How much of the city lies in ruins.', value: 40 };
-  const scarred: Trait = { id: 'scarred', name: 'Scarred', aiDescription: 'A pale line across one cheek.', statChanges: [] };
-  const lucky: Trait = { id: 'lucky', name: 'Lucky', aiDescription: 'Things tend to land well.', statChanges: [] };
+  const scarred: Trait = { id: 'scarred', name: 'Scarred', aiDescription: 'A pale line across one cheek.', modifiers: [] };
+  const lucky: Trait = { id: 'lucky', name: 'Lucky', aiDescription: 'Things tend to land well.', modifiers: [] };
   const custom: Entity = { id: 'custom', name: 'Custom Persona', customPersona: true, stats: [calm], traits: [scarred] };
   const resolveEntity = (entity: { name: string }, text: string) => resolveEntityText(entity, text, { placeholders: [], rolls: {} });
   const render = (over: Partial<LiveSceneSources>) => renderPromptTemplate(defaults.systemPrompt, chipValues(liveChipScene({

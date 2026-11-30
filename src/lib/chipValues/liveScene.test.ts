@@ -29,7 +29,7 @@ const entities = [harbormaster, porter];
 const grit: PlayerStat = {
   id: 'grit', name: 'Grit', type: 'number', description: 'Nerve.', min: 0, max: 10, value: 4, regen: 0, descriptors: [],
 };
-const seaLegs: Trait = { id: 'sea-legs', name: 'Sea Legs', aiDescription: 'Steady on {{deck}}.', statChanges: [] };
+const seaLegs: Trait = { id: 'sea-legs', name: 'Sea Legs', aiDescription: 'Steady on {{deck}}.', modifiers: [] };
 
 const sources = (over: Partial<LiveSceneSources> = {}): LiveSceneSources => ({
   overview: 'A working harbor.',
@@ -253,7 +253,7 @@ describe('the live adapter', () => {
 
     it('switches an entity’s stats with its own traits in force', () => {
       // Grim switches Trust off and Dread on, while the harbormaster holds it.
-      const grim: Trait = { id: 'grim', name: 'Grim', statChanges: [], statToggles: [{ statId: 'trust', enabled: false }, { statId: 'dread', enabled: true }] };
+      const grim: Trait = { id: 'grim', name: 'Grim', modifiers: [], statToggles: [{ statId: 'trust', enabled: false }, { statId: 'dread', enabled: true }] };
       const holding = (disabled: string[]) => liveChipScene(sources({
         entityStats: { harbormaster: [trust, off] },
         owners: [{ id: 'harbormaster', traits: [grim], groups: [] }],
@@ -268,7 +268,7 @@ describe('the live adapter', () => {
         id: 'night', name: 'Night', type: 'boolean', shownToPlayer: true, midGame: true, default: false,
         onStatToggles: [{ statId: 'dread', enabled: true, ownerId: 'harbormaster' }],
       };
-      const calm: Trait = { id: 'calm', name: 'Calm', statChanges: [], statToggles: [{ statId: 'dread', enabled: false }] };
+      const calm: Trait = { id: 'calm', name: 'Calm', modifiers: [], statToggles: [{ statId: 'dread', enabled: false }] };
       const shown = (on: boolean, traits: string[] = []) => liveChipScene(sources({
         entityStats: { harbormaster: [trust, off] }, options: [night], optionValues: { night: on },
         owners: [{ id: 'harbormaster', traits: [calm], groups: [] }], ownedTraits: { harbormaster: { chosen: traits } },
@@ -337,7 +337,7 @@ describe('the live adapter', () => {
       });
 
       it('switches their stats with their own traits in force', () => {
-        const stirred: Trait = { id: 'stirred', name: 'Stirred', statChanges: [], statToggles: [{ statId: 'dread', enabled: true }] };
+        const stirred: Trait = { id: 'stirred', name: 'Stirred', modifiers: [], statToggles: [{ statId: 'dread', enabled: true }] };
         const scene = playing({ owners: [{ id: 'wren', traits: [stirred], groups: [] }], ownedTraits: { wren: { chosen: ['stirred'] } } });
         expect(chipValues(scene)('<STATS DESCRIPTION|numbers>')).toContain('Dread: 4/10');
       });
@@ -371,8 +371,8 @@ describe('the live adapter', () => {
   });
 
   describe('owned traits', () => {
-    const loyal: Trait = { id: 'loyal', name: 'Loyal', aiDescription: '{{char}} stands by the player.', statChanges: [] };
-    const sullen: Trait = { id: 'sullen', name: 'Sullen', aiDescription: '{{char}} answers in grunts.', statChanges: [] };
+    const loyal: Trait = { id: 'loyal', name: 'Loyal', aiDescription: '{{char}} stands by the player.', modifiers: [] };
+    const sullen: Trait = { id: 'sullen', name: 'Sullen', aiDescription: '{{char}} answers in grunts.', modifiers: [] };
     const owned = entities.map((e) => (e.id === 'harbormaster' ? { ...e, traits: [loyal, sullen] } : e));
     const cast = sources({ entities: owned, allEntities: [...owned, stray] });
 
@@ -399,7 +399,7 @@ describe('the live adapter', () => {
     });
 
     it("renders the played entity's owned traits in the Persona chip, resolved for it", () => {
-      const scar: Trait = { id: 'scar', name: 'Scarred', aiDescription: '{{char}} carries a scar.', statChanges: [] };
+      const scar: Trait = { id: 'scar', name: 'Scarred', aiDescription: '{{char}} carries a scar.', modifiers: [] };
       const wren: Entity = { id: 'wren', name: 'Wren', persona: true, aiDescription: 'Rows the ferry.', traits: [scar] };
       const values = chipValues(liveChipScene({
         ...cast, persona: { source: 'world', entity: wren }, ownedTraits: { wren: { chosen: ['scar'] } },
@@ -412,7 +412,7 @@ describe('the live adapter', () => {
   describe('linked traits', () => {
     const blueprints: TraitGroup = { id: 'blueprints', name: 'Blueprints', parentId: null, system: 'blueprints' };
     const paladin: Trait = {
-      id: 'paladin', name: 'Paladin', groupId: 'blueprints', aiDescription: '{{char}} swore the oath.', statChanges: [],
+      id: 'paladin', name: 'Paladin', groupId: 'blueprints', aiDescription: '{{char}} swore the oath.', modifiers: [],
     };
     const link = (id: string): TraitLink => ({ id, originalId: 'paladin', kind: 'trait', originalName: 'Paladin', groupId: null });
     const albus: Entity = { id: 'albus', name: 'Albus', locations: ['quay'], aiDescription: 'A knight.', traitLinks: [link('l1')] };
@@ -450,7 +450,7 @@ describe('the live adapter', () => {
 
     it("names the player in the player's group text", () => {
       const oaths: TraitGroup = { id: 'oaths', name: 'Oaths', aiDescription: '{{char}} is sworn.', parentId: null };
-      const sworn: Trait = { id: 'sworn', name: 'Sworn', groupId: 'oaths', statChanges: [] };
+      const sworn: Trait = { id: 'sworn', name: 'Sworn', groupId: 'oaths', modifiers: [] };
       const grouped = { ...world, traits: [sworn], traitGroups: [oaths] };
       const values = chipValues(liveChipScene(real(null, {
         traits: [sworn], traitGroups: [oaths], ...trees(grouped, undefined), resolve: (text) =>

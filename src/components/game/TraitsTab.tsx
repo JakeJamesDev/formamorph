@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils';
 import { buildTraitSections, groupGlobalSections, viewTraitSection, type TraitBlock, type TraitSection } from '@/lib/traitSections';
 import { gateOf, groupPickState, leavesShort, type GateStates, type GroupPickState } from '@/lib/traitGates';
 import { scopeKey, type OwnerId } from '@/lib/scope';
-import type { Entity, Stat, StatChange, Trait, TraitGroup, TraitsPanelView } from '@/types';
+import type { Entity, Stat, Trait, TraitRow, TraitGroup, TraitsPanelView } from '@/types';
 import { Tip } from '@/components/ui/tooltip';
 import { textVariants } from '@/components/ui/typography';
 import { gateLine } from '@/lib/traitGateLine';
@@ -29,7 +29,6 @@ import { YouMark } from './YouMark';
 import { PanelOwnerCard, PanelSubheader } from './PanelOwnerCard';
 import { TraitSourceList } from './modifiers/SourceLines';
 import { ChangeList } from './modifiers/ChangeList';
-import { facetOf } from './modifiers/modifierText';
 import type { TraitSourceView } from './modifiers/types';
 
 /** What a trait's stat-change list needs of a stat: its name, and whether the player may see it at all. */
@@ -143,7 +142,7 @@ export const TraitsTab = ({
       if (!found) cache.set(ownerId, found = new Map((ownerStats?.[ownerId] ?? []).map((s) => [s.id, s])));
       return found;
     };
-    return (ownerId: OwnerId, change: StatChange): TraitTabStat | undefined => {
+    return (ownerId: OwnerId, change: TraitRow): TraitTabStat | undefined => {
       if (ownerId === null) return global.get(change.statId);
       const own = ownOf(ownerId);
       const side = statRowSide(change, new Set(own.keys()), globalIds);
@@ -178,9 +177,9 @@ export const TraitsTab = ({
     const rowKey = `${scopeKey(ownerId)}/${trait.id}`;
     // A change is listed only if the player can see the stat it targets: hidden stats stay behind the
     // scenes, and one whose stat the world no longer has would otherwise print a raw id.
-    const changes = trait.statChanges
+    const changes = trait.modifiers
       .map((change) => ({ change, stat: statOf(ownerId, change) }))
-      .filter((c): c is { change: StatChange; stat: TraitTabStat } => c.stat !== undefined && c.stat.hidden !== true);
+      .filter((c): c is { change: TraitRow; stat: TraitTabStat } => c.stat !== undefined && c.stat.hidden !== true);
     const sources = sourcesOf?.(trait.id, ownerId) ?? [];
     const expandable = changes.length > 0 || sources.length > 0;
     const isExpanded = view.expanded.has(rowKey);
@@ -260,8 +259,8 @@ export const TraitsTab = ({
               className="mt-1"
               changes={changes.map(({ change, stat }, i) => ({
                 key: String(i), kind: 'stat' as const, statName: resolveTraitText(trait, stat.name, ownerId),
-                facet: facetOf(change),
-                amount: change.value,
+                facet: change.facet,
+                amount: change.amount,
               }))}
             />
           )}

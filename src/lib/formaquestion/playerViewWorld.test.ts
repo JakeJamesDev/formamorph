@@ -16,7 +16,7 @@ const stat = (id: string, extra: Partial<PlayerStat> = {}): PlayerStat => ({
   id, name: id, type: 'number', description: `${id} AI meaning.`, min: 0, max: 10, value: 3, regen: 0, descriptors: [], ...extra,
 });
 const trait = (id: string, extra: Partial<Trait> = {}): Trait =>
-  ({ id, name: id, playerDescription: `${id} player text.`, aiDescription: `${id} AI secret.`, statChanges: [], ...extra });
+  ({ id, name: id, playerDescription: `${id} player text.`, aiDescription: `${id} AI secret.`, modifiers: [], ...extra });
 const item = (id: string): Item => ({
   id, name: id, playerDescription: `${id} player text.`, aiDescription: `${id} AI secret.`,
   // One effect on a hidden stat, which the cut must drop; its other fields don't matter here.

@@ -31,10 +31,10 @@ describe('flattenNestedGameStates', () => {
 describe('nested-legacy load pipeline (flatten → migrateLegacySaveState)', () => {
   it('migrates each flattened snapshot to the current trait/body/discovered shape', () => {
     const nested: NestedState = {
-      playerTraits: [{ id: 't', name: 'Bat Pony', description: 'You are a Bat Pony', statChanges: [] }],
+      playerTraits: [{ id: 't', name: 'Bat Pony', description: 'You are a Bat Pony', modifiers: [] }],
       playerStats: [{ id: 's', name: 'Stomach', value: 5 }],
       gameStates: [
-        { playerTraits: [{ id: 't', name: 'Bat Pony', description: 'You are a Bat Pony', statChanges: [] }], playerStats: [{ id: 's', name: 'Stomach', value: 3 }], gameStates: [] },
+        { playerTraits: [{ id: 't', name: 'Bat Pony', description: 'You are a Bat Pony', modifiers: [] }], playerStats: [{ id: 's', name: 'Stomach', value: 3 }], gameStates: [] },
       ],
     };
 

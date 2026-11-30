@@ -16,7 +16,7 @@ const stat = (over: Partial<PlayerStat>): PlayerStat => ({
   baseMin: 0, baseMax: 100, baseRegen: 0, aiMaxDelta: 0, ...over,
 });
 
-const hardy: Trait = { id: 'hardy', name: 'Hardy', statChanges: [] };
+const hardy: Trait = { id: 'hardy', name: 'Hardy', modifiers: [] };
 
 /** A playthrough with `entities` in the cast under `persona`. */
 const ownerTraits = (entities: Entity[], persona: PersonaRef = { source: 'none' }): StatCodeOwners => ({

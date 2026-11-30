@@ -408,7 +408,7 @@ export interface TraitLinkFields {
   requires: TraitRequirementRow[];
   placeholderPins: PlaceholderPin[];
   playerToggle: boolean;
-  statChanges: StatChange[];
+  modifiers: TraitRow[];
   /** 'optional' stands for an absent `Trait.mode`, so an override to Optional survives the JSON export. */
   mode: 'optional' | TraitMode;
   /** One override for the whole list, as a stat link's. */
@@ -417,7 +417,7 @@ export interface TraitLinkFields {
 
 export type TraitLinkOverrides = BlueprintOverrides<TraitLinkFields>;
 
-/** A selectable character trait that applies `statChanges` and adds AI context when chosen at game start. */
+/** A selectable character trait whose rows hold while it does, and which adds AI context when chosen. */
 export interface Trait {
   id: string;
   name: string;
@@ -425,7 +425,7 @@ export interface Trait {
   playerDescription?: string;
   /** Sent to the AI when this trait is selected. */
   aiDescription?: string;
-  statChanges: StatChange[];
+  modifiers: TraitRow[];
   /** Group this trait belongs to; null/absent = ungrouped. */
   groupId?: string | null;
   /** Pre-checked in the selection screen. */
@@ -835,6 +835,10 @@ export interface EffectModifierRow {
 
 /** One change a source makes: a stat change, a trait or an applied Effect. */
 export type ModifierRow = StatModifierRow | TraitModifierRow | EffectModifierRow;
+
+/** One row of a trait, held while the trait holds. A value row moves the stat's value and reverses when the trait
+ *  goes off. `target` as on {@link StatChange}. */
+export type TraitRow = StatModifierRow & { target?: StatRowTarget };
 
 /** One row of an item, under the When it acts at. */
 export type ItemModifierRow = ModifierRow & { when: ItemTiming };

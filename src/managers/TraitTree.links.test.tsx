@@ -6,10 +6,10 @@ import TraitTree from './TraitTree';
 import type { Entity, Trait, TraitGroup } from '@/types';
 import { NO_ACTIVE } from '@/lib/traitGates';
 
-const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], ...extra });
+const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
 const traits = [
   trait('paladin', { name: 'Paladin', groupId: 'classes', order: 0 }),
-  trait('brave', { name: 'Brave', groupId: null, order: 1, statChanges: [{ statId: 's', value: 1, type: 'min' }] }),
+  trait('brave', { name: 'Brave', groupId: null, order: 1, modifiers: [{ id: 'r0', kind: 'stat', statId: 's', facet: 'min', amount: 1 }] }),
   trait('calm', { name: 'Calm', groupId: null, order: 2 }),
 ];
 const traitGroups: TraitGroup[] = [{ id: 'classes', name: 'Classes', parentId: null, order: 0 }];
@@ -113,7 +113,7 @@ describe('TraitTree link rows', () => {
     const { entity } = setup();
     fireEvent.click(action('Brave', 1, 'Detach')!);
     expect(screen.queryByRole('alertdialog')).toBeNull();
-    expect(entity('ash').traits?.find((t) => t.name === 'Brave')?.statChanges).not.toEqual([]);
+    expect(entity('ash').traits?.find((t) => t.name === 'Brave')?.modifiers).not.toEqual([]);
     expect(entity('ash').traitLinks?.some((l) => l.id === 'l-brave')).toBe(false);
   });
 

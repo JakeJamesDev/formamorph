@@ -87,11 +87,11 @@ const ENTITY_STATS_CAST = [
       devStat('Secret', 9, { hidden: true }),
       devStat('Dormant', 3, { enabled: false }),
     ],
-    traits: [{ id: 'dev-trait-oath', name: 'Oathbound', statChanges: [], playerToggle: true }],
+    traits: [{ id: 'dev-trait-oath', name: 'Oathbound', modifiers: [], playerToggle: true }],
   },
   {
     id: 'dev-wick', name: 'Wick', image: portrait('#3e5c7a'), strangerName: 'a thin runner', stats: [devStat('Nerve', 70), devStat('Stamina', 55)],
-    traits: [{ id: 'dev-trait-swift', name: 'Swift', statChanges: [], playerToggle: true }],
+    traits: [{ id: 'dev-trait-swift', name: 'Swift', modifiers: [], playerToggle: true }],
   },
   { id: 'dev-odette', name: 'Odette', stats: [devStat('Stock', 12)] },
   // Stands here with no art and takes no part: an Also Here row.
@@ -753,7 +753,7 @@ export async function loadDevFixture(name: string): Promise<DevFixture | null> {
       ]);
       const base = world.default as unknown as World;
       const saved = save.default as unknown as SaveObject;
-      const trait = (id: string, name: string, extra: Partial<Trait>): Trait => ({ id, name, statChanges: [], playerToggle: true, ...extra });
+      const trait = (id: string, name: string, extra: Partial<Trait>): Trait => ({ id, name, modifiers: [], playerToggle: true, ...extra });
       const traits = [
         trait('dev-elf', 'Elf', { morphPins: [{ name: 'Ear Shape', value: 1 }, { name: 'Belly', value: 0.3 }], colorPins: [{ channel: 'skin', color: '#d9c7a0' }] }),
         trait('dev-pale', 'Pale', { colorPins: [{ channel: 'hair', color: '#eeeeee' }] }),

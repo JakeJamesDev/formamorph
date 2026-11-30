@@ -106,7 +106,7 @@ describe('v1.2 stateHistory realignment', () => {
 describe('migrateLegacySaveState', () => {
   it("renames a save's frozen trait descriptions so they reach the AI (aiDescription)", () => {
     const state = {
-      playerTraits: [{ id: 't', name: 'Bat Pony', description: 'You are a Bat Pony', statChanges: [] }],
+      playerTraits: [{ id: 't', name: 'Bat Pony', description: 'You are a Bat Pony', modifiers: [] }],
     } as unknown as GameState;
     const out = migrateLegacySaveState(state);
     expect(out.globalTraits[0]).toMatchObject({
@@ -118,7 +118,7 @@ describe('migrateLegacySaveState', () => {
 
   it('is idempotent — an already-migrated snapshot is unchanged', () => {
     const state = {
-      playerTraits: [{ id: 't', name: 'Male', playerDescription: 'You are a male', aiDescription: 'You are a male', statChanges: [] }],
+      playerTraits: [{ id: 't', name: 'Male', playerDescription: 'You are a male', aiDescription: 'You are a male', modifiers: [] }],
     } as unknown as GameState;
     expect(migrateLegacySaveState(state).globalTraits[0]).toMatchObject({
       playerDescription: 'You are a male',
@@ -141,7 +141,7 @@ describe('migrateSave (shared import + load path)', () => {
     name: 'Old',
     version: 2,
     currentState: {
-      playerTraits: [{ id: 't', name: 'Bat Pony', description: 'You are a Bat Pony', statChanges: [] }],
+      playerTraits: [{ id: 't', name: 'Bat Pony', description: 'You are a Bat Pony', modifiers: [] }],
       playerStats: [{ id: 's', name: 'Stomach', value: 5 }],
       fullMessageHistory: [{ role: 'user', content: 'START GAME' }, { role: 'assistant', content: '{}' }],
     },

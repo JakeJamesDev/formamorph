@@ -21,7 +21,7 @@ const stat = (over: Partial<PlayerStat>): PlayerStat => ({
 let scriptIds = 0;
 const script = (code: string, timing: Script['timing'] = 'switch'): Script => ({ id: `s-${scriptIds++}`, timing, code });
 
-const trait = (id: string, name: string, over: Partial<Trait> = {}): Trait => ({ id, name, statChanges: [], playerToggle: true, ...over });
+const trait = (id: string, name: string, over: Partial<Trait> = {}): Trait => ({ id, name, modifiers: [], playerToggle: true, ...over });
 
 const hp = () => stat({ id: 'hp', name: 'HP', value: 50 });
 

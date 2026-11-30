@@ -11,7 +11,7 @@ import LocationManager from './LocationManager';
 const fen = { id: 'fen', name: 'The Fen' } as GameLocation;
 // A trait pinning the same placeholder the location will: the rival the note has to name and outrank.
 const sworn = {
-  id: 't1', name: 'Sworn', statChanges: [],
+  id: 't1', name: 'Sworn', modifiers: [],
   placeholderPins: [{ placeholderId: 'p1', value: 'Marrow' }],
 } as unknown as Trait;
 

@@ -5,7 +5,7 @@ import type { ScriptTreeWorld } from './worldScripts';
 
 const stat = (id: string, scripts: Script[], extra: Partial<Stat> = {}): Stat =>
   ({ id, name: id, type: 'number', description: '', min: 0, max: 100, value: 0, regen: 0, descriptors: [], scripts, ...extra });
-const trait = (id: string, scripts: Script[], extra: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], scripts, ...extra });
+const trait = (id: string, scripts: Script[], extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], scripts, ...extra });
 const after = (code: string): Script[] => [{ id: 'a', timing: 'after', code }];
 const statBlueprints = { id: 'sbp', name: 'Blueprints', parentId: null, system: 'blueprints' } as StatGroup;
 const traitBlueprints = { id: 'tbp', name: 'Blueprints', parentId: null, system: 'blueprints' } as TraitGroup;

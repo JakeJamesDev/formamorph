@@ -64,7 +64,7 @@ const WORLD: World = benchEditorWorld({
       scripts: [{ id: 'w-after', timing: 'after', code: 'return 4;' }, { id: 'w-before', timing: 'before', code: 'return 1;' }],
     }),
   ],
-  traits: [{ id: 'brave', name: 'Brave', statChanges: [], scripts: [{ id: 'b-after', timing: 'after', code: 'stats.Warmth.value = 3;' }] }],
+  traits: [{ id: 'brave', name: 'Brave', modifiers: [], scripts: [{ id: 'b-after', timing: 'after', code: 'stats.Warmth.value = 3;' }] }],
   entities: [{
     id: 'resident', name: 'Odd Wick', locations: ['harbor'],
     stats: [stat('rage', 'Rage', { scripts: [{ id: 'r-after', timing: 'after', code: 'owner.stats.Rage.value = 1;', name: 'Temper' }] })],
@@ -253,7 +253,7 @@ describe('the Scripts tab', () => {
       statGroups: [{ id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' }, { id: 'pack', name: 'Pack', parentId: 'bp' }],
       stats: [stat('howl', 'Howl', { groupId: 'pack', scripts: [{ id: 'h-after', timing: 'after', code: 'return 1;' }] }), stat('fang', 'Fang', { groupId: 'pack' })],
       traitGroups: [{ id: 'tbp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
-      traits: [{ id: 'wild', name: 'Wild', groupId: 'tbp', statChanges: [], scripts: [{ id: 'wl-after', timing: 'after', code: 'return 0;' }] }],
+      traits: [{ id: 'wild', name: 'Wild', groupId: 'tbp', modifiers: [], scripts: [{ id: 'wl-after', timing: 'after', code: 'return 0;' }] }],
     } as Partial<World>), 'advanced');
     openScripts();
     const ownerOf = (label: string) => {

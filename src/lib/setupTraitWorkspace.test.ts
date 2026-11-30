@@ -4,7 +4,7 @@ import { ownerTraitTree, ownerGroupId } from './ownedTraitsInPlay';
 import { isShown } from './traitEffects';
 import type { Entity, Trait } from '@/types';
 
-const trait = (id: string, groupId: string | null = null): Trait => ({ id, name: id, groupId, statChanges: [] });
+const trait = (id: string, groupId: string | null = null): Trait => ({ id, name: id, groupId, modifiers: [] });
 
 describe('buildTraitWorkspace with entity nodes', () => {
   it("gives an entity node a page even when all its traits sit in its groups, and nests the groups under it", () => {

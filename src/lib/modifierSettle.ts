@@ -12,6 +12,7 @@ import { hasTag } from '@/lib/effects';
 import { FACET_LABEL, soonestEnd } from '@/lib/inventory/effects';
 import type { SlotOwner } from '@/lib/bodies';
 import { faceName, storedSighting, type StoredSighting } from '@/lib/items';
+import { addBoundDeltas } from '@/lib/modifierDelta';
 import type {
   CodeBounds, Effect, HeldItemSource, ModifierCopy, ModifierLedger, EntityStatValues, Item, ItemEffectDuration, ItemStatFacet, PlayerStat,
   StatModifierRow, Trait, TraitModifierRow,
@@ -153,9 +154,9 @@ export const effectOfCopy = (copy: Pick<ModifierCopy, 'origin'>, effects: Readon
   return effectId === undefined ? undefined : effects.get(effectId);
 };
 
-/** A copy that holds while its item source holds, rather than until an end time. */
+/** A copy that holds while its item source or trait holds, rather than until an end time. */
 export const isHeldCopy = (copy: Pick<ModifierCopy, 'origin'>): boolean =>
-  copy.origin.kind === 'held' || (copy.origin.kind === 'effect' && !!copy.origin.held);
+  copy.origin.kind === 'held' || copy.origin.kind === 'trait' || (copy.origin.kind === 'effect' && !!copy.origin.held);
 
 /** The name a copy goes by: "An item" from a hidden Item Instance, the item's unidentified face from an unidentified one,
  *  else its Effect's name. */
@@ -185,10 +186,12 @@ export const plainHours = (row: Pick<StatModifierRow, 'duration'>): number | nul
 
 type StatRowLike = Pick<StatModifierRow, 'id' | 'statId' | 'facet' | 'amount'>;
 
-/** The stat rows a copy moves and the factor its amounts take. A copy whose source is gone moves none. */
+/** The stat rows a copy moves and the factor its amounts take. A copy whose source is gone moves none, and a trait's
+ *  copy none: its trait's bounds derive from the traits in force. */
 export function copyStatRows(copy: Pick<ModifierCopy, 'origin' | 'power'>, lookup: ModifierLookup): { rows: readonly StatRowLike[]; scale: number } {
   const { origin } = copy;
   if (origin.kind === 'effect') return { rows: lookup.effects.get(origin.effectId)?.statRows ?? [], scale: powerOf(copy) };
+  if (origin.kind === 'trait') return { rows: [], scale: 1 };
   const rows = lookup.items.get(origin.itemId)?.modifiers ?? [];
   const stat = (row: (typeof rows)[number]): row is StatModifierRow & { when: typeof row.when } => row.kind === 'stat';
   if (origin.kind === 'row') return { rows: rows.filter((row) => row.id === origin.rowId).filter(stat), scale: 1 };
@@ -209,12 +212,7 @@ export function modifierBoundDeltas(copies: readonly ModifierCopy[], lookup: Mod
   const out = new Map<string, CodeBounds>();
   for (const copy of copies) {
     const { rows, scale } = copyStatRows(copy, lookup);
-    for (const row of rows) {
-      if (row.facet === 'value') continue;
-      const delta = out.get(row.statId) ?? {};
-      delta[row.facet] = (delta[row.facet] ?? 0) + row.amount * scale;
-      out.set(row.statId, delta);
-    }
+    addBoundDeltas(out, rows, scale);
   }
   return out;
 }
@@ -647,7 +645,7 @@ const soonerLeft = (a: number | null, b: number | null): number | null => (a ===
 
 /** The visible Effects and timed item rows `holderIds` hold, one row per holder, source and shown face, soonest end
  *  first, Permanent last. A row of several copies counts them in its name, totals their stat rows and lists each trait
- *  once. The copies an item's While Owned or While Equipped stat rows hold are left out. `statName` and `traitName`
+ *  once. The copies an item's While Owned or While Equipped stat rows hold, and traits' copies, are left out. `statName` and `traitName`
  *  name a holder's stat and trait; `items` give a copy's face. */
 export function effectViews(
   ledger: ModifierLedger | undefined, effects: readonly Effect[] | undefined, holderIds: readonly string[], now: number,
@@ -659,7 +657,7 @@ export function effectViews(
   const groups = new Map<string, Group>();
   for (const holderId of holderIds) {
     for (const copy of ledger?.[holderId] ?? []) {
-      if (copy.origin.kind === 'held') continue;
+      if (copy.origin.kind === 'held' || copy.origin.kind === 'trait') continue;
       const effectId = effectIdOf(copy);
       const effect = effectOfCopy(copy, lookup.effects);
       if (effectId !== undefined && (!effect || effect.hidden)) continue;

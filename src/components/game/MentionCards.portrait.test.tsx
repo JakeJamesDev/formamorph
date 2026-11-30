@@ -11,7 +11,7 @@ import { MentionCard, MentionPickList, mentionCardRows } from './MentionCards';
 
 // Card rows from the real Player View under a real gate input: an image whose rule fails must never reach the card.
 
-const MOONLIT: Trait = { id: 'moonlit', name: 'Moonlit', statChanges: [] };
+const MOONLIT: Trait = { id: 'moonlit', name: 'Moonlit', modifiers: [] };
 const atNight: GalleryImage['requires'] = [{ all: [{ kind: 'trait', id: 'moonlit', owner: { kind: 'you' } }] }];
 
 const entity = (id: string, name: string, extra: Partial<Entity> = {}): Entity => ({

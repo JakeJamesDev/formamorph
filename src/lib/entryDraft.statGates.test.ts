@@ -3,6 +3,7 @@ import { applyPreset, emptyEntryDraft, entryGateInput, withLibraryDefaults, with
 import { startLocationIdsOpen } from './inPlayWorld';
 import { gateOf, gateStates, settle, switchTrait } from './traitGates';
 import { scoped, type OwnerId } from './scope';
+import { traitRows } from '@/test/traitRows';
 import type {
   ChoiceWorldOption, Entity, GameLocation, PresetWorldOption, Stat, StatChange, StatRequirement, Trait, WorldOptionValues,
 } from '@/types';
@@ -13,10 +14,10 @@ const strength = (over: Partial<Stat> = {}): Stat =>
   ({ id: 'str', name: 'Strength', type: 'number', description: '', min: 0, max: 20, value: 4, regen: 0, descriptors: [], ...over });
 const needs = (value: number): StatRequirement => ({ kind: 'stat', id: 'str', operator: '>=', value, unit: 'raw' });
 const gives = (value: number, type: StatChange['type'] = 'starting'): StatChange => ({ statId: 'str', type, value });
-const T = (id: string, over: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], ...over });
+const T = (id: string, over: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...over });
 const gated = (id: string, value: number, over: Partial<Trait> = {}) => T(id, { requires: [{ all: [needs(value)] }], ...over });
 
-const bodybuilder = T('bodybuilder', { statChanges: [gives(3)] });
+const bodybuilder = T('bodybuilder', { modifiers: traitRows([gives(3)]) });
 const carry = gated('carry', 7);
 
 const worldOf = (traits: Trait[], over: Partial<EntryTraitWorld> = {}): EntryTraitWorld =>
@@ -50,7 +51,7 @@ describe('trait gates at setup', () => {
   });
 
   it("leave a trait's own rows out of its own gate: Berserker stays on at Strength 7", () => {
-    const world = worldOf([gated('berserker', 7, { statChanges: [gives(-2)] })], { stats: [strength({ value: 7 })] });
+    const world = worldOf([gated('berserker', 7, { modifiers: traitRows([gives(-2)]) })], { stats: [strength({ value: 7 })] });
     const picked = click(world, draftOf([]), 'berserker');
     expect(picked?.draft.traitIds).toEqual(['berserker']);
     expect(settle(entryGateInput(world, picked!.draft)).active.global).toEqual(['berserker']);
@@ -58,8 +59,8 @@ describe('trait gates at setup', () => {
   });
 
   it('never lock in two traits that only prop each other up', () => {
-    const a = gated('a', 7, { statChanges: [gives(3)] });
-    const b = gated('b', 7, { statChanges: [gives(3)] });
+    const a = gated('a', 7, { modifiers: traitRows([gives(3)]) });
+    const b = gated('b', 7, { modifiers: traitRows([gives(3)]) });
     const world = worldOf([a, b]);
     expect(unlocked(world, draftOf([]), 'a')).toBe(false);
     // Proposed together, neither has a root.
@@ -75,8 +76,8 @@ describe('trait gates at setup', () => {
   });
 
   it('never lock in two traits that only prop each other up through a Preset', () => {
-    const a = gated('a', 7, { statChanges: [gives(3)] });
-    const b = gated('b', 7, { statChanges: [gives(3)] });
+    const a = gated('a', 7, { modifiers: traitRows([gives(3)]) });
+    const b = gated('b', 7, { modifiers: traitRows([gives(3)]) });
     const preset: PresetWorldOption = {
       id: 'kit', name: 'Kit', type: 'preset', mode: 'overlay',
       values: [{ id: 'both', name: 'Both', description: '', rows: [{ kind: 'trait', traitId: 'a', on: true }, { kind: 'trait', traitId: 'b', on: true }] }],
@@ -88,8 +89,8 @@ describe('trait gates at setup', () => {
 
   it('read a starting row clamped by the max a pick sets', () => {
     // Strength starts at 4 + 4 = 8, above the 6 that Frail's max leaves.
-    const frail = T('frail', { statChanges: [gives(-14, 'max')] });
-    const brawn = T('brawn', { statChanges: [gives(4)] });
+    const frail = T('frail', { modifiers: traitRows([gives(-14, 'max')]) });
+    const brawn = T('brawn', { modifiers: traitRows([gives(4)]) });
     const world = worldOf([brawn, frail, carry]);
     expect(unlocked(world, draftOf(['brawn']), 'carry')).toBe(true);
     expect(unlocked(world, draftOf(['brawn', 'frail']), 'carry')).toBe(false);
@@ -107,7 +108,7 @@ describe('trait gates at setup', () => {
     ['Carry Capacity first', ['carry', 'weakling']],
     ['Weakling first', ['weakling', 'carry']],
   ])('turn off the pick a lowering pick fails, whatever the order (%s)', (_, order) => {
-    const world = worldOf([carry, T('weakling', { statChanges: [gives(-2)] })], { stats: [strength({ value: 7 })] });
+    const world = worldOf([carry, T('weakling', { modifiers: traitRows([gives(-2)]) })], { stats: [strength({ value: 7 })] });
     const result = settle(entryGateInput(world, draftOf(order)));
     expect(result.active.global).toEqual(['weakling']);
     expect(result.turnedOff).toEqual([{ ownerId: null, traitId: 'carry' }]);

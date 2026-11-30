@@ -20,7 +20,7 @@ vi.mock('@/services/AuthService', () => ({ default: { getCurrentUser: () => null
 const value = (id: string, text: string): PlaceholderValue => ({ id, text });
 /** A chip at `id`, placed as `at` was; a rewrite moves the target and keeps the placement. */
 const chip = (id: string, at = id) => encodePlaceholderToken({ id, mode: 'world', placementId: `p-${at}` });
-const trait = (id: string, name: string): Trait => ({ id, name, statChanges: [] });
+const trait = (id: string, name: string): Trait => ({ id, name, modifiers: [] });
 /** A trait inside the world's trait Blueprints, where a link's original sits. */
 const blueprintTrait = (id: string, name: string): Trait => ({ ...trait(id, name), groupId: 'tg-bp' });
 

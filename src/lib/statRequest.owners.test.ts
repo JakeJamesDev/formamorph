@@ -96,7 +96,7 @@ describe('the stat request with entities', () => {
   });
 
   it('leaves out an entity stat its own trait switches off, and ignores an update to it', () => {
-    const wary = { id: 'wary', name: 'Wary', statChanges: [], statToggles: [{ statId: 'stock', enabled: false }] };
+    const wary = { id: 'wary', name: 'Wary', modifiers: [], statToggles: [{ statId: 'stock', enabled: false }] };
     const inForce = (ownerId: string) => (ownerId === 'odette' ? [wary] : []);
     const asked = statRequestOwners([odette], values, none, (s) => s, inForce, (g) => g);
     expect(asked.map((o) => o.stats.map((s) => s.id))).toEqual([['trust']]);
@@ -213,7 +213,7 @@ describe('the played persona in the stat request', () => {
   });
 
   it('renders the four blocks of the shipped prompt in order: Global Stats, Global Traits, Player Character, In Scene (Q24)', () => {
-    const traits = [{ id: 'wary', name: 'Wary', aiDescription: 'Watches the door.', statChanges: [] }];
+    const traits = [{ id: 'wary', name: 'Wary', aiDescription: 'Watches the door.', modifiers: [] }];
     const { systemPrompt } = build(joined(), { ...miraScene(), traits });
     const at = ['## Global Stats\n', '## Global Traits\n', '## Player Character\n- **Mira**', '## In Scene\n- **Bram**']
       .map((block) => systemPrompt.indexOf(block));
@@ -305,7 +305,7 @@ describe('the played persona in the stat request', () => {
   });
 
   it("leaves out a persona stat its own trait switches off, and a persona that holds no stats", () => {
-    const calmOff = { id: 'still', name: 'Still', statChanges: [], statToggles: [{ statId: 'calm', enabled: false }] };
+    const calmOff = { id: 'still', name: 'Still', modifiers: [], statToggles: [{ statId: 'calm', enabled: false }] };
     expect(personaOwners([mira], miraValues, () => [calmOff]).map((o) => o.stats.map((s) => s.id))).toEqual([['trust']]);
     expect(personaOwners([{ id: 'nobody', name: 'Nobody' }, mira, mira]).map((o) => o.id)).toEqual(['mira']);
   });

@@ -42,16 +42,16 @@ const traitGroups: TraitGroup[] = [
   { id: 'storms', name: 'Storms', parentId: 'lineage', order: 0 },
 ];
 const traits: Trait[] = [
-  { id: 'cursed', name: 'Cursed', statChanges: [], order: 1 },
-  { id: 'heir', name: 'Heir', statChanges: [], groupId: 'lineage', order: 1 },
-  { id: 'storm', name: 'Storm Touched', statChanges: [], groupId: 'storms', order: 0 },
+  { id: 'cursed', name: 'Cursed', modifiers: [], order: 1 },
+  { id: 'heir', name: 'Heir', modifiers: [], groupId: 'lineage', order: 1 },
+  { id: 'storm', name: 'Storm Touched', modifiers: [], groupId: 'storms', order: 0 },
 ];
 // Entities tab: Crew › Deck › Mira, Crew › Rook, then Ash. Each owns a trait the world's `traits` never holds.
 const entityGroups: EntityGroup[] = [
   { id: 'crew', name: 'Crew', parentId: null, order: 0 },
   { id: 'deck', name: 'Deck', parentId: 'crew', order: 0 },
 ];
-const owned = (id: string, name: string, groupId?: string): Trait => ({ id, name, statChanges: [], groupId });
+const owned = (id: string, name: string, groupId?: string): Trait => ({ id, name, modifiers: [], groupId });
 // Mira's own Traits tree: Scars › Wounded, then Calm at the top level.
 const entities: Entity[] = [
   {

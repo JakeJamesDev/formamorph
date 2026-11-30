@@ -16,7 +16,7 @@ const stat = (over: Partial<PlayerStat>): PlayerStat => ({
 const LIT: WorldOption = { id: 'lit', name: 'Lanterns Lit', type: 'boolean', shownToPlayer: false, midGame: false, default: false };
 // An Always On trait gated on the Option: it joins whenever its gate holds.
 const GLOW: Trait = {
-  id: 'glow', name: 'Glow', statChanges: [], mode: 'alwaysOn', requires: [{ all: [{ kind: 'option', id: 'lit' }] }],
+  id: 'glow', name: 'Glow', modifiers: [], mode: 'alwaysOn', requires: [{ all: [{ kind: 'option', id: 'lit' }] }],
 };
 
 const turnOf = (over: Partial<FlatStatCodeTurn> = {}): StatCodeTurn => statCodeTurnOf({
@@ -40,7 +40,7 @@ describe('runStatCodeTurn World Option writes (Q17)', () => {
   });
 
   it('turns the gated trait on when the same script also switches a trait', async () => {
-    const brave: Trait = { id: 'brave', name: 'Brave', statChanges: [] };
+    const brave: Trait = { id: 'brave', name: 'Brave', modifiers: [] };
     const out = await runStatCodeTurn(turnOf({
       ownerTraits: { acquired: [], disabledTraitIds: [], appliedValues: {}, world: { traits: [GLOW, brave], groups: [], options: [LIT] } },
       worldScripts: [script('traits.Brave.enabled = true; options["Lanterns Lit"] = true;', 'after')],

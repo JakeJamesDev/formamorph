@@ -44,7 +44,7 @@ describe('the confirmations', () => {
   const entity: Entity = {
     id: 'cp', name: 'Newcomer', customPersona: true,
     traitLinks: [link('l1'), link('l2')],
-    traits: [{ id: 't1', name: 'Scar', statChanges: [] }],
+    traits: [{ id: 't1', name: 'Scar', modifiers: [] }],
     traitGroups: [{ id: 'g1', name: 'Past', parentId: null }],
     placeholders: [ph('garb', 'bp-garb'), ph('home')],
   };

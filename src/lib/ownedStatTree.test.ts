@@ -11,7 +11,7 @@ const stat = (id: string, groupId: string | null, order: number, over: Partial<S
 });
 const group = (id: string, parentId: string | null, order: number, over: Partial<StatGroup> = {}): StatGroup =>
   ({ id, name: id, parentId, order, ...over });
-const trait = (id: string, over: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], ...over });
+const trait = (id: string, over: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...over });
 const link = (id: string, originalId: string, kind: 'stat' | 'group', groupId: string | null, order: number): StatLink =>
   ({ id, originalId, kind, originalName: originalId, groupId, order });
 
@@ -242,30 +242,30 @@ describe('applyOwnedStatDrop: what reads a stat', () => {
   };
 
   it('refuses a world stat a world trait changes or switches', () => {
-    const brave = trait('brave', { statChanges: [{ statId: 'health', value: 1, type: 'max' }] });
+    const brave = trait('brave', { modifiers: [{ id: 'r0', kind: 'stat', statId: 'health', facet: 'max', amount: 1 }] });
     expect(read(drop(world([ash], { traits: [brave] }), 'health', a('grit'), 0)))
       .toEqual({ reason: 'read', name: 'health', owner: null, reader: { kind: 'change', trait: 'brave' } });
     const lit = trait('lit', { statToggles: [{ statId: 'health', enabled: true }] });
     expect(read(drop(world([ash], { traits: [lit] }), 'health', a('grit'), 0))?.reader).toEqual({ kind: 'toggle', trait: 'lit' });
-    const other = trait('other', { statChanges: [{ statId: 'luck', value: 1 }] });
+    const other = trait('other', { modifiers: [{ id: 'r0', kind: 'stat' as const, statId: 'luck', facet: 'value' as const, amount: 1 }] });
     expect(drop(world([ash], { traits: [other] }), 'health', a('grit'), 0)?.kind).toBe('moved');
   });
 
   it('refuses an entity stat its own trait changes', () => {
-    const gruff = { ...ash, traits: [trait('gruff', { statChanges: [{ statId: 'grit', value: 1 }] })] };
+    const gruff = { ...ash, traits: [trait('gruff', { modifiers: [{ id: 'r0', kind: 'stat' as const, statId: 'grit', facet: 'value' as const, amount: 1 }] })] };
     expect(read(drop(world([gruff]), a('grit'), 'luck', -24)))
       .toEqual({ reason: 'read', name: 'grit', owner: 'Ash', reader: { kind: 'change', trait: 'gruff' } });
   });
 
   it('refuses a world stat any entity\'s trait reaches as a global stat, played or not (Q30)', () => {
-    const bold = { ...bob, persona: true, traits: [trait('bold', { statChanges: [{ statId: 'luck', value: 1 }] })] };
+    const bold = { ...bob, persona: true, traits: [trait('bold', { modifiers: [{ id: 'r0', kind: 'stat' as const, statId: 'luck', facet: 'value' as const, amount: 1 }] })] };
     expect(read(drop(world([ash, bold]), 'luck', a('grit'), 0))?.reader).toEqual({ kind: 'change', trait: 'bold' });
     expect(read(drop(world([ash, { ...bold, persona: undefined }]), 'luck', a('grit'), 0))?.reader)
       .toEqual({ kind: 'change', trait: 'bold' });
   });
 
   it('refuses a group when a trait reads a stat inside it', () => {
-    const tamer = { ...ash, traits: [trait('tamer', { statChanges: [{ statId: 'tame', value: 1 }] })] };
+    const tamer = { ...ash, traits: [trait('tamer', { modifiers: [{ id: 'r0', kind: 'stat' as const, statId: 'tame', facet: 'value' as const, amount: 1 }] })] };
     expect(read(drop(world([tamer, bob]), a('bond'), b('nerve'), 0, [a('bond')]))?.name).toBe('tame');
   });
 
@@ -394,7 +394,7 @@ describe('applyOwnedStatDrop: what reads a stat moving into Blueprints', () => {
   });
 
   it('refuses a world stat a trait row reaches, naming the trait', () => {
-    const brave = trait('brave', { statChanges: [{ statId: 'luck', value: 1 }] });
+    const brave = trait('brave', { modifiers: [{ id: 'r0', kind: 'stat' as const, statId: 'luck', facet: 'value' as const, amount: 1 }] });
     expect(intoBlueprints(luckIn({ traits: [brave] })))
       .toEqual({ reason: 'into-blueprints', name: 'luck', reader: { kind: 'change', trait: 'brave' } });
     const lit = trait('lit', { statToggles: [{ statId: 'luck', enabled: false }] });
@@ -410,7 +410,7 @@ describe('applyOwnedStatDrop: what reads a stat moving into Blueprints', () => {
   });
 
   it('refuses a group when anything inside it is read, naming the first hit', () => {
-    const brave = trait('brave', { statChanges: [{ statId: 'health', value: 1 }] });
+    const brave = trait('brave', { modifiers: [{ id: 'r0', kind: 'stat' as const, statId: 'health', facet: 'value' as const, amount: 1 }] });
     // Vitals dropped on Trust, one level in, joins Blueprints with Health.
     expect(intoBlueprints(drop(world([], { traits: [brave] }), 'vitals', 'trust', 24, ['vitals'])))
       .toEqual({ reason: 'into-blueprints', name: 'health', reader: { kind: 'change', trait: 'brave' } });
@@ -418,7 +418,7 @@ describe('applyOwnedStatDrop: what reads a stat moving into Blueprints', () => {
   });
 
   it('still moves a stat within Blueprints and out of it unread', () => {
-    const brave = trait('brave', { statChanges: [{ statId: 'luck', value: 1 }] });
+    const brave = trait('brave', { modifiers: [{ id: 'r0', kind: 'stat' as const, statId: 'luck', facet: 'value' as const, amount: 1 }] });
     expect(drop(world([], { traits: [brave] }), 'trust', 'luck', -24)?.kind).toBe('moved');
   });
 });

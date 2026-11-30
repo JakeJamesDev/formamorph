@@ -25,7 +25,7 @@ vi.mock('react-toastify', () => ({
 }));
 
 const WORLD: World = benchEditorWorld({
-  traits: [{ id: 't-calm', name: 'Calm', statChanges: [], groupId: null, order: 0 }],
+  traits: [{ id: 't-calm', name: 'Calm', modifiers: [], groupId: null, order: 0 }],
 } as Partial<World>);
 
 const step = (action: () => void | Promise<void>) => act(async () => {

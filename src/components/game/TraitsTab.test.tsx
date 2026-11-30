@@ -15,7 +15,7 @@ const TURNS = [{ action: 'walk the dock', narration: 'The dock creaks.', turnId:
 const STATS = [statFixture('Vigor', 50), statFixture('Luck', 50, { hidden: true })];
 
 const T = (id: string, name: string, extra: Partial<Trait> = {}): Trait => ({
-  id, name, statChanges: [], playerToggle: true, ...extra,
+  id, name, modifiers: [], playerToggle: true, ...extra,
 });
 const G = (id: string, name: string, extra: Partial<TraitGroup> = {}): TraitGroup => ({
   id, name, parentId: null, ...extra,
@@ -238,7 +238,7 @@ describe('the traits tab filter', () => {
 describe('the traits tab keeps how the player left it', () => {
   const GROUPS = [G('g-body', 'Physical'), G('g-mind', 'Mental')];
   const TRAITS = [
-    T('t-strong', 'Strong Back', { groupId: 'g-body', statChanges: [{ statId: 'vigor', value: 10, type: 'starting' }] }),
+    T('t-strong', 'Strong Back', { groupId: 'g-body', modifiers: [{ id: 'r0', kind: 'stat', statId: 'vigor', facet: 'value', amount: 10 }] }),
     T('t-fleet', 'Fleet Footed', { groupId: 'g-body' }),
     T('t-quick', 'Quick Study', { groupId: 'g-mind' }),
   ];
@@ -850,7 +850,7 @@ describe('a trait row reveals what it does', () => {
   const TRAITS = [
     T('t-strong', 'Strong Back', {
       playerDescription: 'Heavy loads barely slow you.',
-      statChanges: [{ statId: 'vigor', value: 10, type: 'starting' }, { statId: 'luck', value: -5, type: 'starting' }],
+      modifiers: [{ id: 'r0', kind: 'stat', statId: 'vigor', facet: 'value', amount: 10 }, { id: 'r1', kind: 'stat', statId: 'luck', facet: 'value', amount: -5 }],
     }),
   ];
 
@@ -865,7 +865,7 @@ describe('a trait row reveals what it does', () => {
   it("reads an entity's trait changes against its own stats first, then the global stats, played or not (Q30)", () => {
     // The player's Health is hidden; Hesk's own Health is not. Dwarf also names Vigor, which Hesk doesn't own.
     const dwarf = T('t-dwarf', 'Dwarf', {
-      statChanges: [{ statId: 'health', value: 10, type: 'max' }, { statId: 'vigor', value: 3, type: 'starting' }],
+      modifiers: [{ id: 'r0', kind: 'stat', statId: 'health', facet: 'max', amount: 10 }, { id: 'r1', kind: 'stat', statId: 'vigor', facet: 'value', amount: 3 }],
     });
     const hesk = { id: 'e-hesk', name: 'Mother Hesk', traits: [dwarf], stats: [statFixture('Health', 100)] };
     const owned = (persona: boolean) => renderTraits([], [], [], {
@@ -893,7 +893,7 @@ describe('a trait row reveals what it does', () => {
   it("reads a played persona's row with the global target against the global stat, past its own with that id", () => {
     // The player's Health is hidden; Hesk's own Health is not. The vow's first row names the player's.
     const vow = T('t-vow', 'Vow', {
-      statChanges: [{ statId: 'health', value: 10, type: 'max', target: 'global' }, { statId: 'health', value: 4, type: 'starting' }],
+      modifiers: [{ id: 'r0', kind: 'stat', statId: 'health', facet: 'max', amount: 10, target: 'global' }, { id: 'r1', kind: 'stat', statId: 'health', facet: 'value', amount: 4 }],
     });
     const hesk = { id: 'e-hesk', name: 'Mother Hesk', persona: true, traits: [vow], stats: [statFixture('Health', 100)] };
     renderTraits([], [], [], {
@@ -917,7 +917,7 @@ describe('a trait row reveals what it does', () => {
 
   it('leaves out a change aimed at a stat the world no longer has, rather than printing its id', () => {
     const traits = [T('t-old', 'Relic', {
-      statChanges: [{ statId: 'stat-deleted', value: 7, type: 'starting' }, { statId: 'vigor', value: 3, type: 'starting' }],
+      modifiers: [{ id: 'r0', kind: 'stat', statId: 'stat-deleted', facet: 'value', amount: 7 }, { id: 'r1', kind: 'stat', statId: 'vigor', facet: 'value', amount: 3 }],
     })];
     renderTraits(traits, [], ['t-old']);
     fireEvent.click(screen.getByRole('button', { name: /Relic/ }));
@@ -926,7 +926,7 @@ describe('a trait row reveals what it does', () => {
   });
 
   it('names the facet a change targets when it is not the starting value', () => {
-    const traits = [T('t-tough', 'Thick Skin', { statChanges: [{ statId: 'vigor', value: 5, type: 'max' }] })];
+    const traits = [T('t-tough', 'Thick Skin', { modifiers: [{ id: 'r0', kind: 'stat', statId: 'vigor', facet: 'max', amount: 5 }] })];
     renderTraits(traits, [], ['t-tough']);
     fireEvent.click(screen.getByRole('button', { name: /Thick Skin/ }));
     expect(screen.getByText(/Vigor/)).toHaveTextContent('Max Vigor +5');
@@ -934,7 +934,7 @@ describe('a trait row reveals what it does', () => {
 
   it("reads a stat name through the trait's own pin, so a pinning trait shows its own value", () => {
     const traits = [T('t-sworn', 'Sworn', {
-      statChanges: [{ statId: 'standing', value: 5, type: 'starting' }],
+      modifiers: [{ id: 'r0', kind: 'stat', statId: 'standing', facet: 'value', amount: 5 }],
       placeholderPins: [{ placeholderId: 'ph-town', value: 'Marrow' }],
     })];
     renderTraits(traits, [], ['t-sworn'], {

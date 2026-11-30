@@ -5,8 +5,8 @@ import type { Entity, GameLocation, Stat, Trait, TraitGroup, TraitRequirement } 
 
 // Sadie owns a Sex pick that defaults to Female; each partner is on under one of her picks.
 const sex: TraitGroup = { id: 'sex', name: 'Sex', parentId: null };
-const female: Trait = { id: 'female', name: 'Female', statChanges: [], groupId: 'sex', isDefault: true };
-const futa: Trait = { id: 'futa', name: 'Futanari', statChanges: [], groupId: 'sex' };
+const female: Trait = { id: 'female', name: 'Female', modifiers: [], groupId: 'sex', isDefault: true };
+const futa: Trait = { id: 'futa', name: 'Futanari', modifiers: [], groupId: 'sex' };
 const field: GameLocation = { id: 'field', name: 'Sports Field' };
 const sadiePick = (id: string): TraitRequirement => ({ kind: 'trait', id, owner: { kind: 'entity', id: 'sadie' } });
 const sadie: Entity = {
@@ -45,7 +45,7 @@ describe('the start gates read the picks a new game starts with', () => {
 
   it("picks the Routine a library persona's pick opens (Q35)", () => {
     const strength: Stat = { id: 'str', name: 'Strength', type: 'number', description: '', min: 0, max: 20, value: 4, regen: 0, descriptors: [] };
-    const brawn: Trait = { id: 'brawn', name: 'Brawn', statChanges: [{ statId: 'str', type: 'starting', value: 3 }] };
+    const brawn: Trait = { id: 'brawn', name: 'Brawn', modifiers: [{ id: 'r0', kind: 'stat', statId: 'str', facet: 'value', amount: 3 }] };
     const lib: Entity = { id: 'lib', name: 'Lib', kind: 'unique', traits: [brawn] };
     const walker: Entity = {
       id: 'walker', name: 'Walker', kind: 'unique',

@@ -1662,10 +1662,10 @@ const statPercentageBounds: Rule = {
 
 /** A trait's summed contribution to one stat on one axis. Traits are chosen one at a time, so a rule about a
  *  single trait reads only that trait's own numbers. */
-const traitContribution = (stat: Stat, trait: Trait, type: 'starting' | 'min'): number => {
+const traitContribution = (stat: Stat, trait: Trait, facet: 'value' | 'min'): number => {
   let total = 0;
-  for (const change of trait.statChanges ?? []) {
-    if (change.statId === stat.id && change.type === type) total += change.value;
+  for (const row of trait.modifiers ?? []) {
+    if (row.statId === stat.id && row.facet === facet) total += row.amount;
   }
   return total;
 };
@@ -1678,7 +1678,7 @@ const traitFloor = (stat: Stat, trait: Trait): number =>
 /** Every trait that moves a stat's starting value, with the delta it asks for. */
 const traitValueChanges = (world: RuleWorld): Array<{ stat: Stat; trait: Trait; delta: number }> =>
   (world.stats ?? []).flatMap((stat) => statTraits(world).flatMap((trait) => {
-    const delta = traitContribution(stat, trait, 'starting');
+    const delta = traitContribution(stat, trait, 'value');
     return delta === 0 ? [] : [{ stat, trait, delta }];
   }));
 
@@ -1752,7 +1752,7 @@ const statAiLockFrozen: Rule = {
   summary: (count) => `${count} stats block AI changes, and nothing else changes them`,
   check: (world) => {
     const movedByTrait = new Set((world.traits ?? []).flatMap((trait) =>
-      (trait.statChanges ?? []).filter((change) => change.type === 'starting').map((change) => change.statId),
+      (trait.modifiers ?? []).filter((row) => row.facet === 'value').map((row) => row.statId),
     ));
     return (world.stats ?? [])
       .filter((stat) => stat.noIncrease && stat.noDecrease && noBoxes(stat) && !stat.regen
@@ -2403,7 +2403,7 @@ const gateReportOf = (world: RuleWorld): GateReport => {
   for (const gate of held) {
     const overridden = !!gate.link?.overrides?.[gate.trait.id]?.requires;
     // A gate leaves its trait's own rows out (Q32), but regen keeps moving the value turn by turn (Q34).
-    const effects = (gate.trait.statChanges ?? []).filter((row) => row.type === 'regen');
+    const effects = (gate.trait.modifiers ?? []).filter((row) => row.facet === 'regen');
     const reported = new Set<string>();
     (gate.trait.requires ?? []).forEach((row, i) => row.all.forEach((req, j) => {
       if (req.kind !== 'stat' || (gate.link && (!overridden || inOriginal(gate, req)))) return;
@@ -2821,7 +2821,7 @@ const imageReportOf = (world: RuleWorld): ImageRuleReport => {
   const stats = startingGateStats({ stats: world.stats, statGroups: world.statGroups, entities: world.entities ?? [] });
   const imageId = (entity: Entity, i: number) => `image\u0000${entity.id}\u0000${i}`;
   const asTrait = (entity: Entity, i: number, requires: TraitRequirementRow[]): Trait =>
-    ({ id: imageId(entity, i), name: '', statChanges: [], requires });
+    ({ id: imageId(entity, i), name: '', modifiers: [], requires });
   const input = editorGateInput(ownerWorldOf(world));
   const ownerOf = (entity: Entity, images: readonly GalleryImage[]): GateOwner => {
     const existing = input.owners.find((o) => o.id === entity.id);

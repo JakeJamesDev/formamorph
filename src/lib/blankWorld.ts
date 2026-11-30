@@ -68,7 +68,7 @@ export const NEW_TRAIT_NAME = 'New Trait';
 /** A trait as the editor's Add button makes it, placed `order`th at the trait tree's root. */
 export function newTrait(id: string, order: number, name = NEW_TRAIT_NAME): Trait {
   return {
-    id, name, playerDescription: '', aiDescription: '', statChanges: [], groupId: null, isDefault: false, order,
+    id, name, playerDescription: '', aiDescription: '', modifiers: [], groupId: null, isDefault: false, order,
   };
 }
 

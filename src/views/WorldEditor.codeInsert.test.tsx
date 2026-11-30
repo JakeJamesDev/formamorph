@@ -39,7 +39,7 @@ const WORLD: World = benchEditorWorld({
     { id: 's1', name: 'Warmth', type: 'number', description: '', min: 0, max: 10, value: 4, regen: 0, scripts: boxScripts({ after: 'return 4;' }), descriptors: [] },
   ],
   traits: [
-    { id: 't1', name: 'Bold', statChanges: [], scripts: boxScripts({ after: 'return 4;' }) },
+    { id: 't1', name: 'Bold', modifiers: [], scripts: boxScripts({ after: 'return 4;' }) },
   ],
 } as Partial<World>);
 

@@ -503,16 +503,20 @@
           "isDefault": true,
           "playerDescription": "Ace of the track team. Deeper stamina reserves and a quicker recovery.",
           "aiDescription": "The player is the ace of the track team, famous for speed, with deep stamina reserves and fast recovery.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "3d66f368-7497-4649-a010-fbdbf04dfe27:0",
+              "kind": "stat",
               "statId": "stamina",
-              "value": 20,
-              "type": "max"
+              "facet": "max",
+              "amount": 20
             },
             {
+              "id": "3d66f368-7497-4649-a010-fbdbf04dfe27:1",
+              "kind": "stat",
               "statId": "stamina",
-              "value": 1,
-              "type": "regen"
+              "facet": "regen",
+              "amount": 1
             }
           ]
         },
@@ -523,7 +527,7 @@
           "order": 1,
           "playerDescription": "So adored that admirers hesitate to grab you. Every sighting draws more of them.",
           "aiDescription": "The player is the class idol. Admirers are too love-struck to grab or tackle them outright, which opens escape windows. Every sighting draws more admirers, so the swarm keeps growing.",
-          "statChanges": []
+          "modifiers": []
         },
         {
           "id": "39515312-4278-4498-854e-d628aafce4f6",
@@ -532,11 +536,13 @@
           "order": 2,
           "playerDescription": "Respected, not only adored. You can bluff with the rules, and the swarm organizes more slowly.",
           "aiDescription": "The player is the student council president. They quote school rules with authority to stall admirers and talk their way past staff. Classmates hesitate to mob someone they answer to.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "39515312-4278-4498-854e-d628aafce4f6:0",
+              "kind": "stat",
               "statId": "pursuit",
-              "value": -1,
-              "type": "regen"
+              "facet": "regen",
+              "amount": -1
             }
           ]
         },
@@ -548,11 +554,13 @@
           "isDefault": true,
           "playerDescription": "Sugar burns off you fast. Eat, wince and keep moving.",
           "aiDescription": "The player has an iron stomach: sugar burns off quickly and rarely slows them for long.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "4c210346-147a-41df-99ed-3e39d90ce785:0",
+              "kind": "stat",
               "statId": "stomach",
-              "value": -2,
-              "type": "regen"
+              "facet": "regen",
+              "amount": -2
             }
           ]
         },
@@ -563,11 +571,13 @@
           "order": 1,
           "playerDescription": "You can pack away far more chocolate before crashing. The problem: you kind of want to.",
           "aiDescription": "The player has a sweet tooth. They can eat far more chocolate before a sugar crash, and they enjoy every piece, so \"just one more\" tempts them.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "33c896ee-ceae-40b0-b63d-62a252ed143a:0",
+              "kind": "stat",
               "statId": "stomach",
-              "value": 25,
-              "type": "max"
+              "facet": "max",
+              "amount": 25
             }
           ]
         },
@@ -578,11 +588,13 @@
           "order": 2,
           "playerDescription": "A few chocolates is already a lot. The crash comes early, so every dodge matters.",
           "aiDescription": "The player has a dainty appetite. Even a few chocolates push them toward a sugar crash, so every accepted box matters.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "75c8676a-a7d1-4e64-a850-88bb748d3dd3:0",
+              "kind": "stat",
               "statId": "stomach",
-              "value": -20,
-              "type": "max"
+              "facet": "max",
+              "amount": -20
             }
           ]
         },
@@ -593,11 +605,13 @@
           "order": 0,
           "playerDescription": "You wore the good ones today. Stamina comes back quicker.",
           "aiDescription": "The player is wearing proper running shoes: quick acceleration and fast stamina recovery.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "7b38f953-36a4-499d-be1d-63bf72da4f92:0",
+              "kind": "stat",
               "statId": "stamina",
-              "value": 2,
-              "type": "regen"
+              "facet": "regen",
+              "amount": 2
             }
           ]
         },
@@ -608,7 +622,7 @@
           "order": 1,
           "playerDescription": "A box of store-bought chocolates to throw, drop, or re-gift as a distraction.",
           "aiDescription": "The player carries a box of store-bought decoy chocolates. Thrown or dropped, they scatter admirers who scramble for them; re-gifted, they can redirect an admirer's attention entirely.",
-          "statChanges": []
+          "modifiers": []
         },
         {
           "id": "28ce4715-cf88-480d-9f35-958d523bf9a8",
@@ -617,7 +631,7 @@
           "order": 2,
           "playerDescription": "A hand-drawn map of every shortcut, fire door, and blind spot in the building.",
           "aiDescription": "The player carries a hand-annotated map of Ashburn High marking shortcuts, fire doors, and camera blind spots. They always know an alternate route between any two places in the school.",
-          "statChanges": []
+          "modifiers": []
         },
         {
           "id": "59e13f82-35f8-490c-bb01-35c4ecf00523",
@@ -626,11 +640,13 @@
           "playerToggle": true,
           "playerDescription": "Run flat out. You're much faster, but your Stamina drains each turn.",
           "aiDescription": "The player is sprinting flat out: much harder to catch, vaulting obstacles and skipping pleasantries. It wears them out fast.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "59e13f82-35f8-490c-bb01-35c4ecf00523:0",
+              "kind": "stat",
               "statId": "stamina",
-              "value": -10,
-              "type": "regen"
+              "facet": "regen",
+              "amount": -10
             }
           ]
         }

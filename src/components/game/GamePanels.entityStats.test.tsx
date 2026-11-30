@@ -68,7 +68,7 @@ describe('RightPanel — entity stats', () => {
 
   it("hides an entity stat while its own trait switches it off, and shows one its trait switches on", () => {
     // Bram's Grim switches Trust off and Dormant on.
-    const grim = { id: 't-grim', name: 'Grim', statChanges: [], statToggles: [{ statId: 'trust', enabled: false }, { statId: 'dormant', enabled: true }] };
+    const grim = { id: 't-grim', name: 'Grim', modifiers: [], statToggles: [{ statId: 'trust', enabled: false }, { statId: 'dormant', enabled: true }] };
     const grimWorld = { entities: [{ ...bram, traits: [grim] }, odette, wick] } as never;
     const withGrim = (chosen: string[], disabled: string[] = []) => renderRightPanel({}, {
       ...stage, world: grimWorld,

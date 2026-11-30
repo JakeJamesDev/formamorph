@@ -203,7 +203,7 @@ describe('PlaceholderSessionProvider', () => {
     // the trait is on, so its roll has to exist before the first render that shows it.
     const w = world();
     w.traits = [{
-      id: 't1', name: 'Charmed', statChanges: [],
+      id: 't1', name: 'Charmed', modifiers: [],
       placeholderPins: [{
         placeholderId: TOWN.id,
         value: `${encodePlaceholderToken({ id: HAIR.id, mode: 'unique', placementId: 'pin-1' })} Hollow`,

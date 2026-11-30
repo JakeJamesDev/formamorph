@@ -46,7 +46,7 @@ const WORLD: World = benchEditorWorld({
       scripts: [{ id: 'w-after', timing: 'after', code: 'return 4;' }, { id: 'w-before', timing: 'before', code: 'return 1;' }],
     }),
   ],
-  traits: [{ id: 'brave', name: 'Brave', statChanges: [], scripts: [{ id: 'b-after', timing: 'after', code: 'return 0;', order: 1 }] }],
+  traits: [{ id: 'brave', name: 'Brave', modifiers: [], scripts: [{ id: 'b-after', timing: 'after', code: 'return 0;', order: 1 }] }],
 } as Partial<World>);
 
 type Ctx = ReturnType<ReturnType<typeof renderWorldEditorBench>['ctx']>;

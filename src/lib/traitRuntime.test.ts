@@ -26,6 +26,7 @@ import {
 } from './traitRuntime';
 import { traitOrderIndex } from './traitEffects';
 import type { LegacyCodeBoundsStat, PersonaRef, PlayerStat, StatChange, Trait, TraitGroup } from '@/types';
+import { traitRows } from '@/test/traitRows';
 
 /** A trait world with global scope's tree and its entity owners. */
 type OwnersWorld = Extract<TraitWorld, { global: object }>;
@@ -50,7 +51,7 @@ const stat = (id: string, over: Partial<PlayerStat> = {}): PlayerStat => ({
 const trait = (id: string, statChanges: StatChange[] = [], over: Partial<Trait> = {}): Trait => ({
   id,
   name: id,
-  statChanges,
+  modifiers: traitRows(statChanges),
   ...over,
 });
 
@@ -1230,8 +1231,8 @@ describe('traitGateInput', () => {
   it('leaves Blueprints out of the global gates in play', () => {
     const world: TraitWorld = {
       traits: [
-        { id: 'paladin', name: 'Paladin', statChanges: [], groupId: 'blueprints' },
-        { id: 'brave', name: 'Brave', statChanges: [], groupId: null },
+        { id: 'paladin', name: 'Paladin', modifiers: [], groupId: 'blueprints' },
+        { id: 'brave', name: 'Brave', modifiers: [], groupId: null },
       ],
       groups: [{ id: 'blueprints', name: 'Blueprints', parentId: null, system: 'blueprints' }],
     };

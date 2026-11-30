@@ -64,7 +64,7 @@ const WORLD: World = benchEditorWorld({
     howl,
   ],
   statGroups: [{ id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
-  traits: [{ id: 't-bold', name: 'Bold', statChanges: [], scripts: [{ id: 'bold-1', timing: 'after', code: 'stats.Chill.value = 1;' }] }],
+  traits: [{ id: 't-bold', name: 'Bold', modifiers: [], scripts: [{ id: 'bold-1', timing: 'after', code: 'stats.Chill.value = 1;' }] }],
   entities: [
     { id: 'resident', name: 'Odd Wick', playerDescription: 'The lamp-keeper.', aiDescription: 'Keeps the lamps.', locations: ['harbor'] },
     {

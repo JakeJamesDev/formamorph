@@ -33,11 +33,11 @@ const WORLD: World = panelWorld({
   ],
   traitGroups: [{ id: 'g-class', name: 'Class', parentId: null, maxPicks: 1 }],
   traits: [
-    { id: 't-paladin', name: 'Paladin', groupId: 'g-class', statChanges: [] },
-    { id: 't-rogue', name: 'Rogue', groupId: 'g-class', statChanges: [] },
-    { id: 't-plate', name: 'Plate Armor', statChanges: [], requires: [{ all: [{ kind: 'trait', id: 't-paladin' }] }] },
-    { id: 't-loose', name: 'Lamp-Lit', statChanges: [] },
-    { id: 't-mark', name: 'Guild Mark', statChanges: [], requires: [{ all: [{ kind: 'trait', id: 'gone', name: 'Thief' }] }] },
+    { id: 't-paladin', name: 'Paladin', groupId: 'g-class', modifiers: [] },
+    { id: 't-rogue', name: 'Rogue', groupId: 'g-class', modifiers: [] },
+    { id: 't-plate', name: 'Plate Armor', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 't-paladin' }] }] },
+    { id: 't-loose', name: 'Lamp-Lit', modifiers: [] },
+    { id: 't-mark', name: 'Guild Mark', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 'gone', name: 'Thief' }] }] },
   ],
 } as Partial<World>);
 

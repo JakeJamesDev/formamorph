@@ -40,7 +40,7 @@ const WORLD: World = benchEditorWorld({
     openings: [{ id: 'o-lamp', text: 'Wick trims a lamp.', kind: 'narration' }],
   }],
   traits: [{
-    id: 't-calm', name: 'Calm', statChanges: [{ statId: 's-mood', value: 2 }], groupId: null, order: 0,
+    id: 't-calm', name: 'Calm', modifiers: [{ id: 'r0', kind: 'stat' as const, statId: 's-mood', facet: 'value' as const, amount: 2 }], groupId: null, order: 0,
     placeholderPins: [{ placeholderId: 'weather', value: 'fog' }],
   }],
   placeholders: [{ id: 'weather', name: 'Weather', values: [{ id: 'v-fog', text: 'fog' }, { id: 'v-rain', text: 'rain' }] }],

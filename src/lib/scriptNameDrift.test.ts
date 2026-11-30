@@ -106,7 +106,7 @@ describe.each(STAT_CODE_TIMINGS)('one code name across the sandbox, the completi
  * own keys are read back through a pin, and the completions, the editor's checks and the bench are held to
  * them.
  */
-const fury: Trait = { id: 'fury', name: '{{ph:ph-beast:world:p1}} Fury', statChanges: [] };
+const fury: Trait = { id: 'fury', name: '{{ph:ph-beast:world:p1}} Fury', modifiers: [] };
 
 /** The names the sandbox itself keys `traits` on, read back through a pin, under one playthrough's roll. */
 async function traitNamesInSandbox(rolled: string, timing: StatCodeTiming): Promise<string> {

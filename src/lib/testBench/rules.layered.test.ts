@@ -121,7 +121,7 @@ describe('Layered Image Test Bench rules', () => {
   });
 
   describe('Conditions with no owner read the showing subject (Q7)', () => {
-    const brave: Trait = { id: 'brave', name: 'Brave', statChanges: [] };
+    const brave: Trait = { id: 'brave', name: 'Brave', modifiers: [] };
     const luck: Stat = { ...health, id: 'luck', name: 'Luck' };
     const owned = (extra: Partial<Entity>): Entity => ({ ...resident(false), id: 'hero', name: 'Hero', traits: [brave], stats: [luck], ...extra });
     const slot = [{ mediaId: 'rig' }];
@@ -143,7 +143,7 @@ describe('Layered Image Test Bench rules', () => {
     });
 
     describe('a bottom Layer covered by a one-pick group', () => {
-      const traits: Trait[] = ['reptile', 'insect'].map((id) => ({ id, name: id, statChanges: [], groupId: 'type' }));
+      const traits: Trait[] = ['reptile', 'insect'].map((id) => ({ id, name: id, modifiers: [], groupId: 'type' }));
       const groups = [{ id: 'type', name: 'Type', parentId: null, minPicks: 1, maxPicks: 1 }];
       const kinds = (ids: string[]) => rigOf([layer('body', ids.map((id) => ({ mediaId: 'hurt', requires: traitRow(id) })))]);
       const hero = owned({ persona: true, traits, traitGroups: groups });

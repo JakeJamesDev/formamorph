@@ -16,7 +16,7 @@ import { scoped } from './scope';
 const weather = (...kinds: WeatherKind[]): WeatherRequirement => ({ kind: 'weather', kinds });
 /** Every kind but `kinds`. */
 const others = (...kinds: WeatherKind[]) => ALL_WEATHER_KINDS.filter((k) => !kinds.includes(k));
-const T = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], ...extra });
+const T = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
 
 const input = (traits: Trait[], at?: WeatherKind): GateInput => ({
   global: { traits, groups: [] },

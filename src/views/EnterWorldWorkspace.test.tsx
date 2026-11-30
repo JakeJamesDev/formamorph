@@ -96,9 +96,9 @@ const groups = [
 ];
 
 const traits: Trait[] = [
-  { id: 'local', name: 'Local', groupId: 'culture', order: 0, isDefault: true, statChanges: [] },
-  { id: 'outsider', name: 'Outsider', groupId: 'culture', order: 1, statChanges: [] },
-  { id: 'artisan', name: 'Artisan', groupId: 'practice', order: 0, statChanges: [] },
+  { id: 'local', name: 'Local', groupId: 'culture', order: 0, isDefault: true, modifiers: [] },
+  { id: 'outsider', name: 'Outsider', groupId: 'culture', order: 1, modifiers: [] },
+  { id: 'artisan', name: 'Artisan', groupId: 'practice', order: 0, modifiers: [] },
 ];
 
 const libraryEntities: EntityMetadata[] = [
@@ -362,10 +362,7 @@ describe('EnterWorldWorkspace', () => {
       <Harness
         traits={[
           {
-            id: 'local', name: 'Local', groupId: 'culture', order: 0, statChanges: [
-              { statId: 'favor', value: 5, type: 'starting' },
-              { statId: 'secret', value: -2, type: 'starting' },
-            ],
+            id: 'local', name: 'Local', groupId: 'culture', order: 0, modifiers: [{ id: 'r0', kind: 'stat', statId: 'favor', facet: 'value', amount: 5 }, { id: 'r1', kind: 'stat', statId: 'secret', facet: 'value', amount: -2 }],
             playerDescription: 'Known around TOKEN.',
           },
         ]}
@@ -655,9 +652,9 @@ describe('subtree pages', () => {
         { id: 'footwork', name: 'Footwork', parentId: 'martial', order: 1, playerDescription: 'How it moves.' },
       ],
       traits: [
-        { id: 'calm', name: 'Calm', groupId: 'temper', statChanges: [] },
-        { id: 'claws', name: 'Claws', groupId: 'style', statChanges: [] },
-        { id: 'pounce', name: 'Pounce', groupId: 'footwork', statChanges: [] },
+        { id: 'calm', name: 'Calm', groupId: 'temper', modifiers: [] },
+        { id: 'claws', name: 'Claws', groupId: 'style', modifiers: [] },
+        { id: 'pounce', name: 'Pounce', groupId: 'footwork', modifiers: [] },
       ],
     };
     render(<Harness traitEntities={[wolf]} />);
@@ -919,8 +916,8 @@ describe('Begin and group minimums', () => {
   it('leaves out a page with no row the player sees, and still holds Begin for its short group', () => {
     const omens = { id: 'omens', name: 'Omens', parentId: null, order: 2, minPicks: 1 };
     const unseen: Trait[] = [
-      { id: 'sign', name: 'Sign', groupId: 'omens', order: 0, mode: 'alwaysOn', requires: [{ all: [{ kind: 'trait', id: 'outsider' }] }], statChanges: [] },
-      { id: 'veil', name: 'Veil', groupId: 'practice', order: 1, mode: 'hidden', statChanges: [] },
+      { id: 'sign', name: 'Sign', groupId: 'omens', order: 0, mode: 'alwaysOn', requires: [{ all: [{ kind: 'trait', id: 'outsider' }] }], modifiers: [] },
+      { id: 'veil', name: 'Veil', groupId: 'practice', order: 1, mode: 'hidden', modifiers: [] },
     ];
     render(<Harness traitGroups={[...groups, omens]} traits={[...traits, ...unseen]} />);
     expect(screen.queryByRole('button', { name: /^Omens/ })).toBeNull();
@@ -1318,7 +1315,7 @@ describe('world personas in the Persona category', () => {
 });
 
 describe('EnterWorldWorkspace cast pages', () => {
-  const owned = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id[0].toUpperCase() + id.slice(1), statChanges: [], ...extra });
+  const owned = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id[0].toUpperCase() + id.slice(1), modifiers: [], ...extra });
   const ash: Entity = {
     id: 'ash', name: 'Ash', persona: true, images: [{ data: 'data:image/png;base64,ash' }], playerDescription: 'A grey wolf.',
     traitPlacement: { groupId: 'origin', order: 1 },
@@ -1392,7 +1389,7 @@ describe('EnterWorldWorkspace cast pages', () => {
     const howling: Entity = {
       ...ash,
       stats: [{ id: 'howl', name: 'Howl', min: 0, max: 10, value: 1 } as Stat],
-      traits: [owned('tamed', { isDefault: true, statChanges: [{ statId: 'howl', value: 2, type: 'starting' }] })],
+      traits: [owned('tamed', { isDefault: true, modifiers: [{ id: 'r0', kind: 'stat', statId: 'howl', facet: 'value', amount: 2 }] })],
     };
     render(<CastHarness cast={{ ...castWorld, entities: [howling, bob] }} />);
     await user.click(within(nav()).getByRole('button', { name: /^Ash/ }));
@@ -1405,7 +1402,7 @@ describe('EnterWorldWorkspace cast pages', () => {
       ...ash,
       stats: [{ id: 'howl', name: 'Howl', min: 0, max: 10, value: 1 } as Stat],
       traitGroups: [{ id: 'pack', name: 'Pack', parentId: null }],
-      traits: [owned('alpha', { groupId: 'pack', statChanges: [{ statId: 'howl', value: 4, type: 'regen' }] })],
+      traits: [owned('alpha', { groupId: 'pack', modifiers: [{ id: 'r0', kind: 'stat', statId: 'howl', facet: 'regen', amount: 4 }] })],
     };
     render(<CastHarness cast={{ ...castWorld, entities: [howling, bob] }} />);
     await user.click(within(nav()).getByRole('button', { name: /^Pack/ }));

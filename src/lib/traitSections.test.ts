@@ -3,7 +3,7 @@ import type { Trait, TraitGroup } from '@/types';
 import { buildTraitSections, groupGlobalSections, viewTraitSection } from './traitSections';
 
 const T = (id: string, extra: Partial<Trait> = {}): Trait => ({
-  id, name: id, statChanges: [], ...extra,
+  id, name: id, modifiers: [], ...extra,
 });
 const G = (id: string, extra: Partial<TraitGroup> = {}): TraitGroup => ({
   id, name: id, parentId: null, ...extra,

@@ -7,7 +7,7 @@ import {
 import { playedEntityIds, scoped, withPart, type OwnerId } from './scope';
 import { requirementTargets } from './requirementTargets';
 
-const T = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], ...extra });
+const T = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
 const G = (id: string, extra: Partial<TraitGroup> = {}): TraitGroup => ({ id, name: id, parentId: null, ...extra });
 const trait = (id: string): TraitRequirement => ({ kind: 'trait', id });
 const you = (id: string): TraitRequirement => ({ kind: 'trait', id, owner: { kind: 'you' } });

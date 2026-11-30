@@ -106,7 +106,7 @@ const CALLOUTS: Partial<Record<ModifierDisplayState, Record<string, { statId: st
 };
 
 const trait = (id: string, name: string, groupId: string, over: Partial<Trait> = {}): Trait =>
-  ({ id, name, groupId, statChanges: [], ...over });
+  ({ id, name, groupId, modifiers: [], ...over });
 const TRAIT_GROUPS: Record<string, TraitGroup[]> = {
   player: [{ id: 'heritage', name: 'Heritage', parentId: null }],
   mira: [{ id: 'mira', name: 'Mira', parentId: null }],
@@ -115,7 +115,7 @@ const TRAITS: Record<string, Trait[]> = {
   player: [
     trait('lycan', 'Lycanthropy', 'heritage', {
       playerDescription: 'Your blood answers the moon.',
-      statChanges: [{ statId: 'strength', value: 2, type: 'max' }],
+      modifiers: [{ id: 'r0', kind: 'stat', statId: 'strength', facet: 'max', amount: 2 }],
     }),
     trait('night', 'Night Vision', 'heritage', { playerDescription: 'You see clearly in the dark.' }),
     trait('stubborn', 'Stubborn', 'heritage', { playerDescription: 'You hold your ground.', playerToggle: true }),

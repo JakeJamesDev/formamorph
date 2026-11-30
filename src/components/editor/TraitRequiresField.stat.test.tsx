@@ -8,7 +8,7 @@ import { startingGateStats } from '@/lib/gateStats';
 import { TraitRequiresField } from './TraitRequiresField';
 import type { Entity, Stat, Trait, TraitRequirementRow } from '@/types';
 
-const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], ...extra });
+const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
 const stat = (id: string, name: string, extra: Partial<Stat> = {}): Stat =>
   ({ id, name, type: 'number', description: '', min: 0, max: 100, starting: 10, regen: 0, descriptors: [], ...extra });
 

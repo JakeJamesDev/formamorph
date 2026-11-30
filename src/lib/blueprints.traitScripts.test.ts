@@ -3,7 +3,7 @@ import { effectiveLinkTrait, linkTraitState, resetLinkOverride, setLinkEdits } f
 import type { Script, Trait, TraitLink } from '@/types';
 
 const original: Script[] = [{ id: 'a', timing: 'after', code: 'stats.HP.value = 1;' }];
-const howl: Trait = { id: 'howl', name: 'Howl', statChanges: [], groupId: 'bp', scripts: original };
+const howl: Trait = { id: 'howl', name: 'Howl', modifiers: [], groupId: 'bp', scripts: original };
 const link: TraitLink = { id: 'l', originalId: 'howl', kind: 'trait', originalName: 'Howl', groupId: null };
 
 describe('a trait link’s scripts (Q40)', () => {

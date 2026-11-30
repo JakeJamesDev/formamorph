@@ -6,7 +6,7 @@ import { scoped } from './scope';
 import type { Trait, TraitRequirementRow } from '@/types';
 
 const S = (name: string, value: number, extra: Partial<GateStat> = {}): GateStat => ({ name, value, min: 0, max: 100, ...extra });
-const trait = (id: string, name: string): Trait => ({ id, name, statChanges: [] });
+const trait = (id: string, name: string): Trait => ({ id, name, modifiers: [] });
 
 const input = (extra: Partial<GateInput> = {}): GateInput => ({
   global: { traits: [trait('knight', 'Knight'), trait('healed', 'Healed')], groups: [] },

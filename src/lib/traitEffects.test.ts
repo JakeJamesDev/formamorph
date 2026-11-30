@@ -20,7 +20,7 @@ import { activePlaceholderPins, withPinnedValue } from './placeholderPins';
 import { boxScripts, codeAt } from '@/test/scriptFixtures';
 
 const T = (id: string, extra: Partial<Trait> = {}): Trait => ({
-  id, name: id, statChanges: [], ...extra,
+  id, name: id, modifiers: [], ...extra,
 });
 const G = (id: string, extra: Partial<TraitGroup> = {}): TraitGroup => ({
   id, name: id, parentId: null, ...extra,
@@ -78,9 +78,9 @@ describe('re-reading chosen traits from the world', () => {
   it('keeps the stat changes that were actually applied, not the ones the author now says', () => {
     // Switching the trait off negates these. Adopting an edited value would un-apply something that was
     // never applied and leave the stat permanently adrift.
-    const saved = [T('brave', { statChanges: [{ statId: 'vigor', value: 10, type: 'max' }] })];
-    const authored = [T('brave', { statChanges: [{ statId: 'vigor', value: 25, type: 'max' }] })];
-    expect(refreshChosenTraits(saved, authored)[0].statChanges).toEqual([{ statId: 'vigor', value: 10, type: 'max' }]);
+    const saved = [T('brave', { modifiers: [{ id: 'r0', kind: 'stat', statId: 'vigor', facet: 'max', amount: 10 }] })];
+    const authored = [T('brave', { modifiers: [{ id: 'r0', kind: 'stat', statId: 'vigor', facet: 'max', amount: 25 }] })];
+    expect(refreshChosenTraits(saved, authored)[0].modifiers).toEqual([{ id: 'r0', kind: 'stat', statId: 'vigor', facet: 'max', amount: 10 }]);
   });
 
   it('leaves a trait the world no longer has exactly as the save had it', () => {

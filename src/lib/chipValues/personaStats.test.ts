@@ -19,7 +19,7 @@ const health: PlayerStat = {
 const ownHealth: PlayerStat = { ...health, id: 'own-health', value: 10, description: 'Old wounds.', groupId: 'body' };
 const calm: PlayerStat = { ...health, id: 'calm', name: 'Calm', description: 'Composure.', value: 30, descriptors: [] };
 const body: StatGroup = { id: 'body', name: 'Body', parentId: null };
-const scarred: Trait = { id: 'scarred', name: 'Scarred', aiDescription: 'A pale line across one cheek.', statChanges: [] };
+const scarred: Trait = { id: 'scarred', name: 'Scarred', aiDescription: 'A pale line across one cheek.', modifiers: [] };
 
 const traveler: Entity = {
   id: 'traveler', name: 'Traveler', pronouns: 'they/them', aiDescription: 'A road-worn traveler.', aiSummary: 'A quiet traveler.',
@@ -118,7 +118,7 @@ describe("the persona's own stats in the Persona chip", () => {
     // id with the traveler, so only owner-scoped ids keep each in its place.
     const marked: PlayerStat = { ...health, id: 'own-health', value: 40, description: 'Brand marks.', groupId: 'body' };
     const markBody: StatGroup = { id: 'body', name: 'Marks', parentId: null };
-    const branded: Trait = { id: 'scarred', name: 'Branded', aiDescription: 'A brand on one wrist.', statChanges: [] };
+    const branded: Trait = { id: 'scarred', name: 'Branded', aiDescription: 'A brand on one wrist.', modifiers: [] };
     const custom: Entity = { id: 'custom', name: 'You', customPersona: true, stats: [marked], statGroups: [markBody], traits: [branded] };
     const both = chipValues(scene({
       playedStats: [travelerPart, ...ownerStatParts([custom], { custom: [marked] })],

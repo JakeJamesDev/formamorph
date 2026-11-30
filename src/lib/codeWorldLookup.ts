@@ -9,6 +9,7 @@ import type {
 } from '@/types';
 import { idsAt, samplePlacement, type PlacesOf } from './entityPlaces';
 import { startRoutinePick } from './inPlayWorld';
+import { FACET_LABEL } from './inventory/effects';
 import { positionedCast } from './entityPresence';
 import { sampleStart } from './startingLocation';
 import { effectiveCopy } from './blueprints';
@@ -250,9 +251,9 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
     return stat ? owners.codeName(stat.name) : 'a missing stat';
   };
   const changesOf = (trait: Trait): string[] => [
-    ...trait.statChanges.map((change) => {
-      const unit = stats.get(change.statId)?.type === 'percentage' ? '%' : '';
-      return `${statName(change.statId)}${change.type ? ` ${change.type}` : ''} ${signedAmount(change.value, unit)}`;
+    ...trait.modifiers.map((row) => {
+      const unit = stats.get(row.statId)?.type === 'percentage' ? '%' : '';
+      return `${FACET_LABEL[row.facet](statName(row.statId))} ${signedAmount(row.amount, unit)}`;
     }),
     ...(trait.statToggles ?? []).map((toggle) => `${statName(toggle.statId)} ${toggle.enabled ? 'on' : 'off'}`),
   ];

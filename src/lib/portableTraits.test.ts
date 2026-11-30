@@ -7,7 +7,7 @@ import { conditionsOf } from './requirementRows';
 import { traitOwners } from './ownedTraits';
 import type { Entity, ItemRequirement, Trait, TraitGroup, TraitRequirement } from '@/types';
 
-const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], ...extra });
+const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
 const group = (id: string, name: string): TraitGroup => ({ id, name, parentId: null });
 
 /** A persona whose owned traits point inside itself, at the world, and at itself as a persona. */

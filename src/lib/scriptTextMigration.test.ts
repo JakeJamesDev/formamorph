@@ -157,14 +157,14 @@ const toolOf = (id: string, code: string) => ({
 /** A world with a script in every home the pass reaches. */
 const worldWith = (code: string): Record<string, unknown> => ({
   stats: [{ id: 's1', name: 'Health', scripts: [script('stat', code)] }],
-  traits: [{ id: 't1', name: 'Bold', statChanges: [], scripts: [script('trait', code)] }],
+  traits: [{ id: 't1', name: 'Bold', modifiers: [], scripts: [script('trait', code)] }],
   scripts: [script('world', code)],
   items: [{ id: 'i1', name: 'Lamp', scripts: [script('item', code)] }],
   tools: [toolOf('tool', code), { ...toolOf('lookup', code), handler: { kind: 'template', body: code } }],
   entities: [{
     id: 'e1', name: 'Mira',
     stats: [{ id: 'es', name: 'Mood', scripts: [script('entityStat', code)] }],
-    traits: [{ id: 'et', name: 'Shy', statChanges: [], scripts: [script('entityTrait', code)] }],
+    traits: [{ id: 'et', name: 'Shy', modifiers: [], scripts: [script('entityTrait', code)] }],
     statLinks: [{ id: 'sl', originalId: 's1', kind: 'stat', originalName: 'Health', groupId: null,
       overrides: { s1: { scripts: { value: [script('statLink', code)], blueprint: [script('statLinkBlueprint', code)] } } } }],
     traitLinks: [{ id: 'tl', originalId: 't1', kind: 'trait', originalName: 'Bold', groupId: null,

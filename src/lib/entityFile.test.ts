@@ -224,22 +224,22 @@ describe('parseEntityCardData', () => {
       formamorphKind: 'entity', name: 'Mara',
       traits: [{
         id: 't', name: 'Oath', requires: [{ all: [{ kind: 'trait', id: 'w-brave', owner }] }],
-        statChanges: [{ statId: 'rage', value: 2, target: 'player' }, { statId: 'rage', value: 1, target: 'global' }, { statId: 'rage', value: 3 }],
+        statChanges: [{ statId: 'rage', value: 2, type: 'max', target: 'player' }, { statId: 'rage', value: 1, type: 'max', target: 'global' }, { statId: 'rage', value: 3, type: 'max' }],
         statToggles: [{ statId: 'rage', enabled: false, target: 'player' }],
       }],
       traitLinks: [{
         id: 'l', originalId: 'smite', kind: 'trait', originalName: 'Smite', groupId: null,
-        overrides: { smite: { statChanges: { value: [{ statId: 'rage', value: 1, target: 'player' }], blueprint: [] } } },
+        overrides: { smite: { statChanges: { value: [{ statId: 'rage', value: 1, type: 'max', target: 'player' }], blueprint: [] } } },
       }],
     };
     const parsed = parseEntityCardData(card);
-    expect(parsed.traits![0].statChanges).toEqual([
-      { statId: 'rage', value: 2, target: 'global' }, { statId: 'rage', value: 1, target: 'global' }, { statId: 'rage', value: 3 },
-    ]);
+    const row = (n: number, amount: number) => ({ id: `t:${n}`, kind: 'stat', statId: 'rage', facet: 'max', amount });
+    expect(parsed.traits![0].modifiers).toEqual([{ ...row(0, 2), target: 'global' }, { ...row(1, 1), target: 'global' }, row(2, 3)]);
     expect(parsed.traits![0].statToggles).toEqual([{ statId: 'rage', enabled: false, target: 'global' }]);
-    expect(parsed.traitLinks![0].overrides!.smite.statChanges).toEqual({ value: [{ statId: 'rage', value: 1, target: 'global' }], blueprint: [] });
+    expect(parsed.traitLinks![0].overrides!.smite.modifiers)
+      .toEqual({ value: [{ id: 'smite:0', kind: 'stat', statId: 'rage', facet: 'max', amount: 1, target: 'global' }], blueprint: [] });
     expect(parsed.traits![0].requires).toEqual([{ all: [{ kind: 'trait', id: 'w-brave', owner }] }]);
-    expect(parseEntityCardData(JSON.parse(JSON.stringify(buildEntityCardData(parsed)))).traits![0].statChanges[0].target).toBe('global');
+    expect(parseEntityCardData(JSON.parse(JSON.stringify(buildEntityCardData(parsed)))).traits![0].modifiers[0].target).toBe('global');
   });
 
   it('defaults a missing name', () => {
@@ -476,9 +476,9 @@ describe('a character card’s owned traits', () => {
     id: 'ash', name: 'Ash', persona: true,
     traitGroups: [{ id: 'g-bond', name: 'Bond', parentId: null, maxPicks: 1 }],
     traits: [
-      { id: 't-tamed', name: 'Tamed', groupId: 'g-bond', statChanges: [], isDefault: true },
+      { id: 't-tamed', name: 'Tamed', groupId: 'g-bond', modifiers: [], isDefault: true },
       {
-        id: 't-oath', name: 'Oath', statChanges: [],
+        id: 't-oath', name: 'Oath', modifiers: [],
         requires: [
           { all: [{ kind: 'trait', id: 't-tamed' }, { kind: 'trait', id: 'w-paladin' }] },
           { all: [{ kind: 'playingAs', id: 'ash' }] },
@@ -486,7 +486,7 @@ describe('a character card’s owned traits', () => {
       },
     ],
   };
-  const origin = { traits: [{ id: 'w-paladin', name: 'Paladin', statChanges: [] }], traitGroups: [], entities: [tamer] };
+  const origin = { traits: [{ id: 'w-paladin', name: 'Paladin', modifiers: [] }], traitGroups: [], entities: [tamer] };
   const roundTrip = (card: unknown) => parseEntityCardData(JSON.parse(JSON.stringify(card)));
 
   it('keeps inward ids and outward names through the card', () => {
@@ -508,7 +508,7 @@ describe('a character card’s owned traits', () => {
 
   it('binds on import to the one trait in the new world carrying the name', () => {
     const parsed = roundTrip(buildEntityCardData(tamer, undefined, {}, undefined, origin));
-    const world = { traits: [{ id: 'n-paladin', name: 'Paladin', statChanges: [] }], traitGroups: [], entities: [] };
+    const world = { traits: [{ id: 'n-paladin', name: 'Paladin', modifiers: [] }], traitGroups: [], entities: [] };
     const adopted = adoptOwnedTraits(parsed, world);
     expect(adopted.traits![1].requires).toEqual([
       { all: [{ kind: 'trait', id: 't-tamed' }, { kind: 'trait', id: 'n-paladin', name: 'Paladin' }] },
@@ -520,7 +520,7 @@ describe('a character card’s owned traits', () => {
     const paladin = { kind: 'trait', id: 'w-paladin', name: 'Paladin' };
     const parsed = parseEntityCardData({
       formamorphKind: 'entity', name: 'Old',
-      traits: [{ id: 'o', name: 'Oath', statChanges: [], requires: [paladin, { kind: 'playingAs', id: 'ash' }] }],
+      traits: [{ id: 'o', name: 'Oath', modifiers: [], requires: [paladin, { kind: 'playingAs', id: 'ash' }] }],
       traitLinks: [{
         id: 'l', originalId: 'smite', kind: 'trait', originalName: 'Smite', groupId: null,
         overrides: { smite: { requires: { value: [paladin], blueprint: [] } } },
@@ -536,7 +536,7 @@ describe('a character card’s owned traits', () => {
       traits: [
         {
           id: 'a', name: 'A',
-          statChanges: [{ statId: 's', value: 5, type: 'min' }, { statId: 7, value: 1 }],
+          modifiers: [{ id: 'r0', kind: 'stat', statId: 's', facet: 'min', amount: 5 }, { id: 'r1', kind: 'stat', statId: 7, facet: 'min', amount: 1 }, { id: 'r2', kind: 'stat', statId: 's', facet: 'sideways', amount: 1 }],
           statToggles: [{ statId: 's', enabled: true }, { statId: 's' }],
         },
         { id: 7, name: 'B' }, 'junk',
@@ -545,8 +545,8 @@ describe('a character card’s owned traits', () => {
       traitGroups: [{ id: 'g', name: 'G', parentId: 5 }, null],
     });
     expect(parsed.traits).toEqual([
-      { id: 'a', name: 'A', statChanges: [{ statId: 's', value: 5, type: 'min' }], statToggles: [{ statId: 's', enabled: true }] },
-      { id: 'c', name: 'C', statChanges: [], requires: [{ all: [{ kind: 'group', id: 'g' }] }] },
+      { id: 'a', name: 'A', modifiers: [{ id: 'r0', kind: 'stat', statId: 's', facet: 'min', amount: 5 }], statToggles: [{ statId: 's', enabled: true }] },
+      { id: 'c', name: 'C', modifiers: [], requires: [{ all: [{ kind: 'group', id: 'g' }] }] },
     ]);
     expect(parsed.traitGroups).toEqual([{ id: 'g', name: 'G', parentId: null }]);
   });
@@ -565,7 +565,7 @@ describe('Not Conditions on a character card', () => {
     const parsed = parseEntityCardData(JSON.parse(JSON.stringify({
       formamorphKind: 'entity', name: 'Rebel',
       traits: [{
-        id: 'o', name: 'Oath', statChanges: [],
+        id: 'o', name: 'Oath', modifiers: [],
         requires: [{ all: [not, { kind: 'playingAs', id: 'ash', not: true }] }, { all: [{ kind: 'group', id: 'g', not: 'yes' }] }],
       }],
       traitLinks: [{

@@ -34,18 +34,18 @@ The import adds a new world. It never replaces the world you exported. Import sk
 ```
 
 ## How to Add a Trait
-<!-- keywords: json, file, list, by hand, manual, schema, field, perk object, statchanges key, groupid, ai text key, unique ids -->
+<!-- keywords: json, file, list, by hand, manual, schema, field, perk object, modifiers key, groupid, ai text key, unique ids -->
 
 1. Add an object to the top-level `traits` list. For a trait that one entity owns, add it to that entity's `traits` list.
 2. Give it a new `id` and a `name`. Trait ids must be unique across the world and every entity.
 3. Write `playerDescription` and `aiDescription`.
-4. Set `statChanges` to `[]` or to a list of [stat changes](#stat-changes).
+4. Set `modifiers` to `[]` or to a list of [trait rows](#trait-rows).
 5. To put it in a group, set `groupId` to the [group's](#trait-groups) `id`.
 
 ```json
 { "id": "strong", "name": "Strong", "playerDescription": "Above-average strength",
   "aiDescription": "This person is unusually strong.", "groupId": "physical",
-  "statChanges": [{ "statId": "stamina", "value": 10, "type": "max" }] }
+  "modifiers": [{ "id": "strong-stamina", "kind": "stat", "statId": "stamina", "facet": "max", "amount": 10 }] }
 ```
 
 ## How to Add an Entity
@@ -252,19 +252,22 @@ A descriptor gives the AI a word or phrase for a band of values.
 
 The lowest band that holds the value wins, in any list order. A value above every threshold has no descriptor.
 
-### Stat Changes
+### Trait Rows
 
-A trait changes a stat with a list of these.
+A trait changes its holder's stats with a list of these. Every row holds while the trait is active.
 
 | Field | Req. | Type | Meaning |
 |---|---|---|---|
+| `id` | ✓ | String | Unique within the trait |
+| `kind` | ✓ | `"stat"` | What the row changes |
 | `statId` | ✓ | String | The stat's `id` |
-| `value` | ✓ | Number | The amount to add. Negative subtracts |
-| `type` | | `"min"` \| `"max"` \| `"starting"` \| `"regen"` | What the change adds to. `"starting"` adds to the value. Absent = no change |
-| `interval` | | String | An older field. Nothing reads it |
+| `facet` | ✓ | `"value"` \| `"min"` \| `"max"` \| `"regen"` | The part of the stat it changes. A `"value"` row moves the value when the trait goes on, and moves it back when the trait goes off |
+| `amount` | ✓ | Number | The amount to add. Negative subtracts |
 | `target` | | `"global"` | On an entity's trait, `"global"` moves the global stat with this `id`, even when the entity has its own stat with the same `id`. Absent = the entity's own stat first, else the global stat |
 
 A `statToggles` entry takes the same `target`.
+
+> 🔁 Files from Formamorph 3.7 and earlier write a trait's rows as `statChanges`, each with `value` and `type` (`"starting"` for `"value"`). The app reads them as trait rows. A row with no `type` changed nothing, so it's dropped.
 
 > 🔁 Older files write `"target": "player"`. The app reads it as `"global"`, and new files write `"global"` only. Formamorph 3.2 and earlier don't read `"global"`, so they apply these rows to the entity's own stat.
 
@@ -310,7 +313,7 @@ A trait describes the player or an entity. The player picks traits before play. 
 | `name` | ✓ | String | The name |
 | `playerDescription` | | String | What the player reads on the setup screen |
 | `aiDescription` | | String | What the AI reads while the trait is active |
-| `statChanges` | ✓ | [StatChange](#stat-changes)[] | Changes to stats while the trait is active. A global trait changes global stats. An entity's trait changes the entity's own stats, and global stats through a `"global"` row |
+| `modifiers` | ✓ | [Trait row](#trait-rows)[] | Changes to stats while the trait is active. A global trait changes global stats. An entity's trait changes the entity's own stats, and global stats through a `"global"` row |
 | `groupId` | | String \| `null` | The [group's](#trait-groups) `id`. Absent or `null` = the top level |
 | `order` | | Number | The order among items in the same group |
 | `isDefault` | | Boolean | The trait starts selected |
@@ -529,7 +532,7 @@ A Generic entity is one entity with one set of stats, items and memories. Each o
 > - With neither, in a world where some entity has them: a Generic entity with one Start per location and no rows.
 > - In a world where no entity has them: the same wandering Unique entity.
 
-`statChanges` and `statToggles` on an entity's own traits act on the entity's own stats. A row acts on the global stat when its `target` is `"global"`, or when the entity has no stat with that `id`.
+`modifiers` and `statToggles` on an entity's own traits act on the entity's own stats. A row acts on the global stat when its `target` is `"global"`, or when the entity has no stat with that `id`.
 
 ### Persona Marks
 
@@ -559,7 +562,7 @@ A link gives a [Blueprints](#blueprints) trait or group to an entity. The entity
 | `overrides` | | Object | Overrides per trait. The key is the original trait's `id`. A linked group keys each of its traits here |
 | `keyNames` | | Object | Outside a world only, such as in an entity file: trait `id` to name, for each key of `overrides` |
 
-Each override map can hold `isDefault`, `requires`, `placeholderPins`, `playerToggle`, `statChanges`, `mode` and `scripts`. `scripts` overrides the whole list. `mode` takes `"optional"`, `"alwaysOn"` or `"hidden"`. Each field holds `{ "value": …, "blueprint": … }`: your value, and the original's value when you set it. The app uses `blueprint` to tell you when the original changed.
+Each override map can hold `isDefault`, `requires`, `placeholderPins`, `playerToggle`, `modifiers`, `mode` and `scripts`. `scripts` overrides the whole list. `mode` takes `"optional"`, `"alwaysOn"` or `"hidden"`. Each field holds `{ "value": …, "blueprint": … }`: your value, and the original's value when you set it. The app uses `blueprint` to tell you when the original changed.
 
 An entity links each original one time.
 
@@ -1071,7 +1074,7 @@ A short world. `...` replaces the media data.
       "playerDescription": "Above-average strength",
       "aiDescription": "This person is unusually strong.",
       "groupId": "body",
-      "statChanges": [{ "statId": "health", "value": 20, "type": "max" }]
+      "modifiers": [{ "id": "strong-health", "kind": "stat", "statId": "health", "facet": "max", "amount": 20 }]
     }
   ],
   "traitGroups": [

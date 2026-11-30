@@ -138,7 +138,7 @@ describe('the Custom Persona entity in the world store', () => {
   const you = { id: 'you', name: 'Wanderer', customPersona: true, traitLinks: links, traitPlacement: { groupId: null, order: 3 } };
   const withPersona = {
     ...world('w', {}),
-    traits: [{ id: 'paladin', name: 'Paladin', statChanges: [], groupId: 'blueprints' }, { id: 'brave', name: 'Brave', statChanges: [], groupId: 'blueprints' }],
+    traits: [{ id: 'paladin', name: 'Paladin', modifiers: [], groupId: 'blueprints' }, { id: 'brave', name: 'Brave', modifiers: [], groupId: 'blueprints' }],
     traitGroups: [{ id: 'blueprints', name: 'Blueprints', parentId: null, system: 'blueprints' }],
     entities: [you],
   } as unknown as World;
@@ -176,7 +176,7 @@ describe('the Custom Persona entity in the world store', () => {
   it("removing Blueprints detaches the Custom Persona entity's links into its own traits and moves the unlinked rest up (Q11)", () => {
     const withLoner = {
       ...withPersona,
-      traits: [...(withPersona.traits as unknown[]), { id: 'loner', name: 'Loner', statChanges: [], groupId: 'blueprints' }],
+      traits: [...(withPersona.traits as unknown[]), { id: 'loner', name: 'Loner', modifiers: [], groupId: 'blueprints' }],
     } as unknown as World;
     const { result } = renderHook(() => useGameData(), { wrapper });
     act(() => { result.current.loadWorldData(withLoner); });
@@ -205,7 +205,7 @@ describe('placeholder copies in the world store', () => {
   const garb = { id: 'garb', name: 'Class Garb', values: [{ id: 'tabard', text: 'a tabard' }], groupId: 'bp' };
   const pinned = {
     ...world('w', {}),
-    traits: [{ id: 'paladin', name: 'Paladin', statChanges: [], groupId: 'blueprints', placeholderPins: [{ placeholderId: 'garb', value: 'a tabard', valueId: 'tabard' }] }],
+    traits: [{ id: 'paladin', name: 'Paladin', modifiers: [], groupId: 'blueprints', placeholderPins: [{ placeholderId: 'garb', value: 'a tabard', valueId: 'tabard' }] }],
     traitGroups: [{ id: 'blueprints', name: 'Blueprints', parentId: null, system: 'blueprints' }],
     entities: [{ id: 'ash', name: 'Ash', traitLinks: [{ id: 'l1', originalId: 'paladin', kind: 'trait', originalName: 'Paladin', groupId: null }] }, { id: 'bob', name: 'Bob' }],
     placeholders: [garb],
@@ -247,7 +247,7 @@ describe('placeholder copies in the world store', () => {
 describe('trait links when an original goes', () => {
   const linked = {
     ...world('w', {}),
-    traits: [{ id: 'paladin', name: 'Paladin', statChanges: [], groupId: 'classes' }, { id: 'brave', name: 'Brave', statChanges: [], groupId: 'blueprints' }],
+    traits: [{ id: 'paladin', name: 'Paladin', modifiers: [], groupId: 'classes' }, { id: 'brave', name: 'Brave', modifiers: [], groupId: 'blueprints' }],
     traitGroups: [
       { id: 'blueprints', name: 'Blueprints', parentId: null, system: 'blueprints' },
       { id: 'classes', name: 'Classes', parentId: 'blueprints' },
@@ -278,7 +278,7 @@ describe('trait links when an original goes', () => {
 
   it('leaves the entities untouched when nothing linked the deleted trait', () => {
     const { result } = renderHook(() => useGameData(), { wrapper });
-    act(() => { result.current.loadWorldData({ ...linked, traits: [...linked.traits, { id: 'lone', name: 'Lone', statChanges: [] }] } as World); });
+    act(() => { result.current.loadWorldData({ ...linked, traits: [...linked.traits, { id: 'lone', name: 'Lone', modifiers: [] }] } as World); });
     const before = result.current.entities;
     act(() => { result.current.removeTrait('lone'); });
     expect(result.current.entities).toBe(before);
@@ -728,8 +728,8 @@ describe('renaming a placeholder value', () => {
       { id: 'eyes', name: 'Eye Color', values: phValues(['Red']) },
     ],
     traits: [
-      { id: 't1', name: 'Ember', statChanges: [], placeholderPins: [{ placeholderId: 'hair', value: 'Red' }] },
-      { id: 't2', name: 'Glass', statChanges: [], placeholderPins: [{ placeholderId: 'eyes', value: 'Red' }] },
+      { id: 't1', name: 'Ember', modifiers: [], placeholderPins: [{ placeholderId: 'hair', value: 'Red' }] },
+      { id: 't2', name: 'Glass', modifiers: [], placeholderPins: [{ placeholderId: 'eyes', value: 'Red' }] },
     ],
   } as unknown as World);
 

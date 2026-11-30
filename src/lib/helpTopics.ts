@@ -406,11 +406,11 @@ The field takes placeholders and rolls.`,
     title: 'Stat Changes',
     wikiPage: 'World-Editor-Traits',
     wikiAnchor: 'stat-changes',
-    body: `Changes a stat while this trait is active. Each row has a stat, a number, and the field to change.
+    body: `Changes a stat while this trait is active. Each row has a stat, the part to change, and a number.
 
-**Each type adds to the stat. It doesn't set it.** \`+20\` on a stat that starts at 50 gives 70, not 20.
+**Each row adds to the stat. It doesn't set it.** \`+20\` on a stat at 50 gives 70, not 20.
 
-- **Starting Value** changes where the stat starts.
+- **Value** adds to the value when the trait goes on, and takes back what it added when the trait goes off.
 - **Min** raises the Min. A value below the new Min rises with it. A negative number only cancels another trait's raise, and it never goes below the Min you wrote on the stat.
 - **Max** raises or lowers the Max. A value above the new Max drops with it.
 - **Regen** adds to the stat's Regen. A negative number drains.

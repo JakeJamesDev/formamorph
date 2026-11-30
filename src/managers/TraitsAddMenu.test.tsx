@@ -33,14 +33,14 @@ const WORLD: World = panelWorld({
     { id: 'e-tomas', name: 'Tomas', groupId: 'g-guard', order: 0 },
     {
       id: 'e-albus', name: 'Albus', groupId: 'g-heroes', order: 0,
-      traits: [{ id: 't-oath', name: 'Oath', statChanges: [], groupId: null, order: 0 }],
+      traits: [{ id: 't-oath', name: 'Oath', modifiers: [], groupId: null, order: 0 }],
       traitLinks: [{ id: 'l-paladin', originalId: 't-paladin', kind: 'trait', originalName: 'Paladin', groupId: null, order: 1 }],
     },
   ],
   entityGroups: [{ id: 'g-heroes', name: 'Heroes', parentId: null, order: 0 }, { id: 'g-guard', name: 'City Guard', parentId: 'g-heroes', order: 2 }],
   traits: [
-    { id: 't-brave', name: 'Brave', statChanges: [], groupId: null, order: 1 },
-    { id: 't-paladin', name: 'Paladin', statChanges: [], groupId: 'g-blueprints', order: 0 },
+    { id: 't-brave', name: 'Brave', modifiers: [], groupId: null, order: 1 },
+    { id: 't-paladin', name: 'Paladin', modifiers: [], groupId: 'g-blueprints', order: 0 },
   ],
   traitGroups: [{ id: 'g-blueprints', name: 'Blueprints', parentId: null, order: 0, system: 'blueprints' }],
 } as Partial<World>);

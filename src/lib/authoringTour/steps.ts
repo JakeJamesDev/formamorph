@@ -782,21 +782,20 @@ const TRAIT_STEPS: readonly TourStep[] = [
     item: 'trait',
     panelTab: 'stats',
     title: 'Stat Change',
-    body: 'Press "Add Stat Change" and pick your stat. A "Starting Value" change moves where the stat starts in a '
-      + 'new game.',
+    body: 'Press "Add Stat" and pick your stat. A Value row moves the stat while the trait is on.',
     isComplete: (world, items) => {
       const stat = liveTourItem(world, items, 'stat');
-      return !!stat && !!tourTrait(world, items)?.statChanges.some((c) => c.statId === stat);
+      return !!stat && !!tourTrait(world, items)?.modifiers.some((row) => row.statId === stat);
     },
     useExample: (api, world, items) => {
       const trait = tourTrait(world, items);
       const stat = liveTourItem(world, items, 'stat');
       if (!trait || !stat) return;
-      const change = { statId: stat, value: TIDE_TOUCHED.seaChange, type: 'starting' as const };
-      const at = trait.statChanges.findIndex((c) => c.statId === stat);
+      const at = trait.modifiers.findIndex((row) => row.statId === stat);
+      const row = { id: trait.modifiers[at]?.id ?? randomUUID(), kind: 'stat' as const, statId: stat, facet: 'value' as const, amount: TIDE_TOUCHED.seaChange };
       api.updateTrait({
         ...trait,
-        statChanges: at < 0 ? [...trait.statChanges, change] : trait.statChanges.map((c, i) => (i === at ? change : c)),
+        modifiers: at < 0 ? [...trait.modifiers, row] : trait.modifiers.map((old, i) => (i === at ? row : old)),
       });
     },
     // The traits block never lists stat changes, so it marks nothing here.

@@ -1,6 +1,7 @@
 // Each entity's owned traits in play, as the save stores them.
 
 import type { GameState, OwnedTraitStates, PersonaRef } from '@/types';
+import { withoutTraitCopies } from './traitCopies';
 import type { OwnerId } from './scope';
 
 /** The state a new game starts with: each entity's picks chosen, none switched off. */
@@ -39,11 +40,11 @@ export const recordKeyTrait = (key: string): [owner: string | null, traitId: str
   return [owner, owner !== null && rest.endsWith(OWN_STATS_SUFFIX) ? rest.slice(0, -OWN_STATS_SUFFIX.length) : rest];
 };
 
-/** The state without the owned trait state, cascade-off lists, stat records and stat values of entities it no
+/** The state without the owned trait state, cascade-off lists, trait copies and stat values of entities it no
  *  longer holds. The global parts stay. */
 export function withHeldOwners(state: GameState, held: ReadonlySet<string>): GameState {
-  const { cascadeOffTraitIds: cascade, appliedTraitValues: applied } = state;
-  if (!state.ownedTraits && !cascade && !applied && !state.entityStats) return state;
+  const { cascadeOffTraitIds: cascade, modifiers } = state;
+  if (!state.ownedTraits && !cascade && !modifiers && !state.entityStats) return state;
   const isHeld = (id: string) => held.has(id);
   /** The saved map with only the held owners, and no owners part once none is left. */
   const heldOnly = <M extends { owners?: Record<string, unknown> }>(map: M | undefined): M | undefined => {
@@ -59,6 +60,6 @@ export function withHeldOwners(state: GameState, held: ReadonlySet<string>): Gam
     ownedTraits: keep(state.ownedTraits, isHeld),
     entityStats: keep(state.entityStats, isHeld),
     cascadeOffTraitIds: heldOnly(cascade),
-    appliedTraitValues: heldOnly(applied),
+    modifiers: withoutTraitCopies(modifiers, ({ ownerId }) => ownerId !== null && !isHeld(ownerId)),
   };
 }

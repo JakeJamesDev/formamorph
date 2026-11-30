@@ -12,7 +12,7 @@ import { oneRoutine } from '@/test/routines';
  * stranded: offstage, still running (Q27, Q50).
  */
 
-const T = (id: string): Trait => ({ id, name: id, statChanges: [] });
+const T = (id: string): Trait => ({ id, name: id, modifiers: [] });
 const night: TraitRequirement = { kind: 'time', dayparts: ['night'] };
 const closedAtDay = [{ all: [night] }];
 

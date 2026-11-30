@@ -435,7 +435,7 @@ describe('the History popover (mobile)', () => {
 /** A trait that toggles Damp, so removing Damp is the one defect in an otherwise clean world. */
 const TOGGLED_WORLD: World = benchEditorWorld({
   ...WORLD,
-  traits: [{ id: 't-dry', name: 'Dry Boots', statChanges: [], statToggles: [{ statId: 's-damp', enabled: false }] }],
+  traits: [{ id: 't-dry', name: 'Dry Boots', modifiers: [], statToggles: [{ statId: 's-damp', enabled: false }] }],
 } as Partial<World>);
 const flask = () => screen.getByRole('button', { name: /^Test Bench/ });
 

@@ -16,7 +16,7 @@ const northGate: GameLocation = { id: 'north-gate', name: 'North Gate', parentId
 const gatehouse: GameLocation = { id: 'gatehouse', name: 'Gatehouse', parentId: 'north-gate', aiDescription: 'A guard room.' };
 const market: GameLocation = { id: 'market', name: 'Market', parentId: 'old-town', aiDescription: 'Stalls.' };
 
-const sworn: Trait = { id: 'sworn', name: 'Sworn', aiDescription: 'Bound to the gate captain.', statChanges: [] };
+const sworn: Trait = { id: 'sworn', name: 'Sworn', aiDescription: 'Bound to the gate captain.', modifiers: [] };
 const trust: PlayerStat = {
   id: 'trust', name: 'Trust', type: 'number', description: 'How far he trusts you.', min: 0, max: 100, value: 40, regen: 0,
   descriptors: [{ id: 't1', threshold: 50, description: 'Wary' }, { id: 't2', threshold: 100, description: 'Warm' }],

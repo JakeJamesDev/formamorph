@@ -212,7 +212,7 @@ describe('duplicateEntityNode with owned traits', () => {
     const owner: Entity = {
       id: 'ash', name: 'Ash',
       traitGroups: [{ id: 'g-bond', name: 'Bond', parentId: null }],
-      traits: [{ id: 't-tamed', name: 'Tamed', groupId: 'g-bond', statChanges: [], requires: [{ all: [{ kind: 'playingAs', id: 'ash' }] }] }],
+      traits: [{ id: 't-tamed', name: 'Tamed', groupId: 'g-bond', modifiers: [], requires: [{ all: [{ kind: 'playingAs', id: 'ash' }] }] }],
     };
     const { entities, newId } = duplicateEntityNode([], [owner], 'ash');
     const copy = entities.find((e) => e.id === newId)!;

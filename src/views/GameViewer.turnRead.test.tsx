@@ -27,7 +27,7 @@ const statOf = (id: string): PlayerStat => ({ id, name: id, type: 'number', desc
 const recorder = (timing: ScriptTiming): Script => ({
   id: `read:${timing}`, timing, code: `stats.${timing}.value = turn.number * 1000 + turn.action.length;`,
 });
-const brave: Trait = { id: 'brave', name: 'Brave', statChanges: [], playerToggle: true };
+const brave: Trait = { id: 'brave', name: 'Brave', modifiers: [], playerToggle: true };
 
 const worldWith = (extra: Script[] = []): World => ({
   ...harborWorld({ stats: TIMINGS.map(statOf) }), traits: [brave], scripts: [...TIMINGS.map(recorder), ...extra],

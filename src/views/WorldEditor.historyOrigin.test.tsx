@@ -50,12 +50,12 @@ const WORLD: World = benchEditorWorld({
     {
       id: 'ash', name: 'Ash', persona: true, playerDescription: 'A wolf.', aiDescription: 'A wolf.', locations: ['harbor'],
       traitGroups: [{ id: 'g-bond', name: 'Bond', parentId: null, maxPicks: 2 }],
-      traits: [{ id: 't-tamed', name: 'Tamed', groupId: 'g-bond', statChanges: [] }],
+      traits: [{ id: 't-tamed', name: 'Tamed', groupId: 'g-bond', modifiers: [] }],
       traitLinks: [linkTo('l-ash')],
       placeholders: [{ id: 'eyes', name: 'Eyes', values: [{ id: 'v-green', text: 'green' }] }],
     },
   ],
-  traits: [{ id: 't-paladin', name: 'Paladin', statChanges: [], groupId: 'g-blueprints', order: 0 }],
+  traits: [{ id: 't-paladin', name: 'Paladin', modifiers: [], groupId: 'g-blueprints', order: 0 }],
   traitGroups: [{ id: 'g-blueprints', name: 'Blueprints', parentId: null, order: 0, system: 'blueprints' }],
   placeholders: [{ id: 'weather', name: 'Weather', values: [{ id: 'v-fog', text: 'fog' }] }],
   dictionaries: [{

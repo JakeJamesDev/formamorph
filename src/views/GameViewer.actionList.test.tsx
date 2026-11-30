@@ -19,7 +19,7 @@ vi.mock('react-toastify', () => ({
 
 const stat = (id: string, name: string): PlayerStat => ({ id, name, type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [] });
 const slots: Slot[] = [{ id: 'head', name: 'Head' }];
-const brave: Trait = { id: 'brave', name: 'Brave', statChanges: [] };
+const brave: Trait = { id: 'brave', name: 'Brave', modifiers: [] };
 const ash: Entity = { id: 'ash', name: 'Ash', persona: true, personaOnly: true, traits: [brave], stats: [stat('nerve', 'Nerve')] };
 // The script sets the global Calm; the timed After Use rows, an Effect after the load migration, add to Ash's Nerve and
 // grant Ash Brave.

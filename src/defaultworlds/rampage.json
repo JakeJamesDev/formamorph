@@ -580,7 +580,7 @@
           "name": "Masculine",
           "playerDescription": "The news and the military call you \"he.\"",
           "aiDescription": "The kaiju is male.",
-          "statChanges": [],
+          "modifiers": [],
           "groupId": "dcd9df65-88fe-4851-afc7-8e6f6d5814bc",
           "isDefault": true,
           "order": 0
@@ -590,7 +590,7 @@
           "name": "Feminine",
           "playerDescription": "The news and the military call you \"she.\"",
           "aiDescription": "The kaiju is female.",
-          "statChanges": [],
+          "modifiers": [],
           "groupId": "dcd9df65-88fe-4851-afc7-8e6f6d5814bc",
           "isDefault": false,
           "order": 1
@@ -600,7 +600,7 @@
           "name": "Reptile",
           "playerDescription": "A hulking reptile on two legs, with a long tail, sharp fangs and heavy claws.",
           "aiDescription": "The kaiju is a two-legged reptile with a long tail, sharp fangs and heavy claws. It stomps, bites, and sweeps buildings aside with its tail.",
-          "statChanges": [],
+          "modifiers": [],
           "groupId": "5927c5c9-d030-462f-82a7-dde2710d2f77",
           "isDefault": true,
           "order": 0
@@ -610,7 +610,7 @@
           "name": "Insect",
           "playerDescription": "A hulking insect on two legs, with mandibles, armored plates and spiked limbs.",
           "aiDescription": "The kaiju is a two-legged insect with mandibles, armored plates and spiked limbs. It slashes, climbs towers, and grips with its spiked limbs.",
-          "statChanges": [],
+          "modifiers": [],
           "groupId": "5927c5c9-d030-462f-82a7-dde2710d2f77",
           "isDefault": false,
           "order": 1
@@ -620,7 +620,7 @@
           "name": "Arachnid",
           "playerDescription": "A hulking spider with eight furred legs and venomous mandibles.",
           "aiDescription": "The kaiju is a spider with eight furred legs and venomous mandibles. It scuttles over rooftops, spits venom, and spins cables of web between towers.",
-          "statChanges": [],
+          "modifiers": [],
           "groupId": "5927c5c9-d030-462f-82a7-dde2710d2f77",
           "isDefault": false,
           "order": 2
@@ -630,7 +630,7 @@
           "name": "Giant",
           "playerDescription": "A human as tall as the towers, with hands that grab, lift and throw.",
           "aiDescription": "The kaiju is a human as tall as the towers. Its hands grab, lift and throw whatever is in reach.",
-          "statChanges": [],
+          "modifiers": [],
           "groupId": "5927c5c9-d030-462f-82a7-dde2710d2f77",
           "isDefault": false,
           "order": 3
@@ -638,16 +638,20 @@
         {
           "id": "armored_hide",
           "name": "Armored Hide",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "armored_hide:0",
+              "kind": "stat",
               "statId": "health",
-              "value": 20,
-              "type": "max"
+              "facet": "max",
+              "amount": 20
             },
             {
+              "id": "armored_hide:1",
+              "kind": "stat",
               "statId": "stamina",
-              "value": -10,
-              "type": "max"
+              "facet": "max",
+              "amount": -10
             }
           ],
           "playerDescription": "Your hide shrugs off gunfire. All that bulk slows you down.",
@@ -658,16 +662,20 @@
         {
           "id": "short_fuse",
           "name": "Short Fuse",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "short_fuse:0",
+              "kind": "stat",
               "statId": "rampage",
-              "value": 25,
-              "type": "starting"
+              "facet": "value",
+              "amount": 25
             },
             {
+              "id": "short_fuse:1",
+              "kind": "stat",
               "statId": "stamina",
-              "value": -5,
-              "type": "max"
+              "facet": "max",
+              "amount": -5
             }
           ],
           "playerDescription": "Your fury starts high and runs hot. Each burst leaves you more winded.",
@@ -678,16 +686,20 @@
         {
           "id": "unrelenting",
           "name": "Unrelenting",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "unrelenting:0",
+              "kind": "stat",
               "statId": "stamina",
-              "value": 20,
-              "type": "max"
+              "facet": "max",
+              "amount": 20
             },
             {
+              "id": "unrelenting:1",
+              "kind": "stat",
               "statId": "health",
-              "value": -10,
-              "type": "max"
+              "facet": "max",
+              "amount": -10
             }
           ],
           "playerDescription": "You attack tirelessly. Your body pays for it.",
@@ -702,11 +714,13 @@
           "order": 3,
           "playerDescription": "A ranged breath of fire, venom or energy, to match your type. Each blast takes a lot out of you.",
           "aiDescription": "The kaiju has a breath weapon of fire, venom or energy, matching its type. A blast levels a block or swats aircraft from the sky, and each one exhausts it.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "596b32ce-3899-4187-9543-1545ed63ca22:0",
+              "kind": "stat",
               "statId": "stamina",
-              "value": -10,
-              "type": "max"
+              "facet": "max",
+              "amount": -10
             }
           ]
         },
@@ -717,16 +731,20 @@
           "order": 4,
           "playerDescription": "Your wounds knit closed as you watch. The healing burns energy you could spend smashing.",
           "aiDescription": "The kaiju regenerates: its wounds knit closed over minutes, and the healing drains its energy.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "568f9bf4-737b-41ee-a8b6-fa46d01569bc:0",
+              "kind": "stat",
               "statId": "health",
-              "value": 2,
-              "type": "regen"
+              "facet": "regen",
+              "amount": 2
             },
             {
+              "id": "568f9bf4-737b-41ee-a8b6-fa46d01569bc:1",
+              "kind": "stat",
               "statId": "stamina",
-              "value": -1,
-              "type": "regen"
+              "facet": "regen",
+              "amount": -1
             }
           ]
         },
@@ -737,11 +755,13 @@
           "order": 5,
           "playerDescription": "Vast wings carry you between districts and over the military's heads. Your frame is lighter and easier to hurt.",
           "aiDescription": "The kaiju has vast wings. It glides or flies short hops between districts, over cordons and armor. Its frame is lighter and easier to hurt.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "9ae76163-b617-4a2c-b049-711383086798:0",
+              "kind": "stat",
               "statId": "health",
-              "value": -10,
-              "type": "max"
+              "facet": "max",
+              "amount": -10
             }
           ]
         },
@@ -752,7 +772,7 @@
           "playerToggle": true,
           "playerDescription": "Let the fury off its leash. A Berserk bar shows and climbs each turn. Rampage climbs on its own and Health drops, more with every turn. Switch it off to recover.",
           "aiDescription": "The kaiju is berserk: it charges the nearest target, attacks wildly and ignores pain and caution.",
-          "statChanges": [],
+          "modifiers": [],
           "statToggles": [
             {
               "statId": "berserk",

@@ -5,6 +5,7 @@ import {
 import { openingFold, type OpeningFoldWorld, type OpeningPicks } from './openingState';
 import { optionsFor, snapshotOf } from './sandboxSnapshot';
 import type { Entity, Stat, StatChange, StatRequirement, Trait } from '@/types';
+import { traitRows } from '@/test/traitRows';
 
 // In play, a trait's gate leaves that trait's own rows out, as at setup (Q32, Q34).
 
@@ -13,7 +14,7 @@ const stat = (id: string, over: Partial<Stat> = {}): Stat =>
 const atLeast = (id: string, value: number, unit: StatRequirement['unit'] = 'raw'): StatRequirement =>
   ({ kind: 'stat', id, operator: '>=', value, unit });
 const gated = (id: string, req: StatRequirement, statChanges: StatChange[]): Trait =>
-  ({ id, name: id, statChanges, playerToggle: true, requires: [{ all: [req] }] });
+  ({ id, name: id, modifiers: traitRows(statChanges), playerToggle: true, requires: [{ all: [req] }] });
 
 // Berserker needs Strength 7 and gives -2; Giant needs 70% Strength and raises its max by 10.
 const berserker = gated('berserker', atLeast('strength', 7), [{ statId: 'strength', type: 'starting', value: -2 }]);

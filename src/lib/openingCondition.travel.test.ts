@@ -15,8 +15,8 @@ const aki: Entity = {
   id: 'aki', name: 'Aki', description: '', locations: [],
   openings: [{ id: 'a1', text: 'Hi.', kind: 'action' }],
   traits: [
-    { id: 't1', name: 'Route', statChanges: [], requires: [{ all: [onOpening([own, worlds])] }] },
-    { id: 't2', name: 'World Route', statChanges: [], requires: [{ all: [onOpening([worlds])] }] },
+    { id: 't1', name: 'Route', modifiers: [], requires: [{ all: [onOpening([own, worlds])] }] },
+    { id: 't2', name: 'World Route', modifiers: [], requires: [{ all: [onOpening([worlds])] }] },
   ],
 } as Entity;
 

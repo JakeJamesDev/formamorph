@@ -16,7 +16,7 @@ const plain = (over: Partial<AdvancedDataInput> = {}): AdvancedDataInput => ({
   stats: [{ id: 's1', name: 'Vigor', type: 'number', description: '', min: 0, max: 100, regen: 0, descriptors: [] } as Stat],
   entities: [{ id: 'e1', name: 'Maren' } as Entity],
   locations: [{ id: 'l1', name: 'Harbor Steps' } as GameLocation],
-  traits: [{ id: 't1', name: 'Hardy', statChanges: [] } as Trait],
+  traits: [{ id: 't1', name: 'Hardy', modifiers: [] } as Trait],
   dictionaries: [{ id: 'b1', name: 'Book', entries: [{ id: 'd1', name: 'Sedge', key: ['sedge'], value: 'A reed.' }] } as Dictionary],
   placeholders: [],
   ...over,
@@ -78,7 +78,7 @@ describe('worldUsesAdvancedFeatures', () => {
   it('says yes about an entity alias and about a trait stat toggle', () => {
     expect(worldUsesAdvancedFeatures(plain({ entities: [{ id: 'e1', name: 'Maren', aliases: ['Wren'] } as Entity] }))).toBe(true);
     expect(worldUsesAdvancedFeatures(plain({
-      traits: [{ id: 't1', name: 'Hardy', statChanges: [], statToggles: [{ statId: 's1', enabled: true }] } as Trait],
+      traits: [{ id: 't1', name: 'Hardy', modifiers: [], statToggles: [{ statId: 's1', enabled: true }] } as Trait],
     }))).toBe(true);
   });
 
@@ -116,7 +116,7 @@ describe('worldUsesAdvancedFeatures', () => {
 
   it('still finds the hidden field when only the collections around it are absent', () => {
     // The guard has to leave the scan running, not bail on the first missing slice.
-    const sparse = { traits: [{ id: 't1', name: 'Hardy', statChanges: [], playerToggle: true, placeholderPins: [{ placeholderId: 'p1', value: 'red' }] } as Trait] };
+    const sparse = { traits: [{ id: 't1', name: 'Hardy', modifiers: [], playerToggle: true, placeholderPins: [{ placeholderId: 'p1', value: 'red' }] } as Trait] };
     expect(worldUsesAdvancedFeatures(sparse as AdvancedDataInput)).toBe(true);
   });
 });

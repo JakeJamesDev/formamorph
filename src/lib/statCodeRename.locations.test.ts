@@ -20,7 +20,7 @@ const rename = (over: Parameters<typeof planCodeRename>[0] extends infer I ? Par
 
 describe('a location rename in location.move', () => {
   it('rewrites the literal in a world script, a World Tool, a stat and a trait, each at its own home', () => {
-    const trait: Trait = { id: 'brave', name: 'Brave', statChanges: [], scripts: [{ id: 'b1', timing: 'after', code: "location.move('Inn');" }] };
+    const trait: Trait = { id: 'brave', name: 'Brave', modifiers: [], scripts: [{ id: 'b1', timing: 'after', code: "location.move('Inn');" }] };
     const plan = rename({
       worldScripts: scripts, worldTools: [scriptWorldTool('t', 'travel', 'location.move("Inn");')],
       stats: [stat('a', 'location.move("Inn");')], traits: [trait],

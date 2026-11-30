@@ -18,13 +18,19 @@ vi.mock('@/components/prompt/PlaceholderField', () => ({
     <input aria-label={props.ariaLabel} value={props.value} readOnly={props.readOnly} onChange={() => {}} />,
 }));
 
-const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], ...extra });
+// The stat rows' editor reads the world's Effects; this world has none.
+vi.mock('@/contexts/GameDataContext', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/contexts/GameDataContext')>()),
+  useGameData: () => ({ effects: [], effectGroups: [], placeholders: [], stats: [], statGroups: [], entities: [] }),
+}));
+
+const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
 const traits = [
   trait('paladin', {
     name: 'Paladin', groupId: 'classes', order: 0, isDefault: true, aiDescription: 'Sworn to a god.',
     placeholderPins: [{ placeholderId: 'garb', value: 'Tabard' }], statToggles: [{ statId: 's', enabled: false }],
   }),
-  trait('wizard', { name: 'Wizard', groupId: 'classes', order: 1, statChanges: [{ statId: 's', value: 1, type: 'min' }] }),
+  trait('wizard', { name: 'Wizard', groupId: 'classes', order: 1, modifiers: [{ id: 'r0', kind: 'stat', statId: 's', facet: 'min', amount: 1 }] }),
   trait('brave', { name: 'Brave', groupId: null, order: 1 }),
 ];
 const traitGroups: TraitGroup[] = [
@@ -156,9 +162,9 @@ describe('LinkedTraitManager', () => {
 
   it("overrides the stat changes as a whole list", () => {
     const seen = renderLink([ashLinks()], { tab: 'stats' });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Stat Change' }));
-    expect(seen.entities[0].traitLinks![0].overrides?.paladin?.statChanges)
-      .toEqual({ value: [{ statId: '', value: 0, type: 'min' }], blueprint: [] });
+    fireEvent.click(screen.getByRole('button', { name: 'Add Stat' }));
+    expect(seen.entities[0].traitLinks![0].overrides?.paladin?.modifiers)
+      .toEqual({ value: [{ id: expect.any(String), kind: 'stat', statId: '', facet: 'value', amount: 0 }], blueprint: [] });
     expect(screen.getByRole('button', { name: 'Reset Stat Changes' })).toBeInTheDocument();
   });
 

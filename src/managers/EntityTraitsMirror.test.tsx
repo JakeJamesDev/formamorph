@@ -52,20 +52,20 @@ const WORLD: World = panelWorld({
       id: 'ash', name: 'Ash', persona: true, playerDescription: 'A wolf.', aiDescription: 'A wolf.', locations: ['harbor'],
       traitGroups: [{ id: 'g-bond', name: 'Bond', parentId: null, order: 0 }],
       traits: [
-        { id: 't-tamed', name: 'Tamed', groupId: 'g-bond', statChanges: [], order: 0 },
+        { id: 't-tamed', name: 'Tamed', groupId: 'g-bond', modifiers: [], order: 0 },
         {
-          id: 't-wild', name: 'Wild', groupId: 'g-bond', statChanges: [], order: 1,
+          id: 't-wild', name: 'Wild', groupId: 'g-bond', modifiers: [], order: 1,
           requires: [{ all: [{ kind: 'trait', id: 't-paladin' }] }, { all: [{ kind: 'trait', id: 't-tamed' }] }, { all: [{ kind: 'trait', id: 't-tamer' }] }],
         },
-        { id: 't-pack', name: 'Pack Sense', groupId: null, statChanges: [], order: 2 },
+        { id: 't-pack', name: 'Pack Sense', groupId: null, modifiers: [], order: 2 },
       ],
       traitLinks: [{ id: 'l-tamer', originalId: 't-tamer', kind: 'trait', originalName: 'Beast Tamer', groupId: null, order: 1 }],
     },
   ],
   traitGroups: [{ id: 'g-blueprints', name: 'Blueprints', parentId: null, system: 'blueprints' }],
   traits: [
-    { id: 't-paladin', name: 'Paladin', statChanges: [] },
-    { id: 't-tamer', name: 'Beast Tamer', groupId: 'g-blueprints', statChanges: [{ statId: 's1', value: 1 }] },
+    { id: 't-paladin', name: 'Paladin', modifiers: [] },
+    { id: 't-tamer', name: 'Beast Tamer', groupId: 'g-blueprints', modifiers: [{ id: 'r0', kind: 'stat' as const, statId: 's1', facet: 'value' as const, amount: 1 }] },
   ],
 } as Partial<World>);
 

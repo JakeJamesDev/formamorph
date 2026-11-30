@@ -22,11 +22,11 @@ const hairColor: Placeholder = { id: 'ph-hair', name: 'Hair Color', values: phVa
 const traitGroups: TraitGroup[] = [{ id: 'g-origin', name: 'Origin', parentId: null, maxPicks: 1 }];
 const traits: Trait[] = [
   {
-    id: 't-sedge', name: 'Sedge-Born', groupId: 'g-origin', statChanges: [], order: 0,
+    id: 't-sedge', name: 'Sedge-Born', groupId: 'g-origin', modifiers: [], order: 0,
     placeholderPins: [{ placeholderId: 'ph-hair', value: 'copper' }],
     statToggles: [{ statId: 's-tide', enabled: true }],
   },
-  { id: 't-reach', name: 'Reach-Born', groupId: 'g-origin', statChanges: [], order: 1, isDefault: true },
+  { id: 't-reach', name: 'Reach-Born', groupId: 'g-origin', modifiers: [], order: 1, isDefault: true },
 ];
 
 // Sedge Landing contains Harbor Steps and The Long Market; Net Loft hangs under Harbor Steps.
@@ -248,7 +248,7 @@ describe('the lens PC', () => {
 });
 
 describe('the Persona block', () => {
-  const keen: Trait = { id: 't-keen', name: 'Keen-Eyed', isDefault: true, aiDescription: 'Sees the far shore.', statChanges: [], order: 0 };
+  const keen: Trait = { id: 't-keen', name: 'Keen-Eyed', isDefault: true, aiDescription: 'Sees the far shore.', modifiers: [], order: 0 };
   const calm: Stat = { id: 's-calm', name: 'Calm', type: 'number', value: 3, min: 0, max: 10 } as Stat;
   const you: Entity = { id: 'e-you', name: 'You', customPersona: true, traits: [keen], stats: [calm] };
   const withYou = world({ entities: [...entities, you] });
@@ -427,11 +427,11 @@ describe('an entity’s own scope', () => {
   const eyes: Placeholder = { id: 'w-eyes', name: 'Eyes', values: phValues(['amber', 'gray', 'green']) };
   const pronouns: Placeholder = { id: 'w-pro', name: 'Pronouns', values: phValues(['she/her', 'they/them']) };
   const dusk: Trait = {
-    id: 't-dusk', name: 'Dusk-Eyed', isDefault: true, statChanges: [], order: 0, aiDescription: `Eyes go ${EYES} at dusk.`,
+    id: 't-dusk', name: 'Dusk-Eyed', isDefault: true, modifiers: [], order: 0, aiDescription: `Eyes go ${EYES} at dusk.`,
     placeholderPins: [{ placeholderId: 'w-eyes', value: 'amber' }],
   };
   const sea: Trait = {
-    id: 't-sea', name: 'Sea-Eyed', isDefault: true, statChanges: [], order: 1,
+    id: 't-sea', name: 'Sea-Eyed', isDefault: true, modifiers: [], order: 1,
     placeholderPins: [{ placeholderId: 'w-eyes', value: 'gray' }, { placeholderId: 'w-pro', value: 'they/them' }],
   };
   const wren: Entity = {
@@ -466,7 +466,7 @@ describe('an entity’s own scope', () => {
 
   it('reads the Custom Persona entity’s pins in every text, over a cast entity’s own (Q17, Q18)', () => {
     const hazel: Trait = {
-      id: 't-hazel', name: 'Hazel-Eyed', isDefault: true, statChanges: [], order: 0,
+      id: 't-hazel', name: 'Hazel-Eyed', isDefault: true, modifiers: [], order: 0,
       placeholderPins: [{ placeholderId: 'w-eyes', value: 'green' }],
     };
     const self = { ...you, traits: [hazel], aiDescription: `Eyes of ${EYES}.` };
@@ -502,7 +502,7 @@ describe('an entity’s own scope', () => {
 describe('under a lens persona', () => {
   const wren: Entity = {
     id: 'e-wren', name: 'Wren', persona: true, locations: ['loc-harbor'], aiDescription: 'A tide reader.',
-    traits: [{ id: 't-wary', name: 'Wary', isDefault: true, aiDescription: 'Trusts no one.', statChanges: [] }],
+    traits: [{ id: 't-wary', name: 'Wary', isDefault: true, aiDescription: 'Trusts no one.', modifiers: [] }],
   } as Entity;
   const newcomer: Entity = { id: 'cp', name: 'Newcomer', customPersona: true, aiDescription: 'Just arrived.' } as Entity;
   const cast = () => [...entities, wren, newcomer];

@@ -5,6 +5,7 @@ import {
 } from './traitRuntime';
 import { entityStatOwners } from './entityStats';
 import type { Entity, PersonaRef, PlayerStat, StatChange, Trait } from '@/types';
+import { traitRows } from '@/test/traitRows';
 
 const stat = (id: string, over: Partial<PlayerStat> = {}): PlayerStat => ({
   id, name: id, type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [],
@@ -12,7 +13,7 @@ const stat = (id: string, over: Partial<PlayerStat> = {}): PlayerStat => ({
 });
 
 const trait = (id: string, statChanges: StatChange[] = [], over: Partial<Trait> = {}): Trait => ({
-  id, name: id, statChanges, playerToggle: true, ...over,
+  id, name: id, modifiers: traitRows(statChanges), playerToggle: true, ...over,
 });
 
 // Global scope holds h. Bram (cast) owns vigor and trust; Albus (a world persona) owns stock.
@@ -94,7 +95,7 @@ describe('an entity’s own traits change its own stats', () => {
   });
 
   it('reverses its own stats when a gate cascade turns the trait off', () => {
-    const gated = trait('hardy', hardy.statChanges, { name: 'Hardy', requires: [{ all: [{ kind: 'trait', id: 'grim', owner: { kind: 'entity', id: 'bram' } }] }] });
+    const gated = trait('hardy', [], { name: 'Hardy', modifiers: hardy.modifiers, requires: [{ all: [{ kind: 'trait', id: 'grim', owner: { kind: 'entity', id: 'bram' } }] }] });
     const w: TraitWorld = { ...world(), owners: [{ ...bram, traits: [gated, boast, grim] }, albus] };
     const both = flip(flip(state(), 'bram', 'grim', true, w), 'bram', 'hardy', true, w);
     expect(own(both, 'bram', 'vigor')).toMatchObject({ max: 110, value: 55 });
@@ -180,7 +181,7 @@ describe('a player owner’s traits', () => {
     expect(on.stats[0]).toMatchObject({ max: 110, value: 53 });
     expect(own(on, 'albus', 'h')).toMatchObject({ max: 100, value: 24 });
     expect(ownerStatTraitsInForce({ ...on, ownedTraits: { albus: { chosen: ['oath'] } } }, sworn, 'albus')
-      .flatMap((t) => [...t.statChanges, ...(t.statToggles ?? [])])).toEqual([{ statId: 'h', value: 4, type: 'starting' }]);
+      .flatMap((t) => [...t.modifiers, ...(t.statToggles ?? [])])).toEqual([{ id: 'r2', kind: 'stat', statId: 'h', facet: 'value', amount: 4 }]);
 
     const off = flip(on, 'albus', 'oath', false, sworn);
     expect(off.stats[0]).toMatchObject({ max: 100, value: 50 });

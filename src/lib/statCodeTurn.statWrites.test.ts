@@ -62,7 +62,7 @@ describe('runStatCodeTurn writes to other stats', () => {
   });
 
   it('books a hub’s bound write in the target’s code delta, which a later trait switch moves from', async () => {
-    const boost: Trait = { id: 'b', name: 'Boost', statChanges: [{ statId: 'h', value: 20, type: 'max' }] };
+    const boost: Trait = { id: 'b', name: 'Boost', modifiers: [{ id: 'r0', kind: 'stat', statId: 'h', facet: 'max', amount: 20 }] };
     const out = await run([hub('stats.Health.max = 20;'), health({ value: 10 })], { ownerTraits: ownerTraits([boost], ['b']) });
     expect(find(out.stats, 'h')).toMatchObject({ max: 20, codeDelta: { max: -80 } });
     expect(out.boundsChanged).toEqual(['h']);
@@ -71,7 +71,7 @@ describe('runStatCodeTurn writes to other stats', () => {
   });
 
   it('measures a hub’s bound write after the run’s trait switches', async () => {
-    const boost: Trait = { id: 'b', name: 'Boost', statChanges: [{ statId: 'h', value: 20, type: 'max' }] };
+    const boost: Trait = { id: 'b', name: 'Boost', modifiers: [{ id: 'r0', kind: 'stat', statId: 'h', facet: 'max', amount: 20 }] };
     const out = await run([hub('traits.Boost.enabled = true; stats.Health.max = 70;'), health({ value: 10 })], { ownerTraits: ownerTraits([boost], ['b']) });
     expect(find(out.stats, 'h')).toMatchObject({ max: 70, codeDelta: { max: -50 } });
   });
@@ -96,7 +96,7 @@ describe('runStatCodeTurn writes to other stats', () => {
   });
 
   it('lands a stat’s own value write inside the max its own trait switch raised', async () => {
-    const boost: Trait = { id: 'b', name: 'Boost', statChanges: [{ statId: 'h', value: 100, type: 'max' }] };
+    const boost: Trait = { id: 'b', name: 'Boost', modifiers: [{ id: 'r0', kind: 'stat', statId: 'h', facet: 'max', amount: 100 }] };
     const out = await run([health({ scripts: boxScripts({ after: 'traits.Boost.enabled = true; self.value = 150;' }) })], { ownerTraits: ownerTraits([boost], ['b']) });
     expect(find(out.stats, 'h')).toMatchObject({ value: 150, max: 200 });
   });

@@ -16,7 +16,7 @@ const quiet: Opening = { id: 'o2', text: 'Quiet.', kind: 'action' };
 const key = (openingId: string): OpeningKey => ({ ownerId: null, openingId });
 
 const gated = (name: string, req: OpeningRequirement): Trait =>
-  ({ id: name, name, statChanges: [], requires: [{ all: [req] }] });
+  ({ id: name, name, modifiers: [], requires: [{ all: [req] }] });
 
 const world: CodeCardWorld = {
   traits: [

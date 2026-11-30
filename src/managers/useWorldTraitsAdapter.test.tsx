@@ -36,16 +36,16 @@ const WORLD: World = panelWorld({
     { id: 'g-classes', name: 'Classes', parentId: 'g-blueprints', order: 0 },
   ],
   traits: [
-    { id: 't-paladin', name: 'Paladin', statChanges: [], groupId: 'g-classes' },
-    { id: 't-tamer', name: 'Beast Tamer', statChanges: [], groupId: 'g-blueprints', order: 1 },
+    { id: 't-paladin', name: 'Paladin', modifiers: [], groupId: 'g-classes' },
+    { id: 't-tamer', name: 'Beast Tamer', modifiers: [], groupId: 'g-blueprints', order: 1 },
     // One Bench finding: a pin naming a placeholder that doesn't exist.
-    { id: 't-oath', name: 'Hollow Oath', statChanges: [], order: 2, placeholderPins: [{ placeholderId: 'gone', value: 'ash' }] },
+    { id: 't-oath', name: 'Hollow Oath', modifiers: [], order: 2, placeholderPins: [{ placeholderId: 'gone', value: 'ash' }] },
   ],
   entities: [
     {
       id: 'ash', name: 'Ash', persona: true, playerDescription: 'A wolf.', aiDescription: 'A wolf.', locations: ['harbor'],
       traitGroups: [{ id: 'g-bond', name: 'Bond', parentId: null }],
-      traits: [{ id: 't-tamed', name: 'Tamed', groupId: 'g-bond', statChanges: [] }],
+      traits: [{ id: 't-tamed', name: 'Tamed', groupId: 'g-bond', modifiers: [] }],
     },
     {
       id: 'rook', name: 'Rook', playerDescription: 'A ranger.', aiDescription: 'A ranger.', locations: ['harbor'],

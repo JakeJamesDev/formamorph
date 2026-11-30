@@ -8,17 +8,17 @@ const place = (id: string, isStarting = false): GameLocation => ({ id, name: id,
 
 // Elf and Evil block each other; the one-pick Kin category holds Elf and Orc; the crown is Always On, the veil Hidden.
 const traits: Trait[] = [
-  { id: 'elf', name: 'Elf', statChanges: [], groupId: 'kin', requires: [{ all: [{ kind: 'trait', id: 'evil', not: true }] }] },
-  { id: 'orc', name: 'Orc', statChanges: [], groupId: 'kin' },
-  { id: 'evil', name: 'Evil', statChanges: [], requires: [{ all: [{ kind: 'trait', id: 'elf', not: true }] }] },
-  { id: 'crown', name: 'Crown', statChanges: [], mode: 'alwaysOn' },
-  { id: 'veil', name: 'Veil', statChanges: [], mode: 'hidden' },
-  { id: 'pet', name: 'Pet', statChanges: [] },
+  { id: 'elf', name: 'Elf', modifiers: [], groupId: 'kin', requires: [{ all: [{ kind: 'trait', id: 'evil', not: true }] }] },
+  { id: 'orc', name: 'Orc', modifiers: [], groupId: 'kin' },
+  { id: 'evil', name: 'Evil', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 'elf', not: true }] }] },
+  { id: 'crown', name: 'Crown', modifiers: [], mode: 'alwaysOn' },
+  { id: 'veil', name: 'Veil', modifiers: [], mode: 'hidden' },
+  { id: 'pet', name: 'Pet', modifiers: [] },
 ];
 const traitGroups: TraitGroup[] = [{ id: 'kin', name: 'Kin', parentId: null, maxPicks: 1 }];
 // The knight starts at the keep and owns an oath; the rogue plays only as a persona, so never joins the cast.
-const knight = person('knight', { persona: true, locations: ['keep'], traits: [{ id: 'oath', name: 'Oath', statChanges: [] }] });
-const rogue = person('rogue', { persona: true, personaOnly: true, traits: [{ id: 'knife', name: 'Knife', statChanges: [] }] });
+const knight = person('knight', { persona: true, locations: ['keep'], traits: [{ id: 'oath', name: 'Oath', modifiers: [] }] });
+const rogue = person('rogue', { persona: true, personaOnly: true, traits: [{ id: 'knife', name: 'Knife', modifiers: [] }] });
 const npc = person('npc');
 const LIT: WorldOption = { id: 'lit', name: 'Lit', type: 'boolean', shownToPlayer: true, midGame: false, default: true };
 const SIZE: WorldOption = {
@@ -88,7 +88,7 @@ describe('checkPreset', () => {
 
   it('reads setup’s trees: a linked Blueprint trait is its owner’s, never the root’s (Q42)', () => {
     const blueprints: TraitGroup = { id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' };
-    const smite: Trait = { id: 'smite', name: 'Smite', statChanges: [], groupId: 'bp' };
+    const smite: Trait = { id: 'smite', name: 'Smite', modifiers: [], groupId: 'bp' };
     const linker = { ...knight, traitLinks: [{ id: 'l-smite', originalId: 'smite', kind: 'trait' as const, originalName: 'Smite', groupId: null }] };
     const world = { ...worldOf(), entities: [linker, rogue, npc], traits: [...traits, smite], traitGroups: [...traitGroups, blueprints] };
     const rows = [on('smite', 'knight'), on('smite'), on('smite', 'npc')];

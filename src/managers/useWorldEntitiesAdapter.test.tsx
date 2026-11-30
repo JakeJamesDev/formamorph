@@ -30,7 +30,7 @@ const WORLD: World = panelWorld({
     { id: 'e-wren', name: 'Wren', locations: ['harbor'], groupId: null, order: 1 },
     {
       id: 'e-you', name: 'Wanderer', customPersona: true, groupId: null, order: 2,
-      traits: [{ id: 't-grit', name: 'Grit', statChanges: [], groupId: null, order: 0 }],
+      traits: [{ id: 't-grit', name: 'Grit', modifiers: [], groupId: null, order: 0 }],
     },
   ],
   entityGroups: [{ id: 'g-crew', name: 'Crew', parentId: null, order: 3 }],

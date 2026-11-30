@@ -7,7 +7,7 @@ import { scoped } from '@/lib/scope';
 import type { Trait } from '@/types';
 
 const S = (name: string): GateStat => ({ name, value: 10, min: 0, max: 100 });
-const T = (id: string, name: string, groupId: string | null = null): Trait => ({ id, name, statChanges: [], groupId });
+const T = (id: string, name: string, groupId: string | null = null): Trait => ({ id, name, modifiers: [], groupId });
 
 // Six Global traits (the odd ones in Habits), five of Ash's in Bond, three of Mira's; Mira can be played.
 const globalTraits = Array.from({ length: 6 }, (_, i) => T(`w${i}`, `World Trait ${i}`, i % 2 ? 'habits' : null));

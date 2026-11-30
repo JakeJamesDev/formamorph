@@ -45,7 +45,7 @@ const WORLD: World = benchEditorWorld({
   statGroups: [{ id: 'g-body', name: 'Body', parentId: null, order: 0 }],
   stats: [stat('grit', 'Grit', { groupId: 'g-body' })],
   traitGroups: [{ id: 'g-kin', name: 'Kin', parentId: null }],
-  traits: [{ id: 'stoic', name: 'Stoic', statChanges: [], groupId: 'g-kin' }],
+  traits: [{ id: 'stoic', name: 'Stoic', modifiers: [], groupId: 'g-kin' }],
   placeholderGroups: [{ id: 'g-looks', name: 'Looks', parentId: null, order: 0 }],
   placeholders: [{ id: 'hair', name: 'Hairline', groupId: 'g-looks', values: [{ id: 'v1', text: 'braided' }] }],
   dictionaries: [{

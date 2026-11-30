@@ -30,7 +30,7 @@ const WORLD: World = panelWorld({
     { id: 'e-albus', name: 'Albus', groupId: null, order: 0, traitLinks: [linkTo('l-albus')] },
     { id: 'e-mira', name: 'Mira', groupId: null, order: 1, traitLinks: [linkTo('l-mira')] },
   ],
-  traits: [{ id: 't-paladin', name: 'Paladin', statChanges: [], groupId: 'g-blueprints', order: 0 }],
+  traits: [{ id: 't-paladin', name: 'Paladin', modifiers: [], groupId: 'g-blueprints', order: 0 }],
   traitGroups: [{ id: 'g-blueprints', name: 'Blueprints', parentId: null, order: 0, system: 'blueprints' }],
 } as Partial<World>);
 

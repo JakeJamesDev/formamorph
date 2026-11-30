@@ -23,7 +23,8 @@ export function backfillEntityStats(saved: EntityStatValues | undefined, entitie
   const base = saved ?? {};
   let out: EntityStatValues | null = null;
   for (const entity of entities) {
-    if (!entity.stats?.length) continue;
+    // The empty key is the global stats' holder, so an entity with no id holds none.
+    if (!entity.id || !entity.stats?.length) continue;
     const held = base[entity.id] ?? [];
     const next = backfillPlayerStats(held, entity.stats);
     if (next !== held || !(entity.id in base)) (out ??= { ...base })[entity.id] = next;

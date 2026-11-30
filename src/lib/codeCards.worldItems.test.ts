@@ -12,7 +12,7 @@ import type { Dictionary, Entity, GameLocation, Placeholder, Stat, Trait } from 
 
 const stat = (id: string, name: string, extra: Partial<Stat> = {}): Stat =>
   ({ id, name, type: 'number', description: '', min: 0, max: 100, value: 0, regen: 0, descriptors: [], ...extra });
-const trait = (id: string, name: string, extra: Partial<Trait> = {}): Trait => ({ id, name, statChanges: [], ...extra });
+const trait = (id: string, name: string, extra: Partial<Trait> = {}): Trait => ({ id, name, modifiers: [], ...extra });
 
 const courage = stat('courage', 'Courage');
 const stamina = stat('stamina', 'Stamina');
@@ -24,7 +24,7 @@ const brave = trait('brave', 'Brave', {
     { all: [{ kind: 'stat', id: 'courage', operator: '>=', value: 50, unit: 'raw' }, { kind: 'trait', id: 'shy', not: true }] },
     { all: [{ kind: 'playingAs', id: 'tom' }] },
   ],
-  statChanges: [{ statId: 'stamina', value: 10, type: 'max' }, { statId: 'fatigue', value: -1, type: 'regen' }],
+  modifiers: [{ id: 'r0', kind: 'stat', statId: 'stamina', facet: 'max', amount: 10 }, { id: 'r1', kind: 'stat', statId: 'fatigue', facet: 'regen', amount: -1 }],
   statToggles: [{ statId: 'fatigue', enabled: false }],
   placeholderPins: [{ placeholderId: 'mood', value: 'calm', valueId: 'calm' }],
 });
@@ -104,7 +104,7 @@ describe('trait cards', () => {
     expect(card?.rows).toEqual([
       { label: 'Mode', value: 'Optional' },
       { label: 'Requires', value: 'Courage is at least 50 and Shy is not active\nor the player is Tom' },
-      { label: 'Changes', value: 'Stamina max +10, Fatigue regen −1%, Fatigue off' },
+      { label: 'Changes', value: 'Max Stamina +10, Fatigue Regen −1%, Fatigue off' },
     ]);
     expect(card?.signature.scope).toBe('global');
     expect(card?.description).toBe('Faces danger without flinching.');

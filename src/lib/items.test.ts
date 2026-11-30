@@ -147,7 +147,7 @@ describe('wholeCount', () => {
 
 describe('itemTraitOptions', () => {
   it('lists each owner trait once under its owner and leaves out Automatic traits', () => {
-    const t = (id: string, mode?: 'alwaysOn' | 'hidden') => ({ id, name: id, statChanges: [], ...(mode && { mode }) });
+    const t = (id: string, mode?: 'alwaysOn' | 'hidden') => ({ id, name: id, modifiers: [], ...(mode && { mode }) });
     const options = itemTraitOptions([
       { id: 'bram', name: 'Bram', traits: [t('brave'), t('fated', 'alwaysOn'), t('veiled', 'hidden')] },
       { id: 'mira', name: 'Mira', traits: [t('brave'), t('sly')] },

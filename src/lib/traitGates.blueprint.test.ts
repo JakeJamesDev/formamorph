@@ -10,7 +10,7 @@ import {
 // Blueprints holds the trait Bold, the group Virtues and the stat Courage. Brave, the group Combat and the stat
 // Gold are global. Mira and Wren link Bold; Mira holds Courage.
 const stat = (name: string): GateStat => ({ name, value: 5, min: 0, max: 10 });
-const T = (id: string, name: string, extra: Partial<Trait> = {}): Trait => ({ id, name, statChanges: [], ...extra });
+const T = (id: string, name: string, extra: Partial<Trait> = {}): Trait => ({ id, name, modifiers: [], ...extra });
 const groups: TraitGroup[] = [
   { id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' },
   { id: 'virtues', name: 'Virtues', parentId: 'bp' },

@@ -51,7 +51,7 @@ describe('gateLine', () => {
 });
 
 describe('gateLine from real Conditions', () => {
-  const T = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], ...extra });
+  const T = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
   const not = (req: TraitRequirement): TraitRequirement => ({ ...req, not: true }) as TraitRequirement;
   const trait = (id: string, extra: Partial<TraitRequirement> = {}) => ({ kind: 'trait', id, ...extra }) as TraitRequirement;
   const wolf: GateOwner = { id: 'wolf', name: 'Ash', groups: [], traits: [T('Tamed')] };

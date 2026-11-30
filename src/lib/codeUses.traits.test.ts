@@ -10,8 +10,8 @@ const script = (id: string, code: string): Script => ({ id, timing: 'after', cod
 // Brave reads Health; Kin is a Blueprint group whose Howl Bram links, his link overriding Howl's scripts.
 const kin: TraitGroup = { id: 'kin', name: 'Kin', parentId: 'bp' };
 const blueprints: TraitGroup = { id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' };
-const brave: Trait = { id: 'brave', name: 'Brave', statChanges: [], scripts: [script('b1', 'const x = 1;\nstats.Health.value = 2;')] };
-const howl: Trait = { id: 'howl', name: 'Howl', statChanges: [], groupId: 'kin', scripts: [script('h1', 'traits.Brave.enabled = true;')] };
+const brave: Trait = { id: 'brave', name: 'Brave', modifiers: [], scripts: [script('b1', 'const x = 1;\nstats.Health.value = 2;')] };
+const howl: Trait = { id: 'howl', name: 'Howl', modifiers: [], groupId: 'kin', scripts: [script('h1', 'traits.Brave.enabled = true;')] };
 const bram: Entity = {
   id: 'bram', name: 'Bram',
   traitLinks: [{

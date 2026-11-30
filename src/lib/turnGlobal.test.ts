@@ -75,7 +75,7 @@ describe('turn in a user Tool', () => {
 });
 
 describe('turn in a switch run inside a turn', () => {
-  const brave: Trait = { id: 'brave', name: 'Brave', statChanges: [], scripts: [{ id: 'sw', timing: 'switch', code: READ }] };
+  const brave: Trait = { id: 'brave', name: 'Brave', modifiers: [], scripts: [{ id: 'sw', timing: 'switch', code: READ }] };
   const stat = (over: Partial<PlayerStat>): PlayerStat => ({
     ...counter, baseMin: -1, baseMax: 999999, baseRegen: 0, aiMaxDelta: 0, ...over, value: over.value ?? -1,
   });

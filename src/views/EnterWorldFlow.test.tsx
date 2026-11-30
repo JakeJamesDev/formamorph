@@ -42,8 +42,8 @@ const world = (avatar = false): StoredWorldRecord => ({
     worldOverview: { name: 'Entry World', description: '', author: '', systemPrompt: '', tags: [], ...(avatar ? { legacyVrmFallback: { kind: 'default' } } : {}) },
     stats: [], entities: [], statUpdates: [],
     traits: [
-      { id: 'default', name: 'Default trait', isDefault: true, statChanges: [] },
-      { id: 'extra', name: 'Extra trait', groupId: 'group', statChanges: [] },
+      { id: 'default', name: 'Default trait', isDefault: true, modifiers: [] },
+      { id: 'extra', name: 'Extra trait', groupId: 'group', modifiers: [] },
     ],
     traitGroups: [{ id: 'group', name: 'Other traits' }],
     locations: [
@@ -310,8 +310,8 @@ describe('the retained entry draft', () => {
       data: {
         id: 'wolf', name: 'Wolf',
         traits: [
-          { id: 'loyal', name: 'Loyal', isDefault: true, statChanges: [] },
-          { id: 'oath', name: 'Oath', statChanges: [], requires: [{ all: [{ kind: 'trait', id: 'elsewhere', name: 'Extra trait' }] }] },
+          { id: 'loyal', name: 'Loyal', isDefault: true, modifiers: [] },
+          { id: 'oath', name: 'Oath', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 'elsewhere', name: 'Extra trait' }] }] },
         ],
       },
     });
@@ -416,8 +416,8 @@ describe('the retained entry draft', () => {
   it('replaces and click-again clears traits in an exclusive category', async () => {
     const w = world();
     w.data.traits = [
-      { id: 'first', name: 'First path', groupId: 'group', statChanges: [] },
-      { id: 'second', name: 'Second path', groupId: 'group', statChanges: [] },
+      { id: 'first', name: 'First path', groupId: 'group', modifiers: [] },
+      { id: 'second', name: 'Second path', groupId: 'group', modifiers: [] },
     ];
     w.data.traitGroups = [{ id: 'group', name: 'Paths', parentId: null, maxPicks: 1 }];
     await WorldStorageService.storeWorld(w);
@@ -558,7 +558,7 @@ describe('the persona at world entry', () => {
     const record = world();
     record.data.entities = [{
       id: 'you', name: 'Wanderer', playerDescription: 'A newcomer.', aiDescription: '', aiSummary: '', customPersona: true,
-      traits: [{ id: 'curious', name: 'Curious', statChanges: [] }],
+      traits: [{ id: 'curious', name: 'Curious', modifiers: [] }],
     }];
     await WorldStorageService.storeWorld(record);
     const onStartGame = vi.fn();
@@ -813,8 +813,8 @@ describe("an entity's owned traits at world entry", () => {
     record.data.entities = [{
       id: 'wolf', name: 'Grey Wolf', playerDescription: 'A wolf at the gate.', aiDescription: '', aiSummary: '',
       traits: [
-        { id: 'tamed', name: 'Tamed', isDefault: true, statChanges: [] },
-        { id: 'wild', name: 'Wild', statChanges: [] },
+        { id: 'tamed', name: 'Tamed', isDefault: true, modifiers: [] },
+        { id: 'wild', name: 'Wild', modifiers: [] },
       ],
     }];
     await WorldStorageService.storeWorld(record);
@@ -849,7 +849,7 @@ describe("an entity's owned traits at world entry", () => {
     record.data.stats = [{ id: 'str', name: 'Strength', type: 'number', description: '', min: 0, max: 20, value: 4, regen: 0, descriptors: [] }];
     record.data.traits = [
       { id: 'bodybuilder', name: 'Bodybuilder', groupId: 'group', statChanges: [{ statId: 'str', type: 'starting', value: 3 }] },
-      { id: 'carry', name: 'Carry Capacity', groupId: 'group', statChanges: [], requires: [{ all: [{ kind: 'stat', id: 'str', operator: '>=', value: 7, unit: 'raw' }] }] },
+      { id: 'carry', name: 'Carry Capacity', groupId: 'group', modifiers: [], requires: [{ all: [{ kind: 'stat', id: 'str', operator: '>=', value: 7, unit: 'raw' }] }] },
     ];
     await WorldStorageService.storeWorld(record);
     renderEnterWorld({ onStartGame: vi.fn() });
@@ -868,7 +868,7 @@ describe("an entity's owned traits at world entry", () => {
     record.data.entities = [
       {
         id: 'ash', name: 'Ash', playerDescription: '', aiDescription: '', aiSummary: '', persona: true,
-        traits: [{ id: 'guard', name: 'Royal Guard', statChanges: [], requires: [{ all: [{ kind: 'playingAs', id: 'ash' }] }] }],
+        traits: [{ id: 'guard', name: 'Royal Guard', modifiers: [], requires: [{ all: [{ kind: 'playingAs', id: 'ash' }] }] }],
       },
       { id: 'bob', name: 'Bob', playerDescription: '', aiDescription: '', aiSummary: '', persona: true },
     ];
@@ -914,7 +914,7 @@ describe('a Preset Option at world entry', () => {
     // The torch needs the lanterns lit.
     record.data.traits = [
       ...record.data.traits,
-      { id: 'torch', name: 'Torch', statChanges: [], requires: [{ all: [{ kind: 'option', id: 'lit' }] }] },
+      { id: 'torch', name: 'Torch', modifiers: [], requires: [{ all: [{ kind: 'option', id: 'lit' }] }] },
     ];
     await WorldStorageService.storeWorld(record);
   });
@@ -960,7 +960,7 @@ describe('a default trait gated on a World Option', () => {
     Object.assign(record.data, { options });
     record.data.traits = [
       ...record.data.traits,
-      { id: 'torch', name: 'Torch', isDefault: true, statChanges: [], requires: [{ all: [{ kind: 'option', id: 'lit' }] }] },
+      { id: 'torch', name: 'Torch', isDefault: true, modifiers: [], requires: [{ all: [{ kind: 'option', id: 'lit' }] }] },
     ];
     await WorldStorageService.storeWorld(record);
   });
@@ -996,16 +996,16 @@ describe('a Preset with trait rows at world entry', () => {
     // The wolf is Persona-Only and not played, so it is out of the cast.
     const wolf = {
       id: 'wolf', name: 'Wolf', playerDescription: '', aiDescription: '', aiSummary: '', persona: true, personaOnly: true,
-      traits: [{ id: 'feral', name: 'Feral', statChanges: [] }],
+      traits: [{ id: 'feral', name: 'Feral', modifiers: [] }],
     };
     Object.assign(record.data, { options, entities: [wolf] });
     // Elf blocks Evil, so by hand the player must swap Elf for Orc first.
     record.data.traitGroups = [...(record.data.traitGroups ?? []), { id: 'race', name: 'Race', minPicks: 1, maxPicks: 1 }];
     record.data.traits = [
       ...record.data.traits,
-      { id: 'elf', name: 'Elf', groupId: 'race', isDefault: true, statChanges: [] },
-      { id: 'orc', name: 'Orc', groupId: 'race', statChanges: [] },
-      { id: 'evil', name: 'Evil', groupId: 'group', statChanges: [], requires: [{ all: [{ kind: 'trait', id: 'elf', not: true }] }] },
+      { id: 'elf', name: 'Elf', groupId: 'race', isDefault: true, modifiers: [] },
+      { id: 'orc', name: 'Orc', groupId: 'race', modifiers: [] },
+      { id: 'evil', name: 'Evil', groupId: 'group', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 'elf', not: true }] }] },
     ];
     await WorldStorageService.storeWorld(record);
   });
@@ -1052,13 +1052,13 @@ describe('a Preset over placeholder names and a linked Blueprint trait at world 
     // The hound owns Howl and links Smite from Blueprints; the stalker is a world persona.
     const hound = {
       id: 'hound', name: tokenOf('ph-kin'), ...person,
-      traits: [{ id: 'howl', name: `${tokenOf('ph-kin')} Howl`, statChanges: [] }],
+      traits: [{ id: 'howl', name: `${tokenOf('ph-kin')} Howl`, modifiers: [] }],
       traitLinks: [{ id: 'l-smite', originalId: 'smite', kind: 'trait' as const, originalName: 'Smite', groupId: null }],
     };
     const stalker = { id: 'stalker', name: `${tokenOf('ph-kin')} Stalker`, ...person, persona: true };
     Object.assign(record.data, { options, entities: [hound, stalker], placeholders: [kin, place] });
     record.data.traitGroups = [...(record.data.traitGroups ?? []), { id: 'bp', name: 'Blueprints', system: 'blueprints' }];
-    record.data.traits = [...record.data.traits, { id: 'smite', name: 'Smite', groupId: 'bp', statChanges: [] }];
+    record.data.traits = [...record.data.traits, { id: 'smite', name: 'Smite', groupId: 'bp', modifiers: [] }];
     record.data.locations = [...record.data.locations, { id: 'den', name: tokenOf('ph-place'), isStarting: true }];
     await WorldStorageService.storeWorld(record);
   });
@@ -1144,7 +1144,7 @@ describe('a Preset with persona and location rows at world entry', () => {
     // The keeper starts on the hill, so the location row must win over the persona's own start.
     const keeper = {
       id: 'keeper', name: 'Harbor Keeper', playerDescription: '', aiDescription: '', aiSummary: '', persona: true, locations: ['hill'],
-      traits: [{ id: 'lantern', name: 'Lantern', statChanges: [] }],
+      traits: [{ id: 'lantern', name: 'Lantern', modifiers: [] }],
     };
     Object.assign(record.data, { options, entities: [keeper] });
     await WorldStorageService.storeWorld(record);

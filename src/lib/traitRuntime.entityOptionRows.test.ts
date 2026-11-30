@@ -4,6 +4,7 @@ import { activeStatEnabled } from './traitEffects';
 import { openingFold, type OpeningFoldWorld } from './openingState';
 import { backfillEntityStats } from './entityStats';
 import type { ChoiceWorldOption, Entity, OptionStatChange, OptionStatToggle, PlayerStat, Stat, StatChange, StatGroup, StatLink, Trait } from '@/types';
+import { traitRows } from '@/test/traitRows';
 
 /** Option rows with an owner move that one entity's own stats (Q6, Q10, Q19–Q20). */
 
@@ -12,7 +13,7 @@ const stat = (id: string, over: Partial<Stat> = {}): Stat =>
 const playerStat = (s: Stat, over: Partial<PlayerStat> = {}): PlayerStat => ({
   ...s, value: s.value ?? 0, baseMin: s.min, baseMax: s.max, baseRegen: s.regen ?? 0, aiMaxDelta: 0, ...over,
 });
-const trait = (id: string, statChanges: StatChange[] = [], over: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges, playerToggle: true, ...over });
+const trait = (id: string, statChanges: StatChange[] = [], over: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: traitRows(statChanges), playerToggle: true, ...over });
 
 // Howl is a stat Blueprint; the Dragon and the Wolf both link it. Each also owns a Health of its own.
 const blueprints: StatGroup = { id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' };

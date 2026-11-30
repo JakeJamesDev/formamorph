@@ -143,7 +143,7 @@ describe('an entity and a location the resolver turns off', () => {
 
 // Ghost carries a default-on trait that pins Mood, and an After script reads who and where the play has.
 const moodPin: Placeholder = { id: 'mood', name: 'Mood', values: phValues(['calm', 'fierce']) };
-const ghostWithPin: Entity = { ...ghost, traits: [{ id: 't-ghost', name: 'Eerie', statChanges: [], placeholderPins: [{ placeholderId: 'mood', value: 'fierce' }] }] };
+const ghostWithPin: Entity = { ...ghost, traits: [{ id: 't-ghost', name: 'Eerie', modifiers: [], placeholderPins: [{ placeholderId: 'mood', value: 'fierce' }] }] };
 const seenStat = (id: string, name: string): PlayerStat =>
   ({ id, name, type: 'number', description: '', min: 0, max: 10, value: 0, regen: 0, descriptors: [] });
 const readers: World = {

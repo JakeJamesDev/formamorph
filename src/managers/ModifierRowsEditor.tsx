@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Trash2 } from 'lucide-react';
 import { useGameData } from '@/contexts/GameDataContext';
 import { Button } from '@/components/ui/button';
@@ -14,6 +15,8 @@ const FIELD = 'modifiers';
 
 const REMOVE_LABEL = { stat: 'Remove Stat', trait: 'Remove Trait', effect: 'Remove Effect' } as const;
 
+const ALL_KINDS: readonly ModifierRow['kind'][] = ['stat', 'trait', 'effect'];
+
 /** A new row of `kind`, before its source adds its own fields. */
 const blankRow = (kind: ModifierRow['kind'], effectId: string): ModifierRow => {
   const id = randomUUID();
@@ -23,12 +26,15 @@ const blankRow = (kind: ModifierRow['kind'], effectId: string): ModifierRow => {
 };
 
 /** One list of Modifier rows: stat changes, traits and Apply Effects, each with its fields. `once` shows the duration
- *  of rows that act once; `adopt` gives a new row its source's own fields. Items and traits share it. */
-export function ModifierRowsEditor<T extends ModifierRow>({ rows, onChange, once, adopt }: {
+ *  of rows that act once; `adopt` gives a new row its source's own fields; `kinds` are the rows the list offers.
+ *  `statPicker` replaces a stat row's stat Select. Items and traits share it. */
+export function ModifierRowsEditor<T extends ModifierRow>({ rows, onChange, once, adopt, kinds = ALL_KINDS, statPicker }: {
   rows: readonly T[];
   onChange: (rows: T[]) => void;
   once: boolean;
   adopt: (row: ModifierRow) => T;
+  kinds?: readonly ModifierRow['kind'][];
+  statPicker?: (row: T & StatModifierRow, onPick: (row: T & StatModifierRow) => void, frame: ReturnType<typeof fieldFrame>) => ReactNode;
 }) {
   const { effects, effectGroups, placeholders } = useGameData();
   const listed = effectsInTabOrder(effectGroups, effects);
@@ -52,7 +58,9 @@ export function ModifierRowsEditor<T extends ModifierRow>({ rows, onChange, once
   );
   const statRow = (row: T & StatModifierRow, index: number) => (
     <>
-      <StatSelect statId={row.statId} onChange={(statId) => update(index, { ...row, statId })} frame={fieldFrame(FIELD, row.id, 'statId')} />
+      {statPicker
+        ? statPicker(row, (next) => update(index, next), fieldFrame(FIELD, row.id, 'statId'))
+        : <StatSelect statId={row.statId} onChange={(statId) => update(index, { ...row, statId })} frame={fieldFrame(FIELD, row.id, 'statId')} />}
       <FacetSelect facet={row.facet} onChange={(facet) => update(index, { ...row, facet })} frame={fieldFrame(FIELD, row.id, 'facet')} />
       <AmountInput amount={row.amount} onChange={(amount) => update(index, { ...row, amount })} frame={fieldFrame(FIELD, row.id, 'amount')} />
       {plainDuration(row, index)}
@@ -103,9 +111,9 @@ export function ModifierRowsEditor<T extends ModifierRow>({ rows, onChange, once
         </div>
       ))}
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" onClick={() => add('stat')}>Add Stat</Button>
-        <Button size="sm" onClick={() => add('trait')}>Add Trait</Button>
-        <Button size="sm" onClick={() => add('effect')} disabled={!effects.length}>Add Effect</Button>
+        {kinds.includes('stat') && <Button size="sm" onClick={() => add('stat')}>Add Stat</Button>}
+        {kinds.includes('trait') && <Button size="sm" onClick={() => add('trait')}>Add Trait</Button>}
+        {kinds.includes('effect') && <Button size="sm" onClick={() => add('effect')} disabled={!effects.length}>Add Effect</Button>}
       </div>
     </div>
   );

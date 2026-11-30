@@ -6,7 +6,7 @@ import { activeOf, gateTreeOf } from './traitGates';
 import { traitForceScope, traitGateInput, type TraitForceState, type TraitWorld } from './traitRuntime';
 import { statScope } from './statOwners';
 
-const trait = (id: string, over: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], ...over });
+const trait = (id: string, over: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...over });
 const stat = (id: string, value = 50): PlayerStat => ({
   id, name: id, type: 'number', description: '', min: 0, max: 100, value, regen: 0, descriptors: [],
 });
@@ -16,7 +16,7 @@ const stat = (id: string, value = 50): PlayerStat => ({
 const brave = trait('brave');
 // Paladin moves a global stat, yet stays in Albus's part.
 const albus: Entity = {
-  id: 'albus', name: 'Albus', persona: true, traits: [trait('paladin', { statChanges: [{ statId: 'destruction', value: 5, type: 'max' }] })],
+  id: 'albus', name: 'Albus', persona: true, traits: [trait('paladin', { modifiers: [{ id: 'r0', kind: 'stat', statId: 'destruction', facet: 'max', amount: 5 }] })],
 } as Entity;
 const bram: Entity = { id: 'bram', name: 'Bram', traits: [trait('hardy')] } as Entity;
 const mira: Entity = { id: 'mira', name: 'Mira', customPersona: true, traits: [trait('quiet')] } as Entity;

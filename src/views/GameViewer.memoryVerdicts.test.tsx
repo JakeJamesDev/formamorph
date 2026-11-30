@@ -188,7 +188,7 @@ describe('memory verdicts in play', () => {
   });
 
   it('lands a switch run’s verdict at once, and its edit of a Custom line before the first turn', async () => {
-    const brave = { id: 'brave', name: 'Brave', statChanges: [], playerToggle: true };
+    const brave = { id: 'brave', name: 'Brave', modifiers: [], playerToggle: true };
     const switched: Script = { id: 'sw', timing: 'switch', code: 'const m = memories[0]; if (m.custom) m.edit("The bridge is fixed."); else m.forget();' };
     renderGameViewer({ ...world([switched]), traits: [brave] }, { inGameplay: <Probe /> });
     await screen.findByPlaceholderText(/Type your action/);

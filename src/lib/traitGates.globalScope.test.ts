@@ -7,7 +7,7 @@ import { scoped, type OwnerId } from './scope';
 // The root offers Brave; Blueprints holds Paladin. Albus (a world persona) links Paladin, Mira (cast) links it
 // too, and Wren is the Custom Persona entity. Every gated trait below names its target with Same Owner unless
 // the case says otherwise.
-const T = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], ...extra });
+const T = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
 const trait = (id: string, owner?: RequirementOwner): TraitRequirement =>
   ({ kind: 'trait', id, ...(owner ? { owner } : {}) });
 const needs = (...reqs: TraitRequirement[]) => [{ all: reqs }];

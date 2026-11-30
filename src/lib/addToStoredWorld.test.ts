@@ -93,10 +93,10 @@ describe('addCopyToStoredWorld', () => {
   });
 
   it("binds the copy's owned trait requirements to the world, and a second copy's owned ids are its own", async () => {
-    await storeWorld({ traits: [{ id: 'n-paladin', name: 'Paladin', statChanges: [] }] });
+    await storeWorld({ traits: [{ id: 'n-paladin', name: 'Paladin', modifiers: [] }] });
     const content: Entity = {
       id: 'lib-content', name: 'Ash',
-      traits: [{ id: 't-oath', name: 'Oath', statChanges: [], requires: [{ all: [{ kind: 'trait', id: 'w-paladin', name: 'Paladin' }] }] }],
+      traits: [{ id: 't-oath', name: 'Oath', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 'w-paladin', name: 'Paladin' }] }] }],
     };
 
     await addCopyToStoredWorld('w-1', content, source, empty);

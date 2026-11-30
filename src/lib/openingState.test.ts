@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { bodyFixture } from '@/test/bodyFixture';
 import { openingFold, openingStateOf, type OpeningFoldWorld } from './openingState';
 import type { Body, Entity, GameLocation, Item, Placement, Stat, StatChange, Trait, WorldOption } from '@/types';
+import { traitRows } from '@/test/traitRows';
 
 const stat = (id: string, value: number, over: Partial<Stat> = {}): Stat => ({
   id, name: id, type: 'number', description: '', min: 0, max: 100, value, regen: 0, descriptors: [], ...over,
 });
 const trait = (id: string, statChanges: StatChange[] = [], over: Partial<Trait> = {}): Trait => ({
-  id, name: id, statChanges, playerToggle: true, ...over,
+  id, name: id, modifiers: traitRows(statChanges), playerToggle: true, ...over,
 });
 
 // Giant raises the HP cap before Tough adds to it, so authored order decides whether the clamp bites.

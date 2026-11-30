@@ -760,7 +760,7 @@ describe('migrateWorld', () => {
   it("copies a trait's legacy description to both player and AI keys", () => {
     const out = migrateWorld({
       worldOverview: { name: 'W' },
-      traits: [{ id: 't', name: 'Brave', description: 'Fearless.', statChanges: [] }],
+      traits: [{ id: 't', name: 'Brave', description: 'Fearless.', modifiers: [] }],
     }) as unknown as {
       traits?: { playerDescription?: string; aiDescription?: string; description?: string }[];
     };
@@ -1268,14 +1268,14 @@ describe('migrateWorld — flat requirements to rows', () => {
   const raw = () => ({
     version: APP_VERSION,
     traits: [
-      { id: 'paladin', name: 'Paladin', statChanges: [], groupId: 'bp' },
-      { id: 'smite', name: 'Smite', statChanges: [], groupId: 'bp', requires: [paladin, orders] },
-      { id: 'brave', name: 'Brave', statChanges: [] },
+      { id: 'paladin', name: 'Paladin', modifiers: [], groupId: 'bp' },
+      { id: 'smite', name: 'Smite', modifiers: [], groupId: 'bp', requires: [paladin, orders] },
+      { id: 'brave', name: 'Brave', modifiers: [] },
     ],
     traitGroups: [{ id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
     entities: [{
       id: 'mira', name: 'Mira',
-      traits: [{ id: 'vow', name: 'Vow', statChanges: [], requires: [persona] }],
+      traits: [{ id: 'vow', name: 'Vow', modifiers: [], requires: [persona] }],
       traitLinks: [{
         id: 'l', originalId: 'smite', kind: 'trait', originalName: 'Smite', groupId: null,
         overrides: { smite: { requires: { value: [persona], blueprint: [paladin, orders] }, isDefault: { value: true, blueprint: false } } },
@@ -1304,12 +1304,12 @@ describe('migrateWorld — flat requirements to rows', () => {
     expect(twice.traits).toEqual(once.traits);
     expect(twice.entities).toEqual(once.entities);
     const rows = [{ all: [paladin, ownedOrders] }, { all: [persona] }];
-    expect(migrateWorld({ version: APP_VERSION, traits: [{ id: 't', name: 'T', statChanges: [], requires: rows }] }).traits[0].requires).toEqual(rows);
+    expect(migrateWorld({ version: APP_VERSION, traits: [{ id: 't', name: 'T', modifiers: [], requires: rows }] }).traits[0].requires).toEqual(rows);
   });
 
   it('drops an empty row, which could only come from a hand-edited file', () => {
     const requires = [{ all: [] }, { all: [persona] }];
-    expect(migrateWorld({ version: APP_VERSION, traits: [{ id: 't', name: 'T', statChanges: [], requires }] }).traits[0].requires)
+    expect(migrateWorld({ version: APP_VERSION, traits: [{ id: 't', name: 'T', modifiers: [], requires }] }).traits[0].requires)
       .toEqual([{ all: [persona] }]);
   });
 });
@@ -1325,13 +1325,13 @@ describe('migrateWorld — requirement bearer key to owner', () => {
   const raw = () => ({
     version: APP_VERSION,
     traits: [
-      { id: 'smite', name: 'Smite', statChanges: [], groupId: 'bp', requires: [{ all: [onMira, persona] }, { all: [onYou] }] },
-      { id: 'flat', name: 'Flat', statChanges: [], requires: [onYou] },
+      { id: 'smite', name: 'Smite', modifiers: [], groupId: 'bp', requires: [{ all: [onMira, persona] }, { all: [onYou] }] },
+      { id: 'flat', name: 'Flat', modifiers: [], requires: [onYou] },
     ],
     traitGroups: [{ id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
     entities: [{
       id: 'mira', name: 'Mira',
-      traits: [{ id: 'vow', name: 'Vow', statChanges: [], requires: [{ all: [onMira] }] }, { id: 'brave', name: 'Brave', statChanges: [] }],
+      traits: [{ id: 'vow', name: 'Vow', modifiers: [], requires: [{ all: [onMira] }] }, { id: 'brave', name: 'Brave', modifiers: [] }],
       traitLinks: [{
         id: 'l', originalId: 'smite', kind: 'trait', originalName: 'Smite', groupId: null,
         overrides: { smite: { requires: { value: [{ all: [onYou] }], blueprint: [{ all: [onMira, persona] }] } } },
@@ -1357,7 +1357,7 @@ describe('migrateWorld — requirement bearer key to owner', () => {
 
   it('keeps `owner` where a hand-edited file carries both keys', () => {
     const both = { kind: 'trait', id: 'brave', owner: { kind: 'you' }, bearer: mira };
-    const world = migrateWorld({ version: APP_VERSION, traits: [{ id: 't', name: 'T', statChanges: [], requires: [{ all: [both] }] }] });
+    const world = migrateWorld({ version: APP_VERSION, traits: [{ id: 't', name: 'T', modifiers: [], requires: [{ all: [both] }] }] });
     expect(world.traits[0].requires).toEqual([{ all: [{ kind: 'trait', id: 'brave', owner: { kind: 'you' } }] }]);
   });
 
@@ -1365,8 +1365,8 @@ describe('migrateWorld — requirement bearer key to owner', () => {
     // Brave is a root trait, so no one owns it: the stored owner goes and Not Brave reads the global pick.
     const notOnMira = { ...onMira, not: true };
     const world = migrateWorld({ version: APP_VERSION, traits: [
-      { id: 'brave', name: 'Brave', statChanges: [] },
-      { id: 'smite', name: 'Smite', statChanges: [], requires: [{ all: [notOnMira] }] },
+      { id: 'brave', name: 'Brave', modifiers: [] },
+      { id: 'smite', name: 'Smite', modifiers: [], requires: [{ all: [notOnMira] }] },
     ], entities: [{ id: 'mira', name: 'Mira' }] });
     expect(world.traits[1].requires).toEqual([{ all: [{ kind: 'trait', id: 'brave', not: true }] }]);
     const input = worldGateInput({ traits: world.traits, groups: [], entities: world.entities }, { source: 'none' }, ['brave']);
@@ -1384,7 +1384,7 @@ describe('migrateWorld — global scope (Q5, Q19)', () => {
   const grit = { kind: 'stat', id: 'grit', operator: '>=', value: 5, unit: 'raw' };
   const vow = { kind: 'trait', id: 'vow' };
   const row = (...all: object[]) => [{ all }];
-  const rows = (id: string) => ({ id, name: id, statChanges: [] });
+  const rows = (id: string) => ({ id, name: id, modifiers: [] });
   // Brave, Cave and Rage are global; Mira owns Vow and her own Grit; Grit is also a world stat.
   const raw = () => ({
     version: APP_VERSION,
@@ -1392,7 +1392,7 @@ describe('migrateWorld — global scope (Q5, Q19)', () => {
     statGroups: [{ id: 'sbp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
     traitGroups: [{ id: 'cave', name: 'Cave', parentId: null }, { id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
     traits: [
-      { ...rows('brave'), groupId: 'cave', statChanges: [{ statId: 'rage', value: 1, target: 'player' }, { statId: 'rage', value: 2 }],
+      { ...rows('brave'), groupId: 'cave', statChanges: [{ statId: 'rage', value: 1, type: 'max', target: 'player' }, { statId: 'rage', value: 2, type: 'max' }],
         statToggles: [{ statId: 'rage', enabled: true, target: 'player' }] },
       { ...rows('smite'), groupId: 'bp' },
       { ...rows('gate'), requires: row(onMira(brave), onYou(cave), onMira(rage), onYou(rage), onMira(grit), onYou(vow)) },
@@ -1402,13 +1402,13 @@ describe('migrateWorld — global scope (Q5, Q19)', () => {
       stats: [{ id: 'grit', name: 'Grit' }],
       images: [{ data: 'a', requires: row(onMira(brave)) }],
       traits: [
-        { ...rows('vow'), statChanges: [{ statId: 'grit', value: 1, target: 'player' }], requires: row(onMira(brave), onMira(vow)) },
+        { ...rows('vow'), statChanges: [{ statId: 'grit', value: 1, type: 'starting', target: 'player' }], requires: row(onMira(brave), onMira(vow)) },
       ],
       traitLinks: [{
         id: 'l', originalId: 'smite', kind: 'trait', originalName: 'Smite', groupId: null,
         overrides: { smite: {
           requires: { value: row(onMira(brave), onMira({ kind: 'trait', id: 'smite' })), blueprint: row(onMira(brave)) },
-          statChanges: { value: [{ statId: 'rage', value: 3, target: 'player' }], blueprint: [{ statId: 'rage', value: 3, target: 'player' }] },
+          statChanges: { value: [{ statId: 'rage', value: 3, type: 'regen', target: 'player' }], blueprint: [{ statId: 'rage', value: 3, type: 'regen', target: 'player' }] },
         } },
       }],
     }],
@@ -1416,12 +1416,15 @@ describe('migrateWorld — global scope (Q5, Q19)', () => {
 
   it('loads a `player` row target as `global` on world traits, owned traits and link overrides', () => {
     const world = migrateWorld(raw());
-    expect(world.traits[0].statChanges).toEqual([{ statId: 'rage', value: 1, target: 'global' }, { statId: 'rage', value: 2 }]);
+    expect(world.traits[0].modifiers).toEqual([
+      { id: 'brave:0', kind: 'stat', statId: 'rage', facet: 'max', amount: 1, target: 'global' },
+      { id: 'brave:1', kind: 'stat', statId: 'rage', facet: 'max', amount: 2 },
+    ]);
     expect(world.traits[0].statToggles).toEqual([{ statId: 'rage', enabled: true, target: 'global' }]);
     const [mira2] = world.entities;
-    expect(mira2.traits![0].statChanges[0].target).toBe('global');
-    expect(mira2.traitLinks![0].overrides!.smite.statChanges)
-      .toEqual({ value: [{ statId: 'rage', value: 3, target: 'global' }], blueprint: [{ statId: 'rage', value: 3, target: 'global' }] });
+    expect(mira2.traits![0].modifiers[0].target).toBe('global');
+    const linkRow = { id: 'smite:0', kind: 'stat', statId: 'rage', facet: 'regen', amount: 3, target: 'global' };
+    expect(mira2.traitLinks![0].overrides!.smite.modifiers).toEqual({ value: [linkRow], blueprint: [linkRow] });
     expect(JSON.stringify(world)).not.toContain('"player"');
   });
 
@@ -1452,8 +1455,8 @@ describe('migrateWorld — global scope (Q5, Q19)', () => {
   });
 
   it('reads a world that already says `global` as it is', () => {
-    const world = migrateWorld({ version: APP_VERSION, traits: [{ ...rows('t'), statChanges: [{ statId: 'rage', value: 1, target: 'global' }] }] });
-    expect(world.traits[0].statChanges).toEqual([{ statId: 'rage', value: 1, target: 'global' }]);
+    const world = migrateWorld({ version: APP_VERSION, traits: [{ ...rows('t'), statChanges: [{ statId: 'rage', value: 1, type: 'min', target: 'global' }] }] });
+    expect(world.traits[0].modifiers).toEqual([{ id: 't:0', kind: 'stat', statId: 'rage', facet: 'min', amount: 1, target: 'global' }]);
   });
 });
 
@@ -1464,9 +1467,9 @@ describe('migrateWorld — links only into Blueprints', () => {
   const raw = () => ({
     version: APP_VERSION,
     traits: [
-      { id: 'paladin', name: 'Paladin', statChanges: [], groupId: 'classes' },
-      { id: 'brave', name: 'Brave', statChanges: [], groupId: null },
-      { id: 'guard', name: 'Guard', statChanges: [], groupId: 'faction' },
+      { id: 'paladin', name: 'Paladin', modifiers: [], groupId: 'classes' },
+      { id: 'brave', name: 'Brave', modifiers: [], groupId: null },
+      { id: 'guard', name: 'Guard', modifiers: [], groupId: 'faction' },
     ],
     traitGroups: [
       { id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' },

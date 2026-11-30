@@ -30,14 +30,14 @@ const WORLD: World = panelWorld({
       id: 'ash', name: 'Ash', persona: true, playerDescription: 'A wolf.', aiDescription: 'A wolf.', locations: ['harbor'],
       traitGroups: [{ id: 'g-bond', name: 'Bond', parentId: null, maxPicks: 2 }],
       traits: [
-        { id: 't-tamed', name: 'Tamed', groupId: 'g-bond', statChanges: [] },
-        { id: 't-wild', name: 'Wild', groupId: 'g-bond', statChanges: [], requires: [{ all: [{ kind: 'trait', id: 't-paladin' }] }] },
+        { id: 't-tamed', name: 'Tamed', groupId: 'g-bond', modifiers: [] },
+        { id: 't-wild', name: 'Wild', groupId: 'g-bond', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 't-paladin' }] }] },
       ],
     },
   ],
   traits: [
-    { id: 't-paladin', name: 'Paladin', statChanges: [] },
-    { id: 't-tamer', name: 'Beast Tamer', statChanges: [] },
+    { id: 't-paladin', name: 'Paladin', modifiers: [] },
+    { id: 't-tamer', name: 'Beast Tamer', modifiers: [] },
   ],
 } as Partial<World>);
 
@@ -59,7 +59,7 @@ describe('an owned trait\'s panel', () => {
       entities: WORLD.entities.map((e) => (e.id === 'ash'
         ? {
           ...e, persona, stats: [{ id: 'vigor', name: 'Vigor', type: 'number', description: '', min: 0, max: 100, regen: 0, descriptors: [] }],
-          traits: e.traits!.map((t) => (t.id === 't-tamed' ? { ...t, statChanges: [{ statId, value: 5, type: 'max' }] } : t)),
+          traits: e.traits!.map((t) => (t.id === 't-tamed' ? { ...t, modifiers: [{ id: 'r0', kind: 'stat', statId, facet: 'max', amount: 5 }] } : t)),
         }
         : e)),
     }) as World;
@@ -95,7 +95,7 @@ describe('an owned trait\'s panel', () => {
         ? {
           ...e, stats: [{ ...health, name: 'Ash Health' }],
           traits: e.traits!.map((t) => (t.id === 't-tamed'
-            ? { ...t, statChanges: [{ statId: 'hp', value: 5, type: 'max' }], statToggles: [{ statId: 'hp', enabled: false }] }
+            ? { ...t, modifiers: [{ id: 'r0', kind: 'stat', statId: 'hp', facet: 'max', amount: 5 }], statToggles: [{ statId: 'hp', enabled: false }] }
             : t)),
         }
         : e)),
@@ -117,15 +117,15 @@ describe('an owned trait\'s panel', () => {
     expect(statPickers().map((c) => c.textContent)).toEqual(['Ash Health', 'Ash Health']);
 
     await choose(statPickers()[0], 'Health');
-    expect(entity(ctx, 'ash').traits!.find((t) => t.id === 't-tamed')!.statChanges)
-      .toEqual([{ statId: 'hp', value: 5, type: 'max', target: 'global' }]);
+    expect(entity(ctx, 'ash').traits!.find((t) => t.id === 't-tamed')!.modifiers)
+      .toEqual([{ id: 'r0', kind: 'stat', statId: 'hp', facet: 'max', amount: 5, target: 'global' }]);
 
     await choose(statPickers()[1], 'Health');
     expect(entity(ctx, 'ash').traits!.find((t) => t.id === 't-tamed')!.statToggles).toEqual([{ statId: 'hp', enabled: false, target: 'global' }]);
     expect(screen.getByText(/Also set by/)).toBeInTheDocument();
 
     await choose(statPickers()[0], 'Ash Health');
-    expect(entity(ctx, 'ash').traits!.find((t) => t.id === 't-tamed')!.statChanges).toEqual([{ statId: 'hp', value: 5, type: 'max' }]);
+    expect(entity(ctx, 'ash').traits!.find((t) => t.id === 't-tamed')!.modifiers).toEqual([{ id: 'r0', kind: 'stat', statId: 'hp', facet: 'max', amount: 5 }]);
   });
 
   it("picks a stat the entity links from Blueprints as its own", () => {
@@ -136,7 +136,7 @@ describe('an owned trait\'s panel', () => {
       entities: WORLD.entities.map((e) => (e.id === 'ash'
         ? {
           ...e, statLinks: [{ id: 'l-trust', originalId: 'bp-trust', kind: 'stat', originalName: 'Trust', groupId: null }],
-          traits: e.traits!.map((t) => (t.id === 't-tamed' ? { ...t, statChanges: [{ statId: 'bp-trust', value: 5, type: 'max' }] } : t)),
+          traits: e.traits!.map((t) => (t.id === 't-tamed' ? { ...t, modifiers: [{ id: 'r0', kind: 'stat', statId: 'bp-trust', facet: 'max', amount: 5 }] } : t)),
         }
         : e)),
     } as World;

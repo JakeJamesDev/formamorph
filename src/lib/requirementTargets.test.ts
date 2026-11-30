@@ -85,7 +85,7 @@ describe('requirementTargets: stats', () => {
 // Courage. Brave, Combat and Gold are global. Mira, who can be played, owns Grace in Manner and the stat Poise;
 // Wren owns Hush in Quiet and the stat Calm. A trait and a stat with the same holders pair up: Bold and
 // Courage, Grace and Poise, Hush and Calm, Brave and Gold.
-const T = (id: string, name: string, extra: Partial<Trait> = {}): Trait => ({ id, name, statChanges: [], ...extra });
+const T = (id: string, name: string, extra: Partial<Trait> = {}): Trait => ({ id, name, modifiers: [], ...extra });
 const groups: TraitGroup[] = [
   { id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' },
   { id: 'virtues', name: 'Virtues', parentId: 'bp' },

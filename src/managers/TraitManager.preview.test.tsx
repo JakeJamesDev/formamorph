@@ -22,13 +22,13 @@ const CAPS: VRMCapabilities = {
 const BRYN_CAPS: VRMCapabilities = { ...CAPS, headMorphs: [], bodyMorphs: ['Fat', 'Tail'], colors: { hair: '#111111' } };
 
 const elf: Trait = {
-  id: 'elf', name: 'Elf', statChanges: [],
+  id: 'elf', name: 'Elf', modifiers: [],
   morphPins: [{ name: 'Ear Shape', value: 0.6 }],
   colorPins: [{ channel: 'hair', color: '#ffffff' }],
 };
 // Another trait's rows on the same sliders and colors; the Preview never shows them.
 const human: Trait = {
-  id: 'human', name: 'Human', statChanges: [],
+  id: 'human', name: 'Human', modifiers: [],
   morphPins: [{ name: 'Ear Shape', value: 0 }, { name: 'Fat', value: 0.9 }],
   colorPins: [{ channel: 'skin', color: '#000000' }],
 };
@@ -323,7 +323,7 @@ describe("a world trait's Preview with two playable Avatars", () => {
 });
 
 describe('the Preview button without an Avatar', () => {
-  const ownerTrait: Trait = { id: 'scaled', name: 'Scaled', statChanges: [] };
+  const ownerTrait: Trait = { id: 'scaled', name: 'Scaled', modifiers: [] };
 
   it('is disabled beside the no-model hint when the row has no model', async () => {
     renderTrait({ id: 'e1', name: 'Wick', traits: [ownerTrait] });

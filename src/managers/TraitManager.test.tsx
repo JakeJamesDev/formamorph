@@ -11,13 +11,13 @@ import type { TraitPanelTab } from '@/views/traitPanelTabs';
 import { phValueId, phValues } from '@/test/placeholderValues';
 // A trait pinning a hair color — the row the pin editor exists for.
 const sedgeBorn = {
-  id: 't1', name: 'Sedge-Born', statChanges: [],
+  id: 't1', name: 'Sedge-Born', modifiers: [],
   placeholderPins: [{ placeholderId: 'p1', value: 'copper' }],
 } as unknown as Trait;
 
 // A lower-listed rival pinning the same placeholder, so the conflict note has something to say.
 const marshWed = {
-  id: 't2', name: 'Marsh-Wed', statChanges: [],
+  id: 't2', name: 'Marsh-Wed', modifiers: [],
   placeholderPins: [{ placeholderId: 'p1', value: 'sable' }],
 } as unknown as Trait;
 

@@ -1,6 +1,7 @@
 // World Options: setup switches that act through placeholder pins and stat rows, and never add text to the AI.
 
 import type { ActionRef } from './actionList';
+import { statChangeRows } from './traitRowMigration';
 import type {
   BooleanWorldOption, OptionStatRows, Placement, PlaceholderPin, PresetWorldOption, Trait, ValuedWorldOption, WorldOption, WorldOptionType, WorldOptionValueOf, WorldOptionValues,
 } from '@/types';
@@ -174,7 +175,8 @@ export function optionStatTraits(world: OptionStatWorld, ownerId?: string): Trai
     const changes = ownerOptionRows(statChanges, ownerId);
     const toggles = ownerOptionRows(statToggles, ownerId);
     if (!changes.length && !toggles.length) return [];
-    return [{ id: `${OPTION_SOURCE}${optionId}:${valueId}`, name: '', statChanges: changes, ...(toggles.length ? { statToggles: toggles } : {}) }];
+    const id = `${OPTION_SOURCE}${optionId}:${valueId}`;
+    return [{ id, name: '', modifiers: statChangeRows(changes, (index) => `${id}:${index}`), ...(toggles.length ? { statToggles: toggles } : {}) }];
   });
 }
 

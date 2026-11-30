@@ -48,7 +48,7 @@ const stat = (id: string, name: string, value: number): Stat => ({
   id, name, type: 'number', description: `What ${name} measures.`, min: 0, max: 100, value, regen: 0,
   descriptors: [{ id: `${id}-0`, threshold: 100, description: 'Held' }],
 });
-const trait = (id: string, name: string, aiDescription: string): Trait => ({ id, name, aiDescription, isDefault: true, statChanges: [] });
+const trait = (id: string, name: string, aiDescription: string): Trait => ({ id, name, aiDescription, isDefault: true, modifiers: [] });
 
 const dock: GameLocation = { id: 'dock', name: 'The Salt Dock', isStarting: true, aiDescription: 'Planks and gulls.' };
 const zelda: Entity = {

@@ -8,6 +8,7 @@ import { seedNewGameStats } from './traitRuntime';
 export const seedWorldEntityStats = (world: StatLinkWorld & { stats: Stat[]; entities: Entity[] }): EntityStatValues =>
   seedEntityStats(playStatWorld(world).entities);
 
-/** Each authored entity that owns stats, every stat seeded as a new game seeds the player's. */
+/** Each authored entity that owns stats, every stat seeded as a new game seeds the player's. An entity with no id holds
+ *  none: the empty key is the global stats' holder. */
 export const seedEntityStats = (entities: readonly Pick<Entity, 'id' | 'stats'>[]): EntityStatValues =>
-  Object.fromEntries(entities.filter((e) => e.stats?.length).map((e) => [e.id, seedNewGameStats(e.stats ?? [])]));
+  Object.fromEntries(entities.filter((e) => e.id && e.stats?.length).map((e) => [e.id, seedNewGameStats(e.stats ?? [])]));

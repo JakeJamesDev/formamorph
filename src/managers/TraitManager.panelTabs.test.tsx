@@ -39,12 +39,12 @@ const WORLD: World = panelWorld({
   traits: [
     {
       id: 't1', name: 'Sedge-Born', playerDescription: 'Fen-raised.', aiDescription: 'Grew up in the fen.',
-      statChanges: [{ statId: 's1', value: 2, type: 'min' }],
+      modifiers: [{ id: 'r0', kind: 'stat', statId: 's1', facet: 'min', amount: 2 }],
       statToggles: [{ statId: 's2', enabled: true }],
       placeholderPins: [{ placeholderId: 'p1', value: 'copper' }],
     },
     // A second trait in a group of its own, so the persistence case crosses a group boundary.
-    { id: 't2', name: 'Marsh-Wed', groupId: 'g1', statChanges: [] },
+    { id: 't2', name: 'Marsh-Wed', groupId: 'g1', modifiers: [] },
   ],
 } as Partial<World>);
 
@@ -109,7 +109,7 @@ describe('the World Editor trait panel tabs', () => {
     selectTrait('Sedge-Born');
     openPanelTab('Stats');
     expect(panelLabels()).toEqual(['Stat Changes', 'Stat Availability']);
-    expect(screen.getByRole('button', { name: 'Add Stat Change' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add Stat' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add Stat Availability' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'About Stat Changes' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'About Stat Availability' })).toBeInTheDocument();
@@ -170,7 +170,7 @@ describe('the World Editor trait panel tabs', () => {
     expect(panelTabNames()).toEqual(['Details', 'Availability', 'Stats', 'Appearance']);
     openPanelTab('Stats');
     expect(panelLabels()).toEqual(['Stat Changes']);
-    expect(screen.getByRole('button', { name: 'Add Stat Change' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add Stat' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add Stat Availability' })).toBeNull();
   });
 

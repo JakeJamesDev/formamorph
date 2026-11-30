@@ -15,7 +15,7 @@ import { statRowSide } from '@/lib/traitTree';
 import { traitAvatarChanges } from '@/lib/avatarChanges';
 import { AvatarChangeIcon } from './AvatarChangeIcon';
 import { StatChangeItem } from './StatChangeItem';
-import type { Stat, StatChange, Trait, TraitGroup } from '@/types';
+import type { Stat, Trait, TraitGroup, TraitRow } from '@/types';
 
 /** What the last selection change turned off, by name, and the pick that caused it; or, after a Preset click,
  *  the value applied, the traits it turned on and off, and the rows it could not apply or set. */
@@ -106,11 +106,11 @@ export function SetupTraitList({
   // The stat a change moves: a global trait's moves a global stat, and an entity's as its row routes.
   const statOf = useMemo(() => {
     const global = new Map(stats.map((stat) => [stat.id, stat]));
-    if (ownerId === null) return (change: StatChange) => global.get(change.statId);
+    if (ownerId === null) return (change: TraitRow) => global.get(change.statId);
     const own = new Map((ownStats ?? []).map((stat) => [stat.id, stat]));
     const ownIds = new Set(own.keys());
     const globalIds = new Set(global.keys());
-    return (change: StatChange) => {
+    return (change: TraitRow) => {
       const side = statRowSide(change, ownIds, globalIds);
       return side === 'own' ? own.get(change.statId) : side === 'global' ? global.get(change.statId) : undefined;
     };
@@ -129,9 +129,9 @@ export function SetupTraitList({
     const disabled = locked || (!selected && (radio ? fixedRadio : !!picks?.full));
     const line = gateLine(gate);
     const description = resolveTraitText(trait, trait.playerDescription ?? '').trim();
-    const changes = trait.statChanges
+    const changes = trait.modifiers
       .map((change) => ({ change, stat: statOf(change) }))
-      .filter((row): row is { change: StatChange; stat: Stat } => row.stat !== undefined && row.stat.hidden !== true);
+      .filter((row): row is { change: TraitRow; stat: Stat } => row.stat !== undefined && row.stat.hidden !== true);
     // The whole framed row is the label, so every point that highlights on hover also toggles.
     const Row = fixed ? 'div' : 'label';
     return (
@@ -179,7 +179,7 @@ export function SetupTraitList({
           {changes.length > 0 && (
             <ul className="mt-2 list-inside list-disc text-helper text-muted-foreground">
               {changes.map(({ change, stat }, index) => (
-                <StatChangeItem key={index} label={resolveTraitText(trait, stat.name)} value={change.value} type={change.type} />
+                <StatChangeItem key={index} label={resolveTraitText(trait, stat.name)} value={change.amount} type={change.facet === 'value' ? undefined : change.facet} />
               ))}
             </ul>
           )}

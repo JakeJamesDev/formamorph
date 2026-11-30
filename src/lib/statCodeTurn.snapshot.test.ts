@@ -23,10 +23,10 @@ const turn = (over: Partial<FlatStatCodeTurn> & Pick<FlatStatCodeTurn, 'stats' |
 const valueOf = (stats: readonly PlayerStat[], id: string) => stats.find((s) => s.id === id)?.value;
 
 // Spark has no effects of its own; code switching it on makes a mid-run settle.
-const spark: Trait = { id: 'spark', name: 'Spark', statChanges: [] };
+const spark: Trait = { id: 'spark', name: 'Spark', modifiers: [] };
 // Berserk holds while Rage is 80 or more and raises Focus by 10. It cascaded off before this turn.
 const berserk: Trait = {
-  id: 'berserk', name: 'Berserk', statChanges: [{ statId: 'focus', value: 10, type: 'starting' }],
+  id: 'berserk', name: 'Berserk', modifiers: [{ id: 'r0', kind: 'stat', statId: 'focus', facet: 'value', amount: 10 }],
   requires: [{ all: [{ kind: 'stat', id: 'rage', operator: '>=', value: 80, unit: 'raw' }] }],
 };
 const world: TraitWorld = { traits: [spark, berserk], groups: [] };

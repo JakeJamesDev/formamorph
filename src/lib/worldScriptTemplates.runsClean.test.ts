@@ -15,7 +15,7 @@ const stat = (id: string, name: string, value: number, max = 100): Stat =>
 // Energy sits at its Min, since Leave When a Stat Runs Out acts on a stat that has run out.
 const world: StatCodeWorld = {
   stats: [stat('h', 'Health', 80), stat('en', 'Energy', 0)],
-  statGroups: [], traits: [{ id: 'cursed', name: 'Cursed', statChanges: [] }], traitGroups: [],
+  statGroups: [], traits: [{ id: 'cursed', name: 'Cursed', modifiers: [] }], traitGroups: [],
   entities: [{ id: 'e-tor', name: 'Tor', stats: [stat('t-grit', 'Grit', 4, 20)] }], entityGroups: [],
   placeholders: [{ id: 'mood', name: 'Mood', values: ['calm', 'wary', 'angry'].map((text) => ({ id: text, text })) }],
   placeholderGroups: [], dictionaries: [],

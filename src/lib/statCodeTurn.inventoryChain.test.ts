@@ -37,7 +37,7 @@ const scripts = (timing: ScriptTiming | ItemScriptTiming, ...codes: string[]): S
 const item = (id: string, name: string, over: Partial<Item> = {}): Item =>
   ({ id, name, stackable: false, modifiers: [], equipRequires: [], ...over });
 const instance = (id: string, itemId: string, quantity = 1): ItemInstance => ({ id, item: { kind: 'item', itemId }, where: { kind: 'you' }, quantity, visibility: 'visible' });
-const trait = (id: string, name: string, own: Script[] = []): Trait => ({ id, name, statChanges: [], scripts: own });
+const trait = (id: string, name: string, own: Script[] = []): Trait => ({ id, name, modifiers: [], scripts: own });
 
 const CREDITS: Currency = { id: 'credits', name: 'Credits', backing: { kind: 'stat', statId: 'funds' } };
 const COIN: Currency = { id: 'coin', name: 'Coin', backing: { kind: 'items', items: [{ itemId: 'copper', worth: 1 }, { itemId: 'gold', worth: 100 }] } };

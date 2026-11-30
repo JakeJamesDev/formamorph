@@ -17,7 +17,7 @@ vi.mock('react-toastify', () => ({
 }));
 
 const vigor: PlayerStat = { id: 'vigor', name: 'Vigor', type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [] };
-const lever: Trait = { id: 'lever', name: 'Lever', statChanges: [], playerToggle: true };
+const lever: Trait = { id: 'lever', name: 'Lever', modifiers: [], playerToggle: true };
 /** `spin` loops that many times first (about 17 ms per million), so the run is still going when a turn starts. */
 const setting = (kind: string, spin = 0): Script => ({
   id: 'set', timing: 'switch', code: `for (let i = 0; i < ${spin}; i += 1) {}

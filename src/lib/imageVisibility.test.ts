@@ -4,7 +4,7 @@ import type { GateInput, GateStat, GateStatSet } from './traitGates';
 import { scoped } from './scope';
 import type { GalleryImage, StatRequirement, Trait, TraitRequirement } from '@/types';
 
-const T = (id: string): Trait => ({ id, name: id, statChanges: [] });
+const T = (id: string): Trait => ({ id, name: id, modifiers: [] });
 const health = (value: number): GateStat => ({ name: 'Health', value, min: 0, max: 100 });
 const hurt: StatRequirement = { kind: 'stat', id: 'health', operator: '<', value: 20, unit: 'percent' };
 const when = (...all: TraitRequirement[]): GalleryImage['requires'] => [{ all }];

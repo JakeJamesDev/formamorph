@@ -85,7 +85,7 @@ const NO_GATES = { global: { traits: [], groups: [] }, owners: [], active: NO_AC
 const NO_TRAIT_GROUPS: never[] = [];
 
 function TraitTreeHost() {
-  const [traits, setTraits] = useState(NAMES.map((n) => ({ id: n, name: n, statChanges: [], groupId: null }) as unknown as Trait));
+  const [traits, setTraits] = useState(NAMES.map((n) => ({ id: n, name: n, modifiers: [], groupId: null }) as unknown as Trait));
   world.rename = (id, name) => setTraits((prev) => prev.map((t) => (t.id === id ? { ...t, name } : t)));
   const store = {
     traits, traitGroups: NO_TRAIT_GROUPS, entities: [], placeholders: NO_PLACEHOLDERS, stats: NO_STATS, gateInput: NO_GATES,

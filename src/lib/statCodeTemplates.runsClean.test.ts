@@ -15,7 +15,7 @@ const subject = stat('self', 'Subject', 40, 200);
 const home = { kind: 'globalStat', stat: subject } as const;
 const world: StatCodeWorld = {
   stats: [subject, stat('h', 'Health', 80), stat('s', 'Strength', 20)], statGroups: [],
-  traits: [{ id: 'cursed', name: 'Cursed', statChanges: [] }], traitGroups: [],
+  traits: [{ id: 'cursed', name: 'Cursed', modifiers: [] }], traitGroups: [],
   entities: [{ id: 'mira', name: 'Mira' }], entityGroups: [],
   placeholders: [{ id: 'mood', name: 'Mood', values: ['calm', 'wary', 'angry', 'furious'].map((text) => ({ id: text, text })) }],
   placeholderGroups: [], dictionaries: [],

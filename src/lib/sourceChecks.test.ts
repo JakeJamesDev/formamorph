@@ -145,11 +145,11 @@ describe('applyRepair', () => {
     const source: LibrarySource = { id: 'lib-c', name: 'Fen Warden', revision: 'R9', owned: true, sourceId: 'src-c' };
     const data: Entity = {
       id: 'other', name: 'Fen Warden',
-      traits: [{ id: 't-oath', name: 'Oath', statChanges: [], requires: [
+      traits: [{ id: 't-oath', name: 'Oath', modifiers: [], requires: [
         { all: [{ kind: 'trait', id: 'elsewhere', name: 'Paladin' }] }, { all: [{ kind: 'playingAs', id: 'self', name: 'Fen Warden' }] },
       ] }],
     };
-    const repaired = applyRepair({ ...world(), traits: [{ id: 'w-paladin', name: 'Paladin', statChanges: [] }] }, 'e1', 'replace', { source, data });
+    const repaired = applyRepair({ ...world(), traits: [{ id: 'w-paladin', name: 'Paladin', modifiers: [] }] }, 'e1', 'replace', { source, data });
     expect(repaired.entities![0].traits![0].requires).toEqual([
       { all: [{ kind: 'trait', id: 'w-paladin', name: 'Paladin' }] }, { all: [{ kind: 'playingAs', id: 'e1', name: 'Fen Warden' }] },
     ]);

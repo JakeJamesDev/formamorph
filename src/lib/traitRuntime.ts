@@ -15,9 +15,10 @@ import type { SwitchCause } from './triggerArgs';
 import type { OpeningKey } from './drawnOpening';
 import type {
   BodyRuntime, CascadeOffTraitIds, CodeBoundDeltas, CodeBounds, Daypart, EntityStatValues, ItemInstance, ItemEffectLedger, LegacyCodeBoundsStat, ModifierLedger, OwnedTraitPicks, OwnedTraitStates, PersonaRef,
-  PlayerStat, Stat, StatChange, Trait, TraitGroup, WeatherKind,
+  PlayerStat, Stat, Trait, TraitGroup, TraitRow, WeatherKind,
 } from '@/types';
 import { clamp } from './utils';
+import { addBoundDeltas } from './modifierDelta';
 import { statStartValue } from './statDescriptorGeometry';
 import { ownedTraitStatesFrom, ownStatsRecordKey, recordKey } from './ownedTraitState';
 import { activeOwnedTraitIds, grantOnlyIds } from './ownedTraitsInPlay';
@@ -130,10 +131,10 @@ const ownStatIds = (state: Pick<TraitForceState, 'entityStats'>, ownerId: string
 
 /** The trait with only the stat changes and toggles `keep` accepts; the same trait when it accepts all. */
 function withStatRows(trait: Trait, keep: (row: StatRow) => boolean): Trait {
-  const statChanges = trait.statChanges.filter(keep);
+  const modifiers = trait.modifiers.filter(keep);
   const statToggles = trait.statToggles?.filter(keep);
-  if (statChanges.length === trait.statChanges.length && statToggles?.length === trait.statToggles?.length) return trait;
-  return { ...trait, statChanges, ...(statToggles ? { statToggles } : {}) };
+  if (modifiers.length === trait.modifiers.length && statToggles?.length === trait.statToggles?.length) return trait;
+  return { ...trait, modifiers, ...(statToggles ? { statToggles } : {}) };
 }
 
 /** An entity's trait as it acts on global stats: its rows on the entity's own stats left out (Q30). A row
@@ -210,20 +211,10 @@ const keyedStatTraits = (state: TraitForceState, world: TraitWorld): [string, Tr
   ...globalRowTraitsByOwner(state, world).map(([ownerId, t]): [string, Trait] => [recordKey(ownerId, t.id), t]),
 ];
 
-/** Summed trait contributions to one stat, per axis. */
+/** Summed trait contributions to one stat, per axis: the traits' rows through the Modifier delta. */
 function traitContributions(statId: string, traits: readonly Trait[]) {
-  let min = 0;
-  let max = 0;
-  let regen = 0;
-  for (const trait of traits) {
-    for (const change of trait.statChanges ?? []) {
-      if (change.statId !== statId) continue;
-      if (change.type === 'min') min += change.value;
-      else if (change.type === 'max') max += change.value;
-      else if (change.type === 'regen') regen += change.value;
-    }
-  }
-  return { min, max, regen };
+  const delta = addBoundDeltas(new Map(), traits.flatMap((trait) => trait.modifiers.filter((row) => row.statId === statId))).get(statId);
+  return { min: delta?.min ?? 0, max: delta?.max ?? 0, regen: delta?.regen ?? 0 };
 }
 
 /** A stat's authored bases, falling back to its live bounds for a stat that has never carried them. */
@@ -395,14 +386,13 @@ export function recoverStatBases(
   });
 }
 
-/** Summed 'starting' deltas per stat id — accumulated before any clamp, so two changes on one stat give the
- *  same result whichever order the author wrote them in. A change with no type names no facet, so like the
- *  bounds it contributes nothing. */
-function valueDeltas(changes: readonly StatChange[] | undefined): Map<string, number> {
+/** Summed value-row deltas per stat id — accumulated before any clamp, so two rows on one stat give the same
+ *  result whichever order the author wrote them in. */
+function valueDeltas(rows: readonly TraitRow[]): Map<string, number> {
   const out = new Map<string, number>();
-  for (const change of changes ?? []) {
-    if (change.type !== 'starting') continue;
-    out.set(change.statId, (out.get(change.statId) ?? 0) + change.value);
+  for (const row of rows) {
+    if (row.facet !== 'value') continue;
+    out.set(row.statId, (out.get(row.statId) ?? 0) + row.amount);
   }
   return out;
 }
@@ -435,7 +425,7 @@ export function settleValues(
 
 /** `stats` with the starting rows of `sources` added under bounds derived from `active`, as a trait's apply. */
 const withStartingRows = (stats: PlayerStat[], sources: readonly Trait[], active: readonly Trait[]): PlayerStat[] =>
-  settleValues(stats, deriveEffectiveStats(stats, active), valueDeltas(sources.flatMap((s) => s.statChanges)), true);
+  settleValues(stats, deriveEffectiveStats(stats, active), valueDeltas(sources.flatMap((s) => s.modifiers)), true);
 
 /** `state` with the Option values' starting rows applied once, at a game's start. No record is kept, since
  *  nothing ever reverses them. */
@@ -523,8 +513,8 @@ function settleSwitch(
   const deltas = reversing
     ? negated(Object.entries(record))
     : on
-      ? valueDeltas(trait.statChanges)
-      : negated(valueDeltas(trait.statChanges));
+      ? valueDeltas(trait.modifiers)
+      : negated(valueDeltas(trait.modifiers));
   const next = settleValues(stats, derived, deltas, !reversing && on);
   // Recorded even when nothing moved: an empty record is the statement "this switch moved nothing", which is
   // exactly what stops a bound-swallowed penalty from paying out on the way off. Absent means unrecorded.
@@ -537,9 +527,9 @@ function moveStats(state: TraitRuntimeState, trait: Trait, on: boolean, key: str
   return { ...state, stats: moved.stats, appliedValues: { ...state.appliedValues, [key]: moved.record } };
 }
 
-/** Whether any of the trait's stat changes names one of `stats`. */
+/** Whether any of the trait's rows names one of `stats`. */
 const changesAny = (trait: Trait, stats: readonly PlayerStat[]): boolean =>
-  trait.statChanges.some((change) => stats.some((s) => s.id === change.statId));
+  trait.modifiers.some((row) => stats.some((s) => s.id === row.statId));
 
 /** {@link settleSwitch} on an entity's own stats, its lists already moved; the same state when the entity
  *  holds no stats, or the trait changes none of them and has nothing to reverse. */
@@ -808,7 +798,7 @@ export type OwnRowsOut = NonNullable<GateInput['statsWithout']>;
 
 /** The ids a trait's rows and its record name. */
 const touchedIds = (trait: Trait, record: Record<string, number> | undefined): Set<string> =>
-  new Set([...trait.statChanges.map((c) => c.statId), ...(trait.statToggles ?? []).map((t) => t.statId), ...Object.keys(record ?? {})]);
+  new Set([...trait.modifiers.map((row) => row.statId), ...(trait.statToggles ?? []).map((t) => t.statId), ...Object.keys(record ?? {})]);
 
 /** One scope's stats read twice: under every source in force, and with one trait left out, whose record moved them. */
 interface ScopeWithout {

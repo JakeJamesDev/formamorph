@@ -23,7 +23,7 @@ const BLUEPRINTS: PlaceholderGroup = { id: 'bp', name: 'Blueprints', parentId: n
 const TRAIT_BLUEPRINTS: TraitGroup = { id: 'tbp', name: 'Blueprints', parentId: null, system: 'blueprints' };
 const garb: Placeholder = { id: 'garb', name: 'Class Garb', groupId: 'bp', values: [{ id: 'tabard', text: 'a tabard' }] };
 const paladin: Trait = {
-  id: 'paladin', name: 'Paladin', statChanges: [], groupId: 'tbp',
+  id: 'paladin', name: 'Paladin', modifiers: [], groupId: 'tbp',
   placeholderPins: [{ placeholderId: 'garb', value: 'a tabard', valueId: 'tabard' }],
 };
 const paladinLink: TraitLink = { id: 'l1', originalId: 'paladin', kind: 'trait', originalName: 'Paladin', groupId: null, order: 0 };

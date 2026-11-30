@@ -7,7 +7,7 @@ import type { Body, BodyRuntime, Item, ItemInstance, ItemInstanceWhere, ItemEffe
 const stat = (id: string, value: number): PlayerStat => ({ id, name: 'Strength', value, min: 0, max: 20 } as PlayerStat);
 const item = (id: string, name: string, over: Partial<Item> = {}): Item =>
   ({ id, name, stackable: false, modifiers: [], equipRequires: [], ...over });
-const trait = (id: string, over: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], playerToggle: true, ...over });
+const trait = (id: string, over: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], playerToggle: true, ...over });
 const sets = (id: string): Trait['body'] => ({ pick: { kind: 'body', id } });
 
 const slots: Slot[] = [

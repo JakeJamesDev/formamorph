@@ -23,7 +23,7 @@ A trait is a fact about the player that doesn't change. Stats change all the tim
 4. Type the **Name**.
 5. Write one line in **AI-Facing Description**. Write a fact about the person, such as *"Flinches at open water"*, not a game rule.
 6. Optional: write a **Player-Facing Description**. The player reads it while choosing.
-7. Optional: to change a number too, open the **Stats** tab, select **Add Stat Change**, and pick the stat, the type and the number.
+7. Optional: to change a number too, open the **Stats** tab, select **Add Stat**, and pick the stat, the part to change and the number.
 
 A new trait goes to the top level of the list. Drag it to put it in a group.
 
@@ -124,15 +124,15 @@ Use a **Hidden** trait for a secret bonus or a hidden nature. It can carry **Sta
 <!-- keywords: bonus, buff, debuff, modifier, penalty, extra hp, raise cap, boost, adds not sets -->
 <!-- route: worldEditorTrait.stats -->
 
-Each row changes one stat while the trait is active. A row has a stat, a number, and the field to change. Select **Add Stat Change** to add a row.
+Each row changes one stat while the trait is active. A row has a stat, the part to change, and a number. Select **Add Stat** to add a row. Item rows use the same list.
 
-> ⚠️ **Each type adds to the stat. It doesn't set it.** `+20` on a stat that starts at 50 gives 70, not 20.
+> ⚠️ **Each row adds to the stat. It doesn't set it.** `+20` on a stat at 50 gives 70, not 20.
 
 The AI never reads Stat Changes. It reads that you're *Sickly*, not that the trait costs you 20 Vigor. The change shows only in the stat's value.
 
-| Type | Effect |
+| Part | Effect |
 |---|---|
-| **Starting Value** | Changes where the stat starts |
+| **Value** | Adds to the value when the trait goes on, and takes back what it added when the trait goes off |
 | **Min** | Raises the Min. A value below the new Min rises with it. A negative number only cancels another trait's raise. It **never goes below the Min you wrote on the stat**. |
 | **Max** | Raises or lowers the Max. A value above the new Max drops with it. |
 | **Regen** | Adds to the stat's Regen. A negative number drains. |
@@ -368,7 +368,7 @@ A **stat condition** compares an owner's stat to a number. *Berserk* requires *R
 
 Before the game starts, a stat condition reads the stat as the game will start it. The player's trait picks and World Option values count.
 
-- *Bodybuilder* gives **Starting Value** +3 Strength. With Strength at 4, picking *Bodybuilder* opens *Carry Capacity*, which requires *Strength >= 7*.
+- *Bodybuilder* gives **Value** +3 Strength. With Strength at 4, picking *Bodybuilder* opens *Carry Capacity*, which requires *Strength >= 7*.
 - A trait's own stat changes never count toward its own condition. *Berserker* requires *Strength >= 7* and gives -2 Strength, so the player can pick it at 7. It stays on once the game starts.
 - Two traits can't open each other. If each needs the other's +3, neither opens from 4.
 - Taking away a pick turns off the traits it opened, and the dialog names them.
@@ -569,7 +569,7 @@ To give a global trait or group to one entity, drag it onto the entity's node. I
 ### Entity Traits and Stats
 <!-- keywords: monster trait raises city stat, trait changes global stat, unplayed entity changes a world stat, global row, rampage, stat row on npc trait, same id as global stat -->
 
-An entity's traits change the entity's own stats: Min, Max, Starting Value, Regen and Stat Availability. Its links do the same. A *Hardy* trait on Bram raises Bram's Vigor.
+An entity's traits change the entity's own stats: Value, Min, Max, Regen and Stat Availability. Its links do the same. A *Hardy* trait on Bram raises Bram's Vigor.
 
 A row can also name a global stat. The picker lists the entity's own stats first, then a **Global** group. Every entity gets that group, played or not. A row on a global stat changes it whoever you play. A *Rampage* trait on a monster can raise the city's Destruction.
 

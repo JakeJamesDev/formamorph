@@ -8,7 +8,7 @@ import type { Stat, Trait } from '@/types';
 
 const stat = (id: string, name: string, extra: Partial<Stat> = {}): Stat =>
   ({ id, name, type: 'number', description: '', min: 0, max: 100, value: 0, regen: 0, descriptors: [], ...extra });
-const trait = (id: string, name: string, groupId?: string): Trait => ({ id, name, statChanges: [], ...(groupId ? { groupId } : {}) });
+const trait = (id: string, name: string, groupId?: string): Trait => ({ id, name, modifiers: [], ...(groupId ? { groupId } : {}) });
 
 const health = stat('health', 'Health');
 const rage = stat('rage', 'Rage', { groupId: 'bp' });

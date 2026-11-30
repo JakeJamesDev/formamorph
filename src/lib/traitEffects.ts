@@ -30,7 +30,7 @@ export function inAuthoredOrder(active: readonly Trait[], order: ReadonlyMap<str
  * edit still gets them — a trait made switchable, renamed, re-described, or given stat toggles and pins.
  * A save stores whole trait objects, which makes its copy a snapshot of the world as it stood on turn 1.
  *
- * `statChanges` deliberately stay the saved copy: they are the authoring the player's numbers were settled
+ * `modifiers` deliberately stay the saved copy: they are the authoring the player's numbers were settled
  * against, so re-deriving bounds from a later edit would rebalance a character mid-playthrough.
  * A trait the world no longer has keeps its saved copy and stays active — deleting and re-creating a trait
  * mints a new id, so dropping unmatched traits would strip them from every existing save.
@@ -39,7 +39,7 @@ export function refreshChosenTraits(chosen: Trait[], authored: Trait[]): Trait[]
   const byId = new Map(authored.map((t) => [t.id, t]));
   return chosen.map((t) => {
     const current = byId.get(t.id);
-    return current ? { ...current, statChanges: t.statChanges } : t;
+    return current ? { ...current, modifiers: t.modifiers } : t;
   });
 }
 

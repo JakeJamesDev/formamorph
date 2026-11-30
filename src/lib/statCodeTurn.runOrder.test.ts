@@ -116,10 +116,10 @@ function castWithPersona({ miraStats = false }: { miraStats?: boolean } = {}) {
   const gold = stat({ id: 'gold', name: 'Gold', value: 5 });
   const write = script;
   const hub = {
-    id: 'hub', name: 'Hub', statChanges: [], groupId: 'tbp', scripts: [write('hub-s', 'stats.Gold.value = owner.name === "Bram" ? 21 : 12;')],
+    id: 'hub', name: 'Hub', modifiers: [], groupId: 'tbp', scripts: [write('hub-s', 'stats.Gold.value = owner.name === "Bram" ? 21 : 12;')],
   };
   const link = (id: string) => ({ id, originalId: 'hub', kind: 'trait' as const, originalName: 'Hub', groupId: null });
-  const ownTrait = (id: string, name: string, code: string) => ({ id, name, statChanges: [], scripts: [write(`${id}-s`, code)] });
+  const ownTrait = (id: string, name: string, code: string) => ({ id, name, modifiers: [], scripts: [write(`${id}-s`, code)] });
   const brave = ownTrait('brave', 'Brave', 'stats.Gold.value = 21;');
   const wise = ownTrait('wise', 'Wise', 'stats.Gold.value = 12;');
   const grit = stat({ id: 'grit', name: 'Grit', scripts: [write('grit-s', 'stats.Gold.value = 21;')] });

@@ -223,8 +223,8 @@ describe('the opening turn', () => {
 });
 
 describe('a Weather Condition after the turn commit', () => {
-  const stormy: Trait = { id: 'stormy', name: 'Stormy', statChanges: [], requires: [{ all: [{ kind: 'weather', kinds: ['storm'] }] }] };
-  const rainy: Trait = { id: 'rainy', name: 'Rainy', statChanges: [], requires: [{ all: [{ kind: 'weather', kinds: ['rain'] }] }] };
+  const stormy: Trait = { id: 'stormy', name: 'Stormy', modifiers: [], requires: [{ all: [{ kind: 'weather', kinds: ['storm'] }] }] };
+  const rainy: Trait = { id: 'rainy', name: 'Rainy', modifiers: [], requires: [{ all: [{ kind: 'weather', kinds: ['rain'] }] }] };
   const state: TraitRuntimeState = { stats: [], traits: [stormy, rainy], disabledTraitIds: [], appliedValues: {} };
   /** Whether each trait's gate holds when the view reads the commit's weather, as the gated world does. */
   const holds = (commit: TurnCommit) => {

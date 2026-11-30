@@ -142,7 +142,7 @@ describe('the After the AI batch’s choices', () => {
 
   it('reaches the switch runs it fires, whose own choices writes drop', async () => {
     const brave: Trait = {
-      id: 'brave', name: 'Brave', statChanges: [], playerToggle: true,
+      id: 'brave', name: 'Brave', modifiers: [], playerToggle: true,
       scripts: [{ id: 'sw', timing: 'switch', code: 'stats.Count.value = turn.choices.length * 10 + (turn.choices[0] === "Only." ? 1 : 0); turn.choices = [];' }],
     };
     const out = await batch([after('a', 'turn.choices = ["Only."]; traits.Brave.enabled = true;')], [brave]);
@@ -151,7 +151,7 @@ describe('the After the AI batch’s choices', () => {
   });
 
   describe('in the choices-only mode', () => {
-    const brave: Trait = { id: 'brave', name: 'Brave', statChanges: [], playerToggle: true };
+    const brave: Trait = { id: 'brave', name: 'Brave', modifiers: [], playerToggle: true };
     const choicesOnly = { choicesOnly: true };
 
     it('lands the choices write and drops a stat write, a trait switch, a discover and a memory', async () => {

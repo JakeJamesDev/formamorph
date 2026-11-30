@@ -58,7 +58,7 @@ describe('PlaceholderPinRows — pins by blueprint', () => {
     valueOverrides: { [garb.values[1].id]: { text: { value: 'Gilded Plate', blueprint: 'Plate' } } },
   };
   const world: PinEditorWorld = {
-    traits: [{ id: 'paladin', name: 'Paladin', statChanges: [] }],
+    traits: [{ id: 'paladin', name: 'Paladin', modifiers: [] }],
     placeholders: [blueprint, boots, copy],
     placeholderGroups: [{ id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
   };

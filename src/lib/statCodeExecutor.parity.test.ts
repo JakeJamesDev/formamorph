@@ -18,7 +18,7 @@ const stat = (id: string, name: string, value: number): Stat =>
   ({ id, name, type: 'number', description: `${name} text`, min: 0, max: 100, value, regen: 1, descriptors: [] });
 const ph = (id: string, name: string, values: readonly string[], over: Partial<Placeholder> = {}): Placeholder =>
   ({ id, name, values: phValues(values), ...over });
-const authoredTrait = (id: string, name: string): Trait => ({ id, name, statChanges: [] });
+const authoredTrait = (id: string, name: string): Trait => ({ id, name, modifiers: [] });
 const sandboxTrait = (id: string, name: string, enabled: boolean, over: Partial<SandboxTrait> = {}): SandboxTrait =>
   ({ id, name, enabled, acquired: enabled, ...over });
 const instance = (id: string, where: SandboxItemInstance['where'], over: Partial<SandboxItemInstance> = {}): SandboxItemInstance =>

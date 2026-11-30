@@ -37,8 +37,8 @@ const WORLD: World = panelWorld({
   statGroups: [{ id: 'bp', name: 'Blueprints', parentId: null, order: 1, system: 'blueprints' }],
   traitGroups: [{ id: 'g-blueprints', name: 'Blueprints', parentId: null, system: 'blueprints' }],
   traits: [
-    { id: 't-oath', name: 'Hollow Oath', statChanges: [], order: 0 },
-    { id: 't-tamer', name: 'Beast Tamer', statChanges: [], groupId: 'g-blueprints', order: 1 },
+    { id: 't-oath', name: 'Hollow Oath', modifiers: [], order: 0 },
+    { id: 't-tamer', name: 'Beast Tamer', modifiers: [], groupId: 'g-blueprints', order: 1 },
   ],
   entities: [{
     id: 'rook', name: 'Rook', playerDescription: 'A ranger.', aiDescription: 'A ranger.', locations: ['harbor'],
@@ -55,7 +55,7 @@ const LIBRARY_WORLD: LibraryEditorWorld = {
 // A partial Entity, cast: the panel reads only these fields.
 const libraryEntity: Entity = {
   id: 'lib', name: 'Wick', playerDescription: '', aiDescription: '', locations: [],
-  traits: [{ id: 'lt', name: 'Lamplit', statChanges: [] }],
+  traits: [{ id: 'lt', name: 'Lamplit', modifiers: [] }],
   stats: [stat('ls', 'Oil')],
   statLinks: [{ id: 'l-lib-trust', originalId: 'bp-trust', kind: 'stat', originalName: 'Trust', groupId: null }],
 } as unknown as Entity;

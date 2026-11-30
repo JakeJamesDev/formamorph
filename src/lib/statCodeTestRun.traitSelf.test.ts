@@ -7,7 +7,7 @@ import { runTestCode, type StatCodeWorld } from './statCodeTestRun';
 import type { Stat, Trait } from '@/types';
 
 const health: Stat = { id: 'h', name: 'Health', type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [] };
-const brave: Trait = { id: 'b', name: 'Brave', statChanges: [] };
+const brave: Trait = { id: 'b', name: 'Brave', modifiers: [] };
 const world: StatCodeWorld = {
   stats: [health], statGroups: [], traits: [brave], traitGroups: [], entities: [], entityGroups: [], placeholders: [], placeholderGroups: [],
   dictionaries: [],

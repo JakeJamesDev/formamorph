@@ -1,7 +1,7 @@
 import { randomUUID } from "@/lib/uuid";
 import type {
   World, SaveObject, Stat, StatGroup, GameState, Trait, TraitGroup, Entity, PlayerStat, Connection, ConnectionLeg, GameLocation, Placeholder, PlaceholderValue,
-  Opening, TraitRequirement, EntityStart, ScheduleRow, Traversable,
+  Opening, TraitRequirement, EntityStart, ScheduleRow, Traversable, SavedAppliedValues,
 } from '@/types';
 import { PLAYER_START } from '@/types';
 import { holdsStartList } from './customPersona';
@@ -31,6 +31,8 @@ import { withoutStamp } from './contentStamp';
 import { foldMemoryChanges, type TextRewrite } from './turnTextEdits';
 import { migrateTimedRows } from './timedRowMigration';
 import { migrateItemRows } from './itemRowMigration';
+import { migrateTraitListRows, migrateTraitRows, migrateEntityTraitRows } from './traitRowMigration';
+import { savedRecordCopies } from './traitCopies';
 import { APP_VERSION } from './appVersion';
 
 export { APP_VERSION };
@@ -957,6 +959,7 @@ export function migrateWorld(raw: unknown): World {
   migrateSoundsToMediaList(world);
   migrateTimedRows(world);
   migrateItemRows(world);
+  migrateTraitRows(world);
   if (world.version === APP_VERSION) return world as unknown as World;
 
   if (Array.isArray(world.stats)) {
@@ -1007,7 +1010,7 @@ export function migrateLegacySaveState(state: GameState): GameState {
     next.globalStats = autoBindLegacyBodyStats(next.globalStats) as unknown as PlayerStat[];
   }
   if (!Array.isArray(next.discoveredEntities)) next.discoveredEntities = [];
-  return migrateSnapshotScripts(next);
+  return migrateSnapshotTraitRows(migrateSnapshotScripts(next));
 }
 
 /** Drop a snapshot's own `fullMessageHistory` copy — the canonical history lives once at
@@ -1120,6 +1123,24 @@ function migrateSnapshotMorphBindings(state: GameState): GameState {
   return { ...state, globalStats, ...(entityStats ? { entityStats } : {}) };
 }
 
+/** A snapshot that keeps its trait records in `appliedTraitValues`. */
+type PreModifierTraitSnapshot = GameState & { appliedTraitValues?: SavedAppliedValues };
+
+/** A snapshot with its saved traits' Stat Changes as Modifier rows, its discovered entities' too, and its trait
+ *  records as trait copies in the Modifier ledger. The same snapshot when none needs it. Idempotent. */
+export function migrateSnapshotTraitRows(state: GameState): GameState {
+  const { appliedTraitValues: saved, ...rest }: PreModifierTraitSnapshot = state;
+  const globalTraits = migrateTraitListRows(state.globalTraits);
+  const discoveredEntities = state.discoveredEntities && mapList((d) => withField(d, 'entity', migrateEntityTraitRows))(state.discoveredEntities) as GameState['discoveredEntities'];
+  if (saved === undefined && globalTraits === state.globalTraits && discoveredEntities === state.discoveredEntities) return state;
+  const copies = savedRecordCopies(saved);
+  const modifiers = { ...rest.modifiers };
+  for (const [holderId, held] of Object.entries(copies)) modifiers[holderId] = [...(modifiers[holderId] ?? []), ...held];
+  return {
+    ...rest, globalTraits, ...(discoveredEntities && { discoveredEntities }), ...(Object.keys(modifiers).length && { modifiers }),
+  };
+}
+
 /** The memory-editing fields saves wrote before the shared text edit layer. */
 interface ReleasedMemoryFields {
   memoryEdits?: Record<string, TextRewrite>;
@@ -1143,7 +1164,7 @@ export function migrateSave(input: SaveObject): SaveObject {
   // Canonical flat history: an already-hoisted top-level copy, else the current snapshot's own copy.
   const messageHistory = (save.messageHistory ?? migratedCurrent.fullMessageHistory ?? []).map(migrateMessageInstanceKeys);
   const normalizeSnapshot = (s: GameState) =>
-    migrateItemInstanceKeys(migrateSnapshotMorphBindings(migrateSnapshotScripts(migrateBodyMorphs(migrateDefaultAvatarId(migrateGlobalFields(s))))));
+    migrateSnapshotTraitRows(migrateItemInstanceKeys(migrateSnapshotMorphBindings(migrateSnapshotScripts(migrateBodyMorphs(migrateDefaultAvatarId(migrateGlobalFields(s)))))));
   const currentState = normalizeSnapshot(stripSnapshotHistory(migratedCurrent));
   const history = isLegacy
     ? appendCurrentToHistory(migratedHistory.map(stripSnapshotHistory), currentState)

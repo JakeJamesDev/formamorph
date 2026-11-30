@@ -19,7 +19,7 @@ const QUIET: OpeningKey = { ownerId: null, openingId: 'o2' };
 
 const onOpening = (openings: OpeningKey[], not?: true): OpeningRequirement => ({ kind: 'opening', openings, ...(not && { not }) });
 const gated = (id: string, req: OpeningRequirement): Trait =>
-  ({ id, name: id, statChanges: [], playerToggle: true, requires: [{ all: [req] }] });
+  ({ id, name: id, modifiers: [], playerToggle: true, requires: [{ all: [req] }] });
 
 const overview = { openings: [ambush, quiet] } as WorldOverview;
 const traits = [gated('route', onOpening([AMBUSH])), gated('notRoute', onOpening([AMBUSH], true))];

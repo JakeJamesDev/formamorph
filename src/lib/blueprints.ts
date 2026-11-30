@@ -66,7 +66,7 @@ export const linkFieldsOf = (trait: Trait): TraitLinkFields => ({
   requires: trait.requires ?? [],
   placeholderPins: trait.placeholderPins ?? [],
   playerToggle: !!trait.playerToggle,
-  statChanges: trait.statChanges,
+  modifiers: trait.modifiers,
   mode: trait.mode ?? 'optional',
   scripts: trait.scripts ?? [],
 });

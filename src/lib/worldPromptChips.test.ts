@@ -19,7 +19,7 @@ const MOOD: Placeholder = {
 };
 const PLACEHOLDERS = [TONE, MOOD];
 const SLOW: Trait = {
-  id: 't-slow', name: 'Slow', statChanges: [],
+  id: 't-slow', name: 'Slow', modifiers: [],
   placeholderPins: [{ placeholderId: TONE.id, value: 'Let the scene move slowly.' }],
 } as Trait;
 

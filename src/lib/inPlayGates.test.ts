@@ -5,7 +5,7 @@ import { scoped } from './scope';
 import type { GateInput, GateStatSet } from './traitGates';
 import type { Entity, ItemInstance, StatRequirement, Trait, TraitGroup, TraitRequirement } from '@/types';
 
-const T = (id: string): Trait => ({ id, name: id, statChanges: [] });
+const T = (id: string): Trait => ({ id, name: id, modifiers: [] });
 const brave = T('brave');
 const watchful = T('watchful');
 const moods: TraitGroup = { id: 'moods', name: 'Moods', parentId: null };

@@ -41,7 +41,7 @@ const WORLD: World = benchEditorWorld({
     { id: 'e-ash', name: `Ash the ${HUE}`, playerDescription: 'A wolf.', aiDescription: 'A wolf.', locations: ['harbor'] },
   ],
   placeholders: [{ id: 'ph-hue', name: 'Hue', values: [{ id: 'v1', text: 'Umber' }], roll: true }],
-  traits: [{ id: 't-oath', name: 'Oath', statChanges: [], groupId: null, order: 0 }],
+  traits: [{ id: 't-oath', name: 'Oath', modifiers: [], groupId: null, order: 0 }],
   dictionaries: [{ id: 'd-fen', name: 'Fen Lore', enabled: true, entries: [] }],
 } as Partial<World>);
 

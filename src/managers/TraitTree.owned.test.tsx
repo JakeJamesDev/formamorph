@@ -31,14 +31,14 @@ const WORLD: World = panelWorld({
       id: 'ash', name: 'Ash', persona: true, playerDescription: 'A wolf.', aiDescription: 'A wolf.', locations: ['harbor'],
       traitGroups: [{ id: 'g-bond', name: 'Bond', parentId: null, maxPicks: 2 }],
       traits: [
-        { id: 't-tamed', name: 'Tamed', groupId: 'g-bond', statChanges: [] },
-        { id: 't-wild', name: 'Wild', groupId: 'g-bond', statChanges: [], requires: [{ all: [{ kind: 'trait', id: 't-paladin' }] }] },
+        { id: 't-tamed', name: 'Tamed', groupId: 'g-bond', modifiers: [] },
+        { id: 't-wild', name: 'Wild', groupId: 'g-bond', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 't-paladin' }] }] },
       ],
     },
   ],
   traits: [
-    { id: 't-paladin', name: 'Paladin', statChanges: [] },
-    { id: 't-tamer', name: 'Beast Tamer', statChanges: [] },
+    { id: 't-paladin', name: 'Paladin', modifiers: [] },
+    { id: 't-tamer', name: 'Beast Tamer', modifiers: [] },
   ],
 } as Partial<World>);
 

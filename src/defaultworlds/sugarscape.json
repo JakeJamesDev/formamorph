@@ -443,7 +443,7 @@
           "isDefault": true,
           "playerDescription": "Little and often. The curse climbs a little slower.",
           "aiDescription": "The player keeps the curse drowsy by grazing: small bites, often.",
-          "statChanges": []
+          "modifiers": []
         },
         {
           "id": "glutton",
@@ -452,11 +452,13 @@
           "order": 1,
           "playerDescription": "Go big. You have room for a feast, and the curse climbs faster for it.",
           "aiDescription": "The player can eat enormous amounts in one sitting before they feel it, and the curse burns hotter in them.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "glutton:0",
+              "kind": "stat",
               "statId": "fullness",
-              "value": 25,
-              "type": "max"
+              "facet": "max",
+              "amount": 25
             }
           ]
         },
@@ -467,11 +469,13 @@
           "order": 2,
           "playerDescription": "You've told it no before. The curse climbs slowest, and the refusal tires you.",
           "aiDescription": "The player resists the curse better than anyone, and the constant refusal wears them down.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "iron_will:0",
+              "kind": "stat",
               "statId": "stamina",
-              "value": -1,
-              "type": "regen"
+              "facet": "regen",
+              "amount": -1
             }
           ]
         },
@@ -483,16 +487,20 @@
           "isDefault": true,
           "playerDescription": "Quick over the crumb fields, quicker up a wafer tree.",
           "aiDescription": "The player is quick and light on their feet, and gets their breath back fast between sprints.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "nimble:0",
+              "kind": "stat",
               "statId": "stamina",
-              "value": 10,
-              "type": "max"
+              "facet": "max",
+              "amount": 10
             },
             {
+              "id": "nimble:1",
+              "kind": "stat",
               "statId": "stamina",
-              "value": 2,
-              "type": "regen"
+              "facet": "regen",
+              "amount": 2
             }
           ]
         },
@@ -503,16 +511,20 @@
           "order": 1,
           "playerDescription": "Takes a pouncer ram like a compliment.",
           "aiDescription": "The player is solidly built — they shrug off rams, tumbles, and cyclone landings that would flatten others.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "sturdy:0",
+              "kind": "stat",
               "statId": "health",
-              "value": 20,
-              "type": "max"
+              "facet": "max",
+              "amount": 20
             },
             {
+              "id": "sturdy:1",
+              "kind": "stat",
               "statId": "stamina",
-              "value": -5,
-              "type": "max"
+              "facet": "max",
+              "amount": -5
             }
           ]
         },
@@ -523,16 +535,20 @@
           "order": 2,
           "playerDescription": "Cyclones throw you further — but you land softer.",
           "aiDescription": "The player is unusually light: fast and far-jumping, tossed further by cyclones and rams but landing soft. Less mass to absorb a real hit.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "featherlight:0",
+              "kind": "stat",
               "statId": "stamina",
-              "value": 15,
-              "type": "max"
+              "facet": "max",
+              "amount": 15
             },
             {
+              "id": "featherlight:1",
+              "kind": "stat",
               "statId": "health",
-              "value": -10,
-              "type": "max"
+              "facet": "max",
+              "amount": -10
             }
           ]
         },
@@ -543,11 +559,13 @@
           "order": 0,
           "playerDescription": "Room for seconds. And thirds.",
           "aiDescription": "The player can eat far past the point most people would burst, staying mobile where others would be waddling.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "iron_stomach:0",
+              "kind": "stat",
               "statId": "fullness",
-              "value": 20,
-              "type": "max"
+              "facet": "max",
+              "amount": 20
             }
           ]
         },
@@ -558,11 +576,13 @@
           "order": 1,
           "playerDescription": "Meals actually satisfy you. The curse climbs slower, and you have more room.",
           "aiDescription": "Food truly satisfies the player. Every meal quiets the curse longer than it should.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "hearty_appetite:0",
+              "kind": "stat",
               "statId": "fullness",
-              "value": 10,
-              "type": "max"
+              "facet": "max",
+              "amount": 10
             }
           ]
         },
@@ -573,11 +593,13 @@
           "order": 2,
           "playerDescription": "Every bite hits like rocket fuel. You recover Stamina faster, and the curse climbs faster.",
           "aiDescription": "Sugar hits the player like rocket fuel: bursts of speed and energy after eating, and a hunger that comes back sooner.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "sugar_rush:0",
+              "kind": "stat",
               "statId": "stamina",
-              "value": 2,
-              "type": "regen"
+              "facet": "regen",
+              "amount": 2
             }
           ]
         },
@@ -588,11 +610,13 @@
           "playerToggle": true,
           "playerDescription": "White-knuckle the curse. Craving falls each turn, and it drains your Stamina.",
           "aiDescription": "ACTIVE: the player is white-knuckling the curse, jaw set and fists closed, refusing every smell. The effort is plain to see and exhausting.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "gritted_teeth:0",
+              "kind": "stat",
               "statId": "stamina",
-              "value": -2,
-              "type": "regen"
+              "facet": "regen",
+              "amount": -2
             }
           ]
         }
@@ -1209,7 +1233,7 @@
           ],
           "playerDescription": "The sun is up. The seam is full of daylight, and stepping through it takes you home.",
           "aiDescription": "ACTIVE: the sun is up, and the seam is full of plain daylight from home. Stepping through it from the Stalefront ends the ordeal: narrate the crossing as a triumphant finale that ends on the player's first bite of real, savory food. From the Leftover Wastes side, the seam leads back to the Stalefront.",
-          "statChanges": []
+          "modifiers": []
         },
         {
           "id": "dark_seam",
@@ -1231,7 +1255,7 @@
           ],
           "playerDescription": "The sun is down. The seam is a dark crack, and through it lie only the Leftover Wastes.",
           "aiDescription": "ACTIVE: the sun is down, and the seam holds no daylight. It is a dark, cold crack in the crust. Stepping through it from the Stalefront leads only to the Leftover Wastes behind the crust, never home, and from the Wastes side it leads back to the Stalefront. It fills with daylight again at dawn.",
-          "statChanges": []
+          "modifiers": []
         }
       ],
       "kind": "generic",

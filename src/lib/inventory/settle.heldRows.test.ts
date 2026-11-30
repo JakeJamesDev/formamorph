@@ -15,7 +15,7 @@ const ring: Item = {
   modifiers: [{ id: 'apply', kind: 'effect', effectId: 'regen', when: 'equipped', duration: { kind: 'time', hours: 1 } }],
 };
 const salve: Item = { id: 'salve', name: 'Salve', equipRequires: [], modifiers: [{ id: 'use', kind: 'effect', effectId: 'regen', when: 'used' }] };
-const warded: Trait = { id: 'warded', name: 'Warded', statChanges: [], playerToggle: true };
+const warded: Trait = { id: 'warded', name: 'Warded', modifiers: [], playerToggle: true };
 const charm: Item = {
   id: 'charm', name: 'Ward Charm', equipRequires: [], modifiers: [{ id: 'ward', kind: 'trait', traitId: 'warded', when: 'used', duration: { kind: 'time', hours: 3 } }],
 };

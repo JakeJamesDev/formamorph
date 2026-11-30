@@ -8,7 +8,7 @@ import { patchScript, SCRIPT_TIMINGS, scriptsOf } from './scripts';
 
 const stat = (id: string, name: string, extra: Partial<Stat> = {}): Stat =>
   ({ id, name, type: 'number', description: '', min: 0, max: 100, value: 0, regen: 0, descriptors: [], ...extra });
-const trait = (id: string, name: string, extra: Partial<Trait> = {}): Trait => ({ id, name, statChanges: [], ...extra });
+const trait = (id: string, name: string, extra: Partial<Trait> = {}): Trait => ({ id, name, modifiers: [], ...extra });
 const s = (id: string, timing: Script['timing'], extra: Partial<Script> = {}): Script => ({ id, timing, code: `// ${id}`, ...extra });
 
 const statBlueprints = { id: 'sbp', name: 'Blueprints', parentId: null, system: 'blueprints' } as StatGroup;

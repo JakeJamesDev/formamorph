@@ -98,7 +98,7 @@ describe('migrateOtherImagesToMediaList', () => {
 
 describe('readers resolve links', () => {
   const input = (active: string[]): GateInput => ({
-    global: { traits: [{ id: 'wounded', name: 'wounded', statChanges: [] }], groups: [] },
+    global: { traits: [{ id: 'wounded', name: 'wounded', modifiers: [] }], groups: [] },
     owners: [],
     active: scoped(active),
     stats: scoped<GateStatSet>({}, {}),

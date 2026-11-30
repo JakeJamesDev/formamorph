@@ -27,7 +27,7 @@ const helm: Item = {
   id: 'helm', name: 'Helm', slotRule: { mode: 'either', slotIds: ['head'] }, modifiers: [], equipRequires: [], scripts: [unequipScript],
 };
 const placements: Placement[] = [{ id: 'p-helm', where: { kind: 'you' }, quantity: 1, equipped: true, source: { kind: 'item', itemId: 'helm' } }];
-const howl: Trait = { id: 'howl', name: 'Howl', statChanges: [], playerToggle: true };
+const howl: Trait = { id: 'howl', name: 'Howl', modifiers: [], playerToggle: true };
 const collar: Item = { id: 'collar', name: 'Collar', slotRule: { mode: 'either', slotIds: ['collar'] }, modifiers: [], equipRequires: [] };
 const held: Placement = { id: 'p-collar', where: { kind: 'you' }, quantity: 1, source: { kind: 'item', itemId: 'collar' } };
 

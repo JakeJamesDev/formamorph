@@ -5,7 +5,7 @@ import { ADD_FIRST, ADD_ROW, ADD_TO_ROW, FieldHarness, sentences, writtenRows, t
 import type { ClauseHost } from '@/lib/traitGates';
 import type { Trait, TraitRequirementRow } from '@/types';
 
-const T = (id: string, name: string, extra: Partial<Trait> = {}): Trait => ({ id, name, statChanges: [], ...extra });
+const T = (id: string, name: string, extra: Partial<Trait> = {}): Trait => ({ id, name, modifiers: [], ...extra });
 
 // Paladin and Healer are global; Mira owns Knight, Squire and the Arms group and can be played; Albus and Sylvie are personas.
 const input: FieldInput = {

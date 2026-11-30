@@ -10,7 +10,7 @@ import { scriptWorldTool } from '@/test/worldToolFixtures';
 
 const stat = (id: string, name: string, extra: Partial<Stat> = {}): Stat =>
   ({ id, name, type: 'number', description: '', min: 0, max: 100, value: 0, regen: 0, descriptors: [], ...extra });
-const trait = (id: string, name: string, extra: Partial<Trait> = {}): Trait => ({ id, name, statChanges: [], ...extra });
+const trait = (id: string, name: string, extra: Partial<Trait> = {}): Trait => ({ id, name, modifiers: [], ...extra });
 
 // Ann and Tom can be played: Ann owns a Brave of her own, Tom links the world's. Bram owns a third Brave.
 // Mara and Bram each own a Copy of Look and have Howl. Bram's Link of Echo overrides its code.

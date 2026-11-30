@@ -38,7 +38,7 @@ const WORLD: World = benchEditorWorld({
     id: 'resident', name: 'Odd Wick', playerDescription: 'The lamp-keeper.', aiDescription: 'Keeps the lamps.', locations: ['harbor'],
     openings: [{ id: 'o-lamp', text: 'Wick trims a lamp.', kind: 'narration' }],
   }],
-  traits: [{ id: 't-calm', name: 'Calm', statChanges: [{ statId: 's-mood', value: 2 }], groupId: null, order: 0 }],
+  traits: [{ id: 't-calm', name: 'Calm', modifiers: [{ id: 'r0', kind: 'stat' as const, statId: 's-mood', facet: 'value' as const, amount: 2 }], groupId: null, order: 0 }],
   placeholders: [{ id: 'weather', name: 'Weather', values: [{ id: 'v-fog', text: 'fog' }, { id: 'v-rain', text: 'rain' }] }],
   dictionaries: [{
     id: 'lore', name: 'Fen Lore', enabled: true,

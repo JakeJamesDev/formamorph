@@ -45,7 +45,7 @@ const world: StoredWorldRecord = {
     worldOverview: { name: 'Lock World', description: '', author: '', systemPrompt: '', tags: [], legacyVrmFallback: { kind: 'default' } },
     stats: [], statUpdates: [], entities: [], dictionaries: [],
     traits: [
-      { id: 'elf', name: 'Elf', groupId: 'group', statChanges: [], morphPins: [{ name: 'EarShape', value: 1 }], colorPins: [{ channel: 'skin', color: '#aabbcc' }] },
+      { id: 'elf', name: 'Elf', groupId: 'group', modifiers: [], morphPins: [{ name: 'EarShape', value: 1 }], colorPins: [{ channel: 'skin', color: '#aabbcc' }] },
     ],
     traitGroups: [{ id: 'group', name: 'Kin' }],
     locations: [{ id: 'inn', name: 'Inn', isStarting: true }],

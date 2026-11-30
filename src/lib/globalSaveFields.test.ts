@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { APP_VERSION, migrateSave } from './version';
-import { liveAppliedValues, liveSnapshotOf, savedAppliedValues, savedCascadeOff } from './globalSaveFields';
+import { liveSnapshotOf, savedAppliedValues, savedCascadeOff } from './globalSaveFields';
+import { GLOBAL_STATS_HOLDER, appliedValuesOf } from './traitCopies';
 import type { GameState, SaveObject } from '@/types';
 
 const stat = { id: 'rampage', name: 'Rampage', type: 'number', description: '', min: 0, max: 100, value: 40, regen: 0, descriptors: [] };
-const trait = { id: 'sworn', name: 'Sworn', statChanges: [] };
+const trait = { id: 'sworn', name: 'Sworn', modifiers: [] };
 
 /** A snapshot as saves wrote it before global scope had its own fields. */
 const oldSnapshot = (tag: string) => ({
@@ -42,11 +43,16 @@ describe('a save written before global scope had its own fields', () => {
     expect(migrateSave(oldSave()).currentState.cascadeOffTraitIds).toEqual({ global: ['hale'], owners: { ash: ['loyal'] } });
   });
 
-  it('splits the applied trait values, keeping an entity trait and its own-stat record apart', () => {
-    expect(migrateSave(oldSave()).currentState.appliedTraitValues).toEqual({
-      global: { sworn: { rampage: 5 } },
-      owners: { ash: { paladin: { vigor: 2 }, 'paladin/stats': { trust: 1 } } },
-    });
+  it('turns the applied trait values into trait copies, keeping an entity trait and its own-stat record apart', () => {
+    const { currentState } = migrateSave(oldSave());
+    expect('appliedTraitValues' in currentState).toBe(false);
+    const copy = (ownerId: string | null, traitId: string) => ({ kind: 'trait', ownerId, traitId });
+    expect(Object.fromEntries(Object.entries(currentState.modifiers!).map(([holder, copies]) => [holder, copies.map((c) => [c.origin, c.values])])))
+      .toEqual({
+        [GLOBAL_STATS_HOLDER]: [[copy(null, 'sworn'), { rampage: 5 }], [copy('ash', 'paladin'), { vigor: 2 }]],
+        ash: [[copy('ash', 'paladin'), { trust: 1 }]],
+      });
+    expect(liveSnapshotOf(currentState).appliedTraitValues).toEqual(oldSnapshot('current').appliedTraitValues);
   });
 
   it('migrates every snapshot in the history', () => {
@@ -71,15 +77,14 @@ describe('a save written before global scope had its own fields', () => {
     expect(currentState).toMatchObject({ globalStats: [], globalTraits: [] });
     expect('cascadeOffTraitIds' in currentState).toBe(false);
     expect('appliedTraitValues' in currentState).toBe(false);
+    expect('modifiers' in currentState).toBe(false);
   });
 });
 
 describe('the saved and live map shapes', () => {
-  it('round-trip cascade-off traits and applied values', () => {
+  it('round-trip cascade-off traits', () => {
     const cascade = { global: ['hale'], owners: { ash: ['loyal'] } };
-    const applied = { sworn: { rampage: 5 }, 'ash/paladin': { vigor: 2 }, 'ash/paladin/stats': { trust: 1 } };
     expect(savedCascadeOff(cascade)).toEqual(cascade);
-    expect(liveAppliedValues(savedAppliedValues(applied))).toEqual(applied);
   });
 
   it('write nothing for an empty or emptied map', () => {
@@ -87,7 +92,7 @@ describe('the saved and live map shapes', () => {
     expect(savedCascadeOff({ global: [], owners: { ash: [] } })).toBeUndefined();
     expect(savedAppliedValues({})).toBeUndefined();
     expect(liveSnapshotOf({ globalStats: [], globalTraits: [] } as unknown as GameState).cascadeOffTraitIds).toEqual({});
-    expect(liveAppliedValues(undefined)).toEqual({});
+    expect(appliedValuesOf(undefined)).toEqual({});
   });
 
   it('hold a global trait with no stat record as an empty record, not nothing', () => {

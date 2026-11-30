@@ -8,7 +8,7 @@ import { scoped, type OwnerId } from './scope';
 import { gateLine } from './traitGateLine';
 import { summarizeRequirement } from './requirementSummary';
 
-const T = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], ...extra });
+const T = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
 const trait = (id: string, extra: Partial<TraitRequirement> = {}): TraitRequirement => ({ kind: 'trait', id, ...extra } as TraitRequirement);
 const stat = (id: string, operator: StatComparison, value: number, extra: Partial<StatRequirement> = {}): StatRequirement =>
   ({ kind: 'stat', id, operator, value, unit: 'raw', ...extra });

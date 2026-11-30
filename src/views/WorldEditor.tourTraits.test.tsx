@@ -132,7 +132,7 @@ describe('Authoring Tour — Traits steps', () => {
       playerDescription: TIDE_TOUCHED_PLAYER,
       aiDescription: TIDE_TOUCHED_AI,
       groupId: null,
-      statChanges: [{ statId: seaChange.id, value: 15, type: 'starting' }],
+      modifiers: [{ id: expect.any(String), kind: 'stat', statId: seaChange.id, facet: 'value', amount: 15 }],
     });
     expect(storeWorld.mock.calls.at(-1)![0]).toMatchObject({
       data: { traits: [expect.objectContaining({ name: 'Tide-Touched', aiDescription: TIDE_TOUCHED_AI })] },
@@ -187,13 +187,13 @@ describe('Authoring Tour — Traits steps', () => {
     expect(noteButton('Next')).toBeDisabled();
 
     ctx().addStat({ id: 'other', name: 'Grit', type: 'number', description: '', min: 0, max: 10, value: 0, regen: 0 });
-    ctx().updateTrait({ ...onlyTrait(ctx), statChanges: [{ statId: 'other', value: 2, type: 'starting' }] });
-    await waitFor(() => expect(onlyTrait(ctx).statChanges).toHaveLength(1));
+    ctx().updateTrait({ ...onlyTrait(ctx), modifiers: [{ id: 'r0', kind: 'stat', statId: 'other', facet: 'value', amount: 2 }] });
+    await waitFor(() => expect(onlyTrait(ctx).modifiers).toHaveLength(1));
     expect(noteButton('Next')).toBeDisabled();
 
     const tourStat = ctx().stats[0];
     ctx().updateTrait({
-      ...onlyTrait(ctx), statChanges: [...onlyTrait(ctx).statChanges, { statId: tourStat.id, value: 5, type: 'min' }],
+      ...onlyTrait(ctx), modifiers: [...onlyTrait(ctx).modifiers, { id: 'r1', kind: 'stat', statId: tourStat.id, facet: 'min', amount: 5 }],
     });
     await waitFor(() => expect(noteButton('Next')).toBeEnabled());
   });

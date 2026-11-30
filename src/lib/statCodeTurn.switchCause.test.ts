@@ -23,9 +23,9 @@ let ids = 0;
 const script = (code: string, timing: ScriptTiming = 'switch'): Script => ({ id: `s-${ids++}`, timing, code });
 
 // Bold and Calm share a pick-one group; Aura needs Calm, so it turns off with it.
-const bold: Trait = { id: 'bold', name: 'Bold', statChanges: [], playerToggle: true, groupId: 'mood' };
-const calm: Trait = { id: 'calm', name: 'Calm', statChanges: [], playerToggle: true, groupId: 'mood' };
-const aura: Trait = { id: 'aura', name: 'Aura', statChanges: [], requires: [{ all: [{ kind: 'trait', id: 'calm' }] }] };
+const bold: Trait = { id: 'bold', name: 'Bold', modifiers: [], playerToggle: true, groupId: 'mood' };
+const calm: Trait = { id: 'calm', name: 'Calm', modifiers: [], playerToggle: true, groupId: 'mood' };
+const aura: Trait = { id: 'aura', name: 'Aura', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 'calm' }] }] };
 
 /** Calm and Aura on, Bold held off. */
 const owners = (): StatCodeOwners => ({
@@ -92,8 +92,8 @@ describe('args.by on a switch run', () => {
   });
 
   it('reads script for an entity’s trait a script wrote, and rule for the sibling it turned off', async () => {
-    const angry: Trait = { id: 'angry', name: 'Angry', statChanges: [], groupId: 'temper' };
-    const placid: Trait = { id: 'placid', name: 'Placid', statChanges: [], groupId: 'temper' };
+    const angry: Trait = { id: 'angry', name: 'Angry', modifiers: [], groupId: 'temper' };
+    const placid: Trait = { id: 'placid', name: 'Placid', modifiers: [], groupId: 'temper' };
     const rook: Entity = { id: 'rook', name: 'Rook', traits: [angry, placid], traitGroups: [{ id: 'temper', name: 'Temper', parentId: null, maxPicks: 1 }] };
     const persona: PersonaRef = { source: 'none', name: 'You' };
     const ownerTraits: StatCodeOwners = {

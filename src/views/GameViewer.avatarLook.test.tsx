@@ -29,7 +29,7 @@ const morphsOf = (look: LookStats) => resolveAvatarLook({ ...look, catalog: null
 describe('the stats the Avatars read', () => {
   it("adds a player stat authored off once the player's trait switches it on", async () => {
     const bloat = statOf('bloat', { enabled: false, morphBindings: [{ name: 'Belly' }] });
-    const swollen: Trait = { id: 'swollen', name: 'Swollen', statChanges: [], statToggles: [{ statId: 'bloat', enabled: true }] };
+    const swollen: Trait = { id: 'swollen', name: 'Swollen', modifiers: [], statToggles: [{ statId: 'bloat', enabled: true }] };
     const world: World = { ...harborWorld({ stats: [bloat] }), traits: [swollen] };
     renderGameViewer(world, { inGameplay: <Probe />, initialTraits: ['swollen'] });
     await screen.findByPlaceholderText(/Type your action/);
@@ -38,7 +38,7 @@ describe('the stats the Avatars read', () => {
 
   it("leaves an entity stat its own trait switched off at rest", async () => {
     const cracks = statOf('cracks', { morphBindings: [{ name: 'Cracks' }] });
-    const mend: Trait = { id: 'mend', name: 'Mend', statChanges: [], statToggles: [{ statId: 'cracks', enabled: false }] };
+    const mend: Trait = { id: 'mend', name: 'Mend', modifiers: [], statToggles: [{ statId: 'cracks', enabled: false }] };
     const golem = { id: 'golem', name: 'Golem', locations: ['harbor'], stats: [cracks], traits: [mend] } as unknown as Entity;
     renderGameViewer(harborWorld({ entities: [golem] }), { inGameplay: <Probe />, initialOwnedTraits: { golem: ['mend'] } });
     await screen.findByPlaceholderText(/Type your action/);
@@ -49,8 +49,8 @@ describe('the stats the Avatars read', () => {
 });
 
 const pins = (value: number): Trait['morphPins'] => [{ name: 'Ear Shape', value }];
-const elf: Trait = { id: 'elf', name: 'Elf', statChanges: [], playerToggle: true, morphPins: pins(1) };
-const human: Trait = { id: 'human', name: 'Human', statChanges: [], playerToggle: true, morphPins: pins(0) };
+const elf: Trait = { id: 'elf', name: 'Elf', modifiers: [], playerToggle: true, morphPins: pins(1) };
+const human: Trait = { id: 'human', name: 'Human', modifiers: [], playerToggle: true, morphPins: pins(0) };
 const ears = () => morphsOf(gameplay().playerLookStats)['Ear Shape'];
 
 describe('the trait slider pins the Avatars read', () => {
@@ -116,7 +116,7 @@ describe('the trait slider pins the Avatars read', () => {
   });
 
   it("pins an entity's own model from its own trait", async () => {
-    const pointy: Trait = { id: 'pointy', name: 'Pointy', statChanges: [], morphPins: pins(0.7) };
+    const pointy: Trait = { id: 'pointy', name: 'Pointy', modifiers: [], morphPins: pins(0.7) };
     const golem = { id: 'golem', name: 'Golem', locations: ['harbor'], traits: [pointy] } as unknown as Entity;
     renderGameViewer(harborWorld({ entities: [golem] }), { inGameplay: <Probe />, initialOwnedTraits: { golem: ['pointy'] } });
     await screen.findByPlaceholderText(/Type your action/);
@@ -127,7 +127,7 @@ describe('the trait slider pins the Avatars read', () => {
   });
 
   it("pins the played Persona from the played entity's own trait", async () => {
-    const pointy: Trait = { id: 'pointy', name: 'Pointy', statChanges: [], playerToggle: true, morphPins: pins(0.7) };
+    const pointy: Trait = { id: 'pointy', name: 'Pointy', modifiers: [], playerToggle: true, morphPins: pins(0.7) };
     const ash: Entity = { id: 'ash', name: 'Ash', persona: true, personaOnly: true, traits: [pointy] };
     renderGameViewer(harborWorld({ entities: [ash] }), {
       inGameplay: <Probe />, initialPersona: { ref: { source: 'world', entityId: 'ash' } }, initialOwnedTraits: { ash: ['pointy'] },
@@ -142,7 +142,7 @@ describe('the colors the Avatars read', () => {
   const skinOf = () => resolveAvatarLook({ ...gameplay().playerLookStats, catalog: null }).colors.skin;
 
   it("starts the player's skin from a chosen trait's pin, with the stats blending on in tree order", async () => {
-    const drow: Trait = { id: 'drow', name: 'Drow', statChanges: [], colorPins: [{ channel: 'skin', color: '#606070' }] };
+    const drow: Trait = { id: 'drow', name: 'Drow', modifiers: [], colorPins: [{ channel: 'skin', color: '#606070' }] };
     // Listed out of tree order: the group's `order` puts Sun first.
     const flush = statOf('flush', { order: 1, colorBindings: [{ channel: 'skin', color: '#ff0000' }] });
     const sun = statOf('sun', { value: 100, order: 0, colorBindings: [{ channel: 'skin', color: '#804020' }] });

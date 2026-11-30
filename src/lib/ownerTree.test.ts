@@ -9,7 +9,7 @@ import type { StatReaderWorld } from './statMoveReaders';
 import type { Entity, Stat, StatGroup, StatLink, Trait, TraitGroup, TraitLink } from '@/types';
 
 const group = (id: string, parentId: string | null, order: number): TraitGroup => ({ id, name: id, parentId, order });
-const trait = (id: string, groupId: string | null, order: number): Trait => ({ id, name: id, statChanges: [], groupId, order });
+const trait = (id: string, groupId: string | null, order: number): Trait => ({ id, name: id, modifiers: [], groupId, order });
 const link = (id: string, originalId: string): TraitLink =>
   ({ id, originalId, kind: 'trait', originalName: originalId, groupId: null, order: 0 });
 

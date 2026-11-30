@@ -69,7 +69,7 @@ describe('dropping blueprint chips at import', () => {
     // A card carries partial records; only the texts under test matter here.
     const card = {
       id: 'kit', name: `Kit ${G}`, aiDescription: `Wears ${G} in ${T}.`, openings: [{ id: 'o1', kind: 'narration', text: `${G}!` }],
-      traits: [{ id: 't1', name: 'Oath', aiDescription: `Sworn in ${G}.`, statChanges: [] }],
+      traits: [{ id: 't1', name: 'Oath', aiDescription: `Sworn in ${G}.`, modifiers: [] }],
       traitGroups: [{ id: 'g1', name: `${G} Ways`, parentId: null }],
       placeholders: [
         { id: 'kit-garb', name: 'Garb', blueprintId: 'garb', values: [], valueOverrides: {} },

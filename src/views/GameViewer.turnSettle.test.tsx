@@ -19,7 +19,7 @@ const number = (id: string, name: string, value: number): PlayerStat =>
 
 // Calm holds while Rage is under 60 and raises Focus by 10.
 const calm: Trait = {
-  id: 'calm', name: 'Calm', mode: 'alwaysOn', statChanges: [{ statId: 'focus', value: 10, type: 'starting' }],
+  id: 'calm', name: 'Calm', mode: 'alwaysOn', modifiers: [{ id: 'r0', kind: 'stat', statId: 'focus', facet: 'value', amount: 10 }],
   requires: [{ all: [{ kind: 'stat', id: 'rage', operator: '<', value: 60, unit: 'raw' }] }],
 };
 const WORLD: World = { ...harborWorld({ stats: [number('rage', 'Rage', 50), number('focus', 'Focus', 50)] }), traits: [calm] };

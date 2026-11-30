@@ -76,7 +76,7 @@ describe('the pins an Option value lays', () => {
   });
 
   it('ranks under a trait and over a value pin (Q31)', () => {
-    const terse: Trait = { id: 't-terse', name: 'Terse', statChanges: [], placeholderPins: [pin('tone', 'terse')] };
+    const terse: Trait = { id: 't-terse', name: 'Terse', modifiers: [], placeholderPins: [pin('tone', 'terse')] };
     const optionPins = optionPinLists([style], { 'o-style': 'v-lush' });
     expect(collectPins({ traits: [terse], placeholders, options: optionPins }).tone).toBe('terse');
     // A value pin on pace's 'quick' value would pin tone; the Option outranks it.

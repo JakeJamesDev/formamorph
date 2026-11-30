@@ -1,3 +1,4 @@
+import { traitRows } from '@/test/traitRows';
 import { describe, expect, it } from 'vitest';
 import { bodyFixture } from '@/test/bodyFixture';
 import { applyInventoryOps, equipRequirement, settleInventory, type InventoryOp, type InventorySettleWorld } from '.';
@@ -19,7 +20,7 @@ const needs = (statId: string, value: number): TraitRequirementRow[] =>
 const item = (id: string, name: string, over: Partial<Item> = {}): Item =>
   ({ id, name, stackable: false, modifiers: [], equipRequires: [], ...over });
 const trait = (id: string, over: Partial<Trait> = {}, statChanges: StatChange[] = []): Trait =>
-  ({ id, name: id[0].toUpperCase() + id.slice(1), statChanges, playerToggle: true, ...over });
+  ({ id, name: id[0].toUpperCase() + id.slice(1), modifiers: traitRows(statChanges), playerToggle: true, ...over });
 
 const hand: Slot = { id: 'hand', name: 'Hand' };
 const body: Slot = { id: 'body', name: 'Body' };

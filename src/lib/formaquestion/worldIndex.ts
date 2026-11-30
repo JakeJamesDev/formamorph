@@ -4,6 +4,7 @@
  */
 import { BUILTIN_PLACEHOLDERS, builtinLabel } from '@/lib/builtinPlaceholders';
 import { worthText } from '@/lib/currency';
+import { FACET_LABEL } from '@/lib/inventory/effects';
 import { createDocsIndex, type DocSection, type DocsIndex } from '@/lib/docs/docsIndex';
 import { presenceOf, type PlacesWorld } from '@/lib/entityPlaces';
 import { PANEL_TRAVEL_LABELS, travelLabelText } from '@/components/editor/connectionTravel';
@@ -165,7 +166,7 @@ export function buildWorldIndex(world: WorldIndexInput): WorldIndex {
     facts(owner && `Trait of ${owner}`, trait.isDefault && 'On by default', trait.playerToggle && 'Player can switch it', trait.mode === 'alwaysOn' && 'Always on', trait.mode === 'hidden' && 'Hidden'),
     field('Player Description', text(trait.playerDescription)),
     field('AI Description', text(trait.aiDescription)),
-    trait.statChanges.length > 0 && `**Stat Changes:**\n${trait.statChanges.map((change) => `- ${statName(change.statId, own)}${change.type ? ` (${change.type})` : ''}: ${change.value > 0 ? '+' : ''}${change.value}`).join('\n')}`,
+    trait.modifiers.length > 0 && `**Stat Changes:**\n${trait.modifiers.map((row) => `- ${FACET_LABEL[row.facet](statName(row.statId, own))}: ${row.amount > 0 ? '+' : ''}${row.amount}`).join('\n')}`,
     scriptsBlock(trait.scripts, text),
   ));
 

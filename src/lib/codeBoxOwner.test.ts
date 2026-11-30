@@ -8,7 +8,7 @@ import { boxScripts } from '@/test/scriptFixtures';
 const stat = (id: string, name: string, extra: Partial<Stat> = {}): Stat =>
   ({ id, name, type: 'number', description: '', min: 0, max: 100, value: 0, regen: 0, descriptors: [], ...extra });
 const trait = (id: string, name: string, extra: Partial<Trait> = {}): Trait =>
-  ({ id, name, statChanges: [], scripts: boxScripts({ after: 'return 0;' }), ...extra });
+  ({ id, name, modifiers: [], scripts: boxScripts({ after: 'return 0;' }), ...extra });
 
 const code = { scripts: boxScripts({ after: 'return 0;' }) };
 const statBlueprints = { id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' } as StatGroup;

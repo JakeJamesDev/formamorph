@@ -40,8 +40,8 @@ export interface CascadeOffTraitIds {
 }
 
 
-/** A save's trait stat records: trait id → stat id → delta for global traits; for an entity, entity id → trait
- *  id (or `<trait id>/stats` for what the trait moved on the entity's own stats) → stat id → delta. */
+/** Trait stat records by owner: trait id → stat id → delta for global traits; for an entity, entity id → trait id
+ *  (or `<trait id>/stats` for what the trait moved on the entity's own stats) → stat id → delta. Loads read them. */
 export interface SavedAppliedValues {
   global?: Record<string, Record<string, number>>;
   owners?: Record<string, Record<string, Record<string, number>>>;
@@ -423,11 +423,13 @@ export interface LegacyItemEffectLedger extends ItemEffectLedger {
 export type HeldItemSource = { itemId: string } & ({ when: 'owned' } | { when: 'equipped'; instanceId: string });
 
 /** What made a Modifier copy: a named Effect's application (an Effect Copy), held while `held` holds when set; a
- *  timed plain item row's application; or an item's While Owned or While Equipped stat rows. */
+ *  timed plain item row's application; an item's While Owned or While Equipped stat rows; or a trait's rows while
+ *  the trait holds, `ownerId` null for a global trait. */
 export type ModifierOrigin =
   | { kind: 'effect'; effectId: string; held?: HeldItemSource & { rowId: string } }
   | { kind: 'row'; itemId: string; rowId: string }
-  | ({ kind: 'held' } & HeldItemSource);
+  | ({ kind: 'held' } & HeldItemSource)
+  | { kind: 'trait'; ownerId: string | null; traitId: string };
 
 /** One Modifier copy held by one holder, from its start until its end, its source's end, or for good. */
 export interface ModifierCopy {
@@ -451,7 +453,8 @@ export interface ModifierCopy {
   unidentified?: boolean;
 }
 
-/** Holder id → the Modifier copies it holds. A holder is a stat owner, as the item ledger keys them. */
+/** Holder id → the Modifier copies it holds. A holder is a stat owner, as the item ledger keys them, or
+ *  `GLOBAL_STATS_HOLDER` for the global stats. */
 export type ModifierLedger = Record<string, ModifierCopy[]>;
 
 /** One active trait with a Body pick: global (`ownerId` null) or an entity owner's. */
@@ -527,11 +530,6 @@ export interface GameState {
   /** Ids of chosen global traits the player has switched off during the game. They stay in `globalTraits` so
    *  the switch can go back on; everything trait-driven reads the difference. Absent ⇒ all active. */
   disabledTraitIds?: string[];
-  /** What each trait's last switch actually moved. The next switch of that trait reverses this rather than
-   *  the authored change, so a change a bound refused gives nothing back and a clamp is undone as fully as it
-   *  was applied. Absent on saves written before it, which reverse by negating the authored change as they
-   *  always did. */
-  appliedTraitValues?: SavedAppliedValues;
   /** The traits a gate cascade turned off, which switch back on once their gate holds again. Absent ⇒ none. */
   cascadeOffTraitIds?: CascadeOffTraitIds;
   /** Each entity's owned traits. Absent ⇒ none. */

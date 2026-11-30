@@ -18,11 +18,11 @@ const valueOf = (s: TraitRuntimeState) => s.stats.find((x) => x.id === 'h')!.val
 const nameOf = (t: Trait) => t.name;
 
 // The save was written before the author added the Sworn oath; the ring's Ward outlived its ring.
-const sworn: Trait = { id: 'sworn', name: 'Sworn', mode: 'alwaysOn', statChanges: [{ statId: 'h', value: 10, type: 'starting' }] };
-const ring: Trait = { id: 'ring', name: 'Ring', statChanges: [], playerToggle: true };
+const sworn: Trait = { id: 'sworn', name: 'Sworn', mode: 'alwaysOn', modifiers: [{ id: 'r0', kind: 'stat', statId: 'h', facet: 'value', amount: 10 }] };
+const ring: Trait = { id: 'ring', name: 'Ring', modifiers: [], playerToggle: true };
 const ward: Trait = {
   id: 'ward', name: 'Ward', playerToggle: true, requires: [{ all: [{ kind: 'trait', id: 'ring' }] }],
-  statChanges: [{ statId: 'h', value: 20, type: 'starting' }],
+  modifiers: [{ id: 'r0', kind: 'stat', statId: 'h', facet: 'value', amount: 20 }],
 };
 
 /** Mount the hook on `state` at load count 0, then report what a load to count 1 commits. */
@@ -84,7 +84,7 @@ describe('settling traits on save load', () => {
 
   it('derives the max from the traits in force, frozen copies included, and clamps the value under it (Q30)', () => {
     // The save holds Frail at -30 max; the author has since softened it to -10. The save's copy is what holds.
-    const frail = (value: number): Trait => ({ id: 'frail', name: 'Frail', playerToggle: true, statChanges: [{ statId: 'h', value, type: 'max' }] });
+    const frail = (value: number): Trait => ({ id: 'frail', name: 'Frail', playerToggle: true, modifiers: [{ id: 'r0', kind: 'stat', statId: 'h', facet: 'max', amount: value }] });
     const state = saved({ traits: [frail(-30)], stats: [{ ...stat, value: 90 }], appliedValues: { frail: {} } });
     const commit = loadInto(state, { traits: [frail(-10)], groups: [] });
     expect(commit).toHaveBeenCalledTimes(1);
@@ -116,7 +116,7 @@ describe('settling traits on save load', () => {
 
   describe('an older save’s code bounds', () => {
     // Albus is played and his linked Paladin trait raises Health's max by 10.
-    const paladin: Trait = { id: 'paladin', name: 'Paladin', playerToggle: true, statChanges: [{ statId: 'h', value: 10, type: 'max' }] };
+    const paladin: Trait = { id: 'paladin', name: 'Paladin', playerToggle: true, modifiers: [{ id: 'r0', kind: 'stat', statId: 'h', facet: 'max', amount: 10 }] };
     const asAlbus: TraitWorld = {
       traits: [], groups: [], entities: [{ id: 'albus', name: 'Albus', persona: true }], persona: { source: 'world', entityId: 'albus' },
       global: { traits: [], groups: [] }, owners: [{ id: 'albus', name: 'Albus', traits: [paladin], groups: [] }],

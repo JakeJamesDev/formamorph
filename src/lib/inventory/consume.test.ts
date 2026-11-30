@@ -7,6 +7,7 @@ import { migratedEffectId, migrateTimedRows } from '@/lib/timedRowMigration';
 import { migrateItemRows } from '@/lib/itemRowMigration';
 import { entityStatTraitsInForce, seedStatBases, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
 import type { Effect, ModifierLedger, Item, ItemInstance, ItemInstanceWhere, ItemEffectLedger, PlayerStat, StatChange, Trait } from '@/types';
+import { traitRows } from '@/test/traitRows';
 
 const stat = (id: string, value: number, max = 10): PlayerStat => ({ id, name: id[0].toUpperCase() + id.slice(1), value, min: 0, max } as PlayerStat);
 let r = 0;
@@ -24,7 +25,7 @@ type RawItem = Omit<Partial<Item>, 'modifiers'> & { statEffects?: unknown[]; tra
 const item = (id: string, name: string, over: RawItem = {}): Item =>
   ({ id, name, modifiers: [], statEffects: [], traitEffects: [], equipRequires: [], ...over }) as unknown as Item;
 const trait = (id: string, statChanges: StatChange[] = []): Trait =>
-  ({ id, name: id[0].toUpperCase() + id.slice(1), statChanges, playerToggle: true });
+  ({ id, name: id[0].toUpperCase() + id.slice(1), modifiers: traitRows(statChanges), playerToggle: true });
 
 /** Items as a world before Effects writes them, after the load migration: timed After Use rows become Effects. */
 function migrated(raw: Item[]): { items: Item[]; effects: Effect[] } {

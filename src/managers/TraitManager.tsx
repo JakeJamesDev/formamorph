@@ -30,9 +30,10 @@ import { TraitScripts } from './TraitScripts';
 import { offWorldOf, traitPanelHome } from '@/lib/scriptBoxHome';
 import { useCodeUseReveal } from '@/lib/codeUseReveal';
 import type {
-  BodyPick, ColorPin, Entity, FocusFieldHint, MorphPin, Placeholder, PlaceholderPin, Stat, StatGroup, Trait, TraitLinkFields, TraitRequirement, TraitRequirementRow, TraitStatToggle,
+  BodyPick, ColorPin, Entity, FocusFieldHint, MorphPin, Placeholder, PlaceholderPin, Stat, StatGroup, Trait, TraitLinkFields, TraitRequirement, TraitRequirementRow, TraitRow, TraitStatToggle,
 } from '@/types';
-import { StatRowsEditor, type StatChoices } from '@/components/editor/StatRowsEditor';
+import { StatRowSelect, StatRowsEditor, type StatChoices } from '@/components/editor/StatRowsEditor';
+import { ModifierRowsEditor } from './ModifierRowsEditor';
 import { SliderNumberRow } from '@/components/editor/SliderNumberRow';
 import { ColorRowsField } from '@/components/editor/ColorRowsField';
 import { MultiSelect } from '@/components/ui/multi-select';
@@ -103,6 +104,8 @@ const SliderOverlapNote = ({ others, placeholders, onOpen }: {
 };
 
 const NO_MORPH_PINS: readonly MorphPin[] = [];
+/** A trait's rows are stat rows. */
+const TRAIT_ROW_KINDS = ['stat'] as const;
 const NO_COLOR_PINS: readonly ColorPin[] = [];
 
 /** Whose stat each of an owner's trait rows moves, as play routes it. */
@@ -363,9 +366,26 @@ const TraitManager = ({
   );
 
   const statsPanel = (
+    <>
+    <div data-tour-anchor="trait-stat-changes" className="space-y-2">
+      <LabelRow reset={resetControl('modifiers', 'Stat Changes')}>
+        <Label>Stat Changes</Label>
+        <HelpButton topicId="worldEditor.statChanges" className="h-6 w-6" />
+      </LabelRow>
+      <ModifierRowsEditor<TraitRow>
+        rows={editingTrait.modifiers}
+        onChange={(next) => apply({ modifiers: next })}
+        once={false}
+        kinds={TRAIT_ROW_KINDS}
+        adopt={(row) => row as TraitRow}
+        statPicker={(row, onPick, frame) => (
+          <div className="w-44">
+            <StatRowSelect row={row} onPick={onPick} choices={statChoices} label={statLabel} side={rowSide(row)} frame={frame} ariaLabel="Stat" />
+          </div>
+        )}
+      />
+    </div>
     <StatRowsEditor
-      statChanges={editingTrait.statChanges}
-      onStatChanges={(next) => apply({ statChanges: next })}
       statToggles={statToggles}
       onStatToggles={setStatToggles}
       choices={statChoices}
@@ -373,13 +393,6 @@ const TraitManager = ({
       sideOf={rowSide}
       showToggles={advanced}
       togglesReadOnly={readOnly}
-      changesAnchor="trait-stat-changes"
-      changesLabel={(
-        <LabelRow reset={resetControl('statChanges', 'Stat Changes')}>
-          <Label>Stat Changes</Label>
-          <HelpButton topicId="worldEditor.statChanges" className="h-6 w-6" />
-        </LabelRow>
-      )}
       togglesLabel={(
         <div className="flex items-center gap-2">
           <Label>Stat Availability</Label>
@@ -390,6 +403,7 @@ const TraitManager = ({
         <ConflictNote conflict={conflicts.stats[toggle.statId]} placeholders={placeholders} onOpen={onOpenTrait} />
       )}
     />
+    </>
   );
 
   const appearancePanel = (

@@ -521,16 +521,20 @@
           "isDefault": true,
           "playerDescription": "Hard to hurt, quick to mend.",
           "aiDescription": "The player is remarkably resilient. They withstand more damage and recover from wounds faster than most.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "iron_constitution:0",
+              "kind": "stat",
               "statId": "health",
-              "value": 20,
-              "type": "max"
+              "facet": "max",
+              "amount": 20
             },
             {
+              "id": "iron_constitution:1",
+              "kind": "stat",
               "statId": "health",
-              "value": 2,
-              "type": "regen"
+              "facet": "regen",
+              "amount": 2
             }
           ]
         },
@@ -541,21 +545,27 @@
           "order": 1,
           "playerDescription": "Built for the long haul, but the engine wants fuel.",
           "aiDescription": "The player can sustain hard physical effort for a long time, at the cost of a fast metabolism that burns through food.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "endurance_athlete:0",
+              "kind": "stat",
               "statId": "stamina",
-              "value": 25,
-              "type": "max"
+              "facet": "max",
+              "amount": 25
             },
             {
+              "id": "endurance_athlete:1",
+              "kind": "stat",
               "statId": "stamina",
-              "value": 2,
-              "type": "regen"
+              "facet": "regen",
+              "amount": 2
             },
             {
+              "id": "endurance_athlete:2",
+              "kind": "stat",
               "statId": "satiety",
-              "value": -1,
-              "type": "regen"
+              "facet": "regen",
+              "amount": -1
             }
           ]
         },
@@ -566,16 +576,20 @@
           "order": 2,
           "playerDescription": "Needs less, endures more.",
           "aiDescription": "The player is adapted to harsh conditions. They need less food than most and shake off poisons faster.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "survivalist:0",
+              "kind": "stat",
               "statId": "satiety",
-              "value": 2,
-              "type": "regen"
+              "facet": "regen",
+              "amount": 2
             },
             {
+              "id": "survivalist:1",
+              "kind": "stat",
               "statId": "toxin",
-              "value": -1,
-              "type": "regen"
+              "facet": "regen",
+              "amount": -1
             }
           ]
         },
@@ -587,16 +601,20 @@
           "isDefault": true,
           "playerDescription": "The dark is just the dark.",
           "aiDescription": "The player stays calm under pressure. Fear passes through them and drains away quickly.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "zen_master:0",
+              "kind": "stat",
               "statId": "stress",
-              "value": -2,
-              "type": "regen"
+              "facet": "regen",
+              "amount": -2
             },
             {
+              "id": "zen_master:1",
+              "kind": "stat",
               "statId": "stamina",
-              "value": 10,
-              "type": "max"
+              "facet": "max",
+              "amount": 10
             }
           ]
         },
@@ -607,21 +625,27 @@
           "order": 1,
           "playerDescription": "Fear is fuel. It just never quite switches off.",
           "aiDescription": "The player thrives on danger. They have deeper energy reserves and recover faster, but their nerves never fully settle.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "adrenaline_junkie:0",
+              "kind": "stat",
               "statId": "stamina",
-              "value": 20,
-              "type": "max"
+              "facet": "max",
+              "amount": 20
             },
             {
+              "id": "adrenaline_junkie:1",
+              "kind": "stat",
               "statId": "stamina",
-              "value": 2,
-              "type": "regen"
+              "facet": "regen",
+              "amount": 2
             },
             {
+              "id": "adrenaline_junkie:2",
+              "kind": "stat",
               "statId": "stress",
-              "value": 2,
-              "type": "regen"
+              "facet": "regen",
+              "amount": 2
             }
           ]
         },
@@ -632,16 +656,20 @@
           "order": 2,
           "playerDescription": "Calm comes by the mouthful.",
           "aiDescription": "Eating soothes the player. Their fear fades fast, but their appetite runs ahead of their supplies.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "stress_eater:0",
+              "kind": "stat",
               "statId": "stress",
-              "value": -3,
-              "type": "regen"
+              "facet": "regen",
+              "amount": -3
             },
             {
+              "id": "stress_eater:1",
+              "kind": "stat",
               "statId": "satiety",
-              "value": -2,
-              "type": "regen"
+              "facet": "regen",
+              "amount": -2
             }
           ]
         },
@@ -652,16 +680,20 @@
           "order": 0,
           "playerDescription": "A gut that argues with poison, and usually wins.",
           "aiDescription": "The player tolerates toxins far better than most and purges them faster.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "iron_stomach:0",
+              "kind": "stat",
               "statId": "toxin",
-              "value": 25,
-              "type": "max"
+              "facet": "max",
+              "amount": 25
             },
             {
+              "id": "iron_stomach:1",
+              "kind": "stat",
               "statId": "toxin",
-              "value": -1,
-              "type": "regen"
+              "facet": "regen",
+              "amount": -1
             }
           ]
         },
@@ -672,16 +704,20 @@
           "order": 1,
           "playerDescription": "You can eat big when the chance comes, and it carries you farther.",
           "aiDescription": "The player can eat large amounts when food is there and draws more from every meal.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "hearty_appetite:0",
+              "kind": "stat",
               "statId": "satiety",
-              "value": 20,
-              "type": "max"
+              "facet": "max",
+              "amount": 20
             },
             {
+              "id": "hearty_appetite:1",
+              "kind": "stat",
               "statId": "health",
-              "value": 5,
-              "type": "max"
+              "facet": "max",
+              "amount": 5
             }
           ]
         },
@@ -692,11 +728,13 @@
           "order": 2,
           "playerDescription": "You see the wrong color and the too-still shadow before they see you.",
           "aiDescription": "The player notices what others miss: a wrong color on a cap, a too-still shadow, a hunter's sign before the hunter. They walk into danger far less often.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "keen_eye:0",
+              "kind": "stat",
               "statId": "attention",
-              "value": -1,
-              "type": "regen"
+              "facet": "regen",
+              "amount": -1
             }
           ]
         },
@@ -707,16 +745,20 @@
           "playerToggle": true,
           "playerDescription": "Slow, tested steps and shallow breathing. Hard to track, and tiring.",
           "aiDescription": "The player moves slowly and carefully, testing each step, breathing shallow and touching nothing. They are very hard to hear or track, but they cover ground slowly, and the strain tires them.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "move_quietly:0",
+              "kind": "stat",
               "statId": "attention",
-              "value": -3,
-              "type": "regen"
+              "facet": "regen",
+              "amount": -3
             },
             {
+              "id": "move_quietly:1",
+              "kind": "stat",
               "statId": "stamina",
-              "value": -2,
-              "type": "regen"
+              "facet": "regen",
+              "amount": -2
             }
           ],
           "requires": [
@@ -742,11 +784,13 @@
           "mode": "alwaysOn",
           "playerDescription": "Every path but east bends back toward the heart of the wood, and the hunters learn a little more of you each turn.",
           "aiDescription": "The wood turns the player in circles. Every path that tries to leave the wood, except east, bends back toward the Drowned Hollow, and the player keeps finding their own tracks. East, the way the lantern moths drift at dusk, is the one direction that keeps going.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "veils_hold:0",
+              "kind": "stat",
               "statId": "attention",
-              "value": 2,
-              "type": "regen"
+              "facet": "regen",
+              "amount": 2
             }
           ]
         },
@@ -772,7 +816,7 @@
           ],
           "playerDescription": "The poison shows you things that aren't there. It passes when Toxin falls below 75%.",
           "aiDescription": "The player is badly poisoned and hallucinates. Each turn, weave one false sight or sound into the real wood, built from what the scene already holds, with nothing to mark it as false. The real hunters and the real way east are still among them.",
-          "statChanges": []
+          "modifiers": []
         }
       ],
       "traitGroups": [
@@ -1251,11 +1295,13 @@
           ],
           "playerDescription": "After dusk the raptor leaves its den and hunts the whole wood.",
           "aiDescription": "ACTIVE: it is evening or night, and the Shadow Raptor has left the Dens. It ranges the whole wood on the ground, fast and silent until it screams. Any open ground can hold it now.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "raptor_night_hunt:0",
+              "kind": "stat",
               "statId": "attention",
-              "value": 1,
-              "type": "regen"
+              "facet": "regen",
+              "amount": 1
             }
           ]
         }
@@ -1337,11 +1383,13 @@
           ],
           "playerDescription": "After dusk the crawler leaves its den and hunts the whole wood.",
           "aiDescription": "ACTIVE: it is evening or night, and the Dread Crawler has left the Dens. It swims the channels and climbs the trunks across the whole wood, listening. Every sound the player makes carries farther in the night quiet.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "crawler_night_hunt:0",
+              "kind": "stat",
               "statId": "attention",
-              "value": 1,
-              "type": "regen"
+              "facet": "regen",
+              "amount": 1
             }
           ]
         }

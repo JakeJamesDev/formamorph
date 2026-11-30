@@ -14,16 +14,16 @@ vi.mock('../services/WorldStorageService', () => ({
 const newcomer: Entity = {
   id: 'cp', name: 'Newcomer', customPersona: true,
   traitLinks: [{ id: 'l1', originalId: 'paladin', kind: 'trait', originalName: 'Paladin', groupId: null }],
-  traits: [{ id: 'scar', name: 'Scar', statChanges: [] }],
+  traits: [{ id: 'scar', name: 'Scar', modifiers: [] }],
   placeholders: [{ id: 'home', name: 'Home', values: [] }],
 };
-const ash: Entity = { id: 'ash', name: 'Ash', traits: [{ id: 'pack', name: 'Pack', statChanges: [] }] };
+const ash: Entity = { id: 'ash', name: 'Ash', traits: [{ id: 'pack', name: 'Pack', modifiers: [] }] };
 
 const world = (entities: Entity[]) => ({
   id: 'w',
   worldOverview: { name: 'w', description: '', author: '', thumbnail: null, bgm: null, systemPrompt: '', tags: [] },
   stats: [], locations: [], entities, statUpdates: [],
-  traits: [{ id: 'paladin', name: 'Paladin', statChanges: [], groupId: 'blueprints' }],
+  traits: [{ id: 'paladin', name: 'Paladin', modifiers: [], groupId: 'blueprints' }],
   traitGroups: [{ id: 'blueprints', name: 'Blueprints', parentId: null, system: 'blueprints' }],
 } as unknown as World);
 

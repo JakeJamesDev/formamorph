@@ -5,7 +5,7 @@ import {
 } from './traitLinks';
 import type { Entity, Trait, TraitGroup, TraitLink } from '@/types';
 
-const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], ...extra });
+const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
 const group = (id: string, parentId: string | null, extra: Partial<TraitGroup> = {}): TraitGroup =>
   ({ id, name: id, parentId, ...extra });
 const link = (id: string, originalId: string, kind: TraitLink['kind'], extra: Partial<TraitLink> = {}): TraitLink =>
@@ -19,7 +19,7 @@ const world = {
     trait('paladin', { name: 'Paladin', groupId: 'classes', order: 0, isDefault: true, requires: [{ all: [{ kind: 'trait', id: 'wizard' }] }] }),
     trait('wizard', { groupId: 'classes', order: 1 }),
     trait('fire', { groupId: 'schools' }),
-    trait('brave', { groupId: null, statChanges: [{ statId: 's', value: 1, type: 'min' }] }),
+    trait('brave', { groupId: null, modifiers: [{ id: 'r0', kind: 'stat', statId: 's', facet: 'min', amount: 1 }] }),
   ] satisfies Trait[],
   traitGroups: [group('classes', null, { name: 'Classes', maxPicks: 1 }), group('schools', 'classes', { order: 2 })],
 };
@@ -84,12 +84,12 @@ describe('linkedTraits', () => {
         paladin: {
           requires: { value: [], blueprint: [{ all: [{ kind: 'trait', id: 'wizard' }] }] },
           playerToggle: { value: true, blueprint: false },
-          statChanges: { value: [{ statId: 's', value: 2, type: 'max' }], blueprint: [] },
+          modifiers: { value: [{ id: 'r0', kind: 'stat', statId: 's', facet: 'max', amount: 2 }], blueprint: [] },
         },
       },
     });
     const [paladin] = linkedTraits(world, l, 'paladin');
-    expect(paladin).toMatchObject({ name: 'Paladin', isDefault: true, requires: [], playerToggle: true, statChanges: [{ statId: 's', value: 2, type: 'max' }] });
+    expect(paladin).toMatchObject({ name: 'Paladin', isDefault: true, requires: [], playerToggle: true, modifiers: [{ id: 'r0', kind: 'stat', statId: 's', facet: 'max', amount: 2 }] });
   });
 });
 
@@ -185,18 +185,18 @@ describe('detachLink', () => {
     expect(out.entity).not.toHaveProperty('traitLinks');
     const copy = out.entity.traits!.find((t) => t.id === out.newId)!;
     expect(out.newId).not.toBe('brave');
-    expect(copy).toMatchObject({ name: 'brave', groupId: 'bond', order: 3, isDefault: true, playerToggle: true, statChanges: world.traits[3].statChanges });
+    expect(copy).toMatchObject({ name: 'brave', groupId: 'bond', order: 3, isDefault: true, playerToggle: true, modifiers: world.traits[3].modifiers });
   });
 
   it('keeps stat changes and stat toggles, as the link reads them, on any entity', () => {
     const toggles = [{ statId: 's', enabled: true }];
     const toggled = { ...world, traits: world.traits.map((t) => (t.id === 'brave' ? { ...t, statToggles: toggles } : t)) };
-    const raised = [{ statId: 's', value: 3, type: 'max' as const }];
-    const overrides = { brave: { statChanges: { value: raised, blueprint: world.traits[3].statChanges } } };
+    const raised = [{ id: 'r0', kind: 'stat' as const, statId: 's', facet: 'max' as const, amount: 3 }];
+    const overrides = { brave: { modifiers: { value: raised, blueprint: world.traits[3].modifiers } } };
     for (const mark of [{}, { persona: true }, { customPersona: true }]) {
       const a: Entity = { id: 'a', name: 'A', ...mark, traitLinks: [link('l1', 'brave', 'trait', { overrides })] };
       const out = detachLink(toggled, a, 'l1')!;
-      expect(out.entity.traits!.find((t) => t.id === out.newId)).toMatchObject({ statChanges: raised, statToggles: toggles });
+      expect(out.entity.traits!.find((t) => t.id === out.newId)).toMatchObject({ modifiers: raised, statToggles: toggles });
     }
   });
 
@@ -303,12 +303,12 @@ describe('removeBlueprints (Q11, Q12)', () => {
   });
 
   it('keeps the stat effects of every entity\'s copies, cast or persona', () => {
-    const statful = { ...bp, traits: bp.traits.map((t) => (t.id === 'oath' ? { ...t, statChanges: [{ statId: 's', value: 1, type: 'max' as const }] } : t)) };
+    const statful = { ...bp, traits: bp.traits.map((t) => (t.id === 'oath' ? { ...t, modifiers: [{ id: 'r0', kind: 'stat' as const, statId: 's', facet: 'max' as const, amount: 1 }] } : t)) };
     const cast: Entity = { id: 'c', name: 'Cy', traitLinks: [link('l1', 'oath', 'trait'), link('l2', 'classes', 'group', { order: 1 })] };
     const persona: Entity = { id: 'p', name: 'Pia', customPersona: true, traitLinks: [link('l3', 'oath', 'trait')] };
     const out = removeBlueprints(statful, [cast, persona])!;
-    expect(out.entities.map((e) => e.traits?.find((t) => t.name === 'oath')?.statChanges))
-      .toEqual([[{ statId: 's', value: 1, type: 'max' }], [{ statId: 's', value: 1, type: 'max' }]]);
+    expect(out.entities.map((e) => e.traits?.find((t) => t.name === 'oath')?.modifiers))
+      .toEqual([[{ id: 'r0', kind: 'stat', statId: 's', facet: 'max', amount: 1 }], [{ id: 'r0', kind: 'stat', statId: 's', facet: 'max', amount: 1 }]]);
   });
 
   it('is null without a Blueprints group', () => {

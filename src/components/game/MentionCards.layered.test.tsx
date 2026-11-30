@@ -10,7 +10,7 @@ import { MentionCard, MentionPickList, mentionCardRows } from './MentionCards';
 
 // A met entity whose gallery links a Layered Image: the card draws the stack the real Player View resolves.
 
-const MOONLIT: Trait = { id: 'moonlit', name: 'Moonlit', statChanges: [] };
+const MOONLIT: Trait = { id: 'moonlit', name: 'Moonlit', modifiers: [] };
 const atNight: TraitRequirementRow[] = [{ all: [{ kind: 'trait', id: 'moonlit', owner: { kind: 'you' } }] }];
 const MEDIA: MediaList = {
   body: { id: 'body', name: 'Body', kind: 'image', data: 'data:body' },

@@ -259,7 +259,7 @@ describe('Re-Roll Choices in a world that scripts them', () => {
   });
 
   it('lands no stat write, trait switch or discover from the rerun', async () => {
-    const brave: Trait = { id: 'brave', name: 'Brave', statChanges: [], playerToggle: true };
+    const brave: Trait = { id: 'brave', name: 'Brave', modifiers: [], playerToggle: true };
     await enter({
       ...worldWith([onRedraw('rerun', 'stats.Vigor.value = 10; traits.Brave.enabled = true; discover("Ferryman"); turn.choices.push("Dive");')]),
       traits: [brave],

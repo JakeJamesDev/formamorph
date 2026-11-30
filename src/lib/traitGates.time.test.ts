@@ -13,7 +13,7 @@ import { conditionsOf } from './requirementRows';
 import { scoped } from './scope';
 
 const time = (...dayparts: Daypart[]): TimeRequirement => ({ kind: 'time', dayparts });
-const T = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], ...extra });
+const T = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
 
 const input = (traits: Trait[], at?: Daypart): GateInput => ({
   global: { traits, groups: [] },

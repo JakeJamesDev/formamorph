@@ -18,7 +18,7 @@ vi.mock('react-toastify', () => ({
 }));
 
 const vigor: PlayerStat = { id: 'vigor', name: 'Vigor', type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [] };
-const brave: Trait = { id: 'brave', name: 'Brave', statChanges: [], playerToggle: true };
+const brave: Trait = { id: 'brave', name: 'Brave', modifiers: [], playerToggle: true };
 
 /** Writes 70 on a switch-on and 30 on a switch-off, so the direction shows in the value. */
 const switchScript: Script = { id: 'sw', timing: 'switch', code: 'stats.Vigor.value = trait.name === "Brave" ? (trait.enabled ? 70 : 30) : 0;' };
@@ -115,7 +115,7 @@ describe('When a Trait Switches in play', () => {
       scripts: [{ id: 'rally', timing: 'switch', code: 'if (trait.enabled && player.confirm("Rally?")) { traits.Bold.enabled = true; traits.Calm.enabled = true; }' }],
     };
     const plus = (id: string, name: string, value: number): Trait =>
-      ({ id, name, playerToggle: true, statChanges: [{ statId: 'vigor', type: 'starting', value }] });
+      ({ id, name, playerToggle: true, modifiers: [{ id: 'r0', kind: 'stat', statId: 'vigor', facet: 'value', amount: value }] });
 
     async function openRally() {
       const traits = [rally, plus('bold', 'Bold', 5), plus('calm', 'Calm', 10), plus('keen', 'Keen', 2)];
@@ -205,11 +205,11 @@ describe('args.by in play (Q12)', () => {
   const record: Script = { id: 'by', timing: 'switch', code: `${cause} stats[trait.name + "By"].value = by;` };
   const byOf = (id: string) => stats.find((s) => s.id === id)?.value;
   const mood = { id: 'mood', name: 'Mood', parentId: null, maxPicks: 1 };
-  const meek: Trait = { id: 'meek', name: 'Meek', statChanges: [], playerToggle: true, groupId: 'mood' };
+  const meek: Trait = { id: 'meek', name: 'Meek', modifiers: [], playerToggle: true, groupId: 'mood' };
 
   it('reads player for the toggled trait and rule for the sibling it turned off and its cascade', async () => {
     // Hush needs Meek, so it turns off with it.
-    const hush: Trait = { id: 'hush', name: 'Hush', statChanges: [], requires: [{ all: [{ kind: 'trait', id: 'meek' }] }] };
+    const hush: Trait = { id: 'hush', name: 'Hush', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 'meek' }] }] };
     const pick: World = {
       ...harborWorld({ stats: [byStat('braveBy', 'BraveBy'), byStat('meekBy', 'MeekBy'), byStat('hushBy', 'HushBy')] }),
       traits: [{ ...brave, groupId: 'mood' }, meek, hush], traitGroups: [mood], scripts: [record],

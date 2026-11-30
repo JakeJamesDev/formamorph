@@ -34,9 +34,9 @@ const wolf: Entity = {
   id: 'wolf', name: 'Wolf', persona: true,
   traitGroups: [{ id: 'g-bond', name: 'Bond', parentId: null }],
   traits: [
-    { id: 't-tamed', name: 'Tamed', groupId: 'g-bond', statChanges: [] },
+    { id: 't-tamed', name: 'Tamed', groupId: 'g-bond', modifiers: [] },
     {
-      id: 't-oath', name: 'Oath', statChanges: [],
+      id: 't-oath', name: 'Oath', modifiers: [],
       requires: [{ all: [{ kind: 'trait', id: 'w-paladin', name: 'Paladin' }] }, { all: [{ kind: 'playingAs', id: SELF_ENTITY, name: 'Wolf' }] }],
     },
   ],
@@ -207,8 +207,8 @@ describe("the library entity Traits tab's links", () => {
   /** A world with its own Class in Blueprints, where Paladin pins Garb and Wizard requires Paladin, and no Smite. */
   const world: LibraryEditorWorld = {
     traits: [
-      { id: 'n-paladin', name: 'Paladin', groupId: 'n-class', statChanges: [], placeholderPins: [{ placeholderId: 'p-garb', value: 'plate' }] },
-      { id: 'n-wizard', name: 'Wizard', groupId: 'n-class', statChanges: [], requires: [{ all: [{ kind: 'trait', id: 'n-paladin' }] }] },
+      { id: 'n-paladin', name: 'Paladin', groupId: 'n-class', modifiers: [], placeholderPins: [{ placeholderId: 'p-garb', value: 'plate' }] },
+      { id: 'n-wizard', name: 'Wizard', groupId: 'n-class', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 'n-paladin' }] }] },
     ],
     traitGroups: [
       { id: 'n-blueprints', name: 'Blueprints', parentId: null, system: 'blueprints' },

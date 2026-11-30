@@ -295,7 +295,7 @@ describe('collectSearchTargets', () => {
   it('names a retyped pin’s value by id when the list carries it, and drops the id when it does not', () => {
     const ph: Placeholder = { id: 'hair', name: 'Hair', values: phValues(['Red', 'Crimson']) };
     const pinned = {
-      id: 't1', name: 'Ember', statChanges: [],
+      id: 't1', name: 'Ember', modifiers: [],
       placeholderPins: [{ placeholderId: 'hair', value: 'Red', valueId: phValueId('Red') }],
     } as unknown as Trait;
     const onList = sources({ placeholders: [ph], traits: [pinned] });
@@ -805,7 +805,7 @@ describe('replaceAll', () => {
     const { src, writes } = sources({
       entities: [entity({ name: '', aiDescription: 'the fen' })],
       locations: [{ id: 'l1', name: 'Fen Edge' } as GameLocation],
-      traits: [{ id: 't1', name: 'Fen-born', statChanges: [] } as Trait],
+      traits: [{ id: 't1', name: 'Fen-born', modifiers: [] } as Trait],
     });
     const matches = findMatches(collectSearchTargets(src), 'fen', LOOSE);
     const summary = replaceAll(matches, () => 'marsh');
@@ -825,7 +825,7 @@ describe('replaceAll — blueprint chips', () => {
   const garbChip = encodePlaceholderToken({ id: 'garb', mode: 'world', placementId: 'place-g' });
   const townChip = encodePlaceholderToken({ id: 'town', mode: 'world', placementId: 'place-t' });
   const world = () => sources({
-    traits: [{ id: 't1', name: 'Paladin', aiDescription: 'sworn in the fen', statChanges: [] } as Trait],
+    traits: [{ id: 't1', name: 'Paladin', aiDescription: 'sworn in the fen', modifiers: [] } as Trait],
     traitGroups: [{ id: 'g1', name: 'Oaths', aiDescription: 'of the fen', parentId: null }],
     locations: [{ id: 'l1', name: 'Landing', aiDescription: 'a fen shore' } as GameLocation],
   });

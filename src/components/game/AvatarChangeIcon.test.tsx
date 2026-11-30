@@ -9,10 +9,10 @@ import type { PlayerStat, Trait, TraitGroup, TraitsPanelView } from '@/types';
 
 afterEach(cleanup);
 
-const slider: Trait = { id: 'elf', name: 'Elf', statChanges: [], playerToggle: true, morphPins: [{ name: 'Ear Shape', value: 1 }] };
-const color: Trait = { id: 'pale', name: 'Pale', statChanges: [], playerToggle: true, colorPins: [{ channel: 'skin', color: '#eeeeee' }] };
+const slider: Trait = { id: 'elf', name: 'Elf', modifiers: [], playerToggle: true, morphPins: [{ name: 'Ear Shape', value: 1 }] };
+const color: Trait = { id: 'pale', name: 'Pale', modifiers: [], playerToggle: true, colorPins: [{ channel: 'skin', color: '#eeeeee' }] };
 const bodyOnly = {
-  id: 'tall', name: 'Tall', statChanges: [], playerToggle: true, body: { pick: { kind: 'body', id: 'tall' } },
+  id: 'tall', name: 'Tall', modifiers: [], playerToggle: true, body: { pick: { kind: 'body', id: 'tall' } },
 } as unknown as Trait;
 const group: TraitGroup = { id: 'g', name: 'Origin', parentId: null };
 

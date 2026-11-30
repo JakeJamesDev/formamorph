@@ -24,7 +24,7 @@ const ph = (id: string, name: string, values: readonly string[], over: Partial<P
 /** A value that is exactly one chip of `id`: what nests one placeholder under another, or names a stat. */
 const chip = (id: string) => `{{ph:${id}:world:p-${id}}}`;
 
-const trait = (id: string, name: string): Trait => ({ id, name, statChanges: [] });
+const trait = (id: string, name: string): Trait => ({ id, name, modifiers: [] });
 
 const stat = (id: string, name: string): Stat =>
   ({ id, name, type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0 } as Stat);

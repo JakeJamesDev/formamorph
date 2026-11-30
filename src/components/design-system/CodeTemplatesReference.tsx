@@ -78,17 +78,17 @@ const SAMPLE_TRAIT_GROUPS: TraitGroup[] = [
   { id: 'sample-habits', name: 'Habits', parentId: null, order: 1 },
 ];
 const SAMPLE_TRAITS: Trait[] = [
-  { id: 'sample-storm', name: 'Storm Touched by the Long Winter', statChanges: [], groupId: 'sample-storms', order: 0 },
-  { id: 'sample-owl', name: 'Night Owl', statChanges: [], groupId: 'sample-habits', order: 0 },
-  { id: 'sample-steady', name: 'Steady', statChanges: [], order: 2 },
+  { id: 'sample-storm', name: 'Storm Touched by the Long Winter', modifiers: [], groupId: 'sample-storms', order: 0 },
+  { id: 'sample-owl', name: 'Night Owl', modifiers: [], groupId: 'sample-habits', order: 0 },
+  { id: 'sample-steady', name: 'Steady', modifiers: [], order: 2 },
 ];
 const SAMPLE_ENTITY_GROUPS: EntityGroup[] = [
   { id: 'sample-observatory', name: 'Observatory', parentId: null, order: 0 },
   { id: 'sample-staff', name: 'Staff', parentId: 'sample-observatory', order: 0 },
 ];
 const SAMPLE_ENTITIES: Entity[] = [
-  { id: 'sample-mira', name: 'Mira Vance', groupId: 'sample-staff', order: 0, traits: [{ id: 'sample-wounded', name: 'Wounded', statChanges: [] }] },
-  { id: 'sample-rook', name: 'Rook', order: 1, persona: true, traits: [{ id: 'sample-scarred', name: 'Scarred', statChanges: [] }] },
+  { id: 'sample-mira', name: 'Mira Vance', groupId: 'sample-staff', order: 0, traits: [{ id: 'sample-wounded', name: 'Wounded', modifiers: [] }] },
+  { id: 'sample-rook', name: 'Rook', order: 1, persona: true, traits: [{ id: 'sample-scarred', name: 'Scarred', modifiers: [] }] },
 ];
 const SAMPLE_WORLD = { traits: SAMPLE_TRAITS, traitGroups: SAMPLE_TRAIT_GROUPS, entities: SAMPLE_ENTITIES, entityGroups: SAMPLE_ENTITY_GROUPS };
 const SAMPLE_TRAIT_PLACES = worldTraitPlaces(SAMPLE_WORLD, []);

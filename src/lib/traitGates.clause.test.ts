@@ -3,7 +3,7 @@ import type { PersonaRef, Trait, TraitRequirement, WorldOption } from '@/types';
 import { clauseText, conditionClauses, type ClauseHost, type ClauseView, type GateInput, type GateStatSet } from './traitGates';
 import { scoped } from './scope';
 
-const T = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], ...extra });
+const T = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
 const stat = (name: string) => ({ name, value: 5, min: 0, max: 10 });
 
 const OPTIONS: WorldOption[] = [

@@ -91,7 +91,7 @@ async function pick(user: ReturnType<typeof userEvent.setup>, ...rows: string[])
 
 const ph = (id: string, name: string, over: Partial<Placeholder> = {}): Placeholder =>
   ({ id, name, values: phValues(['one']), ...over });
-const trait = (id: string, name: string): Trait => ({ id, name, statChanges: [] });
+const trait = (id: string, name: string): Trait => ({ id, name, modifiers: [] });
 
 /** A world with a name in each list. Iron Will and Mira sit in a group or folder, Mira holds a grouped trait, and
  *  both entities are personas. */

@@ -19,10 +19,10 @@ const calm: PlayerStat = { id: 'calm', name: 'Calm', type: 'number', description
 const grit: Stat = { id: 'grit', name: 'Grit', type: 'number', description: '', min: 0, max: 100, value: 10, starting: 10, regen: 0, descriptors: [] };
 // Its own switch script writes Calm both ways, so an undo that skipped the revert would show.
 const bold: Trait = {
-  id: 'bold', name: 'Bold', statChanges: [], playerToggle: true,
+  id: 'bold', name: 'Bold', modifiers: [], playerToggle: true,
   scripts: [{ id: 'sw', timing: 'switch', code: 'stats.Calm.value = trait.enabled ? 80 : 20;' }],
 };
-const keen: Trait = { id: 'keen', name: 'Keen', statChanges: [], playerToggle: true };
+const keen: Trait = { id: 'keen', name: 'Keen', modifiers: [], playerToggle: true };
 const ash: Entity = { id: 'ash', name: 'Ash', persona: true, personaOnly: true, traits: [keen], stats: [grit] };
 const mira: Entity = { id: 'mira', name: 'Mira', persona: true, personaOnly: true, stats: [grit] };
 const HARBOR = { id: 'harbor', name: 'Harbor', isStarting: true } as GameLocation;

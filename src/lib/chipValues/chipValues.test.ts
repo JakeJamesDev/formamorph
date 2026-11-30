@@ -38,8 +38,8 @@ const health: PlayerStat = {
 };
 
 const traitGroups: TraitGroup[] = [{ id: 'origin', name: 'Origin', aiDescription: 'Where you come from.', parentId: null }];
-const saltborn: Trait = { id: 'saltborn', name: 'Saltborn', groupId: 'origin', aiDescription: 'Raised on the coast.', statChanges: [] };
-const lightSleeper: Trait = { id: 'light-sleeper', name: 'Light Sleeper', aiDescription: 'Wakes at the smallest sound.', statChanges: [] };
+const saltborn: Trait = { id: 'saltborn', name: 'Saltborn', groupId: 'origin', aiDescription: 'Raised on the coast.', modifiers: [] };
+const lightSleeper: Trait = { id: 'light-sleeper', name: 'Light Sleeper', aiDescription: 'Wakes at the smallest sound.', modifiers: [] };
 
 const traveler: Entity = {
   id: 'traveler', name: 'Traveler', pronouns: 'they/them', aliases: ['the Wanderer'],
@@ -474,8 +474,8 @@ describe('the Traits chip', () => {
   });
 
   // The traveler, played as a world persona, owns a scar in force and a vow that is not.
-  const scarred: Trait = { id: 'scarred', name: 'Scarred', aiDescription: 'A pale line across one cheek.', statChanges: [] };
-  const vow: Trait = { id: 'vow', name: 'Vow of Silence', aiDescription: 'Speaks to no one.', statChanges: [] };
+  const scarred: Trait = { id: 'scarred', name: 'Scarred', aiDescription: 'A pale line across one cheek.', modifiers: [] };
+  const vow: Trait = { id: 'vow', name: 'Vow of Silence', aiDescription: 'Speaks to no one.', modifiers: [] };
   const played: ResolvedPersona = { source: 'world', entity: { ...traveler, traits: [scarred, vow] } };
 
   it("keeps the played entity's owned traits out of the Traits chip", () => {
@@ -487,8 +487,8 @@ describe('the Traits chip', () => {
 });
 
 describe('owned traits in the Persona chip', () => {
-  const scarred: Trait = { id: 'scarred', name: 'Scarred', aiDescription: 'A pale line across one cheek.', statChanges: [] };
-  const vow: Trait = { id: 'vow', name: 'Vow of Silence', aiDescription: 'Speaks to no one.', statChanges: [] };
+  const scarred: Trait = { id: 'scarred', name: 'Scarred', aiDescription: 'A pale line across one cheek.', modifiers: [] };
+  const vow: Trait = { id: 'vow', name: 'Vow of Silence', aiDescription: 'Speaks to no one.', modifiers: [] };
   const played: ResolvedPersona = { source: 'world', entity: { ...traveler, traits: [scarred, vow] } };
   const values = chipValues(scene({ persona: played, ownedTraits: { traveler: ['scarred'] } }));
 
@@ -509,7 +509,7 @@ describe('owned traits in the Persona chip', () => {
 });
 
 describe('owned traits in the Entities chip', () => {
-  const oath: Trait = { id: 'oath', name: 'Sworn', aiDescription: 'Bound to the gate captain.', statChanges: [] };
+  const oath: Trait = { id: 'oath', name: 'Sworn', aiDescription: 'Bound to the gate captain.', modifiers: [] };
   const sworn = scene({ entities: [{ ...guard, traits: [oath] }, merchant, watchman, wanderer], ownedTraits: { guard: ['oath'] } });
 
   it("gives every scope an NPC's owned traits in force", () => {

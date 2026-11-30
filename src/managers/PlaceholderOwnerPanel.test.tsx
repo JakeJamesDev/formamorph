@@ -35,7 +35,7 @@ const WORLD: World = panelWorld({
     { id: 'tone', name: 'Tone', values: [value('v-warm', 'warm')] },
   ],
   traitGroups: [{ id: 'tbp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
-  traits: [{ id: 't-paladin', name: 'Paladin', statChanges: [], groupId: 'tbp', aiDescription: `Wears ${chip('garb')}.` }],
+  traits: [{ id: 't-paladin', name: 'Paladin', modifiers: [], groupId: 'tbp', aiDescription: `Wears ${chip('garb')}.` }],
   entities: [
     {
       id: 'molly', name: 'Molly', playerDescription: '', aiDescription: '', locations: [],

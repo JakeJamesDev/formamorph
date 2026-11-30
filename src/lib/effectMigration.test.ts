@@ -175,7 +175,7 @@ describe('convertTimedRows for a player whose stat owner and tree owner differ',
   });
 
   it('holds the trait on the tree owner while the copy runs, and ends it with the copy', () => {
-    const hasted: Trait = { id: 'hasted', name: 'Hasted', statChanges: [], playerToggle: true };
+    const hasted: Trait = { id: 'hasted', name: 'Hasted', modifiers: [], playerToggle: true };
     const traits: TraitWorld = {
       traits: [], groups: [], entities, persona, global: { traits: [], groups: [] }, items: world.items!, itemInstances: [],
       owners: [{ id: 'me', name: 'Me', traits: [hasted], groups: [] }, { id: 'body', name: 'Body', traits: [], groups: [] }],

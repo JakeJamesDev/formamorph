@@ -160,7 +160,7 @@ describe('the Entity Name chip in play', () => {
 });
 
 describe('the Entity Name chip in a trait card', () => {
-  const oath = { id: 't-oath', name: 'Paladin', aiDescription: '{{char}} keeps the oath.', statChanges: [] };
+  const oath = { id: 't-oath', name: 'Paladin', aiDescription: '{{char}} keeps the oath.', modifiers: [] };
 
   it('names a cast owner', async () => {
     const live = mount();

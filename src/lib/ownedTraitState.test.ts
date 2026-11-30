@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { heldEntityIds, ownedTraitStatesFrom, withHeldOwners } from './ownedTraitState';
-import type { GameState, PlayerStat } from '@/types';
+import { GLOBAL_STATS_HOLDER, appliedValuesOf } from './traitCopies';
+import type { GameState, ModifierCopy, PlayerStat } from '@/types';
+
+/** A trait's held value record as the save keeps it. */
+const traitCopy = (ownerId: string | null, traitId: string, values: Record<string, number>): ModifierCopy =>
+  ({ copyId: `trait:${ownerId}/${traitId}`, origin: { kind: 'trait', ownerId, traitId }, startedAt: 0, values });
 
 const state = (extra: Partial<GameState> = {}) => ({ discoveredEntities: [], ...extra }) as unknown as GameState;
 
@@ -23,31 +28,36 @@ describe('withHeldOwners', () => {
     const pruned = withHeldOwners(state({
       ownedTraits: { ash: { chosen: ['tamed'] }, gone: { chosen: ['x'] } },
       cascadeOffTraitIds: { global: ['t'], owners: { ash: ['z'], gone: ['y'] } },
-      appliedTraitValues: { global: { t: { h: 1 } }, owners: { ash: { paladin: { h: 5 } }, gone: { paladin: { h: 5 } } } },
+      modifiers: {
+        [GLOBAL_STATS_HOLDER]: [traitCopy(null, 't', { h: 1 }), traitCopy('ash', 'paladin', { h: 5 }), traitCopy('gone', 'paladin', { h: 5 })],
+        ash: [traitCopy('ash', 'paladin', { h: 2 })],
+        gone: [traitCopy('gone', 'paladin', { h: 3 })],
+      },
     }), new Set(['ash']));
     expect(pruned.ownedTraits).toEqual({ ash: { chosen: ['tamed'] } });
     expect(pruned.cascadeOffTraitIds).toEqual({ global: ['t'], owners: { ash: ['z'] } });
-    expect(pruned.appliedTraitValues).toEqual({ global: { t: { h: 1 } }, owners: { ash: { paladin: { h: 5 } } } });
+    expect(appliedValuesOf(pruned.modifiers)).toEqual({ t: { h: 1 }, 'ash/paladin': { h: 5 }, 'ash/paladin/stats': { h: 2 } });
   });
 
   it('writes no owners part once every owner is gone', () => {
     const pruned = withHeldOwners(state({
       cascadeOffTraitIds: { global: ['t'], owners: { gone: ['y'] } },
-      appliedTraitValues: { owners: { gone: { paladin: { h: 5 } } } },
+      modifiers: { [GLOBAL_STATS_HOLDER]: [traitCopy('gone', 'paladin', { h: 5 })] },
     }), new Set());
     expect(pruned.cascadeOffTraitIds).toEqual({ global: ['t'] });
-    expect(pruned.appliedTraitValues).toBeUndefined();
+    expect(pruned.modifiers).toBeUndefined();
   });
 
   it('keeps an owner’s state keyed by its own id, so None and a library persona share the global picks', () => {
     // The global cascade-off list and records sit in the global part, whichever of the two the save names.
     const shared = state({
-      ownedTraits: { lib: { chosen: ['calm'] } }, cascadeOffTraitIds: { global: ['paladin'] }, appliedTraitValues: { global: { paladin: { h: 5 } } },
+      ownedTraits: { lib: { chosen: ['calm'] } }, cascadeOffTraitIds: { global: ['paladin'] },
+      modifiers: { [GLOBAL_STATS_HOLDER]: [traitCopy(null, 'paladin', { h: 5 })] },
     });
     for (const persona of [undefined, { source: 'library' as const, entityId: 'lib' }]) {
       const kept = withHeldOwners(shared, heldEntityIds([], shared, persona));
       expect(kept.cascadeOffTraitIds).toEqual({ global: ['paladin'] });
-      expect(kept.appliedTraitValues).toEqual({ global: { paladin: { h: 5 } } });
+      expect(appliedValuesOf(kept.modifiers)).toEqual({ paladin: { h: 5 } });
       expect(kept.ownedTraits).toEqual(persona ? { lib: { chosen: ['calm'] } } : {});
     }
   });

@@ -49,13 +49,13 @@ describe('Option starting rows at game start', () => {
   });
 
   it('applies before the starting traits, so a trait’s start lands inside the Option’s raised max', () => {
-    const rich: Trait = { id: 'rich', name: 'Rich', statChanges: [{ statId: 'gold', type: 'starting', value: 120 }] };
+    const rich: Trait = { id: 'rich', name: 'Rich', modifiers: [{ id: 'r0', kind: 'stat', statId: 'gold', facet: 'value', amount: 120 }] };
     const world = { stats: [gold], traits: [rich], options: [difficulty()] } satisfies Partial<World>;
     expect(goldOf(openingStateOf(world, { traits: ['rich'], owned: {}, options: { diff: 'easy' } }).stats).value).toBe(180);
   });
 
   it('keeps the Option’s raised max while an entity’s global row applies, so the start is not clamped', () => {
-    const boast: Trait = { id: 'boast', name: 'Boast', statChanges: [{ statId: 'gold', type: 'starting', value: 1 }], playerToggle: true };
+    const boast: Trait = { id: 'boast', name: 'Boast', modifiers: [{ id: 'r0', kind: 'stat', statId: 'gold', facet: 'value', amount: 1 }], playerToggle: true };
     const bram = { id: 'bram', name: 'Bram', description: '', locations: [], stats: [{ ...hunger, id: 'vigor', name: 'Vigor' }], traits: [boast] } as Entity;
     const rich = difficulty({ values: [{ id: 'easy', name: 'Easy', statChanges: [{ statId: 'gold', type: 'max', value: 100 }, { statId: 'gold', type: 'starting', value: 80 }] }] });
     const world = { stats: [{ ...gold, value: 50 }], entities: [bram], options: [rich] } satisfies Partial<World>;
@@ -78,7 +78,7 @@ describe('Option starting rows at game start', () => {
 
 describe('Option rows on bounds and regen', () => {
   it('sum with a trait’s regen row on the same stat', () => {
-    const thrifty: Trait = { id: 'thrifty', name: 'Thrifty', statChanges: [{ statId: 'gold', type: 'regen', value: 4 }] };
+    const thrifty: Trait = { id: 'thrifty', name: 'Thrifty', modifiers: [{ id: 'r0', kind: 'stat', statId: 'gold', facet: 'regen', amount: 4 }] };
     const state = stateOf([playerStat(gold)], [thrifty]);
     const [derived] = deriveEffectiveStats(state.stats, statTraitsInForce(state, worldOf([difficulty()], { diff: 'easy' }, [thrifty])));
     expect(derived.regen).toBe(1 + 2 + 4);
@@ -159,7 +159,7 @@ describe('Option stat toggles', () => {
   });
 
   it('lose to a trait’s toggle on the same stat', () => {
-    const sated: Trait = { id: 'sated', name: 'Sated', statChanges: [], statToggles: [{ statId: 'hunger', enabled: false }] };
+    const sated: Trait = { id: 'sated', name: 'Sated', modifiers: [], statToggles: [{ statId: 'hunger', enabled: false }] };
     const state = stateOf([playerStat(hunger)], [sated]);
     expect(activeStatEnabled([hunger], statTraitsInForce(state, worldOf([difficulty()], { diff: 'hard' }, [sated])))).toEqual({ hunger: false });
   });

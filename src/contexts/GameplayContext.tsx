@@ -8,7 +8,7 @@ import { toastAutosaveFailure } from '@/lib/saveFailureToast';
 import { convertSaveFile, terminateWorker } from '../lib/saveConversionWorkerUtils';
 import { useTtsPlayback } from '../lib/useTtsPlayback';
 import { useStableCallback } from '@/lib/useStableCallback';
-import { APP_VERSION, isSaveEnvelope, migrateSave, migrateLegacySaveState, stripSnapshotHistory } from '../lib/version';
+import { APP_VERSION, isSaveEnvelope, migrateSave, migrateLegacySaveState, migrateSnapshotTraitRows, stripSnapshotHistory } from '../lib/version';
 import { lockedFormat } from '../lib/contentFormat';
 import { offerContentUpdate } from '../lib/needsVersion';
 import { loreEntries, NO_LORE_TOGGLES, playthroughBooks } from '../lib/loreToggles';
@@ -38,7 +38,8 @@ import { heldEntityIds, withHeldOwners } from '../lib/ownedTraitState';
 import { pageAssistantIndex, pageNextActionIndex, placeSnapshot } from '../lib/turnHistory';
 import { backfillGameStateStats, refreshGameStateBindings } from '../lib/statBackfill';
 import { isWeatherKind, savedWeather } from '@/lib/weather';
-import { liveAppliedValues, migrateGlobalFields, savedAppliedValues, savedCascadeOff } from '../lib/globalSaveFields';
+import { migrateGlobalFields, savedCascadeOff } from '../lib/globalSaveFields';
+import { appliedValuesOf, withTraitCopies, withoutTraitCopies } from '../lib/traitCopies';
 import { backfillEntityStats, backfillGameStateEntityStats, entityStatDeltas, withEntityStatValue, withoutEntityCodeBounds } from '../lib/entityStats';
 import { positionedCast } from '../lib/entityPresence';
 import { movedPositions, runtimePositions, withRuntimePositions, type FollowerState } from '../lib/entityFollowing';
@@ -464,14 +465,14 @@ function useProvideGameplay() {
   // Note: flattenNestedGameStates has been moved to a web worker to prevent UI freezing
 
   const snapshotThisRender = useCallback((): GameState => {
-    const savedApplied = savedAppliedValues(appliedTraitValues);
+    // The save keeps the trait records as trait copies in the one Modifier ledger.
+    const savedModifiers = withTraitCopies(modifiers, appliedTraitValues);
     const savedCascade = savedCascadeOff(cascadeOffTraitIds);
     // Create a state object without the gameStates array
     return {
       globalStats: globalStats,
       globalTraits: globalTraits,
       ...(disabledTraitIds.length ? { disabledTraitIds } : {}),
-      ...(savedApplied ? { appliedTraitValues: savedApplied } : {}),
       ...(savedCascade ? { cascadeOffTraitIds: savedCascade } : {}),
       ...(Object.keys(ownedTraits).length ? { ownedTraits } : {}),
       ...(Object.keys(entityStats).length ? { entityStats } : {}),
@@ -488,7 +489,7 @@ function useProvideGameplay() {
       ...(itemInstances.length ? { itemInstances: [...itemInstances] } : {}),
       ...(runtimeItems.length ? { runtimeItems: [...runtimeItems] } : {}),
       ...(Object.keys(itemEffects).length ? { itemEffects } : {}),
-      ...(Object.keys(modifiers).length ? { modifiers } : {}),
+      ...(savedModifiers ? { modifiers: savedModifiers } : {}),
       ...(Object.keys(bodies).length ? { bodies } : {}),
       visibleEntities,
       discoveredEntities,
@@ -541,7 +542,7 @@ function useProvideGameplay() {
       );
       setGlobalTraits(gameState.globalTraits);
       setDisabledTraitIds(gameState.disabledTraitIds ?? []);
-      setAppliedTraitValues(liveAppliedValues(gameState.appliedTraitValues));
+      setAppliedTraitValues(appliedValuesOf(gameState.modifiers));
       setCascadeOffTraitIds(gameState.cascadeOffTraitIds ?? {});
       setOwnedTraits(gameState.ownedTraits ?? {});
       resetEntityStats(gameState.entityStats ?? {});
@@ -556,7 +557,7 @@ function useProvideGameplay() {
       setWorldOptionValues(gameState.worldOptionValues ?? NO_WORLD_OPTION_VALUES);
       setItemInstances(gameState.itemInstances ?? NO_ITEM_INSTANCES);
       setItemEffects(gameState.itemEffects ?? NO_ITEM_EFFECTS);
-      setModifiers(gameState.modifiers ?? NO_MODIFIERS);
+      setModifiers(withoutTraitCopies(gameState.modifiers) ?? NO_MODIFIERS);
       setBodies(gameState.bodies ?? NO_BODIES);
       setRuntimeItems(gameState.runtimeItems ?? NO_RUNTIME_ITEMS);
       setVisibleEntities(normalizeVisibleEntities(gameState.visibleEntities));
@@ -971,7 +972,7 @@ function useProvideGameplay() {
 
           // Try to load the save anyway (legacy shape, best-effort)
           try {
-            const success = loadGameState(withChosenVrmRemapped(migrateGlobalFields(savedData as unknown as GameState)), locations, { worldStats });
+            const success = loadGameState(withChosenVrmRemapped(migrateSnapshotTraitRows(migrateGlobalFields(savedData as unknown as GameState))), locations, { worldStats });
             if (success) {
               addSystemLogEntry(`Game loaded from "${saveName}" (with conversion errors)`);
               setSaveLoads((n) => n + 1);
@@ -1020,8 +1021,8 @@ function useProvideGameplay() {
   // on a past page, since the live branch returns the state values themselves.
   const viewDisabledTraitIds = viewedSnapshot ? (viewedSnapshot.disabledTraitIds ?? EMPTY_IDS) : disabledTraitIds;
   const viewOwnedTraits = viewedSnapshot ? (viewedSnapshot.ownedTraits ?? EMPTY_OWNED) : ownedTraits;
-  const viewedApplied = viewedSnapshot?.appliedTraitValues;
-  const pastApplied = useMemo(() => liveAppliedValues(viewedApplied), [viewedApplied]);
+  const viewedLedger = viewedSnapshot?.modifiers;
+  const pastApplied = useMemo(() => appliedValuesOf(viewedLedger), [viewedLedger]);
   const viewAppliedTraitValues = viewedSnapshot ? pastApplied : appliedTraitValues;
   const viewEntityStats = viewedSnapshot ? (viewedSnapshot.entityStats ?? EMPTY_ENTITY_STATS) : entityStats;
   const viewBodies = viewedSnapshot ? (viewedSnapshot.bodies ?? NO_BODIES) : bodies;

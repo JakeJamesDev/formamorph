@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { landSwitchRun } from './switchRunLanding';
 import { switchPlayerTrait, type TraitRuntimeState, type TraitWorld } from './traitRuntime';
 import type { PlayerStat, StatChange, Trait } from '@/types';
+import { traitRows } from '@/test/traitRows';
 
 const stat = (id: string, over: Partial<PlayerStat> = {}): PlayerStat => ({
   id, name: id, type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [],
   baseMin: 0, baseMax: 100, baseRegen: 0, aiMaxDelta: 0, ...over,
 });
 const trait = (id: string, statChanges: StatChange[] = [], over: Partial<Trait> = {}): Trait => ({
-  id, name: id, statChanges, playerToggle: true, ...over,
+  id, name: id, modifiers: traitRows(statChanges), playerToggle: true, ...over,
 });
 
 // Bram owns Vigor. Hardy raises it; Boast raises the global h; Grim switches nothing.

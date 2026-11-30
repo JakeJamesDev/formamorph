@@ -5,7 +5,7 @@ import { offWorldOf, ownerStatsOf, scriptHomeOf, statPanelHome, traitPanelHome, 
 
 const stat = (id: string, name: string, extra: Partial<Stat> = {}): Stat =>
   ({ id, name, type: 'number', description: '', min: 0, max: 10, value: 4, regen: 0, descriptors: [], ...extra });
-const trait = (id: string, name: string, extra: Partial<Trait> = {}): Trait => ({ id, name, statChanges: [], ...extra });
+const trait = (id: string, name: string, extra: Partial<Trait> = {}): Trait => ({ id, name, modifiers: [], ...extra });
 
 // Health's name carries a chip, so every home reads it under its code name.
 const beast: Placeholder = { id: 'p1', name: 'Beast', values: [] } as unknown as Placeholder;

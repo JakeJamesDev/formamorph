@@ -9,7 +9,7 @@ import { ADD_FIRST, ADD_ROW, ADD_TO_ROW, sentences } from '@/test/requirementRow
 import { TraitRequiresField } from './TraitRequiresField';
 import type { Entity, Trait, TraitGroup, TraitRequirement, TraitRequirementRow } from '@/types';
 
-const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], ...extra });
+const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
 // Root: Brave. Blueprints: Classes (Paladin, Wizard), Smite. Albus links Classes; Mira owns Squire.
 const traits = [
   trait('brave', { name: 'Brave', groupId: null, order: 0 }),

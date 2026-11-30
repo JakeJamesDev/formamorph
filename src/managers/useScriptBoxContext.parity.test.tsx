@@ -20,7 +20,7 @@ const script = (id: string): Script => ({ id, timing: 'before', code: 'return 1;
 const stat = (id: string, name: string, extra: Partial<Stat> = {}): Stat => ({
   id, name, type: 'number', description: '', min: 0, max: 10, value: 4, regen: 0, descriptors: [], ...extra,
 });
-const trait = (id: string, name: string, extra: Partial<Trait> = {}): Trait => ({ id, name, statChanges: [], ...extra });
+const trait = (id: string, name: string, extra: Partial<Trait> = {}): Trait => ({ id, name, modifiers: [], ...extra });
 
 const STATS = [
   stat('health', 'Health', { scripts: [script('s-health')] }),

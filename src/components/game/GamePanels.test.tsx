@@ -902,9 +902,9 @@ describe('RightPanel — the traits tab against an edited world', () => {
   const renderTraits = (authoredToggle: boolean) => {
     const view = renderRightPanel({}, {
       turns: TURNS,
-      world: { traits: [{ id: 't-brave', name: 'Brave', statChanges: [], playerToggle: authoredToggle }] },
+      world: { traits: [{ id: 't-brave', name: 'Brave', modifiers: [], playerToggle: authoredToggle }] },
       seed: (gameplay) => {
-        gameplay.setGlobalTraits([{ id: 't-brave', name: 'Brave', statChanges: [] }]);
+        gameplay.setGlobalTraits([{ id: 't-brave', name: 'Brave', modifiers: [] }]);
         gameplay.setActiveTab('traits');
       },
     });
@@ -934,13 +934,13 @@ describe('RightPanel — acquirable traits in the traits tab', () => {
   // Authored order is what puts related traits together, so an acquirable trait has to land in its authored
   // slot rather than after everything the player already holds.
   const AUTHORED = [
-    { id: 't-first', name: 'Feral', statChanges: [], playerToggle: true },
-    { id: 't-fixed', name: 'Cursed', statChanges: [] },
-    { id: 't-mid', name: 'Wary', statChanges: [], playerToggle: true },
-    { id: 't-last', name: 'Brave', statChanges: [], playerToggle: true },
+    { id: 't-first', name: 'Feral', modifiers: [], playerToggle: true },
+    { id: 't-fixed', name: 'Cursed', modifiers: [] },
+    { id: 't-mid', name: 'Wary', modifiers: [], playerToggle: true },
+    { id: 't-last', name: 'Brave', modifiers: [], playerToggle: true },
   ];
 
-  const HELD = [{ id: 't-last', name: 'Brave', statChanges: [], playerToggle: true }];
+  const HELD = [{ id: 't-last', name: 'Brave', modifiers: [], playerToggle: true }];
   const PAGED_TURNS = [
     { action: 'walk the dock', narration: 'The dock creaks.', turnId: 't1', choices: ['Keep walking'], traits: HELD },
     { action: 'walk on', narration: 'The dock holds.', turnId: 't2', choices: ['Keep walking'], traits: HELD },
@@ -951,7 +951,7 @@ describe('RightPanel — acquirable traits in the traits tab', () => {
       turns,
       world: { traits: AUTHORED },
       seed: (gameplay) => {
-        gameplay.setGlobalTraits([{ id: 't-last', name: 'Brave', statChanges: [], playerToggle: true }]);
+        gameplay.setGlobalTraits([{ id: 't-last', name: 'Brave', modifiers: [], playerToggle: true }]);
         gameplay.setActiveTab('traits');
       },
     });
@@ -1173,10 +1173,10 @@ describe('placeholder names reach the panels resolved', () => {
       stats: STATS,
       world: {
         placeholders: [TOWN],
-        traits: [{ id: 't-native', name: `${CHIP} Native`, statChanges: [] }],
+        traits: [{ id: 't-native', name: `${CHIP} Native`, modifiers: [] }],
       },
       seed: (gameplay) => {
-        gameplay.setGlobalTraits([{ id: 't-native', name: `${CHIP} Native`, statChanges: [] }]);
+        gameplay.setGlobalTraits([{ id: 't-native', name: `${CHIP} Native`, modifiers: [] }]);
         gameplay.setActiveTab('traits'); // traits live behind their own tab, as in the app
       },
     });
@@ -1190,7 +1190,7 @@ describe('placeholder names reach the panels resolved', () => {
   it('renders a stat name under the pin an active trait imposes, not the rolled value', () => {
     const WILD = { id: 'ph-town', name: 'Town', values: phValues(['Sedge', 'Marrow']) };
     const PINNER = {
-      id: 't-sworn', name: 'Sworn', statChanges: [],
+      id: 't-sworn', name: 'Sworn', modifiers: [],
       placeholderPins: [{ placeholderId: 'ph-town', value: 'Marrow' }],
     };
     const { container } = renderRightPanel({}, {
@@ -1213,13 +1213,13 @@ describe('placeholder names reach the panels resolved', () => {
   it("keeps each pinning trait's own text on its own pin while the stat bar follows the winner", () => {
     const WILD = { id: 'ph-town', name: 'Town', values: phValues(['Sedge', 'Marrow']) };
     const NATIVE = {
-      id: 't-native', name: `Native of ${CHIP}`, statChanges: [],
+      id: 't-native', name: `Native of ${CHIP}`, modifiers: [],
       playerDescription: `Home is ${encodePlaceholderToken({ id: 'ph-town', mode: 'world', placementId: 'p2' })}.`,
       placeholderPins: [{ placeholderId: 'ph-town', value: 'Sedge' }],
     };
     const SWORN = {
       id: 't-sworn', name: `Sworn to ${encodePlaceholderToken({ id: 'ph-town', mode: 'world', placementId: 'p3' })}`,
-      statChanges: [], order: 1,
+      modifiers: [], order: 1,
       placeholderPins: [{ placeholderId: 'ph-town', value: 'Marrow' }],
     };
     const view = renderRightPanel({}, {
@@ -1257,7 +1257,7 @@ describe('placeholder names reach the panels resolved', () => {
     const WILD = { id: 'ph-town', name: 'Town', values: phValues(['Sedge', 'Marrow']) };
     const tok = (p: string) => encodePlaceholderToken({ id: 'ph-town', mode: 'world', placementId: p });
     const SWORN = {
-      id: 't-sworn', name: 'Sworn', statChanges: [], playerToggle: true,
+      id: 't-sworn', name: 'Sworn', modifiers: [], playerToggle: true,
       placeholderPins: [{ placeholderId: 'ph-town', value: 'Marrow' }],
     };
     const HERE = { id: 'l1', name: `${tok('p5')} Square`, isStarting: true };

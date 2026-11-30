@@ -23,7 +23,7 @@ const vigor = stat('vigor', 'Vigor', 50);
 const item = (id: string, name: string, over: Partial<Item> = {}): Item =>
   ({ id, name, stackable: false, modifiers: [], equipRequires: [], scripts: [], ...over });
 const gem = item('gem', 'Gem');
-const sworn: Trait = { id: 'sworn', name: 'Sworn', statChanges: [], playerToggle: true };
+const sworn: Trait = { id: 'sworn', name: 'Sworn', modifiers: [], playerToggle: true };
 const ash: Entity = { id: 'ash', name: 'Ash', persona: true, personaOnly: true };
 const asAsh = { ref: { source: 'world' as const, entityId: 'ash' } };
 const script = (id: string, timing: Script['timing'], code: string): Script => ({ id, timing, code });

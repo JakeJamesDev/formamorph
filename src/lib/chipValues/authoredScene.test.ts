@@ -16,8 +16,8 @@ const harrow: Entity = { id: 'harrow', name: 'Harrow', locations: ['landing'], a
 const warmth: Stat = { id: 'warmth', name: 'Warmth', type: 'number', description: '', min: 0, max: 100, value: 40, regen: 0, descriptors: [] };
 const nerve: Stat = { id: 'nerve', name: 'Nerve', type: 'number', description: '', min: 10, max: 100, regen: 0, descriptors: [] };
 
-const saltborn: Trait = { id: 'saltborn', name: 'Saltborn', isDefault: true, aiDescription: 'Raised on the coast.', statChanges: [] };
-const landlocked: Trait = { id: 'landlocked', name: 'Landlocked', aiDescription: 'Never saw the sea.', statChanges: [] };
+const saltborn: Trait = { id: 'saltborn', name: 'Saltborn', isDefault: true, aiDescription: 'Raised on the coast.', modifiers: [] };
+const landlocked: Trait = { id: 'landlocked', name: 'Landlocked', aiDescription: 'Never saw the sea.', modifiers: [] };
 
 const world = (over: Partial<AuthoredWorld> = {}): AuthoredWorld => ({
   worldOverview: { name: 'Sedge Landing', description: '', systemPrompt: 'A drowned coast.' } as WorldOverview,
@@ -113,13 +113,13 @@ describe('authoredChipScene and entity stats', () => {
   });
 
   it("switches each entity's stats with its default traits", () => {
-    const grim: Trait = { id: 'grim', name: 'Grim', isDefault: true, statChanges: [], statToggles: [{ statId: 'trust', enabled: false }, { statId: 'dread', enabled: true }] };
+    const grim: Trait = { id: 'grim', name: 'Grim', isDefault: true, modifiers: [], statToggles: [{ statId: 'trust', enabled: false }, { statId: 'dread', enabled: true }] };
     const scene = authoredChipScene(world({ entities: [{ ...wren, stats: [trust, dread], traits: [grim] }, harrow] }));
     expect(scene.ownedStats?.wren.map((s) => s.name)).toEqual(['Dread']);
   });
 
   describe('under World Options (Q29)', () => {
-    const steady: Trait = { id: 'steady', name: 'Steady', isDefault: true, statChanges: [{ statId: 'trust', type: 'starting', value: 5 }] };
+    const steady: Trait = { id: 'steady', name: 'Steady', isDefault: true, modifiers: [{ id: 'r0', kind: 'stat', statId: 'trust', facet: 'value', amount: 5 }] };
     const mood: WorldOption = {
       id: 'mood', name: 'Mood', type: 'choice', shownToPlayer: true, midGame: false, default: 'kind', values: [
         { id: 'kind', name: 'Kind', statChanges: [
@@ -217,8 +217,8 @@ describe('authoredChipScene', () => {
   });
 
   it("holds each entity's default owned traits in force, as the entry step preselects them", () => {
-    const keen: Trait = { id: 'keen', name: 'Keen-Eyed', isDefault: true, aiDescription: '{{char}} sees the far shore.', statChanges: [] };
-    const idle: Trait = { id: 'idle', name: 'Idle', aiDescription: 'Sits all day.', statChanges: [] };
+    const keen: Trait = { id: 'keen', name: 'Keen-Eyed', isDefault: true, aiDescription: '{{char}} sees the far shore.', modifiers: [] };
+    const idle: Trait = { id: 'idle', name: 'Idle', aiDescription: 'Sits all day.', modifiers: [] };
     const scene = authoredChipScene(world({ entities: [{ ...wren, traits: [keen, idle] }, harrow] }));
     expect(scene.ownedTraits).toEqual({ wren: ['keen'] });
     expect(chipValues(scene)('<ENTITIES>')).toContain('Keen-Eyed: Wren sees the far shore.');
@@ -228,7 +228,7 @@ describe('authoredChipScene', () => {
     const coat = { id: 'coat', name: 'Coat', values: phValues(['gray', 'red']) };
     const worn: Trait = {
       id: 'worn', name: 'Red Coat', isDefault: true, aiDescription: '{{char}} wears a {{ph:coat:world:p1}} coat.',
-      statChanges: [], placeholderPins: [{ placeholderId: 'coat', value: 'crimson' }],
+      modifiers: [], placeholderPins: [{ placeholderId: 'coat', value: 'crimson' }],
     };
     const scene = authoredChipScene(world({ entities: [{ ...wren, traits: [worn] }, harrow], placeholders: [coat] }));
     expect(chipValues(scene)('<ENTITIES>')).toContain('Red Coat: Wren wears a crimson coat.');
@@ -238,7 +238,7 @@ describe('authoredChipScene', () => {
     const blueprints: TraitGroup = { id: 'blueprints', name: 'Blueprints', parentId: null, system: 'blueprints' };
     const garb = { id: 'garb', name: 'Garb', values: phValues(['robes', 'chain']) };
     const paladin: Trait = {
-      id: 'paladin', name: 'Paladin', groupId: 'blueprints', isDefault: true, statChanges: [],
+      id: 'paladin', name: 'Paladin', groupId: 'blueprints', isDefault: true, modifiers: [],
       aiDescription: '{{char}} swore the oath in {{ph:garb:world:p1}}.',
       placeholderPins: [{ placeholderId: 'garb', valueId: phValueId('robes'), value: 'robes' }],
     };
@@ -262,7 +262,7 @@ describe('authoredChipScene', () => {
     });
 
     it("names a cast entity's linked trait for that entity in the summary", () => {
-      const vow: Trait = { id: 'vow', name: '{{char}}’s Vow', groupId: 'blueprints', isDefault: true, statChanges: [] };
+      const vow: Trait = { id: 'vow', name: '{{char}}’s Vow', groupId: 'blueprints', isDefault: true, modifiers: [] };
       const knight = { ...wren, traitLinks: [link('l1', { originalId: 'vow', originalName: 'Vow' })] };
       const values = chipValues(authoredChipScene(linked({ traits: [saltborn, vow], entities: [knight, harrow] })));
       expect(values('<ENTITIES|summary>')).toContain('traits: Wren’s Vow');
@@ -270,7 +270,7 @@ describe('authoredChipScene', () => {
 
     it("names the player in the player's group text", () => {
       const oaths: TraitGroup = { id: 'oaths', name: 'Oaths', aiDescription: '{{char}} is sworn.', parentId: null };
-      const sworn: Trait = { id: 'sworn', name: 'Sworn', groupId: 'oaths', isDefault: true, statChanges: [] };
+      const sworn: Trait = { id: 'sworn', name: 'Sworn', groupId: 'oaths', isDefault: true, modifiers: [] };
       const values = chipValues(authoredChipScene(linked({ traits: [sworn], traitGroups: [blueprints, oaths] })));
       expect(values('<TRAITS DESCRIPTION>')).toBe('Oaths:\n  The player is sworn.\n  Sworn');
     });
@@ -287,7 +287,7 @@ describe('authoredChipScene', () => {
     });
 
     it("reads a blueprint chip in a linked original's text through the entity's own copy", () => {
-      const vow: Trait = { id: 'vow', name: 'Vow', groupId: 'blueprints', isDefault: true, statChanges: [], aiDescription: '{{char}} wears {{ph:garb:world:p2}}.' };
+      const vow: Trait = { id: 'vow', name: 'Vow', groupId: 'blueprints', isDefault: true, modifiers: [], aiDescription: '{{char}} wears {{ph:garb:world:p2}}.' };
       // Wren's copy rewords robes and removes chain, so it reads one fixed value.
       const copy = {
         id: 'wren-garb', name: 'Garb', values: [], blueprintId: 'garb',

@@ -12,8 +12,8 @@ const SECRET: WorldOption = { id: 'secret', name: 'Secret', type: 'boolean', sho
 
 // The torch needs the lanterns lit; the cloak is a plain default pick.
 const traits: Trait[] = [
-  { id: 'torch', name: 'Torch', statChanges: [], isDefault: true, requires: [{ all: [{ kind: 'option', id: 'lit' }] }] },
-  { id: 'cloak', name: 'Cloak', statChanges: [], isDefault: true },
+  { id: 'torch', name: 'Torch', modifiers: [], isDefault: true, requires: [{ all: [{ kind: 'option', id: 'lit' }] }] },
+  { id: 'cloak', name: 'Cloak', modifiers: [], isDefault: true },
 ];
 
 const value = (id: string, rows: PresetRow[]): PresetValue => ({ id, name: id, description: '', rows });
@@ -119,7 +119,7 @@ describe('applyPreset trait rows', () => {
   const group = (id: string, extra: Partial<TraitGroup> = {}): TraitGroup => ({ id, name: id, parentId: null, ...extra });
   const groups = [group('race', { minPicks: 1, maxPicks: 1 }), group('bg', { minPicks: 1, maxPicks: 1 }), group('perks', { maxPicks: 2 })];
   const not = (id: string): TraitRequirementRow => ({ all: [{ kind: 'trait', id, not: true }] });
-  const t = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], ...extra });
+  const t = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
   const rootTraits: Trait[] = [
     t('elf', { groupId: 'race', isDefault: true }), t('orc', { groupId: 'race' }),
     t('evil', { requires: [not('elf')] }), t('pacifist'), t('berserker', { requires: [not('pacifist')] }),
@@ -237,10 +237,10 @@ describe('applyPreset trait rows', () => {
 
 describe('matchPreset trait rows', () => {
   const traitsOf: Trait[] = [
-    { id: 'elf', name: 'Elf', statChanges: [], groupId: 'race', isDefault: true },
-    { id: 'orc', name: 'Orc', statChanges: [], groupId: 'race' },
-    { id: 'evil', name: 'Evil', statChanges: [], requires: [{ all: [{ kind: 'trait', id: 'elf', not: true }] }] },
-    { id: 'pet', name: 'Pet', statChanges: [] },
+    { id: 'elf', name: 'Elf', modifiers: [], groupId: 'race', isDefault: true },
+    { id: 'orc', name: 'Orc', modifiers: [], groupId: 'race' },
+    { id: 'evil', name: 'Evil', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 'elf', not: true }] }] },
+    { id: 'pet', name: 'Pet', modifiers: [] },
   ];
   const race: TraitGroup = { id: 'race', name: 'Race', parentId: null, minPicks: 1, maxPicks: 1 };
   const rows: PresetRow[] = [{ kind: 'trait', traitId: 'orc', on: true }, { kind: 'trait', traitId: 'evil', on: true }];
@@ -271,7 +271,7 @@ describe('applyPreset persona and location rows', () => {
     ({ id, name: id, playerDescription: '', aiDescription: '', aiSummary: '', ...extra });
   // The knight starts at the keep, and only the knight can take the squire trait or swear its oath.
   const knight = person('knight', {
-    persona: true, locations: ['keep'], traits: [{ id: 'oath', name: 'Oath', statChanges: [], requires: [playingAs('knight')] }],
+    persona: true, locations: ['keep'], traits: [{ id: 'oath', name: 'Oath', modifiers: [], requires: [playingAs('knight')] }],
   });
   const rogue = person('rogue', { persona: true, locations: ['den'] });
   const hermit = person('hermit', { customPersona: true });
@@ -279,9 +279,9 @@ describe('applyPreset persona and location rows', () => {
   const place = (id: string, isStarting = false): GameLocation => ({ id, name: id, description: '', isStarting });
   const locations = [place('town', true), place('keep'), place('den'), place('cave'), place('walls', true)];
   const rootTraits: Trait[] = [
-    { id: 'squire', name: 'Squire', statChanges: [], requires: [playingAs('knight')] },
-    { id: 'pet', name: 'Pet', statChanges: [] },
-    { id: 'armor', name: 'Armor', statChanges: [], isDefault: true, requires: [playingAs('knight')] },
+    { id: 'squire', name: 'Squire', modifiers: [], requires: [playingAs('knight')] },
+    { id: 'pet', name: 'Pet', modifiers: [] },
+    { id: 'armor', name: 'Armor', modifiers: [], isDefault: true, requires: [playingAs('knight')] },
   ];
   // The walls are open only while the lanterns are lit.
   const places: PresetPlaces = {

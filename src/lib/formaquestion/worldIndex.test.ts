@@ -30,7 +30,7 @@ const world = (patch: Partial<WorldIndexInput> = {}): WorldIndexInput => ({
   stats: [stat({ scripts: [{ id: 's1', timing: 'before', code: 'return grit.value + 1;' }] })],
   locations: [{ id: 'gate', name: 'North Gate', playerDescription: 'Iron bars and moss.' }],
   entities: [mara],
-  traits: [{ id: 'brave', name: 'Brave', statChanges: [{ statId: 'grit', value: 5 }] }],
+  traits: [{ id: 'brave', name: 'Brave', modifiers: [{ id: 'r0', kind: 'stat' as const, statId: 'grit', facet: 'value' as const, amount: 5 }] }],
   dictionaries: [lore],
   scripts: [{ id: 'w1', name: 'Dawn Bell', timing: 'start', code: 'ringBell();' }],
   tools: [tool],

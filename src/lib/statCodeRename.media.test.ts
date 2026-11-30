@@ -18,7 +18,7 @@ const rename = (over: Parameters<typeof planCodeRename>[0] extends infer I ? Par
 
 describe('a Media Entry rename in scripts', () => {
   it('rewrites an assignment in a world script, a World Tool, a stat and a trait, each at its own home', () => {
-    const trait: Trait = { id: 'brave', name: 'Brave', statChanges: [], scripts: [{ id: 'b1', timing: 'after', code: "persona.image = 'Wounded';" }] };
+    const trait: Trait = { id: 'brave', name: 'Brave', modifiers: [], scripts: [{ id: 'b1', timing: 'after', code: "persona.image = 'Wounded';" }] };
     const plan = rename({
       worldScripts: world('entities.Rex.image = "Wounded";\nlocation.ambience = "Rain";'),
       worldTools: [scriptWorldTool('t', 'show', 'world.music = "Wounded";')],

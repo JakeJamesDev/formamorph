@@ -23,7 +23,7 @@ const echo = () => stat({ id: 'echo', name: 'Echo', value: 0 });
 const scripts = (timing: ScriptTiming, ...codes: string[]): Script[] =>
   codes.map((code, i) => ({ id: `${timing}${i}`, timing, code }));
 
-const trait = (id: string, name: string, own: Script[] = []): Trait => ({ id, name, statChanges: [], scripts: own });
+const trait = (id: string, name: string, own: Script[] = []): Trait => ({ id, name, modifiers: [], scripts: own });
 
 const held = (traits: Trait[], acquired: Trait[] = []): StatCodeOwners =>
   ({ acquired, disabledTraitIds: [], appliedValues: {}, world: { traits, groups: [] } });

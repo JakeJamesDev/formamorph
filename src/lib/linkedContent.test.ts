@@ -122,11 +122,11 @@ describe('planWriteBack', () => {
   });
 
   describe('an owned copy with owned traits', () => {
-    const oath = (requires: TraitRequirement[]): Entity['traits'] => [{ id: 't-oath', name: 'Oath', statChanges: [], requires: requires.map((r) => ({ all: [r] })) }];
+    const oath = (requires: TraitRequirement[]): Entity['traits'] => [{ id: 't-oath', name: 'Oath', modifiers: [], requires: requires.map((r) => ({ all: [r] })) }];
     const item = { ...owned, data: person({ traits: oath([
       { kind: 'trait', id: 'w-paladin', name: 'Paladin' }, { kind: 'playingAs', id: SELF_ENTITY, name: 'Wren' },
     ]) }) };
-    const home = { traits: [{ id: 'w-paladin', name: 'Paladin', statChanges: [] }], traitGroups: [], entities: [] };
+    const home = { traits: [{ id: 'w-paladin', name: 'Paladin', modifiers: [] }], traitGroups: [], entities: [] };
     // The library form, as Save to Library writes it: the world's fields gone, outward requirements named.
     const libraryShape = <T extends Entity | Dictionary>(copy: T) =>
       ({ ...withoutWorldFields(copy), ...portableOwnedTraits(copy as Entity, home) }) as T;
@@ -359,12 +359,12 @@ describe('syncWorldContent', () => {
 
   it("binds an updated entity's owned trait requirements to the world, and keeps its tree placement", () => {
     const data = person({
-      traits: [{ id: 't-oath', name: 'Oath', statChanges: [], requires: [{ all: [{ kind: 'trait', id: 'w-paladin', name: 'Paladin' }] }] }],
+      traits: [{ id: 't-oath', name: 'Oath', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 'w-paladin', name: 'Paladin' }] }] }],
     });
     const copy = person({ link: { libraryId: 'lib-9', sourceRevision: 'r1' }, traitPlacement: { groupId: 'g-cast', order: 2 } });
     const world = { locations: [],
       placeholders: [], dictionaries: [], entities: [copy],
-      traits: [{ id: 'n-paladin', name: 'Paladin', statChanges: [] }], traitGroups: [{ id: 'g-cast', name: 'Cast', parentId: null }],
+      traits: [{ id: 'n-paladin', name: 'Paladin', modifiers: [] }], traitGroups: [{ id: 'g-cast', name: 'Cast', parentId: null }],
     };
     const result = syncWorldContent(world, [{ id: 'lib-9', name: 'Wren', revision: 'r2', owned: true, data }]);
     expect(result.entities[0].traits![0].requires).toEqual([{ all: [{ kind: 'trait', id: 'n-paladin', name: 'Paladin' }] }]);

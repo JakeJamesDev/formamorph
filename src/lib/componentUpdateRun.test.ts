@@ -128,11 +128,11 @@ describe('applyUpdate', () => {
 
   it("binds the updated copy's owned trait requirements to the stored world", async () => {
     await storeWorld('w-1', 'Sedge Landing', [copy({ libraryId: 'lib-1', sourceRevision: 'r1' })]);
-    await WorldStorageService.updateWorldContent('w-1', (data) => ({ ...data, traits: [{ id: 'w-paladin', name: 'Paladin', statChanges: [] }] }));
+    await WorldStorageService.updateWorldContent('w-1', (data) => ({ ...data, traits: [{ id: 'w-paladin', name: 'Paladin', modifiers: [] }] }));
     const [row] = await affectedCopies(source);
 
     await applyUpdate(row, 'update', source, sourceData({
-      traits: [{ id: 't-oath', name: 'Oath', statChanges: [], requires: [{ all: [{ kind: 'trait', id: 'elsewhere', name: 'Paladin' }] }] }],
+      traits: [{ id: 't-oath', name: 'Oath', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 'elsewhere', name: 'Paladin' }] }] }],
     }));
 
     const [written] = await storedEntities('w-1');

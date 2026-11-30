@@ -9,9 +9,9 @@ const script = (id: string, code: string): Script => ({ id, timing: 'after', cod
 // Brave is a world trait; Howl a Blueprint trait both entities link, Bram's link overriding its scripts; Grim
 // is Bram's own trait. Every script names a stat a rename moves.
 const blueprints: TraitGroup = { id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' };
-const brave: Trait = { id: 'brave', name: 'Brave', statChanges: [], scripts: [script('b1', 'stats.Health.value += traits.Brave.enabled ? 1 : 0;')] };
-const howl: Trait = { id: 'howl', name: 'Howl', statChanges: [], groupId: 'bp', scripts: [script('h1', 'owner.stats.Grit.value = stats.Health.value;')] };
-const grim: Trait = { id: 'grim', name: 'Grim', statChanges: [], scripts: [script('g1', 'owner.stats.Grit.max = 9;')] };
+const brave: Trait = { id: 'brave', name: 'Brave', modifiers: [], scripts: [script('b1', 'stats.Health.value += traits.Brave.enabled ? 1 : 0;')] };
+const howl: Trait = { id: 'howl', name: 'Howl', modifiers: [], groupId: 'bp', scripts: [script('h1', 'owner.stats.Grit.value = stats.Health.value;')] };
+const grim: Trait = { id: 'grim', name: 'Grim', modifiers: [], scripts: [script('g1', 'owner.stats.Grit.max = 9;')] };
 const bram: Entity = {
   id: 'bram', name: 'Bram', stats: [stat('grit', 'Grit')], traits: [grim],
   traitLinks: [{

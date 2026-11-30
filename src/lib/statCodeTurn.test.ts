@@ -425,8 +425,8 @@ describe('runStatCodeTurn trait code names', () => {
 
   const beast: Placeholder = { id: 'beast', name: 'Beast', values: phValues(['Wolf', 'Bear']) };
   const CHIPPED = encodePlaceholderToken({ id: 'beast', mode: 'world', placementId: 'p1' }) + ' Fury';
-  const fury: Trait = { id: 'fury', name: CHIPPED, statChanges: [] };
-  const calm: Trait = { id: 'calm', name: 'Calm', statChanges: [] };
+  const fury: Trait = { id: 'fury', name: CHIPPED, modifiers: [] };
+  const calm: Trait = { id: 'calm', name: 'Calm', modifiers: [] };
   const rolled = (roll: string) => ({ placeholders: [beast], rolls: { world: { beast: roll } } });
 
   /** One stat running `code` over a world holding the chip-named trait, in a save that rolled `roll`. */
@@ -780,10 +780,10 @@ describe('runStatCodeTurn bound writes', () => {
     id: 'a', min: 0, max: 100, regen: 0, baseMin: 0, baseMax: 100, baseRegen: 0, aiMaxDelta: 0, ...over,
   });
   const only = (out: { stats: readonly PlayerStat[] }) => out.stats[0];
-  const raiseCap: Trait = { id: 't', name: 'Robust', statChanges: [{ statId: 'a', value: 20, type: 'max' }] };
+  const raiseCap: Trait = { id: 't', name: 'Robust', modifiers: [{ id: 'r0', kind: 'stat', statId: 'a', facet: 'max', amount: 20 }] };
   const boost: Trait = {
     id: 'b', name: 'Boost',
-    statChanges: [{ statId: 'a', value: 20, type: 'max' }, { statId: 'a', value: 5, type: 'min' }, { statId: 'a', value: 2, type: 'regen' }],
+    modifiers: [{ id: 'r0', kind: 'stat', statId: 'a', facet: 'max', amount: 20 }, { id: 'r1', kind: 'stat', statId: 'a', facet: 'min', amount: 5 }, { id: 'r2', kind: 'stat', statId: 'a', facet: 'regen', amount: 2 }],
   };
   const boostWorld = { traits: [boost], groups: [] };
   /** The player holds `boost`, switched off. */
@@ -931,9 +931,9 @@ describe('runStatCodeTurn traits', () => {
   });
   const group: TraitGroup = { id: 'g', name: 'Origin', parentId: null, maxPicks: 1 };
   // Brave is acquired and on, Timid acquired and off, Cursed never acquired; Brave and Cursed share a group.
-  const brave: Trait = { id: 'brave', name: 'Brave', groupId: 'g', statChanges: [{ statId: 'h', value: 10, type: 'starting' }] };
-  const timid: Trait = { id: 'timid', name: 'Timid', statChanges: [{ statId: 'h', value: -20, type: 'starting' }] };
-  const cursed: Trait = { id: 'cursed', name: 'Cursed', groupId: 'g', statChanges: [{ statId: 'h', value: 50, type: 'max' }] };
+  const brave: Trait = { id: 'brave', name: 'Brave', groupId: 'g', modifiers: [{ id: 'r0', kind: 'stat', statId: 'h', facet: 'value', amount: 10 }] };
+  const timid: Trait = { id: 'timid', name: 'Timid', modifiers: [{ id: 'r0', kind: 'stat', statId: 'h', facet: 'value', amount: -20 }] };
+  const cursed: Trait = { id: 'cursed', name: 'Cursed', groupId: 'g', modifiers: [{ id: 'r0', kind: 'stat', statId: 'h', facet: 'max', amount: 50 }] };
   const world = { traits: [brave, timid, cursed], groups: [group] };
   const held = (over: Partial<StatCodeOwners> = {}): StatCodeOwners => ({
     acquired: [brave, timid], disabledTraitIds: ['timid'], appliedValues: { brave: { h: 10 }, timid: { h: 20 } }, world, ...over,
@@ -1025,7 +1025,7 @@ describe('runStatCodeTurn traits', () => {
   });
 
   it('lands a later stat’s switch after the earlier stat’s, so it wins an exclusive group', async () => {
-    const blessed: Trait = { id: 'blessed', name: 'Blessed', groupId: 'g', statChanges: [] };
+    const blessed: Trait = { id: 'blessed', name: 'Blessed', groupId: 'g', modifiers: [] };
     const traits = held({ world: { ...world, traits: [brave, timid, cursed, blessed] } });
     // Alone, the first stat's two switch-ons land in map order and Blessed retires Cursed.
     const out = await run(['traits.Cursed.enabled = true; traits.Blessed.enabled = true;', 'traits.Cursed.enabled = true;'], traits);
@@ -1034,7 +1034,7 @@ describe('runStatCodeTurn traits', () => {
   });
 
   it('clamps a value the code wrote into the range its trait switch left', async () => {
-    const frail: Trait = { id: 'frail', name: 'Frail', statChanges: [{ statId: 'h', value: -50, type: 'max' }] };
+    const frail: Trait = { id: 'frail', name: 'Frail', modifiers: [{ id: 'r0', kind: 'stat', statId: 'h', facet: 'max', amount: -50 }] };
     const out = await runStatCodeTurn(turn({
       stats: [seeded({ id: 'h', name: 'Health', value: 60, scripts: boxScripts({ after: 'traits.Frail.enabled = true; self.value = 90;' }) })],
       ownerTraits: held({ world: { ...world, traits: [brave, timid, cursed, frail] } }),
@@ -1071,7 +1071,7 @@ describe('runStatCodeTurn traits', () => {
 
   it('hands back the owned trait a code switch cascaded off', async () => {
     // Ash's Loyal needs the player's Brave, so switching Brave off in code turns Loyal off too.
-    const loyal: Trait = { id: 'loyal', name: 'Loyal', statChanges: [], requires: [{ all: [{ kind: 'trait', id: 'brave', owner: { kind: 'you' } }] }] };
+    const loyal: Trait = { id: 'loyal', name: 'Loyal', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 'brave', owner: { kind: 'you' } }] }] };
     const ash = { id: 'ash', name: 'Ash', traits: [loyal], groups: [] };
     const out = await run(['traits.Brave.enabled = false;'], held({
       ownedTraits: { ash: { chosen: ['loyal'] } },

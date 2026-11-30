@@ -481,7 +481,7 @@ function statRenameBoxes(input: CodeRenameInput, renamed: RenamedStat, from: str
 /** Every box of code in the world once, each with the owner name the offer calls it by. */
 function renameBoxes(input: CodeRenameInput, owners: CodeOwners) {
   // Only traits with ids hold scripts a home can name.
-  const traits = (input.traits ?? []).flatMap((trait) => (trait.id === undefined ? [] : [{ statChanges: [], ...trait, id: trait.id }]));
+  const traits = (input.traits ?? []).flatMap((trait) => (trait.id === undefined ? [] : [{ modifiers: [], ...trait, id: trait.id }]));
   return [
     ...worldScriptBoxes(input).map((box) => ({ box, name: WORLD_SCRIPT_OWNER })),
     ...worldToolBoxes(input).map((box) => ({ box, name: box.tool.name })),

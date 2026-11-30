@@ -70,7 +70,7 @@ describe('withPersonaPick', () => {
 describe('withSettledEntry', () => {
   const sex: TraitGroup = { id: 'sex', name: 'Sex', parentId: null, minPicks: 1, maxPicks: 1 };
   const not = (id: string): TraitRequirementRow => ({ all: [{ kind: 'trait', id, owner: { kind: 'entity', id: 'sadie' }, not: true }] });
-  const t = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], groupId: 'sex', ...extra });
+  const t = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], groupId: 'sex', ...extra });
   const sadie: Entity = { id: 'sadie', name: 'Sadie', traitGroups: [sex], traits: [t('female', { isDefault: true }), t('futa')] };
   // The partner's Futanari and Herm lock while Sadie is Futanari; Herm is her default.
   const rapi: Entity = {
@@ -109,7 +109,7 @@ describe('withSettledEntry', () => {
 });
 
 describe('owned trait picks in the draft', () => {
-  const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], ...extra });
+  const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
   const ash: Entity = {
     id: 'ash', name: 'Ash', persona: true,
     traits: [
@@ -183,7 +183,7 @@ describe('owned trait picks in the draft', () => {
 });
 
 describe('library entities in the cast', () => {
-  const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], ...extra });
+  const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
   const wren: Entity = { id: 'wren', name: 'Wren', traits: [trait('brave', { isDefault: true }), trait('shy')] };
   const moss: Entity = { id: 'moss', name: 'Moss', traits: [trait('calm', { isDefault: true })] };
   const castWorld = (library: Entity[]): EntryTraitWorld => ({ traits: [], traitGroups: [], entities: [], library });
@@ -225,8 +225,8 @@ describe('library entities in the cast', () => {
 describe('Blueprints at Enter World', () => {
   it('never starts a trait under Blueprints, while a default root trait starts on', () => {
     const traits: Trait[] = [
-      { id: 'paladin', name: 'Paladin', statChanges: [], groupId: 'classes', isDefault: true },
-      { id: 'brave', name: 'Brave', statChanges: [], groupId: null, isDefault: true },
+      { id: 'paladin', name: 'Paladin', modifiers: [], groupId: 'classes', isDefault: true },
+      { id: 'brave', name: 'Brave', modifiers: [], groupId: null, isDefault: true },
     ];
     const lists: EntryTraitWorld = {
       traits,
@@ -243,7 +243,7 @@ describe('Blueprints at Enter World', () => {
 describe('entryGateInput — starting equips', () => {
   // Q51: an item Condition at Enter World reads an Equipped placement as equipped, under the Body rules.
   it('reads an Equipped placement as equipped, and one the Body refuses as carried', () => {
-    const curse: Trait = { id: 'curse', name: 'Curse', statChanges: [], requires: [{ all: [{ kind: 'item', id: 'ring', status: 'equipped' }] }] };
+    const curse: Trait = { id: 'curse', name: 'Curse', modifiers: [], requires: [{ all: [{ kind: 'item', id: 'ring', status: 'equipped' }] }] };
     const unlocked = (bodies: Body[]) => gateOf(gateStates(entryGateInput({
       traits: [curse], traitGroups: [], entities: [], library: [],
       items: [{ id: 'ring', name: 'Ring', slotRule: { mode: 'either', slotIds: ['finger'] }, modifiers: [], equipRequires: [] }],

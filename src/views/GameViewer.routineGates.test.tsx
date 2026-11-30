@@ -27,7 +27,7 @@ const stat = (id: string, name: string, over: Partial<PlayerStat> = {}): PlayerS
 const HARBOR: GameLocation = { id: 'harbor', name: 'Harbor', isStarting: true };
 const LANE: GameLocation = { id: 'lane', name: 'Lanternlane' };
 const QUAY: Connection = { id: 'quay', a: 'harbor', b: 'lane', aToB: {}, bToA: {} };
-const LIT: Trait = { id: 'lit', name: 'Lanterns Lit', statChanges: [] };
+const LIT: Trait = { id: 'lit', name: 'Lanterns Lit', modifiers: [] };
 
 const stayAt = (id: string, name: string, place: string, gated: boolean): EntityRoutine => ({
   id, name, starts: [{ id: `${id}-start`, place, weight: 1, schedule: [{ id: `${id}-row`, time: 'allDay', action: { kind: 'stay', place } }] }],

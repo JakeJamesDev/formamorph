@@ -7,7 +7,7 @@ import { EditorModeContext } from '@/lib/editorMode';
 import { NO_MODEL_HINT, WORLD_NO_MODEL_HINT } from '@/lib/useSliderPicker';
 import TraitManager, { type TraitLinkEdit } from './TraitManager';
 
-const elf: Trait = { id: 'elf', name: 'Elf', statChanges: [] };
+const elf: Trait = { id: 'elf', name: 'Elf', modifiers: [] };
 
 // The world a test sets: its traits and groups, its Avatar, and the trait write.
 const world = vi.hoisted(() => ({
@@ -167,7 +167,7 @@ describe("an owned trait's Sliders", () => {
 });
 
 describe('the slider overlap note', () => {
-  const human: Trait = { id: 'human', name: 'Human', statChanges: [], morphPins: earPin(0) };
+  const human: Trait = { id: 'human', name: 'Human', modifiers: [], morphPins: earPin(0) };
 
   it('names another free trait on the same slider', () => {
     world.traits = [{ ...elf, morphPins: earPin(1) }, human];
@@ -193,7 +193,7 @@ describe('the slider overlap note', () => {
 });
 
 describe("the trait's Colors", () => {
-  const drow: Trait = { id: 'drow', name: 'Drow', statChanges: [], colorPins: [{ channel: 'skin', color: '#606070' }] };
+  const drow: Trait = { id: 'drow', name: 'Drow', modifiers: [], colorPins: [{ channel: 'skin', color: '#606070' }] };
   const colorsOf = (id = 'elf') => world.traits.find((t) => t.id === id)?.colorPins;
   const colorRow = (label: string) => screen.getByRole('button', { name: `Set To for ${label}` }).previousElementSibling as HTMLElement;
   const fixAvatar = (data: string) => {
@@ -229,7 +229,7 @@ describe("the trait's Colors", () => {
     world.traits = [
       { ...elf, groupId: 'race', colorPins: [{ channel: 'skin', color: '#f0e0d0' }, { channel: 'eye', color: '#00aa00' }] },
       { ...drow, groupId: 'race' },
-      { id: 'tan', name: 'Tan', statChanges: [], colorPins: [{ channel: 'skin', color: '#a07050' }] },
+      { id: 'tan', name: 'Tan', modifiers: [], colorPins: [{ channel: 'skin', color: '#a07050' }] },
     ];
     renderTrait();
     expect(within(colorRow('Skin')).getByRole('paragraph')).toHaveTextContent('Also set by Tan.');

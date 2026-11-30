@@ -23,9 +23,9 @@ const mira: Entity = { id: 'mira', name: 'Mira', persona: true, personaOnly: tru
 const wren: Entity = { id: 'l-wren', name: 'Wren', persona: true };
 
 /** Held while the player plays Ash, so a change to Mira switches it off and fires the world's switch script. */
-const sworn: Trait = { id: 'sworn', name: 'Sworn', statChanges: [], playerToggle: true, requires: [{ all: [{ kind: 'playingAs', id: 'ash' }] }] };
+const sworn: Trait = { id: 'sworn', name: 'Sworn', modifiers: [], playerToggle: true, requires: [{ all: [{ kind: 'playingAs', id: 'ash' }] }] };
 /** Held while the player does not play Mira. */
-const drifter: Trait = { id: 'drifter', name: 'Drifter', statChanges: [], playerToggle: true, requires: [{ all: [{ kind: 'playingAs', id: 'mira', not: true }] }] };
+const drifter: Trait = { id: 'drifter', name: 'Drifter', modifiers: [], playerToggle: true, requires: [{ all: [{ kind: 'playingAs', id: 'mira', not: true }] }] };
 
 const world = (code: string, traits: Trait[] = [sworn]): World => ({
   ...harborWorld({ stats: [vigor], entities: [ash, mira] }), traits, scripts: [{ id: 'sw', timing: 'switch', code }],
@@ -106,7 +106,7 @@ describe('a persona change’s switch run', () => {
   });
 
   describe('switches off the traits of the persona it left, each read as it stood before the change', () => {
-    const oath: Trait = { id: 'oath', name: 'Oath', statChanges: [] };
+    const oath: Trait = { id: 'oath', name: 'Oath', modifiers: [] };
     const readsOath = 'stats.Vigor.value = trait.name === "Oath" && !trait.enabled ? 7 : 3;';
 
     it('a library persona’s, which leave the trait scope', async () => {
@@ -142,7 +142,7 @@ describe('a persona change’s switch run', () => {
   });
 
   it('reads a gate on playing the new world persona as open', async () => {
-    const kin: Trait = { id: 'kin', name: 'Kin', statChanges: [], playerToggle: true, requires: [{ all: [{ kind: 'playingAs', id: 'mira' }] }] };
+    const kin: Trait = { id: 'kin', name: 'Kin', modifiers: [], playerToggle: true, requires: [{ all: [{ kind: 'playingAs', id: 'mira' }] }] };
     renderGameViewer(world('stats.Vigor.value = traits.Kin.available ? 7 : 3;', [sworn, kin]), {
       inGameplay: <Probe />, initialTraits: ['sworn'], initialPersona: { ref: { source: 'world', entityId: 'ash' } },
     });
@@ -211,7 +211,7 @@ describe('a persona change’s switch run', () => {
   });
 
   it('leaves a toggle’s run on the live cast', async () => {
-    const brave: Trait = { id: 'brave', name: 'Brave', statChanges: [], playerToggle: true };
+    const brave: Trait = { id: 'brave', name: 'Brave', modifiers: [], playerToggle: true };
     renderGameViewer(world(`${inCast} stats.Vigor.value = persona.stats.Grit.value + (inCast("Mira") ? 100 : 0);`, [brave]), {
       inGameplay: <Probe />, initialPersona: { ref: { source: 'world', entityId: 'ash' } },
     });

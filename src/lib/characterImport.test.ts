@@ -112,8 +112,8 @@ describe('Save to Library with owned traits', () => {
     const ash: Entity = {
       id: 'ash', name: 'Ash', persona: true, traitPlacement: { groupId: 'g-cast', order: 1 },
       traits: [
-        { id: 't-tamed', name: 'Tamed', statChanges: [] },
-        { id: 't-oath', name: 'Oath', statChanges: [], requires: [
+        { id: 't-tamed', name: 'Tamed', modifiers: [] },
+        { id: 't-oath', name: 'Oath', modifiers: [], requires: [
           { all: [{ kind: 'trait', id: 't-tamed' }] }, { all: [{ kind: 'group', id: 'g-class' }] }, { all: [{ kind: 'playingAs', id: 'ash' }] },
         ] },
       ],

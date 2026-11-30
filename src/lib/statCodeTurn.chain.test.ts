@@ -25,7 +25,7 @@ const echo = () => stat({ id: 'echo', name: 'Echo', value: 0 });
 const scripts = (timing: ScriptTiming | 'after', ...codes: string[]): Script[] =>
   codes.map((code, i) => ({ id: `s${i}`, timing: timing as ScriptTiming, code }));
 
-const trait = (id: string, name: string, own: Script[] = [], over: Partial<Trait> = {}): Trait => ({ id, name, statChanges: [], scripts: own, ...over });
+const trait = (id: string, name: string, own: Script[] = [], over: Partial<Trait> = {}): Trait => ({ id, name, modifiers: [], scripts: own, ...over });
 
 const heldTraits = (traits: Trait[], acquired: Trait[] = traits): StatCodeOwners =>
   ({ acquired, disabledTraitIds: [], appliedValues: {}, world: { traits, groups: [] } });
@@ -105,7 +105,7 @@ describe('what a script reads from the scripts above it', () => {
   });
 
   it('reads an earlier script’s trait switch, and the bounds it moved', async () => {
-    const cursed = trait('cursed', 'Cursed', [], { statChanges: [{ statId: 'hp', value: 50, type: 'max' }] });
+    const cursed = trait('cursed', 'Cursed', [], { modifiers: [{ id: 'r0', kind: 'stat', statId: 'hp', facet: 'max', amount: 50 }] });
     const out = await run({
       stats: [stat({ id: 'hp', name: 'HP', value: 100, max: 100 }), echo()], ownerTraits: heldTraits([cursed], []),
       worldScripts: scripts('after', 'traits.Cursed.enabled = true;', 'stats.Echo.value = traits.Cursed.enabled ? stats.HP.max / 10 : 0;'),

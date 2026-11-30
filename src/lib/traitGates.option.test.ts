@@ -22,7 +22,7 @@ const OPTIONS = [LENGTH, LIT, HEAT, SECRET];
 const choice = (valueId: string, not?: true): OptionRequirement => ({ kind: 'option', id: 'len', valueId, ...(not && { not }) });
 const lit = (not?: true): OptionRequirement => ({ kind: 'option', id: 'lit', ...(not && { not }) });
 const heat = (operator: StatComparison, value: number): OptionRequirement => ({ kind: 'option', id: 'heat', operator, value });
-const T = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, statChanges: [], ...extra });
+const T = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: [], ...extra });
 
 const input = (traits: Trait[], values?: WorldOptionValues, options: readonly WorldOption[] = OPTIONS): GateInput => ({
   global: { traits, groups: [] },

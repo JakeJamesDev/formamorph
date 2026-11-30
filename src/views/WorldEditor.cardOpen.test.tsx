@@ -38,7 +38,7 @@ const stat = (id: string, name: string) => ({ id, name, type: 'number', descript
 
 const WORLD: World = benchEditorWorld({
   stats: [{ ...stat('s1', 'Warmth'), scripts: [{ id: 'after', timing: 'after', code: '' }] }, stat('s2', 'Chill')],
-  traits: [{ id: 't1', name: 'Brave', statChanges: [] }],
+  traits: [{ id: 't1', name: 'Brave', modifiers: [] }],
   placeholders: [{ id: 'p1', name: 'Capital', values: values(['Sedge']) }],
   dictionaries: [{ id: 'b1', name: 'Fen Lore', enabled: true, entries: [] }],
   entities: [
@@ -46,7 +46,7 @@ const WORLD: World = benchEditorWorld({
     {
       id: 'mara', name: 'Mara', playerDescription: 'A ferrier.', aiDescription: 'Runs the ferry.', locations: ['harbor'],
       stats: [stat('m-grit', 'Grit'), stat('m-nerve', 'Nerve')],
-      traits: [{ id: 'm-calm', name: 'Calm', statChanges: [], order: 0 }, { id: 'm-wary', name: 'Wary', statChanges: [], order: 1 }],
+      traits: [{ id: 'm-calm', name: 'Calm', modifiers: [], order: 0 }, { id: 'm-wary', name: 'Wary', modifiers: [], order: 1 }],
     },
   ],
 } as Partial<World>);

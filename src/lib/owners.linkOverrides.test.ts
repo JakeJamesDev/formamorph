@@ -8,12 +8,12 @@ import type { Entity, PersonaRef, PlayerStat, Trait, TraitGroup, TraitLink } fro
 // Paladin is a Blueprints original: +5 starting health, not player-toggleable. Albus's link raises it to +12
 // and lets the player toggle it; Mira's link reads it live.
 const paladin: Trait = {
-  id: 'paladin', name: 'Paladin', groupId: 'blueprints', order: 0, statChanges: [{ statId: 'h', value: 5, type: 'starting' }],
+  id: 'paladin', name: 'Paladin', groupId: 'blueprints', order: 0, modifiers: [{ id: 'r0', kind: 'stat', statId: 'h', facet: 'value', amount: 5 }],
 };
 const groups: TraitGroup[] = [{ id: 'blueprints', name: 'Blueprints', parentId: null, order: 0, system: 'blueprints' }];
 const linkTo = (id: string): TraitLink => ({ id, originalId: 'paladin', kind: 'trait', originalName: 'Paladin', groupId: null, order: 0 });
 const albusLink = setLinkOverride(
-  setLinkOverride(linkTo('l-albus'), paladin, 'statChanges', [{ statId: 'h', value: 12, type: 'starting' }]), paladin, 'playerToggle', true,
+  setLinkOverride(linkTo('l-albus'), paladin, 'modifiers', [{ id: 'r0', kind: 'stat', statId: 'h', facet: 'value', amount: 12 }]), paladin, 'playerToggle', true,
 );
 const albus: Entity = { id: 'albus', name: 'Albus', persona: true, traitLinks: [albusLink] };
 const mira: Entity = { id: 'mira', name: 'Mira', persona: true, traitLinks: [linkTo('l-mira')] };
@@ -39,9 +39,9 @@ describe('link overrides in play', () => {
   it("gives each owner the original as its own link reads it", () => {
     const { owners } = resolveOwners(world, undefined);
     const of = (id: string) => owners.find((b) => b.id === id)!.traits.find((t) => t.id === 'paladin')!;
-    expect(of('albus')).toMatchObject({ playerToggle: true, statChanges: [{ statId: 'h', value: 12, type: 'starting' }] });
+    expect(of('albus')).toMatchObject({ playerToggle: true, modifiers: [{ id: 'r0', kind: 'stat', statId: 'h', facet: 'value', amount: 12 }] });
     expect(of('mira').playerToggle).toBeFalsy();
-    expect(of('mira').statChanges).toEqual(paladin.statChanges);
+    expect(of('mira').modifiers).toEqual(paladin.modifiers);
   });
 
   it("lets the player toggle a link only where the link's Player Can Toggle override allows it", () => {
@@ -65,7 +65,7 @@ describe('link overrides in play', () => {
 
 describe("a persona's own stat traits in play (Q3)", () => {
   // Vow (+7 starting health) is Sylvie's own trait; Mira links Paladin. Neither sits at the top level.
-  const vow: Trait = { id: 'vow', name: 'Vow', groupId: null, order: 0, statChanges: [{ statId: 'h', value: 7, type: 'starting' }] };
+  const vow: Trait = { id: 'vow', name: 'Vow', groupId: null, order: 0, modifiers: [{ id: 'r0', kind: 'stat', statId: 'h', facet: 'value', amount: 7 }] };
   const sylvie: Entity = { id: 'sylvie', name: 'Sylvie', persona: true, traits: [vow] };
   const owning: OwnerWorld = { ...world, entities: [...world.entities, sylvie] };
   const as = (entityId: string): TraitWorld => {

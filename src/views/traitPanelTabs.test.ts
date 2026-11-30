@@ -23,7 +23,7 @@ describe('traitTabForField', () => {
 
   it('answers nothing for a key it does not place', () => {
     // The stat rows carry no text, so `worldSearch` names no trait field on the Stats tab.
-    expect(traitTabForField('statChanges[0].value')).toBeNull();
+    expect(traitTabForField('modifiers[0].amount')).toBeNull();
     expect(traitTabForField('placeholderPins')).toBeNull();
     expect(traitTabForField('')).toBeNull();
   });

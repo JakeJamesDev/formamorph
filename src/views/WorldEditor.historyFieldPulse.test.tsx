@@ -301,7 +301,7 @@ const CONTROL_WORLD: World = benchEditorWorld({
     id: 'resident', name: 'Odd Wick', playerDescription: 'The lamp-keeper.', aiDescription: `Keeps lamps in ${CHIP}.`,
     locations: ['harbor'],
   }],
-  traits: [{ id: 't-calm', name: 'Calm', statChanges: [{ statId: 's-mood', value: 2, type: 'starting' }], groupId: null, order: 0 }],
+  traits: [{ id: 't-calm', name: 'Calm', modifiers: [{ id: 'r0', kind: 'stat', statId: 's-mood', facet: 'value', amount: 2 }], groupId: null, order: 0 }],
   placeholders: [{ id: 'weather', name: 'Weather', values: phValues(['fog', 'rain']) }],
 } as Partial<World>);
 
@@ -371,7 +371,7 @@ describe('the field pulse on controls and chips', () => {
     openTraitFieldsTab('Stats');
     const section = () => screen.getByText('Stat Changes').closest<HTMLElement>('[data-tour-anchor]')!;
     await pickOption(within(section()).getAllByRole('combobox')[1], 'Max');
-    expect(ctx().traits[0].statChanges[0].type).toBe('max');
+    expect(ctx().traits[0].modifiers[0].facet).toBe('max');
     // The option list closes, and Radix hands the page back, a few frames later.
     await frames(5);
     expect(screen.queryByRole('listbox')).toBeNull();
@@ -379,10 +379,10 @@ describe('the field pulse on controls and chips', () => {
     expect(document.activeElement).toBe(trigger);
 
     await undo();
-    expect(ctx().traits[0].statChanges[0].type).toBe('starting');
+    expect(ctx().traits[0].modifiers[0].facet).toBe('value');
     expect(shownEditorTab()).toMatch(/Traits/);
-    const [stat, type] = within(section()).getAllByRole('combobox');
-    expect(ringed()).toContainElement(type);
+    const [stat, facet] = within(section()).getAllByRole('combobox');
+    expect(ringed()).toContainElement(facet);
     expect(ringed()).not.toContainElement(stat);
     expect(document.activeElement).toBe(trigger);
   });

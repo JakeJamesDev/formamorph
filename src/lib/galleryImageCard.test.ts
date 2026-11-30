@@ -24,11 +24,11 @@ const rage: TraitRequirement = { kind: 'stat', id: 'w-rage', operator: '>=', val
 const wren = (images: GalleryImage[]): Entity => ({
   id: 'wren', name: 'Wren',
   stats: [S('hp', 'Health')],
-  traits: [{ id: 't-knight', name: 'Knight', statChanges: [] }],
+  traits: [{ id: 't-knight', name: 'Knight', modifiers: [] }],
   images,
 });
 const home: TraitWorld = {
-  traits: [{ id: 'w-paladin', name: 'Paladin', statChanges: [] }], traitGroups: [], entities: [],
+  traits: [{ id: 'w-paladin', name: 'Paladin', modifiers: [] }], traitGroups: [], entities: [],
   stats: [S('w-rage', 'Rage')], statGroups: [],
 };
 
@@ -57,7 +57,7 @@ describe('a character card’s Enabled gate', () => {
   it('round-trips through the card, an outward Condition named and bound by name, an own one by id', () => {
     const carried = throughText(gated(row(paladin, hurt)), A);
     expect(conditionsOf(carried.enabledWhen)).toEqual([{ ...paladin, name: 'Paladin' }, hurt]);
-    const elsewhere: TraitWorld = { ...home, traits: [{ id: 'n-paladin', name: 'Paladin', statChanges: [] }] };
+    const elsewhere: TraitWorld = { ...home, traits: [{ id: 'n-paladin', name: 'Paladin', modifiers: [] }] };
     expect(conditionsOf(bindOwnedTraits(carried, elsewhere).enabledWhen).map((r) => r.id)).toEqual(['n-paladin', 'hp']);
   });
 
@@ -121,7 +121,7 @@ describe('a character card’s gallery', () => {
     expect(conditionsOf(carried.images?.[0].requires)).toEqual([{ ...paladin, name: 'Paladin' }, { ...rage, name: 'Rage' }]);
 
     const world = (traitId: string, statId: string): TraitWorld => ({
-      ...home, traits: [{ id: traitId, name: 'Paladin', statChanges: [] }], stats: [S(statId, 'Rage')],
+      ...home, traits: [{ id: traitId, name: 'Paladin', modifiers: [] }], stats: [S(statId, 'Rage')],
     });
     const ids = (w: TraitWorld) => conditionsOf(bindOwnedTraits(carried, w).images?.[0].requires).map((r) => r.id);
     expect(ids(world('n-paladin', 'n-rage'))).toEqual(['n-paladin', 'n-rage']);
@@ -150,14 +150,14 @@ describe('a character card’s gallery', () => {
 
   it('re-points the rule when a world already holds the entity’s trait ids', () => {
     const carried = throughText(wren([{ data: A, requires: row(knight) }]), A);
-    const taken: TraitWorld = { ...home, entities: [{ id: 'other', name: 'Other', traits: [{ id: 't-knight', name: 'Knight', statChanges: [] }] }] };
+    const taken: TraitWorld = { ...home, entities: [{ id: 'other', name: 'Other', traits: [{ id: 't-knight', name: 'Knight', modifiers: [] }] }] };
     const added = adoptOwnedTraits(carried, taken);
     expect(conditionsOf(added.images?.[0].requires)[0].id).toBe(added.traits?.[0].id);
     expect(added.traits?.[0].id).not.toBe('t-knight');
   });
 
   it('compares two copies’ rules by the names they store, and tells a changed rule apart', () => {
-    const away: TraitWorld = { ...home, traits: [{ id: 'n-paladin', name: 'Paladin', statChanges: [] }] };
+    const away: TraitWorld = { ...home, traits: [{ id: 'n-paladin', name: 'Paladin', modifiers: [] }] };
     // Both sides bind to the copy's world first, so an owner that world drops (Q19) cannot tell them apart.
     const copy = (images: GalleryImage[]) => comparableOwnedTraits(bindOwnedRules(throughText(wren(images), A), away));
     const local = comparableOwnedTraits(bindOwnedTraits(throughText(wren([{ data: A, requires: row(paladin) }]), A), away));
@@ -169,7 +169,7 @@ describe('a character card’s gallery', () => {
   it('reads a world copy of a trait-less entity as matching its library source when only the rule’s ids differ', () => {
     const plain: Entity = { id: 'bo', name: 'Bo', images: [{ data: A, requires: row(paladin) }] };
     const source = throughText(plain, A);
-    const away: TraitWorld = { ...home, traits: [{ id: 'n-paladin', name: 'Paladin', statChanges: [] }] };
+    const away: TraitWorld = { ...home, traits: [{ id: 'n-paladin', name: 'Paladin', modifiers: [] }] };
     const copy = bindOwnedTraits(source, away);
     expect(conditionsOf(copy.images?.[0].requires)[0].id).toBe('n-paladin');
     // The world drops the source's `you` owner on the global Paladin; the comparison binds the source the same way.

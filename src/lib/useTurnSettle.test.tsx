@@ -8,6 +8,7 @@ import {
 } from './traitRuntime';
 import type { GateStats } from './traitGates';
 import type { PlayerStat, StatChange, Trait } from '@/types';
+import { traitRows } from '@/test/traitRows';
 
 const stat = (id: string, value: number): PlayerStat => ({
   id, name: id, type: 'number', description: '', min: 0, max: 100, value, regen: 0, descriptors: [],
@@ -21,7 +22,7 @@ const withValue = (s: TraitRuntimeState, id: string, value: number): TraitRuntim
 
 /** Berserk holds while Rage is 80 or more, and moves `effect`. */
 const berserk = (effect: StatChange[]): Trait => ({
-  id: 'berserk', name: 'Berserk', playerToggle: true, statChanges: effect,
+  id: 'berserk', name: 'Berserk', playerToggle: true, modifiers: traitRows(effect),
   requires: [{ all: [{ kind: 'stat', id: 'rage', operator: '>=', value: 80, unit: 'raw' }] }],
 });
 
@@ -115,8 +116,8 @@ describe('the per-turn settle', () => {
   });
 
   it('leaves a world with no stat Conditions as it stands', async () => {
-    const plate: Trait = { id: 'plate', name: 'Plate', statChanges: [], requires: [{ all: [{ kind: 'trait', id: 'paladin' }] }] };
-    const paladin: Trait = { id: 'paladin', name: 'Paladin', statChanges: [] };
+    const plate: Trait = { id: 'plate', name: 'Plate', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 'paladin' }] }] };
+    const paladin: Trait = { id: 'paladin', name: 'Paladin', modifiers: [] };
     const w: TraitWorld = { traits: [paladin, plate], groups: [] };
     const start: TraitRuntimeState = { stats: [stat('rage', 50)], traits: [paladin, plate], disabledTraitIds: [], appliedValues: {} };
     const { turn, commit } = mount(start, w);
@@ -165,7 +166,7 @@ describe('the per-turn settle', () => {
 describe('the per-turn settle with a time gate', () => {
   // Lantern holds while it is evening or night; the player chose it.
   const lantern: Trait = {
-    id: 'lantern', name: 'Lantern', playerToggle: true, statChanges: [],
+    id: 'lantern', name: 'Lantern', playerToggle: true, modifiers: [],
     requires: [{ all: [{ kind: 'time', dayparts: ['evening', 'night'] }] }],
   };
 

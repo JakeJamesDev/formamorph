@@ -19,12 +19,12 @@ const stat = (over: Partial<PlayerStat>): PlayerStat => ({
 
 // Rook's mood is an Up to One group: switching Angry on retires Calm, as a manual switch does.
 const mood: TraitGroup = { id: 'mood', name: 'Mood', parentId: null, maxPicks: 1 };
-const calm: Trait = { id: 'calm', name: 'Calm', groupId: 'mood', statChanges: [] };
-const angry: Trait = { id: 'angry', name: 'Angry', groupId: 'mood', statChanges: [] };
-const scarred: Trait = { id: 'scarred', name: 'Scarred', statChanges: [] };
-const marked: Trait = { id: 'marked', name: 'Marked', statChanges: [] };
-const veiled: Trait = { id: 'veiled', name: 'Veiled', statChanges: [] };
-const loyal: Trait = { id: 'loyal', name: 'Loyal', statChanges: [] };
+const calm: Trait = { id: 'calm', name: 'Calm', groupId: 'mood', modifiers: [] };
+const angry: Trait = { id: 'angry', name: 'Angry', groupId: 'mood', modifiers: [] };
+const scarred: Trait = { id: 'scarred', name: 'Scarred', modifiers: [] };
+const marked: Trait = { id: 'marked', name: 'Marked', modifiers: [] };
+const veiled: Trait = { id: 'veiled', name: 'Veiled', modifiers: [] };
+const loyal: Trait = { id: 'loyal', name: 'Loyal', modifiers: [] };
 const rook: Entity = { id: 'rook', name: 'Rook', traits: [calm, angry], traitGroups: [mood] };
 const mira: Entity = { id: 'mira', name: 'Mira', persona: true, traits: [scarred] };
 const wanderer: Entity = { id: 'wanderer', name: 'Wanderer', customPersona: true, traits: [marked] };

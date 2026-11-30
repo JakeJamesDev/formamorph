@@ -609,9 +609,9 @@ describe("the <ENTITIES> roster", () => {
       id: "wolf", name: "Ash", aiDescription: "A gray wolf.", aiSummary: "A gray wolf.", locations: ["loc1"],
       traitGroups: [{ id: "temper", name: "Temperament", aiDescription: "How Ash meets strangers.", parentId: null }],
       traits: [
-        { id: "calm", name: "Calm", groupId: "temper", aiDescription: "Ash waits before acting.", statChanges: [] },
-        { id: "tamed", name: "Tamed", aiDescription: "Ash obeys the player.", statChanges: [], order: 0 },
-        { id: "scarred", name: "Scarred", aiDescription: "An old wound across the muzzle.", statChanges: [], order: 1 },
+        { id: "calm", name: "Calm", groupId: "temper", aiDescription: "Ash waits before acting.", modifiers: [] },
+        { id: "tamed", name: "Tamed", aiDescription: "Ash obeys the player.", modifiers: [], order: 0 },
+        { id: "scarred", name: "Scarred", aiDescription: "An old wound across the muzzle.", modifiers: [], order: 1 },
       ],
     };
     const ownedTraits = { wolf: ["tamed", "calm"] };

@@ -22,16 +22,16 @@ const stats = [
 const beast = { id: 'p1', name: 'Beast', values: [] } as unknown as Placeholder;
 const FURY = `${encodePlaceholderToken({ id: 'p1', mode: 'world', placementId: 'pl1' })} Fury`;
 const traits = [
-  { id: 't1', name: 'Brave', statChanges: [] },
-  { id: 't2', name: 'Night Owl', statChanges: [] },
-  { id: 't3', name: FURY, statChanges: [] },
+  { id: 't1', name: 'Brave', modifiers: [] },
+  { id: 't2', name: 'Night Owl', modifiers: [] },
+  { id: 't3', name: FURY, modifiers: [] },
 ] as Trait[];
 
 // Mira can be played and Ash cannot, so only Mira's trait is a persona trait. Ash owns a switched-off stat.
 const ashStock = { id: 'a1', name: 'Stock', type: 'number', value: 4, min: 0, max: 10, regen: 0, description: '', enabled: false } as Stat;
 const entities = [
-  { id: 'e1', name: 'Mira', persona: true, traits: [{ id: 't4', name: 'Scarred', statChanges: [] }] },
-  { id: 'e2', name: 'Ash', traits: [{ id: 't5', name: 'Loyal', statChanges: [] }], stats: [ashStock] },
+  { id: 'e1', name: 'Mira', persona: true, traits: [{ id: 't4', name: 'Scarred', modifiers: [] }] },
+  { id: 'e2', name: 'Ash', traits: [{ id: 't5', name: 'Loyal', modifiers: [] }], stats: [ashStock] },
 ] as Entity[];
 
 /** The seed fields turn one adds to a stat with min 0, max 10 and no regen. */
@@ -431,9 +431,9 @@ describe('what Test Code reports', () => {
     ]);
     // The world keeps its authored names, chip token and all: only the sandbox entries read the code name.
     expect(traits).toEqual([
-      { id: 't1', name: 'Brave', statChanges: [] },
-      { id: 't2', name: 'Night Owl', statChanges: [] },
-      { id: 't3', name: FURY, statChanges: [] },
+      { id: 't1', name: 'Brave', modifiers: [] },
+      { id: 't2', name: 'Night Owl', modifiers: [] },
+      { id: 't3', name: FURY, modifiers: [] },
     ]);
   });
 

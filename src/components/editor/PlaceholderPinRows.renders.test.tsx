@@ -22,7 +22,7 @@ function Harness({ start }: { start: PlaceholderPin[] }) {
   const [pins, setPins] = useState(start);
   // The pins live in the world, so every edit hands the rows a new world object, as the editors do.
   const world = useMemo<PinEditorWorld>(
-    () => ({ placeholders, traits: [{ id: 'paladin', name: 'Paladin', statChanges: [], placeholderPins: pins }] }),
+    () => ({ placeholders, traits: [{ id: 'paladin', name: 'Paladin', modifiers: [], placeholderPins: pins }] }),
     [pins],
   );
   return (

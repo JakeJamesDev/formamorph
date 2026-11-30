@@ -9,9 +9,9 @@ import { boxScripts } from '@/test/scriptFixtures';
 const stat = (id: string, code: string): Stat => ({ id, name: id, type: 'number', value: 0, min: 0, max: 100, scripts: boxScripts({ after: code }) } as Stat);
 
 // Mira can be played and owns Scarred; Ash owns his own Scarred; Rook links the world's Brave.
-const brave: Trait = { id: 'brave', name: 'Brave', statChanges: [] };
-const miraScarred: Trait = { id: 'm-scarred', name: 'Scarred', statChanges: [] };
-const ashScarred: Trait = { id: 'a-scarred', name: 'Scarred', statChanges: [] };
+const brave: Trait = { id: 'brave', name: 'Brave', modifiers: [] };
+const miraScarred: Trait = { id: 'm-scarred', name: 'Scarred', modifiers: [] };
+const ashScarred: Trait = { id: 'a-scarred', name: 'Scarred', modifiers: [] };
 const link = { id: 'l1', originalId: 'brave', kind: 'trait' as const, originalName: 'Brave', groupId: null };
 const mira: Entity = { id: 'mira', name: 'Mira', persona: true, traits: [miraScarred] };
 const ash: Entity = { id: 'ash', name: 'Ash', traits: [ashScarred] };
@@ -87,7 +87,7 @@ describe('an entity rename in entities', () => {
 });
 
 describe('a trait rename when two playable entities own the old name', () => {
-  const kit: Trait = { id: 'k-scarred', name: 'Scarred', statChanges: [] };
+  const kit: Trait = { id: 'k-scarred', name: 'Scarred', modifiers: [] };
   const kira: Entity = { id: 'kira', name: 'Kira', customPersona: true, traits: [kit] };
   const both = { traits: [brave], traitGroups: [], entities: [mira, kira] };
   const rename = (traitId: string) => planCodeRename({

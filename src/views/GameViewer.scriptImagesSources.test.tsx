@@ -211,7 +211,7 @@ describe('Regenerate Stats (Q33, Q34)', () => {
 
   describe('a switch the turn’s settle makes (Q36)', () => {
     // Brave needs Vigor at 40; the Before box drops Vigor to 10, so the settle turns Brave off each run.
-    const gated: Trait = { id: 'brave', name: 'Brave', statChanges: [], requires: [{ all: [{ kind: 'stat', id: 'vigor', operator: '>=', value: 40, unit: 'raw' }] }] };
+    const gated: Trait = { id: 'brave', name: 'Brave', modifiers: [], requires: [{ all: [{ kind: 'stat', id: 'vigor', operator: '>=', value: 40, unit: 'raw' }] }] };
     const drop: PlayerStat = { ...vigor, scripts: [{ id: 'drop', timing: 'before', code: 'return 10;' }] };
     const fades: Script = { id: 'fades', timing: 'switch', code: 'player.show("Harbor"); player.tell("Brave fades.");' };
     const shown = [

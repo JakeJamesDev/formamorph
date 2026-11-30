@@ -7,6 +7,7 @@ import { describePlaceholders } from '@/lib/placeholders';
 import { EMPTY_LETTERS, entityPlacementLetters, labelPlaceholders } from '@/lib/placementLetters';
 import { migrateEntityScriptText } from '@/lib/scriptTextMigration';
 import { migrateCarriedPlaceholders, migrateEntityGlobalTargets, migrateEntityRoutine, migrateEntityMorphBindings, migrateEntityRequirementRows, migrateEntityStatFields, migrateEntityStatScripts } from '@/lib/version';
+import { migrateEntityTraitRows } from "@/lib/traitRowMigration";
 import { carriedPlaceholders } from '@/lib/placeholderHomes';
 import type { Entity, EntityMetadata } from '@/types';
 
@@ -83,7 +84,7 @@ class EntityStorageService {
   async getEntityData(id: string): Promise<Entity> {
     // Stored data is untyped JSON; the gate has refused any shape this app cannot read.
     const stored = withoutStamp(assertReadable('entity', await this.store.getData(id))) as unknown as Entity;
-    const entity = migrateEntityRoutine(migrateEntityImages(migrateEntityScriptText(migrateEntityMorphBindings(migrateEntityStatScripts(migrateEntityStatFields(migrateEntityGlobalTargets(migrateEntityRequirementRows(stored))))))));
+    const entity = migrateEntityRoutine(migrateEntityImages(migrateEntityScriptText(migrateEntityMorphBindings(migrateEntityStatScripts(migrateEntityStatFields(migrateEntityTraitRows(migrateEntityGlobalTargets(migrateEntityRequirementRows(stored)))))))));
     return {
       ...entity,
       ...(entity.placeholders ? { placeholders: migrateCarriedPlaceholders(entity.placeholders) } : {}),

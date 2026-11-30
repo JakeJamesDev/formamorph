@@ -21,7 +21,7 @@ const BLUEPRINTS: PlaceholderGroup = { id: 'bp', name: 'Blueprints', parentId: n
 const TRAIT_BLUEPRINTS: TraitGroup = { id: 'tbp', name: 'Blueprints', parentId: null, system: 'blueprints' };
 const garb: Placeholder = { id: 'garb', name: 'Class Garb', groupId: 'bp', values: [{ id: 'tabard', text: 'a tabard' }] };
 const paladin: Trait = {
-  id: 'paladin', name: 'Paladin', statChanges: [], groupId: 'tbp',
+  id: 'paladin', name: 'Paladin', modifiers: [], groupId: 'tbp',
   placeholderPins: [{ placeholderId: 'garb', value: 'a tabard', valueId: 'tabard' }],
 };
 const paladinLink: TraitLink = { id: 'l1', originalId: 'paladin', kind: 'trait', originalName: 'Paladin', groupId: null, order: 0 };
@@ -86,7 +86,7 @@ describe('the world history', () => {
   });
 
   it("undoes a Preview's Save, its slider and color rows together, in one step", async () => {
-    const elf: Trait = { id: 'elf', name: 'Elf', statChanges: [], morphPins: [{ name: 'Ear Shape', value: 0.6 }] };
+    const elf: Trait = { id: 'elf', name: 'Elf', modifiers: [], morphPins: [{ name: 'Ear Shape', value: 0.6 }] };
     const { ctx, history } = await open(world('w-preview', { traits: [elf] }));
     await act1(() => ctx().updateTrait({
       ...elf, morphPins: [{ name: 'Ear Shape', value: 1 }, { name: 'Fat', value: 0.4 }], colorPins: [{ channel: 'hair', color: '#ffffff' }],

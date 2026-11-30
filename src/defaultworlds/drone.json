@@ -335,16 +335,20 @@
           "isDefault": true,
           "playerDescription": "A hard-hitting frame. Overdrive charges fast, but the Power reserve is smaller.",
           "aiDescription": "Assault Frame: built for offense. Its capacitors charge Overdrive fast, and it runs on a smaller Power reserve.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "e21c6cec-c532-457b-ab4e-fd9876adb691:0",
+              "kind": "stat",
               "statId": "charge",
-              "value": 3,
-              "type": "regen"
+              "facet": "regen",
+              "amount": 3
             },
             {
+              "id": "e21c6cec-c532-457b-ab4e-fd9876adb691:1",
+              "kind": "stat",
               "statId": "stamina",
-              "value": -10,
-              "type": "max"
+              "facet": "max",
+              "amount": -10
             }
           ]
         },
@@ -355,11 +359,13 @@
           "order": 0,
           "playerDescription": "Charge builds faster.",
           "aiDescription": "Rapid-Fire Actuators: the cannon cycles fast, so Charge builds quickly in a fight.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "21fa1245-57d0-439b-b03e-2ca90c03f28a:0",
+              "kind": "stat",
               "statId": "charge",
-              "value": 2,
-              "type": "regen"
+              "facet": "regen",
+              "amount": 2
             }
           ],
           "requires": [
@@ -381,7 +387,7 @@
           "order": 1,
           "playerDescription": "Raises Firepower.",
           "aiDescription": "Overcharged Rounds: each shot hits far harder than the cannon's size suggests.",
-          "statChanges": [],
+          "modifiers": [],
           "requires": [
             {
               "all": [
@@ -401,11 +407,13 @@
           "order": 2,
           "playerDescription": "A reinforced front plate for ramming. Raises max Health.",
           "aiDescription": "Ram Plate: a reinforced front plate. The drone can ram targets at speed.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "4b9a32d9-a7a8-4120-8af5-d7a884a5db91:0",
+              "kind": "stat",
               "statId": "health",
-              "value": 10,
-              "type": "max"
+              "facet": "max",
+              "amount": 10
             }
           ],
           "requires": [
@@ -428,21 +436,27 @@
           "isDefault": false,
           "playerDescription": "A light, fast frame. A large Power reserve that recharges quickly and high Mobility, but thin armor.",
           "aiDescription": "Scout Frame: light and quick, with a large, fast-recharging Power reserve and thin armor.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "05fc7964-8a02-42a2-8ac2-e4d6f51fb35d:0",
+              "kind": "stat",
               "statId": "stamina",
-              "value": 3,
-              "type": "regen"
+              "facet": "regen",
+              "amount": 3
             },
             {
+              "id": "05fc7964-8a02-42a2-8ac2-e4d6f51fb35d:1",
+              "kind": "stat",
               "statId": "stamina",
-              "value": 10,
-              "type": "max"
+              "facet": "max",
+              "amount": 10
             },
             {
+              "id": "05fc7964-8a02-42a2-8ac2-e4d6f51fb35d:2",
+              "kind": "stat",
               "statId": "health",
-              "value": -20,
-              "type": "max"
+              "facet": "max",
+              "amount": -20
             }
           ]
         },
@@ -453,7 +467,7 @@
           "order": 0,
           "playerDescription": "Sees in the dark and spots weak points. Raises Firepower a little.",
           "aiDescription": "Recon Optics: the drone sees through darkness and smoke and picks out weak points.",
-          "statChanges": [],
+          "modifiers": [],
           "requires": [
             {
               "all": [
@@ -473,7 +487,7 @@
           "order": 1,
           "playerDescription": "Short thruster bursts for dodges and jumps. Raises Mobility.",
           "aiDescription": "Evasion Thrusters: side thrusters let the drone dodge, hop gaps and climb short ledges.",
-          "statChanges": [],
+          "modifiers": [],
           "requires": [
             {
               "all": [
@@ -493,11 +507,13 @@
           "order": 2,
           "playerDescription": "Solar panels in the plating. Power recharges faster.",
           "aiDescription": "Solar Skin: thin solar panels in the plating trickle-charge Power.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "9b1a9c6d-f84c-4b2f-961c-7ae2207af5a9:0",
+              "kind": "stat",
               "statId": "stamina",
-              "value": 2,
-              "type": "regen"
+              "facet": "regen",
+              "amount": 2
             }
           ],
           "requires": [
@@ -520,21 +536,27 @@
           "isDefault": false,
           "playerDescription": "A heavy, armored frame that repairs itself. Its Power recharges slowly, and it moves slowly.",
           "aiDescription": "Siege Frame: heavy armor that repairs itself, a slow Power recharge, and heavy, slow movement.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "3944ad50-92c0-4f74-98d1-69031e8ad6fc:0",
+              "kind": "stat",
               "statId": "health",
-              "value": 30,
-              "type": "max"
+              "facet": "max",
+              "amount": 30
             },
             {
+              "id": "3944ad50-92c0-4f74-98d1-69031e8ad6fc:1",
+              "kind": "stat",
               "statId": "health",
-              "value": 2,
-              "type": "regen"
+              "facet": "regen",
+              "amount": 2
             },
             {
+              "id": "3944ad50-92c0-4f74-98d1-69031e8ad6fc:2",
+              "kind": "stat",
               "statId": "stamina",
-              "value": -2,
-              "type": "regen"
+              "facet": "regen",
+              "amount": -2
             }
           ]
         },
@@ -545,11 +567,13 @@
           "order": 0,
           "playerDescription": "Even more armor. Raises max Health.",
           "aiDescription": "Bulwark Plating: extra layers of armor plate.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "69023454-8ba4-48f6-86d3-334cdb2fb157:0",
+              "kind": "stat",
               "statId": "health",
-              "value": 20,
-              "type": "max"
+              "facet": "max",
+              "amount": 20
             }
           ],
           "requires": [
@@ -571,11 +595,13 @@
           "order": 1,
           "playerDescription": "A heavier gun with its own power cell. Raises Firepower and max Power.",
           "aiDescription": "Siege Cannon: a long, heavy barrel that fires shells able to crack stone walls.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "8fac79ed-4135-455d-8d27-1c66bd06c860:0",
+              "kind": "stat",
               "statId": "stamina",
-              "value": 15,
-              "type": "max"
+              "facet": "max",
+              "amount": 15
             }
           ],
           "requires": [
@@ -597,11 +623,13 @@
           "order": 2,
           "playerDescription": "A swarm of tiny repair machines. Health repairs faster.",
           "aiDescription": "Repair Nanites: a silver haze of tiny machines that seal cracks and dents.",
-          "statChanges": [
+          "modifiers": [
             {
+              "id": "19054a4c-fd44-4431-8a6a-45bb0cd6443d:0",
+              "kind": "stat",
               "statId": "health",
-              "value": 2,
-              "type": "regen"
+              "facet": "regen",
+              "amount": 2
             }
           ],
           "requires": [

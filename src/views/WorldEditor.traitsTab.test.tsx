@@ -37,16 +37,16 @@ describe('the Traits tab and the editor selections', () => {
       { id: 'g-classes', name: 'Classes', parentId: 'g-blueprints', order: 0 },
     ],
     traits: [
-      { id: 't-paladin', name: 'Paladin', statChanges: [], groupId: 'g-classes' },
-      { id: 't-tamer', name: 'Beast Tamer', statChanges: [], groupId: 'g-blueprints', order: 1 },
+      { id: 't-paladin', name: 'Paladin', modifiers: [], groupId: 'g-classes' },
+      { id: 't-tamer', name: 'Beast Tamer', modifiers: [], groupId: 'g-blueprints', order: 1 },
       // One Bench finding: a pin naming a placeholder that doesn't exist.
-      { id: 't-oath', name: 'Hollow Oath', statChanges: [], order: 2, placeholderPins: [{ placeholderId: 'gone', value: 'ash' }] },
+      { id: 't-oath', name: 'Hollow Oath', modifiers: [], order: 2, placeholderPins: [{ placeholderId: 'gone', value: 'ash' }] },
     ],
     entities: [
       {
         id: 'ash', name: 'Ash', persona: true, playerDescription: 'A wolf.', aiDescription: 'A wolf.', locations: ['harbor'],
         traitGroups: [{ id: 'g-bond', name: 'Bond', parentId: null }],
-        traits: [{ id: 't-tamed', name: 'Tamed', groupId: 'g-bond', statChanges: [] }],
+        traits: [{ id: 't-tamed', name: 'Tamed', groupId: 'g-bond', modifiers: [] }],
       },
       {
         id: 'rook', name: 'Rook', playerDescription: 'A ranger.', aiDescription: 'A ranger.', locations: ['harbor'],
@@ -162,12 +162,12 @@ describe('the trait panel and the editor mode', () => {
     traits: [
       {
         id: 't1', name: 'Sedge-Born', playerDescription: 'Fen-raised.', aiDescription: 'Grew up in the fen.',
-        statChanges: [{ statId: 's1', value: 2, type: 'min' }],
+        modifiers: [{ id: 'r0', kind: 'stat', statId: 's1', facet: 'min', amount: 2 }],
         statToggles: [{ statId: 's2', enabled: true }],
         placeholderPins: [{ placeholderId: 'p1', value: 'copper' }],
       },
       // A second trait in a group of its own, so the persistence case crosses a group boundary.
-      { id: 't2', name: 'Marsh-Wed', groupId: 'g1', statChanges: [] },
+      { id: 't2', name: 'Marsh-Wed', groupId: 'g1', modifiers: [] },
     ],
   } as Partial<World>);
 
@@ -229,11 +229,11 @@ describe('a requirement that opens an entity', () => {
     ],
     traitGroups: [{ id: 'g-class', name: 'Class', parentId: null, maxPicks: 1 }],
     traits: [
-      { id: 't-paladin', name: 'Paladin', groupId: 'g-class', statChanges: [] },
-      { id: 't-rogue', name: 'Rogue', groupId: 'g-class', statChanges: [] },
-      { id: 't-plate', name: 'Plate Armor', statChanges: [], requires: [{ all: [{ kind: 'trait', id: 't-paladin' }] }] },
-      { id: 't-loose', name: 'Lamp-Lit', statChanges: [] },
-      { id: 't-mark', name: 'Guild Mark', statChanges: [], requires: [{ all: [{ kind: 'trait', id: 'gone', name: 'Thief' }] }] },
+      { id: 't-paladin', name: 'Paladin', groupId: 'g-class', modifiers: [] },
+      { id: 't-rogue', name: 'Rogue', groupId: 'g-class', modifiers: [] },
+      { id: 't-plate', name: 'Plate Armor', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 't-paladin' }] }] },
+      { id: 't-loose', name: 'Lamp-Lit', modifiers: [] },
+      { id: 't-mark', name: 'Guild Mark', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 'gone', name: 'Thief' }] }] },
     ],
   } as Partial<World>);
 
@@ -294,14 +294,14 @@ describe('owned traits and the Entities tab', () => {
         id: 'ash', name: 'Ash', persona: true, playerDescription: 'A wolf.', aiDescription: 'A wolf.', locations: ['harbor'],
         traitGroups: [{ id: 'g-bond', name: 'Bond', parentId: null, maxPicks: 2 }],
         traits: [
-          { id: 't-tamed', name: 'Tamed', groupId: 'g-bond', statChanges: [] },
-          { id: 't-wild', name: 'Wild', groupId: 'g-bond', statChanges: [], requires: [{ all: [{ kind: 'trait', id: 't-paladin' }] }] },
+          { id: 't-tamed', name: 'Tamed', groupId: 'g-bond', modifiers: [] },
+          { id: 't-wild', name: 'Wild', groupId: 'g-bond', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 't-paladin' }] }] },
         ],
       },
     ],
     traits: [
-      { id: 't-paladin', name: 'Paladin', statChanges: [] },
-      { id: 't-tamer', name: 'Beast Tamer', statChanges: [] },
+      { id: 't-paladin', name: 'Paladin', modifiers: [] },
+      { id: 't-tamer', name: 'Beast Tamer', modifiers: [] },
     ],
   } as Partial<World>);
 
@@ -336,7 +336,7 @@ describe('owned traits and the Entities tab', () => {
       openEntityAddMenu('Odd Wick');
       fireEvent.click(screen.getByRole('button', { name: 'Add Trait to Odd Wick' }));
       const [added] = entity(ctx, 'wick').traits!;
-      expect(added).toMatchObject({ name: 'New Trait', statChanges: [], groupId: null });
+      expect(added).toMatchObject({ name: 'New Trait', modifiers: [], groupId: null });
 
       // The author stays in the entity: its panel is still up, with the new trait's details open.
       expect(screen.getByRole('tab', { name: /Entities/, selected: true })).toBeInTheDocument();

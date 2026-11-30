@@ -18,7 +18,7 @@ const chip = encodePlaceholderToken({ id: 'p1', mode: 'world', placementId: 'v-p
 const beast: Placeholder = { id: 'p1', name: 'Beast', values: phValues(['Wolf', 'Bear']) };
 
 const store: { trait: Trait; stats: Stat[]; rerender: () => void } = {
-  trait: { id: 't1', name: `${chip} Fury`, statChanges: [] } as unknown as Trait,
+  trait: { id: 't1', name: `${chip} Fury`, modifiers: [] } as unknown as Trait,
   stats: [],
   rerender: () => {},
 };
@@ -77,7 +77,7 @@ const Harness = () => {
 };
 
 beforeEach(() => {
-  store.trait = { id: 't1', name: `${chip} Fury`, statChanges: [] } as unknown as Trait;
+  store.trait = { id: 't1', name: `${chip} Fury`, modifiers: [] } as unknown as Trait;
   store.stats = [
     { id: 's1', name: 'Health', type: 'number', description: '', min: 0, max: 100, value: 0, regen: 0,
       scripts: boxScripts({ after: `return traits['Beast Fury'].enabled ? 2 : 1;` }) } as unknown as Stat,

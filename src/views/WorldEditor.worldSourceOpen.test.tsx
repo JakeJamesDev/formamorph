@@ -28,7 +28,7 @@ const stat = (id: string, name: string) => ({ id, name, type: 'number', descript
 
 const WORLD: World = benchEditorWorld({
   stats: [stat('s1', 'Warmth')],
-  traits: [{ id: 't1', name: 'Brave', statChanges: [] }],
+  traits: [{ id: 't1', name: 'Brave', modifiers: [] }],
   dictionaries: [{ id: 'b1', name: 'Fen Lore', enabled: true, entries: [{ id: 'e1', name: 'Ashen Pact', key: ['pact'], value: 'An oath.' }] }],
   entities: [
     { id: 'resident', name: 'Odd Wick', playerDescription: 'The lamp-keeper.', aiDescription: 'Keeps the lamps.', locations: ['harbor'] },
