@@ -28,12 +28,13 @@ const modals = (open: boolean) => (
 const renderAuth = () => render(modals(true));
 
 /** Switch to register mode and fill a credible account, optionally with an address. */
-const submitRegistration = (email = '') => {
+const submitRegistration = (email = '', confirmEmail = email) => {
   fireEvent.click(screen.getByRole('button', { name: 'Create Account' }));
   fireEvent.change(screen.getByPlaceholderText('Enter your username'), { target: { value: 'newcomer' } });
   fireEvent.change(screen.getByPlaceholderText('Enter your password'), { target: { value: 'hunter2!' } });
   fireEvent.change(screen.getByPlaceholderText('Confirm your password'), { target: { value: 'hunter2!' } });
   if (email) fireEvent.change(screen.getByPlaceholderText('you@example.com'), { target: { value: email } });
+  if (confirmEmail) fireEvent.change(screen.getByPlaceholderText('Confirm your email'), { target: { value: confirmEmail } });
   fireEvent.click(screen.getByRole('button', { name: 'Register' }));
 };
 
@@ -62,6 +63,14 @@ describe('the optional address at signup', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create Account' }));
 
     expect(screen.getByPlaceholderText('you@example.com')).toBeTruthy();
+  });
+
+  it('names each confirm box for what it confirms', () => {
+    renderAuth();
+    fireEvent.click(screen.getByRole('button', { name: 'Create Account' }));
+
+    expect(screen.getByLabelText('Confirm password')).toHaveAttribute('id', 'confirmPassword');
+    expect(screen.getByLabelText('Confirm email')).toHaveAttribute('id', 'confirmEmail');
   });
 
   it('reaches the register call', async () => {
@@ -97,6 +106,38 @@ describe('the optional address at signup', () => {
     expect(register).not.toHaveBeenCalled();
   });
 
+  it('refuses an address typed differently the second time, before the policy step', async () => {
+    const policy = vi.spyOn(PolicyService, 'fetchPublicPrivacyPolicy');
+    const register = vi.spyOn(AuthService, 'register').mockResolvedValue(true);
+    renderAuth();
+
+    submitRegistration('newcomer@gmail.com', 'newcomer@gmial.com');
+
+    expect(await screen.findByText("The email addresses don't match")).toBeTruthy();
+    expect(policy).not.toHaveBeenCalled();
+    expect(register).not.toHaveBeenCalled();
+  });
+
+  it('refuses a confirmation with no address above it', async () => {
+    const register = vi.spyOn(AuthService, 'register').mockResolvedValue(true);
+    renderAuth();
+
+    submitRegistration('', 'newcomer@gmail.com');
+
+    expect(await screen.findByText("The email addresses don't match")).toBeTruthy();
+    expect(register).not.toHaveBeenCalled();
+  });
+
+  it('takes the confirmation in another case or with stray spaces', async () => {
+    const register = vi.spyOn(AuthService, 'register').mockResolvedValue(true);
+    renderAuth();
+
+    submitRegistration('Newcomer@example.com', ' newcomer@EXAMPLE.com ');
+
+    await waitFor(() => expect(register)
+      .toHaveBeenCalledWith('newcomer', 'hunter2!', 'Newcomer@example.com'));
+  });
+
   it('shows the taken-address refusal, which names a different fix than a taken name', async () => {
     vi.spyOn(AuthService, 'register')
       .mockRejectedValue(new Error('That email address is already registered'));
@@ -121,6 +162,7 @@ describe('the optional address at signup', () => {
     rerender(modals(true));
 
     expect((screen.getByPlaceholderText('you@example.com') as HTMLInputElement).value).toBe('');
+    expect((screen.getByPlaceholderText('Confirm your email') as HTMLInputElement).value).toBe('');
   });
 });
 

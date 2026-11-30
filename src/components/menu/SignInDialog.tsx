@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Hint } from "@/components/ui/typography";
+import { Hint, textVariants } from "@/components/ui/typography";
 import { PolicyDialog } from "@/components/menu/PolicyDialog";
 import { usePrivacyPolicy } from "@/contexts/PrivacyPolicyContext";
 import { useAgeGate } from "@/contexts/AgeGateContext";
@@ -37,6 +37,7 @@ export function SignInDialog({ open, onOpenChange, onAuthenticated }: SignInDial
   const [confirmPassword, setConfirmPassword] = useState('');
   // Optional at signup, and never asked for at sign-in. It is what password reset runs on.
   const [email, setEmail] = useState('');
+  const [confirmEmail, setConfirmEmail] = useState('');
 
   // The Privacy Policy shown before an account is created, and null whenever there is nothing to show:
   // no policy switched on, or the reader has not reached that step. Read without a token, because at
@@ -59,6 +60,7 @@ export function SignInDialog({ open, onOpenChange, onAuthenticated }: SignInDial
     setPassword('');
     setConfirmPassword('');
     setEmail('');
+    setConfirmEmail('');
     setAuthError('');
   };
 
@@ -119,6 +121,11 @@ export function SignInDialog({ open, onOpenChange, onAuthenticated }: SignInDial
     // service, a mistyped address would be found only after the reader had read and accepted a policy.
     if (email.trim() && !AuthService.isValidEmail(email.trim())) {
       setAuthError('Enter a valid email address');
+      return;
+    }
+
+    if (email.trim().toLowerCase() !== confirmEmail.trim().toLowerCase()) {
+      setAuthError("The email addresses don't match");
       return;
     }
 
@@ -257,6 +264,18 @@ export function SignInDialog({ open, onOpenChange, onAuthenticated }: SignInDial
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
               />
+              {authMode === 'register' && (
+                <div className="space-y-1">
+                  <label htmlFor="confirmPassword" className={textVariants()}>Confirm<span className="sr-only"> password</span></label>
+                  <Input
+                    id="confirmPassword"
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Confirm your password"
+                  />
+                </div>
+              )}
             </div>
 
             {authMode === 'login' && (
@@ -274,22 +293,11 @@ export function SignInDialog({ open, onOpenChange, onAuthenticated }: SignInDial
 
             {authMode === 'register' && (
               <>
-                <div className="space-y-2">
-                  <label htmlFor="confirmPassword" className="text-label font-medium">Confirm Password</label>
-                  <Input
-                    id="confirmPassword"
-                    type="password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Confirm your password"
-                  />
-                </div>
-
                 {/* Last, and only in register mode, so switching between the two modes never moves a
                     box the reader is already typing in. */}
                 <div className="space-y-2">
                   <label htmlFor="email" className="text-label font-medium">Email</label>
-                  <Hint>Optional. Lets you reset your password once you confirm it by email.</Hint>
+                  <Hint>Optional. Used to reset your password.</Hint>
                   <Input
                     id="email"
                     type="email"
@@ -298,6 +306,17 @@ export function SignInDialog({ open, onOpenChange, onAuthenticated }: SignInDial
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
                   />
+                  <div className="space-y-1">
+                    <label htmlFor="confirmEmail" className={textVariants()}>Confirm<span className="sr-only"> email</span></label>
+                    <Input
+                      id="confirmEmail"
+                      type="email"
+                      autoComplete="off"
+                      value={confirmEmail}
+                      onChange={(e) => setConfirmEmail(e.target.value)}
+                      placeholder="Confirm your email"
+                    />
+                  </div>
                 </div>
               </>
             )}
