@@ -18,6 +18,7 @@ Start from ticket 10's probe (`testing/baseline/harness/timed-modifier-probe.cli
 
 - [ ] The Effects section prose or placement in `GamePrompts.ts` changes; positive contracts, no example values a small model can parrot.
 - [ ] Cloud probe: the potion and a named Effect are each reflected clearly more often than ticket 10's baseline (none 0/48, named Effect 2/48), with in-batch controls and paired seeds.
+- [ ] Named Effect lines give time left, as timed plain rows do (story 38; ticket 10 left them as before).
 - [ ] Numbers leaked: 0 in every arm.
 - [ ] No regression on the baseline narration probes (`probe` skill).
 - [ ] Changelog fragment written.
