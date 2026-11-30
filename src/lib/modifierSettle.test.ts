@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { seedStatBases } from '@/lib/traitRuntime';
-import { effectLog, effectTraitHolds, effectViews, settleModifiers, type ModifierSettleState } from './modifierSettle';
+import { effectLog, effectTraitHolds, settleModifiers, type ModifierSettleState } from './modifierSettle';
+import { heldEffects } from '@/test/heldEffects';
 import type { Effect, EffectStatRow, EntityStatValues, PlayerStat } from '@/types';
 
 const stat = (id: string, value: number, max = 10, min = 0): PlayerStat =>
@@ -160,9 +161,9 @@ describe('settleModifiers', () => {
   it('lists the views soonest end first, Permanent last', () => {
     let play = apply(statsOf(stat('strength', 5), stat('health', 10)), 'oath');
     play = settle({ entityStats: play.entityStats, ledger: play.ledger, now: 0, applications: [{ holderId: 'hero', effectId: 'vigor', duration: { kind: 'time', hours: 5 } }, { holderId: 'hero', effectId: 'blessed' }] });
-    const views = effectViews(play.ledger, world.effects, ['hero'], 1, (_h, id) => id[0].toUpperCase() + id.slice(1));
-    expect(views.map((v) => [v.name, v.hoursLeft, v.summary])).toEqual([
-      ['Blessed', 1, 'Strength +2'], ['Vigor', 4, 'Max Health +5, Health Regen +1'], ['Oath', null, 'Strength +1'],
+    const views = heldEffects(play.ledger, world.effects, ['hero'], 1);
+    expect(views.map((v) => [v.name, v.hoursLeft, v.changes])).toEqual([
+      ['Blessed', 1, ['strength 2']], ['Vigor', 4, ['max health 5', 'regen health 1']], ['Oath', null, ['strength 1']],
     ]);
   });
 });
@@ -263,17 +264,17 @@ describe('stack modes', () => {
 
   it('lists stacked copies as one row: the count, the totaled rows and the soonest end', () => {
     const stacked = play(modal('stack'), [0, forever], [0, timed], [0.5, timed]);
-    const views = effectViews(stacked.ledger, [modal('stack')], ['hero'], 0.25, (_h, id) => id);
-    expect(views.map(({ name, summary, hoursLeft }) => [name, summary, hoursLeft])).toEqual([['Bleed ×3', 'strength +6, Max health +15', 0.75]]);
+    const views = heldEffects(stacked.ledger, [modal('stack')], ['hero'], 0.25);
+    expect(views.map(({ name, copies, changes, hoursLeft }) => [name, copies, changes, hoursLeft])).toEqual([['Bleed', 3, ['strength 6', 'max health 15'], 0.75]]);
   });
 
   it('lists each shown face as its own row, with the trait rows once', () => {
     const bleed = { ...modal('stack'), traitRows: [{ id: 't', traitId: 'limping' }] };
     const copy = (copyId: string, over: object = {}) => ({ copyId, origin: { kind: 'effect' as const, effectId: 'bleed' }, startedAt: 0, values: {}, ...over });
     const ledger = { hero: [copy('a'), copy('b'), copy('c', { hidden: true }), copy('d', { hidden: true })] };
-    const views = effectViews(ledger, [bleed], ['hero'], 0, (_h, id) => id, [], () => 'Limping');
-    expect(views.map((v) => [v.name, v.summary])).toEqual([
-      ['Bleed ×2', 'strength +4, Max health +10, Limping'], ['An item ×2', 'strength +4, Max health +10, Limping'],
+    const views = heldEffects(ledger, [bleed], ['hero'], 0);
+    expect(views.map((v) => [v.name, v.copies, v.changes])).toEqual([
+      ['Bleed', 2, ['strength 4', 'max health 10', 'Trait limping']], ['An item', 2, ['strength 4', 'max health 10', 'Trait limping']],
     ]);
   });
 
@@ -281,7 +282,7 @@ describe('stack modes', () => {
     const bleed = modal('stack');
     const permanent = play(bleed, [0, forever], [0, forever]);
     const ledger = { ...permanent.ledger, bram: permanent.ledger.hero.slice(0, 1) };
-    expect(effectViews(ledger, [bleed], ['hero', 'bram'], 1, (_h, id) => id).map((v) => [v.name, v.hoursLeft])).toEqual([['Bleed ×2', null], ['Bleed', null]]);
+    expect(heldEffects(ledger, [bleed], ['hero', 'bram'], 1).map((v) => [v.name, v.copies, v.hoursLeft])).toEqual([['Bleed', 2, null], ['Bleed', 1, null]]);
   });
 });
 
@@ -315,7 +316,7 @@ describe('a Hidden Effect', () => {
   });
 
   it('is in no Effects list', () => {
-    const views = effectViews(started().ledger, mixed.effects, ['hero'], 0, (_, id) => id);
+    const views = heldEffects(started().ledger, mixed.effects, ['hero'], 0);
     expect(views.map((view) => view.name)).toEqual(['Blessed']);
   });
 

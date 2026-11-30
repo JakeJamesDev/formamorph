@@ -11,6 +11,7 @@
 //   that trait reverses it, rather than the authored number.
 
 import type { ItemScriptEvent } from './inventory';
+import type { EffectEvent } from './modifierSettle';
 import type { SwitchCause } from './triggerArgs';
 import type { OpeningKey } from './drawnOpening';
 import type {
@@ -1126,6 +1127,8 @@ export interface GatedTraitResult {
     bodyUnequipped: number;
     /** The When Unequipped events of the instances it unequipped. */
     events: readonly ItemScriptEvent[];
+    /** The Modifier settle's events, which the stat callouts read. */
+    changes: readonly EffectEvent[];
   };
 }
 

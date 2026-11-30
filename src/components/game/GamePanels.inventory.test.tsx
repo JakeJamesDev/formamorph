@@ -547,19 +547,6 @@ describe('RightPanel — Inventory tab', () => {
     expect(within(carried()).queryByRole('button', { name: /state/i })).not.toBeInTheDocument();
   });
 
-  it('lists the running timed effects with the time left', async () => {
-    renderRightPanel({
-      inventorySettle: {
-        requirement: () => null, commit: vi.fn(),
-        timed: [{ key: 'k', itemName: 'Tonic', effect: 'Strength +2', hoursLeft: 4 / 3 }, { key: 'h', itemName: null, effect: 'Warded', hoursLeft: 26 }],
-      },
-    }, stage([instance('c', 'coin')]));
-    const effects = await screen.findByRole('list', { name: 'Effects' });
-    expect(within(effects).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      'TonicStrength +21 h 20 min left', 'An itemWarded1 d 2 h left',
-    ]);
-  });
-
   it('lists a runtime item by name and uses one from its stack (Q56)', async () => {
     const runtime: ItemInstance = { id: 'k', item: { kind: 'runtime', runtimeItemId: 'r1' }, where: you, quantity: 2, visibility: 'visible' };
     const h = renderRightPanel({}, {

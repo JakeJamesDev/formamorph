@@ -55,8 +55,8 @@ describe('applyRegen', () => {
   });
 
   it('lands as an Instant write from Regen, which the player\'s log leaves out', () => {
-    const settled = settleInstants([stat({ id: 'a', value: 50, regen: 2 })], [{ source: { kind: 'regen' }, values: { a: 2 } }]);
-    expect(settled.events).toEqual([{ kind: 'change', effectName: 'Regen', source: { kind: 'regen' }, statName: 'Health', facet: 'value', amount: 2 }]);
+    const settled = settleInstants([stat({ id: 'a', value: 50, regen: 2 })], [{ source: { kind: 'regen' }, values: { a: 2 } }], 'hero');
+    expect(settled.events).toEqual([{ kind: 'change', effectName: 'Regen', source: { kind: 'regen' }, holderId: 'hero', statId: 'a', statName: 'Health', facet: 'value', amount: 2 }]);
     expect(effectLog({ events: settled.events, playerDiagnostics: [] })).toEqual([]);
   });
 });

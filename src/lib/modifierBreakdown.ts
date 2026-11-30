@@ -9,9 +9,9 @@ import {
 import { traitChain, withoutTraitHeld } from '@/lib/traitChain';
 import { traitStatRows } from '@/lib/traitRows';
 import type { TraitRuntimeState, TraitWorld } from '@/lib/traitRuntime';
-import type { Body, BodySourceOn, Item, ItemInstance, ModifierCopy, ModifierLedger, PlayerStat, Trait } from '@/types';
+import type { Body, BodySourceOn, Effect, Item, ItemInstance, ModifierCopy, ModifierLedger, PlayerStat, Trait } from '@/types';
 import type {
-  BodySourceView, ModifierLineView, ModifierSource, ModifierTime, StatBreakdownView, StatFacet, TraitSourceView,
+  BodySourceView, ChangeView, EffectRowView, ModifierLineView, ModifierSource, ModifierTime, StatBreakdownView, StatFacet, TraitSourceView,
 } from '@/components/game/modifiers/types';
 
 /** How an owner's trait, or an Option value's rows, reads as a source. */
@@ -82,6 +82,67 @@ export function statBreakdowns(input: StatBreakdownInput, lookup: ModifierLookup
     out[stat.id] = { base: stat.value - moved, facets };
   }
   return out;
+}
+
+/** How an Effects tab row names what an Effect changes on one holder. */
+export interface EffectRowNames {
+  stat: (holderId: string, statId: string) => string | undefined;
+  trait: (holderId: string, traitId: string) => string | undefined;
+  body: (bodyId: string) => string | undefined;
+  /** Placeholder text as the player reads it. */
+  text: (text: string) => string;
+}
+
+/** Soonest end first, then while held, then Permanent. */
+const byTime = (a: ModifierTime, b: ModifierTime): number => {
+  const rank = (time: ModifierTime) => (time.kind === 'timed' ? 0 : time.kind === 'held' ? 1 : 2);
+  return rank(a) - rank(b) || (a.kind === 'timed' && b.kind === 'timed' ? a.hoursLeft - b.hoursLeft : 0);
+};
+
+/** The held named Effects of `holderIds`, one row per holder, Effect and shown name, soonest end first. Plain
+ *  Modifiers and Hidden Effects are left out. A row sums its copies' stat amounts at their power. */
+export function effectRows(
+  ledger: ModifierLedger | undefined, holderIds: readonly string[], lookup: ModifierLookup, now: number, names: EffectRowNames,
+): EffectRowView[] {
+  interface Group { holderId: string; effect: Effect; name: string; copies: number; time: ModifierTime; stats: Map<string, { statId: string; facet: StatFacet; amount: number }> }
+  const groups = new Map<string, Group>();
+  for (const holderId of holderIds) {
+    for (const copy of ledger?.[holderId] ?? []) {
+      const effect = effectOfCopy(copy, lookup.effects);
+      if (!effect || effect.hidden) continue;
+      const name = anyCopyName(copy, lookup);
+      const key = JSON.stringify([holderId, effect.id, name]);
+      const time = copyTime(copy, now);
+      const seen = groups.get(key);
+      const group: Group = seen ?? { holderId, effect, name, copies: 0, time, stats: new Map() };
+      group.copies += 1;
+      if (seen && byTime(time, group.time) < 0) group.time = time;
+      const { rows, scale } = copyStatRows(copy, lookup);
+      for (const row of rows) {
+        const rowKey = `${row.statId}:${row.facet}`;
+        const amount = (group.stats.get(rowKey)?.amount ?? 0) + row.amount * scale;
+        group.stats.set(rowKey, { statId: row.statId, facet: row.facet, amount });
+      }
+      groups.set(key, group);
+    }
+  }
+  return [...groups].map(([key, { holderId, effect, name, copies, time, stats }]): EffectRowView => {
+    const changes: ChangeView[] = [];
+    for (const [rowKey, { statId, facet, amount }] of stats) {
+      const statName = names.stat(holderId, statId);
+      if (statName !== undefined && amount !== 0) changes.push({ key: `stat:${rowKey}`, kind: 'stat', statName, facet, amount });
+    }
+    for (const traitId of new Set(effect.traitRows.map((row) => row.traitId).filter(Boolean))) {
+      const traitName = names.trait(holderId, traitId);
+      if (traitName !== undefined) changes.push({ key: `trait:${traitId}`, kind: 'trait', traitName });
+    }
+    for (const row of effect.bodyRows ?? []) {
+      const bodyName = row.pick?.kind === 'body' ? names.body(row.pick.id) : undefined;
+      if (bodyName !== undefined) changes.push({ key: `body:${row.id}`, kind: 'body', bodyName });
+    }
+    const description = names.text(effect.description).trim();
+    return { key, name: names.text(name), ...(description && { description }), changes, time, copies };
+  }).sort((a, b) => byTime(a.time, b.time));
 }
 
 /** What grants traits, keyed by `grantKey(owner id, trait id)`. */

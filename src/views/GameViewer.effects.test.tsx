@@ -53,16 +53,19 @@ beforeEach(async () => {
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('an Effect applied from the Inventory tab', () => {
-  it('lists the Effect with its stat and time left, and logs its start', async () => {
+  it('lists the Effect on the Effects tab with its stat and time left, and logs its start', async () => {
     await start();
     fireEvent.click(screen.getByRole('button', { name: 'Use Tonic' }));
     await waitFor(() => expect(nerve()).toBe(55));
     expect(gameplay().modifiers.ash).toMatchObject([{ origin: { effectId: 'steady' }, values: { nerve: 5 } }]);
     await waitFor(() => expect(isBrave()).toBe(true));
+    expect(effectsList()).toBeNull();
+    act(() => gameplay().setActiveTab('effects'));
     const row = within(await waitFor(() => effectsList()!)).getByRole('listitem');
     expect(row.textContent).toContain('Steady');
-    expect(row.textContent).toContain('Nerve +5');
     expect(row.textContent).toContain('2 h left');
+    await userEvent.click(within(row).getByRole('button', { name: /Steady/ }));
+    expect(screen.getByRole('list', { name: 'Steady changes' }).textContent).toContain('Nerve +5');
     const log = gameplay().logEntries.map((entry) => entry.text);
     expect(log).toEqual(expect.arrayContaining(['Steady started', 'Steady: Nerve +5']));
   });
@@ -76,7 +79,8 @@ describe('an Effect applied from the Inventory tab', () => {
     await waitFor(() => expect(nerve()).toBe(50));
     expect(gameplay().modifiers).toEqual({});
     expect(isBrave()).toBe(false);
-    expect(effectsList()).toBeNull();
+    act(() => gameplay().setActiveTab('effects'));
+    expect(await screen.findByText('No effects to show.')).toBeTruthy();
   });
 });
 
@@ -215,15 +219,17 @@ describe('an entity\'s Effects', () => {
     localStorage.setItem('FORMAMORPH_thinkingMode', 'off');
   });
 
-  it('lists the visible ones in the picked entity\'s Inventory card', async () => {
+  it('lists the visible ones in the picked entity\'s Effects card, and none in its Inventory card', async () => {
     await start(entityWorld);
     await meetBo();
     hold();
-    gameplay().setActiveTab('inventory');
-    const card = await screen.findByRole('region', { name: 'Bo inventory' });
+    act(() => gameplay().setActiveTab('effects'));
+    const card = await screen.findByRole('region', { name: 'Bo effects' });
     const rows = within(within(card).getByRole('list', { name: 'Effects' })).getAllByRole('listitem');
-    expect(rows.map((item) => item.textContent)).toEqual([expect.stringMatching(/^SharpGrit \+3.+ left$/)]);
+    expect(rows.map((item) => item.textContent)).toEqual([expect.stringMatching(/^Sharp.+ left$/)]);
     expect(pageSource()).not.toContain('Whisper');
+    act(() => gameplay().setActiveTab('inventory'));
+    expect(screen.queryByRole('list', { name: 'Effects' })).toBeNull();
   });
 
   it('lists the visible ones in the entity\'s popup', async () => {
@@ -242,16 +248,15 @@ describe('an entity\'s Effects', () => {
     expect(pageSource()).not.toContain('Whisper');
   });
 
-  it('opens the Inventory tab in a world with no items once an entity has a visible one', async () => {
+  it('shows the Effects tab in a world with Effects and no items, and no Inventory tab for an entity\'s Effects', async () => {
     renderGameViewer({ ...harborWorld({ entities: [bo] }), effects: [sharp, hex] }, { inGameplay: <Probe /> });
     await screen.findByPlaceholderText(/Type your action/);
     await waitFor(() => expect(gameplay().entityStats.bo).toBeDefined());
     await meetBo();
-    expect(screen.queryByRole('tab', { name: 'Inventory' })).toBeNull();
-    act(() => { gameplay().setModifiers({ bo: [copyOf('hex')] }); });
-    expect(screen.queryByRole('tab', { name: 'Inventory' })).toBeNull();
+    expect(await screen.findByRole('tab', { name: 'Effects' })).toBeTruthy();
     hold();
-    expect(await screen.findByRole('tab', { name: 'Inventory' })).toBeTruthy();
+    await screen.findByRole('tab', { name: 'Effects' });
+    expect(screen.queryByRole('tab', { name: 'Inventory' })).toBeNull();
   });
 });
 

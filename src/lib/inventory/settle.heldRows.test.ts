@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { bodyFixture } from '@/test/bodyFixture';
 import { applyInventoryOps, settleInventory, type InventoryOp, type InventorySettleWorld } from '.';
-import { effectViews, settleModifiers } from '@/lib/modifierSettle';
+import { settleModifiers } from '@/lib/modifierSettle';
+import { heldEffects } from '@/test/heldEffects';
 import { activeOwnedTraitIds } from '@/lib/ownedTraitsInPlay';
 import { entityStatTraitsInForce, seedStatBases, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
 import type { Body, Effect, Item, ItemInstance, ItemEffectLedger, ModifierLedger, PlayerStat, Slot, Trait } from '@/types';
@@ -86,8 +87,9 @@ describe('a timed trait row', () => {
     let play = act(start(), { kind: 'gain', itemId: 'charm', quantity: 1, to: hero });
     play = act(play, { kind: 'use', instanceId: instanceOf(play, 'charm').id });
     expect(activeOwnedTraitIds(play.traits.ownedTraits ?? {}).hero).toEqual(['warded']);
-    expect(effectViews(play.modifiers, effects, ['hero'], 0, (_h, id) => id, items, (_h, id) => id))
-      .toEqual([{ key: expect.any(String), name: 'Ward Charm', summary: 'warded', hoursLeft: 3 }]);
+    expect((play.modifiers?.hero ?? []).map((copy) => [copy.origin.kind, copy.endsAt])).toEqual([['row', 3]]);
+    // A plain row is no named Effect, so the Effects tab leaves it out.
+    expect(heldEffects(play.modifiers, effects, ['hero'], 0, items)).toEqual([]);
     play = advance(play, 3);
     expect(activeOwnedTraitIds(play.traits.ownedTraits ?? {}).hero ?? []).toEqual([]);
     expect(play.ledger?.firstObtainTraits).toBeUndefined();

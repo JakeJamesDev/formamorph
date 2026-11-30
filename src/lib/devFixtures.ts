@@ -836,11 +836,11 @@ export async function loadDevFixture(name: string): Promise<DevFixture | null> {
       const stamina = (id: string, amount: number) => ({ id: `${id}-row`, statId: 'dev-stamina', facet: 'value' as const, amount });
       const effects: Effect[] = [
         ...DEV_EFFECTS,
-        { id: 'dev-effect-winded', name: 'Winded', description: '', duration: { kind: 'time', hours: 2 }, statRows: [stamina('dev-effect-winded', -2)], traitRows: [] },
+        { id: 'dev-effect-winded', name: 'Winded', description: 'Short of breath from the stairs.', duration: { kind: 'time', hours: 2 }, statRows: [stamina('dev-effect-winded', -2)], traitRows: [] },
         { id: 'dev-effect-oath', name: "Courier's Oath", description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [] },
         { id: 'dev-effect-tracked', name: 'Tracked', description: '', duration: { kind: 'time', hours: 4 }, statRows: [], traitRows: [], hidden: true },
         {
-          id: 'dev-effect-steeled', name: 'Steeled', description: '', duration: { kind: 'time', hours: 3 }, traitRows: [],
+          id: 'dev-effect-steeled', name: 'Steeled', description: 'Nerves of iron, for now.', duration: { kind: 'time', hours: 3 }, traitRows: [],
           statRows: [{ id: 'dev-steeled-value', statId: 'stat-resolve', facet: 'value', amount: 3 }, { id: 'dev-steeled-regen', statId: 'stat-warmth', facet: 'regen', amount: 1 }],
         },
         {

@@ -34,6 +34,7 @@ import { rowKeyOf } from './worldScripts';
 import { activeStatEnabled, inAuthoredOrder, traitOrderIndex } from './traitEffects';
 import { clamp } from './utils';
 import { instantName, settleInstants, type EffectEvent, type InstantSource } from './modifierSettle';
+import { GLOBAL_STATS_HOLDER } from './traitCopies';
 import type { OwnerId, Scoped } from './scope';
 import { silentPrompts, type ScriptPromptHost } from './scriptPrompts';
 import { sameChoices } from './scriptedChoices';
@@ -1368,10 +1369,10 @@ function settledStep(
   const ownerWrites = new Map(owned.map((owner) => [owner.id, byOwner.get(owner.id) ?? new Map<string, SettledWrite>()]));
   // The snapshot every settle below reads: the code writes applied with no switch yet, then the penalties.
   const landedMain = withPenalties(
-    settleWrites(state.stats, state.stats, mainWrites, ownerStatTraitsInForce(before, world, null), source).stats, turn.penalties, turn.penaltyStart ?? began.stats,
+    settleWrites(state.stats, state.stats, mainWrites, ownerStatTraitsInForce(before, world, null), source, GLOBAL_STATS_HOLDER).stats, turn.penalties, turn.penaltyStart ?? began.stats,
   );
   const landedOwners: EntityStatValues = Object.fromEntries(owned.map((owner) => [owner.id, settleWrites(
-    owner.stats, owner.stats, ownerWrites.get(owner.id) ?? new Map(), ownerStatTraitsInForce(before, world, owner.id), source,
+    owner.stats, owner.stats, ownerWrites.get(owner.id) ?? new Map(), ownerStatTraitsInForce(before, world, owner.id), source, owner.id,
   ).stats]));
   const landed = { ...before, stats: landedMain, entityStats: landedOwners };
   const gateStats = gateSnapshot(withStateGateStats(state, gateStatsOf(landed, world)), landed, world);
@@ -1394,12 +1395,12 @@ function settledStep(
     logTraits: switched.logTraits,
   };
 
-  const settledMain = settleWrites(state.stats, switched.state.stats, mainWrites, active, source);
+  const settledMain = settleWrites(state.stats, switched.state.stats, mainWrites, active, source, GLOBAL_STATS_HOLDER);
   const statEvents: EffectEvent[] = [...settledMain.events];
   const owners = state.owners && Object.fromEntries(owned.map((owner): [string, OwnerCodeResult] => {
     const inForce = ownerStatTraitsInForce(switched.state, world, owner.id);
     const { events, ...result } = settleWrites(
-      owner.stats, switched.state.entityStats?.[owner.id] ?? owner.stats, ownerWrites.get(owner.id) ?? new Map(), inForce, source,
+      owner.stats, switched.state.entityStats?.[owner.id] ?? owner.stats, ownerWrites.get(owner.id) ?? new Map(), inForce, source, owner.id,
     );
     statEvents.push(...events);
     const settled = changedAnyStat(result) ? result : { ...result, stats: owner.stats };
@@ -1439,11 +1440,13 @@ const ownerNameOf = (turn: StatCodeTurn, { stat, trait, itemName, effectName }: 
 
 /** The moves a bound write made between two same-ordered stat arrays, the value its new range clamped included, as
  *  change events from `source`. A hidden stat's go unlogged. */
-function boundEvents(before: readonly PlayerStat[], after: readonly PlayerStat[], source: InstantSource): EffectEvent[] {
+function boundEvents(before: readonly PlayerStat[], after: readonly PlayerStat[], source: InstantSource, holderId: string): EffectEvent[] {
   const effectName = instantName(source);
   return after.flatMap((stat, i) => (['min', 'max', 'regen', 'value'] as const).flatMap((facet): EffectEvent[] => {
     const amount = (stat[facet] ?? 0) - (before[i][facet] ?? 0);
-    return amount ? [{ kind: 'change', effectName, source, statName: stat.name, facet, amount, ...(stat.hidden && { hidden: true as const }) }] : [];
+    return amount ? [{
+      kind: 'change', effectName, source, holderId, statId: stat.id, statName: stat.name, facet, amount, ...(stat.hidden && { hidden: true as const }),
+    }] : [];
   }));
 }
 
@@ -1457,6 +1460,8 @@ function settleWrites(
   writes: ReadonlyMap<string, SettledWrite>,
   active: readonly Trait[],
   source: InstantSource,
+  /** The ledger key of the stats' holder, which the events name. */
+  holderId: string,
 ): ChangedStats & { stats: PlayerStat[]; events: EffectEvent[] } {
   const boundsChanged: string[] = [];
   const sets: Record<string, number> = {};
@@ -1472,10 +1477,10 @@ function settleWrites(
     if (codeDelta && !sameCodeDelta(codeDelta, stat.codeDelta)) boundsChanged.push(stat.id);
     return next.value === stat.value && !boundsChanged.includes(stat.id) && next.hidden === stat.hidden ? stat : next;
   });
-  const settled = settleInstants(bounded, [{ source, sets }]);
+  const settled = settleInstants(bounded, [{ source, sets }], holderId);
   const moved = settled.stats.flatMap((stat, i) => (stat.value !== start[i].value ? [stat.id] : []));
   const hiddenChanged = settled.stats.flatMap((stat, i) => (sameHidden(stat, start[i]) ? [] : [stat.id]));
-  return { stats: settled.stats, moved, boundsChanged, hiddenChanged, events: [...boundEvents(current, bounded, source), ...settled.events] };
+  return { stats: settled.stats, moved, boundsChanged, hiddenChanged, events: [...boundEvents(current, bounded, source, holderId), ...settled.events] };
 }
 /** One stat's switches: through `traits`, then through each entity's `traits`. */
 interface StatTraitWrites {

@@ -291,6 +291,7 @@ The **Logs** tab lists what the game changed. That includes your starting traits
 | Persona row | Shows who you play. **Change** opens **Change Persona**. See [Change It in Game](Personas#change-it-in-game). |
 | **Stats** | The global stats under **Global**, and your persona's stats under its name. **Edit Stats** lets you drag them; **Regenerate Stats** asks the AI again. A picker shows the stats of one entity in the scene. A stat that changes the Avatar shows an Avatar icon; hover it to see which sliders or colors. Shows only when the world has stats you can see. |
 | **Traits** | Your active traits. A **Global** section holds the global traits you picked. Your persona's section is marked **You**. Entities in the scene follow. Filter them, or switch one on or off. A trait that changes the Avatar shows an Avatar icon; hover it to see which sliders or colors. |
+| **Effects** | The Effects you're under, each with its time left or **Permanent**, its description, and ×2 or more when it stacks. Expand one to see what it changes. A picker shows the Effects of one entity in the scene. Shows only when the world has Effects. |
 | **Inventory** | What you wear and what you carry. See [How to Use Your Inventory](#how-to-use-your-inventory). Shows only when the world has items or money. |
 | **Location** | Where you are, its description and the places it connects to |
 | **World Options** | The World Options you can change during play. Shows only when the world has any. See [How to Change a World Option](#how-to-change-a-world-option). |
@@ -331,8 +332,9 @@ The buttons are icons. Their tooltips name the item, such as *Use Healing Potion
 Changes apply at once, and the next turn's narration sees them.
 
 - **Money** lists how much you have of each kind of money in the world, such as *1 Gold, 5 Copper*. Hidden and unidentified items don't count.
-- **Effects** lists the effects you have running, with the time left. The world sets what a second dose of an Effect does: restart its time, add to it, or stack a copy. A stacked Effect shows once, with its copy count and soonest end.
-- An entity's card on the **Inventory** tab and its popup list its effects the same way. A world can keep some effects hidden.
+- An item's running effects show on the **Effects** tab, not here. The world sets what a second dose of an Effect does: restart its time, add to it, or stack a copy. A stacked Effect shows once, with its copy count and soonest end.
+- An entity's popup lists its Effects the same way. A world can keep some Effects hidden.
+- When an item, an Effect or a script changes a stat, a short bubble over that stat names what did it: *Healing Tonic +12 Health*. It fades after a few seconds.
 - An item with uses shows how many are left under its name.
 - An item can show a State word beside its name, such as *lit* or *sealed*. Copies with different States don't stack.
 - An unidentified item shows only its unidentified name and description until the story reveals what it is.

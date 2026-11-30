@@ -14,10 +14,9 @@ import { instanceWorthFacts, type BalanceRow } from '@/lib/currency';
 import { instanceItemIcon } from '@/lib/itemIcons';
 import type { Picture } from '@/lib/layeredImages';
 import { byEquipOrder, instanceFace, instanceName, instanceFacts, instanceState, itemUsable, occupiedSlots, ruleGaps, usesLeft, usesLine, wholeCount } from '@/lib/items';
-import type { InventoryOp, TimedEffectView } from '@/lib/inventory';
+import type { InventoryOp } from '@/lib/inventory';
 import type { Body, Currency, Item, ItemInstance, ItemInstanceWhere, RuntimeItem, Slot } from '@/types';
 import { ItemModal } from '../modals/ItemModal';
-import { EffectList } from './EffectList';
 import { EquippedSection } from './EquippedSection';
 import { BodySourceLine } from './modifiers/SourceLines';
 import type { BodySourceView } from './modifiers/types';
@@ -54,8 +53,6 @@ export interface InventoryTabProps {
   resolveText: (text: string) => string;
   /** The image an Item Instance shows now, through its item's rules (Q113). Absent = no thumbnails. */
   imageOf?: (instance: ItemInstance) => Picture | undefined;
-  /** The visible Effect Copies the played Persona holds, soonest end first (Q40). */
-  timed?: readonly TimedEffectView[];
   onOps: (ops: InventoryOp[]) => void;
   /** The selected entity's card, between the player's and the location's. */
   entityCard?: ReactNode;
@@ -215,7 +212,7 @@ function EquipButton({ instance, item, name, slots, disabled, resolveText, onOps
 /** The game panel's Inventory tab: the played Persona's figure with their equipped items, then carried items,
  *  then a card for what lies at the location. */
 export function InventoryTab({
-  ownerName, instances, lying, items, currencies = [], balances = [], runtimeItems = [], body, slots, worldSlots, present, locationId, locationName, disabled, resolveText, imageOf, timed = [], onOps, entityCard, bodySource,
+  ownerName, instances, lying, items, currencies = [], balances = [], runtimeItems = [], body, slots, worldSlots, present, locationId, locationName, disabled, resolveText, imageOf, onOps, entityCard, bodySource,
 }: InventoryTabProps) {
   const byId = new Map(items.map((item) => [item.id, item]));
   const runtimeById = new Map(runtimeItems.map((item) => [item.id, item]));
@@ -356,12 +353,6 @@ export function InventoryTab({
               ));
             })}
           </ul>
-        )}
-        {timed.length > 0 && (
-          <>
-            <PanelSubheader>Effects</PanelSubheader>
-            <EffectList rows={timed} resolveText={resolveText} />
-          </>
         )}
       </PanelOwnerCard>
       {entityCard}

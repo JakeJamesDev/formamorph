@@ -18,7 +18,7 @@ import type { RowState } from '@/lib/traitGates';
 import { ruleText } from '@/lib/traitGateLine';
 import {
   effectLog, effectTraitHolds, plainHours, settleModifiers, type EffectApplication, type EffectCodeWrite, type EffectTraitHold, type EffectWrite,
-  type RowApplication,
+  type EffectEvent, type RowApplication,
 } from '@/lib/modifierSettle';
 import type {
   Body, BodyModifierRow, BodyPick, BodyRuntime, BodySourceOn, BodyTraitOn, Effect, ModifierLedger, EntityStatValues, Item, ItemInstance, ItemInstanceWhere, ItemEffectLedger, ItemTiming, PersonaRef, Slot,
@@ -85,6 +85,8 @@ export interface InventorySettleResult {
   ledger: ItemEffectLedger;
   modifiers: ModifierLedger;
   log: string[];
+  /** The Modifier settle's events in order, which the stat callouts read. */
+  changes: EffectEvent[];
   /** The traits a gate cascade turned off, and their names as the banner reads them. */
   cascade: Trait[];
   cascadeNames: string[];
@@ -118,6 +120,7 @@ interface Pass {
   ledger: ItemEffectLedger;
   modifiers: ModifierLedger;
   log: string[];
+  changes: EffectEvent[];
   cascade: Trait[];
   cascadeNames: string[];
 }
@@ -288,6 +291,7 @@ function reader(world: InventorySettleWorld) {
       },
       modifiers: held.ledger,
       log: [...effectLog(applied, resolve), ...log, ...effectLog(held, resolve), ...grants.diagnostics, ...chain.diagnostics, ...settled.log],
+      changes: [...applied.events, ...held.events],
       chained: chainText(before),
       cascade: settled.cascade,
       cascadeNames: settled.cascadeNames,
@@ -357,6 +361,7 @@ export function settleInventory(state: InventorySettleState, world: InventorySet
   let instances = state.instances;
   let current: Omit<InventorySettleState, 'instances'> = state;
   const log: string[] = [];
+  const changes: EffectEvent[] = [];
   const cascade: Trait[] = [];
   const cascadeNames: string[] = [];
   const events: ItemScriptEvent[] = [];
@@ -367,7 +372,8 @@ export function settleInventory(state: InventorySettleState, world: InventorySet
   };
   for (let n = 1; ; n += 1) {
     const done = read.pass(current, instances, instances, n === 1 ? state.itemUses : undefined, n === 1 ? state.effectWrites : undefined);
-    const { bodyWrites, chained: _chained, ...passed } = done;
+    const { bodyWrites, chained: _chained, changes: passChanges, ...passed } = done;
+    changes.push(...passChanges);
     current = { ...passed, ...(state.now !== undefined && { now: state.now }) };
     if (Object.keys(bodyWrites).length) baseAfter = { ...baseAfter, ...bodyWrites };
     log.push(...done.log);
@@ -418,7 +424,7 @@ export function settleInventory(state: InventorySettleState, world: InventorySet
     ...(Object.keys(baseAfter).length ? { base: baseAfter } : {}),
   };
   return {
-    instances, traits: current.traits, ledger: current.ledger ?? {}, modifiers: current.modifiers ?? {}, log, cascade, cascadeNames, events,
+    instances, traits: current.traits, ledger: current.ledger ?? {}, modifiers: current.modifiers ?? {}, log, changes, cascade, cascadeNames, events,
     bodies, bodyLog, bodyUnequipped: offByBody.length, offByBody,
   };
 }
@@ -481,7 +487,7 @@ export function settleTraitsWithItems(
     state: settled.traits === state ? { ...state } : settled.traits, log: settled.log, cascade: settled.cascade, cascadeNames: settled.cascadeNames,
     items: {
       instances: settled.instances, ledger: settled.ledger, modifiers: settled.modifiers, bodies: settled.bodies, bodyLog: settled.bodyLog,
-      bodyUnequipped: settled.bodyUnequipped, events: settled.events,
+      bodyUnequipped: settled.bodyUnequipped, events: settled.events, changes: settled.changes,
     },
   };
 }

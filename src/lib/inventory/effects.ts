@@ -98,20 +98,3 @@ export const FACET_LABEL: Record<ItemStatFacet, (name: string) => string> = {
   max: (name) => `Max ${name}`,
   regen: (name) => `${name} Regen`,
 };
-
-/** One held Effect as the panel's Effects list shows it. */
-export interface TimedEffectView {
-  key: string;
-  /** The name the copy goes by. */
-  itemName: string | null;
-  /** "Strength +2, Max Health +5". Empty for an Effect that moves no stat. */
-  effect: string;
-  /** Null = Permanent. */
-  hoursLeft: number | null;
-}
-
-/** Soonest end first, Permanent last (Q40). */
-export const soonestEnd = (a: Pick<TimedEffectView, 'hoursLeft'>, b: Pick<TimedEffectView, 'hoursLeft'>): number => {
-  if (a.hoursLeft === null || b.hoursLeft === null) return (a.hoursLeft === null ? 1 : 0) - (b.hoursLeft === null ? 1 : 0);
-  return a.hoursLeft - b.hoursLeft;
-};

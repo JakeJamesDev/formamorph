@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { seedStatBases } from '@/lib/traitRuntime';
-import { effectLog, effectTraitHolds, effectViews, settleModifiers, type EffectApplication, type ModifierSettleState } from './modifierSettle';
+import { effectLog, effectTraitHolds, settleModifiers, type EffectApplication, type ModifierSettleState } from './modifierSettle';
+import { heldEffects } from '@/test/heldEffects';
 import type { Effect, EffectStatRow, EntityStatValues, PlayerStat } from '@/types';
 
 const stat = (id: string, value: number, max = 10, min = 0): PlayerStat =>
@@ -62,7 +63,7 @@ describe('power', () => {
   it('totals each copy at its own power in the Effects list', () => {
     const stacked = effect('bleed', { stackMode: 'stack', statRows: [row('strength', -1)] });
     const play = run([stacked], statsOf(stat('strength', 50, 100)), [0, { effectId: 'bleed', power: 2 }], [0, { effectId: 'bleed' }]);
-    expect(effectViews(play.ledger, [stacked], ['hero'], 0, (_h, id) => id).map((view) => [view.name, view.summary])).toEqual([['Bleed ×2', 'strength -3']]);
+    expect(heldEffects(play.ledger, [stacked], ['hero'], 0).map((view) => [view.name, view.copies, view.changes])).toEqual([['Bleed', 2, ['strength -3']]]);
   });
 });
 

@@ -328,7 +328,7 @@ export function applyStatResponse(
     if (ask.max) maxes[stat.id] = ask.max;
     if (ask.value) values[stat.id] = ask.value;
   }
-  const settled = settleInstants(stats, [{ source: { kind: 'ai' }, maxes, values }]);
+  const settled = settleInstants(stats, [{ source: { kind: 'ai' }, maxes, values }], scopeKey(ownerId));
   return { stats: settled.stats, diagnostics, events: settled.events };
 }
 

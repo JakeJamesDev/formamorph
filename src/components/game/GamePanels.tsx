@@ -21,6 +21,7 @@ import { traitOrderIndex, activeStatEnabled, refreshChosenTraits } from '@/lib/t
 import { entityStatTraitsInForce, listableGlobalTraits, ownerStatTraitSources, statTraitsInForce, traitGateInput, type TraitWorld } from '@/lib/traitRuntime';
 import { GLOBAL_STATS_HOLDER } from '@/lib/traitCopies';
 import { useModifierBreakdowns } from './useModifierBreakdowns';
+import { useStatCallouts } from './modifierCallouts';
 import {
   activeOwnedTraitIds, ownerTraitTree, inSceneTraitTree, inPlayOwners, playerEntityIds, rowOwner, withOwnerNames, withStrangerNames,
 } from '@/lib/ownedTraitsInPlay';
@@ -51,7 +52,7 @@ import { WorldOptionsTab } from '@/components/game/WorldOptionsTab';
 import { midGameOptions } from '@/lib/worldOptions';
 import type { ValuedWorldOption, WorldOptionValueOf } from '@/types';
 import type { StoryWidth } from "@/lib/gamePanelPrefs";
-import { AvatarIcon, ItemIcon, LocationIcon, StatIcon, TraitIcon } from '@/lib/elementIcons';
+import { AvatarIcon, EffectIcon, ItemIcon, LocationIcon, StatIcon, TraitIcon } from '@/lib/elementIcons';
 import { balanceRows } from '@/lib/currency';
 import { InventoryTab } from './InventoryTab';
 import { CollapsingTabsList } from '@/components/ui/collapsing-tabs-list';
@@ -110,14 +111,14 @@ import { LocationTabBody } from './LocationTabBody';
 import { EntityListRow, EntityListSection } from './EntityListRow';
 import { EntityEquipped } from './EntityEquipped';
 import { EntityBodySource } from './EntityBodySource';
-import { EffectList } from './EffectList';
-import { visibleWorn, type TimedEffectView } from '@/lib/inventory';
+import { EffectsTab } from './modifiers/EffectsTab';
+import { visibleWorn } from '@/lib/inventory';
 import { TraitsTab } from './TraitsTab';
 import { StatRow } from './StatRow';
 import { rowDelta } from '@/lib/useStatDeltas';
 import type { OwnerId } from '@/lib/scope';
 import { StatGroupSections } from './StatGroupSections';
-import { PanelOwnerCard, PanelSubheader } from './PanelOwnerCard';
+import { PanelOwnerCard } from './PanelOwnerCard';
 import { statPanelLayout } from '@/lib/statGroupTree';
 import { PersonaRow } from './PersonaRow';
 import { YouMark } from './YouMark';
@@ -1388,7 +1389,6 @@ export const MiddlePanel = ({
 const NO_ENTITY = '__none';
 const NO_STAT_GROUPS: StatGroup[] = [];
 const NO_AUTHORED_STATS: Stat[] = [];
-const NO_EFFECT_ROWS: readonly TimedEffectView[] = [];
 const entityItems = (options: StatPanelOption[]) =>
   options.map((option) => (
     <SelectItem key={option.id} value={option.id}>{option.label}{option.you && <YouMark />}</SelectItem>
@@ -1557,7 +1557,8 @@ export const RightPanel = ({
     [viewTraitState, globalStats, viewEntityStats, gateWorld],
   );
   const traitGates = React.useMemo(() => gateStates(gateInput), [gateInput]);
-  const { statBreakdownsOf, bodySourceOf, traitSourcesOf } = useModifierBreakdowns();
+  const { statBreakdownsOf, bodySourceOf, traitSourcesOf, effectRowsOf, playerHolders } = useModifierBreakdowns();
+  const calloutOf = useStatCallouts();
   const traitSourceOf = React.useMemo(
     () => traitSourcesOf({ ...viewTraitState, stats: globalStats, entityStats: viewEntityStats }, gateWorld),
     [traitSourcesOf, viewTraitState, globalStats, viewEntityStats, gateWorld],
@@ -1595,12 +1596,19 @@ export const RightPanel = ({
   // The listed entities the player doesn't play. Each tab shows the picker only when one of them has something there.
   const otherOptions = entityOptions.filter((option) => !playedOwners.some((owner) => owner.entity.id === option.id));
   const entitiesShowTraits = otherOptions.some((option) => traitTree.entityNodes.has(option.id));
-  const entityEffects = (id: string) => inventorySettle?.timedOf?.([id]) ?? NO_EFFECT_ROWS;
-  const entitiesShowInventory = otherOptions.some(
-    (option) => visibleWorn(itemInstances, { kind: 'entity', id: option.id }).length > 0 || entityEffects(option.id).length > 0,
+  const entitiesShowInventory = otherOptions.some((option) => visibleWorn(itemInstances, { kind: 'entity', id: option.id }).length > 0);
+  const playerEffects = React.useMemo(() => effectRowsOf(playerHolders), [effectRowsOf, playerHolders]);
+  const otherIds = otherOptions.map((option) => option.id).join('\u0000');
+  const entitiesShowEffects = React.useMemo(
+    () => !!otherIds && otherIds.split('\u0000').some((id) => effectRowsOf([id]).length > 0),
+    [otherIds, effectRowsOf],
   );
   // Only listed entities follow the pick: a library owner out of the scene has no picker row to reach it by.
-  const shownEntityEffects = entitySection ? entityEffects(entitySection.entity.id) : NO_EFFECT_ROWS;
+  const effectsEntity = entitiesShowEffects ? entitySection?.entity : undefined;
+  const shownEntityEffects = React.useMemo(
+    () => (effectsEntity ? effectRowsOf([effectsEntity.id], (text) => resolveEntityText(effectsEntity, text)) : []),
+    [effectsEntity, effectRowsOf, resolveEntityText],
+  );
   const hiddenTraitOwners = new Set(otherOptions.filter((option) => option.id !== shownEntity?.id).map((option) => option.id));
   const entityPicker = (
     <div className="flex-shrink-0 px-2 pb-2">
@@ -1632,9 +1640,10 @@ export const RightPanel = ({
   const balances = balanceRows(inventory.currencies ?? [], {
     instances: inventory.instances, placements: [], globalStats: visibleStats.map(({ stat }) => stat), statsOf: () => playedOwners.flatMap((owner) => owner.rows),
   }, inventory.items);
-  // A world with no items, money or Effects to list keeps its three tabs.
-  const hasInventory = inventory.items.length > 0 || inventory.instances.length > 0 || balances.length > 0
-    || !!inventory.timed?.length || entitiesShowInventory;
+  // A world with no items or money to list has no Inventory tab.
+  const hasInventory = inventory.items.length > 0 || inventory.instances.length > 0 || balances.length > 0 || entitiesShowInventory;
+  // A world that authors Effects shows the tab, empty or not.
+  const hasEffects = (gameData?.effects?.length ?? 0) > 0 || playerEffects.length > 0 || entitiesShowEffects;
   // Whether the descriptor line is part of this world's stat list at all. Held across every row so the list
   // keeps its shape as values move in and out of bands; a world that names none of them pays nothing, and a
   // stat the player never sees can't put the line there for the ones they do.
@@ -1647,12 +1656,14 @@ export const RightPanel = ({
     () => ({ world: { stats: gameData?.stats ?? NO_AUTHORED_STATS, statGroups: gameData?.statGroups ?? NO_STAT_GROUPS, entities: cast } }),
     [gameData?.stats, gameData?.statGroups, cast],
   );
-  const shownTab = (!hasShownStats && activeTab === 'stats') || (!hasInventory && activeTab === 'inventory') || (!hasOptions && activeTab === 'options')
+  const shownTab = (!hasShownStats && activeTab === 'stats') || (!hasEffects && activeTab === 'effects') || (!hasInventory && activeTab === 'inventory')
+    || (!hasOptions && activeTab === 'options')
     ? 'traits' : activeTab;
   // The rail lists the same tabs as the panel.
   const statusTabs: RailTab[] = [
     ...(hasShownStats ? [{ value: 'stats', icon: StatIcon, label: 'Stats' }] : []),
     { value: 'traits', icon: TraitIcon, label: 'Traits' },
+    ...(hasEffects ? [{ value: 'effects', icon: EffectIcon, label: 'Effects' }] : []),
     ...(hasInventory ? [{ value: 'inventory', icon: ItemIcon, label: 'Inventory' }] : []),
     { value: 'location', icon: LocationIcon, label: 'Location' },
     ...(hasOptions ? [{ value: 'options', icon: SlidersHorizontal, label: 'World Options' }] : []),
@@ -1685,6 +1696,7 @@ export const RightPanel = ({
           reserveDescriptorLine={owner.rows.some((row) => (row.descriptors?.length ?? 0) > 0)}
           avatarInUse={avatars.inUse(owner.entity)}
           breakdown={breakdowns[stat.id] && { view: breakdowns[stat.id] }}
+          callout={isViewingPast ? undefined : { view: calloutOf(owner.entity.id, stat.id) }}
           onCommitValue={(value) => listStatEdit(
             { kind: 'stat', stat: { id: stat.id, name: stat.name }, owner: { id: owner.entity.id, name: owner.entity.name }, from: stat.value, to: value },
             () => commitManualEntityStatEdit(owner.entity.id, stat.id, value),
@@ -1774,6 +1786,7 @@ export const RightPanel = ({
                           reserveDescriptorLine={anyDescriptors}
                           avatarInUse={!!avatars.played}
                           breakdown={globalBreakdowns[stat.id] && { view: globalBreakdowns[stat.id] }}
+                          callout={isViewingPast ? undefined : { view: calloutOf(GLOBAL_STATS_HOLDER, stat.id) }}
                           onCommitValue={(value) => listStatEdit(
                             { kind: 'stat', stat: { id: stat.id, name: stat.name }, from: stat.value, to: value },
                             () => {
@@ -1862,6 +1875,20 @@ export const RightPanel = ({
             />
           </div>
         </TabsContent>
+        {hasEffects && (
+          <TabsContent value="effects" className="flex-grow overflow-hidden flex-col data-[state=active]:flex">
+            {entitiesShowEffects && entityPicker}
+            <div className="min-h-0 flex-grow">
+              <EffectsTab
+                owners={[
+                  { key: 'you', ownerName: null, rows: playerEffects },
+                  ...(entitiesShowEffects && shownEntity && entitySection
+                    ? [{ key: shownEntity.id, ownerName: shownEntity.label, rows: shownEntityEffects }] : []),
+                ]}
+              />
+            </div>
+          </TabsContent>
+        )}
         {hasInventory && (
           <TabsContent value="inventory" className="flex-grow overflow-hidden flex-col data-[state=active]:flex">
             {entitiesShowInventory && entityPicker}
@@ -1884,12 +1911,6 @@ export const RightPanel = ({
                       <p role="status" className="px-2 py-2 text-label text-muted-foreground">Nothing equipped.</p>
                     ) : (
                       <div className="px-2 py-1"><EntityEquipped entity={entitySection.entity} /></div>
-                    )}
-                    {shownEntityEffects.length > 0 && (
-                      <>
-                        <PanelSubheader>Effects</PanelSubheader>
-                        <EffectList rows={shownEntityEffects} resolveText={(text) => resolveEntityText(entitySection.entity, text)} />
-                      </>
                     )}
                   </PanelOwnerCard>
                 )}

@@ -7,8 +7,7 @@ import { EntityCardBody, EntityDescription } from '../game/EntityCard';
 import { EntityAvatar } from '../game/EntityAvatar';
 import { EntityEquipped } from '../game/EntityEquipped';
 import { EntityBodySource } from '../game/EntityBodySource';
-import { EffectList } from '../game/EffectList';
-import type { TimedEffectView } from '@/lib/inventory';
+import { EntityEffects } from '../game/EntityEffects';
 import { usePlayAvatars } from '@/lib/usePlayAvatars';
 import { useEntityTextResolver } from "@/lib/usePlaceholderResolver";
 import { useEntityVisualPreference } from "@/lib/useEntityVisualPreference";
@@ -30,15 +29,13 @@ export interface EntityDescriptionEditing {
   waiting: boolean;
 }
 
-export const EntityModal = ({ entity, isOpen, onOpenChange, editing, diary, effects = [] }: {
+export const EntityModal = ({ entity, isOpen, onOpenChange, editing, diary }: {
   entity: Entity | null;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   editing?: EntityDescriptionEditing;
   /** The diary line under the description: entries the AI reads, and the route into Memories. */
   diary?: { count: number; onOpen: () => void };
-  /** The visible Effects running on the entity. */
-  effects?: readonly TimedEffectView[];
 }) => {
   const resolveEntityText = useEntityTextResolver();
   const { preference, onPreferenceChange } = useEntityVisualPreference(entity?.id);
@@ -213,12 +210,7 @@ export const EntityModal = ({ entity, isOpen, onOpenChange, editing, diary, effe
                 <EntityBodySource entity={entity} />
                 <EntityEquipped entity={entity} />
               </div>
-              {effects.length > 0 && (
-                <section aria-label="Effects" className="flex flex-col gap-1">
-                  <p className="text-meta uppercase tracking-wide text-muted-foreground">Effects</p>
-                  <EffectList rows={effects} resolveText={(text) => resolveEntityText(entity, text)} />
-                </section>
-              )}
+              <EntityEffects entity={entity} />
         </EntityCardBody>
       </DialogContent>
     </Dialog>

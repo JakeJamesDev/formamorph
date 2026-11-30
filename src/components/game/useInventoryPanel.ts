@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { useGameDataOptional } from '@/contexts/GameDataContext';
 import { useGameplay } from '@/contexts/GameplayContext';
 import { bodyInForce, bodyPickEntities, bodySlots, type BodyPicks } from '@/lib/bodies';
-import { applyInventoryOps, instancesAt, type ItemUse, type InventoryOp, type ItemScriptEvent, type TimedEffectView } from '@/lib/inventory';
+import { applyInventoryOps, instancesAt, type ItemUse, type InventoryOp, type ItemScriptEvent } from '@/lib/inventory';
 import { usePresence } from '@/lib/usePresence';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import { usePlaceholderResolver } from '@/lib/usePlaceholderResolver';
@@ -16,16 +16,12 @@ const YOU = { kind: 'you' } as const;
 const NONE: never[] = [];
 
 /** The live game's half of the panel: the equip check (Q49), the inventory settle that commits the new Item
- *  Instances with their effects, grants, requirements and uses (Q48) and runs their item scripts, and the Effects
- *  the player holds. */
+ *  Instances with their effects, grants, requirements and uses (Q48) and runs their item scripts. */
 export interface InventoryPanelSettle {
   requirement: (instance: ItemInstance, instances: readonly ItemInstance[]) => string | null;
   commit: (
     instances: readonly ItemInstance[], previous: readonly ItemInstance[], lines: readonly string[], itemUses: readonly ItemUse[], events: readonly ItemScriptEvent[],
   ) => void;
-  timed?: readonly TimedEffectView[];
-  /** The same list for the stat owners `ownerIds`, as an entity's panel shows it. Absent = none. */
-  timedOf?: (ownerIds: readonly string[]) => readonly TimedEffectView[];
   /** Each owner's winning Body Modifier pick. Absent = none. */
   modifierPicks?: BodyPicks;
   /** Each owner's base Body a script or an Instant row wrote. Absent = none. */
@@ -135,6 +131,6 @@ export function useInventoryPanel(settle?: InventoryPanelSettle, imageOf?: Inven
     instances: useMemo(() => instancesAt(itemInstances, YOU), [itemInstances]),
     lying: useMemo(() => (locationId ? instancesAt(itemInstances, { kind: 'location', id: locationId }) : NONE), [itemInstances, locationId]),
     items, ...(data?.currencies?.length && { currencies: data.currencies }), ...(runtimeItems?.length && { runtimeItems }), body: bodyOfYou, slots: bodySlotsOfYou, worldSlots: slots, present, locationId,
-    locationName: currentLocation ? resolveText(currentLocation.name) : null, disabled, resolveText, ...(imageOf && { imageOf }), ...(settle?.timed && { timed: settle.timed }), onOps,
+    locationName: currentLocation ? resolveText(currentLocation.name) : null, disabled, resolveText, ...(imageOf && { imageOf }), onOps,
   };
 }

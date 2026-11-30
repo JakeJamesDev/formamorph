@@ -7,7 +7,7 @@ import { GameDataProvider, useGameData } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
 import { getSaveRecord, putSaveRecord } from '@/components/modals/dbUtils';
 import { worldFixture } from '@/test/gamePanels';
-import { effectViews } from '@/lib/modifierSettle';
+import { heldEffects } from '@/test/heldEffects';
 import type { Effect, ModifierLedger, Entity, GameLocation, SaveRecord } from '@/types';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
@@ -52,7 +52,7 @@ const ledger: ModifierLedger = {
   ],
 };
 
-const timeLeft = (live: () => Live) => effectViews(live().gameplay.modifiers, [might], ['bram'], live().gameplay.gameTime, (_h, id) => id)
+const timeLeft = (live: () => Live) => heldEffects(live().gameplay.modifiers, [might], ['bram'], live().gameplay.gameTime)
   .map((view) => view.hoursLeft);
 
 describe('Effect Copies in a save', () => {

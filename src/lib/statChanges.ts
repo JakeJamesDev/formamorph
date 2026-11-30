@@ -1,6 +1,7 @@
 import type { PlayerStat } from '@/types';
 import { settleInstants, type EffectEvent } from './modifierSettle';
 import { movement } from './traitRuntime';
+import { GLOBAL_STATS_HOLDER } from './traitCopies';
 
 /**
  * Merge an array of AI stat-change objects (each a name→delta map) into one map
@@ -78,10 +79,12 @@ export function applyRegen(
   stats: readonly PlayerStat[],
   hours: number,
   enabled: Readonly<Record<string, boolean>>,
+  /** The stats' ledger key, which the events name. */
+  holderId: string = GLOBAL_STATS_HOLDER,
 ): { stats: PlayerStat[]; applied: Record<string, number>; events: EffectEvent[] } {
   const values: Record<string, number> = {};
   for (const stat of stats) if (stat.regen && enabled[stat.id] !== false) values[stat.id] = stat.regen * hours;
-  const settled = settleInstants(stats, [{ source: { kind: 'regen' }, values }]);
+  const settled = settleInstants(stats, [{ source: { kind: 'regen' }, values }], holderId);
   return { stats: settled.stats, applied: movement(stats, settled.stats), events: settled.events };
 }
 

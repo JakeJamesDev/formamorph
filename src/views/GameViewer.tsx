@@ -4,13 +4,11 @@ import { idLog, openingFold, openingPersonaOf, standaloneStateOf } from '@/lib/o
 import {
   applyInventoryOps, applyInventoryPass, passOwners, equipRequirement, settleInventory, settleTraitsWithItems, statEffectItems, bodyPicksInPlay, type ItemUse, type InventoryOp, type ItemScriptEvent,
 } from '@/lib/inventory';
-import { effectTraitOwnerOf } from '@/lib/inventory/grants';
 import { hasCode, isEffectTiming, isItemTiming } from '@/lib/scripts';
 import { inPlayWorldData, playedEntityIdOf, startLocationIdsOpen, startRoutinePick } from '@/lib/inPlayWorld';
 import { gatePick } from '@/lib/inPlayGates';
 import { runRowKeys } from '@/lib/worldScripts';
 import { playedEntityIds, scoped } from '@/lib/scope';
-import { playsAs } from '@/lib/owners';
 import type { InventoryPanelSettle, PanelActionList } from '@/components/game/useInventoryPanel';
 import { ActionListTray } from '@/components/game/ActionListTray';
 import { addAction, closeList, listCounts, recordSent, reopenSent, reversalOf, toggleHidden, toldActions, undoNewest, type ActionSnapshot, type ListedAction, type ListedActionFacts, type SentActionList, type SentActionMap, type ToldAction } from '@/lib/actionList';
@@ -237,7 +235,8 @@ import { readNarration, selectVisitorAdditions, presentSceneEntities, splitParti
 import { planTurn, planHasPass } from "../lib/turnPipeline/planTurn";
 import { runTurn, type TurnAdvance, type TurnRequestAdapter } from "../lib/turnPipeline/turnRunner";
 import { createPendingRequests } from "../lib/turnPipeline/pendingRequests";
-import { effectLog, effectViews, retimeCopies, settleModifiers } from "@/lib/modifierSettle";
+import { effectLog, retimeCopies, settleModifiers } from "@/lib/modifierSettle";
+import { ModifierCalloutsProvider, useModifierCalloutHost } from "@/components/game/modifierCallouts";
 import { withoutTraitCopies } from "@/lib/traitCopies";
 import {
   commitEntityMoves, computeTurnCommit, entityMovesOf, turnEffectsAt, withCodeLines, withCodeWrites, type EffectTickCopy, type TurnCommit,
@@ -1041,6 +1040,7 @@ const GameViewer = ({
     resolveTraitFor, resolveEntityText, resolveEntityFor, entitiesFor, playerNames, persona, traitEntities, traitLibrary, codeEntities,
     presentEntitiesUnder, worldPersonas, customPersona: resolvedCustomPersona, pinBlueprints, inPlay,
   } = useResolvedWorld();
+  const { announce: announceCallouts, lookup: calloutLookup } = useModifierCalloutHost(resolvePH);
   const liveGate = useLiveGateInput();
   usePersonaNotice();
   // The authored slice inventory operations read, with every entity whose Body pick play reads.
@@ -4724,6 +4724,7 @@ const GameViewer = ({
         /** Lays the run's result onto live state and hands back what it left. */
         const finish = (result: StatCodeTurnResult, totals: ActionTotals = startActionTotals()) => {
           for (const line of effectLog({ events: result.statEvents ?? [], playerDiagnostics: [] }, resolvePH)) addLogEntry(line);
+          announceCallouts(result.statEvents ?? []);
           if (timing === 'switch' || isItemTiming(timing) || isEffectTiming(timing)) return landSwitch(result, totals);
           const baseWrites = baseWritesOf(result.worldWrites);
           // A script's inventory writes apply here, once; the turn's other world writes ride on.
@@ -4821,7 +4822,7 @@ const GameViewer = ({
     },
     [setGlobalStats, setEntityStats, entityOwnersOf, entityInForceUnder, addStatDeltas, setCodePins, setLoreToggles, setMediaOverrides, worldOverview?.mediaList, worldOverview?.bgm, currentBook, resolvePH, resolveFor, statCodePlaceholders, pinsFor, traits, authoredStats, worldScripts, scriptTabWorld, resolveTraitText, gatedWorld, codeEntities, statEntities, inForceOn, liveScene, presence, libraryIn, locations, currentLocation, discoveredEntities,
       scriptPlacesNow, resolveEntityText, setGlobalTraits, setDisabledTraitIds, setAppliedTraitValues, setCascadeOffTraitIds, setOwnedTraits, addLogEntry, playPrompts, commitTraitState,
-      worldItems, worldSlots, inventoryWorld, personaRef, startActionTotals, worldEffects, gameTime],
+      worldItems, worldSlots, inventoryWorld, personaRef, startActionTotals, worldEffects, gameTime, announceCallouts],
   );
 
   // Runs one timing's scripts over this turn and lays the result: a turn with no stat response runs it directly.
@@ -6098,16 +6099,17 @@ const GameViewer = ({
       if (result.state !== traitState) commitTraitState(result.state);
       commitSettledItems(result);
       for (const line of [...result.log, ...(result.items?.bodyLog ?? [])]) addLogEntry(line);
+      announceCallouts(result.items?.changes ?? []);
       setTraitCascade(result.cascadeNames.length ? { off: result.cascadeNames, because } : null);
       return result.items?.events.length ? runItemEventsRef.current?.(result.items.events, totals) : undefined;
     },
-    [traitState, commitTraitState, commitSettledItems, addLogEntry],
+    [traitState, commitTraitState, commitSettledItems, addLogEntry, announceCallouts],
   );
   // The load settle fires no item script and writes no Body line; what Bodies took off is one diagnostic (Q42).
   const commitLoadSettle = useCallback(
     (result: GatedTraitResult) => {
       const n = result.items?.bodyUnequipped ?? 0;
-      commitGatedTraits(result.items ? { ...result, items: { ...result.items, bodyLog: [], events: [] } } : result, 'changes to the world', startActionTotals());
+      commitGatedTraits(result.items ? { ...result, items: { ...result.items, bodyLog: [], events: [], changes: [] } } : result, 'changes to the world', startActionTotals());
       if (n) addSystemLogEntry(`Unequipped ${n} ${n === 1 ? 'item' : 'items'} that no longer ${n === 1 ? 'fits' : 'fit'}`);
     },
     [commitGatedTraits, addSystemLogEntry, startActionTotals],
@@ -6129,12 +6131,13 @@ const GameViewer = ({
       commitTraitState(result.state);
       commitSettledItems(result);
       for (const line of [...result.log, ...(result.items?.bodyLog ?? [])]) addLogEntry(line);
+      announceCallouts(result.items?.changes ?? []);
       const events = result.items?.events ?? [];
       // The settle waits for these runs, so the turn's snapshot holds their writes.
       return fireSwitchScripts(traitState, result.state, gatedWorld(), totals)
         .then(() => (events.length ? runItemEventsRef.current?.(events, totals) : undefined));
     },
-    [commitTraitState, commitSettledItems, addLogEntry, fireSwitchScripts, traitState, gatedWorld],
+    [commitTraitState, commitSettledItems, addLogEntry, fireSwitchScripts, traitState, gatedWorld, announceCallouts],
   );
   // After the stat pass and stat code, so a lost requirement unequips this turn (Q123).
   const settleTurn = useTurnSettle(traitState, gatedWorld, traitName, commitTurnSettle, settleWithItems);
@@ -6287,11 +6290,12 @@ const GameViewer = ({
       setModifierCopies(settled.modifiers);
       setBodies(settled.bodies);
       for (const line of [...lines, ...settled.log, ...settled.bodyLog]) addLogEntry(line);
+      announceCallouts(settled.changes);
       setTraitCascade(settled.cascadeNames.length ? { off: settled.cascadeNames, because: 'an item change' } : null);
       void fireSwitchScripts(live, settled.traits, world, totals);
       return settled.events;
     },
-    [gatedWorld, gameTime, settleWorldOf, commitTraitState, setItemInstances, setItemEffects, setModifierCopies, setBodies, addLogEntry, fireSwitchScripts],
+    [gatedWorld, gameTime, settleWorldOf, commitTraitState, setItemInstances, setItemEffects, setModifierCopies, setBodies, addLogEntry, fireSwitchScripts, announceCallouts],
   );
 
   /** The item scripts of `events`, fired at `depth`, over the committed state; their writes land at once (Q66). */
@@ -6412,7 +6416,7 @@ const GameViewer = ({
       state: settled.traits, log: settled.log, cascade: settled.cascade, cascadeNames: settled.cascadeNames,
       items: {
         instances: settled.instances, ledger: settled.ledger, modifiers: settled.modifiers, bodies: settled.bodies, bodyLog: settled.bodyLog,
-        bodyUnequipped: settled.bodyUnequipped, events: settled.events,
+        bodyUnequipped: settled.bodyUnequipped, events: settled.events, changes: settled.changes,
       },
     }, 'a script', totals);
     if (settled.traits !== live) void fireSwitchScripts(live, settled.traits, world, totals);
@@ -6423,15 +6427,6 @@ const GameViewer = ({
   /** A panel write's equip check and settle over the live state; the settle fires the switch scripts and the
    *  item scripts run against the committed state. */
   const inventorySettle = useMemo<InventoryPanelSettle>(() => {
-    /** The visible Effect Copies of `holders`, soonest end first. */
-    const effectRows = (holders: readonly string[], world: TraitWorld) => {
-      const statName = (ownerId: string, statId: string) => traitState.entityStats?.[ownerId]?.find((s) => s.id === statId)?.name ?? statId;
-      const players = { owners: world.owners ?? [], ...(world.persona && { persona: world.persona }), ...(world.entities && { entities: world.entities }) };
-      const traitOf = (ownerId: string, traitId: string) =>
-        traitNameIn(world, traitId, traitName, effectTraitOwnerOf(ownerId, traitId, players)) ?? traitId;
-      return effectViews(modifierCopies, worldEffects, holders, gameTime, statName, worldItems, traitOf)
-        .map((view) => ({ key: view.key, itemName: view.name, effect: view.summary, hoursLeft: view.hoursLeft }));
-    };
     const world = gatedWorld();
     const settleWorld = settleWorldOf(world);
     return {
@@ -6444,10 +6439,8 @@ const GameViewer = ({
         trackPanelRun(runItemEvents([...events, ...commitItemInstances(instances, previous, lines, itemUses, totals)], totals));
       },
       busy: listBusy,
-      timed: personaRef ? effectRows(playedEntityIds(personaRef, traitEntities), world) : [],
-      timedOf: (ownerIds) => effectRows(ownerIds, world),
     };
-  }, [gatedWorld, settleWorldOf, traitState, itemEffects, modifierCopies, worldEffects, gameTime, personaRef, worldItems, traitEntities, traitName, commitItemInstances, runItemEvents, bodyPicks, startActionTotals, panelActions, listBusy, trackPanelRun]);
+  }, [gatedWorld, settleWorldOf, traitState, itemEffects, modifierCopies, gameTime, commitItemInstances, runItemEvents, bodyPicks, startActionTotals, panelActions, listBusy, trackPanelRun]);
 
   /** The present items whose stat effects the game applies, which the stat request names (Q53). */
   const statItemNames = (location: GameLocation | null): string[] =>
@@ -6545,6 +6538,7 @@ const GameViewer = ({
     setModifierCopies(settled.modifiers);
     setBodies(settled.bodies);
     for (const line of [...settled.log, ...settled.bodyLog]) addLogEntry(line);
+    announceCallouts(settled.changes);
     void fireSwitchScripts(traitsBefore, settled.traits, world, totals);
     return { kept: result.ops, landed: { state, events: [...result.events, ...settled.events] } };
   };
@@ -7245,6 +7239,7 @@ const GameViewer = ({
   );
 
   const rightPanelAt = (placement: PanelPlacement, asRail = false) => (
+    <ModifierCalloutsProvider value={calloutLookup}>
     <RightPanel
       placement={placement}
       // The panel draws its own rail: only it knows which tabs it shows.
@@ -7265,6 +7260,7 @@ const GameViewer = ({
       onRegenerateStats={handleRegenerateStats}
       sceneImageJob={sceneImageJob}
     />
+    </ModifierCalloutsProvider>
   );
   const rightPanel = rightPanelAt('docked');
 
@@ -7566,7 +7562,6 @@ const GameViewer = ({
               onRegenerate: (signal) => regenerateDiscoveredDescription(found, signal),
             } : undefined}
             diary={found ? { count: readEntryCount(popupDiaries, found.name), onOpen: () => openMemories({ diary: found.name }) } : undefined}
-            effects={found ? inventorySettle.timedOf?.(personaRef && playsAs(found, personaRef) ? playedEntityIds(personaRef, traitEntities) : [found.id]) : undefined}
           />
         );
       })()}

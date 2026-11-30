@@ -16,7 +16,7 @@ import type { ItemEventArgs, TriggerCause, TriggerPurchase } from '@/lib/trigger
 import type { ItemUse } from './effects';
 
 export {
-  heldWants, settleHeldItems, soonestEnd, type ItemUse, type TimedEffectView, type ItemEffectWorld, type OwnerStatTraits,
+  heldWants, settleHeldItems, type ItemUse, type ItemEffectWorld, type OwnerStatTraits,
 } from './effects';
 export {
   applyInventoryPass, inventoryPassSchema, itemNameKey, parseInventoryLines, parseInventoryReply, INVENTORY_JSON_FORMAT,

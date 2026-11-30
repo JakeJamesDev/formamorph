@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { GLOBAL_STATS_HOLDER, appliedValuesOf, savedRecordCopies, withTraitCopies, withoutTraitCopies } from './traitCopies';
 import { seedEntityStats } from './entityStatSeed';
 import { backfillEntityStats } from './entityStats';
-import { effectViews, isHeldCopy, modifierBoundDeltas, lookupOf, settleModifiers } from './modifierSettle';
+import { isHeldCopy, modifierBoundDeltas, lookupOf, settleModifiers } from './modifierSettle';
+import { heldEffects } from '@/test/heldEffects';
 import type { ModifierCopy, ModifierLedger, PlayerStat, Stat } from '@/types';
 
 const hp = { id: 'hp', name: 'Health', type: 'number', description: '', min: 0, max: 10, value: 5, regen: 0, descriptors: [] } as unknown as Stat;
@@ -42,7 +43,7 @@ describe('trait copies', () => {
     const [copy] = ledger.ash;
     expect(isHeldCopy(copy)).toBe(true);
     expect(modifierBoundDeltas(ledger.ash, lookupOf({}))).toEqual(new Map());
-    expect(effectViews(ledger, [], ['ash'], 0, (_h, id) => id)).toEqual([]);
+    expect(heldEffects(ledger, [], ['ash'], 0)).toEqual([]);
     const settled = settleModifiers({ ledger, entityStats: { ash: [{ ...hp, baseMin: 0, baseMax: 10, baseRegen: 0 } as PlayerStat] }, now: 99, expire: true, held: [] }, {}, () => []);
     expect(settled.ledger).toEqual(ledger);
   });

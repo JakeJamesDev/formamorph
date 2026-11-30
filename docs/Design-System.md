@@ -2759,7 +2759,7 @@ Editor detail panels, the game's side panels, the library editors' headers and t
 
 **Purpose:** Show the player's equipment and carried items in the game's side panel, and act on them in one click.
 
-> ✅ **Approved.** The user approved the layout on 2026-10-28 (Inventory ticket 03), with one change: side panel tabs show icons alone whenever their labels would overlap. The user approved the Use button and the Effects section on 2026-10-29 (Inventory ticket 06).
+> ✅ **Approved.** The user approved the layout on 2026-10-28 (Inventory ticket 03), with one change: side panel tabs show icons alone whenever their labels would overlap. The user approved the Use button on 2026-10-29 (Inventory ticket 06). Effects moved to their own tab (Modifiers ticket 09).
 
 **Density:** Compact, like the Stats and Traits tabs. Item rows are 36px tall; a uses line adds one meta line.
 
@@ -2772,8 +2772,7 @@ Editor detail panels, the game's side panels, the library editors' headers and t
 - ⬜ **Empty box.** A blank outline. Hover or tap shows the slot's name.
 - 🎒 **Carried.** One row per Item Instance: the same icon or image as the box, the name, ×count for a stack, a lock for Bound, and a uses line ("2 of 3 uses" for Uses 2+, "No uses left" for a spent Uses 1 instance). Icon buttons on the right: Use (only for an item with Uses, After Use effects or a When Used script), Equip (only for an item with a slot), Drop and Give.
 - ✨ **Use.** A sparkles icon button on carried and equipped rows. It spends one use, and turns off at zero uses.
-- 💰 **Money.** Above Carried, while the played Persona has a Currency with Items or a visible stat. One row per Currency, built like an Effects row: the Currency's name, and its amount in meta text at the end.
-- ⏳ **Effects.** Between Carried and Here, only while an effect runs. One row per running After Use effect, soonest end first: the item name, the effect under it in meta text ("Strength +2", or the trait's name), and "1 h 20 min left" on the right. A hidden Item Instance's effect reads **An item**. Copies of one Effect share a row, such as **Bleed ×3**: the totaled changes and the soonest end.
+- 💰 **Money.** Above Carried, while the played Persona has a Currency with Items or a visible stat. One row per Currency: the Currency's name, and its amount in meta text at the end.
 - 🔢 **Count.** Drop on one Item Instance acts at once. Drop on a stack and Give open a popover. It holds a number field that starts at 1, an **All** button and "of N". Give adds the entities in the scene, each under its label, as `CompactSelectionRow`s, or "Nobody is in the scene."
 - 🔒 **Bound.** Drop and Give stay in place, disabled, with the reason in their tooltips.
 - 🔍 **Item popup.** The name's button covers the row, and the row's buttons sit above it. It opens an [Entity Popup](#pattern-entity-popup)'s layout with the item's image, description, with State, count and uses beside its name. With no image it is a short 520px window.
@@ -2818,7 +2817,7 @@ Open `#dev?modal=designSystem&tab=inventory-tab`, or `#dev?view=gameViewer&fixtu
 
 **Purpose:** Show the player what acts on a stat, a trait or a Body, which Effects they hold, and what just applied.
 
-> ✅ **Approved.** The user approved the stat breakdown, trait sources, Body line, Effects tab and callout on 2026-11-30 (Modifiers ticket 11), from the prototype on fixture data, and grouped owners the same day.
+> ✅ **Approved.** The user approved the stat breakdown, trait sources, Body line, Effects tab and callout on 2026-11-30 (Modifiers ticket 11), from the prototype on fixture data, and grouped owners the same day. Production: the game's Stats, Traits, Effects and Inventory tabs and the entity popup, for the player and entities.
 
 **Density:** Compact, like the Stats and Traits tabs. Every change line uses one style.
 
@@ -2840,8 +2839,8 @@ Open `#dev?modal=designSystem&tab=inventory-tab`, or `#dev?view=gameViewer&fixtu
 | The change line | `ChangeList` in [`ChangeList.tsx`](../src/components/game/modifiers/ChangeList.tsx) |
 | The breakdown and its trigger | `StatBreakdownPopover` in [`StatBreakdown.tsx`](../src/components/game/modifiers/StatBreakdown.tsx), through `StatRow`'s `breakdown` prop |
 | Trait sources and the Body line | `TraitSourceList` and `BodySourceLine` in [`SourceLines.tsx`](../src/components/game/modifiers/SourceLines.tsx), through `TraitsTab`'s `sourcesOf` and `InventoryTab`'s `bodySource` |
-| The Effects tab | `EffectsTab` in [`EffectsTab.tsx`](../src/components/game/modifiers/EffectsTab.tsx) |
-| The callout | `ModifierCallout` in [`ModifierCallout.tsx`](../src/components/game/modifiers/ModifierCallout.tsx), through `StatRow`'s `callout` prop |
+| The Effects tab | `EffectsTab` in [`EffectsTab.tsx`](../src/components/game/modifiers/EffectsTab.tsx); the entity popup's list is `EntityEffects` |
+| The callout | `ModifierCallout` in [`ModifierCallout.tsx`](../src/components/game/modifiers/ModifierCallout.tsx), through `StatRow`'s `callout` prop, fed by [`modifierCallouts.tsx`](../src/components/game/modifierCallouts.tsx) |
 | The props each takes | [`types.ts`](../src/components/game/modifiers/types.ts) |
 | Isolated reference | [`ModifierDisplayReference.tsx`](../src/components/design-system/ModifierDisplayReference.tsx) |
 

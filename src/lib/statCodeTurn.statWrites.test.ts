@@ -12,6 +12,7 @@ import { linkedStat } from './statLinks';
 import type { Entity, PlayerStat, Trait } from '@/types';
 import { boxScripts } from '@/test/scriptFixtures';
 import { statCodeTurnOf, type FlatStatCodeTurn } from '@/test/statCodeTurnFixture';
+import { GLOBAL_STATS_HOLDER } from '@/lib/traitCopies';
 
 /** A stat as a playthrough carries it: bases seeded, no AI or code delta booked. */
 const stat = (over: Partial<PlayerStat>): PlayerStat => ({
@@ -192,8 +193,8 @@ describe('a script stat write as an Instant Modifier', () => {
   it('names the stat that owns the script as its source', async () => {
     const out = await run([hub('stats.Health.value = 70; stats.Health.max = 90;'), health()]);
     expect(out.statEvents).toEqual([
-      { kind: 'change', effectName: 'Hub', source: { kind: 'script', name: 'Hub' }, statName: 'Health', facet: 'max', amount: -10 },
-      { kind: 'change', effectName: 'Hub', source: { kind: 'script', name: 'Hub' }, statName: 'Health', facet: 'value', amount: 10 },
+      { kind: 'change', effectName: 'Hub', source: { kind: 'script', name: 'Hub' }, holderId: GLOBAL_STATS_HOLDER, statId: 'h', statName: 'Health', facet: 'max', amount: -10 },
+      { kind: 'change', effectName: 'Hub', source: { kind: 'script', name: 'Hub' }, holderId: GLOBAL_STATS_HOLDER, statId: 'h', statName: 'Health', facet: 'value', amount: 10 },
     ]);
     expect(effectLog({ events: out.statEvents ?? [], playerDiagnostics: [] })).toEqual(['Hub: Max Health -10', 'Hub: Health +10']);
   });

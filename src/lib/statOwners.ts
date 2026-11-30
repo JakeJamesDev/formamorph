@@ -58,7 +58,7 @@ export function regenOwners(
   const stats: Record<string, readonly PlayerStat[]> = {};
   const applied: Record<string, Record<string, number>> = {};
   for (const owner of owners) {
-    const tick = applyRegen(owner.stats, hours, owner.enabled);
+    const tick = applyRegen(owner.stats, hours, owner.enabled, owner.id);
     stats[owner.id] = tick.stats;
     applied[owner.id] = tick.applied;
   }

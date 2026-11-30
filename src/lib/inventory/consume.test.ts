@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { bodyFixture } from '@/test/bodyFixture';
 import { applyInventoryOps, settleInventory, type InventoryOp, type InventorySettleWorld } from '.';
 import { activeOwnedTraitIds } from '@/lib/ownedTraitsInPlay';
-import { effectLog, effectViews, settleModifiers } from '@/lib/modifierSettle';
+import { effectLog, settleModifiers } from '@/lib/modifierSettle';
+import { heldEffects } from '@/test/heldEffects';
 import { migratedEffectId, migrateTimedRows } from '@/lib/timedRowMigration';
 import { migrateItemRows } from '@/lib/itemRowMigration';
 import { entityStatTraitsInForce, seedStatBases, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
@@ -210,10 +211,9 @@ describe('timed After Use rows, migrated to Effects', () => {
     play = act(play, [use(play, 'might')]);
     const hiddenMight: ItemInstance = { id: 'hx', item: { kind: 'item', itemId: 'giant' }, where: hero, quantity: 1, visibility: 'hidden' };
     play = act({ ...play, instances: [...play.instances, hiddenMight] }, [{ kind: 'use', instanceId: 'hx' }]);
-    const views = (holders: string[]) =>
-      effectViews(play.modifiers, authored.effects, holders, play.now, (_o, id) => id.toUpperCase(), items, (_o, id) => `Trait ${id}`);
-    expect(views(['hero']).map((v) => [v.name, v.summary, v.hoursLeft])).toEqual([
-      ['An item', 'Max STRENGTH +5', 1], ['Haste Tonic', 'Trait hasted', 1.5], ['Potion of Might', 'STRENGTH +2', 2],
+    const views = (holders: string[]) => heldEffects(play.modifiers, authored.effects, holders, play.now, items);
+    expect(views(['hero']).map((v) => [v.name, v.changes, v.hoursLeft])).toEqual([
+      ['An item', ['max strength 5'], 1], ['Haste Tonic', ['Trait hasted'], 1.5], ['Potion of Might', ['strength 2'], 2],
     ]);
     expect(views(['ally'])).toEqual([]);
   });
@@ -230,7 +230,7 @@ describe('timed After Use rows, migrated to Effects', () => {
     const unknown: ItemInstance = { id: 'u', item: { kind: 'item', itemId: 'vial' }, where: hero, quantity: 1, visibility: 'visible', state: { unidentified: true } };
     const used = act({ ...start([stat('strength', 3)]), instances: [unknown] }, [{ kind: 'use', instanceId: 'u' }], vial.items, vial.effects);
     expect(used.log).toEqual(['Cloudy Vial started', 'Cloudy Vial: Strength +2']);
-    expect(effectViews(used.modifiers, vial.effects, ['hero'], 0, (_o, id) => id, vial.items).map((v) => v.name)).toEqual(['Cloudy Vial']);
+    expect(heldEffects(used.modifiers, vial.effects, ['hero'], 0, vial.items).map((v) => v.name)).toEqual(['Cloudy Vial']);
     const ended = advance(used, 2, vial.items, vial.effects);
     expect(ended.log.slice(0, 2)).toEqual(['Cloudy Vial ended', 'Cloudy Vial: Strength -2']);
   });
