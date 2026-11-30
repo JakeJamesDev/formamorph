@@ -89,7 +89,7 @@ export function DurationField({ value, onChange, frame, inherit }: {
 }
 
 /** Each entity's own stats under its name, every stat id once (Q108). */
-function useStatOwners() {
+export function useStatOwners() {
   const { stats, statGroups, entities } = useGameData();
   return useMemo(() => {
     const seen = new Set<string>();

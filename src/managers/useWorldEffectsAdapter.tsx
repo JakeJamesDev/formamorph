@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
-import { Copy, FilePlus, FolderPlus, X } from 'lucide-react';
+import { Copy, X } from 'lucide-react';
 import { Hint } from '@/components/ui/typography';
 import type { ListEditorAdapter } from '@/components/listEditorHooks';
-import { ListMenuRow } from '@/components/ListToolbar';
 import { treeParentIds, type TreeCollapse } from '@/components/treeCollapse';
 import { useGameData } from '@/contexts/GameDataContext';
+import { presetEffect } from '@/lib/effectPresets';
 import { blankEffect } from '@/lib/effects';
 import { duplicateEffectNode, effectRootCount, flattenEffectTree } from '@/lib/effectGroupTree';
 import { useEditorMode } from '@/lib/editorMode';
@@ -16,6 +16,7 @@ import type { Effect, FocusFieldHint } from '@/types';
 import EffectManager from './EffectManager';
 import EffectGroupManager from './EffectGroupManager';
 import EffectTree from './EffectTree';
+import { EffectsAddMenu } from './EffectsAddMenu';
 
 const durationOf = (effect: Effect) =>
   (effect.duration.kind === 'time' ? formatTimeLeft(effect.duration.hours) : effect.duration.kind === 'instant' ? 'Instant' : 'Permanent');
@@ -46,8 +47,8 @@ export function useWorldEffectsAdapter({ selectedId, onSelect, collapse, tab, on
   const parents = useMemo(() => treeParentIds(tree), [tree]);
 
   // New Effects and groups append at the root; the author drags them into folders.
-  const add = (typed: string) => {
-    const effect = { ...blankEffect(typed || undefined), order: effectRootCount(effectGroups, effects) };
+  const append = (made: Effect) => {
+    const effect = { ...made, order: effectRootCount(effectGroups, effects) };
     setEffects([...effects, effect]);
     onSelect(effect.id);
   };
@@ -111,18 +112,16 @@ export function useWorldEffectsAdapter({ selectedId, onSelect, collapse, tab, on
     detail,
     // The tabbed Effect panel keeps its strip above a body that scrolls itself.
     fills: (id) => byId.has(id),
-    // Simple mode has no Add Group, so its + adds an Effect directly.
-    add: advanced
-      ? {
-        label: 'Add to Effects',
-        menu: (
-          <>
-            <ListMenuRow icon={<FolderPlus className="h-4 w-4" />} label="Add Group" onAdd={addGroup} />
-            <ListMenuRow icon={<FilePlus className="h-4 w-4" />} label="Add Effect" onAdd={add} />
-          </>
-        ),
-      }
-      : { label: 'Add Effect', onAdd: add },
+    add: {
+      label: 'Add to Effects',
+      menu: (
+        <EffectsAddMenu
+          onAddGroup={advanced ? addGroup : undefined}
+          onAddEffect={(typed) => append(blankEffect(typed || undefined))}
+          onAddPreset={(preset, statId, typed) => append(presetEffect(preset, statId, typed))}
+        />
+      ),
+    },
     placeholder: 'Filter Effects',
     holds: (id) => byId.has(id) || groupById.has(id),
     isEmpty: effects.length === 0 && effectGroups.length === 0,

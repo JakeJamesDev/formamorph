@@ -67,6 +67,7 @@ describe('the Effects list', () => {
 
   it('adds an Effect and selects it at once', () => {
     const { ctx } = renderEffectsTab(world(), 'simple');
+    fireEvent.click(screen.getByRole('button', { name: 'Add to Effects' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add Effect' }));
     expect(ctx().effects).toEqual([expect.objectContaining({ name: 'New Effect', duration: { kind: 'time', hours: 1 } })]);
     expect(screen.getByLabelText('Name')).toHaveValue('New Effect');
@@ -195,6 +196,7 @@ describe('an Effect\'s fields', () => {
 
   it('names a new Effect, sets its duration and a stat row', () => {
     const { ctx } = renderEffectsTab(world(), 'simple');
+    fireEvent.click(screen.getByRole('button', { name: 'Add to Effects' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add Effect' }));
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Steady' } });
     pickOption('Duration', 'Permanent');

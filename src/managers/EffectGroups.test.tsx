@@ -58,6 +58,7 @@ describe('Effect groups on the Effects tab', () => {
 
   it('offers no Add Group in Simple, where the world’s groups still show', () => {
     const { ctx } = renderEffectsTab(grouped(), 'simple');
+    fireEvent.click(screen.getByRole('button', { name: 'Add to Effects' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add Effect' }));
     expect(screen.queryByRole('button', { name: 'Add Group' })).toBeNull();
     expect(ctx().effectGroups).toEqual(GROUPS);

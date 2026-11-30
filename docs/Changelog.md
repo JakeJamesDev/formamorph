@@ -64,6 +64,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 - **🛠️ Developer tooling**
   - **Modifiers:**
     - **A dev route previews the stat breakdown, trait sources, Body line, Effects tab and callout on fixture data.** `#dev?modal=modifierDisplay&tab=<state>` shows the player and an entity side by side, before the panels read real Modifiers.
+  - **Effects:**
+    - **The Effects tab's + button can make a preset Effect for a stat you pick.** Choose damage or healing over time, a stat buff or debuff, or instant damage or healing. Every field stays editable.
   - **`narration-layout-probe.mjs` measures whether moving the changing scene blocks after history costs narration quality.** It replays captured requests in three layouts and reports the shared prefix between turns, reply metrics, and blind pairs for judging.
 
 #### ➖ Removed

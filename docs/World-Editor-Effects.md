@@ -17,7 +17,7 @@ An item's **After Use** row changes a stat for good. An Effect wears off on its 
 
 1. Open the **Effects** tab under **Combat**.
 2. Type the Effect's name in the **Filter Effects** box.
-3. Select the **Add to Effects** icon button (+), then **Add Effect**. In Simple mode, select the **Add Effect** icon button (+).
+3. Select the **Add to Effects** icon button (+), then **Add Effect**.
 4. The new Effect opens in the panel. Set its **Duration** on the **Profile** tab.
 5. On the **Changes** tab, add the stats it changes and the traits it gives.
 6. Select **Save**.
@@ -29,6 +29,29 @@ An item's **After Use** row changes a stat for good. An Effect wears off on its 
 - Use the row's buttons to duplicate or delete an Effect. Deleting an Effect also removes it from every item's **After Use Effects**.
 
 An item applies an Effect through its **After Use Effects**, on the item panel's **Effects** tab. See [After Use effects](World-Editor-Items#after-use-effects).
+
+## Presets
+<!-- keywords: effect preset, template, quick effect, damage over time, heal over time, stat buff, stat debuff, instant damage, instant heal -->
+<!-- route: worldEditor.effects#list-toolbar -->
+
+A preset makes an Effect with one stat row and a **Duration** already filled in.
+
+1. Select the **Add to Effects** icon button (+).
+2. Select a preset.
+3. Select the stat it changes. The new Effect opens in the panel.
+
+| Preset | Stat row | **Duration** |
+|---|---|---|
+| **Damage over Time** | **Regen** -1 | 1 hour |
+| **Heal over Time** | **Regen** +1 | 1 hour |
+| **Stat Buff** | **Value** +5 | 1 hour |
+| **Stat Debuff** | **Value** -5 | 1 hour |
+| **Instant Damage** | **Value** -5 | **Instant** |
+| **Instant Heal** | **Value** +5 | **Instant** |
+
+- ✏️ A preset makes an ordinary Effect. You can edit every field.
+- 🏷️ With text in the **Filter Effects** box, the Effect takes that name. Otherwise it takes the preset's name.
+- 📊 The presets show once an entity has a stat.
 
 ## Effect Groups
 <!-- keywords: effect group, effect folder, organize effects, sort effects, nest groups, delete group, move effect into group -->
