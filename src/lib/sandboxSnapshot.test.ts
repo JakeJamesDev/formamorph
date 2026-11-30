@@ -7,7 +7,7 @@ import type { Entity, PersonaRef, PlayerStat, Stat, Trait } from '@/types';
 
 const stat = (over: Partial<PlayerStat>): PlayerStat => ({
   id: 'x', name: 'Stat', type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [],
-  baseMin: 0, baseMax: 100, baseRegen: 0, aiMaxDelta: 0, ...over,
+  baseMin: 0, baseMax: 100, baseRegen: 0, ...over,
 });
 const trait = (id: string, name: string): Trait => ({ id, name, modifiers: [] });
 

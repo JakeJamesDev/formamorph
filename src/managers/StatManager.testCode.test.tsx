@@ -35,7 +35,7 @@ const entities = [
 ] as Entity[];
 
 /** The seed fields turn one adds to a stat with min 0, max 10 and no regen. */
-const BASES = { baseMin: 0, baseMax: 10, baseRegen: 0, aiMaxDelta: 0 };
+const BASES = { baseMin: 0, baseMax: 10, baseRegen: 0 };
 /** `stats` as turn one seeds them (Q3). */
 const SEEDED = [{ ...stats[0], starting: 7, ...BASES }, { ...stats[1], starting: 3, ...BASES }];
 

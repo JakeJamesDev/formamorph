@@ -11,7 +11,7 @@ import { statCodeTurnOf, type FlatStatCodeTurn } from '@/test/statCodeTurnFixtur
 
 const echo = (): PlayerStat => ({
   id: 'echo', name: 'Echo', type: 'number', description: '', min: 0, max: 100000, value: 0, regen: 0, descriptors: [],
-  baseMin: 0, baseMax: 100000, baseRegen: 0, aiMaxDelta: 0,
+  baseMin: 0, baseMax: 100000, baseRegen: 0,
 });
 
 const scripts = (...codes: string[]): Script[] => codes.map((code, i) => ({ id: `s${i}`, timing: 'after', code }));

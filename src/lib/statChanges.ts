@@ -1,5 +1,6 @@
 import type { PlayerStat } from '@/types';
-import { clamp } from './utils';
+import { settleInstants, type EffectEvent } from './modifierSettle';
+import { movement } from './traitRuntime';
 
 /**
  * Merge an array of AI stat-change objects (each a name→delta map) into one map
@@ -15,34 +16,6 @@ export function normalizeStatChanges(
     });
     return acc;
   }, {});
-}
-
-/**
- * Apply normalized AI deltas to a stats array. Honors the noIncrease/noDecrease
- * editor flags and clamps each result to [min, max]. `affectedStats` (by name)
- * restricts which stats may change; null means all. Returns a new stat object for
- * each one that changed and the original reference otherwise (pure).
- */
-export function applyAiStatChanges(
-  stats: PlayerStat[],
-  normalizedChanges: Record<string, number>,
-  affectedStats: string[] | null = null,
-): PlayerStat[] {
-  return stats.map((stat) => {
-    if (affectedStats === null || affectedStats.includes(stat.name)) {
-      const change =
-        typeof normalizedChanges[stat.name.toLowerCase()] === 'number'
-          ? normalizedChanges[stat.name.toLowerCase()]
-          : 0;
-      const shouldUpdate =
-        (change > 0 && !stat.noIncrease) || (change < 0 && !stat.noDecrease);
-      if (shouldUpdate) {
-        const newValue = clamp(stat.value + change, stat.min, stat.max);
-        return { ...stat, value: newValue };
-      }
-    }
-    return stat;
-  });
 }
 
 /**
@@ -78,34 +51,6 @@ export function parseStatUpdates(text: string): {
 }
 
 /**
- * Apply normalized max-cap deltas to stats. Percentage stats are skipped (their cap is pinned at 100).
- * Honors the noIncreaseMax/noDecreaseMax flags, floors the new max at the stat's min, and re-clamps the
- * current value into the new [min, max] range so lowering a cap can't leave the value stranded above it. Pure.
- *
- * The movement is also accumulated into `aiMaxDelta`, which is what keeps the maximum derivable: a later
- * trait toggle recomputes the cap from base + traits + this, so the AI's work survives the recompute.
- */
-export function applyAiMaxChanges(
-  stats: PlayerStat[],
-  maxChanges: Record<string, number>,
-): PlayerStat[] {
-  return stats.map((stat) => {
-    // Percentage stats are pinned to a 0–100 cap; the AI can never move their max.
-    if (stat.type === 'percentage') return stat;
-    const delta = maxChanges[stat.name.toLowerCase()];
-    if (typeof delta !== 'number' || delta === 0) return stat;
-    const allowed = (delta > 0 && !stat.noIncreaseMax) || (delta < 0 && !stat.noDecreaseMax);
-    if (!allowed) return stat;
-    const newMax = Math.max(stat.min, stat.max + delta);
-    const newValue = clamp(stat.value, stat.min, newMax);
-    // Record what the cap actually moved, not what was asked for, so a delta the floor refused isn't
-    // resurrected the next time bounds are re-derived.
-    const aiMaxDelta = (stat.aiMaxDelta ?? 0) + (newMax - stat.max);
-    return { ...stat, max: newMax, value: newValue, aiMaxDelta };
-  });
-}
-
-/**
  * Per-turn stat change map for the immersive history view: each stat's value minus what it was on the
  * previous turn (`prevStats`), keyed by lowercased name. When there is no previous turn — the opening turn,
  * where `prevStats` is undefined — it falls back to the stat's own `starting` value (else `min`), so the
@@ -125,22 +70,19 @@ export function pageStatDeltas(
 }
 
 /**
- * One regen tick over `hours`: each enabled stat with regen moves by `regen * hours`, clamped to its range.
- * `applied` is the amount each stat actually moved, by id, omitting stats that did not move.
+ * One regen tick over `hours`, through the Modifier settle as an Instant write from Regen: each enabled stat with
+ * regen moves by `regen * hours`, clamped to its range. `applied` is the amount each stat actually moved, by id,
+ * omitting stats that did not move.
  */
-export function applyRegen<T extends PlayerStat>(
-  stats: readonly T[],
+export function applyRegen(
+  stats: readonly PlayerStat[],
   hours: number,
   enabled: Readonly<Record<string, boolean>>,
-): { stats: T[]; applied: Record<string, number> } {
-  const applied: Record<string, number> = {};
-  const next = stats.map((stat) => {
-    if (!stat.regen || enabled[stat.id] === false) return stat;
-    const value = Math.max(stat.min, Math.min(stat.max, stat.value + stat.regen * hours));
-    if (value !== stat.value) applied[stat.id] = value - stat.value;
-    return { ...stat, value };
-  });
-  return { stats: next, applied };
+): { stats: PlayerStat[]; applied: Record<string, number>; events: EffectEvent[] } {
+  const values: Record<string, number> = {};
+  for (const stat of stats) if (stat.regen && enabled[stat.id] !== false) values[stat.id] = stat.regen * hours;
+  const settled = settleInstants(stats, [{ source: { kind: 'regen' }, values }]);
+  return { stats: settled.stats, applied: movement(stats, settled.stats), events: settled.events };
 }
 
 /**

@@ -8,7 +8,7 @@ import type { GameState, LegacyCodeBoundsStat, PlayerStat, Trait } from '@/types
 
 const stat: PlayerStat = {
   id: 'h', name: 'h', type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [],
-  baseMin: 0, baseMax: 100, baseRegen: 0, aiMaxDelta: 0,
+  baseMin: 0, baseMax: 100, baseRegen: 0,
 };
 const saved = (over: Partial<TraitRuntimeState> = {}): TraitRuntimeState => ({
   stats: [stat], traits: [], disabledTraitIds: [], appliedValues: {}, ...over,
@@ -91,8 +91,8 @@ describe('settling traits on save load', () => {
     expect(commit.mock.calls[0][0].state.stats[0]).toMatchObject({ max: 70, value: 70 });
   });
 
-  it('keeps the AI, Modifier and code deltas when it re-derives (Q30)', () => {
-    const held: PlayerStat = { ...stat, max: 100, value: 100, aiMaxDelta: 5, modifierDelta: { max: 7 }, codeDelta: { max: -2 } };
+  it('keeps an AI-raised base and the Modifier and code deltas when it re-derives (Q30)', () => {
+    const held: PlayerStat = { ...stat, max: 100, value: 100, baseMax: 105, modifierDelta: { max: 7 }, codeDelta: { max: -2 } };
     const commit = loadInto(saved({ stats: [held] }), { traits: [], groups: [] });
     expect(commit.mock.calls[0][0].state.stats[0]).toMatchObject({ max: 110, value: 100 });
   });

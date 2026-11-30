@@ -14,7 +14,7 @@ const NO_PERSONA: PersonaRef = { source: 'none' };
 
 const stat = (over: Partial<PlayerStat>): PlayerStat => ({
   id: 'x', name: 'Stat', type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [],
-  baseMin: 0, baseMax: 100, baseRegen: 0, aiMaxDelta: 0, ...over,
+  baseMin: 0, baseMax: 100, baseRegen: 0, ...over,
 });
 
 const script = (id: string, code: string, order?: number): Script => ({ id, timing: 'after', code, ...(order === undefined ? {} : { order }) });

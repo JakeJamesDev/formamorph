@@ -8,7 +8,7 @@ import { toastAutosaveFailure } from '@/lib/saveFailureToast';
 import { convertSaveFile, terminateWorker } from '../lib/saveConversionWorkerUtils';
 import { useTtsPlayback } from '../lib/useTtsPlayback';
 import { useStableCallback } from '@/lib/useStableCallback';
-import { APP_VERSION, isSaveEnvelope, migrateSave, migrateLegacySaveState, migrateSnapshotTraitRows, stripSnapshotHistory } from '../lib/version';
+import { APP_VERSION, isSaveEnvelope, migrateSave, migrateLegacySaveState, migrateSnapshotAiMax, migrateSnapshotTraitRows, stripSnapshotHistory } from '../lib/version';
 import { lockedFormat } from '../lib/contentFormat';
 import { offerContentUpdate } from '../lib/needsVersion';
 import { loreEntries, NO_LORE_TOGGLES, playthroughBooks } from '../lib/loreToggles';
@@ -527,19 +527,12 @@ function useProvideGameplay() {
   /** Restore a `GameState` into the live gameplay state, resolving `locationId` against `locations` and
    *  recovering `playerNotes` from the newest nested state when the top-level field is absent (legacy saves).
    *  Returns false and toasts on failure. */
-  const loadGameState = useCallback((gameState: GameState, locations: GameLocation[], opts?: { keepLiveHistory?: boolean; worldStats?: Stat[] }) => {
+  const loadGameState = useCallback((gameState: GameState, locations: GameLocation[], opts?: { keepLiveHistory?: boolean }) => {
     try {
       // Restore all state
-      // A save written before bounds were derived carries no bases; recover them from the world's authored
-      // maxes and the traits that were active when it was written, so re-deriving reproduces its own numbers
-      // rather than rebalancing them.
-      setGlobalStats(
-        recoverStatBases(
-          gameState.globalStats,
-          activeTraits(gameState.globalTraits, gameState.disabledTraitIds ?? []),
-          opts?.worldStats,
-        ),
-      );
+      // A save written before bounds were derived carries no bases; recover them from the traits that were active
+      // when it was written, so re-deriving reproduces its own numbers rather than rebalancing them.
+      setGlobalStats(recoverStatBases(gameState.globalStats, activeTraits(gameState.globalTraits, gameState.disabledTraitIds ?? [])));
       setGlobalTraits(gameState.globalTraits);
       setDisabledTraitIds(gameState.disabledTraitIds ?? []);
       setAppliedTraitValues(appliedValuesOf(gameState.modifiers));
@@ -864,7 +857,6 @@ function useProvideGameplay() {
         const success = loadGameState(
           held(backfilled({ ...migrated.currentState, fullMessageHistory: migrated.messageHistory ?? [] }, migrated.persona)),
           locations,
-          { worldStats },
         );
         if (success) {
           setGameStates(migrated.stateHistory.map((s) => held(backfilled(s, migrated.persona))));
@@ -946,7 +938,7 @@ function useProvideGameplay() {
             addSystemLogEntry('Old save format converted to new format successfully');
           }
 
-          const success = loadGameState(backfilled(migrateLegacySaveState(convertedData)), locations, { worldStats });
+          const success = loadGameState(backfilled(migrateLegacySaveState(convertedData)), locations);
           if (success) {
             setPersonaRef(undefined);
             // A legacy save predates attachments ⇒ none.
@@ -972,7 +964,7 @@ function useProvideGameplay() {
 
           // Try to load the save anyway (legacy shape, best-effort)
           try {
-            const success = loadGameState(withChosenVrmRemapped(migrateSnapshotTraitRows(migrateGlobalFields(savedData as unknown as GameState))), locations, { worldStats });
+            const success = loadGameState(withChosenVrmRemapped(migrateSnapshotAiMax(migrateSnapshotTraitRows(migrateGlobalFields(savedData as unknown as GameState)))), locations);
             if (success) {
               addSystemLogEntry(`Game loaded from "${saveName}" (with conversion errors)`);
               setSaveLoads((n) => n + 1);

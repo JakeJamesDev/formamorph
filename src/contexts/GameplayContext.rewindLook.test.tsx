@@ -81,7 +81,7 @@ describe('the live look across a restore', () => {
     await seedEdit(live);
     // Regenerate restores the same pre-turn snapshot through the same keepLiveHistory path.
     await act(async () => {
-      expect(live().loadGameState(snapshot(), [], { keepLiveHistory: true, worldStats: [] })).toBe(true);
+      expect(live().loadGameState(snapshot(), [], { keepLiveHistory: true })).toBe(true);
     });
     expect(live().characterData).toEqual(editedLook);
   });

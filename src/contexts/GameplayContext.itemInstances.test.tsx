@@ -233,7 +233,7 @@ describe('Item Instances in a save', () => {
     const live = mount();
     await loadWorld(live);
     const base = live().gameplay.saveCurrentGameState();
-    const vigor = { id: 'vigor', name: 'Vigor', type: 'number', description: '', descriptors: [], value: 7, min: 0, max: 10, regen: 0, baseMin: 0, baseMax: 10, baseRegen: 0, aiMaxDelta: 0 };
+    const vigor = { id: 'vigor', name: 'Vigor', type: 'number', description: '', descriptors: [], value: 7, min: 0, max: 10, regen: 0, baseMin: 0, baseMax: 10, baseRegen: 0 };
     const sword = instance('s', { item: { kind: 'item', itemId: 'gone' }, where: { kind: 'entity', id: 'bram' }, equipped: { slotId: 'hand', order: 1 } });
     const state = {
       ...base, fullMessageHistory: undefined, itemInstances: [sword],

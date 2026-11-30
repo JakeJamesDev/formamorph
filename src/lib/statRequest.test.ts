@@ -70,8 +70,8 @@ describe('stat request names', () => {
   });
 
   it('sums repeated aliases and applies maximum changes before current values', () => {
-    const result = apply([stat({ name: '=c=Health==' })], 'Health: +5\n**Health:** +5\nHealth: +20 MAX');
-    expect(result.stats[0]).toMatchObject({ value: 110, max: 120, aiMaxDelta: 20 });
+    const result = apply([stat({ name: '=c=Health==', baseMax: 100 })], 'Health: +5\n**Health:** +5\nHealth: +20 MAX');
+    expect(result.stats[0]).toMatchObject({ value: 110, max: 120, baseMax: 120 });
   });
 
   it('honors value and maximum restrictions and percentage caps', () => {

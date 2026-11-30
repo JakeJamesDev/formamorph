@@ -110,7 +110,7 @@ describe('a turn.choices write where it drops', () => {
 
 describe('the After the AI batch’s choices', () => {
   const stat = (over: Partial<PlayerStat>): PlayerStat => ({
-    ...counter, baseMin: -1, baseMax: 999999, baseRegen: 0, aiMaxDelta: 0, ...over, value: over.value ?? -1,
+    ...counter, baseMin: -1, baseMax: 999999, baseRegen: 0, ...over, value: over.value ?? -1,
   });
   const after = (id: string, code: string): Script => ({ id, timing: 'after', code });
   const batch = (worldScripts: Script[], traits: Trait[] = [], mode: Partial<StatCodeTurn> = {}) => runStatCodeTurn(statCodeTurnOf({

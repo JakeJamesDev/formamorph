@@ -44,7 +44,6 @@ const stat = (id: string, over: Partial<PlayerStat> = {}): PlayerStat => ({
   baseMin: 0,
   baseMax: 100,
   baseRegen: 0,
-  aiMaxDelta: 0,
   ...over,
 });
 
@@ -79,11 +78,6 @@ describe('deriveEffectiveStats', () => {
     expect(derived).toMatchObject({ min: 10, max: 120, regen: 2 });
   });
 
-  it('adds the accumulated AI max delta', () => {
-    const [derived] = deriveEffectiveStats([stat('h', { aiMaxDelta: 15 })], []);
-    expect(derived.max).toBe(115);
-  });
-
   it('never drops a min below the authored floor, however traits combine', () => {
     const lower = trait('a', [{ statId: 'h', value: -30, type: 'min' }]);
     const [derived] = deriveEffectiveStats([stat('h', { min: 10, baseMin: 10 })], [lower]);
@@ -116,13 +110,13 @@ describe('deriveEffectiveStats with a code delta', () => {
     { statId: 'h', value: 2, type: 'regen' },
   ]);
 
-  it('adds each code delta on top of the bases, traits and AI delta', () => {
-    const coded = stat('h', { aiMaxDelta: 15, codeDelta: { min: 5, max: -75, regen: -3 } });
+  it('adds each code delta on top of the bases and traits', () => {
+    const coded = stat('h', { baseMax: 115, codeDelta: { min: 5, max: -75, regen: -3 } });
     expect(deriveEffectiveStats([coded], [raise])[0]).toMatchObject({ min: 15, max: 60, regen: -1 });
   });
 
   it('derives a field with no code delta from the layers under it', () => {
-    const coded = stat('h', { aiMaxDelta: 15, codeDelta: { max: -75 } });
+    const coded = stat('h', { baseMax: 115, codeDelta: { max: -75 } });
     expect(deriveEffectiveStats([coded], [raise])[0]).toMatchObject({ min: 10, max: 60, regen: 2 });
   });
 
@@ -162,7 +156,7 @@ describe('codeDeltaFor', () => {
   const raiseCap = trait('a', [{ statId: 'h', value: 20, type: 'max' }]);
 
   it('books each written bound minus the bound the other layers derive under the traits given', () => {
-    const coded = stat('h', { aiMaxDelta: 5, codeDelta: { min: 3 } });
+    const coded = stat('h', { baseMax: 105, codeDelta: { min: 3 } });
     expect(codeDeltaFor(coded, { max: 20, regen: 4 }, [raiseCap])).toEqual({ min: 3, max: -105, regen: 4 });
   });
 
@@ -215,7 +209,7 @@ describe('codeBoundsToDeltas', () => {
   ]);
   /** A stat as an older save stored it: effective bounds the code bounds replaced, under `raise`. */
   const legacy = (): LegacyCodeBoundsStat => ({
-    ...stat('h', { aiMaxDelta: 15, min: 5, max: 60, regen: -1, value: 40 }),
+    ...stat('h', { baseMax: 115, min: 5, max: 60, regen: -1, value: 40 }),
     codeBounds: { min: 5, max: 60, regen: -1 },
   });
 
@@ -287,7 +281,6 @@ describe('recoverStatBases', () => {
       baseMin: undefined,
       baseMax: undefined,
       baseRegen: undefined,
-      aiMaxDelta: undefined,
     };
     const recovered = recoverStatBases([legacy], [held]);
     expect(recovered[0]).toMatchObject({ baseMin: 0, baseMax: 100, baseRegen: 0 });
@@ -300,27 +293,12 @@ describe('recoverStatBases', () => {
     expect(recoverStatBases([already], [])[0].baseMax).toBe(80);
   });
 
-  it('takes the authored max from the world and books the rest as AI movement', () => {
+  it("keeps an AI cap move in the max's base", () => {
     const held = trait('a', [{ statId: 'h', value: 25, type: 'max' }]);
     // Authored max 100, the trait adds 25, and the AI raised the cap by 20 over the playthrough.
-    const legacy: PlayerStat = { ...stat('h', { max: 145 }), baseMax: undefined, aiMaxDelta: undefined };
-    const [recovered] = recoverStatBases([legacy], [held], [stat('h')]);
-    expect(recovered).toMatchObject({ baseMax: 100, aiMaxDelta: 20 });
-    expect(deriveEffectiveStats([recovered], [held])[0].max).toBe(145);
-  });
-
-  it('books an authored max the author has since lowered as movement, so the save keeps its cap', () => {
-    const legacy: PlayerStat = { ...stat('h', { max: 100 }), baseMax: undefined, aiMaxDelta: undefined };
-    const [recovered] = recoverStatBases([legacy], [], [stat('h', { max: 80 })]);
-    expect(recovered).toMatchObject({ baseMax: 80, aiMaxDelta: 20 });
-    expect(deriveEffectiveStats([recovered], [])[0].max).toBe(100);
-  });
-
-  it('falls back to reconstruction for a stat the world no longer authors', () => {
-    const held = trait('a', [{ statId: 'h', value: 25, type: 'max' }]);
-    const legacy: PlayerStat = { ...stat('h', { max: 145 }), baseMax: undefined, aiMaxDelta: undefined };
-    const [recovered] = recoverStatBases([legacy], [held], [stat('other')]);
-    expect(recovered).toMatchObject({ baseMax: 120, aiMaxDelta: 0 });
+    const legacy: PlayerStat = { ...stat('h', { max: 145 }), baseMax: undefined };
+    const [recovered] = recoverStatBases([legacy], [held]);
+    expect(recovered).toMatchObject({ baseMax: 120 });
     expect(deriveEffectiveStats([recovered], [held])[0].max).toBe(145);
   });
 });
@@ -328,7 +306,7 @@ describe('recoverStatBases', () => {
 describe('seedStatBases', () => {
   it('takes the bases from the authored bounds', () => {
     const seeded = seedStatBases([{ ...stat('h', { min: 5, max: 60, regen: 1 }), baseMax: undefined }]);
-    expect(seeded[0]).toMatchObject({ baseMin: 5, baseMax: 60, baseRegen: 1, aiMaxDelta: 0 });
+    expect(seeded[0]).toMatchObject({ baseMin: 5, baseMax: 60, baseRegen: 1 });
   });
 });
 

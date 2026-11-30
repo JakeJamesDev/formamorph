@@ -4718,6 +4718,7 @@ const GameViewer = ({
         };
         /** Lays the run's result onto live state and hands back what it left. */
         const finish = (result: StatCodeTurnResult, totals: ActionTotals = startActionTotals()) => {
+          for (const line of effectLog({ events: result.statEvents ?? [], playerDiagnostics: [] }, resolvePH)) addLogEntry(line);
           if (timing === 'switch' || isItemTiming(timing) || isEffectTiming(timing)) return landSwitch(result, totals);
           const baseWrites = baseWritesOf(result.worldWrites);
           // A script's inventory writes apply here, once; the turn's other world writes ride on.
@@ -4966,6 +4967,7 @@ const GameViewer = ({
       setDebugTurns((turns) => turns.map((turn) => ({ ...turn, requests: turn.requests.map((request) =>
         request.statRequestId === response.requestId ? { ...request, statDiagnostics: diagnostics } : request,
       ) })));
+      for (const line of effectLog({ events: [...applied.events, ...entityApplied.events], playerDiagnostics: [] }, resolvePH)) addLogEntry(line);
       // Onto the latest values, owner by owner: regen and code land on these the same way.
       if (entityApplied.values !== entityBase) {
         setEntityStats((prev) => ({ ...prev, ...Object.fromEntries(
@@ -4986,7 +4988,7 @@ const GameViewer = ({
       setGlobalStats(directApplied);
       return runStatCode(baseStats, directApplied, asks, clock, base ?? undefined, 'after', { entityTurn, thresholdStats, triggers });
     },
-    [runStatCode, setGlobalStats, setEntityStats, showStatDeltas, resolvePH, askedOver, ownedTraits],
+    [runStatCode, setGlobalStats, setEntityStats, showStatDeltas, resolvePH, askedOver, ownedTraits, addLogEntry],
   );
 
   // Discard a turn's dangling, unpaired user message. The failure exits (empty narration, request error)

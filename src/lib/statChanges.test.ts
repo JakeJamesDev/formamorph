@@ -1,14 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import {
   normalizeStatChanges,
-  applyAiStatChanges,
   parseStatUpdates,
-  applyAiMaxChanges,
   pageStatDeltas,
   appliedStatDeltas,
   sumDeltas,
   applyRegen,
 } from './statChanges';
+import { applyStatResponse } from './statRequest';
+import { effectLog, settleInstants } from './modifierSettle';
 import { deriveEffectiveStats } from './traitRuntime';
 import type { PlayerStat } from '@/types';
 
@@ -24,6 +24,10 @@ const stat = (over: Partial<PlayerStat>): PlayerStat => ({
   descriptors: [],
   ...over,
 });
+
+/** `stats` after one AI ask on the stat `id`, every stat live. */
+const ask = (stats: PlayerStat[], { value = 0, max = 0 }: { value?: number; max?: number }, id = stats[0].id) =>
+  applyStatResponse(stats, { requestId: '', diagnostics: [], updates: [{ ownerId: null, id, name: id, value, max }] }, new Set(stats.map((s) => s.id)));
 
 describe('applyRegen', () => {
   it('moves each stat by its regen times the hours, and reports the amount by id', () => {
@@ -48,6 +52,12 @@ describe('applyRegen', () => {
     const input = [stat({ id: 'a', value: 50, regen: 2 })];
     applyRegen(input, 1, {});
     expect(input[0].value).toBe(50);
+  });
+
+  it('lands as an Instant write from Regen, which the player\'s log leaves out', () => {
+    const settled = settleInstants([stat({ id: 'a', value: 50, regen: 2 })], [{ source: { kind: 'regen' }, values: { a: 2 } }]);
+    expect(settled.events).toEqual([{ kind: 'change', effectName: 'Regen', source: { kind: 'regen' }, statName: 'Health', facet: 'value', amount: 2 }]);
+    expect(effectLog({ events: settled.events, playerDiagnostics: [] })).toEqual([]);
   });
 });
 
@@ -95,16 +105,14 @@ describe('appliedStatDeltas', () => {
   });
 
   it('is empty when a change was clamped away (the capped-stat bug)', () => {
-    // AI asked for +10 Health but it was already at max — applyAiStatChanges clamps, so the value held.
+    // AI asked for +10 Health but it was already at max — the settle clamps, so the value held.
     const before = [stat('Health', 100)];
-    const after = applyAiStatChanges(before, { health: 10 }); // clamps to 100
-    expect(appliedStatDeltas(before, after)).toEqual({});
+    expect(appliedStatDeltas(before, ask(before, { value: 10 }).stats)).toEqual({});
   });
 
   it('matches the raw request only when nothing is clamped', () => {
     const before = [stat('Rampage', 30)];
-    const after = applyAiStatChanges(before, { rampage: 5 });
-    expect(appliedStatDeltas(before, after)).toEqual({ rampage: 5 });
+    expect(appliedStatDeltas(before, ask(before, { value: 5 }).stats)).toEqual({ rampage: 5 });
   });
 });
 
@@ -137,34 +145,34 @@ describe('normalizeStatChanges', () => {
   });
 });
 
-describe('applyAiStatChanges', () => {
+describe('an AI value ask', () => {
   it('applies a delta and clamps to max', () => {
-    expect(applyAiStatChanges([stat({ value: 50, max: 100 })], { health: 60 })[0].value).toBe(100);
+    expect(ask([stat({ value: 50, max: 100 })], { value: 60 }).stats[0].value).toBe(100);
   });
 
   it('applies a negative delta and clamps to min', () => {
-    expect(applyAiStatChanges([stat({ value: 50, min: 0 })], { health: -60 })[0].value).toBe(0);
+    expect(ask([stat({ value: 50, min: 0 })], { value: -60 }).stats[0].value).toBe(0);
   });
 
   it('respects noIncrease and noDecrease', () => {
-    expect(applyAiStatChanges([stat({ value: 50, noIncrease: true })], { health: 10 })[0].value).toBe(50);
-    expect(applyAiStatChanges([stat({ value: 50, noDecrease: true })], { health: -10 })[0].value).toBe(50);
+    expect(ask([stat({ value: 50, noIncrease: true })], { value: 10 }).stats[0].value).toBe(50);
+    expect(ask([stat({ value: 50, noDecrease: true })], { value: -10 }).stats[0].value).toBe(50);
   });
 
-  it('looks up the delta by lowercased stat name', () => {
-    expect(applyAiStatChanges([stat({ name: 'Mana', value: 10 })], { mana: 5 })[0].value).toBe(15);
-  });
-
-  it('only changes stats named in affectedStats', () => {
+  it('moves only the stat it names', () => {
     const stats = [stat({ id: 'h', name: 'Health', value: 50 }), stat({ id: 'm', name: 'Mana', value: 10 })];
-    const out = applyAiStatChanges(stats, { health: 5, mana: 5 }, ['Health']);
-    expect(out[0].value).toBe(55);
-    expect(out[1].value).toBe(10);
+    expect(ask(stats, { value: 5 }, 'h').stats.map((s) => s.value)).toEqual([55, 10]);
   });
 
   it('returns the same object reference for unchanged stats (no needless re-renders)', () => {
     const s = stat({ value: 50 });
-    expect(applyAiStatChanges([s], { other: 5 })[0]).toBe(s);
+    expect(ask([s, stat({ id: 'other' })], { value: 5 }, 'other').stats[0]).toBe(s);
+  });
+
+  it('lands through the settle as an Instant write from the AI, logged under Narration', () => {
+    const { events } = ask([stat({ value: 50 })], { value: -5, max: 10 });
+    expect(events.map((event) => event.kind === 'change' && event.source)).toEqual([{ kind: 'ai' }, { kind: 'ai' }]);
+    expect(effectLog({ events, playerDiagnostics: [] })).toEqual(['Narration: Max Health +10', 'Narration: Health -5']);
   });
 });
 
@@ -209,67 +217,71 @@ describe('parseStatUpdates', () => {
   });
 });
 
-describe('applyAiMaxChanges on a code-set max', () => {
-  // Base 55 + AI 5 = 60 under code; the code delta sets the cap to 40.
+describe('an AI max ask on a code-set max', () => {
+  // Base 60 under code; the code delta sets the cap to 40.
   const coded = (over: Partial<PlayerStat> = {}) => stat({
-    value: 40, min: 0, max: 40, baseMin: 0, baseMax: 55, baseRegen: 0, aiMaxDelta: 5, codeDelta: { max: -20 }, ...over,
+    value: 40, min: 0, max: 40, baseMin: 0, baseMax: 60, baseRegen: 0, codeDelta: { max: -20 }, ...over,
   });
 
-  it('moves the code-set cap by the ask, and the next derive keeps both moves', () => {
-    const raised = applyAiMaxChanges([coded()], { health: 20 })[0];
-    expect(raised).toMatchObject({ max: 60, value: 40, aiMaxDelta: 25, codeDelta: { max: -20 } });
+  it('moves the code-set cap by the ask into the base, and the next derive keeps both moves', () => {
+    const raised = ask([coded()], { max: 20 }).stats[0];
+    expect(raised).toMatchObject({ max: 60, value: 40, baseMax: 80, codeDelta: { max: -20 } });
     expect(deriveEffectiveStats([raised], [])[0].max).toBe(60);
-    const lowered = applyAiMaxChanges([coded()], { health: -30 })[0];
-    expect(lowered).toMatchObject({ max: 10, value: 10, aiMaxDelta: -25 });
+    const lowered = ask([coded()], { max: -30 }).stats[0];
+    expect(lowered).toMatchObject({ max: 10, value: 10, baseMax: 30 });
     expect(deriveEffectiveStats([lowered], [])[0].max).toBe(10);
   });
 
   it('books only what the floor lets the cap move', () => {
     const floored = coded({ min: 30, baseMin: 30, value: 40 });
-    const once = applyAiMaxChanges([floored], { health: -30 })[0];
-    expect(once).toMatchObject({ max: 30, aiMaxDelta: -5 });
-    expect(applyAiMaxChanges([once], { health: -30 })[0]).toMatchObject({ max: 30, aiMaxDelta: -5 });
+    const once = ask([floored], { max: -30 }).stats[0];
+    expect(once).toMatchObject({ max: 30, baseMax: 50 });
+    expect(ask([once], { max: -30 }).stats[0]).toMatchObject({ max: 30, baseMax: 50 });
   });
 
   it('books nothing for an ask the flags refuse', () => {
     const refused = coded({ noIncreaseMax: true });
-    expect(applyAiMaxChanges([refused], { health: 20 })[0]).toBe(refused);
+    expect(ask([refused], { max: 20 }).stats[0]).toBe(refused);
   });
 });
 
-describe('applyAiMaxChanges', () => {
+describe('an AI max ask', () => {
   it('raises the max without changing the current value', () => {
-    const out = applyAiMaxChanges([stat({ value: 50, max: 100 })], { health: 20 });
-    expect(out[0].max).toBe(120);
-    expect(out[0].value).toBe(50);
+    const [out] = ask([stat({ value: 50, max: 100 })], { max: 20 }).stats;
+    expect(out.max).toBe(120);
+    expect(out.value).toBe(50);
   });
 
   it('re-clamps the value down when the max drops below it', () => {
-    const out = applyAiMaxChanges([stat({ value: 100, max: 100 })], { health: -40 });
-    expect(out[0].max).toBe(60);
-    expect(out[0].value).toBe(60);
+    const [out] = ask([stat({ value: 100, max: 100 })], { max: -40 }).stats;
+    expect(out.max).toBe(60);
+    expect(out.value).toBe(60);
   });
 
   it('floors the new max at the stat min', () => {
-    const out = applyAiMaxChanges([stat({ value: 50, min: 0, max: 100 })], { health: -999 });
-    expect(out[0].max).toBe(0);
-    expect(out[0].value).toBe(0);
+    const [out] = ask([stat({ value: 50, min: 0, max: 100 })], { max: -999 }).stats;
+    expect(out.max).toBe(0);
+    expect(out.value).toBe(0);
   });
 
   it('respects noIncreaseMax and noDecreaseMax', () => {
-    const up = applyAiMaxChanges([stat({ max: 100, noIncreaseMax: true })], { health: 10 });
-    expect(up[0].max).toBe(100);
-    const down = applyAiMaxChanges([stat({ max: 100, noDecreaseMax: true })], { health: -10 });
-    expect(down[0].max).toBe(100);
+    expect(ask([stat({ max: 100, noIncreaseMax: true })], { max: 10 }).stats[0].max).toBe(100);
+    expect(ask([stat({ max: 100, noDecreaseMax: true })], { max: -10 }).stats[0].max).toBe(100);
   });
 
-  it('matches stat names case-insensitively and ignores unlisted stats', () => {
-    const out = applyAiMaxChanges([stat({ name: 'Mana', max: 30 })], { mana: 5 });
-    expect(out[0].max).toBe(35);
+  it('leaves a stat with no base yet without one, so its recovery reads the moved cap once', () => {
+    const [out] = ask([stat({ value: 50, max: 100 })], { max: 20 }).stats;
+    expect(out.max).toBe(120);
+    expect(out.baseMax).toBeUndefined();
+  });
+
+  it('keeps a hidden stat\'s change out of the player\'s log', () => {
+    const { stats, events } = ask([stat({ value: 50, hidden: true })], { value: 5, max: 10 });
+    expect(stats[0]).toMatchObject({ value: 55, max: 110 });
+    expect(effectLog({ events, playerDiagnostics: [] })).toEqual([]);
   });
 
   it('never moves a percentage stat’s pinned max', () => {
-    const out = applyAiMaxChanges([stat({ type: 'percentage', max: 100 })], { health: 20 });
-    expect(out[0].max).toBe(100);
+    expect(ask([stat({ type: 'percentage', max: 100 })], { max: 20 }).stats[0].max).toBe(100);
   });
 });

@@ -17,7 +17,7 @@ const ph = (id: string, name: string, values: string[], over: Partial<Placeholde
 
 const stat = (over: Partial<PlayerStat>): PlayerStat => ({
   id: 'x', name: 'Stat', type: 'number', description: '', min: 0, max: 1000, value: 0, regen: 0, descriptors: [],
-  baseMin: 0, baseMax: 1000, baseRegen: 0, aiMaxDelta: 0, ...over,
+  baseMin: 0, baseMax: 1000, baseRegen: 0, ...over,
 });
 
 /**

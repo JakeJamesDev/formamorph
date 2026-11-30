@@ -33,6 +33,7 @@ import { filledScriptsAt, inRowOrder, inRunOrder, SCRIPT_TIMING_LABEL, scriptLab
 import { rowKeyOf } from './worldScripts';
 import { activeStatEnabled, inAuthoredOrder, traitOrderIndex } from './traitEffects';
 import { clamp } from './utils';
+import { instantName, settleInstants, type EffectEvent, type InstantSource } from './modifierSettle';
 import type { OwnerId, Scoped } from './scope';
 import { silentPrompts, type ScriptPromptHost } from './scriptPrompts';
 import { sameChoices } from './scriptedChoices';
@@ -329,6 +330,8 @@ export interface StatCodeTurnResult {
   items?: ChainedItems;
   /** Present on a run with triggers. */
   reply?: TriggerReply;
+  /** The stat changes the run's scripts made, in run order, each from its script. Absent when none moved a stat. */
+  statEvents?: readonly EffectEvent[];
   /** What the run's first trigger wrote, when it ran clean. */
   triggerWrites?: SavedScriptWrites;
 }
@@ -1018,6 +1021,7 @@ export function chainedResult(start: StatCodeTurn, steps: readonly StatCodeTurnR
   const optionWrites = steps.flatMap((step) => step.optionWrites ?? []);
   const mediaWrites = steps.flatMap((step) => step.mediaWrites ?? []);
   const traitWrites = steps.flatMap((step) => step.traitWrites ?? []);
+  const statEvents = steps.flatMap((step) => step.statEvents ?? []);
   const last = steps.findLast((step) => step.traits)?.traits;
   const logs = steps.map((step) => step.traits?.log ?? []);
   const traits: StatCodeTraitResult | undefined = last && {
@@ -1039,7 +1043,7 @@ export function chainedResult(start: StatCodeTurn, steps: readonly StatCodeTurnR
     stats: now.state.stats, ...changedStats(start.state.stats, now.state.stats), pinWrites, gateStats: finalStep.gateStats,
     ...(traits ? { traits } : {}), ...(traitWrites.length ? { traitWrites } : {}), ...(owners ? { owners } : {}), ...(worldWrites ? { worldWrites } : {}),
     ...(loreWrites.length ? { loreWrites } : {}), ...(optionWrites.length ? { optionWrites } : {}), ...(mediaWrites.length ? { mediaWrites } : {}),
-    ...(items ? { items } : {}),
+    ...(items ? { items } : {}), ...(statEvents.length ? { statEvents } : {}),
   };
 }
 
@@ -1192,7 +1196,7 @@ const switcherName = (turn: StatCodeTurn, { stat, trait, itemName, effectName, s
 /** `turn` with `unit`'s writes applied, as the next script finds it. */
 function afterWrites(turn: StatCodeTurn, began: TimingStart, unit: ScriptUnit, writes: ScriptWrites, snapshot: SandboxSnapshot): { step: StatCodeTurnResult; next: StatCodeTurn } {
   const written = writes.traits ? snapshot.switchesOf(unit, { traits: writes.traits.world, entities: writes.traits.entities }) : [];
-  const settled = settledStep(turn, began, writes, traitSwitchesOf(switcherName(turn, unit), written));
+  const settled = settledStep(turn, began, writes, traitSwitchesOf(switcherName(turn, unit), written), { kind: 'script', name: ownerNameOf(turn, unit) });
   const step = written.length ? { ...settled, traitWrites: written } : settled;
   return { step, next: afterRun(turn, step) };
 }
@@ -1340,6 +1344,7 @@ const withSettleOf = (
 
 function settledStep(
   turn: StatCodeTurn, began: TimingStart, writes?: ScriptWrites, switches: readonly CodeTraitSwitch[] = [],
+  source: InstantSource = { kind: 'script' },
 ): StatCodeTurnResult {
   const { state } = turn;
   const optionWrites = writes?.options ?? [];
@@ -1363,10 +1368,10 @@ function settledStep(
   const ownerWrites = new Map(owned.map((owner) => [owner.id, byOwner.get(owner.id) ?? new Map<string, SettledWrite>()]));
   // The snapshot every settle below reads: the code writes applied with no switch yet, then the penalties.
   const landedMain = withPenalties(
-    settleWrites(state.stats, state.stats, mainWrites, ownerStatTraitsInForce(before, world, null)).stats, turn.penalties, turn.penaltyStart ?? began.stats,
+    settleWrites(state.stats, state.stats, mainWrites, ownerStatTraitsInForce(before, world, null), source).stats, turn.penalties, turn.penaltyStart ?? began.stats,
   );
   const landedOwners: EntityStatValues = Object.fromEntries(owned.map((owner) => [owner.id, settleWrites(
-    owner.stats, owner.stats, ownerWrites.get(owner.id) ?? new Map(), ownerStatTraitsInForce(before, world, owner.id),
+    owner.stats, owner.stats, ownerWrites.get(owner.id) ?? new Map(), ownerStatTraitsInForce(before, world, owner.id), source,
   ).stats]));
   const landed = { ...before, stats: landedMain, entityStats: landedOwners };
   const gateStats = gateSnapshot(withStateGateStats(state, gateStatsOf(landed, world)), landed, world);
@@ -1389,22 +1394,26 @@ function settledStep(
     logTraits: switched.logTraits,
   };
 
+  const settledMain = settleWrites(state.stats, switched.state.stats, mainWrites, active, source);
+  const statEvents: EffectEvent[] = [...settledMain.events];
   const owners = state.owners && Object.fromEntries(owned.map((owner): [string, OwnerCodeResult] => {
     const inForce = ownerStatTraitsInForce(switched.state, world, owner.id);
-    const result = settleWrites(
-      owner.stats, switched.state.entityStats?.[owner.id] ?? owner.stats, ownerWrites.get(owner.id) ?? new Map(), inForce,
+    const { events, ...result } = settleWrites(
+      owner.stats, switched.state.entityStats?.[owner.id] ?? owner.stats, ownerWrites.get(owner.id) ?? new Map(), inForce, source,
     );
+    statEvents.push(...events);
     const settled = changedAnyStat(result) ? result : { ...result, stats: owner.stats };
     return [owner.id, traitResult ? { ...settled, inForce } : settled];
   }));
   const withOwners = owners ? { owners } : {};
-  const settledMain = settleWrites(state.stats, switched.state.stats, mainWrites, active);
   const { stats, moved, boundsChanged, hiddenChanged } = settledMain;
+  const withEvents = statEvents.length ? { statEvents } : {};
   if (!traitResult && !changedAnyStat(settledMain)) {
-    return { stats: state.stats, moved, boundsChanged, hiddenChanged, pinWrites, gateStats, ...withOwners, ...withWorld };
+    return { stats: state.stats, moved, boundsChanged, hiddenChanged, pinWrites, gateStats, ...withOwners, ...withWorld, ...withEvents };
   }
   return {
     stats, moved, boundsChanged, hiddenChanged, pinWrites, gateStats, ...(traitResult ? { traits: traitResult } : {}), ...withOwners, ...withWorld,
+    ...withEvents,
   };
 }
 
@@ -1423,33 +1432,50 @@ function withPenalties(
   });
 }
 
+/** The name a script's stat changes go by: what owns it, as the player reads it. A world-level script or a World
+ *  Tool has none. */
+const ownerNameOf = (turn: StatCodeTurn, { stat, trait, itemName, effectName }: ScriptUnit): string | undefined =>
+  (stat ? turn.statNameOf(stat) : trait ? turn.traitNameOf(trait) : itemName ?? effectName);
+
+/** The moves a bound write made between two same-ordered stat arrays, the value its new range clamped included, as
+ *  change events from `source`. A hidden stat's go unlogged. */
+function boundEvents(before: readonly PlayerStat[], after: readonly PlayerStat[], source: InstantSource): EffectEvent[] {
+  const effectName = instantName(source);
+  return after.flatMap((stat, i) => (['min', 'max', 'regen', 'value'] as const).flatMap((facet): EffectEvent[] => {
+    const amount = (stat[facet] ?? 0) - (before[i][facet] ?? 0);
+    return amount ? [{ kind: 'change', effectName, source, statName: stat.name, facet, amount, ...(stat.hidden && { hidden: true as const }) }] : [];
+  }));
+}
+
 /** `current` with an owner's code writes laid on, re-derived under `active`. A bound write books its
- *  difference from the bound `active` derives into the code delta. `start` is the stats the run read, in
- *  the same order, which `moved` compares against. */
+ *  difference from the bound `active` derives into the code delta; the values then land through the Modifier
+ *  settle as one Instant write from `source`. `start` is the stats the run read, in the same order, which `moved`
+ *  compares against. */
 function settleWrites(
   start: readonly PlayerStat[],
   current: readonly PlayerStat[],
   writes: ReadonlyMap<string, SettledWrite>,
   active: readonly Trait[],
-): ChangedStats & { stats: PlayerStat[] } {
-  const moved: string[] = [];
+  source: InstantSource,
+): ChangedStats & { stats: PlayerStat[]; events: EffectEvent[] } {
   const boundsChanged: string[] = [];
-  const hiddenChanged: string[] = [];
-  const stats = current.map((stat, i) => {
+  const sets: Record<string, number> = {};
+  // A value-only write keeps the bounds as they stand, which a trait switch may have moved.
+  const bounded = current.map((stat) => {
     const write = writes.get(stat.id);
+    // Any write clamps the value into its range; a value write sets it.
+    if (write) sets[stat.id] = write.value ?? stat.value;
     const codeDelta = write?.bounds && codeDeltaFor(stat, write.bounds, active);
-    // A value-only write keeps the bounds as they stand, which a trait switch may have moved.
-    const landed = !write ? stat
-      : !codeDelta ? { ...stat, value: clamp(write.value ?? stat.value, stat.min, stat.max) }
-        : withCodeDelta(stat, codeDelta, write.value ?? stat.value, active);
+    const landed = codeDelta ? withCodeDelta(stat, codeDelta, stat.value, active) : stat;
     const hiddenWrite = write?.hidden ?? null;
     const next = hiddenWrite === null || sameHidden(stat, { hidden: hiddenWrite }) ? landed : { ...landed, hidden: hiddenWrite };
     if (codeDelta && !sameCodeDelta(codeDelta, stat.codeDelta)) boundsChanged.push(stat.id);
-    if (next.value !== start[i].value) moved.push(stat.id);
-    if (!sameHidden(next, start[i])) hiddenChanged.push(stat.id);
     return next.value === stat.value && !boundsChanged.includes(stat.id) && next.hidden === stat.hidden ? stat : next;
   });
-  return { stats, moved, boundsChanged, hiddenChanged };
+  const settled = settleInstants(bounded, [{ source, sets }]);
+  const moved = settled.stats.flatMap((stat, i) => (stat.value !== start[i].value ? [stat.id] : []));
+  const hiddenChanged = settled.stats.flatMap((stat, i) => (sameHidden(stat, start[i]) ? [] : [stat.id]));
+  return { stats: settled.stats, moved, boundsChanged, hiddenChanged, events: [...boundEvents(current, bounded, source), ...settled.events] };
 }
 /** One stat's switches: through `traits`, then through each entity's `traits`. */
 interface StatTraitWrites {

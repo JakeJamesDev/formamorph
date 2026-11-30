@@ -8,6 +8,7 @@ import { activeStatEnabled, enabledStats } from './traitEffects';
 import { regenOwners, statsOf, type OwnerStats, type OwnerStatTraits, type StatOwner } from './statOwners';
 import { statPlacementOf } from './statContext';
 import { applyStatResponse, type StatRequestOwner, type StatResponse, type StatUpdateDiagnostic } from './statRequest';
+import type { EffectEvent } from './modifierSettle';
 import { changedAnyStat, overlayStatCodeResult, type OwnerCodeResult, type OwnerCodeTurn } from './statCodeTurn';
 
 type StatEntity = Pick<Entity, 'id' | 'stats'>;
@@ -114,13 +115,14 @@ function requestOwners(
  *  longer holds reports every update missing. */
 export function applyEntityStatResponse(
   values: EntityStatValues, response: StatResponse, inForce: OwnerStatTraits,
-): { values: EntityStatValues; diagnostics: StatUpdateDiagnostic[] } {
+): { values: EntityStatValues; diagnostics: StatUpdateDiagnostic[]; events: EffectEvent[] } {
   const ownerIds = [...new Set(response.updates.flatMap((u) => (u.ownerId === null ? [] : [u.ownerId])))];
-  if (!ownerIds.length) return { values, diagnostics: [] };
+  if (!ownerIds.length) return { values, diagnostics: [], events: [] };
   // The response's own diagnostics go out with the global apply, once.
   const updatesOnly = { ...response, diagnostics: [] };
   const next = { ...values };
   const diagnostics: StatUpdateDiagnostic[] = [];
+  const events: EffectEvent[] = [];
   for (const ownerId of ownerIds) {
     const held = values[ownerId] ?? [];
     const active = inForce(ownerId);
@@ -128,8 +130,9 @@ export function applyEntityStatResponse(
     const applied = applyStatResponse(held, updatesOnly, live, ownerId);
     if (values[ownerId]) next[ownerId] = applied.stats;
     diagnostics.push(...applied.diagnostics);
+    events.push(...applied.events);
   }
-  return { values: next, diagnostics };
+  return { values: next, diagnostics, events };
 }
 
 /** What each entity stat moved from `baseline` to `values`, by owner, then stat id. Unmoved stats, and owners

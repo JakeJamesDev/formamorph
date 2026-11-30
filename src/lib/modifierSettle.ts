@@ -8,6 +8,7 @@
  */
 import { deriveEffectiveStats, movement, negated, settleValues } from '@/lib/traitRuntime';
 import { formatStatDelta } from '@/lib/statBar';
+import { clamp } from '@/lib/utils';
 import { hasTag } from '@/lib/effects';
 import { FACET_LABEL, soonestEnd } from '@/lib/inventory/effects';
 import type { SlotOwner } from '@/lib/bodies';
@@ -57,6 +58,21 @@ export interface HeldEffectWant extends HeldWant {
   power?: number;
 }
 
+/** What an Instant write came from. A script's `name` is what owns it; a world-level script has none. */
+export type InstantSource = { kind: 'ai' } | { kind: 'regen' } | { kind: 'script'; name?: string };
+
+/** One Instant Modifier write on a holder's stats: it acts once and keeps no copy. */
+export interface InstantWrite {
+  holderId: string;
+  source: InstantSource;
+  /** Stat id → max delta, moved into the stat's base for good. Lands before `values`. */
+  maxes?: Readonly<Record<string, number>>;
+  /** Stat id → the value a script set it to; it moves by the difference. Lands before `values`. */
+  sets?: Readonly<Record<string, number>>;
+  /** Stat id → value delta. */
+  values?: Readonly<Record<string, number>>;
+}
+
 /** One script write, which the settle lands in call order after the applications. */
 export type EffectWrite =
   | ({ kind: 'apply' } & EffectApplication)
@@ -89,6 +105,8 @@ export interface ModifierSettleState {
   applications?: readonly EffectApplication[];
   /** Plain item rows acting once, after `applications`. */
   rowApplications?: readonly RowApplication[];
+  /** AI, regen and script stat writes, after `rowApplications`, in order, on the stats as they stand. */
+  instants?: readonly InstantWrite[];
   /** Script writes, landed last. */
   writes?: readonly EffectWrite[];
 }
@@ -105,7 +123,7 @@ export type HolderStatTraits = (holderId: string) => readonly Trait[];
 /** One thing a settle did, in order, for the log. `hidden` marks a Hidden Effect's, which the player's log drops. */
 export type EffectEvent = { effectName: string; hidden?: true } & (
   | { kind: 'started' | 'ended' }
-  | { kind: 'change'; statName: string; facet: ItemStatFacet; amount: number });
+  | { kind: 'change'; statName: string; facet: ItemStatFacet; amount: number; source?: InstantSource });
 
 /** One copy that ended. */
 export interface EndedCopy {
@@ -135,6 +153,10 @@ const GONE_NAME = 'An Effect';
 
 /** The name a copy of a deleted or hidden item goes by. */
 const HIDDEN_ITEM = 'An item';
+
+/** The name an Instant write's events go by; empty for a world-level script. */
+export const instantName = (source: InstantSource): string =>
+  (source.kind === 'ai' ? 'Narration' : source.kind === 'regen' ? 'Regen' : source.name ?? '');
 
 /** The authored Effects and items a settle reads, by id. */
 export interface ModifierLookup {
@@ -544,8 +566,39 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
     }
   };
 
+  /** Lands one Instant write on the bounds and values as they stand: a max moves its base for good, floored at the
+   *  min, and the value clamps into the range. Logs what actually moved. */
+  const landInstant = ({ holderId, source, maxes = {}, sets = {}, values = {} }: InstantWrite) => {
+    const stats = entityStats[holderId];
+    if (!stats) return;
+    const moves: EffectEvent[] = [];
+    let moved = false;
+    const next = stats.map((stat) => {
+      const maxAsk = maxes[stat.id] ?? 0;
+      const valueAsk = values[stat.id] ?? 0;
+      const set = sets[stat.id];
+      if (!maxAsk && !valueAsk && set === undefined) return stat;
+      const max = Math.max(stat.min, stat.max + maxAsk);
+      const from = set ?? (maxAsk ? clamp(stat.value, stat.min, max) : stat.value);
+      const value = clamp(from + valueAsk, stat.min, max);
+      if (max === stat.max && value === stat.value) return stat;
+      moved = true;
+      // A hidden stat's change goes unlogged, as a Hidden Effect's does.
+      const face = { effectName: instantName(source), source, ...(stat.hidden && { hidden: true as const }) };
+      if (max !== stat.max) moves.push({ kind: 'change', ...face, statName: stat.name, facet: 'max', amount: max - stat.max });
+      if (value !== stat.value) moves.push({ kind: 'change', ...face, statName: stat.name, facet: 'value', amount: value - stat.value });
+      if (max === stat.max) return { ...stat, value };
+      // A stat with no base yet has it recovered from its bounds, AI move included.
+      return { ...stat, max, value, ...(stat.baseMax !== undefined && { baseMax: stat.baseMax + max - stat.max }) };
+    });
+    if (!moved) return;
+    entityStats = { ...entityStats, [holderId]: next };
+    events.push(...moves);
+  };
+
   for (const application of state.applications ?? []) apply(application);
   for (const application of state.rowApplications ?? []) applyRows(application);
+  for (const write of state.instants ?? []) landInstant(write);
   for (const write of state.writes ?? []) {
     if (write.kind === 'apply') apply(write);
     else if (write.kind === 'remove') removeWhere(write.holderId, (effect) => effect?.id === write.effectId);
@@ -553,6 +606,17 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
   }
 
   return { ledger, entityStats, events, diagnostics, playerDiagnostics, ended, instantTraits };
+}
+
+/** One holder's `stats` after `writes` land through the settle as Instant Modifiers, and the events they made. */
+export function settleInstants(
+  stats: readonly PlayerStat[], writes: readonly Omit<InstantWrite, 'holderId'>[],
+): { stats: PlayerStat[]; events: EffectEvent[] } {
+  const holderId = 'instants';
+  const result = settleModifiers(
+    { ledger: undefined, entityStats: { [holderId]: [...stats] }, now: 0, instants: writes.map((write) => ({ ...write, holderId })) }, {}, () => [],
+  );
+  return { stats: result.entityStats[holderId], events: result.events };
 }
 
 /**
@@ -587,12 +651,19 @@ export function effectEventLine(event: EffectEvent, resolve: (text: string) => s
   const name = resolve(event.effectName);
   if (event.kind !== 'change') return `${name} ${event.kind}`;
   const amount = formatStatDelta(event.amount);
-  return amount === null ? null : `${name}: ${FACET_LABEL[event.facet](resolve(event.statName))} ${amount}`;
+  if (amount === null) return null;
+  const change = `${FACET_LABEL[event.facet](resolve(event.statName))} ${amount}`;
+  return name ? `${name}: ${change}` : change;
 }
 
+/** Whether the player's log shows `event`: never a Hidden Effect's or a regen tick's. */
+const logged = (event: EffectEvent): boolean => !event.hidden && !(event.kind === 'change' && event.source?.kind === 'regen');
+
 /** One settle's lines in the player's log: each event, then each diagnostic, none from a Hidden Effect. */
-export const effectLog = (result: Pick<ModifierSettleResult, 'events' | 'playerDiagnostics'>, resolve?: (text: string) => string): string[] => [
-  ...result.events.flatMap((event) => (event.hidden ? [] : effectEventLine(event, resolve) ?? [])),
+export const effectLog = (
+  result: { events: readonly EffectEvent[]; playerDiagnostics: readonly string[] }, resolve?: (text: string) => string,
+): string[] => [
+  ...result.events.flatMap((event) => (logged(event) ? effectEventLine(event, resolve) ?? [] : [])),
   ...result.playerDiagnostics,
 ];
 

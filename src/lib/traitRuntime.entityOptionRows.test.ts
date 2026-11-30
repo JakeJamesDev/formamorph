@@ -11,7 +11,7 @@ import { traitRows } from '@/test/traitRows';
 const stat = (id: string, over: Partial<Stat> = {}): Stat =>
   ({ id, name: id, type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [], ...over });
 const playerStat = (s: Stat, over: Partial<PlayerStat> = {}): PlayerStat => ({
-  ...s, value: s.value ?? 0, baseMin: s.min, baseMax: s.max, baseRegen: s.regen ?? 0, aiMaxDelta: 0, ...over,
+  ...s, value: s.value ?? 0, baseMin: s.min, baseMax: s.max, baseRegen: s.regen ?? 0, ...over,
 });
 const trait = (id: string, statChanges: StatChange[] = [], over: Partial<Trait> = {}): Trait => ({ id, name: id, modifiers: traitRows(statChanges), playerToggle: true, ...over });
 

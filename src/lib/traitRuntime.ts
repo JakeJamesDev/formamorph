@@ -235,14 +235,14 @@ function boundsUnderCode(stat: PlayerStat, active: readonly Trait[]): Required<C
   const modifier = stat.modifierDelta;
   return {
     min: base.min + contrib.min + (modifier?.min ?? 0),
-    max: base.max + contrib.max + (stat.aiMaxDelta ?? 0) + (modifier?.max ?? 0),
+    max: base.max + contrib.max + (modifier?.max ?? 0),
     regen: base.regen + contrib.regen + (modifier?.regen ?? 0),
   };
 }
 
 /**
- * Recompute every stat's min, max and regen from its bases, the active traits, the accumulated AI max delta
- * and the code delta. Values are untouched — this is bounds only. The min is floored at the authored base
+ * Recompute every stat's min, max and regen from its bases, the active traits, the Modifier delta and the code
+ * delta. Values are untouched — this is bounds only. The min is floored at the authored base
  * min, traits and code together, so no layer digs below the author's floor; the max is floored at that min
  * so no layer can invert the range. An older save's stored code bound, until the load settle books it as a
  * delta, replaces its field outright, as that save read it.
@@ -348,40 +348,24 @@ export function seedStatBases(stats: PlayerStat[]): PlayerStat[] {
     baseMin: stat.min,
     baseMax: stat.max,
     baseRegen: stat.regen ?? 0,
-    aiMaxDelta: 0,
   }));
 }
 
 /**
- * Recover the authored bases of a save written before bounds were derived. Deriving from the result
- * reproduces the saved numbers exactly, so loading an older save never rebalances a character. Stats that
+ * Recover the bases of a save written before bounds were derived: each saved bound less the active traits'
+ * contributions. An AI cap move is an Instant write into the base, so the max's base keeps it. Deriving from the
+ * result reproduces the saved numbers exactly, so loading an older save never rebalances a character. Stats that
  * already carry bases are left alone, which makes this safe to run on every load.
- *
- * The world is the authority on the max: it holds the authored number outright, where the save holds it
- * tangled with whatever the AI moved the cap by and no way to tell the two apart. Taking the world's number
- * and booking the remainder as AI movement recovers the author's design and keeps the player's earned cap.
- * The trade is that an authored max the author has *changed* since the save is read as movement too, so that
- * save keeps the cap it was playing with rather than adopting the edit. Min and regen have no AI mover, so
- * subtracting the active traits' contributions from the saved bounds recovers them exactly; a stat the world
- * no longer authors falls back to that for the max as well.
  */
-export function recoverStatBases(
-  stats: PlayerStat[],
-  active: readonly Trait[],
-  authored: readonly Pick<Stat, 'id' | 'max'>[] = [],
-): PlayerStat[] {
-  const authoredMax = new Map(authored.map((s) => [s.id, s.max]));
+export function recoverStatBases(stats: PlayerStat[], active: readonly Trait[]): PlayerStat[] {
   return stats.map((stat) => {
     if (stat.baseMax !== undefined) return stat;
     const contrib = traitContributions(stat.id, active);
-    const world = authoredMax.get(stat.id);
-    const baseMax = world ?? stat.max - contrib.max;
     return {
       ...stat,
       baseMin: stat.min - Math.max(0, contrib.min),
-      baseMax,
+      baseMax: stat.max - contrib.max,
       baseRegen: (stat.regen ?? 0) - contrib.regen,
-      aiMaxDelta: stat.max - baseMax - contrib.max,
     };
   });
 }

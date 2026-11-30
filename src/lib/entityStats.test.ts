@@ -28,8 +28,8 @@ describe('seedEntityStats', () => {
     const seeded = seedEntityStats([bram, rook, odette]);
     expect(Object.keys(seeded)).toEqual(['bram', 'odette']);
     expect(seeded.bram).toEqual([
-      { ...trust, value: 20, starting: 20, baseMin: 0, baseMax: 100, baseRegen: 1, aiMaxDelta: 0 },
-      { ...stock, value: 3, starting: 3, baseMin: 3, baseMax: 30, baseRegen: 1, aiMaxDelta: 0 },
+      { ...trust, value: 20, starting: 20, baseMin: 0, baseMax: 100, baseRegen: 1 },
+      { ...stock, value: 3, starting: 3, baseMin: 3, baseMax: 30, baseRegen: 1 },
     ]);
   });
 });

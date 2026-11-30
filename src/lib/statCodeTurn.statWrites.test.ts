@@ -7,6 +7,7 @@ import { runStatCodeTurn, type OwnerCodeTurn } from './statCodeTurn';
 import type { StatCodeOwners } from './statCodeTraits';
 import { inPlayOwners } from './ownedTraitsInPlay';
 import { setTraitEnabled } from './traitRuntime';
+import { effectLog } from './modifierSettle';
 import { linkedStat } from './statLinks';
 import type { Entity, PlayerStat, Trait } from '@/types';
 import { boxScripts } from '@/test/scriptFixtures';
@@ -15,7 +16,7 @@ import { statCodeTurnOf, type FlatStatCodeTurn } from '@/test/statCodeTurnFixtur
 /** A stat as a playthrough carries it: bases seeded, no AI or code delta booked. */
 const stat = (over: Partial<PlayerStat>): PlayerStat => ({
   id: 'x', name: 'Stat', type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [],
-  baseMin: 0, baseMax: 100, baseRegen: 0, aiMaxDelta: 0, ...over,
+  baseMin: 0, baseMax: 100, baseRegen: 0, ...over,
 });
 
 const bram: Entity = { id: 'bram', name: 'Bram' };
@@ -184,5 +185,41 @@ describe('runStatCodeTurn writes to other stats', () => {
   it('runs hub writes in the before box too', async () => {
     const out = await run([hub('', { scripts: boxScripts({ before: 'stats.Health.value = 12;' }) }), health()], { timing: 'before' });
     expect(valueOf(out.stats, 'h')).toBe(12);
+  });
+});
+
+describe('a script stat write as an Instant Modifier', () => {
+  it('names the stat that owns the script as its source', async () => {
+    const out = await run([hub('stats.Health.value = 70; stats.Health.max = 90;'), health()]);
+    expect(out.statEvents).toEqual([
+      { kind: 'change', effectName: 'Hub', source: { kind: 'script', name: 'Hub' }, statName: 'Health', facet: 'max', amount: -10 },
+      { kind: 'change', effectName: 'Hub', source: { kind: 'script', name: 'Hub' }, statName: 'Health', facet: 'value', amount: 10 },
+    ]);
+    expect(effectLog({ events: out.statEvents ?? [], playerDiagnostics: [] })).toEqual(['Hub: Max Health -10', 'Hub: Health +10']);
+  });
+
+  it("gives a world-level script no source name, and keeps each script's change apart", async () => {
+    const out = await run([health()], {
+      worldScripts: [{ id: 'w1', timing: 'after', code: 'stats.Health.value += 5;' }, { id: 'w2', timing: 'after', code: 'stats.Health.value -= 2;' }],
+    });
+    expect(valueOf(out.stats, 'h')).toBe(63);
+    expect(effectLog({ events: out.statEvents ?? [], playerDiagnostics: [] })).toEqual(['Health +5', 'Health -2']);
+  });
+
+  it('logs the value a lowered cap clamps, under the script', async () => {
+    const out = await run([hub('stats.Health.max = 40;'), health()]);
+    expect(valueOf(out.stats, 'h')).toBe(40);
+    expect(effectLog({ events: out.statEvents ?? [], playerDiagnostics: [] })).toEqual(['Hub: Max Health -60', 'Hub: Health -20']);
+  });
+
+  it("keeps a hidden stat's change out of the player's log", async () => {
+    const out = await run([hub('stats.Health.value = 70; stats.Health.max = 90;'), health({ hidden: true })]);
+    expect(valueOf(out.stats, 'h')).toBe(70);
+    expect(effectLog({ events: out.statEvents ?? [], playerDiagnostics: [] })).toEqual([]);
+  });
+
+  it('makes no event when a script writes a stat to the value it holds', async () => {
+    const out = await run([hub('stats.Health.value = 60;'), health()]);
+    expect(out.statEvents).toBeUndefined();
   });
 });

@@ -28,7 +28,7 @@ const AS_MIRA = played({ source: 'world', entityId: 'mira' });
 
 const health: PlayerStat = {
   id: 'h', name: 'Health', type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [],
-  baseMin: 0, baseMax: 100, baseRegen: 0, aiMaxDelta: 0,
+  baseMin: 0, baseMax: 100, baseRegen: 0,
 };
 const state = (over: Partial<TraitRuntimeState> = {}): TraitRuntimeState =>
   ({ stats: [health], traits: [], disabledTraitIds: [], appliedValues: {}, ...over });

@@ -14,7 +14,7 @@ import { statCodeTurnOf, type FlatStatCodeTurn } from '@/test/statCodeTurnFixtur
 
 const stat = (over: Partial<PlayerStat>): PlayerStat => ({
   id: 'x', name: 'Stat', type: 'number', description: '', min: 0, max: 1e6, value: 0, regen: 0, descriptors: [],
-  baseMin: 0, baseMax: 1e6, baseRegen: 0, aiMaxDelta: 0, ...over,
+  baseMin: 0, baseMax: 1e6, baseRegen: 0, ...over,
 });
 const echo = () => stat({ id: 'echo', name: 'Echo' });
 const grit = (value: number) => stat({ id: 'grit', name: 'Grit', value });

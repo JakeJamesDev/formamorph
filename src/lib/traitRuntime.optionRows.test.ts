@@ -35,7 +35,7 @@ const worldOf = (options: TraitWorld['options'], optionValues?: WorldOptionValue
 });
 
 const playerStat = (s: Stat, over: Partial<PlayerStat> = {}): PlayerStat => ({
-  ...s, value: s.value ?? 0, baseMin: s.min, baseMax: s.max, baseRegen: s.regen ?? 0, aiMaxDelta: 0, ...over,
+  ...s, value: s.value ?? 0, baseMin: s.min, baseMax: s.max, baseRegen: s.regen ?? 0, ...over,
 });
 
 const stateOf = (stats: PlayerStat[], traits: Trait[] = []): TraitRuntimeState => ({ stats, traits, disabledTraitIds: [], appliedValues: {} });

@@ -133,19 +133,18 @@ export type OwnedTraitPicks = Record<string, string[]>;
 /** A stat during gameplay — a definition Stat whose live `value` is always a number.
  *
  *  `min`, `max` and `regen` are *effective* bounds, derived from the `base*` fields plus the active traits'
- *  contributions plus `aiMaxDelta` plus `codeDelta`. Everything outside the trait runtime — the panel, stat
+ *  contributions plus `modifierDelta` plus `codeDelta`. Everything outside the trait runtime — the panel, stat
  *  code, morph bindings — reads only the effective numbers; the rest is bookkeeping. All of it is optional so
  *  a save written before bounds were derived still loads, its bases reconstructed at load time. */
 export type PlayerStat = Omit<Stat, 'value'> & {
   value: number;
   /** The author's own floor, which no layer may dig below. */
   baseMin?: number;
+  /** The authored max with every Instant cap move, the AI's included, folded in. */
   baseMax?: number;
   baseRegen?: number;
-  /** How far the AI has moved this stat's maximum over the playthrough, kept apart from the trait
-   *  contributions so the maximum stays fully derived. */
-  aiMaxDelta?: number;
-  /** How far stat code has moved each bound, kept apart like `aiMaxDelta` so every layer stays derived. */
+  /** How far stat code has moved each bound. Kept apart from the bases, since a code bound is set outright and the
+   *  min's floor reads the authored base. */
   codeDelta?: CodeBoundDeltas;
   /** What the Modifier copies the holder holds add to each bound, recomputed on every Modifier change. */
   modifierDelta?: CodeBounds;

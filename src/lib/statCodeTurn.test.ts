@@ -12,7 +12,7 @@ import type { PlaceholderOwners } from './placeholderHomes';
 import { phValueId, phValues } from '@/test/placeholderValues';
 import { dayAndHour, daypart } from './gameClock';
 import { deriveEffectiveStats, setTraitEnabled } from './traitRuntime';
-import { applyAiMaxChanges } from './statChanges';
+import { applyStatResponse } from './statRequest';
 import { boxScripts } from '@/test/scriptFixtures';
 import { statCodeTurnOf, type FlatStatCodeTurn } from '@/test/statCodeTurnFixture';
 
@@ -241,7 +241,7 @@ describe('runStatCodeTurn timing', () => {
   afterEach(() => vi.restoreAllMocks());
 
   const seeded = (over: Partial<PlayerStat>): PlayerStat => stat({
-    id: 'a', min: 0, max: 100, regen: 0, baseMin: 0, baseMax: 100, baseRegen: 0, aiMaxDelta: 0, ...over,
+    id: 'a', min: 0, max: 100, regen: 0, baseMin: 0, baseMax: 100, baseRegen: 0, ...over,
   });
 
   it('runs the before box and leaves the after box alone', async () => {
@@ -777,7 +777,7 @@ describe('runStatCodeTurn bound writes', () => {
 
   /** A stat as a playthrough carries it: bases seeded, AI delta booked, bounds derived from them. */
   const seeded = (over: Partial<PlayerStat>): PlayerStat => stat({
-    id: 'a', min: 0, max: 100, regen: 0, baseMin: 0, baseMax: 100, baseRegen: 0, aiMaxDelta: 0, ...over,
+    id: 'a', min: 0, max: 100, regen: 0, baseMin: 0, baseMax: 100, baseRegen: 0, ...over,
   });
   const only = (out: { stats: readonly PlayerStat[] }) => out.stats[0];
   const raiseCap: Trait = { id: 't', name: 'Robust', modifiers: [{ id: 'r0', kind: 'stat', statId: 'a', facet: 'max', amount: 20 }] };
@@ -835,7 +835,9 @@ describe('runStatCodeTurn bound writes', () => {
 
   it('adds a later AI max change to the code-set max, and keeps it through the next derive', async () => {
     const ran = only(await runStatCodeTurn(turn({ stats: [seeded({ value: 10, scripts: boxScripts({ after: 'self.max = 20;' }) })] })));
-    const asked = applyAiMaxChanges([ran], { [ran.name.toLowerCase()]: 15 })[0];
+    const [asked] = applyStatResponse([ran], {
+      requestId: '', diagnostics: [], updates: [{ ownerId: null, id: ran.id, name: ran.name, value: 0, max: 15 }],
+    }, new Set([ran.id])).stats;
     expect(asked.max).toBe(35);
     expect(deriveEffectiveStats([asked], [])[0].max).toBe(35);
   });
@@ -895,7 +897,7 @@ describe('runStatCodeTurn bound writes', () => {
 
   it('keeps the code delta of a stat with empty code', async () => {
     const stats = [seeded({
-      value: 30, min: 20, max: 40, regen: 5, aiMaxDelta: 15, codeDelta: { min: 20, max: -75, regen: 5 }, scripts: boxScripts({ after: '  ' }),
+      value: 30, min: 20, max: 40, regen: 5, baseMax: 115, codeDelta: { min: 20, max: -75, regen: 5 }, scripts: boxScripts({ after: '  ' }),
     })];
     expect((await runStatCodeTurn(turn({ stats }))).stats).toBe(stats);
   });
@@ -927,7 +929,7 @@ describe('runStatCodeTurn traits', () => {
   afterEach(() => vi.restoreAllMocks());
 
   const seeded = (over: Partial<PlayerStat>): PlayerStat => stat({
-    min: 0, max: 100, regen: 0, baseMin: 0, baseMax: 100, baseRegen: 0, aiMaxDelta: 0, ...over,
+    min: 0, max: 100, regen: 0, baseMin: 0, baseMax: 100, baseRegen: 0, ...over,
   });
   const group: TraitGroup = { id: 'g', name: 'Origin', parentId: null, maxPicks: 1 };
   // Brave is acquired and on, Timid acquired and off, Cursed never acquired; Brave and Cursed share a group.
@@ -1085,7 +1087,7 @@ describe('runStatCodeTurn traits', () => {
   it('carries a switch onto the latest stats, re-derived under the traits now in force', async () => {
     const result = await run(['traits.Cursed.enabled = true;']);
     // An AI max ask landed on the latest Health while the run was in flight.
-    const latest = [seeded({ id: 'h', value: 60, max: 110, aiMaxDelta: 10 }), seeded({ id: 's0' })];
+    const latest = [seeded({ id: 'h', value: 60, max: 110, baseMax: 110 }), seeded({ id: 's0' })];
     expect(overlayStatCodeResult(latest, result, [brave])[0]).toMatchObject({ max: 160, value: 50 });
   });
 });
@@ -1167,13 +1169,13 @@ describe('runStatCodeTurn placeholder paths', () => {
 
 describe('overlayStatCodeResult', () => {
   const seeded = (over: Partial<PlayerStat>): PlayerStat => stat({
-    id: 'a', min: 0, max: 100, baseMin: 0, baseMax: 100, baseRegen: 0, aiMaxDelta: 0, ...over,
+    id: 'a', min: 0, max: 100, baseMin: 0, baseMax: 100, baseRegen: 0, ...over,
   });
 
-  it('carries a code delta onto the latest stat, re-derived from its own AI delta', async () => {
+  it('carries a code delta onto the latest stat, re-derived from its own bases', async () => {
     const result = await runStatCodeTurn(turn({ stats: [seeded({ value: 50, scripts: boxScripts({ after: 'self.min = 10;' }) })] }));
     // An AI max ask landed on the latest copy while the run was in flight.
-    const [latest] = overlayStatCodeResult([seeded({ value: 70, max: 120, aiMaxDelta: 20 })], result, []);
+    const [latest] = overlayStatCodeResult([seeded({ value: 70, max: 120, baseMax: 120 })], result, []);
     expect(latest).toMatchObject({ min: 10, max: 120, value: 70, codeDelta: { min: 10 } });
   });
 

@@ -1010,7 +1010,7 @@ export function migrateLegacySaveState(state: GameState): GameState {
     next.globalStats = autoBindLegacyBodyStats(next.globalStats) as unknown as PlayerStat[];
   }
   if (!Array.isArray(next.discoveredEntities)) next.discoveredEntities = [];
-  return migrateSnapshotTraitRows(migrateSnapshotScripts(next));
+  return migrateSnapshotAiMax(migrateSnapshotTraitRows(migrateSnapshotScripts(next)));
 }
 
 /** Drop a snapshot's own `fullMessageHistory` copy — the canonical history lives once at
@@ -1123,6 +1123,33 @@ function migrateSnapshotMorphBindings(state: GameState): GameState {
   return { ...state, globalStats, ...(entityStats ? { entityStats } : {}) };
 }
 
+/** A saved stat with the AI's cap moves kept apart from its base. */
+type PreInstantAiStat = PlayerStat & { aiMaxDelta?: number };
+
+/** `stats` with each AI cap move folded into the max's base, where an Instant write keeps it; the same array when
+ *  none carries one. */
+function foldAiMaxDelta(stats: PreInstantAiStat[]): PlayerStat[] {
+  if (!stats.some((stat) => 'aiMaxDelta' in stat)) return stats;
+  return stats.map((stat) => {
+    if (!('aiMaxDelta' in stat)) return stat;
+    const { aiMaxDelta = 0, ...rest } = stat;
+    return rest.baseMax === undefined ? rest : { ...rest, baseMax: rest.baseMax + aiMaxDelta };
+  });
+}
+
+/** A snapshot whose global and entity stats keep no AI cap move apart from the base. The same snapshot when none
+ *  does. Idempotent. */
+export function migrateSnapshotAiMax(state: GameState): GameState {
+  const globalStats = Array.isArray(state.globalStats) ? foldAiMaxDelta(state.globalStats) : state.globalStats;
+  let entityStats = state.entityStats;
+  for (const [id, stats] of Object.entries(state.entityStats ?? {})) {
+    const folded = foldAiMaxDelta(stats);
+    if (folded !== stats) entityStats = { ...entityStats, [id]: folded };
+  }
+  if (globalStats === state.globalStats && entityStats === state.entityStats) return state;
+  return { ...state, globalStats, ...(entityStats && { entityStats }) };
+}
+
 /** A snapshot that keeps its trait records in `appliedTraitValues`. */
 type PreModifierTraitSnapshot = GameState & { appliedTraitValues?: SavedAppliedValues };
 
@@ -1164,7 +1191,7 @@ export function migrateSave(input: SaveObject): SaveObject {
   // Canonical flat history: an already-hoisted top-level copy, else the current snapshot's own copy.
   const messageHistory = (save.messageHistory ?? migratedCurrent.fullMessageHistory ?? []).map(migrateMessageInstanceKeys);
   const normalizeSnapshot = (s: GameState) =>
-    migrateSnapshotTraitRows(migrateItemInstanceKeys(migrateSnapshotMorphBindings(migrateSnapshotScripts(migrateBodyMorphs(migrateDefaultAvatarId(migrateGlobalFields(s)))))));
+    migrateSnapshotAiMax(migrateSnapshotTraitRows(migrateItemInstanceKeys(migrateSnapshotMorphBindings(migrateSnapshotScripts(migrateBodyMorphs(migrateDefaultAvatarId(migrateGlobalFields(s))))))));
   const currentState = normalizeSnapshot(stripSnapshotHistory(migratedCurrent));
   const history = isLegacy
     ? appendCurrentToHistory(migratedHistory.map(stripSnapshotHistory), currentState)

@@ -13,7 +13,7 @@ import type { Currency, Entity, InventoryPassOp, Item, ItemInstance, ItemScriptT
 
 const tally = (id: string, name: string): PlayerStat => ({
   id, name, type: 'number', description: '', min: 0, max: 1e9, value: 0, regen: 0, descriptors: [],
-  baseMin: 0, baseMax: 1e9, baseRegen: 0, aiMaxDelta: 0,
+  baseMin: 0, baseMax: 1e9, baseRegen: 0,
 });
 const keeper: Entity = { id: 'e-keeper', name: 'Keeper', traits: [] };
 const wren: Entity = { id: 'e-wren', name: 'Wren', traits: [] };

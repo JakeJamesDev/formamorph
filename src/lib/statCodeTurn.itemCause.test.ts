@@ -14,7 +14,7 @@ import type { Entity, InventoryPassOp, Item, ItemInstance, ItemScriptTiming, Per
 
 const gold: PlayerStat = {
   id: 'gold', name: 'Gold', type: 'number', description: '', min: 0, max: 10000, value: 0, regen: 0, descriptors: [],
-  baseMin: 0, baseMax: 10000, baseRegen: 0, aiMaxDelta: 0,
+  baseMin: 0, baseMax: 10000, baseRegen: 0,
 };
 const keeper: Entity = { id: 'e-keeper', name: 'Keeper', traits: [] };
 const ash: Entity = { id: 'e-ash', name: 'Ash', persona: true, traits: [] };

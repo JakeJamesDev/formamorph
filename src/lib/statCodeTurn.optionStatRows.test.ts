@@ -12,7 +12,7 @@ import { statCodeTurnOf, type FlatStatCodeTurn } from '@/test/statCodeTurnFixtur
 const script = (code: string, timing: ScriptTiming): Script => ({ id: `${timing}:${code}`, timing, code });
 const gold = (over: Partial<PlayerStat> = {}): PlayerStat => ({
   id: 'gold', name: 'Gold', type: 'number', description: '', min: 0, max: 200, value: 150, regen: 3, descriptors: [],
-  baseMin: 0, baseMax: 100, baseRegen: 1, aiMaxDelta: 0, ...over,
+  baseMin: 0, baseMax: 100, baseRegen: 1, ...over,
 });
 
 const DIFF: ChoiceWorldOption = {

@@ -19,6 +19,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 - **🛠️ Developer tooling**
   - **Effects:**
     - **Effects now settle through one Modifier settle, the path items and traits will join.** Saves keep held Effects in one Modifier ledger (`modifiers`), and each stat carries one `modifierDelta` for min, max and regen.
+    - **AI stat changes, regen ticks and script stat writes now land through the Modifier settle as Instant writes.** Each names its source, and the log shows AI and script changes ("Narration: Health -5"). Saves fold `aiMaxDelta` into `baseMax`.
 
 ### Minor Changes
 

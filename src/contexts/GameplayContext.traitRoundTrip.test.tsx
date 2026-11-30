@@ -85,7 +85,7 @@ const commit = (g: Gameplay, next: TraitRuntimeState) => {
 const valueOf = (stats: PlayerStat[]) => stats.find((s) => s.id === 'vigor')!.value;
 /** A stat the load backfills: its start value, with its authored bounds as its bases. */
 const backfilled = (stat: Stat): PlayerStat => ({
-  ...stat, value: stat.value ?? 0, baseMin: stat.min, baseMax: stat.max, baseRegen: stat.regen ?? 0, aiMaxDelta: 0,
+  ...stat, value: stat.value ?? 0, baseMin: stat.min, baseMax: stat.max, baseRegen: stat.regen ?? 0,
 });
 
 describe('trait movement records across a save/load round trip', () => {

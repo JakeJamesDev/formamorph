@@ -20,7 +20,7 @@ export function backfillPlayerStats(stats: PlayerStat[], worldStats: Stat[]): Pl
   if (missing.length === 0) return stats;
   // The authored bounds are the bases, so the settle adds the traits in force once.
   const seeded = missing.map((s): PlayerStat => ({
-    ...s, value: statStartValue(s), baseMin: s.min, baseMax: s.max, baseRegen: s.regen ?? 0, aiMaxDelta: 0,
+    ...s, value: statStartValue(s), baseMin: s.min, baseMax: s.max, baseRegen: s.regen ?? 0,
   }));
   return [...stats, ...seeded];
 }

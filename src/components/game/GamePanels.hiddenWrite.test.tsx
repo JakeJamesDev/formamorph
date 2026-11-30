@@ -41,7 +41,7 @@ describe('RightPanel — a stat a script hides or shows', () => {
     };
     act(() => { view.gameplay().setGlobalStats([vigor, rage(false)]); });
     expect(screen.getByText('Rage')).toBeInTheDocument();
-    act(() => { view.gameplay().loadGameState(before, [], { keepLiveHistory: true, worldStats: [vigor, rage(false)] }); });
+    act(() => { view.gameplay().loadGameState(before, [], { keepLiveHistory: true }); });
     expect(view.gameplay().globalStats.find((s) => s.id === 'rage')?.hidden).toBe(true);
     expect(screen.queryByText('Rage')).not.toBeInTheDocument();
   });
