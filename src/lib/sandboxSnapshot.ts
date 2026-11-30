@@ -3,7 +3,7 @@
  * `snapshotOf`, then call `run` per Script unit and `switchesOf` per result. Owner entries, `self`, the cast, the
  * placeholders, the dictionaries, the places and the switched trait are assembled here and nowhere else.
  */
-import { heldEffectRows } from './effectSettle';
+import { heldEffectRows } from './modifierSettle';
 import type { Effect, Entity, Item, ItemInstance, ItemInstanceWhere, ItemScriptTiming, Placeholder, Stat, Trait } from '@/types';
 import {
   EMPTY_REPLY, executeStatCode, keyedEntities, type EntityTraitWrites, type KeyedEntities, type NarrationInput, type SandboxEntity, type SandboxPlace,

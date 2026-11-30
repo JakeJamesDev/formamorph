@@ -5,7 +5,7 @@ import type {
 import { MEDIA_MEMBER_KIND, MEDIA_NAME_MEMBERS, type MediaWrite } from './mediaOverrides';
 import { optionValue, snapNumber, valuedOptions } from './worldOptions';
 import type { SlotOwner } from './bodies';
-import type { EffectCodeWrite, HeldEffectRow } from './effectSettle';
+import type { EffectCodeWrite, HeldEffectRow } from './modifierSettle';
 import type { InventoryOp } from './inventory';
 import { itemArgsAt, type ItemEventArgs } from './triggerArgs';
 import { clamp } from './utils';

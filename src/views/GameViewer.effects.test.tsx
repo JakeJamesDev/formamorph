@@ -57,7 +57,7 @@ describe('an Effect applied from the Inventory tab', () => {
     await start();
     fireEvent.click(screen.getByRole('button', { name: 'Use Tonic' }));
     await waitFor(() => expect(nerve()).toBe(55));
-    expect(gameplay().effects.ash).toMatchObject([{ effectId: 'steady', values: { nerve: 5 } }]);
+    expect(gameplay().modifiers.ash).toMatchObject([{ origin: { effectId: 'steady' }, values: { nerve: 5 } }]);
     await waitFor(() => expect(isBrave()).toBe(true));
     const row = within(await waitFor(() => effectsList()!)).getByRole('listitem');
     expect(row.textContent).toContain('Steady');
@@ -74,7 +74,7 @@ describe('an Effect applied from the Inventory tab', () => {
     const tray = await screen.findByRole('region', { name: 'Since Last Turn' });
     fireEvent.click(within(tray).getByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(nerve()).toBe(50));
-    expect(gameplay().effects).toEqual({});
+    expect(gameplay().modifiers).toEqual({});
     expect(isBrave()).toBe(false);
     expect(effectsList()).toBeNull();
   });
@@ -101,8 +101,8 @@ describe('an Effect at the end of a turn', () => {
     fireEvent.change(screen.getByPlaceholderText(/Type your action/), { target: { value: 'I breathe.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(gameplay().logEntries.map((entry) => entry.text)).toContain('Steady started'));
-    expect(gameplay().effects.ash).toMatchObject([{ effectId: 'steady', values: { nerve: 5 } }]);
-    expect(gameplay().effects.ash[0].endsAt).toBeUndefined();
+    expect(gameplay().modifiers.ash).toMatchObject([{ origin: { effectId: 'steady' }, values: { nerve: 5 } }]);
+    expect(gameplay().modifiers.ash[0].endsAt).toBeUndefined();
     await waitFor(() => expect(nerve()).toBe(55));
     await waitFor(() => expect(isBrave()).toBe(true));
   });
@@ -126,7 +126,7 @@ describe('an Effect at the end of a turn', () => {
     await waitFor(() => expect(gameplay().logEntries.map((entry) => entry.text)).toContain('Steady ended'));
     expect(gameplay().gameTime).toBe(4);
     expect(nerve()).toBe(50);
-    expect(gameplay().effects).toEqual({});
+    expect(gameplay().modifiers).toEqual({});
     await waitFor(() => expect(isBrave()).toBe(false));
     expect(gameplay().logEntries.map((entry) => entry.text)).toEqual(expect.arrayContaining(['Steady ended', 'Steady: Nerve -5']));
   });
@@ -138,7 +138,7 @@ const sharp: Effect = { id: 'sharp', name: 'Sharp', description: '', duration: {
 const bo: Entity = { id: 'bo', name: 'Bo', locations: ['harbor'], stats: [stat('grit', 'Grit')] };
 /** In no location, so never in the scene. */
 const cy: Entity = { id: 'cy', name: 'Cy', locations: [], stats: [stat('grit', 'Grit')] };
-const copyOf = (effectId: string, values: Record<string, number> = {}) => ({ copyId: `c-${effectId}`, effectId, startedAt: 0, endsAt: 2, values });
+const copyOf = (effectId: string, values: Record<string, number> = {}) => ({ copyId: `c-${effectId}`, origin: { kind: 'effect' as const, effectId }, startedAt: 0, endsAt: 2, values });
 const logText = () => gameplay().logEntries.map((entry) => entry.text);
 const sendAction = (action: string) => {
   fireEvent.change(screen.getByPlaceholderText(/Type your action/), { target: { value: action } });
@@ -167,7 +167,7 @@ describe('a Hidden Effect in play', () => {
     fireEvent.click(use);
     await waitFor(() => expect(nerve()).toBe(55));
     await waitFor(() => expect(isBrave()).toBe(true));
-    expect(gameplay().effects.ash).toHaveLength(1);
+    expect(gameplay().modifiers.ash).toHaveLength(1);
     expect(effectsList()).toBeNull();
     expect(logText().filter((line) => line.includes('Whisper'))).toEqual([]);
     expect((await screen.findByRole('region', { name: 'Since Last Turn' })).innerHTML).not.toContain('Whisper');
@@ -196,7 +196,7 @@ describe('a Hidden Effect at the end of a turn', () => {
     await waitFor(() => expect(nerve()).toBe(55));
 
     sendAction('I sleep.');
-    await waitFor(() => expect(gameplay().effects).toEqual({}));
+    await waitFor(() => expect(gameplay().modifiers).toEqual({}));
     await waitFor(() => expect(gameplay().isWaitingForAI).toBe(false));
     expect(nerve()).toBe(50);
     expect(logText().filter((line) => line.includes('Whisper'))).toEqual([]);
@@ -208,7 +208,7 @@ describe('an entity\'s Effects', () => {
   const entityWorld = { entities: [ash, bo], effects: [steady, sharp, hex] };
   /** Bo holds one visible and one Hidden Effect, both ending long after the turn that met Bo. */
   const hold = () => act(() => {
-    gameplay().setEffects({ bo: [copyOf('sharp'), copyOf('hex')].map((copy) => ({ ...copy, endsAt: gameplay().gameTime + 2 })) });
+    gameplay().setModifiers({ bo: [copyOf('sharp'), copyOf('hex')].map((copy) => ({ ...copy, endsAt: gameplay().gameTime + 2 })) });
   });
   beforeEach(() => {
     localStorage.setItem('FORMAMORPH_endpointUrl', 'http://127.0.0.1:5190/v1/chat/completions');
@@ -248,7 +248,7 @@ describe('an entity\'s Effects', () => {
     await waitFor(() => expect(gameplay().entityStats.bo).toBeDefined());
     await meetBo();
     expect(screen.queryByRole('tab', { name: 'Inventory' })).toBeNull();
-    act(() => { gameplay().setEffects({ bo: [copyOf('hex')] }); });
+    act(() => { gameplay().setModifiers({ bo: [copyOf('hex')] }); });
     expect(screen.queryByRole('tab', { name: 'Inventory' })).toBeNull();
     hold();
     expect(await screen.findByRole('tab', { name: 'Inventory' })).toBeTruthy();
@@ -271,12 +271,12 @@ describe('an Effect on an entity out of the scene', () => {
     const grit = () => gameplay().entityStats.cy.find((s) => s.id === 'grit')?.value;
     act(() => {
       gameplay().setEntityStats((prev) => ({ ...prev, cy: prev.cy.map((s) => ({ ...s, value: 53 })) }));
-      gameplay().setEffects({ cy: [copyOf('sharp', { grit: 3 })] });
+      gameplay().setModifiers({ cy: [copyOf('sharp', { grit: 3 })] });
     });
 
     sendAction('I sleep.');
     await waitFor(() => expect(logText()).toContain('Sharp ended'));
-    expect(gameplay().effects).toEqual({});
+    expect(gameplay().modifiers).toEqual({});
     expect(grit()).toBe(50);
   });
 });
@@ -296,7 +296,7 @@ describe('the narrator and Effects', () => {
     await meetBo();
     act(() => {
       const ends = gameplay().gameTime + 2;
-      gameplay().setEffects({
+      gameplay().setModifiers({
         ash: [{ ...copyOf('steady'), endsAt: ends }],
         bo: [copyOf('hex'), copyOf('untold')].map((copy) => ({ ...copy, endsAt: ends })),
         cy: [{ ...copyOf('sharp'), endsAt: ends }],

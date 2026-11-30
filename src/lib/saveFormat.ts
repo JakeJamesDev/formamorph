@@ -59,9 +59,9 @@ export const SAVE_FORMATS: readonly SaveFormatEntry[] = [
     format: 15,
     release: '3.9.1',
     signals: [{
-      name: 'Effect ledger',
+      name: 'Modifier ledger',
       test: ({ save }) => [save.currentState, ...(Array.isArray(save.stateHistory) ? save.stateHistory : [])]
-        .some((state) => isRecord(state) && isRecord(state.effects) && Object.keys(state.effects).length > 0),
+        .some((state) => isRecord(state) && isRecord(state.modifiers) && Object.keys(state.modifiers).length > 0),
     }],
   },
 ];

@@ -7,8 +7,8 @@ import { GameDataProvider, useGameData } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
 import { getSaveRecord, putSaveRecord } from '@/components/modals/dbUtils';
 import { worldFixture } from '@/test/gamePanels';
-import { effectViews } from '@/lib/effectSettle';
-import type { Effect, EffectLedger, Entity, GameLocation, SaveRecord } from '@/types';
+import { effectViews } from '@/lib/modifierSettle';
+import type { Effect, ModifierLedger, Entity, GameLocation, SaveRecord } from '@/types';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 
@@ -45,14 +45,14 @@ const might: Effect = {
   id: 'might', name: 'Might', description: '', duration: { kind: 'time', hours: 2 },
   statRows: [{ id: 'r', statId: 'vigor', facet: 'value', amount: 2 }], traitRows: [],
 };
-const ledger: EffectLedger = {
+const ledger: ModifierLedger = {
   bram: [
-    { copyId: 'bram:might:9', effectId: 'might', startedAt: 9, endsAt: 11.5, values: { vigor: 2 } },
-    { copyId: 'bram:oath:1', effectId: 'oath', startedAt: 1, values: {} },
+    { copyId: 'bram:might:9', origin: { kind: 'effect' as const, effectId: 'might' }, startedAt: 9, endsAt: 11.5, values: { vigor: 2 } },
+    { copyId: 'bram:oath:1', origin: { kind: 'effect' as const, effectId: 'oath' }, startedAt: 1, values: {} },
   ],
 };
 
-const timeLeft = (live: () => Live) => effectViews(live().gameplay.effects, [might], ['bram'], live().gameplay.gameTime, (_h, id) => id)
+const timeLeft = (live: () => Live) => effectViews(live().gameplay.modifiers, [might], ['bram'], live().gameplay.gameTime, (_h, id) => id)
   .map((view) => view.hoursLeft);
 
 describe('Effect Copies in a save', () => {
@@ -61,7 +61,7 @@ describe('Effect Copies in a save', () => {
     await act(async () => { live().gameData.loadWorldData(worldFixture({ entities: [bram], locations: [cellar], effects: [might] })); });
     await act(async () => {
       live().gameplay.setGameTime(10);
-      live().gameplay.setEffects(ledger);
+      live().gameplay.setModifiers(ledger);
     });
     expect(timeLeft(live)).toEqual([1.5]);
     await act(async () => { await live().gameplay.saveGame('slot', 'World', 'w1', 'effects-out'); });
@@ -69,20 +69,20 @@ describe('Effect Copies in a save', () => {
     await putSaveRecord({ ...JSON.parse(file), id: 'effects-in' } as SaveRecord);
 
     await act(async () => {
-      live().gameplay.setEffects({});
+      live().gameplay.setModifiers({});
       live().gameplay.setGameTime(0);
     });
     await act(async () => { await live().gameplay.loadGame('effects-in', [cellar], [], [bram]); });
-    expect(live().gameplay.effects).toEqual(ledger);
+    expect(live().gameplay.modifiers).toEqual(ledger);
     expect(timeLeft(live)).toEqual([1.5]);
   });
 
   it("go back to the turn's own when a snapshot is restored, as an undo does", async () => {
     const live = mount();
-    await act(async () => { live().gameplay.setEffects(ledger); });
+    await act(async () => { live().gameplay.setModifiers(ledger); });
     const before = live().gameplay.saveCurrentGameState();
-    await act(async () => { live().gameplay.setEffects({ bram: [...ledger.bram, { copyId: 'new', effectId: 'might', startedAt: 10, endsAt: 12, values: {} }] }); });
+    await act(async () => { live().gameplay.setModifiers({ bram: [...ledger.bram, { copyId: 'new', origin: { kind: 'effect' as const, effectId: 'might' }, startedAt: 10, endsAt: 12, values: {} }] }); });
     await act(async () => { live().gameplay.loadGameState(before, [cellar], { keepLiveHistory: true }); });
-    expect(live().gameplay.effects).toEqual(ledger);
+    expect(live().gameplay.modifiers).toEqual(ledger);
   });
 });

@@ -242,7 +242,7 @@ function boundsUnderCode(stat: PlayerStat, active: readonly Trait[]): Required<C
   const base = bases(stat);
   const contrib = traitContributions(stat.id, active);
   const item = stat.itemDelta;
-  const effect = stat.effectDelta;
+  const effect = stat.modifierDelta;
   return {
     min: base.min + contrib.min + (item?.min ?? 0) + (effect?.min ?? 0),
     max: base.max + contrib.max + (stat.aiMaxDelta ?? 0) + (item?.max ?? 0) + (effect?.max ?? 0),

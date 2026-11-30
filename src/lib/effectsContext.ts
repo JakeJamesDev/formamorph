@@ -1,12 +1,12 @@
 import type { ContextFormat } from './statContext';
 import { NONE_PLACEHOLDER } from './promptFallbacks';
 import { xmlEscape } from './utils';
-import type { Effect, EffectCopy, EffectLedger } from '@/types';
+import type { Effect, ModifierCopy, ModifierLedger } from '@/types';
 
 /** What the Effects block reads: the authored Effects, the ledger, and whom the narrator is told about. */
 export interface EffectsScene {
   effects: readonly Effect[];
-  ledger: EffectLedger | undefined;
+  ledger: ModifierLedger | undefined;
   /** The player's label and the ledger holders the player's Effects sit under. */
   player: { name: string; holderIds: readonly string[] };
   /** The In Scene entities the player doesn't play, in roster order. */
@@ -14,7 +14,7 @@ export interface EffectsScene {
 }
 
 /** A copy the player sees only under its item's hidden or unidentified face (R15). */
-const facedUnknown = (copy: EffectCopy): boolean => copy.hidden === true || copy.unidentified === true;
+const facedUnknown = (copy: ModifierCopy): boolean => copy.hidden === true || copy.unidentified === true;
 
 /** Whether the player can't see this Effect, so the narrator hints at it rather than names it. */
 const unknownToPlayer = ({ effect, faceUnknown }: HeldEffect): boolean => effect.hidden === true || faceUnknown;
@@ -33,9 +33,9 @@ interface HeldEffect {
 function heldEffects(scene: EffectsScene, holderIds: readonly string[]): HeldEffect[] {
   const byId = new Map(scene.effects.map((effect) => [effect.id, effect]));
   const held = new Map<string, HeldEffect>();
-  const copies: EffectCopy[] = holderIds.flatMap((id) => scene.ledger?.[id] ?? []);
+  const copies: ModifierCopy[] = holderIds.flatMap((id) => scene.ledger?.[id] ?? []);
   for (const copy of copies) {
-    const effect = byId.get(copy.effectId);
+    const effect = byId.get(copy.origin.effectId);
     if (!effect || effect.tellNarrator === false || !effect.name.trim()) continue;
     const ends = copy.endsAt ?? Infinity;
     const seen = held.get(effect.id);

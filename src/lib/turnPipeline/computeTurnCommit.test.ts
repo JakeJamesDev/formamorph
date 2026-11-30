@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { planTurn } from './planTurn';
-import { commitEntityMoves, computeTurnCommit, withCodeLines, withCodeWrites } from './computeTurnCommit';
+import { commitEntityMoves, computeTurnCommit, turnEffectsAt, withCodeLines, withCodeWrites } from './computeTurnCommit';
 import {
   entityMoveSubjects, followersOf, moveWithPlayer, runtimePositions, withRuntimePositions, type FollowerState,
 } from '@/lib/entityFollowing';
@@ -15,7 +15,7 @@ import type { TurnPassOutcome, TurnResult, TurnRun } from './turnRunner';
 import { CLOCK_TEXT_FORMAT, FLAT_HOURS_PER_TURN, storyMinute, type WorldCalendar } from '@/lib/gameClock';
 import { SchemaRefused, withTextFallback } from '@/lib/aiRequest/responseSchema';
 import type { TurnCommitContext, TurnEffects } from './computeTurnCommit';
-import { effectLog } from '@/lib/effectSettle';
+import { effectLog, settleModifiers } from '@/lib/modifierSettle';
 import { seedStatBases } from '@/lib/traitRuntime';
 import type { WorldWrites } from '@/lib/statCodeExecutor';
 import { parseTurnContent, serializeTurnContent } from '@/lib/turnDigest';
@@ -1268,7 +1268,7 @@ describe('computeTurnCommit — Effects', () => {
   // Blessed started at hour 9 and ends at 11, an hour into the turn; Strength stands at 7 with its +2.
   const effects = (endsAt = 11): TurnEffects => ({
     authored: [blessed],
-    ledger: { hero: [{ copyId: 'c1', effectId: 'blessed', startedAt: endsAt - 2, endsAt, values: { strength: 2 } }] },
+    ledger: { hero: [{ copyId: 'c1', origin: { kind: 'effect' as const, effectId: 'blessed' }, startedAt: endsAt - 2, endsAt, values: { strength: 2 } }] },
     entityStats: { hero: seedStatBases([{ id: 'strength', name: 'Strength', value: 7, min: 0, max: 10 } as PlayerStat]) },
     traitsOf: () => [],
   });
@@ -1296,6 +1296,19 @@ describe('computeTurnCommit — Effects', () => {
     expect(commit?.effects?.ended).toEqual([]);
   });
 
+  it('lands the Modifier settle at the turn\'s end, in the live turn and through the re-roll\'s shared step', () => {
+    const { plan, result } = rest();
+    const held = effects();
+    const commit = computeTurnCommit({ result, plan, context: context({ gameTime: 10, effects: held }) })!;
+    const settled = settleModifiers(
+      { ledger: held.ledger, entityStats: held.entityStats, now: commit.clock.elapsedHours!, expire: true }, { effects: held.authored }, held.traitsOf,
+    );
+    expect(settled.ended.map((ended) => ended.copyId)).toEqual(['c1']);
+    expect(settled.entityStats.hero[0].value).toBe(5);
+    expect(commit.effects).toEqual(settled);
+    expect(turnEffectsAt(held, commit.clock.elapsedHours!).expiry).toEqual(settled);
+  });
+
   it('reads no Effects when the turn holds none', () => {
     const { plan, result } = rest();
     expect(computeTurnCommit({ result, plan, context: context() })?.effects).toBeNull();
@@ -1307,7 +1320,7 @@ describe('computeTurnCommit — Effects', () => {
     const poison: Effect = { ...blessed, id: 'poison', name: 'Poison', duration: { kind: 'permanent' }, statRows: [], scripts: tick() };
     const bleed: Effect = { ...blessed, id: 'bleed', name: 'Bleed', stackMode: 'stack', statRows: [], scripts: tick() };
     const copy = (copyId: string, effectId: string, startedAt: number, endsAt?: number) =>
-      ({ copyId, effectId, startedAt, ...(endsAt !== undefined && { endsAt }), values: {} });
+      ({ copyId, origin: { kind: 'effect' as const, effectId }, startedAt, ...(endsAt !== undefined && { endsAt }), values: {} });
     // As the turn began (after its Before the AI scripts): a Poison, three Bleeds, one ending mid-turn, and a Blessed with no script.
     const held = (): TurnEffects => ({
       ...effects(),

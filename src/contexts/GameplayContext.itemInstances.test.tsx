@@ -7,7 +7,7 @@ import { GameDataProvider, useGameData } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
 import { getSaveRecord, putSaveRecord } from '@/components/modals/dbUtils';
 import { worldFixture } from '@/test/gamePanels';
-import type { Effect, EffectLedger, Entity, GameLocation, Item, ItemInstance, Placement, SaveRecord } from '@/types';
+import type { Effect, ModifierLedger, Entity, GameLocation, Item, ItemInstance, Placement, SaveRecord } from '@/types';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 
@@ -99,22 +99,22 @@ describe('Item Instances in a save', () => {
   it("bring back the turn's Effect Copies and runtime items when a re-roll restores its snapshot", async () => {
     const live = mount();
     await loadWorld(live);
-    const copies: EffectLedger = { bram: [{ copyId: 'c', effectId: 'lamp-effect-2h', startedAt: 10, endsAt: 12, values: { vigor: 2 }, itemId: 'lamp' }] };
+    const copies: ModifierLedger = { bram: [{ copyId: 'c', origin: { kind: 'effect' as const, effectId: 'lamp-effect-2h' }, startedAt: 10, endsAt: 12, values: { vigor: 2 }, itemId: 'lamp' }] };
     const key = { id: 'r1', name: 'Rusty Key' };
     await act(async () => {
       live().gameplay.setItemInstances(held);
-      live().gameplay.setEffects(copies);
+      live().gameplay.setModifiers(copies);
       live().gameplay.setRuntimeItems([key]);
     });
     const turnStart = live().gameplay.saveCurrentGameState();
     // The turn consumed the lamp's use, made another runtime item and ended the copy.
     await act(async () => {
       live().gameplay.setItemInstances([instance('later')]);
-      live().gameplay.setEffects({});
+      live().gameplay.setModifiers({});
       live().gameplay.setRuntimeItems([key, { id: 'r2', name: 'Moonleaf' }]);
     });
     await act(async () => { live().gameplay.loadGameState(turnStart, [cellar], { keepLiveHistory: true }); });
-    expect(live().gameplay.effects).toEqual(copies);
+    expect(live().gameplay.modifiers).toEqual(copies);
     expect(live().gameplay.runtimeItems).toEqual([key]);
     expect(live().gameplay.itemInstances).toEqual(held);
   });
@@ -222,9 +222,9 @@ describe('Item Instances in a save', () => {
     await act(async () => {
       await live().gameplay.loadGame('persona-timed', [cellar], [], [bram], undefined, [lamp, tonic], () => () => [], [], () => true, [haste]);
     });
-    const kept = { 'l-wren': [{ copyId: 'l-wren:tonic-effect-2h:12', effectId: 'tonic-effect-2h', startedAt: 12, endsAt: 14, values: {}, itemId: 'tonic' }] };
-    expect(live().gameplay.effects).toEqual(kept);
-    expect(live().gameplay.gameStates[0].effects).toEqual(kept);
+    const kept = { 'l-wren': [{ copyId: 'l-wren:tonic-effect-2h:12', origin: { kind: 'effect' as const, effectId: 'tonic-effect-2h' }, startedAt: 12, endsAt: 14, values: {}, itemId: 'tonic' }] };
+    expect(live().gameplay.modifiers).toEqual(kept);
+    expect(live().gameplay.gameStates[0].modifiers).toEqual(kept);
     expect(live().gameplay.itemEffects.timed).toBeUndefined();
     const lines = live().gameplay.logEntries.map((e) => e.text).filter((t) => t.startsWith('Removed'));
     expect(lines).toEqual(['Removed 1 item whose item, owner or location no longer exists']);

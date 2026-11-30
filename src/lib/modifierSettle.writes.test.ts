@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { seedStatBases } from '@/lib/traitRuntime';
-import { effectLog, effectsById, heldEffectRows, settleEffects, type EffectSettleState, type EffectWrite } from './effectSettle';
+import { effectLog, effectsById, heldEffectRows, settleModifiers, type ModifierSettleState, type EffectWrite } from './modifierSettle';
 import type { Effect, EffectStatRow, EntityStatValues, PlayerStat } from '@/types';
 
 const stat = (id: string, value: number): PlayerStat =>
@@ -20,20 +20,20 @@ const stats: EntityStatValues = {
   guard: seedStatBases([stat('health', 10), stat('strength', 5)]),
 };
 
-const settle = (state: Partial<EffectSettleState>) => settleEffects({ ledger: undefined, entityStats: stats, now: 0, ...state }, world, () => []);
+const settle = (state: Partial<ModifierSettleState>) => settleModifiers({ ledger: undefined, entityStats: stats, now: 0, ...state }, world, () => []);
 const applyAll = (holderId: string) => settle({ writes: [poison, venom, blessed].map((e): EffectWrite => ({ kind: 'apply', holderId, effectId: e.id })) });
 
-describe('settleEffects script writes', () => {
+describe('settleModifiers script writes', () => {
   it.each(['hero', 'guard'])('applies each Effect a write names on %s', (holder) => {
     const done = applyAll(holder);
-    expect(done.ledger[holder].map((copy) => copy.effectId)).toEqual(['poison', 'venom', 'blessed']);
+    expect(done.ledger[holder].map((copy) => copy.origin.effectId)).toEqual(['poison', 'venom', 'blessed']);
     expect(health(holder, done.entityStats)).toBe(5);
   });
 
   it.each(['hero', 'guard'])('removes one Effect by its id on %s, reversing only its value', (holder) => {
     const held = applyAll(holder);
     const done = settle({ ledger: held.ledger, entityStats: held.entityStats, writes: [{ kind: 'remove', holderId: holder, effectId: 'poison' }] });
-    expect(done.ledger[holder].map((copy) => copy.effectId)).toEqual(['venom', 'blessed']);
+    expect(done.ledger[holder].map((copy) => copy.origin.effectId)).toEqual(['venom', 'blessed']);
     expect(health(holder, done.entityStats)).toBe(8);
     expect(effectLog(done)).toEqual(['Poison ended', 'Poison: Health +3']);
   });
@@ -41,7 +41,7 @@ describe('settleEffects script writes', () => {
   it.each(['hero', 'guard'])('removes every Effect with a tag on %s, in any letter case, and no other', (holder) => {
     const held = applyAll(holder);
     const done = settle({ ledger: held.ledger, entityStats: held.entityStats, writes: [{ kind: 'removeTag', holderId: holder, tag: ' POISON ' }] });
-    expect(done.ledger[holder].map((copy) => copy.effectId)).toEqual(['blessed']);
+    expect(done.ledger[holder].map((copy) => copy.origin.effectId)).toEqual(['blessed']);
     expect(health(holder, done.entityStats)).toBe(10);
     expect(done.ended.map((end) => end.effectId)).toEqual(['poison', 'venom']);
   });
@@ -62,7 +62,7 @@ describe('settleEffects script writes', () => {
   it('follows the stack mode and expires a script-applied copy as an item-applied one', () => {
     const first = settle({ writes: [{ kind: 'apply', holderId: 'hero', effectId: 'poison', duration: { kind: 'time', hours: 1 } }] });
     const again = settle({ ledger: first.ledger, entityStats: first.entityStats, now: 0.5, writes: [{ kind: 'apply', holderId: 'hero', effectId: 'poison' }] });
-    expect(again.ledger.hero).toEqual([expect.objectContaining({ effectId: 'poison', endsAt: 2.5 })]);
+    expect(again.ledger.hero).toEqual([expect.objectContaining({ origin: { kind: 'effect', effectId: 'poison' }, endsAt: 2.5 })]);
     expect(health('hero', again.entityStats)).toBe(7);
     const ended = settle({ ledger: again.ledger, entityStats: again.entityStats, now: 2.5, expire: true });
     expect(ended.ledger).toEqual({});

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { migrateWorld } from './version';
 import { convertTimedRows } from './effectMigration';
 import { durationText, migratedEffectId } from './timedRowMigration';
-import { effectLog, settleEffects } from './effectSettle';
+import { effectLog, settleModifiers } from './modifierSettle';
 import { deriveEffectiveStats, type TraitWorld } from './traitRuntime';
 import { settleInventory } from './inventory';
 import { activeOwnedTraitIds } from './ownedTraitsInPlay';
@@ -112,8 +112,8 @@ describe('convertTimedRows', () => {
   const converted = convertTimedRows(saved(), authored, (id) => id !== 'gone');
 
   it('turns the running rows into one Effect Copy with the same end time, deltas and face, and empties `timed`', () => {
-    expect(converted.state.effects).toEqual({
-      hero: [{ copyId: `hero:${POTION}:2`, effectId: POTION, startedAt: 2, endsAt: 3, values: { health: 4 }, itemId: 'potion', hidden: true }],
+    expect(converted.state.modifiers).toEqual({
+      hero: [{ copyId: `hero:${POTION}:2`, origin: { kind: 'effect' as const, effectId: POTION }, startedAt: 2, endsAt: 3, values: { health: 4 }, itemId: 'potion', hidden: true }],
     });
     expect(converted.state.itemEffects).toEqual({});
     expect(converted.dropped).toEqual(['gone:potion:p2']);
@@ -122,16 +122,16 @@ describe('convertTimedRows', () => {
   it('moves the bound from the item delta to the Effect delta, so the bounds in force are unchanged', () => {
     const [stat] = converted.state.entityStats!.hero;
     expect(stat.itemDelta).toBeUndefined();
-    expect(stat.effectDelta).toEqual({ max: 5 });
+    expect(stat.modifierDelta).toEqual({ max: 5 });
     expect(deriveEffectiveStats([stat], [])[0]).toMatchObject({ value: 13, max: 15 });
   });
 
   it('a turn later, puts the stat where 3.9.0 would have: damage kept, only the potion\'s own 4 given back', () => {
     // 3.9.0, from the same save: 6 damage took Health to 7, and the hour-3 expiry left Health 3 and Max Health 10.
     const hurt = { hero: converted.state.entityStats!.hero.map((s) => ({ ...s, value: s.value - 6 })) };
-    const early = settleEffects({ ledger: converted.state.effects, entityStats: hurt, now: 2.5, expire: true }, authored, () => []);
+    const early = settleModifiers({ ledger: converted.state.modifiers, entityStats: hurt, now: 2.5, expire: true }, authored, () => []);
     expect(early.ended).toEqual([]);
-    const ended = settleEffects({ ledger: converted.state.effects, entityStats: hurt, now: 3, expire: true }, authored, () => []);
+    const ended = settleModifiers({ ledger: converted.state.modifiers, entityStats: hurt, now: 3, expire: true }, authored, () => []);
     expect(ended.entityStats.hero[0]).toMatchObject({ value: 3, max: 10 });
     expect(ended.ledger).toEqual({});
     expect(effectLog(ended)).toEqual(['An item ended', 'An item: Health -4', 'An item: Max Health -5']);
@@ -167,8 +167,8 @@ describe('convertTimedRows for a player whose stat owner and tree owner differ',
   const converted = convertTimedRows(splitSave(), authored);
 
   it('makes one copy on the stat owner, with the latest end time and the merged deltas', () => {
-    expect(converted.state.effects).toEqual({
-      body: [{ copyId: `body:${POTION}:2.5`, effectId: POTION, startedAt: 2.5, endsAt: 3.5, values: { health: 4 }, itemId: 'potion' }],
+    expect(converted.state.modifiers).toEqual({
+      body: [{ copyId: `body:${POTION}:2.5`, origin: { kind: 'effect' as const, effectId: POTION }, startedAt: 2.5, endsAt: 3.5, values: { health: 4 }, itemId: 'potion' }],
     });
   });
 
@@ -181,11 +181,11 @@ describe('convertTimedRows for a player whose stat owner and tree owner differ',
     const settleWorld = { items: world.items!, effects: world.effects!, traits, entities };
     const state = converted.state;
     const runtime = { stats: [], traits: [], disabledTraitIds: [], appliedValues: {}, entityStats: state.entityStats, ownedTraits: state.ownedTraits };
-    const running = settleInventory({ instances: [], traits: runtime, ledger: state.itemEffects, effects: state.effects, now: 3 }, settleWorld);
+    const running = settleInventory({ instances: [], traits: runtime, ledger: state.itemEffects, modifiers: state.modifiers, now: 3 }, settleWorld);
     expect(activeOwnedTraitIds(running.traits.ownedTraits ?? {})).toMatchObject({ me: ['hasted'], body: [] });
-    const ended = settleEffects({ ledger: running.effects, entityStats: running.traits.entityStats!, now: 3.5, expire: true }, authored, () => []);
+    const ended = settleModifiers({ ledger: running.modifiers, entityStats: running.traits.entityStats!, now: 3.5, expire: true }, authored, () => []);
     expect(ended.ledger).toEqual({});
-    const after = settleInventory({ instances: [], traits: { ...running.traits, entityStats: ended.entityStats }, ledger: running.ledger, effects: ended.ledger, now: 3.5 }, settleWorld);
+    const after = settleInventory({ instances: [], traits: { ...running.traits, entityStats: ended.entityStats }, ledger: running.ledger, modifiers: ended.ledger, now: 3.5 }, settleWorld);
     expect(activeOwnedTraitIds(after.traits.ownedTraits ?? {}).me ?? []).toEqual([]);
     expect(after.traits.entityStats!.body[0]).toMatchObject({ value: 9, max: 10 });
   });

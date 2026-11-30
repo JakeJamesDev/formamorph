@@ -149,8 +149,8 @@ export type PlayerStat = Omit<Stat, 'value'> & {
   codeDelta?: CodeBoundDeltas;
   /** What the item effects in force add to each bound, recomputed from the Item Instances on every change. */
   itemDelta?: CodeBounds;
-  /** What the Effect Copies the holder holds add to each bound, recomputed on every Effect change. */
-  effectDelta?: CodeBounds;
+  /** What the Modifier copies the holder holds add to each bound, recomputed on every Modifier change. */
+  modifierDelta?: CodeBounds;
 };
 
 /** A global stat as an older save stores it, with each code-set bound as an absolute number in `codeBounds`. */
@@ -415,10 +415,13 @@ export interface ItemEffectLedger {
   timed?: Record<string, TimedItemEffect>;
 }
 
-/** One Effect held by one holder, from its start until its end. */
-export interface EffectCopy {
+/** What made a Modifier copy: a named Effect's application (an Effect Copy). */
+export type ModifierOrigin = { kind: 'effect'; effectId: string };
+
+/** One timed or Permanent Modifier copy held by one holder, from its start until its end. */
+export interface ModifierCopy {
   copyId: string;
-  effectId: string;
+  origin: ModifierOrigin;
   /** The `gameTime` it started at. */
   startedAt: number;
   /** The `gameTime` it ends at. Absent = Permanent. */
@@ -433,8 +436,8 @@ export interface EffectCopy {
   unidentified?: boolean;
 }
 
-/** Holder id → the Effect Copies it holds. A holder is a stat owner, as the item ledger keys them. */
-export type EffectLedger = Record<string, EffectCopy[]>;
+/** Holder id → the Modifier copies it holds. A holder is a stat owner, as the item ledger keys them. */
+export type ModifierLedger = Record<string, ModifierCopy[]>;
 
 /** One active trait with a Body pick: global (`ownerId` null) or an entity owner's. */
 export interface BodyTraitOn {
@@ -538,8 +541,8 @@ export interface GameState {
   runtimeItems?: RuntimeItem[];
   /** What item effects have applied. Absent ⇒ none. */
   itemEffects?: ItemEffectLedger;
-  /** The Effect Copies each holder holds. Absent ⇒ none. */
-  effects?: EffectLedger;
+  /** The Modifier copies each holder holds. Absent ⇒ none. */
+  modifiers?: ModifierLedger;
   /** Body state beyond the authored picks. Absent ⇒ none. */
   bodies?: BodyRuntime;
   /** Absent ⇒ none. */

@@ -30,7 +30,7 @@ import {
 } from '@/lib/sandboxSnapshot';
 import type { MediaList, ScriptTiming, Stat, Trait, World } from '@/types';
 import { isLayerWrite, type MediaWrite } from '@/lib/mediaOverrides';
-import type { EffectCodeWrite } from '@/lib/effectSettle';
+import type { EffectCodeWrite } from '@/lib/modifierSettle';
 import { drawnOpeningSourcesOf, withDrawnOpening, type OpeningKey } from '@/lib/drawnOpening';
 
 /** Test Code names each bound a run wrote with its Details field label. */

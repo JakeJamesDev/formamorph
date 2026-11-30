@@ -17,9 +17,9 @@ import {
 } from '@/lib/traitRuntime';
 import type { RowState } from '@/lib/traitGates';
 import { ruleText } from '@/lib/traitGateLine';
-import { effectLog, effectTraitHolds, settleEffects, type EffectApplication, type EffectCodeWrite, type EffectWrite } from '@/lib/effectSettle';
+import { effectLog, effectTraitHolds, settleModifiers, type EffectApplication, type EffectCodeWrite, type EffectWrite } from '@/lib/modifierSettle';
 import type {
-  Body, BodyRuntime, BodyTraitOn, Effect, EffectLedger, EntityStatValues, Item, ItemInstance, ItemEffectLedger, PersonaRef, Slot, Trait,
+  Body, BodyRuntime, BodyTraitOn, Effect, ModifierLedger, EntityStatValues, Item, ItemInstance, ItemEffectLedger, PersonaRef, Slot, Trait,
 } from '@/types';
 import { itemEffectLog, settleItemEffects, statOwnerOf, type ItemUse } from './effects';
 import type { ItemScriptEvent } from './index';
@@ -34,8 +34,8 @@ export interface InventorySettleState {
   previous?: readonly ItemInstance[];
   traits: TraitRuntimeState;
   ledger: ItemEffectLedger | undefined;
-  /** The Effect Copies held before the change. Absent ⇒ none. */
-  effects?: EffectLedger;
+  /** The Modifier copies held before the change. Absent ⇒ none. */
+  modifiers?: ModifierLedger;
   /** The uses this settle starts, from the validator's result. */
   itemUses?: readonly ItemUse[];
   /** The script Effect writes this settle lands, in call order, after the uses' Effects. */
@@ -78,7 +78,7 @@ export interface InventorySettleResult {
   instances: readonly ItemInstance[];
   traits: TraitRuntimeState;
   ledger: ItemEffectLedger;
-  effects: EffectLedger;
+  modifiers: ModifierLedger;
   log: string[];
   /** The traits a gate cascade turned off, and their names as the banner reads them. */
   cascade: Trait[];
@@ -97,7 +97,7 @@ export interface InventorySettleResult {
 interface Pass {
   traits: TraitRuntimeState;
   ledger: ItemEffectLedger;
-  effects: EffectLedger;
+  modifiers: ModifierLedger;
   log: string[];
   cascade: Trait[];
   cascadeNames: string[];
@@ -115,11 +115,11 @@ function reader(world: InventorySettleWorld) {
   // A grant that leaves takes its item along, so its switch-off names the item it last read.
   const lastSources = new Map<string, SourceSighting & { item: Item }>();
   const grantsOf = (
-    effectInstances: readonly ItemInstance[], tw: TraitWorld, ledger?: ItemEffectLedger, itemUses?: readonly ItemUse[], effects?: EffectLedger,
+    effectInstances: readonly ItemInstance[], tw: TraitWorld, ledger?: ItemEffectLedger, itemUses?: readonly ItemUse[], modifiers?: ModifierLedger,
   ) =>
     wantedGrants(
       effectInstances, { items, owners: tw.owners ?? [], persona, entities: world.entities }, ledger?.firstObtainTraits,
-      itemUses, effectTraitHolds(effects, world.effects),
+      itemUses, effectTraitHolds(modifiers, world.effects),
     );
   const remember = (instances: readonly ItemInstance[], ledger: ItemEffectLedger | undefined) => {
     for (const [key, source] of grantsOf(instances, traitWorld(instances), ledger).sources) lastSources.set(key, source);
@@ -159,13 +159,13 @@ function reader(world: InventorySettleWorld) {
     // This settle's uses apply their Effects first, so the grants and the item bounds read the copies they start.
     const applications = itemUses ? applicationsOf(itemUses, state.traits.entityStats ?? {}) : [];
     const writes = codeWrites ? writesOf(codeWrites, state.traits.entityStats ?? {}) : [];
-    const applied = applications.length || writes.length ? settleEffects(
-      { ledger: state.effects, entityStats: state.traits.entityStats ?? {}, now: state.now ?? 0, applications, writes },
+    const applied = applications.length || writes.length ? settleModifiers(
+      { ledger: state.modifiers, entityStats: state.traits.entityStats ?? {}, now: state.now ?? 0, applications, writes },
       { effects: world.effects, items: world.items }, (id) => entityStatTraitsInForce(state.traits.ownedTraits, tw, id),
     ) : null;
-    const effects = applied?.ledger ?? state.effects ?? {};
+    const modifiers = applied?.ledger ?? state.modifiers ?? {};
     const traitsIn = applied ? { ...state.traits, entityStats: applied.entityStats } : state.traits;
-    const grants = grantsOf(effectInstances, tw, state.ledger, itemUses, effects);
+    const grants = grantsOf(effectInstances, tw, state.ledger, itemUses, modifiers);
     const granted = setGrantedTraits(traitsIn, grants.held, tw);
     const log: string[] = [];
     for (const { ownerId, trait, on } of granted.switched) {
@@ -187,7 +187,7 @@ function reader(world: InventorySettleWorld) {
     return {
       traits: settled.state,
       ledger: { ...itemEffects.ledger, ...forGood },
-      effects,
+      modifiers,
       log: [...(applied ? effectLog(applied, resolve) : []), ...log, ...itemEffectLog(itemEffects, resolve), ...grants.diagnostics, ...settled.log],
       cascade: settled.cascade,
       cascadeNames: settled.cascadeNames,
@@ -306,7 +306,7 @@ export function settleInventory(state: InventorySettleState, world: InventorySet
     ...(Object.keys(baseAfter).length ? { base: baseAfter } : {}),
   };
   return {
-    instances, traits: current.traits, ledger: current.ledger ?? {}, effects: current.effects ?? {}, log, cascade, cascadeNames, events,
+    instances, traits: current.traits, ledger: current.ledger ?? {}, modifiers: current.modifiers ?? {}, log, cascade, cascadeNames, events,
     bodies, bodyLog, bodyUnequipped: offByBody.length, offByBody,
   };
 }
@@ -355,10 +355,10 @@ export function equipRequirement(state: Omit<InventorySettleState, 'instances'>,
 
 /**
  * Item grants, item effects, trait gates and equip requirements settled together over `state` (Q48, Q123).
- * The same state, and no `items`, when nothing moves. It applies no Effect, so `held.effects` only holds their traits.
+ * The same state, and no `items`, when nothing moves. It applies no Effect, so `held.modifiers` only holds their traits.
  */
 export function settleTraitsWithItems(
-  state: TraitRuntimeState, held: Pick<InventorySettleState, 'instances' | 'ledger' | 'now' | 'bodies' | 'effects'>, world: InventorySettleWorld,
+  state: TraitRuntimeState, held: Pick<InventorySettleState, 'instances' | 'ledger' | 'now' | 'bodies' | 'modifiers'>, world: InventorySettleWorld,
 ): GatedTraitResult {
   const settled = settleInventory({ ...held, traits: state }, world);
   const itemsMoved = settled.instances !== held.instances || JSON.stringify(settled.ledger) !== JSON.stringify(held.ledger ?? {})

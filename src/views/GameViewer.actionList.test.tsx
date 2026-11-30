@@ -95,7 +95,7 @@ describe('the Action List in a game', () => {
     expect(nerve()).toBe(50);
     expect(isBrave()).toBe(false);
     expect(tonics()).toBe(3);
-    expect(gameplay().effects).toEqual({});
+    expect(gameplay().modifiers).toEqual({});
     expect(tray()).toBeNull();
   });
 

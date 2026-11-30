@@ -2,11 +2,11 @@
  * A save's running timed After Use rows become Effect Copies of the Effects `migrateTimedRows` made, keeping their
  * end times and value deltas. Idempotent.
  */
-import { copyIdFor, effectBoundDeltas, effectsById, withEffectDeltas } from '@/lib/effectSettle';
+import { copyIdFor, modifierBoundDeltas, effectsById, withModifierDeltas } from '@/lib/modifierSettle';
 import { itemBoundDeltas, statOwnerOf, withItemDeltas } from '@/lib/inventory/effects';
 import { storedSighting } from '@/lib/items';
 import { playedEntityIds } from '@/lib/scope';
-import type { Effect, EffectCopy, EffectLedger, GameState, Item, PersonaRef, TimedItemEffect } from '@/types';
+import type { Effect, ModifierCopy, ModifierLedger, GameState, Item, PersonaRef, TimedItemEffect } from '@/types';
 
 /** The world a save conversion reads: the migrated items and Effects, and who the player is. */
 export interface TimedConversionWorld {
@@ -46,8 +46,8 @@ export function convertTimedRows(state: GameState, world: TimedConversionWorld, 
     .map(([, entry]) => (statOwner !== null && played.includes(entry.ownerId) ? { ...entry, ownerId: statOwner } : entry));
   const effects = effectsById(world.effects);
   const items = new Map(world.items.map((item) => [item.id, item]));
-  const ledger: EffectLedger = Object.fromEntries(Object.entries(state.effects ?? {}).map(([id, copies]) => [id, [...copies]]));
-  const made = new Map<string, EffectCopy>();
+  const ledger: ModifierLedger = Object.fromEntries(Object.entries(state.modifiers ?? {}).map(([id, copies]) => [id, [...copies]]));
+  const made = new Map<string, ModifierCopy>();
   for (const entry of timed) {
     const effectId = effectOf(entry, items, effects);
     const key = `${entry.ownerId}\u0000${effectId}`;
@@ -56,23 +56,23 @@ export function convertTimedRows(state: GameState, world: TimedConversionWorld, 
     for (const [statId, delta] of Object.entries(entry.values ?? {})) values[statId] = (values[statId] ?? 0) + delta;
     const endsAt = Math.max(seen?.endsAt ?? -Infinity, entry.endsAt);
     made.set(key, seen ? { ...seen, endsAt, values } : {
-      copyId: '', effectId, startedAt: 0, endsAt, values, itemId: entry.itemId, ...storedSighting(entry),
+      copyId: '', origin: { kind: 'effect', effectId }, startedAt: 0, endsAt, values, itemId: entry.itemId, ...storedSighting(entry),
     });
   }
   for (const [key, copy] of made) {
     const holderId = key.slice(0, key.indexOf('\u0000'));
-    const duration = effects.get(copy.effectId)?.duration;
+    const duration = effects.get(copy.origin.effectId)?.duration;
     const startedAt = duration?.kind === 'time' ? copy.endsAt! - duration.hours : copy.endsAt!;
     const copies = ledger[holderId] ?? [];
-    ledger[holderId] = [...copies, { ...copy, copyId: copyIdFor(copies, holderId, copy.effectId, startedAt), startedAt }];
+    ledger[holderId] = [...copies, { ...copy, copyId: copyIdFor(copies, holderId, copy.origin.effectId, startedAt), startedAt }];
   }
   const applied = state.itemEffects.applied ?? {};
   const holders = new Set(timed.map((entry) => entry.ownerId));
   const entityStats = Object.fromEntries(Object.entries(state.entityStats ?? {}).map(([id, stats]) => [id, holders.has(id)
-    ? withEffectDeltas(withItemDeltas(stats, itemBoundDeltas(applied, id, items)), effectBoundDeltas(ledger[id] ?? [], effects))
+    ? withModifierDeltas(withItemDeltas(stats, itemBoundDeltas(applied, id, items)), modifierBoundDeltas(ledger[id] ?? [], effects))
     : stats]));
   const { timed: _converted, ...itemEffects } = state.itemEffects;
-  const effectsOut = Object.keys(ledger).length ? { effects: ledger } : {};
-  const { effects: _was, ...rest } = state;
-  return { state: { ...rest, itemEffects, ...effectsOut, ...(state.entityStats && { entityStats }) }, dropped };
+  const modifiersOut = Object.keys(ledger).length ? { modifiers: ledger } : {};
+  const { modifiers: _was, ...rest } = state;
+  return { state: { ...rest, itemEffects, ...modifiersOut, ...(state.entityStats && { entityStats }) }, dropped };
 }

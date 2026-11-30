@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { migrateTimedRows } from './timedRowMigration';
-import { settleEffects } from './effectSettle';
+import { settleModifiers } from './modifierSettle';
 import { seedStatBases } from './traitRuntime';
 import { bundledWorldIds, bundledWorldText } from '@/test/bundledWorldFiles';
 import type { PlayerStat, World } from '@/types';
@@ -40,11 +40,11 @@ describe('the emberwatch items that applied timed rows', () => {
     '%s still raises %s regen by %i for %i hours',
     (name, statId, amount, hours) => {
       const applications = item(name).effectApplies!.map((row) => ({ holderId: 'hero', effectId: row.effectId }));
-      const used = settleEffects({ ledger: undefined, entityStats: hero(), now: 0, applications }, world, () => []);
-      const regen = (stats: typeof used.entityStats) => stats.hero.find((stat) => stat.id === statId)!.effectDelta?.regen ?? 0;
+      const used = settleModifiers({ ledger: undefined, entityStats: hero(), now: 0, applications }, world, () => []);
+      const regen = (stats: typeof used.entityStats) => stats.hero.find((stat) => stat.id === statId)!.modifierDelta?.regen ?? 0;
       expect(regen(used.entityStats)).toBe(amount);
       expect(used.ledger.hero[0].endsAt).toBe(hours);
-      const ended = settleEffects({ ledger: used.ledger, entityStats: used.entityStats, now: hours, expire: true }, world, () => []);
+      const ended = settleModifiers({ ledger: used.ledger, entityStats: used.entityStats, now: hours, expire: true }, world, () => []);
       expect(regen(ended.entityStats)).toBe(0);
     },
   );

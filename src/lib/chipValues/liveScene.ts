@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import type {
-  Effect, EffectLedger, Connection, Currency, Entity, EntityPositions, GameLocation, GenericStates, InventoryOwner, UniqueStates, Item, ItemInstance, Placement, RuntimeItem, OwnedTraitStates, Placeholder, PlayerStat, Trait, TraitGroup,
+  Effect, ModifierLedger, Connection, Currency, Entity, EntityPositions, GameLocation, GenericStates, InventoryOwner, UniqueStates, Item, ItemInstance, Placement, RuntimeItem, OwnedTraitStates, Placeholder, PlayerStat, Trait, TraitGroup,
   WeatherKind, WorldOption, WorldOptionValues,
 } from '@/types';
 import { movementStates } from '../movementTag';
@@ -80,8 +80,8 @@ export interface LiveSceneSources {
   runtimeItems?: readonly RuntimeItem[];
   /** The world's authored Effects. None when absent. */
   effects?: readonly Effect[];
-  /** The Effect Copies each holder is under. None when absent. */
-  effectLedger?: EffectLedger;
+  /** The Modifier copies each holder holds. None when absent. */
+  modifierLedger?: ModifierLedger;
   /** The world's Currencies. None when absent. */
   currencies?: readonly Currency[];
   /** The world's Placements. None when absent. */
@@ -205,7 +205,7 @@ export function liveChipScene(
     itemInstances: sources.itemInstances,
     runtimeItems: sources.runtimeItems,
     effects: sources.effects,
-    effectLedger: sources.effectLedger,
+    modifierLedger: sources.modifierLedger,
     currencies: sources.currencies,
     placements: sources.placements,
     equipment: sources.equipment,
@@ -243,16 +243,16 @@ const inForceByOwner = (states: OwnedTraitStates | undefined): OwnedTraitsInForc
 export function useLiveChipScene(sources: LiveSceneSources): (location?: GameLocation | null, box?: SceneWrites | null) => ChipScene {
   const {
     overview, stats, statPlacement, traits, traitGroups, ownedTraits, global, owners, entityStats, options, optionValues, playedEntities, resolve, resolveTrait, resolveEntity, persona,
-    location, locations, connections, canEnter, entities, allEntities, standings, participants, notes, time, placeholders, items, itemInstances, runtimeItems, effects, effectLedger, currencies, placements, strangerLabels, equipment, movement,
+    location, locations, connections, canEnter, entities, allEntities, standings, participants, notes, time, placeholders, items, itemInstances, runtimeItems, effects, modifierLedger, currencies, placements, strangerLabels, equipment, movement,
   } = sources;
   return useCallback(
     (at?: GameLocation | null, box?: SceneWrites | null) => liveChipScene({
       overview, stats, statPlacement, traits, traitGroups, ownedTraits, global, owners, entityStats, options, optionValues, playedEntities, resolve, resolveTrait, resolveEntity, persona,
-      location, locations, connections, canEnter, entities, allEntities, standings, participants, notes, time, placeholders, items, itemInstances, runtimeItems, effects, effectLedger, currencies, placements, strangerLabels, equipment, movement,
+      location, locations, connections, canEnter, entities, allEntities, standings, participants, notes, time, placeholders, items, itemInstances, runtimeItems, effects, modifierLedger, currencies, placements, strangerLabels, equipment, movement,
     }, at, box),
     [
       overview, stats, statPlacement, traits, traitGroups, ownedTraits, global, owners, entityStats, options, optionValues, playedEntities, resolve, resolveTrait, resolveEntity, persona,
-      location, locations, connections, canEnter, entities, allEntities, standings, participants, notes, time, placeholders, items, itemInstances, runtimeItems, effects, effectLedger, currencies, placements, strangerLabels, equipment, movement,
+      location, locations, connections, canEnter, entities, allEntities, standings, participants, notes, time, placeholders, items, itemInstances, runtimeItems, effects, modifierLedger, currencies, placements, strangerLabels, equipment, movement,
     ],
   );
 }

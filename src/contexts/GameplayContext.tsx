@@ -81,7 +81,7 @@ import type {
   RuntimeItem,
   ItemEffectLedger,
   Effect,
-  EffectLedger,
+  ModifierLedger,
   BodyRuntime,
   LogEntry,
   GameLocation,
@@ -126,7 +126,7 @@ const EMPTY_INDICES: number[] = [];
 const EMPTY_PINS: CodePins = {};
 const NO_ITEM_INSTANCES: readonly ItemInstance[] = [];
 const NO_ITEM_EFFECTS: ItemEffectLedger = {};
-const NO_EFFECTS: EffectLedger = {};
+const NO_MODIFIERS: ModifierLedger = {};
 const NO_BODIES: BodyRuntime = {};
 const NO_MEDIA_OVERRIDES: MediaOverrides = {};
 const NO_GENERIC_STATES: GenericStates = {};
@@ -270,8 +270,8 @@ function useProvideGameplay() {
   const [itemInstances, setItemInstances] = useState<readonly ItemInstance[]>(NO_ITEM_INSTANCES);
   // What item effects have applied, beside the Item Instances they follow.
   const [itemEffects, setItemEffects] = useState<ItemEffectLedger>(NO_ITEM_EFFECTS);
-  // The Effect Copies each holder holds.
-  const [effects, setEffects] = useState<EffectLedger>(NO_EFFECTS);
+  // The Modifier copies each holder holds.
+  const [modifiers, setModifiers] = useState<ModifierLedger>(NO_MODIFIERS);
   // The Body state beyond the authored picks. Snapshotted per turn, so undo and re-roll restore it.
   const [bodies, setBodies] = useState<BodyRuntime>(NO_BODIES);
   // The runtime items the Inventory pass made, which runtime Item Instances point at.
@@ -488,7 +488,7 @@ function useProvideGameplay() {
       ...(itemInstances.length ? { itemInstances: [...itemInstances] } : {}),
       ...(runtimeItems.length ? { runtimeItems: [...runtimeItems] } : {}),
       ...(Object.keys(itemEffects).length ? { itemEffects } : {}),
-      ...(Object.keys(effects).length ? { effects } : {}),
+      ...(Object.keys(modifiers).length ? { modifiers } : {}),
       ...(Object.keys(bodies).length ? { bodies } : {}),
       visibleEntities,
       discoveredEntities,
@@ -513,7 +513,7 @@ function useProvideGameplay() {
       // Add a version flag for backward compatibility
       stateVersion: 2
     };
-  }, [globalStats, globalTraits, disabledTraitIds, appliedTraitValues, cascadeOffTraitIds, ownedTraits, entityStats, entityPositions, uniqueStates, genericStates, metEntities, strangerAliases, entityStatChanges, codePins, loreToggles, mediaOverrides, worldOptionValues, itemInstances, runtimeItems, itemEffects, effects, bodies, visibleEntities, discoveredEntities, suppressedCharacterNames, logEntries,
+  }, [globalStats, globalTraits, disabledTraitIds, appliedTraitValues, cascadeOffTraitIds, ownedTraits, entityStats, entityPositions, uniqueStates, genericStates, metEntities, strangerAliases, entityStatChanges, codePins, loreToggles, mediaOverrides, worldOptionValues, itemInstances, runtimeItems, itemEffects, modifiers, bodies, visibleEntities, discoveredEntities, suppressedCharacterNames, logEntries,
       currentLocation, gameTime, startHour, weather, playerStartLocationId, openingPlacement, fullMessageHistory, characterData, choices, isGameStarted, playerNotes, currentPage]);
   /** Snapshot the live gameplay state into a single `GameState` (stamped `stateVersion: 2`), deliberately
    *  omitting the `gameStates` history array and instead recording `previousStateIndex`; `worldName` is left
@@ -556,7 +556,7 @@ function useProvideGameplay() {
       setWorldOptionValues(gameState.worldOptionValues ?? NO_WORLD_OPTION_VALUES);
       setItemInstances(gameState.itemInstances ?? NO_ITEM_INSTANCES);
       setItemEffects(gameState.itemEffects ?? NO_ITEM_EFFECTS);
-      setEffects(gameState.effects ?? NO_EFFECTS);
+      setModifiers(gameState.modifiers ?? NO_MODIFIERS);
       setBodies(gameState.bodies ?? NO_BODIES);
       setRuntimeItems(gameState.runtimeItems ?? NO_RUNTIME_ITEMS);
       setVisibleEntities(normalizeVisibleEntities(gameState.visibleEntities));
@@ -1219,8 +1219,8 @@ function useProvideGameplay() {
     setItemInstances,
     itemEffects,
     setItemEffects,
-    effects,
-    setEffects,
+    modifiers,
+    setModifiers,
     bodies,
     setBodies,
     runtimeItems,

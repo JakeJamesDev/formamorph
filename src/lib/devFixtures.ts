@@ -848,7 +848,7 @@ export async function loadDevFixture(name: string): Promise<DevFixture | null> {
         : message));
       const copy = (effectId: string, hours: number | null) => {
         const now = saved.currentState.gameTime ?? 0;
-        return { copyId: `${effectId}-copy`, effectId, startedAt: now, ...(hours !== null && { endsAt: now + hours }), values: {} };
+        return { copyId: `${effectId}-copy`, origin: { kind: 'effect' as const, effectId }, startedAt: now, ...(hours !== null && { endsAt: now + hours }), values: {} };
       };
       return {
         world: {
@@ -865,7 +865,7 @@ export async function loadDevFixture(name: string): Promise<DevFixture | null> {
             entityPositions: { 'dev-courier': WHITE_ROOM_ID },
             metEntities: ['dev-courier'],
             entityStats: { 'dev-courier': courierStats },
-            effects: { 'dev-courier': [copy('dev-effect-oath', null), copy('dev-effect-winded', 2), copy('dev-effect-tracked', 4)] },
+            modifiers: { 'dev-courier': [copy('dev-effect-oath', null), copy('dev-effect-winded', 2), copy('dev-effect-tracked', 4)] },
           },
         },
         saveName: 'DEV: Entity Effects',

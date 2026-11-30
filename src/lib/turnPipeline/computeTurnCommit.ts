@@ -1,5 +1,5 @@
-import type { AITurnResult, Effect, EffectLedger, Entity, EntityStatValues, InventoryPassOp, Item, TurnToolCall, WeatherKind } from '@/types';
-import { settleEffects, type EffectSettleResult, type HolderStatTraits } from '@/lib/effectSettle';
+import type { AITurnResult, Effect, ModifierLedger, Entity, EntityStatValues, InventoryPassOp, Item, TurnToolCall, WeatherKind } from '@/types';
+import { settleModifiers, type ModifierSettleResult, type HolderStatTraits } from '@/lib/modifierSettle';
 import { afterNightfall, isDaylight } from '@/lib/weather';
 import { filledScriptsAt } from '@/lib/scripts';
 import type { StatClock, WorldWrites } from '@/lib/statCodeExecutor';
@@ -79,7 +79,7 @@ export interface TurnEffects {
   authored: readonly Effect[];
   /** The items a copy's source names, for its unidentified face. */
   items?: readonly Item[];
-  ledger: EffectLedger | undefined;
+  ledger: ModifierLedger | undefined;
   entityStats: EntityStatValues;
   traitsOf: HolderStatTraits;
 }
@@ -124,7 +124,7 @@ export interface TurnCommit {
   /** The World Weather after the pass alone, which the nightfall rule reads again when code moves the clock. */
   passWeather: WeatherKind | null;
   /** The Effect Copies that ended once the turn's time passed. Null when the turn reads no Effects. */
-  effects: EffectSettleResult | null;
+  effects: ModifierSettleResult | null;
   /** The copies whose Each Turn scripts run after the expiry lands, in ledger order (R29). */
   effectTicks: EffectTickCopy[];
   /** The nightfall rule turned Bright Sun into Clear, so the change plays no foreground. */
@@ -147,7 +147,7 @@ export interface EffectTickCopy {
 
 /** The Effect step of a turn that ends at `now`: the expiry, then the copies that tick. */
 export interface TurnEffectStep {
-  expiry: EffectSettleResult | null;
+  expiry: ModifierSettleResult | null;
   ticks: EffectTickCopy[];
 }
 
@@ -155,14 +155,14 @@ export interface TurnEffectStep {
  *  held whose Effect has an Each Turn script ticks, once per copy (R29). The re-roll runs it too. */
 export function turnEffectsAt(effects: TurnEffects | undefined, now: number): TurnEffectStep {
   if (!effects?.ledger || !Object.keys(effects.ledger).length) return { expiry: null, ticks: [] };
-  const expiry = settleEffects(
+  const expiry = settleModifiers(
     { ledger: effects.ledger, entityStats: effects.entityStats, now, expire: true },
     { effects: effects.authored, ...(effects.items && { items: effects.items }) }, effects.traitsOf,
   );
   const scripted = new Set(effects.authored.filter((effect) => filledScriptsAt(effect, 'eachTurn').length).map((effect) => effect.id));
   const ticks = Object.entries(expiry.ledger).flatMap(([holderId, copies]) => copies
-    .filter((copy) => scripted.has(copy.effectId))
-    .map(({ copyId, effectId }) => ({ holderId, copyId, effectId })));
+    .filter((copy) => scripted.has(copy.origin.effectId))
+    .map(({ copyId, origin }) => ({ holderId, copyId, effectId: origin.effectId })));
   return { expiry, ticks };
 }
 

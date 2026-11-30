@@ -6,7 +6,7 @@ import { instanceSighting, faceName, foldSighting, isUnidentified, type SourceSi
 import { playedEntityIds } from '@/lib/scope';
 import { isAlwaysOn } from '@/lib/traitEffects';
 import type { GateOwner } from '@/lib/traitGates';
-import type { EffectTraitHold } from '@/lib/effectSettle';
+import type { EffectTraitHold } from '@/lib/modifierSettle';
 import type { Item, ItemInstance, ItemInstanceWhere, ItemTraitEffect, PersonaRef } from '@/types';
 import type { ItemUse } from './effects';
 

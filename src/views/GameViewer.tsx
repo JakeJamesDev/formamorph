@@ -36,7 +36,7 @@ import { useGameplay } from "@/contexts/GameplayContext";
 import { useAccountDeletion } from "@/contexts/AccountDeletionContext";
 import { EMPTY_REPLY, type SandboxMemory, type SandboxOpening, type SandboxTurn, type StatClock, type WorldWrites } from "@/lib/statCodeExecutor";
 import { advancedClock, baseWritesOf, mergeWorldWrites, withoutEffects } from "@/lib/worldWrites";
-import type { EffectCodeWrite } from "@/lib/effectSettle";
+import type { EffectCodeWrite } from "@/lib/modifierSettle";
 import { addScriptPins, pruneScriptPins, withScriptPins } from "@/lib/scriptPins";
 import { addNamedWrites, pruneNamedMemories, withNamedWrites } from "@/lib/namedMemories";
 import { notesAfter, pinsAfter, textEditsAfter } from "@/lib/memoryWrites";
@@ -141,7 +141,7 @@ import WorldStorageService from "../services/WorldStorageService";
 import { MenuModal } from "../components/modals/MenuModal";
 import LlmSetupGuide from "../components/modals/LlmSetupGuide";
 import WorldEditor, { type EditorExit } from "./WorldEditor";
-import type { CharacterData, ChatMessage, ChatRole, ImageAttachment, AIRequestType, AITurnResult, GameLocation, Dictionary, DictionaryEntry, Entity, EntityStatValues, GameState, SaveRecord, World, PlayerStat, Trait, PersonaRef, OwnedTraitPicks, OwnedTraitStates, InventoryOwner, InventoryPassOp, ItemInstance, ItemEffectLedger, EffectLedger, RuntimeItem, BodyRuntime, BodyPick, ValuedWorldOption, WorldOptionValueOf, WorldOptionValues, WeatherKind } from "@/types";
+import type { CharacterData, ChatMessage, ChatRole, ImageAttachment, AIRequestType, AITurnResult, GameLocation, Dictionary, DictionaryEntry, Entity, EntityStatValues, GameState, SaveRecord, World, PlayerStat, Trait, PersonaRef, OwnedTraitPicks, OwnedTraitStates, InventoryOwner, InventoryPassOp, ItemInstance, ItemEffectLedger, ModifierLedger, RuntimeItem, BodyRuntime, BodyPick, ValuedWorldOption, WorldOptionValueOf, WorldOptionValues, WeatherKind } from "@/types";
 import { UnsavedChangesDialog } from "../components/UnsavedChangesDialog";
 import { estimateHistoryChars, estimateTokens } from "../lib/memoryUtils";
 import { narrationOf, storyText, stripReasoningLive, extractReasoning, extractReasoningLive } from "../lib/aiResponse";
@@ -236,7 +236,7 @@ import { readNarration, selectVisitorAdditions, presentSceneEntities, splitParti
 import { planTurn, planHasPass } from "../lib/turnPipeline/planTurn";
 import { runTurn, type TurnAdvance, type TurnRequestAdapter } from "../lib/turnPipeline/turnRunner";
 import { createPendingRequests } from "../lib/turnPipeline/pendingRequests";
-import { effectLog, effectViews, retimeCopies, settleEffects } from "@/lib/effectSettle";
+import { effectLog, effectViews, retimeCopies, settleModifiers } from "@/lib/modifierSettle";
 import {
   commitEntityMoves, computeTurnCommit, entityMovesOf, turnEffectsAt, withCodeLines, withCodeWrites, type EffectTickCopy, type TurnCommit,
   type TurnCommitContext,
@@ -466,15 +466,15 @@ type TurnCodeState = Pick<LiveSnapshot, 'globalStats'> & PreTurnCodeState;
 interface HeldItems {
   instances: readonly ItemInstance[];
   effects: ItemEffectLedger;
-  /** The Effect Copies each holder holds. */
-  effectCopies: EffectLedger;
+  /** The Modifier copies each holder holds. */
+  modifierCopies: ModifierLedger;
   bodies: BodyRuntime;
 }
 
-/** `instances`, the effect `ledger`, the Effect Copies and `bodies` of a state or a settle, as the run reads them. */
-const heldItemsOf = ({ instances, ledger, effects, bodies }: {
-  instances: readonly ItemInstance[]; ledger: ItemEffectLedger; effects?: EffectLedger; bodies: BodyRuntime;
-}): HeldItems => ({ instances, effects: ledger, effectCopies: effects ?? {}, bodies });
+/** `instances`, the effect `ledger`, the Modifier copies and `bodies` of a state or a settle, as the run reads them. */
+const heldItemsOf = ({ instances, ledger, modifiers, bodies }: {
+  instances: readonly ItemInstance[]; ledger: ItemEffectLedger; modifiers?: ModifierLedger; bodies: BodyRuntime;
+}): HeldItems => ({ instances, effects: ledger, modifierCopies: modifiers ?? {}, bodies });
 
 /** What an Inventory pass applies over. */
 type InventoryPassFrom = HeldItems & { runtimeItems: readonly RuntimeItem[] };
@@ -869,8 +869,8 @@ const GameViewer = ({
     setItemInstances,
     itemEffects,
     setItemEffects,
-    effects: effectCopies,
-    setEffects: setEffectCopies,
+    modifiers: modifierCopies,
+    setModifiers: setModifierCopies,
     bodies,
     setBodies,
     runtimeItems,
@@ -2192,7 +2192,7 @@ const GameViewer = ({
     commitTraitState(traitState);
     setItemInstances(state.itemInstances ?? []);
     setItemEffects(itemEffects.ledger);
-    setEffectCopies({});
+    setModifierCopies({});
     setBodies(openedBodies);
     resetEntityStats(openedStats);
   };
@@ -2329,7 +2329,7 @@ const GameViewer = ({
         const instances = result.items?.instances ?? items.instances;
         const settled = settleInventory({
           instances, previous: result.items?.from ?? items.instances, traits: codeStateOver(base, liveTraitStateRef.current, traits),
-          ledger: items.effects, effects: items.effectCopies, itemUses: result.items?.itemUses ?? [], now: effectTimeRef.current ?? gameTime, bodies: items.bodies, ...(baseWrites && { baseWrites }),
+          ledger: items.effects, modifiers: items.modifierCopies, itemUses: result.items?.itemUses ?? [], now: effectTimeRef.current ?? gameTime, bodies: items.bodies, ...(baseWrites && { baseWrites }),
           ...(effectWrites && { effectWrites }),
         }, settleWorldOf(worldHolding(gatedWorld(), { ...items, instances })));
         items = heldItemsOf(settled);
@@ -2383,7 +2383,7 @@ const GameViewer = ({
     if (!preTurnState?.globalStats) return { ran: false };
     const preTurn = liveSnapshotOf(preTurnState);
     const turnHours = prev.timeDelta ?? FLAT_HOURS_PER_TURN;
-    const preTurnItems = heldItemsOf({ instances: preTurnState.itemInstances ?? [], ledger: preTurnState.itemEffects ?? {}, effects: preTurnState.effects, bodies: preTurnState.bodies ?? {} });
+    const preTurnItems = heldItemsOf({ instances: preTurnState.itemInstances ?? [], ledger: preTurnState.itemEffects ?? {}, modifiers: preTurnState.modifiers, bodies: preTurnState.bodies ?? {} });
     const replay = await replayToAfter("quiet", { prev, action, page, preTurn, turnHours, afterChoices: drawn, quietItems: preTurnItems });
     if (!replay) return { ran: false };
     const replayed = replay.items ?? preTurnItems;
@@ -2493,15 +2493,15 @@ const GameViewer = ({
         setCascadeOffTraitIds(preTurn.cascadeOffTraitIds ?? {});
         setOwnedTraits(preTurn.ownedTraits ?? {});
         // The turn's item changes go back too; the replay below makes them again, its script writes included.
-        liveItemsRef.current = heldItemsOf({ instances: preTurnItems.instances, ledger: preTurnItems.ledger ?? {}, effects: preTurnItems.effects, bodies: preTurnItems.bodies ?? {} });
+        liveItemsRef.current = heldItemsOf({ instances: preTurnItems.instances, ledger: preTurnItems.ledger ?? {}, modifiers: preTurnItems.modifiers, bodies: preTurnItems.bodies ?? {} });
         setItemInstances(preTurnItems.instances);
         setItemEffects(preTurnItems.ledger ?? {});
-        setEffectCopies(preTurnItems.effects ?? {});
+        setModifierCopies(preTurnItems.modifiers ?? {});
         setBodies(preTurnItems.bodies ?? {});
         setRuntimeItems(preTurnItems.runtimeItems);
       };
       const preTurnItems = {
-        instances: preTurnState.itemInstances ?? [], ledger: preTurnState.itemEffects, effects: preTurnState.effects, bodies: preTurnState.bodies,
+        instances: preTurnState.itemInstances ?? [], ledger: preTurnState.itemEffects, modifiers: preTurnState.modifiers, bodies: preTurnState.bodies,
         runtimeItems: preTurnState.runtimeItems ?? [],
       };
       toPreTurn();
@@ -2530,7 +2530,7 @@ const GameViewer = ({
         effectTimeRef.current = gameTime;
         // The copies the live commit's expiry read: those held once the before box and the On Call writes landed.
         const expiryReads = {
-          authored: worldEffects ?? [], items: worldItems, ledger: liveItemsRef.current.effectCopies,
+          authored: worldEffects ?? [], items: worldItems, ledger: liveItemsRef.current.modifierCopies,
           entityStats: liveTraitStateRef.current.entityStats ?? {}, traitsOf: entityInForceUnder(liveTraitStateRef.current.ownedTraits ?? {}),
         };
         const { written, afterTriggers } = replay;
@@ -3057,7 +3057,7 @@ const GameViewer = ({
     itemInstances,
     runtimeItems,
     effects: worldEffects,
-    effectLedger: effectCopies,
+    modifierLedger: modifierCopies,
     currencies: worldCurrencies,
     placements: worldPlacements,
     strangerLabels,
@@ -3424,7 +3424,7 @@ const GameViewer = ({
     if (signal.aborted) return;
     // From here every Effect application starts at the turn's end (R31), retimed once the final end is known (R32).
     const provisionalEnd = turn.context.gameTime + commit.turnHours;
-    const copiesAtNarration = liveItemsRef.current.effectCopies;
+    const copiesAtNarration = liveItemsRef.current.modifierCopies;
     effectTimeRef.current = provisionalEnd;
 
     const holdForScripts = choicesScriptedRef.current;
@@ -3528,11 +3528,11 @@ const GameViewer = ({
     else if (extraHours < 0) setGameTime((prev) => prev + extraHours);
     const turnEnd = final.clock.elapsedHours ?? turn.context.gameTime + final.turnHours;
     effectTimeRef.current = turnEnd;
-    const heldCopies = liveItemsRef.current.effectCopies;
+    const heldCopies = liveItemsRef.current.modifierCopies;
     const retimed = heldCopies && retimeCopies(heldCopies, copiesAtNarration, provisionalEnd, turnEnd, worldEffects);
     if (retimed && retimed !== heldCopies) {
-      liveItemsRef.current = { ...liveItemsRef.current, effectCopies: retimed };
-      setEffectCopies(retimed);
+      liveItemsRef.current = { ...liveItemsRef.current, modifierCopies: retimed };
+      setModifierCopies(retimed);
     }
     const codeTarget = final.codeMove && final.codeMove !== turn.location?.id ? locations.find((loc) => loc.id === final.codeMove) : undefined;
     if (codeTarget) {
@@ -4361,7 +4361,7 @@ const GameViewer = ({
         diaryNames,
         toolCalls: worldToolTurn.calls(),
         effects: {
-          authored: worldEffects ?? [], items: worldItems, ledger: liveItemsRef.current.effectCopies, entityStats: liveTraitStateRef.current.entityStats ?? {},
+          authored: worldEffects ?? [], items: worldItems, ledger: liveItemsRef.current.modifierCopies, entityStats: liveTraitStateRef.current.entityStats ?? {},
           traitsOf: entityInForceUnder(liveTraitStateRef.current.ownedTraits ?? {}),
         },
       };
@@ -4452,20 +4452,20 @@ const GameViewer = ({
   liveTraitStateRef.current = traitState;
   // The Item Instances, item effects and Body state play stands at, which a run reads and an item landing builds on.
   // A landing writes them at once, so the next landing before a render builds on it.
-  const liveItemsRef = useRef(heldItemsOf({ instances: itemInstances, ledger: itemEffects, effects: effectCopies, bodies }));
-  liveItemsRef.current = heldItemsOf({ instances: itemInstances, ledger: itemEffects, effects: effectCopies, bodies });
+  const liveItemsRef = useRef(heldItemsOf({ instances: itemInstances, ledger: itemEffects, modifiers: modifierCopies, bodies }));
+  liveItemsRef.current = heldItemsOf({ instances: itemInstances, ledger: itemEffects, modifiers: modifierCopies, bodies });
   // The story time an Effect application starts at: the turn's end once its narration is in, else the clock (R31).
   const effectTimeRef = useRef<number | null>(null);
   /** The copies the Turn Commit's expiry ended, ended on the live ledger and stats, each reversing what it moved. */
   const landEffectExpiry = (expiry: TurnCommit['effects'], now: number) => {
     if (!expiry?.ended.length) return;
-    const ledger = liveItemsRef.current.effectCopies;
+    const ledger = liveItemsRef.current.modifierCopies;
     const end = expiry.ended.map((copy) => copy.copyId);
     const traitsOf = entityInForceUnder(liveTraitStateRef.current.ownedTraits ?? {});
-    const run = (entityStats: EntityStatValues) => settleEffects({ ledger, entityStats, now, end }, { effects: worldEffects, items: worldItems }, traitsOf);
+    const run = (entityStats: EntityStatValues) => settleModifiers({ ledger, entityStats, now, end }, { effects: worldEffects, items: worldItems }, traitsOf);
     const landed = run(liveTraitStateRef.current.entityStats ?? {});
-    liveItemsRef.current = { ...liveItemsRef.current, effectCopies: landed.ledger };
-    setEffectCopies(landed.ledger);
+    liveItemsRef.current = { ...liveItemsRef.current, modifierCopies: landed.ledger };
+    setModifierCopies(landed.ledger);
     // The stats run again in the updater, over the regen and code writes still queued.
     setEntityStats((prev) => run(prev).entityStats);
     for (const line of effectLog(landed, resolvePH)) addLogEntry(line);
@@ -4665,7 +4665,7 @@ const GameViewer = ({
           itemInstances: itemsNow.instances, items: worldItems, slots: worldSlots,
           weather: scriptWeather,
           ...(worldCurrencies.length ? { money: { currencies: worldCurrencies, placements: worldPlacements } } : {}),
-          ...(worldEffects?.length ? { effects: { authored: worldEffects, ledger: itemsNow.effectCopies, now: effectTimeRef.current ?? gameTime } } : {}),
+          ...(worldEffects?.length ? { effects: { authored: worldEffects, ledger: itemsNow.modifierCopies, now: effectTimeRef.current ?? gameTime } } : {}),
           bodies: {
             world: {
               ...inventoryWorld, traitPicks: traitPicksInPlay(itemsNow.bodies, liveTraitStateRef.current, world),
@@ -5020,7 +5020,7 @@ const GameViewer = ({
       liveItemsRef.current = items;
       setItemInstances(items.instances);
       setItemEffects(items.effects);
-      setEffectCopies(items.effectCopies);
+      setModifierCopies(items.modifierCopies);
       setBodies(items.bodies);
     }
     setFullMessageHistory((prev) =>
@@ -6073,8 +6073,8 @@ const GameViewer = ({
   );
   // The turn's settle runs after the clock advances, so this is where timed effects end (Q40).
   const settleWithItems = useCallback((state: TraitRuntimeState, world: TraitWorld, nameOf: (trait: Trait) => string, previousPersona?: PersonaRef): GatedTraitResult => (
-    settleTraitsWithItems(state, { instances: itemInstances, ledger: itemEffects, effects: effectCopies, now: effectTimeRef.current ?? gameTime, bodies }, settleWorldOf(world, nameOf, previousPersona))
-  ), [itemInstances, itemEffects, effectCopies, gameTime, bodies, settleWorldOf]);
+    settleTraitsWithItems(state, { instances: itemInstances, ledger: itemEffects, modifiers: modifierCopies, now: effectTimeRef.current ?? gameTime, bodies }, settleWorldOf(world, nameOf, previousPersona))
+  ), [itemInstances, itemEffects, modifierCopies, gameTime, bodies, settleWorldOf]);
   const commitSettledItems = useCallback((result: GatedTraitResult) => {
     if (!result.items) return;
     liveItemsRef.current = heldItemsOf(result.items);
@@ -6149,7 +6149,7 @@ const GameViewer = ({
     if (!loadGameState({ ...state, ...handWritten }, locations, { keepLiveHistory: true })) return;
     // Item script runs still in flight belong to the undone action.
     itemRunGenerationRef.current += 1;
-    liveItemsRef.current = heldItemsOf({ instances: state.itemInstances ?? [], ledger: state.itemEffects ?? {}, effects: state.effects, bodies: state.bodies ?? {} });
+    liveItemsRef.current = heldItemsOf({ instances: state.itemInstances ?? [], ledger: state.itemEffects ?? {}, modifiers: state.modifiers, bodies: state.bodies ?? {} });
     setTraitCascade(null);
     if (ref ? !(personaRef && samePersonaRef(ref, personaRef)) : personaRef) setPersonaRef(ref ?? undefined);
   }, [saveCurrentGameState, loadGameState, locations, personaRef, setPersonaRef]);
@@ -6250,9 +6250,9 @@ const GameViewer = ({
       // Each write's automatic unequips fire one level below it, settled over what the runs so far left. The
       // chain's Body writes count, and the commit writes their log line.
       settle: (instances, itemUses, so) => {
-        const { bodies: heldBodies, effects, effectCopies: copies } = held();
+        const { bodies: heldBodies, effects, modifierCopies: copies } = held();
         return settleInventory({
-          instances, previous: from, traits: chainTraits(so), ledger: effects, effects: copies, itemUses, now: effectTimeRef.current ?? gameTime,
+          instances, previous: from, traits: chainTraits(so), ledger: effects, modifiers: copies, itemUses, now: effectTimeRef.current ?? gameTime,
           bodies: { ...heldBodies, base: { ...heldBodies.base, ...baseWritesOf(so.worldWrites) } },
         }, settleWorldOf(worldHolding(gatedWorld(), replay?.items)));
       },
@@ -6266,7 +6266,7 @@ const GameViewer = ({
       const world = gatedWorld();
       const settled = settleInventory(
         {
-          instances, previous, traits: live, ledger: liveItemsRef.current.effects, effects: liveItemsRef.current.effectCopies, itemUses, now: effectTimeRef.current ?? gameTime, bodies: liveItemsRef.current.bodies,
+          instances, previous, traits: live, ledger: liveItemsRef.current.effects, modifiers: liveItemsRef.current.modifierCopies, itemUses, now: effectTimeRef.current ?? gameTime, bodies: liveItemsRef.current.bodies,
           ...(baseWrites && { baseWrites }), ...(chainOff && { chainOff }), ...(effectWrites && { effectWrites }),
         },
         settleWorldOf(world),
@@ -6275,14 +6275,14 @@ const GameViewer = ({
       if (settled.traits !== live) commitTraitState(settled.traits);
       setItemInstances([...settled.instances]);
       setItemEffects(settled.ledger);
-      setEffectCopies(settled.effects);
+      setModifierCopies(settled.modifiers);
       setBodies(settled.bodies);
       for (const line of [...lines, ...settled.log, ...settled.bodyLog]) addLogEntry(line);
       setTraitCascade(settled.cascadeNames.length ? { off: settled.cascadeNames, because: 'an item change' } : null);
       void fireSwitchScripts(live, settled.traits, world, totals);
       return settled.events;
     },
-    [gatedWorld, gameTime, settleWorldOf, commitTraitState, setItemInstances, setItemEffects, setEffectCopies, setBodies, addLogEntry, fireSwitchScripts],
+    [gatedWorld, gameTime, settleWorldOf, commitTraitState, setItemInstances, setItemEffects, setModifierCopies, setBodies, addLogEntry, fireSwitchScripts],
   );
 
   /** The item scripts of `events`, fired at `depth`, over the committed state; their writes land at once (Q66). */
@@ -6335,7 +6335,7 @@ const GameViewer = ({
       // A discarded turn takes the ticks it started with it.
       if (!mounted.current || generation !== itemRunGenerationRef.current) return;
       const effect = byId.get(tick.effectId);
-      const held = liveItemsRef.current.effectCopies?.[tick.holderId]?.some((copy) => copy.copyId === tick.copyId);
+      const held = liveItemsRef.current.modifierCopies?.[tick.holderId]?.some((copy) => copy.copyId === tick.copyId);
       if (!effect || !held) continue;
       const live = liveTraitStateRef.current;
       const code = liveCodeStateRef.current;
@@ -6393,7 +6393,7 @@ const GameViewer = ({
     const held = liveItemsRef.current;
     const world = gatedWorld();
     const settled = settleInventory(
-      { instances: held.instances, traits: live, ledger: held.effects, effects: held.effectCopies, now: effectTimeRef.current ?? gameTime, bodies: held.bodies, ...(baseWrites && { baseWrites }) },
+      { instances: held.instances, traits: live, ledger: held.effects, modifiers: held.modifierCopies, now: effectTimeRef.current ?? gameTime, bodies: held.bodies, ...(baseWrites && { baseWrites }) },
       settleWorldOf(world),
     );
     const moved = settled.instances !== held.instances || JSON.stringify(settled.ledger) !== JSON.stringify(held.effects ?? {})
@@ -6420,7 +6420,7 @@ const GameViewer = ({
       const players = { owners: world.owners ?? [], ...(world.persona && { persona: world.persona }), ...(world.entities && { entities: world.entities }) };
       const traitOf = (ownerId: string, traitId: string) =>
         traitNameIn(world, traitId, traitName, effectTraitOwnerOf(ownerId, traitId, players)) ?? traitId;
-      return effectViews(effectCopies, worldEffects, holders, gameTime, statName, worldItems, traitOf)
+      return effectViews(modifierCopies, worldEffects, holders, gameTime, statName, worldItems, traitOf)
         .map((view) => ({ key: view.key, itemName: view.name, effect: view.summary, hoursLeft: view.hoursLeft }));
     };
     const world = gatedWorld();
@@ -6438,7 +6438,7 @@ const GameViewer = ({
       timed: personaRef ? effectRows(playedEntityIds(personaRef, traitEntities), world) : [],
       timedOf: (ownerIds) => effectRows(ownerIds, world),
     };
-  }, [gatedWorld, settleWorldOf, traitState, itemEffects, effectCopies, worldEffects, gameTime, personaRef, worldItems, traitEntities, traitName, commitItemInstances, runItemEvents, traitBodyPicks, startActionTotals, panelActions, listBusy, trackPanelRun]);
+  }, [gatedWorld, settleWorldOf, traitState, itemEffects, modifierCopies, worldEffects, gameTime, personaRef, worldItems, traitEntities, traitName, commitItemInstances, runItemEvents, traitBodyPicks, startActionTotals, panelActions, listBusy, trackPanelRun]);
 
   /** The present items whose stat effects the game applies, which the stat request names (Q53). */
   const statItemNames = (location: GameLocation | null): string[] =>
@@ -6497,7 +6497,7 @@ const GameViewer = ({
     const traitsPaid = paid && result.stats
       ? { ...traitsBefore, stats: [...result.stats.globalStats], entityStats: result.stats.entityStats } : traitsBefore;
     const settled = settleInventory(
-      { instances: result.instances, previous: from.instances, traits: traitsPaid, ledger: from.effects, effects: from.effectCopies, itemUses: result.itemUses, now: effectTimeRef.current ?? gameTime, bodies: from.bodies },
+      { instances: result.instances, previous: from.instances, traits: traitsPaid, ledger: from.effects, modifiers: from.modifierCopies, itemUses: result.itemUses, now: effectTimeRef.current ?? gameTime, bodies: from.bodies },
       settleWorld,
     );
     return { result, moved: { traitsBefore, traitsPaid, settled, state: codeStateOf(settled.traits, base ?? liveCodeStateRef.current), world } };
@@ -6533,7 +6533,7 @@ const GameViewer = ({
     liveItemsRef.current = heldItemsOf(settled);
     setItemInstances([...settled.instances]);
     setItemEffects(settled.ledger);
-    setEffectCopies(settled.effects);
+    setModifierCopies(settled.modifiers);
     setBodies(settled.bodies);
     for (const line of [...settled.log, ...settled.bodyLog]) addLogEntry(line);
     void fireSwitchScripts(traitsBefore, settled.traits, world, totals);
@@ -6658,7 +6658,7 @@ const GameViewer = ({
       commitTraitState(opening.traitState);
       setItemInstances(opening.state.itemInstances ?? []);
       setItemEffects(opening.itemEffects.ledger);
-      setEffectCopies({});
+      setModifierCopies({});
       setBodies(opening.bodies);
       setRuntimeItems([]);
       for (const line of opening.itemEffects.log) addLogEntry(resolvePH(line));

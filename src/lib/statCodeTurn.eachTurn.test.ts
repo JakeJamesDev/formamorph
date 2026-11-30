@@ -43,7 +43,7 @@ const turnOf = (effect: Effect, over: Partial<FlatStatCodeTurn> = {}): StatCodeT
     { id: 'mira', stats: [grit(50)], enabled: {}, previous: [], regenApplied: {} },
     { id: 'rook', stats: [grit(20)], enabled: {}, previous: [], regenApplied: {} },
   ],
-  effects: { authored: [effect], ledger: { mira: [{ copyId: 'c', effectId: 'poison', startedAt: 0, values: {} }] }, now: 3 },
+  effects: { authored: [effect], ledger: { mira: [{ copyId: 'c', origin: { kind: 'effect' as const, effectId: 'poison' }, startedAt: 0, values: {} }] }, now: 3 },
   statNameOf: (s) => s.name, traitNameOf: (t) => t.name, timing: 'eachTurn', ...over,
 });
 

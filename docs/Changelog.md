@@ -12,6 +12,14 @@ Each release groups changes as **Major** / **Minor**, then **Added** / **Removed
 
 _Unreleased — new work accumulates here until it earns a version bump. The next batch will pin its own version; `package.json` reads **3.9.0** (just released below)._
 
+### Major Changes
+
+#### ➕ Added
+
+- **🛠️ Developer tooling**
+  - **Effects:**
+    - **Effects now settle through one Modifier settle, the path items and traits will join.** Saves keep held Effects in one Modifier ledger (`modifiers`), and each stat carries one `modifierDelta` for min, max and regen.
+
 ### Minor Changes
 
 #### ➕ Added

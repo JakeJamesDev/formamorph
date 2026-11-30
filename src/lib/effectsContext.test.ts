@@ -6,13 +6,13 @@ import { sampleChipScene } from './chipValues/sampleScene';
 import type { ChipScene } from './chipValues/chipScene';
 import { buildNarrationPrompt } from './turnPipeline/narrationPrompt';
 import { buildEffectsContext, type EffectsScene } from './effectsContext';
-import type { Effect, EffectCopy, EffectLedger } from '@/types';
+import type { Effect, ModifierCopy, ModifierLedger } from '@/types';
 
 const effect = (id: string, name: string, description: string, over: Partial<Effect> = {}): Effect => ({
   id, name, description, duration: { kind: 'time', hours: 1 }, statRows: [], traitRows: [], ...over,
 });
-const copy = (copyId: string, effectId: string, endsAt?: number): EffectCopy =>
-  ({ copyId, effectId, startedAt: 0, ...(endsAt !== undefined && { endsAt }), values: {} });
+const copy = (copyId: string, effectId: string, endsAt?: number): ModifierCopy =>
+  ({ copyId, origin: { kind: 'effect' as const, effectId }, startedAt: 0, ...(endsAt !== undefined && { endsAt }), values: {} });
 
 const poisoned = effect('poisoned', 'Poisoned', 'Venom works through the blood.');
 const cursed = effect('cursed', 'Cursed', 'Bad luck follows every step.', { hidden: true });
@@ -21,7 +21,7 @@ const blessed = effect('blessed', 'Blessed', 'A warm light rests on the shoulder
 const EFFECTS = [poisoned, cursed, untold, blessed];
 
 /** The sample scene with `ledger` on it: Wren is In Scene, the gull is here but not In Scene. */
-const scene = (ledger: EffectLedger): ChipScene => ({ ...sampleChipScene(), effects: EFFECTS, effectLedger: ledger });
+const scene = (ledger: ModifierLedger): ChipScene => ({ ...sampleChipScene(), effects: EFFECTS, modifierLedger: ledger });
 
 /** The default narration prompt as the narrator receives it over `chips`. */
 const narration = (chips: ChipScene, template = defaultSystemPrompt) => buildNarrationPrompt({
@@ -31,7 +31,7 @@ const narration = (chips: ChipScene, template = defaultSystemPrompt) => buildNar
 }).prompt;
 
 describe('the narration prompt’s Effects', () => {
-  const ledger: EffectLedger = {
+  const ledger: ModifierLedger = {
     traveler: [copy('a', 'blessed', 5)],
     wren: [copy('b', 'poisoned', 3), copy('c', 'cursed'), copy('d', 'marked', 2)],
     gull: [copy('e', 'poisoned', 4)],
@@ -72,7 +72,7 @@ describe('buildEffectsContext', () => {
 
   it('marks an Effect unknown when every copy goes by a hidden or unidentified item face, and names its real name', () => {
     const faced = (id: string, face: 'hidden' | 'unidentified') => ({ ...copy(id, 'poisoned', 3), [face]: true });
-    const text = (copies: EffectCopy[]) => buildEffectsContext({ ...base, ledger: { wren: copies } }, 'simple');
+    const text = (copies: ModifierCopy[]) => buildEffectsContext({ ...base, ledger: { wren: copies } }, 'simple');
     expect(text([faced('1', 'hidden')])).toBe('Wren\n  Poisoned (unknown to the player): Venom works through the blood.\n');
     expect(text([faced('1', 'unidentified'), faced('2', 'hidden')])).toBe('Wren\n  Poisoned (×2, unknown to the player): Venom works through the blood.\n');
     // One copy the player sees by name makes the Effect known.

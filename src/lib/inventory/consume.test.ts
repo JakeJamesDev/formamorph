@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { bodyFixture } from '@/test/bodyFixture';
 import { applyInventoryOps, settleInventory, type InventoryOp, type InventorySettleWorld } from '.';
 import { activeOwnedTraitIds } from '@/lib/ownedTraitsInPlay';
-import { effectLog, effectViews, settleEffects } from '@/lib/effectSettle';
+import { effectLog, effectViews, settleModifiers } from '@/lib/modifierSettle';
 import { migratedEffectId, migrateTimedRows } from '@/lib/timedRowMigration';
 import { entityStatTraitsInForce, seedStatBases, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
-import type { Effect, EffectLedger, Item, ItemInstance, ItemInstanceWhere, ItemEffectLedger, ItemStatEffect, ItemTraitEffect, PlayerStat, StatChange, Trait } from '@/types';
+import type { Effect, ModifierLedger, Item, ItemInstance, ItemInstanceWhere, ItemEffectLedger, ItemStatEffect, ItemTraitEffect, PlayerStat, StatChange, Trait } from '@/types';
 
 const stat = (id: string, value: number, max = 10): PlayerStat => ({ id, name: id[0].toUpperCase() + id.slice(1), value, min: 0, max } as PlayerStat);
 let r = 0;
@@ -51,14 +51,14 @@ const world = (list: readonly Item[], effects: readonly Effect[]): InventorySett
   ({ items: list, effects, traits: { ...traitWorld(), items: list } });
 
 interface Play {
-  instances: readonly ItemInstance[]; traits: TraitRuntimeState; ledger: ItemEffectLedger | undefined; effects: EffectLedger;
+  instances: readonly ItemInstance[]; traits: TraitRuntimeState; ledger: ItemEffectLedger | undefined; modifiers: ModifierLedger;
   log: string[]; skipped: string[]; now: number;
 }
 
 const start = (stats: PlayerStat[]): Play => ({
   instances: [],
   traits: { stats: [], traits: [], disabledTraitIds: [], appliedValues: {}, entityStats: { hero: seedStatBases(stats) }, ownedTraits: { hero: { chosen: [] } } },
-  ledger: undefined, effects: {}, log: [], skipped: [], now: 0,
+  ledger: undefined, modifiers: {}, log: [], skipped: [], now: 0,
 });
 
 /** Every writer's path: the validator, then the inventory settle with its uses at the play's clock. */
@@ -66,19 +66,19 @@ function act(play: Play, ops: InventoryOp[], list: readonly Item[] = items, effe
   let n = play.instances.length;
   const { instances, itemUses, diagnostics } = applyInventoryOps(play.instances, ops, { world: { items: list }, source: 'panel', newId: () => `c${n++}-${play.now}` });
   const settled = settleInventory(
-    { instances, previous: play.instances, traits: play.traits, ledger: play.ledger, effects: play.effects, itemUses, now: play.now }, world(list, effects),
+    { instances, previous: play.instances, traits: play.traits, ledger: play.ledger, modifiers: play.modifiers, itemUses, now: play.now }, world(list, effects),
   );
-  return { ...play, instances: settled.instances, traits: settled.traits, ledger: settled.ledger, effects: settled.effects, log: [...log, ...settled.log], skipped: diagnostics };
+  return { ...play, instances: settled.instances, traits: settled.traits, ledger: settled.ledger, modifiers: settled.modifiers, log: [...log, ...settled.log], skipped: diagnostics };
 }
 /** The clock advances, the Turn Commit ends the copies it reached, then the inventory settle runs. */
 const advance = (play: Play, by: number, list: readonly Item[] = items, effects: readonly Effect[] = authored.effects): Play => {
   const now = play.now + by;
   const tw = { ...world(list, effects).traits, itemInstances: play.instances };
-  const expired = settleEffects(
-    { ledger: play.effects, entityStats: play.traits.entityStats ?? {}, now, expire: true }, { effects, items: list },
+  const expired = settleModifiers(
+    { ledger: play.modifiers, entityStats: play.traits.entityStats ?? {}, now, expire: true }, { effects, items: list },
     (id) => entityStatTraitsInForce(play.traits.ownedTraits, tw, id),
   );
-  return act({ ...play, now, effects: expired.ledger, traits: { ...play.traits, entityStats: expired.entityStats } }, [], list, effects, effectLog(expired));
+  return act({ ...play, now, modifiers: expired.ledger, traits: { ...play.traits, entityStats: expired.entityStats } }, [], list, effects, effectLog(expired));
 };
 const gain = (itemId: string, quantity = 1, to: ItemInstanceWhere = hero): InventoryOp => ({ kind: 'gain', itemId, quantity, to });
 const instancesOf = (play: Play, itemId: string) => play.instances.filter((c) => c.item.kind === 'item' && c.item.itemId === itemId);
@@ -120,10 +120,10 @@ describe('timed After Use rows, migrated to Effects', () => {
     expect(heroStat(play, 'strength').value).toBe(10);
     play = advance(play, 1);
     expect(heroStat(play, 'strength').value).toBe(10);
-    expect(play.effects.hero).toHaveLength(1);
+    expect(play.modifiers.hero).toHaveLength(1);
     play = advance(play, 1);
     expect(heroStat(play, 'strength').value).toBe(9);
-    expect(play.effects).toEqual({});
+    expect(play.modifiers).toEqual({});
     expect(play.log).toContain('Potion of Might: Strength -1');
   });
 
@@ -133,7 +133,7 @@ describe('timed After Use rows, migrated to Effects', () => {
     play = act(play, [use(play, 'elixir')]);
     play = advance(play, 10000);
     expect(heroStat(play, 'strength').value).toBe(5);
-    expect(play.effects).toEqual({});
+    expect(play.modifiers).toEqual({});
   });
 
   it('applies a use once when it sets off an unequip', () => {
@@ -205,7 +205,7 @@ describe('timed After Use rows, migrated to Effects', () => {
     const hiddenMight: ItemInstance = { id: 'hx', item: { kind: 'item', itemId: 'giant' }, where: hero, quantity: 1, visibility: 'hidden' };
     play = act({ ...play, instances: [...play.instances, hiddenMight] }, [{ kind: 'use', instanceId: 'hx' }]);
     const views = (holders: string[]) =>
-      effectViews(play.effects, authored.effects, holders, play.now, (_o, id) => id.toUpperCase(), items, (_o, id) => `Trait ${id}`);
+      effectViews(play.modifiers, authored.effects, holders, play.now, (_o, id) => id.toUpperCase(), items, (_o, id) => `Trait ${id}`);
     expect(views(['hero']).map((v) => [v.name, v.summary, v.hoursLeft])).toEqual([
       ['An item', 'Max STRENGTH +5', 1], ['Haste Tonic', 'Trait hasted', 1.5], ['Potion of Might', 'STRENGTH +2', 2],
     ]);
@@ -224,7 +224,7 @@ describe('timed After Use rows, migrated to Effects', () => {
     const unknown: ItemInstance = { id: 'u', item: { kind: 'item', itemId: 'vial' }, where: hero, quantity: 1, visibility: 'visible', state: { unidentified: true } };
     const used = act({ ...start([stat('strength', 3)]), instances: [unknown] }, [{ kind: 'use', instanceId: 'u' }], vial.items, vial.effects);
     expect(used.log).toEqual(['Cloudy Vial started', 'Cloudy Vial: Strength +2']);
-    expect(effectViews(used.effects, vial.effects, ['hero'], 0, (_o, id) => id, vial.items).map((v) => v.name)).toEqual(['Cloudy Vial']);
+    expect(effectViews(used.modifiers, vial.effects, ['hero'], 0, (_o, id) => id, vial.items).map((v) => v.name)).toEqual(['Cloudy Vial']);
     const ended = advance(used, 2, vial.items, vial.effects);
     expect(ended.log.slice(0, 2)).toEqual(['Cloudy Vial ended', 'Cloudy Vial: Strength -2']);
   });
@@ -232,7 +232,7 @@ describe('timed After Use rows, migrated to Effects', () => {
   it('survives a save round trip and still ends on time', () => {
     let play = act(start([stat('strength', 3)]), [gain('might')]);
     play = act(play, [use(play, 'might')]);
-    const saved = JSON.parse(JSON.stringify({ instances: play.instances, traits: play.traits, ledger: play.ledger, effects: play.effects })) as Pick<Play, 'instances' | 'traits' | 'ledger' | 'effects'>;
+    const saved = JSON.parse(JSON.stringify({ instances: play.instances, traits: play.traits, ledger: play.ledger, modifiers: play.modifiers })) as Pick<Play, 'instances' | 'traits' | 'ledger' | 'modifiers'>;
     play = advance({ ...play, ...saved }, 2);
     expect(heroStat(play, 'strength').value).toBe(3);
   });
@@ -246,7 +246,7 @@ describe('timed After Use rows, migrated to Effects', () => {
     expect(heroStat(play, 'strength').value).toBe(5);
     play = advance(play, 1, list, effects);
     expect(heroStat(play, 'strength').value).toBe(3);
-    expect(play.effects).toEqual({});
+    expect(play.modifiers).toEqual({});
   });
 });
 

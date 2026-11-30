@@ -202,12 +202,16 @@ _Avoid_: object, thing, entity (for an item)
 One item in play, kept in the save. It has an Owner or lies at a location, a quantity, an equipped state, a visibility, its uses left, its State and whether it is unidentified. Always written in full.
 _Avoid_: Item Copy, copy (that is a placeholder Copy)
 
+**Modifier**:
+One change to a stat facet (value, min, max or regen), a trait or a Body: a holder, a target, an amount, a source and a lifetime (Instant, while its source holds, timed, or Permanent). One settle lands every Modifier, and the save keeps the timed and Permanent ones in one Modifier ledger as Modifier copies. A copy records the value it moved and reverses exactly that; min, max and regen derive from the copies in force. A named Effect's application is an Effect Copy.
+_Avoid_: buff, bonus, stat effect
+
 **Effect**:
-A named, timed condition in the world's Effects list, such as Poisoned or Blessed. It has a description, a default duration (Permanent or story time), stat rows that move a stat's value, min, max or regen, and trait rows that hold a trait from the holder's own list. An item's After Use row applies it, with an optional duration. A Hidden Effect acts as any other, but no panel, tooltip or player log line names it, its diagnostics included. Each Effect's Tell the AI switch, on by default, sends its name and description to the narrator through the `<EFFECTS>` chip while the player or an In Scene entity holds it; a Hidden one goes marked unknown to the player. Effects live in the World Editor's Effects tab, under Combat.
+A named, timed condition in the world's Effects list, such as Poisoned or Blessed: a package of Modifier rows with identity. It has a description, a default duration (Permanent or story time), stat rows that move a stat's value, min, max or regen, and trait rows that hold a trait from the holder's own list. An item's After Use row applies it, with an optional duration. A Hidden Effect acts as any other, but no panel, tooltip or player log line names it, its diagnostics included. Each Effect's Tell the AI switch, on by default, sends its name and description to the narrator through the `<EFFECTS>` chip while the player or an In Scene entity holds it; a Hidden one goes marked unknown to the player. Effects live in the World Editor's Effects tab, under Combat.
 _Avoid_: buff, debuff, status, condition (as a term), effect (lowercase: an item effect row)
 
 **Effect Copy**:
-One Effect held by one holder, kept in the save's Effect ledger: its start, its end time (none for Permanent) and the value it moved. It ends once the story clock reaches its end time, in the Turn Commit, and reverses exactly the value it moved. Min, max and regen derive from the copies in force. A second application of a held Effect follows its Stack Mode.
+One application of an Effect held by one holder: a Modifier copy in the save's Modifier ledger, with its start, its end time (none for Permanent) and the value it moved. It ends once the story clock reaches its end time, in the Turn Commit, and reverses exactly the value it moved. Min, max and regen derive from the copies in force. A second application of a held Effect follows its Stack Mode.
 _Avoid_: instance, stack, active effect
 
 **Stack Mode**:

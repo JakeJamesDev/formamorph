@@ -1,4 +1,4 @@
-import type { Currency, Effect, EffectLedger, Entity, GameLocation, Item, ItemInstance, Placeholder, Stat, StatGroup, Trait, TraitGroup, WorldOverview } from '@/types';
+import type { Currency, Effect, ModifierLedger, Entity, GameLocation, Item, ItemInstance, Placeholder, Stat, StatGroup, Trait, TraitGroup, WorldOverview } from '@/types';
 import type { ResolvedPersona } from '../persona';
 import { authoredChipScene, type AuthoredWorld } from './authoredScene';
 import { ownerStatParts } from '../statContext';
@@ -127,8 +127,8 @@ const EFFECTS: Effect[] = [
   effect('salt-sting', 'Salt Sting', 'Cuts that burn in the spray.'),
   effect('tide-mark', 'Tide Mark', 'The sea has claimed it and will call it back.', { hidden: true }),
 ];
-const copy = (copyId: string, effectId: string, endsAt?: number) => ({ copyId, effectId, startedAt: 57, ...(endsAt !== undefined && { endsAt }), values: {} });
-const SAMPLE_EFFECT_LEDGER: EffectLedger = {
+const copy = (copyId: string, effectId: string, endsAt?: number) => ({ copyId, origin: { kind: 'effect' as const, effectId }, startedAt: 57, ...(endsAt !== undefined && { endsAt }), values: {} });
+const SAMPLE_MODIFIER_LEDGER: ModifierLedger = {
   traveler: [copy('c-soaked', 'soaked', 60)],
   wren: [copy('c-sting-1', 'salt-sting', 59), copy('c-sting-2', 'salt-sting', 61), copy('c-tide', 'tide-mark')],
 };
@@ -220,7 +220,7 @@ export function sampleChipScene(): ChipScene {
     inSceneIds: [wren.id],
     itemInstances: [...travelerItems, ...(authored.itemInstances ?? [])],
     effects: EFFECTS,
-    effectLedger: SAMPLE_EFFECT_LEDGER,
+    modifierLedger: SAMPLE_MODIFIER_LEDGER,
     notes: 'Traveler is looking for the person who sold them a false map.',
     // Day 3, evening on the default calendar.
     time: { elapsed: 58 },

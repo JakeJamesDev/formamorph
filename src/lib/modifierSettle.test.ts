@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { seedStatBases } from '@/lib/traitRuntime';
-import { effectLog, effectTraitHolds, effectViews, settleEffects, type EffectSettleState } from './effectSettle';
+import { effectLog, effectTraitHolds, effectViews, settleModifiers, type ModifierSettleState } from './modifierSettle';
 import type { Effect, EffectStatRow, EntityStatValues, PlayerStat } from '@/types';
 
 const stat = (id: string, value: number, max = 10, min = 0): PlayerStat =>
@@ -18,16 +18,16 @@ const noTraits = () => [];
 const statsOf = (...stats: PlayerStat[]): EntityStatValues => ({ hero: seedStatBases(stats) });
 const heroStat = (stats: EntityStatValues, id: string) => stats.hero.find((s) => s.id === id)!;
 
-const settle = (state: Partial<EffectSettleState> & Pick<EffectSettleState, 'entityStats' | 'now'>) =>
-  settleEffects({ ledger: undefined, ...state }, world, noTraits);
-const apply = (entityStats: EntityStatValues, effectId: string, now = 0, ledger?: EffectSettleState['ledger']) =>
+const settle = (state: Partial<ModifierSettleState> & Pick<ModifierSettleState, 'entityStats' | 'now'>) =>
+  settleModifiers({ ledger: undefined, ...state }, world, noTraits);
+const apply = (entityStats: EntityStatValues, effectId: string, now = 0, ledger?: ModifierSettleState['ledger']) =>
   settle({ entityStats, now, ledger, applications: [{ holderId: 'hero', effectId }] });
 
-describe('settleEffects', () => {
+describe('settleModifiers', () => {
   it('starts a copy, then ends it at the exact end time and reverses its value', () => {
     const started = apply(statsOf(stat('strength', 5)), 'blessed', 10);
     expect(heroStat(started.entityStats, 'strength').value).toBe(7);
-    expect(started.ledger.hero).toEqual([{ copyId: 'hero:blessed:10', effectId: 'blessed', startedAt: 10, endsAt: 12, values: { strength: 2 } }]);
+    expect(started.ledger.hero).toEqual([{ copyId: 'hero:blessed:10', origin: { kind: 'effect' as const, effectId: 'blessed' }, startedAt: 10, endsAt: 12, values: { strength: 2 } }]);
     expect(effectLog(started)).toEqual(['Blessed started', 'Blessed: Strength +2']);
 
     const early = settle({ entityStats: started.entityStats, ledger: started.ledger, now: 11.99, expire: true });
@@ -91,18 +91,18 @@ describe('settleEffects', () => {
   it('derives max and regen from the copies in force and never writes them into the stat', () => {
     const started = apply(statsOf(stat('health', 10)), 'vigor');
     const health = heroStat(started.entityStats, 'health');
-    expect(health).toMatchObject({ max: 15, regen: 1, value: 15, effectDelta: { max: 5, regen: 1 } });
+    expect(health).toMatchObject({ max: 15, regen: 1, value: 15, modifierDelta: { max: 5, regen: 1 } });
     expect(health.baseMax).toBe(10);
     const ended = settle({ entityStats: started.entityStats, ledger: started.ledger, now: 2, expire: true });
     const after = heroStat(ended.entityStats, 'health');
     expect(after).toMatchObject({ max: 10, regen: 0, value: 10 });
-    expect(after.effectDelta).toBeUndefined();
+    expect(after.modifierDelta).toBeUndefined();
     expect(effectLog(ended)).toEqual(['Vigor ended', 'Vigor: Health -5', 'Vigor: Max Health -5', 'Vigor: Health Regen -1']);
   });
 
   it('reports a row naming a stat its holder lacks, and applies the rest', () => {
     const mixed = effect('mixed', { statRows: [row('strength', 1), row('mana', 3)] });
-    const result = settleEffects({ ledger: undefined, entityStats: statsOf(stat('strength', 5)), now: 0, applications: [{ holderId: 'hero', effectId: 'mixed' }] }, { effects: [mixed] }, noTraits);
+    const result = settleModifiers({ ledger: undefined, entityStats: statsOf(stat('strength', 5)), now: 0, applications: [{ holderId: 'hero', effectId: 'mixed' }] }, { effects: [mixed] }, noTraits);
     expect(result.diagnostics).toEqual(['Effect Mixed: holder hero has no stat mana']);
     expect(heroStat(result.entityStats, 'strength').value).toBe(6);
   });
@@ -119,10 +119,10 @@ describe('settleEffects', () => {
     (mode, endsAt) => {
       const once = effect('once', { statRows: [row('strength', 2)], ...(mode === 'extend' && { stackMode: 'extend' as const }) });
       const one = { effects: [once] };
-      const started = settleEffects({ ledger: undefined, entityStats: statsOf(stat('strength', 5)), now: 0, applications: [{ holderId: 'hero', effectId: 'once' }] }, one, noTraits);
+      const started = settleModifiers({ ledger: undefined, entityStats: statsOf(stat('strength', 5)), now: 0, applications: [{ holderId: 'hero', effectId: 'once' }] }, one, noTraits);
       // The turn ends at 2, where the copy is due; the application there ends it, then starts a fresh copy.
-      const again = settleEffects({ ledger: started.ledger, entityStats: started.entityStats, now: 2, applications: [{ holderId: 'hero', effectId: 'once' }] }, one, noTraits);
-      const landed = settleEffects({ ledger: again.ledger, entityStats: again.entityStats, now: 2, end: ['hero:once:0'] }, one, noTraits);
+      const again = settleModifiers({ ledger: started.ledger, entityStats: started.entityStats, now: 2, applications: [{ holderId: 'hero', effectId: 'once' }] }, one, noTraits);
+      const landed = settleModifiers({ ledger: again.ledger, entityStats: again.entityStats, now: 2, end: ['hero:once:0'] }, one, noTraits);
       expect(landed.ledger.hero.map((copy) => copy.endsAt)).toEqual([endsAt]);
       expect(heroStat(landed.entityStats, 'strength').value).toBe(7);
       expect(effectLog(again)).toEqual(['Once ended', 'Once: Strength -2', 'Once started', 'Once: Strength +2']);
@@ -141,8 +141,8 @@ describe('settleEffects', () => {
   it('ends a Stack Effect\'s due copies before a new copy starts, so they leave the cap', () => {
     const bleed = effect('bleed', { stackMode: 'stack', maxCopies: 2, statRows: [row('strength', -1)] });
     const one = { effects: [bleed] };
-    const at = (now: number, hours: number, ledger?: EffectSettleState['ledger'], entityStats = statsOf(stat('strength', 5))) =>
-      settleEffects({ ledger, entityStats, now, applications: [{ holderId: 'hero', effectId: 'bleed', duration: { kind: 'time', hours } }] }, one, noTraits);
+    const at = (now: number, hours: number, ledger?: ModifierSettleState['ledger'], entityStats = statsOf(stat('strength', 5))) =>
+      settleModifiers({ ledger, entityStats, now, applications: [{ holderId: 'hero', effectId: 'bleed', duration: { kind: 'time', hours } }] }, one, noTraits);
     const a = at(0, 4);
     const b = at(1, 1, a.ledger, a.entityStats);
     // At 2 the newer copy is due: it ends as expiry, so the cap keeps the older one.
@@ -153,7 +153,7 @@ describe('settleEffects', () => {
 
   it('holds trait rows while a copy holds', () => {
     const cursed = effect('cursed', { traitRows: [{ id: 't', traitId: 'curse' }] });
-    expect(effectTraitHolds({ hero: [{ copyId: 'c', effectId: 'cursed', startedAt: 0, values: {} }] }, [cursed]))
+    expect(effectTraitHolds({ hero: [{ copyId: 'c', origin: { kind: 'effect' as const, effectId: 'cursed' }, startedAt: 0, values: {} }] }, [cursed]))
       .toEqual([{ holderId: 'hero', traitId: 'curse', effectName: 'Cursed' }]);
   });
 
@@ -173,17 +173,17 @@ describe('stack modes', () => {
   const forever = { kind: 'permanent' } as const;
   const modal = (stackMode?: Effect['stackMode'], maxCopies?: number) => effect('bleed', { statRows: rows, ...(stackMode && { stackMode }), ...(maxCopies && { maxCopies }) });
   const start = () => statsOf(stat('strength', 5, 100), stat('health', 10));
-  type Play = Pick<ReturnType<typeof settleEffects>, 'entityStats' | 'ledger'>;
+  type Play = Pick<ReturnType<typeof settleModifiers>, 'entityStats' | 'ledger'>;
   /** Applies `bleed` at each time in turn, each with its own duration override. */
   const play = (bleed: Effect, ...uses: [now: number, duration?: Effect['duration']][]) => {
     let state: Play = { entityStats: start(), ledger: {} };
     const logs: string[][] = [];
     for (const [now, duration] of uses) {
-      const result = settleEffects({ ...state, now, applications: [{ holderId: 'hero', effectId: 'bleed', ...(duration && { duration }) }] }, { effects: [bleed] }, noTraits);
+      const result = settleModifiers({ ...state, now, applications: [{ holderId: 'hero', effectId: 'bleed', ...(duration && { duration }) }] }, { effects: [bleed] }, noTraits);
       state = result;
       logs.push(effectLog(result));
     }
-    const expire = (now: number) => settleEffects({ ...state, now, expire: true }, { effects: [bleed] }, noTraits);
+    const expire = (now: number) => settleModifiers({ ...state, now, expire: true }, { effects: [bleed] }, noTraits);
     return { ...state, logs, expire };
   };
   const ends = (state: Play) => (state.ledger.hero ?? []).map((copy) => copy.endsAt);
@@ -215,12 +215,12 @@ describe('stack modes', () => {
     // Strength 5 of 8: the first copy moves 2, the second only 1.
     let state: Play = { entityStats: statsOf(stat('strength', 5, 8), stat('health', 10)), ledger: {} };
     const bleed = modal('stack');
-    for (const now of [0, 1]) state = settleEffects({ ...state, now, applications: [{ holderId: 'hero', effectId: 'bleed' }] }, { effects: [bleed] }, noTraits);
+    for (const now of [0, 1]) state = settleModifiers({ ...state, now, applications: [{ holderId: 'hero', effectId: 'bleed' }] }, { effects: [bleed] }, noTraits);
     expect(state.ledger.hero.map((c) => c.values.strength)).toEqual([2, 1]);
-    const first = settleEffects({ ...state, now: 2, expire: true }, { effects: [bleed] }, noTraits);
+    const first = settleModifiers({ ...state, now: 2, expire: true }, { effects: [bleed] }, noTraits);
     expect(ends(first)).toEqual([3]);
     expect(values(first)).toEqual([6, 15]);
-    expect(values(settleEffects({ ...first, now: 3, expire: true }, { effects: [bleed] }, noTraits))).toEqual([5, 10]);
+    expect(values(settleModifiers({ ...first, now: 3, expire: true }, { effects: [bleed] }, noTraits))).toEqual([5, 10]);
   });
 
   it('keeps Permanent and timed copies apart under Stack', () => {
@@ -248,7 +248,7 @@ describe('stack modes', () => {
 
   it('ends as many of the oldest copies as a lowered cap needs on the next application', () => {
     const three = play(modal('stack'), [0], [0.25], [0.5]);
-    const lowered = settleEffects({ ledger: three.ledger, entityStats: three.entityStats, now: 1,applications: [{ holderId: 'hero', effectId: 'bleed' }] }, { effects: [modal('stack', 2)] }, noTraits);
+    const lowered = settleModifiers({ ledger: three.ledger, entityStats: three.entityStats, now: 1,applications: [{ holderId: 'hero', effectId: 'bleed' }] }, { effects: [modal('stack', 2)] }, noTraits);
     expect(ends(lowered)).toEqual([2.5, 3]);
     expect(values(lowered)).toEqual([9, 20]);
   });
@@ -256,7 +256,7 @@ describe('stack modes', () => {
   it('caps each holder on its own', () => {
     const bleed = modal('stack', 1);
     const entityStats = { ...start(), bram: start().hero };
-    const result = settleEffects({ ledger: undefined, entityStats, now: 0, applications: [{ holderId: 'hero', effectId: 'bleed' }, { holderId: 'bram', effectId: 'bleed' }] }, { effects: [bleed] }, noTraits);
+    const result = settleModifiers({ ledger: undefined, entityStats, now: 0, applications: [{ holderId: 'hero', effectId: 'bleed' }, { holderId: 'bram', effectId: 'bleed' }] }, { effects: [bleed] }, noTraits);
     expect(result.ledger.hero).toHaveLength(1);
     expect(result.ledger.bram).toHaveLength(1);
   });
@@ -269,7 +269,7 @@ describe('stack modes', () => {
 
   it('lists each shown face as its own row, with the trait rows once', () => {
     const bleed = { ...modal('stack'), traitRows: [{ id: 't', traitId: 'limping' }] };
-    const copy = (copyId: string, over: object = {}) => ({ copyId, effectId: 'bleed', startedAt: 0, values: {}, ...over });
+    const copy = (copyId: string, over: object = {}) => ({ copyId, origin: { kind: 'effect' as const, effectId: 'bleed' }, startedAt: 0, values: {}, ...over });
     const ledger = { hero: [copy('a'), copy('b'), copy('c', { hidden: true }), copy('d', { hidden: true })] };
     const views = effectViews(ledger, [bleed], ['hero'], 0, (_h, id) => id, [], () => 'Limping');
     expect(views.map((v) => [v.name, v.summary])).toEqual([
@@ -288,8 +288,8 @@ describe('stack modes', () => {
 describe('a Hidden Effect', () => {
   const curse = effect('curse', { hidden: true, statRows: [row('strength', -2), row('mana', 1)], traitRows: [{ id: 'ct', traitId: 'marked' }] });
   const mixed = { effects: [curse, blessed] };
-  const run = (state: Partial<EffectSettleState> & Pick<EffectSettleState, 'entityStats' | 'now'>) =>
-    settleEffects({ ledger: undefined, ...state }, mixed, noTraits);
+  const run = (state: Partial<ModifierSettleState> & Pick<ModifierSettleState, 'entityStats' | 'now'>) =>
+    settleModifiers({ ledger: undefined, ...state }, mixed, noTraits);
   const started = () => run({ entityStats: statsOf(stat('strength', 5)), now: 0, applications: [{ holderId: 'hero', effectId: 'curse' }, { holderId: 'hero', effectId: 'blessed' }] });
 
   it('still moves its stat and ends on time', () => {
@@ -321,7 +321,7 @@ describe('a Hidden Effect', () => {
 
   it('marks its trait hold, and a visible Effect on the same trait wins', () => {
     const open = effect('open', { traitRows: [{ id: 'ot', traitId: 'marked' }] });
-    const copy = (effectId: string) => ({ copyId: effectId, effectId, startedAt: 0, values: {} });
+    const copy = (effectId: string) => ({ copyId: effectId, origin: { kind: 'effect' as const, effectId }, startedAt: 0, values: {} });
     expect(effectTraitHolds({ hero: [copy('curse')] }, [curse, open])).toEqual([{ holderId: 'hero', traitId: 'marked', effectName: 'Curse', hidden: true }]);
     for (const order of [['curse', 'open'], ['open', 'curse']]) {
       expect(effectTraitHolds({ hero: order.map(copy) }, [curse, open])).toEqual([{ holderId: 'hero', traitId: 'marked', effectName: 'Open' }]);

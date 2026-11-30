@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { seedStatBases } from '@/lib/traitRuntime';
-import { retimeCopies, settleEffects } from './effectSettle';
-import type { Effect, EffectLedger, EntityStatValues, PlayerStat } from '@/types';
+import { retimeCopies, settleModifiers } from './modifierSettle';
+import type { Effect, ModifierLedger, EntityStatValues, PlayerStat } from '@/types';
 
 const strength = { id: 'strength', name: 'Strength', value: 5, min: 0, max: 50 } as PlayerStat;
 const effect = (id: string, over: Partial<Effect> = {}): Effect => ({
@@ -13,14 +13,14 @@ const entityStats = (): EntityStatValues => ({ hero: seedStatBases([strength]) }
 // The provisional end, then the final one an After the AI script set.
 const provisional = 2;
 const final = 5;
-const held: EffectLedger = {
-  hero: ['refresh', 'extend', 'other'].map((id) => ({ copyId: `old-${id}`, effectId: id, startedAt: 0, endsAt: 20, values: {} })),
+const held: ModifierLedger = {
+  hero: ['refresh', 'extend', 'other'].map((id) => ({ copyId: `old-${id}`, origin: { kind: 'effect' as const, effectId: id }, startedAt: 0, endsAt: 20, values: {} })),
 };
-const applyAt = (now: number, effectId: string) => settleEffects(
+const applyAt = (now: number, effectId: string) => settleModifiers(
   { ledger: held, entityStats: entityStats(), now, applications: [{ holderId: 'hero', effectId }] }, { effects }, () => [],
 ).ledger;
 // Copy ids carry the clock and may differ between the two runs (R31).
-const timesOf = (ledger: EffectLedger) => ledger.hero.map(({ effectId, startedAt, endsAt, values }) => ({ effectId, startedAt, endsAt, values }));
+const timesOf = (ledger: ModifierLedger) => ledger.hero.map(({ origin: { effectId }, startedAt, endsAt, values }) => ({ effectId, startedAt, endsAt, values }));
 
 describe('retimeCopies', () => {
   it.each(['refresh', 'extend', 'stack'])('matches an application of a %s Effect made at the final end', (effectId) => {

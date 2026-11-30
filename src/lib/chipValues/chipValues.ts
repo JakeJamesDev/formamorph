@@ -188,7 +188,7 @@ function effectsScene(scene: ChipScene): EffectsScene {
   });
   return {
     effects: scene.effects ?? [],
-    ledger: scene.effectLedger,
+    ledger: scene.modifierLedger,
     player: { name: scene.playerName == null ? NO_PLAYER : scene.playerName.trim(), holderIds: played },
     holders,
   };
