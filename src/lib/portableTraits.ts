@@ -140,7 +140,24 @@ function traitLists(world: TraitWorld): LinkLists<TraitLink> {
     },
     leaves: world.traits,
     brought: (original, kind) => brought(world, original, kind),
+    finish: (link) => withOriginalBodyRows(link, world.traits),
   };
+}
+
+/** The link with each rows override that holds no Body row on either side given its original's Body row on both,
+ *  as an override from before Body rows never covered it. An override that drops the row keeps it on its
+ *  blueprint side, so it stays as it is. */
+function withOriginalBodyRows(link: TraitLink, traits: readonly Trait[]): TraitLink {
+  if (!link.overrides) return link;
+  let changed = false;
+  const overrides = Object.fromEntries(Object.entries(link.overrides).map(([id, fields]) => {
+    const rows = fields?.modifiers;
+    const body = traits.find((t) => t.id === id)?.modifiers.find((row) => row.kind === 'body');
+    if (!rows || !body || [...rows.value, ...rows.blueprint].some((row) => row.kind === 'body')) return [id, fields];
+    changed = true;
+    return [id, { ...fields, modifiers: { value: [...rows.value, body], blueprint: [...rows.blueprint, body] } }];
+  }));
+  return changed ? { ...link, overrides } : link;
 }
 
 /** A library entity's links as the world it is opened in reads them: each that binds takes the world's ids,

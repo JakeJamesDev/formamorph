@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
-  SELF_ENTITY, adoptOwnedTraits, bindOwnedTraits, comparableOwnedTraits, portableOwnedTraits, type TraitWorld,
+  SELF_ENTITY, adoptOwnedTraits, bindOwnedTraits, comparableOwnedTraits, linksBoundTo, portableOwnedTraits, type TraitWorld,
 } from './portableTraits';
+import { migrateEntityTraitRows } from './traitRowMigration';
 import { NO_ACTIVE, gateStates } from './traitGates';
 import { conditionsOf } from './requirementRows';
 import { traitOwners } from './ownedTraits';
@@ -418,5 +419,40 @@ describe('Not Conditions on owned traits', () => {
     expect(of(item({ state: 'lit' }))).not.toEqual(of(item()));
     expect(of(item({ identity: 'identified' }))).not.toEqual(of(item({ identity: 'unidentified' })));
     expect(of(item({ state: ' Lit ' }))).toEqual(of(item({ state: 'lit' })));
+  });
+});
+
+describe("a library entity's Link override, converted off-world", () => {
+  const wolfBody = { id: 'w-wolf:body', kind: 'body' as const, pick: { kind: 'body' as const, id: 'wolf' } };
+  const statRow = (id: string, amount: number) => ({ id, kind: 'stat' as const, statId: 'hp', facet: 'max' as const, amount });
+  // The world's original carries a Body row, as `migrateWorld` leaves a trait that had one.
+  const world = (): TraitWorld => ({
+    traits: [trait('w-wolf', { name: 'Wolf Form', groupId: 'w-bp', modifiers: [statRow('w-wolf:0', 2), wolfBody] })],
+    traitGroups: [{ id: 'w-bp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
+    entities: [],
+  });
+  /** A shipped library entity whose Link overrides the original's Stat Changes, converted where no original is known. */
+  const shipped = (): Entity => migrateEntityTraitRows({
+    id: 'rook', name: 'Rook',
+    traitLinks: [{
+      id: 'l', originalId: 'lib-wolf', kind: 'trait', originalName: 'Wolf Form', groupId: null,
+      overrides: { 'lib-wolf': { statChanges: { value: [{ statId: 'hp', value: 4, type: 'max' }], blueprint: [{ statId: 'hp', value: 2, type: 'max' }] } } },
+    }],
+  }) as unknown as Entity;
+  const overrideOf = (entity: Entity) => entity.traitLinks![0].overrides!['w-wolf'].modifiers;
+
+  it("takes the original's Body row on both sides once it binds, so the Link keeps its Body", () => {
+    const expected = { value: [statRow('lib-wolf:0', 4), wolfBody], blueprint: [statRow('lib-wolf:0', 2), wolfBody] };
+    expect(overrideOf(bindOwnedTraits(shipped(), world()))).toEqual(expected);
+    expect(overrideOf(linksBoundTo(shipped(), world()))).toEqual(expected);
+  });
+
+  it('leaves an override that drops the Body row on purpose, whose blueprint side holds it', () => {
+    const dropped = { value: [statRow('w-wolf:0', 4)], blueprint: [statRow('w-wolf:0', 2), wolfBody] };
+    const entity: Entity = {
+      id: 'rook', name: 'Rook',
+      traitLinks: [{ id: 'l', originalId: 'w-wolf', kind: 'trait', originalName: 'Wolf Form', groupId: null, overrides: { 'w-wolf': { modifiers: dropped } } }],
+    };
+    expect(overrideOf(bindOwnedTraits(entity, world()))).toEqual(dropped);
   });
 });

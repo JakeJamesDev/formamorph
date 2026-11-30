@@ -27,7 +27,7 @@ Items, traits and Effects can each carry a Body row. The most recent Body Modifi
 **Not verified**
 
 - Every acceptance box is ticked. Not covered: an entity with no stats never gets an Instant First Obtain Body row, since First Obtain waits for the owner's stats (existing rule for stat rows).
-- A library entity's Link override, migrated off-world, does not gain its original's Body row; only `migrateWorld` knows the originals.
+- Follow-up: a library entity's Link override, converted off-world, now takes its original's Body row when it binds to a world (`portableTraits.test` "a library entity's Link override, converted off-world"). Rule: a rows override with no Body row on either side gains the original's on both.
 - Between an Effect's expiry and the settle that follows it in the same commit, the panel still reads the ended Body for that moment.
 
 **For you**
