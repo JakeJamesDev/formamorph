@@ -50,6 +50,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Clicking the selected row in a World Editor or Library list now deselects it.** On the Openings tab, the World shows again, and a click anywhere on a location or folder header folds it.
   - **World Editor and Library trees now draw a line down the left of each group, closing at its last row.** A selected nested row highlights from its own indent, so the line stays visible beside it.
   - **World Editor and Library row buttons lose their outlines, and rows that hold others draw a line after their name.** Buttons still fill on hover, and Delete still turns red.
+  - **The Collapse All button beside a World Editor list's filter now matches the Add button's size, with an outline.** It still switches to Expand All when every group is folded.
 - **🛠️ Developer tooling**
   - **`narration-layout-probe.mjs` measures whether moving the changing scene blocks after history costs narration quality.** It replays captured requests in three layouts and reports the shared prefix between turns, reply metrics, and blind pairs for judging.
 
