@@ -10,7 +10,7 @@ import { zipSync, unzipSync } from 'fflate';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { createCudaInstall } = require('./cudaInstall.cjs');
+const { createCudaInstall, tarExtract } = require('./cudaInstall.cjs');
 const modelDownload = require('./modelDownload.cjs');
 
 const CHUNK = 1024;
@@ -72,6 +72,40 @@ const unzipInto = async (zip, dir) => {
   for (const [name, bytes] of Object.entries(unzipSync(fs.readFileSync(zip)))) fs.writeFileSync(path.join(dir, name), bytes);
 };
 
+/**
+ * Windows with Explorer open in each folder: a delete stays pending, so the folder keeps its name and
+ * creating that path fails. A rename still succeeds, since Explorer allows delete sharing.
+ */
+function explorerHolds(folders) {
+  const held = new Set(folders.map((f) => path.resolve(f)));
+  const pending = new Set();
+  const eperm = (op, p) => Object.assign(new Error(`EPERM: operation not permitted, ${op} '${p}'`), { code: 'EPERM' });
+  const { rmSync, mkdirSync, renameSync } = fs;
+  const promisesRm = fs.promises.rm;
+  const promisesRename = fs.promises.rename;
+  vi.spyOn(fs, 'rmSync').mockImplementation((p, o) => {
+    if (held.has(path.resolve(p))) { pending.add(path.resolve(p)); return undefined; }
+    return rmSync(p, o);
+  });
+  vi.spyOn(fs.promises, 'rm').mockImplementation(async (p, o) => {
+    if (held.has(path.resolve(p))) { pending.add(path.resolve(p)); return undefined; }
+    return promisesRm(p, o);
+  });
+  vi.spyOn(fs, 'mkdirSync').mockImplementation((p, o) => {
+    if (pending.has(path.resolve(p))) throw eperm('mkdir', p);
+    return mkdirSync(p, o);
+  });
+  vi.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
+    if (pending.has(path.resolve(to))) throw eperm('rename', to);
+    return renameSync(from, to);
+  });
+  // A moved folder leaves its old name free; the hold follows it to the new name.
+  vi.spyOn(fs.promises, 'rename').mockImplementation(async (from, to) => {
+    await promisesRename(from, to);
+    if (held.delete(path.resolve(from))) held.add(path.resolve(to));
+  });
+}
+
 const SUPPORTED = { nvidia: true, support: { supported: true } };
 
 function makeInstall({
@@ -100,6 +134,7 @@ const until = async (check) => {
 
 beforeEach(() => { tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cuda-install-')); });
 afterEach(async () => {
+  vi.restoreAllMocks();
   for (const s of servers.splice(0)) { s.closeAllConnections(); await new Promise((r) => s.close(r)); }
   fs.rmSync(tmp, { recursive: true, force: true });
 });
@@ -123,6 +158,38 @@ describe('CUDA install', () => {
     expect(downloading.every((s) => s.total === total && s.received <= total)).toBe(true);
     expect(downloading.map((s) => s.phase)).toEqual(expect.arrayContaining(['download', 'verify', 'unpack']));
     expect(statuses.at(-1).state).toBe('installed');
+  });
+
+  it('installs past an earlier unpack folder still open in Explorer', async () => {
+    const stagingDir = path.join(tmp, 'engines', 'staging', TAG);
+    const held = path.join(stagingDir, 'unpack-earlier');
+    fs.mkdirSync(held, { recursive: true });
+    fs.writeFileSync(path.join(held, 'llama-server.exe'), 'half');
+    explorerHolds([held]);
+    const { fetchImpl } = await zipServer();
+    const done = await makeInstall({ fetchImpl }).install();
+    expect(done).toMatchObject({ state: 'installed', tag: TAG });
+    expect(fs.readFileSync(path.join(installDir(), 'llama-server.exe'))).toEqual(Buffer.from(noise(3000, 1)));
+  });
+
+  it('replaces an invalid install folder still open in Explorer', async () => {
+    fs.mkdirSync(installDir(), { recursive: true });
+    fs.writeFileSync(path.join(installDir(), 'llama-server.exe'), 'hand-made');
+    explorerHolds([installDir()]);
+    const { fetchImpl } = await zipServer();
+    const done = await makeInstall({ fetchImpl }).install();
+    expect(done).toMatchObject({ state: 'installed', tag: TAG });
+    expect(fs.readFileSync(path.join(installDir(), 'llama-server.exe'))).toEqual(Buffer.from(noise(3000, 1)));
+  });
+
+  it.runIf(process.platform === 'win32')('Windows tar unpacks without restoring the zip times', async () => {
+    const dir = path.join(tmp, 'tar');
+    const out = path.join(dir, 'out');
+    fs.mkdirSync(out, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'a.zip'), ZIPS[NAMES[0]]);
+    await tarExtract(path.join(dir, 'a.zip'), out);
+    const mtime = fs.statSync(path.join(out, 'ggml-cuda.dll')).mtimeMs;
+    expect(Math.abs(mtime - Date.now())).toBeLessThan(60_000);
   });
 
   it('Cancel keeps the partials, and the next install fetches only the missing ranges', async () => {
