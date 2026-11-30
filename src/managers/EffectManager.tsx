@@ -24,8 +24,8 @@ import { AmountInput, DurationField, FacetSelect, StatSelect, TraitSelect } from
 import { EffectScripts } from './EffectScripts';
 
 const STACK_MODES: readonly { value: EffectStackMode; label: string; hint: string }[] = [
-  { value: 'refresh', label: 'Refresh', hint: 'Restarts its time' },
-  { value: 'extend', label: 'Extend', hint: 'Adds the new time to the time left' },
+  { value: 'refresh', label: 'Refresh', hint: 'Restarts its time unless the new power is lower' },
+  { value: 'extend', label: 'Extend', hint: 'Adds the new time unless the new power is lower' },
   { value: 'stack', label: 'Stack', hint: 'Adds another copy with its own time and changes' },
 ];
 
@@ -161,6 +161,19 @@ const EffectManager = ({ effect, tab, onTabChange, focusField }: {
                 writeStack('stack', typed === undefined ? undefined : Math.max(1, typed));
               }}
             />
+          </div>
+          <div className="space-y-2">
+            <label className="flex w-fit cursor-pointer items-center space-x-2" {...fieldFrame('perSource')}>
+              <Checkbox
+                checked={effect.perSource === true}
+                onCheckedChange={(checked) => {
+                  const { perSource: _was, ...rest } = effect;
+                  onChange(checked === true ? { ...rest, perSource: true } : rest);
+                }}
+              />
+              <span>Separate by Source</span>
+            </label>
+            <Hint>Keeps a separate copy for each entity that applies it</Hint>
           </div>
         </div>
       </PanelTabContent>

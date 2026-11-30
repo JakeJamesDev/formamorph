@@ -10,6 +10,7 @@ const FACETS = new Set(['value', 'min', 'max', 'regen']);
 export function parseDuration(raw: unknown, fallback: ItemEffectDuration): ItemEffectDuration {
   if (!isRecord(raw)) return fallback;
   if (raw.kind === 'permanent') return { kind: 'permanent' };
+  if (raw.kind === 'instant') return { kind: 'instant' };
   return raw.kind === 'time' && typeof raw.hours === 'number' && raw.hours > 0 ? { kind: 'time', hours: raw.hours } : fallback;
 }
 
@@ -48,6 +49,7 @@ export const parseEffects = (raw: unknown): Effect[] => listOf(raw).flatMap((val
     statRows: listOf(value.statRows).flatMap(parseStatRow),
     traitRows: listOf(value.traitRows).flatMap(parseTraitRow),
     ...stackFields(value.stackMode, value.maxCopies),
+    ...(value.perSource === true && { perSource: true as const }),
     ...(value.hidden === true && { hidden: true }),
     ...withTags(listOf(value.tags).filter((tag): tag is string => typeof tag === 'string')),
     ...(value.tellNarrator === false && { tellNarrator: false as const }),

@@ -74,6 +74,24 @@ describe('executeStatCode effects', () => {
     ]);
   });
 
+  it('records apply with options: hours, power and a source, and Instant', async () => {
+    const res = await run(`
+      effects.Poisoned.apply(persona, { hours: 2, power: 1.5, from: entities.Keeper });
+      effects.Poisoned.apply(persona, { power: 3, from: "Keeper" });
+      effects.Blessed.apply(entities.Keeper, { hours: 'instant' });
+      effects.Blessed.apply(entities.Keeper, 'instant');
+      effects.Blessed.apply(entities.Keeper, {});
+    `);
+    expect(res.error).toBeNull();
+    expect(res.worldWrites?.effects).toEqual([
+      { kind: 'apply', effectId: 'fx-poison', holder: { kind: 'you' }, duration: { kind: 'time', hours: 2 }, power: 1.5, from: { kind: 'entity', id: 'e-keeper' } },
+      { kind: 'apply', effectId: 'fx-poison', holder: { kind: 'you' }, power: 3, from: { kind: 'entity', id: 'e-keeper' } },
+      { kind: 'apply', effectId: 'fx-bless', holder: { kind: 'entity', id: 'e-keeper' }, duration: { kind: 'instant' } },
+      { kind: 'apply', effectId: 'fx-bless', holder: { kind: 'entity', id: 'e-keeper' }, duration: { kind: 'instant' } },
+      { kind: 'apply', effectId: 'fx-bless', holder: { kind: 'entity', id: 'e-keeper' } },
+    ]);
+  });
+
   it('never reads a write back within the run', async () => {
     const res = await run('effects.Blessed.apply(persona); entities.Keeper.removeEffects("poison");'
       + 'if (persona.effects.length !== 1 || entities.Keeper.effects.length !== 2) throw new Error("read back");');
@@ -92,6 +110,10 @@ describe('executeStatCode effects', () => {
 
   it.each([
     ['a duration of 0', 'effects.Poisoned.apply(persona, 0);', 'needs a number of hours above 0'],
+    ['a power of 0', 'effects.Poisoned.apply(persona, { power: 0 });', 'effects.Poisoned.apply needs a power above 0'],
+    ['a negative power', 'effects.Poisoned.apply(persona, { power: -2 });', 'needs a power above 0'],
+    ['an unknown option', 'effects.Poisoned.apply(persona, { strength: 2 });', 'effects.Poisoned.apply takes hours, power and from, not strength'],
+    ['an unknown source', 'effects.Poisoned.apply(persona, { from: "Ghost" });', 'effects.Poisoned.apply needs an entity or the persona the game has, not "Ghost"'],
     ['a blank tag', 'persona.removeEffects("  ");', 'persona.removeEffects needs a tag'],
   ])('throws on %s', async (_case, code, error) => {
     const res = await run(code);

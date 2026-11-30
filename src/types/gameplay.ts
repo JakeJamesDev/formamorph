@@ -426,6 +426,10 @@ export interface ModifierCopy {
   startedAt: number;
   /** The `gameTime` it ends at. Absent = Permanent. */
   endsAt?: number;
+  /** Multiplies its Effect's stat amounts. Absent = 1. */
+  power?: number;
+  /** The holder that applied it. Absent = the world. */
+  from?: string;
   /** Stat id → value delta it moved. Its end negates this. */
   values: Record<string, number>;
   /** The item whose use applied it. Absent = no item. */

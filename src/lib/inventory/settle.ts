@@ -17,7 +17,7 @@ import {
 } from '@/lib/traitRuntime';
 import type { RowState } from '@/lib/traitGates';
 import { ruleText } from '@/lib/traitGateLine';
-import { effectLog, effectTraitHolds, settleModifiers, type EffectApplication, type EffectCodeWrite, type EffectWrite } from '@/lib/modifierSettle';
+import { effectLog, effectTraitHolds, settleModifiers, type EffectApplication, type EffectCodeWrite, type EffectTraitHold, type EffectWrite } from '@/lib/modifierSettle';
 import type {
   Body, BodyRuntime, BodyTraitOn, Effect, ModifierLedger, EntityStatValues, Item, ItemInstance, ItemEffectLedger, PersonaRef, Slot, Trait,
 } from '@/types';
@@ -116,10 +116,11 @@ function reader(world: InventorySettleWorld) {
   const lastSources = new Map<string, SourceSighting & { item: Item }>();
   const grantsOf = (
     effectInstances: readonly ItemInstance[], tw: TraitWorld, ledger?: ItemEffectLedger, itemUses?: readonly ItemUse[], modifiers?: ModifierLedger,
+    instantTraits?: readonly EffectTraitHold[],
   ) =>
     wantedGrants(
       effectInstances, { items, owners: tw.owners ?? [], persona, entities: world.entities }, ledger?.firstObtainTraits,
-      itemUses, effectTraitHolds(modifiers, world.effects),
+      itemUses, effectTraitHolds(modifiers, world.effects), instantTraits,
     );
   const remember = (instances: readonly ItemInstance[], ledger: ItemEffectLedger | undefined) => {
     for (const [key, source] of grantsOf(instances, traitWorld(instances), ledger).sources) lastSources.set(key, source);
@@ -129,8 +130,10 @@ function reader(world: InventorySettleWorld) {
     const holderId = statOwnerOf(use.where, { persona, entities: world.entities }, entityStats);
     const rows = items.get(use.itemId)?.effectApplies ?? [];
     const source = { itemId: use.itemId, ...storedSighting(use) };
+    // The item's user applies it.
     return holderId === null ? [] : rows.filter((row) => row.effectId).map((row) => ({
-      holderId, effectId: row.effectId, source, ...(row.duration && { duration: row.duration }),
+      holderId, effectId: row.effectId, source, from: holderId, ...(row.duration && { duration: row.duration }),
+      ...(row.power !== undefined && { power: row.power }),
     }));
   });
   const itemOf = (instance: ItemInstance) => (instance.item.kind === 'item' ? items.get(instance.item.itemId) : undefined);
@@ -146,7 +149,12 @@ function reader(world: InventorySettleWorld) {
     const holderId = statOwnerOf(write.holder, { persona, entities: world.entities }, entityStats);
     if (holderId === null) return [];
     if (write.kind === 'removeTag') return [{ kind: 'removeTag', holderId, tag: write.tag }];
-    return [{ kind: write.kind, holderId, effectId: write.effectId, ...(write.kind === 'apply' && write.duration && { duration: write.duration }) }];
+    if (write.kind === 'remove') return [{ kind: 'remove', holderId, effectId: write.effectId }];
+    const from = write.from && statOwnerOf(write.from, { persona, entities: world.entities }, entityStats);
+    return [{
+      kind: 'apply', holderId, effectId: write.effectId, ...(write.duration && { duration: write.duration }),
+      ...(write.power !== undefined && { power: write.power }), ...(from && { from }),
+    }];
   });
 
   /** One pass: grants and stat effects from `effectInstances`, then the trait gates, which read `instances`. `itemUses` start
@@ -165,7 +173,7 @@ function reader(world: InventorySettleWorld) {
     ) : null;
     const modifiers = applied?.ledger ?? state.modifiers ?? {};
     const traitsIn = applied ? { ...state.traits, entityStats: applied.entityStats } : state.traits;
-    const grants = grantsOf(effectInstances, tw, state.ledger, itemUses, modifiers);
+    const grants = grantsOf(effectInstances, tw, state.ledger, itemUses, modifiers, applied?.instantTraits);
     const granted = setGrantedTraits(traitsIn, grants.held, tw);
     const log: string[] = [];
     for (const { ownerId, trait, on } of granted.switched) {

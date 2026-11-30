@@ -61,7 +61,7 @@ const whereText = (where: ItemInstanceWhere): string => (where.kind === 'you' ? 
  */
 export function wantedGrants(
   instances: readonly ItemInstance[], world: GrantWorld, firstObtained: Readonly<Record<string, readonly string[]>> = {}, itemUses: readonly ItemUse[] = [],
-  effectHolds: readonly EffectTraitHold[] = [],
+  effectHolds: readonly EffectTraitHold[] = [], instantHolds: readonly EffectTraitHold[] = [],
 ): WantedGrants {
   const held: Record<string, string[]> = {};
   const sources = new Map<string, SourceSighting & { item: Item }>();
@@ -94,16 +94,24 @@ export function wantedGrants(
       if (!forGood.includes(trait.id)) forGood.push(trait.id);
     }
   }
-  for (const [ownerId, ids] of Object.entries(firstObtainTraits)) for (const id of ids) hold(ownerId, id, null, { hidden: true, unidentified: false });
   const hiddenDiagnostics = new Set<string>();
-  for (const { holderId: copyHolderId, traitId, effectName, hidden } of effectHolds) {
+  /** The trait an Effect's row names on the owner whose list holds it; undefined, with a diagnostic, when none can. */
+  const effectTrait = ({ holderId: copyHolderId, traitId, effectName, hidden }: EffectTraitHold) => {
     const holderId = effectTraitOwnerOf(copyHolderId, traitId, world);
     const trait = traitOf(holderId, traitId);
     const report = (line: string) => { (hidden ? hiddenDiagnostics : diagnostics).add(line); };
     if (!trait) report(`Effect ${effectName}: holder ${holderId} has no trait ${traitId}`);
     else if (isAlwaysOn(trait)) report(`Effect ${effectName}: trait ${trait.name} is Automatic`);
-    else hold(holderId, traitId, null, { hidden: true, unidentified: false });
+    else return { holderId, trait };
+    return undefined;
+  };
+  // An Instant Effect's trait rows grant for good, as After Use rows do.
+  for (const found of instantHolds.flatMap((one) => effectTrait(one) ?? [])) {
+    const forGood = (firstObtainTraits[found.holderId] ??= []);
+    if (!forGood.includes(found.trait.id)) forGood.push(found.trait.id);
   }
+  for (const [ownerId, ids] of Object.entries(firstObtainTraits)) for (const id of ids) hold(ownerId, id, null, { hidden: true, unidentified: false });
+  for (const found of effectHolds.flatMap((one) => effectTrait(one) ?? [])) hold(found.holderId, found.trait.id, null, { hidden: true, unidentified: false });
   for (const instance of instances) {
     if (instance.item.kind !== 'item' || !(instance.quantity > 0) || instance.where.kind === 'location') continue;
     const item = world.items.get(instance.item.itemId);

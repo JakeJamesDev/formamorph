@@ -41,7 +41,7 @@ const UNIT_LABELS: Record<TurnTimeUnit, [one: string, many: string]> = {
 /** The pick that leaves an apply row on the Effect's own duration. */
 const EFFECT_DURATION = 'effect';
 
-/** A duration: Permanent, or an amount of story time (Q7). With `inherit`, also the Effect's own duration (`undefined`). */
+/** A duration: Instant, Permanent, or an amount of story time (Q7). With `inherit`, also the Effect's own duration (`undefined`). */
 export function DurationField({ value, onChange, frame, inherit }: {
   value: ItemEffectDuration | undefined; onChange: (duration: ItemEffectDuration | undefined) => void; frame: ReturnType<typeof fieldFrame>;
   inherit?: string;
@@ -57,10 +57,10 @@ export function DurationField({ value, onChange, frame, inherit }: {
     setDraft({ ...merged, hours: usable ?? draft.hours });
     if (usable !== null) onChange({ kind: 'time', hours: usable });
   };
-  const picked = inherit && !value ? EFFECT_DURATION : hours === null ? 'permanent' : draft.unit;
+  const picked = inherit && !value ? EFFECT_DURATION : hours === null ? value?.kind ?? 'permanent' : draft.unit;
   const pick = (v: string) => {
     if (v === EFFECT_DURATION) onChange(undefined);
-    else if (v === 'permanent') onChange({ kind: 'permanent' });
+    else if (v === 'permanent' || v === 'instant') onChange({ kind: v });
     else edit({ unit: v as TurnTimeUnit });
   };
   return (
@@ -71,6 +71,7 @@ export function DurationField({ value, onChange, frame, inherit }: {
         </SelectTrigger>
         <SelectContent>
           {inherit && <SelectItem value={EFFECT_DURATION}>{inherit}</SelectItem>}
+          <SelectItem value="instant">Instant</SelectItem>
           <SelectItem value="permanent">Permanent</SelectItem>
           {TURN_TIME_UNITS.map((unit) => (
             <SelectItem key={unit} value={unit}>{UNIT_LABELS[unit][Number(draft.amount) === 1 ? 0 : 1]}</SelectItem>
@@ -148,6 +149,26 @@ export function AmountInput({ amount, onChange, frame }: { amount: number; onCha
       onChange={(e) => {
         const next = Number(e.target.value);
         if (Number.isFinite(next)) onChange(next);
+      }}
+      {...frame}
+    />
+  );
+}
+
+/** An application's power: a number above 0, blank for 1. Other typed values stay in the field unsaved. */
+export function PowerInput({ power, onChange, frame }: { power: number | undefined; onChange: (power: number | undefined) => void; frame: ReturnType<typeof fieldFrame> }) {
+  const [draft, setDraft] = useState(() => ({ power, text: power === undefined ? '' : String(power) }));
+  // A change from elsewhere (undo, another row) replaces the draft.
+  if (draft.power !== power) setDraft({ power, text: power === undefined ? '' : String(power) });
+  return (
+    <WorldInput
+      type="number" min={0} step="any" aria-label="Power" placeholder="1" className="w-20" value={draft.text}
+      onChange={(e) => {
+        const text = e.target.value;
+        const next = text.trim() === '' ? undefined : Number(text);
+        const usable = next === undefined || (Number.isFinite(next) && next > 0);
+        setDraft({ power: usable ? next : draft.power, text });
+        if (usable) onChange(next);
       }}
       {...frame}
     />
@@ -241,7 +262,7 @@ export const ItemTraitEffectsFields = ({ item, apply }: { item: Item; apply: (pa
   );
 };
 
-/** The item's After Use rows that apply an Effect: an Effect and a duration each. */
+/** The item's After Use rows that apply an Effect: an Effect, a duration and a power each. */
 export const ItemEffectAppliesField = ({ item, apply, onOpenEffects }: {
   item: Item;
   apply: (patch: Partial<Item>) => void;
@@ -282,6 +303,14 @@ export const ItemEffectAppliesField = ({ item, apply, onOpenEffects }: {
             onChange={(duration) => {
               const { duration: _was, ...rest } = row;
               update(index, duration ? { ...rest, duration } : rest);
+            }}
+          />
+          <span className="text-helper text-muted-foreground">Power</span>
+          <PowerInput
+            power={row.power} frame={fieldFrame('effectApplies', row.id, 'power')}
+            onChange={(power) => {
+              const { power: _was, ...rest } = row;
+              update(index, power === undefined ? rest : { ...rest, power });
             }}
           />
           <Button variant="ghost" size="icon" aria-label="Remove After Use Effect" onClick={() => write(rows.filter((_, i) => i !== index))}>

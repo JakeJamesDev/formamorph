@@ -793,8 +793,8 @@ export interface EntityGroup {
  *  once on the owner's first obtain. */
 export type ItemTiming = 'equipped' | 'owned' | 'used' | 'firstObtain';
 
-/** How long an Effect Copy lasts: for good, or a span of story-clock hours. */
-export type ItemEffectDuration = { kind: 'permanent' } | { kind: 'time'; hours: number };
+/** How long an Effect Copy lasts: no copy at all (its rows act once), for good, or a span of story-clock hours. */
+export type ItemEffectDuration = { kind: 'instant' } | { kind: 'permanent' } | { kind: 'time'; hours: number };
 
 /** The part of a stat an item effect row moves. */
 export type ItemStatFacet = 'value' | 'min' | 'max' | 'regen';
@@ -844,6 +844,8 @@ export interface Effect {
   stackMode?: Exclude<EffectStackMode, 'refresh'>;
   /** The most copies one holder keeps, read only under Stack. Absent = no cap. */
   maxCopies?: number;
+  /** Keeps one copy chain per source, each under the stack mode and the power rule. Absent = one chain. */
+  perSource?: true;
   statRows: EffectStatRow[];
   traitRows: EffectTraitRow[];
   /** No panel, log line or tooltip names it; its rows still act. Absent = visible. */
@@ -877,6 +879,8 @@ export interface ItemEffectApply {
   effectId: string;
   /** Absent = the Effect's own duration. */
   duration?: ItemEffectDuration;
+  /** Multiplies the Effect's stat amounts. Absent = 1. */
+  power?: number;
 }
 
 /** One Item of an Items-backed Currency: an item and its worth in the base unit. The smallest Item is worth 1. */

@@ -240,12 +240,15 @@ const effectWriteLines = (
   writes: readonly EffectCodeWrite[], effectName: (id: string) => string, entityNames: ReadonlyMap<string, string>,
 ): string[] => writes.map((write) => {
   const you = write.holder.kind === 'you';
-  const holder = write.holder.kind === 'you' ? 'persona' : entityNames.get(write.holder.id) ?? write.holder.id;
+  const nameOf = (who: EffectCodeWrite['holder']) => (who.kind === 'you' ? 'persona' : entityNames.get(who.id) ?? who.id);
+  const holder = nameOf(write.holder);
   if (write.kind === 'removeTag') return `${you ? 'persona' : memberPath('entities', holder)}.removeEffects: ${write.tag}`;
   const at = memberPath('effects', effectName(write.effectId));
   if (write.kind === 'remove') return `${at}.remove: ${holder}`;
-  const lasts = !write.duration ? '' : write.duration.kind === 'permanent' ? ', permanent' : `, ${write.duration.hours} hours`;
-  return `${at}.apply: ${holder}${lasts}`;
+  const lasts = !write.duration ? '' : write.duration.kind === 'time' ? `, ${write.duration.hours} hours` : `, ${write.duration.kind}`;
+  const power = write.power === undefined ? '' : `, power ${write.power}`;
+  const from = write.from ? `, from ${nameOf(write.from)}` : '';
+  return `${at}.apply: ${holder}${lasts}${power}${from}`;
 });
 
 /** One line per `pay` call as code names its Currency: the amount and parties, and why a refused one failed. */

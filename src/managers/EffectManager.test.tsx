@@ -60,6 +60,11 @@ describe('the Effects list', () => {
     expect(within(effectTreeRow('Venom')!).getByText('Permanent')).toBeTruthy();
   });
 
+  it('labels an Instant Effect', () => {
+    renderEffectsTab(world({ effects: [{ ...venom, duration: { kind: 'instant' } }] }), 'simple');
+    expect(within(effectTreeRow('Venom')!).getByText('Instant')).toBeTruthy();
+  });
+
   it('adds an Effect and selects it at once', () => {
     const { ctx } = renderEffectsTab(world(), 'simple');
     fireEvent.click(screen.getByRole('button', { name: 'Add Effect' }));
@@ -161,6 +166,23 @@ describe('an Effect\'s fields', () => {
     expect(ctx().getWorldData().effects).toStrictEqual([steady]);
   });
 
+  it('keeps an Effect Separate by Source, and drops the field when unchecked', () => {
+    const { ctx } = renderEffectsTab(world({ effects: [steady] }), 'simple');
+    selectEffect('Steady');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Separate by Source' }));
+    expect(ctx().getWorldData().effects).toEqual([{ ...steady, perSource: true }]);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Separate by Source' }));
+    expect(ctx().getWorldData().effects).toStrictEqual([steady]);
+  });
+
+  it('offers an Instant duration', () => {
+    const { ctx } = renderEffectsTab(world({ effects: [steady] }), 'simple');
+    selectEffect('Steady');
+    pickOption('Duration', 'Instant');
+    expect(ctx().effects[0].duration).toEqual({ kind: 'instant' });
+    expect(screen.queryByRole('spinbutton', { name: 'Duration Amount' })).toBeNull();
+  });
+
   it('reads an untold Effect from a world file', () => {
     const untold = { ...steady, tellNarrator: false as const };
     expect(renderEffectsTab(world({ effects: [untold] }), 'simple').ctx().getWorldData().effects).toEqual([untold]);
@@ -253,5 +275,24 @@ describe('an item\'s After Use Effects', () => {
     expect(ctx().items[0].effectApplies?.[0].duration).toEqual({ kind: 'time', hours: 1 });
     pickOption('Duration', 'Effect\'s Duration');
     expect(ctx().items[0].effectApplies?.[0]).not.toHaveProperty('duration');
+    pickOption('Duration', 'Instant');
+    expect(ctx().items[0].effectApplies?.[0].duration).toEqual({ kind: 'instant' });
+  });
+
+  it('sets a row\'s power, refuses 0 and below, and drops it when blank', () => {
+    const { ctx } = renderItemsTab(world({ effects: [steady] }), 'advanced');
+    fireEvent.click(within(screen.getAllByLabelText('Drag to reorder or nest').map((g) => g.parentElement as HTMLElement)
+      .find((r) => within(r).queryByText('Tonic', { exact: true }))!).getByText('Tonic', { exact: true }));
+    fireEvent.mouseDown(within(screen.getByRole('tablist', { name: 'Item Fields' })).getByRole('tab', { name: 'Effects' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add After Use Effect' }));
+    const power = () => screen.getByRole('spinbutton', { name: 'Power' });
+    fireEvent.change(power(), { target: { value: '2.5' } });
+    expect(ctx().items[0].effectApplies?.[0].power).toBe(2.5);
+    for (const refused of ['0', '-1']) {
+      fireEvent.change(power(), { target: { value: refused } });
+      expect(ctx().items[0].effectApplies?.[0].power).toBe(2.5);
+    }
+    fireEvent.change(power(), { target: { value: '' } });
+    expect(ctx().items[0].effectApplies?.[0]).not.toHaveProperty('power');
   });
 });

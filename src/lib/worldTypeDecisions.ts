@@ -17,4 +17,5 @@ export const WORLD_TYPE_DECISIONS: readonly WorldTypeDecision[] = [
   { hash: '8864d4c457e976d0', decision: 'additive', note: 'Narrator Effects: an Effect gains the optional `tellNarrator`.' },
   { hash: '56c338cf4d7e38fe', decision: 'additive', note: 'Each Turn: an Effect gains the optional `scripts`, and a script timing gains `eachTurn`.' },
   { hash: '21ccfc5b84edbdf6', decision: 'additive', note: 'Effect groups: the world gains `effectGroups`, and an Effect gains the optional `groupId` and `order`.' },
+  { hash: '19b479beecfa0992', decision: 'additive', note: 'Effect power: a duration gains `instant`, an Effect gains the optional `perSource`, and an After Use Effect row gains the optional `power`.' },
 ];

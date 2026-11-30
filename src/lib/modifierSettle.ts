@@ -20,6 +20,10 @@ export interface EffectApplication {
   effectId: string;
   /** Absent = the Effect's own duration. */
   duration?: ItemEffectDuration;
+  /** Multiplies the Effect's stat amounts. Absent = 1. */
+  power?: number;
+  /** The holder that applies it. Absent = the world. */
+  from?: string;
   /** The item whose use applies it, and how its Item Instance looked. */
   source?: CopySource;
 }
@@ -32,7 +36,7 @@ export type EffectWrite =
 
 /** One script call that writes an Effect, by the holder it names; the inventory settle finds the holder's stat owner. */
 export type EffectCodeWrite =
-  | { kind: 'apply'; effectId: string; holder: SlotOwner; duration?: ItemEffectDuration }
+  | { kind: 'apply'; effectId: string; holder: SlotOwner; duration?: ItemEffectDuration; power?: number; from?: SlotOwner }
   | { kind: 'remove'; effectId: string; holder: SlotOwner }
   | { kind: 'removeTag'; tag: string; holder: SlotOwner };
 
@@ -84,6 +88,8 @@ export interface ModifierSettleResult {
   /** The `diagnostics` the player's log may show: none from a Hidden Effect. */
   playerDiagnostics: string[];
   ended: EndedCopy[];
+  /** The traits Instant applications granted for good. */
+  instantTraits: EffectTraitHold[];
 }
 
 const BOUND_FACETS = ['min', 'max', 'regen'] as const;
@@ -112,7 +118,7 @@ export function modifierBoundDeltas(copies: readonly ModifierCopy[], effects: Re
     for (const row of effects.get(copy.origin.effectId)?.statRows ?? []) {
       if (row.facet === 'value') continue;
       const delta = out.get(row.statId) ?? {};
-      delta[row.facet] = (delta[row.facet] ?? 0) + row.amount;
+      delta[row.facet] = (delta[row.facet] ?? 0) + row.amount * powerOf(copy);
       out.set(row.statId, delta);
     }
   }
@@ -128,9 +134,13 @@ export function withModifierDeltas(stats: readonly PlayerStat[], deltas: Readonl
   });
 }
 
-const valueDeltas = (rows: readonly EffectStatRow[]): Map<string, number> => {
+/** A copy's or an application's power: a finite number above 0, else 1. */
+export const powerOf = ({ power }: { power?: unknown }): number =>
+  (typeof power === 'number' && Number.isFinite(power) && power > 0 ? power : 1);
+
+const valueDeltas = (rows: readonly EffectStatRow[], power: number): Map<string, number> => {
   const out = new Map<string, number>();
-  for (const row of rows) if (row.facet === 'value') out.set(row.statId, (out.get(row.statId) ?? 0) + row.amount);
+  for (const row of rows) if (row.facet === 'value') out.set(row.statId, (out.get(row.statId) ?? 0) + row.amount * power);
   return out;
 };
 
@@ -144,9 +154,11 @@ export function copyIdFor(copies: readonly ModifierCopy[], holderId: string, eff
 
 /**
  * Ends the copies `state` names or whose end time has come, applies each application, then lands each script
- * write in order: an apply as an application, a removal by Effect or by tag as an end. A second application of
- * a held Effect follows its stack mode: Refresh restarts the end time, Extend adds the new duration to it, and
- * Stack starts another copy, ending the oldest ones that its cap leaves no room for. Under Refresh and Extend a
+ * write in order: an apply as an application, a removal by Effect or by tag as an end. Power multiplies every
+ * stat amount. An Instant application acts once and keeps no copy. A second application of a held Effect, within
+ * its source's chain under the per-source switch, follows its stack mode: Refresh restarts the end time, Extend
+ * adds the new duration to it, and Stack starts another copy, ending the oldest ones that its cap leaves no room
+ * for. Under Refresh and Extend a weaker application is refused, a stronger one takes over the copy's power, a
  * Permanent copy stays Permanent, and a Permanent application makes a timed copy Permanent. A row naming a stat
  * the holder lacks is skipped with a diagnostic. Never changes its inputs.
  */
@@ -166,24 +178,29 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
     ({ effectName: copyName(effect, copy, world.items), ...(effect?.hidden && { hidden: true as const }) });
   const ended: EndedCopy[] = [];
 
-  /** Re-derives one holder's bounds under the copies now in `ledger`, then lands `deltas`. */
-  const settleHolder = (holderId: string, deltas: Map<string, number>, followCap: boolean): Record<string, number> => {
+  /** Re-derives one holder's bounds under the copies now in `ledger`, then lands `deltas`. `rebase` first moves
+   *  stats' bases for good. */
+  const settleHolder = (
+    holderId: string, deltas: Map<string, number>, followCap: boolean, rebase: (stats: PlayerStat[]) => PlayerStat[] = (stats) => stats,
+  ): Record<string, number> => {
     const stats = entityStats[holderId];
     if (!stats) return {};
-    const derived = deriveEffectiveStats(withModifierDeltas(stats, modifierBoundDeltas(ledger[holderId] ?? [], effects)), traitsOf(holderId));
+    const derived = deriveEffectiveStats(withModifierDeltas(rebase(stats), modifierBoundDeltas(ledger[holderId] ?? [], effects)), traitsOf(holderId));
     const next = settleValues(stats, derived, deltas, followCap);
     entityStats = { ...entityStats, [holderId]: next };
     return movement(stats, next);
   };
   const statName = (holderId: string, statId: string) => entityStats[holderId]?.find((s) => s.id === statId)?.name ?? statId;
   const has = (holderId: string, statId: string) => !!entityStats[holderId]?.some((s) => s.id === statId);
+  /** Logs `moved` and each bound row at `scale` times its amount. */
   const logMoves = (
-    effect: Effect | undefined, copy: CopySource, holderId: string, moved: Record<string, number>, bounds: readonly EffectStatRow[], sign: 1 | -1,
+    effect: Effect | undefined, copy: CopySource, holderId: string, moved: Record<string, number>, bounds: readonly EffectStatRow[], scale: number,
   ) => {
     const source = eventSource(effect, copy);
     for (const [statId, amount] of Object.entries(moved)) events.push({ kind: 'change', ...source, statName: statName(holderId, statId), facet: 'value', amount });
-    for (const row of bounds) events.push({ kind: 'change', ...source, statName: statName(holderId, row.statId), facet: row.facet, amount: sign * row.amount });
+    for (const row of bounds) events.push({ kind: 'change', ...source, statName: statName(holderId, row.statId), facet: row.facet, amount: scale * row.amount });
   };
+  const instantTraits: EffectTraitHold[] = [];
   const boundRows = (effect: Effect | undefined, holderId: string) =>
     (effect?.statRows ?? []).filter((row) => row.facet !== 'value' && has(holderId, row.statId));
 
@@ -195,7 +212,7 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
     const bounds = boundRows(effect, holderId);
     const moved = settleHolder(holderId, negated(Object.entries(copy.values)), false);
     events.push({ kind: 'ended', ...eventSource(effect, copy) });
-    logMoves(effect, copy, holderId, moved, bounds, -1);
+    logMoves(effect, copy, holderId, moved, bounds, -powerOf(copy));
     ended.push({ holderId, copyId: copy.copyId, effectId: copy.origin.effectId });
   };
 
@@ -218,20 +235,69 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
       return;
     }
     const { holderId } = application;
+    const power = powerOf(application);
+    const duration = application.duration ?? effect.duration;
+    const source = application.source ?? {};
+    const rowsHeld = (rows: readonly EffectStatRow[], diagnose: boolean) => rows.filter((row) => {
+      if (has(holderId, row.statId)) return true;
+      if (diagnose) report(`Effect ${effect.name}: holder ${holderId} has no stat ${row.statId}`, effect);
+      return false;
+    });
+    if (duration.kind === 'instant') {
+      // Acts once and keeps no copy: bounds move the stats' bases, values move, traits are granted for good.
+      const rows = rowsHeld(effect.statRows, true);
+      const bounds = rows.filter((row) => row.facet !== 'value');
+      const rebase = (stats: PlayerStat[]) => stats.map((stat) => {
+        const own = bounds.filter((row) => row.statId === stat.id);
+        if (!own.length) return stat;
+        const sum = (facet: ItemStatFacet) => own.filter((row) => row.facet === facet).reduce((n, row) => n + row.amount * power, 0);
+        return {
+          ...stat,
+          baseMin: (stat.baseMin ?? stat.min) + sum('min'),
+          baseMax: (stat.baseMax ?? stat.max) + sum('max'),
+          baseRegen: (stat.baseRegen ?? stat.regen ?? 0) + sum('regen'),
+        };
+      });
+      const moved = settleHolder(holderId, valueDeltas(rows, power), true, rebase);
+      logMoves(effect, source, holderId, moved, bounds, power);
+      for (const row of effect.traitRows) {
+        if (row.traitId) instantTraits.push({ holderId, traitId: row.traitId, effectName: effect.name, ...(effect.hidden && { hidden: true as const }) });
+      }
+      return;
+    }
     // Expiry comes before applications: the holder's copies of it whose end time `now` reached end first (R30).
     for (const due of (ledger[holderId] ?? []).filter((copy) => copy.origin.effectId === effect.id && copy.endsAt !== undefined && state.now >= copy.endsAt)) {
       endCopy(holderId, due);
     }
-    const duration = application.duration ?? effect.duration;
     const endsAt = durationEnd(duration, state.now);
     const copies = ledger[holderId] ?? [];
-    const own = copies.filter((copy) => copy.origin.effectId === effect.id);
+    // One chain per source under the per-source switch, else one for the holder.
+    const own = copies.filter((copy) => copy.origin.effectId === effect.id && (!effect.perSource || copy.from === application.from));
     const held = effect.stackMode === 'stack' ? undefined : own[0];
     if (held) {
+      const heldPower = powerOf(held);
+      // A weaker application is refused.
+      if (power < heldPower) return;
+      let next: ModifierCopy = held;
       if (held.endsAt !== undefined) {
-        const next = effect.stackMode === 'extend' ? durationEnd(duration, held.endsAt) : endsAt;
+        const end = effect.stackMode === 'extend' ? durationEnd(duration, held.endsAt) : endsAt;
         const { endsAt: _was, ...rest } = held;
-        ledger[holderId] = copies.map((copy) => (copy === held ? { ...rest, ...(next !== undefined && { endsAt: next }) } : copy));
+        next = { ...rest, ...(end !== undefined && { endsAt: end }) };
+      }
+      if (power > heldPower) {
+        const { power: _old, ...rest } = next;
+        next = { ...rest, ...(power !== 1 && { power }) };
+      }
+      ledger[holderId] = copies.map((copy) => (copy === held ? next : copy));
+      if (power > heldPower) {
+        // The stronger copy moves the difference and records what actually moved, so its end reverses exactly that.
+        const rows = rowsHeld(effect.statRows, false);
+        const moved = settleHolder(holderId, valueDeltas(rows, power - heldPower), true);
+        const values = { ...next.values };
+        for (const [statId, amount] of Object.entries(moved)) values[statId] = (values[statId] ?? 0) + amount;
+        const upgraded = { ...next, values };
+        ledger[holderId] = ledger[holderId].map((copy) => (copy === next ? upgraded : copy));
+        logMoves(effect, upgraded, holderId, moved, rows.filter((row) => row.facet !== 'value'), power - heldPower);
       }
       return;
     }
@@ -241,22 +307,17 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
       // Ledger order is the order copies started in.
       for (const oldest of own.slice(0, Math.max(0, own.length - effect.maxCopies + 1))) endCopy(holderId, oldest);
     }
-    const rows = effect.statRows.filter((row) => {
-      if (has(holderId, row.statId)) return true;
-      report(`Effect ${effect.name}: holder ${holderId} has no stat ${row.statId}`, effect);
-      return false;
-    });
-    const source = application.source ?? {};
+    const rows = rowsHeld(effect.statRows, true);
     const copy: ModifierCopy = {
       copyId, origin: { kind: 'effect', effectId: effect.id }, startedAt: state.now,
-      ...(endsAt !== undefined && { endsAt }), values: {},
+      ...(endsAt !== undefined && { endsAt }), ...(power !== 1 && { power }), ...(application.from !== undefined && { from: application.from }), values: {},
       ...(source.itemId && { itemId: source.itemId }), ...storedSighting(source),
     };
     ledger[holderId] = [...(ledger[holderId] ?? []), copy];
-    const values = settleHolder(holderId, valueDeltas(rows), true);
+    const values = settleHolder(holderId, valueDeltas(rows, power), true);
     ledger[holderId] = ledger[holderId].map((c) => (c === copy ? { ...copy, values } : c));
     events.push({ kind: 'started', ...eventSource(effect, copy) });
-    logMoves(effect, copy, holderId, values, rows.filter((row) => row.facet !== 'value'), 1);
+    logMoves(effect, copy, holderId, values, rows.filter((row) => row.facet !== 'value'), power);
   };
   const removeWhere = (holderId: string, match: (effect: Effect | undefined) => boolean) => {
     for (const copy of ledger[holderId] ?? []) if (match(effects.get(copy.origin.effectId))) endCopy(holderId, copy);
@@ -269,7 +330,7 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
     else removeWhere(write.holderId, (effect) => !!effect && hasTag(effect, write.tag));
   }
 
-  return { ledger, entityStats, events, diagnostics, playerDiagnostics, ended };
+  return { ledger, entityStats, events, diagnostics, playerDiagnostics, ended, instantTraits };
 }
 
 /**
@@ -362,7 +423,7 @@ export function effectViews(
   traitName: (holderId: string, traitId: string) => string = (_holder, traitId) => traitId,
 ): EffectView[] {
   const byId = effectsById(effects);
-  const groups = new Map<string, { holderId: string; effect: Effect; name: string; copies: number; hoursLeft: number | null }>();
+  const groups = new Map<string, { holderId: string; effect: Effect; name: string; copies: number; power: number; hoursLeft: number | null }>();
   for (const holderId of holderIds) {
     for (const copy of ledger?.[holderId] ?? []) {
       const effect = byId.get(copy.origin.effectId);
@@ -371,14 +432,14 @@ export function effectViews(
       const key = JSON.stringify([holderId, effect.id, name]);
       const group = groups.get(key);
       const left = hoursLeftOf(copy, now);
-      if (!group) groups.set(key, { holderId, effect, name, copies: 1, hoursLeft: left });
-      else groups.set(key, { ...group, copies: group.copies + 1, hoursLeft: soonerLeft(group.hoursLeft, left) });
+      if (!group) groups.set(key, { holderId, effect, name, copies: 1, power: powerOf(copy), hoursLeft: left });
+      else groups.set(key, { ...group, copies: group.copies + 1, power: group.power + powerOf(copy), hoursLeft: soonerLeft(group.hoursLeft, left) });
     }
   }
-  return [...groups].map(([key, { holderId, effect, name, copies, hoursLeft }]) => {
+  return [...groups].map(([key, { holderId, effect, name, copies, power, hoursLeft }]) => {
     const summary = [
       ...effect.statRows.flatMap((row) => {
-        const amount = formatStatDelta(row.amount * copies);
+        const amount = formatStatDelta(row.amount * power);
         return amount === null || !row.statId ? [] : [`${FACET_LABEL[row.facet](statName(holderId, row.statId))} ${amount}`];
       }),
       ...effect.traitRows.flatMap((row) => (row.traitId ? [traitName(holderId, row.traitId)] : [])),

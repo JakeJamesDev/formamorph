@@ -646,7 +646,7 @@ const BUILT_INS = '__formamorphBuiltIns';
 const B = BUILT_INS;
 
 /** The prelude that binds `BUILT_INS`. Its list helpers use index loops: no Array.prototype method, no iterator. */
-const BUILT_INS_PRELUDE = `const ${BUILT_INS} = ((O, R, J, isArray, P) => {
+const BUILT_INS_PRELUDE = `const ${BUILT_INS} = ((O, R, J, isArray, P, isFinite) => {
   const each = (list, fn) => { for (let i = 0; i < list.length; i += 1) fn(list[i], i); };
   const map = (list, fn) => { const out = []; for (let i = 0; i < list.length; i += 1) out[i] = fn(list[i], i); return out; };
   const filter = (list, fn) => { const out = []; for (let i = 0; i < list.length; i += 1) if (fn(list[i], i)) out[out.length] = list[i]; return out; };
@@ -659,9 +659,9 @@ const BUILT_INS_PRELUDE = `const ${BUILT_INS} = ((O, R, J, isArray, P) => {
     reflect: O.freeze({
       getOwnPropertyDescriptor: R.getOwnPropertyDescriptor, defineProperty: R.defineProperty, deleteProperty: R.deleteProperty, set: R.set,
       preventExtensions: R.preventExtensions, isExtensible: R.isExtensible, setPrototypeOf: R.setPrototypeOf,
-    }), stringify: J.stringify, isArray, Proxy: P, each, map, filter, some, includes, push,
+    }), stringify: J.stringify, isArray, isFinite, Proxy: P, each, map, filter, some, includes, push,
   });
-})(Object, Reflect, JSON, Array.isArray, Proxy);`;
+})(Object, Reflect, JSON, Array.isArray, Proxy, Number.isFinite);`;
 
 /** JS source of `(target, fields) => setters`: a setter per field that assigns through `target`'s own accessor. */
 const FORWARD_SETTERS = `(target, fields) => {
@@ -1828,8 +1828,18 @@ const effectsPrelude = (
     `  const durationOf = (hours, call) => {`,
     `    if (hours === undefined) return {};`,
     `    if (hours === 'permanent') return { duration: { kind: 'permanent' } };`,
-    `    if (typeof hours !== 'number' || !Number.isFinite(hours) || hours <= 0) throw new TypeError(call + ' needs a number of hours above 0, or "permanent"');`,
+    `    if (hours === 'instant') return { duration: { kind: 'instant' } };`,
+    `    if (typeof hours !== 'number' || !${B}.isFinite(hours) || hours <= 0) throw new TypeError(call + ' needs a number of hours above 0, "instant" or "permanent"');`,
     `    return { duration: { kind: 'time', hours } };`,
+    `  };`,
+    `  const APPLY_OPTIONS = ['hours', 'power', 'from'];`,
+    // The second argument is a duration, or { hours, power, from }.
+    `  const applyFields = (how, call) => {`,
+    `    if (how === null || typeof how !== 'object') return durationOf(how, call);`,
+    `    ${B}.each(${B}.keys(how), (key) => { if (!${B}.includes(APPLY_OPTIONS, key)) throw new TypeError(call + ' takes hours, power and from, not ' + key); });`,
+    `    const power = how.power;`,
+    `    if (power !== undefined && (typeof power !== 'number' || !${B}.isFinite(power) || power <= 0)) throw new TypeError(call + ' needs a power above 0');`,
+    `    return { ...durationOf(how.hours, call), ...(power !== undefined && { power }), ...(how.from !== undefined && { from: holderOf(how.from, call) }) };`,
     `  };`,
     `  const fields = ${JSON.stringify([...EFFECT_ENTRY_FIELDS, ...EFFECT_VERBS])};`,
     `  const noRows = () => [];`,
@@ -1838,9 +1848,9 @@ const effectsPrelude = (
     `    const tags = ${B}.freeze(${B}.map(data.tags, (tag) => tag));`,
     `    const out = lock({ id: data.id, category: 'effect', name: unknown ? '' : key, description: data.description, tags }, ${JSON.stringify(EFFECT_ENTRY_FIELDS)}, path, note);`,
     `    const known = () => { if (unknown) fail('The world has no Effect named "' + key + '"'); };`,
-    `    verb(out, path, 'apply', (who, hours) => {`,
+    `    verb(out, path, 'apply', (who, how) => {`,
     `      known();`,
-    `      writes.effects.push({ kind: 'apply', effectId: data.id, holder: holderOf(who, path + 'apply'), ...durationOf(hours, path + 'apply') });`,
+    `      writes.effects.push({ kind: 'apply', effectId: data.id, holder: holderOf(who, path + 'apply'), ...applyFields(how, path + 'apply') });`,
     `    });`,
     `    verb(out, path, 'remove', (who) => {`,
     `      known();`,

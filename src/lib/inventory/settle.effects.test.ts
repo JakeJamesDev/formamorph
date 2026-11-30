@@ -56,7 +56,7 @@ describe('an item use that applies an Effect', () => {
   it('puts an Effect Copy on the owner, moves its stat, holds its trait and logs the start', () => {
     let play = act(start(), [gain('tonic'), gain('tonic')]);
     play = act(play, [use(play, 'tonic')], 3);
-    expect(play.modifiers.hero).toEqual([{ copyId: 'hero:might:3', origin: { kind: 'effect', effectId: 'might' }, startedAt: 3, endsAt: 5, values: { strength: 2 }, itemId: 'tonic' }]);
+    expect(play.modifiers.hero).toEqual([{ copyId: 'hero:might:3', origin: { kind: 'effect', effectId: 'might' }, startedAt: 3, endsAt: 5, from: 'hero', values: { strength: 2 }, itemId: 'tonic' }]);
     expect(strength(play)).toBe(7);
     expect(on(play)).toEqual(['emboldened']);
     expect(play.log.slice(0, 2)).toEqual(['Might started', 'Might: Strength +2']);
@@ -108,6 +108,45 @@ describe('an item use that applies an Effect', () => {
     expect(removed.modifiers).toEqual({});
     expect(removed.traits.entityStats!.hero.find((s) => s.id === 'strength')!.value).toBe(5);
     expect(activeOwnedTraitIds(removed.traits.ownedTraits ?? {}).hero ?? []).toEqual([]);
+  });
+
+  it('applies at the row\'s power, from the item\'s user', () => {
+    const elixir: Item = { ...tonic, id: 'elixir', name: 'Elixir', effectApplies: [{ id: 'e', effectId: 'might', power: 2 }] };
+    const strong = { ...world, items: [...items, elixir] };
+    const [held] = applyInventoryOps([], [gain('elixir')], { world: { items: strong.items }, source: 'script', newId: () => 'c0' }).instances;
+    const { instances, itemUses } = applyInventoryOps([held], [{ kind: 'use', instanceId: 'c0' }], { world: { items: strong.items }, source: 'script', newId: () => 'c1' });
+    const settled = settleInventory({ instances, previous: [held], traits: start().traits, ledger: undefined, modifiers: {}, itemUses, now: 0 }, strong);
+    expect(settled.modifiers.hero[0]).toMatchObject({ power: 2, from: 'hero', values: { strength: 4 } });
+  });
+
+  it('lands a script apply\'s power and source, the source on its stat owner', () => {
+    const settled = settleInventory({
+      instances: [], traits: start().traits, ledger: undefined, modifiers: {}, now: 0,
+      effectWrites: [{ kind: 'apply', effectId: 'might', holder: { kind: 'entity', id: 'hero' }, power: 1.5, from: { kind: 'you' } }],
+    }, world);
+    expect(settled.modifiers.hero[0]).toMatchObject({ power: 1.5, from: 'hero', values: { strength: 3 } });
+  });
+
+  it('grants an Instant Effect\'s trait for good, kept through later settles', () => {
+    const settled = settleInventory({
+      instances: [], traits: start().traits, ledger: undefined, modifiers: {}, now: 0,
+      effectWrites: [{ kind: 'apply', effectId: 'might', holder: { kind: 'entity', id: 'hero' }, duration: { kind: 'instant' } }],
+    }, world);
+    expect(settled.modifiers).toEqual({});
+    expect(settled.ledger?.firstObtainTraits).toEqual({ hero: ['emboldened'] });
+    expect(activeOwnedTraitIds(settled.traits.ownedTraits ?? {}).hero).toEqual(['emboldened']);
+    expect(settled.traits.entityStats!.hero.find((s) => s.id === 'strength')!.value).toBe(7);
+    const later = settleInventory({ instances: [], traits: settled.traits, ledger: settled.ledger, modifiers: settled.modifiers, now: 50 }, world);
+    expect(activeOwnedTraitIds(later.traits.ownedTraits ?? {}).hero).toEqual(['emboldened']);
+  });
+
+  it('refuses an Instant Effect\'s Automatic trait row with a diagnostic', () => {
+    const settled = settleInventory({
+      instances: [], traits: start().traits, ledger: undefined, modifiers: {}, now: 0,
+      effectWrites: [{ kind: 'apply', effectId: 'omen', holder: { kind: 'entity', id: 'hero' }, duration: { kind: 'instant' } }],
+    }, world);
+    expect(settled.ledger?.firstObtainTraits).toBeUndefined();
+    expect(settled.log).toContain('Effect Omen: trait Fated is Automatic');
   });
 
   it('refuses an Automatic trait row with a diagnostic', () => {

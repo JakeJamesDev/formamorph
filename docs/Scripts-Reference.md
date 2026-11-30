@@ -884,13 +884,14 @@ if (!toll.paid) player.toast("You can't pay the toll.");
 - **Test Code and the Test Bench apply nothing.** **Test Code** lists each `pay` with its result. With no persona in play, `persona` holds only what the world places on the player, and a Global Stat. A payment it can't afford is refused. To test with a persona's own money, select a persona in the Test Bench.
 
 ### Effects
-<!-- keywords: effects, effect, apply, remove, removeEffects, tag, tags, poison, curse, blessing, buff, condition, cure, cleanse, hours left, copies -->
+<!-- keywords: effects, effect, apply, remove, removeEffects, tag, tags, poison, curse, blessing, buff, condition, cure, cleanse, hours left, copies, power, source, from, instant -->
 
 `effects` holds every Effect of the world by code name. Each entry has `id`, `category`, `name`, `description`, `tags` and two calls. The **Effects** tab under **Combat** sets them up.
 
 | Call | What it does |
 | --- | --- |
-| `effects.<Effect>.apply(to, hours)` | Gives the Effect to an entity or the persona. Without `hours` it lasts its own duration. Pass a number of hours, or `"permanent"` |
+| `effects.<Effect>.apply(to, hours)` | Gives the Effect to an entity or the persona. Without `hours` it lasts its own duration. Pass a number of hours, `"instant"` or `"permanent"` |
+| `effects.<Effect>.apply(to, { hours, power, from })` | The same, with a power and a source. Each field is optional. `power` is a number above 0, 1 by default. `from` is the entity or persona that applies it; without it, the world does |
 | `effects.<Effect>.remove(from)` | Ends the Effect on an entity or the persona |
 | `<holder>.removeEffects(tag)` | Ends every Effect with that tag on the entity or the persona |
 
@@ -901,9 +902,14 @@ if (!toll.paid) player.toast("You can't pay the toll.");
 persona.removeEffects("poison");
 // The trap poisons whoever walks in, for 2 hours.
 effects.Poisoned.apply(entities.Guard, 2);
+// The viper's bite is twice as strong, and counts as the viper's.
+effects.Poisoned.apply(persona, { hours: 1, power: 2, from: entities.Viper });
 ```
 
 - **A call lands when the script ends.** The change goes through the same rules as an item's: a second **apply** follows the Effect's **When Applied Again** setting, and each change undoes itself when the Effect ends.
+- **`power` multiplies every stat row.** Trait rows ignore it. Under **Refresh** and **Extend**, a lower power than the held Effect's is refused; an equal or higher one takes over its power and time.
+- **`from` matters under Separate by Source.** Each source keeps its own copies. A call without `from` counts as the world.
+- **`"instant"` acts once and keeps no Effect.** Nothing gives it back.
 - **`effects` on a holder reads the start of the script.** A call in the same script doesn't change it.
 - **A tag matches in any letter case.** `"Poison"` and `"poison"` are one tag.
 - **Scripts see every Effect, hidden ones included.**

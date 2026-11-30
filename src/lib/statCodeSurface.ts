@@ -430,7 +430,7 @@ export const EFFECT_FIELDS: readonly SurfaceEntry[] = readOnlyEntries([
   { name: 'name', detail: 'string', info: 'Code name of the Effect' },
   { name: 'description', detail: 'string', info: 'Description of the Effect' },
   { name: 'tags', detail: 'string[]', info: 'Tags of the Effect, which removeEffects matches' },
-  { name: 'apply', detail: '(to, hours?) => void', info: 'Gives the Effect to an entity or the persona for its own duration, the hours you pass, or "permanent"' },
+  { name: 'apply', detail: '(to, hours? | { hours?, power?, from? }) => void', info: 'Gives the Effect to an entity or the persona for its own duration, the hours you pass, "instant" or "permanent". `power` multiplies its stat rows, and `from` names who applies it.' },
   { name: 'remove', detail: '(from) => void', info: 'Ends every copy of the Effect that an entity or the persona has, by entry or by name' },
 ]);
 
