@@ -1,0 +1,176 @@
+# Spec: Modifiers
+
+Status: ready-for-agent
+Spec session: modifiers — spec
+
+Follows the Effects spec (`docs-internal/specs/effects/`) and changes its shape before Effects ship. Combat rulings in `docs-internal/designs/combat/design.md` still hold; Q-numbers below are this effort's grill.
+
+## Problem Statement
+
+Authors have three ways to say one thing. An item has Stat Effects (with a When of Equipped, Owned, First Obtain or After Use), Trait Effects, and After Use Effects that apply a named Effect. A trait has its own Stat Changes. An Effect has stat and trait rows again. A permanent After Use stat row and a Permanent Effect overlap, and nothing tells an author which to use.
+
+An Effect is fixed. "Weak Poison", "Strong Poison", "Poison (2 hours)" and "Poison (until cured)" are four Effects, though they differ only in numbers.
+
+Each kind of row has its own math in the engine: items, traits and Effects each settle and reverse their own changes, in three ledgers.
+
+The player sees held Effects in the inventory panel, which has nothing to do with them. A stat shows its value, but never what is acting on it or why.
+
+## Solution
+
+Every change to a stat facet, a trait or a Body is one **Modifier**: a holder, a target, an amount, a source and a lifetime. The engine has one path for all of them, and the save has one ledger.
+
+Authors write Modifier rows directly on items and traits. A row can be Instant, held while its source holds, or timed. A **named Effect** is only needed for identity: a name the player sees and the narrator is told, stack rules, removal by name or tag, and scripts. Each application of an Effect sets its own duration and power, so one Poison serves every strength and length.
+
+The Effects tab's + menu offers presets (Damage over Time, Heal over Time, Stat Buff, Stat Debuff, Instant Damage, Instant Heal) that fill in normal rows.
+
+The player sees each change where it acts. A stat lists what acts on it, by source. A trait shows what granted it. The body view names what set the Body. A short callout on the touched panel names the cause when something applies. A new Effects tab lists held named Effects. Inventory shows only items.
+
+## User Stories
+
+### Authoring rows
+
+1. As an author, I want one list of rows on an item, grouped under Equipped, Owned, First Obtain and After Use, so that "when equipped it does X" reads as one block.
+2. As an author, I want each row to be a stat change, a trait, a Body or an Apply Effect, so that one list covers every kind of change.
+3. As an author, I want a trait's rows to be the same list without When headers, so that items and traits read the same.
+4. As an author, I want a sword's "+2 Strength while equipped" to stay one row, so that simple items stay simple.
+5. As an author, I want a trait's "+4 HP regen" to be one row with no Effect, so that I only make Effects when I need them.
+6. As an author, I want a plain row to be Instant, so that a potion heals once and nothing reverses.
+7. As an author, I want a plain row to last a set time, so that a Potion of Might gives +5 Strength for 8 hours without making an Effect.
+8. As an author, I want a second drink of the same potion to run beside the first, so that two drinks count in full.
+9. As an author, I want a trait's Starting row to keep working as it does now, so that my shipped worlds play the same.
+10. As an author, I want a row on an entity's trait to still aim at the global stat when I choose, so that an entity's trait can reach a world stat with the same id.
+11. As an author, I want a Body row on items, traits and Effects, so that a wolf pelt, a lycanthrope trait and a curse can each change the Body.
+12. As an author, I want the most recent Body in force to win, and the next one to take over when it ends, so that Bodies from several sources resolve predictably.
+
+### Named Effects
+
+13. As an author, I want an Effect to hold a default duration and let each application set its own, so that one Poison lasts 2 hours from a trap and until cured from a curse.
+14. As an author, I want each application to set a power that multiplies every amount in the Effect, so that one Poison serves weak and strong sources.
+15. As an author, I want power to default to 1, so that an Effect applied with no power acts as written.
+16. As an author, I want an Instant duration on Effects, so that an Instant Damage Effect hits once and leaves no copy.
+17. As an author, I want a weaker application of a held Effect refused under Refresh and Extend, so that a weak potion never cuts a strong blessing short.
+18. As an author, I want an equal or stronger application to take the new power and the new time, so that a stronger cast upgrades the held copy.
+19. As an author, I want an Effect switch that keeps one copy per source, so that two snakes' poison runs side by side.
+20. As an author, I want a source to be the holder that applied the Effect, or the world when none did, so that traps and scripts with no caster still work.
+21. As an author, I want the + menu to offer Damage over Time, Heal over Time, Stat Buff, Stat Debuff, Instant Damage and Instant Heal, so that common Effects take one click.
+22. As an author, I want a preset to ask which stat it acts on, so that it fits my world's stats.
+23. As an author, I want a preset to make an ordinary Effect, so that I can edit every field afterwards.
+24. As an author, I want an item's After Use and First Obtain rows, a trait's rows and a script to apply an Effect with power and duration, so that every applier has the same controls.
+
+### Scripts
+
+25. As an author, I want a script's apply call to take a power and a source, so that a spell script can apply a strong poison from its caster.
+26. As an author, I want a script apply with no source to count as the world, so that existing scripts keep working.
+27. As an author, I want script stat writes to go through the same path as rows, so that the player's callout can name the script's cause.
+
+### Player display
+
+28. As a player, I want to hover or tap a stat and see every source acting on it, with amount and time left, so that I know why the number is what it is.
+29. As a player, I want a hidden Effect's line to read "Unknown source", so that the lines still add up without spoiling the secret.
+30. As a player, I want a hidden or unidentified item's line to use the name the log uses, so that it never gives the item away.
+31. As a player, I want to expand a trait and see what granted it and for how long, so that I know where it came from.
+32. As a player, I want the body view to name what set my Body, so that I know why it changed.
+33. As a player, I want a short callout on the touched panel when something applies, naming its cause, so that I see what a potion or a spell just did.
+34. As a player, I want an Effects tab listing held named Effects with description, time left and copies, so that I can review my conditions in one place.
+35. As a player, I want an Effect that touches no panel, such as a script-only curse, to show in the Effects tab, so that nothing I hold is invisible to me unless the author hid it.
+36. As a player, I want inventory to show only items, so that conditions are not mixed with things I carry.
+37. As a player, I want the same breakdowns, callouts and Effects tab on entity panels and the entity modal, so that I can read a companion or a foe the same way.
+
+### Narrator
+
+38. As a player, I want the narrator to know a named Effect holds and how long it has left, so that the story reflects it.
+39. As a player, I want the narrator to know a timed plain change is still acting, by its source and what that source does, with no numbers, so that "the potion still burns in your veins" stays true for 8 hours.
+40. As an author, I want while-held sources (equipped and owned items, traits) kept out of `<EFFECTS>`, so that the narrator is not told the same thing twice.
+
+### Migration
+
+41. As an author, I want my shipped worlds to load with the same behavior, so that the new rows change nothing I wrote.
+42. As a player, I want my shipped saves to load with every held change intact, so that nothing reverses twice or never reverses.
+
+## Implementation Decisions
+
+### Model
+
+- **Modifier (Q2).** One record: holder, target, amount, source, lifetime. Targets: a stat facet (value, min, max, regen), a trait, or a Body (Q23). Lifetimes: Instant, while the source holds, timed, until removed (Permanent).
+- **Plain rows vs named Effects (Q3).** Items and traits hold Modifier rows directly. A named Effect is a package of Modifier rows plus identity: name, description, Hidden, Tell the AI, stack mode, max copies, per-source switch, tags, scripts, default duration.
+- **Mapping from today (Q15).** Trait rows and Equipped or Owned item rows → while the source holds. A trait's Starting row → a held value Modifier; it already reverses when the trait goes off. First Obtain and After Use stat rows → Instant, and an Instant bound change writes into the stat's base, as `applyForGood` does today. Option starting rows stay Instant at game start.
+- **Timed plain rows (Q16, Q22).** A plain row can be timed. A second application from the same row makes a separate copy (Stack, no cap). A cap needs a named Effect.
+- **One write path (Q17).** AI stat changes, regen ticks and script stat writes become Instant Modifiers with their source (AI, Regen, the script). Instant Modifiers leave no ledger entry; they feed the callout and the log.
+- **`target: 'global'` stays (Q20)** on Modifier rows with today's meaning. **`interval` is dropped (Q18)**; nothing reads it.
+- **Body (Q23).** Body is a Modifier target on traits, items and Effects. The most recent Body Modifier in force wins; when it ends, the next most recent wins; with none, the base Body. Today's trait Body row migrates into this.
+
+### Applying named Effects
+
+- **Per application (Q4, Q5).** Each application carries duration (Instant, story time, Permanent; absent = the Effect's default) and power (a number, absent = 1). Power multiplies every stat amount in the Effect. Trait and Body rows ignore power.
+- **Units (Q8).** Durations stay in story hours. Combat rounds keep their story-time length (combat memo Q5).
+- **Strength rule (Q7).** Under Refresh and Extend, an application with lower power than the held copy is refused and changes nothing. Equal or higher power replaces the copy's power and applies the mode's time rule. Stack is unchanged: each application is its own copy at its own power.
+- **Per-source (Q13, Q21).** An Effect switch keeps one copy chain per source. The source is the applying holder (player or entity); a script passes it, and absent means the world. The stack mode and strength rule apply within each source's chain.
+- **No pandemic window (Q14).**
+- **Presets (Q25).** The Effects tab's + menu offers Damage over Time (negative regen), Heal over Time (positive regen), Stat Buff and Stat Debuff (timed value rows), Instant Damage and Instant Heal (Instant value rows). Each asks for the stat, then creates an ordinary Effect. No type is stored.
+
+### Settle and ledger
+
+- **One Modifier settle module** replaces the Effect settle, the item effects settle and the trait switch's value records. Input: world, current ledger, the turn's applications, removals and source changes. Output: the new ledger, the stat writes and the log events. It keeps today's exact-reversal rule: a copy records what it moved and reverses only that.
+- **Derivation.** Min, max and regen derive from the Modifiers in force, through one Modifier delta per stat that replaces the item and Effect deltas. Trait contributions also derive through it.
+- **One ledger (Q27).** The save holds one Modifier ledger keyed by holder: timed and Permanent copies (named and plain), and the value records of while-held sources. It replaces the item ledger, the trait applied-value records and the Effect ledger. First-obtain bookkeeping stays.
+- **Turn Landing order** stays as ADR 0019 sets it. The Modifier settle takes the places the item settle and the Effect settle hold now.
+
+### Authoring UI
+
+- **Items (Q24).** One list with When headers: Equipped, Owned, First Obtain, After Use. Each row is a stat change, a trait, a Body or an Apply Effect. Timed duration is set on First Obtain and After Use rows only.
+- **Traits.** The same list without When headers. Stat Changes becomes this list.
+- **Apply Effect rows** take power and duration.
+
+### Player display
+
+- **Breakdown view-model.** One function per holder returns, per stat, the Modifiers in force with source name, amount and time left; per trait, its granting sources; for Body, the winning source chain. Panels, the Effects tab and the `<EFFECTS>` chip read it.
+- **Stats (Q12).** Hover or tap lists the breakdown. A Hidden Effect's line reads "Unknown source" (Q10). Hidden and unidentified items use the log's names (Q28).
+- **Traits.** Expanding a trait shows its granting sources and time left.
+- **Body (Q19, Q23).** The body view names the source that set the Body.
+- **Callout (Q12).** On apply, the touched panel shows a short callout naming the cause and the change.
+- **Effects tab (Q9).** Lists held named Effects (name, description, time left, copies). Plain Modifiers do not appear. Hidden Effects do not appear.
+- **Inventory (Q11).** Shows no Effects.
+- **Entities (Q29).** Entity panels and the entity modal get the same breakdowns, callouts and Effects tab.
+- The callout, the stat breakdown and the Effects tab are new visual patterns; each needs the user's approval of a mock before adoption (Design System).
+
+### Narrator
+
+- **`<EFFECTS>` (Q31, Q33).** Lists named Effects as today, and timed plain Modifiers as their source's name, the source's AI description (short, else full) and time left, with no numbers. While-held sources stay out. The exact line is settled by probes.
+- Hidden handling follows R23 of the Effects spec.
+
+### Scripts
+
+- `apply(who, hours?)` gains power and source: `apply(who, { hours?, power?, from? })` or the equivalent positional form, chosen at implementation. Absent power is 1; absent source is the world.
+- Reading a stat's breakdown from scripts is out of scope (Q32).
+
+### Migration (Q26, Q27, Q30)
+
+- **Worlds,** in `migrateWorld`, idempotent: trait Stat Changes, item stat rows, item trait rows and trait Body rows become Modifier rows with the mapping above. Item After Use Effect rows become Apply Effect rows. The unreleased Effect shape changes in place with no migration from it, since Effects have not shipped.
+- **Saves,** on load: the shipped item ledger and trait applied-value records convert into the Modifier ledger with the same reversal amounts. A save with a running timed After Use row converts as the Effects spec's migration does, into the new shape.
+- **Release.** This effort lands in the same release as Effects (format 15), so the current Effect shape never ships.
+
+## Testing Decisions
+
+A good test drives a seam from outside and reads its output: never a private helper, never a mirror of the code's own math. Each guard is proven by reinstating the bug.
+
+- **Seam 1: the Modifier settle module.** The main seam. Cases: each lifetime; Instant writes leaving no ledger entry; exact reversal when the stat moved in between; plain timed rows stacking; each stack mode with the strength rule (weaker refused, equal and stronger replacing); per-source chains; power scaling stat rows and not trait or Body rows; the most-recent Body rule with fallback; `target: 'global'`; AI, regen and script writes carrying their sources; an entity holder and the persona. The Turn Landing's recording port (ADR 0019) checks the settle's place in the order in both modes. Prior art: the Effect settle tests and the item effects tests beside `settleItemEffects`.
+- **Seam 2: migration.** `migrateWorld` twice gives the same result; every bundled world plays the same before and after (stats after N turns match). A shipped save with item ledger entries and trait records loads, and a turn later each stat is where it would have been. Prior art: `scripts.migration`, `version` and the timed-row migration tests.
+- **Seam 3: the breakdown view-model.** Sources, amounts and time left per stat; "Unknown source"; log names for hidden and unidentified items; the `<EFFECTS>` chip text built from it. Panel tests in the GamePanels harness for the breakdown, the trait expansion, the Effects tab and inventory without Effects, for the player and an entity.
+- **Seam 4: probes.** The `<EFFECTS>` line for timed plain Modifiers, with in-batch controls on the cloud default, before the wording is fixed.
+
+## Out of Scope
+
+- Combat rounds as a separate duration unit (story hours only).
+- A pandemic window.
+- Scripts reading a stat's Modifier breakdown.
+- Effects granting skills (Skills effort).
+- A stored Effect type or kind; presets fill rows only.
+- Effect icons or art.
+
+## Further Notes
+
+- ⚠️ Export shape: worlds change (trait and item rows, Effects, Body rows) and saves change (one Modifier ledger). The user approved migrating shipped worlds and converting shipped saves (Q26, Q27).
+- "Modifier" is a new glossary term. `CONTEXT.md` needs Modifier, and updates to Effect, Effect Copy and Stack Mode.
+- Bundled worlds use trait max and regen rows (43 and 44 rows) and two Starting rows; only emberwatch has items and Effects.
+- User docs describing item and trait rows (`docs/World-Editor-Items.md` and the traits page) need updates.
+- Grill rulings Q1–Q33 were settled 2026-11-29 in the session that wrote this spec.
