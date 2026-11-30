@@ -30,6 +30,24 @@ describe('EditorRow', () => {
     expect(deselect).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['a divider row', 'icon' as const, ['Drag Vigor', 'Collapse Vigor']],
+    ['any other row', undefined, ['Collapse Vigor', 'Drag Vigor']],
+  ])('orders the grip and the chevron on %s', (_kind, heading, order) => {
+    render(
+      <EditorRow
+        selected={false}
+        onSelect={vi.fn()}
+        label="Vigor"
+        heading={heading}
+        lead="chevron"
+        collapseLabels={['Expand Vigor', 'Collapse Vigor']}
+        gripProps={{ role: 'button', tabIndex: 0, 'aria-label': 'Drag Vigor' }}
+      />,
+    );
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label')).filter((l) => /Vigor$/.test(l ?? ''))).toEqual(order);
+  });
+
   it('selects again when a selected row is clicked outside a list that can clear its selection', () => {
     const onSelect = vi.fn();
     render(<EditorRow selected onSelect={onSelect} label="Vigor" />);

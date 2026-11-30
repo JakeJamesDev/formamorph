@@ -196,6 +196,8 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
                 style={{ paddingLeft: treeRowPaddingLeft(row.depth) }}
                 onClick={row.parent ? () => toggleFold(row.key) : undefined}
               >
+                {/* The grip slot comes first, as on every divider row. */}
+                <span className="w-6 shrink-0" aria-hidden />
                 {row.parent ? (
                   <button
                     type="button"
@@ -206,7 +208,6 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
                     {row.collapsed ? <ChevronRight className="h-4 w-4" aria-hidden /> : <ChevronDown className="h-4 w-4" aria-hidden />}
                   </button>
                 ) : <span className="w-4 shrink-0" aria-hidden />}
-                <span className="w-6 shrink-0" aria-hidden />
                 <Icon className="h-4 w-4 shrink-0" aria-hidden />
                 <span className={cn('min-w-0 truncate', DIVIDER_LABEL)}>{name}</span>
                 <DividerRule />

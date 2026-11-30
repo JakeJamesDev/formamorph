@@ -12,4 +12,6 @@ export function expectDividerRow(row: HTMLElement, name: string, icon: string) {
   expect(row.querySelector('[data-row-rule]')).toHaveClass('bg-border', 'flex-grow');
   expect(row.querySelector(`svg.lucide-${icon}`)).not.toBeNull();
   expect(row.querySelector('svg.lucide-folder-open')).toBeNull();
+  // The grip slot leads; a chevron follows it.
+  expect(row.firstElementChild?.getAttribute('aria-label') ?? '').not.toMatch(/^(Expand|Collapse) /);
 }

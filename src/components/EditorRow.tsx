@@ -149,6 +149,35 @@ export function EditorRow({
     if (selected && deselect) deselect();
     else onSelect();
   };
+  const leadSlot = lead === 'chevron' ? (
+    <button
+      type="button"
+      onClick={(e) => { e.stopPropagation(); onToggleCollapse?.(); }}
+      className="shrink-0"
+      aria-label={collapsed ? collapseLabels[0] : collapseLabels[1]}
+    >
+      {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+    </button>
+  ) : lead === 'spacer' ? (
+    <span className="w-4 shrink-0" aria-hidden="true" />
+  ) : null;
+  // The grip takes its tab stop from the caller's drag attributes, so it is already reachable.
+  const gripSlot = grip ? (
+    <Tip tip={gripTitle}>
+      <span
+        {...gripProps}
+        onClick={(e) => e.stopPropagation()}
+        className={cn(
+          'shrink-0 cursor-grab touch-none rounded-sm px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+          chrome,
+        )}
+      >
+        <GripVertical className="h-4 w-4" />
+      </span>
+    </Tip>
+  ) : (
+    <span className="w-6 shrink-0" aria-hidden="true" />
+  );
   return (
     <div
       ref={setNodeRef}
@@ -166,35 +195,8 @@ export function EditorRow({
         className,
       )}
     >
-      {lead === 'chevron' ? (
-        <button
-          type="button"
-          onClick={(e) => { e.stopPropagation(); onToggleCollapse?.(); }}
-          className="shrink-0"
-          aria-label={collapsed ? collapseLabels[0] : collapseLabels[1]}
-        >
-          {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-        </button>
-      ) : lead === 'spacer' ? (
-        <span className="w-4 shrink-0" aria-hidden="true" />
-      ) : null}
-      {/* The grip takes its tab stop from the caller's drag attributes, so it is already reachable. */}
-      {grip ? (
-        <Tip tip={gripTitle}>
-          <span
-            {...gripProps}
-            onClick={(e) => e.stopPropagation()}
-            className={cn(
-              'shrink-0 cursor-grab touch-none rounded-sm px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
-              chrome,
-            )}
-          >
-            <GripVertical className="h-4 w-4" />
-          </span>
-        </Tip>
-      ) : (
-        <span className="w-6 shrink-0" aria-hidden="true" />
-      )}
+      {/* A divider row leads with its grip, in line with the grips of the rows at its depth. */}
+      {heading ? <>{gripSlot}{leadSlot}</> : <>{leadSlot}{gripSlot}</>}
       {checkbox && (
         <Tip tip={checkbox.checked ? 'Enabled. Click to disable.' : 'Disabled. Click to enable.'}>
           <Checkbox
