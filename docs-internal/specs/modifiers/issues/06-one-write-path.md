@@ -18,5 +18,5 @@ AI stat changes, regen ticks and script stat writes become Instant Modifiers car
 - [ ] Stats after a turn match the pre-change engine for AI, regen and script writes (live turn and stat re-roll).
 - [ ] `aiMaxDelta` and `codeDelta` derive through the Modifier delta, or the landing names why one stays separate.
 - [ ] The old item, trait and Effect settle code is gone; no caller remains.
-- [ ] The Turn Landing's recording port shows the same step order in both modes.
+- [ ] The live turn and the stat re-roll land the same stats for AI, regen and script writes (shared commit steps, or the Turn Landing's recording port if it has landed by then).
 - [ ] Changelog fragment written (developer bucket).

@@ -113,7 +113,9 @@ The player sees each change where it acts. A stat lists what acts on it, by sour
 - **One Modifier settle module** replaces the Effect settle, the item effects settle and the trait switch's value records. Input: world, current ledger, the turn's applications, removals and source changes. Output: the new ledger, the stat writes and the log events. It keeps today's exact-reversal rule: a copy records what it moved and reverses only that.
 - **Derivation.** Min, max and regen derive from the Modifiers in force, through one Modifier delta per stat that replaces the item and Effect deltas. Trait contributions also derive through it.
 - **One ledger (Q27).** The save holds one Modifier ledger keyed by holder: timed and Permanent copies (named and plain), and the value records of while-held sources. It replaces the item ledger, the trait applied-value records and the Effect ledger. First-obtain bookkeeping stays.
-- **Turn Landing order** stays as ADR 0019 sets it. The Modifier settle takes the places the item settle and the Effect settle hold now.
+- **Turn order.** The Modifier settle takes the places the item settle and the Effect settle hold now. The Turn Landing module (ADR 0019) is not built yet (its own spec is open), so tests check the shared commit expiry step, which the live turn and the re-roll both call. The recording-port check belongs to the Turn Landing tickets.
+- **Ledger record (ticket 01 ruling).** Each record carries a discriminated `origin`; ticket 01 has only `{ kind: 'effect', effectId }`, and later tickets add the plain-row and while-held kinds. Tests keep their behavior expectations; record-shape assertions change with it.
+- **Save names (ticket 01 ruling).** Game state `effects` → `modifiers` (`ModifierLedger`, record `ModifierCopy`); a stat's `effectDelta` → `modifierDelta`. `itemDelta` stays until ticket 03.
 
 ### Authoring UI
 
@@ -125,7 +127,10 @@ The player sees each change where it acts. A stat lists what acts on it, by sour
 
 - **Breakdown view-model.** One function per holder returns, per stat, the Modifiers in force with source name, amount and time left; per trait, its granting sources; for Body, the winning source chain. Panels, the Effects tab and the `<EFFECTS>` chip read it.
 - **Stats (Q12).** Hover or tap lists the breakdown. A Hidden Effect's line reads "Unknown source" (Q10). Hidden and unidentified items use the log's names (Q28).
-- **Traits.** Expanding a trait shows its granting sources and time left.
+- **Stat breakdown lines (ticket 11 ruling).** A Base line comes first, so the lines sum to the shown value. Min, max and regen Modifiers show in the same breakdown under short facet labels; a facet group shows only when it has a Modifier.
+- **Traits.** Expanding a trait shows its granting sources and time left, inline in today's expansion (user ruling; rows below move, as today). A trait with no granting item, Effect or trait (chosen or starting) shows no sources block.
+- **Script sources (ticket 11 ruling).** The player reads the name of what owns the script (item, trait, Effect, location). A world-level script's change shows with no source name; "Unknown source" stays reserved for Hidden Effects.
+- **Panel tab order (ticket 11 ruling).** Stats, Traits, Effects, Inventory, Location, for the player and entities.
 - **Body (Q19, Q23).** The body view names the source that set the Body.
 - **Callout (Q12).** On apply, the touched panel shows a short callout naming the cause and the change.
 - **Effects tab (Q9).** Lists held named Effects (name, description, time left, copies). Plain Modifiers do not appear. Hidden Effects do not appear.
@@ -153,7 +158,7 @@ The player sees each change where it acts. A stat lists what acts on it, by sour
 
 A good test drives a seam from outside and reads its output: never a private helper, never a mirror of the code's own math. Each guard is proven by reinstating the bug.
 
-- **Seam 1: the Modifier settle module.** The main seam. Cases: each lifetime; Instant writes leaving no ledger entry; exact reversal when the stat moved in between; plain timed rows stacking; each stack mode with the strength rule (weaker refused, equal and stronger replacing); per-source chains; power scaling stat rows and not trait or Body rows; the most-recent Body rule with fallback; `target: 'global'`; AI, regen and script writes carrying their sources; an entity holder and the persona. The Turn Landing's recording port (ADR 0019) checks the settle's place in the order in both modes. Prior art: the Effect settle tests and the item effects tests beside `settleItemEffects`.
+- **Seam 1: the Modifier settle module.** The main seam. Cases: each lifetime; Instant writes leaving no ledger entry; exact reversal when the stat moved in between; plain timed rows stacking; each stack mode with the strength rule (weaker refused, equal and stronger replacing); per-source chains; power scaling stat rows and not trait or Body rows; the most-recent Body rule with fallback; `target: 'global'`; AI, regen and script writes carrying their sources; an entity holder and the persona. A test on the shared commit expiry step checks the settle runs there in both modes. Prior art: the Effect settle tests and the item effects tests beside `settleItemEffects`.
 - **Seam 2: migration.** `migrateWorld` twice gives the same result; every bundled world plays the same before and after (stats after N turns match). A shipped save with item ledger entries and trait records loads, and a turn later each stat is where it would have been. Prior art: `scripts.migration`, `version` and the timed-row migration tests.
 - **Seam 3: the breakdown view-model.** Sources, amounts and time left per stat; "Unknown source"; log names for hidden and unidentified items; the `<EFFECTS>` chip text built from it. Panel tests in the GamePanels harness for the breakdown, the trait expansion, the Effects tab and inventory without Effects, for the player and an entity.
 - **Seam 4: probes.** The `<EFFECTS>` line for timed plain Modifiers, with in-batch controls on the cloud default, before the wording is fixed.
@@ -170,7 +175,7 @@ A good test drives a seam from outside and reads its output: never a private hel
 ## Further Notes
 
 - ⚠️ Export shape: worlds change (trait and item rows, Effects, Body rows) and saves change (one Modifier ledger). The user approved migrating shipped worlds and converting shipped saves (Q26, Q27).
-- "Modifier" is a new glossary term. `CONTEXT.md` needs Modifier, and updates to Effect, Effect Copy and Stack Mode.
+- "Modifier" is a new glossary term. `CONTEXT.md` needs Modifier, and updates to Effect, Effect Copy and Stack Mode. **Effect Copy** stays: one application of a named Effect, held in the save's Modifier ledger. A plain timed row's copy is a Modifier copy, not an Effect Copy.
 - Bundled worlds use trait max and regen rows (43 and 44 rows) and two Starting rows; only emberwatch has items and Effects.
 - User docs describing item and trait rows (`docs/World-Editor-Items.md` and the traits page) need updates.
 - Grill rulings Q1–Q33 were settled 2026-11-29 in the session that wrote this spec.
