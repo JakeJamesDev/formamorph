@@ -1,4 +1,4 @@
-import { createContext, forwardRef, useContext, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
+import { createContext, forwardRef, Fragment, useContext, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { GripVertical, ChevronRight, ChevronDown, FolderOpen } from 'lucide-react';
 import { GroupIcon } from '@/lib/elementIcons';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,30 @@ const ROW_PADDING_X = 8;
 
 /** A tree row's left padding at `depth`, in px, for a row drawn beside EditorRows that isn't one. */
 export const treeRowPaddingLeft = (depth: number): number => ROW_PADDING_X + depth * TREE_INDENT;
+
+/** A group guide's x, in px: centered under the grip of the group's own row at `level`. */
+const guideX = (level: number): number => ROW_PADDING_X + level * TREE_INDENT + 12;
+
+/** Rows sit 4px apart, so a guide overruns its row by half that to meet the next row's. */
+const GUIDE_OVERRUN = 2;
+
+function TreeGuides({ guides }: { guides: readonly boolean[] }) {
+  return guides.map((continues, level) => (
+    <Fragment key={level}>
+      <span
+        aria-hidden
+        data-tree-guide={continues ? 'line' : 'end'}
+        className="pointer-events-none absolute w-px bg-border"
+        style={{
+          left: guideX(level),
+          top: -GUIDE_OVERRUN,
+          ...(continues ? { bottom: -GUIDE_OVERRUN } : { height: `calc(50% + ${GUIDE_OVERRUN}px)` }),
+        }}
+      />
+      {!continues && <span aria-hidden className="pointer-events-none absolute top-1/2 h-px w-2 bg-border" style={{ left: guideX(level) }} />}
+    </Fragment>
+  ));
+}
 
 /** Padding and floor height, shared so a row is the same size whichever list drew it. The floor keeps a row
  *  with no actions as tall as one with them, rather than letting the icon buttons decide the height. */
@@ -99,6 +123,10 @@ export interface EditorRowProps {
    *  to the meta. It leads with `icon`, or with a folder that opens with the row. */
   heading?: 'icon' | 'folder';
 
+  /** The tree's group guides beside the row, one per ancestor level (see `treeGuides`). A nested row that
+   *  has them fills its selection and hover from its own indent, clear of the guides. */
+  guides?: readonly boolean[];
+
   /** The row heads a body attached below it, so only its top corners round. */
   attached?: boolean;
   className?: string;
@@ -137,12 +165,15 @@ export function EditorRow({
   overridden,
   actions,
   heading,
+  guides,
   attached,
   className,
 }: EditorRowProps) {
   // Selected rows sit on the primary fill, so their chrome has to invert with them.
   const chrome = selected ? 'text-primary-foreground' : 'text-muted-foreground';
   const labelLook = heading ? DIVIDER_LABEL : 'flex-grow';
+  const inset = guides !== undefined && depth > 0;
+  const corners = attached ? 'rounded-t-md' : 'rounded-md';
   const deselect = useContext(EditorRowDeselect);
   const press = (e: { stopPropagation: () => void }) => {
     e.stopPropagation();
@@ -187,12 +218,22 @@ export function EditorRow({
       className={cn(
         heading ? DIVIDER_ROW : EDITOR_ROW_PADDING,
         'cursor-pointer transition-colors flex items-center gap-1',
-        attached ? 'rounded-t-md' : 'rounded-md',
-        selected ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary',
+        corners,
+        inset ? 'group/row relative isolate' : selected ? 'bg-primary' : 'hover:bg-secondary',
+        selected && 'text-primary-foreground',
         heading && !selected && 'text-muted-foreground',
         className,
       )}
     >
+      {inset && (
+        <span
+          aria-hidden
+          data-row-fill
+          className={cn('pointer-events-none absolute inset-y-0 right-0 -z-10 transition-colors', corners, selected ? 'bg-primary' : 'group-hover/row:bg-secondary')}
+          style={{ left: depth * TREE_INDENT }}
+        />
+      )}
+      {guides && <TreeGuides guides={guides} />}
       {/* The grip leads, so the grips of every row at one depth line up. */}
       {gripSlot}
       {leadSlot}

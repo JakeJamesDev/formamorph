@@ -291,6 +291,7 @@ describe('a drag move in the tree', () => {
     expect(calls.project).toBeGreaterThan(afterStart.project);
     expect(calls.visible).toBe(afterStart.visible);
     expect(calls.rowSpec).toBe(afterStart.rowSpec);
+    await user.pointer({ keys: '[/MouseLeft]' });
   });
 
   it('indents the dragged row when the pointer moves a full step', async () => {
@@ -305,6 +306,63 @@ describe('a drag move in the tree', () => {
     ]);
 
     expect(row?.style.paddingLeft).toBe(`${8 + 2 * 24}px`);
+    await user.pointer({ keys: '[/MouseLeft]' });
+  });
+});
+
+describe('group guides', () => {
+  type Node = { id: string; depth: number };
+  const nodes: Node[] = [
+    { id: 'Arms', depth: 0 }, { id: 'Sword', depth: 1 }, { id: 'Bows', depth: 1 }, { id: 'Longbow', depth: 2 }, { id: 'Lantern', depth: 0 },
+  ];
+
+  function Host() {
+    const [selected, setSelected] = useState<string | null>(null);
+    const adapter: SortableTreeAdapter<Node> = {
+      visibleDeps: [],
+      rowDeps: [],
+      placeholders: [],
+      getVisible: () => nodes.map((n) => ({ ...n })),
+      projectDepth: () => null,
+      onDrop: () => {},
+      rowSpec: (node) => ({ lead: 'none', label: node.id }),
+    };
+    return <SortableTree adapter={adapter} selectedId={selected} onSelect={setSelected} />;
+  }
+
+  const rowOf = (name: string) => screen.getByText(name).closest<HTMLElement>('div.cursor-pointer')!;
+  const guidesOf = (name: string) => [...rowOf(name).querySelectorAll('[data-tree-guide]')].map((g) => g.getAttribute('data-tree-guide'));
+
+  it('runs a guide beside every row of a group and ends it on the group’s last row', () => {
+    render(<Host />);
+    expect(guidesOf('Arms')).toEqual([]);
+    expect(guidesOf('Sword')).toEqual(['line']);
+    // Bows still has Longbow below it inside Arms.
+    expect(guidesOf('Bows')).toEqual(['line']);
+    // Longbow closes both Bows and Arms.
+    expect(guidesOf('Longbow')).toEqual(['end', 'end']);
+    expect(guidesOf('Lantern')).toEqual([]);
+  });
+
+  it('fills a selected nested row from its own indent, clear of the guides', async () => {
+    const user = userEvent.setup();
+    render(<Host />);
+    await user.click(screen.getByText('Longbow'));
+    const row = rowOf('Longbow');
+    expect(row).toHaveAttribute('data-editor-row-selected');
+    expect(row.className).not.toContain('bg-primary');
+    const fill = row.querySelector<HTMLElement>('[data-row-fill]');
+    expect(fill?.className).toContain('bg-primary');
+    expect(fill?.style.left).toBe(`${2 * 24}px`);
+  });
+
+  it('fills a selected top-level row across its full width', async () => {
+    const user = userEvent.setup();
+    render(<Host />);
+    await user.click(screen.getByText('Lantern'));
+    const row = rowOf('Lantern');
+    expect(row.className).toContain('bg-primary');
+    expect(row.querySelector('[data-row-fill]')).toBeNull();
   });
 });
 

@@ -19,6 +19,7 @@ import { EditorDndContext, StableSortableContext } from '@/components/dnd/Editor
 import { restrictYToScrollAncestor } from '@/components/dnd/dragInvariants';
 import { PlaceholderVocabularyProvider } from '@/components/prompt/PlaceholderText';
 import { VirtualRowList, VIRTUALIZE_AT } from '@/components/VirtualRowList';
+import { treeGuides } from '@/components/treeGuides';
 import { OPEN_TREE, type TreeCollapse, type TreeCollapseState } from '@/components/treeCollapse';
 import type { Placeholder } from '@/types';
 
@@ -37,6 +38,7 @@ import { CSS } from '@dnd-kit/utilities';
 
 const TREE_MODIFIERS = [restrictYToScrollAncestor];
 const NO_INPUTS: readonly unknown[] = [];
+const NO_GUIDES: readonly boolean[] = [];
 
 /** Presentation + actions for one row, produced by the tree's adapter. */
 export interface TreeRowSpec {
@@ -115,6 +117,7 @@ interface RowProps<N extends { id: string; depth: number }> {
   inputs: readonly unknown[];
   /** Counts changes to the adapter's `rowDeps`. */
   epoch: number;
+  guides: readonly boolean[];
   adapterRef: { readonly current: SortableTreeAdapter<N> };
 }
 
@@ -128,7 +131,7 @@ interface BuiltRow {
 
 /** One flat row with a depth-based left indent. */
 function TreeRowBase<N extends { id: string; depth: number }>({
-  node, depth, selectId, selected, onSelect, isCollapsed, toggleCollapse, inputs, epoch, adapterRef,
+  node, depth, selectId, selected, onSelect, isCollapsed, toggleCollapse, inputs, epoch, guides, adapterRef,
 }: RowProps<N>) {
   const id = node.id;
   // The spec holds new elements on every call, so it is built again only when the row's node, inputs or
@@ -184,6 +187,7 @@ function TreeRowBase<N extends { id: string; depth: number }>({
       overridden={row.overridden}
       actions={actions}
       heading={row.heading}
+      guides={guides}
     />
   );
 }
@@ -330,6 +334,15 @@ export function SortableTree<N extends { id: string; depth: number }>({ adapter,
     return { ...prev, collapsed: next };
   }), []);
 
+  // One array per guide shape, so a row's memo still holds when the tree redraws.
+  const guideShapes = useRef(new Map<string, readonly boolean[]>());
+  const guides = treeGuides(visible.map((n) => (n.id === activeId && projectedDepth !== null ? projectedDepth : n.depth))).map((g) => {
+    const key = g.map(Number).join('');
+    let shape = guideShapes.current.get(key);
+    if (!shape) { shape = g; guideShapes.current.set(key, g); }
+    return shape;
+  });
+  const guidesOf = new Map(visible.map((n, i) => [n.id, guides[i]]));
   const rowKey = useCallback((i: number) => visible[i].id, [visible]);
   const renderRow = (node: N) => {
     const selectId = selectionOf(adapter, node);
@@ -345,6 +358,7 @@ export function SortableTree<N extends { id: string; depth: number }>({ adapter,
         toggleCollapse={toggleCollapse}
         inputs={adapter.rowInputs?.(node) ?? NO_INPUTS}
         epoch={shared.current.epoch}
+        guides={guidesOf.get(node.id) ?? NO_GUIDES}
         adapterRef={adapterRef}
       />
     );

@@ -31,6 +31,7 @@ An **organizing group** holds only a name and a place in the tree. It has no eff
 - Q27. From the prototype: every divider row puts the grip slot first and the chevron second, so its grip lines up with the grips of the rows at its depth. Openings context rows fold on a click anywhere on the row. Prototype branch `prototype/divider-grip-order` at `244c90e46`.
 - Q28. Every `EditorRow` with a chevron puts the grip first too: Stat, Trait, Blueprints and linked groups, dictionary books, and expandable records such as Bodies and Morphie layers. (Extends Q27 beyond divider rows.)
 - Q29. A row with no chevron reserves no chevron slot: grip, then its label. The `spacer` lead is gone, in Locations, Placeholders, Openings and Scripts.
+- Q30. From the prototype (variant G): every `SortableTree` row draws a group gutter. A one-pixel guide runs down the left under each ancestor group's grip, beside every row in that group, and ends in a short corner on the group's last row. A nested row's selection and hover fill start at its own indent, so the guides beside it stay unbroken. The Openings tab and the Dictionary are not covered. Prototype branch `prototype/group-gutter` at `088514514`.
 
 ## Problem Statement
 
