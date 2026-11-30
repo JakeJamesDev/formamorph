@@ -43,6 +43,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **An Effect can run a script each turn it lasts, once per copy, such as poison that hurts over time.** Add it under **Scripts** on the Effect. The script reads the story minutes the turn took, so a long rest runs it once for the whole rest. Renaming a stat, trait or Effect updates these scripts too.
     - **An Effect given by an After the AI or During AI Output script lasts from the turn's final end.** This holds when a script changes the story minutes the turn took. **Regenerate Stats** gives it the same end time.
     - **An Effect's dose can set its own power, and Effects can be Instant or tracked per source.** Power multiplies stat changes. Under Refresh and Extend, a weaker dose is refused. Set power on an item's After Use Effects, or pass it from a script.
+    - **The Effects tab's + button can make a preset Effect for a stat you pick.** Choose damage or healing over time, a stat buff or debuff, or instant damage or healing. Every field stays editable.
   - **Find All Uses now lists the lines in item and Effect scripts, and a click opens that script.** An item's row opens its Scripts tab. An Effect's row opens that Effect's Scripts tab.
   - **Each script's Test Code now has its own Test Opening, below the Test Code button.** It shows when the script uses `opening`. A pick there changes no other script or the Test Bench, and the result names the Opening it ran as.
   - **Daily Check-In now sends your device language and AI Language choice.** The AI Language goes as a listed language or "other," never your typed words. Turning the switch off stops the whole send.
@@ -64,8 +65,6 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 - **🛠️ Developer tooling**
   - **Modifiers:**
     - **A dev route previews the stat breakdown, trait sources, Body line, Effects tab and callout on fixture data.** `#dev?modal=modifierDisplay&tab=<state>` shows the player and an entity side by side, before the panels read real Modifiers.
-  - **Effects:**
-    - **The Effects tab's + button can make a preset Effect for a stat you pick.** Choose damage or healing over time, a stat buff or debuff, or instant damage or healing. Every field stays editable.
   - **`narration-layout-probe.mjs` measures whether moving the changing scene blocks after history costs narration quality.** It replays captured requests in three layouts and reports the shared prefix between turns, reply metrics, and blind pairs for judging.
 
 #### ➖ Removed
