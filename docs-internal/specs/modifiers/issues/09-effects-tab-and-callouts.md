@@ -6,7 +6,7 @@ Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
 Spec: `docs-internal/specs/modifiers/spec.md` (Player display)
 
-Model rationale: two new visual patterns needing mocks and approval, across player and entity panels.
+Model rationale: wires two approved patterns into player and entity panels and the apply flow.
 
 ## What to build
 
@@ -14,7 +14,7 @@ A new Effects tab lists held named Effects with description, time left and copie
 
 ## Acceptance criteria
 
-- [ ] Mocks of the Effects tab and the callout are approved by the user before the build.
+- [ ] The Effects tab and the callout use ticket 11's approved components, wired to real data.
 - [ ] The Effects tab lists named Effects only, with name, description, time left and copies; an Effect that touches no panel appears there.
 - [ ] Inventory shows no Effects, for the player and entities.
 - [ ] Applying an item, Effect or script change shows a callout on the touched panel naming the cause; hidden sources follow the breakdown's naming.

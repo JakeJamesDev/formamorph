@@ -1,12 +1,12 @@
 # 08: Stat and Trait Breakdowns
 
 Status: ready-for-agent
-Blocked by: 05, 06
+Blocked by: 05, 06, 11
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
 Spec: `docs-internal/specs/modifiers/spec.md` (Player display)
 
-Model rationale: a new view-model plus a new visual pattern that needs a mock and the user's approval before building.
+Model rationale: a new view-model wired into several panels for the player and entities.
 
 ## What to build
 
@@ -14,7 +14,7 @@ A player hovers or taps a stat and sees every source acting on it, with amount a
 
 ## Acceptance criteria
 
-- [ ] A mock of the stat breakdown is approved by the user before the build (Design System: new pattern).
+- [ ] The stat breakdown, trait sources and body source line use ticket 11's approved components, wired to real data.
 - [ ] A breakdown view-model returns, per stat, the Modifiers in force with source name, amount and time left; per trait, its granting sources; for Body, the winning source chain. Tested directly.
 - [ ] Hidden Effects read "Unknown source"; hidden and unidentified items use the log's names. Tested in the view-model.
 - [ ] Stats show the breakdown on hover and tap; traits show sources when expanded; the body view names the source. GamePanels harness tests for the player and an entity.
