@@ -65,7 +65,7 @@ function Harness({ initial, selectedId = null }: { initial: Placeholder[]; selec
  *  is named for what that row's X actually does, so it is not the stable anchor. */
 const rows = () => screen.getAllByRole('button', { name: 'Duplicate' }).map((b) => b.parentElement as HTMLElement);
 /** A row's name — the truncating label slot `EditorRow` gives every list in the editor. */
-const rowNames = () => rows().map((r) => r.querySelector('span.flex-grow')?.textContent);
+const rowNames = () => rows().map((r) => r.querySelector(':scope > span.truncate')?.textContent);
 const row = (name: string) => rows()[rowNames().indexOf(name)];
 /** Nesting as the row draws it: `EditorRow` turns depth into left padding. */
 const indent = (r: HTMLElement) => r.style.paddingLeft;

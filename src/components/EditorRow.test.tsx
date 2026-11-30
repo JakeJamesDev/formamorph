@@ -48,6 +48,28 @@ describe('EditorRow', () => {
     expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label')).filter((l) => /Vigor$/.test(l ?? ''))).toEqual(['Drag Vigor', 'Collapse Vigor']);
   });
 
+  it('draws the divider rule after the name of a parent row, and none on a leaf', () => {
+    const { container, rerender } = render(
+      <EditorRow selected={false} onSelect={vi.fn()} label="Keep" lead="chevron" collapseLabels={['Expand Keep', 'Collapse Keep']} />,
+    );
+    expect(container.querySelector('[data-row-rule]')).not.toBeNull();
+    // The rule takes the spare width, so the name sits beside it instead of pushing it off.
+    expect(screen.getByText('Keep')).not.toHaveClass('flex-grow');
+    rerender(<EditorRow selected={false} onSelect={vi.fn()} label="Keep" />);
+    expect(container.querySelector('[data-row-rule]')).toBeNull();
+    expect(screen.getByText('Keep')).toHaveClass('flex-grow');
+  });
+
+  it('draws its actions with no outline, keeping the hover fill', () => {
+    render(
+      <EditorRow selected={false} onSelect={vi.fn()} label="Vigor" actions={[{ icon: <span>c</span>, title: 'Duplicate', onClick: vi.fn() }]} />,
+    );
+    const dup = screen.getByRole('button', { name: 'Duplicate' });
+    // The ghost button outlines itself with `border-border`; the row's actions turn that off.
+    expect(dup).toHaveClass('border-transparent', 'hover:bg-accent');
+    expect(dup).not.toHaveClass('border-border');
+  });
+
   it('starts the label right after the grip on a row with no chevron', () => {
     const { container } = render(
       <EditorRow selected={false} onSelect={vi.fn()} label="Vigor" gripProps={{ 'aria-label': 'Drag Vigor' }} />,

@@ -49,6 +49,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **World Editor groups and owner headers that only sort lists now show as short divider rows.** Sorting groups show counts; select one to delete or duplicate it from its panel. Placeholder groups only delete. Owner headers keep their icons and clicks. Stat groups, trait groups and Blueprints look as before.
   - **Clicking the selected row in a World Editor or Library list now deselects it.** On the Openings tab, the World shows again, and a click anywhere on a location or folder header folds it.
   - **World Editor and Library trees now draw a line down the left of each group, closing at its last row.** A selected nested row highlights from its own indent, so the line stays visible beside it.
+  - **World Editor and Library row buttons lose their outlines, and rows that hold others draw a line after their name.** Buttons still fill on hover, and Delete still turns red.
 - **🛠️ Developer tooling**
   - **`narration-layout-probe.mjs` measures whether moving the changing scene blocks after history costs narration quality.** It replays captured requests in three layouts and reports the shared prefix between turns, reply metrics, and blind pairs for judging.
 

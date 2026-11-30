@@ -33,6 +33,7 @@ An **organizing group** holds only a name and a place in the tree. It has no eff
 - Q29. A row with no chevron reserves no chevron slot: grip, then its label. The `spacer` lead is gone, in Locations, Placeholders, Openings and Scripts.
 - Q30. From the prototype (variant G): every `SortableTree` row draws a group gutter. A one-pixel guide runs down the left under each ancestor group's grip, beside every row in that group, and ends in a short corner on the group's last row. A nested row's selection and hover fill start at its own indent, so the guides beside it stay unbroken. The Dictionary is not covered. Prototype branch `prototype/group-gutter` at `088514514`.
 - Q31. The Openings tab joins the other lists: its owner rows draw the group guides and the inset selection, and its context rows are `EditorRow` divider headers that fold on click. No Openings row drags, so none keeps a blank grip slot; the chevron or icon leads (replaces Q27 for this tab).
+- Q32. From the prototype (variant A): row action buttons drop their outline and keep the hover fill; Delete still turns into the red chip. Every row with a chevron that is not a divider header, such as a nested Location, Blueprints, a Stat or Trait group, or a dictionary book, draws the divider rule after its name. Prototype branch `prototype/row-buttons` at `3a5be2767`.
 
 ## Problem Statement
 

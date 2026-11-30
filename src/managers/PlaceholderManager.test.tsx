@@ -656,14 +656,14 @@ describe('PlaceholderManager — a shared row', () => {
     const rows = screen.getAllByRole('button', { name: 'Duplicate' })
       .map((b) => b.parentElement as HTMLElement);
     const named = (name: string) =>
-      rows.filter((r) => r.querySelector('span.flex-grow')?.textContent === name);
+      rows.filter((r) => r.querySelector(':scope > span.truncate')?.textContent === name);
     // Molly, then Scene under her, then Scene at the top level.
     expect(named('Scene')).toHaveLength(2);
 
-    fireEvent.click(named('Scene')[0].querySelector('span.flex-grow') as HTMLElement);
+    fireEvent.click(named('Scene')[0].querySelector(':scope > span.truncate') as HTMLElement);
     expect(screen.getByDisplayValue('Scene')).toBeDisabled();
 
-    fireEvent.click(named('Scene')[1].querySelector('span.flex-grow') as HTMLElement);
+    fireEvent.click(named('Scene')[1].querySelector(':scope > span.truncate') as HTMLElement);
     expect(screen.getByDisplayValue('Scene')).toBeEnabled();
   });
 });

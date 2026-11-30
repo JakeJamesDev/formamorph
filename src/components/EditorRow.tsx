@@ -176,7 +176,9 @@ export function EditorRow({
 }: EditorRowProps) {
   // Selected rows sit on the primary fill, so their chrome has to invert with them.
   const chrome = selected ? 'text-primary-foreground' : 'text-muted-foreground';
-  const labelLook = heading ? DIVIDER_LABEL : 'flex-grow';
+  // A parent row draws the divider rule after its name, so the rule grows in place of the label.
+  const parentRule = !heading && lead === 'chevron';
+  const labelLook = heading ? DIVIDER_LABEL : parentRule ? undefined : 'flex-grow';
   const inset = guides !== undefined && depth > 0;
   const corners = attached ? 'rounded-t-md' : 'rounded-md';
   const deselect = useContext(EditorRowDeselect);
@@ -292,7 +294,7 @@ export function EditorRow({
       ) : (
         <span className={cn('min-w-0 truncate', labelLook, labelClass)}>{label}</span>
       )}
-      {heading && <DividerRule selected={selected} />}
+      {(heading || parentRule) && <DividerRule selected={selected} />}
       {meta !== undefined && (
         // The meta is the one place a row says something only a tip spells out, so it takes a tab stop of
         // its own — and only while it has a tip to give.
@@ -311,7 +313,7 @@ export function EditorRow({
             variant="ghost"
             size="icon"
             className={cn(
-              'shrink-0',
+              'shrink-0 border-transparent',
               chrome,
               action.destructive && !action.disabledReason && !action.disabled && DESTRUCTIVE_ROW_ACTION_HOVER,
               action.disabledReason && 'cursor-not-allowed opacity-50',
