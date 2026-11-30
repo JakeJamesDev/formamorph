@@ -1,6 +1,7 @@
 # Spec: Modifiers
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-11-30: tickets 01–13, last landing b999389ec. Review: spec text corrected. Gates green on 2026-11-30.
 Spec session: modifiers — spec
 
 Follows the Effects spec (`docs-internal/specs/effects/`) and changes its shape before Effects ship. Combat rulings in `docs-internal/designs/combat/design.md` still hold; Q-numbers below are this effort's grill.
@@ -93,10 +94,10 @@ The player sees each change where it acts. A stat lists what acts on it, by sour
 
 - **Modifier (Q2).** One record: holder, target, amount, source, lifetime. Targets: a stat facet (value, min, max, regen), a trait, or a Body (Q23). Lifetimes: Instant, while the source holds, timed, until removed (Permanent).
 - **Plain rows vs named Effects (Q3).** Items and traits hold Modifier rows directly. A named Effect is a package of Modifier rows plus identity: name, description, Hidden, Tell the AI, stack mode, max copies, per-source switch, tags, scripts, default duration.
-- **Mapping from today (Q15).** Trait rows and Equipped or Owned item rows → while the source holds. A trait's Starting row → a held value Modifier; it already reverses when the trait goes off. First Obtain and After Use stat rows → Instant, and an Instant bound change writes into the stat's base, as `applyForGood` does today. Option starting rows stay Instant at game start.
+- **Mapping from today (Q15).** Trait rows and Equipped or Owned item rows → while the source holds. A trait's Starting row → a held value Modifier; it already reverses when the trait goes off. First Obtain and After Use stat rows → Instant (Permanent or duration-less rows; shipped timed After Use rows become named Refresh Effects, per the Ticket 03 rulings), and an Instant bound change writes into the stat's base, as `applyForGood` does today. Option starting rows stay Instant at game start.
 - **Timed plain rows (Q16, Q22).** A plain row can be timed. A second application from the same row makes a separate copy (Stack, no cap). A cap needs a named Effect.
 - **One write path (Q17).** AI stat changes, regen ticks and script stat writes become Instant Modifiers with their source (AI, Regen, the script). Instant Modifiers leave no ledger entry; they feed the callout and the log.
-- **`target: 'global'` stays (Q20)** on Modifier rows with today's meaning. **`interval` is dropped (Q18)**; nothing reads it.
+- **`target: 'global'` stays (Q20)** on Modifier rows with today's meaning. **`interval` is dropped (Q18)** from trait rows; nothing reads it. Option rows keep the `StatChange` type that still declares it.
 - **Body (Q23).** Body is a Modifier target on traits, items and Effects. The most recent Body Modifier in force wins; when it ends, the next most recent wins; with none, the base Body. Today's trait Body row migrates into this.
 
 ### Applying named Effects
@@ -111,7 +112,7 @@ The player sees each change where it acts. A stat lists what acts on it, by sour
 
 ### Settle and ledger
 
-- **One Modifier settle module** replaces the Effect settle, the item effects settle and the trait switch's value records. Input: world, current ledger, the turn's applications, removals and source changes. Output: the new ledger, the stat writes and the log events. It keeps today's exact-reversal rule: a copy records what it moved and reverses only that.
+- **One Modifier settle module** replaces the Effect settle and the item effects settle. The trait switch keeps its own settle over `trait` copies (Ticket 04 and 06 rulings). Input: world, current ledger, the turn's applications, removals and source changes. Output: the new ledger, the stat writes and the log events. It keeps today's exact-reversal rule: a copy records what it moved and reverses only that.
 - **Derivation.** Min, max and regen derive from the Modifiers in force, through one Modifier delta per stat that replaces the item and Effect deltas. Trait contributions also derive through it.
 - **One ledger (Q27).** The save holds one Modifier ledger keyed by holder: timed and Permanent copies (named and plain), and the value records of while-held sources. It replaces the item ledger, the trait applied-value records and the Effect ledger. First-obtain bookkeeping stays.
 - **Turn order.** The Modifier settle takes the places the item settle and the Effect settle hold now. The Turn Landing module (ADR 0019) is not built yet (its own spec is open), so tests check the shared commit expiry step, which the live turn and the re-roll both call. The recording-port check belongs to the Turn Landing tickets.
@@ -134,7 +135,7 @@ The player sees each change where it acts. A stat lists what acts on it, by sour
 
 ### Player display
 
-- **Breakdown view-model.** One function per holder returns, per stat, the Modifiers in force with source name, amount and time left; per trait, its granting sources; for Body, the winning source chain. Panels, the Effects tab and the `<EFFECTS>` chip read it.
+- **Breakdown view-model.** One function per holder returns, per stat, the Modifiers in force with source name, amount and time left; per trait, its granting sources; for Body, the winning source chain. Panels and the Effects tab read it. The `<EFFECTS>` chip takes only its time left and builds its own lines, since the chip names the real item where the view-model gives the player's face name.
 - **Stats (Q12).** Hover or tap lists the breakdown. A Hidden Effect's line reads "Unknown source" (Q10). Hidden and unidentified items use the log's names (Q28).
 - **Stat breakdown lines (ticket 11 ruling).** A Base line comes first, so the lines sum to the shown value. Min, max and regen Modifiers show in the same breakdown under short facet labels; a facet group shows only when it has a Modifier.
 - **Traits.** Expanding a trait shows its granting sources and time left, inline in today's expansion (user ruling; rows below move, as today). A trait with no granting item, Effect or trait (chosen or starting) shows no sources block.
@@ -154,7 +155,7 @@ The player sees each change where it acts. A stat lists what acts on it, by sour
 
 ### Narrator
 
-- **`<EFFECTS>` (Q31, Q33).** Lists named Effects as today, and timed plain Modifiers as their source's name, the source's AI description (short, else full) and time left, with no numbers. While-held sources stay out. The exact line is settled by probes.
+- **`<EFFECTS>` (Q31, Q33).** Lists named Effects with time left, and timed plain Modifiers as their source's name, the source's AI description (short, else full) and time left, with no numbers. While-held sources stay out. The exact line is settled by probes. The player character's own lines also go with the action (Ticket 13 rulings).
 - Hidden handling follows R23 of the Effects spec.
 
 ### Scripts
