@@ -14,16 +14,17 @@ export const TREE_INDENT = 24;
  *  and a flat-list row start their content at the same place. Keep in step with `EDITOR_ROW_PADDING`. */
 const ROW_PADDING_X = 8;
 
-/** A tree row's left padding at `depth`, in px, for a row drawn beside EditorRows that isn't one. */
-export const treeRowPaddingLeft = (depth: number): number => ROW_PADDING_X + depth * TREE_INDENT;
+/** A tree row's left padding at `depth`, in px. */
+const treeRowPaddingLeft = (depth: number): number => ROW_PADDING_X + depth * TREE_INDENT;
 
-/** A group guide's x, in px: centered under the grip of the group's own row at `level`. */
-const guideX = (level: number): number => ROW_PADDING_X + level * TREE_INDENT + 12;
+/** A group guide's x, in px: centered under the first glyph of the group's own row at `level`, the grip
+ *  (24px slot) or, in a list with no grips, the chevron or icon (16px). */
+const guideX = (level: number, gripless: boolean): number => ROW_PADDING_X + level * TREE_INDENT + (gripless ? 8 : 12);
 
 /** Rows sit 4px apart, so a guide overruns its row by half that to meet the next row's. */
 const GUIDE_OVERRUN = 2;
 
-function TreeGuides({ guides }: { guides: readonly boolean[] }) {
+function TreeGuides({ guides, gripless }: { guides: readonly boolean[]; gripless: boolean }) {
   return guides.map((continues, level) => (
     <Fragment key={level}>
       <span
@@ -31,12 +32,12 @@ function TreeGuides({ guides }: { guides: readonly boolean[] }) {
         data-tree-guide={continues ? 'line' : 'end'}
         className="pointer-events-none absolute w-px bg-border"
         style={{
-          left: guideX(level),
+          left: guideX(level, gripless),
           top: -GUIDE_OVERRUN,
           ...(continues ? { bottom: -GUIDE_OVERRUN } : { height: `calc(50% + ${GUIDE_OVERRUN}px)` }),
         }}
       />
-      {!continues && <span aria-hidden className="pointer-events-none absolute top-1/2 h-px w-2 bg-border" style={{ left: guideX(level) }} />}
+      {!continues && <span aria-hidden className="pointer-events-none absolute top-1/2 h-px w-2 bg-border" style={{ left: guideX(level, gripless) }} />}
     </Fragment>
   ));
 }
@@ -45,11 +46,11 @@ function TreeGuides({ guides }: { guides: readonly boolean[] }) {
  *  with no actions as tall as one with them, rather than letting the icon buttons decide the height. */
 const EDITOR_ROW_PADDING = 'p-2 min-h-14';
 
-/** The divider header's look, shared with headers drawn beside EditorRows: no floor height, label then rule. */
-export const DIVIDER_ROW = 'px-2 py-1';
-export const DIVIDER_LABEL = 'text-meta font-semibold uppercase tracking-wider';
+/** The divider header's look: no floor height, label then rule. */
+const DIVIDER_ROW = 'px-2 py-1';
+const DIVIDER_LABEL = 'text-meta font-semibold uppercase tracking-wider';
 
-export const DividerRule = ({ selected }: { selected?: boolean }) => (
+const DividerRule = ({ selected }: { selected?: boolean }) => (
   <span aria-hidden data-row-rule className={cn('mx-2 h-px min-w-4 flex-grow', selected ? 'bg-primary-foreground/50' : 'bg-border')} />
 );
 
@@ -88,8 +89,9 @@ export interface EditorRowProps {
   gripProps?: HTMLAttributes<HTMLElement>;
   /** Each surface words its drag affordance differently (reorder / nest / move between books). */
   gripTitle?: string;
-  /** `false` reserves the grip's slot without drawing one, for a row that cannot be dragged. */
-  grip?: boolean;
+  /** `false` reserves the grip's slot without drawing one, for a row that cannot be dragged beside rows that
+   *  can. `'none'` leaves no slot, for a list where no row drags. */
+  grip?: boolean | 'none';
 
   selected: boolean;
   onSelect: () => void;
@@ -130,6 +132,8 @@ export interface EditorRowProps {
   /** The row heads a body attached below it, so only its top corners round. */
   attached?: boolean;
   className?: string;
+  /** `data-testid` on the row. */
+  testId?: string;
 }
 
 /** Clears a list's selection. Provided around a list-detail list, so a click on its selected row deselects it. */
@@ -168,6 +172,7 @@ export function EditorRow({
   guides,
   attached,
   className,
+  testId,
 }: EditorRowProps) {
   // Selected rows sit on the primary fill, so their chrome has to invert with them.
   const chrome = selected ? 'text-primary-foreground' : 'text-muted-foreground';
@@ -191,7 +196,7 @@ export function EditorRow({
     </button>
   ) : null;
   // The grip takes its tab stop from the caller's drag attributes, so it is already reachable.
-  const gripSlot = grip ? (
+  const gripSlot = grip === 'none' ? null : grip ? (
     <Tip tip={gripTitle}>
       <span
         {...gripProps}
@@ -215,6 +220,7 @@ export function EditorRow({
       // Marks the row for anything that has to bring the selection on screen without owning the list —
       // the find bar selects an item in a tree it never rendered.
       data-editor-row-selected={selected || undefined}
+      data-testid={testId}
       className={cn(
         heading ? DIVIDER_ROW : EDITOR_ROW_PADDING,
         'cursor-pointer transition-colors flex items-center gap-1',
@@ -233,7 +239,7 @@ export function EditorRow({
           style={{ left: depth * TREE_INDENT }}
         />
       )}
-      {guides && <TreeGuides guides={guides} />}
+      {guides && <TreeGuides guides={guides} gripless={grip === 'none'} />}
       {/* The grip leads, so the grips of every row at one depth line up. */}
       {gripSlot}
       {leadSlot}

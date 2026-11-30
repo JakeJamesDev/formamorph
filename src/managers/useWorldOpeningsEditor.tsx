@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, ChevronRight, MapPinOff, Plus } from 'lucide-react';
-import {
-  DIVIDER_LABEL, DIVIDER_ROW, DividerRule, EditorRow, EditorRowList, treeRowPaddingLeft,
-} from '@/components/EditorRow';
+import { MapPinOff, Plus } from 'lucide-react';
+import { EditorRow, EditorRowList } from '@/components/EditorRow';
 import { ListSearchToolbar } from '@/components/ListToolbar';
 import type { ListEditorParts } from '@/components/listEditorHooks';
 import type { ListSearch } from '@/components/listToolbarHooks';
@@ -13,6 +11,7 @@ import { ListDetailBack } from '@/components/ui/list-detail';
 import { Tip } from '@/components/ui/tooltip';
 import { Hint } from '@/components/ui/typography';
 import { useGameData } from '@/contexts/GameDataContext';
+import { treeGuides } from '@/components/treeGuides';
 import { EntityIcon, GroupIcon, LocationIcon, WorldIcon } from '@/lib/elementIcons';
 import { matchesListSearch, type ListSearchNames } from '@/lib/listSearch';
 import { weatherKindsOf } from '@/lib/weather';
@@ -139,14 +138,14 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
 
   const lead = (parent: boolean) => (parent ? 'chevron' as const : undefined);
 
-  const ownerRow = (owner: OpeningsTabOwner, depth: number, parent = false, isCollapsed = false) => {
+  const ownerRow = (owner: OpeningsTabOwner, depth: number, parent = false, isCollapsed = false, guides?: readonly boolean[]) => {
     const Icon = KIND_ICON[owner.kind];
     const count = owner.group.rows.length;
     const name = displayName(owner);
     return (
       <EditorRow
         key={owner.key}
-        grip={false}
+        grip="none"
         depth={depth}
         lead={lead(parent)}
         collapsed={isCollapsed}
@@ -165,12 +164,16 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
         )}
         metaTitle={`${count} ${count === 1 ? 'opening' : 'openings'}${owner.group.atNoStart ? ', No Starting Location' : ''}`}
         actions={[]}
+        guides={guides}
       />
     );
   };
 
   const [worldRow, ...ownedRows] = rows;
   const anyOwned = ownedRows.length > 0;
+  // The rule only splits locations from entities, so the guides run over the rows around it.
+  const treeRows = ownedRows.flatMap((row) => (row.kind === 'rule' ? [] : [row]));
+  const guidesOf = new Map(treeGuides(treeRows.map((row) => row.depth)).map((g, i) => [foldKey(treeRows[i]), g]));
   const list = (
     <div>
       <EditorRowList className={cn(anyOwned && 'mb-1 border-b pb-1')}>
@@ -179,39 +182,30 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
       {anyOwned && (
         <EditorRowList>
           {ownedRows.map((row) => {
-            if (row.kind === 'owner') return ownerRow(row.owner, row.depth, row.parent, row.collapsed);
+            if (row.kind === 'owner') return ownerRow(row.owner, row.depth, row.parent, row.collapsed, guidesOf.get(row.owner.key));
             if (row.kind === 'rule') return <div key={row.key} role="separator" className="my-1 border-b" />;
             const Icon = row.context === 'location' ? LocationIcon : GroupIcon;
             const name = label(row.name) || (row.context === 'location' ? 'Unnamed Location' : 'Unnamed Folder');
+            // Context only: a parent that holds no listed owner. It never selects; a click anywhere folds it.
+            const fold = () => { if (row.parent) toggleFold(row.key); };
             return (
-              // Context only: a parent that holds no listed owner. It never selects; a click anywhere folds it.
-              <div
+              <EditorRow
                 key={row.key}
-                data-testid="openings-context-row"
-                className={cn(
-                  DIVIDER_ROW,
-                  'flex items-center gap-1 text-muted-foreground',
-                  row.parent && 'cursor-pointer rounded-md transition-colors hover:bg-secondary',
-                )}
-                style={{ paddingLeft: treeRowPaddingLeft(row.depth) }}
-                onClick={row.parent ? () => toggleFold(row.key) : undefined}
-              >
-                {/* The grip slot comes first, as on every divider row. */}
-                <span className="w-6 shrink-0" aria-hidden />
-                {row.parent ? (
-                  <button
-                    type="button"
-                    className="shrink-0"
-                    aria-label={row.collapsed ? `Expand ${name}` : `Collapse ${name}`}
-                    onClick={(e) => { e.stopPropagation(); toggleFold(row.key); }}
-                  >
-                    {row.collapsed ? <ChevronRight className="h-4 w-4" aria-hidden /> : <ChevronDown className="h-4 w-4" aria-hidden />}
-                  </button>
-                ) : null}
-                <Icon className="h-4 w-4 shrink-0" aria-hidden />
-                <span className={cn('min-w-0 truncate', DIVIDER_LABEL)}>{name}</span>
-                <DividerRule />
-              </div>
+                grip="none"
+                depth={row.depth}
+                lead={lead(row.parent)}
+                collapsed={row.collapsed}
+                onToggleCollapse={fold}
+                collapseLabels={[`Expand ${name}`, `Collapse ${name}`]}
+                selected={false}
+                onSelect={fold}
+                heading="icon"
+                icon={<Icon className="h-4 w-4 shrink-0" aria-hidden />}
+                label={name}
+                guides={guidesOf.get(row.key)}
+                className={row.parent ? undefined : 'cursor-default hover:bg-transparent'}
+                testId="openings-context-row"
+              />
             );
           })}
         </EditorRowList>
