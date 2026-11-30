@@ -137,7 +137,12 @@ The player sees each change where it acts. A stat lists what acts on it, by sour
 - **Effects tab (Q9).** Lists held named Effects (name, description, time left, copies). Plain Modifiers do not appear. Hidden Effects do not appear.
 - **Inventory (Q11).** Shows no Effects.
 - **Entities (Q29).** Entity panels and the entity modal get the same breakdowns, callouts and Effects tab.
-- The callout, the stat breakdown and the Effects tab are new visual patterns; each needs the user's approval of a mock before adoption (Design System).
+- **Approved designs (ticket 11, user approval 2026-11-30).** The components and the Design System's "Pattern: Modifier Display" section are the reference.
+  - Stat breakdown: the name, readout and bar open it (on an editable row, the name only). Hover opens it; unpinned, it lets the pointer through, so moving down the list opens each row in turn. A click or tap pins it; a second click or a click outside closes it.
+  - Effects tab rows also list what the Effect changes (stat amounts summed over copies, traits granted, Body set), collapsed by default behind a chevron at the row's bottom, like a trait row. The view-model carries a `changes` list per Effect.
+  - One change style everywhere: meta text, foreground name, green or red amount ("Max Health +10", "Health -2 / h", "Trait: Warded", "Body: Wolf Form"). It replaces the old trait bullets in the Stats breakdown, the Traits tab and the Effects tab.
+  - Body line: "Wolf Form · Moonlit Curse · 6 h left", above the figure or above an entity's Equipped list.
+  - Callout: a bubble above the touched row's end ("Healing Tonic +12 Health") that ignores the pointer and fades after 4 s.
 
 ### Narrator
 

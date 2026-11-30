@@ -16,6 +16,7 @@ A new Effects tab lists held named Effects with description, time left and copie
 
 - [ ] The Effects tab and the callout use ticket 11's approved components, wired to real data.
 - [ ] The Effects tab lists named Effects only, with name, description, time left and copies; an Effect that touches no panel appears there.
+- [ ] Each Effects tab row's collapsed changes list comes from a `changes` list in the view-model: stat amounts summed over copies and scaled by power, traits granted, Body set.
 - [ ] Inventory shows no Effects, for the player and entities.
 - [ ] Applying an item, Effect or script change shows a callout on the touched panel naming the cause; hidden sources follow the breakdown's naming.
 - [ ] Every screen and modal touched has a dev-route entry.
