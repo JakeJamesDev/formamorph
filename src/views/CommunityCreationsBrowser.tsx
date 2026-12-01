@@ -90,7 +90,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TITLE_SCRIM, WorldCardShell } from "@/components/WorldCardShell";
+import { WorldCardShell } from "@/components/WorldCardShell";
 import { cardLayoutFor, thumbAspectFor } from "@/lib/thumbAspect";
 import { SearchField } from "@/components/ui/search-field";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -1396,16 +1396,13 @@ const CommunityCreationsBrowser = ({
   );
   // Known review items keep their cards while the grid loads, so the grid below never moves when its cards arrive.
   const showPinned = open && pinnedRemoteWorlds.length > 0;
-  const skeletonTile = (key: number) => (gridLayout === 'split' ? (
-    <WorldCardShell key={key} layout="split" loading name="" frameClassName="bg-card" />
-  ) : (
-    <div key={key} className="relative w-full h-48 rounded-lg overflow-hidden">
-      <Skeleton className="w-full h-full" />
-      <div className={cn('absolute bottom-0 left-0 right-0 p-2 pt-16', TITLE_SCRIM)}>
-        <Skeleton className="h-6 w-24" />
-      </div>
-    </div>
-  ));
+  const skeletonTile = (key: number) => (
+    // The counts and tag rows a listing card draws under its description.
+    <WorldCardShell key={key} layout={gridLayout} loading name="" frameClassName="bg-card">
+      <div className="mb-2 flex h-4 items-center justify-between"><Skeleton className="h-3 w-8" /><Skeleton className="h-3 w-8" /><Skeleton className="h-3 w-8" /></div>
+      <div className="mb-2 flex gap-1"><Skeleton className="h-5 w-14 rounded" /><Skeleton className="h-5 w-12 rounded" /><Skeleton className="h-5 w-16 rounded" /></div>
+    </WorldCardShell>
+  );
   const skeletons = (count: number) => Array.from({ length: count }, (_, index) => skeletonTile(index));
 
   return (

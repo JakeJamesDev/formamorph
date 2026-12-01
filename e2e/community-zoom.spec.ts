@@ -280,9 +280,16 @@ test.describe('the Community Creations loading state', () => {
     // Layout offsets, which the zoom's scale leaves alone.
     const footerPlace = () => footer.evaluate((el: HTMLElement) => ({ top: el.offsetTop, height: el.offsetHeight }));
     const loadingFooter = await footerPlace();
+    const tiles$ = page.locator(`${BOX} [data-results-grid] > *`);
+    const tileSize = (tile: typeof tiles$) => tile.evaluate((el: HTMLElement) => ({ width: el.offsetWidth, height: el.offsetHeight }));
+    const skeleton = await tileSize(tiles$.first());
     release();
     await expect(page.locator(BOX).getByText('E2E World 90')).toBeVisible();
     await expect.poll(async () => (await tiles()).gridTiles).toBe(loading.gridTiles);
+    // A skeleton tile takes a card's shape: its art and text block, not just a strip of art.
+    const card = await tileSize(tiles$.filter({ hasText: 'E2E World' }).first());
+    expect(skeleton.width).toBe(card.width);
+    expect(skeleton.height).toBeGreaterThanOrEqual(card.height * 0.8);
     // The pager's row is held while the grid loads, so nothing above it moves when the pager shows.
     await expect(footer.getByRole('navigation')).toBeVisible();
     expect(await footerPlace()).toEqual(loadingFooter);
