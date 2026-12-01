@@ -219,7 +219,7 @@ export const SURFACE_MAP: Partial<Record<SurfaceId, Required<DocTarget>>> = {
   'worldEditorItem.profile': { page: 'World-Editor-Items', anchor: 'the-panel' },
   'worldEditorItem.descriptions': { page: 'World-Editor-Items', anchor: 'the-panel' },
   'worldEditorItem.properties': { page: 'World-Editor-Items', anchor: 'properties' },
-  'worldEditorItem.effects': { page: 'World-Editor-Items', anchor: 'effects' },
+  'worldEditorItem.effects': { page: 'World-Editor-Items', anchor: 'modifiers' },
   'worldEditorItem.requirements': { page: 'World-Editor-Items', anchor: 'requirements' },
   'worldEditorItem.scripts': { page: 'World-Editor-Items', anchor: 'scripts' },
   'worldEditorItem.placeholders': { page: 'World-Editor-Items', anchor: 'the-panel' },

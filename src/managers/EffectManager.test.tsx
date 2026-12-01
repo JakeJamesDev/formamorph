@@ -267,25 +267,30 @@ describe('an Effect\'s fields', () => {
 });
 
 describe('an item\'s Apply Effect rows', () => {
-  /** Opens Tonic's Effects tab and adds an Apply Effect row under `when`; returns a reader of that row in the store. */
+  /** Opens Tonic's Modifiers tab and adds an Apply Effect row under `when`; returns a reader of that row in the store. */
   const addApply = (ctx: () => { items: Item[] }, when = 'After Use') => {
     fireEvent.click(within(screen.getAllByLabelText('Drag to reorder or nest').map((g) => g.parentElement as HTMLElement)
       .find((r) => within(r).queryByText('Tonic', { exact: true }))!).getByText('Tonic', { exact: true }));
-    fireEvent.mouseDown(within(screen.getByRole('tablist', { name: 'Item Fields' })).getByRole('tab', { name: 'Effects' }));
-    fireEvent.click(within(screen.getByRole('region', { name: when })).getByRole('button', { name: 'Add Effect' }));
+    fireEvent.mouseDown(within(screen.getByRole('tablist', { name: 'Item Fields' })).getByRole('tab', { name: 'Modifiers' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add a modifier…' }));
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${when}`) }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add Effect' }));
     return () => ctx().items[0].modifiers.find((row) => row.kind === 'effect') as EffectModifierRow & { when: string };
   };
   const afterUse = () => screen.getByRole('region', { name: 'After Use' });
+  const openToken = (name: RegExp, scope: HTMLElement) => fireEvent.click(within(scope).getByRole('button', { name }));
 
   it('adds a row on the first Effect with the Effect\'s duration, then overrides it', () => {
     const { ctx } = renderItemsTab(world({ effects: [steady] }), 'advanced');
     const row = addApply(ctx);
     expect(row()).toEqual({ id: expect.any(String), kind: 'effect', effectId: 'steady', when: 'used' });
-    pickOption('Duration', 'Hour', afterUse());
+    expect(within(afterUse()).getByRole('paragraph')).toHaveTextContent("After use, apply Steady at full power for the Effect's duration.");
+    openToken(/^Duration:/, afterUse());
+    pickOption('Duration', 'Hour');
     expect(row().duration).toEqual({ kind: 'time', hours: 1 });
-    pickOption('Duration', 'Effect\'s Duration', afterUse());
+    pickOption('Duration', 'Effect\'s Duration');
     expect(row()).not.toHaveProperty('duration');
-    pickOption('Duration', 'Instant', afterUse());
+    pickOption('Duration', 'Instant');
     expect(row().duration).toEqual({ kind: 'instant' });
   });
 
@@ -293,13 +298,14 @@ describe('an item\'s Apply Effect rows', () => {
     const { ctx } = renderItemsTab(world({ effects: [steady] }), 'advanced');
     const row = addApply(ctx, 'While Equipped');
     expect(row()).toEqual({ id: expect.any(String), kind: 'effect', effectId: 'steady', when: 'equipped' });
-    expect(within(screen.getByRole('region', { name: 'While Equipped' })).queryByRole('combobox', { name: 'Duration' })).toBeNull();
+    expect(within(screen.getByRole('region', { name: 'While Equipped' })).queryByRole('button', { name: /^Duration:/ })).toBeNull();
   });
 
   it('sets a row\'s power, refuses 0 and below, and drops it when blank', () => {
     const { ctx } = renderItemsTab(world({ effects: [steady] }), 'advanced');
     const row = addApply(ctx);
-    const power = () => within(afterUse()).getByRole('spinbutton', { name: 'Power' });
+    openToken(/^Power:/, afterUse());
+    const power = () => screen.getByRole('spinbutton', { name: 'Power' });
     fireEvent.change(power(), { target: { value: '2.5' } });
     expect(row().power).toBe(2.5);
     for (const refused of ['0', '-1']) {
@@ -318,15 +324,26 @@ describe('Body rows on items and Effects', () => {
     const { ctx } = renderItemsTab(world({ bodies }), 'advanced');
     fireEvent.click(within(screen.getAllByLabelText('Drag to reorder or nest').map((g) => g.parentElement as HTMLElement)
       .find((r) => within(r).queryByText('Tonic', { exact: true }))!).getByText('Tonic', { exact: true }));
-    fireEvent.mouseDown(within(screen.getByRole('tablist', { name: 'Item Fields' })).getByRole('tab', { name: 'Effects' }));
+    fireEvent.mouseDown(within(screen.getByRole('tablist', { name: 'Item Fields' })).getByRole('tab', { name: 'Modifiers' }));
+    const pickWhen = (when: string) => {
+      fireEvent.click(screen.getByRole('button', { name: 'Add a modifier…' }));
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${when}`) }));
+    };
     const equipped = () => screen.getByRole('region', { name: 'While Equipped' });
     const afterUse = () => screen.getByRole('region', { name: 'After Use' });
-    fireEvent.click(within(equipped()).getByRole('button', { name: 'Add Body' }));
-    expect(within(equipped()).queryByRole('button', { name: 'Add Body' })).toBeNull();
-    expect(within(equipped()).queryByRole('combobox', { name: 'Duration' })).toBeNull();
-    pickOption('Body', 'Wolf', equipped());
-    fireEvent.click(within(afterUse()).getByRole('button', { name: 'Add Body' }));
-    pickOption('Duration', 'Hour', afterUse());
+    pickWhen('While Equipped');
+    fireEvent.click(screen.getByRole('button', { name: 'Add Body' }));
+    pickWhen('While Equipped');
+    expect(screen.getByRole('button', { name: /^Add Body/ })).toBeDisabled();
+    fireEvent.keyDown(screen.getByRole('button', { name: /^Add Body/ }), { key: 'Escape' });
+    expect(within(equipped()).queryByRole('button', { name: /^Duration:/ })).toBeNull();
+    fireEvent.click(within(equipped()).getByRole('button', { name: /^Body:/ }));
+    pickOption('Body', 'Wolf');
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Body' }), { key: 'Escape' });
+    pickWhen('After Use');
+    fireEvent.click(screen.getByRole('button', { name: 'Add Body' }));
+    fireEvent.click(within(afterUse()).getByRole('button', { name: /^Duration:/ }));
+    pickOption('Duration', 'Hour');
     expect(ctx().items[0].modifiers).toEqual([
       { id: expect.any(String), kind: 'body', pick: { kind: 'body', id: 'wolf' }, when: 'equipped' },
       { id: expect.any(String), kind: 'body', when: 'used', duration: { kind: 'time', hours: 1 } },

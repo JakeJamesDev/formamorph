@@ -1957,6 +1957,46 @@ A swap button leads the row: **Use Hours** or **Use Time of Day**. Time of day u
 
 Open `#dev?modal=designSystem&tab=routine-sentences` for a Stay, a locked row, a Wander with a disconnected location and a Patrol under their day strip, in local state.
 
+## Pattern: Modifier Sentences
+
+**Purpose:** Read and edit Modifier rows as plain sentences, such as *While equipped, modify Vigor by +2.*
+
+- 📝 **One row, one sentence.** Stat: *modify Vigor by +2*, with *Min*, *Max* or *Regen* after the stat when the row moves that part. Trait: *give Brave*. Apply Effect: *apply Poison at full power* or *at power 2*. Body: *set the Body to Wolf*.
+- ⏱️ **Duration.** A row that acts once ends with *for 1 hour*, *for an instant*, *for the Effect's duration* or *permanently*.
+- 🔗 **Tokens.** Each part is a Sentence Token whose popover holds that part's field control. The amount token edits the part of the stat and the amount together. An unset part reads as its noun: *a stat*, *a trait*, *an Effect*, *a Body*.
+- 🧭 **When lead.** On an item, a When token starts the sentence and lowercases the verb. Picking another When moves the row to the end of that When. A row moved to a When that acts all the time loses its duration. A Body row can't move to a When that already has one; that When reads *Has a Body*.
+- 🗂️ **Groups.** Rows sort by When (**While Equipped**, **While Owned**, **On First Obtain**, **After Use**), with space between groups and no header or divider. An empty list reads *No modifiers yet*.
+- ➕ **Add a modifier….** A muted token ends the list. On an item it opens the Whens with their hints, then the kinds behind a Back row. **Add Effect** waits for an Effect and says *No Effects yet*, with a link to the Effects tab. **Add Body** shows only in a world with a Body and says *Has a Body* once that When has one. Without Whens the kinds open directly.
+- 🗑️ **Delete.** A Quiet Trash Button ends each sentence.
+
+| Need | Component |
+| --- | --- |
+| One row as a sentence | `ModifierSentence` in [`ModifierSentence.tsx`](../src/managers/ModifierSentence.tsx) |
+| Add a modifier… and its menu | `AddModifierMenu` in [`AddModifierMenu.tsx`](../src/managers/AddModifierMenu.tsx) |
+| An item's list | `ItemModifiersField` in [`ItemModifiersField.tsx`](../src/managers/ItemModifiersField.tsx) |
+| A fixed world for a host with none | `ModifierWorldContext` in [`modifierWorld.tsx`](../src/managers/modifierWorld.tsx) |
+| Isolated reference | [`ModifierSentencesReference.tsx`](../src/components/design-system/ModifierSentencesReference.tsx) |
+
+Open `#dev?modal=designSystem&tab=modifier-sentences` for an item with rows in three Whens, in local state.
+
+## Pattern: Quiet Trash Button
+
+**Purpose:** Delete one row without drawing the eye to the delete.
+
+- 🔇 **Look.** An icon button with no outline and no fill. The icon is `muted-foreground`.
+- 🔴 **Hover.** Only the icon turns `destructive`. The button gets no fill.
+- 🎯 **Focus.** An inset focus ring, so it stays inside a tight row.
+- 🏷️ **Label.** The spoken label names what it removes, such as *Remove Stat*.
+
+Modifier Sentences use it today. Other trash buttons keep their current look until they move in a separate effort.
+
+| Need | Component |
+| --- | --- |
+| The button | `QuietTrashButton` in [`quiet-trash-button.tsx`](../src/components/ui/quiet-trash-button.tsx) |
+| Isolated reference | `QuietTrashButtonReference` in [`ModifierSentencesReference.tsx`](../src/components/design-system/ModifierSentencesReference.tsx) |
+
+Open `#dev?modal=designSystem&tab=quiet-trash-button` for the button at rest and disabled.
+
 ## Pattern: Formaquestion Window
 
 **Purpose:** Keep help in view while the player works. The window is not a dialog: it does not dim the app, it does not take the keyboard, and it stays usable above every dialog.

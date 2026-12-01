@@ -1,13 +1,10 @@
 import { useMemo, useState } from 'react';
-import { useGameData } from '@/contexts/GameDataContext';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { WorldInput } from '@/components/editor/WorldField';
 import { fieldFrame } from '@/lib/historyField';
-import { labelPlaceholders } from '@/lib/placementLetters';
-import { resolvedEntityStats } from '@/lib/statLinks';
 import { itemTraitOptions } from '@/lib/items';
 import { TURN_TIME_UNITS, joinTurnHours, splitTurnHours, type TurnTimeUnit } from '@/lib/gameClock';
-import { useRuleSource } from '@/contexts/RuleSourceContext';
+import { useModifierWorld } from './modifierWorld';
 import type { BodyPick, ItemEffectDuration, ItemStatFacet, Stat, Trait } from '@/types';
 
 const FACETS: { value: ItemStatFacet; label: string }[] = [
@@ -78,21 +75,13 @@ export function DurationField({ value, onChange, frame, inherit, plain }: {
 
 /** Each entity's own stats under its name, every stat id once (Q108). */
 export function useStatOwners() {
-  const { stats, statGroups, entities } = useGameData();
-  return useMemo(() => {
-    const seen = new Set<string>();
-    const owners = entities.flatMap((entity) => {
-      const own = resolvedEntityStats({ stats, statGroups }, entity).filter((s) => !seen.has(s.id) && seen.add(s.id));
-      return own.length ? [{ id: entity.id, name: entity.name, stats: own }] : [];
-    });
-    return { owners, known: new Map<string, Stat>(owners.flatMap((o) => o.stats.map((s) => [s.id, s]))) };
-  }, [entities, stats, statGroups]);
+  const { statOwners: owners } = useModifierWorld();
+  return useMemo(() => ({ owners, known: new Map<string, Stat>(owners.flatMap((o) => o.stats.map((s) => [s.id, s]))) }), [owners]);
 }
 
 /** A stat picker over each entity's own stats, grouped by entity. */
 export function StatSelect({ statId, onChange, frame }: { statId: string; onChange: (statId: string) => void; frame: ReturnType<typeof fieldFrame> }) {
-  const { placeholders } = useGameData();
-  const label = (name: string) => labelPlaceholders(name, placeholders);
+  const { label } = useModifierWorld();
   const { owners, known } = useStatOwners();
   const stat = known.get(statId);
   return (
@@ -167,10 +156,9 @@ export function PowerInput({ power, onChange, frame }: { power: number | undefin
 export function TraitSelect({ traitId, onChange, frame, ownerId }: {
   traitId: string; onChange: (traitId: string) => void; frame: ReturnType<typeof fieldFrame>; ownerId?: string;
 }) {
-  const source = useRuleSource();
-  const label = (name: string) => (source ? labelPlaceholders(name, source.placeholders) : name);
+  const { traitOwners, traitLabel: label } = useModifierWorld();
   const owners = useMemo(
-    () => itemTraitOptions((source?.gateInput.owners ?? []).filter((owner) => ownerId === undefined || owner.id === ownerId)), [source, ownerId],
+    () => itemTraitOptions(traitOwners.filter((owner) => ownerId === undefined || owner.id === ownerId)), [traitOwners, ownerId],
   );
   const known = useMemo(() => new Map<string, Trait>(owners.flatMap((o) => o.traits.map((t) => [t.id, t]))), [owners]);
   const trait = known.get(traitId);
@@ -197,7 +185,7 @@ const NONE_BODY = 'none:';
 export function BodySelect({ pick, onChange, frame, disabled }: {
   pick: BodyPick | undefined; onChange: (pick: BodyPick) => void; frame: ReturnType<typeof fieldFrame>; disabled?: boolean;
 }) {
-  const { bodies, placeholders } = useGameData();
+  const { bodies, label } = useModifierWorld();
   const value = pick ? (pick.kind === 'none' ? NONE_BODY : pick.id) : '';
   return (
     <Select value={value || undefined} onValueChange={(v) => onChange(v === NONE_BODY ? { kind: 'none' } : { kind: 'body', id: v })} disabled={disabled}>
@@ -206,7 +194,7 @@ export function BodySelect({ pick, onChange, frame, disabled }: {
       </SelectTrigger>
       <SelectContent>
         <SelectItem value={NONE_BODY}>None</SelectItem>
-        {bodies.map((body) => <SelectItem key={body.id} value={body.id}>{labelPlaceholders(body.name, placeholders)}</SelectItem>)}
+        {bodies.map((body) => <SelectItem key={body.id} value={body.id}>{label(body.name)}</SelectItem>)}
       </SelectContent>
     </Select>
   );

@@ -37,7 +37,7 @@ The item panel works like the entity panel.
 | **Profile** | The name with the **Unidentified Name** beside it, the [**Icon**](#icon), the images with their rules, and the image tags |
 | **Descriptions** | The player-facing description with the **Unidentified Description** under it, the AI-facing descriptions, and in Advanced mode the **AI-Facing Summary** |
 | **Properties** | Value, Stackable, Uses, State, When Empty, Bound and Slots |
-| **Effects** | What the item does to its owner, as rows under **While Equipped**, **While Owned**, **On First Obtain** and **After Use** |
+| **Modifiers** | What the item does to its owner, as [sentences](#modifiers) that start with **While equipped**, **While owned**, **On first obtain** or **After use** |
 | **Requirements** | The [Equip Requirements](#requirements) |
 | **Scripts** | The item's [scripts](#scripts) (Advanced mode only) |
 | **Placeholders** | The item's own placeholders (Advanced mode only) |
@@ -116,27 +116,29 @@ The description the player sees until the item is identified. It sits directly u
 - 🧱 Instances with different States never stack. "Lit" and "lit" count as the same.
 - ✋ The **Inventory** tab has no control to change it. The story and scripts do.
 
-## Effects
-<!-- keywords: stat effects, bonus, buff, equip bonus, raise strength, max health, regen, while equipped, while owned, first obtain, after use, after consumed, potion, duration, timed effect -->
+## Modifiers
+<!-- keywords: modifiers, stat effects, bonus, buff, equip bonus, raise strength, max health, regen, while equipped, while owned, first obtain, after use, after consumed, potion, duration, timed effect -->
 <!-- route: worldEditorItem.effects -->
 
-The **Effects** tab is one list of rows in four groups. Each group has **Add Stat**, **Add Trait** and **Add Effect**, and **Add Body** when the world has a Body.
+The **Modifiers** tab lists what the item does as sentences, such as *While equipped, modify Vigor by +2.* Each underlined part opens its own editor. Select the first part to move the row to another When.
 
-| Group | When its rows act |
+To add a row, select **Add a modifier…** at the end of the list, pick a When, then pick **Add Stat**, **Add Trait**, **Add Effect** or **Add Body**. **Add Body** shows when the world has a Body, once per When.
+
+| When | When its rows act |
 |---|---|
 | ⚔️ **While Equipped** | While the item is equipped. Two equipped instances act twice. |
 | 🎒 **While Owned** | While the owner has the item. Three instances still count once. |
 | ✨ **On First Obtain** | Once, the first time the owner gets the item. |
 | 🧪 **After Use** | Each time the owner uses the item. A row here makes the item usable, even with **Uses** blank. |
 
-| Row | What it does |
-|---|---|
-| 📈 **Stat** | Changes one of the owner's own stats by an amount |
-| 🧬 **Trait** | Gives the owner a trait from their own list |
-| ✨ **Effect** | Applies an Effect from the [**Effects** tab](World-Editor-Effects) under **Combat**, at a **Power** |
-| 🐺 **Body** | Sets the owner's [Body](#bodies), one row per group |
+| Row | Reads | What it does |
+|---|---|---|
+| 📈 **Stat** | *modify Vigor by +2* | Changes one of the owner's own stats by an amount |
+| 🧬 **Trait** | *give Brave* | Gives the owner a trait from their own list |
+| ✨ **Effect** | *apply Poison at full power* | Applies an Effect from the [**Effects** tab](World-Editor-Effects) under **Combat**, at a power |
+| 🐺 **Body** | *set the Body to Wolf* | Sets the owner's [Body](#bodies), one row per When |
 
-A stat row picks the part of the stat it changes:
+A stat row's amount also picks the part of the stat it changes. A part other than **Value** shows after the stat's name, as in *modify Vigor Max by +5*:
 
 | Part | What it changes |
 |---|---|
@@ -157,9 +159,9 @@ A stat row picks the part of the stat it changes:
 ### On First Obtain and After Use
 <!-- keywords: consume, after consumed, use item, drink, potion, buff duration, timed effect, instant, second dose, stack, charges, wand, recharge -->
 
-These rows act once, each time they fire. A **Stat**, **Trait** or **Body** row lasts for the **Duration** you pick:
+These rows act once, each time they fire. Their sentences end with how long they last, such as *for 1 hour*. A **Stat**, **Trait** or **Body** row lasts for the **Duration** you pick:
 
-- ⚡ **Instant** acts for good. A **Min**, **Max** or **Regen** change becomes part of the stat itself. A trait stays on for good. A Body becomes the owner's own Body; a newer Body row from a trait, item or Effect still wins while it holds.
+- ⚡ **Instant** acts permanently. A **Min**, **Max** or **Regen** change becomes part of the stat itself. A trait stays on permanently. A Body becomes the owner's own Body; a newer Body row from a trait, item or Effect still wins while it holds.
 - ⏳ An amount of story time wears off at the end and gives back exactly what it gave.
 - 🥤 A second use runs beside the first, so two drinks count in full and each ends on its own time. To cap them, or to restart the time instead, use an Effect.
 

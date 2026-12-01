@@ -61,11 +61,13 @@ describe('the Items tab', () => {
 });
 
 describe('a path to an Effect', () => {
-  it('opens the Effects tab from an item’s After Use Effects hint', () => {
-    renderWorldEditorBench(WORLD, 'advanced');
+  it('opens the Effects tab from an item’s Add menu in a world with no Effects', () => {
+    renderWorldEditorBench({ ...WORLD, effects: [] }, 'advanced');
     openSection('Items');
     fireEvent.click(screen.getByText('Tonic', { exact: true }));
-    fireEvent.mouseDown(within(screen.getByRole('tablist', { name: 'Item Fields' })).getByRole('tab', { name: 'Effects' }));
+    fireEvent.mouseDown(within(screen.getByRole('tablist', { name: 'Item Fields' })).getByRole('tab', { name: 'Modifiers' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add a modifier…' }));
+    fireEvent.click(screen.getByRole('button', { name: /^After Use/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Effects' }));
     expect(selectedSection()).toBe('Effects');
   });

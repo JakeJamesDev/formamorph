@@ -6,6 +6,7 @@ import { ItemIconPickerReference } from '@/components/design-system/ItemIconPick
 import { TravelHintPairReference } from '@/components/design-system/TravelHintPairReference';
 import { ConnectionFieldsReference } from '@/components/design-system/ConnectionFieldsReference';
 import { RoutineSentenceReference } from '@/components/design-system/RoutineSentenceReference';
+import { ModifierSentencesReference, QuietTrashButtonReference } from '@/components/design-system/ModifierSentencesReference';
 import { FormaquestionReference } from '@/components/design-system/FormaquestionReference';
 import { FeedbackFilterRowReference } from '@/components/design-system/FeedbackFilterRowReference';
 import { SupporterFlairReference } from '@/components/design-system/SupporterFlairReference';
@@ -511,6 +512,18 @@ const DESIGN_SYSTEM_REFERENCES: readonly ReferenceDefinition[] = [
     label: 'Routine Sentences',
     description: 'A schedule read as sentences whose parts open their own editors',
     Component: RoutineSentenceReference,
+  },
+  {
+    id: 'modifier-sentences',
+    label: 'Modifier Sentences',
+    description: 'An item’s Modifiers read as sentences, grouped by When, with an Add menu at the end',
+    Component: ModifierSentencesReference,
+  },
+  {
+    id: 'quiet-trash-button',
+    label: 'Quiet Trash Button',
+    description: 'A row’s delete control with no outline, whose icon turns destructive on hover',
+    Component: QuietTrashButtonReference,
   },
   {
     id: 'formaquestion',

@@ -211,7 +211,7 @@ describe('the item panel', () => {
     renderItemsTab(WORLD, 'advanced');
     openItem('Lamp');
     const tabs = within(screen.getByRole('tablist', { name: 'Item Fields' })).getAllByRole('tab').map((t) => t.textContent?.trim());
-    expect(tabs).toEqual(['Profile', 'Descriptions', 'Properties', 'Effects', 'Requirements', 'Scripts', 'Placeholders']);
+    expect(tabs).toEqual(['Profile', 'Descriptions', 'Properties', 'Modifiers', 'Requirements', 'Scripts', 'Placeholders']);
     itemFieldsTab('Descriptions');
     expect(screen.getByText('Player-Facing Description')).toBeTruthy();
     expect(screen.getByText('AI-Facing Summary')).toBeTruthy();
@@ -239,7 +239,7 @@ describe('the item panel', () => {
     renderItemsTab(WORLD, 'simple');
     openItem('Lamp');
     const tabs = within(screen.getByRole('tablist', { name: 'Item Fields' })).getAllByRole('tab').map((t) => t.textContent?.trim());
-    expect(tabs).toEqual(['Profile', 'Descriptions', 'Properties', 'Effects', 'Requirements']);
+    expect(tabs).toEqual(['Profile', 'Descriptions', 'Properties', 'Modifiers', 'Requirements']);
     itemFieldsTab('Descriptions');
     expect(screen.queryByText('AI-Facing Summary')).toBeNull();
   });

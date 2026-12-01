@@ -9,7 +9,7 @@ An Effect is a named condition that changes stats or gives traits for a while: P
 ## Why it exists
 <!-- keywords: wears off, temporary boost, potion lasts, timed buff -->
 
-An item's **After Use** row changes a stat for good. An Effect wears off on its own once its time runs out, and gives back exactly what it gave. The player sees it in the **Effects** tab with the time left.
+An item's *After use, modify…* sentence changes a stat permanently. An Effect wears off on its own once its time runs out, and gives back exactly what it gave. The player sees it in the **Effects** tab with the time left.
 
 ## How to Add an Effect
 <!-- keywords: create effect, new effect, make effect, add poison, add buff -->
@@ -28,7 +28,7 @@ An item's **After Use** row changes a stat for good. An Effect wears off on its 
 - Search results show Effects only, and you can't drag them.
 - Use the row's buttons to duplicate or delete an Effect. Deleting an Effect also removes every item row that applies it.
 
-An item applies an Effect through an **Effect** row on the item panel's **Effects** tab. See [Effects](World-Editor-Items#effects).
+An item applies an Effect through an *apply* sentence on the item panel's **Modifiers** tab. See [Modifiers](World-Editor-Items#modifiers).
 
 ## Presets
 <!-- keywords: effect preset, template, quick effect, damage over time, heal over time, stat buff, stat debuff, instant damage, instant heal -->
@@ -68,7 +68,7 @@ A preset makes an Effect with one stat row and a **Duration** already filled in.
 - 🗑️ When you delete a group, its Effects and groups move up into its place.
 - 📋 When you duplicate a group, you also copy everything inside it.
 - 👁️ Groups that a world already has also show in Simple mode.
-- 📜 An item's **Effect** rows list Effects in the same order as this tab, without the groups.
+- 📜 An item's *apply* sentences list Effects in the same order as this tab, without the groups.
 
 ## Profile
 <!-- keywords: effect name, effect description, tags, hidden effect, tell the ai, duration, instant, permanent, when applied again, refresh, extend, stack, max copies, power, weaker, stronger, separate by source, per source -->

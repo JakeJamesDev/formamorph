@@ -142,8 +142,11 @@ describe('author-facing Effect lists', () => {
   it('offers an item’s Effect rows in tree order', () => {
     renderItemsTab(grouped(), 'advanced');
     openRow('Tonic');
-    fireEvent.mouseDown(within(screen.getByRole('tablist', { name: 'Item Fields' })).getByRole('tab', { name: 'Effects' }));
-    fireEvent.click(within(screen.getByRole('region', { name: 'After Use' })).getByRole('button', { name: 'Add Effect' }));
+    fireEvent.mouseDown(within(screen.getByRole('tablist', { name: 'Item Fields' })).getByRole('tab', { name: 'Modifiers' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add a modifier…' }));
+    fireEvent.click(screen.getByRole('button', { name: /^After Use/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add Effect' }));
+    fireEvent.click(within(screen.getByRole('region', { name: 'After Use' })).getByRole('button', { name: /^Effect:/ }));
     act(() => { fireEvent.keyDown(screen.getByRole('combobox', { name: 'Effect' }), { key: 'Enter' }); });
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(TREE_ORDER);
     expect(screen.getByRole('combobox', { name: 'Effect', hidden: true })).toHaveTextContent('Venom');
