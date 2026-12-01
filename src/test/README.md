@@ -21,6 +21,6 @@ These harnesses render real app views under the real providers. Pick the smalles
 - 🤖 **The AI probe** gets an empty model list, which reads as a reachable server.
 - 📱 **Android:** `android: true` wires the back button; `pressBack()` presses it.
 - 🧭 `requestSurface(route)` sends a Take Me There request. `surfaces()` reads the surface registry.
-- 🔁 `menuRenders()` counts commits that rendered inside the main menu. Call `resetMenuRenders()` right before the interaction you measure, and `settle()` after it so idle work is counted too.
+- 🔁 `menuRenders()` counts commits that rendered inside the main menu. `entryFlowRenders()` does the same for the world-entry flow. Call `resetRenderCounts()` right before the interaction you measure, and `settle()` after it so idle work is counted too.
 
 The calling test file still mocks `@/views/VRMViewer`, which jsdom cannot run, and imports the harness before anything that imports the App. [`App.shell.test.tsx`](../App.shell.test.tsx) shows each part in use.

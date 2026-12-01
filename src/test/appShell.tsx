@@ -15,7 +15,7 @@ import { acceptAgeGate, AGE_GATE_VERSION } from '@/lib/ageGate';
 import { markFirstRunStepSeen } from '@/lib/firstTimeFlowStore';
 import { surfaceRegistry, type Surface } from '@/lib/surface/surfaceRegistry';
 import type { SurfaceRoute } from '@/lib/surface/surfaceRoute';
-import { mainMenuRenders, resetMainMenuRenders } from '@/test/mainMenuRenders';
+import { entryFlowRenders, mainMenuRenders, resetRenderCounts } from '@/test/renderCounts';
 
 /** The hardware back listener the App registered, while it is registered. */
 const back = vi.hoisted(() => ({ listener: null as (() => void) | null }));
@@ -31,7 +31,9 @@ vi.mock('@capacitor/app', () => ({
 // Every commit that renders inside the main menu counts. Both mocks bind only while this module is the
 // first to import their targets, so a test file imports the harness before anything that imports the App.
 vi.mock('@/views/MainMenu', async (original) =>
-  (await import('@/test/mainMenuRenders')).countMainMenuRenders(await original<typeof import('@/views/MainMenu')>()));
+  (await import('@/test/renderCounts')).countMainMenuRenders(await original<typeof import('@/views/MainMenu')>()));
+vi.mock('@/views/EnterWorldFlow', async (original) =>
+  (await import('@/test/renderCounts')).countEntryFlowRenders(await original<typeof import('@/views/EnterWorldFlow')>()));
 
 /** One request the stubbed `fetch` received. `path` drops the API origin for community-server calls. */
 export interface FetchCall {
@@ -195,7 +197,7 @@ export async function renderAppShell(options: AppShellOptions = {}) {
 
   options.beforeRender?.(storage);
   const view = render(<App />);
-  resetMainMenuRenders();
+  resetRenderCounts();
 
   return {
     ...view,
@@ -223,7 +225,9 @@ export async function renderAppShell(options: AppShellOptions = {}) {
     surfaces: (): Surface => surfaceRegistry.get(),
     /** Commits that rendered inside the main menu since the last reset. Reset right before the measured act. */
     menuRenders: mainMenuRenders,
-    resetMenuRenders: resetMainMenuRenders,
+    /** Commits that rendered inside the world-entry flow since the last reset. */
+    entryFlowRenders,
+    resetRenderCounts,
     /** Flush every pending update, idle and hidden work included, through a few macrotasks. */
     settle: () => act(async () => {
       for (let tick = 0; tick < 3; tick++) await new Promise((resolve) => setTimeout(resolve, 0));

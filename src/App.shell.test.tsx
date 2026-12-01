@@ -67,7 +67,7 @@ describe('the App-shell harness', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Quick Start' }));
     await waitFor(() => expect(shell.surfaces().screen).toBe('gameViewer'));
 
-    shell.resetMenuRenders();
+    shell.resetRenderCounts();
     await shell.settle();
     expect(shell.menuRenders()).toBe(0);
 

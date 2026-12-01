@@ -105,6 +105,8 @@ interface EnterWorldFlowProps {
   /** Where Character Customization shows. In place by default. */
   AvatarFrame?: AvatarFrame;
   onStartGame: StartGame;
+  /** Whether an entry or an avatar request is under way. */
+  onRunningChange?: (running: boolean) => void;
 }
 
 /**
@@ -115,7 +117,7 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
   world: selectedWorld, libraryEntities: entities, libraryDictionaries: dictionaries, signedInId, defaultPersona,
   showReadme, setShowReadme, introOpen: showIntroReadme, setIntroOpen: setShowIntroReadme,
   avatarOpen: showCharacterCustomization, setAvatarOpen: setShowCharacterCustomization, avatarRequested = false,
-  onAvatarRequestEnd, AvatarFrame = InPlace, onStartGame,
+  onAvatarRequestEnd, AvatarFrame = InPlace, onStartGame, onRunningChange,
 }, ref) {
   const isMountedRef = useMountedRef();
   const {
@@ -137,6 +139,8 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
     traitIds: selectedTraits, ownedTraitIds: ownedTraitPicks, persona: draftPersona, locationId: selectedLocationId,
   } = entryDraft;
   const [resolvingEntry, setResolvingEntry] = useState(false);
+  // A Quick Start reading its persona, until the game starts or the read fails.
+  const [quickStarting, setQuickStarting] = useState(false);
   const entryRequest = useRef<object | null>(null);
   const entryStarted = useRef(false);
   const cancelEntryResolution = () => {
@@ -633,6 +637,7 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
     if (entryStarted.current) return;
     cancelEntryResolution();
     entryStarted.current = true;
+    setQuickStarting(true);
     setEntryDraft(draft);
     loadPersonaPick(persona).then(
       async (pick) => {
@@ -652,6 +657,7 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
       },
       (error: unknown) => {
         entryStarted.current = false;
+        if (isMountedRef.current) setQuickStarting(false);
         console.error('Could not read the Quick Start persona', error);
         toastError(error, { headline: "Couldn't read that persona. Try again." });
       },
@@ -659,6 +665,10 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
   };
 
   useImperativeHandle(ref, () => ({ start, quickStart }));
+
+  const running = workspaceMounted || showIntroReadme || showCharacterCustomization || avatarRequested
+    || enterAfterIntro !== null || resolvingEntry || quickStarting;
+  useEffect(() => { onRunningChange?.(running); }, [running, onRunningChange]);
 
   const abortAvatarStep = () => {
     setShowCharacterCustomization(false);

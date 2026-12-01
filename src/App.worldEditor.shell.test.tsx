@@ -57,12 +57,12 @@ async function rename(editor: HTMLElement, name: string) {
 const back = (editor: HTMLElement) => fireEvent.click(within(editor).getAllByRole('button', { name: 'Back' })[0]);
 
 describe('the World Editor screen', () => {
-  it('renders nothing in the main menu while the player types', async () => {
+  it('renders nothing in the main menu or the entry flow while the player types', async () => {
     const shell = await openMenu();
     const editor = await openEditor(shell);
     const name = within(editor).getByDisplayValue('Harbor World');
 
-    shell.resetMenuRenders();
+    shell.resetRenderCounts();
     for (const value of ['Harbor World 1', 'Harbor World 12', 'Harbor World 123']) {
       fireEvent.change(name, { target: { value } });
     }
@@ -70,6 +70,7 @@ describe('the World Editor screen', () => {
 
     expect(within(editor).getByDisplayValue('Harbor World 123')).toBeInTheDocument();
     expect(shell.menuRenders()).toBe(0);
+    expect(shell.entryFlowRenders()).toBe(0);
   }, 20000);
 
   it('hides the menu while open and shows it as it was left', async () => {

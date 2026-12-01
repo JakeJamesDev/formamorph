@@ -2,6 +2,7 @@ import { renderAppShell, type FetchCall } from '@/test/appShell';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { StoredWorldRecord } from '@/services/WorldStorageService';
+import ModelStorageService from '@/services/ModelStorageService';
 import { AUTHORING_TOUR_OFFER_ID, markTutorialSeen, resetTutorials } from '@/lib/tutorials';
 import { reloadTourProgress, writeTourRecord } from '@/lib/authoringTour/progress';
 import { writeSourceCheck } from '@/lib/sourceCheckStore';
@@ -14,7 +15,7 @@ vi.mock('@/views/VRMViewer', async () => {
   return { default: forwardRef(() => null) };
 });
 
-afterEach(() => { cleanup(); resetTutorials(); reloadTourProgress(); });
+afterEach(() => { cleanup(); resetTutorials(); reloadTourProgress(); vi.restoreAllMocks(); });
 
 /** Two starting places, so Enter World shows the setup step. The data is a partial World, hence the casts. */
 const harborWorld: StoredWorldRecord = {
@@ -92,6 +93,22 @@ describe('every way into a world', () => {
     shell.requestSurface({ id: 'worldEditor' });
     await waitFor(() => expect(shell.surfaces().tabs).toEqual(['mainMenu.worlds']));
     expect(shell.surfaces().dialog).toBeNull();
+  }, 20000);
+
+  it('finishes a Quick Start that a World Editor opens over', async () => {
+    const shell = await renderAppShell({ worlds: [harborWorld] });
+    const card = await openCard();
+    let releaseLibrary = () => {};
+    const held = new Promise<void>((resolve) => { releaseLibrary = resolve; });
+    const read = ModelStorageService.getModelMetadata.bind(ModelStorageService);
+    vi.spyOn(ModelStorageService, 'getModelMetadata').mockImplementation(async () => { await held; return read(); });
+    fireEvent.click(within(card).getByRole('button', { name: 'Quick Start' }));
+
+    shell.requestSurface({ id: 'worldEditor' });
+    await waitFor(() => expect(shell.surfaces().screen).toBe('worldEditor'));
+    await shell.settle();
+    releaseLibrary();
+    await waitFor(() => expect(shell.surfaces().screen).toBe('gameViewer'));
   }, 20000);
 
   it('enters from the World Editor through the Authoring Tour Play', async () => {

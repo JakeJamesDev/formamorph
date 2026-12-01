@@ -157,6 +157,68 @@ describe('Character Customization from world entry', () => {
     expect(screen.queryByRole('dialog', { name: 'Enter Lantern World' })).toBeNull();
   }, 20000);
 
+  it('ends the entry when the World Editor opens, and gives the menu back when it closes', async () => {
+    const shell = await openMenu({ worlds: [avatarWorld({ places: 2 })] });
+    await enter();
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Enter Lantern World' })).getByRole('button', { name: 'Continue to Avatar' }));
+    await screenOpen(shell);
+
+    shell.requestSurface({ id: 'worldEditor' });
+    await waitFor(() => expect(shell.surfaces().screen).toBe('worldEditor'));
+    await shell.settle();
+    expect(customization()).toBeNull();
+
+    fireEvent.click(within(screen.getByRole('region', { name: 'World Editor' })).getAllByRole('button', { name: 'Back' })[0]);
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'World Editor' })).toBeNull());
+    await shell.settle();
+    expect(libraryButton()).toBeVisible();
+    expect(shell.surfaces()).toMatchObject({ screen: 'mainMenu', dialog: null });
+  }, 20000);
+
+  it('keeps the setup step under a World Editor that opens over it', async () => {
+    const shell = await openMenu({ worlds: [avatarWorld({ places: 2 })] });
+    await enter();
+    const setup = await screen.findByRole('dialog', { name: 'Enter Lantern World' });
+
+    shell.requestSurface({ id: 'worldEditor' });
+    await waitFor(() => expect(shell.surfaces().screen).toBe('worldEditor'));
+    await shell.settle();
+    expect(setup).toBeInTheDocument();
+
+    fireEvent.click(within(screen.getByRole('region', { name: 'World Editor' })).getAllByRole('button', { name: 'Back' })[0]);
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'World Editor' })).toBeNull());
+    expect(screen.getByRole('dialog', { name: 'Enter Lantern World' })).toBe(setup);
+  }, 20000);
+
+  it('plays its close zoom to the end under a World Editor that opens over it', async () => {
+    const shell = await openMenu({ worlds: [avatarWorld({ places: 2 })] });
+    await enter();
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Enter Lantern World' })).getByRole('button', { name: 'Continue to Avatar' }));
+    await screenOpen(shell);
+
+    // The close zoom runs until its end event, as in a browser.
+    const computed = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
+      const style = computed(element, pseudo);
+      if (!element.matches(`${SCREEN}[data-state="closed"]`)) return style;
+      return new Proxy(style, { get: (target, key) => (key === 'animationName' ? 'zoom-out' : Reflect.get(target, key)) });
+    });
+    Object.defineProperty(HTMLElement.prototype, 'getAnimations', { configurable: true, value: () => [{}] });
+    try {
+      shell.requestSurface({ id: 'worldEditor' });
+      await waitFor(() => expect(shell.surfaces().screen).toBe('worldEditor'));
+      await shell.settle();
+      const closing = document.querySelector(SCREEN);
+      expect(closing).not.toBeNull();
+
+      fireEvent.animationEnd(closing!);
+      await shell.settle();
+      expect(document.querySelector(SCREEN)).toBeNull();
+    } finally {
+      delete (HTMLElement.prototype as Partial<HTMLElement>).getAnimations;
+    }
+  }, 20000);
+
   it('leaves no screen behind once the game it started ends', async () => {
     const shell = await openMenu({ worlds: [avatarWorld()] });
     await enter();

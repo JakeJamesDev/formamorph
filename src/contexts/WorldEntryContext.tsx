@@ -5,6 +5,7 @@ import type { WorldRecord } from '@/components/WorldDetails';
 import { useGameDataActions } from '@/contexts/GameDataContext';
 import { useLibraryStore } from '@/contexts/LibraryStoreContext';
 import { useSession } from '@/contexts/SessionContext';
+import { useScreensState } from '@/contexts/ScreensContext';
 import EnterWorldFlow, { type EnterWorldFlowHandle, type StartGame } from '@/views/EnterWorldFlow';
 import { CharacterCustomizationScreen } from '@/views/CharacterCustomizationScreen';
 import WorldStorageService from '@/services/WorldStorageService';
@@ -265,8 +266,12 @@ export function WorldEntryFlow() {
   const endAvatarRequest = useCallback(() => setAvatarRequested(false), [setAvatarRequested]);
   const { entities, dictionaries } = useLibraryStore();
   const { currentUser } = useSession();
+  const { active, phases } = useScreensState();
+  const [running, setRunning] = useState(false);
   const readableEntities = useMemo(() => entities.filter((entity) => entity.lockedFormat === undefined), [entities]);
   const readableDictionaries = useMemo(() => dictionaries.filter((book) => book.lockedFormat === undefined), [dictionaries]);
+  // The flow reads the whole world store, so it leaves while the World Editor edits it and no entry needs it.
+  if (active === 'worldEditor' && !running && !phases.characterCustomization) return null;
   return (
     <EnterWorldFlow
       ref={flowRef}
@@ -285,6 +290,7 @@ export function WorldEntryFlow() {
       onAvatarRequestEnd={endAvatarRequest}
       AvatarFrame={CharacterCustomizationScreen}
       onStartGame={onStartGame}
+      onRunningChange={setRunning}
     />
   );
 }
