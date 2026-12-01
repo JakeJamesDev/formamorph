@@ -110,6 +110,31 @@ The + menu drills in like the Openings tab: kind, then owner, then Timing. The r
 - **T02-8:** Item and Effect rows have no grip until tickets 03 and 04. A turn script dropped on a Tool row goes to the top of the non-Tool rows; a turn script never sits above a Tool.
 - **T02-9:** A Tool row's meta reads "Tool", and its pin icon sits in the lead slot.
 
+**Rulings (ticket 03):**
+
+- **T03-1:** A drop onto another item is refused with "<script> stays with <item>." A drop into another Timing of the same item keeps the Timing notice, which names the Timing menu. A drop on its own Timing's group row reads as a drop onto another item; a drop on another Timing's group row gets the Timing notice.
+- **T03-2:** A drop on the script's own item row in the same Timing moves it to the top of that item. A drop on a Timing row or another item's row is refused.
+- **T03-3:** The empty-selection hint gains a sentence for item order; ticket 04 adds one for Each Turn.
+- **T03-4:** The item run sorts by `order`; the Test Bench's single-script Test Code does not.
+
+**Rulings (ticket 04):**
+
+- **T04-1:** An Effect's tick sorts by the lowest `order` among its Each Turn scripts, blank ones included, in the list and the runner alike. An Effect with none sorts after every ordered one.
+- **T04-2:** A drag of one Effect's script between another Effect's scripts moves the dragged Effect's whole block, so the list never splits an Effect and always reads in run order. A drag inside one Effect reorders its own scripts.
+- **T04-3:** Inside one tick, an Effect's scripts run by the run-order sort.
+- **T04-4:** Copies stay together only through the sort by Effect key. A world with no `order` keeps ledger order exactly.
+- **T04-5:** Unordered Effects keep ledger order among themselves, after the ordered ones.
+- **T04-6:** A drag writes `order` on every Each Turn script in list order, as one Step.
+
+**Rulings (ticket 05):**
+
+- **T05-1:** The + menu lists global stats and traits (none from Blueprints), only the stat kinds the stat panel gives scripts, disabled stats included, each entity's own stats and traits (no link rows or overrides), and every item and Effect.
+- **T05-2:** Stat and Trait levels list global records in their group levels, then a separator, then the entities with eligible own records in Entities-tab order. Items and Effects keep their group levels. An owner with nothing is left out; a kind with nothing is disabled; World is never disabled.
+- **T05-3:** The Timing level offers the Timings the home's own panel offers. Effect shows its one Timing level, Each Turn.
+- **T05-4:** A world, stat or trait script is added last in its whole Timing, as today. An item or Effect script is added last in its own home at that Timing with no `order`, and no other script's `order` is written.
+- **T05-5:** The search text names the new script and never filters the drill-in lists.
+- **T05-6:** After an add, the view follows T02-3.
+
 **Modules:**
 
 - **The Scripts tab adapter** builds four tree views from one entry list. Today's entry builder (world, stat, trait, entity, Blueprint) gains item, Effect and World Tool entries. Item and Effect entries use the existing item and Effect Script home refs. A Tool entry maps its handler timing through the existing Tool-to-Script timing map.
