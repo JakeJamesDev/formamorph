@@ -18,6 +18,7 @@ npm run test:e2e:install
 | `npm run test:e2e` | Both viewports, headless |
 | `npm run test:e2e -- --project=desktop` | One viewport |
 | `npm run test:e2e -- --headed` | Watch it drive |
+| `npm run test:e2e:smoke` | 🚦 The release smoke tier: core player flows, desktop only. A red run holds a release |
 | `npm run test:e2e:ui` | Playwright's time-travel UI — the fastest way to debug a failure |
 
 The runner starts its own dev server on **5183** (`--strictPort`), so it never fights the servers on

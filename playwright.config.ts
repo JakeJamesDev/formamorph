@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { loadEnv } from 'vite';
 
 /**
  * Browser-level tests. These exist for the failures jsdom structurally cannot see: real layout
@@ -46,8 +47,12 @@ const API_URL = process.env.E2E_API_URL;
  * whichever spec happened to be running. A server a developer already has up (`reuseExistingServer`) is
  * theirs and keeps watching.
  */
+/** Every `VITE_DEFAULT_*` an env file sets, blanked: a developer's `.env.local` must not change what the specs see. */
+const BLANK_DEFAULTS = Object.fromEntries(Object.keys(loadEnv('development', process.cwd(), 'VITE_DEFAULT_')).map((key) => [key, '']));
+
 const VITE_ENV: Record<string, string> = {
   ...(process.env as Record<string, string>),
+  ...BLANK_DEFAULTS,
   BASELINE_NO_WATCH: '1',
   ...(API_URL ? { VITE_API_URL_DEV: API_URL } : {}),
 };

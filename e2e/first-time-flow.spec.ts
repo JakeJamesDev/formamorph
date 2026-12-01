@@ -26,7 +26,7 @@ async function stubServers(page: Page) {
 
 const actionBox = (page: Page) => page.getByPlaceholder(/^Type your action/);
 const card = (page: Page) => page.getByTestId('story-card');
-const scene = (page: Page) => page.getByRole('dialog', { name: /How Far Should Your Story Go/ });
+const scene = (page: Page) => page.getByRole('dialog', { name: 'Better Narration for Your Stories' });
 
 /** Sends the box and waits for the turn to settle: its text gone, and the re-roll awake with the choices back. */
 async function sendAndSettle(page: Page) {
@@ -70,6 +70,10 @@ test('a fresh profile reaches the card and the scene through a first game', asyn
 
   for (let turn = 1; turn <= 4; turn += 1) await playTurn(page, `Action ${turn}`);
   await expect(card(page)).toHaveCount(0);
+  // The Character Mentions offer comes due at turn 3, and only one card shows at a time: the player answers it.
+  const mentions = page.getByRole('group', { name: 'Character Mentions' });
+  await mentions.getByRole('button', { name: 'Not Now' }).click();
+  await expect(mentions).toHaveCount(0);
 
   await playTurn(page, 'Action 5');
   await expect(card(page)).toBeVisible();

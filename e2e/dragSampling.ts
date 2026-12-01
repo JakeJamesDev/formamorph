@@ -41,9 +41,11 @@ export function editorGrip(page: Page, root: string, label: string): Locator {
 export function rowLabels(page: Page, root: string): Promise<string[]> {
   return page.evaluate(
     ([r, row, label]) =>
-      [...document.querySelectorAll(`${r} ${row}`)].map(
-        (el) => el.querySelector(label as string)?.textContent?.trim() ?? '',
-      ),
+      [...document.querySelectorAll(`${r} ${row}`)].map((el) => {
+        // A label can wrap its name and a provenance line, each truncating on its own: the name is the first leaf.
+        const leaf = [...el.querySelectorAll(label as string)].find((node) => !node.querySelector('.truncate'));
+        return leaf?.textContent?.trim() ?? '';
+      }),
     [root, ROW, LABEL] as const,
   );
 }

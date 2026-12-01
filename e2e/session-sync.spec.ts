@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { openApp } from './app';
 import { PAGES_URL } from '../playwright.config';
+import { AGE_GATE_VERSION } from '../src/lib/ageGate';
 
 /**
  * The app following a session another tab established.
@@ -13,11 +14,14 @@ import { PAGES_URL } from '../playwright.config';
  */
 
 const HELD = { username: 'rowan' };
+/** The account's own answer to the age gate, which a held session reads before it is used. */
+const ATTESTED = { accepted: true, requiredVersion: AGE_GATE_VERSION, acceptedAt: '2026-01-01T00:00:00.000Z' };
 
 /** The community server, which no run can reach. A 401 on `/auth/me` would sign the token straight out. */
 const stubServer = async (page: Page) => {
   await page.route('https://api.formamorph.ai/**', (route) => route.fulfill({ json: { data: [] } }));
   await page.route('**/auth/me', (route) => route.fulfill({ json: HELD }));
+  await page.route('**/policies/age-gate', (route) => route.fulfill({ json: ATTESTED }));
 };
 
 /** The account circle in the footer: "Login" signed out, "User Profile" signed in. */
@@ -64,7 +68,7 @@ test.describe('a session from another tab', () => {
 
     // Through the real control, because clearing the keys by hand would prove only the listener.
     await account(app).click();
-    await app.getByRole('button', { name: 'Logout' }).click();
+    await app.getByRole('button', { name: 'Log Out' }).click();
 
     await expect(account(app)).toHaveAttribute('aria-label', 'Login');
     await expect(account(other)).toHaveAttribute('aria-label', 'Login');
@@ -76,7 +80,8 @@ test.describe('a session from another tab', () => {
       json: { token: 'shared-token', user: HELD },
     }));
     await context.route('**/auth/me', (route) => route.fulfill({ json: HELD }));
-    await context.route('**/users/rowan', (route) => route.fulfill({ json: HELD }));
+    await context.route('**/policies/age-gate', (route) => route.fulfill({ json: ATTESTED }));
+    await context.route('**/users/by-username/rowan/profile', (route) => route.fulfill({ json: { data: HELD } }));
     const app = await context.newPage();
     const site = await context.newPage();
     await openApp(app, {}, { url: `${PAGES_URL}/play/` });
@@ -88,14 +93,15 @@ test.describe('a session from another tab', () => {
     await site.getByRole('button', { name: 'Sign In' }).click();
 
     await expect(site).toHaveURL(`${PAGES_URL}/u/rowan`);
-    await expect(site.getByRole('link', { name: 'Profile' })).toBeVisible();
+    await expect(site.getByRole('heading', { name: 'rowan' })).toBeVisible();
+    await expect(site.getByRole('button', { name: 'Account menu' })).toBeVisible();
     await expect(account(app)).toHaveAttribute('aria-label', /^User Profile/);
     expect(await app.evaluate(() => (window as Window & { __documentMarker?: string }).__documentMarker))
       .toBe('app-alive');
     await site.evaluate(() => Object.assign(window, { __documentMarker: 'site-alive' }));
 
     await account(app).click();
-    await app.getByRole('button', { name: 'Logout' }).click();
+    await app.getByRole('button', { name: 'Log Out' }).click();
 
     await expect(account(app)).toHaveAttribute('aria-label', 'Login');
     await expect(site.getByRole('link', { name: 'Sign In' })).toBeVisible();

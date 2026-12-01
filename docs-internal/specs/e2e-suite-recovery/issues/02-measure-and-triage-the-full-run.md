@@ -27,13 +27,15 @@ Prove each class by a targeted rerun of that file, not by reading source.
 
 From the release smoke tier's candidate run (desktop). These come first: `npm run test:e2e:smoke` runs all 8 files, and a red smoke run holds a release (user ruling). Fix stale tests; never drop a file from the smoke list without the user's OK. Add a `test:e2e:smoke` row to the commands table in `e2e/README.md`.
 
-| Test | Class | Evidence |
+| Test | Class | Outcome |
 |---|---|---|
-| `first-time-flow` :44, :106 | Environment | The dev server loads `.env.local`. `VITE_DEFAULT_ENDPOINT` makes `DEFAULT_ENDPOINT` non-hosted (`settingsDefaults.ts:12`), so `isDemoAI` is false and the Demo AI badge never renders. Fix: blank `VITE_DEFAULT_*` in `VITE_ENV`. This also stops runs from inheriting the personal endpoint and token defaults. |
-| `open-chat` :117, :138, :171 | Stale | Open Chat seeds only once the library holds an entity (`needsLibraryEntity`, `defaultWorlds.ts:34`). The clean profile has none. |
-| `enter-world` :216 | Stale | Move buttons read `Move <name> from <source> Down` (`EnterWorldLibrary.tsx:331`). |
-| `enter-world` :189 | Stale (likely) | Rows carry a source line; `rowLabels` in `e2e/dragSampling.ts` reads it into the name. |
-| `session-sync` :53, :73 | Unresolved | A seeded session boots to "Login" with no `/auth/me` request and no console error. Needs a debug rerun. |
+| `first-time-flow` :44, :106 | Environment + stale | Fixed. The test servers blank every `VITE_DEFAULT_*` (`.env.local` hid the Demo AI). :44 also answers the Character Mentions offer (Q52: one card at a time) and reads the levels dialog's new title. |
+| `open-chat` :117, :138, :182 | Stale | Fixed. Open Chat seeds once the library holds an entity, so the tests import a card first. :182 expands the folded Multiline value. |
+| `enter-world` :189, :216 | Stale | Fixed. `rowLabels` reads the name, not the provenance line; move buttons name their source; :216 expands the auto-folded nav. |
+| `session-sync` :57, :77 | Stale | Fixed. A held session reads the account's age-gate answer first; stubs answer it. "Log Out", the new profile endpoint, and the site's Account menu. |
+| `save-button-states` :75 | Flaky | Open. Passed 1 of 5 alone, failing a different timing assertion each time (Saved hold 2990 ms against < 2300). Needs a load-independent bar or `test.fixme` + ticket (Q7). |
+
+Smoke script after the fixes: 18 passed, 1 failed (`save-button-states`), 10 skipped, 321 s.
 
 ## Acceptance criteria
 

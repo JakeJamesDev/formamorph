@@ -53,6 +53,19 @@ async function startOpenChat(page: Page) {
   await page.waitForFunction(() => '__baseline' in window);
 }
 
+/** A fresh profile as a player reaches Open Chat: import a card, and the first library entity seeds the world. */
+async function openWithLibraryEntity(page: Page, extra: Record<string, unknown>) {
+  await openApp(page, extra);
+  await page.getByText('Loaded default worlds').waitFor({ state: 'visible' });
+  await gotoDev(page, 'mainMenu', { tab: 'entities' });
+  await page.locator('input[type=file][accept*="image/jpeg"]').setInputFiles({
+    name: 'card.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(card)),
+  });
+  await expect(page.locator('[data-tile-id]').filter({ hasText: card.data.name })).toBeVisible();
+  await gotoDev(page, 'mainMenu', { tab: 'worlds' });
+  await expect(openChatCard(page)).toBeVisible();
+}
+
 // A tile shows its thumbnail once the art loads and its title until then; either one selects the world.
 const openChatCard = (page: Page) => page.getByRole('img', { name: 'Open Chat', exact: true })
   .or(page.getByRole('heading', { name: 'Open Chat', exact: true })).first();
@@ -117,8 +130,7 @@ ${(await choices.allTextContents()).join('\n')}
 test('a Quick Start applies the middle setting of every tone group', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', QUICK_START_SKIP);
   await mockModel(page);
-  await openApp(page, settings);
-  await page.getByText('Loaded default worlds').waitFor({ state: 'visible' });
+  await openWithLibraryEntity(page, settings);
   await openChatCard(page).click();
   await page.getByRole('button', { name: 'Quick Start' }).click();
   // The Plain opening pre-fills the action box.
@@ -138,8 +150,7 @@ test('a Quick Start applies the middle setting of every tone group', async ({ pa
 test('switching Style mid-game changes the voice block and the choice shape on the next turn', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', QUICK_START_SKIP);
   await mockModel(page);
-  await openApp(page, { ...settings, FORMAMORPH_choicesEnabled: true });
-  await page.getByText('Loaded default worlds').waitFor({ state: 'visible' });
+  await openWithLibraryEntity(page, { ...settings, FORMAMORPH_choicesEnabled: true });
   await openChatCard(page).click();
   await page.getByRole('button', { name: 'Quick Start' }).click();
   await page.waitForFunction(() => '__baseline' in window);
@@ -172,13 +183,14 @@ test('editing a pinned value in the World Editor changes what its Option sends',
   test.skip(testInfo.project.name !== 'desktop', QUICK_START_SKIP);
   const edited = 'Keep each message to exactly one short paragraph.';
   await mockModel(page);
-  await openApp(page, settings);
-  await page.getByText('Loaded default worlds').waitFor({ state: 'visible' });
+  await openWithLibraryEntity(page, settings);
   await page.evaluate(() => (window as unknown as { __fmDev: { editWorld(id: string): Promise<void> } }).__fmDev
     .editWorld('open-chat'));
   await gotoDev(page, 'mainMenu', { modal: 'worldEditor', tab: 'placeholders' });
   await page.getByText('Reply Length', { exact: true }).first().click();
   await page.getByRole('radio', { name: 'Multiline' }).click();
+  // Multiline values start folded; each opens on its own header.
+  await page.getByRole('button', { name: 'Expand value 2' }).click();
   await page.getByLabel('Value 2', { exact: true }).click();
   await page.keyboard.press('Control+A');
   await page.keyboard.type(edited);
