@@ -155,6 +155,7 @@
     "eslint-plugin-react-refresh": "^0.4.9",
     "eslint-plugin-tsdoc": "^0.5.2",
     "fake-indexeddb": "^6.2.5",
+    "fast-check": "^4.11.0",
     "globals": "^15.9.0",
     "hast-util-to-html": "^9.0.5",
     "jsdom": "^25.0.1",
