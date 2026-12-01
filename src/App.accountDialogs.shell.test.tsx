@@ -77,7 +77,7 @@ async function openEditor(): Promise<Shell> {
   const shell = await openMenu({ signedIn: READER });
   fireEvent.click(screen.getByText('Shell World'));
   fireEvent.click(await screen.findByRole('button', { name: 'Edit World' }));
-  await waitFor(() => expect(shell.surfaces().dialog).toBe('worldEditor'));
+  await waitFor(() => expect(shell.surfaces().screen).toBe('worldEditor'));
   await shell.settle();
   return shell;
 }
@@ -174,7 +174,7 @@ describe('account dialogs over the World Editor', () => {
 
     await waitFor(() => expect(shell.surfaces().dialog).toBe(id));
     expect(screen.queryByRole('alertdialog')).toBeNull();
-    expect(screen.getByRole('dialog', { name: 'World Editor', hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'World Editor', hidden: true })).toBeInTheDocument();
   }, 20000);
 
   it('opens the AI setup gate over the editor with edits, which stays open', async () => {

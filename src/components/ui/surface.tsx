@@ -9,9 +9,9 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 export interface SurfaceReporter {
   /**
    * Sets what the entry at this place shows. A greater place is above a smaller one. A screen or dialog
-   * has no layer. A tab names the place of the screen or dialog it is in.
+   * has no layer. A tab names the place of the screen or dialog it is in. `screen` marks a screen.
    */
-  report(place: number, id: string | null, layer: number | null): void;
+  report(place: number, id: string | null, layer: number | null, screen?: boolean): void;
   clear(place: number): void;
 }
 
@@ -35,10 +35,10 @@ let lastPlace = 0;
  * Reports an entry while the caller is mounted. The place is taken during the first render, where a
  * parent runs before its children, so an outer tab stays under the tab inside it.
  */
-function useReport(id: string | null, layer: number | null): number {
+function useReport(id: string | null, layer: number | null, screen = false): number {
   const reporter = useContext(SurfaceReporterContext);
   const [place] = useState(() => ++lastPlace);
-  useEffect(() => reporter?.report(place, id, layer), [reporter, place, id, layer]);
+  useEffect(() => reporter?.report(place, id, layer, screen), [reporter, place, id, layer, screen]);
   useEffect(() => () => reporter?.clear(place), [reporter, place]);
   return place;
 }
@@ -46,10 +46,10 @@ function useReport(id: string | null, layer: number | null): number {
 /**
  * Reports a screen or dialog as open while it is mounted. Mount it when the surface opens, not before:
  * the one that mounts last is on top. Tabs inside it report as its tabs. With no id it reports nothing,
- * and the tabs inside it stay out of the screen under it.
+ * and the tabs inside it stay out of the screen under it. `screen` reports it as a screen, under every dialog.
  */
-export function SurfaceLayer({ id, children }: { id?: SurfaceIdName; children?: ReactNode }) {
-  const place = useReport(id ?? null, null);
+export function SurfaceLayer({ id, screen = false, children }: { id?: SurfaceIdName; screen?: boolean; children?: ReactNode }) {
+  const place = useReport(id ?? null, null, screen);
   return <LayerContext.Provider value={place}>{children}</LayerContext.Provider>;
 }
 

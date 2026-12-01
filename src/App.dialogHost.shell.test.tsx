@@ -69,7 +69,7 @@ async function openEditor(): Promise<Shell> {
   const shell = await openMenu();
   fireEvent.click(screen.getByText('Shell World'));
   fireEvent.click(await screen.findByRole('button', { name: 'Edit World' }));
-  await waitFor(() => expect(shell.surfaces().dialog).toBe('worldEditor'));
+  await waitFor(() => expect(shell.surfaces().screen).toBe('worldEditor'));
   await shell.settle();
   return shell;
 }
@@ -90,7 +90,7 @@ describe.each(Object.entries(PLACES))('Settings over %s', (place, open) => {
 
     await waitFor(() => expect(openSettings()).toHaveLength(1));
     expect(shell.surfaces().dialog).toBe('settings');
-    if (editorOpen) expect(screen.getByRole('dialog', { name: 'World Editor', hidden: true })).toBeInTheDocument();
+    if (editorOpen) expect(screen.getByRole('region', { name: 'World Editor', hidden: true })).toBeInTheDocument();
   }, 20000);
 
   it('shows Back Up and Restore on the Data tab', async () => {
@@ -116,7 +116,7 @@ describe('Back Up from Settings', () => {
     fireEvent.click(within(openSettings()[0] as HTMLElement).getByRole('button', { name: 'Back Up' }));
 
     await waitFor(() => expect(backupOpen()).toBe(true));
-    expect(screen.getByRole('dialog', { name: 'World Editor', hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'World Editor', hidden: true })).toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).toBeNull();
   }, 20000);
 
@@ -180,7 +180,7 @@ describe('Start Authoring Tour over the World Editor', () => {
     fireEvent.click(within(prompt).getByRole('button', { name: 'Exit Without Saving' }));
 
     await waitFor(() => expect(screen.queryByDisplayValue('Shell World Renamed')).toBeNull());
-    await waitFor(() => expect(shell.surfaces().dialog).toBe('worldEditor'));
+    await waitFor(() => expect(shell.surfaces().screen).toBe('worldEditor'));
   }, 20000);
 });
 

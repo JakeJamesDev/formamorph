@@ -39,25 +39,25 @@ function SettingsDialog({ open, uncontrolled = false }: { open: boolean; uncontr
 
 describe('the shared dialog', () => {
   it('reports its surface and its active tab while open, and clears both at close', async () => {
-    const view = render(<SurfaceLayer id="mainMenu"><SettingsDialog open /></SurfaceLayer>);
+    const view = render(<SurfaceLayer id="mainMenu" screen><SettingsDialog open /></SurfaceLayer>);
     expect(surface()).toEqual({ screen: 'mainMenu', dialog: 'settings', tabs: ['settings.display'] });
 
     await userEvent.click(screen.getByRole('tab', { name: 'Data' }));
     expect(surface().tabs).toEqual(['settings.data']);
 
-    view.rerender(<SurfaceLayer id="mainMenu"><SettingsDialog open={false} /></SurfaceLayer>);
+    view.rerender(<SurfaceLayer id="mainMenu" screen><SettingsDialog open={false} /></SurfaceLayer>);
     await waitFor(() => expect(surface()).toEqual({ screen: 'mainMenu', dialog: null, tabs: [] }));
   });
 
   it('reports nothing before it opens', () => {
-    render(<SurfaceLayer id="mainMenu"><SettingsDialog open={false} /></SurfaceLayer>);
+    render(<SurfaceLayer id="mainMenu" screen><SettingsDialog open={false} /></SurfaceLayer>);
     expect(surface()).toEqual({ screen: 'mainMenu', dialog: null, tabs: [] });
   });
 
   it('returns to the first dialog when a dialog over it closes', async () => {
     function Stack({ second }: { second: boolean }) {
       return (
-        <SurfaceLayer id="mainMenu">
+        <SurfaceLayer id="mainMenu" screen>
           <SettingsDialog open />
           <Dialog open={second}>
             <DialogContent surface="errorDetails" aria-describedby={undefined}>
@@ -78,7 +78,7 @@ describe('the shared dialog', () => {
 describe('a dialog with no surface', () => {
   it('reports nothing, and keeps the tabs inside it out of the screen under it', () => {
     render(
-      <SurfaceLayer id="mainMenu">
+      <SurfaceLayer id="mainMenu" screen>
         <Dialog open>
           <DialogContent aria-describedby={undefined}>
             <DialogTitle>Confirm</DialogTitle>
@@ -122,7 +122,7 @@ describe('the shared tab strips', () => {
 
   it('reports nothing from a strip with no ledger', () => {
     render(
-      <SurfaceLayer id="mainMenu">
+      <SurfaceLayer id="mainMenu" screen>
         <Tabs value="a"><TabsList><TabsTrigger value="a">A</TabsTrigger></TabsList></Tabs>
       </SurfaceLayer>,
     );

@@ -264,8 +264,16 @@ export function useTutorial(screen: TutorialScreen, options: TutorialOptions = {
     };
   }, [active, screen]);
 
-  // A reset re-arms a tour that is already on screen, and leaving the screen re-plans it on return.
-  useEffect(() => { setTour(null); setIndex(0); }, [generation, active, screen]);
+  // A reset re-arms a tour that is already on screen, and leaving the screen re-plans it on return. A
+  // re-run with the same inputs, as when a hidden Activity shows again, keeps the tour where it was.
+  const planKey = `${generation}|${active}|${screen}`;
+  const plannedFor = useRef(planKey);
+  useEffect(() => {
+    if (plannedFor.current === planKey) return;
+    plannedFor.current = planKey;
+    setTour(null);
+    setIndex(0);
+  }, [planKey]);
 
   const showable = ready && active && onTop;
   const heldRef = useRef(held);

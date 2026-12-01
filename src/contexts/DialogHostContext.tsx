@@ -8,7 +8,7 @@ import { asSettingsTab, type SettingsTabId } from '@/components/modals/settingsT
 import { useAiReachable, type AiReachable } from '@/lib/useAiReachable';
 import { useDevRoute } from '@/lib/devRouter';
 import type { DevView } from '@/lib/devRoutes';
-import { landsOnPage, settingsLanding, useSurfaceNav } from '@/lib/surface/useSurfaceOpenRequest';
+import { settingsLanding, useSurfaceNav } from '@/lib/surface/useSurfaceOpenRequest';
 import { opensInHelpWindow, resolveSurface, type SurfaceSteps } from '@/lib/surface/surfaceRoute';
 import type { TokenValues } from '@/lib/promptValues';
 import type { ToolSnapshot } from '@/lib/tools/toolSnapshot';
@@ -20,6 +20,7 @@ import { useAccountDeletion } from '@/contexts/AccountDeletionContext';
 import { useAgeGate } from '@/contexts/AgeGateContext';
 import { useLibraryStore } from '@/contexts/LibraryStoreContext';
 import { useWorldEntry } from '@/contexts/WorldEntryContext';
+import { useScreens, useScreensState } from '@/contexts/ScreensContext';
 import AuthService from '@/services/AuthService';
 import { toast } from 'react-toastify';
 import { COMMUNITY_ENABLED } from '@/lib/featureFlags';
@@ -47,15 +48,6 @@ export interface ViewRequests {
   leave?: (then: () => void, cancel: () => void) => void;
 }
 
-/** The main menu's World Editor, reached through the menu until the editor is a screen of its own. */
-export interface EditorBridge {
-  isOpen: () => boolean;
-  /** Runs the editor's unsaved-changes step, closes the editor, then runs `then`. */
-  leave: (then: () => void) => void;
-  /** Loads a blank world and opens the editor on the Authoring Tour. */
-  startTour: () => void;
-}
-
 /** What the active view lends Settings. */
 export interface SettingsExtras {
   previewValues?: TokenValues;
@@ -67,7 +59,6 @@ interface DialogHostActions {
   requestGate: (reason: GateReason) => void;
   openLlmGuide: () => void;
   registerView: (view: DevView, requests: ViewRequests) => () => void;
-  registerEditor: (bridge: EditorBridge) => () => void;
   setSettingsExtras: (extras: SettingsExtras | null) => void;
   /** Profile for a signed-in player, Sign In for a guest. */
   openProfile: () => void;
@@ -183,17 +174,10 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
     setRegistered((n) => n + 1);
     return () => { if (views.current.get(name) === requests) views.current.delete(name); };
   }, []);
-  const editor = useRef<EditorBridge | null>(null);
-  const [editorBridged, setEditorBridged] = useState(false);
-  const registerEditor = useCallback((bridge: EditorBridge) => {
-    editor.current = bridge;
-    setEditorBridged(true);
-    return () => {
-      if (editor.current !== bridge) return;
-      editor.current = null;
-      setEditorBridged(false);
-    };
-  }, []);
+  const screens = useScreens();
+  const { screenOpen } = useScreensState();
+  // A screen covers the menu.
+  const screenInFront = view === 'mainMenu' && screenOpen;
 
   // --- Profile and the Feedback hub ----------------------------------------------------------------
   const { isAuthenticated, currentUser, sessionGeneration, rereadUser } = useSession();
@@ -246,11 +230,12 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
   }, [setFeedbackOpener, openFeedbackHub]);
 
   // --- Startup sequence ----------------------------------------------------------------------------
-  const { gateOpen: ageGateOpen } = useAgeGate();
+  const { gateOpen: ageGateOpen, requireAttestation } = useAgeGate();
   const startup = useStartupSequence({
     introActive,
     introSeenAtLaunch,
-    menuShowing: view === 'mainMenu',
+    // A screen covers the menu, so the steps wait for it to show.
+    menuShowing: view === 'mainMenu' && !screenInFront,
     ageGateOpen,
     aiGateOpen: gate !== null,
     ai,
@@ -274,14 +259,8 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
 
   // Backup leaves a game first: a restore can overwrite the world being played.
   const openBackup = (start: BackupStart) => leaveGameThen(() => showBackup(start));
-  const startTour = editorBridged && view === 'mainMenu'
-    ? () => {
-      setSettingsOpen(false);
-      const bridge = editor.current;
-      if (!bridge) return;
-      if (bridge.isOpen()) bridge.leave(bridge.startTour);
-      else bridge.startTour();
-    }
+  const startTour = view === 'mainMenu'
+    ? () => { setSettingsOpen(false); screens.startAuthoringTour(); }
     : undefined;
 
   // --- Requests ------------------------------------------------------------------------------------
@@ -303,14 +282,30 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
     }
     requests?.open(steps);
   };
+  // Steps for the menu, held from a screen's leave step until the menu shows and registers again.
+  const afterLeave = useRef<SurfaceSteps | null>(null);
   const answer = (steps: SurfaceSteps, requests: ViewRequests | undefined) => {
-    const bridge = editor.current;
-    // The host's dialogs and the World Editor open over the editor; anything the page lands closes it first.
-    if (view === 'mainMenu' && bridge?.isOpen() && !isHostDialog(steps) && landsOnPage(steps)) bridge.leave(() => deliver(steps, requests));
-    else deliver(steps, requests);
+    if (screenInFront && !isHostDialog(steps)) {
+      // The editor's own landings stay on it; anything else leaves the screen first.
+      if (steps.dialog === 'worldEditor') { screens.openWorldEditor({ steps }); return; }
+      const leave = () => screens.leaveScreen(() => { afterLeave.current = steps; setRegistered((n) => n + 1); });
+      // Community Creations asks the age gate before the screen's leave step.
+      if (steps.dialog === 'community') requireAttestation({ onAccept: leave });
+      else leave();
+      return;
+    }
+    deliver(steps, requests);
   };
   const answerRef = useRef(answer);
   answerRef.current = answer;
+  // After every commit: the menu registers again a commit or more after the screen lets go.
+  useEffect(() => {
+    const steps = afterLeave.current;
+    const requests = views.current.get(view);
+    if (!steps || !requests || screenInFront) return;
+    afterLeave.current = null;
+    deliver(steps, requests);
+  });
   const handled = useRef<string | null>(null);
   useEffect(() => {
     if (!surfaceRequest) return;
@@ -322,8 +317,8 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
     const requests = views.current.get(view);
     // A main-menu surface asks to leave the game; leaving keeps the request for the menu to answer.
     const leaves = view === 'gameViewer' && steps.view === 'mainMenu';
-    // The host's own dialogs need no view; the rest wait for the view in front to register.
-    if (!requests && (leaves || !isHostDialog(steps))) return;
+    // The host's own dialogs need no view, nor does a screen that answers first; the rest wait for the view in front.
+    if (!requests && (leaves || !(isHostDialog(steps) || screenInFront))) return;
     const key = `${surfaceRequest.nonce}:${view}`;
     if (handled.current === key) return;
     handled.current = key;
@@ -358,11 +353,10 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
     requestGate: setGate,
     openLlmGuide: () => setGuideOpen(true),
     registerView,
-    registerEditor,
     setSettingsExtras,
     openProfile,
     openFeedbackHub,
-  }), [openSettings, registerView, registerEditor, openProfile, openFeedbackHub]);
+  }), [openSettings, registerView, openProfile, openFeedbackHub]);
   const gateOpen = gate !== null;
   // The probe returns a new object each render; its fields keep the readers still.
   const { reachable, mode, blocker, recheck, revalidate } = ai;
@@ -420,7 +414,7 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
           onChanged={bugsChanged}
           notify={toastFeedbackNotify}
         />
-        <ProfileMergeHost onMerged={onMerged} held={view !== 'mainMenu'} />
+        <ProfileMergeHost onMerged={onMerged} held={view !== 'mainMenu' || screenInFront} />
         <SettingsModal
           isOpen={settingsOpen}
           onOpenChange={(open) => {

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useAgeGate } from '@/contexts/AgeGateContext';
 import { useLibraryStore } from '@/contexts/LibraryStoreContext';
+import { useScreens } from '@/contexts/ScreensContext';
 import { COMMUNITY_ENABLED } from '@/lib/featureFlags';
 import type { BrowseTab } from '@/lib/browseTabs';
 import { consumeCommunityListingHandoff, readCommunityListingHandoff } from '@/lib/communityListingHandoff';
@@ -35,6 +36,7 @@ const CommunityEntryContext = createContext<CommunityEntry | null>(null);
 export function CommunityEntryProvider({ held, children }: { held: boolean; children: ReactNode }) {
   const { requireAttestation } = useAgeGate();
   const { refresh: refreshLibrary } = useLibraryStore();
+  const { leaveScreen } = useScreens();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<BrowseTab | undefined>(undefined);
   const [pendingListing, setPendingListing] = useState<ListingRef | null>(null);
@@ -43,16 +45,17 @@ export function CommunityEntryProvider({ held, children }: { held: boolean; chil
     listing?: ListingRef; tab?: BrowseTab; keepTab?: boolean; before?: () => void; onDecline?: () => void;
   }) => {
     requireAttestation({
-      onAccept: () => {
+      // The browser opens on the menu, so an open screen's leave step runs after the gate.
+      onAccept: () => leaveScreen(() => {
         request.before?.();
         if (!request.keepTab) setTab(request.tab);
         if (request.listing) setPendingListing(request.listing);
         // A no-op when the browser is open already, as for a profile opened inside it.
         setOpen(true);
-      },
+      }),
       onDecline: request.onDecline,
     });
-  }, [requireAttestation]);
+  }, [requireAttestation, leaveScreen]);
 
   const openCommunity = useCallback((nextTab?: BrowseTab) => openOn({ tab: nextTab }), [openOn]);
   const openListing = useCallback((listing: ListingRef, options?: { before?: () => void }) => openOn({

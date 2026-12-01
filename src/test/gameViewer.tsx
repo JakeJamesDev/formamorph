@@ -21,6 +21,7 @@ import { LibraryStoreProvider } from '@/contexts/LibraryStoreContext';
 import { AppOwners } from '@/contexts/AppOwners';
 import { WorldEntryProvider } from '@/contexts/WorldEntryContext';
 import { CommunityEntryProvider } from '@/contexts/CommunityEntryContext';
+import { ScreensProvider } from '@/contexts/ScreensContext';
 import GameViewer from '@/views/GameViewer';
 import type { PersonaPick } from '@/lib/persona';
 import type { Dictionary, Entity, PlayerStat, World } from '@/types';
@@ -102,9 +103,10 @@ export function renderGameViewer(
                         <LibraryStoreProvider>
                         <AppOwners announcementHeld>
                         <WorldEntryProvider onStartGame={() => {}} gameShowing>
+                        <ScreensProvider>
                         <CommunityEntryProvider held>
                         <DialogHost view="gameViewer">
-                          <SurfaceLayer id="gameViewer">
+                          <SurfaceLayer id="gameViewer" screen>
                             <GameplayProvider>
                               <ViewGate gate={gate}>
                                 <GameViewer initialCharacterData={null} onExitToMenu={onExitToMenu} initialSaveId={initialSaveId} initialTraits={initialTraits} initialPersona={initialPersona} initialOwnedTraits={initialOwnedTraits} initialDictionaries={initialDictionaries} />
@@ -114,6 +116,7 @@ export function renderGameViewer(
                           </SurfaceLayer>
                         </DialogHost>
                         </CommunityEntryProvider>
+                        </ScreensProvider>
                         </WorldEntryProvider>
                         </AppOwners>
                         </LibraryStoreProvider>

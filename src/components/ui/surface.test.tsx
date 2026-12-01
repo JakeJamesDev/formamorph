@@ -15,7 +15,7 @@ function TabHost({ ledger, tab }: { ledger: Parameters<typeof useSurfaceTab>[0];
 
 describe('SurfaceLayer', () => {
   it('reports its id while it is mounted, and clears it at unmount', () => {
-    const view = render(<SurfaceLayer id="mainMenu" />);
+    const view = render(<SurfaceLayer id="mainMenu" screen />);
     expect(surfaceRegistry.get().screen).toBe('mainMenu');
     view.unmount();
     expect(surfaceRegistry.get()).toEqual({ screen: null, dialog: null, tabs: [] });
@@ -24,7 +24,7 @@ describe('SurfaceLayer', () => {
   it('puts a dialog that opens inside a dialog on top, and returns to the first at close', () => {
     function Nested({ inner }: { inner: boolean }) {
       return (
-        <SurfaceLayer id="mainMenu">
+        <SurfaceLayer id="mainMenu" screen>
           <SurfaceLayer id="community">
             {inner && <SurfaceLayer id="profile" />}
           </SurfaceLayer>
@@ -40,7 +40,7 @@ describe('SurfaceLayer', () => {
   it('puts the dialog that opens later on top, wherever it is in the tree', () => {
     function Siblings({ first, second }: { first: boolean; second: boolean }) {
       return (
-        <SurfaceLayer id="gameViewer">
+        <SurfaceLayer id="gameViewer" screen>
           {second && <SurfaceLayer id="errorDetails" />}
           {first && <SurfaceLayer id="settings" />}
         </SurfaceLayer>
@@ -54,8 +54,8 @@ describe('SurfaceLayer', () => {
   });
 
   it('follows a change of id', () => {
-    const view = render(<SurfaceLayer id="mainMenu" />);
-    view.rerender(<SurfaceLayer id="gameViewer" />);
+    const view = render(<SurfaceLayer id="mainMenu" screen />);
+    view.rerender(<SurfaceLayer id="gameViewer" screen />);
     expect(surfaceRegistry.get().screen).toBe('gameViewer');
   });
 });
@@ -107,10 +107,10 @@ describe('useSurfaceTab', () => {
 
   it('reports nothing for no tab, or for a tab with no surface id', () => {
     const view = render(
-      <SurfaceLayer id="gameViewer"><TabHost ledger="gameViewer" tab="model" /></SurfaceLayer>,
+      <SurfaceLayer id="gameViewer" screen><TabHost ledger="gameViewer" tab="model" /></SurfaceLayer>,
     );
     expect(surfaceRegistry.get().tabs).toEqual([]);
-    view.rerender(<SurfaceLayer id="gameViewer"><TabHost ledger="gameViewer" tab={null} /></SurfaceLayer>);
+    view.rerender(<SurfaceLayer id="gameViewer" screen><TabHost ledger="gameViewer" tab={null} /></SurfaceLayer>);
     expect(surfaceRegistry.get().tabs).toEqual([]);
   });
 
@@ -121,7 +121,7 @@ describe('useSurfaceTab', () => {
 
   it('hides the tabs of the screen under a dialog', () => {
     render(
-      <SurfaceLayer id="mainMenu">
+      <SurfaceLayer id="mainMenu" screen>
         <TabHost ledger="mainMenu" tab="worlds" />
         <SurfaceLayer id="backup" />
       </SurfaceLayer>,
@@ -146,7 +146,7 @@ describe('with no reporter', () => {
 describe('a reporter that arrives late', () => {
   it('gets the entries that were already mounted, each at its own place', () => {
     const tree = (
-      <SurfaceLayer id="mainMenu">
+      <SurfaceLayer id="mainMenu" screen>
         <TabHost ledger="mainMenu" tab="models" />
         <SurfaceLayer id="backup" />
       </SurfaceLayer>
@@ -188,7 +188,7 @@ describe('useSurface', () => {
     function App() {
       const [open, setOpen] = useState(false);
       return (
-        <SurfaceLayer id="mainMenu">
+        <SurfaceLayer id="mainMenu" screen>
           <Reader />
           <button onClick={() => setOpen((was) => !was)}>Toggle</button>
           {open && <SurfaceLayer id="feedbackHub" />}

@@ -59,7 +59,7 @@ async function openEditor(): Promise<Shell> {
   const shell = await openMenu();
   fireEvent.click(screen.getByText('Shell World'));
   fireEvent.click(await screen.findByRole('button', { name: 'Edit World' }));
-  await waitFor(() => expect(shell.surfaces().dialog).toBe('worldEditor'));
+  await waitFor(() => expect(shell.surfaces().screen).toBe('worldEditor'));
   await shell.settle();
   return shell;
 }

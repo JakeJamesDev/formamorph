@@ -27,11 +27,10 @@ interface Entry {
   id: SurfaceId;
   /** The place of the screen or dialog a tab is in; null for a screen or dialog. */
   layer: number | null;
+  screen: boolean;
 }
 
 const KNOWN_IDS: ReadonlySet<string> = new Set(SURFACE_IDS);
-/** The surfaces that are screens. Every other place without a layer is a dialog. */
-export const SCREEN_IDS: ReadonlySet<SurfaceId> = new Set<SurfaceId>(['mainMenu', 'gameViewer']);
 
 function isSurfaceId(id: string | null): id is SurfaceId {
   return id !== null && KNOWN_IDS.has(id);
@@ -47,8 +46,8 @@ export function createSurfaceRegistry(): SurfaceRegistry {
     const places = [...entries.keys()].sort((a, b) => a - b);
     const layers = places.filter((place) => entries.get(place)!.layer === null);
     // A screen is under every dialog, also a dialog that was open before the screen showed.
-    const screen = layers.filter((place) => SCREEN_IDS.has(entries.get(place)!.id)).at(-1);
-    const dialog = layers.filter((place) => !SCREEN_IDS.has(entries.get(place)!.id)).at(-1);
+    const screen = layers.filter((place) => entries.get(place)!.screen).at(-1);
+    const dialog = layers.filter((place) => !entries.get(place)!.screen).at(-1);
     const top = dialog ?? screen;
     surface = {
       screen: screen === undefined ? null : entries.get(screen)!.id,
@@ -63,14 +62,14 @@ export function createSurfaceRegistry(): SurfaceRegistry {
   };
 
   return {
-    report(place, id, layer) {
+    report(place, id, layer, screen = false) {
       if (!isSurfaceId(id)) {
         clear(place);
         return;
       }
       const current = entries.get(place);
-      if (current?.id === id && current.layer === layer) return;
-      entries.set(place, { id, layer });
+      if (current?.id === id && current.layer === layer && current.screen === screen) return;
+      entries.set(place, { id, layer, screen });
       update();
     },
     clear,

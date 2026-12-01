@@ -45,6 +45,8 @@ import GameViewer from './views/GameViewer';
 import MainMenu from './views/MainMenu';
 import { WorldEntryFlow, WorldEntryProvider } from './contexts/WorldEntryContext';
 import { CommunityEntryProvider } from './contexts/CommunityEntryContext';
+import { ScreensProvider } from './contexts/ScreensContext';
+import { MenuScreens } from './views/MenuScreens';
 import type { CharacterData, Dictionary, Entity, OwnedTraitPicks, WorldOptionValues } from '@/types';
 import type { PersonaPick } from '@/lib/persona';
 
@@ -207,6 +209,7 @@ function AppViews() {
     // The one-time unread toast waits out a game and shows when the menu returns.
     <AppOwners announcementHeld={currentView === 'gameViewer'}>
       <WorldEntryProvider onStartGame={handleStartGame} gameShowing={currentView === 'gameViewer'}>
+      <ScreensProvider>
       <CommunityEntryProvider held={currentView === 'gameViewer'}>
       {/* The shared dialogs and the request router, above every view. */}
       <DialogHost
@@ -234,13 +237,17 @@ function AppViews() {
       <Formaquestion suspended={currentView === 'mainMenu' && introPace !== null} />
       {/* Each view reports itself as the open screen. Its tabs and dialogs report from inside it. */}
       {currentView === 'mainMenu' && (
-        <SurfaceLayer id="mainMenu">
-          <WorldEntryFlow />
-          <MainMenu
-            onLoadSaveGame={handleLoadSaveGame}
-            onReplayIntro={() => setIntroPace('snap')}
-          />
-        </SurfaceLayer>
+        <MenuScreens
+          menu={(
+            <SurfaceLayer id="mainMenu" screen>
+              <WorldEntryFlow />
+              <MainMenu
+                onLoadSaveGame={handleLoadSaveGame}
+                onReplayIntro={() => setIntroPace('snap')}
+              />
+            </SurfaceLayer>
+          )}
+        />
       )}
       {currentView === 'mainMenu' && introPace && (
         <SurfaceLayer id="intro">
@@ -248,7 +255,7 @@ function AppViews() {
         </SurfaceLayer>
       )}
       {currentView === 'gameViewer' && (
-        <SurfaceLayer id="gameViewer">
+        <SurfaceLayer id="gameViewer" screen>
           <GameplayProvider>
             <GameViewer
               initialTraits={selectedTraits}
@@ -267,6 +274,7 @@ function AppViews() {
       )}
       </DialogHost>
       </CommunityEntryProvider>
+      </ScreensProvider>
       </WorldEntryProvider>
     </AppOwners>
   );

@@ -22,6 +22,8 @@ import MainMenu from '@/views/MainMenu';
 import type { StartGame } from '@/views/EnterWorldFlow';
 import { WorldEntryFlow, WorldEntryProvider } from '@/contexts/WorldEntryContext';
 import { CommunityEntryProvider } from '@/contexts/CommunityEntryContext';
+import { ScreensProvider } from '@/contexts/ScreensContext';
+import { MenuScreens } from '@/views/MenuScreens';
 
 /** The menu's props, plus the entry's start and the intro facts App hands the dialog host. */
 type MenuHarnessProps = Partial<React.ComponentProps<typeof MainMenu> & {
@@ -60,20 +62,26 @@ export function renderMainMenu(
                   {children}
                   <LibraryStoreProvider>
                   <WorldEntryProvider onStartGame={menuProps.onStartGame ?? (() => {})}>
+                  <ScreensProvider>
                   <CommunityEntryProvider held={false}>
                   <SurfaceReporterContext.Provider value={registry}>
                   <DialogHost view="mainMenu" introActive={menuProps.introActive ?? false} introSeenAtLaunch={menuProps.introSeenAtLaunch ?? true}>
-                    <SurfaceLayer id="mainMenu">
-                      <WorldEntryFlow />
-                      <MainMenu
-                        onLoadSaveGame={() => {}}
-                        onReplayIntro={() => {}}
-                        {...menuPropsOnly(menuProps)}
-                      />
-                    </SurfaceLayer>
+                    <MenuScreens
+                      menu={(
+                        <SurfaceLayer id="mainMenu" screen>
+                          <WorldEntryFlow />
+                          <MainMenu
+                            onLoadSaveGame={() => {}}
+                            onReplayIntro={() => {}}
+                            {...menuPropsOnly(menuProps)}
+                          />
+                        </SurfaceLayer>
+                      )}
+                    />
                   </DialogHost>
                   </SurfaceReporterContext.Provider>
                   </CommunityEntryProvider>
+                  </ScreensProvider>
                   </WorldEntryProvider>
                   </LibraryStoreProvider>
                   </AppOwners>

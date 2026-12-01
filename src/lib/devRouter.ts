@@ -10,7 +10,7 @@
  * Every export short-circuits when `!import.meta.env.DEV`, so production builds dead-code-eliminate the
  * body and nothing ships (same guard as `baselineTestHook.ts`).
  */
-import { useSyncExternalStore } from 'react';
+import { useCallback, useRef, useSyncExternalStore } from 'react';
 import { randomUUID } from '@/lib/uuid';
 import { coverData } from '@/lib/mediaImages';
 
@@ -134,6 +134,19 @@ export function getDevRoute(): DevRoute | null {
 /** React hook: the current dev-route, re-rendering on hash changes. Always null in production. */
 export function useDevRoute(): DevRoute | null {
   return useSyncExternalStore(subscribe, getDevRoute, () => null);
+}
+
+/**
+ * True the first time it sees a route, false on a later look at the same one, as when an effect runs again
+ * because a hidden Activity shows. A route effect guarded by it acts once per route change.
+ */
+export function useFirstSightOfRoute(): (route: DevRoute | null) => boolean {
+  const seen = useRef<DevRoute | null | undefined>(undefined);
+  return useCallback((route: DevRoute | null) => {
+    if (seen.current === route) return false;
+    seen.current = route;
+    return true;
+  }, []);
 }
 
 /** Install `window.__fmDev` (goto/route/clear). Returns a cleanup; a no-op outside DEV. Call once from App. */

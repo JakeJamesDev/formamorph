@@ -5,7 +5,7 @@ import { isDefaultWorldId } from "@/lib/defaultWorlds";
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useGameData, useGameDataActions } from '../contexts/GameDataContext';
 import { useResolvedAuthoredWorld } from '@/lib/useResolvedWorld';
-import { useDevRoute, registerDevHook } from '../lib/devRouter';
+import { useDevRoute, useFirstSightOfRoute } from '../lib/devRouter';
 import { useSurfaceTab } from '@/components/ui/surface';
 import { CollapsingToggleGroup } from '@/components/ui/collapsing-toggle-group';
 import type { SegmentFold } from '@/lib/collapsingSegments';
@@ -54,8 +54,8 @@ import { targetAttribute, type TargetAttribute } from '@/lib/surface/surfaceTarg
 import { useSettings } from "@/contexts/SettingsContext";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { useDialogHost, useDialogHostState, useViewRequests } from '@/contexts/DialogHostContext';
+import { useScreens } from '@/contexts/ScreensContext';
 import { LoadGameDialog } from '../components/modals/LoadGameDialog';
-import WorldEditor from './WorldEditor';
 import { LibraryTileGrid } from '@/components/library/LibraryTileGrid';
 import { DELETE_ENTITY_CONFIRM } from '@/components/library/LibraryTileContextMenu';
 import { EntityPlaceholderArt } from '@/components/EntityPlaceholderArt';
@@ -323,7 +323,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
   const { exportWorld, dialog: worldExportDialog } = useWorldExport(promptWorld);
   const {
     selectedWorld, setSelectedWorld, sourceBlock, detailsOpen, setDetailsOpen, selectWorld, startEntry, quickStart,
-    editorClosed, playFromEditor, showReadme, setShowReadme, defaultPersona, chooseDefaultPersona,
+    showReadme, setShowReadme, defaultPersona, chooseDefaultPersona,
     setAvatarOpen, avatarStepShowing,
   } = useWorldEntry();
   const community = useCommunityEntry();
@@ -390,15 +390,8 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
     : cardType === 'models' ? setModelsLayout
     : setWorldsLayout;
   const toggleWorldModalCollapsed = () => setWorldModalCollapsed((prev) => !prev);
-  // World Editor as an in-place modal (keeps MainMenu mounted so it animates and only the world grid
-  // refreshes on close). The editor's own back arrow + unsaved-changes prompt handle the dirty guard.
-  const [showWorldEditor, setShowWorldEditor] = useState(false);
-  // The open editor holds a world New World just made, not one from the library.
-  const [editorOnNewWorld, setEditorOnNewWorld] = useState(false);
-  // The Authoring Tour starts on that new world as soon as the editor opens.
-  const [editorStartsTour, setEditorStartsTour] = useState(false);
-  // Keys the editor, so each New World opens a fresh one.
-  const [editorRun, setEditorRun] = useState(0);
+  // The World Editor is a screen over the menu.
+  const { openWorldEditor } = useScreens();
   const duplicateBlock = supporterCopyBlock(selectedWorld, 'duplicate');
   const exportBlock = supporterCopyBlock(selectedWorld, 'exportWorld');
   const publishBlock = supporterCopyBlock(selectedWorld, 'publish');
@@ -411,7 +404,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
   // Every opening shows Changes, whichever view the last one was left on.
   useEffect(() => { if (showWorldPrompts) setPromptView('changes'); }, [showWorldPrompts]);
   // The shared dialogs and the startup steps live in the dialog host.
-  const { openSettings, registerEditor, openProfile, openFeedbackHub } = useDialogHost();
+  const { openSettings, openProfile, openFeedbackHub } = useDialogHost();
   const { tutorialHeld, merges } = useDialogHostState();
   const [showLoadDialog, setShowLoadDialog] = useState(false);
   // DEV dev-router: open the Load menu and the menu's own dialogs when the hash asks. Tree-shaken in prod.
@@ -422,8 +415,10 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
   const canUpdate = updateBridge() !== null;
   const { openCommunity, openListing } = community;
 
+  // A route opens its dialogs once per route change, not again each time the menu shows.
+  const firstSight = useFirstSightOfRoute();
   useEffect(() => {
-    if (!import.meta.env.DEV) return;
+    if (!import.meta.env.DEV || !firstSight(devRoute)) return;
     if (devRoute?.modal === 'menu') setShowLoadDialog(true);
     if (devRoute?.modal === 'community') openCommunity();
     // The likers list opens from a listing's details, so this route opens the catalog.
@@ -431,7 +426,6 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
     // The add-on review opens from a published world, so this route opens the catalog too.
     if (devRoute?.modal === 'manageAddons') openCommunity();
     if (devRoute?.modal === 'adminPanel') setShowAdminPanel(true);
-    if (['worldEditor', 'replaceSource', 'imageReplace', 'codeRename', 'replaceAll', 'savedElsewhere', 'deletedElsewhere', 'deleteWorldAvatar', 'deleteMediaEntry', 'weatherMaskEditor', 'appearancePreview', 'statAppearancePreview'].includes(devRoute?.modal ?? '')) setShowWorldEditor(true);
     if (devRoute?.modal === 'avatar') setAvatarOpen(true);
     if (devRoute?.modal === 'credits') setShowCredits(true);
     // The prompt viewer reads a world's overrides, so it opens on a canned one rather than on whatever the
@@ -492,33 +486,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
     if (!devRoute?.modal && devRoute?.tab && (MAIN_MENU_CARD_TABS as readonly string[]).includes(devRoute.tab)) {
       setCardType(devRoute.tab as typeof cardType);
     }
-  }, [devRoute?.modal, devRoute?.tab, devRoute?.fixture, openCommunity, setAvatarOpen]);
-
-  // DEV: the Authoring Tour always runs on a world of its own, so its route opens a new blank one.
-  useEffect(() => {
-    if (devRoute?.modal === 'worldEditor' && devRoute.tour) loadWorldData(newBlankWorld(), true);
-  }, [devRoute?.modal, devRoute?.tour, loadWorldData]);
-
-  // DEV: the Layered Image editor opens on a new world that holds a rig.
-  useEffect(() => {
-    if (devRoute?.modal !== 'layeredEditor') return;
-    setShowWorldEditor(true);
-    let live = true;
-    // `fixture=layeredPerf` opens the eight-Layer full-size rig the mobile probe measures.
-    const world = devRoute.fixture === 'layeredPerf'
-      ? import('@/lib/devLayeredPerf').then(({ devLayeredPerfWorld }) => devLayeredPerfWorld(newBlankWorld()))
-      : import('@/lib/devFixtures').then(({ devLayeredWorld }) => devLayeredWorld(newBlankWorld()));
-    void world.then((w) => { if (live) loadWorldData(w, true); });
-    return () => { live = false; };
-  }, [devRoute?.modal, devRoute?.fixture, loadWorldData]);
-
-  // DEV: open the World Editor on a *stored* world. The `worldEditor` modal route opens a blank draft, so
-  // authoring an existing world otherwise means clicking through the library grid.
-  useEffect(() => registerDevHook('editWorld', async (id: string) => {
-    const world = await WorldStorageService.getWorldData(id) as World;
-    loadWorldData(world, false, { stored: true });
-    setShowWorldEditor(true);
-  }), [loadWorldData]);
+  }, [devRoute, firstSight, openCommunity, setAvatarOpen]);
 
   // Cold-load: fetch the save's world into GameData, then hand the save id to App to enter the game.
   // Orphaned saves are blocked inside the dialog, so `worldId` is always an installed world here.
@@ -717,12 +685,13 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
 
   // DEV: the import review only opens for a chosen file that names worlds, so its dev route supplies one.
   // Its own effect rather than the main dev-route one, which runs before this hook is declared.
+  const firstImportSight = useFirstSightOfRoute();
   useEffect(() => {
-    if (!import.meta.env.DEV || devRoute?.modal !== 'importComponent') return;
+    if (!import.meta.env.DEV || devRoute?.modal !== 'importComponent' || !firstImportSight(devRoute)) return;
     void import('@/lib/devImportComponentSample').then(async (sample) => {
       await reviewComponentFile('entity', sample.devImportContent(), await sample.devImportLinks());
     });
-  }, [devRoute?.modal, reviewComponentFile]);
+  }, [devRoute, firstImportSight, reviewComponentFile]);
 
   // The one store step for an imported book, from a bare dictionary file or a character card.
   const storeImportedDictionary = async (book: Dictionary, links: ComponentFileLinks, libraryDetails?: { author?: string }) => {
@@ -1055,25 +1024,8 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
     devEntryActions.current.start();
   }, [devEntryPending, selectedWorld]);
 
-  const closeWorldEditor = () => {
-    setShowWorldEditor(false);
-    setEditorOnNewWorld(false);
-    setEditorStartsTour(false);
-  };
-  const closeEditorAndPlay = (worldId: string) => {
-    closeWorldEditor();
-    void playFromEditor(worldId);
-  };
-  /** The editor's own exit: close it and follow the open world into the reloaded grid. */
-  const exitWorldEditor = () => {
-    closeWorldEditor();
-    void editorClosed();
-  };
-
   // --- Surface requests ------------------------------------------------------------------------------
   const surfaceNav = useSurfaceNav();
-  // The World Editor's leave step, which asks about unsaved edits before it lets go.
-  const editorLeaveRef = useRef<((then: () => void) => void) | null>(null);
   const openSurfaceHere = (steps: SurfaceSteps) => {
     surfaceNav.land(steps);
     // No game is running, so a game surface opens the saves that lead into one.
@@ -1083,7 +1035,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
     switch (steps.dialog) {
       // The editor edits the open world. With none open, the library is where one is picked.
       case 'worldEditor':
-        if (selectedWorld || showWorldEditor) setShowWorldEditor(true);
+        if (selectedWorld) openWorldEditor({ steps });
         else setCardType('worlds');
         break;
       // Held as the browser's own tab request, so it outlasts the landing and an age gate's answer.
@@ -1221,30 +1173,13 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       // (so backing out without saving leaves no stray blank world behind).
       loadWorldData(newBlankWorld(), true);
 
-      // Open the world editor on it, which offers the Authoring Tour there. A fresh editor, so an editor
-      // closing in the same commit never keeps its first world.
-      setEditorOnNewWorld(true);
-      setEditorStartsTour(tour);
-      setEditorRun((run) => run + 1);
-      setShowWorldEditor(true);
+      // Open a fresh World Editor on it, which offers the Authoring Tour there.
+      openWorldEditor({ newWorld: true, tour });
     } catch (error) {
       console.error('Error creating new world:', error);
       toastError(error, { headline: 'Failed to create new world' });
     }
   };
-
-  // The host reaches the editor's leave step and the tour start through this until the editor is a screen.
-  const editorBridge = useRef({ showWorldEditor, exitWorldEditor, handleCreateNewWorld });
-  editorBridge.current = { showWorldEditor, exitWorldEditor, handleCreateNewWorld };
-  useEffect(() => registerEditor({
-    isOpen: () => editorBridge.current.showWorldEditor && editorLeaveRef.current !== null,
-    leave: (then) => {
-      const exit = () => { editorBridge.current.exitWorldEditor(); then(); };
-      const leave = editorLeaveRef.current;
-      if (leave) leave(exit); else exit();
-    },
-    startTour: () => { void editorBridge.current.handleCreateNewWorld({ tour: true }); },
-  }), [registerEditor]);
 
   /** Take the player to where an event's content lives — the contest tab, for a contest. */
   const openEvent = useCallback((event: ServerEvent) => {
@@ -2089,7 +2024,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
                         variant="outline"
                         size="sm"
                         className="h-6 px-2 text-meta"
-                        onClick={() => setShowWorldEditor(true)}
+                        onClick={() => openWorldEditor()}
                       >
                         Repair Sources
                       </Button>
@@ -2118,7 +2053,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
 
                   <WorldActionButton
                     tone="orangeSoft"
-                    onClick={() => setShowWorldEditor(true)}
+                    onClick={() => openWorldEditor()}
                   >
                     <Pencil className="mr-2 h-4 w-4" /> Edit World
                   </WorldActionButton>
@@ -2519,37 +2454,6 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
           />
         </>
       )}
-
-      {/* World Editor as a full-screen in-place modal — visually identical to the old top-level view (its own
-          back arrow + unsaved-changes guard), but MainMenu stays mounted so it animates open/closed (zoom from
-          center, like Community Creations) and only the world grid refreshes on close. `hideClose` + no back
-          arrow means the editor's guarded back arrow is the sole exit; Esc/overlay are blocked so they can't
-          bypass the dirty prompt. */}
-      <Dialog open={showWorldEditor} onOpenChange={(open) => { if (open) setShowWorldEditor(true); }}>
-        <DialogContent surface="worldEditor" placement="own" aria-describedby={undefined}
-          hideClose
-          onEscapeKeyDown={(e) => e.preventDefault()}
-          onInteractOutside={(e) => e.preventDefault()}
-          className="max-w-none w-screen h-dvh sm:max-w-none left-0 top-0 translate-x-0 translate-y-0 rounded-none sm:rounded-none p-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] gap-0 flex flex-col data-[state=open]:!slide-in-from-top-0 data-[state=open]:!slide-in-from-left-0 data-[state=closed]:!slide-out-to-top-0 data-[state=closed]:!slide-out-to-left-0"
-        >
-          <DialogTitle className="sr-only">World Editor</DialogTitle>
-          <WorldEditor
-            key={editorRun}
-            embedded
-            backButton
-            newWorld={editorOnNewWorld}
-            startTour={editorStartsTour}
-            onPlay={closeEditorAndPlay}
-            onClose={exitWorldEditor}
-            initialTab={surfaceNav.tab('worldEditor')}
-            initialOverviewTab={surfaceNav.tab('worldEditorOverview')}
-            initialBenchTab={surfaceNav.tab('worldEditorBench')}
-            initialTarget={surfaceNav.target}
-            requestKey={surfaceNav.key}
-            leaveRef={editorLeaveRef}
-          />
-        </DialogContent>
-      </Dialog>
 
       {/* Full-size pan/zoom image viewer for the selected world */}
       <ImageZoomViewer

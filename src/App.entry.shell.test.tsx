@@ -51,14 +51,14 @@ const openCard = async () => {
   fireEvent.click(await screen.findByText('Harbor World'));
   return details();
 };
-const editor = () => screen.findByRole('dialog', { name: 'World Editor' });
+const editor = () => screen.findByRole('region', { name: 'World Editor' });
 const openEditor = async (card?: HTMLElement) => {
   fireEvent.click(within(card ?? await openCard()).getByRole('button', { name: 'Edit World' }));
   return editor();
 };
 const leaveEditor = async (panel: HTMLElement) => {
   fireEvent.click(within(panel).getAllByRole('button', { name: 'Back' })[0]);
-  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'World Editor' })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'World Editor' })).toBeNull());
 };
 const rename = async (panel: HTMLElement, name: string) => {
   fireEvent.change(within(panel).getByDisplayValue('Harbor World'), { target: { value: name } });
@@ -104,7 +104,7 @@ describe('every way into a world', () => {
     fireEvent.click(within(step).getByRole('button', { name: 'Play' }));
 
     const setup = await screen.findByRole('dialog', { name: 'Enter Harbor World' });
-    expect(screen.queryByRole('dialog', { name: 'World Editor' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'World Editor' })).toBeNull();
     fireEvent.click(within(setup).getByRole('button', { name: 'Start Game' }));
     await waitFor(() => expect(shell.surfaces().screen).toBe('gameViewer'));
   }, 20000);
@@ -131,7 +131,7 @@ describe('the card after the World Editor closes', () => {
 
     fireEvent.click(within(panel).getAllByRole('button', { name: 'Back' })[0]);
     fireEvent.click(await screen.findByRole('button', { name: 'Exit Without Saving' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'World Editor' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'World Editor' })).toBeNull());
 
     const card = await details();
     expect(within(card).queryByText(/Abandoned/)).toBeNull();
@@ -150,7 +150,7 @@ describe('the card after the World Editor closes', () => {
     // Opening a world that follows a library entity leaves an edit pending, so leaving asks first.
     fireEvent.click(within(panel).getAllByRole('button', { name: 'Back' })[0]);
     fireEvent.click(await screen.findByRole('button', { name: 'Exit Without Saving' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'World Editor' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'World Editor' })).toBeNull());
 
     const reopened = await details();
     await waitFor(() => expect(within(reopened).queryByText(BLOCK_TEXT)).toBeNull());

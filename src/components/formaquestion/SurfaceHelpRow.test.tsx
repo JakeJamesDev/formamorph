@@ -43,7 +43,7 @@ function renderApp(over: ReactNode = null, window: ReactNode = <Window />) {
   return render(
     <>
       {window}
-      <SurfaceLayer id="mainMenu">{over}</SurfaceLayer>
+      <SurfaceLayer id="mainMenu" screen>{over}</SurfaceLayer>
     </>,
   );
 }
@@ -68,7 +68,7 @@ describe('Help for This Screen', () => {
     view.rerender(
       <>
         <Window />
-        <SurfaceLayer id="mainMenu"><SurfaceLayer id="settings" /></SurfaceLayer>
+        <SurfaceLayer id="mainMenu" screen><SurfaceLayer id="settings" /></SurfaceLayer>
       </>,
     );
     expect(within(helpRow()!).getByRole('button')).toHaveTextContent('⚙️ Settings');
@@ -76,7 +76,7 @@ describe('Help for This Screen', () => {
     view.rerender(
       <>
         <Window />
-        <SurfaceLayer id="mainMenu" />
+        <SurfaceLayer id="mainMenu" screen />
       </>,
     );
     expect(within(helpRow()!).getByRole('button')).toHaveTextContent('📚 Library');
@@ -97,7 +97,7 @@ describe('Help for This Screen', () => {
     render(
       <>
         <Window />
-        <SurfaceLayer id="gameViewer" />
+        <SurfaceLayer id="gameViewer" screen />
       </>,
     );
     expect(helpRow()).toBeNull();

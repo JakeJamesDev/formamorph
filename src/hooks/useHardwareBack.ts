@@ -19,12 +19,20 @@ function closeTopLayer(): void {
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
 }
 
+/** False for a layer of a hidden screen: React's hidden Activity keeps it open under `display: none`. */
+function isDisplayed(element: Element): boolean {
+  for (let node: Element | null = element; node; node = node.parentElement) {
+    if (node instanceof HTMLElement && node.style.display === 'none') return false;
+  }
+  return true;
+}
+
 /**
  * The topmost open layer. Portals append in opening order, so the last one in the document is on top,
  * except in the shielded layer: it paints above every dialog although its host comes first.
  */
 function findTopLayer(): Element | undefined {
-  const layers = Array.from(document.querySelectorAll(OPEN_LAYER_SELECTOR));
+  const layers = Array.from(document.querySelectorAll(OPEN_LAYER_SELECTOR)).filter(isDisplayed);
   const shielded = layers.filter((layer) => inShieldedLayer(layer));
   return shielded[shielded.length - 1] ?? layers[layers.length - 1];
 }

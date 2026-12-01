@@ -102,8 +102,8 @@ describe('a surface request on the main menu', () => {
     renderMenu();
     await openWorld();
     requester.send('worldEditor.stats');
-    await waitFor(() => expect(registry.get().dialog).toBe('worldEditor'));
-    expect(registry.get().tabs).toEqual(['worldEditor.stats']);
+    // The editor is a screen: the hidden menu and the world dialog under it report nothing.
+    await waitFor(() => expect(registry.get()).toEqual({ screen: 'worldEditor', dialog: null, tabs: ['worldEditor.stats'] }));
   });
 
   it('opens the Test Bench on the requested instrument', async () => {
@@ -111,7 +111,7 @@ describe('a surface request on the main menu', () => {
     await openWorld();
     requester.send('worldEditorBench.triggers');
     await waitFor(() => expect(registry.get().tabs).toContain('worldEditorBench.triggers'));
-    expect(registry.get().dialog).toBe('worldEditor');
+    expect(registry.get().screen).toBe('worldEditor');
   });
 
   it('shows the library instead of the World Editor when no world is open', async () => {
@@ -132,7 +132,7 @@ describe('a surface request on the main menu', () => {
     await screen.findByRole('alertdialog', { name: 'Unsaved changes' });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog', { name: 'Unsaved changes' })).toBeNull());
-    expect(registry.get().dialog).toBe('worldEditor');
+    expect(registry.get()).toMatchObject({ screen: 'worldEditor', dialog: null });
 
     requester.send('mainMenu.entities');
     fireEvent.click(await screen.findByRole('button', { name: 'Exit Without Saving' }));
