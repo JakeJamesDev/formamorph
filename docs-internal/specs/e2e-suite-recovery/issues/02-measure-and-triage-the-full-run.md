@@ -33,7 +33,7 @@ From the release smoke tier's candidate run (desktop). These come first: `npm ru
 | `open-chat` :117, :138, :182 | Stale | Fixed. Open Chat seeds once the library holds an entity, so the tests import a card first. :182 expands the folded Multiline value. |
 | `enter-world` :189, :216 | Stale | Fixed. `rowLabels` reads the name, not the provenance line; move buttons name their source; :216 expands the auto-folded nav. |
 | `session-sync` :57, :77 | Stale | Fixed. A held session reads the account's age-gate answer first; stubs answer it. "Log Out", the new profile endpoint, and the site's Account menu. |
-| `save-button-states` :75 | Flaky | Open. Passed 1 of 5 alone, failing a different timing assertion each time (Saved hold 2990 ms against < 2300). Needs a load-independent bar or `test.fixme` + ticket (Q7). |
+| `save-button-states` :75 | Flaky | Fixed (user ruling: load-independent bar, stays in smoke). Cause: the click landed during the first-run seeding of the bundled worlds, which stalls the main thread for seconds (`contentHash` alone took 818 ms; worst frame gap 749 ms). The specs now wait for "Loaded default worlds". The 2 s hold moved to a new test on `page.clock`, exact to the millisecond; a 2500 ms hold turns it red. `page.clock` also fakes `requestAnimationFrame`, and the fade is a CSS transition on real time, so the fade stays frame-sampled. 4 of 4 green alone. |
 
 Smoke script after the fixes: 18 passed, 1 failed (`save-button-states`), 10 skipped, 321 s.
 

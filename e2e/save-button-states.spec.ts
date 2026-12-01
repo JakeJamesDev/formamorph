@@ -24,6 +24,8 @@ interface Recording { samples: Sample[]; sequence: string[] }
 
 async function openEditor(page: Page) {
   await openApp(page);
+  // A fresh profile seeds the bundled worlds in the background, which blocks the main thread for seconds.
+  await page.getByText('Loaded default worlds').waitFor({ state: 'visible' });
   await page.evaluate(async (world) => {
     const dev = (window as unknown as { __fmDev: DevRouter }).__fmDev;
     await dev.editWorld(await dev.putWorld(world));
@@ -87,10 +89,9 @@ test.describe('Save button states', () => {
     const widths = samples.map((s) => s.width);
     expect(Math.max(...widths) - Math.min(...widths), `widths ${Math.min(...widths)}–${Math.max(...widths)}`).toBeLessThan(0.5);
 
+    // The hold's length is timed on the page clock in the next test; real frames only show its look.
     const savedFrames = samples.filter((s) => s.face === 'saved');
-    const hold = savedFrames[savedFrames.length - 1].t - savedFrames[0].t;
-    expect(hold, `Saved held ${hold.toFixed(0)}ms`).toBeGreaterThan(1850);
-    expect(hold).toBeLessThan(2300);
+    expect(savedFrames.length).toBeGreaterThan(0);
     expect(savedFrames.every((s) => s.opacity === 1 && !s.disabled)).toBe(true);
 
     // The fade: the muted Save's opacity eases from 1 to 0.5 over many frames, never back up.
@@ -103,6 +104,24 @@ test.describe('Save button states', () => {
     expect(fade, `fade took ${fade.toFixed(0)}ms`).toBeGreaterThan(500);
     expect(fade).toBeLessThan(1000);
     expect(after[after.length - 1]).toMatchObject({ face: 'save', opacity: 0.5, disabled: true });
+  });
+
+  // The page clock, so machine load cannot stretch the hold. It also fakes animation frames, so the fade stays above.
+  test('holds Saved for exactly 2 seconds of page time', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'the labeled face lives in the desktop app bar');
+    await page.clock.install();
+    await openEditor(page);
+    await edit(page, 'Saltmarsh');
+    const face = page.locator(`${FACE} [data-save-face][aria-hidden="false"]`);
+    const now = await page.evaluate(() => Date.now());
+    await page.clock.pauseAt(now + 1000);
+    await page.locator(FACE).click();
+    await expect(face).toHaveAttribute('data-save-face', 'saved');
+
+    await page.clock.runFor(1999);
+    await expect(face).toHaveAttribute('data-save-face', 'saved');
+    await page.clock.runFor(1);
+    await expect(face).toHaveAttribute('data-save-face', 'save');
   });
 
   test('keeps one width through Saving… and Failed in the reference', async ({ page }, testInfo) => {
