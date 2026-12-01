@@ -133,6 +133,73 @@ export const SEED_SCRIPTS: Record<string, SeedScript> = {
       'I ask Ilsa, away from the others, what she really thinks of Mother Hesk\'s rites.',
     ],
   },
+  // Check-set scripts: fresh worlds for the gold checks, never used for training data.
+  'sugarscape-pack': {
+    world: 'sugarscape',
+    runs: 1,
+    actions: [
+      'I follow the fudge otters along the bank and watch the biggest otter lead the others to the water.',
+      'I toss a gumdrop near the lead otter and see whether the rest of the otters follow it.',
+      'The otters circle me. I keep my eyes on the big otter and ask it, out loud, where the Daylight Seam is.',
+      'A cloud of sprinkle swarmers rises off the frosting. I watch the largest swarmer steer the rest.',
+      'I wave my hat at the lead swarmer and see whether the swarmers scatter or turn on me.',
+    ],
+  },
+  'veilwood-pack': {
+    world: 'veilwood',
+    runs: 1,
+    actions: [
+      'I follow a drift of lantern moths and watch one big moth glowing brighter than the rest.',
+      'I hold still and see whether the other moths follow the big moth when it moves.',
+      'I hear bark frogs croaking in a chorus, led by one deep-voiced frog on a stump. I creep closer.',
+      'I toss a pebble beside the lead frog and watch what it and the other frogs do.',
+      'I follow the big moth into the dark, and keep an eye on whether the other moths come too.',
+    ],
+  },
+  'drone-pack': {
+    world: 'drone',
+    runs: 1,
+    actions: [
+      'I fly toward the Blightcrown Peaks and scan for blightspawn gathering around a blight drake.',
+      'I hover at a distance and record how the drake keeps the blightspawn together.',
+      'I flash my light at the drake and watch whether the blightspawn scatter or hold.',
+      'The blightspawn spread out below me. I track the drake and climb out of reach.',
+      'I drop a flare away from the pack to see whether the drake or the blightspawn go for it first.',
+    ],
+  },
+  'rampage-names': {
+    world: 'rampage',
+    runs: 1,
+    actions: [
+      'I find Captain Theo Ward and Dr. Lena Sorensen at the harbor and wait to see who speaks to me first.',
+      'I growl softly at Dr. Sorensen and watch whether Theo steps in front of her.',
+      'I turn toward the General\'s command post and wait for General Vasquez to give an order.',
+      'I lower my head toward Lena and the captain while the General shouts at them both over the radio.',
+      'I step back from the harbor and watch Captain Ward and Lena argue about what to do with me.',
+    ],
+  },
+  'valentines-names': {
+    world: 'valentines',
+    runs: 1,
+    actions: [
+      'I duck into the library. Ms. Fujimura looks up, and I ask her first name while I catch my breath.',
+      'I ask Mr. Kuroda in the hallway what his first name is, and whether he ever goes by it.',
+      'Hana catches me by the stairs. I ask why everyone calls her the President, and what the President wants.',
+      'I bring Ms. Fujimura and Mr. Kuroda together and ask what they really think of the chocolate rule.',
+      'I ask the President to call off the swarm, while Kuroda and Fujimura watch.',
+    ],
+  },
+  'drone-names': {
+    world: 'drone',
+    runs: 1,
+    actions: [
+      'I roll up to Ser Halden and Squire Wren and beep until they tell me their full names.',
+      'I record what Lady Morrow says about Halden, and whether she ever calls him by his first name.',
+      'I follow Wren to the Archon\'s hall and project a question mark at Archon Vael.',
+      'I wait while the Archon and the captain argue, and record what each calls the other.',
+      'I nudge Lady Morrow with my turret and ask, with a picture, what the Archon wants from Halden.',
+    ],
+  },
   'slime-names': {
     world: 'slime',
     runs: 1,
