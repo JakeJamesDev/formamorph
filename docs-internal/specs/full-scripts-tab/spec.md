@@ -98,6 +98,18 @@ The + menu drills in like the Openings tab: kind, then owner, then Timing. The r
 - **T01-9:** A Blueprint Script's owner level is its direct Blueprint group, not the top group.
 - **T01-10:** The Each Turn and Items hints from T01-4 stay until ticket 02 fills those views.
 
+**Rulings (ticket 02):**
+
+- **T02-1:** Each Turn lists Effects in Effects-tab order, each Effect's scripts sorted by the run-order sort, so an `order` from ticket 04 already sorts the list.
+- **T02-2:** Items lists item subgroups in Items-tab order under each Timing, each item's scripts by the run-order sort. An item shows only under Timings where it has a script. An empty Timing shows 0.
+- **T02-3:** Find All Uses of an item, Effect or Tool script goes to its owner's tab, as a stat's does. A selection that lands on the Scripts tab opens Items for an item key, Each Turn for an Effect key and Turn for a Tool or turn key; Owners keeps any key. Insert writes world scripts and opens Turn.
+- **T02-4:** In Owners, Tool rows sit directly under the Tools kind row; items and Effects get an owner level each.
+- **T02-5:** A Script-handler Tool with blank code is listed. Its row label is the Tool's name, it counts in its Timing, and several Tools in one Timing sit in Tools-tab order.
+- **T02-6:** A Tool row's detail edits the handler's code only. Name, timing and Remove stay on the Tools tab. Footer: "Open <Tool>".
+- **T02-7:** An item or Effect row's detail is the full script row (name, Timing menu limited to the home's Timings, Remove), with an "Open <owner>" footer.
+- **T02-8:** Item and Effect rows have no grip until tickets 03 and 04. A turn script dropped on a Tool row goes to the top of the non-Tool rows; a turn script never sits above a Tool.
+- **T02-9:** A Tool row's meta reads "Tool", and its pin icon sits in the lead slot.
+
 **Modules:**
 
 - **The Scripts tab adapter** builds four tree views from one entry list. Today's entry builder (world, stat, trait, entity, Blueprint) gains item, Effect and World Tool entries. Item and Effect entries use the existing item and Effect Script home refs. A Tool entry maps its handler timing through the existing Tool-to-Script timing map.
