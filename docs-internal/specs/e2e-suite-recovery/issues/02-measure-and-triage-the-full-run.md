@@ -25,7 +25,7 @@ Prove each class by a targeted rerun of that file, not by reading source.
 
 ## Early triage (smoke candidates, 2026-12-01)
 
-From the release smoke tier's candidate run (desktop). These come first.
+From the release smoke tier's candidate run (desktop). These come first: `npm run test:e2e:smoke` runs all 8 files, and a red smoke run holds a release (user ruling). Fix stale tests; never drop a file from the smoke list without the user's OK. Add a `test:e2e:smoke` row to the commands table in `e2e/README.md`.
 
 | Test | Class | Evidence |
 |---|---|---|
