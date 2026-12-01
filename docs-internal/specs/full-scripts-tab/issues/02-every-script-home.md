@@ -21,6 +21,8 @@ This ticket owns the Script write path for item and Effect homes, which tickets 
 - [ ] Selecting an item, Effect or Tool row edits its code in place; each edit is one undo Step and Reveal Origin finds it.
 - [ ] Each footer opens the item, Effect or Tool in its own tab with the Script revealed.
 - [ ] Search finds Scripts of every home; Collapse All covers the new groups.
+- [ ] An outside selection (Find All Uses, a footer, Insert) of an item or Effect Script opens Items or Each Turn, where ticket 01 falls back to Turn; Find All Uses and Insert are tested in each view.
+- [ ] The T01-4 hints show only for a world with no item or Effect Scripts.
 - [ ] Item, Effect and Tool rows never drag in this ticket; a drag on one is refused with the existing notice.
 - [ ] Tests through the World Editor bench cover each line above, and a guard is proved to bite.
 - [ ] ScriptsGuide and World-Editor-Items, World-Editor-Effects and the Tools doc mention the Scripts tab where they name script editing.

@@ -85,6 +85,19 @@ The + menu drills in like the Openings tab: kind, then owner, then Timing. The r
 - **Q11:** The view choice persists per device the same way the Media tab's grouping does (a persistent local key, never in the world).
 - **Q12:** A selected Tool row edits the handler's code in place like any Script, with an Open Tool footer to the Tools tab.
 
+**Rulings (ticket 01):**
+
+- **T01-1:** In Owners, a Blueprint Script's owner level is its Blueprint, the same way Entities groups by entity. Rows keep the stat or trait name in their label.
+- **T01-2:** A link override's Script sits under its entity in Owners. Rows under an entity are flat.
+- **T01-3:** World Scripts sit directly under the World kind row, with no owner level.
+- **T01-4:** A view with no rows shows one Hint line. Ticket 02 keeps it for a world with no item or Effect Scripts.
+- **T01-5:** The segment labels may change in the copy pass; the ticket names any change and the rule behind it.
+- **T01-6:** A selected kind or owner group row shows the tab's empty-selection hint.
+- **T01-7:** In Owners, a row shows its Timing as meta only when its label does not carry it (a named script). An unnamed script's label already ends in its Timing.
+- **T01-8:** Turn's group rows show a count of 0 for an empty Timing.
+- **T01-9:** A Blueprint Script's owner level is its direct Blueprint group, not the top group.
+- **T01-10:** The Each Turn and Items hints from T01-4 stay until ticket 02 fills those views.
+
 **Modules:**
 
 - **The Scripts tab adapter** builds four tree views from one entry list. Today's entry builder (world, stat, trait, entity, Blueprint) gains item, Effect and World Tool entries. Item and Effect entries use the existing item and Effect Script home refs. A Tool entry maps its handler timing through the existing Tool-to-Script timing map.
