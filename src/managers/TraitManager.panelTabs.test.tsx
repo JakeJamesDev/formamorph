@@ -48,13 +48,13 @@ const WORLD: World = panelWorld({
 } as Partial<World>);
 
 const FIELD_LABELS =
-  /^(Name|Player-Facing Description|AI-Facing Description|Requires|Changes|Stat Availability|Sliders|Colors|Placeholder Pins)$/;
+  /^(Name|Player-Facing Description|AI-Facing Description|Requires|Modifiers|Stat Availability|Sliders|Colors|Placeholder Pins)$/;
 
-/** Every field label the panel shows, in document order. The panel's own strip carries a Stats tab and a
+/** Every field label the panel shows, in document order. The panel's own strip carries a Modifiers tab and a
  *  Details tab, so the match is taken from the panel body rather than the whole editor. */
 const panelLabels = () =>
   screen.getAllByText(FIELD_LABELS)
-    .filter((el) => !el.closest('[role="tablist"]'))
+    .filter((el) => !el.closest('[role="tablist"], [data-collapsing-measure]'))
     .map((el) => el.textContent);
 
 /** The segmented rows the panel shows, in document order. */
@@ -84,7 +84,7 @@ describe('the World Editor trait panel tabs', () => {
   it('offers six tabs in Advanced mode and opens on Details', () => {
     renderTraitsTab(WORLD, 'advanced');
     selectTrait('Sedge-Born');
-    expect(panelTabNames()).toEqual(['Details', 'Availability', 'Stats', 'Appearance', 'Pins', 'Scripts']);
+    expect(panelTabNames()).toEqual(['Details', 'Availability', 'Modifiers', 'Appearance', 'Pins', 'Scripts']);
     expect(panelTab('Details')).toHaveAttribute('aria-selected', 'true');
   });
 
@@ -103,13 +103,13 @@ describe('the World Editor trait panel tabs', () => {
     expect(panelRows()).toEqual(['Mode', 'Starts', 'In Game']);
   });
 
-  it('puts the stat section whole on Stats, with its Add button', () => {
+  it('puts the rows section whole on Modifiers, with its add token', () => {
     renderTraitsTab(WORLD, 'advanced');
     selectTrait('Sedge-Born');
-    openPanelTab('Stats');
-    expect(panelLabels()).toEqual(['Changes']);
-    expect(screen.getByRole('button', { name: 'Add Stat' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'About Changes' })).toBeInTheDocument();
+    openPanelTab('Modifiers');
+    expect(panelLabels()).toEqual(['Modifiers']);
+    expect(screen.getByRole('button', { name: 'Add a modifier…' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'About Modifiers' })).toBeInTheDocument();
   });
 
   it('shows Stat Availability on no tab in Advanced mode', () => {
@@ -124,15 +124,15 @@ describe('the World Editor trait panel tabs', () => {
     }
   });
 
-  it('puts Sliders and Colors on Appearance, in that order, and none of them on Stats', () => {
+  it('puts Sliders and Colors on Appearance, in that order, and none of them on Modifiers', () => {
     renderTraitsTab(WORLD, 'advanced');
     selectTrait('Sedge-Born');
     openPanelTab('Appearance');
     expect(panelLabels()).toEqual(['Sliders', 'Colors']);
     expect(screen.getByRole('button', { name: 'About Sliders' })).toBeInTheDocument();
     expect(screen.queryByText('Body Sliders')).toBeNull();
-    openPanelTab('Stats');
-    expect(panelLabels()).toEqual(['Changes']);
+    openPanelTab('Modifiers');
+    expect(panelLabels()).toEqual(['Modifiers']);
   });
 
   it('keeps Appearance in Simple mode', () => {
@@ -173,24 +173,24 @@ describe('the World Editor trait panel tabs', () => {
     });
   });
 
-  it('leaves Simple mode four tabs, with Stat Availability gone from Stats', () => {
+  it('leaves Simple mode four tabs, with Stat Availability gone from Modifiers', () => {
     renderTraitsTab(WORLD, 'simple');
     selectTrait('Sedge-Born');
-    expect(panelTabNames()).toEqual(['Details', 'Availability', 'Stats', 'Appearance']);
-    openPanelTab('Stats');
-    expect(panelLabels()).toEqual(['Changes']);
-    expect(screen.getByRole('button', { name: 'Add Stat' })).toBeInTheDocument();
+    expect(panelTabNames()).toEqual(['Details', 'Availability', 'Modifiers', 'Appearance']);
+    openPanelTab('Modifiers');
+    expect(panelLabels()).toEqual(['Modifiers']);
+    expect(screen.getByRole('button', { name: 'Add a modifier…' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add Stat Availability' })).toBeNull();
   });
 
   it('keeps the chosen tab when the author selects another trait, group or not', () => {
     renderTraitsTab(WORLD, 'advanced');
     selectTrait('Sedge-Born');
-    openPanelTab('Stats');
+    openPanelTab('Modifiers');
     // Marsh-Wed sits in a group of its own, so this crosses a group boundary as well as a trait.
     fireEvent.click(screen.getByText('Marsh-Wed'));
-    expect(panelTab('Stats')).toHaveAttribute('aria-selected', 'true');
-    expect(panelLabels()).toEqual(['Changes']);
+    expect(panelTab('Modifiers')).toHaveAttribute('aria-selected', 'true');
+    expect(panelLabels()).toEqual(['Modifiers']);
   });
 
   it('shows a trait group its own panel with no strip', () => {

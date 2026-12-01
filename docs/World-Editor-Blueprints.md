@@ -39,7 +39,7 @@ You can also drag the item from **Blueprints** onto an entity's node in the tree
 <!-- route: worldEditor.traits -->
 
 1. On the **Traits** tab, open the entity's node and select the link row. It shows a link icon.
-2. Open the tab that holds the field: **Availability**, **Stats**, **Pins** or **Scripts**.
+2. Open the tab that holds the field: **Availability**, **Modifiers**, **Pins** or **Scripts**.
 3. Change the field. It now applies to this entity only.
 4. To undo one field, select **Reset** at the end of its label row. To undo every field, select **Reset to Blueprint** in the footer.
 
@@ -87,7 +87,7 @@ Select a link to edit it. Its **Details** tab starts with **Linked from** and th
 | **Placeholder Pins** | Replaces the original's whole list |
 | **Mode** | Makes the trait Optional, Automatic or Hidden for this entity. One owner can have a trait innately, and another can pick it. |
 | **In Game** | Locks (**Fixed**) or opens (**Toggleable**) the trait for this entity |
-| **Stat Changes** | Replaces the original's whole list |
+| **Modifiers** | Replaces the original's whole list |
 | **Scripts** | Replaces the original's whole list |
 
 Link rules:
@@ -100,7 +100,7 @@ Link rules:
 - **The player chooses at Enter World.** A player can change which linked traits an entity starts with, under the same rules as the entity's own traits.
 - **The AI reads a linked trait like the entity's own**, with that link's overrides.
 
-> ⚠️ **A link's Stat Changes apply on any entity.** A row changes the entity's own stat with that id, or else the global stat with that id. The row acts whoever the player plays. The link's own rows apply, never the original's. A persona switch moves none of them.
+> ⚠️ **A link's Modifiers apply on any entity.** A row changes the entity's own stat with that id, or else the global stat with that id. The row acts whoever the player plays. The link's own rows apply, never the original's. A persona switch moves none of them.
 
 ### Overrides
 
@@ -123,7 +123,7 @@ On a link row's menu, **Detach** takes the place of **Duplicate**. It turns the 
 - Any copy the trait needs and the entity lacks is made.
 - Two other moves do the same rewrite. One drags an original onto an entity as its own trait. The other moves an entity's own trait to another entity.
 
-The trait keeps the link's **Stat Changes** on any entity.
+The trait keeps the link's **Modifiers** on any entity.
 
 ### Links in the Library
 

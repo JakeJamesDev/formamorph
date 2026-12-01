@@ -59,8 +59,8 @@ describe('element icon map', () => {
     expect(iconIn(ENTITY_PANEL_TABS, 'traits')).toBe(TraitIcon);
     expect(iconIn(ENTITY_PANEL_TABS, 'openings')).toBe(OpeningIcon);
     expect(iconIn(STAT_PANEL_TABS, 'details')).toBe(StatIcon);
-    expect(iconIn(TRAIT_PANEL_TABS, 'stats')).toBe(StatIcon);
     // A facet tab never wears an element type's icon.
+    expect(Object.values(ELEMENT_ICONS)).not.toContain(iconIn(TRAIT_PANEL_TABS, 'stats'));
     expect(Object.values(ELEMENT_ICONS)).not.toContain(iconIn(TRAIT_PANEL_TABS, 'availability'));
   });
 

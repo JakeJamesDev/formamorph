@@ -782,7 +782,7 @@ const TRAIT_STEPS: readonly TourStep[] = [
     item: 'trait',
     panelTab: 'stats',
     title: 'Stat Change',
-    body: 'Press "Add Stat" and pick your stat. A Value row moves the stat while the trait is on.',
+    body: 'Press "Add a modifier…", then "Add Stat". Select "a stat" and pick your stat. A Value row moves the stat while the trait is on.',
     isComplete: (world, items) => {
       const stat = liveTourItem(world, items, 'stat');
       return !!stat && !!tourTrait(world, items)?.modifiers.some((row) => row.kind === 'stat' && row.statId === stat);

@@ -99,11 +99,11 @@ beforeEach(() => {
 });
 
 describe('World Editor — a Find hit opens the tab holding it', () => {
-  it('leaves Stats for Details when the hit is in the AI-Facing Description', async () => {
+  it('leaves Modifiers for Details when the hit is in the AI-Facing Description', async () => {
     setup();
     await selectTrait();
-    openPanelTab('Stats');
-    await waitFor(() => expect(shownPanelTab()).toBe('Stats'));
+    openPanelTab('Modifiers');
+    await waitFor(() => expect(shownPanelTab()).toBe('Modifiers'));
 
     await openFind();
     await findFirst('thawed');
@@ -147,15 +147,15 @@ describe('World Editor — a Bench finding keeps the author’s tab', () => {
   it('opens the finding’s trait on whichever tab the author was last on', async () => {
     setup();
     await selectTrait();
-    openPanelTab('Stats');
-    await waitFor(() => expect(shownPanelTab()).toBe('Stats'));
+    openPanelTab('Modifiers');
+    await waitFor(() => expect(shownPanelTab()).toBe('Modifiers'));
 
     await clickFlask();
     // The popover names the finding's trait on both its row and its dismiss control; the row is the first.
     fireEvent.click((await screen.findAllByRole('button', { name: 'Marsh-Wed' }))[0]);
 
     await screen.findByRole('tablist', { name: 'Trait Fields' });
-    expect(shownPanelTab()).toBe('Stats');
+    expect(shownPanelTab()).toBe('Modifiers');
     // The finding's own trait is what opened, not the one the author had selected — which Details says,
     // since the name is not on the tab this landed on.
     openPanelTab('Details');

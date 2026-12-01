@@ -364,13 +364,13 @@ describe('the field pulse on controls and chips', () => {
     expect(ringed()).toContainElement(screen.getByRole('textbox', { name: 'Add keyword' }));
   });
 
-  it("pulses the edited row's select, not its neighbor's", async () => {
+  it("pulses the edited row's token, not its neighbor's", async () => {
     const { ctx } = renderWorldEditorBench(CONTROL_WORLD, 'advanced');
     openEditorTab(/Traits/);
     fireEvent.click(screen.getAllByText('Calm', { exact: true })[0]);
-    openTraitFieldsTab('Stats');
-    const section = () => screen.getByText('Changes', { exact: true }).closest<HTMLElement>('[data-tour-anchor]')!;
-    await pickOption(within(section()).getAllByRole('combobox')[1], 'Max');
+    openTraitFieldsTab('Modifiers');
+    fireEvent.click(screen.getByRole('button', { name: /^Amount:/ }));
+    await pickOption(screen.getByRole('combobox', { name: 'Facet' }), 'Max');
     expect(ctx().traits[0].modifiers[0]).toMatchObject({ facet: 'max' });
     // The option list closes, and Radix hands the page back, a few frames later.
     await frames(5);
@@ -381,9 +381,8 @@ describe('the field pulse on controls and chips', () => {
     await undo();
     expect(ctx().traits[0].modifiers[0]).toMatchObject({ facet: 'value' });
     expect(shownEditorTab()).toMatch(/Traits/);
-    const [stat, facet] = within(section()).getAllByRole('combobox');
-    expect(ringed()).toContainElement(facet);
-    expect(ringed()).not.toContainElement(stat);
+    expect(ringed()).toContainElement(screen.getByRole('button', { name: /^Amount:/ }));
+    expect(ringed()).not.toContainElement(screen.getByRole('button', { name: /^Stat:/ }));
     expect(document.activeElement).toBe(trigger);
   });
 

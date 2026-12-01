@@ -31,7 +31,7 @@ import { useRemoveWorldTrait } from './useRemoveWorldTrait';
  * owned traits and Links, and the trait, group, entity node or Link panel for a selection. `dialog` is the
  * remove confirmation the search rows open; the host renders it.
  */
-export function useWorldTraitsAdapter({ selectedId, onSelect, collapse, navigate, tab, onTabChange, focusField }: {
+export function useWorldTraitsAdapter({ selectedId, onSelect, collapse, navigate, tab, onTabChange, focusField, onOpenEffects }: {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   /** The tree's collapsed groups, held by the World Editor for the visit. */
@@ -41,6 +41,8 @@ export function useWorldTraitsAdapter({ selectedId, onSelect, collapse, navigate
   tab: TraitPanelTab;
   onTabChange: (tab: TraitPanelTab) => void;
   focusField: FocusFieldHint | null;
+  /** Opens the World Editor's Effects tab. */
+  onOpenEffects?: () => void;
 }): { adapter: ListEditorAdapter; dialog: ReactNode } {
   const {
     traits, traitGroups, entities, entityGroups, placeholders, placementLetters, placeholderOwners,
@@ -179,6 +181,7 @@ export function useWorldTraitsAdapter({ selectedId, onSelect, collapse, navigate
           tab={tab}
           onTabChange={onTabChange}
           focusField={focusFieldForItem(focusField, trait.id)}
+          onOpenEffects={onOpenEffects}
         />
       )}
       {linkRow && linkOwner && linkedTrait && (
@@ -192,6 +195,7 @@ export function useWorldTraitsAdapter({ selectedId, onSelect, collapse, navigate
           tab={tab}
           onTabChange={onTabChange}
           focusField={focusFieldForItem(focusField, linkedTrait.id)}
+          onOpenEffects={onOpenEffects}
         />
       )}
       {linkRow && linkOwner && linkedGroup && (

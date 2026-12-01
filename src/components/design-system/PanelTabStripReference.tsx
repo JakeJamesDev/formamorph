@@ -94,8 +94,8 @@ export function PanelTabStripReference() {
 
         <section aria-labelledby="panel-tab-strip-trait" className="grid content-start gap-3 rounded-md border border-border p-4">
           <div className="space-y-1">
-            <h3 id="panel-tab-strip-trait" className="text-label font-semibold">A Tab Name the Editor Also Uses</h3>
-            <Meta>The trait panel, whose Stats tab has the same name as the editor&apos;s Stats tab</Meta>
+            <h3 id="panel-tab-strip-trait" className="text-label font-semibold">The Trait Panel</h3>
+            <Meta>Six tabs, two of them in Advanced mode only</Meta>
           </div>
           <Strip tabs={TRAIT_PANEL_TABS} stripLabel="Sample Trait Fields" body={TRAIT_BODY} />
         </section>

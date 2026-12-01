@@ -101,10 +101,14 @@ describe('the Body row', () => {
   it('adds one blank row to the rows list, picks a Body from None and the world Bodies, and removes the row', async () => {
     const user = userEvent.setup();
     renderManager('stats');
+    await user.click(screen.getByRole('button', { name: 'Add a modifier…' }));
     await user.click(screen.getByRole('button', { name: 'Add Body' }));
     expect(bodyRows()).toEqual([{ id: expect.any(String), kind: 'body' }]);
-    // One Body row per trait: the button goes once the row is there.
-    expect(screen.queryByRole('button', { name: 'Add Body' })).toBeNull();
+    // One Body row per trait: the menu refuses a second.
+    await user.click(screen.getByRole('button', { name: 'Add a modifier…' }));
+    expect(screen.getByRole('button', { name: /^Add Body/ })).toBeDisabled();
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: /^Body:/ }));
     await user.click(screen.getByRole('combobox', { name: 'Body' }));
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['None', 'Humanoid', 'Wolf']);
     await user.click(screen.getByRole('option', { name: 'Wolf' }));
@@ -112,9 +116,11 @@ describe('the Body row', () => {
     await user.click(screen.getByRole('combobox', { name: 'Body' }));
     await user.click(screen.getByRole('option', { name: 'None' }));
     expect(bodyRows()).toMatchObject([{ kind: 'body', pick: { kind: 'none' } }]);
+    await user.keyboard('{Escape}');
     await user.click(screen.getByRole('button', { name: 'Remove Body' }));
     expect(bodyRows()).toEqual([]);
-    expect(screen.getByRole('button', { name: 'Add Body' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add a modifier…' }));
+    expect(screen.getByRole('button', { name: 'Add Body' })).toBeEnabled();
   });
 });
 

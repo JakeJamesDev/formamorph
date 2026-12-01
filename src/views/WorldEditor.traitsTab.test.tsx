@@ -174,13 +174,13 @@ describe('the trait panel and the editor mode', () => {
   const openTab = (name: RegExp) => fireEvent.mouseDown(screen.getByRole('tab', { name }));
 
   const FIELD_LABELS =
-    /^(Name|Player-Facing Description|AI-Facing Description|Requires|Changes|Stat Availability|Placeholder Pins)$/;
+    /^(Name|Player-Facing Description|AI-Facing Description|Requires|Modifiers|Stat Availability|Placeholder Pins)$/;
 
-  /** Every field label the panel shows, in document order. The panel's own strip carries a Stats tab and a
+  /** Every field label the panel shows, in document order. The panel's own strip carries a Modifiers tab and a
    *  Details tab, so the match is taken from the panel body rather than the whole editor. */
   const panelLabels = () =>
     screen.getAllByText(FIELD_LABELS)
-      .filter((el) => !el.closest('[role="tablist"]'))
+      .filter((el) => !el.closest('[role="tablist"], [data-collapsing-measure]'))
       .map((el) => el.textContent);
 
   /** The trait panel's own strip. The editor's top-level strip carries a Stats tab of its own, so every read
@@ -209,13 +209,13 @@ describe('the trait panel and the editor mode', () => {
       openPanelTab('Pins');
 
       pickEditorMode('Simple');
-      expect(panelTabNames()).toEqual(['Details', 'Availability', 'Stats', 'Appearance']);
+      expect(panelTabNames()).toEqual(['Details', 'Availability', 'Modifiers', 'Appearance']);
       expect(panelTab('Details')).toHaveAttribute('aria-selected', 'true');
       expect(panelLabels()).toEqual(['Name', 'Player-Facing Description', 'AI-Facing Description']);
 
       // The switch wears the hidden-data marker, whose own label joins its accessible name.
       pickEditorMode('Advanced');
-      expect(panelTabNames()).toEqual(['Details', 'Availability', 'Stats', 'Appearance', 'Pins', 'Scripts']);
+      expect(panelTabNames()).toEqual(['Details', 'Availability', 'Modifiers', 'Appearance', 'Pins', 'Scripts']);
     });
   });
 });
@@ -397,16 +397,16 @@ describe('owned traits and the Entities tab', () => {
   });
 
   describe('an owned trait\'s panel', () => {
-    it('names its owner at the top of Details, and has a Stats tab on a persona (Q10)', () => {
+    it('names its owner at the top of Details, and has a Modifiers tab on a persona (Q10)', () => {
       renderWorldEditorBench(WORLD, 'advanced');
       openTab(/Traits/);
       fireEvent.click(treeRow('Tamed')!);
       expect(screen.getByText(/^Owned by/)).toHaveTextContent('Owned by Ash');
       expect(screen.getByText("Describes this entity to the AI, and joins the player's traits when they play as it")).toBeInTheDocument();
       const strip = screen.getByRole('tablist', { name: 'Trait Fields' });
-      expect(within(strip).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Details', 'Availability', 'Stats', 'Appearance', 'Pins', 'Scripts']);
+      expect(within(strip).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Details', 'Availability', 'Modifiers', 'Appearance', 'Pins', 'Scripts']);
       // Tamed names no player stat, so the persona note stays away.
-      fireEvent.mouseDown(within(strip).getByRole('tab', { name: 'Stats' }));
+      fireEvent.mouseDown(within(strip).getByRole('tab', { name: 'Modifiers' }));
       expect(screen.queryByText(/stat changes apply/i)).toBeNull();
 
       fireEvent.mouseDown(within(strip).getByRole('tab', { name: 'Details' }));

@@ -29,7 +29,7 @@ export type EntityTraitStore = TraitStore & { entityRoot: EntityRoot };
  * group or Link panel beside or over the list. The caller holds the selection. While a search is typed the
  * list is flat: matching traits and Links, never groups.
  */
-const EntityTraitsEditor = ({ store, layout, selectedId, onSelect, onOpenEntity, ownerLine = true, emptyHint, detailHeader, placeholder = 'Search or add new traits', collapse }: {
+const EntityTraitsEditor = ({ store, layout, selectedId, onSelect, onOpenEntity, ownerLine = true, emptyHint, detailHeader, placeholder = 'Search or add new traits', collapse, onOpenEffects }: {
   store: EntityTraitStore;
   layout: ListEditorLayout;
   selectedId: string | null;
@@ -45,6 +45,8 @@ const EntityTraitsEditor = ({ store, layout, selectedId, onSelect, onOpenEntity,
   placeholder?: string;
   /** The host's collapsed groups, which outlive the list. Absent = no Collapse All button. */
   collapse?: TreeCollapse;
+  /** Opens the World Editor's Effects tab; absent where the host has none. */
+  onOpenEffects?: () => void;
 }) => {
   const { owner, world } = store.entityRoot;
   const { placeholders, traits, traitGroups } = store;
@@ -143,6 +145,7 @@ const EntityTraitsEditor = ({ store, layout, selectedId, onSelect, onOpenEntity,
                 requirementOpens={requirementOpens}
                 tab={tab}
                 onTabChange={setTab}
+                onOpenEffects={onOpenEffects}
               />
             ) : linkedGroup && (
               <GroupManager
@@ -167,6 +170,7 @@ const EntityTraitsEditor = ({ store, layout, selectedId, onSelect, onOpenEntity,
           requirementOpens={requirementOpens}
           tab={tab}
           onTabChange={setTab}
+          onOpenEffects={onOpenEffects}
         />
       ) : (
         <Hint>Select a trait to edit it, or add one</Hint>

@@ -169,7 +169,7 @@ export function buildWorldIndex(world: WorldIndexInput): WorldIndex {
     facts(owner && `Trait of ${owner}`, trait.isDefault && 'On by default', trait.playerToggle && 'Player can switch it', trait.mode === 'alwaysOn' && 'Always on', trait.mode === 'hidden' && 'Hidden'),
     field('Player Description', text(trait.playerDescription)),
     field('AI Description', text(trait.aiDescription)),
-    traitStatRows(trait).length > 0 && `**Stat Changes:**\n${traitStatRows(trait).map((row) => `- ${FACET_LABEL[row.facet](statName(row.statId, own))}: ${row.amount > 0 ? '+' : ''}${row.amount}`).join('\n')}`,
+    traitStatRows(trait).length > 0 && `**Modifiers:**\n${traitStatRows(trait).map((row) => `- ${FACET_LABEL[row.facet](statName(row.statId, own))}: ${row.amount > 0 ? '+' : ''}${row.amount}`).join('\n')}`,
     scriptsBlock(trait.scripts, text),
   ));
 

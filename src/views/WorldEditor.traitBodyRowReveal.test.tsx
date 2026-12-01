@@ -43,11 +43,12 @@ beforeEach(() => {
 });
 
 describe('the trait panel after an undo', () => {
-  it('opens Stats for a Body row added there, from another tab', async () => {
+  it('opens Modifiers for a Body row added there, from another tab', async () => {
     const { ctx } = renderWorldEditorBench(WORLD, 'advanced');
     openEditorTab(/Traits/);
     fireEvent.click(screen.getAllByText('Calm', { exact: true })[0]);
-    openTraitFieldsTab('Stats');
+    openTraitFieldsTab('Modifiers');
+    fireEvent.click(screen.getByRole('button', { name: 'Add a modifier…' }));
     await step(() => { fireEvent.click(screen.getByRole('button', { name: 'Add Body' })); });
     expect(ctx().traits[0].modifiers).toEqual([{ id: expect.any(String), kind: 'body' }]);
 
@@ -57,6 +58,6 @@ describe('the trait panel after an undo', () => {
     await frames(2);
 
     expect(ctx().traits[0].modifiers).toEqual([]);
-    expect(within(traitStrip()).getByRole('tab', { name: 'Stats' })).toHaveAttribute('aria-selected', 'true');
+    expect(within(traitStrip()).getByRole('tab', { name: 'Modifiers' })).toHaveAttribute('aria-selected', 'true');
   });
 });

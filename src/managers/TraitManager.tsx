@@ -31,7 +31,8 @@ import type {
   ColorPin, Entity, FocusFieldHint, MorphPin, Placeholder, PlaceholderPin, Stat, StatGroup, Trait, TraitLinkFields, TraitRequirement, TraitRequirementRow, TraitRow,
 } from '@/types';
 import { StatRowSelect, type StatChoices } from '@/components/editor/StatRowsEditor';
-import { ModifierRowsEditor } from './ModifierRowsEditor';
+import { TraitModifiersField } from './TraitModifiersField';
+import type { StatTokenOverride } from './ModifierSentence';
 import { SliderNumberRow } from '@/components/editor/SliderNumberRow';
 import { ColorRowsField } from '@/components/editor/ColorRowsField';
 import { MultiSelect } from '@/components/ui/multi-select';
@@ -73,8 +74,6 @@ const SliderOverlapNote = ({ others, placeholders, onOpen }: {
 };
 
 const NO_MORPH_PINS: readonly MorphPin[] = [];
-/** The rows a trait offers. */
-const TRAIT_ROW_KINDS = ['stat', 'trait', 'effect', 'body'] as const;
 const NO_COLOR_PINS: readonly ColorPin[] = [];
 
 /** Whose stat each of an owner's trait rows moves, as play routes it. */
@@ -85,7 +84,7 @@ const ownerRowSide = (world: { stats: Stat[]; statGroups: StatGroup[] }, owner: 
 };
 
 /**
- * Right-panel editor for one trait, split across Details, Availability, Stats, Appearance, Pins and Scripts.
+ * Right-panel editor for one trait, split across Details, Availability, Modifiers, Appearance, Pins and Scripts.
  *
  * The panel remounts per trait, so the chosen tab is the editor's to hold and arrives as a prop. Pins and
  * Scripts are Advanced only.
@@ -99,11 +98,11 @@ const ownerRowSide = (world: { stats: Stat[]; statGroups: StatGroup[] }, owner: 
  * heading already names the entity. A host that can open only some requirement targets says which through
  * `requirementOpens`; the rest read as plain chips. A `link` edits the trait as that link reads it:
  * overridable fields write the link's overrides and show a Reset while overridden, and the rest is read-only.
- * Its own lines go in `detailsHeader` and `availabilityFooter`.
+ * Its own lines go in `detailsHeader` and `availabilityFooter`. `onOpenEffects` opens the World Editor's Effects tab, where the host has one.
  */
 const TraitManager = ({
   trait, owner, link, ownerLine = true, detailsHeader, availabilityFooter, onOpenTrait, onOpenEntity, requirementOpens, tab, onTabChange,
-  focusField, surfaceTabs, rowId,
+  focusField, surfaceTabs, rowId, onOpenEffects,
 }: {
   /** The row the trait's list selects to show this panel: a Link's row for a linked trait. Absent = the trait's id. */
   rowId?: string;
@@ -121,6 +120,7 @@ const TraitManager = ({
   tab: TraitPanelTab;
   onTabChange: (tab: TraitPanelTab) => void;
   focusField?: FocusFieldHint | null;
+  onOpenEffects?: () => void;
 }) => {
   const {
     updateTrait, editEntity, stats, statGroups, placeholders, placementLetters, placeholderOwners, traits, traitGroups, pinWorld, entities, entityRoot,
@@ -240,6 +240,18 @@ const TraitManager = ({
     { label: statLabel(traitOwner.name), stats: resolvedEntityStats(statWorld, traitOwner) },
     ...(globalStats.length ? [{ label: 'Global', stats: globalStats, global: true }] : []),
   ];
+  const statToken: StatTokenOverride<TraitRow> = {
+    text: (row) => {
+      const global = rowSide(row) === 'global';
+      const stat = statChoices.find((choice) => !!choice.global === global)?.stats.find((s) => s.id === row.statId);
+      return stat ? statLabel(stat.name) : 'a stat';
+    },
+    editor: (row, onPick, frame) => (
+      <div className="w-44">
+        <StatRowSelect row={row} onPick={onPick} choices={statChoices} label={statLabel} side={rowSide(row)} frame={frame} ariaLabel="Stat" />
+      </div>
+    ),
+  };
   const shownTab = tabs.some((t) => t.value === tab) ? tab : 'details';
 
   const detailsPanel = (
@@ -319,28 +331,20 @@ const TraitManager = ({
     </>
   );
 
-  const statsPanel = (
-    <>
+  const modifiersPanel = (
     <div data-tour-anchor="trait-stat-changes" className="space-y-2">
-      <LabelRow reset={resetControl('modifiers', 'Changes')}>
-        <Label>Changes</Label>
+      <LabelRow reset={resetControl('modifiers', 'Modifiers')}>
+        <Label>Modifiers</Label>
         <HelpButton topicId="worldEditor.statChanges" className="h-6 w-6" />
       </LabelRow>
-      <ModifierRowsEditor<TraitRow>
+      <TraitModifiersField
         rows={editingTrait.modifiers}
         onChange={(next) => apply({ modifiers: next })}
-        once={false}
-        kinds={TRAIT_ROW_KINDS}
-        adopt={(row) => row as TraitRow}
+        statToken={statToken}
         traitOwnerId={traitOwner?.id}
-        statPicker={(row, onPick, frame) => (
-          <div className="w-44">
-            <StatRowSelect row={row} onPick={onPick} choices={statChoices} label={statLabel} side={rowSide(row)} frame={frame} ariaLabel="Stat" />
-          </div>
-        )}
+        onOpenEffects={onOpenEffects}
       />
     </div>
-    </>
   );
 
   const appearancePanel = (
@@ -449,7 +453,7 @@ const TraitManager = ({
   );
 
   const panels: Record<TraitPanelTab, ReactNode> = {
-    details: detailsPanel, availability: availabilityPanel, stats: statsPanel, appearance: appearancePanel, pins: pinsPanel, scripts: scriptsPanel,
+    details: detailsPanel, availability: availabilityPanel, stats: modifiersPanel, appearance: appearancePanel, pins: pinsPanel, scripts: scriptsPanel,
   };
 
   return (

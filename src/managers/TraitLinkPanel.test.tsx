@@ -160,12 +160,13 @@ describe('LinkedTraitManager', () => {
     expect(screen.getByRole('textbox', { name: 'AI-Facing Description' })).toHaveAttribute('readonly');
   });
 
-  it("overrides the stat changes as a whole list", () => {
+  it("overrides the modifiers as a whole list", () => {
     const seen = renderLink([ashLinks()], { tab: 'stats' });
+    fireEvent.click(screen.getByRole('button', { name: 'Add a modifier…' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add Stat' }));
     expect(seen.entities[0].traitLinks![0].overrides?.paladin?.modifiers)
       .toEqual({ value: [{ id: expect.any(String), kind: 'stat', statId: '', facet: 'value', amount: 0 }], blueprint: [] });
-    expect(screen.getByRole('button', { name: 'Reset Changes' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reset Modifiers' })).toBeInTheDocument();
   });
 
   it("overrides the pins as a whole list, with a Reset back to the blueprint's pins", () => {

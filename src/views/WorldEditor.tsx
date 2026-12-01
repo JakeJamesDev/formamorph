@@ -1046,6 +1046,7 @@ const WorldEditorInner = ({
   const selectedEntityGroup = entityGroups.find(g => g.id === selections.entities);
   // The Traits tab runs on the List Editor; the host lays out its parts.
   const selectTrait = useCallback((id: string | null) => select('traits', id), [select]);
+  const openEffectsTab = useCallback(() => setActiveTab('effects'), []);
   const { adapter: traitsAdapter, dialog: removeWorldTraitDialog } = useWorldTraitsAdapter({
     selectedId: selections.traits ?? null,
     onSelect: selectTrait,
@@ -1054,6 +1055,7 @@ const WorldEditorInner = ({
     tab: shownTraitTab,
     onTabChange: setTraitTab,
     focusField: findField,
+    onOpenEffects: openEffectsTab,
   });
   const traitsParts = useListEditor(traitsAdapter, { selectedId: selections.traits ?? null, onSelect: selectTrait, search });
   // Placeholders tab: selection is a *row*, since one shared placeholder draws a row under every parent placeholder and
@@ -1090,7 +1092,6 @@ const WorldEditorInner = ({
   const optionsAdapter = useWorldOptionsAdapter({ selectedId: selections.options ?? null, onSelect: selectOption });
   const optionsParts = useListEditor(optionsAdapter, { selectedId: selections.options ?? null, onSelect: selectOption, search });
   const selectItem = useCallback((id: string | null) => select('items', id), [select]);
-  const openEffectsTab = useCallback(() => setActiveTab('effects'), []);
   const { adapter: itemsAdapter, dialog: removeItemDialog } = useWorldItemsAdapter({
     selectedId: selections.items ?? null,
     onSelect: selectItem,
@@ -1124,6 +1125,7 @@ const WorldEditorInner = ({
     placeholderId: entityPlaceholderId,
     onPlaceholderIdChange: setEntityPlaceholderId,
     onOpenWorldPlaceholder: openWorldPlaceholder,
+    onOpenEffects: openEffectsTab,
     focusField: findField,
     library: { onAddFromLibrary: () => setShowAddEntity(true), onImport: () => linking.openImportFile('entity') },
     pendingLinks: linking.pendingLinks,

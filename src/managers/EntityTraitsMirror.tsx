@@ -54,10 +54,11 @@ function useWorldEntityTraitStore(entity: Entity): EntityTraitStore {
  * a selected trait's details slide in over the list. The World Editor holds the selection, as it holds the
  * panel's tab, since the panel remounts per entity; the editor clears one the entity doesn't hold.
  */
-const EntityTraitsMirror = ({ entity, selectedId, onSelect }: {
+const EntityTraitsMirror = ({ entity, selectedId, onSelect, onOpenEffects }: {
   entity: Entity;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
+  onOpenEffects?: () => void;
 }) => {
   const store = useWorldEntityTraitStore(entity);
   return (
@@ -66,6 +67,7 @@ const EntityTraitsMirror = ({ entity, selectedId, onSelect }: {
       layout="stacked"
       selectedId={selectedId}
       onSelect={onSelect}
+      onOpenEffects={onOpenEffects}
       ownerLine={false}
       placeholder="Filter Traits"
       emptyHint={<Hint className="p-2">Add a trait to give this entity a node on the <strong>Traits</strong> tab</Hint>}

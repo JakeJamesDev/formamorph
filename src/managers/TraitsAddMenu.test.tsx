@@ -192,7 +192,7 @@ describe('the link button', () => {
     fireEvent.click(within(treeRow('Paladin')!).getByText('Paladin'));
     // Frozen: the button is outside every scroll viewport, so the tab content scrolls under it.
     expect(menuButton('Link To…')!.closest('[data-radix-scroll-area-viewport]')).toBeNull();
-    for (const tab of ['Stats', 'Pins']) {
+    for (const tab of ['Modifiers', 'Pins']) {
       openTraitTab(tab);
       openLinkFlyout();
       expect(flyoutRows('Link To')).toEqual(['#Heroes', 'Vex', 'Wanderer']);
@@ -207,7 +207,7 @@ describe('the link button', () => {
       .map((grip) => grip.parentElement as HTMLElement)
       .find((row) => within(row).queryByRole('button', { name: 'Open Paladin' }))!;
     fireEvent.click(within(link).getByText('Paladin'));
-    openTraitTab('Stats');
+    openTraitTab('Modifiers');
     expect(screen.queryByText(/Linked from/)).toBeNull();
     expect(menuButton('Link To…')).toBeNull();
     expect(screen.getByRole('button', { name: 'Edit Blueprint' })).toBeInTheDocument();
@@ -216,7 +216,7 @@ describe('the link button', () => {
   it('never shows on a non-Details tab in Basic or on an owned trait', () => {
     const { unmount } = renderTraitsTab(WORLD, 'simple');
     fireEvent.click(within(treeRow('Brave')!).getByText('Brave'));
-    openTraitTab('Stats');
+    openTraitTab('Modifiers');
     expect(menuButton('Link To…')).toBeNull();
     unmount();
 

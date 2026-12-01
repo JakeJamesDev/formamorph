@@ -35,7 +35,7 @@ import { entityPanelTabsFor, entityTabForField, type EntityPanelTab } from '@/vi
  * field to mark, so the panel opens the owning tab; the same hint the Overview panel takes for its own pair.
  */
 const EntityManager = ({
-  entity, tab, onTabChange, traitId, onTraitIdChange, statId, onStatIdChange, placeholderId, onPlaceholderIdChange, onOpenWorldPlaceholder, focusField,
+  entity, tab, onTabChange, traitId, onTraitIdChange, statId, onStatIdChange, placeholderId, onPlaceholderIdChange, onOpenWorldPlaceholder, onOpenEffects, focusField,
 }: {
   entity: Entity;
   tab: EntityPanelTab;
@@ -51,6 +51,8 @@ const EntityManager = ({
   onPlaceholderIdChange: (id: string | null) => void;
   /** Opens a world placeholder on the editor's Placeholders tab. */
   onOpenWorldPlaceholder: (id: string) => void;
+  /** Opens the World Editor's Effects tab. */
+  onOpenEffects?: () => void;
   focusField?: FocusFieldHint | null;
 }) => {
   const { updateEntity, entities, entityGroups, placeholders, placementLetters, placeholderOwners, worldOverview } = useGameData();
@@ -133,7 +135,7 @@ const EntityManager = ({
 
         {advanced && (
           <PanelTabContent value="traits" fill>
-            <EntityTraitsMirror entity={entity} selectedId={traitId} onSelect={onTraitIdChange} />
+            <EntityTraitsMirror entity={entity} selectedId={traitId} onSelect={onTraitIdChange} onOpenEffects={onOpenEffects} />
           </PanelTabContent>
         )}
 

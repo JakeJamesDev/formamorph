@@ -52,7 +52,7 @@ beforeEach(() => { localStorage.clear(); });
 
 describe('an owned trait\'s panel', () => {
 
-  it("picks a cast entity's own stats on its trait's Stats tab, and the global stats too, played or not (Q18)", async () => {
+  it("picks a cast entity's own stats on its trait's Modifiers tab, and the global stats too, played or not (Q18)", async () => {
     const withStats = (persona: boolean, statId: string) => ({
       ...WORLD,
       stats: [{ id: 'hp', name: 'Health', type: 'number', description: '', min: 0, max: 100, regen: 0, descriptors: [] }],
@@ -63,21 +63,22 @@ describe('an owned trait\'s panel', () => {
         }
         : e)),
     }) as World;
-    const statsTab = () => {
+    const modifiersTab = () => {
       fireEvent.click(treeRow('Tamed')!);
       const strip = screen.getByRole('tablist', { name: 'Trait Fields' });
-      expect(within(strip).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Details', 'Availability', 'Stats', 'Appearance', 'Pins', 'Scripts']);
-      fireEvent.mouseDown(within(strip).getByRole('tab', { name: 'Stats' }));
+      expect(within(strip).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Details', 'Availability', 'Modifiers', 'Appearance', 'Pins', 'Scripts']);
+      fireEvent.mouseDown(within(strip).getByRole('tab', { name: 'Modifiers' }));
     };
     const { unmount } = renderTraitsTab(withStats(false, 'vigor'), 'advanced');
-    statsTab();
-    expect(screen.getByText('Vigor')).toBeInTheDocument();
+    modifiersTab();
+    expect(screen.getByRole('button', { name: 'Stat: Vigor Max' })).toBeInTheDocument();
     unmount();
 
     // A cast entity nobody plays is offered the Global stats under their own heading, and its row reads one.
     renderTraitsTab(withStats(false, 'hp'), 'advanced');
-    statsTab();
-    const trigger = screen.getAllByRole('combobox').find((c) => /Health/.test(c.textContent ?? ''))!;
+    modifiersTab();
+    fireEvent.click(screen.getByRole('button', { name: 'Stat: Health Max' }));
+    const trigger = screen.getByRole('combobox', { name: 'Stat' });
     fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' });
     await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'true'));
     expect(await screen.findByText('Global')).toBeInTheDocument();
@@ -101,7 +102,7 @@ describe('an owned trait\'s panel', () => {
     } as World;
     const { ctx } = renderTraitsTab(world, 'advanced');
     fireEvent.click(treeRow('Tamed')!);
-    fireEvent.mouseDown(within(screen.getByRole('tablist', { name: 'Trait Fields' })).getByRole('tab', { name: 'Stats' }));
+    fireEvent.mouseDown(within(screen.getByRole('tablist', { name: 'Trait Fields' })).getByRole('tab', { name: 'Modifiers' }));
     expect(screen.queryByText(/stat changes apply/i)).toBeNull();
 
     const choose = async (trigger: HTMLElement, name: string) => {
@@ -111,14 +112,15 @@ describe('an owned trait\'s panel', () => {
       expect(options.map((o) => o.textContent)).toEqual(['Ash Health', 'Health']);
       fireEvent.keyDown(options.find((o) => o.textContent === name)!, { key: 'Enter' });
     };
-    const statPickers = () => screen.getAllByRole('combobox').filter((c) => /Health|Select stat/.test(c.textContent ?? ''));
-    expect(statPickers().map((c) => c.textContent)).toEqual(['Ash Health']);
+    expect(screen.getByRole('button', { name: 'Stat: Ash Health Max' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Stat: Ash Health Max' }));
+    const picker = () => screen.getByRole('combobox', { name: 'Stat' });
 
-    await choose(statPickers()[0], 'Health');
+    await choose(picker(), 'Health');
     expect(entity(ctx, 'ash').traits!.find((t) => t.id === 't-tamed')!.modifiers)
       .toEqual([{ id: 'r0', kind: 'stat', statId: 'hp', facet: 'max', amount: 5, target: 'global' }]);
 
-    await choose(statPickers()[0], 'Ash Health');
+    await choose(picker(), 'Ash Health');
     expect(entity(ctx, 'ash').traits!.find((t) => t.id === 't-tamed')!.modifiers).toEqual([{ id: 'r0', kind: 'stat', statId: 'hp', facet: 'max', amount: 5 }]);
   });
 
@@ -136,16 +138,16 @@ describe('an owned trait\'s panel', () => {
     } as World;
     renderTraitsTab(world, 'advanced');
     fireEvent.click(treeRow('Tamed')!);
-    fireEvent.mouseDown(within(screen.getByRole('tablist', { name: 'Trait Fields' })).getByRole('tab', { name: 'Stats' }));
-    expect(screen.getByText('Trust')).toBeInTheDocument();
+    fireEvent.mouseDown(within(screen.getByRole('tablist', { name: 'Trait Fields' })).getByRole('tab', { name: 'Modifiers' }));
+    expect(screen.getByRole('button', { name: 'Stat: Trust Max' })).toBeInTheDocument();
   });
 
-  it('keeps the Stats tab and no owner line on a world trait', () => {
+  it('keeps the Modifiers tab and no owner line on a world trait', () => {
     renderTraitsTab(WORLD, 'advanced');
     fireEvent.click(treeRow('Paladin')!);
     expect(screen.queryByText(/^Owned by/)).toBeNull();
     const strip = screen.getByRole('tablist', { name: 'Trait Fields' });
-    expect(within(strip).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Details', 'Availability', 'Stats', 'Appearance', 'Pins', 'Scripts']);
+    expect(within(strip).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Details', 'Availability', 'Modifiers', 'Appearance', 'Pins', 'Scripts']);
   });
 
   it('writes an edit to its entity, never to the world\'s traits', () => {
