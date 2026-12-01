@@ -51,7 +51,10 @@ export function ScreenShell({ id, label, phase, onZoomEnd, onBack, children }: {
     if (!name || name === 'none') { onZoomEnd(); return; }
     // A zoom that finished without its end event, as in a page the browser stopped painting, ends here.
     const element = box.current;
-    const timer = setInterval(() => { if (element.getAnimations().length === 0) onZoomEnd(); }, ZOOM_END_POLL_MS);
+    // A held close frame keeps its finished animation listed.
+    const timer = setInterval(() => {
+      if (element.getAnimations().every((animation) => animation.playState === 'finished')) onZoomEnd();
+    }, ZOOM_END_POLL_MS);
     return () => clearInterval(timer);
   }, [phase, onZoomEnd]);
 
