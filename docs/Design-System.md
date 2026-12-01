@@ -876,6 +876,12 @@ Remove the comment when the file holds no native scroller.
 | Open | A button that opens a menu or popover keeps the hover fill and the pressed layer while it is open. |
 | Focus | Keyboard focus only: a 2 px inset ring. |
 
+**When a button acts:**
+
+- 🖱️ **On release, by default.** A command runs when you press and release on the same button. Dragging off before the release cancels it. This is the Windows `ClickMode` default.
+- 📂 **Menus on press.** A button that opens a menu opens it on the mouse press, so press, drag to an item and release picks it. Touch and the keyboard open it on click. Radix Select already works this way.
+- ⏩ **Other press exceptions.** Repeat buttons, drag handles and canvases may act on press. Tabs and toggles may too.
+
 Pressed stacks on hover, so a filled button changes one more step when pressed. It also stacks on a gradient or image fill, such as the Main Menu's colored buttons. The 10% layer is the Material 3 pressed value.
 
 | Need | Component |

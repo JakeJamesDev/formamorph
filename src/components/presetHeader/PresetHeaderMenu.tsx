@@ -19,8 +19,7 @@ export function PresetHeaderMenu({ actions, className, disabled }: { actions: Pr
     .map((section) => actions.filter((a) => a.section === section))
     .filter((group) => group.length > 0);
   const pending = useRef<(() => void) | null>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  return (
+  const button = useRef<HTMLButtonElement>(null);  return (
     <ContextMenu>
       <Tip tip="Preset Actions">
         <ContextMenuTrigger asChild disabled={disabled}>
@@ -32,6 +31,12 @@ export function PresetHeaderMenu({ actions, className, disabled }: { actions: Pr
             aria-label="Preset Actions"
             aria-haspopup="menu"
             className={cn('shrink-0', className)}
+            // A mouse opens the menu on press, so press-drag-release picks an item; touch and keys open on click.
+            onPointerDown={(event) => {
+              if (event.pointerType !== 'mouse' || event.button !== 0 || event.ctrlKey) return;
+              event.preventDefault();
+              openBubbleMenu(event.currentTarget);
+            }}
             onClick={(event) => openBubbleMenu(event.currentTarget)}
           >
             <MoreHorizontal className="h-4 w-4" aria-hidden />

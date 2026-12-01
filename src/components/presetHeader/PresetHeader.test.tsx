@@ -85,6 +85,20 @@ describe('PresetHeader', () => {
     expect(screen.queryByRole('menu')).toBeNull();
   });
 
+  it('opens the ⋯ menu on a mouse press, before the release', async () => {
+    renderHeader(false, handlers());
+    fireEvent.pointerDown(screen.getByRole('button', { name: MENU }), { pointerType: 'mouse', button: 0 });
+    expect(await screen.findByRole('menu')).toBeTruthy();
+  });
+
+  it('runs the item a mouse press drags to and releases on', async () => {
+    const h = handlers();
+    renderHeader(false, h);
+    fireEvent.pointerDown(screen.getByRole('button', { name: MENU }), { pointerType: 'mouse', button: 0 });
+    fireEvent.pointerUp(await screen.findByRole('menuitem', { name: 'Import' }), { pointerType: 'mouse', button: 0 });
+    await waitFor(() => expect(h.import).toHaveBeenCalledOnce());
+  });
+
   it('confirms Delete with the surface text before it runs', async () => {
     const h = handlers();
     renderHeader(false, h);
