@@ -1969,6 +1969,7 @@ Open `#dev?modal=designSystem&tab=routine-sentences` for a Stay, a locked row, a
 - 🗂️ **Groups.** Rows sort by When (**While Equipped**, **While Owned**, **On First Obtain**, **After Use**), with space between groups and no header or divider. An empty list reads *No modifiers yet*.
 - ➕ **Add a modifier….** A muted token ends the list. On an item it opens the Whens with their hints, then the kinds behind a Back row. **Add Effect** waits for an Effect and says *No Effects yet*, with a link to the Effects tab. **Add Body** shows only in a world with a Body and says *Has a Body* once that When has one. Without Whens the kinds open directly.
 - 🗑️ **Delete.** A Quiet Trash Button ends each sentence.
+- 🎚️ **One kind.** An Option value's Stat Changes hold stat rows only, so **Add a modifier…** adds one on a click, with no menu. Its stat token names an entity's stat with the owner (*Wolf: Health*), and **Starting Value** is the unnamed part, as Value is on an item.
 
 | Need | Component |
 | --- | --- |

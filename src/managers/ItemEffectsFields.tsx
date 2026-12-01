@@ -7,12 +7,21 @@ import { TURN_TIME_UNITS, joinTurnHours, splitTurnHours, type TurnTimeUnit } fro
 import { useModifierWorld } from './modifierWorld';
 import type { BodyPick, ItemEffectDuration, ItemStatFacet, Stat, Trait } from '@/types';
 
-const FACETS: { value: ItemStatFacet; label: string }[] = [
-  { value: 'value', label: 'Value' },
-  { value: 'min', label: 'Min' },
-  { value: 'max', label: 'Max' },
-  { value: 'regen', label: 'Regen' },
-];
+/** The facets a stat row can move, as its Select names them, and a trigger width that fits the longest. */
+export interface FacetSet {
+  choices: readonly { value: ItemStatFacet; label: string }[];
+  width: string;
+}
+
+const FACETS: FacetSet = {
+  choices: [
+    { value: 'value', label: 'Value' },
+    { value: 'min', label: 'Min' },
+    { value: 'max', label: 'Max' },
+    { value: 'regen', label: 'Regen' },
+  ],
+  width: 'w-28',
+};
 
 const UNIT_LABELS: Record<TurnTimeUnit, [one: string, many: string]> = {
   minutes: ['Minute', 'Minutes'],
@@ -102,14 +111,19 @@ export function StatSelect({ statId, onChange, frame }: { statId: string; onChan
 }
 
 /** The part of a stat a row moves. */
-export function FacetSelect({ facet, onChange, frame }: { facet: ItemStatFacet; onChange: (facet: ItemStatFacet) => void; frame: ReturnType<typeof fieldFrame> }) {
+export function FacetSelect({ facet, facets = FACETS, onChange, frame }: {
+  facet: ItemStatFacet;
+  facets?: FacetSet;
+  onChange: (facet: ItemStatFacet) => void;
+  frame: ReturnType<typeof fieldFrame>;
+}) {
   return (
     <Select value={facet} onValueChange={(v) => onChange(v as ItemStatFacet)}>
-      <SelectTrigger className="w-28" aria-label="Facet" {...frame}>
+      <SelectTrigger className={facets.width} aria-label="Facet" {...frame}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {FACETS.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}
+        {facets.choices.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}
       </SelectContent>
     </Select>
   );

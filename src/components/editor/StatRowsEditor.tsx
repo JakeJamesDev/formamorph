@@ -1,11 +1,7 @@
-import type { ReactNode } from 'react';
-import { Trash2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { WorldInput } from '@/components/editor/WorldField';
 import { fieldFrame } from '@/lib/historyField';
 import type { StatRow, StatRowSide } from '@/lib/traitTree';
-import type { Stat, StatChange } from '@/types';
+import type { Stat } from '@/types';
 
 /** The picker value of a global stat on an owner's trait, kept apart from an own stat with the same id. */
 const GLOBAL_ITEM = 'global:';
@@ -69,103 +65,5 @@ export function StatRowSelect<R extends StatRow>({ row, onPick, choices, label, 
         <StatOptions choices={choices} label={label} />
       </SelectContent>
     </Select>
-  );
-}
-
-/** The stat a row names, with the entity that owns it when it is not a global stat. */
-export interface StatRowTarget {
-  statId: string;
-  ownerId?: string;
-}
-
-/** A stat picker in place of the Select: `row`'s current target, and `onPick` to point it elsewhere. */
-export type StatRowPicker = (row: StatRowTarget, onPick: (target: StatRowTarget) => void, ariaLabel?: string) => ReactNode;
-
-/** `row` pointed at `target`, its owner field replaced. */
-function targetedRow<R extends StatRow>(row: R, target: StatRowTarget): R {
-  const { ownerId: _owner, ...rest } = row as R & { ownerId?: string };
-  return { ...rest, ...target } as R;
-}
-
-/** The stat changes an Option value carries, edited in place. */
-export function StatRowsEditor<C extends StatChange>({
-  statChanges, onStatChanges, choices, label, sideOf = () => null, changesLabel, framePrefix = [], ariaPrefix, changesAnchor, statPicker,
-}: {
-  /** Absent = no stat change list. */
-  statChanges?: readonly C[];
-  onStatChanges?: (next: C[]) => void;
-  choices: readonly StatChoices[];
-  /** A stat's name as the picker shows it. */
-  label: (name: string) => string;
-  /** Whose stat a row moves, on an owner's trait. Absent = no owner. */
-  sideOf?: (row: StatRow) => StatRowSide;
-  changesLabel?: ReactNode;
-  /** The history field the rows sit under. */
-  framePrefix?: readonly string[];
-  /** Names each control after its row ("Easy Stat Change 1 Stat"). Absent = unnamed. */
-  ariaPrefix?: string;
-  changesAnchor?: string;
-  /** Replaces each row's stat Select; `choices` then go unread. */
-  statPicker?: StatRowPicker;
-}) {
-  const frame = (...parts: string[]) => fieldFrame(...framePrefix, ...parts);
-  const aria = (kind: string, index: number, part: string) => (ariaPrefix ? { 'aria-label': `${ariaPrefix} ${kind} ${index + 1} ${part}` } : {});
-  /** A row's stat control: the caller's picker, else a Select over `choices`. */
-  const statControl = <R extends C>(row: R, kind: string, index: number, list: string, set: (next: R) => void) => {
-    const ariaLabel = aria(kind, index, 'Stat')['aria-label'];
-    if (statPicker) {
-      return <div className="w-56 max-w-[40%] shrink-0" {...frame(list, String(index), 'statId')}>{statPicker(row, (target) => set(targetedRow(row, target)), ariaLabel)}</div>;
-    }
-    return (
-      <StatRowSelect
-        row={row} onPick={set} choices={choices} label={label} side={sideOf(row)}
-        frame={frame(list, String(index), 'statId')} ariaLabel={ariaLabel}
-      />
-    );
-  };
-  const setChanges = (next: C[]) => onStatChanges?.(next);
-  const setChange = (index: number, next: C) => setChanges((statChanges ?? []).map((row, i) => (i === index ? next : row)));
-
-  return (
-    <>
-      {statChanges && (
-      <div data-tour-anchor={changesAnchor} className="space-y-2">
-        {changesLabel}
-        {statChanges.map((statChange, index) => (
-          <div key={index} className="flex space-x-2">
-            {statControl(statChange, 'Stat Change', index, 'statChanges', (next) => setChange(index, next))}
-            {/* A stat change has no id, and two can name one stat, so its place in the list names it. */}
-            <div className="w-full" {...frame('statChanges', String(index), 'value')}>
-              <WorldInput
-                type="number"
-                value={statChange.value}
-                onChange={(e) => setChange(index, { ...statChange, value: Number(e.target.value) })}
-                {...aria('Stat Change', index, 'Amount')}
-              />
-            </div>
-            <Select value={statChange.type} onValueChange={(value) => setChange(index, { ...statChange, type: value as StatChange['type'] })}>
-              <SelectTrigger {...frame('statChanges', String(index), 'type')} {...aria('Stat Change', index, 'Facet')}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="min">Min</SelectItem>
-                <SelectItem value="max">Max</SelectItem>
-                <SelectItem value="starting">Starting Value</SelectItem>
-                <SelectItem value="regen">Regen</SelectItem>
-              </SelectContent>
-            </Select>
-            <Button
-              variant="ghost" size="icon" {...(ariaPrefix ? { 'aria-label': `Delete ${ariaPrefix} Stat Change ${index + 1}` } : {})}
-              onClick={() => setChanges(statChanges.filter((_, i) => i !== index))}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          </div>
-        ))}
-        <Button size="sm" onClick={() => setChanges([...statChanges, { statId: '', value: 0, type: 'min' } as C])}>Add Stat Change</Button>
-      </div>
-      )}
-
-    </>
   );
 }

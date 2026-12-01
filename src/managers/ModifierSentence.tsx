@@ -6,7 +6,7 @@ import { fieldFrame } from '@/lib/historyField';
 import { durationText } from '@/lib/timedRowMigration';
 import { randomUUID } from '@/lib/uuid';
 import type { BodyPick, ItemEffectDuration, ItemStatFacet, ModifierRow, StatModifierRow } from '@/types';
-import { AmountInput, BodySelect, DurationField, FacetSelect, PowerInput, StatSelect, TraitSelect } from './ItemEffectsFields';
+import { AmountInput, BodySelect, DurationField, FacetSelect, PowerInput, StatSelect, TraitSelect, type FacetSet } from './ItemEffectsFields';
 import { useModifierWorld } from './modifierWorld';
 
 /** Each kind's name in its Add and Remove labels. */
@@ -53,7 +53,9 @@ const durationWords = (duration: ItemEffectDuration | undefined, effect: boolean
  * One Modifier row as a sentence of tokens: "modify Vigor by +2", "give Brave", "apply Poison at full power",
  * "set the Body to Wolf". `lead` starts it and lowercases the verb; `once` adds how long it lasts.
  */
-export function ModifierSentence<T extends ModifierRow>({ row, onChange, onRemove, once, lead, statToken, traitOwnerId, list = 'modifiers' }: {
+export function ModifierSentence<T extends ModifierRow>({
+  row, onChange, onRemove, once, lead, statToken, traitOwnerId, list = 'modifiers', facets, fields,
+}: {
   row: T;
   onChange: (row: T) => void;
   onRemove: () => void;
@@ -64,9 +66,14 @@ export function ModifierSentence<T extends ModifierRow>({ row, onChange, onRemov
   traitOwnerId?: string;
   /** The record field the row's history frames sit under. */
   list?: string;
+  /** The facets the amount token offers, in place of the item facets. */
+  facets?: FacetSet;
+  /** A host's stored name for a row field, so its history frames keep the host's path. */
+  fields?: Readonly<Partial<Record<'statId' | 'facet' | 'amount', string>>>;
 }) {
   const world = useModifierWorld();
-  const frame = (field: string) => fieldFrame(list, row.id, field);
+  const path = (field: string) => fields?.[field as keyof typeof fields] ?? field;
+  const frame = (field: string) => fieldFrame(list, row.id, path(field));
   const verb = (word: string) => (lead ? word.toLowerCase() : word);
   const set = (patch: Partial<ModifierRow>) => onChange({ ...row, ...patch } as T);
 
@@ -116,17 +123,17 @@ export function ModifierSentence<T extends ModifierRow>({ row, onChange, onRemov
     sentence = (
       <>
         {verb('Modify')}{' '}
-        {framed(list, row.id, 'statId', (
+        {framed(list, row.id, path('statId'), (
           <SentenceToken label={`Stat: ${name}${FACET_WORD[stat.facet]}`} editor={statToken
             ? statToken.editor(stat, onChange, frame('statId'))
             : <StatSelect statId={stat.statId} frame={frame('statId')} onChange={(statId) => set({ statId })} />}
           >{name}{FACET_WORD[stat.facet]}</SentenceToken>
         ))}
         {' by '}
-        {framed(list, row.id, 'facet', framed(list, row.id, 'amount', (
+        {framed(list, row.id, path('facet'), framed(list, row.id, path('amount'), (
           <SentenceToken label={`Amount: ${amount}`} editor={(
             <div className="flex items-center gap-2">
-              <FacetSelect facet={stat.facet} frame={frame('facet')} onChange={(facet) => set({ facet })} />
+              <FacetSelect facet={stat.facet} facets={facets} frame={frame('facet')} onChange={(facet) => set({ facet })} />
               <AmountInput amount={stat.amount} frame={frame('amount')} onChange={(next) => set({ amount: next })} />
             </div>
           )}>{amount}</SentenceToken>

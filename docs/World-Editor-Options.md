@@ -96,8 +96,11 @@ When a trait and an Option pin the same placeholder, the trait wins. An Option w
 
 An Option can change stats the way a trait does, such as an **Easy** value that starts the player with more Gold.
 
-1. On the Option, under a choice value, or under **Stat Changes When On** or **When Off**, select **Add Stat Change**.
-2. Pick a stat, an amount and what it changes: **Starting Value**, **Min**, **Max** or **Regen**. The stat list opens on **World** for the world's stats, then one page per entity.
+1. On the Option, under a choice value, or under **Stat Changes When On** or **When Off**, select **Add a modifier…**.
+2. The new row reads **Modify a stat by +0.** Select **a stat** to pick the stat. The list opens on **World** for the world's stats, then one page per entity.
+3. Select the amount to set it and what it changes: **Starting Value**, **Min**, **Max** or **Regen**.
+
+Each row reads as a sentence, such as **Modify Gold by +100.** A **Min**, **Max** or **Regen** change names the part after the stat, such as **Modify Gold Max by +20.** An entity's stat reads with its owner, such as **Modify Wolf: Health Regen by -2.** To remove a row, select the trash button at its end.
 
 | Change | When it applies |
 |---|---|
