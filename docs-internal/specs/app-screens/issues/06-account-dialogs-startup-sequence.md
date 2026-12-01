@@ -15,6 +15,7 @@ Profile and its account dialogs, the Feedback hub and What's New move into the d
 
 - [ ] Profile, the Feedback hub and Sign In open over a game with no leave prompt; Community Creations, Character Customization and Backup still ask. App-shell test.
 - [ ] Profile and the Feedback hub open over the World Editor without closing it. App-shell test.
+- [ ] A Backup or AI setup surface request over the World Editor opens its dialog over the editor without closing it (Q13, Q14). The surface-request test that pins the old close-first behavior changes with it, named in the landing.
 - [ ] On a fresh launch the startup steps show one at a time in today's order. App-shell test.
 - [ ] The event poster and the CUDA notice wait for any open dialog, as today.
 - [ ] The footer's version buttons open What's New.
