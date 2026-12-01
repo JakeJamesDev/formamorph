@@ -119,7 +119,7 @@ The main menu keeps only its library page's own effects (tabs, tiles, the menu t
 ## Testing Decisions
 
 - A good test drives the app the way a player does (clicks, surface requests, the back action) and asserts on what the player sees and on calls at service edges. It never asserts on which component holds state or on effect counts inside a component.
-- **One new seam: an App-shell harness.** It renders the real App with its providers, with services mocked at their edges (storage, auth, messages, update bridge). It sits beside the existing main-menu and game harnesses, which keep serving their screen-level tests.
+- **One new seam: an App-shell harness.** It renders the real App with its providers, with services mocked at their edges: storage stays real over fake IndexedDB, as in the existing harnesses; auth, messages and events answer through a stubbed `fetch`; the update bridge is a fake Android update plugin behind the same update-bridge seam (a fake desktop bridge would turn the run into the desktop build and start its local engine); AI reachability uses the existing reachable-endpoint stub. Call records are spies on the storage services plus the fetch log by path (T01-b). The harness list lives in a README beside the harnesses (T01-a). It sits beside the existing main-menu and game harnesses, which keep serving their screen-level tests.
 - **Typing bar:** zero main-menu renders while typing in a World Editor field, counted through the App-shell harness after every pending update (idle work included) has flushed.
 - Behaviors to cover at that seam:
   - opening each screen hides the menu, and closing it shows the same tab and the updated card;
