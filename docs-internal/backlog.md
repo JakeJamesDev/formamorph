@@ -10,3 +10,5 @@ One line per gap, newest last:
 
 ## Gaps
 
+- 2026-12-01 · app-screens · T09-1 (Escape runs the leave step when no layer sits above it) · Escape typed in the Help window over a screen runs that screen's back step, because Help does not mark the press handled; new for Character Customization, where it goes Back or aborts the entry.
+- 2026-12-01 · app-screens · Q3 (keep today's zoom) · A closing screen does not return focus to the control that opened it, as the Radix dialogs did, so keyboard players land on the page body.

@@ -114,6 +114,8 @@ The main menu keeps only its library page's own effects (tabs, tiles, the menu t
 
 **The zoom stays (Q3).** The screens open and close with today's center zoom, from a shell the three screens share. The main menu stays visible under a screen until its open zoom ends, and shows again when its close zoom starts. A closing screen stays mounted until its zoom ends. Escape runs the open screen's leave step when no layer sits above it, as the dialogs did; ticket 09 adds it to the shared shell for every screen, the World Editor included (T09-1). Escape does what the screen's Android back does; a request for another screen or a game surface runs the screen's leave step, which may differ (Character Customization: Escape and back run Back, or Abort on its first step; a request runs Abort, so no entry stays in progress under the new screen) (T10-3). A full page of skeletons is the live page size, which varies with width (T09-2).
 
+**Screen state as built.** The screens provider holds a phase per screen (opening, open, closing), so one screen can close while another opens; the menu is hidden only while a screen is open. The shell takes a back step (Escape and Android back) and each screen registers its leave step (requests). Escape over a dialog on a screen closes only that dialog. All screens clear at once when a game shows, since Finalize starts a game with Character Customization open. Community Creations stays mounted while closed, so its catalog and filters carry over, and it reads as open through its close zoom, so its grid and pinned review group keep their rows. A community request goes straight to the entry owner, which runs the age gate once. A hidden Activity keeps open Radix layers in the DOM, so open-dialog queries such as the back handler skip hidden ones. Menu effects that Activity re-runs on show (the tutorial's step, dev routes) act once per change.
+
 **Dev routes.** Dev-route effects that open a screen or a dialog, or load a world (the tour route, the layered-editor route), run once per route change, never again when the menu shows. The dev editWorld hook opens the World Editor screen.
 
 **Out of the screen model (Q8).** The Enter Fullscreen window stays a field-level window over the screen it belongs to.
@@ -154,7 +156,7 @@ The main menu keeps only its library page's own effects (tabs, tiles, the menu t
 - Load Game and Save Game.
 - Game-only dialogs (readme, entity, location, AI Context, read-aloud, export).
 - Memoizing the World Editor's own render (the remaining per-keystroke cost after ce221afd7).
-- Visual changes to any surface, except Character Customization's new zoom (T10-1).
+- Visual changes to any surface, except Character Customization's new zoom (T10-1) and Community Creations' steady close and full-page skeletons (ticket 09, T09-2).
 
 ## Further Notes
 
