@@ -281,6 +281,7 @@ Every stat entry on every path takes writes to the same five fields as `self`: `
 | Rule | What it means |
 | --- | --- |
 | Scripts tab order | Writes apply in the order of the **Scripts** tab, and a later write to a field overwrites an earlier one. A Blueprint script's row runs for all its owners, one after another. A library entity's scripts run after every row, in the order the player picked them |
+| Item script order | An item's scripts at one timing run in the order the **Items** view of the **Scripts** tab lists them. To change the order, drag a row within its item. With no **order** set, they run in the order the item lists them |
 | Stat order inside one owner | With no **order** set, one owner's stats run in the order of that owner's stat list. A write through `self` and a write through any other path count the same. The target's own box is one of the writers |
 | Each script reads the one before it | If Health is lower in the list than a hub, Health's own script reads the hub's write on the same turn, in `value` and `delta.actual`. If Health is higher, its script reads the write on the next turn |
 | Blueprint stats | A Blueprint stat's code runs once for each owner. In it, `owner` is the entity the run is for, and `owner.stats.Mana.value` sets that owner's own copy of Mana. A write through `stats` sets the global stat |

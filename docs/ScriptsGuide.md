@@ -276,7 +276,8 @@ Item script templates share the library and the pack file with the other templat
 5. In **Owners**, the groups follow the editor's tabs: World, Stats, Traits, Entities, Blueprints, Items, Effects and Tools. Each group holds one subgroup per owner. An entity's own stats' and traits' scripts are under that entity. A named script's row shows its timing. You can't drag rows in this view.
 6. Select a row to edit its script, in the same box its owner shows. A Tool's row edits its code only. **Open** followed by the owner's name opens the owner with the script shown. A world script has no owner to open.
 7. To change when a script runs in its timing, drag its row in **Turn**. A drop sets the **order** of the scripts in that timing. The tree refuses a drag to another timing. To change a script's timing, use its **Timing** menu.
-8. To add a world script, select **Add Script** and pick a timing. The script belongs to the world and goes to the bottom of its timing. The text in the search box becomes its name.
+8. To change the order of an item's scripts within one timing, drag a row in **Items** within its item. The scripts run in that order. The tree refuses a drag to another item or another timing.
+9. To add a world script, select **Add Script** and pick a timing. The script belongs to the world and goes to the bottom of its timing. The text in the search box becomes its name.
 
 ## How to Debug Scripts
 <!-- keywords: error, console, log, fix, broken, not working, test, script, print values, devtools, f12, trace, inspect, wrong number, canceled prompt -->

@@ -18,7 +18,7 @@ import { useCodeUseReveal } from '@/lib/codeUseReveal';
 import { registerScriptInsert, reportScriptInsert } from '@/lib/formaquestion/scriptInsert';
 import { newScript } from '@/lib/scriptRows';
 import {
-  EFFECT_SCRIPT_TIMINGS, ITEM_SCRIPT_TIMINGS, patchScript, SCRIPT_TIMING_DESCRIPTION, SCRIPT_TIMING_LABEL, SCRIPT_TIMINGS, type ScriptPatch,
+  EFFECT_SCRIPT_TIMINGS, isItemTiming, ITEM_SCRIPT_TIMINGS, patchScript, SCRIPT_TIMING_DESCRIPTION, SCRIPT_TIMING_LABEL, SCRIPT_TIMINGS, type ScriptPatch,
 } from '@/lib/scripts';
 import { usePersistentState, type Codec } from '@/lib/usePersistentState';
 import {
@@ -112,6 +112,17 @@ const itemTimingGroupId = (timing: ItemScriptTiming) => `${ITEM_GROUP_PREFIX}${t
 const itemGroupId = (timing: ItemScriptTiming, itemId: string) => `${ITEM_GROUP_PREFIX}${timing}:${itemId}`;
 /** The item timing whose own group row `id` is; null for an item's group. */
 const itemGroupTiming = (id: string): ItemScriptTiming | null => ITEM_SCRIPT_TIMINGS.find((t) => itemTimingGroupId(t) === id) ?? null;
+/** The timing and item of an item's group row `id`; null for any other row. */
+const itemGroupOf = (id: string): { timing: ItemScriptTiming; itemId: string } | null => {
+  const timing = ITEM_SCRIPT_TIMINGS.find((t) => id.startsWith(`${itemTimingGroupId(t)}:`));
+  return timing ? { timing, itemId: id.slice(itemTimingGroupId(timing).length + 1) } : null;
+};
+
+/** Why a drop was refused: it left the script's timing, or its item. */
+interface Refusal {
+  entry: ScriptEntry;
+  reason: 'timing' | 'item';
+}
 
 /** The view that lists a row of its own: Items for an item's script or group, Each Turn for an Effect's script,
  *  Turn for the rest. */
@@ -231,7 +242,8 @@ function OpenOwnerFooter({ entry }: { entry: ScriptEntry }) {
  * Tool's script pinned at the top of its timing: a drag reorders within a timing and writes `order` (Q5); the timing
  * menu alone moves a script between timings (Q4). Each Turn lists the Effects' scripts in run order, and a drag
  * there moves a script within its Effect or the Effect's scripts as one block (T04-2). Items lists the item
- * timings, then items, then their scripts. Owners groups the scripts by kind, then owner, and never reorders.
+ * timings, then items, then their scripts: a drag reorders within one item at one timing. Owners groups the
+ * scripts by kind, then owner, and never reorders.
  * Add Script adds a world script.
  */
 export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active = false }: {
@@ -246,7 +258,7 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
     worldScripts, stats, statGroups, traits, traitGroups, entities, placeholders, items, itemGroups, effects, effectGroups, worldTools,
   } = useGameData();
   const write = useScriptWrites();
-  const [refused, setRefused] = useState<ScriptEntry | null>(null);
+  const [refused, setRefused] = useState<Refusal | null>(null);
   const [focusKey, setFocusKey] = useState<string | null>(null);
 
   const treeWorld = useMemo(() => ({
@@ -346,7 +358,7 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
       const top = groupTiming(overId) !== null || over?.home.kind === 'tool';
       const writes = overTiming === timing ? reorderWrites(byTiming[timing], activeId, top ? 'top' : overId) : null;
       if (!writes) {
-        setRefused(active);
+        setRefused({ entry: active, reason: 'timing' });
         return;
       }
       setRefused(null);
@@ -386,10 +398,27 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
         return collapsed.has(id) ? [itemRow] : [itemRow, ...group.entries.map((entry): ItemTreeRow => ({ id: entry.key, depth: 2, type: 'script', entry }))];
       })];
     }),
-    // Item scripts are fixed in this view.
-    gripless: 'all',
+    gripless: 'groups',
     projectDepth: () => null,
-    onDrop: () => {},
+    onDrop: (activeId, overId) => {
+      const active = byKey.get(activeId);
+      if (!active || activeId === overId || active.home.kind !== 'item') return;
+      const { timing } = active.script;
+      const { itemId } = active.home;
+      const over = byKey.get(overId);
+      const overGroup = itemGroupOf(overId);
+      const overTiming = itemGroupTiming(overId) ?? overGroup?.timing ?? over?.script.timing;
+      const overItem = overGroup?.itemId ?? (over?.home.kind === 'item' ? over.home.itemId : null);
+      const rows = (isItemTiming(timing) ? itemsByTiming[timing] : []).find((group) => group.itemId === itemId)?.entries ?? [];
+      // A drop on its own item's row goes to the top of that item (T03-2).
+      const writes = overTiming === timing && overItem === itemId ? reorderWrites(rows, activeId, overGroup ? 'top' : overId) : null;
+      if (!writes) {
+        setRefused({ entry: active, reason: overTiming === timing ? 'item' : 'timing' });
+        return;
+      }
+      setRefused(null);
+      if (writes.length) write(orderEdits(writes));
+    },
     rowSpec: (node) => {
       if (node.type === 'timing') {
         return {
@@ -412,7 +441,7 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
           fixed: true,
         };
       }
-      return { ...scriptRowSpec(node.entry), fixed: true };
+      return scriptRowSpec(node.entry);
     },
   };
 
@@ -530,6 +559,7 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
           The <strong>Each Turn</strong> view shows Effects&apos; Each Turn scripts, and the <strong>Items</strong> view
           shows items&apos; scripts by timing and item. The <strong>Owners</strong> view groups scripts by what holds them.
         </Hint>
+        <Hint>In <strong>Items</strong>, drag an item&apos;s script to change its order within that item.</Hint>
         <Hint>During a game, entities&apos; scripts run in the order the entities are listed in the world.</Hint>
       </div>
     );
@@ -542,8 +572,12 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
       <>
         {refused && (
           <DropRefusalNotice onDismiss={() => setRefused(null)}>
-            <strong><PlaceholderText text={refused.label} placeholders={placeholders} /></strong> stays in{' '}
-            {SCRIPT_TIMING_LABEL[refused.script.timing]}. Change its timing with the <strong>Timing</strong> menu.
+            <strong><PlaceholderText text={refused.entry.label} placeholders={placeholders} /></strong>
+            {refused.reason === 'item' ? (
+              <> stays with <strong><PlaceholderText text={refused.entry.ownerName} placeholders={placeholders} /></strong>.</>
+            ) : (
+              <> stays in {SCRIPT_TIMING_LABEL[refused.entry.script.timing]}. Change its timing with the <strong>Timing</strong> menu.</>
+            )}
           </DropRefusalNotice>
         )}
         <CollapsingToggleGroup fill aria-label="Scripts View" className="mb-2" value={view} onValueChange={setView} options={VIEW_OPTIONS} />

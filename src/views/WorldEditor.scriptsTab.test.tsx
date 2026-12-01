@@ -53,6 +53,7 @@ vi.mock('@/components/prompt/CodeArea', () => ({
 // The tree's drop is driven through its adapter: jsdom has no layout for a pointer drag to land anywhere.
 let tree: SortableTreeAdapter<{ id: string; depth: number }> | null = null;
 let eachTurnTree: SortableTreeAdapter<{ id: string; depth: number }> | null = null;
+let itemsTree: SortableTreeAdapter<{ id: string; depth: number }> | null = null;
 vi.mock('@/managers/SortableTree', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/managers/SortableTree')>();
   return {
@@ -61,6 +62,7 @@ vi.mock('@/managers/SortableTree', async (importOriginal) => {
       const rows = props.adapter.getVisible(new Set());
       if (rows.some((row) => row.id.startsWith('timing:'))) tree = props.adapter;
       if (rows.length && rows.every((row) => row.id.startsWith('effect/'))) eachTurnTree = props.adapter;
+      if (rows.some((row) => row.id.startsWith('itemTiming:'))) itemsTree = props.adapter;
       return <actual.SortableTree {...props} />;
     },
   };
@@ -118,6 +120,7 @@ beforeEach(() => {
   localStorage.clear();
   tree = null;
   eachTurnTree = null;
+  itemsTree = null;
   navigations.clear();
 });
 
@@ -389,17 +392,82 @@ describe('the Scripts tab views', () => {
   });
 
   describe('every Script home', () => {
-    it('lists item timings, then items, then their scripts, an empty timing at 0, and no row with a grip', () => {
+    it('lists item timings, then items, then their scripts with grips, an empty timing at 0, and no group with a grip slot', () => {
       renderWorldEditorBench(HOMES_WORLD, 'advanced');
       openScripts();
       showView('Items');
       expect(listRows()).toEqual([
         '0:When Gained0', '0:When Lost0',
-        '0:When Equipped1', '1:Sword1', '2:Sword · When Equipped',
+        '0:When Equipped1', '1:Sword1', '+2:Sword · When Equipped',
         '0:When Unequipped0',
-        '0:When Used2', '1:Sword1', '2:Swing', '1:Tonic1', '2:Tonic · When Used',
+        '0:When Used2', '1:Sword1', '+2:Swing', '1:Tonic1', '+2:Tonic · When Used',
       ]);
       expect(screen.queryByText('No items have scripts.')).toBeNull();
+    });
+
+    describe('item event order', () => {
+      // The Sword has three When Used scripts, the Tonic one, and the Sword one When Equipped.
+      const ORDER_WORLD: World = benchEditorWorld({
+        ...HOMES_WORLD,
+        items: [
+          { ...blankItem('sword', 'Sword'), scripts: [
+            { id: 'swing', name: 'Swing', timing: 'used', code: 'return 1;' },
+            { id: 'parry', name: 'Parry', timing: 'used', code: 'return 2;' },
+            { id: 'lunge', name: 'Lunge', timing: 'used', code: 'return 3;' },
+            { id: 'sword-on', timing: 'equipped', code: 'return 4;' },
+          ] },
+          { ...blankItem('tonic', 'Tonic'), scripts: [{ id: 'sip', timing: 'used', code: 'return 5;' }] },
+        ],
+      } as Partial<World>);
+      const key = (scriptId: string) => `item/${scriptId === 'sip' ? 'tonic' : 'sword'}|${scriptId}`;
+      const drop = (scriptId: string, overId: string) => act(() => itemsTree!.onDrop(key(scriptId), overId, 0, new Set()));
+      const swordOrders = (bench: ReturnType<typeof renderWorldEditorBench>) =>
+        bench.ctx().items.find((item) => item.id === 'sword')!.scripts!.map((s) => [s.id, s.order]);
+      const notice = () => screen.getAllByRole('status').find((el) => el.textContent?.includes('stays'));
+      const open = () => {
+        const bench = renderWorldEditorBench(ORDER_WORLD, 'advanced');
+        openScripts();
+        showView('Items');
+        return bench;
+      };
+
+      it('reorders inside one item and timing, writes order on that item’s scripts, and undoes the drop in one step', () => {
+        const bench = open();
+        drop('lunge', key('swing'));
+        expect(swordOrders(bench)).toEqual([['swing', 1], ['parry', 2], ['lunge', 0], ['sword-on', undefined]]);
+        expect(bench.ctx().items.find((item) => item.id === 'tonic')!.scripts![0].order).toBeUndefined();
+        expect(listRows().slice(-7)).toEqual(['0:When Used4', '1:Sword3', '+2:Lunge', '+2:Swing', '+2:Parry', '1:Tonic1', '+2:Tonic · When Used']);
+
+        act(() => bench.history().undo());
+        expect(swordOrders(bench)).toEqual([['swing', undefined], ['parry', undefined], ['lunge', undefined], ['sword-on', undefined]]);
+      });
+
+      it('moves a script dropped on its own item’s row to the top of that item', () => {
+        const bench = open();
+        drop('parry', 'itemTiming:used:sword');
+        expect(swordOrders(bench)).toEqual([['swing', 1], ['parry', 0], ['lunge', 2], ['sword-on', undefined]]);
+      });
+
+      it('refuses a drop onto another item and says the script stays with its item', () => {
+        const bench = open();
+        const world = bench.ctx().getWorldData();
+        drop('swing', key('sip'));
+        drop('swing', 'itemTiming:used:tonic');
+        drop('swing', 'itemTiming:used');
+        expect(bench.ctx().getWorldData()).toEqual(world);
+        expect(notice()).toHaveTextContent(/^Swing stays with Sword\.Dismiss$/);
+      });
+
+      it('refuses a drop into another timing of the same item with the Timing menu’s wording', () => {
+        const bench = open();
+        const world = bench.ctx().getWorldData();
+        drop('swing', key('sword-on'));
+        expect(bench.ctx().getWorldData()).toEqual(world);
+        expect(notice()).toHaveTextContent('Swing stays in When Used. Change its timing with the Timing menu.');
+        drop('swing', 'itemTiming:equipped:sword');
+        expect(bench.ctx().getWorldData()).toEqual(world);
+        expect(notice()).toHaveTextContent('Swing stays in When Used.');
+      });
     });
 
     it('lists every Effect’s Each Turn script in run order, each with a grip', () => {

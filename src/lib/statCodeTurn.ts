@@ -1159,9 +1159,10 @@ function planOf(turn: StatCodeTurn, began: TimingStart, allScripts = false): Run
   const { itemEvent } = turn;
   if (itemEvent) {
     for (const run of runs) run.units = [];
-    globalRun.units = filledScriptsAt(itemEvent.item, itemEvent.event.timing).map((script): ScriptUnit => ({
+    // One item's scripts at one event run in `order`; the Turn view's row order never lists them.
+    globalRun.units = inRunOrder(filledScriptsAt(itemEvent.item, itemEvent.event.timing).map((script): ScriptUnit => ({
       home: { kind: 'item', item: itemEvent.item, where: itemEvent.event.where }, stat: null, itemName: itemEvent.itemName, script,
-    }));
+    })));
   }
   const { effectTick } = turn;
   if (effectTick) {

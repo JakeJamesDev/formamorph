@@ -158,6 +158,12 @@ describe('the offer_prayer World Tool', () => {
   });
 });
 
+it('ships its item scripts with no order', () => {
+  const itemScripts = (world.items ?? []).flatMap((item) => item.scripts ?? []);
+  expect(itemScripts.length).toBeGreaterThan(0);
+  expect(itemScripts.filter((script) => script.order !== undefined)).toEqual([]);
+});
+
 describe("Haldren's Crown scripts", () => {
   const book = world.dictionaries.find((dictionary) => dictionary.name === 'Emberwatch')!;
   const restored = book.entries.find((entry) => entry.name === 'The Crown Restored')!;
