@@ -23,6 +23,7 @@ import { UserProfileProvider } from './contexts/UserProfileContext';
 import { SettingsProvider } from './contexts/SettingsContext';
 import { useCharacterMentionsSync } from './lib/coref/characterMentionsApp';
 import { GameplayProvider } from './contexts/GameplayContext';
+import { LibraryStoreProvider, useLibraryStore } from './contexts/LibraryStoreContext';
 import { PlaceholderSessionProvider, usePlaceholderSession } from './contexts/PlaceholderSessionContext';
 import { AgeGateProvider } from './contexts/AgeGateContext';
 import { PrivacyPolicyProvider } from './contexts/PrivacyPolicyContext';
@@ -82,8 +83,8 @@ function AppViews() {
     if (typeof window === 'undefined' || window.location.hash.includes('dev')) return true;
     try { return localStorage.getItem(INTRO_SEEN_KEY) !== null; } catch { return true; }
   });
-  // The intro waits for the menu's world library, so first-run seeding stays out of the animation.
-  const [libraryReady, setLibraryReady] = useState(false);
+  // The intro waits for the world library, so first-run seeding stays out of the animation.
+  const { libraryReady } = useLibraryStore();
   const handleIntroDone = () => {
     setIntroPace(null);
     try { localStorage.setItem(INTRO_SEEN_KEY, '1'); } catch { /* private mode — just don't persist */ }
@@ -225,7 +226,6 @@ function AppViews() {
             onReplayIntro={() => setIntroPace('snap')}
             introActive={introPace !== null}
             introSeenAtLaunch={introSeenAtLaunch}
-            onLibraryReady={() => setLibraryReady(true)}
           />
         </SurfaceLayer>
       )}
@@ -314,7 +314,10 @@ function App() {
                           answers to. A view swap never remounts it. */}
                       {COMMUNITY_ENABLED && <SignInHost />}
                       {HOSTED_AI_AVAILABLE && <RoadSceneHost />}
-                      <AppViews />
+                      {/* Above the view switch: the libraries load and seed once per launch, whatever view shows. */}
+                      <LibraryStoreProvider>
+                        <AppViews />
+                      </LibraryStoreProvider>
                     </PrivacyPolicyProvider>
                   </AccountDeletionProvider>
                 </AgeGateProvider>

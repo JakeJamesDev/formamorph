@@ -95,6 +95,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Library:**
     - **A SillyTavern card's lorebook that fails to import is now named in the import message.** The entity still imports. A card's lorebook also lists the card's creator as its author.
     - **SillyTavern lorebooks keep their Secondary Keywords and entry settings when you import them.** Keywords match as SillyTavern matches them, and entries go to Background or Foreground Lore as SillyTavern places them. A warning names the settings Formamorph can't apply.
+    - **The main menu announces updated default worlds once per launch, not after every game.** Default worlds update when you start Formamorph.
   - **World Editor:**
     - **Undo and redo of an item or item group change now open the Items tab.** The item or group is selected.
     - **Stat amount fields on items, traits, Effects and Options now accept a minus sign or an empty field while typing.** The saved amount changes once the field holds a number.

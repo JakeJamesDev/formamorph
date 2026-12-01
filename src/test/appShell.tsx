@@ -45,6 +45,13 @@ export type FetchAnswer = (call: FetchCall) => Response | Promise<Response> | un
 
 type ServiceSpies<S> = { [K in keyof S]: S[K] extends (...args: never[]) => unknown ? MockInstance<S[K]> : never };
 
+/** Spies on the storage services' methods, by service. */
+export interface AppShellStorage {
+  worlds: ServiceSpies<typeof WorldStorageService>;
+  entities: ServiceSpies<typeof EntityStorageService>;
+  dictionaries: ServiceSpies<typeof DictionaryStorageService>;
+}
+
 export interface AppShellOptions {
   /** Library contents stored before the App mounts. Bundled default worlds are left out. */
   worlds?: StoredWorldRecord[];
@@ -58,6 +65,12 @@ export interface AppShellOptions {
   updateBridge?: boolean;
   /** Run as the Android app, so the hardware back button is wired. */
   android?: boolean;
+  /** Bundled default worlds the launch seeds and updates for real. The rest are left out as deleted. */
+  bundledWorlds?: string[];
+  /** Launch as the first launch, with the welcome intro due. */
+  intro?: boolean;
+  /** Runs on the storage spies before the App mounts, to hold or change a call the launch makes. */
+  beforeRender?: (storage: AppShellStorage) => void;
 }
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -107,13 +120,15 @@ function fakeUpdatePlugin() {
  * edges (`src/test/README.md`). The calling file mocks `@/views/VRMViewer`.
  */
 export async function renderAppShell(options: AppShellOptions = {}) {
+  // First: deleting a bundled world records it as deleted, which the clear below forgets.
+  await clearLibrary();
   localStorage.clear();
   sessionStorage.clear();
   window.history.replaceState(null, '', '/');
-  localStorage.setItem(INTRO_SEEN_KEY, '1');
+  if (!options.intro) localStorage.setItem(INTRO_SEEN_KEY, '1');
   markFirstRunStepSeen();
   acceptAgeGate();
-  DEFAULT_WORLDS.forEach(({ id }) => tombstoneDefaultWorld(id));
+  DEFAULT_WORLDS.forEach(({ id }) => { if (!options.bundledWorlds?.includes(id)) tombstoneDefaultWorld(id); });
 
   AuthService.token = options.signedIn ? 'test-token' : null;
   AuthService.currentUser = options.signedIn ?? null;
@@ -134,13 +149,12 @@ export async function renderAppShell(options: AppShellOptions = {}) {
     return (await options.answer?.(call)) ?? defaultAnswer(call);
   }));
 
-  await clearLibrary();
   for (const world of options.worlds ?? []) await WorldStorageService.storeWorld(world);
   for (const entity of options.entities ?? []) await EntityStorageService.storeEntity(entity);
   for (const dictionary of options.dictionaries ?? []) await DictionaryStorageService.storeDictionary(dictionary);
 
   const ownSpies: MockInstance[] = [];
-  const storage = {
+  const storage: AppShellStorage = {
     worlds: spyOnService(WorldStorageService, ownSpies),
     entities: spyOnService(EntityStorageService, ownSpies),
     dictionaries: spyOnService(DictionaryStorageService, ownSpies),
@@ -169,6 +183,7 @@ export async function renderAppShell(options: AppShellOptions = {}) {
     else delete capacitor.Plugins.FormamorphUpdate;
   });
 
+  options.beforeRender?.(storage);
   const view = render(<App />);
   resetMainMenuRenders();
 

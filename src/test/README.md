@@ -13,7 +13,9 @@ These harnesses render real app views under the real providers. Pick the smalles
 
 `renderAppShell` starts past the intro, the age gate and the first-run step, with the library read from storage.
 
-- 💾 **Storage** is real, over fake-indexeddb, and starts empty each test. Pass `worlds`, `entities` and `dictionaries` to seed it. `storage` holds a spy on every service method.
+- 💾 **Storage** is real, over fake-indexeddb, and starts empty each test. Pass `worlds`, `entities` and `dictionaries` to seed it. `storage` holds a spy on every service method; `beforeRender` gets those spies before the App mounts, to hold a launch call.
+- 🌍 **Bundled worlds** are left out as deleted. List ids in `bundledWorlds` to have the launch seed and update those for real.
+- 🎬 **The intro** is skipped. Pass `intro: true` to launch with it due.
 - 🌐 **Server, auth and events** answer through a stubbed `fetch`. `fetchLog` and `requests(prefix)` list what was sent: community-server paths without the origin, other hosts by full URL. Pass `answer` to reply to a path; pass `signedIn` for an account.
 - ⬇️ **Updates:** `updateBridge: true` plants a fake update plugin, recorded in `update`.
 - 🤖 **The AI probe** gets an empty model list, which reads as a reachable server.

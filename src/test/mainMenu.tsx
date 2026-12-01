@@ -13,6 +13,7 @@ import { UserProfileProvider } from '@/contexts/UserProfileContext';
 import { AgeGateProvider } from '@/contexts/AgeGateContext';
 import { PrivacyPolicyProvider } from '@/contexts/PrivacyPolicyContext';
 import { AccountDeletionProvider } from '@/contexts/AccountDeletionContext';
+import { LibraryStoreProvider } from '@/contexts/LibraryStoreContext';
 import { SignInHost } from '@/components/SignInHost';
 import { COMMUNITY_ENABLED } from '@/lib/featureFlags';
 import MainMenu from '@/views/MainMenu';
@@ -42,6 +43,7 @@ export function renderMainMenu(
                   <PrivacyPolicyProvider>
                   {COMMUNITY_ENABLED && <SignInHost />}
                   {children}
+                  <LibraryStoreProvider>
                   <SurfaceReporterContext.Provider value={registry}>
                     <SurfaceLayer id="mainMenu">
                       <MainMenu
@@ -53,6 +55,7 @@ export function renderMainMenu(
                       />
                     </SurfaceLayer>
                   </SurfaceReporterContext.Provider>
+                  </LibraryStoreProvider>
                   </PrivacyPolicyProvider>
                   </AccountDeletionProvider>
                 </AgeGateProvider>

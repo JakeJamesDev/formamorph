@@ -75,7 +75,7 @@ import { EntityPlaceholderArt } from '@/components/EntityPlaceholderArt';
 import { AvatarEmptyState } from '@/components/AvatarEmptyState';
 import { useLibraryTiles } from '@/lib/useLibraryTiles';
 import { isWorldOptimizing, useOptimizingWorldIds } from '@/lib/worldOptimizeProgress';
-import { onWorldSavedHere } from '@/lib/worldChangeSignal';
+import { useLibraryStore } from '@/contexts/LibraryStoreContext';
 import { useComponentUpdates } from '@/lib/useComponentUpdates';
 import { CreditsDialog } from '@/components/modals/CreditsDialog';
 import { UpdateAvailableDialog } from '@/components/modals/UpdateAvailableDialog';
@@ -94,7 +94,7 @@ import ModelStorageService from '../services/ModelStorageService';
 import AuthService from '../services/AuthService';
 import ConnectReferencesModal from '@/components/modals/ConnectReferencesModal';
 import type { ReferenceChoices, ReferenceRow } from '@/lib/worldReferences';
-import type { World, Dictionary, DictionaryMetadata, Entity, EntityMetadata, ModelMetadata, ServerEvent, WorldOverview } from '@/types';
+import type { World, Dictionary, Entity, ModelMetadata, ServerEvent, WorldOverview } from '@/types';
 import { parseWorldFile } from '@/lib/jsonFileWorkerUtils';
 import { updateBridge } from '@/lib/updates/updateBridge';
 import { useIsMobile } from '@/lib/useIsMobile';
@@ -218,8 +218,6 @@ interface MainMenuProps {
   introActive?: boolean;
   /** The intro-seen record as the app launched with it; the intro writes it when it ends, so a live read can't tell. */
   introSeenAtLaunch?: boolean;
-  /** Called once the bundled worlds are seeded and the world list has loaded, so the intro can wait for it. */
-  onLibraryReady?: () => void;
 }
 
 /** Set once the first-run AI setup prompt has been offered, so it never nags again. The play gate still fires. */
@@ -353,10 +351,8 @@ const WorldCodeText = ({ devSample }: { devSample: string | null }) => {
 /** The Help tab's note sits on the screen side of the tab, whichever edge the tab is on. */
 const HELP_NOTE_SIDE = { right: 'left', left: 'right', top: 'bottom', bottom: 'top' } as const;
 
-const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = false, introSeenAtLaunch = true, onLibraryReady }: MainMenuProps) => {
+const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = false, introSeenAtLaunch = true }: MainMenuProps) => {
   const isMountedRef = useRef(true);
-  const onLibraryReadyRef = useRef(onLibraryReady);
-  onLibraryReadyRef.current = onLibraryReady;
   useEffect(() => {
     isMountedRef.current = true;
     return () => { isMountedRef.current = false; };
@@ -708,22 +704,20 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
   const dictionaryImportRef = useRef<HTMLInputElement | null>(null);
   const entityImportRef = useRef<HTMLInputElement | null>(null);
   const modelImportRef = useRef<HTMLInputElement | null>(null);
-  const [worlds, setWorlds] = useState<WorldRecord[]>([]);
-  const [isLoadingWorlds, setIsLoadingWorlds] = useState(true);
-  // One blank record per stored world, built from the id read that beats the metadata read to the screen.
-  // The ids and their order are the same ones the metadata arrives in, so the grid the player waits in
-  // front of is the grid they end up with: same tiles, same sizes, same folders, filled in where each tile is.
-  const [skeletonWorlds, setSkeletonWorlds] = useState<WorldRecord[]>([]);
-  // Local dictionary library (metadata only) shown on the Dictionaries tab.
-  const [dictionaries, setDictionaries] = useState<DictionaryMetadata[]>([]);
-  const [isLoadingDictionaries, setIsLoadingDictionaries] = useState(true);
+  // The libraries live in the App-level store. The skeleton's ids and order are the ones the metadata
+  // arrives in, so the grid the player waits in front of is the grid they end up with.
+  const {
+    worlds, setWorlds, isLoadingWorlds, skeletonWorlds,
+    dictionaries, setDictionaries, isLoadingDictionaries,
+    entities, setEntities, isLoadingEntities,
+    refreshWorlds, refreshEntities, refreshDictionaries, refresh: refreshLibrary,
+  } = useLibraryStore();
+  // Each time the menu shows, its lists catch up with what changed behind it (a game, a screen).
+  useEffect(() => { refreshLibrary(); }, [refreshLibrary]);
   const [dictionaryToDelete, setDictionaryToDelete] = useState<string | null>(null);
   const [editingDictionaryId, setEditingDictionaryId] = useState<string | null>(null);
   // A blank dictionary being authored but not yet saved (New Dictionary → editor, persisted only on Save).
   const [draftDictionary, setDraftDictionary] = useState<Dictionary | null>(null);
-  // Local character library (metadata only) shown on the Entities tab.
-  const [entities, setEntities] = useState<EntityMetadata[]>([]);
-  const [isLoadingEntities, setIsLoadingEntities] = useState(true);
   const [entityToDelete, setEntityToDelete] = useState<string | null>(null);
   // Local VRM library (metadata only) shown on the Models tab.
   const [models, setModels] = useState<ModelMetadata[]>([]);
@@ -970,37 +964,6 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
     checkAuth();
   }, [attested, adoptedSessionNonce]);
 
-  // Reload the world grid from storage. Reused on mount and after the World Editor modal closes so the
-  // grid reflects renames/edits/deletes without remounting MainMenu (mirrors refreshDictionaries/Entities).
-  const refreshWorlds = useCallback(async (): Promise<WorldRecord[]> => {
-    try {
-      await WorldStorageService.initialize();
-      const worldMetadata = await WorldStorageService.getWorldMetadata();
-      const mapped = worldMetadata.map(world => ({
-        ...world,
-        isLoading: false,
-        defaultName: DEFAULT_WORLDS.find(dw => dw.id === world.id)?.defaultName || world.name
-      }));
-      if (isMountedRef.current) setWorlds(mapped);
-      // Returned as well as set: a caller that has to re-derive something from the fresh list can't read it
-      // back out of state in the same tick.
-      return mapped;
-    } catch (error) {
-      console.error('Error loading worlds:', error);
-      return [];
-    } finally {
-      if (isMountedRef.current) setIsLoadingWorlds(false);
-    }
-  }, []);
-
-  // A world stored behind the menu, such as a download that finishes after Community Creations closes, joins
-  // the grid. Saves of worlds the grid already holds are edits, which their own surfaces resync.
-  const worldIdsRef = useRef(new Set<string>());
-  worldIdsRef.current = new Set(worlds.map((world) => world.id as string));
-  useEffect(() => onWorldSavedHere((worldId) => {
-    if (!worldIdsRef.current.has(worldId)) void refreshWorlds();
-  }), [refreshWorlds]);
-
   /**
    * Bring the open world's card up to date with the edits just made to it.
    *
@@ -1027,71 +990,6 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
     // handler that calls `onClose`, so a reader captured earlier would put the abandoned edits on the card.
     setSelectedWorld({ ...record, data: readWorldData() });
   }, [readWorldData]);
-
-  // Seed missing default worlds and auto-update unedited ones to the newest bundled version. Runs every
-  // launch (cheap when nothing changed); only a first-run seed toasts success/failure, while an in-place
-  // update of an unedited default is announced so a shifted in-progress save isn't a surprise.
-  useEffect(() => {
-    const initializeWorlds = async () => {
-      try {
-        await WorldStorageService.initialize();
-        // Ids alone: this read only ever answered "is the library empty", and asking for the metadata
-        // deserialized every stored world to count them. It also arrives early enough to draw the grid.
-        const existingIds = await WorldStorageService.getWorldIds();
-        if (!isMountedRef.current) return;
-        setSkeletonWorlds(existingIds.map((id) => ({ id, isLoading: true })));
-        const firstRun = existingIds.length === 0;
-        const libraryHasEntity = await EntityStorageService.hasEntities();
-        const { failed, errors, updated } = await WorldStorageService.loadDefaultWorlds(DEFAULT_WORLDS, bundledWorlds, { libraryHasEntity });
-        if (!isMountedRef.current) return;
-        if (firstRun) {
-          if (failed.length === 0) toast.success("Loaded default worlds");
-          else toastError(new AggregateError(errors, "Default worlds failed to load"), {
-            headline: failed.length < DEFAULT_WORLDS.length
-              ? `Some default worlds failed to load: ${failed.join(", ")}`
-              : "Failed to load default worlds",
-          });
-        }
-        if (updated.length > 0) {
-          toast.info(`Updated ${updated.length} default world${updated.length > 1 ? "s" : ""}: ${updated.join(", ")}`);
-        }
-      } catch (error) {
-        console.error('Error seeding default worlds:', error);
-      }
-      await refreshWorlds();
-      if (isMountedRef.current) onLibraryReadyRef.current?.();
-    };
-
-    initializeWorlds();
-  }, [refreshWorlds]);
-
-  // The first entity stored in the library seeds the worlds that wait for one.
-  useEffect(() => EntityStorageService.subscribe(() => {
-    void (async () => {
-      const deleted = readDeletedDefaultWorlds();
-      const stored = new Set(await WorldStorageService.getWorldIds());
-      const waiting = DEFAULT_WORLDS.filter((w) => w.needsLibraryEntity && !stored.has(w.id) && !deleted.has(w.id));
-      if (waiting.length === 0 || !(await EntityStorageService.hasEntities())) return;
-      await WorldStorageService.loadDefaultWorlds(waiting, bundledWorlds);
-      if (isMountedRef.current) await refreshWorlds();
-    })().catch((error: unknown) => console.error('Error seeding default worlds:', error));
-  }), [refreshWorlds]);
-
-  // Load the local dictionary library metadata (no defaults to seed). Reused on mount and after the editor
-  // modal closes so the grid reflects renames/edits.
-  const refreshDictionaries = useCallback(async () => {
-    try {
-      await DictionaryStorageService.initialize();
-      const metadata = await DictionaryStorageService.getDictionaryMetadata();
-      setDictionaries(metadata);
-    } catch (error) {
-      console.error('Error loading dictionaries:', error);
-    } finally {
-      setIsLoadingDictionaries(false);
-    }
-  }, []);
-
-  useEffect(() => { refreshDictionaries(); }, [refreshDictionaries]);
 
   // Load the local model library metadata, seeding the bundled model on the very first run. Seeding is a
   // no-op after that (a localStorage flag short-circuits it before the model is fetched).
@@ -1121,21 +1019,6 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
 
   const setModelThumbnailSource = useAvatarThumbnails(models, setModels, cardType === 'models');
 
-  // Load the local character library metadata. Reused on mount and after the editor modal closes.
-  const refreshEntities = useCallback(async () => {
-    try {
-      await EntityStorageService.initialize();
-      const metadata = await EntityStorageService.getEntityMetadata();
-      setEntities(metadata);
-    } catch (error) {
-      console.error('Error loading characters:', error);
-    } finally {
-      setIsLoadingEntities(false);
-    }
-  }, []);
-
-  useEffect(() => { refreshEntities(); }, [refreshEntities]);
-
   // A download writes to the browser's copy of the library, not this one, so the grids re-read on the way
   // out — the same handoff the World Editor modal has. Nothing here updates mid-browse, and nothing needs
   // to: the grids are behind a full-screen surface until this fires.
@@ -1143,10 +1026,8 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
     setShowCommunityBrowser(next);
     if (next) return;
     setCommunityTab(undefined);
-    void refreshWorlds();
-    void refreshEntities();
-    void refreshDictionaries();
-  }, [refreshWorlds, refreshEntities, refreshDictionaries]);
+    refreshLibrary();
+  }, [refreshLibrary]);
 
   // A launcher start offers to merge the AppData profile's data. The dev route shows a canned step instead.
   const reloadMergedLists = useCallback(() => {
