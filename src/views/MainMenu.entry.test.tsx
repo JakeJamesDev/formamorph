@@ -12,7 +12,7 @@ import { encodePlaceholderToken } from '@/lib/placeholders';
 import { readDefaultPersona, readWorldPersona, setDefaultPersona } from '@/lib/personaPick';
 
 vi.mock('react-toastify', () => ({
-  toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn() },
+  toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn(), dismiss: vi.fn() },
   ToastContainer: () => null,
 }));
 // WebGL rendering is outside the entry contract; Avatar's controls and handoff stay real.

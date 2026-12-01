@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { toast } from 'react-toastify';
 import { renderAppShell } from '@/test/appShell';
 import WorldStorageService, { type StoredWorldRecord } from '@/services/WorldStorageService';
 
@@ -68,6 +69,12 @@ describe('the library store', () => {
     const visibleOnly = (calls: unknown[][]) => calls.filter(([options]) => options === undefined).length;
     expect(visibleOnly(shell.storage.entities.getEntityMetadata.mock.calls)).toBe(1);
     expect(visibleOnly(shell.storage.dictionaries.getDictionaryMetadata.mock.calls)).toBe(1);
+
+    // The toast outlives a view change, so close it as its timer would; one seen later is a repeat.
+    act(() => toast.dismiss());
+    // jsdom runs no CSS animation, so the exit ends by hand.
+    document.querySelectorAll('.Toastify__toast').forEach((el) => fireEvent.animationEnd(el));
+    await waitFor(() => expect(screen.queryByText(/Updated \d+ default world/)).toBeNull());
 
     await playAndLeave(shell);
     await playAndLeave(shell);

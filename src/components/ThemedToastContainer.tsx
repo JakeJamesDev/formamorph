@@ -1,6 +1,7 @@
 import { useState, type ComponentProps, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { ToastContainer, type ToastClassName } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 import { useTheme } from "./theme-provider";
 import { ensureShieldedLayer } from "./ui/shielded-layer";
 import { ErrorDetailsHost } from "./ErrorDetailsDialog";
@@ -40,7 +41,8 @@ const withBorder = (caller?: ToastClassName): ToastClassName =>
 /**
  * A `ToastContainer` whose theme tracks the app's resolved light/dark theme (so toasts don't stay dark on a
  * light app) and whose panel and accents come from our design tokens. Forwards any other props. Also mounts
- * the Error Details dialog that a toast's View Details link opens, and the bug report it hands off to.
+ * the Error Details dialog that a toast's View Details link opens, the Feedback form and the image setup
+ * guide. The app mounts one, above every view.
  *
  * Toasts portal to the shielded layer, so they stay above and usable while a modal dialog is open. The
  * dialog hosts portal to `body`, beside the other dialogs.

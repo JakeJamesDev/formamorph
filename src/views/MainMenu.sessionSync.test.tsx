@@ -14,7 +14,7 @@ import { AGE_GATE_VERSION } from '@/lib/ageGate';
  */
 
 vi.mock('react-toastify', () => ({
-  toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn() },
+  toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn(), dismiss: vi.fn() },
   ToastContainer: () => null,
 }));
 

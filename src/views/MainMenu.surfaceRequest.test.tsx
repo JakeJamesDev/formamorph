@@ -11,7 +11,7 @@ import { acceptAgeGate } from '@/lib/ageGate';
 /** A request from the help window, answered by the main menu. */
 
 vi.mock('react-toastify', () => ({
-  toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn() },
+  toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn(), dismiss: vi.fn() },
   ToastContainer: () => null,
 }));
 vi.mock('./VRMViewer', async () => {

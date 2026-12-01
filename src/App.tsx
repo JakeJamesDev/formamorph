@@ -34,6 +34,7 @@ import { HostedAiStateSync } from './components/HostedAiStateSync';
 import { DailyInstallSender } from './components/DailyInstallSender';
 import { UsernameRenameGate } from './components/modals/UsernameRenameDialog';
 import { SignInHost } from './components/SignInHost';
+import { ThemedToastContainer } from './components/ThemedToastContainer';
 import { EXIT_TO_MENU_PROMPT } from './lib/leavePrompts';
 import { LocalEngineManager } from './components/LocalEngineManager';
 import { IntroSequence } from './components/IntroSequence';
@@ -316,6 +317,9 @@ function App() {
                           answers to. A view swap never remounts it. */}
                       {COMMUNITY_ENABLED && <SignInHost />}
                       {HOSTED_AI_AVAILABLE && <RoadSceneHost />}
+                      {/* The one toast container and its dialog hosts, for every view. Before the views, so it
+                          is listening when their mount effects toast. */}
+                      <ThemedToastContainer />
                       {/* Above the view switch: the libraries load and seed once per launch, whatever view shows. */}
                       <LibraryStoreProvider>
                         <AppViews />

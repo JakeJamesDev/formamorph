@@ -232,8 +232,12 @@ export function AiSetupGate({ open, reason, mode, blocker, reachable, recheck, o
   const workingName = picked?.name ?? 'your model';
   const readyName = picked?.name ?? engine.modelId ?? 'Your model';
 
+  // Only this gate updates the bar, and "Open Settings" opens its view's Settings, so both leave with it.
+  useEffect(() => () => { toast.dismiss(PROGRESS_TOAST); toast.dismiss(READY_TOAST); }, []);
+
   // Progress toast for a gate dismissed mid-flight. The app has one notification region, so the handoff
   // goes there rather than into a corner of its own.
+
   useEffect(() => {
     if (!handedOff || phase === 'ready') return; // the completion toast below owns the finished handoff
     if (phase === 'choose') {

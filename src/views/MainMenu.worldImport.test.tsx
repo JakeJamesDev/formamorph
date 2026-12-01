@@ -10,7 +10,7 @@ import WorldStorageService from '@/services/WorldStorageService';
 import { READABLE_FORMATS } from '@/lib/contentFormat';
 
 vi.mock('react-toastify', () => ({
-  toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn(), warning: vi.fn() },
+  toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn(), dismiss: vi.fn(), warning: vi.fn() },
   ToastContainer: () => null,
 }));
 vi.mock('./VRMViewer', async () => {

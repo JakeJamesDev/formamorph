@@ -28,8 +28,6 @@ import { toastError } from '@/lib/linkToast';
 import { needsVersionText, offerContentUpdate, offerNewerContentUpdate } from '@/lib/needsVersion';
 import { NeedsVersion } from '@/components/NeedsVersion';
 import { withImportedWorldTools } from '@/lib/tools/worldTools';
-import { ThemedToastContainer } from '@/components/ThemedToastContainer';
-import 'react-toastify/dist/ReactToastify.css';
 import { Button } from "@/components/ui/button";
 import { PersonaIcon } from '@/lib/elementIcons';
 import { Hint, Meta } from "@/components/ui/typography";
@@ -1841,7 +1839,6 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
       {downscaleDialog}
       {updateDialog}
       {worldExportDialog}
-      <ThemedToastContainer />
 
       {/* Running-event banner. In-flow and shrink-0 like the mobile nav and footer, so it compresses the
           scroll frame rather than covering anything; the root's top padding already clears the fixed bar. */}

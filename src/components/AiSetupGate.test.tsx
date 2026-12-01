@@ -394,6 +394,23 @@ describe('AiSetupGate — the local setup walk', () => {
     expect(onOpenSettings).toHaveBeenCalled();
   });
 
+  // Both toasts belong to this gate: only it updates the bar, and "Open Settings" opens its view's Settings.
+  it('takes its handoff toasts down when its view unmounts', async () => {
+    const view = mountGate();
+    await userEvent.click(within(row(PICK)).getByRole('button', { name: 'Download' }));
+    await act(async () => {
+      rig.emitProgress?.({ fileName: PICK.fileName, received: 1, total: 14_330_000_000, done: false });
+    });
+    await userEvent.click(closeButton());
+    await act(async () => { view.set({ open: false }); });
+    vi.mocked(toast.dismiss).mockClear();
+
+    view.unmount();
+
+    expect(toast.dismiss).toHaveBeenCalledWith('ai-setup-progress');
+    expect(toast.dismiss).toHaveBeenCalledWith('ai-setup-ready');
+  });
+
   it('treats a paused download as a choice and returns to the list', async () => {
     mountGate();
     await userEvent.click(within(row(PICK)).getByRole('button', { name: 'Download' }));

@@ -69,6 +69,16 @@ describe('UnreadableWorldsDialog', () => {
     expect(mocks.linkToast).toHaveBeenCalledTimes(1);
   });
 
+  it('takes its notice down when the menu unmounts, so no Review link outlives it', () => {
+    const view = mount();
+    act(() => { syncUnreadableWorlds(['lost']); });
+    mocks.dismiss.mockClear();
+
+    view.unmount();
+
+    expect(mocks.dismiss).toHaveBeenCalledWith('world-library-unreadable');
+  });
+
   it('raises a notice for a world reported before the menu mounted', () => {
     syncUnreadableWorlds(['lost']);
 

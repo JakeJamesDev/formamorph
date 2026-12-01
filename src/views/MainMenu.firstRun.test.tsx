@@ -11,7 +11,7 @@ import { useGameData } from '@/contexts/GameDataContext';
 import { toast } from 'react-toastify';
 
 vi.mock('react-toastify', () => ({
-  toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn() },
+  toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn(), dismiss: vi.fn() },
   ToastContainer: () => null,
 }));
 vi.mock('./VRMViewer', async () => {

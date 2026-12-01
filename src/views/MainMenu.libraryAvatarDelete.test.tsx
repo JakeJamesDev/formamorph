@@ -8,7 +8,7 @@ import type { Entity, ModelMetadata } from '@/types';
 /** Deleting an Avatar from the library names the library entities and saves that use it, and clears their picks. */
 
 vi.mock('react-toastify', () => ({
-  toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn() },
+  toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn(), dismiss: vi.fn() },
   ToastContainer: () => null,
 }));
 vi.mock('./VRMViewer', async () => {

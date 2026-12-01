@@ -7,7 +7,7 @@ import { readUserDefaultAvatar, setUserDefaultAvatar } from '@/lib/defaultAvatar
 import type { ModelMetadata } from '@/types';
 
 vi.mock('react-toastify', () => ({
-  toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn() },
+  toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn(), dismiss: vi.fn() },
   ToastContainer: () => null,
 }));
 vi.mock('./VRMViewer', async () => {

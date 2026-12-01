@@ -103,8 +103,6 @@ import { useTurnMentionReadings } from "@/lib/coref/useTurnMentionReadings";
 import { createStreamingQuoteReader, type LiveQuotes, type ReadQuotes } from "@/lib/coref/streamingQuotes";
 import { MentionReadingDevDialog } from "@/components/dev/MentionReadingDevDialog";
 import { useScriptPromptListener } from "@/lib/useScriptPromptListener";
-import { ThemedToastContainer } from "@/components/ThemedToastContainer";
-import "react-toastify/dist/ReactToastify.css";
 import type { TTSModalHandle, TTSProgress } from "../components/game/TTSModal";
 // Loaded on first TTS open: the Kokoro client and its phoneme step stay out of the startup chunk.
 const TTSModal = lazy(() => import("../components/game/TTSModal"));
@@ -129,8 +127,7 @@ import { StrangerModal } from "../components/modals/StrangerModal";
 import { LocationModal } from "../components/modals/LocationModal";
 import { SettingsModal } from "../components/modals/SettingsModal";
 import { asSettingsTab, type SettingsTabId } from "../components/modals/settingsTabs";
-import { FeedbackDialog } from "@/components/menu/FeedbackDialog";
-import { toastFeedbackNotify } from "@/lib/feedbackToast";
+import { openFeedback } from "@/lib/feedbackOpener";
 import { COMMUNITY_ENABLED } from "@/lib/featureFlags";
 import AuthService from "@/services/AuthService";
 import { registerDevHook, useDevRoute } from "../lib/devRouter";
@@ -1521,16 +1518,15 @@ const GameViewer = ({
   const [ambientSound, setAmbientSound] = useState<SoundValue>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   // Filing needs an account, so the in-game entry point is only offered to someone signed in.
-  const [showBugReport, setShowBugReport] = useState(false);
   const canReportBug = COMMUNITY_ENABLED && Boolean(AuthService.token);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
 
-  // Lend that composer to the account-deletion flow, which stands above this screen and tells a
+  // Lend the Feedback form to the account-deletion flow, which stands above this screen and tells a
   // suspended account to ask the team here. The Privacy Policy prompt can raise the flow mid-game, so
   // without this the step names Feedback on a screen with no way to reach it.
   const { setFeedbackOpener } = useAccountDeletion();
   useEffect(() => {
-    setFeedbackOpener(() => setShowBugReport(true));
+    setFeedbackOpener(() => openFeedback('bug', null));
 
     return () => setFeedbackOpener(null);
   }, [setFeedbackOpener]);
@@ -7384,7 +7380,7 @@ const GameViewer = ({
     <MenuModal
       directActions={directActions}
       onSettingsClick={() => setIsSettingsOpen(true)}
-      onReportBug={canReportBug ? () => setShowBugReport(true) : undefined}
+      onReportBug={canReportBug ? () => openFeedback('bug', null) : undefined}
       onSave={handleMenuSave}
       onLoad={handleMenuLoad}
       worldOverview={worldOverview}
@@ -7429,7 +7425,6 @@ const GameViewer = ({
       )}
       {/* Above the location art, behind the panels and buttons. Windows desktop only. */}
       <div aria-hidden data-window-corner-gradient="" className="window-corner-gradient -z-[5] hidden [[data-window-overlay]_&]:block" />
-      <ThemedToastContainer />
 
       {!uiHidden && (isMobile ? (
         <Tabs value={mobilePanel} onValueChange={(next) => setMobilePanel(next as MobilePanel)} className="flex-grow min-h-0 flex flex-col">
@@ -8212,8 +8207,6 @@ const GameViewer = ({
           </Suspense>
         </LoadFailureBoundary>
       )}
-
-      <FeedbackDialog open={showBugReport} onOpenChange={setShowBugReport} notify={toastFeedbackNotify} />
 
       <SettingsModal
         isOpen={isSettingsOpen}

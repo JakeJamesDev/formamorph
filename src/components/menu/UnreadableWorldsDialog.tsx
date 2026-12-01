@@ -83,6 +83,9 @@ export function UnreadableWorldsDialog({ onChanged, onOpenListing }: {
   const mounted = useMountedRef();
   const devRoute = useDevRoute();
 
+  // The notice's Review link opens this dialog, so the notice leaves with it.
+  useEffect(() => () => toast.dismiss(NOTICE_TOAST), []);
+
   useEffect(() => {
     if (worlds.length === 0) {
       if (hasAnnouncedWorlds()) toast.dismiss(NOTICE_TOAST);
