@@ -610,7 +610,7 @@ A location's gate: Requirement Rows that keep it in the world while any row hold
 _Avoid_: closed, hidden, locked (that is the Lock gate)
 
 **Enabled** (stat):
-A stat's gate: Requirement Rows that keep it live while any row holds; with no rows it is always on. A Condition with no owner reads the stat's holder: the player for a world stat, the entity for an entity's own or linked stat, and the entity that holds a Blueprint for its stats. Off, the stat is hidden from the player and the AI and its regen and scripts pause, as an off stat is. Read per holder in the same one pass as the entity gates, against committed state; a stat Condition reads another stat by its value whatever that stat's own gate says. A stat Link may carry its own rows, which replace the Blueprint stat's for that entity. Stat availability has no other home: the old On by Default flag and trait and Option toggles migrate on load into these rows.
+A stat's gate: Requirement Rows that keep it live while any row holds; with no rows it is always on. A Condition with no owner reads the stat's holder: the player for a world stat, the entity for an entity's own or linked stat, and the entity that holds a Blueprint for its stats. Off, the stat is hidden from the player and the AI and its regen and scripts pause, as an off stat is. Read per holder in the same one pass as the entity gates, against committed state; a stat Condition reads another stat by its value whatever that stat's own gate says. A stat Link may carry its own rows, which replace the Blueprint stat's for that entity. Stat availability has no other home.
 _Avoid_: available, active, Stat Availability, stat toggle, On by Default
 
 **Locked** (location):

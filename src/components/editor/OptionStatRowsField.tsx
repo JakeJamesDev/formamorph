@@ -4,6 +4,7 @@ import { BreadcrumbPicker, type BreadcrumbPickerNode, type BreadcrumbPickerRow }
 import { MUTED_SENTENCE_TOKEN_CLASS } from '@/components/ui/sentence-token';
 import { Meta } from '@/components/ui/typography';
 import { labelPlaceholders } from '@/lib/placementLetters';
+import { cn } from '@/lib/utils';
 import { globalStatsOf, resolvedEntityStats } from '@/lib/statLinks';
 import type { FacetSet } from '@/managers/ItemEffectsFields';
 import { ModifierSentence, type StatTokenOverride } from '@/managers/ModifierSentence';
@@ -140,7 +141,7 @@ export function OptionStatRowsField({ when, name, rows, onChange, valueId, world
           onRemove={() => setChanges(changes.filter((_, i) => i !== index))}
         />
       ))}
-      <button type="button" className={MUTED_SENTENCE_TOKEN_CLASS} onClick={() => setChanges([...changes, { statId: '', value: 0, type: 'starting' }])}>
+      <button type="button" className={cn(MUTED_SENTENCE_TOKEN_CLASS, 'text-label')} onClick={() => setChanges([...changes, { statId: '', value: 0, type: 'starting' }])}>
         Add a modifier…
       </button>
     </section>

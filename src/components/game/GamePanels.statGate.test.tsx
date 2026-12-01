@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { renderRightPanel, statFixture, type Gameplay } from '@/test/gamePanels';
-import type { Daypart, EntityStatValues, Stat, TraitRequirementRow } from '@/types';
+import type { Daypart, EntityStatValues, TraitRequirementRow } from '@/types';
 
 vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
@@ -28,7 +28,7 @@ describe('RightPanel — stat Enabled gates', () => {
   it('hides an entity stat while the entity lacks the trait its gate reads, and shows it once the entity holds it', () => {
     const trust = statFixture('Trust', 40, { enabledWhen: isGrim });
     const bram = {
-      id: 'bram', name: 'Bram', image: PICTURE, locations: ['yard'], traits: [grim], stats: [trust as unknown as Stat],
+      id: 'bram', name: 'Bram', image: PICTURE, locations: ['yard'], traits: [grim], stats: [trust],
     };
     const values: EntityStatValues = { bram: [trust, statFixture('Stock', 3)] };
     const scene = [{ name: 'Bram', revealed: true }];

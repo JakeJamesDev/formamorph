@@ -235,11 +235,10 @@ function sameOffStats(a: StatGatesOff, b: StatGatesOff): boolean {
 
 /** Whether the two verdicts switch off, lock and strand the same ids and pick the same Routines. */
 export function sameVerdicts(a: GateVerdicts, b: GateVerdicts): boolean {
-  const same = sameIds;
   const sameRoutines = a.routineIds.size === b.routineIds.size
     && [...a.routineIds].every(([id, routine]) => b.routineIds.has(id) && b.routineIds.get(id) === routine);
-  return same(a.offEntityIds, b.offEntityIds) && same(a.offLocationIds, b.offLocationIds)
-    && same(a.lockedLocationIds, b.lockedLocationIds) && same(a.strandedEntityIds, b.strandedEntityIds)
+  return sameIds(a.offEntityIds, b.offEntityIds) && sameIds(a.offLocationIds, b.offLocationIds)
+    && sameIds(a.lockedLocationIds, b.lockedLocationIds) && sameIds(a.strandedEntityIds, b.strandedEntityIds)
     && sameLockRoots(a.lockRoots, b.lockRoots) && sameRoutines && sameOffStats(a.offStats, b.offStats);
 }
 
