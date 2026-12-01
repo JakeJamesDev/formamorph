@@ -1,8 +1,10 @@
 # 11: Entry Flow Renders on Editor Keystrokes
 
-Status: needs-triage
+Status: ready-for-agent
 Source: close review 2026-12-01: the world-entry flow re-renders on every World Editor keystroke.
 Blocked by: none
+Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
+Reasoning effort: medium
 
 ## What to build
 
