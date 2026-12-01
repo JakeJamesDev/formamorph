@@ -21,6 +21,7 @@
     "test:ledger": "node scripts/testLedger.mjs",
     "coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "test:e2e:smoke": "playwright test --project=desktop e2e/first-time-flow.spec.ts e2e/enter-world.spec.ts e2e/rolling-autosave.spec.ts e2e/save-button-states.spec.ts e2e/two-tab-guard.spec.ts e2e/open-chat.spec.ts e2e/world-delete.spec.ts e2e/session-sync.spec.ts",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:install": "playwright install chromium",
     "profile:open-speed": "node testing/open-speed/run.mjs",
