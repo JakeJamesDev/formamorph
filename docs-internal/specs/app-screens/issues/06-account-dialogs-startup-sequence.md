@@ -18,7 +18,8 @@ Profile and its account dialogs, the Feedback hub and What's New move into the d
 - [ ] On a fresh launch the startup steps show one at a time in today's order. App-shell test.
 - [ ] The event poster and the CUDA notice wait for any open dialog, as today.
 - [ ] The footer's version buttons open What's New.
-- [ ] A listing link inside Profile or the Feedback hub opens Community Creations, as today.
+- [ ] A listing link inside Profile or the Feedback hub opens Community Creations, as today; the menu's bridge from ticket 07 ("close for a listing" and "open Feedback") goes (T07-3, T07-4).
+- [ ] The feedback opener lent to App-level dialogs stays lent during a game and opens the Feedback hub over it (T07-4). App-shell test.
 - [ ] Changelog fragment written for account dialogs over a game.
 - [ ] Help docs that say a game must be left to open Profile or the Feedback hub are updated.
 
