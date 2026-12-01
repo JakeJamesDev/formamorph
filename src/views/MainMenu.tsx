@@ -2208,7 +2208,7 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
         {/* Mobile folds them into a hamburger at the left; wider windows use the right-side menu. */}
         <div className={topBarFold.center === 'menu' ? 'flex md:hidden' : 'hidden'}>
           <Popover>
-            <PopoverTrigger asChild>
+            <PopoverTrigger asChild pressOpen>
               <GradientButton tone="purple" aria-label="Menu">
                 <Menu className="h-5 w-5" />
               </GradientButton>
@@ -2260,7 +2260,7 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
           <div className={windowFullScreen ? 'block shrink-0' : topBarFold.center === 'menu' ? 'hidden md:block shrink-0' : 'hidden'}>
             <Popover open={moreOpen} onOpenChange={setMoreOpen}>
               <Tip tip="More Actions">
-                <PopoverTrigger asChild>
+                <PopoverTrigger asChild pressOpen>
                   <button className={TOP_BAR_ROUND_BUTTON}>
                     <MoreHorizontal className="h-5 w-5" />
                   </button>
@@ -2762,7 +2762,7 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
         <div className="flex-1 flex items-center justify-end gap-3">
           {isMobile ? (
             <Popover>
-              <PopoverTrigger asChild>
+              <PopoverTrigger asChild pressOpen>
                 <button
                   className="p-3 bg-secondary text-secondary-foreground rounded-full shadow-lg hover:bg-secondary/80 transition-colors"
                   aria-label="More"

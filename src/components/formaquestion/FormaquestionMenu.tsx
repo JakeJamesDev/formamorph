@@ -12,7 +12,7 @@ import {
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
 import { Tip } from '@/components/ui/tooltip';
-import { openBubbleMenu } from '@/lib/bubbleMenuOpen';
+import { bubbleMenuButtonProps } from '@/lib/bubbleMenuOpen';
 import { isChatStyle, type ChatStyle } from '@/lib/formaquestion/helpSettings';
 import { isMascotPlacement, type MascotPlacement } from '@/lib/formaquestion/windowBox';
 import { cn } from '@/lib/utils';
@@ -66,10 +66,7 @@ export function FormaquestionMenu({ onOpenGuide, onOpenWiki, onOpenAiContext, on
             aria-label="More Actions"
             aria-haspopup="menu"
             className={cn(large ? 'h-12 w-12' : 'h-8 w-8', round && 'rounded-full border-transparent')}
-            onClick={(event) => {
-              const bounds = event.currentTarget.getBoundingClientRect();
-              openBubbleMenu(event.currentTarget, bounds.left + MENU_WIDTH <= window.innerWidth ? 'left' : 'right');
-            }}
+            {...bubbleMenuButtonProps((el) => (el.getBoundingClientRect().left + MENU_WIDTH <= window.innerWidth ? 'left' : 'right'))}
           >
             <MoreVertical className="h-4 w-4" aria-hidden />
           </Button>

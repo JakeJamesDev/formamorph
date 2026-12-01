@@ -26,7 +26,7 @@ function InsertMenu({ items, label, Icon, onPick }: {
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+      <PopoverTrigger asChild pressOpen>
         <InsertMenuButton label={label} Icon={Icon} />
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-1" onOpenAutoFocus={(event) => event.preventDefault()}>

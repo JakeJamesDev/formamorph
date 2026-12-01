@@ -917,7 +917,7 @@ export const MiddlePanel = ({
       {narrationBadge}
       <Popover open={toolMenuOpen} onOpenChange={setToolMenuOpen}>
         <Tip tip="More narration options">
-          <PopoverTrigger asChild>
+          <PopoverTrigger asChild pressOpen>
             <Button
               variant="ghost"
               size="icon"

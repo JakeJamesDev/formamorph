@@ -879,7 +879,7 @@ Remove the comment when the file holds no native scroller.
 **When a button acts:**
 
 - 🖱️ **On release, by default.** A command runs when you press and release on the same button. Dragging off before the release cancels it. This is the Windows `ClickMode` default.
-- 📂 **Menus on press.** A button that opens a menu opens it on the mouse press, so press, drag to an item and release picks it. Touch and the keyboard open it on click. Radix Select already works this way.
+- 📂 **Menus on press.** A button that opens a menu or pick list opens it on the mouse press, so press, drag to an item and release picks it. A second press closes it. Touch and the keyboard open it on click. A popover that holds a form or panel still opens on click.
 - ⏩ **Other press exceptions.** Repeat buttons, drag handles and canvases may act on press. Tabs and toggles may too.
 
 Pressed stacks on hover, so a filled button changes one more step when pressed. It also stacks on a gradient or image fill, such as the Main Menu's colored buttons. The 10% layer is the Material 3 pressed value.
@@ -888,6 +888,9 @@ Pressed stacks on hover, so a filled button changes one more step when pressed. 
 | --- | --- |
 | The states | `buttonVariants` in [`button.tsx`](../src/components/ui/button.tsx). A variant sets `--state-layer` to its text color |
 | The `pressed` and `popup-open` variants | [`tailwind.config.js`](../tailwind.config.js) |
+| A popover pick list that opens on press | `pressOpen` on `PopoverTrigger` in [`popover.tsx`](../src/components/ui/popover.tsx); the release pick is in [`pressOpen.ts`](../src/lib/pressOpen.ts) |
+| A button that opens a bubble menu on press | `bubbleMenuButtonProps` in [`bubbleMenuOpen.ts`](../src/lib/bubbleMenuOpen.ts) |
+| A select | `Select` already opens on press |
 | The delete chip | `DESTRUCTIVE_ROW_ACTION_HOVER` in [`EditorRow.tsx`](../src/components/EditorRow.tsx) |
 
 ## Standard: Dialog Title Line

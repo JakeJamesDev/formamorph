@@ -453,7 +453,7 @@ export function BreadcrumbPicker<V>({
 
   return (
     <Popover open={open} onOpenChange={changeOpen} modal>
-      <PopoverTrigger asChild>
+      <PopoverTrigger asChild pressOpen>
         {trigger ?? (
           <button
             type="button"

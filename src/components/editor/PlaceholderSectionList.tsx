@@ -118,7 +118,7 @@ export function PlaceholderSectionList({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+      <PopoverTrigger asChild pressOpen>
         {trigger ? trigger(content) : (
           // A plain button, not `role="combobox"`: a combobox takes its accessible name from a label rather
           // than from its contents, and what this trigger is named is exactly what it reads.

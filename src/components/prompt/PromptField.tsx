@@ -221,7 +221,7 @@ function SplitButton({ items, label, disabled, apply }: {
         {/* Two triggers on one button: the tip wraps the popover's trigger, which passes both sets of
             props down through its own `asChild`. */}
         <Tip tip={label}>
-          <PopoverTrigger asChild>
+          <PopoverTrigger asChild pressOpen>
             <button
               type="button" disabled={disabled}
               onMouseDown={(event) => event.preventDefault()}

@@ -132,7 +132,7 @@ export const MenuModal = ({ directActions = false, onSettingsClick, onReportBug,
       )}
       <Popover open={menuOpen} onOpenChange={setMenuOpen}>
         <Tip tip="More Actions">
-          <PopoverTrigger asChild>
+          <PopoverTrigger asChild pressOpen>
             <Button className={ROUND_BUTTON}>
               <MoreHorizontal className="h-5 w-5" />
             </Button>

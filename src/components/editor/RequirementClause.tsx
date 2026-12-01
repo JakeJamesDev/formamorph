@@ -204,7 +204,7 @@ export function RequirementClause({ requirement: req, edit, ctx, first }: {
     // "Has equipped" is offered only for an item that fits a slot; the form in use always stays listed.
     const slotted = (ctx.options.items ?? []).some((o) => o.requirement.kind === 'item' && o.requirement.id === item.id && o.requirement.status === 'equipped');
     return (
-      <SentenceToken modal label={`Verb: ${part.text}`} editor={(close) => (
+      <SentenceToken modal pickList label={`Verb: ${part.text}`} editor={(close) => (
         <div className="space-y-1">
           {ITEM_FORMS.map((form) => {
             const next = inForm(item, form);

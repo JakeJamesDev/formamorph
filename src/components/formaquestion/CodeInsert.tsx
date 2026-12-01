@@ -32,7 +32,7 @@ export function CodeInsert({ block }: { block: SnippetBlock }) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <Tip tip="Insert">
-        <PopoverTrigger asChild>
+        <PopoverTrigger asChild pressOpen>
           <Button variant="ghost" size="icon" className="h-6 w-6">
             <TextCursorInput aria-hidden className="h-3.5 w-3.5" />
           </Button>

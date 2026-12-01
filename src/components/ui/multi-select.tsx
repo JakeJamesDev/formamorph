@@ -826,7 +826,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
 									.join(", ")}`}
 					</div>
 
-					<PopoverTrigger asChild>
+					<PopoverTrigger asChild pressOpen>
 						<Button
 							ref={buttonRef}
 							{...props}
@@ -880,6 +880,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
 												<div
 													role="button"
 													tabIndex={0}
+													onPointerDown={(event) => event.stopPropagation()}
 													onClick={(event) => {
 														event.stopPropagation();
 														handleClear();
@@ -960,6 +961,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
 														<div
 															role="button"
 															tabIndex={0}
+															onPointerDown={(event) => event.stopPropagation()}
 															onClick={(event) => {
 																event.stopPropagation();
 																toggleOption(value);
@@ -1013,6 +1015,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
 														"ml-2 h-4 w-4 cursor-pointer",
 														responsiveSettings.compactMode && "ml-1 h-3 w-3"
 													)}
+													onPointerDown={(event) => event.stopPropagation()}
 													onClick={(event) => {
 														event.stopPropagation();
 														clearExtraOptions();
@@ -1025,6 +1028,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
 										<div
 											role="button"
 											tabIndex={0}
+											onPointerDown={(event) => event.stopPropagation()}
 											onClick={(event) => {
 												event.stopPropagation();
 												handleClear();

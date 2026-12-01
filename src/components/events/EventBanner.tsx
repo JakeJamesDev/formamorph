@@ -162,7 +162,7 @@ export function EventBannerCount({ banners, onOpenEvent, className }: SurfacePro
   return (
     <Popover>
       <Tip tip="Events">
-        <PopoverTrigger asChild>
+        <PopoverTrigger asChild pressOpen>
           <button
             type="button"
             aria-label={`Events, ${count}`}

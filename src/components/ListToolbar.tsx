@@ -60,7 +60,7 @@ export function ListSearchToolbar({ search, add, placeholder, className, childre
     <ListToolbar className={className} target={target}>
       {'menu' in add ? (
         <Popover open={menuOpen} onOpenChange={setMenuOpen}>
-          <PopoverTrigger asChild>
+          <PopoverTrigger asChild pressOpen>
             <ListAddButton label={add.label} data-tour-anchor="list-add" />
           </PopoverTrigger>
           {/* Inline, so a host modal's scroll lock lets the wheel reach a drill-in's list. */}

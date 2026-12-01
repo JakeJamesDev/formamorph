@@ -81,7 +81,7 @@ export function SplitButton({
       {faceDescription && <span id={descriptionId} className="sr-only">{faceDescription}</span>}
       <Popover open={open} onOpenChange={setOpen}>
         <Tip tip={menuLabel}>
-          <PopoverTrigger asChild>
+          <PopoverTrigger asChild pressOpen>
             <Button
               variant={variant} size={size === 'icon' ? 'default' : size}
               className={cn('rounded-l-none px-2', variant === 'default' ? 'border-l-primary-foreground/25' : 'border-l-0')}

@@ -95,7 +95,7 @@ export function AddModifierMenu<W extends string>({ whens, kinds = MODIFIER_KIND
 
   return (
     <Popover open={open} onOpenChange={setMenuOpen}>
-      <PopoverTrigger asChild>
+      <PopoverTrigger asChild pressOpen>
         <button type="button" className={cn(MUTED_SENTENCE_TOKEN_CLASS, 'text-label')}>Add a modifier…</button>
       </PopoverTrigger>
       <PopoverContent align="start" collisionPadding={16} className="w-72 p-1">{content}</PopoverContent>

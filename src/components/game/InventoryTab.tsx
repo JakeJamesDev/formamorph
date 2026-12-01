@@ -139,7 +139,7 @@ function GiveButton({ instance, name, present, disabled, onGive }: {
   const { open, onOpenChange, close, text, setText } = useCountPopover(disabled);
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      <PopoverTrigger asChild>
+      <PopoverTrigger asChild pressOpen={instance.quantity === 1}>
         <ItemRowButton label={`Give ${name}`} icon={Gift} disabled={disabled} />
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64 space-y-2 p-3">
@@ -192,7 +192,7 @@ function EquipButton({ instance, item, name, slots, disabled, resolveText, onOps
   }
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+      <PopoverTrigger asChild pressOpen>
         <ItemRowButton label={label} icon={Shirt} disabled={disabled} />
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64 space-y-2 p-3">

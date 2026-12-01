@@ -306,7 +306,8 @@ describe('the site entry stays out of the game bundle', () => {
     // 102: `tierNames`, read by the Supporter badge on the profile cards.
     // 103: `FeedbackPreview`, the comment boxes' Preview.
     // 105: the staff Copy button's thread text and the clipboard helper.
-    expect(reachableFrom([FEEDBACK_PAGE]).size).toBeLessThanOrEqual(105);
+    // 106: `pressOpen`, the popovers' open-on-press and pick-on-release.
+    expect(reachableFrom([FEEDBACK_PAGE]).size).toBeLessThanOrEqual(106);
   });
 
   it('scans every shared component the lazy feedback route reaches', () => {

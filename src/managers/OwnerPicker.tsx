@@ -160,7 +160,7 @@ function LinkToButton({ held, link }: {
   };
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+      <PopoverTrigger asChild pressOpen>
         <Button type="button" variant="outline" size="sm" className="shrink-0 gap-1">
           <Link2 className="h-3.5 w-3.5" aria-hidden />Link To…
         </Button>

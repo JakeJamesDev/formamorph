@@ -174,7 +174,7 @@ function SourcesPopover({ guide, label, sources, lean, onOpen }: { guide: Guide;
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+      <PopoverTrigger asChild pressOpen>
         {/* As the Thinking toggle beside it; the chevron turns toward the popover above while it is open. */}
         <button type="button" className={cn('flex w-fit items-center gap-1 rounded text-meta text-muted-foreground', FOCUS_RING)}>
           <ChevronRight aria-hidden className={cn('h-3 w-3 shrink-0 transition-transform motion-reduce:transition-none', open && '-rotate-90')} />

@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
 import { Meta } from '@/components/ui/typography';
 import type { BubbleAction } from '@/lib/bubbleActions';
-import { openBubbleMenu } from '@/lib/bubbleMenuOpen';
+import { bubbleMenuButtonProps } from '@/lib/bubbleMenuOpen';
 import { BubbleActionButton } from './BubbleMenu';
 
 /**
@@ -24,7 +24,7 @@ export function BubbleActionRow({ turnNumber, actions }: { turnNumber: number; a
             aria-label="More"
             aria-haspopup="menu"
             className="h-8 w-8"
-            onClick={(event) => openBubbleMenu(event.currentTarget)}
+            {...bubbleMenuButtonProps()}
           >
             <MoreHorizontal className="h-4 w-4" aria-hidden />
           </Button>

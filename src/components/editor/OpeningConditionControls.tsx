@@ -96,7 +96,7 @@ export function OpeningConditionControls({ requirement, groups, accepts, onChang
 
   return (
     <Popover open={open} onOpenChange={close} modal>
-      <PopoverTrigger asChild><OpeningTrigger text={openingNames(requirement, openingLabelMap(groups))} /></PopoverTrigger>
+      <PopoverTrigger asChild pressOpen><OpeningTrigger text={openingNames(requirement, openingLabelMap(groups))} /></PopoverTrigger>
       <PopoverContent align="start" className="w-auto min-w-56 max-w-80 p-0">
         <Command label="Openings" key={page ?? 'all'}>
           {shown && (

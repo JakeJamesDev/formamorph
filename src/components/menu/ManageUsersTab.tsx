@@ -766,7 +766,7 @@ export function ManageUsersTab({ active }: ManageUsersTabProps) {
                                 <Mail className="mr-1 h-3 w-3" /> Message
                               </Button>
                               <Popover>
-                                <PopoverTrigger asChild>
+                                <PopoverTrigger asChild pressOpen>
                                   <Button
                                     size="sm"
                                     variant="outline"

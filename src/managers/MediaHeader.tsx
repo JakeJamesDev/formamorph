@@ -66,7 +66,7 @@ function FilterMenu({ filter, onChange }: { filter: MediaFilter; onChange: (filt
   const activeLabel = MEDIA_FILTERS.find((f) => f.value === filter)?.label;
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+      <PopoverTrigger asChild pressOpen>
         <Button
           type="button"
           variant={active ? 'secondary' : 'ghost'}

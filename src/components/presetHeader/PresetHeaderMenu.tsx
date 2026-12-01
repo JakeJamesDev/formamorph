@@ -10,7 +10,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import { openBubbleMenu } from '@/lib/bubbleMenuOpen';
+import { bubbleMenuButtonProps } from '@/lib/bubbleMenuOpen';
 import type { PresetHeaderAction } from '@/lib/presetHeaderActions';
 
 /** The narrow preset header's ⋯ button and its menu. It lists `actions` by section, destructive last. */
@@ -31,13 +31,7 @@ export function PresetHeaderMenu({ actions, className, disabled }: { actions: Pr
             aria-label="Preset Actions"
             aria-haspopup="menu"
             className={cn('shrink-0', className)}
-            // A mouse opens the menu on press, so press-drag-release picks an item; touch and keys open on click.
-            onPointerDown={(event) => {
-              if (event.pointerType !== 'mouse' || event.button !== 0 || event.ctrlKey) return;
-              event.preventDefault();
-              openBubbleMenu(event.currentTarget);
-            }}
-            onClick={(event) => openBubbleMenu(event.currentTarget)}
+            {...bubbleMenuButtonProps()}
           >
             <MoreHorizontal className="h-4 w-4" aria-hidden />
           </Button>

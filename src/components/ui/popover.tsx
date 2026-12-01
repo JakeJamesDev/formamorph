@@ -3,10 +3,46 @@ import * as PopoverPrimitive from "@radix-ui/react-popover"
 
 import { useLayerDismiss } from "@/components/ui/layer-dismiss"
 import { cn } from "@/lib/utils"
+import { isMenuPress, pickOnRelease } from "@/lib/pressOpen"
 
 const Popover = PopoverPrimitive.Root
 
-const PopoverTrigger = PopoverPrimitive.Trigger
+/** `pressOpen` marks a pick list: a mouse press opens or closes it, and the release picks the row under it. */
+const PopoverTrigger = React.forwardRef<
+  React.ElementRef<typeof PopoverPrimitive.Trigger>,
+  React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Trigger> & { pressOpen?: boolean }
+>(({ pressOpen, onPointerDown, onClickCapture, ...props }, ref) => {
+  // The press already toggled; the click its release fires must not toggle back.
+  const swallowClick = React.useRef(false)
+  if (!pressOpen) return <PopoverPrimitive.Trigger ref={ref} onPointerDown={onPointerDown} onClickCapture={onClickCapture} {...props} />
+  return (
+    <PopoverPrimitive.Trigger
+      ref={ref}
+      {...props}
+      onPointerDown={(event) => {
+        onPointerDown?.(event)
+        swallowClick.current = false
+        if (event.defaultPrevented || !isMenuPress(event)) return
+        event.preventDefault()
+        swallowClick.current = true
+        event.currentTarget.click()
+        pickOnRelease(event.currentTarget)
+      }}
+      // Capture, so an `asChild` child's own toggle never sees the swallowed click either.
+      onClickCapture={(event) => {
+        // A mouse click counts from 1; the press's own `click()` and a key's click are 0.
+        if (swallowClick.current && event.detail > 0) {
+          swallowClick.current = false
+          event.preventDefault()
+          event.stopPropagation()
+          return
+        }
+        onClickCapture?.(event)
+      }}
+    />
+  )
+})
+PopoverTrigger.displayName = PopoverPrimitive.Trigger.displayName
 
 /** Positions the content against an element other than the trigger — for one popover shared by many
  *  candidate anchors (e.g. a list of chips). */

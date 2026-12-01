@@ -188,7 +188,7 @@ export function HistoryControls({ history, layout, disabled = false, openRequest
   const pill = layout === 'pill';
   const trigger: ReactNode = (
     <Tip tip="History" labelsChild={false}>
-      <PopoverTrigger asChild>
+      <PopoverTrigger asChild pressOpen>
         <Button
           variant={open ? 'secondary' : 'ghost'}
           size={pill ? 'sm' : 'icon'}

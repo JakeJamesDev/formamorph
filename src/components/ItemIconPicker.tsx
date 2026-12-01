@@ -106,7 +106,7 @@ export function ItemIconPicker({ value, derivedId, onPick, labelId, describedBy 
   };
   return (
     <Popover open={open} onOpenChange={setOpen} modal>
-      <PopoverTrigger asChild>
+      <PopoverTrigger asChild pressOpen>
         <button
           type="button"
           aria-labelledby={labelId}

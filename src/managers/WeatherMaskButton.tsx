@@ -12,7 +12,7 @@ import {
 import { Tip } from '@/components/ui/tooltip';
 import { useNaturalRatio } from '@/components/game/WeatherBackground';
 import { useGameData } from '@/contexts/GameDataContext';
-import { openBubbleMenu } from '@/lib/bubbleMenuOpen';
+import { bubbleMenuButtonProps } from '@/lib/bubbleMenuOpen';
 import { cn } from '@/lib/utils';
 import { toastError } from '@/lib/linkToast';
 import { trackWork } from '@/lib/pendingWork';
@@ -143,7 +143,7 @@ export function WeatherMaskButton({ images, index, onImagesChange, pictures, sub
       aria-haspopup="menu"
       data-weather-mask-button=""
       className={cn('bg-background/80 backdrop-blur', entry && 'border-primary text-primary')}
-      onClick={(event) => openBubbleMenu(event.currentTarget, 'right')}
+      {...bubbleMenuButtonProps('right')}
     >
       <Contrast className="h-4 w-4" aria-hidden />
     </Button>

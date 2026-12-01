@@ -93,7 +93,7 @@ export function MediaChooseButton({ list, linkedIds, onPick, onPickLayered, kind
       {anchor
         ? <PopoverAnchor asChild>{anchor}</PopoverAnchor>
         : (
-          <PopoverTrigger asChild>
+          <PopoverTrigger asChild pressOpen>
             <Button type="button" variant="outline" disabled={disabled}>
               <Icon className="mr-2 h-4 w-4" />Choose
             </Button>

@@ -183,7 +183,7 @@ export function VariableMenu({ build, onPick }: { build: () => readonly Variable
   };
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      <PopoverTrigger asChild>
+      <PopoverTrigger asChild pressOpen>
         <InsertMenuButton label="Variable" Icon={Variable} />
       </PopoverTrigger>
       {/* Inline, so a host dialog's scroll lock lets the wheel reach a long level. */}
