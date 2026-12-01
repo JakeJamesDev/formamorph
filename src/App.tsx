@@ -209,7 +209,7 @@ function AppViews() {
     // The one-time unread toast waits out a game and shows when the menu returns.
     <AppOwners announcementHeld={currentView === 'gameViewer'}>
       <WorldEntryProvider onStartGame={handleStartGame} gameShowing={currentView === 'gameViewer'}>
-      <ScreensProvider>
+      <ScreensProvider gameShowing={currentView === 'gameViewer'}>
       <CommunityEntryProvider held={currentView === 'gameViewer'}>
       {/* The shared dialogs and the request router, above every view. */}
       <DialogHost
@@ -236,11 +236,12 @@ function AppViews() {
           animation covers the screen and takes no input, so help stands down while it plays. */}
       <Formaquestion suspended={currentView === 'mainMenu' && introPace !== null} />
       {/* Each view reports itself as the open screen. Its tabs and dialogs report from inside it. */}
+      {/* Outside the menu's Activity, so entry runs while its Character Customization screen hides the menu. */}
+      {currentView === 'mainMenu' && <WorldEntryFlow />}
       {currentView === 'mainMenu' && (
         <MenuScreens
           menu={(
             <SurfaceLayer id="mainMenu" screen>
-              <WorldEntryFlow />
               <MainMenu
                 onLoadSaveGame={handleLoadSaveGame}
                 onReplayIntro={() => setIntroPace('snap')}

@@ -75,8 +75,7 @@ async function openCommunity(): Promise<Shell> {
 async function openCustomization(): Promise<Shell> {
   const shell = await openMenu();
   shell.requestSurface({ id: 'avatar' });
-  // The step takes the whole screen, so the library goes.
-  await waitFor(() => expect(screen.queryByText('Shell World')).toBeNull());
+  await waitFor(() => expect(shell.surfaces().screen).toBe('avatar'));
   await shell.settle();
   return shell;
 }

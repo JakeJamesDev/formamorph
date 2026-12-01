@@ -305,7 +305,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
   const {
     selectedWorld, setSelectedWorld, sourceBlock, detailsOpen, setDetailsOpen, selectWorld, startEntry, quickStart,
     showReadme, setShowReadme, defaultPersona, chooseDefaultPersona,
-    setAvatarOpen, avatarStepShowing,
+    requestAvatar,
   } = useWorldEntry();
   const community = useCommunityEntry();
   const [showCredits, setShowCredits] = useState(false);
@@ -372,13 +372,15 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
     : setWorldsLayout;
   const toggleWorldModalCollapsed = () => setWorldModalCollapsed((prev) => !prev);
   // The World Editor is a screen over the menu.
-  const { openWorldEditor } = useScreens();
+  const { openWorldEditor, landAboveMenu } = useScreens();
   const duplicateBlock = supporterCopyBlock(selectedWorld, 'duplicate');
   const exportBlock = supporterCopyBlock(selectedWorld, 'exportWorld');
   const publishBlock = supporterCopyBlock(selectedWorld, 'publish');
   const [worldToDelete, setWorldToDelete] = useState<string | null>(null);
   const [warmingOffline, setWarmingOffline] = useState(false);
   const [defaultAvatar, setDefaultAvatarId] = useState(readUserDefaultAvatar);
+  // Character Customization can set it while the menu is hidden, and this runs again on show.
+  useEffect(() => { setDefaultAvatarId(readUserDefaultAvatar()); }, []);
 
   const [showCodeModal, setShowCodeModal] = useState(false);
   const [showWorldPrompts, setShowWorldPrompts] = useState(false);
@@ -407,7 +409,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
     // The add-on review opens from a published world, so this route opens the catalog too.
     if (devRoute?.modal === 'manageAddons') openCommunity();
     if (devRoute?.modal === 'adminPanel') setShowAdminPanel(true);
-    if (devRoute?.modal === 'avatar') setAvatarOpen(true);
+    if (devRoute?.modal === 'avatar') requestAvatar();
     if (devRoute?.modal === 'credits') setShowCredits(true);
     // The prompt viewer reads a world's overrides, so it opens on a canned one rather than on whatever the
     // library happens to hold — a world really selected from a card still wins over it.
@@ -467,7 +469,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
     if (!devRoute?.modal && devRoute?.tab && (MAIN_MENU_CARD_TABS as readonly string[]).includes(devRoute.tab)) {
       setCardType(devRoute.tab as typeof cardType);
     }
-  }, [devRoute, firstSight, openCommunity, setAvatarOpen]);
+  }, [devRoute, firstSight, openCommunity, requestAvatar]);
 
   // Cold-load: fetch the save's world into GameData, then hand the save id to App to enter the game.
   // Orphaned saves are blocked inside the dialog, so `worldId` is always an installed world here.
@@ -1008,6 +1010,12 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
   // --- Surface requests ------------------------------------------------------------------------------
   const surfaceNav = useSurfaceNav();
   const openSurfaceHere = (steps: SurfaceSteps) => {
+    // Character Customization hides the menu, which then lands nothing, so its row lands from above.
+    if (steps.dialog === 'avatar') {
+      landAboveMenu(steps);
+      requestAvatar();
+      return;
+    }
     surfaceNav.land(steps);
     // No game is running, so a game surface opens the saves that lead into one.
     if (steps.view === 'gameViewer') { setShowLoadDialog(true); return; }
@@ -1020,7 +1028,6 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
         else setCardType('worlds');
         break;
       case 'menu': setShowLoadDialog(true); break;
-      case 'avatar': setAvatarOpen(true); break;
       case 'intro': onReplayIntro?.(); break;
     }
   };
@@ -2438,8 +2445,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
     </div>
   );
 
-  // The entry's Avatar step takes the whole window; the menu keeps its state behind it.
-  return avatarStepShowing ? null : menu;
+  return menu;
 };
 
 export default MainMenu;

@@ -48,6 +48,8 @@ interface ScreensActions {
   startAuthoringTour: () => void;
   /** A screen's zoom has ended: `opening` becomes `open`, `closing` unmounts the screen. */
   zoomEnded: (name: ScreenName) => void;
+  /** Lands a request's row from above the menu, for a screen that opens over it and hides it. */
+  landAboveMenu: (steps: SurfaceSteps) => void;
 }
 
 interface ScreensState {
@@ -105,13 +107,18 @@ const openedPhase = (prev: ScreenPhase | undefined): ScreenPhase =>
 const bringToFront = (order: readonly ScreenName[], name: ScreenName) => [...order.filter((n) => n !== name), name];
 
 /** The screens that open over the main menu, owned above every view. */
-export function ScreensProvider({ children }: { children: ReactNode }) {
+export function ScreensProvider({ gameShowing = false, children }: {
+  /** A game shows. It replaces the menu and its screens at once, with no close zoom. */
+  gameShowing?: boolean;
+  children: ReactNode;
+}) {
   const { loadWorldData } = useGameDataActions();
   const { editorClosed, playFromEditor } = useWorldEntry();
   // `order` is opening order, last in front.
   const [{ phases, order, editor }, setScreen] = useState<{ phases: Phases; order: readonly ScreenName[]; editor: EditorRun | null }>(
     { phases: {}, order: [], editor: null },
   );
+  if (gameShowing && order.length > 0) setScreen({ phases: {}, order: [], editor: null });
   const nav = useSurfaceNav();
   const worldEditorLeave = useRef<LeaveStep | null>(null);
   const communityLeave = useRef<LeaveStep | null>(null);
@@ -227,8 +234,8 @@ export function ScreensProvider({ children }: { children: ReactNode }) {
   }), [loadWorldData, openWorldEditor, mountedRef]);
 
   const actions = useMemo<ScreensActions>(
-    () => ({ openScreen, closeScreen, openWorldEditor, leaveScreen, startAuthoringTour, zoomEnded }),
-    [openScreen, closeScreen, openWorldEditor, leaveScreen, startAuthoringTour, zoomEnded],
+    () => ({ openScreen, closeScreen, openWorldEditor, leaveScreen, startAuthoringTour, zoomEnded, landAboveMenu: land }),
+    [openScreen, closeScreen, openWorldEditor, leaveScreen, startAuthoringTour, zoomEnded, land],
   );
   const state = useMemo<ScreensState>(
     () => ({ phases, phase: menuPhase(phases), active, editor, screenOpen: active !== null }),

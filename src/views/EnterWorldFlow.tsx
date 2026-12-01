@@ -1,5 +1,5 @@
 import { randomUUID } from '@/lib/uuid';
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { useGameData } from '@/contexts/GameDataContext';
 import { usePlaceholderSession } from '@/contexts/PlaceholderSessionContext';
 import { getDevRoute } from '@/lib/devRouter';
@@ -52,7 +52,7 @@ import ModelStorageService from '../services/ModelStorageService';
 import { LibraryRecordNotFoundError } from '../services/LibraryStore';
 import type { WorldRecord } from '@/components/WorldDetails';
 import ReadmeModal from '@/components/game/ReadmeModal';
-import { readUserDefaultAvatar } from '@/lib/defaultAvatar';
+import { readUserDefaultAvatar, setUserDefaultAvatar } from '@/lib/defaultAvatar';
 import { supporterCopyBlock } from '@/lib/supporterCopy';
 import { OpenWorldIdProvider } from '@/lib/useSupporterCopyBlock';
 import {
@@ -67,6 +67,15 @@ export type StartGame = (
   dictionaries?: Dictionary[] | null, characters?: Entity[] | null, persona?: PersonaPick, ownedTraits?: OwnedTraitPicks,
   optionValues?: WorldOptionValues,
 ) => void;
+
+/**
+ * Where Character Customization shows. While `showing` is false the frame may keep it mounted to animate out.
+ * `onBack` is its back step; `onLeave` ends it outright, for a frame that is left another way.
+ */
+export type AvatarFrame = ComponentType<{ showing: boolean; onBack: () => void; onLeave: () => void; children: ReactNode }>;
+
+/** Shows Character Customization in place, with nothing around it. */
+const InPlace: AvatarFrame = ({ showing, children }) => (showing ? children : null);
 
 export interface EnterWorldFlowHandle {
   /** Opens the first entry step for the selected world, on its remembered and default choices. */
@@ -85,11 +94,16 @@ interface EnterWorldFlowProps {
   defaultPersona: string | undefined;
   showReadme: (worldId: string) => boolean;
   setShowReadme: (worldId: string, show: boolean) => void;
-  /** Held by the menu, which gives the whole screen to the Avatar step while the Introduction is closed. */
+  /** Held by the host. The Avatar step waits while the Introduction is open. */
   introOpen: boolean;
   setIntroOpen: (open: boolean) => void;
   avatarOpen: boolean;
   setAvatarOpen: (open: boolean) => void;
+  /** Character Customization is open for an avatar request: Finalize stores the default avatar and starts nothing. */
+  avatarRequested?: boolean;
+  onAvatarRequestEnd?: () => void;
+  /** Where Character Customization shows. In place by default. */
+  AvatarFrame?: AvatarFrame;
   onStartGame: StartGame;
 }
 
@@ -100,7 +114,8 @@ interface EnterWorldFlowProps {
 const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(function EnterWorldFlow({
   world: selectedWorld, libraryEntities: entities, libraryDictionaries: dictionaries, signedInId, defaultPersona,
   showReadme, setShowReadme, introOpen: showIntroReadme, setIntroOpen: setShowIntroReadme,
-  avatarOpen: showCharacterCustomization, setAvatarOpen: setShowCharacterCustomization, onStartGame,
+  avatarOpen: showCharacterCustomization, setAvatarOpen: setShowCharacterCustomization, avatarRequested = false,
+  onAvatarRequestEnd, AvatarFrame = InPlace, onStartGame,
 }, ref) {
   const isMountedRef = useMountedRef();
   const {
@@ -645,31 +660,53 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
 
   useImperativeHandle(ref, () => ({ start, quickStart }));
 
-  if (showCharacterCustomization && !showIntroReadme) {
-    return (
-      <CharacterCustomization
-        vrm={import.meta.env.DEV && getDevRoute()?.avatars === 'lockedMissing' ? DEV_MISSING_PICK : selectedVrm}
-        lock={avatarLock}
-        onCharacterCustomized={(customizedData) => {
-          if (entryStarted.current) return;
-          entryStarted.current = true;
-          setShowCharacterCustomization(false);
-          onStartGame(
-            selectedTraits, customizedData, true, selectedLocationId, selectedDictionaries, selectedCharacters, selectedPersona,
-            selectedCastPicks, entryDraft.optionValues,
-          );
-        }}
-        onBack={backFrom('avatar')}
-        onAbort={() => {
-          setShowCharacterCustomization(false);
-          abandonEnterFlow();
-        }}
-      />
-    );
-  }
+  const abortAvatarStep = () => {
+    setShowCharacterCustomization(false);
+    abandonEnterFlow();
+  };
+  const endAvatarRequest = () => onAvatarRequestEnd?.();
+  // The entry's step wins over a request, and the last one shown stays through the frame's close.
+  const avatarShownFor = showCharacterCustomization && !showIntroReadme ? 'entry' : avatarRequested ? 'request' : null;
+  const [avatarFor, setAvatarFor] = useState<'entry' | 'request'>('entry');
+  if (avatarShownFor && avatarShownFor !== avatarFor) setAvatarFor(avatarShownFor);
+  const entryAvatarBack = backFrom('avatar');
+  const customization = avatarFor === 'entry' ? (
+    <CharacterCustomization
+      key="entry"
+      vrm={import.meta.env.DEV && getDevRoute()?.avatars === 'lockedMissing' ? DEV_MISSING_PICK : selectedVrm}
+      lock={avatarLock}
+      onCharacterCustomized={(customizedData) => {
+        if (entryStarted.current) return;
+        entryStarted.current = true;
+        setShowCharacterCustomization(false);
+        onStartGame(
+          selectedTraits, customizedData, true, selectedLocationId, selectedDictionaries, selectedCharacters, selectedPersona,
+          selectedCastPicks, entryDraft.optionValues,
+        );
+      }}
+      onBack={entryAvatarBack}
+      onAbort={abortAvatarStep}
+    />
+  ) : (
+    <CharacterCustomization
+      key="request"
+      onCharacterCustomized={({ chosenVrm }) => {
+        if (chosenVrm?.pick.kind === 'library') setUserDefaultAvatar(chosenVrm.pick.id);
+        endAvatarRequest();
+      }}
+      onBack={endAvatarRequest}
+    />
+  );
 
   return (
     <OpenWorldIdProvider value={selectedWorld?.id}>
+      <AvatarFrame
+        showing={avatarShownFor !== null}
+        onBack={avatarFor === 'entry' ? entryAvatarBack ?? abortAvatarStep : endAvatarRequest}
+        onLeave={avatarFor === 'entry' ? abortAvatarStep : endAvatarRequest}
+      >
+        {customization}
+      </AvatarFrame>
       {/* The world's Introduction, over whichever setup screen is behind it. Placeholders resolve because
           `beginSession` rolls them on the Enter World click, before this opens. */}
       {selectedWorld && (

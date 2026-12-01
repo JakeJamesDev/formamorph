@@ -66,10 +66,10 @@ export function renderMainMenu(
                   <CommunityEntryProvider held={false}>
                   <SurfaceReporterContext.Provider value={registry}>
                   <DialogHost view="mainMenu" introActive={menuProps.introActive ?? false} introSeenAtLaunch={menuProps.introSeenAtLaunch ?? true}>
+                    <WorldEntryFlow />
                     <MenuScreens
                       menu={(
                         <SurfaceLayer id="mainMenu" screen>
-                          <WorldEntryFlow />
                           <MainMenu
                             onLoadSaveGame={() => {}}
                             onReplayIntro={() => {}}

@@ -105,6 +105,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **A Community Creations link opened from the World Editor asks about unsaved changes before the editor closes.** The age check comes first, so declining it keeps the editor open.
   - **Avatars:**
     - **Character Customization now shows pop-up messages.** If an Avatar can't be saved, you see the error and its details.
+    - **Avatar Customization zooms open and closed over the main menu, as the World Editor does.** Opened from Help's **Take Me There**, **Finalize Avatar** now sets your Default Avatar and returns you to the menu instead of starting a game.
   - **Community Creations:**
     - **Open Listing in an entity or dictionary import now asks Adult Content Ahead first.** Every way into Community Creations asks it before anything opens.
     - **Community Creations keeps its cards in place while its window zooms closed.** While the catalog loads or refreshes, a full page of placeholder cards shows instead of four.

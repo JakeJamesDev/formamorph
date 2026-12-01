@@ -6,6 +6,7 @@ import { useGameDataActions } from '@/contexts/GameDataContext';
 import { useLibraryStore } from '@/contexts/LibraryStoreContext';
 import { useSession } from '@/contexts/SessionContext';
 import EnterWorldFlow, { type EnterWorldFlowHandle, type StartGame } from '@/views/EnterWorldFlow';
+import { CharacterCustomizationScreen } from '@/views/CharacterCustomizationScreen';
 import WorldStorageService from '@/services/WorldStorageService';
 import { DEFAULT_WORLDS, seedWorldData } from '@/lib/defaultWorlds';
 import { bundledWorlds } from '@/lib/bundledWorldText';
@@ -50,18 +51,21 @@ export interface WorldEntry {
   defaultPersona: string | undefined;
   /** Set or clear the default persona, on this device. */
   chooseDefaultPersona: (id: string | undefined) => void;
-  /** The Avatar step, from entry or from an avatar request. */
-  avatarOpen: boolean;
-  setAvatarOpen: (open: boolean) => void;
-  /** The entry's Introduction, which the Avatar step waits behind. */
-  introOpen: boolean;
-  /** The Avatar step takes the whole window, with no Introduction over it. */
-  avatarStepShowing: boolean;
+  /** Open Character Customization on the default avatar, for a request from outside world entry. */
+  requestAvatar: () => void;
 }
 
 interface WorldEntryInternals {
   flowRef: RefObject<EnterWorldFlowHandle | null>;
+  /** The entry's Avatar step. */
+  avatarOpen: boolean;
+  setAvatarOpen: (open: boolean) => void;
+  /** The entry's Introduction, which the Avatar step waits behind. */
+  introOpen: boolean;
   setIntroOpen: (open: boolean) => void;
+  /** Character Customization is open for an avatar request, not for an entry. */
+  avatarRequested: boolean;
+  setAvatarRequested: (requested: boolean) => void;
   onStartGame: StartGame;
 }
 
@@ -89,6 +93,8 @@ export function WorldEntryProvider({ onStartGame: startGame, gameShowing = false
   }, []);
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [introOpen, setIntroOpen] = useState(false);
+  const [avatarRequested, setAvatarRequested] = useState(false);
+  const requestAvatar = useCallback(() => setAvatarRequested(true), []);
   const flowRef = useRef<EnterWorldFlowHandle>(null);
   const [gameWasShowing, setGameWasShowing] = useState(gameShowing);
   if (gameShowing !== gameWasShowing) {
@@ -98,6 +104,7 @@ export function WorldEntryProvider({ onStartGame: startGame, gameShowing = false
       setDetailsOpen(false);
       setAvatarOpen(false);
       setIntroOpen(false);
+      setAvatarRequested(false);
     }
   }
 
@@ -215,10 +222,12 @@ export function WorldEntryProvider({ onStartGame: startGame, gameShowing = false
   const value = useMemo(() => ({
     selectedWorld, setSelectedWorld, sourceBlock, detailsOpen, setDetailsOpen, selectWorld, startEntry, quickStart,
     quickStartWorld, editorClosed, playFromEditor, showReadme, setShowReadme, defaultPersona, chooseDefaultPersona,
-    avatarOpen, setAvatarOpen, introOpen, setIntroOpen, avatarStepShowing: avatarOpen && !introOpen, flowRef, onStartGame,
+    requestAvatar, avatarOpen, setAvatarOpen, introOpen, setIntroOpen, avatarRequested, setAvatarRequested, flowRef,
+    onStartGame,
   }), [
     selectedWorld, sourceBlock, detailsOpen, selectWorld, startEntry, quickStart, quickStartWorld, editorClosed,
-    playFromEditor, showReadme, setShowReadme, defaultPersona, chooseDefaultPersona, avatarOpen, introOpen, onStartGame,
+    playFromEditor, showReadme, setShowReadme, defaultPersona, chooseDefaultPersona, requestAvatar, avatarOpen,
+    introOpen, avatarRequested, onStartGame,
   ]);
 
   return <WorldEntryContext.Provider value={value}>{children}</WorldEntryContext.Provider>;
@@ -235,12 +244,16 @@ export function useWorldEntry(): WorldEntry {
   return useWorldEntryInternals();
 }
 
-/** The world-entry flow, placed where its dialogs belong. Its draft lives in the flow, above the menu. */
+/**
+ * The world-entry flow, beside the main menu and outside its Activity, so it keeps running while a screen
+ * hides the menu. Its draft lives in the flow.
+ */
 export function WorldEntryFlow() {
   const {
     flowRef, selectedWorld, defaultPersona, showReadme, setShowReadme, introOpen, setIntroOpen, avatarOpen,
-    setAvatarOpen, onStartGame,
+    setAvatarOpen, avatarRequested, setAvatarRequested, onStartGame,
   } = useWorldEntryInternals();
+  const endAvatarRequest = useCallback(() => setAvatarRequested(false), [setAvatarRequested]);
   const { entities, dictionaries } = useLibraryStore();
   const { currentUser } = useSession();
   const readableEntities = useMemo(() => entities.filter((entity) => entity.lockedFormat === undefined), [entities]);
@@ -259,6 +272,9 @@ export function WorldEntryFlow() {
       setIntroOpen={setIntroOpen}
       avatarOpen={avatarOpen}
       setAvatarOpen={setAvatarOpen}
+      avatarRequested={avatarRequested}
+      onAvatarRequestEnd={endAvatarRequest}
+      AvatarFrame={CharacterCustomizationScreen}
       onStartGame={onStartGame}
     />
   );

@@ -82,8 +82,8 @@
       "titles": []
     },
     "avatar": {
-      "screen": "mainMenu",
-      "dialog": "avatar",
+      "screen": "avatar",
+      "dialog": null,
       "tabs": [],
       "leavePrompt": false,
       "titles": []

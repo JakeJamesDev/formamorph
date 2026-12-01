@@ -24,7 +24,6 @@ import { namedVrmSource } from '@/lib/vrmResolver';
 import { useGameData } from '@/contexts/GameDataContext';
 import { useMountedRef } from '@/lib/useMountedRef';
 import { toastError } from '@/lib/linkToast';
-import { SurfaceLayer } from '@/components/ui/surface';
 import { targetAttribute } from '@/lib/surface/surfaceTargets';
 
 export interface AvatarCustomizerInput {
@@ -173,13 +172,12 @@ export function useAvatarCustomizer({ vrm, lock, initial }: AvatarCustomizerInpu
 }
 
 /** The shared screen layout: preview beside the panel on desktop, the panel in a drawer on mobile. */
-export function AvatarCustomizerLayout({ customizer: { viewer, body, uploadInput, isMobile }, actions, desktopRoot, surface }: {
+export function AvatarCustomizerLayout({ customizer: { viewer, body, uploadInput, isMobile }, actions, desktopRoot }: {
   customizer: ReturnType<typeof useAvatarCustomizer>;
   /** The host's button row, above the picker and controls. */
   actions: ReactNode;
   /** The desktop root's sizing, which the host owns. */
   desktopRoot: string;
-  surface?: ReactNode;
 }) {
   const panel = (
     <>
@@ -190,7 +188,6 @@ export function AvatarCustomizerLayout({ customizer: { viewer, body, uploadInput
   if (isMobile) {
     return (
       <div className="relative flex app-viewport flex-col pt-[env(safe-area-inset-top)]">
-        {surface}
         {uploadInput}
         {viewer}
         <MobileControlsDrawer title="Avatar Customization">{panel}</MobileControlsDrawer>
@@ -199,7 +196,6 @@ export function AvatarCustomizerLayout({ customizer: { viewer, body, uploadInput
   }
   return (
     <div className={cn('flex', desktopRoot)}>
-      {surface}
       {uploadInput}
       {viewer}
       {/* Its scrolling controls start below the header line, clear of the window buttons. */}
@@ -215,26 +211,24 @@ export function AvatarCustomizerLayout({ customizer: { viewer, body, uploadInput
   );
 }
 
-/** The enter-world flow's Avatar step. */
+/** Character Customization: the enter-world flow's Avatar step, or the default avatar's picker. */
 const CharacterCustomization = ({ vrm, lock, onCharacterCustomized, onBack, onAbort }: {
   vrm?: VrmPick;
   lock?: AvatarLock;
   onCharacterCustomized: (data: CharacterData) => void;
-  /** Step back in the enter-world flow. Undefined on the flow's first step, where the button becomes Abort. */
+  /** Step back. Undefined on the flow's first step, where the button becomes Abort. */
   onBack?: () => void;
   /** Cancel the whole enter-world flow (shown as Abort when there's no previous step to go back to). */
   onAbort?: () => void;
 }) => {
-  // This screen replaces the menu rather than layering over it, so the Android back button cannot see it
-  // and would offer to close the app instead. Whichever way out the flow gave us is the back step.
+  // The Android back button sees no layer here, so the way out it was given is the back step.
   useBackStop(onBack ?? onAbort);
   const customizer = useAvatarCustomizer({ vrm, lock });
   const { characterData, chosenVrm, listing } = customizer;
   return (
     <AvatarCustomizerLayout
       customizer={customizer}
-      desktopRoot="app-viewport pt-[env(safe-area-inset-top)]"
-      surface={<SurfaceLayer id="avatar" />}
+      desktopRoot="min-h-0 flex-1"
       actions={(
         <>
           {onBack

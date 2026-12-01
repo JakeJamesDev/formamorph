@@ -23,7 +23,11 @@ export const UNREPORTED_SURFACES: Partial<Record<SurfaceId, string>> = {
 
 /** A prop or call that names a surface: a quoted literal, or an expression in braces. */
 const VALUE = String.raw`(?:"([^"]+)"|\{([^}]*)\})`;
-const ID_SITES = [new RegExp(String.raw`\bsurface=${VALUE}`, 'g'), new RegExp(String.raw`<SurfaceLayer\s+id=${VALUE}`, 'g')];
+const ID_SITES = [
+  new RegExp(String.raw`\bsurface=${VALUE}`, 'g'),
+  new RegExp(String.raw`<SurfaceLayer\s+id=${VALUE}`, 'g'),
+  new RegExp(String.raw`<ScreenShell\s+id=${VALUE}`, 'g'),
+];
 const LEDGER_SITES = [
   new RegExp(String.raw`\bsurfaceTabs=${VALUE}`, 'g'),
   new RegExp(String.raw`<SurfaceTab\s+ledger=${VALUE}`, 'g'),
