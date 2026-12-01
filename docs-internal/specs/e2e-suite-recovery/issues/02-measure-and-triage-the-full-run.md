@@ -34,8 +34,9 @@ From the release smoke tier's candidate run (desktop). These come first: `npm ru
 | `enter-world` :189, :216 | Stale | Fixed. `rowLabels` reads the name, not the provenance line; move buttons name their source; :216 expands the auto-folded nav. |
 | `session-sync` :57, :77 | Stale | Fixed. A held session reads the account's age-gate answer first; stubs answer it. "Log Out", the new profile endpoint, and the site's Account menu. |
 | `save-button-states` :75 | Flaky | Fixed (user ruling: load-independent bar, stays in smoke). Cause: the click landed during the first-run seeding of the bundled worlds, which stalls the main thread for seconds (`contentHash` alone took 818 ms; worst frame gap 749 ms). The specs now wait for "Loaded default worlds". The 2 s hold moved to a new test on `page.clock`, exact to the millisecond; a 2500 ms hold turns it red. `page.clock` also fakes `requestAnimationFrame`, and the fade is a CSS transition on real time, so the fade stays frame-sampled. 4 of 4 green alone. |
+| `enter-world`, `open-chat`, `rolling-autosave` | Load | Fixed (user ruling: longer budgets). Under load they ran past the 30 s test budget while a fresh profile seeded the bundled worlds. Those files now allow 90 s per test, and `rolling-autosave` waits 30 s for a turn to finish. |
 
-Smoke script after the fixes: 18 passed, 1 failed (`save-button-states`), 10 skipped, 321 s.
+Smoke script after every fix: 20 passed, 10 skipped, 0 failed, 328 s.
 
 ## Acceptance criteria
 

@@ -2,6 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { openApp } from './app';
 import { dragBy, editorGrip, IN_DIALOG, ROW_STEP, rowLabels } from './dragSampling';
 
+// Long flows on a fresh profile, which seeds the bundled worlds while the test runs.
+test.describe.configure({ timeout: 90_000 });
+
 const archiveDictionaryNames = Array.from({ length: 8 }, (_, index) => `Archive Volume ${index + 1}`);
 const loadedArtwork = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="320" height="240"%3E%3Crect width="320" height="240" fill="%236b4f9b"/%3E%3Ccircle cx="160" cy="120" r="64" fill="%23f4d58d"/%3E%3C/svg%3E';
 

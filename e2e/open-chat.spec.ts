@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs';
 import { gotoDev, openApp } from './app';
 import { readTavernJson } from '../src/lib/tavernCard';
 
+// Long flows on a fresh profile, which seeds the bundled worlds while the test runs.
+test.describe.configure({ timeout: 90_000 });
+
 /**
  * Open Chat with an imported card's entity picked, through the real game view. Only the view can show
  * that the world's narration prompt and its tone chip values reach the request together.
@@ -94,7 +97,7 @@ async function quickStartTurn(page: Page): Promise<string> {
 const QUICK_START_SKIP = 'in portrait the Quick Start button shows only its icon and has no accessible name';
 
 test('the greeting is page one, and the next turn runs on the world narration prompt with its tone chips resolved', async ({ page }) => {
-  test.setTimeout(LIVE ? 180_000 : 30_000);
+  test.setTimeout(LIVE ? 180_000 : 90_000);
   await startOpenChat(page);
   await expect(page.getByText(/You're dripping on the poetry/).first()).toBeVisible();
 

@@ -1,13 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openApp } from './app';
 
+// Long flows on a fresh profile, which seeds the bundled worlds while the test runs.
+test.describe.configure({ timeout: 90_000 });
+
 /** Autosave keeps the world's last turns, as many as Autosaves Kept says, each named by its turn, overwriting
  *  the oldest; lowering the setting trims the extras on the next autosave. */
 
 async function play(page: Page, action: string) {
   await page.getByPlaceholder(/Type your action/).fill(action);
   await page.getByRole('button', { name: 'Send' }).click();
-  await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send' })).toBeVisible({ timeout: 30_000 });
 }
 
 /** The autosave records in the game's save database, by name. */
