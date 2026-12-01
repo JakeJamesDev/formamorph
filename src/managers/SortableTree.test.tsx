@@ -366,6 +366,57 @@ describe('group guides', () => {
   });
 });
 
+describe('a gripless tree', () => {
+  type Node = { id: string; depth: number };
+  const GROUPS = new Set(['Arms', 'Bows']);
+  const nodes: Node[] = [
+    { id: 'Arms', depth: 0 }, { id: 'Sword', depth: 1 }, { id: 'Bows', depth: 1 }, { id: 'Longbow', depth: 2 }, { id: 'Lantern', depth: 0 },
+  ];
+
+  function Host({ gripless }: { gripless?: 'groups' | 'all' }) {
+    const adapter: SortableTreeAdapter<Node> = {
+      visibleDeps: [],
+      rowDeps: [],
+      placeholders: [],
+      getVisible: () => nodes.map((n) => ({ ...n })),
+      projectDepth: () => null,
+      onDrop: () => {},
+      gripless,
+      rowSpec: (node) => (GROUPS.has(node.id)
+        ? { lead: 'chevron', collapseLabels: [`Expand ${node.id}`, `Collapse ${node.id}`], label: node.id }
+        : { lead: 'none', label: node.id }),
+    };
+    return <SortableTree adapter={adapter} selectedId={null} onSelect={() => {}} />;
+  }
+
+  const rowOf = (name: string) => screen.getByText(name).closest<HTMLElement>('div.cursor-pointer')!;
+  /** 'grip', 'slot' (reserved, empty) or 'none'. */
+  const gripOf = (name: string) => {
+    const row = rowOf(name);
+    if (row.querySelector('svg.lucide-grip-vertical')) return 'grip';
+    return row.querySelector(':scope > span.w-6') ? 'slot' : 'none';
+  };
+  const guideLefts = (name: string) => [...rowOf(name).querySelectorAll<HTMLElement>('[data-tree-guide]')].map((g) => g.style.left);
+
+  it('gives every row a grip by default, its guides under the parent grips', () => {
+    render(<Host />);
+    expect(['Arms', 'Sword', 'Bows', 'Longbow', 'Lantern'].map(gripOf)).toEqual(['grip', 'grip', 'grip', 'grip', 'grip']);
+    expect(guideLefts('Longbow')).toEqual(['20px', '44px']);
+  });
+
+  it("with 'groups', leaves group rows no grip slot and puts the guides under their chevrons", () => {
+    render(<Host gripless="groups" />);
+    expect(['Arms', 'Sword', 'Bows', 'Longbow', 'Lantern'].map(gripOf)).toEqual(['none', 'grip', 'none', 'grip', 'grip']);
+    expect(guideLefts('Longbow')).toEqual(['16px', '40px']);
+  });
+
+  it("with 'all', leaves no row a grip or a grip slot", () => {
+    render(<Host gripless="all" />);
+    expect(['Arms', 'Sword', 'Bows', 'Longbow', 'Lantern'].map(gripOf)).toEqual(['none', 'none', 'none', 'none', 'none']);
+    expect(guideLefts('Sword')).toEqual(['16px']);
+  });
+});
+
 describe('a long tree', () => {
   const COUNT = 400;
   const names = Array.from({ length: COUNT }, (_, i) => `Entity ${i}`);

@@ -18,16 +18,17 @@ const OPTIONS: CollapsingToggleOption<Tab>[] = [
 // icons 40px, insets 4px. Every label needs 338px; the widest alone 218px; icons only 128px.
 const stub = stubSegmentWidths('Dictionaries');
 
-function Harness({ onChange }: { onChange?: (v: Tab) => void }) {
+function Harness({ onChange, fill }: { onChange?: (v: Tab) => void; fill?: boolean }) {
   const [value, setValue] = useState<Tab>('worlds');
   return (
     <TooltipProvider>
-      <CollapsingToggleGroup options={OPTIONS} value={value} onValueChange={(v) => { setValue(v); onChange?.(v); }} aria-label="Library" />
+      <CollapsingToggleGroup options={OPTIONS} value={value} onValueChange={(v) => { setValue(v); onChange?.(v); }} aria-label="Library" fill={fill} />
     </TooltipProvider>
   );
 }
 
 const labelShown = (name: string) => screen.getByRole('radio', { name }).querySelector('.grid')!.className.includes('grid-cols-[1fr]');
+const widths = () => OPTIONS.map((o) => screen.getByRole('radio', { name: o.label }).style.width);
 const pill = () => document.querySelector<HTMLElement>('[data-collapsing-pill]')!;
 
 describe('CollapsingToggleGroup', () => {
@@ -37,6 +38,22 @@ describe('CollapsingToggleGroup', () => {
     expect(OPTIONS.map((o) => labelShown(o.label))).toEqual([true, true, true]);
     expect(pill().style.width).toBe('100px');
     expect(pill().style.transform).toBe('translateX(4px)');
+  });
+
+  it('hugs its labels by default, leaving the spare room', () => {
+    stub.room = 368;
+    render(<Harness />);
+    expect(widths()).toEqual(['100px', '100px', '130px']);
+  });
+
+  it('with fill, shares the spare room evenly and keeps each segment in place across picks', async () => {
+    stub.room = 368;
+    render(<Harness fill />);
+    expect(widths()).toEqual(['110px', '110px', '140px']);
+    expect(screen.getByRole('radiogroup', { name: 'Library' })).toHaveClass('w-full');
+    await userEvent.click(screen.getByRole('radio', { name: 'Dictionaries' }));
+    expect(widths()).toEqual(['110px', '110px', '140px']);
+    expect(pill().style.width).toBe('140px');
   });
 
   it('keeps only the selected label when every label does not fit but the widest one alone does', () => {

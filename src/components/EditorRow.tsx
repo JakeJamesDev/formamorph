@@ -92,6 +92,8 @@ export interface EditorRowProps {
   /** `false` reserves the grip's slot without drawing one, for a row that cannot be dragged beside rows that
    *  can. `'none'` leaves no slot, for a list where no row drags. */
   grip?: boolean | 'none';
+  /** Places the guides under parent rows that leave no grip slot, whatever this row's own grip. */
+  guidesGripless?: boolean;
 
   selected: boolean;
   onSelect: () => void;
@@ -153,6 +155,7 @@ export function EditorRow({
   gripProps,
   gripTitle = 'Drag to reorder',
   grip = true,
+  guidesGripless,
   selected,
   onSelect,
   selectionLabel,
@@ -241,7 +244,7 @@ export function EditorRow({
           style={{ left: depth * TREE_INDENT }}
         />
       )}
-      {guides && <TreeGuides guides={guides} gripless={grip === 'none'} />}
+      {guides && <TreeGuides guides={guides} gripless={guidesGripless ?? grip === 'none'} />}
       {/* The grip leads, so the grips of every row at one depth line up. */}
       {gripSlot}
       {leadSlot}

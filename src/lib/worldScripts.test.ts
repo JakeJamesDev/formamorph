@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Entity, Script, Stat, StatGroup, Trait, TraitGroup } from '@/types';
 import {
-  editScripts, orderEdits, reorderWrites, rowKeyOf, runRowKeys, scriptsByTiming, worldScriptEntries, worldScriptList, type ScriptEntry,
+  editScripts, orderEdits, reorderWrites, rowKeyOf, runRowKeys, scriptOwnerGroups, scriptsByTiming, worldScriptEntries, worldScriptList, type ScriptEntry,
   type ScriptSlices, type ScriptTreeWorld,
 } from './worldScripts';
 import { patchScript, SCRIPT_TIMINGS, scriptsOf } from './scripts';
@@ -55,6 +55,19 @@ const stored = new Set([
 ]);
 
 const ids = (entries: readonly ScriptEntry[]) => entries.map((entry) => `${entry.home.kind}:${entry.script.id}`);
+
+describe('scriptOwnerGroups', () => {
+  it('groups every script by kind in tab order, then by owner, a link override under its entity', () => {
+    const groups = scriptOwnerGroups(world, worldScriptEntries(world));
+    expect(groups.map(({ kind, owners }) => `${kind}: ${owners.map((o) => `${o.name}[${ids(o.entries).join(' ')}]`).join(', ')}`)).toEqual([
+      'world: World[world:w-after world:w-start]',
+      'stat: Health[stat:h-after stat:h-before]',
+      'trait: Brave[trait:brave-after]',
+      'entity: Ann[entity:rage-after entityTrait:calm-after], Bob[link:howl-after traitLink:fury-after]',
+      'blueprint: Howl[stat:howl-after], Fury[trait:fury-after]',
+    ]);
+  });
+});
 
 describe('worldScriptList', () => {
   const keysOf = (rows: readonly { key: string }[]) => rows.map((row) => row.key).sort();

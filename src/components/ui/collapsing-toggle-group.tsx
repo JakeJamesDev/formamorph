@@ -16,6 +16,8 @@ interface CollapsingToggleGroupProps<V extends string> {
   fold?: SegmentFold;
   /** Receives the group's width at each step whenever the measurements change. */
   onStepWidths?: (widths: Record<SegmentFold, number>) => void;
+  /** Stretches the segments to share the parent's width, as a list's own header. */
+  fill?: boolean;
 }
 
 /**
@@ -23,12 +25,12 @@ interface CollapsingToggleGroupProps<V extends string> {
  * option keeps its label, and with less room still, every option shows its icon alone. One pill slides to
  * the selection.
  *
- * It fills its parent's width and folds by that room, not by the viewport, unless the host passes `fold`.
+ * It takes its parent's width and folds by that room, not by the viewport, unless the host passes `fold`.
  */
-export function CollapsingToggleGroup<V extends string>({ options, value, onValueChange, className, fold: hostFold, onStepWidths, ...aria }: CollapsingToggleGroupProps<V>) {
+export function CollapsingToggleGroup<V extends string>({ options, value, onValueChange, className, fold: hostFold, onStepWidths, fill = false, ...aria }: CollapsingToggleGroupProps<V>) {
   const active = Math.max(0, options.findIndex((o) => o.value === value));
   const { rootRef, measureRef, ready, animate, fold, layout, minWidth } = useCollapsingSegments({
-    labels: options.map((o) => o.label), active, fold: hostFold ?? iconlessFold(options), onStepWidths,
+    labels: options.map((o) => o.label), active, fold: hostFold ?? iconlessFold(options), onStepWidths, fill,
   });
 
   return (
@@ -38,7 +40,7 @@ export function CollapsingToggleGroup<V extends string>({ options, value, onValu
         value={value}
         // A single ToggleGroup clears its value when the active item is pressed again; a value is always required.
         onValueChange={(v) => { if (v) onValueChange(v as V); }}
-        className="relative"
+        className={cn('relative', fill && 'w-full justify-start')}
         {...aria}
       >
         {ready && <SegmentPill layout={layout} active={active} animate={animate} />}

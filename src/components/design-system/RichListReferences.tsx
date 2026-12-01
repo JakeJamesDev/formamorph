@@ -4,6 +4,7 @@ import { EditorRow, EditorRowList } from '@/components/EditorRow';
 import { GroupIcon } from '@/lib/elementIcons';
 import { entityOwnerRow } from '@/managers/entityOwnerRow';
 import { organizingGroupRow } from '@/managers/organizingGroupRow';
+import { SortableTree, type SortableTreeAdapter } from '@/managers/SortableTree';
 import GroupFooterActions from '@/managers/GroupFooterActions';
 import { DetailFooter, DetailFooterScope } from '@/components/ui/detail-footer';
 import { SortableList, type SortableListItem } from '@/components/SortableList';
@@ -239,12 +240,59 @@ function SaveLoadListReference() {
   );
 }
 
+type GriplessSample = { id: string; depth: number; name: string; count?: number };
+const GRIPLESS_SAMPLES: GriplessSample[] = [
+  { id: 'before', depth: 0, name: 'Before the AI', count: 1 },
+  { id: 'tide', depth: 1, name: 'Tide · Before the AI' },
+  { id: 'after', depth: 0, name: 'After the AI', count: 2 },
+  { id: 'weather', depth: 1, name: 'World · After the AI' },
+  { id: 'warmth', depth: 1, name: 'Warmth · After the AI' },
+];
+
+/** A tree whose group rows leave no grip slot, as the Scripts tab's Turn view draws it. */
+function GriplessGroupRowReference() {
+  const [selectedId, setSelectedId] = useState<string | null>('weather');
+  const adapter: SortableTreeAdapter<GriplessSample> = {
+    visibleDeps: [],
+    rowDeps: [],
+    placeholders: [],
+    getVisible: (collapsed) => {
+      let hidden = false;
+      return GRIPLESS_SAMPLES.filter((sample) => {
+        if (sample.count !== undefined) hidden = collapsed.has(sample.id);
+        return sample.count !== undefined || !hidden;
+      });
+    },
+    gripless: 'groups',
+    projectDepth: () => null,
+    onDrop: () => {},
+    rowSpec: (node) => (node.count !== undefined
+      ? {
+        lead: 'chevron', collapseLabels: [`Expand ${node.name}`, `Collapse ${node.name}`], heading: 'folder', label: node.name,
+        meta: String(node.count), fixed: true,
+      }
+      : { lead: 'none', label: node.name }),
+  };
+  return (
+    <Card role="region" aria-labelledby="gripless-group-row-title">
+      <CardHeader>
+        <CardTitle id="gripless-group-row-title" className="text-heading">Gripless Group Rows</CardTitle>
+        <CardDescription>Shows group rows with no grip slot, their chevrons at the left edge and the guides under them</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <SortableTree adapter={adapter} selectedId={selectedId} onSelect={setSelectedId} />
+      </CardContent>
+    </Card>
+  );
+}
+
 export function RichListReferences() {
   return (
     <div className="grid gap-6 xl:grid-cols-2">
       <WorldEditorListReference />
       <SaveLoadListReference />
       <GroupRowReference />
+      <GriplessGroupRowReference />
     </div>
   );
 }

@@ -4,6 +4,7 @@
  */
 
 import type { Entity, Placeholder, Script, ScriptTiming, Stat, StatGroup, Trait, TraitGroup } from '@/types';
+import { blueprintsGroup } from './blueprintGroups';
 import { setTraitLinkScripts } from './blueprints';
 import type { UnitHome } from './sandboxSnapshot';
 import { rowIdOf, WORLD_SCRIPT_OWNER } from './codeUses';
@@ -148,6 +149,62 @@ export function worldScriptEntries(world: ScriptTreeWorld): ScriptEntry[] {
     ...stats.filter(blueprint).map(statEntry),
     ...traits.filter(blueprint).map(traitEntry),
   ];
+}
+
+/** What holds a script, as the Owners view groups it, in the editor's tab order. */
+export type ScriptOwnerKind = 'world' | 'stat' | 'trait' | 'entity' | 'blueprint';
+export const SCRIPT_OWNER_KINDS: readonly ScriptOwnerKind[] = ['world', 'stat', 'trait', 'entity', 'blueprint'];
+
+/** One owner's scripts: a stat, a trait, an entity, a Blueprint, or the world. */
+export interface ScriptOwner {
+  /** Unique within its kind. */
+  id: string;
+  /** The authored name, chips and all. */
+  name: string;
+  entries: ScriptEntry[];
+}
+
+/** One kind's owners, each in the order its first script reaches the runner. */
+export interface ScriptOwnerGroup {
+  kind: ScriptOwnerKind;
+  owners: ScriptOwner[];
+}
+
+/** The Blueprint a Blueprint stat or trait belongs to: its own group, or itself directly under Blueprints. */
+function blueprintOf(world: ScriptTreeWorld, box: StatCodeBox | TraitCodeBox): { id: string; name: string } {
+  const [record, groups, prefix] = 'trait' in box
+    ? [box.trait, world.traitGroups, 'trait'] as const
+    : [box.stat, world.statGroups, 'stat'] as const;
+  const group = groups.find((g) => g.id === record.groupId);
+  return group && group.id !== blueprintsGroup(groups)?.id
+    ? { id: `${prefix}Group/${group.id}`, name: group.name }
+    : { id: `${prefix}/${record.id}`, name: record.name };
+}
+
+/** The kind and owner of one entry: an entity's own and linked scripts sit under the entity. */
+function ownerOf(world: ScriptTreeWorld, entry: ScriptEntry): { kind: ScriptOwnerKind; id: string; name: string } {
+  const { box, entity } = entry;
+  if (!box) return { kind: 'world', id: 'world', name: entry.ownerName };
+  if (entity) return { kind: 'entity', id: entity.id, name: entity.name };
+  if (box.owner) return { kind: 'blueprint', ...blueprintOf(world, box) };
+  return 'trait' in box ? { kind: 'trait', id: box.trait.id, name: box.trait.name } : { kind: 'stat', id: box.stat.id, name: box.stat.name };
+}
+
+/** `entries` grouped by kind in tab order, then by owner; kinds with no script are left out. */
+export function scriptOwnerGroups(world: ScriptTreeWorld, entries: readonly ScriptEntry[]): ScriptOwnerGroup[] {
+  const byKind = new Map<ScriptOwnerKind, Map<string, ScriptOwner>>();
+  for (const entry of entries) {
+    const { kind, id, name } = ownerOf(world, entry);
+    const owners = byKind.get(kind) ?? new Map<string, ScriptOwner>();
+    byKind.set(kind, owners);
+    const owner = owners.get(id) ?? { id, name, entries: [] };
+    owners.set(id, owner);
+    owner.entries.push(entry);
+  }
+  return SCRIPT_OWNER_KINDS.flatMap((kind) => {
+    const owners = byKind.get(kind);
+    return owners ? [{ kind, owners: [...owners.values()] }] : [];
+  });
 }
 
 /** `entries` filed by timing, each timing in run order. */

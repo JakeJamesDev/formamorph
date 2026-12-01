@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { selectRowOf } from '@/test/selectRow';
+import { TREE_INDENT } from '@/components/EditorRow';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { benchEditorWorld, openEditorTab, renderWorldEditorBench, shownEditorTab } from '@/test/worldEditorBench';
 import { frames } from '@/test/landing';
@@ -267,6 +268,113 @@ describe('the Scripts tab', () => {
   it('is an Advanced tab', () => {
     renderWorldEditorBench(WORLD, 'simple');
     expect(within(screen.getByRole('tablist', { name: 'Editor Sections' })).queryByRole('tab', { name: /^Scripts/ })).toBeNull();
+  });
+});
+
+describe('the Scripts tab views', () => {
+  const OWNERS_WORLD: World = benchEditorWorld({
+    ...WORLD,
+    statGroups: [{ id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' }, { id: 'pack', name: 'Pack', parentId: 'bp' }],
+    stats: [...WORLD.stats, stat('howl', 'Howl', { groupId: 'pack', scripts: [{ id: 'h-after', timing: 'after', code: 'return 1;' }] })],
+    traitGroups: [{ id: 'tbp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
+    traits: [...WORLD.traits, { id: 'wild', name: 'Wild', groupId: 'tbp', modifiers: [], scripts: [{ id: 'wl-after', timing: 'after', code: 'return 0;' }] }],
+    entities: [{
+      ...WORLD.entities[0],
+      traits: [{ id: 'grim', name: 'Grim', modifiers: [], scripts: [{ id: 'g-before', timing: 'before', code: 'return 0;' }] }],
+    }],
+  } as Partial<World>);
+
+  const segment = (name: string) => screen.getByRole('radio', { name });
+  const showView = (name: string) => fireEvent.click(segment(name));
+  /** The list's rows as "depth:text", with the grip each draws: '+' a grip, '_' an empty slot, '' none. */
+  const listRows = () => {
+    const list = screen.getByRole('radiogroup', { name: 'Scripts View' }).parentElement!.parentElement!;
+    return [...list.querySelectorAll<HTMLElement>('div.cursor-pointer')].map((row) => {
+      const depth = row.style.paddingLeft ? (parseInt(row.style.paddingLeft, 10) - 8) / TREE_INDENT : 0;
+      const grip = row.querySelector('svg.lucide-grip-vertical') ? '+' : row.querySelector(':scope > span.w-6') ? '_' : '';
+      return `${grip}${depth}:${row.textContent}`;
+    });
+  };
+
+  it('switches between Turn, Each Turn, Items and Owners from one control that fills the list', () => {
+    renderWorldEditorBench(WORLD, 'advanced');
+    openScripts();
+    expect(screen.getAllByRole('radio').map((el) => el.getAttribute('aria-label') ?? el.textContent)).toEqual(['Turn', 'Each Turn', 'Items', 'Owners']);
+    expect(screen.getByRole('radiogroup', { name: 'Scripts View' })).toHaveClass('w-full');
+    expect(segment('Turn')).toHaveAttribute('data-state', 'on');
+    showView('Each Turn');
+    expect(screen.getByText('No Effects have Each Turn scripts.')).toBeInTheDocument();
+    showView('Items');
+    expect(screen.getByText('No items have scripts.')).toBeInTheDocument();
+    expect(listRows()).toEqual([]);
+  });
+
+  it('lists the turn timings as compact groups with counts and no grip slot, their scripts with grips', () => {
+    renderWorldEditorBench(WORLD, 'advanced');
+    openScripts();
+    expect(listRows()).toEqual([
+      '0:At Game Start0', '0:Before the AI1', '+1:Warmth · Before the AI', '0:During AI Output0',
+      '0:After the AI4', '+1:World · After the AI', '+1:Warmth · After the AI', '+1:Brave · After the AI', '+1:TemperOdd Wick',
+      '0:When a Trait Switches0',
+    ]);
+  });
+
+  it('groups scripts by kind in tab order, then by owner, a named script showing its timing, and no row with a grip', () => {
+    renderWorldEditorBench(OWNERS_WORLD, 'advanced');
+    openScripts();
+    showView('Owners');
+    expect(listRows()).toEqual([
+      '0:World1', '1:World · After the AI',
+      '0:Stats2', '1:Warmth2', '2:Warmth · After the AI', '2:Warmth · Before the AI',
+      '0:Traits1', '1:Brave1', '2:Brave · After the AI',
+      '0:Entities2', '1:Odd Wick2', '2:TemperAfter the AI', '2:Grim · Before the AI',
+      '0:Blueprints2', '1:Pack1', '2:Howl · After the AI', '1:Wild1', '2:Wild · After the AI',
+    ]);
+  });
+
+  it('marks an Off script in Owners and edits a script selected there', () => {
+    const bench = renderWorldEditorBench(WORLD, 'advanced');
+    act(() => bench.ctx().updateStat({ ...bench.ctx().stats[0], enabled: false }));
+    openScripts();
+    showView('Owners');
+    expect(listRows()).toContain('2:Warmth · After the AIOff');
+    selectRow('Temper');
+    fireEvent.change(codeBox('Temper'), { target: { value: 'return 2;' } });
+    expect(bench.ctx().entities[0].stats![0].scripts![0].code).toBe('return 2;');
+  });
+
+  it('collapses every group of the shown view with Collapse All', () => {
+    renderWorldEditorBench(OWNERS_WORLD, 'advanced');
+    openScripts();
+    showView('Owners');
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse all scripts' }));
+    expect(listRows()).toEqual(['0:World1', '0:Stats2', '0:Traits1', '0:Entities2', '0:Blueprints2']);
+    fireEvent.click(screen.getByRole('button', { name: 'Expand all scripts' }));
+    expect(listRows()).toHaveLength(18);
+  });
+
+  it('keeps the view choice on this device across a remount, never in the world', () => {
+    const first = renderWorldEditorBench(WORLD, 'advanced');
+    openScripts();
+    showView('Owners');
+    expect(localStorage.getItem('fm-scripts-view')).toBe('owners');
+    expect(JSON.stringify(first.ctx().getWorldData())).not.toContain('owners');
+    first.unmount();
+    renderWorldEditorBench(WORLD, 'advanced');
+    openScripts();
+    expect(segment('Owners')).toHaveAttribute('data-state', 'on');
+  });
+
+  it('opens Turn when a search picks a script the shown view does not list', () => {
+    renderWorldEditorBench(WORLD, 'advanced');
+    openScripts();
+    showView('Items');
+    fireEvent.change(screen.getByPlaceholderText('Search scripts'), { target: { value: 'Brave' } });
+    selectRow('Brave · After the AI');
+    fireEvent.change(screen.getByPlaceholderText('Search scripts'), { target: { value: '' } });
+    expect(segment('Turn')).toHaveAttribute('data-state', 'on');
+    expect(listRows()).toContain('+1:Brave · After the AI');
+    expect(codeBox('Brave · After the AI')).toBeInTheDocument();
   });
 });
 

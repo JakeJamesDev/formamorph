@@ -93,6 +93,8 @@ export interface SortableTreeAdapter<N extends { id: string; depth: number }> {
   getVisible: (collapsed: Set<string>) => N[];
   /** The dragged row's projected depth for the current pointer position, or null for no projection. */
   projectDepth: (visible: N[], activeId: string, overId: string, offsetLeft: number) => number | null;
+  /** Rows that leave no grip slot and never drag: `'groups'` for chevron rows, `'all'` for every row. */
+  gripless?: 'groups' | 'all';
   /** Commit a drop. */
   onDrop: (activeId: string, overId: string, offsetLeft: number, collapsed: Set<string>) => void;
   /** What `selectedId` and `onSelect` speak in, where a row is not itself the thing being selected — a
@@ -154,7 +156,9 @@ function TreeRowBase<N extends { id: string; depth: number }>({
     };
   }
   const { spec: row, actions } = built.current;
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id, disabled: row.fixed });
+  const { gripless } = adapterRef.current;
+  const griplessRow = gripless === 'all' || (gripless === 'groups' && row.lead === 'chevron');
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id, disabled: row.fixed || griplessRow });
   // The dragged row's indent is shown via paddingLeft (projected depth), so pin its x-translate to 0 — it
   // slides vertically only while the pointer's horizontal delta drives depth. Sibling rows keep their full
   // transform (the reorder shift animation).
@@ -170,8 +174,9 @@ function TreeRowBase<N extends { id: string; depth: number }>({
       setNodeRef={setNodeRef}
       style={style}
       depth={depth}
-      gripProps={row.fixed ? undefined : { ...attributes, ...listeners }}
-      grip={!row.fixed}
+      gripProps={row.fixed || griplessRow ? undefined : { ...attributes, ...listeners }}
+      grip={griplessRow ? 'none' : !row.fixed}
+      guidesGripless={gripless !== undefined}
       gripTitle="Drag to reorder or nest"
       selected={selected}
       onSelect={() => onSelect(selectId)}

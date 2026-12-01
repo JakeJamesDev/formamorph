@@ -266,14 +266,16 @@ To save your own, select **New Template** or **Duplicate** in a world script's m
 Item script templates share the library and the pack file with the other templates. To save your own, select **New Template** or **Duplicate** in an item's menu.
 
 ## How to Review Every Script in One Place
-<!-- keywords: scripts tab, all scripts, list of scripts, run order, order of scripts, drag script, reorder scripts, which script runs first, world script, add a world script, find a script, scripts by timing -->
+<!-- keywords: scripts tab, all scripts, list of scripts, run order, order of scripts, drag script, reorder scripts, which script runs first, world script, add a world script, find a script, scripts by timing, scripts by owner, owners view, turn view, each turn view, items view -->
 <!-- route: worldEditor.scripts -->
 
 1. In the World Editor, select **Advanced** in the mode switch. Open the **Scripts** tab in the **Logic** group.
-2. Read the tree. It has one group for each timing, in the order a turn reaches them: At Game Start, Before the AI, During AI Output, After the AI, When a Trait Switches. Each script is a row. A row's place is where it runs. A Blueprint script is one row that runs for each owner that uses it.
-3. Select a row to edit its script, in the same box its owner shows. **Open** followed by the owner's name opens the owner's **Scripts** tab. A world script has no owner to open.
-4. To change when a script runs in its timing, drag its row. A drop sets the **order** of the scripts in that timing. The tree refuses a drag to another timing. To change a script's timing, use its **Timing** menu.
-5. To add a world script, select **Add Script** and pick a timing. The script belongs to the world and goes to the bottom of its timing. The text in the search box becomes its name.
+2. Pick a view in the control above the list. **Turn** lists scripts by timing. **Each Turn** lists Effects' Each Turn scripts. **Items** lists items' scripts. **Owners** groups scripts by what holds them. The tab opens on the view you picked last.
+3. In **Turn**, read the tree. It has one group for each timing, in the order a turn reaches them: At Game Start, Before the AI, During AI Output, After the AI, When a Trait Switches. Each script is a row. A row's place is where it runs. A Blueprint script is one row that runs for each owner that uses it.
+4. In **Owners**, the groups follow the editor's tabs: World, Stats, Traits, Entities and Blueprints. Each group holds one subgroup per owner. An entity's own stats' and traits' scripts are under that entity. A named script's row shows its timing. You can't drag rows in this view.
+5. Select a row to edit its script, in the same box its owner shows. **Open** followed by the owner's name opens the owner's **Scripts** tab. A world script has no owner to open.
+6. To change when a script runs in its timing, drag its row in **Turn**. A drop sets the **order** of the scripts in that timing. The tree refuses a drag to another timing. To change a script's timing, use its **Timing** menu.
+7. To add a world script, select **Add Script** and pick a timing. The script belongs to the world and goes to the bottom of its timing. The text in the search box becomes its name.
 
 ## How to Debug Scripts
 <!-- keywords: error, console, log, fix, broken, not working, test, script, print values, devtools, f12, trace, inspect, wrong number, canceled prompt -->

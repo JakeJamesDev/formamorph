@@ -28,6 +28,12 @@ export function CollapsingSegmentedReference() {
             <Meta>{width}px cell. {note}.</Meta>
           </div>
         ))}
+        <div className="space-y-1">
+          <div className="rounded-md border border-dashed p-2" style={{ width: 480, maxWidth: '100%' }}>
+            <CollapsingToggleGroup fill options={MAIN_MENU_CARD_OPTIONS} value={value} onValueChange={setValue} aria-label="Library, filled 480px cell" />
+          </div>
+          <Meta>480px cell with fill. The segments share the cell&apos;s width, as a list&apos;s own header.</Meta>
+        </div>
       </CardContent>
     </Card>
   );
