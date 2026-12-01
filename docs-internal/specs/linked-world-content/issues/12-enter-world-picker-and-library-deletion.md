@@ -1,6 +1,6 @@
 # 12: Enter World picker dedup and library deletion
 
-Status: ready-for-human
+Status: done
 Base: 4ca9e7ce
 Status note: Built across a19bf73b and 0ce659d6. Ticket 03 took the `LINKING_ENABLED` flag out before this
 resumed, so the stale PAUSED note is gone. One product call is open for the author, below under Comments.

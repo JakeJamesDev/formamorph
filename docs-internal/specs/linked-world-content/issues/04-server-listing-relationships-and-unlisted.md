@@ -1,6 +1,6 @@
 # 04: Server: listing relationships and Unlisted
 
-Status: ready-for-human
+Status: done
 Base: 2fd6196
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5 (`claude-opus-5`)

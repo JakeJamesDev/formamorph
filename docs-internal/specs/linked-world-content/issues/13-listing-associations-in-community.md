@@ -1,6 +1,6 @@
 # 13: Listing associations in Community
 
-Status: ready-for-human
+Status: done
 Base: 4ca9e7ce
 Status note: Built in `3ae06641`. Every acceptance criterion passes. One product call is open for the
 author, in the comments below.

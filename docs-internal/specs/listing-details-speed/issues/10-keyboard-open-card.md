@@ -1,6 +1,6 @@
 # 10: Open a community card from the keyboard
 
-Status: ready-for-human
+Status: done
 Status note: Hit area is the frame click, not a ::after; the frame already covers the card.
 Base: 352cc927
 Blocked by: 09

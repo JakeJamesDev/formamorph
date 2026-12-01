@@ -1,6 +1,6 @@
 # 09: Guarded hover prefetch
 
-Status: ready-for-human
+Status: done
 Base: 8117c4ae
 Blocked by: 08
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

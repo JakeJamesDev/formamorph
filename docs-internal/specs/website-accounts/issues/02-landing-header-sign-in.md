@@ -1,6 +1,6 @@
 # 02 — Landing header sign-in control
 
-Status: ready-for-human
+Status: done
 Status note: Implemented; review stage. The landing control links to a profile and has no sign-out action. Site account navigation/sign-out is ticket 09.
 Spec: ../spec.md
 

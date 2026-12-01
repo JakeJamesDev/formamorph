@@ -1,6 +1,6 @@
 # 01: Open-speed profiling harness
 
-Status: ready-for-human
+Status: done
 Base: 568899fb
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)

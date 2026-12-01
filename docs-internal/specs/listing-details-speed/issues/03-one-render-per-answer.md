@@ -1,6 +1,6 @@
 # 03: One grid render per catalog answer
 
-Status: ready-for-human
+Status: done
 Base: 5847491f
 Blocked by: 01
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

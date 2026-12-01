@@ -1,6 +1,6 @@
 # 02: Run the Approved Cloud Experiment and Report Findings
 
-Status: ready-for-human
+Status: done
 Base: 081634690f217a77e4fdb8ae77dd36b4c65536ed
 Blocked by: 01
 Recommended model: GPT-5.6 Sol (`gpt-5.6-sol`)

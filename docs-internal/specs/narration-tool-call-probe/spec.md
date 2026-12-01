@@ -1,7 +1,8 @@
 # Spec: Cloud Narration Tool-Call Probe
 
-Status: ready-for-agent
-Status note: Standalone probe boundary confirmed. Preparation only until the user approves the rendered request and cloud run.
+Status: done
+Status note: 2026-12-01, tickets 01–03, last change f18acf077. Closed without review or gates (user ruling 2026-12-01); every ticket matched to a landing commit first.
+Earlier note: Standalone probe boundary confirmed. Preparation only until the user approves the rendered request and cloud run.
 Spec session: 01a0c681-c233-72c1-a86c-b3ad7320df2f
 
 ## Problem Statement

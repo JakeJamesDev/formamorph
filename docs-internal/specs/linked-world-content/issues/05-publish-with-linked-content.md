@@ -1,6 +1,6 @@
 # 05: Publish with linked content
 
-Status: ready-for-human
+Status: done
 Base: ed020de2
 Status note: Built in `6c59c285`. Every acceptance criterion passes, five of the six verified end to end
 against the local server. Two product calls are open for the author; see Comments.

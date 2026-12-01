@@ -1,6 +1,6 @@
 # 09 — Site account navigation and sign-out
 
-Status: ready-for-human
+Status: done
 Status note: Shared header controls, cross-tab session updates, cancellation notices, and browser coverage are implemented and verified.
 Spec: [Website accounts](../spec.md), stories 4, 10, 11, and 19.
 

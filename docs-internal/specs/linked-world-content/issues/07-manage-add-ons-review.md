@@ -1,6 +1,6 @@
 # 07: Manage Add-ons review
 
-Status: ready-for-human
+Status: done
 Base: aaa47db7
 Status note: Built in `642e6b7e`, with one additive server field in `FormamorphServer` at `db0b7dd`.
 Every acceptance criterion passes, verified end to end against the local server. Three review notes

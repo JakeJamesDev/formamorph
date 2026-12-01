@@ -1,6 +1,6 @@
 # 10 — Resolve site light-theme scope
 
-Status: ready-for-human
+Status: done
 Status note: Light and dark scope retained and implemented; review and live deployment verification remain.
 Spec: [Website accounts](../spec.md), stories 39–41.
 

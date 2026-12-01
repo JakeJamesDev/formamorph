@@ -1,6 +1,6 @@
 # 03: Connect World References
 
-Status: ready-for-human
+Status: done
 Base: dda964de
 Status note: The linking flag is gone and links are live. Two follow-ups and one
 product call are under Comments.

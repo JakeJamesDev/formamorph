@@ -1,6 +1,6 @@
 # 07 — Password reset pages and Forgot links
 
-Status: ready-for-human
+Status: done
 Status note: Client flow implemented and verified locally. Production deployment and real mail delivery remain unverified.
 Spec: ../spec.md
 

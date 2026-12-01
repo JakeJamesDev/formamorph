@@ -1,6 +1,6 @@
 # 08 — Privacy Policy acceptance on the site register page
 
-Status: ready-for-human
+Status: done
 Status note: Implemented and verified locally. Production deployment remains unverified.
 Spec: ../spec.md
 

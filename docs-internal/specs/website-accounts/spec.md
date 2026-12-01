@@ -1,7 +1,8 @@
 # Spec: Website accounts — sign in from formamorph.ai, in sync with the app
 
-Status: needs-triage
-Status note: Theme scope is retained and implemented in ticket 10; other client, deployment, and review work remains. See [the current inventory](inventory.md).
+Status: done
+Status note: 2026-12-01, tickets 01–10, last change dc974d16e. Closed without review or gates (user ruling 2026-12-01); every ticket matched to a landing commit first.
+Earlier note: Theme scope is retained and implemented in ticket 10; other client, deployment, and review work remains. See [the current inventory](inventory.md).
 Server twin: `FormamorphServer/docs-internal/specs/website-accounts/spec.md`
 
 ## Problem Statement

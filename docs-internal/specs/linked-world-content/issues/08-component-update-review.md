@@ -1,6 +1,6 @@
 # 08: Component update review
 
-Status: ready-for-human
+Status: done
 Status note: Built in `e380b1d4`. Every acceptance criterion passes, verified against a real stored
 world. Three notes are open for the author; see Comments.
 Base: 1366f604

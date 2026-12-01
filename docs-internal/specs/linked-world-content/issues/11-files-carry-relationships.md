@@ -1,6 +1,6 @@
 # 11: Files carry relationships
 
-Status: ready-for-human
+Status: done
 Base: 4ca9e7ce
 Status note: Built in `f43f5463`, with the closing review's findings folded in by a follow-up commit.
 Every acceptance criterion passes. Two calls are open for the author; see Comments.

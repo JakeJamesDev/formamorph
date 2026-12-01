@@ -1,6 +1,6 @@
 # 04 — Public profile and not-found
 
-Status: ready-for-human
+Status: done
 Status note: Client and server ticket 05 are implemented; real deployed-profile verification remains open.
 Spec: ../spec.md
 

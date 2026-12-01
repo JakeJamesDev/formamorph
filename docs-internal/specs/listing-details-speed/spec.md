@@ -1,8 +1,9 @@
 # Spec: Listing details speed (client)
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–11, last change 0395b156a. Closed without review or gates (user ruling 2026-12-01); every ticket matched to a landing commit first.
+Earlier note: first iteration, items 1–5; more items will follow.
 Spec session: listing-details-speed — spec
-Status note: first iteration, items 1–5; more items will follow.
 
 Server side: the FormamorphServer repo, `docs-internal/specs/listing-details-speed/spec.md`.
 

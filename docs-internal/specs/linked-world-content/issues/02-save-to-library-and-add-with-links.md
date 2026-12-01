@@ -1,6 +1,6 @@
 # 02: Save to Library and Add from Library with links
 
-Status: ready-for-human
+Status: done
 Status note: Built across 5e299026, cefd6bd2 and b1bb970a. Two product calls are open for the author,
 below under Comments. Check for Updates is deliberately absent from the linked-copy menu; ticket 08 owns it.
 PARKED behind `LINKING_ENABLED` in `src/lib/linkingFlag.ts`, which ships false. The library half ships on

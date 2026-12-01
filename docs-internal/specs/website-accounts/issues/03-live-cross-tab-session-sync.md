@@ -1,6 +1,6 @@
 # 03 — Live cross-tab session sync
 
-Status: ready-for-human
+Status: done
 Status note: Service/app synchronization and both real cross-surface browser directions are implemented and verified.
 Spec: ../spec.md
 

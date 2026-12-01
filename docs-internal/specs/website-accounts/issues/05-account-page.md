@@ -1,6 +1,6 @@
 # 05 — Account page: password, avatar, delete
 
-Status: ready-for-human
+Status: done
 Status note: Password/avatar/delete and email sections implemented; review stage. Site navigation, sign-out, and deletion-cancellation notice remain in ticket 09.
 Spec: ../spec.md
 

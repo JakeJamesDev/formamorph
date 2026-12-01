@@ -1,6 +1,6 @@
 # 05: Always-shown Changelog switch
 
-Status: ready-for-human
+Status: done
 Base: e822d2f5
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)

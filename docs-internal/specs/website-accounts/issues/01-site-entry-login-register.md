@@ -1,6 +1,6 @@
 # 01 — Site entry with login and register
 
-Status: ready-for-human
+Status: done
 Status note: Implemented; review stage. Privacy acceptance is ticket 08; theme scope is ticket 10. Current route coverage is recorded below.
 Spec: ../spec.md
 

@@ -1,6 +1,6 @@
 # 06: Catalog-seeded tab state and comment count
 
-Status: ready-for-human
+Status: done
 Base: fdd8a87c
 Blocked by: 05
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)

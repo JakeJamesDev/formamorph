@@ -1,6 +1,6 @@
 # 03: Run the LM Studio Tool-Call Comparison
 
-Status: ready-for-human
+Status: done
 Status note: Follow-up experiment explicitly requested after the hosted endpoint rejected automatic tool choice.
 Base: 3072b16fdffb17e570e79f221a59443698764f0d
 Blocked by: 01

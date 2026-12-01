@@ -1,6 +1,6 @@
 # 09: World update review with requirement changes
 
-Status: ready-for-human
+Status: done
 Base: c4008829
 Status note: Built in `36ce2e5b`. Every acceptance criterion passes. Two notes are open for the author;
 see Comments. The effort's earlier pause still stands: ticket 03 removes the `LINKING_ENABLED` flag and

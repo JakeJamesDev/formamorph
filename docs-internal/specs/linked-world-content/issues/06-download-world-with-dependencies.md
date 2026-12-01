@@ -1,6 +1,6 @@
 # 06: Download a world with dependencies and add-ons
 
-Status: ready-for-human
+Status: done
 Base: ac7c261c
 Status note: Built in `55e97dd3`. Five of the six acceptance criteria verified end to end against the
 local server. One scope question is open for the author; see Comments.

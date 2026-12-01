@@ -1,6 +1,6 @@
 # 06 — Email everywhere
 
-Status: ready-for-human
+Status: done
 Status note: Client and server 01/02 implemented; review stage. Production deployment and real mail delivery still need verification.
 Spec: ../spec.md
 

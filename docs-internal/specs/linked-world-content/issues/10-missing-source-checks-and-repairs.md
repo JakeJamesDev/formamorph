@@ -1,6 +1,6 @@
 # 10: Missing-source checks and repairs
 
-Status: ready-for-human
+Status: done
 Base: 4ca9e7ce
 Status note: Built in this session. Every acceptance criterion passes, verified end to end in the running
 app: a seeded world with one removed and one unreachable source shows both rows, Unlink repairs the copy,
