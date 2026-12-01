@@ -1,6 +1,7 @@
 # Spec: Full Scripts Tab
 
 Status: ready-for-agent
+Spec session: full-scripts-tab — spec
 
 Follows the Script Run Order and Script Surface efforts. Their run rules hold. This effort makes the Scripts tab list every Script home, and makes `order` real for item events and Each Turn.
 
@@ -82,6 +83,7 @@ The + menu drills in like the Openings tab: kind, then owner, then Timing. The r
 - **Q8/Q9:** The + menu follows the Openings + menu: kind (World, Stat, Trait, Item, Effect), owner, Timing. Tools stay out. An entity's own stats and traits sit one level down under Stat and Trait.
 - **Q10:** The Owners view groups by kind in the editor's tab order, then by owner, with Scripts in stored order.
 - **Q11:** The view choice persists per device the same way the Media tab's grouping does (a persistent local key, never in the world).
+- **Q12:** A selected Tool row edits the handler's code in place like any Script, with an Open Tool footer to the Tools tab.
 
 **Modules:**
 
@@ -115,5 +117,4 @@ A good test drives the tab or the runner from the outside and asserts what an au
 
 ## Further Notes
 
-- **Open question:** what a Tool row's detail pane holds. Options: edit the handler's code in place like other Scripts, or show it read-only with an Open Tool footer. The prototype showed it read-only.
 - The prototype's grip and fill changes to shared components live on the prototype branch only. The build rewrites them under tests.
