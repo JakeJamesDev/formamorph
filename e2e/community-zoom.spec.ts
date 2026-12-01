@@ -211,6 +211,39 @@ test.describe('the Community Creations zoom', () => {
   });
 });
 
+test.describe('the end of the close zoom', () => {
+  test.skip(REFERENCE, 'The screen\'s own behavior.');
+
+  test('never draws the screen again after it has faded out', async ({ page }) => {
+    test.skip(test.info().project.name !== 'desktop', 'One real-time run.');
+    await stubServer(page);
+    await openApp(page, staffSeed);
+    await markBox(page);
+    await menuButton(page).click();
+    await expect(page.locator(BOX).getByText('E2E World 90')).toBeVisible();
+
+    // Every painted frame from the Back press until the box leaves the page, on the real clock.
+    await page.evaluate((selector) => {
+      const w = window as unknown as { __closeFrames?: number[] };
+      w.__closeFrames = [];
+      const tick = () => {
+        const box = document.querySelector(selector);
+        if (!box) return;
+        w.__closeFrames!.push(Math.round(Number(getComputedStyle(box).opacity) * 1000) / 1000);
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }, BOX);
+    await backButton(page).click();
+    await expect(page.locator(BOX)).toHaveCount(0);
+    const frames = await page.evaluate(() => (window as unknown as { __closeFrames: number[] }).__closeFrames);
+
+    const faded = frames.findIndex((opacity) => opacity < 0.05);
+    expect(faded, `frames: ${frames.join(' ')}`).toBeGreaterThan(-1);
+    expect(frames.slice(faded).every((opacity) => opacity < 0.05), `frames: ${frames.join(' ')}`).toBe(true);
+  });
+});
+
 test.describe('a menu dialog that opens the browser', () => {
   test.skip(REFERENCE, 'The screen\'s own behavior.');
 

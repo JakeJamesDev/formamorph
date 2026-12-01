@@ -4,9 +4,10 @@ import { dialogCenteredAnimation } from '@/components/ui/dialog';
 import { SurfaceLayer, type SurfaceIdName } from '@/components/ui/surface';
 import type { ScreenPhase } from '@/contexts/ScreensContext';
 
-/** A dialog's center zoom and fade, over a dimmed menu. */
-const OVERLAY = 'fixed inset-0 z-50 bg-overlay/80 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0';
-const BOX = `fixed left-0 top-0 z-50 flex h-dvh w-screen flex-col gap-0 border bg-background p-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-lg outline-none ${dialogCenteredAnimation}`;
+/** A dialog's center zoom and fade, over a dimmed menu. A closed screen holds its last frame until it unmounts. */
+const CLOSED_HOLD = 'data-[state=closed]:fill-mode-forwards data-[state=closed]:pointer-events-none';
+const OVERLAY = `fixed inset-0 z-50 bg-overlay/80 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 ${CLOSED_HOLD}`;
+const BOX = `fixed left-0 top-0 z-50 flex h-dvh w-screen flex-col gap-0 border bg-background p-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-lg outline-none ${dialogCenteredAnimation} ${CLOSED_HOLD}`;
 
 /** How often a zoom whose end event got lost is checked for. */
 const ZOOM_END_POLL_MS = 600;
