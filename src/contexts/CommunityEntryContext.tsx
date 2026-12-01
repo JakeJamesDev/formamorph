@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useAgeGate } from '@/contexts/AgeGateContext';
 import { useLibraryStore } from '@/contexts/LibraryStoreContext';
-import { useScreens } from '@/contexts/ScreensContext';
+import { useScreenLeaveRef, useScreens } from '@/contexts/ScreensContext';
 import { COMMUNITY_ENABLED } from '@/lib/featureFlags';
 import type { BrowseTab } from '@/lib/browseTabs';
 import { consumeCommunityListingHandoff, readCommunityListingHandoff } from '@/lib/communityListingHandoff';
@@ -14,10 +14,10 @@ export interface ListingRef {
 
 /** The way into Community Creations, owned above every view. Every way in asks the age gate first. */
 export interface CommunityEntry {
-  open: boolean;
   /** The tab to open on; cleared as the browser closes. */
   tab: BrowseTab | undefined;
-  setTab: (tab: BrowseTab | undefined) => void;
+  /** Changes with each request, so a repeat request selects its tab again. */
+  requestKey: number;
   /** A listing to open the details of, once the browser is open. */
   pendingListing: ListingRef | null;
   listingOpened: () => void;
@@ -26,8 +26,8 @@ export interface CommunityEntry {
   openListing: (listing: ListingRef, options?: { before?: () => void }) => void;
   /** An imported component's associated world. */
   findAssociatedWorld: (listingId: string) => void;
-  /** The browser's own open change; closing re-reads the libraries a download wrote to. */
-  onOpenChange: (open: boolean) => void;
+  /** The browser's own close; it re-reads the libraries a download wrote to. */
+  close: () => void;
 }
 
 const CommunityEntryContext = createContext<CommunityEntry | null>(null);
@@ -36,26 +36,26 @@ const CommunityEntryContext = createContext<CommunityEntry | null>(null);
 export function CommunityEntryProvider({ held, children }: { held: boolean; children: ReactNode }) {
   const { requireAttestation } = useAgeGate();
   const { refresh: refreshLibrary } = useLibraryStore();
-  const { leaveScreen } = useScreens();
-  const [open, setOpen] = useState(false);
+  const { leaveScreen, openScreen, closeScreen } = useScreens();
   const [tab, setTab] = useState<BrowseTab | undefined>(undefined);
+  const [requestKey, setRequestKey] = useState(0);
   const [pendingListing, setPendingListing] = useState<ListingRef | null>(null);
   /** Open the browser once the age gate is answered: on `listing` when given, and on `tab` unless `keepTab`. */
   const openOn = useCallback((request: {
     listing?: ListingRef; tab?: BrowseTab; keepTab?: boolean; before?: () => void; onDecline?: () => void;
   }) => {
     requireAttestation({
-      // The browser opens on the menu, so an open screen's leave step runs after the gate.
+      // Another screen's leave step runs after the gate. An open browser closes and opens in one commit, so it stays.
       onAccept: () => leaveScreen(() => {
         request.before?.();
         if (!request.keepTab) setTab(request.tab);
         if (request.listing) setPendingListing(request.listing);
-        // A no-op when the browser is open already, as for a profile opened inside it.
-        setOpen(true);
+        setRequestKey((n) => n + 1);
+        openScreen('community');
       }),
       onDecline: request.onDecline,
     });
-  }, [requireAttestation, leaveScreen]);
+  }, [requireAttestation, leaveScreen, openScreen]);
 
   const openCommunity = useCallback((nextTab?: BrowseTab) => openOn({ tab: nextTab }), [openOn]);
   const openListing = useCallback((listing: ListingRef, options?: { before?: () => void }) => openOn({
@@ -67,12 +67,23 @@ export function CommunityEntryProvider({ held, children }: { held: boolean; chil
 
   const listingOpened = useCallback(() => setPendingListing(null), []);
 
-  const onOpenChange = useCallback((next: boolean) => {
-    setOpen(next);
-    if (next) return;
+  /** What every way out of the browser does: drop the tab request and re-read what downloads wrote. */
+  const leaving = useCallback(() => {
     setTab(undefined);
     refreshLibrary();
   }, [refreshLibrary]);
+
+  const close = useCallback(() => {
+    closeScreen('community');
+    leaving();
+  }, [closeScreen, leaving]);
+
+  // Another screen's request closes the browser through its leave step.
+  const leaveRef = useScreenLeaveRef('community');
+  useEffect(() => {
+    leaveRef.current = (then) => { leaving(); then(); };
+    return () => { leaveRef.current = null; };
+  }, [leaveRef, leaving]);
 
   // Read once: after an accepted deep link has opened, ordinary visits must not replay it.
   const [externalListing, setExternalListing] = useState(() => readCommunityListingHandoff(window.location.search));
@@ -100,8 +111,8 @@ export function CommunityEntryProvider({ held, children }: { held: boolean; chil
   }, [requestedListing, held, openOn]);
 
   const value = useMemo<CommunityEntry>(() => ({
-    open, tab, setTab, pendingListing, listingOpened, openCommunity, openListing, findAssociatedWorld, onOpenChange,
-  }), [open, tab, pendingListing, listingOpened, openCommunity, openListing, findAssociatedWorld, onOpenChange]);
+    tab, requestKey, pendingListing, listingOpened, openCommunity, openListing, findAssociatedWorld, close,
+  }), [tab, requestKey, pendingListing, listingOpened, openCommunity, openListing, findAssociatedWorld, close]);
 
   return <CommunityEntryContext.Provider value={value}>{children}</CommunityEntryContext.Provider>;
 }

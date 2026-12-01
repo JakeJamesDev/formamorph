@@ -136,15 +136,13 @@
       "titles": []
     },
     "community": {
-      "screen": "mainMenu",
-      "dialog": "community",
+      "screen": "community",
+      "dialog": null,
       "tabs": [
         "community.world"
       ],
       "leavePrompt": false,
-      "titles": [
-        "Community Creations"
-      ]
+      "titles": []
     },
     "memoryManager": {
       "screen": "mainMenu",
@@ -493,81 +491,67 @@
       "titles": []
     },
     "community.world": {
-      "screen": "mainMenu",
-      "dialog": "community",
+      "screen": "community",
+      "dialog": null,
       "tabs": [
         "community.world"
       ],
       "leavePrompt": false,
-      "titles": [
-        "Community Creations"
-      ]
+      "titles": []
     },
     "community.entity": {
-      "screen": "mainMenu",
-      "dialog": "community",
+      "screen": "community",
+      "dialog": null,
       "tabs": [
         "community.entity"
       ],
       "leavePrompt": false,
-      "titles": [
-        "Community Creations"
-      ]
+      "titles": []
     },
     "community.dictionary": {
-      "screen": "mainMenu",
-      "dialog": "community",
+      "screen": "community",
+      "dialog": null,
       "tabs": [
         "community.dictionary"
       ],
       "leavePrompt": false,
-      "titles": [
-        "Community Creations"
-      ]
+      "titles": []
     },
     "community.model": {
-      "screen": "mainMenu",
-      "dialog": "community",
+      "screen": "community",
+      "dialog": null,
       "tabs": [
         "community.model"
       ],
       "leavePrompt": false,
-      "titles": [
-        "Community Creations"
-      ]
+      "titles": []
     },
     "community.prompt": {
-      "screen": "mainMenu",
-      "dialog": "community",
+      "screen": "community",
+      "dialog": null,
       "tabs": [
         "community.prompt"
       ],
       "leavePrompt": false,
-      "titles": [
-        "Community Creations"
-      ]
+      "titles": []
     },
     "community.mascot": {
-      "screen": "mainMenu",
-      "dialog": "community",
+      "screen": "community",
+      "dialog": null,
       "tabs": [
         "community.mascot"
       ],
       "leavePrompt": false,
-      "titles": [
-        "Community Creations"
-      ]
+      "titles": []
     },
     "community.contest": {
-      "screen": "mainMenu",
-      "dialog": "community",
+      "screen": "community",
+      "dialog": null,
       "tabs": [
         "community.world"
       ],
       "leavePrompt": false,
-      "titles": [
-        "Community Creations"
-      ]
+      "titles": []
     },
     "profile.messages": {
       "screen": "mainMenu",

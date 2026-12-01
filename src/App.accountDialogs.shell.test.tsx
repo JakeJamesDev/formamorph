@@ -144,8 +144,8 @@ describe('a listing link in Profile over a game', () => {
     const shell = await pressListing();
     fireEvent.click(within(await screen.findByRole('alertdialog', { name: 'Exit to Main Menu' })).getByRole('button', { name: 'Confirm' }));
 
-    await waitFor(() => expect(shell.surfaces().screen).toBe('mainMenu'));
-    await waitFor(() => expect(shell.surfaces().dialog).toBe('community'));
+    // A screen opens over the menu only, so the game is gone.
+    await waitFor(() => expect(shell.surfaces().screen).toBe('community'));
     expect(screen.queryByRole('dialog', { name: /reader/ })).toBeNull();
   }, 20000);
 

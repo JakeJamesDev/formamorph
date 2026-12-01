@@ -12,6 +12,14 @@ import type { World } from '@/types';
 /** Where a screen is in its zoom. The menu shows under `opening` and `closing`, and hides under `open`. */
 export type ScreenPhase = 'opening' | 'open' | 'closing';
 
+/** The screens that open over the main menu. */
+export type ScreenName = 'worldEditor' | 'community' | 'characterCustomization';
+
+/** A screen's leave step: runs `then` once the screen may close, or never when the player stays. */
+export type LeaveStep = (then: () => void) => void;
+
+type Phases = Partial<Record<ScreenName, ScreenPhase>>;
+
 /** The World Editor screen's run: a new run is a fresh editor. */
 export interface EditorRun {
   run: number;
@@ -29,32 +37,44 @@ export interface WorldEditorOptions {
 }
 
 interface ScreensActions {
+  /** Opens a screen with its zoom. A closing screen opened again swaps back in place, with no zoom. */
+  openScreen: (name: ScreenName) => void;
+  /** Starts a screen's close zoom. */
+  closeScreen: (name: ScreenName) => void;
   openWorldEditor: (options?: WorldEditorOptions) => void;
-  /** Runs the open screen's leave step, closes it, then runs `then`. With no screen open, runs `then`. */
+  /** Runs the active screen's leave step, closes it, then runs `then`. With no screen open, runs `then`. */
   leaveScreen: (then: () => void) => void;
   /** Loads a blank world and opens the editor on the Authoring Tour, after the open screen's leave step. */
   startAuthoringTour: () => void;
-  /** The zoom has ended: `opening` becomes `open`, `closing` unmounts the screen. */
-  zoomEnded: () => void;
+  /** A screen's zoom has ended: `opening` becomes `open`, `closing` unmounts the screen. */
+  zoomEnded: (name: ScreenName) => void;
 }
 
 interface ScreensState {
+  /** Each mounted screen's zoom phase. Two are mounted while one closes and another opens. */
+  phases: Phases;
+  /** The menu's phase: `open` while any screen is fully open, else any screen's zoom, else null. */
   phase: ScreenPhase | null;
+  /** The screen in front and not closing. */
+  active: ScreenName | null;
   editor: EditorRun | null;
   /** A screen is open and not closing. */
   screenOpen: boolean;
 }
 
 interface WorldEditorScreenWiring {
-  leaveRef: MutableRefObject<((then: () => void) => void) | null>;
+  leaveRef: MutableRefObject<LeaveStep | null>;
   nav: ReturnType<typeof useSurfaceNav>;
   close: () => void;
   play: (worldId: string) => void;
 }
 
+type LeaveRefs = Record<ScreenName, MutableRefObject<LeaveStep | null>>;
+
 const ActionsContext = createContext<ScreensActions | null>(null);
 const StateContext = createContext<ScreensState | null>(null);
 const EditorWiringContext = createContext<WorldEditorScreenWiring | null>(null);
+const LeaveRefsContext = createContext<LeaveRefs | null>(null);
 
 /** The dev routes that open the World Editor on the world in hand. */
 const EDITOR_ROUTES: ReadonlySet<string> = new Set([
@@ -62,51 +82,98 @@ const EDITOR_ROUTES: ReadonlySet<string> = new Set([
   'deleteWorldAvatar', 'deleteMediaEntry', 'weatherMaskEditor', 'appearancePreview', 'statAppearancePreview',
 ]);
 
+function menuPhase(phases: Phases): ScreenPhase | null {
+  const all = Object.values(phases);
+  if (all.includes('open')) return 'open';
+  if (all.includes('opening')) return 'opening';
+  return all.includes('closing') ? 'closing' : null;
+}
+
+/** The last screen opened that is not closing. */
+function activeScreen(order: readonly ScreenName[], phases: Phases): ScreenName | null {
+  for (let i = order.length - 1; i >= 0; i--) {
+    const phase = phases[order[i]];
+    if (phase && phase !== 'closing') return order[i];
+  }
+  return null;
+}
+
+/** A new screen zooms open; a closing one opened again swaps back in place, with no zoom. */
+const openedPhase = (prev: ScreenPhase | undefined): ScreenPhase =>
+  (prev === undefined || prev === 'opening' ? 'opening' : 'open');
+
+const bringToFront = (order: readonly ScreenName[], name: ScreenName) => [...order.filter((n) => n !== name), name];
+
 /** The screens that open over the main menu, owned above every view. */
 export function ScreensProvider({ children }: { children: ReactNode }) {
   const { loadWorldData } = useGameDataActions();
   const { editorClosed, playFromEditor } = useWorldEntry();
-  const [{ phase, editor }, setScreen] = useState<{ phase: ScreenPhase | null; editor: EditorRun | null }>({ phase: null, editor: null });
+  // `order` is opening order, last in front.
+  const [{ phases, order, editor }, setScreen] = useState<{ phases: Phases; order: readonly ScreenName[]; editor: EditorRun | null }>(
+    { phases: {}, order: [], editor: null },
+  );
   const nav = useSurfaceNav();
-  const leaveRef = useRef<((then: () => void) => void) | null>(null);
+  const worldEditorLeave = useRef<LeaveStep | null>(null);
+  const communityLeave = useRef<LeaveStep | null>(null);
+  const characterCustomizationLeave = useRef<LeaveStep | null>(null);
+  const leaveRefs = useMemo<LeaveRefs>(() => ({
+    worldEditor: worldEditorLeave, community: communityLeave, characterCustomization: characterCustomizationLeave,
+  }), []);
+
+  const openScreen = useCallback((name: ScreenName) => {
+    setScreen((prev) => {
+      const current = prev.phases[name];
+      if (current === 'opening' || current === 'open') return prev;
+      return { ...prev, phases: { ...prev.phases, [name]: openedPhase(current) }, order: bringToFront(prev.order, name) };
+    });
+  }, []);
+
+  const closeScreen = useCallback((name: ScreenName) => {
+    setScreen((prev) => {
+      const current = prev.phases[name];
+      return current && current !== 'closing' ? { ...prev, phases: { ...prev.phases, [name]: 'closing' } } : prev;
+    });
+  }, []);
 
   const { land } = nav;
   const openWorldEditor = useCallback((options: WorldEditorOptions = {}) => {
     if (options.steps) land(options.steps);
     setScreen((prev) => {
+      const current = prev.phases.worldEditor;
       // An open editor keeps its world; the landing re-selects its tabs.
-      if (!options.newWorld && prev.editor && prev.phase !== 'closing') return prev;
+      if (!options.newWorld && prev.editor && current && current !== 'closing') return prev;
       return {
-        // A closing editor opened again swaps in place, with no zoom.
-        phase: prev.phase === null ? 'opening' : prev.phase === 'opening' ? 'opening' : 'open',
+        phases: { ...prev.phases, worldEditor: openedPhase(current) },
+        order: bringToFront(prev.order, 'worldEditor'),
         editor: { run: (prev.editor?.run ?? 0) + 1, newWorld: !!options.newWorld, tour: !!options.tour },
       };
     });
   }, [land]);
 
-  const closeEditor = useCallback(() => {
-    setScreen((prev) => (prev.editor && prev.phase !== 'closing' ? { ...prev, phase: 'closing' } : prev));
-  }, []);
-
   /** The editor's own exit: close it and follow the open world into the reloaded library. */
   const close = useCallback(() => {
-    closeEditor();
+    closeScreen('worldEditor');
     void editorClosed();
-  }, [closeEditor, editorClosed]);
+  }, [closeScreen, editorClosed]);
 
   const play = useCallback((worldId: string) => {
-    closeEditor();
+    closeScreen('worldEditor');
     void playFromEditor(worldId);
-  }, [closeEditor, playFromEditor]);
+  }, [closeScreen, playFromEditor]);
 
-  const phaseRef = useRef(phase);
-  phaseRef.current = phase;
+  const active = activeScreen(order, phases);
+  const activeRef = useRef(active);
+  activeRef.current = active;
   const leaveScreen = useCallback((then: () => void) => {
-    if (phaseRef.current === null || phaseRef.current === 'closing') { then(); return; }
-    const exit = () => { close(); then(); };
-    const leave = leaveRef.current;
+    const name = activeRef.current;
+    if (name === null) { then(); return; }
+    const exit = () => {
+      if (name === 'worldEditor') close(); else closeScreen(name);
+      then();
+    };
+    const leave = leaveRefs[name].current;
     if (leave) leave(exit); else exit();
-  }, [close]);
+  }, [close, closeScreen, leaveRefs]);
 
   const startAuthoringTour = useCallback(() => leaveScreen(() => {
     // Not stored until Save World, so backing out leaves no stray blank world.
@@ -114,11 +181,18 @@ export function ScreensProvider({ children }: { children: ReactNode }) {
     openWorldEditor({ newWorld: true, tour: true });
   }), [leaveScreen, loadWorldData, openWorldEditor]);
 
-  const zoomEnded = useCallback(() => {
+  const zoomEnded = useCallback((name: ScreenName) => {
     setScreen((prev) => {
-      if (prev.phase === 'opening') return { ...prev, phase: 'open' };
-      if (prev.phase === 'closing') return { phase: null, editor: null };
-      return prev;
+      const current = prev.phases[name];
+      if (current === 'opening') return { ...prev, phases: { ...prev.phases, [name]: 'open' } };
+      if (current !== 'closing') return prev;
+      const rest = { ...prev.phases };
+      delete rest[name];
+      return {
+        phases: rest,
+        order: prev.order.filter((n) => n !== name),
+        editor: name === 'worldEditor' ? null : prev.editor,
+      };
     });
   }, []);
 
@@ -153,19 +227,24 @@ export function ScreensProvider({ children }: { children: ReactNode }) {
   }), [loadWorldData, openWorldEditor, mountedRef]);
 
   const actions = useMemo<ScreensActions>(
-    () => ({ openWorldEditor, leaveScreen, startAuthoringTour, zoomEnded }),
-    [openWorldEditor, leaveScreen, startAuthoringTour, zoomEnded],
+    () => ({ openScreen, closeScreen, openWorldEditor, leaveScreen, startAuthoringTour, zoomEnded }),
+    [openScreen, closeScreen, openWorldEditor, leaveScreen, startAuthoringTour, zoomEnded],
   );
   const state = useMemo<ScreensState>(
-    () => ({ phase, editor, screenOpen: phase === 'opening' || phase === 'open' }),
-    [phase, editor],
+    () => ({ phases, phase: menuPhase(phases), active, editor, screenOpen: active !== null }),
+    [phases, active, editor],
   );
-  const wiring = useMemo<WorldEditorScreenWiring>(() => ({ leaveRef, nav, close, play }), [nav, close, play]);
+  const wiring = useMemo<WorldEditorScreenWiring>(
+    () => ({ leaveRef: worldEditorLeave, nav, close, play }),
+    [nav, close, play],
+  );
 
   return (
     <ActionsContext.Provider value={actions}>
       <StateContext.Provider value={state}>
-        <EditorWiringContext.Provider value={wiring}>{children}</EditorWiringContext.Provider>
+        <LeaveRefsContext.Provider value={leaveRefs}>
+          <EditorWiringContext.Provider value={wiring}>{children}</EditorWiringContext.Provider>
+        </LeaveRefsContext.Provider>
       </StateContext.Provider>
     </ActionsContext.Provider>
   );
@@ -181,6 +260,13 @@ export function useScreensState(): ScreensState {
   const state = useContext(StateContext);
   if (!state) throw new Error('useScreensState needs a ScreensProvider above it');
   return state;
+}
+
+/** The ref a screen sets to its leave step. A screen with none just closes. */
+export function useScreenLeaveRef(name: ScreenName): MutableRefObject<LeaveStep | null> {
+  const refs = useContext(LeaveRefsContext);
+  if (!refs) throw new Error('useScreenLeaveRef needs a ScreensProvider above it');
+  return refs[name];
 }
 
 /** What the World Editor screen is wired to. */

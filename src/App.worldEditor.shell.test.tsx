@@ -173,12 +173,47 @@ describe('leaving the World Editor', () => {
     expect(shell.surfaces().screen).toBe('mainMenu');
   }, 20000);
 
+  it('asks about unsaved edits on Escape, and closes on Escape with none', async () => {
+    const shell = await openMenu();
+    // A player who has read the editor's notes: an open note is a popover, which Escape closes first.
+    act(() => TUTORIALS.filter((t) => t.screen === 'worldEditor').forEach((t) => markTutorialSeen(t.id)));
+    const editor = await openEditor(shell);
+    await rename(editor, 'Harbor World Renamed');
+    const escape = () => fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+
+    escape();
+    fireEvent.click(within(await unsavedPrompt()).getByRole('button', { name: 'Cancel' }));
+    await shell.settle();
+    expect(editorScreen()).not.toBeNull();
+
+    // The prompt is a layer over the editor, so Escape closes it and keeps the editor.
+    escape();
+    const prompt = await unsavedPrompt();
+    fireEvent.keyDown(prompt, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('alertdialog', { name: 'Unsaved changes' })).toBeNull());
+    await shell.settle();
+    expect(editorScreen()).not.toBeNull();
+
+    escape();
+    fireEvent.click(within(await unsavedPrompt()).getByRole('button', { name: 'Exit Without Saving' }));
+    await waitFor(() => expect(editorScreen()).toBeNull());
+
+    // With nothing unsaved, Escape just closes it. The world's dialog came back, so the request opens it.
+    fireEvent.keyDown(await screen.findByRole('dialog', { name: /Harbor World/ }), { key: 'Escape' });
+    shell.requestSurface({ id: 'worldEditor' });
+    await waitFor(() => expect(shell.surfaces()).toMatchObject({ screen: 'worldEditor', dialog: null }));
+    await shell.settle();
+    escape();
+    await waitFor(() => expect(editorScreen()).toBeNull());
+    expect(shell.surfaces().screen).toBe('mainMenu');
+  }, 30000);
+
   it('asks the age gate, then about unsaved edits, before Community Creations opens', async () => {
     const shell = await openMenu({ unattested: true });
     const editor = await openEditor(shell);
     await rename(editor, 'Harbor World Renamed');
     const gate = () => screen.findByRole('dialog', { name: /Adult Content Ahead/ });
-    const browser = () => screen.queryByRole('dialog', { name: /Community Creations/ });
+    const browser = () => screen.queryByRole('region', { name: 'Community Creations' });
 
     // A decline keeps the editor and its edits.
     shell.requestSurface({ id: 'community' });
@@ -211,7 +246,7 @@ describe('a listing asked for from over the World Editor', () => {
     // A locked Supporter Mascot's listing, as the help window's Mascot tab asks for it.
     act(() => requestCommunityListing({ id: 'listing-1', kind: 'mascot' }));
     fireEvent.click(within(await unsavedPrompt()).getByRole('button', { name: 'Exit Without Saving' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: /Community Creations/ })).not.toBeNull());
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Community Creations' })).not.toBeNull());
     expect(editorScreen()).toBeNull();
   }, 20000);
 });

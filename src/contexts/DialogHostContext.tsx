@@ -9,7 +9,7 @@ import { useAiReachable, type AiReachable } from '@/lib/useAiReachable';
 import { useDevRoute } from '@/lib/devRouter';
 import type { DevView } from '@/lib/devRoutes';
 import { settingsLanding, useSurfaceNav } from '@/lib/surface/useSurfaceOpenRequest';
-import { opensInHelpWindow, resolveSurface, type SurfaceSteps } from '@/lib/surface/surfaceRoute';
+import { opensInHelpWindow, resolveSurface, stepTab, type SurfaceSteps } from '@/lib/surface/surfaceRoute';
 import type { TokenValues } from '@/lib/promptValues';
 import type { ToolSnapshot } from '@/lib/tools/toolSnapshot';
 import { useSession } from '@/contexts/SessionContext';
@@ -175,7 +175,7 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
     return () => { if (views.current.get(name) === requests) views.current.delete(name); };
   }, []);
   const screens = useScreens();
-  const { screenOpen } = useScreensState();
+  const { screenOpen, active: activeScreen } = useScreensState();
   // A screen covers the menu.
   const screenInFront = view === 'mainMenu' && screenOpen;
 
@@ -230,7 +230,7 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
   }, [setFeedbackOpener, openFeedbackHub]);
 
   // --- Startup sequence ----------------------------------------------------------------------------
-  const { gateOpen: ageGateOpen, requireAttestation } = useAgeGate();
+  const { gateOpen: ageGateOpen } = useAgeGate();
   const startup = useStartupSequence({
     introActive,
     introSeenAtLaunch,
@@ -279,19 +279,18 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
       case 'profile': nav.land(steps); openProfile(); return;
       case 'auth': if (!isAuthenticated) requestSignIn(); return;
       case 'feedbackHub': nav.land(steps); openFeedbackHub(); return;
+      // The entry owner asks the age gate, then leaves another screen.
+      case 'community': nav.land(steps); openCommunity(stepTab(steps, 'community')); return;
     }
     requests?.open(steps);
   };
   // Steps for the menu, held from a screen's leave step until the menu shows and registers again.
   const afterLeave = useRef<SurfaceSteps | null>(null);
   const answer = (steps: SurfaceSteps, requests: ViewRequests | undefined) => {
-    if (screenInFront && !isHostDialog(steps)) {
+    if (screenInFront && !isHostDialog(steps) && steps.dialog !== 'community') {
       // The editor's own landings stay on it; anything else leaves the screen first.
-      if (steps.dialog === 'worldEditor') { screens.openWorldEditor({ steps }); return; }
-      const leave = () => screens.leaveScreen(() => { afterLeave.current = steps; setRegistered((n) => n + 1); });
-      // Community Creations asks the age gate before the screen's leave step.
-      if (steps.dialog === 'community') requireAttestation({ onAccept: leave });
-      else leave();
+      if (steps.dialog === 'worldEditor' && activeScreen === 'worldEditor') { screens.openWorldEditor({ steps }); return; }
+      screens.leaveScreen(() => { afterLeave.current = steps; setRegistered((n) => n + 1); });
       return;
     }
     deliver(steps, requests);

@@ -1,6 +1,6 @@
 import type { CommunityFilterPreferences } from '@/lib/useCommunityBrowserFilters';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import CommunityCreationsBrowser, { type BrowserPresentation, type CommunityListing } from './CommunityCreationsBrowser';
+import CommunityCreationsBrowser, { type BrowserPresentation, type BrowserScreen, type CommunityListing } from './CommunityCreationsBrowser';
 import { APP_COMMUNITY_CAPABILITIES, type CommunityBrowserCapabilities } from '@/lib/communityBrowserCapabilities';
 import { ImageZoomViewer } from '@/components/ImageZoomViewer';
 import { useActiveEvents } from '@/lib/useActiveEvents';
@@ -22,6 +22,8 @@ export interface CommunityBrowserHostProps {
   onOpenChange: (open: boolean) => void;
   /** Which shell the browser is raised in. Defaults to the app's full-screen modal. */
   presentation?: BrowserPresentation;
+  /** The screen presentation's zoom. */
+  screen?: BrowserScreen;
   /** Actions this host may expose. Defaults to the complete in-app surface. */
   capabilities?: CommunityBrowserCapabilities;
   /** Preference scope and first-visit sort for this surface. */
@@ -60,8 +62,8 @@ export interface CommunityBrowserHostProps {
  *
  * The browser is the presentational half: it takes the four local libraries, the signed-in account, the
  * running events and an image viewer, and knows nothing about where they came from. This host is the
- * other half, and it is what makes the browser mountable anywhere — the app's main menu opens it as a
- * modal, and a page that is nothing but the browser opens the same component with `presentation="page"`.
+ * other half, and it is what makes the browser mountable anywhere — the app opens it as a screen over
+ * the main menu, and a page that is nothing but the browser opens the same component with `presentation="page"`.
  *
  * Its interface is intent, not data: open it, point it at a tab or a listing, choose a shell. Everything
  * a caller used to assemble is read here instead, so a second surface cannot drift from the first.
@@ -71,7 +73,7 @@ export interface CommunityBrowserHostProps {
  * coordinator's own optimistic writes, entities, dictionaries, and models through the refreshers below.
  */
 export const CommunityBrowserHost = ({
-  open, onOpenChange, presentation = 'dialog', capabilities = APP_COMMUNITY_CAPABILITIES, filterPreferences, initialTab, requestKey, openListing, onListingOpened,
+  open, onOpenChange, presentation = 'dialog', screen, capabilities = APP_COMMUNITY_CAPABILITIES, filterPreferences, initialTab, requestKey, openListing, onListingOpened,
   listing, onListingChange, onListingUnavailable, onGuestLike,
   detailsAction, promptLibrary, mascotLibrary,
   openLikersOnMount = false, openManageAddonsOnMount = false,
@@ -218,6 +220,7 @@ export const CommunityBrowserHost = ({
         open={open}
         onOpenChange={onOpenChange}
         presentation={presentation}
+        screen={screen}
         capabilities={capabilities}
         filterPreferences={filterPreferences}
         worlds={worlds}

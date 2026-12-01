@@ -59,8 +59,8 @@ test.describe('Community Creations from the main menu', () => {
   test('opens on the catalog, switches kinds, and opens a listing', async ({ page }, testInfo) => {
     await gotoDev(page, 'mainMenu', { modal: 'community' });
 
-    // The shell the app has always raised, with the catalog inside it.
-    const browser = page.getByRole('dialog').filter({ hasText: 'Community Creations' });
+    // The screen over the menu, with the catalog inside it.
+    const browser = page.getByRole('region', { name: 'Community Creations' });
     await expect(browser).toBeVisible();
     await expect(page.getByText('E2E Sedge Landing')).toBeVisible();
 

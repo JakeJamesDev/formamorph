@@ -101,7 +101,6 @@ import { warmCachedImages } from '@/lib/remoteImageCache';
 import { filesFrom, importReportToast, storageCause, worldFileCause, type SkippedImport, type StoredImport } from '@/lib/importFiles';
 import { mergeImportReports, type ImportReport } from '@/lib/importReport';
 import { dictionaryFileCause, writtenCause } from '@/lib/writtenImportError';
-import CommunityBrowserHost from './CommunityBrowserHost';
 import { WorldDetailsColumn, DateTimeText, type WorldRecord } from "@/components/WorldDetails";
 import SortableWorldCard from "@/components/SortableWorldCard";
 import { PlaceBadges } from "@/components/PlaceBadges";
@@ -126,12 +125,10 @@ import { type AdminPanelTab } from "@/components/menu/adminPanelTabs";
 import { type PoliciesTab as PoliciesSubTab } from "@/components/menu/policiesTabs";
 import { type FeedbackTab as FeedbackSubTab } from "@/components/menu/feedbackTabs";
 import { type ModerationTab as ModerationSubTab } from "@/components/menu/moderationTabs";
-import { asBrowseTab } from "@/lib/browseTabs";
 import { isContestEvent } from "@/lib/serverEvents";
 import { placementsBy } from "@/lib/contests";
 import { EventBanner, EventBannerChips, EventBannerCount } from "@/components/events/EventBanner";
 import { useEventBanners } from "@/components/events/useEventBanners";
-import { requestSignIn } from "@/lib/signInStore";
 import { useSession } from "@/contexts/SessionContext";
 import { useCommunityCounts } from "@/contexts/CommunityCountsContext";
 import { PublishModal } from "@/components/menu/PublishModal";
@@ -155,9 +152,6 @@ import { allPlaceholders, placeholderOwners } from "@/lib/placeholderHomes";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useWorldPromptPresets, GLOBAL_PRESET_VALUE } from "@/lib/worldPromptPreset";
-import { promptLibraryTarget } from "@/lib/promptDownload";
-import { mascotLibraryTarget } from "@/lib/mascotDownload";
-import { currentHelpSettings, useHelpSettings } from "@/components/formaquestion/useHelpSettings";
 import PatreonIcon from "@/components/PatreonIcon";
 import GithubIcon from "@/components/GithubIcon";
 import { describePlaceholders } from '@/lib/placeholders';
@@ -298,21 +292,8 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
   const { loadWorldData } = useGameDataActions();
   const { applyWorldPrompt, setApplyWorldPrompt } = useWorldPromptOptOut();
   const { worldPreset, setWorldPreset } = useWorldPromptPresets();
-  // The preset list, and the store prompt listings download into; the pin is applied by GameViewer.
-  const { builtinPresets, promptPresets, userPromptPresets, storeDownloadedPreset, activePresetId, selectPreset } = useSettings();
-  const promptTarget = useMemo(
-    () => promptLibraryTarget({ presets: userPromptPresets, store: storeDownloadedPreset }),
-    [userPromptPresets, storeDownloadedPreset],
-  );
-  // The Mascot presets live in the Formaquestion settings, which every user of the hook shares.
-  const [helpSettings, changeHelpSettings] = useHelpSettings();
-  const mascotTarget = useMemo(
-    () => mascotLibraryTarget(helpSettings.mascotPresets.mascots, {
-      read: () => currentHelpSettings().mascotPresets,
-      write: (mascotPresets) => changeHelpSettings({ mascotPresets }),
-    }),
-    [helpSettings.mascotPresets.mascots, changeHelpSettings],
-  );
+  // The preset list; the pin is applied by GameViewer.
+  const { builtinPresets, promptPresets } = useSettings();
   /** A preset id as the player knows it, or undefined when nothing names that id any more. */
   const presetName = useCallback(
     (id: string | undefined) =>
@@ -1038,13 +1019,6 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
         if (selectedWorld) openWorldEditor({ steps });
         else setCardType('worlds');
         break;
-      // Held as the browser's own tab request, so it outlasts the landing and an age gate's answer.
-      case 'community': {
-        const tab = stepTab(steps, 'community');
-        if (!community.open) openCommunity(tab);
-        else if (tab) community.setTab(tab);
-        break;
-      }
       case 'menu': setShowLoadDialog(true); break;
       case 'avatar': setAvatarOpen(true); break;
       case 'intro': onReplayIntro?.(); break;
@@ -2434,24 +2408,6 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
             events={activeEvents}
           />
 
-          {/* Community Creations. The host reads its own libraries, account and events from the services,
-              so all the menu hands it is where to open — see CommunityBrowserHost.tsx. */}
-          <CommunityBrowserHost
-            open={community.open}
-            onOpenChange={community.onOpenChange}
-            presentation={devRoute?.modal === 'community' && devRoute.mode === 'page' ? 'page' : 'dialog'}
-            initialTab={community.tab ?? (devRoute?.modal === 'community' ? asBrowseTab(devRoute.tab) : undefined)}
-            requestKey={surfaceNav.key}
-            openListing={community.pendingListing}
-            onListingOpened={community.listingOpened}
-            // Only on a press, and only where a guest's like is refused: a server with the feature
-            // switched off, and the cap toast's own Sign in. Closing it leaves them on the listing.
-            onGuestLike={() => requestSignIn()}
-            promptLibrary={{ target: promptTarget, activeId: activePresetId, select: selectPreset }}
-            mascotLibrary={{ target: mascotTarget }}
-            openLikersOnMount={devRoute?.modal === 'likers'}
-            openManageAddonsOnMount={devRoute?.modal === 'manageAddons'}
-          />
         </>
       )}
 

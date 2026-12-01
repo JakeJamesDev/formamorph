@@ -160,7 +160,7 @@ describe('a session arriving while the age gate already stands', () => {
     signInElsewhere();
 
     // The browser is what the player asked for; its callback survives while the arriving account restores.
-    await screen.findByRole('dialog', { name: /Community Creations/ });
+    await screen.findByRole('region', { name: 'Community Creations' });
     await waitFor(() => expect(screen.getByRole('button', { name: /^User Profile/, hidden: true })).toBeTruthy());
   });
 
@@ -177,6 +177,6 @@ describe('a session arriving while the age gate already stands', () => {
     fireEvent.click(within(gate).getByRole('button', { name: 'Decline' }));
 
     await waitFor(() => expect(AuthService.isAuthenticated()).toBe(false));
-    expect(screen.queryByRole('dialog', { name: /Community Creations/ })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Community Creations' })).toBeNull();
   });
 });

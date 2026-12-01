@@ -29,6 +29,7 @@ const byQueueTime = (a: WorldRecord, b: WorldRecord): number =>
 const DEFAULT_PAGE_SIZE = 12;
 const ROWS_PER_PAGE = 3; // the grid shows this many full rows per page…
 const PORTRAIT_PAGE_SIZE = 10; // …except a flat count in portrait orientation.
+const PORTRAIT_QUERY = '(orientation: portrait)';
 
 const FILTERS_KEY = 'FORMAMORPH_communityFilters';
 
@@ -42,6 +43,13 @@ export interface CommunityFilterPreferences {
  *  on the grid class so the page size matches what's actually visible. */
 const gridColumns = (w: number): number =>
   w >= 1280 ? 5 : w >= 1024 ? 4 : w >= 768 ? 3 : w >= 640 ? 2 : 1;
+
+/** Page size = 3 rows of however many columns the grid renders at the viewport, except a flat count in portrait. */
+const viewportPageSize = (): number => {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return DEFAULT_PAGE_SIZE;
+  if (window.matchMedia(PORTRAIT_QUERY).matches) return PORTRAIT_PAGE_SIZE;
+  return gridColumns(window.innerWidth) * ROWS_PER_PAGE;
+};
 
 /** One tab's browse settings. Each tab keeps its own: a tag that exists on worlds usually doesn't on
  *  dictionaries, so carrying the filter across would silently empty the tab being switched to. The
@@ -157,7 +165,8 @@ export function useCommunityBrowserFilters(
   const [searchQuery, setSearchQuery] = useState('');
   const [filtersByTab, setFiltersByTab] = useState<Record<BrowseTab, TabFilters>>(() => readStoredFilters(storageKey, defaultSortField));
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  // Read from the viewport at once, so the first frame's skeletons are already a full page.
+  const [pageSize, setPageSize] = useState(viewportPageSize);
 
   useEffect(() => {
     localStorage.setItem(storageKey, JSON.stringify(filtersByTab));
@@ -433,15 +442,10 @@ export function useCommunityBrowserFilters(
     authorFilter.length + tagFilter.length + modelFilter.length + statusFilter.length
     + hiddenWorldIds.length + hiddenTags.length + hiddenAuthors.length;
 
-  // Page size = 3 rows of however many columns the grid renders at the current viewport, except a flat
-  // count in portrait orientation.
   useEffect(() => {
     if (!open) return;
-    const portraitMq = window.matchMedia('(orientation: portrait)');
-    const recompute = () => {
-      if (portraitMq.matches) { setPageSize(PORTRAIT_PAGE_SIZE); return; }
-      setPageSize(gridColumns(window.innerWidth) * ROWS_PER_PAGE);
-    };
+    const portraitMq = window.matchMedia(PORTRAIT_QUERY);
+    const recompute = () => setPageSize(viewportPageSize());
     recompute();
     window.addEventListener('resize', recompute);
     portraitMq.addEventListener('change', recompute);
@@ -466,7 +470,7 @@ export function useCommunityBrowserFilters(
     sortUpdatesFirst, setSortUpdatesFirst,
     showHiddenGems, setShowHiddenGems,
     clearFilters, activeFilterCount,
-    currentPage, setCurrentPage,
+    currentPage, setCurrentPage, pageSize,
     hiddenWorldIds, hiddenTags, hiddenAuthors,
     hideRemoteWorld, hideRemoteTag, hideRemoteAuthor,
     setHiddenTagsList, setHiddenAuthorsList,

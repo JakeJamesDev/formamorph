@@ -17,15 +17,31 @@ const FIRST_CONTROL = 'button:not([disabled]), [href], input:not([disabled]), se
  * A full-window screen over the main menu. It reports itself as a screen and calls `onZoomEnd` when its
  * open or close zoom ends; the owner unmounts it after the close zoom.
  */
-export function ScreenShell({ id, label, phase, onZoomEnd, children }: {
+export function ScreenShell({ id, label, phase, onZoomEnd, onBack, children }: {
   id: SurfaceIdName;
   label: string;
   phase: ScreenPhase;
   onZoomEnd: () => void;
+  /** The screen's back step, which Escape runs when no layer sits above the screen. */
+  onBack: () => void;
   children: ReactNode;
 }) {
   const box = useRef<HTMLElement>(null);
   const state = phase === 'closing' ? 'closed' : 'open';
+
+  // Bubble phase, after Radix's own Escape: a layer above the screen marks the press handled, closing or not.
+  const back = useRef(onBack);
+  back.current = onBack;
+  useEffect(() => {
+    if (phase !== 'open') return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+      event.preventDefault();
+      back.current();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [phase]);
 
   // A zoom that never runs, as under reduced motion, ends at once.
   useLayoutEffect(() => {

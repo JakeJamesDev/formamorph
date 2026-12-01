@@ -1,5 +1,7 @@
 import React, { useState, useCallback, useDeferredValue, useEffect, useMemo, useRef } from 'react';
 import { useRequestKey } from '@/lib/surface/useRequestKey';
+import { ScreenShell } from '@/components/ScreenShell';
+import type { ScreenPhase } from '@/contexts/ScreensContext';
 import { toast } from 'react-toastify';
 import { toastError } from '@/lib/linkToast';
 import { describeError } from '@/lib/errorDetails';
@@ -133,8 +135,15 @@ const NO_MASCOT_LIBRARY: LibraryTarget<MascotListingContent> = {
 /** A row in the section switcher: one per catalog kind, plus Contest while a contest exists. */
 type SwitcherSection = { key: BrowseTab; label: string; icon: LucideIcon };
 
-/** How the browser is presented: the app's full-screen modal, or a page that is the whole surface. */
-export type BrowserPresentation = 'dialog' | 'page' | 'embedded';
+/** How the browser is presented: a modal, the app's screen, or a page that is the whole surface. */
+export type BrowserPresentation = 'dialog' | 'screen' | 'page' | 'embedded';
+
+/** The screen presentation's zoom. */
+export interface BrowserScreen {
+  phase: ScreenPhase;
+  onZoomEnd: () => void;
+  onBack: () => void;
+}
 
 /** A published creation controlled by an external caller such as the website router. */
 export interface CommunityListing {
@@ -163,14 +172,24 @@ const controlledKey = (listing: CommunityListing | null | undefined): string =>
  * A module-level component rather than one built during render: a fresh identity per render would
  * remount the whole browser and lose its state on every keystroke.
  */
-const BrowserShell = ({ presentation, open, onOpenChange, children }: {
+const BrowserShell = ({ presentation, open, onOpenChange, screen, children }: {
   presentation: BrowserPresentation;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  screen?: BrowserScreen;
   children: React.ReactNode;
 }) => {
-  // The page presentations are not Radix layers, so the Android back button cannot see them and closes them here.
-  useBackStop(presentation !== 'dialog' && open ? () => onOpenChange(false) : undefined);
+  // The other presentations are not Radix layers, so the Android back button cannot see them and closes them here.
+  const closing = screen?.phase === 'closing';
+  useBackStop(presentation !== 'dialog' && open && !closing ? () => onOpenChange(false) : undefined);
+  if (presentation === 'screen') {
+    if (!screen) return null;
+    return (
+      <ScreenShell id="community" label="Community Creations" phase={screen.phase} onZoomEnd={screen.onZoomEnd} onBack={screen.onBack}>
+        {children}
+      </ScreenShell>
+    );
+  }
   if (presentation === 'page') {
     if (!open) return null;
     return (
@@ -206,6 +225,8 @@ interface CommunityCreationsBrowserProps {
   onOpenChange: (open: boolean) => void;
   /** Which shell to raise. Defaults to the app's modal; `page` is for a surface that is only this. */
   presentation?: BrowserPresentation;
+  /** The screen presentation's zoom; `open` stays true through the close zoom. */
+  screen?: BrowserScreen;
   /** The actions the shell is allowed to expose. */
   capabilities?: CommunityBrowserCapabilities;
   /** Preference scope and first-visit sort for this surface. */
@@ -260,7 +281,7 @@ interface CommunityCreationsBrowserProps {
 // The Community Creations browser: browse/search/filter/sort the published catalog, view world details
 // and comments, and download/refresh/update copies to the local library.
 const CommunityCreationsBrowser = ({
-  open, onOpenChange, presentation = 'dialog', capabilities = APP_COMMUNITY_CAPABILITIES, filterPreferences, worlds, setWorlds, entities, dictionaries, models,
+  open, onOpenChange, presentation = 'dialog', screen, capabilities = APP_COMMUNITY_CAPABILITIES, filterPreferences, worlds, setWorlds, entities, dictionaries, models,
   refreshEntities, refreshDictionaries, refreshModels,
   isAuthenticated, currentUser: signedInUser, onGuestLike, openImageViewer, initialTab, requestKey: landingKey, openListing, onListingOpened, listing: controlledListing,
   onListingChange, onListingUnavailable, detailsAction, promptLibrary, mascotLibrary,
@@ -554,7 +575,7 @@ const CommunityCreationsBrowser = ({
     searchQuery, applySearchInput, authorFilter, setAuthorFilter, tagFilter, setTagFilter,
     tagMode, setTagMode, modelFilter, setModelFilter, statusFilter, toggleStatus, clearFilters, activeFilterCount,
     sortField, setSortField, sortOrder, setSortOrder,
-    sortUpdatesFirst, setSortUpdatesFirst, showHiddenGems, setShowHiddenGems, currentPage, setCurrentPage,
+    sortUpdatesFirst, setSortUpdatesFirst, showHiddenGems, setShowHiddenGems, currentPage, setCurrentPage, pageSize,
     hiddenWorldIds, hiddenTags, hiddenAuthors,
     hideRemoteWorld, hideRemoteTag, hideRemoteAuthor,
     setHiddenTagsList, setHiddenAuthorsList,
@@ -1373,7 +1394,19 @@ const CommunityCreationsBrowser = ({
     // Split cards are about twice as wide, so they take fewer columns.
     gridLayout === 'split' ? 'lg:grid-cols-2 xl:grid-cols-3' : 'sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5',
   );
-  const showPinned = open && !gridLoading && pinnedRemoteWorlds.length > 0;
+  // Known review items keep their cards while the grid loads, so the grid below never moves when its cards arrive.
+  const showPinned = open && pinnedRemoteWorlds.length > 0;
+  const skeletonTile = (key: number) => (gridLayout === 'split' ? (
+    <WorldCardShell key={key} layout="split" loading name="" frameClassName="bg-card" />
+  ) : (
+    <div key={key} className="relative w-full h-48 rounded-lg overflow-hidden">
+      <Skeleton className="w-full h-full" />
+      <div className={cn('absolute bottom-0 left-0 right-0 p-2 pt-16', TITLE_SCRIM)}>
+        <Skeleton className="h-6 w-24" />
+      </div>
+    </div>
+  ));
+  const skeletons = (count: number) => Array.from({ length: count }, (_, index) => skeletonTile(index));
 
   return (
     <>
@@ -1431,7 +1464,7 @@ const CommunityCreationsBrowser = ({
         }}
       />
       {/* Community Creations browser, in whichever shell the host asked for */}
-      <BrowserShell presentation={presentation} open={open} onOpenChange={onOpenChange}>
+      <BrowserShell presentation={presentation} open={open} onOpenChange={onOpenChange} screen={screen}>
           {/* The kind switcher lives in the header and its results below it, so one root spans both.
               `contents` on the root and each panel leaves the dialog's own flex column untouched. */}
           <Tabs
@@ -1548,19 +1581,8 @@ const CommunityCreationsBrowser = ({
             {showPinned && (
               <PinnedReviewGroup gridClassName={gridClassName}>{pinnedRemoteWorlds.map((world) => renderCard(world, true))}</PinnedReviewGroup>
             )}
-            <div className={gridClassName}>
-              {gridLoading ? (
-                gridLayout === 'split' ? Array(4).fill(0).map((_, index) => (
-                  <WorldCardShell key={index} layout="split" loading name="" frameClassName="bg-card" />
-                )) : Array(4).fill(0).map((_, index) => (
-                  <div key={index} className="relative w-full h-48 rounded-lg overflow-hidden">
-                    <Skeleton className="w-full h-full" />
-                    <div className={cn('absolute bottom-0 left-0 right-0 p-2 pt-16', TITLE_SCRIM)}>
-                      <Skeleton className="h-6 w-24" />
-                    </div>
-                  </div>
-                ))
-              ) : deferredRows.length === 0 ? (showPinned ? null : (
+            <div className={gridClassName} data-results-grid="">
+              {gridLoading ? skeletons(pageSize) : deferredRows.length === 0 ? (showPinned ? null : (
                 <div className="col-span-full text-center py-12 text-muted-foreground">
                   {/* Filters now outlive the session, so an empty grid names them rather than reading as an
                       empty catalog. */}

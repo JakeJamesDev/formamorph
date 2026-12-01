@@ -67,7 +67,7 @@ async function openEditor(): Promise<Shell> {
 async function openCommunity(): Promise<Shell> {
   const shell = await openMenu();
   shell.requestSurface({ id: 'community' });
-  await waitFor(() => expect(shell.surfaces().dialog).toBe('community'));
+  await waitFor(() => expect(shell.surfaces().screen).toBe('community'));
   await shell.settle();
   return shell;
 }

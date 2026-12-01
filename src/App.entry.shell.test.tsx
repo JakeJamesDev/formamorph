@@ -170,7 +170,7 @@ const catalogOf = (kind: string) => (call: FetchCall) => {
 };
 const catalogAnswer = catalogOf('world');
 const gate = () => screen.findByRole('dialog', { name: /Adult Content Ahead/ });
-const browser = () => screen.queryByRole('dialog', { name: /Community Creations/ });
+const browser = () => screen.queryByRole('region', { name: 'Community Creations' });
 const accept = async () => fireEvent.click(within(await gate()).getByRole('button', { name: 'Accept' }));
 /** Before the answer, nobody's uploaded work is asked for. */
 const nothingFetched = (shell: { requests: (prefix: string) => unknown[] }) => expect(shell.requests('/worlds')).toEqual([]);
