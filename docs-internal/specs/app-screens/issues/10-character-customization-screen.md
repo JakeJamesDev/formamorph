@@ -17,6 +17,7 @@ Character Customization opens as a screen on the shared shell from two places: t
 - [ ] An avatar surface request opens it on the default avatar and returns to the menu. App-shell test.
 - [ ] Android back runs its back step. App-shell test.
 - [ ] The menu keeps its library tab and scroll across it. App-shell test.
+- [ ] The menu's interim Avatar-step blank (it stays mounted and renders nothing while the step shows, from ticket 07) goes.
 - [ ] The registry holds it as a screen.
 - [ ] Open and close frames: `.scratch/frames/avatar-screen-open-*.png`, dark theme, 1280 wide.
 
