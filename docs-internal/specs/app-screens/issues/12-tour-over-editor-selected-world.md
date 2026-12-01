@@ -1,6 +1,6 @@
 # 12: Authoring Tour over the Editor Keeps the Selected World
 
-Status: ready-for-human
+Status: done
 Source: close review 2026-12-01: Start Authoring Tour from Settings over the World Editor may leave the selected world holding the tour's blank world.
 Blocked by: none
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

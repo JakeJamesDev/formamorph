@@ -12,3 +12,7 @@ One line per gap, newest last:
 
 - 2026-12-01 · app-screens · T09-1 (Escape runs the leave step when no layer sits above it) · Escape typed in the Help window over a screen runs that screen's back step, because Help does not mark the press handled; new for Character Customization, where it goes Back or aborts the entry.
 - 2026-12-01 · app-screens · Q3 (keep today's zoom) · A closing screen does not return focus to the control that opened it, as the Radix dialogs did, so keyboard players land on the page body.
+- 2026-12-01 · app-screens · src/lib/surface/surfaceRegistry.ts:65,71 · BooleanLiteral and ConditionalExpression mutants survive the screen-flag reads (true in place of the check).
+- 2026-12-01 · app-screens · src/lib/surface/surfaceRoute.ts:55-57 · StringLiteral and ObjectLiteral mutants survive the screen route rows ("" and {} in place of each row).
+- 2026-12-01 · app-screens · src/lib/tutorials.ts:269-276 · StringLiteral, BlockStatement, ConditionalExpression, EqualityOperator and ArrayDeclaration mutants survive the reset-on-input-change guard; only the App-shell tour test covers it.
+- 2026-12-01 · app-screens · src/lib/useReadmeVisibility.ts:7,16,26,42-46 · StringLiteral, BlockStatement, CallExpression, ArrowFunction, ConditionalExpression and ArrayDeclaration mutants survive.

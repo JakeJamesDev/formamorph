@@ -1,6 +1,7 @@
 # Spec: App Screens
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01 · tickets 01–12 · last landing 77fc0ff5c · Review: spec text corrected; gaps 11 and 12 fixed in tickets; 6 gaps deferred to the backlog. · Gates green on 2026-12-01.
 Spec session: app-screens — spec
 
 Follows the World Editor keystroke investigation (commit ce221afd7). That commit stopped the main menu from re-rendering on every world edit. This effort removes the cause: full-screen surfaces that live inside the main menu, which stays mounted and running beneath them.
