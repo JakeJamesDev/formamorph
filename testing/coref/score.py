@@ -4,8 +4,9 @@
   python testing/coref/score.py --checkpoint <dir> --export <dir> --out <scores.json>  # the shipped ONNX graphs
 
 With --export, graphs A and B run on onnxruntime CPU through a replica of the browser host's steps; the
-checkpoint supplies only the tokenizer and the pruning code. Dev sets: LitBank dev and, when the corpus has it,
-narration dev (CoNLL F1). Gold sets: cluster-only scores; the Mention Reading score lives in the app's tests.
+checkpoint supplies only the tokenizer and the pruning code. Dev sets: LitBank dev and test, and the narration dev and
+test sets the corpus has (CoNLL F1, with per-document counts for the gate's bootstrap). Gold sets: cluster-only scores;
+the Mention Reading score lives in the app's tests. Checks: named pass/fail links from gold/checks.json.
 """
 import argparse
 import json
@@ -16,8 +17,9 @@ import time
 
 import kit
 
-DEV_SETS = {'litbank-dev': 'litbank.dev.jsonlines', 'narration-dev': 'narration.dev.jsonlines'}
-GOLD_SETS = ('real', 'hard', 'blind', 'quotes')
+DEV_SETS = {'litbank-dev': 'litbank.dev.jsonlines', 'litbank-test': 'litbank.test.jsonlines',
+            'narration-dev': 'narration.dev.jsonlines', 'narration-test': 'narration.test.jsonlines'}
+GOLD_SETS = ('real', 'hard', 'blind', 'quotes', 'checks')
 NEGATIVE = ('NONE', 'OTHER')
 PRONOUN = re.compile(r'^(she|her|hers|herself|he|him|his|himself|they|them|their|theirs|themselves|it|its|itself)$', re.I)
 
@@ -73,6 +75,22 @@ def gold_scores(passages, predicted):
     return r
 
 
+def check_results(passages, predicted):
+    """Per check: passes when the named mention's cluster holds another mention of its entity and no other character."""
+    out = {}
+    for p in passages:
+        clusters = predicted.get(p['id'], [])
+        where = [(g, find(clusters, g)) for g in p['mentions'] if g['entity'] not in NEGATIVE]
+        for ch in p.get('checks', []):
+            c = find(clusters, ch)
+            linked = set() if c is None else {
+                g['entity'] for g, d in where if d == c and (g['start'], g['end']) != (ch['start'], ch['end'])}
+            if ch['name'] in out:
+                sys.exit(f"check name {ch['name']} appears twice")
+            out[ch['name']] = linked == {ch['entity']}
+    return out
+
+
 def load_gold(name):
     path = os.path.join(kit.GOLD, f'{name}.json')
     if not os.path.exists(path):
@@ -107,12 +125,13 @@ def main():
     for name, file in DEV_SETS.items():
         path = os.path.join(kit.CORPUS, file)
         if not os.path.exists(path):
-            if name == 'litbank-dev':
+            if name.startswith('litbank'):
                 sys.exit(f'{path} is missing. Build the corpus first: python testing/coref/corpus.py')
             continue
         t = time.perf_counter()
-        f1 = kit.conll_f1(wrapper.model, wrapper.collator, kit.corpus_dataset(path, wrapper.tokenizer), arch)
-        out['dev'][name] = {'f1': round(f1, 4), 'sha256': kit.sha256(path)}
+        docs = kit.conll_counts(wrapper.model, wrapper.collator, kit.corpus_dataset(path, wrapper.tokenizer), arch)
+        f1 = kit.conll_from_counts(docs.values())
+        out['dev'][name] = {'f1': round(f1, 4), 'sha256': kit.sha256(path), 'docs': docs}
         print(f'{name}: CoNLL F1 {f1:.4f} ({time.perf_counter() - t:.0f}s)', flush=True)
 
     for name in GOLD_SETS:
@@ -123,11 +142,19 @@ def main():
         preds = [wrapper.predict(texts=[x['text']])[0] for x in passages]  # one at a time, as the host runs
         clusters = {x['id']: [[list(s) for s in c if s is not None] for c in pr.get_clusters(as_strings=False)]
                     for x, pr in zip(passages, preds)}
+        sha = kit.sha256(os.path.join(kit.GOLD, f'{name}.json'))
+        if name == 'checks':
+            results = check_results(passages, clusters)
+            out['gold'][name] = {'sha256': sha, 'results': results, 'clusters': clusters}
+            failed = sorted(k for k, ok in results.items() if not ok)
+            print(f"checks: {len(results) - len(failed)}/{len(results)} pass" + (f"; failed: {', '.join(failed)}" if failed else ''))
+            continue
         if not any(x.get('mentions') for x in passages):  # the quote-speaker set: clusters only, scored by the app
-            out['gold'][name] = {'clusters': clusters}
+            out['gold'][name] = {'sha256': sha, 'clusters': clusters}
             print(f'gold {name}: clusters only')
             continue
         r = gold_scores(passages, clusters)
+        r['sha256'] = sha
         r['clusters'] = clusters
         out['gold'][name] = r
         kinds = ', '.join(f"{k} {v['ok']}/{v['n']}" + (f" ({v['wrong']} wrong)" if v['wrong'] else '') for k, v in sorted(r['kinds'].items()))

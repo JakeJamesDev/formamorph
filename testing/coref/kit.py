@@ -226,12 +226,34 @@ def corpus_dataset(path, tokenizer):
     return coref_dataset.create(file=path, tokenizer=tokenizer, nlp=None)
 
 
+def prf_f1(p_num, p_den, r_num, r_den):
+    """fastcoref's F1 from one metric's counts."""
+    p = 0 if p_den == 0 else p_num / float(p_den)
+    r = 0 if r_den == 0 else r_num / float(r_den)
+    return 0 if p + r == 0 else 2 * p * r / (p + r)
+
+
+def conll_from_counts(docs):
+    """CoNLL F1 over documents' counts: each metric's counts summed, then the mean of the three F1s."""
+    totals = [[0, 0, 0, 0] for _ in range(3)]
+    for doc in docs:
+        for t, counts in zip(totals, doc):
+            for i, n in enumerate(counts):
+                t[i] += n
+    return sum(prf_f1(*t) for t in totals) / 3
+
+
 def conll_f1(model, collator, dataset, arch):
     """CoNLL F1 (mean of MUC, B³, CEAFe) on a token-form corpus dataset, one document at a time."""
+    return conll_from_counts(conll_counts(model, collator, dataset, arch).values())
+
+
+def conll_counts(model, collator, dataset, arch):
+    """Per document: [p_num, p_den, r_num, r_den] for MUC, B³ and CEAFe, keyed by doc_key."""
     from fastcoref.utilities.metrics import CorefEvaluator
     from fastcoref.utilities.util import create_clusters, create_mention_to_antecedent, extract_clusters, \
         extract_mentions_to_clusters
-    evaluator = CorefEvaluator()
+    docs = {}
     model.eval()
     for example in dataset:
         if arch == 'lingmess' and example['length'] > 4096:
@@ -243,5 +265,7 @@ def conll_f1(model, collator, dataset, arch):
         doc_idx, m2a = create_mention_to_antecedent(starts, ends, logits)
         predicted = create_clusters(m2a[np.nonzero(doc_idx == 0)])
         gold = extract_clusters([[tuple(s) for s in c] for c in example['gold_clusters']])
+        evaluator = CorefEvaluator()
         evaluator.update(predicted, gold, extract_mentions_to_clusters(predicted), extract_mentions_to_clusters(gold))
-    return evaluator.get_f1()
+        docs[example['doc_key']] = [list(e.get_counts()) for e in evaluator.evaluators]
+    return docs

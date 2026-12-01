@@ -1,9 +1,10 @@
 """Builds the training corpus: LitBank (80/10/10) plus any number of passage files in the annotation format.
 
   python testing/coref/corpus.py --litbank <litbank checkout> [--add train:<file>] [--add narration-dev:<file>]
+                                  [--add narration-test:<file>]
 
-Writes <corpus>/train.jsonlines, litbank.dev.jsonlines, litbank.test.jsonlines and, when any narration-dev file
-is given, narration.dev.jsonlines. Every output line is token form: {doc_key, tokens, clusters} with clusters as
+Writes <corpus>/train.jsonlines, litbank.dev.jsonlines, litbank.test.jsonlines and, for each narration target
+given, narration.dev.jsonlines or narration.test.jsonlines. Refuses a train passage that is also held out. Every output line is token form: {doc_key, tokens, clusters} with clusters as
 inclusive word-index spans. Singletons are dropped: inference never outputs them.
 """
 import argparse
@@ -18,7 +19,7 @@ import kit
 
 SPLIT_SEED = 13
 TAG = re.compile(r'\((\d+)\)|\((\d+)|(\d+)\)')
-TARGETS = ('train', 'narration-dev')
+TARGETS = ('train', 'narration-dev', 'narration-test')
 
 
 def read_litbank(path):
@@ -70,6 +71,24 @@ def to_tokens(doc, nlp):
     return {'doc_key': doc['id'], 'tokens': [t.text for t in sdoc], 'clusters': clusters}, skipped
 
 
+def held_out_overlap(train, held_out):
+    """Train passages sharing an id or text (whitespace aside) with a held-out passage, as (train id, where)."""
+    norm = lambda t: ' '.join(t.split())  # noqa: E731
+    ids = {d['id']: where for where, d in held_out}
+    texts = {norm(d['text']): where for where, d in held_out}
+    return [(d['id'], ids.get(d['id']) or texts[norm(d['text'])]) for d in train
+            if d['id'] in ids or norm(d['text']) in texts]
+
+
+def gold_passages(gold_dir):
+    """Every gold set's passages, as (set name, passage)."""
+    out = []
+    for path in sorted(glob.glob(os.path.join(gold_dir, '*.json'))):
+        with open(path, encoding='utf8') as f:
+            out += [(os.path.basename(path)[:-5], p) for p in json.load(f).get('passages', [])]
+    return out
+
+
 def read_annotations(path):
     """The file's passages, without those marked "reviewed": false (pre-labels not yet corrected), and how many were left out."""
     docs = kit.read_jsonlines(path)
@@ -97,22 +116,27 @@ def main():
             sys.exit(f'--add takes TARGET:FILE with TARGET in {TARGETS}; got {item!r}.')
         extra.append((target, path))
     if extra:
+        annotations = [(target, path, *read_annotations(path)) for target, path in extra]
+        held_out = gold_passages(kit.GOLD) + [(t, d) for t, _, ann, _ in annotations if t != 'train' for d in ann]
+        clash = held_out_overlap([d for t, _, ann, _ in annotations if t == 'train' for d in ann], held_out)
+        if clash:
+            sys.exit('Train passages that are also held out: ' + ', '.join(f'{i} ({w})' for i, w in clash[:10]))
         import spacy
         nlp = spacy.load('en_core_web_sm', exclude=['tagger', 'parser', 'lemmatizer', 'ner', 'textcat'])
-        for target, path in extra:
+        for target, path, annotated, unreviewed in annotations:
             docs, skipped = [], []
-            annotated, unreviewed = read_annotations(path)
             for d in annotated:
                 doc, bad = to_tokens(d, nlp)
                 docs.append(doc)
                 skipped += bad
-            out.setdefault('train' if target == 'train' else 'narration.dev', []).extend(docs)
+            out.setdefault(target.replace('-', '.'), []).extend(docs)
             print(f'{path}: {len(docs)} passages -> {target}' + (f'; {unreviewed} not reviewed, left out' if unreviewed else '')
                   + (f'; skipped {len(skipped)} spans off word boundaries:' if skipped else ''))
             for s in skipped:
                 print('  ' + s)
-    if not out.get('narration.dev'):
-        out.pop('narration.dev', None)  # an empty dev set would score as a set
+    for name in ('narration.dev', 'narration.test'):
+        if not out.get(name):
+            out.pop(name, None)  # an empty set would score as a set
     keys = [d['doc_key'] for docs in out.values() for d in docs]
     dupes = sorted({k for k in keys if keys.count(k) > 1})
     if dupes:
@@ -120,8 +144,10 @@ def main():
     for name, docs in out.items():
         kit.write_jsonlines(os.path.join(kit.CORPUS, f'{name}.jsonlines'), docs)
         print(f'{name}: {len(docs)} documents')
-    stale = os.path.join(kit.CORPUS, 'narration.dev.jsonlines')
-    if 'narration.dev' not in out and os.path.exists(stale):
+    for name in ('narration.dev', 'narration.test'):
+        stale = os.path.join(kit.CORPUS, f'{name}.jsonlines')
+        if name in out or not os.path.exists(stale):
+            continue
         os.remove(stale)
 
 

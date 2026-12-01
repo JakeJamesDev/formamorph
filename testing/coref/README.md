@@ -50,15 +50,22 @@ $PY testing/coref/corpus.py --litbank ../formamorph-training-data/coref/work/lit
   --add train:../formamorph-training-data/coref/corpus/hand-fixed.jsonl \
   --add train:../formamorph-training-data/coref/corpus/creatures.jsonl \
   --add train:../formamorph-training-data/coref/corpus/targeted.jsonl \
-  --add narration-dev:../formamorph-training-data/coref/seed/dev.jsonl
+  --add narration-dev:../formamorph-training-data/coref/seed/dev.jsonl \
+  --add narration-test:../formamorph-training-data/coref/seed/test.jsonl
 ```
 
-**2. Train.** ⚠️ This holds the GPU for a long time. Agree on a window first.
+The build refuses a train passage whose id or text is also in narration dev, narration test or a gold set.
+
+**2. Train the recipe.** ⚠️ Three seeds hold the GPU for about 3 hours (small). Agree on a window first.
 
 ```bash
-$PY testing/coref/train.py --arch fcoref --run small-2026-11
-$PY testing/coref/train.py --arch lingmess --run big-2026-11 --epochs 120
+$PY testing/coref/recipe.py --arch fcoref --recipe small-2026-12a
 ```
+
+- Each seed (default `42,7,1234`) trains, exports and scores as `<recipe>-s<seed>`. Steps 3 and 4 below run inside it.
+- A seed that already has scores is skipped, so the same command resumes.
+- It writes `scores/<recipe>.json`: every seed's scores, the seed means and the seed to ship (the median by narration dev).
+- One seed by hand: `$PY testing/coref/train.py --arch fcoref --run <name> --seed 7`.
 
 - The GPU guard refuses to start when:
   - CUDA is missing.
@@ -68,7 +75,7 @@ $PY testing/coref/train.py --arch lingmess --run big-2026-11 --epochs 120
 - Stop with Ctrl+C, or create `../formamorph-training-data/coref/work/runs/STOP`. The run saves and exits with code 3.
 - Run the same command again to continue. It deletes the STOP file first. State also saves every 10 minutes (`SAVE_MINUTES`).
 - `GC=0` turns off gradient checkpointing for LingMess. `AMP=fp16` trains in fp16 instead of bf16.
-- The best checkpoint on LitBank dev lands in `runs/<run>/model`. `best_f1.json` marks a finished run.
+- The best checkpoint on narration dev lands in `runs/<run>/model`. `best_f1.json` marks a finished run.
 - `--smoke` runs two short epochs on a corpus slice, on 4 CPU threads. It proves the loop, not the model.
 
 **3. Export.**
@@ -94,16 +101,25 @@ node testing/coref/bench/run.mjs --exports ../formamorph-training-data/coref/wor
 
 `--ep wasm` runs one backend only. The bar: on WebGPU and on WASM, top-k mention overlap and antecedent argmax agreement are 1.0 against the same graphs on onnxruntime CPU. The line also shows both numbers against the fp32 graphs, for information.
 
-**6. Compare and publish.**
+**6. Rescore the published model.** The gate compares against the published export scored on today's sets, never against the numbers stored in the manifest:
 
 ```bash
-node testing/coref/manifest.mjs report --model small --scores ../formamorph-training-data/coref/work/scores/small-2026-11.json --current https://<models host>/coref/manifest.json
-node testing/coref/manifest.mjs publish --model small --export ../formamorph-training-data/coref/work/exports/small-2026-11 \
-  --scores ../formamorph-training-data/coref/work/scores/small-2026-11.json --current https://<models host>/coref/manifest.json \
+$PY testing/coref/score.py --checkpoint ../formamorph-training-data/coref/work/runs/small-litbank/model \
+  --export ../formamorph-training-data/coref/work/exports/small-litbank --out ../formamorph-training-data/coref/work/scores/baseline-small.json
+```
+
+**7. Compare and publish.**
+
+```bash
+node testing/coref/manifest.mjs report --model small --scores ../formamorph-training-data/coref/work/scores/small-2026-12a.json \
+  --baseline ../formamorph-training-data/coref/work/scores/baseline-small.json --current https://<models host>/coref/manifest.json
+node testing/coref/manifest.mjs publish … the same flags … --export ../formamorph-training-data/coref/work/exports/small-2026-12a-s<shipped seed> \
   --base-url https://<models host>/coref --out ../formamorph-training-data/coref/work/publish
 ```
 
-Upload `publish/small/<version>/` first, then `publish/manifest.json`. When `--current` does not exist yet (HTTP 404, or no file), nothing is published, and the first publish passes.
+- `--accept <check>,<check>` ships despite named failed checks. The manifest entry records them.
+- Upload `publish/small/<version>/` first, then `publish/manifest.json`.
+- When `--current` does not exist yet (HTTP 404, or no file), nothing is published, and the first publish passes.
 
 ## 🌱 The narration seed set
 
@@ -145,7 +161,7 @@ node testing/coref/seed-editor-server.mjs
 The dev server serves `../formamorph-training-data/coref/work/publish` at `/coref-dev/`, and the app reads its manifest there until the public bucket exists. Publish each export there with `--base-url /coref-dev`:
 
 ```powershell
-node testing/coref/manifest.mjs publish --model small --export ../formamorph-training-data/coref/work/exports/small-litbank --scores ../formamorph-training-data/coref/work/scores/small-litbank.json --current ../formamorph-training-data/coref/work/publish/manifest.json --base-url /coref-dev --out ../formamorph-training-data/coref/work/publish
+node testing/coref/manifest.mjs publish --model small --scores <recipe.json> --baseline <scores.json> --export <shipped seed's export> --current ../formamorph-training-data/coref/work/publish/manifest.json --base-url /coref-dev --out ../formamorph-training-data/coref/work/publish
 ```
 
 - Run it once per model. The second run keeps the first model's entry.
@@ -153,21 +169,41 @@ node testing/coref/manifest.mjs publish --model small --export ../formamorph-tra
 
 ## 🚦 The publish gate
 
-Each model publishes on its own. `publish` refuses a model unless, on every dev set the published version has:
+Each model publishes on its own. The gate judges a **recipe** (every seed) against the **published export rescored on the current sets**:
 
-- the dev file is the same (same SHA-256), and
-- the new F1 is not lower.
+| Rule | Set | Passes when |
+|---|---|---|
+| Primary | `narration-test` | The 95% lower bound of the seed-mean change is above 0 (paired bootstrap over documents, 2,000 resamples, fixed RNG seed) |
+| Guard | `litbank-test` | Seed-mean change ≥ −0.015 |
+| Guard | gold `real`, `blind` | Seed-mean change in link F1 ≥ −0.02 |
+| Checks | gold `checks` | Every check the published model passes also passes on the shipped seed, or is named in `--accept` |
 
-At least one dev set must also be strictly higher. A tie everywhere is refused. When a dev set has changed since the last publish, score the published export on the current set and publish against those numbers.
+- The guard margins sit just above the change between seeds of one recipe (about 0.014 on LitBank).
+- Every gated set must come from the same file (SHA-256) on both sides.
+- The baseline's graphs and tokenizer must match the published files.
+- `litbank-dev`, `narration-dev` and gold `hard` are printed, never gated.
+
+## 🔒 Held-out sets
+
+- **Narration test** (`coref/seed/test.jsonl`) and **checks** (`coref/gold/checks.json`) are only for the gate. Never train on them, never choose checkpoints on them, and never write training data aimed at their misses.
+- **Targeted training data** comes only from misses on narration dev.
+- Gold `hard` is report only. `targeted.jsonl` was written for its exact misses, so it no longer measures generalization.
+- `corpus.py` refuses a train passage that shares an id or text with any held-out passage.
 
 ## 📊 What gets scored
 
 | Set | Source | Score |
 |---|---|---|
-| `litbank-dev` | LitBank dev split, 10 books | CoNLL F1 (mean of MUC, B³, CEAFe) — **gated** |
-| `narration-dev` | corpus files added as `narration-dev` | CoNLL F1 — **gated** |
-| gold `real`, `hard`, `blind` | data repo `coref/gold/` | cluster-only, reported |
+| `narration-test` | corpus files added as `narration-test` | CoNLL F1 (mean of MUC, B³, CEAFe) with per-document counts — **gated** |
+| `litbank-test` | LitBank test split, 10 books | CoNLL F1 — **guard** |
+| `narration-dev` | corpus files added as `narration-dev` | CoNLL F1; picks the checkpoint and the shipped seed |
+| `litbank-dev` | LitBank dev split, 10 books | CoNLL F1, reported |
+| gold `real`, `blind` | data repo `coref/gold/` | cluster-only — **guard** |
+| gold `hard` | data repo `coref/gold/hard.json` | cluster-only, reported |
+| gold `checks` | data repo `coref/gold/checks.json` | pass/fail per check — **gated** |
 | gold `quotes` | data repo `coref/gold/quotes.json` | clusters only; the app's tests score speakers |
+
+A check names one mention and the character it must link to. It passes when the mention's cluster holds another mention of that character and no mention of another character.
 
 `--preds <tag>` also writes the model's clusters for every gold passage to `coref/gold/preds/<tag>.json` in the data repo, as `{"model": tag, "clusters": {"<set>:<id>": [[[start, end], …], …]}}`. The app's Mention Reading tests read them.
 
@@ -273,7 +309,11 @@ Reference code for these steps: `use_onnx` in [`kit.py`](kit.py), which `score.p
    "version": 3,
    "architecture": "fcoref",
    "minHostVersion": 1,
-   "scores": {"litbank-dev": {"f1": 0.6512, "sha256": "…"}},
+   "recipe": "small-2026-12a",
+   "seed": 42,
+   "scores": {"narration-test": {"f1": 0.7312, "sha256": "…"}, "…": "every dev set"},
+   "means": {"dev": {"narration-test": 0.7288}, "gold": {"real": 0.9512}},
+   "accepted": [],
    "files": {
     "graph_a": {"url": "https://…/coref/small/3/graph_a.onnx", "size": 139276371, "sha256": "…"},
     "graph_b": {"url": "…", "size": 4228036, "sha256": "…"},
@@ -289,7 +329,9 @@ Reference code for these steps: `use_onnx` in [`kit.py`](kit.py), which `score.p
 - `version` counts up by one per publish of that model. Files of a version never change.
 - `minHostVersion` is the graph contract version. A host that supports a lower version skips the model.
 - `size` is in bytes; `sha256` is the hex digest of the file.
-- `scores` are the dev scores the gate compares against.
+- `recipe` and `seed` name the shipped run. `scores` are that seed's dev scores, and `means` are the recipe's seed means. The gate rescores the published export instead of reading them.
+- `accepted` lists the failed checks shipped with `--accept`.
+- The app reads only `version`, `architecture`, `minHostVersion` and `files`.
 
 ## 📚 Licenses
 
