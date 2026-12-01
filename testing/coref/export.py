@@ -234,7 +234,8 @@ def main():
         json.dump(config, fh, indent=1)
 
     onnx_clusters, feeds, case = write_parity(a.out, arch, wrapper, text)
-    same = sorted(map(sorted, torch_clusters)) == sorted(map(sorted, onnx_clusters))
+    canon = lambda cs: sorted((sorted(c, key=repr) for c in cs), key=repr)  # a span off the text maps to None
+    same = canon(torch_clusters) == canon(onnx_clusters)
     print(f'parity passage: {case["k"]} kept mentions; fp32 ONNX clusters {"equal" if same else "DIFFER from"} PyTorch')
     matches = True
     if a.compare:
