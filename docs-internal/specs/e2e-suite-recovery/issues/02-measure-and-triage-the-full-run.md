@@ -23,6 +23,18 @@ Classify each failure into one class:
 
 Prove each class by a targeted rerun of that file, not by reading source.
 
+## Early triage (smoke candidates, 2026-12-01)
+
+From the release smoke tier's candidate run (desktop). These come first.
+
+| Test | Class | Evidence |
+|---|---|---|
+| `first-time-flow` :44, :106 | Environment | The dev server loads `.env.local`. `VITE_DEFAULT_ENDPOINT` makes `DEFAULT_ENDPOINT` non-hosted (`settingsDefaults.ts:12`), so `isDemoAI` is false and the Demo AI badge never renders. Fix: blank `VITE_DEFAULT_*` in `VITE_ENV`. This also stops runs from inheriting the personal endpoint and token defaults. |
+| `open-chat` :117, :138, :171 | Stale | Open Chat seeds only once the library holds an entity (`needsLibraryEntity`, `defaultWorlds.ts:34`). The clean profile has none. |
+| `enter-world` :216 | Stale | Move buttons read `Move <name> from <source> Down` (`EnterWorldLibrary.tsx:331`). |
+| `enter-world` :189 | Stale (likely) | Rows carry a source line; `rowLabels` in `e2e/dragSampling.ts` reads it into the name. |
+| `session-sync` :53, :73 | Unresolved | A seeded session boots to "Login" with no `/auth/me` request and no console error. Needs a debug rerun. |
+
 ## Acceptance criteria
 
 - [ ] Measured wall time for the full run, both projects, and the sum of test durations. A large gap between them is a finding.
