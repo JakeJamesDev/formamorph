@@ -52,6 +52,9 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Drag an Effect's script in the Scripts tab's Each Turn view to change which Effect runs first.** Each entity then runs its Effects in that order, so poison can hurt before regeneration heals. An Effect's scripts move together.
     - **Drag an item's scripts in the Scripts tab's Items view to change their order within one timing.** The scripts run in that order. A drag stays within its item. Worlds without a set order run as before.
     - **Add Script on the World Editor's Scripts tab now adds stat, trait, item and Effect scripts.** Pick the kind, the owner, then the timing. An entity's own stats and traits are one level down.
+  - **Presets:**
+    - **Preset buttons in Settings and Formaquestion now match the height of the preset list beside them.** The action icons and the Preset Actions button are 40 pixels tall, like the list.
+    - **The preset Delete button in Settings and Formaquestion now has a red icon and turns red on hover.**
   - **Find All Uses now lists the lines in item and Effect scripts, and a click opens that script.** An item's row opens its Scripts tab. An Effect's row opens that Effect's Scripts tab.
   - **Each script's Test Code now has its own Test Opening, below the Test Code button.** It shows when the script uses `opening`. A pick there changes no other script or the Test Bench, and the result names the Opening it ran as.
   - **Daily Check-In now sends your device language and AI Language choice.** The AI Language goes as a listed language or "other," never your typed words. Turning the switch off stops the whole send.
@@ -72,7 +75,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **An expanded trait in the Traits tab lists its stat changes as "Max Strength +2", in green or red.** Regen changes read per hour, such as "Health -2 / h".
   - **Item, trait and Option value rows in the World Editor now read as sentences, such as "Modify Vigor by +2."** The item and trait tabs are now named Modifiers. Click a part of a sentence to edit it. On an item, **Add a modifier…** asks for the When first.
   - **A stat in the World Editor can now have Enabled rows that keep it active while any row holds.** Find them under **Availability** in Advanced mode. A trait row can switch a stat on and off as the player gains and loses that trait.
-  - **Preset buttons in Settings and Formaquestion now match the height of the preset list beside them.** The action icons and the Preset Actions button are 40 pixels tall, like the list.
+  - **Buttons now change color while you press them, and stay highlighted while their menu is open.** This works in every theme, on colored buttons too.
 - **🛠️ Developer tooling**
   - **A dev route previews the stat breakdown, trait sources, Body line, Effects tab and callout on fixture data.** `#dev?modal=modifierDisplay&tab=<state>` shows the player and an entity side by side, before the panels read real Modifiers.
   - **`narration-layout-probe.mjs` measures whether moving the changing scene blocks after history costs narration quality.** It replays captured requests in three layouts and reports the shared prefix between turns, reply metrics, and blind pairs for judging.

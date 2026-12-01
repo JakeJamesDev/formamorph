@@ -159,5 +159,12 @@ module.exports = {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [
+    require("tailwindcss-animate"),
+    // `popup-open`: a trigger whose menu or popover is open. `pressed`: held down, or popup-open.
+    require("tailwindcss/plugin")(({ addVariant }) => {
+      addVariant("popup-open", "&[aria-haspopup][data-state=open]");
+      addVariant("pressed", ["&:active", "&[aria-haspopup][data-state=open]"]);
+    }),
+  ],
 }

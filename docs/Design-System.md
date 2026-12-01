@@ -865,6 +865,25 @@ The name after `allow` is one row of the table below. The text after the colon s
 
 Remove the comment when the file holds no native scroller.
 
+## Standard: Button States
+
+**Purpose:** Every button shows the same rest, hover, pressed and open states, in every theme.
+
+| State | Look |
+| --- | --- |
+| Hover | Outline and ghost take `accent`. Filled variants fade to 90%. A delete takes the red chip. The change fades over 150 ms. |
+| Pressed | A 10% layer in the button's own text color, over the hover fill. It shows at once, with no fade. It lightens on dark themes and darkens on light ones. |
+| Open | A button that opens a menu or popover keeps the hover fill and the pressed layer while it is open. |
+| Focus | Keyboard focus only: a 2 px inset ring. |
+
+Pressed stacks on hover, so a filled button changes one more step when pressed. It also stacks on a gradient or image fill, such as the Main Menu's colored buttons. The 10% layer is the Material 3 pressed value.
+
+| Need | Component |
+| --- | --- |
+| The states | `buttonVariants` in [`button.tsx`](../src/components/ui/button.tsx). A variant sets `--state-layer` to its text color |
+| The `pressed` and `popup-open` variants | [`tailwind.config.js`](../tailwind.config.js) |
+| The delete chip | `DESTRUCTIVE_ROW_ACTION_HOVER` in [`EditorRow.tsx`](../src/components/EditorRow.tsx) |
+
 ## Standard: Dialog Title Line
 
 The title, its icon and the close button share one center line, 34px below the top of the dialog. The X icon's top and right gaps match the 24px content padding.
@@ -2291,7 +2310,7 @@ The name says what the item is, such as **Supporter world**. The tooltip follows
 ### Composition
 
 - 🏷️ **Label and select.** The label reads **Preset**. The select lists the presets, then a separator, then **Add New Preset…** as its last row. It has no Import row. A surface that picks the preset elsewhere, such as the Formaquestion **Endpoint** tab, shows a heading in place of the label and select.
-- 🔘 **Icons at `md` and up.** Each action is a ghost icon button with a tooltip. Destructive actions sit left of the select, with Delete outermost. File actions sit right of it. A panel that opens full screen ends the file actions with **View full screen**, which reads **Exit full screen** while the panel is full screen.
+- 🔘 **Icons at `md` and up.** Each action is a ghost icon button with a tooltip. Destructive actions sit left of the select, with Delete outermost. Delete's icon is red, and hover shows the red delete chip. File actions sit right of it. A panel that opens full screen ends the file actions with **View full screen**, which reads **Exit full screen** while the panel is full screen.
 - 📏 **One height.** The select, every icon button and the **Preset Actions** button are 40 px high. Icons are 16 px. The label is centered on the row.
 - ⋯ **One menu below `md`.** A single **Preset Actions** button holds every action. File actions come first, then a separator, then the destructive ones in red.
 - ✋ **Confirm first.** Reset and Delete open a confirm that names the preset. A surface whose Reset Undo or Cancel can revert, such as the Formaquestion **Mascot** tab, resets with no confirm. A surface can title its own confirm. Cancel returns focus to the icon, or to the **Preset Actions** button when the menu opened the confirm.

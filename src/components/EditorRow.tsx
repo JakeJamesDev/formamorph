@@ -61,7 +61,7 @@ const EDITOR_ROW_GAP = 'flex flex-col gap-1';
 /** Hover for a row action that deletes. A fill chip, not red ink, so it reads on a selected row's primary
  *  fill as well as a plain one. */
 export const DESTRUCTIVE_ROW_ACTION_HOVER =
-  'hover:bg-destructive-fill hover:text-destructive-foreground hover:focus-visible:ring-destructive-foreground';
+  'hover:bg-destructive-fill hover:text-destructive-foreground hover:focus-visible:ring-destructive-foreground [--state-layer:var(--destructive-foreground)]';
 
 /** One trailing icon button on a row (duplicate, delete, add-entry…). */
 export interface EditorRowAction {
