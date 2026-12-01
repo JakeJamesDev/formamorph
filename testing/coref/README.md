@@ -42,12 +42,14 @@ Run every command from the repo root with the venv's Python (`$PY` below).
 - `accepted.jsonl` is the server's export of accepted contributions. Refresh it before each retrain.
 - `hand-fixed.jsonl` holds queue passages we labeled by hand. Its lines start `"reviewed": false`, so review them in the seed editor first.
 - `creatures.jsonl` holds seed-play passages from the creature scripts, where one beast is "it" for a whole scene. Player worlds rarely produce these, so they come from `seed-play.cli.ts --worlds sugarscape-creatures,emberwatch-creatures,drone-creatures`. Same review rule.
+- `targeted.jsonl` holds seed-play passages aimed at known misses: a pack with one lead beast, and characters named by title, surname and first name in one scene. They come from `seed-play.cli.ts --worlds emberwatch-pack,emberwatch-names,slime-names`. Same review rule.
 
 ```bash
 $PY testing/coref/corpus.py --litbank ../formamorph-training-data/coref/work/litbank \
   --add train:../formamorph-training-data/coref/corpus/accepted.jsonl \
   --add train:../formamorph-training-data/coref/corpus/hand-fixed.jsonl \
   --add train:../formamorph-training-data/coref/corpus/creatures.jsonl \
+  --add train:../formamorph-training-data/coref/corpus/targeted.jsonl \
   --add narration-dev:../formamorph-training-data/coref/seed/dev.jsonl
 ```
 

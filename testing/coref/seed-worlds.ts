@@ -109,4 +109,39 @@ export const SEED_SCRIPTS: Record<string, SeedScript> = {
       'I roll in slow circles to lure the burrower out and track where it surfaces next.',
     ],
   },
+  // A pack plus one lead beast, so the narration carries a singular "it" beside a plural "they".
+  'emberwatch-pack': {
+    world: 'emberwatch',
+    runs: 1,
+    actions: [
+      'I walk the frontier road at night and watch a pack of grave hounds gather around the biggest hound.',
+      'I watch how the scarred lead hound keeps the rest of the pack in line.',
+      'I wave my torch at the pack and see whether the lead hound holds its ground.',
+      'The pack spreads out around me. I keep my eyes on the lead hound and back toward the waystone.',
+      'I throw a strip of salted meat past the pack to see which of them goes for it first.',
+    ],
+  },
+  // Characters named by title and surname, then by first name or a title alone, in one scene.
+  'emberwatch-names': {
+    world: 'emberwatch',
+    runs: 1,
+    actions: [
+      'I find Captain Blackwell and Sergeant Marr in the Captain\'s Hall and ask them both for their first names.',
+      'I ask Sergeant Marr how long she has served under the captain, and whether she ever calls him Orrin.',
+      'I go to the Chapel of the Ember and ask Mother Hesk what the captain and the sergeant say about her.',
+      'I bring Mother Hesk to the Captain\'s Hall and listen while she and Blackwell argue about the barrow.',
+      'I ask Ilsa, away from the others, what she really thinks of Mother Hesk\'s rites.',
+    ],
+  },
+  'slime-names': {
+    world: 'slime',
+    runs: 1,
+    actions: [
+      'I find Dr. Varga in the emergency room and ask her first name and how long she has worked here.',
+      'I ask Sergeant Okonjo whether she trusts the doctor, and whether she calls her Ines.',
+      'I go to the church and ask Father Reyes what Dr. Varga and the sergeant think of him.',
+      'I bring the doctor and Father Tomas together and ask what they each hide from Okonjo.',
+      'I ask Abena, once the others have gone, whether she will report the changed patients.',
+    ],
+  },
 };
