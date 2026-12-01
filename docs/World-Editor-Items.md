@@ -212,6 +212,7 @@ The **Scripts** tab runs code on the item's events. It shows in Advanced mode.
 - 🧑 `owner` is the Item Instance's owner, and empty while it lies at a location. `self` is the item.
 - 🔗 A script that gives or takes items runs those items' scripts too, 3 levels deep at most.
 - 🌱 Starting items run no script.
+- 📜 The World Editor's **Scripts** tab lists every item's scripts in its **Items** view, and edits them there too. See [How to Review Every Script in One Place](ScriptsGuide#how-to-review-every-script-in-one-place).
 
 The [Scripts Guide](Scripts-Reference#items) lists what an item script can read and write.
 

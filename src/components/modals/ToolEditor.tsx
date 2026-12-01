@@ -347,6 +347,46 @@ function WorldToolTemplates({ params, timing, worldCode, hasExistingCode, onInse
   );
 }
 
+/** A World Tool's Script box. Its script runs on the Scripts' sandbox, so the box reads that surface with `args`
+ *  beside it. */
+export function WorldToolCodeArea({ tool, worldCode, onChange, ariaLabel = 'Script' }: {
+  tool: Tool;
+  /** The open world's script names. Absent, the script completes against its surface alone. */
+  worldCode?: WorldToolCode;
+  onChange: (code: string) => void;
+  ariaLabel?: string;
+}) {
+  const { handler, params } = tool;
+  const scriptTiming = toolTimingOf(tool);
+  const worldAnalysis = useMemo((): SurfaceAnalysisOptions => {
+    const worldSurface = worldToolSurface(params, scriptTiming);
+    if (!worldCode) return { surface: worldSurface };
+    return statBoxAnalysisOptions(worldCode.names, {
+      selfName: '', surface: worldSurface, lookup: worldCode.lookup?.(SCRIPT_TIMING_OF_TOOL[scriptTiming]),
+    });
+  }, [params, scriptTiming, worldCode]);
+  const argsMenu = useCallback(() => worldToolArgsNodes(params), [params]);
+  const navigation = useCodeCardNavigation();
+  const reveal = useCodeUseReveal(tool.id, null, 'tool');
+  return (
+    <CodeArea
+      label="Script" ariaLabel={ariaLabel} rows={10} surface={worldAnalysis.surface} variables={argsMenu}
+      statNames={worldAnalysis.statNames}
+      placeholders={worldAnalysis.placeholders}
+      entities={worldAnalysis.entities}
+      locations={worldAnalysis.locations}
+      traits={worldCode?.names.traitPlaces}
+      owner={null}
+      lookup={worldAnalysis.lookup}
+      navigation={navigation}
+      revealLine={reveal?.line}
+      onLineRevealed={() => { if (reveal) settleCodeUseReveal(reveal); }}
+      info={<ScriptReference globals={worldAnalysis.surface.globals} />}
+      value={handler.kind === 'script' ? handler.code : ''} onChange={onChange}
+    />
+  );
+}
+
 function HandlerTab({ draft, onChange, onKindChange, problems, chipReads, codeNames, home, worldCode }: TabProps & {
   onKindChange: (kind: ToolHandler['kind']) => void; home: ToolHome;
   /** The open world's script names. Absent, a World Tool's script completes against its surface alone. */
@@ -368,18 +408,8 @@ function HandlerTab({ draft, onChange, onKindChange, problems, chipReads, codeNa
     const surface = toolScriptSurface(params);
     return codeNames ? statBoxAnalysisOptions(codeNames, { selfName: '', surface }) : { surface };
   }, [params, codeNames]);
-  // A World Tool's script runs on the Scripts' sandbox, so its box reads that surface with `args` beside it.
   const scriptTiming = toolTimingOf(draft);
-  const worldAnalysis = useMemo((): SurfaceAnalysisOptions => {
-    const worldSurface = worldToolSurface(params, scriptTiming);
-    if (!worldCode) return { surface: worldSurface };
-    return statBoxAnalysisOptions(worldCode.names, {
-      selfName: '', surface: worldSurface, lookup: worldCode.lookup?.(SCRIPT_TIMING_OF_TOOL[scriptTiming]),
-    });
-  }, [params, scriptTiming, worldCode]);
   const argsMenu = useCallback(() => worldToolArgsNodes(params), [params]);
-  const navigation = useCodeCardNavigation();
-  const reveal = useCodeUseReveal(draft.id, null, 'tool');
   const setHandler = (next: ToolHandler) => onChange({ ...draft, handler: next });
   const kind = HANDLER_KINDS.find((k) => k.value === handler.kind) ?? HANDLER_KINDS[0];
   return (
@@ -455,21 +485,7 @@ function HandlerTab({ draft, onChange, onKindChange, problems, chipReads, codeNa
       )}
       {handler.kind === 'script' && home === 'world' && <TriggerFields handler={handler} onChange={setHandler} />}
       {handler.kind === 'script' && home === 'world' && (
-        <CodeArea
-          label="Script" ariaLabel="Script" rows={10} surface={worldAnalysis.surface} variables={argsMenu}
-          statNames={worldAnalysis.statNames}
-          placeholders={worldAnalysis.placeholders}
-          entities={worldAnalysis.entities}
-          locations={worldAnalysis.locations}
-          traits={worldCode?.names.traitPlaces}
-          owner={null}
-          lookup={worldAnalysis.lookup}
-          navigation={navigation}
-          revealLine={reveal?.line}
-          onLineRevealed={() => { if (reveal) settleCodeUseReveal(reveal); }}
-          info={<ScriptReference globals={worldAnalysis.surface.globals} />}
-          value={handler.code} onChange={(code) => setHandler({ ...handler, code })}
-        />
+        <WorldToolCodeArea tool={draft} worldCode={worldCode} onChange={(code) => setHandler({ ...handler, code })} />
       )}
       {handler.kind === 'script' && home === 'world' && (
         <WorldToolTemplates

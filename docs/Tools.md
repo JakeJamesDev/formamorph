@@ -104,6 +104,8 @@ The list is the run order. Tools with the same timing run top to bottom, before 
 6. Select **Stack Calls** to run the script once for each call. Leave it clear to let a later call replace the earlier one.
 7. Write the script and select **Save Tool**. The **Templates** button inserts a starter script for the Tool's timing. See [How to Insert a World Tool Template](ScriptsGuide#how-to-insert-a-world-tool-template).
 
+The World Editor's **Scripts** tab shows the script too, pinned at the top of its timing in the **Turn** view. You can edit its code there. See [How to Review Every Script in One Place](ScriptsGuide#how-to-review-every-script-in-one-place).
+
 In **Try It**, a **During AI Output** Tool takes a **Sample Sentence** and shows the sentence after the Tool runs. **Try It** lists the writes the script would make, and doesn't apply them.
 
 A World Tool works only on a text endpoint that supports Tools. On other endpoints the world plays without it, so write the world to work without its Tools. See [Endpoints Without Tool Support](#endpoints-without-tool-support).

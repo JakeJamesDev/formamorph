@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Layers, RefreshCw } from 'lucide-react';
+import { Layers, Pin, RefreshCw, Wrench } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CollapsingToggleGroup, type CollapsingToggleOption } from '@/components/ui/collapsing-toggle-group';
 import type { TreeCollapse } from '@/components/treeCollapse';
-import { Hint } from '@/components/ui/typography';
+import { Hint, Meta } from '@/components/ui/typography';
 import { HelpButton } from '@/components/HelpButton';
 import { DropRefusalNotice } from '@/components/editor/DropRefusalNotice';
 import { ListMenuRow } from '@/components/ListToolbar';
@@ -11,27 +11,46 @@ import type { ListEditorAdapter } from '@/components/listEditorHooks';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
 import { useGameData } from '@/contexts/GameDataContext';
 import { useCodeCardNavigation } from '@/lib/codeCardNavigation';
-import { BlueprintIcon, ELEMENT_ICONS, EntityIcon, StatIcon, TraitIcon, WorldIcon } from '@/lib/elementIcons';
+import { BlueprintIcon, EffectIcon, ELEMENT_ICONS, EntityIcon, ItemIcon, StatIcon, TraitIcon, WorldIcon } from '@/lib/elementIcons';
+import { WorldToolCodeArea } from '@/components/modals/ToolEditor';
+import { fieldFrame } from '@/lib/historyField';
 import { useCodeUseReveal } from '@/lib/codeUseReveal';
 import { registerScriptInsert, reportScriptInsert } from '@/lib/formaquestion/scriptInsert';
 import { newScript } from '@/lib/scriptRows';
-import { patchScript, SCRIPT_TIMING_DESCRIPTION, SCRIPT_TIMING_LABEL, SCRIPT_TIMINGS, type ScriptPatch } from '@/lib/scripts';
+import {
+  EFFECT_SCRIPT_TIMINGS, ITEM_SCRIPT_TIMINGS, patchScript, SCRIPT_TIMING_DESCRIPTION, SCRIPT_TIMING_LABEL, SCRIPT_TIMINGS, type ScriptPatch,
+} from '@/lib/scripts';
 import { usePersistentState, type Codec } from '@/lib/usePersistentState';
 import {
-  editScripts, orderEdits, ownerRowId, reorderWrites, scriptEntryKey, scriptOwnerGroups, scriptsByTiming, worldScriptEntries,
-  type ScriptEdit, type ScriptEntry, type ScriptOwnerKind, type ScriptSlices,
+  editScripts, effectScriptEntries, itemScriptEntries, itemScriptsByTiming, orderEdits, ownerRowId, reorderWrites, scriptEntryKey,
+  scriptOwnerGroups, scriptsByTiming, toolScriptEntries, worldScriptEntries,
+  type ScriptEdit, type ScriptEntry, type ScriptHomeRef, type ScriptOwnerKind, type ScriptSlices,
 } from '@/lib/worldScripts';
-import type { Script, ScriptTiming } from '@/types';
+import type { ItemScriptTiming, Script, ScriptTiming } from '@/types';
 import { SortableTree, type SortableTreeAdapter } from './SortableTree';
 import { ScriptRow } from './ScriptsSection';
 import { useScriptBoxContext } from './useScriptBoxContext';
+import { useWorldToolCode } from './useWorldToolsAdapter';
 
-/** One row of the Turn view: a timing's group, or a script under it. */
+/** One row of the Turn view: a timing's group, or a script under it. A World Tool's script is pinned above the rest. */
 interface ScriptTreeRow {
   id: string;
   depth: number;
   timing: ScriptTiming;
   entry?: ScriptEntry;
+}
+
+/** One row of the Items view: an item timing's group, an item's group under it, or one of the item's scripts. */
+type ItemTreeRow =
+  | { id: string; depth: number; type: 'timing'; timing: ItemScriptTiming; count: number }
+  | { id: string; depth: number; type: 'item'; name: string; count: number }
+  | { id: string; depth: number; type: 'script'; entry: ScriptEntry };
+
+/** One row of the Each Turn view: an Effect's script. */
+interface EachTurnRow {
+  id: string;
+  depth: number;
+  entry: ScriptEntry;
 }
 
 /** One row of the Owners view: a kind's group, an owner's group, or a script. */
@@ -63,7 +82,7 @@ const viewCodec: Codec<ScriptsView> = {
 const SCRIPTS_VIEW_KEY = 'fm-scripts-view';
 
 const KIND_LABEL: Record<ScriptOwnerKind, string> = {
-  world: 'World', stat: 'Stats', trait: 'Traits', entity: 'Entities', blueprint: 'Blueprints',
+  world: 'World', stat: 'Stats', trait: 'Traits', entity: 'Entities', blueprint: 'Blueprints', item: 'Items', effect: 'Effects', tool: 'Tools',
 };
 const KIND_ICON: Record<ScriptOwnerKind, ReactNode> = {
   world: <WorldIcon className="h-4 w-4 shrink-0" aria-hidden />,
@@ -71,7 +90,12 @@ const KIND_ICON: Record<ScriptOwnerKind, ReactNode> = {
   trait: <TraitIcon className="h-4 w-4 shrink-0" aria-hidden />,
   entity: <EntityIcon className="h-4 w-4 shrink-0" aria-hidden />,
   blueprint: <BlueprintIcon className="h-4 w-4 shrink-0" aria-hidden />,
+  item: <ItemIcon className="h-4 w-4 shrink-0" aria-hidden />,
+  effect: <EffectIcon className="h-4 w-4 shrink-0" aria-hidden />,
+  tool: <Wrench className="h-4 w-4 shrink-0" aria-hidden />,
 };
+/** The kinds whose scripts are listed directly under the kind's row: one owner, or one script per owner. */
+const FLAT_KINDS: ReadonlySet<ScriptOwnerKind> = new Set(['world', 'tool']);
 
 const kindGroupId = (kind: ScriptOwnerKind) => `owners:${kind}`;
 const ownerGroupId = (kind: ScriptOwnerKind, ownerId: string) => `owners:${kind}:${ownerId}`;
@@ -83,16 +107,37 @@ const groupTiming = (id: string): ScriptTiming | null => {
   return SCRIPT_TIMINGS.find((t) => t === timing) ?? null;
 };
 
+const ITEM_GROUP_PREFIX = 'itemTiming:';
+const itemTimingGroupId = (timing: ItemScriptTiming) => `${ITEM_GROUP_PREFIX}${timing}`;
+const itemGroupId = (timing: ItemScriptTiming, itemId: string) => `${ITEM_GROUP_PREFIX}${timing}:${itemId}`;
+/** The item timing whose own group row `id` is; null for an item's group. */
+const itemGroupTiming = (id: string): ItemScriptTiming | null => ITEM_SCRIPT_TIMINGS.find((t) => itemTimingGroupId(t) === id) ?? null;
+
+/** The view that lists a row of its own: Items for an item's script or group, Each Turn for an Effect's script,
+ *  Turn for the rest. */
+const homeViewOf = (id: string, entry: ScriptEntry | undefined): ScriptsView | null => {
+  if (entry) return entry.home.kind === 'item' ? 'items' : entry.home.kind === 'effect' ? 'each' : 'turn';
+  if (id.startsWith(ITEM_GROUP_PREFIX)) return 'items';
+  return groupTiming(id) ? 'turn' : null;
+};
+
+/** The timings a home's scripts run at. */
+const timingsOf = (home: ScriptHomeRef): readonly ScriptTiming[] =>
+  home.kind === 'item' ? ITEM_SCRIPT_TIMINGS : home.kind === 'effect' ? EFFECT_SCRIPT_TIMINGS : SCRIPT_TIMINGS;
+
 /** Writes the slices a script edit rewrote through the per-record writers, so a typed run is one Step and a
  *  write that spans homes lands in one commit. */
 export function useScriptWrites() {
   const world = useGameData();
-  const { updateStat, updateTrait, editEntity, setWorldScripts, updateWorldScript } = world;
+  const { updateStat, updateTrait, editEntity, setWorldScripts, updateWorldScript, updateItem, updateEffect, updateWorldTool } = world;
   const latest = useRef(world);
   latest.current = world;
   return useCallback((edits: readonly ScriptEdit[]) => {
     const now = latest.current;
-    const before: ScriptSlices = { scripts: now.worldScripts, stats: now.stats, traits: now.traits, entities: now.entities };
+    const before: ScriptSlices = {
+      scripts: now.worldScripts, stats: now.stats, traits: now.traits, entities: now.entities,
+      items: now.items, effects: now.effects, tools: now.worldTools,
+    };
     const next = editScripts(before, edits);
     const changed = <T,>(was: readonly T[], is: readonly T[] | undefined) => (is ?? []).filter((record, i) => record !== was[i]);
     if (next.scripts) {
@@ -102,22 +147,26 @@ export function useScriptWrites() {
     }
     changed(before.stats, next.stats).forEach(updateStat);
     changed(before.traits, next.traits).forEach(updateTrait);
+    changed(before.items, next.items).forEach(updateItem);
+    changed(before.effects, next.effects).forEach(updateEffect);
+    changed(before.tools, next.tools).forEach(updateWorldTool);
     // Apply the edits to the entity as it is when the updater runs, so a same-tick entity edit survives.
     changed(before.entities, next.entities).forEach(({ id }) => editEntity(id, (live) => (
-      editScripts({ scripts: [], stats: [], traits: [], entities: [live] }, edits).entities?.[0] ?? live
+      editScripts({ stats: [], traits: [], entities: [live] }, edits).entities?.[0] ?? live
     )));
-  }, [updateStat, updateTrait, editEntity, setWorldScripts, updateWorldScript]);
+  }, [updateStat, updateTrait, editEntity, setWorldScripts, updateWorldScript, updateItem, updateEffect, updateWorldTool]);
 }
 
 /** A script's box in the tab: the owner's own row. */
-function WorldScriptDetail({ entry, onWrite, autoFocus }: {
+function WorldScriptDetail({ entry, home, onWrite, autoFocus }: {
   entry: ScriptEntry;
+  home: ScriptHomeRef;
   onWrite: (edits: ScriptEdit[]) => void;
   autoFocus: boolean;
 }) {
-  const { script, home } = entry;
+  const { script } = entry;
   const context = useScriptBoxContext(home);
-  // A stat's or trait's Find All Uses row opens its owner's tab, so only a world script's lands here.
+  // A stat's, trait's, item's or Effect's Find All Uses row opens its owner's tab, so only a world script's lands here.
   const reveal = useCodeUseReveal(script.id, null, 'world');
   const patch = (change: ScriptPatch) => onWrite([{ home, edit: (scripts) => patchScript(scripts, script.id, change) }]);
   const remove = () => onWrite([{ home, edit: (scripts) => scripts.filter((s) => s.id !== script.id) }]);
@@ -130,34 +179,59 @@ function WorldScriptDetail({ entry, onWrite, autoFocus }: {
       onRemove={remove}
       reveal={home.kind === 'world' ? reveal : null}
       autoFocus={autoFocus}
+      timings={timingsOf(home)}
     />
   );
 }
 
-/** The detail footer's way to the stat or trait that holds the script: its own Scripts tab, the script revealed.
- *  A world script has none (Q46). */
+/** A World Tool's script in the tab: its code alone, since its name and timing are the Tool's (T02-6). */
+function ToolScriptDetail({ entry, toolId, onWrite }: { entry: ScriptEntry; toolId: string; onWrite: (edits: ScriptEdit[]) => void }) {
+  const { worldTools, placeholders } = useGameData();
+  const worldCode = useWorldToolCode();
+  const tool = worldTools.find((each) => each.id === toolId);
+  if (!tool) return null;
+  const write = (code: string) => onWrite([{ home: entry.home, edit: (scripts) => patchScript(scripts, tool.id, { code }) }]);
+  return (
+    <div role="group" aria-label={entry.label} {...fieldFrame('tools', tool.id, 'code')} className="space-y-2 rounded-md border p-3">
+      <div className="flex items-center gap-2">
+        <span className="min-w-0 flex-1 truncate font-medium"><PlaceholderText text={entry.label} placeholders={placeholders} /></span>
+        <Meta>{SCRIPT_TIMING_LABEL[entry.script.timing]}</Meta>
+      </div>
+      <WorldToolCodeArea tool={tool} worldCode={worldCode} onChange={write} ariaLabel={`Code ${entry.label}`} />
+    </div>
+  );
+}
+
+/** The detail footer's way to what holds the script: its own tab, the script revealed. A world script has none (Q46). */
 function OpenOwnerFooter({ entry }: { entry: ScriptEntry }) {
   const { placeholders } = useGameData();
   const navigation = useCodeCardNavigation();
-  const { box, entity, script } = entry;
+  const { box, entity, script, home } = entry;
+  if (!navigation) return null;
+  const at = { timing: script.timing, scriptId: script.id, name: entry.ownerName, line: 1, noOwners: false, entityId: null };
+  const own = home.kind === 'item' ? { ...at, rowId: home.itemId, item: true as const }
+    : home.kind === 'effect' ? { ...at, rowId: home.effectId, effect: true as const }
+      : home.kind === 'tool' ? { ...at, rowId: home.toolId, tool: true as const }
+        : null;
   const rowId = ownerRowId(entry);
-  if (!box || !rowId || !navigation) return null;
+  const use = own ?? (box && rowId ? {
+    ...at, entityId: entity?.id ?? null, rowId, ...('trait' in box && { trait: true as const }),
+  } : null);
+  if (!use) return null;
   const ownerText = entity ? `${entity.name} › ${entry.ownerName}` : entry.ownerName;
-  const open = () => navigation.goToUse({
-    entityId: entity?.id ?? null, rowId, ...('trait' in box && { trait: true as const }), timing: script.timing, scriptId: script.id,
-    name: entry.ownerName, line: 1, noOwners: false,
-  });
   return (
-    <Button type="button" variant="outline" size="sm" onClick={open}>
+    <Button type="button" variant="outline" size="sm" onClick={() => navigation.goToUse(use)}>
       Open <PlaceholderText text={ownerText} placeholders={placeholders} />
     </Button>
   );
 }
 
 /**
- * The Scripts tab, in four views. Turn lists every script under its timing, in run order: a drag reorders within a
- * timing and writes `order` (Q5); the timing menu alone moves a script between timings (Q4). Owners groups the
- * scripts by kind, then owner, and never reorders. Add Script adds a world script.
+ * The Scripts tab, in four views. Turn lists every turn script under its timing, in run order, with each World
+ * Tool's script pinned at the top of its timing: a drag reorders within a timing and writes `order` (Q5); the timing
+ * menu alone moves a script between timings (Q4). Each Turn lists the Effects' scripts in run order, and Items the
+ * item timings, then items, then their scripts. Owners groups the scripts by kind, then owner. Only Turn reorders.
+ * Add Script adds a world script.
  */
 export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active = false }: {
   selectedId: string | null;
@@ -167,31 +241,47 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
   /** True while the Scripts tab shows: the help window's Insert targets the world then. */
   active?: boolean;
 }): ListEditorAdapter {
-  const { worldScripts, stats, statGroups, traits, traitGroups, entities, placeholders } = useGameData();
+  const {
+    worldScripts, stats, statGroups, traits, traitGroups, entities, placeholders, items, itemGroups, effects, effectGroups, worldTools,
+  } = useGameData();
   const write = useScriptWrites();
   const [refused, setRefused] = useState<ScriptEntry | null>(null);
   const [focusKey, setFocusKey] = useState<string | null>(null);
 
-  const entries = useMemo(() => worldScriptEntries({
-    scripts: worldScripts, stats, statGroups, traits, traitGroups, entities, placeholders,
-  }), [worldScripts, stats, statGroups, traits, traitGroups, entities, placeholders]);
-  const byTiming = useMemo(() => scriptsByTiming(entries), [entries]);
+  const treeWorld = useMemo(() => ({
+    scripts: worldScripts, stats, statGroups, traits, traitGroups, entities, placeholders, items, itemGroups, effects, effectGroups, worldTools,
+  }), [worldScripts, stats, statGroups, traits, traitGroups, entities, placeholders, items, itemGroups, effects, effectGroups, worldTools]);
+  const turnEntries = useMemo(() => worldScriptEntries(treeWorld), [treeWorld]);
+  const itemEntries = useMemo(() => itemScriptEntries(treeWorld), [treeWorld]);
+  const effectEntries = useMemo(() => effectScriptEntries(treeWorld), [treeWorld]);
+  const toolEntries = useMemo(() => toolScriptEntries(treeWorld), [treeWorld]);
+  const entries = useMemo(
+    () => [...turnEntries, ...itemEntries, ...effectEntries, ...toolEntries],
+    [turnEntries, itemEntries, effectEntries, toolEntries],
+  );
+  const byTiming = useMemo(() => scriptsByTiming(turnEntries), [turnEntries]);
+  const toolsByTiming = useMemo(() => scriptsByTiming(toolEntries), [toolEntries]);
+  const itemsByTiming = useMemo(() => itemScriptsByTiming(itemEntries), [itemEntries]);
   const byKey = useMemo(() => new Map(entries.map((entry) => [entry.key, entry])), [entries]);
-  const ownerGroups = useMemo(() => scriptOwnerGroups({
-    scripts: worldScripts, stats, statGroups, traits, traitGroups, entities, placeholders,
-  }, entries), [worldScripts, stats, statGroups, traits, traitGroups, entities, placeholders, entries]);
+  const ownerGroups = useMemo(() => scriptOwnerGroups(treeWorld, entries), [treeWorld, entries]);
   const ownerParents = useMemo(() => ownerGroups.flatMap(({ kind, owners }) => [
-    kindGroupId(kind), ...(kind === 'world' ? [] : owners.map((owner) => ownerGroupId(kind, owner.id))),
+    kindGroupId(kind), ...(FLAT_KINDS.has(kind) ? [] : owners.map((owner) => ownerGroupId(kind, owner.id))),
   ]), [ownerGroups]);
+  const itemParents = useMemo(() => ITEM_SCRIPT_TIMINGS.flatMap((timing) => (itemsByTiming[timing].length
+    ? [itemTimingGroupId(timing), ...itemsByTiming[timing].map((group) => itemGroupId(timing, group.itemId))]
+    : [])), [itemsByTiming]);
   const [view, setView] = usePersistentState<ScriptsView>(SCRIPTS_VIEW_KEY, 'turn', viewCodec);
 
-  // A selection made elsewhere (Find All Uses, search, Insert) opens a view that lists the row.
+  // A selection made elsewhere (Find All Uses, search, Insert) opens the view that lists the row as its own.
+  // Owners lists every script, so it keeps any.
   const shownSelection = useRef(selectedId);
   useEffect(() => {
     if (shownSelection.current === selectedId) return;
     shownSelection.current = selectedId;
-    const turnRow = selectedId !== null && (byKey.has(selectedId) || groupTiming(selectedId) !== null);
-    if (turnRow && (view === 'each' || view === 'items')) setView('turn');
+    if (selectedId === null) return;
+    const entry = byKey.get(selectedId);
+    const own = homeViewOf(selectedId, entry);
+    if (own && own !== view && !(view === 'owners' && entry)) setView(own);
   }, [selectedId, byKey, view, setView]);
 
   const add = useCallback((timing: ScriptTiming, name: string, code = '') => {
@@ -219,26 +309,41 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
     });
   }, [active]);
 
-  const parents = useMemo(() => SCRIPT_TIMINGS.filter((timing) => byTiming[timing].length).map(groupId), [byTiming]);
+  const countAt = useCallback((timing: ScriptTiming) => toolsByTiming[timing].length + byTiming[timing].length, [toolsByTiming, byTiming]);
+  const parents = useMemo(() => SCRIPT_TIMINGS.filter((timing) => countAt(timing)).map(groupId), [countAt]);
+
+  /** A script row: its label, with its entity or "Tool" as the meta. */
+  const scriptRowSpec = (entry: ScriptEntry) => {
+    const meta = entry.entity ? <PlaceholderText text={entry.entity.name} placeholders={placeholders} />
+      : entry.home.kind === 'tool' ? 'Tool' : undefined;
+    return {
+      lead: 'none' as const,
+      label: <PlaceholderText text={entry.label} placeholders={placeholders} />,
+      ...(meta && { meta }),
+    };
+  };
 
   const tree: SortableTreeAdapter<ScriptTreeRow> = {
-    visibleDeps: [byTiming],
+    visibleDeps: [byTiming, toolsByTiming],
     rowDeps: [placeholders],
     // A group row shows its count, which its node does not carry.
-    rowInputs: (node) => (node.entry ? [] : [byTiming[node.timing].length]),
+    rowInputs: (node) => (node.entry ? [] : [countAt(node.timing)]),
     placeholders,
     getVisible: (collapsed) => SCRIPT_TIMINGS.flatMap((timing) => [
       { id: groupId(timing), depth: 0, timing },
-      ...(collapsed.has(groupId(timing)) ? [] : byTiming[timing].map((entry) => ({ id: entry.key, depth: 1, timing, entry }))),
+      ...(collapsed.has(groupId(timing)) ? [] : [...toolsByTiming[timing], ...byTiming[timing]].map((entry) => ({ id: entry.key, depth: 1, timing, entry }))),
     ]),
     gripless: 'groups',
     projectDepth: () => null,
     onDrop: (activeId, overId) => {
       const active = byKey.get(activeId);
-      if (!active || activeId === overId) return;
+      if (!active || activeId === overId || active.home.kind === 'tool') return;
       const { timing } = active.script;
-      const overTiming = groupTiming(overId) ?? byKey.get(overId)?.script.timing;
-      const writes = overTiming === timing ? reorderWrites(byTiming[timing], activeId, groupTiming(overId) ? 'top' : overId) : null;
+      const over = byKey.get(overId);
+      const overTiming = groupTiming(overId) ?? over?.script.timing;
+      // A World Tool's script is pinned above the rest, so a drop on one goes to the top (T02-8).
+      const top = groupTiming(overId) !== null || over?.home.kind === 'tool';
+      const writes = overTiming === timing ? reorderWrites(byTiming[timing], activeId, top ? 'top' : overId) : null;
       if (!writes) {
         setRefused(active);
         return;
@@ -253,19 +358,73 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
           collapseLabels: [`Expand ${SCRIPT_TIMING_LABEL[node.timing]}`, `Collapse ${SCRIPT_TIMING_LABEL[node.timing]}`],
           heading: 'folder',
           label: SCRIPT_TIMING_LABEL[node.timing],
-          meta: String(byTiming[node.timing].length),
+          meta: String(countAt(node.timing)),
           fixed: true,
         };
       }
-      const { entry } = node;
-      return {
-        lead: 'none',
-        label: <PlaceholderText text={entry.label} placeholders={placeholders} />,
-        ...(entry.entity && {
-          meta: <PlaceholderText text={entry.entity.name} placeholders={placeholders} />,
-        }),
-      };
+      if (node.entry.home.kind === 'tool') {
+        return { ...scriptRowSpec(node.entry), icon: <Pin className="h-4 w-4 shrink-0" aria-label="Pinned" />, fixed: true };
+      }
+      return scriptRowSpec(node.entry);
     },
+  };
+
+  const itemsTree: SortableTreeAdapter<ItemTreeRow> = {
+    visibleDeps: [itemsByTiming],
+    rowDeps: [placeholders],
+    rowInputs: (node) => (node.type === 'script' ? [] : [node.count]),
+    placeholders,
+    getVisible: (collapsed) => ITEM_SCRIPT_TIMINGS.flatMap((timing): ItemTreeRow[] => {
+      const groups = itemsByTiming[timing];
+      const count = groups.reduce((sum, group) => sum + group.entries.length, 0);
+      const timingRow: ItemTreeRow = { id: itemTimingGroupId(timing), depth: 0, type: 'timing', timing, count };
+      if (collapsed.has(timingRow.id)) return [timingRow];
+      return [timingRow, ...groups.flatMap((group): ItemTreeRow[] => {
+        const id = itemGroupId(timing, group.itemId);
+        const itemRow: ItemTreeRow = { id, depth: 1, type: 'item', name: group.name, count: group.entries.length };
+        return collapsed.has(id) ? [itemRow] : [itemRow, ...group.entries.map((entry): ItemTreeRow => ({ id: entry.key, depth: 2, type: 'script', entry }))];
+      })];
+    }),
+    // Item scripts are fixed in this view.
+    gripless: 'all',
+    projectDepth: () => null,
+    onDrop: () => {},
+    rowSpec: (node) => {
+      if (node.type === 'timing') {
+        return {
+          lead: 'chevron',
+          collapseLabels: [`Expand ${SCRIPT_TIMING_LABEL[node.timing]}`, `Collapse ${SCRIPT_TIMING_LABEL[node.timing]}`],
+          heading: 'folder',
+          label: SCRIPT_TIMING_LABEL[node.timing],
+          meta: String(node.count),
+          fixed: true,
+        };
+      }
+      if (node.type === 'item') {
+        return {
+          lead: 'chevron',
+          collapseLabels: [`Expand ${node.name}`, `Collapse ${node.name}`],
+          heading: 'icon',
+          icon: KIND_ICON.item,
+          label: <PlaceholderText text={node.name} placeholders={placeholders} />,
+          meta: String(node.count),
+          fixed: true,
+        };
+      }
+      return { ...scriptRowSpec(node.entry), fixed: true };
+    },
+  };
+
+  const eachTurnTree: SortableTreeAdapter<EachTurnRow> = {
+    visibleDeps: [effectEntries],
+    rowDeps: [placeholders],
+    placeholders,
+    getVisible: () => effectEntries.map((entry) => ({ id: entry.key, depth: 0, entry })),
+    // Effect scripts are fixed in this view.
+    gripless: 'all',
+    projectDepth: () => null,
+    onDrop: () => {},
+    rowSpec: (node) => ({ ...scriptRowSpec(node.entry), fixed: true }),
   };
 
   const ownersTree: SortableTreeAdapter<OwnerTreeRow> = {
@@ -277,8 +436,10 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
       const count = owners.reduce((sum, owner) => sum + owner.entries.length, 0);
       const kindRow: OwnerTreeRow = { id: kindGroupId(kind), depth: 0, type: 'kind', kind, count };
       if (collapsed.has(kindRow.id)) return [kindRow];
-      // World scripts have one owner, so they sit under the kind's row.
-      if (kind === 'world') return [kindRow, ...owners[0].entries.map((entry): OwnerTreeRow => ({ id: entry.key, depth: 1, type: 'script', entry }))];
+      // World scripts have one owner and each Tool one script, so they are listed under the kind's row.
+      if (FLAT_KINDS.has(kind)) {
+        return [kindRow, ...owners.flatMap((owner) => owner.entries).map((entry): OwnerTreeRow => ({ id: entry.key, depth: 1, type: 'script', entry }))];
+      }
       return [kindRow, ...owners.flatMap((owner): OwnerTreeRow[] => {
         const id = ownerGroupId(kind, owner.id);
         const ownerRow: OwnerTreeRow = { id, depth: 1, type: 'owner', kind, name: owner.name, count: owner.entries.length };
@@ -325,17 +486,23 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
 
   const viewList: Record<ScriptsView, ReactNode> = {
     turn: <SortableTree key="turn" adapter={tree} selectedId={selectedId} onSelect={onSelect} collapse={collapse} revealSelected />,
-    each: <Hint className="p-2">No Effects have Each Turn scripts.</Hint>,
-    items: <Hint className="p-2">No items have scripts.</Hint>,
+    each: effectEntries.length
+      ? <SortableTree key="each" adapter={eachTurnTree} selectedId={selectedId} onSelect={onSelect} collapse={collapse} revealSelected />
+      : <Hint className="p-2">No Effects have Each Turn scripts.</Hint>,
+    items: itemEntries.length
+      ? <SortableTree key="items" adapter={itemsTree} selectedId={selectedId} onSelect={onSelect} collapse={collapse} revealSelected />
+      : <Hint className="p-2">No items have scripts.</Hint>,
     owners: <SortableTree key="owners" adapter={ownersTree} selectedId={selectedId} onSelect={onSelect} collapse={collapse} revealSelected />,
   };
 
   const detail = (id: string | null) => {
     const entry = id ? byKey.get(id) : undefined;
     if (entry) {
-      return <WorldScriptDetail key={entry.key} entry={entry} onWrite={write} autoFocus={focusKey === entry.key} />;
+      const { home } = entry;
+      if (home.kind === 'tool') return <ToolScriptDetail key={entry.key} entry={entry} toolId={home.toolId} onWrite={write} />;
+      return <WorldScriptDetail key={entry.key} entry={entry} home={home} onWrite={write} autoFocus={focusKey === entry.key} />;
     }
-    const timing = id ? groupTiming(id) : null;
+    const timing = id ? groupTiming(id) ?? itemGroupTiming(id) : null;
     if (timing) {
       return (
         <div className="space-y-2">
@@ -359,13 +526,14 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
         </Hint>
         <Hint>
           The <strong>Each Turn</strong> view shows Effects&apos; Each Turn scripts, and the <strong>Items</strong> view
-          shows items&apos; scripts. The <strong>Owners</strong> view groups scripts by the world, stat, trait, entity
-          or Blueprint that holds them.
+          shows items&apos; scripts by timing and item. The <strong>Owners</strong> view groups scripts by what holds them.
         </Hint>
         <Hint>During a game, entities&apos; scripts run in the order the entities are listed in the world.</Hint>
       </div>
     );
   };
+
+  const collapseParents: Record<ScriptsView, string[]> = { turn: parents, each: [], items: itemParents, owners: ownerParents };
 
   return {
     tree: (
@@ -383,7 +551,7 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
     rows: () => entries.map((entry) => ({ id: entry.key, name: entry.label, actions: [] })),
     names: { placeholders },
     noun: 'scripts',
-    collapse: { noun: 'scripts', parents: view === 'turn' ? parents : view === 'owners' ? ownerParents : [], state: collapse },
+    collapse: { noun: 'scripts', parents: collapseParents[view], state: collapse },
     detail,
     footer: (id) => {
       const entry = byKey.get(id);
@@ -396,7 +564,7 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
       )),
     },
     placeholder: 'Search scripts',
-    holds: (id) => byKey.has(id) || groupTiming(id) !== null || ownerParents.includes(id),
+    holds: (id) => byKey.has(id) || groupTiming(id) !== null || ownerParents.includes(id) || itemParents.includes(id),
     isEmpty: false,
     emptyHint: null,
   };

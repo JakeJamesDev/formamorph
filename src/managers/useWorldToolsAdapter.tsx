@@ -26,6 +26,16 @@ export function clashNote(clash: WorldToolClash | null): string | null {
   return `Replaces ${owner} ${clash.name} Tool in this world`;
 }
 
+/** What a World Tool's script box completes against: the world's names, unsaved edits included, and its card lookup. */
+export function useWorldToolCode(): WorldToolCode {
+  const gameData = useGameData();
+  const { names, placeholderPlaces } = useScriptWorldNames();
+  const lookups = useMemo(() => statBoxLookups(gameData), [gameData]);
+  return useMemo<WorldToolCode>(() => ({
+    names, placeholderPlaces, lookup: (timing) => lookups({ owner: null, timing, self: traitBoxSelf('', '') }),
+  }), [names, placeholderPlaces, lookups]);
+}
+
 /** One World Tool open in the editor: the draft, its field tab, and the handlers a type switch set aside. */
 interface ToolDraft {
   tool: Tool;
@@ -70,15 +80,12 @@ export function useWorldToolsAdapter({ selectedId, onSelect, snapshot }: {
   const { worldTools, setWorldTools } = gameData;
   const { userTools } = useSettings();
   const [draft, setDraft] = useState<ToolDraft | null>(null);
-  // Try It and the script box read the world's names as the Scripts tab's boxes do, unsaved edits included.
-  const { names, placeholderPlaces, world: foldWorld } = useScriptWorldNames();
-  const lookups = useMemo(() => statBoxLookups(gameData), [gameData]);
+  // Try It reads the world's names as the Scripts tab's boxes do, unsaved edits included.
+  const { world: foldWorld } = useScriptWorldNames();
   const world = useMemo<TryItWorld>(() => ({
     snapshot, open: true, runScript: (tool, argsText, options) => tryWorldToolScript(tool, argsText, foldWorld, options),
   }), [snapshot, foldWorld]);
-  const worldCode = useMemo<WorldToolCode>(() => ({
-    names, placeholderPlaces, lookup: (timing) => lookups({ owner: null, timing, self: traitBoxSelf('', '') }),
-  }), [names, placeholderPlaces, lookups]);
+  const worldCode = useWorldToolCode();
   const byId = useMemo(() => new Map(worldTools.map((tool) => [tool.id, tool])), [worldTools]);
   const clashFor = useCallback((tool: Tool) => clashNote(worldToolClash(tool, userTools)), [userTools]);
   // A draft belongs to the row it opened on; another selection leaves it.

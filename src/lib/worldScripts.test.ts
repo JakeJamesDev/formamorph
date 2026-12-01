@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Entity, Script, Stat, StatGroup, Trait, TraitGroup } from '@/types';
+import type { Effect, Entity, Script, Stat, StatGroup, Tool, Trait, TraitGroup } from '@/types';
+import { blankItem } from './items';
 import {
-  editScripts, orderEdits, reorderWrites, rowKeyOf, runRowKeys, scriptOwnerGroups, scriptsByTiming, worldScriptEntries, worldScriptList, type ScriptEntry,
+  editScripts, effectScriptEntries, itemScriptEntries, toolScriptEntries, orderEdits, reorderWrites, rowKeyOf, runRowKeys, scriptOwnerGroups, scriptsByTiming, worldScriptEntries, worldScriptList, type ScriptEntry,
   type ScriptSlices, type ScriptTreeWorld,
 } from './worldScripts';
 import { patchScript, SCRIPT_TIMINGS, scriptsOf } from './scripts';
@@ -139,7 +140,7 @@ describe('worldScriptEntries', () => {
     expect(tab.filter((key) => key === 'stat/howl|howl-after')).toHaveLength(1);
   });
 
-  it('names no row for an item timing, which the tab does not list', () => {
+  it('names no row for an item timing, which Turn does not list', () => {
     expect(runRowKeys(world, 'gained')).toEqual([]);
   });
 
@@ -298,6 +299,47 @@ describe('editScripts', () => {
   it('drops an emptied stat or trait list, as the owner’s own Scripts section does', () => {
     const next = editScripts(world, [{ home: at('trait', 'brave-after').home, edit: () => [] }]);
     expect('scripts' in next.traits![0]).toBe(false);
+  });
+
+  describe('on item, Effect and Tool homes', () => {
+    const sword = { ...blankItem('sword', 'Sword'), scripts: [s('swing', 'used'), s('ready', 'equipped')] };
+    const tonic = { ...blankItem('tonic', 'Tonic'), scripts: [s('sip', 'used')] };
+    const venom: Effect = {
+      id: 'venom', name: 'Venom', description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [], scripts: [s('tick', 'eachTurn')],
+    };
+    const surf: Tool = {
+      id: 'surf', name: 'surf', description: '', params: [], emptyResult: '{}', offeredTo: ['narration'],
+      handler: { kind: 'script', timing: 'after', code: '// surf' },
+    };
+    const homes = { ...world, items: [sword, tonic], effects: [venom], tools: [surf], worldTools: [surf] };
+    const listed = [...itemScriptEntries(homes), ...effectScriptEntries(homes), ...toolScriptEntries(homes)];
+    const of = (id: string) => listed.find((entry) => entry.script.id === id)!;
+
+    it('writes an item’s script on the item alone', () => {
+      const next = editScripts(homes, [{ home: of('swing').home, edit: (scripts) => patchScript(scripts, 'swing', { code: 'x' }) }]);
+      expect(Object.keys(next)).toEqual(['items']);
+      expect(next.items![0].scripts).toEqual([{ ...sword.scripts[0], code: 'x' }, sword.scripts[1]]);
+      expect(next.items![1]).toBe(tonic);
+    });
+
+    it('writes an Effect’s script, and drops its emptied list', () => {
+      const next = editScripts(homes, [{ home: of('tick').home, edit: (scripts) => patchScript(scripts, 'tick', { code: 'y' }) }]);
+      expect(next.effects![0].scripts![0].code).toBe('y');
+      const emptied = editScripts(homes, [{ home: of('tick').home, edit: () => [] }]);
+      expect('scripts' in emptied.effects![0]).toBe(false);
+    });
+
+    it('writes a Tool’s code into its handler and leaves the rest of the Tool alone', () => {
+      const next = editScripts(homes, [{ home: of('surf').home, edit: (scripts) => patchScript(scripts, 'surf', { code: 'z', name: 'other' }) }]);
+      expect(next.tools).toEqual([{ ...surf, handler: { ...surf.handler, code: 'z' } }]);
+      expect(editScripts(homes, [{ home: of('surf').home, edit: (scripts) => scripts }]).tools![0]).toBe(surf);
+    });
+
+    it('lists each Tool at the script timing it runs on, and items in run order', () => {
+      expect(of('surf').script).toMatchObject({ timing: 'after', code: '// surf', name: 'surf' });
+      const ordered = itemScriptEntries({ items: [{ ...sword, scripts: [s('a', 'used'), s('b', 'used', { order: 0 })] }] });
+      expect(ordered.map((entry) => entry.script.id)).toEqual(['b', 'a']);
+    });
   });
 });
 

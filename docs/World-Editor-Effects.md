@@ -119,5 +119,6 @@ Each dose has a power, 1 unless an item or a script sets another. Power multipli
 The **Scripts** tab runs code **Each Turn**, once for each copy of the Effect, like poison that hurts over time. It shows in Advanced mode.
 
 - 🧑 `owner` is whoever holds the Effect. `self` is the Effect.
+- 📜 The World Editor's **Scripts** tab lists every Effect's scripts in its **Each Turn** view, and edits them there too. See [How to Review Every Script in One Place](ScriptsGuide#how-to-review-every-script-in-one-place).
 
 The [Scripts Guide](Scripts-Reference#effects) lists what a script can do with Effects.

@@ -7,7 +7,10 @@ import { frames } from '@/test/landing';
 import { LANDING_PULSE_CLASS, landingTarget } from '@/lib/landingPulse';
 import { SCRIPT_TIMING_DESCRIPTION } from '@/lib/scripts';
 import type { SortableTreeAdapter } from '@/managers/SortableTree';
-import type { World } from '@/types';
+import type { CodeCardNavigation } from '@/lib/codeCardNavigation';
+import { scriptInsertTarget } from '@/lib/formaquestion/scriptInsert';
+import { blankItem } from '@/lib/items';
+import type { Effect, World } from '@/types';
 
 /**
  * The World Editor's Scripts tab, driven through the real editor: every script under its timing in run order,
@@ -33,13 +36,18 @@ vi.mock('react-toastify', () => ({
 }));
 
 // The real editor arrives on its own chunk with CodeMirror; a plain box that names itself and writes back stands in.
+// Each box's Find All Uses navigation is kept by its label.
+const navigations = new Map<string, CodeCardNavigation | undefined>();
 vi.mock('@/components/prompt/CodeArea', () => ({
-  CodeArea: (props: { value: string; ariaLabel: string; onChange: (value: string) => void; owner?: unknown }) => (
-    <textarea
-      aria-label={props.ariaLabel} value={props.value} onChange={(e) => props.onChange(e.target.value)}
-      data-owner={JSON.stringify(props.owner ?? null)}
-    />
-  ),
+  CodeArea: (props: { value: string; ariaLabel: string; onChange: (value: string) => void; owner?: unknown; navigation?: CodeCardNavigation }) => {
+    navigations.set(props.ariaLabel, props.navigation);
+    return (
+      <textarea
+        aria-label={props.ariaLabel} value={props.value} onChange={(e) => props.onChange(e.target.value)}
+        data-owner={JSON.stringify(props.owner ?? null)}
+      />
+    );
+  },
 }));
 
 // The tree's drop is driven through its adapter: jsdom has no layout for a pointer drag to land anywhere.
@@ -72,6 +80,28 @@ const WORLD: World = benchEditorWorld({
   }],
 } as Partial<World>);
 
+const effect = (id: string, name: string, extra: Partial<Effect> = {}): Effect =>
+  ({ id, name, description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [], ...extra });
+// Venom sits above Calm on the Effects tab, though the world stores it second.
+const HOMES_WORLD: World = benchEditorWorld({
+  ...WORLD,
+  items: [
+    { ...blankItem('sword', 'Sword'), scripts: [
+      { id: 'swing', name: 'Swing', timing: 'used', code: 'return 1;' },
+      { id: 'sword-on', timing: 'equipped', code: 'return 2;' },
+    ] },
+    { ...blankItem('tonic', 'Tonic'), scripts: [{ id: 'sip', timing: 'used', code: 'return 3;' }] },
+  ],
+  effects: [
+    effect('calm', 'Calm', { order: 1, scripts: [{ id: 'hush', timing: 'eachTurn', code: 'return 4;' }] }),
+    effect('venom', 'Venom', { order: 0, scripts: [{ id: 'tick', timing: 'eachTurn', code: 'return 5;' }] }),
+  ],
+  tools: [{
+    id: 'surf', name: 'surf', description: 'Rides the tide.', params: [], emptyResult: '{}', offeredTo: ['narration'],
+    handler: { kind: 'script', timing: 'after', code: 'return 6;' },
+  }],
+} as Partial<World>);
+
 const rowKey = (label: string) => tree!.getVisible(new Set()).find((row) => {
   const spec = tree!.rowSpec(row, () => {});
   return typeof spec.label !== 'string' && (spec.label as { props?: { text?: string } }).props?.text === label;
@@ -84,6 +114,7 @@ const codeBox = (label: string) => screen.getByRole('textbox', { name: `Code ${l
 beforeEach(() => {
   localStorage.clear();
   tree = null;
+  navigations.clear();
 });
 
 describe('the Scripts tab', () => {
@@ -352,6 +383,175 @@ describe('the Scripts tab views', () => {
     expect(listRows()).toContain('+1:Brave · After the AI');
     expect(codeBox('Brave · After the AI')).toBeInTheDocument();
   });
+
+  describe('every Script home', () => {
+    it('lists item timings, then items, then their scripts, an empty timing at 0, and no row with a grip', () => {
+      renderWorldEditorBench(HOMES_WORLD, 'advanced');
+      openScripts();
+      showView('Items');
+      expect(listRows()).toEqual([
+        '0:When Gained0', '0:When Lost0',
+        '0:When Equipped1', '1:Sword1', '2:Sword · When Equipped',
+        '0:When Unequipped0',
+        '0:When Used2', '1:Sword1', '2:Swing', '1:Tonic1', '2:Tonic · When Used',
+      ]);
+      expect(screen.queryByText('No items have scripts.')).toBeNull();
+    });
+
+    it('lists every Effect’s Each Turn script in run order, with no grip', () => {
+      renderWorldEditorBench(HOMES_WORLD, 'advanced');
+      openScripts();
+      showView('Each Turn');
+      expect(listRows()).toEqual(['0:Venom · Each Turn', '0:Calm · Each Turn']);
+      expect(screen.queryByText('No Effects have Each Turn scripts.')).toBeNull();
+    });
+
+    it('pins a World Tool’s script at the top of its timing with no grip, and files it under Tools in Owners', () => {
+      renderWorldEditorBench(HOMES_WORLD, 'advanced');
+      openScripts();
+      expect(listRows()).toEqual([
+        '0:At Game Start0', '0:Before the AI1', '+1:Warmth · Before the AI', '0:During AI Output0',
+        '0:After the AI5', '_1:surfTool', '+1:World · After the AI', '+1:Warmth · After the AI', '+1:Brave · After the AI', '+1:TemperOdd Wick',
+        '0:When a Trait Switches0',
+      ]);
+      expect(screen.getByLabelText('Pinned')).toBeInTheDocument();
+      showView('Owners');
+      expect(listRows()).toEqual([
+        '0:World1', '1:World · After the AI',
+        '0:Stats2', '1:Warmth2', '2:Warmth · After the AI', '2:Warmth · Before the AI',
+        '0:Traits1', '1:Brave1', '2:Brave · After the AI',
+        '0:Entities1', '1:Odd Wick1', '2:TemperAfter the AI',
+        '0:Items3', '1:Sword2', '2:SwingWhen Used', '2:Sword · When Equipped', '1:Tonic1', '2:Tonic · When Used',
+        '0:Effects2', '1:Venom1', '2:Venom · Each Turn', '1:Calm1', '2:Calm · Each Turn',
+        '0:Tools1', '1:surfAfter the AI',
+      ]);
+    });
+
+    it('lands a turn script dropped on a Tool row at the top below the Tool, and never moves the Tool', () => {
+      const bench = renderWorldEditorBench(HOMES_WORLD, 'advanced');
+      openScripts();
+      const world = bench.ctx().getWorldData();
+      act(() => tree!.onDrop('tool/surf|surf', rowKey('Brave · After the AI'), 0, new Set()));
+      expect(bench.ctx().getWorldData()).toEqual(world);
+      act(() => tree!.onDrop(rowKey('Brave · After the AI'), 'tool/surf|surf', 0, new Set()));
+      expect(bench.ctx().traits[0].scripts![0].order).toBe(0);
+      expect(listRows().slice(5, 8)).toEqual(['_1:surfTool', '+1:Brave · After the AI', '+1:World · After the AI']);
+    });
+
+    it.each([
+      ['Items', 'Swing', (ctx: Ctx) => ctx.items[0].scripts![0].code],
+      ['Each Turn', 'Venom · Each Turn', (ctx: Ctx) => ctx.effects[1].scripts![0].code],
+      ['Turn', 'surf', (ctx: Ctx) => ctx.worldTools[0].handler.kind === 'script' ? ctx.worldTools[0].handler.code : null],
+    ])('edits a script selected in %s in place, as one undo step', async (view, label, codeOf) => {
+      const bench = renderWorldEditorBench(HOMES_WORLD, 'advanced');
+      const was = codeOf(bench.ctx());
+      openScripts();
+      showView(view);
+      selectRow(label);
+      fireEvent.change(codeBox(label), { target: { value: 'return 7;' } });
+      await act(() => new Promise((resolve) => { setTimeout(resolve, 0); }));
+      fireEvent.change(codeBox(label), { target: { value: 'return 8;' } });
+      expect(codeOf(bench.ctx())).toBe('return 8;');
+      act(() => bench.history().undo());
+      expect(codeOf(bench.ctx())).toBe(was);
+    });
+
+    it.each([
+      ['Items', 'Swing', ['When Gained', 'When Lost', 'When Equipped', 'When Unequipped', 'When Used']],
+      ['Each Turn', 'Venom · Each Turn', ['Each Turn']],
+    ])('offers only its home’s timings in the Timing menu of a script selected in %s', (view, label, timings) => {
+      renderWorldEditorBench(HOMES_WORLD, 'advanced');
+      openScripts();
+      showView(view);
+      selectRow(label);
+      // Opened by keyboard: a click needs pointer capture, which jsdom lacks.
+      fireEvent.keyDown(screen.getByRole('combobox', { name: 'Timing' }), { key: 'Enter' });
+      expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(timings);
+    });
+
+    it.each([
+      ['Items', 'Swing', 'Item Fields', /^Open Sword/],
+      ['Each Turn', 'Venom · Each Turn', null, /^Open Venom/],
+    ])('opens the owner of a script selected in %s with its box revealed', async (view, label, fieldTabs, button) => {
+      renderWorldEditorBench(HOMES_WORLD, 'advanced');
+      openScripts();
+      showView(view);
+      selectRow(label);
+      fireEvent.click(screen.getByRole('button', { name: button }));
+      if (fieldTabs) {
+        await waitFor(() => expect(within(screen.getByRole('tablist', { name: fieldTabs })).getByRole('tab', { name: 'Scripts' }))
+          .toHaveAttribute('aria-selected', 'true'));
+      }
+      expect(shownEditorTab()).toMatch(view === 'Items' ? /^Items/ : /^Effects/);
+      await waitFor(() => expect(codeBox(label)).toBeInTheDocument());
+    });
+
+    it('opens a Tool’s script on the Tools tab', async () => {
+      renderWorldEditorBench(HOMES_WORLD, 'advanced');
+      openScripts();
+      selectRow('surf');
+      fireEvent.click(screen.getByRole('button', { name: /^Open surf/ }));
+      expect(shownEditorTab()).toMatch(/^Tools/);
+      await waitFor(() => expect(screen.getByRole('textbox', { name: 'Script' })).toHaveValue('return 6;'));
+    });
+
+    it('finds every home’s scripts by search, and opens the view that lists the pick', () => {
+      renderWorldEditorBench(HOMES_WORLD, 'advanced');
+      openScripts();
+      const pick = (text: string, label: string) => {
+        fireEvent.change(screen.getByPlaceholderText('Search scripts'), { target: { value: text } });
+        selectRow(label);
+        fireEvent.change(screen.getByPlaceholderText('Search scripts'), { target: { value: '' } });
+      };
+      pick('Swing', 'Swing');
+      expect(segment('Items')).toHaveAttribute('data-state', 'on');
+      pick('Venom', 'Venom · Each Turn');
+      expect(segment('Each Turn')).toHaveAttribute('data-state', 'on');
+      pick('surf', 'surf');
+      expect(segment('Turn')).toHaveAttribute('data-state', 'on');
+      showView('Owners');
+      pick('Swing', 'Swing');
+      expect(segment('Owners')).toHaveAttribute('data-state', 'on');
+    });
+
+    it('collapses the Items view’s groups with Collapse All', () => {
+      renderWorldEditorBench(HOMES_WORLD, 'advanced');
+      openScripts();
+      showView('Items');
+      fireEvent.click(screen.getByRole('button', { name: 'Collapse all scripts' }));
+      expect(listRows()).toEqual(['0:When Gained0', '0:When Lost0', '0:When Equipped1', '0:When Unequipped0', '0:When Used2']);
+      showView('Owners');
+      fireEvent.click(screen.getByRole('button', { name: 'Collapse all scripts' }));
+      expect(listRows().slice(-3)).toEqual(['0:Items3', '0:Effects2', '0:Tools1']);
+    });
+
+    const SHOWN = ['Turn', 'Each Turn', 'Items', 'Owners'] as const;
+    // Turn and Owners list a world script; Each Turn and Items do not, so they hand it to Turn.
+    const landsIn = (view: typeof SHOWN[number]) => (view === 'Owners' ? 'Owners' : 'Turn');
+    const anyRow: Record<typeof SHOWN[number], string> = { Turn: 'Brave · After the AI', 'Each Turn': 'Calm · Each Turn', Items: 'Swing', Owners: 'Swing' };
+
+    it.each(SHOWN)('follows a Find All Uses row to a world script from %s', async (view) => {
+      renderWorldEditorBench(HOMES_WORLD, 'advanced');
+      openScripts();
+      showView(view);
+      selectRow(anyRow[view]);
+      const goToUse = navigations.get(`Code ${anyRow[view]}`)?.goToUse;
+      expect(goToUse).toBeTypeOf('function');
+      act(() => goToUse!({ entityId: null, rowId: 'weather', world: true, timing: 'after', scriptId: 'weather', name: 'World', line: 1, noOwners: false }));
+      expect(segment(landsIn(view))).toHaveAttribute('data-state', 'on');
+      await waitFor(() => expect(codeBox('World · After the AI')).toBeInTheDocument());
+    });
+
+    it.each(SHOWN)('lands a Formaquestion Insert on its world script from %s', async (view) => {
+      const bench = renderWorldEditorBench(HOMES_WORLD, 'advanced');
+      openScripts();
+      showView(view);
+      act(() => scriptInsertTarget()!.insert('start', 'return 9;'));
+      expect(bench.ctx().worldScripts.at(-1)).toMatchObject({ timing: 'start', code: 'return 9;' });
+      expect(segment(landsIn(view))).toHaveAttribute('data-state', 'on');
+      expect(await screen.findByRole('textbox', { name: 'Code World · At Game Start' })).toHaveValue('return 9;');
+    });
+  });
 });
 
 type Ctx = ReturnType<ReturnType<typeof renderWorldEditorBench>['ctx']>;
@@ -373,8 +573,9 @@ describe('undo of an edit made on the Scripts tab', () => {
   };
 
   /** Types into a script's box on the Scripts tab, then leaves for the Stats tab. */
-  const editThenLeave = async (label: string, code: string) => {
+  const editThenLeave = async (label: string, code: string, view: string) => {
     openScripts();
+    fireEvent.click(screen.getByRole('radio', { name: view }));
     selectRow(label);
     await step(() => codeBox(label).focus());
     await step(() => { fireEvent.change(codeBox(label), { target: { value: code } }); });
@@ -382,13 +583,16 @@ describe('undo of an edit made on the Scripts tab', () => {
   };
 
   it.each([
-    ['a world script', 'World · After the AI', (ctx: Ctx) => ctx.worldScripts[0].code],
-    ['a stat script', 'Warmth · After the AI', (ctx: Ctx) => ctx.stats[0].scripts![0].code],
-    ['a trait script', 'Brave · After the AI', (ctx: Ctx) => ctx.traits[0].scripts![0].code],
-  ])('returns to the Scripts tab with %s’s row and box, and pulses the box', async (_kind, label, codeOf) => {
-    const bench = renderWorldEditorBench(WORLD, 'advanced');
+    ['a world script', 'Turn', 'World · After the AI', (ctx: Ctx) => ctx.worldScripts[0].code],
+    ['a stat script', 'Turn', 'Warmth · After the AI', (ctx: Ctx) => ctx.stats[0].scripts![0].code],
+    ['a trait script', 'Turn', 'Brave · After the AI', (ctx: Ctx) => ctx.traits[0].scripts![0].code],
+    ['an item script', 'Items', 'Swing', (ctx: Ctx) => ctx.items[0].scripts![0].code],
+    ['an Effect script', 'Each Turn', 'Venom · Each Turn', (ctx: Ctx) => ctx.effects[1].scripts![0].code],
+    ['a Tool script', 'Turn', 'surf', (ctx: Ctx) => (ctx.worldTools[0].handler.kind === 'script' ? ctx.worldTools[0].handler.code : null)],
+  ])('returns to the Scripts tab with %s’s row and box, and pulses the box', async (_kind, view, label, codeOf) => {
+    const bench = renderWorldEditorBench(HOMES_WORLD, 'advanced');
     const was = codeOf(bench.ctx());
-    await editThenLeave(label, 'return 9;');
+    await editThenLeave(label, 'return 9;', view);
 
     await undo();
     expect(codeOf(bench.ctx())).toBe(was);
