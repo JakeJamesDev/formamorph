@@ -9,7 +9,7 @@ import { releaseBodies } from "@/services/UpdateService";
 import { FirstRunStep } from "@/components/FirstRunStep";
 import { bundledWorlds } from "@/lib/bundledWorldText";
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { useGameData } from '../contexts/GameDataContext';
+import { useGameData, useGameDataActions } from '../contexts/GameDataContext';
 import { useResolvedAuthoredWorld } from '@/lib/useResolvedWorld';
 import { useUserProfile } from '../contexts/userProfileStore';
 import { useDevRoute, registerDevHook } from '../lib/devRouter';
@@ -94,7 +94,7 @@ import ModelStorageService from '../services/ModelStorageService';
 import AuthService from '../services/AuthService';
 import ConnectReferencesModal from '@/components/modals/ConnectReferencesModal';
 import type { ReferenceChoices, ReferenceRow } from '@/lib/worldReferences';
-import type { World, Stat, Dictionary, DictionaryMetadata, Entity, EntityMetadata, ModelMetadata, ServerEvent, WorldOverview } from '@/types';
+import type { World, Dictionary, DictionaryMetadata, Entity, EntityMetadata, ModelMetadata, ServerEvent, WorldOverview } from '@/types';
 import { parseWorldFile } from '@/lib/jsonFileWorkerUtils';
 import { updateBridge } from '@/lib/updates/updateBridge';
 import { useIsMobile } from '@/lib/useIsMobile';
@@ -315,6 +315,41 @@ const WorldNotice = ({ tone, icon: Icon, children, actionLabel, actionIcon: Acti
   </div>
 );
 
+// A home's scripts that hold code, each named by its timing.
+const statCodeBoxes = (home: ScriptHome) => filledScripts(home).map((script) => [SCRIPT_TIMING_LABEL[script.timing], script.code] as const);
+
+/** The loaded world's scripts with code: the world's first, then each stat's. Its own hook so only its readers re-render on an edit. */
+function useWorldCode() {
+  const { worldScripts, placeholders } = useGameData();
+  // Unpinned: the code notice reads stat names outside any entry draft.
+  const { stats } = useResolvedAuthoredWorld();
+  const hasCode = statCodeBoxes({ scripts: worldScripts }).length > 0 || stats.some((stat) => statCodeBoxes(stat).length > 0);
+  const text = () => [
+    ...statCodeBoxes({ scripts: worldScripts }).map(([timing, code]) => `# World — ${timing}\n${code}`),
+    ...stats.flatMap((stat) => statCodeBoxes(stat).map(([timing, code]) => (
+      `# ${describePlaceholders(stat.name, placeholders) || 'Unnamed Stat'} — ${timing}\n${code}`
+    ))),
+  ].join('\n\n----\n\n');
+  return { hasCode, text };
+}
+
+/** The warning that the loaded world runs scripts, unless the caller trusts it. */
+const WorldCodeNotice = ({ trusted, onExamine }: { trusted: boolean; onExamine: () => void }) => {
+  const { hasCode } = useWorldCode();
+  if (!hasCode || trusted) return null;
+  return (
+    <WorldNotice tone="warning" icon={AlertTriangle} actionLabel="Examine Code" actionIcon={Code} onAction={onExamine}>
+      This world runs scripts. Play it only if you trust where it came from.
+    </WorldNotice>
+  );
+};
+
+/** Every script in the loaded world, or the dev route's sample when the world holds none. */
+const WorldCodeText = ({ devSample }: { devSample: string | null }) => {
+  const { hasCode, text } = useWorldCode();
+  return <>{devSample && !hasCode ? devSample : text()}</>;
+};
+
 /** The Help tab's note sits on the screen side of the tab, whichever edge the tab is on. */
 const HELP_NOTE_SIDE = { right: 'left', left: 'right', top: 'bottom', bottom: 'top' } as const;
 
@@ -326,9 +361,8 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
     isMountedRef.current = true;
     return () => { isMountedRef.current = false; };
   }, []);
-  const {
-    placeholders, worldScripts, loadWorldData, getWorldData,
-  } = useGameData();
+  // Actions only: the menu stays mounted behind the World Editor, so a world read here re-renders it on every edit.
+  const { loadWorldData, readWorldData } = useGameDataActions();
   const { showReadme, setShowReadme } = useReadmeVisibility();
   const { applyWorldPrompt, setApplyWorldPrompt } = useWorldPromptOptOut();
   const { worldPreset, setWorldPreset } = useWorldPromptPresets();
@@ -449,8 +483,6 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
   const [defaultPersona, setDefaultPersonaId] = useState(readDefaultPersona);
   const [defaultAvatar, setDefaultAvatarId] = useState(readUserDefaultAvatar);
   const entryFlow = useRef<EnterWorldFlowHandle>(null);
-  // Unpinned: the code notice reads stat names outside any entry draft.
-  const { stats } = useResolvedAuthoredWorld();
 
   const [showCodeModal, setShowCodeModal] = useState(false);
   const [showWorldPrompts, setShowWorldPrompts] = useState(false);
@@ -969,10 +1001,6 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
     if (!worldIdsRef.current.has(worldId)) void refreshWorlds();
   }), [refreshWorlds]);
 
-  // Always the newest reader of the editor's store, for the resync below to call after the store has settled.
-  const getWorldDataRef = useRef(getWorldData);
-  getWorldDataRef.current = getWorldData;
-
   /**
    * Bring the open world's card up to date with the edits just made to it.
    *
@@ -995,11 +1023,10 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
   const resyncSelectedWorld = useCallback((list: WorldRecord[], worldId: string) => {
     const record = list.find(w => w.id === worldId);
     if (!record) return;
-    // Through the ref, never the captured `getWorldData`: on the Exit Without Saving path `discardChanges`
-    // rolls the store back in the same handler that calls `onClose`, so the closure this ran from predates
-    // the rollback and would put the abandoned edits on the card.
-    setSelectedWorld({ ...record, data: getWorldDataRef.current() });
-  }, []);
+    // Read at call time: on the Exit Without Saving path `discardChanges` rolls the store back in the same
+    // handler that calls `onClose`, so a reader captured earlier would put the abandoned edits on the card.
+    setSelectedWorld({ ...record, data: readWorldData() });
+  }, [readWorldData]);
 
   // Seed missing default worlds and auto-update unedited ones to the newest bundled version. Runs every
   // launch (cheap when nothing changed); only a first-run seed toasts success/failure, while an in-place
@@ -1169,21 +1196,6 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
       await reviewComponentFile('entity', sample.devImportContent(), await sample.devImportLinks());
     });
   }, [devRoute?.modal, reviewComponentFile]);
-
-  // A home's scripts that hold code, each named by its timing.
-  const statCodeBoxes = (home: ScriptHome) => filledScripts(home).map((script) => [SCRIPT_TIMING_LABEL[script.timing], script.code] as const);
-
-  // Whether the world's own scripts or any stat's hold code.
-  const hasStatWithCode = (statsArray: Stat[]) =>
-    statCodeBoxes({ scripts: worldScripts }).length > 0 || statsArray.some(stat => statCodeBoxes(stat).length > 0);
-
-  // Every script with code, the world's first, then each stat's.
-  const generateConcatenatedCode = (statsArray: Stat[]) => [
-    ...statCodeBoxes({ scripts: worldScripts }).map(([timing, code]) => `# World — ${timing}\n${code}`),
-    ...statsArray.flatMap(stat => statCodeBoxes(stat).map(([timing, code]) => (
-      `# ${describePlaceholders(stat.name, placeholders) || 'Unnamed Stat'} — ${timing}\n${code}`
-    ))),
-  ].join('\n\n----\n\n');
 
   const handleWorldSelection = async (worldId: string) => {
     // Its stored copy is about to be rewritten with the re-encoded images.
@@ -2991,17 +3003,10 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
           <div className="shrink-0 space-y-1.5 pt-3 empty:pt-0">
             {/* Trust a pristine bundled default (id is unspoofable — imports/downloads always re-mint ids),
                 so our own example worlds don't warn. An edited default (`dirty`) forfeits that trust. */}
-            {hasStatWithCode(stats) && !(isDefaultWorldId(selectedWorld?.id ?? '') && !selectedWorld?.dirty) && (
-              <WorldNotice
-                tone="warning"
-                icon={AlertTriangle}
-                actionLabel="Examine Code"
-                actionIcon={Code}
-                onAction={() => setShowCodeModal(true)}
-              >
-                This world runs scripts. Play it only if you trust where it came from.
-              </WorldNotice>
-            )}
+            <WorldCodeNotice
+              trusted={isDefaultWorldId(selectedWorld?.id ?? '') && !selectedWorld?.dirty}
+              onExamine={() => setShowCodeModal(true)}
+            />
 
             {/* A downloaded world rewriting how the story is told should say so rather than only showing
                 up as different prose, so which passes it rewrites is named here, the text is readable, and
@@ -3201,7 +3206,7 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
 
           <ScrollArea className="flex-1 min-h-0 bg-muted rounded-md" focusable>
             <pre className="p-4 text-label font-mono whitespace-pre-wrap">
-              {devCodeSample && !hasStatWithCode(stats) ? devCodeSample : generateConcatenatedCode(stats)}
+              <WorldCodeText devSample={devCodeSample} />
             </pre>
           </ScrollArea>
 

@@ -919,6 +919,8 @@ function useProvideGameData() {
 
   // One identity for the provider's life, so a component that only writes never re-renders on an edit.
   const actions = useMemo(() => ({
+    /** The committed world, read at call time, for a caller that must not re-render on every edit. */
+    readWorldData: () => latest.current.getWorldData(),
     updateWorldOverview, addMedia, renameMedia, removeMedia, loadWorldMetadata,
     addStat, updateStat, removeStat,
     addStatGroup, updateStatGroup, removeStatGroup,

@@ -67,6 +67,14 @@ describe('the data context actions', () => {
     expect(renders.length).toBe(before);
   });
 
+  it('read the world as it stands without re-rendering their reader', async () => {
+    const { ctx, renders } = await open();
+    const before = renders.length;
+    rename(ctx(), 'e2', 'Moss the Elder');
+    expect(renders[0].readWorldData().entities.find((e) => e.id === 'e2')?.name).toBe('Moss the Elder');
+    expect(renders.length).toBe(before);
+  });
+
   it('remove a group by the groups as they stand, not as they stood at first render', async () => {
     const { ctx, renders } = await open();
     const actions = renders[0];
