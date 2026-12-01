@@ -369,7 +369,7 @@ describe('the field pulse on controls and chips', () => {
     openEditorTab(/Traits/);
     fireEvent.click(screen.getAllByText('Calm', { exact: true })[0]);
     openTraitFieldsTab('Modifiers');
-    fireEvent.click(screen.getByRole('button', { name: /^Amount:/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Stat:/ }));
     await pickOption(screen.getByRole('combobox', { name: 'Facet' }), 'Max');
     expect(ctx().traits[0].modifiers[0]).toMatchObject({ facet: 'max' });
     // The option list closes, and Radix hands the page back, a few frames later.
@@ -381,8 +381,8 @@ describe('the field pulse on controls and chips', () => {
     await undo();
     expect(ctx().traits[0].modifiers[0]).toMatchObject({ facet: 'value' });
     expect(shownEditorTab()).toMatch(/Traits/);
-    expect(ringed()).toContainElement(screen.getByRole('button', { name: /^Amount:/ }));
-    expect(ringed()).not.toContainElement(screen.getByRole('button', { name: /^Stat:/ }));
+    expect(ringed()).toContainElement(screen.getByRole('button', { name: /^Stat:/ }));
+    expect(ringed()).not.toContainElement(screen.getByRole('button', { name: /^Amount:/ }));
     expect(document.activeElement).toBe(trigger);
   });
 

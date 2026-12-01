@@ -19,7 +19,7 @@ import EffectTree from './EffectTree';
 import { EffectsAddMenu } from './EffectsAddMenu';
 
 const durationOf = (effect: Effect) =>
-  (effect.duration.kind === 'time' ? formatTimeLeft(effect.duration.hours) : effect.duration.kind === 'instant' ? 'Instant' : 'Permanent');
+  (effect.duration.kind === 'time' ? formatTimeLeft(effect.duration.hours) : effect.duration.kind === 'instant' ? 'Instant' : 'Until Removed');
 
 const durationMeta = (effect: Effect) => <span className="block truncate max-sm:max-w-20">{durationOf(effect)}</span>;
 

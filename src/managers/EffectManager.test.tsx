@@ -58,7 +58,7 @@ describe('the Effects list', () => {
     renderEffectsTab(world({ effects: [steady, venom] }), 'simple');
     expect(effectTreeRows()).toEqual([effectTreeRow('Steady'), effectTreeRow('Venom')]);
     expect(within(effectTreeRow('Steady')!).getByText('2 h')).toBeTruthy();
-    expect(within(effectTreeRow('Venom')!).getByText('Permanent')).toBeTruthy();
+    expect(within(effectTreeRow('Venom')!).getByText('Until Removed')).toBeTruthy();
   });
 
   it('labels an Instant Effect', () => {
@@ -200,7 +200,7 @@ describe('an Effect\'s fields', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add to Effects' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add Effect' }));
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Steady' } });
-    pickOption('Duration', 'Permanent');
+    pickOption('Duration', 'Until Removed');
     openEffectFieldsTab('Changes');
     fireEvent.click(screen.getByRole('button', { name: 'Add Stat' }));
     pickOption('Stat', 'Nerve');

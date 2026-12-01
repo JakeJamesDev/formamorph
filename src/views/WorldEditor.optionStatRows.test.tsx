@@ -62,12 +62,19 @@ const pickStat = (scope: HTMLElement, page: string, target: string, index = 0) =
   if (pageRow) fireEvent.click(pageRow);
   fireEvent.click(screen.getAllByRole('option').find((o) => rowName(o) === target)!);
 };
-/** Set a row's facet and amount through its amount token. */
+/** Set a row's facet through its stat token and its amount through its amount token. */
 const setAmount = (scope: HTMLElement, facet: string | null, amount: string | null, index = 0) => {
-  fireEvent.click(token(scope, /^Amount:/, index));
-  if (facet) pickOption(screen.getByRole('combobox', { name: 'Facet' }), facet);
-  if (amount !== null) fireEvent.change(screen.getByRole('spinbutton', { name: 'Amount' }), { target: { value: amount } });
-  fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+  if (facet) {
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    fireEvent.click(token(scope, /^Stat:/, index));
+    pickOption(screen.getByRole('combobox', { name: 'Facet' }), facet);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+  }
+  if (amount !== null) {
+    fireEvent.click(token(scope, /^Amount:/, index));
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Amount' }), { target: { value: amount } });
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+  }
 };
 
 const hardOf = (bench: ReturnType<typeof renderWorldEditorBench>) => {
@@ -119,7 +126,7 @@ describe('stat rows on the Options tab', () => {
   it('offers Starting Value in place of Value, and writes it as starting', () => {
     const bench = renderWorldEditorBench(worldWith([{ statId: 'gold', value: 3, type: 'min' }]), 'advanced');
     openDifficulty();
-    fireEvent.click(token(list('Hard Stat Changes'), /^Amount:/));
+    fireEvent.click(token(list('Hard Stat Changes'), /^Stat:/));
     fireEvent.keyDown(screen.getByRole('combobox', { name: 'Facet' }), { key: 'Enter' });
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Starting Value', 'Min', 'Max', 'Regen']);
     fireEvent.keyDown(screen.getByRole('option', { name: 'Starting Value' }), { key: 'Enter' });

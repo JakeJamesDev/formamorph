@@ -81,7 +81,7 @@ A preset makes an Effect with one stat row and a **Duration** already filled in.
 | **Tags** | Lets a script end every Effect with a tag at once |
 | **Hidden** | Hides it from the player. Its changes still apply. |
 | **Tell the AI** | Sends its name and description to the AI that writes the narration. On by default. |
-| **Duration** | **Instant**, **Permanent**, or an amount of story time. An item can set its own. |
+| **Duration** | **Instant**, **Until Removed**, or an amount of story time. An item can set its own. |
 | **When Applied Again** | What a second dose does: **Refresh** restarts its time, **Extend** adds the new time, **Stack** adds another copy |
 | **Max Copies** | Under **Stack**, the most copies one holder keeps. The oldest copy goes first. Leave it blank for no limit. |
 | **Separate by Source** | Keeps a separate copy for each entity that applies it, so two snakes' venom runs side by side. A script with no source counts as the world. |
@@ -89,6 +89,7 @@ A preset makes an Effect with one stat row and a **Duration** already filled in.
 - ✏️ Renaming an Effect offers to update the scripts that name it.
 - 🙈 A Hidden Effect shows in no panel, tooltip or log line.
 - ⚡ An **Instant** Effect acts once and keeps nothing to give back. Its **Min**, **Max** and **Regen** rows and its traits stay for good.
+- 🔒 An **Until Removed** Effect stays until a script ends it, or until **Max Copies** pushes it out.
 
 ### Power
 <!-- keywords: power, strength, weak poison, strong poison, multiply, stronger dose, weaker dose -->

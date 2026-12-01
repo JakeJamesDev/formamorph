@@ -161,11 +161,11 @@ A stat row's amount also picks the part of the stat it changes. A part other tha
 
 These rows act once, each time they fire. Their sentences end with how long they last, such as *for 1 hour*. A **Stat**, **Trait** or **Body** row lasts for the **Duration** you pick:
 
-- ⚡ **Instant** acts permanently. A **Min**, **Max** or **Regen** change becomes part of the stat itself. A trait stays on permanently. A Body becomes the owner's own Body; a newer Body row from a trait, item or Effect still wins while it holds.
+- ♾️ **Permanent** changes the owner for good. A **Min**, **Max** or **Regen** change becomes part of the stat itself. A trait stays on permanently. A Body becomes the owner's own Body; a newer Body row from a trait, item or Effect still wins while it holds.
 - ⏳ An amount of story time wears off at the end and gives back exactly what it gave.
 - 🥤 A second use runs beside the first, so two drinks count in full and each ends on its own time. To cap them, or to restart the time instead, use an Effect.
 
-An **Effect** row's **Duration** is the **Effect's Duration**, **Instant**, **Permanent**, or an amount of story time. **Power** multiplies the Effect's stat changes; leave it blank for 1. The Effect's **When Applied Again** setting decides what a second dose does.
+An **Effect** row's **Duration** is the **Effect's Duration**, **Instant**, **Until Removed**, or an amount of story time. **Power** multiplies the Effect's stat changes; leave it blank for 1. The Effect's **When Applied Again** setting decides what a second dose does.
 
 - 🧪 **Use** shows on an item with **Uses**, **After Use** rows or a **When Used** script. It spends one use.
 - 🔋 The last use runs **When Empty** on that one instance. An instance that **Stays** keeps **Use** off until a script recharges it.

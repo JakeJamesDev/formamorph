@@ -41,12 +41,13 @@ export interface StatTokenOverride<T> {
 /** A token wrapped in the history frame of the field it edits. */
 const framed = (list: string, rowId: string, field: string, token: ReactNode) => <span {...fieldFrame(list, rowId, field)}>{token}</span>;
 
-/** How long a once row lasts, as the words after its action. Absent reads as Instant, or the Effect's own on an
- *  Apply Effect row. */
+/** How long a once row lasts, as the words after its action. A plain row's Instant change stays for good; an Apply
+ *  Effect row's absent duration is the Effect's own. */
 const durationWords = (duration: ItemEffectDuration | undefined, effect: boolean) => {
   if (duration?.kind === 'time') return `for ${durationText(duration.hours)}`;
-  if (duration?.kind === 'permanent') return 'permanently';
-  return !duration && effect ? "for the Effect's duration" : 'for an instant';
+  if (!effect) return 'permanently';
+  if (duration?.kind === 'permanent') return 'until removed';
+  return duration ? 'for an instant' : "for the Effect's duration";
 };
 
 /**
@@ -66,7 +67,7 @@ export function ModifierSentence<T extends ModifierRow>({
   traitOwnerId?: string;
   /** The record field the row's history frames sit under. */
   list?: string;
-  /** The facets the amount token offers, in place of the item facets. */
+  /** The facets the stat token offers, in place of the item facets. */
   facets?: FacetSet;
   /** A host's stored name for a row field, so its history frames keep the host's path. */
   fields?: Readonly<Partial<Record<'statId' | 'facet' | 'amount', string>>>;
@@ -102,7 +103,7 @@ export function ModifierSentence<T extends ModifierRow>({
       <>
         {' '}
         {framed(list, row.id, 'duration', (
-          <SentenceToken label={`Duration: ${words}`} editor={(
+          <SentenceToken fit label={`Duration: ${words}`} editor={(
             <div className="flex items-center gap-2">
               <DurationField
                 plain={!effect} inherit={effect ? "Effect's Duration" : undefined} value={row.duration} frame={frame('duration')}
@@ -123,21 +124,22 @@ export function ModifierSentence<T extends ModifierRow>({
     sentence = (
       <>
         {verb('Modify')}{' '}
-        {framed(list, row.id, path('statId'), (
-          <SentenceToken label={`Stat: ${name}${FACET_WORD[stat.facet]}`} editor={statToken
-            ? statToken.editor(stat, onChange, frame('statId'))
-            : <StatSelect statId={stat.statId} frame={frame('statId')} onChange={(statId) => set({ statId })} />}
-          >{name}{FACET_WORD[stat.facet]}</SentenceToken>
-        ))}
-        {' by '}
-        {framed(list, row.id, path('facet'), framed(list, row.id, path('amount'), (
-          <SentenceToken label={`Amount: ${amount}`} editor={(
+        {framed(list, row.id, path('statId'), framed(list, row.id, path('facet'), (
+          <SentenceToken fit label={`Stat: ${name}${FACET_WORD[stat.facet]}`} editor={(
             <div className="flex items-center gap-2">
+              {statToken
+                ? statToken.editor(stat, onChange, frame('statId'))
+                : <StatSelect statId={stat.statId} frame={frame('statId')} onChange={(statId) => set({ statId })} />}
               <FacetSelect facet={stat.facet} facets={facets} frame={frame('facet')} onChange={(facet) => set({ facet })} />
-              <AmountInput amount={stat.amount} frame={frame('amount')} onChange={(next) => set({ amount: next })} />
             </div>
-          )}>{amount}</SentenceToken>
+          )}>{name}{FACET_WORD[stat.facet]}</SentenceToken>
         )))}
+        {' by '}
+        {framed(list, row.id, path('amount'), (
+          <SentenceToken fit label={`Amount: ${amount}`} editor={(
+            <AmountInput amount={stat.amount} frame={frame('amount')} onChange={(next) => set({ amount: next })} />
+          )}>{amount}</SentenceToken>
+        ))}
         {duration(false)}
       </>
     );
@@ -147,7 +149,7 @@ export function ModifierSentence<T extends ModifierRow>({
       <>
         {verb('Give')}{' '}
         {framed(list, row.id, 'traitId', (
-          <SentenceToken label={`Trait: ${name}`} editor={(
+          <SentenceToken fit label={`Trait: ${name}`} editor={(
             <TraitSelect traitId={row.traitId} frame={frame('traitId')} ownerId={traitOwnerId} onChange={(traitId) => set({ traitId })} />
           )}>{name}</SentenceToken>
         ))}
@@ -160,7 +162,7 @@ export function ModifierSentence<T extends ModifierRow>({
       <>
         {verb('Set')}{' the Body to '}
         {framed(list, row.id, 'pick', (
-          <SentenceToken label={`Body: ${name}`} editor={<BodySelect pick={row.pick} frame={frame('pick')} onChange={(pick) => set({ pick })} />}>
+          <SentenceToken fit label={`Body: ${name}`} editor={<BodySelect pick={row.pick} frame={frame('pick')} onChange={(pick) => set({ pick })} />}>
             {name}
           </SentenceToken>
         ))}
@@ -174,7 +176,7 @@ export function ModifierSentence<T extends ModifierRow>({
       <>
         {verb('Apply')}{' '}
         {framed(list, row.id, 'effectId', (
-          <SentenceToken label={`Effect: ${name}`} editor={(
+          <SentenceToken fit label={`Effect: ${name}`} editor={(
             <Select value={row.effectId || undefined} onValueChange={(effectId) => set({ effectId })}>
               <SelectTrigger className="w-56" aria-label="Effect" {...frame('effectId')}>
                 <SelectValue placeholder="Select Effect">{world.effects.some((e) => e.id === row.effectId) ? name : row.effectId}</SelectValue>
@@ -187,7 +189,7 @@ export function ModifierSentence<T extends ModifierRow>({
         ))}
         {' at '}
         {framed(list, row.id, 'power', (
-          <SentenceToken label={`Power: ${power}`} editor={(
+          <SentenceToken fit label={`Power: ${power}`} editor={(
             <PowerInput
               power={row.power} frame={frame('power')}
               onChange={(next) => {

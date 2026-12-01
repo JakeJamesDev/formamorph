@@ -32,10 +32,12 @@ export interface SentenceTokenProps {
   broken?: string;
   /** No padding, for an editor that draws its own, such as a pick list. */
   flush?: boolean;
+  /** Sized to its editor's own controls, for fixed-width fields such as a number or a select. */
+  fit?: boolean;
 }
 
 /** One part of a sentence: underlined text that opens its own editor. */
-export function SentenceToken({ children, editor, label, wide, modal, broken, flush }: SentenceTokenProps) {
+export function SentenceToken({ children, editor, label, wide, modal, broken, flush, fit }: SentenceTokenProps) {
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen} modal={modal}>
@@ -47,7 +49,7 @@ export function SentenceToken({ children, editor, label, wide, modal, broken, fl
           </button>
         </PopoverTrigger>
       ))}
-      <PopoverContent className={cn(flush ? 'p-0' : 'space-y-2', wide ? 'w-[min(24rem,calc(100vw-2rem))]' : 'w-72')} align="start" collisionPadding={16}>
+      <PopoverContent className={cn(flush ? 'p-0' : 'space-y-2', wide ? 'w-[min(24rem,calc(100vw-2rem))]' : fit ? 'w-auto max-w-[calc(100vw-2rem)]' : 'w-72')} align="start" collisionPadding={16}>
         {typeof editor === 'function' ? editor(() => setOpen(false)) : editor}
       </PopoverContent>
     </Popover>

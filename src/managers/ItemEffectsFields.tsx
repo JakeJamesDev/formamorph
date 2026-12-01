@@ -33,8 +33,8 @@ const UNIT_LABELS: Record<TurnTimeUnit, [one: string, many: string]> = {
 /** The pick that leaves an apply row on the Effect's own duration. */
 const EFFECT_DURATION = 'effect';
 
-/** A duration: Instant, Permanent, or an amount of story time (Q7). With `inherit`, also the Effect's own duration (`undefined`).
- *  `plain` leaves Permanent out and reads `undefined` as Instant. */
+/** A duration: Instant, Until Removed (`permanent`), or an amount of story time (Q7). With `inherit`, also the Effect's own
+ *  duration (`undefined`). `plain` offers only Instant, labeled Permanent, and reads `undefined` as it. */
 export function DurationField({ value, onChange, frame, inherit, plain }: {
   value: ItemEffectDuration | undefined; onChange: (duration: ItemEffectDuration | undefined) => void; frame: ReturnType<typeof fieldFrame>;
   inherit?: string;
@@ -65,8 +65,8 @@ export function DurationField({ value, onChange, frame, inherit, plain }: {
         </SelectTrigger>
         <SelectContent>
           {inherit && <SelectItem value={EFFECT_DURATION}>{inherit}</SelectItem>}
-          <SelectItem value="instant">Instant</SelectItem>
-          {!plain && <SelectItem value="permanent">Permanent</SelectItem>}
+          <SelectItem value="instant">{plain ? 'Permanent' : 'Instant'}</SelectItem>
+          {!plain && <SelectItem value="permanent">Until Removed</SelectItem>}
           {TURN_TIME_UNITS.map((unit) => (
             <SelectItem key={unit} value={unit}>{UNIT_LABELS[unit][Number(draft.amount) === 1 ? 0 : 1]}</SelectItem>
           ))}
@@ -129,16 +129,21 @@ export function FacetSelect({ facet, facets = FACETS, onChange, frame }: {
   );
 }
 
-/** A row's amount, kept to finite numbers. */
+/** A row's amount, kept to finite numbers. A blank or partial entry such as "-" stays in the field unsaved. */
 export function AmountInput({ amount, onChange, frame }: { amount: number; onChange: (amount: number) => void; frame: ReturnType<typeof fieldFrame> }) {
+  const [draft, setDraft] = useState(() => ({ amount, text: String(amount) }));
+  // A new amount from the host (a saved edit, undo, another row) replaces the draft.
+  if (draft.amount !== amount) setDraft({ amount, text: String(amount) });
   return (
     <WorldInput
       type="number"
       aria-label="Amount"
       className="w-24"
-      value={amount}
+      value={draft.text}
       onChange={(e) => {
-        const next = Number(e.target.value);
+        const text = e.target.value;
+        const next = text.trim() === '' ? NaN : Number(text);
+        setDraft({ ...draft, text });
         if (Number.isFinite(next)) onChange(next);
       }}
       {...frame}

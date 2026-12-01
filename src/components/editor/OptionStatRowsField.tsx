@@ -102,7 +102,7 @@ export function OptionStatRowsField({ when, name, rows, onChange, valueId, world
     editor: (row, onPick, frame) => {
       const key = targetKey(row);
       return (
-        <div {...frame}>
+        <div className="w-56" {...frame}>
           <BreadcrumbPicker
             tree={tree}
             value={targets.has(key) ? key : undefined}

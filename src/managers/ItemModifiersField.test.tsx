@@ -55,11 +55,11 @@ describe('ItemModifiersField', () => {
     expect(sentences()).toEqual([
       'While equipped, modify Vigor Max by -1.',
       'While owned, give Brave.',
-      'On first obtain, set the Body to Wolf for an instant.',
-      'On first obtain, modify Vigor by +4 for an instant.',
+      'On first obtain, set the Body to Wolf permanently.',
+      'On first obtain, modify Vigor by +4 permanently.',
       'After use, apply Poison at power 2 for 1 hour.',
       "After use, apply Poison at full power for the Effect's duration.",
-      'After use, apply Poison at full power permanently.',
+      'After use, apply Poison at full power until removed.',
     ]);
   });
 
@@ -78,7 +78,7 @@ describe('ItemModifiersField', () => {
   it('sorts rows by When, keeping stored order within one, in a region per When', () => {
     renderField(item([used, owned, { ...owned, id: 'c', amount: 5 }, { ...used, id: 'e', when: 'equipped' }]));
     expect(sentences()).toEqual([
-      'While equipped, modify Vigor by +3.', 'While owned, modify Vigor by +2.', 'While owned, modify Vigor by +5.', 'After use, modify Vigor by +3 for an instant.',
+      'While equipped, modify Vigor by +3.', 'While owned, modify Vigor by +2.', 'While owned, modify Vigor by +5.', 'After use, modify Vigor by +3 permanently.',
     ]);
     expect(within(group('While Owned')).getAllByRole('paragraph')).toHaveLength(2);
     expect(screen.queryByRole('region', { name: 'On First Obtain' })).toBeNull();
@@ -175,24 +175,38 @@ describe('ItemModifiersField', () => {
     expect(screen.queryByRole('button', { name: /Add Body/ })).toBeNull();
   });
 
-  it('sets a duration only where a row acts once, with Instant and no Permanent', () => {
+  it('sets a duration only where a row acts once, with Permanent and no Until Removed', () => {
     const apply = renderField(item());
     expect(within(group('While Owned')).queryByRole('button', { name: /^Duration/ })).toBeNull();
-    fireEvent.click(token(/^Duration: for an instant/, group('After Use')));
+    fireEvent.click(token(/^Duration: permanently/, group('After Use')));
     fireEvent.keyDown(screen.getByRole('combobox', { name: 'Duration' }), { key: 'Enter' });
     const options = screen.getAllByRole('option').map((option) => option.textContent);
-    expect(options).toContain('Instant');
-    expect(options).not.toContain('Permanent');
+    expect(options).toContain('Permanent');
+    expect(options).not.toContain('Instant');
+    expect(options).not.toContain('Until Removed');
     fireEvent.click(screen.getByRole('option', { name: 'Hour' }));
     expect(written(apply).find((row) => row.id === 'b')).toEqual({ ...used, duration: { kind: 'time', hours: 1 } });
   });
 
-  it('edits the facet and the amount from the amount token', () => {
+  it('edits the facet from the stat token and only the amount from the amount token', () => {
+    renderField(item([owned]));
+    fireEvent.click(token(/^Stat: /));
+    expect(screen.getByRole('combobox', { name: 'Facet' })).toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    fireEvent.click(token(/^Amount: \+2/));
+    expect(screen.queryByRole('combobox', { name: 'Facet' })).toBeNull();
+  });
+
+  it('lets the amount go blank while typing, and saves the next number, negatives included', () => {
     const apply = renderField(item([owned]));
     fireEvent.click(token(/^Amount: \+2/));
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'Amount' }), { target: { value: '7' } });
-    expect(written(apply)).toEqual([{ ...owned, amount: 7 }]);
-    expect(screen.getByRole('combobox', { name: 'Facet' })).toBeInTheDocument();
+    const input = screen.getByRole('spinbutton', { name: 'Amount' });
+    fireEvent.change(input, { target: { value: '' } });
+    expect(input).toHaveValue(null);
+    expect(apply).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: '-3' } });
+    expect(input).toHaveValue(-3);
+    expect(written(apply)).toEqual([{ ...owned, amount: -3 }]);
   });
 
   it('removes one row and keeps the rest', () => {

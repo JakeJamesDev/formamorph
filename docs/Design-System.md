@@ -1964,8 +1964,8 @@ Open `#dev?modal=designSystem&tab=routine-sentences` for a Stay, a locked row, a
 **Purpose:** Read and edit Modifier rows as plain sentences, such as *While equipped, modify Vigor by +2.*
 
 - 📝 **One row, one sentence.** Stat: *modify Vigor by +2*, with *Min*, *Max* or *Regen* after the stat when the row moves that part. Trait: *give Brave*. Apply Effect: *apply Poison at full power* or *at power 2*. Body: *set the Body to Wolf*.
-- ⏱️ **Duration.** A row that acts once ends with *for 1 hour*, *for an instant*, *for the Effect's duration* or *permanently*.
-- 🔗 **Tokens.** Each part is a Sentence Token whose popover holds that part's field control. The amount token edits the part of the stat and the amount together. An unset part reads as its noun: *a stat*, *a trait*, *an Effect*, *a Body*.
+- ⏱️ **Duration.** A row that acts once ends with *for 1 hour*, *for an instant*, *for the Effect's duration*, *permanently* (a plain row's Permanent) or *until removed* (an Effect's Until Removed).
+- 🔗 **Tokens.** Each part is a Sentence Token whose popover holds that part's field control. The stat token edits the stat and its part (Min, Max, Regen), since it shows both; the amount token edits only the number. An unset part reads as its noun: *a stat*, *a trait*, *an Effect*, *a Body*.
 - 🧭 **When lead.** On an item, a When token starts the sentence and lowercases the verb. Picking another When moves the row to the end of that When. A row moved to a When that acts all the time loses its duration. A Body row can't move to a When that already has one; that When reads *Has a Body*.
 - 🗂️ **Groups.** Rows sort by When (**While Equipped**, **While Owned**, **On First Obtain**, **After Use**), with space between groups and no header or divider. An empty list reads *No modifiers yet*.
 - ➕ **Add a modifier….** A muted token ends the list. On an item it opens the Whens with their hints, then the kinds behind a Back row. **Add Effect** waits for an Effect and says *No Effects yet*, with a link to the Effects tab. **Add Body** shows only in a world with a Body and says *Has a Body* once that When has one. Without Whens the kinds open directly.
