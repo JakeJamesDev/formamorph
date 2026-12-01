@@ -1,6 +1,7 @@
 # Spec: Full Scripts Tab
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-11-30, tickets 01–05, last landing ba6928f3c. Review: spec text corrected (Q10 run order, story 27, T05-1). Closed red: electron/llmEngine.test.mjs, src/components/whatsNew/WhatsNewHost.test.tsx, src/views/GameViewer.optionStatRows.test.tsx, src/views/GameViewer.panelRails.test.tsx; none is an effort file.
 Spec session: full-scripts-tab — spec
 
 Follows the Script Run Order and Script Surface efforts. Their run rules hold. This effort makes the Scripts tab list every Script home, and makes `order` real for item events and Each Turn.
@@ -57,7 +58,7 @@ The + menu drills in like the Openings tab: kind, then owner, then Timing. The r
 24. As an author, I want a group's count on its row, so that I see how many Scripts it holds while it is collapsed.
 25. As an author, I want to select any Script and edit its code in the tab's detail pane, so that I don't need to leave the tab.
 26. As an author, I want the detail pane's footer to open the Script's owner, so that I can reach the rest of the owner's fields.
-27. As an author, I want a Script of a disabled stat dimmed and marked Off, as today.
+27. As an author, I want a stat's Scripts listed whatever its Enabled rows say, so that I can edit a stat that is off at the moment. (The Off marker left with the Modifier Sentences effort, which moved stat availability onto Enabled rows.)
 28. As an author, I want the + menu to let me pick World, Stat, Trait, Item or Effect, then the owner, then the Timing, so that I can add a Script to any home from this tab.
 29. As an author, I want only the Timings that home has in the last level of the + menu, so that I can't add a When Equipped script to a stat.
 30. As an author, I want an entity's own stats and traits one level down in the Stat and Trait drill-ins, so that I can add to them too.
@@ -81,7 +82,7 @@ The + menu drills in like the Openings tab: kind, then owner, then Timing. The r
 - **Q6:** Item events are grouped by Timing, then by item. A drag stays inside one item.
 - **Q7:** Each entity ticks its Effects in their Each Turn scripts' `order`. Copies of one Effect stay together. With no `order`, the current tick order stays.
 - **Q8/Q9:** The + menu follows the Openings + menu: kind (World, Stat, Trait, Item, Effect), owner, Timing. Tools stay out. An entity's own stats and traits sit one level down under Stat and Trait.
-- **Q10:** The Owners view groups by kind in the editor's tab order, then by owner, with Scripts in stored order.
+- **Q10:** The Owners view groups by kind in the editor's tab order, then by owner, with Scripts in run order (corrected at the close: run order, not stored order, so Owners matches the Items and Each Turn views).
 - **Q11:** The view choice persists per device the same way the Media tab's grouping does (a persistent local key, never in the world).
 - **Q12:** A selected Tool row edits the handler's code in place like any Script, with an Open Tool footer to the Tools tab.
 
@@ -128,7 +129,7 @@ The + menu drills in like the Openings tab: kind, then owner, then Timing. The r
 
 **Rulings (ticket 05):**
 
-- **T05-1:** The + menu lists global stats and traits (none from Blueprints), only the stat kinds the stat panel gives scripts, disabled stats included, each entity's own stats and traits (no link rows or overrides), and every item and Effect.
+- **T05-1:** The + menu lists global stats and traits (none from Blueprints), only the stat kinds the stat panel gives scripts, whatever their Enabled rows say, each entity's own stats and traits (no link rows or overrides), and every item and Effect.
 - **T05-2:** Stat and Trait levels list global records in their group levels, then a separator, then the entities with eligible own records in Entities-tab order. Items and Effects keep their group levels. An owner with nothing is left out; a kind with nothing is disabled; World is never disabled.
 - **T05-3:** The Timing level offers the Timings the home's own panel offers. Effect shows its one Timing level, Each Turn.
 - **T05-4:** A world, stat or trait script is added last in its whole Timing, as today. An item or Effect script is added last in its own home at that Timing with no `order`, and no other script's `order` is written.
@@ -168,3 +169,11 @@ A good test drives the tab or the runner from the outside and asserts what an au
 ## Further Notes
 
 - The prototype's grip and fill changes to shared components live on the prototype branch only. The build rewrites them under tests.
+
+**Learned while building:**
+
+- Ticket 01: the view choice is stored per device under its own key. A selection the shown view cannot list opens Turn; T02-3 refines this per key.
+- Ticket 02: the Tool row's code box is the Tools tab's own code box, shared by both tabs. Insert while Owners shows keeps Owners, because Owners lists world scripts.
+- Ticket 03: an item run inherits the turn's Scripts tab row order, which lists no item row, so item scripts fell to the unsorted tail in stored order. The item run now sorts its own units by `order` first.
+- Ticket 04: a drag writes `order` on each Each Turn script whose place changes, which leaves every row with its list position (T04-6).
+- Ticket 05: the + menu places records in tree order before it leaves out ineligible ones, so a record with no stored order never jumps above a sibling group.
