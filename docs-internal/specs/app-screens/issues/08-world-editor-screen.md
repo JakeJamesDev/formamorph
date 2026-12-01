@@ -20,6 +20,7 @@ The World Editor opens as a screen beside the main menu. While it is open, the m
 - [ ] A dev route does not re-open the editor or reload a world after the menu shows again.
 - [ ] Enter Fullscreen opens and closes inside the editor screen.
 - [ ] A menu tutorial popover keeps its step across an editor round trip.
+- [ ] The menu's plain library refresh (T03-2) runs when the menu shows again after the editor closes. App-shell test.
 - [ ] Zoom frames match today's build in timing and origin, with the library visible beneath in both directions: Playwright per-frame sampling, `.scratch/frames/editor-zoom-open-*.png`, `.scratch/frames/editor-zoom-close-*.png`, dark theme, 1280 wide.
 - [ ] Keystroke cost on City Rampage measured in a production build and noted in the landing (baseline 14 ms per keystroke).
 - [ ] An open world dialog that opened the editor behaves on return (focus, pointer): checked and noted, as the spec lists it unverified.
