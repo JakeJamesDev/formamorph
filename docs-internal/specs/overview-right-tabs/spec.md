@@ -1,6 +1,7 @@
 # Spec: Overview Right Tabs
 
-Status: ready-for-human
+Status: done
+Status note: 2026-12-01, tickets 01–01, last change 726a83dbc. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 
 ## Problem Statement
 

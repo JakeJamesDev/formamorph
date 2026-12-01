@@ -1,6 +1,6 @@
 # 04: Connect Your Own AI Wiki Page
 
-Status: ready-for-human
+Status: done
 Status note: page written and reviewed; the wiki anchor and rendered look need a human check after publish
 Base: c05e7dc9
 Blocked by: None (can start immediately)

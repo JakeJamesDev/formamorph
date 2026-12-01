@@ -1,6 +1,6 @@
 # 07: Stats Steps
 
-Status: ready-for-human
+Status: done
 Status note: Built in d83b10d0 and the review follow-up. The stale default descriptors are fixed on `main` from `docs-internal/specs/stat-descriptor-rename/` (user's choice, 2026-09-23). No change to this ticket.
 Base: 99bbfe14
 Blocked by: 05

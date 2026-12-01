@@ -1,8 +1,9 @@
 # Spec: Breadcrumb Picker for Code Template Slots, and Scrollable Selects
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–07, last change c08ef261d. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
+Earlier note: 7 tickets in issues/. 01, 02 and 07 start in parallel. 03 follows 01. 04 and 05 follow 03. 06 follows 01 and 03.
 Spec session: breadcrumb-picker — spec
-Status note: 7 tickets in issues/. 01, 02 and 07 start in parallel. 03 follows 01. 04 and 05 follow 03. 06 follows 01 and 03.
 
 ## Problem Statement
 

@@ -1,6 +1,6 @@
 # 02: Fly-In On Open
 
-Status: ready-for-human
+Status: done
 Base: 0749541d
 Blocked by: 01
 Recommended model: Claude Opus 5 (`claude-opus-5`)

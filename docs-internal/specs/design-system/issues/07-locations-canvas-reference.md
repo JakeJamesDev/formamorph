@@ -1,6 +1,6 @@
 # 07: Add the Locations Canvas Reference
 
-Status: ready-for-human
+Status: done
 Blocked by: None (can start immediately)
 Recommended model: GPT-6 Astra (`gpt-6-astra`)
 Reasoning effort: high

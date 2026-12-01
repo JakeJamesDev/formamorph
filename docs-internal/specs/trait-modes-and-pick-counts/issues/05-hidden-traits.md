@@ -1,6 +1,6 @@
 # 05: Hidden traits
 
-Status: ready-for-human
+Status: done
 Base: 7613dbe7
 Blocked by: 04
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

@@ -1,6 +1,6 @@
 # 07: No World Behind a Library Editor
 
-Status: ready-for-human
+Status: done
 Base: 7032d707
 Blocked by: 01
 Recommended model: Claude Opus 5 (`claude-opus-5`)

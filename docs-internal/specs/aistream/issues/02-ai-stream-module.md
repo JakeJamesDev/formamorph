@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 — AI Request Spec module.
 
-Status: ready-for-human
+Status: done
 
 - [x] Mocked-fetch SSE tests: events split across chunk boundaries, `reasoning`/`reasoning_content` accumulation, `finish_reason`, malformed JSON line, HTTP error, missing body
 - [x] Abort mid-stream yields graceful `done` with the partial content already streamed

@@ -1,6 +1,6 @@
 # 13: End-to-End Tour Walk
 
-Status: ready-for-human
+Status: done
 Base: 3254dc74
 Blocked by: 06, 08, 09, 11
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

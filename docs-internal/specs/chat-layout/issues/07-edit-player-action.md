@@ -1,6 +1,6 @@
 # 07: Edit Player Action
 
-Status: ready-for-human
+Status: done
 Base: e5ea363f
 Blocked by: 06
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

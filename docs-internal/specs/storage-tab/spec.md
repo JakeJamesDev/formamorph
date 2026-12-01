@@ -1,6 +1,7 @@
 # Spec: Storage Tab
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–02, last change 874907b26. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 Spec session: storage-tab — spec
 
 Client only. The server half is done: see `docs-internal/specs/storage-report/spec.md` in the server repo for the report's shape and rules.

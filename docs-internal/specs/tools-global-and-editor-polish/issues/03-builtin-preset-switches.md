@@ -1,6 +1,6 @@
 # 03: Tool Switches on Built-in Presets
 
-Status: ready-for-human
+Status: done
 Base: 07896101
 Blocked by: 02
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

@@ -1,6 +1,6 @@
 # 04: Discover Entity Tab
 
-Status: ready-for-human
+Status: done
 Base: acedfd76
 Blocked by: 02 — Max Output Row On The Capped Prompts
 Recommended model: Claude Opus 5 (`claude-opus-5`)

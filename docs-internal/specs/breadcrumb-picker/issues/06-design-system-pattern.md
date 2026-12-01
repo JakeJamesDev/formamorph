@@ -1,6 +1,6 @@
 # 06: Breadcrumb Picker in the Design System
 
-Status: ready-for-human
+Status: done
 Base: 3a36f880
 Blocked by: 01, 03
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)

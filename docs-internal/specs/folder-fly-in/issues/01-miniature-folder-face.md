@@ -1,6 +1,6 @@
 # 01: Miniature Folder Face
 
-Status: ready-for-human
+Status: done
 Base: 74c62704
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

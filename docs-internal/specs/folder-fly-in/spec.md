@@ -1,6 +1,7 @@
 # Folder Fly-In — Spec
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–06, last change 7b2ed648f. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 Spec session: Folder Fly-In — Spec
 
 A folder on the main menu tile board opens with a camera zoom into the folder tile, and closes with the

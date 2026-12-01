@@ -1,6 +1,6 @@
 # 05: Replies Teach The Record
 
-Status: ready-for-human
+Status: done
 Base: 7446144b
 Blocked by: 03
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

@@ -1,6 +1,6 @@
 # 02: Link toggle for Travel Hints
 
-Status: ready-for-human
+Status: done
 Base: e29aaa9e
 Blocked by: 01
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

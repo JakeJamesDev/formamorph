@@ -1,7 +1,8 @@
 # Stat Code v4: Placeholder Paths And Shapes
 
-Status: ready-for-agent
-Status note: Tickets 01–04 cut 2026-09-12 under `issues/`. Frontier at start: 01, 03.
+Status: done
+Status note: 2026-12-01, tickets 01–04, last change 425fd3755. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
+Earlier note: Tickets 01–04 cut 2026-09-12 under `issues/`. Frontier at start: 01, 03.
 
 ## Problem Statement
 

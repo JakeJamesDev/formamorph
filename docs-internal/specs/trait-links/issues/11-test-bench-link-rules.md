@@ -1,6 +1,6 @@
 # 11: Test Bench link rules
 
-Status: ready-for-human
+Status: done
 Base: 93424d0d
 Blocked by: 05 — Gates per bearer; 06 — Pins per bearer
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

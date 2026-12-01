@@ -1,6 +1,7 @@
 # Quote Color — Spec
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–06, last change 01d322371. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 Spec session: Quoted text color settings
 
 Quoted speech in the game view takes its own color, so dialogue stands apart from narration. The color

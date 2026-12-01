@@ -1,6 +1,6 @@
 # 03: Claim and linked-account guards
 
-Status: ready-for-human
+Status: done
 Status note: Built in FormamorphServer as 3d7ead0, review findings folded into the same commit. `Base:` below is the claim-time pointer in this repo; the server-side base is 916571a.
 Base: 3a06ed47
 Blocked by: 01

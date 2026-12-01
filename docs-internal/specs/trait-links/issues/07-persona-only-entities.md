@@ -1,6 +1,6 @@
 # 07: Persona-only entities
 
-Status: ready-for-human
+Status: done
 Base: bc1fc8d3
 Blocked by: 01 — Link data and bearer resolution
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

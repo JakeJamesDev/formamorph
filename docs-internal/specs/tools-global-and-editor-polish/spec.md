@@ -1,6 +1,7 @@
 # Global Tools and Tool Editor Polish
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–06, last change d96d72f85. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 Spec session: tools-global-and-editor-polish — spec
 
 Two slices. Slice 1 is editor polish with no stored-shape change. Slice 2 moves Tool definitions out of prompt presets. Slice 1 ships first as its own unit.

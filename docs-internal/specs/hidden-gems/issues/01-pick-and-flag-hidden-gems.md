@@ -1,6 +1,6 @@
 # 01: Pick and flag Hidden Gems
 
-Status: ready-for-human
+Status: done
 Base: e5b6c93
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

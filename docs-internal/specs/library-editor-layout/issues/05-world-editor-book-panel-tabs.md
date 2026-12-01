@@ -1,6 +1,6 @@
 # 05: World Editor Book Panel Tabs
 
-Status: ready-for-human
+Status: done
 Status note: Built in "Add Book Panel Tabs" and "Open The Book Details Tab For A Find Hit". Details renders ticket 04's `DictionaryBookFields`. Review found that Find could not reach a book's Name or Description while Placeholders was open; the follow-up fixes that. Like the entry panel, the dev route needs a book selected first.
 Base: 6d200263
 Blocked by: 01

@@ -1,6 +1,6 @@
 # 08: Saves Read Stat Code From The World
 
-Status: ready-for-human
+Status: done
 Base: e97ba4c9
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

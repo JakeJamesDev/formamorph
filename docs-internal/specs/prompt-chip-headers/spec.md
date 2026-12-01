@@ -1,7 +1,8 @@
 # Spec: Prompt Chip Headers
 
-Status: ready-for-agent
-Status note: Product design confirmed; use existing production rendering, editing, and sharing boundaries for verification.
+Status: done
+Status note: 2026-12-01, tickets 01–03, last change 7807a1b50. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
+Earlier note: Product design confirmed; use existing production rendering, editing, and sharing boundaries for verification.
 Spec session: 01a0c120-20d3-73b3-b469-3c0269c75b6b
 
 ## Problem Statement

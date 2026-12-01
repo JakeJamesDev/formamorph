@@ -1,6 +1,6 @@
 # 05: Shuffle contest entries while judging
 
-Status: ready-for-human
+Status: done
 Base: 859c77f1
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)

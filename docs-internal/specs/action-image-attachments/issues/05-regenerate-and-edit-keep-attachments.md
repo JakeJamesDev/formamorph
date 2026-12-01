@@ -1,6 +1,6 @@
 # 05: Regenerate and Edit Keep Attachments
 
-Status: ready-for-human
+Status: done
 Base: 84a8d2ed
 Blocked by: 01
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

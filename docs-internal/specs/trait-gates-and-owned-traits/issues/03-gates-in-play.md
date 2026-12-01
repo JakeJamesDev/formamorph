@@ -1,6 +1,6 @@
 # 03: Gates in play
 
-Status: ready-for-human
+Status: done
 Status note: built in 9a85f190 and its review follow-up; notes for later tickets under Comments.
 Base: 9ab25d6d
 Blocked by: 01 — Gate module and enter-world gates

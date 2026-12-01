@@ -1,6 +1,6 @@
 # 04: Moonshot
 
-Status: ready-for-human
+Status: done
 Status note: Built and committed. Four gates green: typecheck 0, lint 0, 10,476 tests in 73.9s, build 16.9s. Reviewed on both axes; findings folded in. Tested against Moonshot's published docs only, with no live key.
 Base: c4901429
 Blocked by: 01

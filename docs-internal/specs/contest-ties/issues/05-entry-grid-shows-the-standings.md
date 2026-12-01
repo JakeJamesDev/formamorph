@@ -1,6 +1,6 @@
 # 05: Entry Grid Shows the Standings
 
-Status: ready-for-human
+Status: done
 Status note: Built in commits `c614abcf` and `c13513dc` (unpushed). The standings sort is `standingsOrder` / `tiedLikeCounts` in `src/lib/contests.ts`; the shared-place run order is `orderTiedRows` in `src/lib/podiumRanking.ts`. Three rulings came from the spec session: the run-order line is in scope with mechanism (a), a click steps a world to the next place down because a trade inside a run would be sorted straight back, and the `clearRow` promotion defect belongs to this unit. Eleven guards were each proved to fail when its rule is removed. Four gates green: typecheck 0, lint 0 errors, build 25.4 s, 11,918 tests pass in 125.6 s. Three suite failures are foreign and reproduce without this unit: two in `src/services/WorldStorageService.test.ts` from the anonymous-likes session's uncommitted service work, and one load-timeout in `src/components/modals/SettingsModal.promptOptions.test.tsx` that passes in isolation. Not deployed — a live save still needs ticket 01 on the server.
 Base: 43b0faaf
 Blocked by: 04

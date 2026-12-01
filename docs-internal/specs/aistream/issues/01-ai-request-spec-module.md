@@ -4,7 +4,7 @@
 
 **Blocked by:** None — can start immediately.
 
-Status: ready-for-human
+Status: done
 
 - [x] Spec resolution and body construction are pure functions with no React or fetch imports
 - [x] Table-driven tests cover engine kind × reasoning mode × sampler pin: field presence/absence, penalty spellings, budget vs effort, stop sequences

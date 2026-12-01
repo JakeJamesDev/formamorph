@@ -1,7 +1,8 @@
 # Publish Size
 
-Status: ready-for-agent
-Status note: Tickets 01–06 cut 2026-09-10 under `issues/`. Further additions go to the spec first, then to a new ticket.
+Status: done
+Status note: 2026-12-01, tickets 01–06, last change 2157e4422. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
+Earlier note: Tickets 01–06 cut 2026-09-10 under `issues/`. Further additions go to the spec first, then to a new ticket.
 
 ## Problem Statement
 

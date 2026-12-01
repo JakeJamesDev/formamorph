@@ -1,6 +1,6 @@
 # 03: Built-in Section in the Palette and Typeahead
 
-Status: ready-for-human
+Status: done
 Base: 1794c589
 Blocked by: 02 — Character Name Resolves Live
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

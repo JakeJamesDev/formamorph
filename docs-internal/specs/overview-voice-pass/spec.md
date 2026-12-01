@@ -1,7 +1,8 @@
 # Overview Voice Pass
 
-Status: ready-for-agent
-Status note: Follow-up to the five-panel voice pass. That pass gave the tabbed panels one voice and stopped at the Overview tab, which is not a list panel and has no strip. This spec applies the same rules to Overview's two columns and settles their order. No tabs; the earlier grounding rejected them for Overview because the column split already groups it and its heavy sections already fold.
+Status: done
+Status note: 2026-12-01, tickets 01–01, last change 9a15497ce. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
+Earlier note: Follow-up to the five-panel voice pass. That pass gave the tabbed panels one voice and stopped at the Overview tab, which is not a list panel and has no strip. This spec applies the same rules to Overview's two columns and settles their order. No tabs; the earlier grounding rejected them for Overview because the column split already groups it and its heavy sections already fold.
 
 ## Problem Statement
 

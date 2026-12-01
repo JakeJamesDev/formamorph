@@ -1,6 +1,6 @@
 # 11: Owned traits across library and import
 
-Status: ready-for-human
+Status: done
 Status note: built in f1854c29 and its review follow-up; notes for later tickets under Comments.
 Base: d18020f0
 Blocked by: 08 — Enter-world cast pages

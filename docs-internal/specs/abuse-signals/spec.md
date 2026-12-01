@@ -1,7 +1,8 @@
 # Abuse Signals, Privacy Policy, and Account Deletion
 
-Status: ready-for-agent
-Status note: 01–06 done (2026-09-04); 07 cutover is ready-for-human; next agent ticket is 08, then 09
+Status: done
+Status note: 2026-12-01, tickets 01–09, last change d24ccee77. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
+Earlier note: 01–06 done (2026-09-04); 07 cutover is ready-for-human; next agent ticket is 08, then 09
 
 Staff can see when several accounts come from one place; every user is told so in a privacy policy they accept at signup or next login; and any user can delete their own account. Designed in a grilling session on 2026-09-03, prompted by a contest-vote ring caught the same day.
 

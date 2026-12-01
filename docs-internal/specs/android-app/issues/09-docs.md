@@ -1,6 +1,6 @@
 # 09 — Docs: Install on Android
 
-Status: ready-for-human
+Status: done
 Status note: Page written and linked; every claim checked against the code. The wiki render itself is only provable after merge.
 Type: task
 Blocked by: 08

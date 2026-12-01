@@ -1,6 +1,6 @@
 # 03: Settings Slider, Readout and Copy
 
-Status: ready-for-human
+Status: done
 Base: ae2cdfc7
 Blocked by: 01 — Budget Function and Request Body
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

@@ -1,6 +1,6 @@
 # 01: Dialect On The Record, Spelled By The Request Builder
 
-Status: ready-for-human
+Status: done
 Status note: Built and committed as c4901429. Four gates green, 10,314 tests in 75s. Reviewed on both axes; findings folded in. One gap left for ticket 02, recorded under Comments.
 Base: 685b4152
 Blocked by: None (can start immediately)

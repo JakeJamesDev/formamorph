@@ -1,7 +1,8 @@
 # Stat Code v3: Surface Parity
 
-Status: ready-for-agent
-Status note: Tickets 01–10 cut 2026-09-11 under `issues/`. 09 and 10 run after the first eight. 01 also rewrites template and bundled-world code so it lands green; 02 and 03 skip those edits. 07 covers the Test Bench rules. 08 makes saves read stat code from the world, so 02 is world-only.
+Status: done
+Status note: 2026-12-01, tickets 01–10, last change bf9a392f6. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
+Earlier note: Tickets 01–10 cut 2026-09-11 under `issues/`. 09 and 10 run after the first eight. 01 also rewrites template and bundled-world code so it lands green; 02 and 03 skip those edits. 07 covers the Test Bench rules. 08 makes saves read stat code from the world, so 02 is world-only.
 
 ## Problem Statement
 

@@ -1,6 +1,6 @@
 # 04: Card Import Writes Character Name Chips
 
-Status: ready-for-human
+Status: done
 Base: 3931bb68
 Blocked by: 02 — Character Name Resolves Live
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

@@ -1,6 +1,6 @@
 # 04: Find And Bench Land On The Owning Tab
 
-Status: ready-for-human
+Status: done
 Status note: Landed as d3dcd0f8. Typecheck, lint and build are clean and the graph is updated; the gates run against the working tree, which also carries two neighboring sessions' in-flight work. The full test run has 4 failures in `AddEntityModal.test.tsx` and `AddDictionaryModal.test.tsx`, which arrived with the linked-world-content commit and are unrelated to this unit.
 Base: e16d4a91
 Blocked by: 03

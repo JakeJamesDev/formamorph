@@ -1,6 +1,6 @@
 # 04: Built-in Tools Open in the Editor
 
-Status: ready-for-human
+Status: done
 Status note: landed as 1d834f5e; the in-browser look is unverified (the preview pane did not composite).
 Base: 07896101
 Blocked by: 02

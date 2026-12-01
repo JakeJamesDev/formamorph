@@ -1,6 +1,6 @@
 # 06: Availability Moves to the Read Page
 
-Status: ready-for-human
+Status: done
 Base: e1d604d5
 Blocked by: 04, 05
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

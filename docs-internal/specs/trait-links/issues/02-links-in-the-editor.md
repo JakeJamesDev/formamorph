@@ -1,6 +1,6 @@
 # 02: Links in the editor
 
-Status: ready-for-human
+Status: done
 Base: 418b140f
 Blocked by: 01 — Link data and bearer resolution
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

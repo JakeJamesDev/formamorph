@@ -1,6 +1,6 @@
 # 03: Persona entities own stat traits
 
-Status: ready-for-human
+Status: done
 Base: 2e3227a6
 
 Parent: [Blueprint-Only Links spec](../spec.md)

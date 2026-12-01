@@ -1,6 +1,6 @@
 # 11: Persona Docs
 
-Status: ready-for-human
+Status: done
 Status note: The SillyTavern Backup button, file name and User Avatars folder were read live from the ST release branch and docs on 2026-09-19. World Format also gained the three new fields, which the ticket did not list.
 Base: 31431e1a
 Blocked by: 05, 07, 08, 10

@@ -1,6 +1,6 @@
 # 01: Store Tools in Presets and the Catalog
 
-Status: ready-for-human
+Status: done
 Status note: built in 315a52f6 and e75adf44; reviewed against 5f80e245
 Base: 5f80e245
 Blocked by: None (can start immediately)

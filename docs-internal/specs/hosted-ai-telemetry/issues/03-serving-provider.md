@@ -1,6 +1,6 @@
 # 03: Serving Provider
 
-Status: ready-for-human
+Status: done
 Base: f8ca89e
 Blocked by: 02
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)

@@ -1,6 +1,7 @@
 # World Editor Autosave
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–08, last change 2d3e1ec51. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 Spec session: world-editor-autosave — spec
 
 ## Problem Statement

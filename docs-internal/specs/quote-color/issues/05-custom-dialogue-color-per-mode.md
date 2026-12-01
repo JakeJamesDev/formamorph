@@ -1,6 +1,6 @@
 # 05: Custom Dialogue Color per Mode
 
-Status: ready-for-human
+Status: done
 Base: 5989976e
 Blocked by: 01, 04
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

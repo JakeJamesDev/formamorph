@@ -1,6 +1,6 @@
 # 05: Mobile Form And Design Guide Entry
 
-Status: ready-for-human
+Status: done
 Base: e16d4a91
 Blocked by: 03
 Recommended model: Claude Opus 5 (`claude-opus-5`)

@@ -1,6 +1,6 @@
 # 04: Placeholder Blueprints group and copy rows
 
-Status: ready-for-human
+Status: done
 Base: 8e1cdf81
 Blocked by: 01 — Blueprint shape and module
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

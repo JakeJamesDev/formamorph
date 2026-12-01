@@ -1,6 +1,7 @@
 # Trait Gates and Owned Traits
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–11, last change a5ce17ad9. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 Spec session: Trait gates, owned traits, persona start
 
 ## Problem Statement

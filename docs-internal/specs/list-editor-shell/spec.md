@@ -1,6 +1,7 @@
 # List Editor Shell
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–12, last change 092ff6eed. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 Spec session: list-editor-shell — spec
 
 ## Problem Statement

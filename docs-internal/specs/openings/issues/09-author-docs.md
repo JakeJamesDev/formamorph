@@ -1,6 +1,6 @@
 # 09: Author Docs For Openings
 
-Status: ready-for-human
+Status: done
 Status note: built in 84cc44b9 with the review fold; one criterion is partial, see Comments
 Base: 3bd7bca5
 Blocked by: 03, 04, 07

@@ -1,6 +1,6 @@
 # 01: Author Headers on Format-Capable Chips
 
-Status: ready-for-human
+Status: done
 Status note: Implemented and verified; closing reviews found no violations or spec gaps, with one nonblocking spacing-performance follow-up.
 Base: 8fd9de7aef11093f4954100f632ae802d23e3e80
 Blocked by: None (can start immediately)

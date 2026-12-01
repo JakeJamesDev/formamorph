@@ -1,6 +1,6 @@
 # 05: Scene Plate in Pages
 
-Status: ready-for-human
+Status: done
 Base: 3ee13555
 Blocked by: 02
 Recommended model: Claude Opus 5 (`claude-opus-5`)

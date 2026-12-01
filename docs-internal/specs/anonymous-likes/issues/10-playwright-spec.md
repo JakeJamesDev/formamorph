@@ -1,6 +1,6 @@
 # 10: Playwright spec
 
-Status: ready-for-human
+Status: done
 Status note: Built as `d6eb2d5d`, review findings folded in as `789cc2b8` (a separate commit, because two other sessions committed in between). `e2e/anonymous-likes.spec.ts`, four tests across the desktop and mobile projects, 36.5 s wall clock and 19.4 s of test time; the rest is dev-server start-up. Four gates run: typecheck 0 errors, lint 0 errors, build succeeds. The suite is 12 093 passing with failures only in `LikersDialog.test.tsx`, which is ticket 09's `deadde59`; this unit touches no `src/` file. The review found three real holes, all fixed: the stray-request guard was pinned to the live host and guarded nothing under `E2E_API_URL`, a write was never tied to a listing, and `toBeVisible` passed an `opacity: 0` card.
 Base: 1745a81f
 Blocked by: 06, 08

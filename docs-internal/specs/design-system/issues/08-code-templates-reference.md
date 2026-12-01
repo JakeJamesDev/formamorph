@@ -1,6 +1,6 @@
 # 08: Add the Code Templates Reference
 
-Status: ready-for-human
+Status: done
 Blocked by: None (can start immediately)
 Recommended model: GPT-5.6 Sol (`gpt-5.6-sol`)
 Reasoning effort: high

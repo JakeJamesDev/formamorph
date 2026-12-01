@@ -1,6 +1,6 @@
 # 17: Default Item Names Do Not Unlock Next
 
-Status: ready-for-human
+Status: done
 Base: e47d01c9
 Blocked by: 13, 14
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

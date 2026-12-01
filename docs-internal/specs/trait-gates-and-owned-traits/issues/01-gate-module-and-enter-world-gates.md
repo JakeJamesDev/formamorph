@@ -1,6 +1,6 @@
 # 01: Gate module and enter-world gates
 
-Status: ready-for-human
+Status: done
 Status note: built in 29ebddd7 and 0931c994; notes for later tickets under Comments.
 Base: 3be54b7a
 Blocked by: None (can start immediately)

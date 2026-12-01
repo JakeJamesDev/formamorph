@@ -1,6 +1,6 @@
 # 01: Implement Short Tile Menus And Compact Group Selection
 
-Status: ready-for-human
+Status: done
 Blocked by: None (can start immediately)
 Recommended model: GPT-6 Astra (`gpt-6-astra`)
 Reasoning effort: high

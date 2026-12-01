@@ -1,6 +1,6 @@
 # 08: "Edit Value" in the Chip Flyout
 
-Status: ready-for-human
+Status: done
 Base: 98811e10
 Blocked by: 05
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

@@ -1,6 +1,6 @@
 # 06: E2E: A Tied Announce
 
-Status: ready-for-human
+Status: done
 Status note: Built in `e2e/contest-entry.spec.ts`. The tied announce replaces the REST announce test, on the spec session's ruling (one contest announces once). The podium is 1, 1 only: the user changed the ranking rule mid-ticket, so the journey says nothing about whether a place after a tie is skipped, and tickets 08/09 add the sole lower place once the rule lands. `npm run test:e2e` desktop on a freshly seeded server: both contest tests pass in 35.7 s. Four gates green: typecheck 0 errors (21.1 s), lint 0 errors, 11,980 tests pass in 100.8 s, build succeeds in 22.0 s. Review findings folded in as a second commit rather than an amend, because two commits from parallel sessions had already landed on top of this unit's.
 Base: 43b0faaf
 Blocked by: 01, 02, 03, 04

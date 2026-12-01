@@ -1,6 +1,6 @@
 # 07: Blueprint chips
 
-Status: ready-for-human
+Status: done
 Base: 0111d245
 Blocked by: 04 — Placeholder Blueprints group and copy rows
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

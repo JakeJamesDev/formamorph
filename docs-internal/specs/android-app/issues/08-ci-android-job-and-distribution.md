@@ -1,6 +1,6 @@
 # 08 — CI Android job, release assets, itch channel, landing page button
 
-Status: ready-for-human
+Status: done
 Status note: CI and Gradle are done and locally proven with a throwaway key. Left for a human: tag a pre-release and run the phone check in the acceptance list.
 Type: task
 Blocked by: 04, 05

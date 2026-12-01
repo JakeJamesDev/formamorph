@@ -1,6 +1,6 @@
 # 02 — Client identity header and the Update Dialog
 
-Status: ready-for-human
+Status: done
 Type: task
 Spec: ../spec.md (Implementation Decisions › The Version Requirement; Testing Decisions)
 

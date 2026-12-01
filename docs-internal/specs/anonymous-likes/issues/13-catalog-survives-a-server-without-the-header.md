@@ -1,6 +1,6 @@
 # 13: The catalog survives a server that refuses the Install header
 
-Status: ready-for-human
+Status: done
 Base: 1745a81f
 Blocked by: 06
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

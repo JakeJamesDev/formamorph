@@ -1,6 +1,6 @@
 # 14: Server Settings tab with the Anonymous Likes switch
 
-Status: ready-for-human
+Status: done
 Base: 3af76e23
 Blocked by: 01
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

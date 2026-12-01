@@ -1,6 +1,6 @@
 # 06: Write The Changelog Entry
 
-Status: ready-for-human
+Status: done
 Base: 7accac0b
 Blocked by: 02, 03, 04, 05
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

@@ -1,6 +1,6 @@
 # 01: Extract the List Editor with the Traits editors
 
-Status: ready-for-human
+Status: done
 Base: f4e04f49
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

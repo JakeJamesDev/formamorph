@@ -1,6 +1,6 @@
 # 06: Motion E2E Spec
 
-Status: ready-for-human
+Status: done
 Base: 3e40afa3
 Blocked by: 05
 Recommended model: Claude Opus 5 (`claude-opus-5`)

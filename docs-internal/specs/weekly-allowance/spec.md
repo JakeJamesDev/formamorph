@@ -1,8 +1,9 @@
 # Spec: Weekly Allowance
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–07, last change 551256863. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
+Earlier note: Blocks the Formamorph AI release (Q20). Every budget and the math behind it live in the local hosted-tier note, never in this repo.
 Spec session: weekly-allowance — spec
-Status note: Blocks the Formamorph AI release (Q20). Every budget and the math behind it live in the local hosted-tier note, never in this repo.
 
 A Supporter's Formamorph AI allowance resets every week instead of every month, and an Allowance Ring beside Send shows how much is used and where it went. Designed in a grilling session on 2026-11-01 (rulings Q1–Q20). This spec replaces the monthly reset of the closed Formamorph AI spec (`docs-internal/specs/hosted-ai/spec.md`, its Q10).
 

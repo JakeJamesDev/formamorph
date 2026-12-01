@@ -1,6 +1,6 @@
 # 01: Capability Record Replaces The Effort List
 
-Status: ready-for-human
+Status: done
 Base: 64da340d
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5 (`claude-opus-5`)

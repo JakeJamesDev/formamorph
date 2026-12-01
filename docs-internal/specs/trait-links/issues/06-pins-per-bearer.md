@@ -1,6 +1,6 @@
 # 06: Pins per bearer
 
-Status: ready-for-human
+Status: done
 Base: 22fdad11
 Blocked by: 02 — Links in the editor
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

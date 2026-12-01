@@ -1,6 +1,6 @@
 # 02: Address cap and hash sweep
 
-Status: ready-for-human
+Status: done
 Status note: Built in FormamorphServer as 3ede60f + 916571a. All 1618 server tests pass (22.75s). The cap refuses with 403 and `anonymous_likes_address_cap`; ticket 03 branches on the code, not the status.
 Base: d1785716
 Blocked by: 01

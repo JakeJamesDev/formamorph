@@ -1,6 +1,6 @@
 # 02: Max Output Row On The Capped Prompts
 
-Status: ready-for-human
+Status: done
 Base: 9cfe9b24
 Blocked by: 01 — Scene Tags Tab Tunes Its Own Prompt
 Recommended model: Claude Opus 5 (`claude-opus-5`)

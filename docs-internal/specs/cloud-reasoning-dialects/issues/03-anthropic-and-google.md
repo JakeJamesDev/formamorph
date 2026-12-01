@@ -1,6 +1,6 @@
 # 03: Anthropic And Google By Host
 
-Status: ready-for-human
+Status: done
 Status note: Built on base c4901429. Four gates green: typecheck 0, lint 0, 10,427 tests pass in 84s wall, build 19.5s. Scope grew on the spec session's ruling and the user's approval: the committed `anthropic` row split in two. Tested against docs only; the user has no key for either provider.
 Base: c4901429
 Blocked by: 01

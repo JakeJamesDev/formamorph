@@ -1,6 +1,6 @@
 # 04: Openings On Entities
 
-Status: ready-for-human
+Status: done
 Base: 452ac588
 Blocked by: 01, 02
 Recommended model: Claude Opus 5 (`claude-opus-5`)

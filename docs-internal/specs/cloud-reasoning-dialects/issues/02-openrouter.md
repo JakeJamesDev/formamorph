@@ -1,6 +1,6 @@
 # 02: OpenRouter
 
-Status: ready-for-human
+Status: done
 Status note: Built and committed as 22ddc06b. Four gates green, 10,397 tests in 76.6s. Reviewed on both axes; the one real finding is folded in. Also closes both items ticket 01 handed over.
 Base: 685b4152
 Blocked by: 01

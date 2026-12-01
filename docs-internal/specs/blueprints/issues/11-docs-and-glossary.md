@@ -1,6 +1,6 @@
 # 11: Docs and glossary
 
-Status: ready-for-human
+Status: done
 Base: 6b772ea6
 Blocked by: 08 — Custom Persona at Enter World and in play; 09 — Travel and import; 10 — Test Bench rules
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

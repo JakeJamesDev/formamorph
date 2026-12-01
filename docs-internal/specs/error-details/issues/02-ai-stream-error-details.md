@@ -1,6 +1,6 @@
 # 02: AI stream errors carry the server's reason
 
-Status: ready-for-human
+Status: done
 Base: e92ea5ef
 Blocked by: 01 — Details field and headline
 Recommended model: Claude Fable 5.1 (`claude-fable-5-1`)

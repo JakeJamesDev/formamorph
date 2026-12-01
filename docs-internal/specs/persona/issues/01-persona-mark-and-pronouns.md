@@ -1,6 +1,6 @@
 # 01: Persona Mark and Pronouns
 
-Status: ready-for-human
+Status: done
 Status note: The filter's drag-off path has no automated test, because jsdom cannot drive a grid drag.
 Base: e76168c2
 Blocked by: None (can start immediately)

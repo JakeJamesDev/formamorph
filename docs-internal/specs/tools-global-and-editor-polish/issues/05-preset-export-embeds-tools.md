@@ -1,6 +1,6 @@
 # 05: Preset Export Embeds Tools, Import Merges by Name
 
-Status: ready-for-human
+Status: done
 Status note: landed as 01c67410; the Import dialog's Script Tool warning is covered by jsdom tests, not checked in the browser.
 Base: 1d834f5e
 Blocked by: 02

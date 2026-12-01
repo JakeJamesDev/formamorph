@@ -1,6 +1,6 @@
 # 04: Settings reference renders the production sections against local state
 
-Status: ready-for-human
+Status: done
 Base: c025c78f
 Blocked by: 03 — Extract the Settings Display and Output sections into production components
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

@@ -1,6 +1,6 @@
 # 07: Import SillyTavern Greetings As Opening Narration
 
-Status: ready-for-human
+Status: done
 Status note: built in 968f18a0, b97059b6 and the review fold 6f32346b
 Base: 1a1a26dc
 Blocked by: 03, 04

@@ -1,6 +1,6 @@
 # 03: Trait Code Names
 
-Status: ready-for-human
+Status: done
 Status note: Implemented in "Give Every Trait One Stable Code Name". Four gates green; the code-review fixes are folded into that same commit.
 Base: 9f53696b
 Blocked by: None (can start immediately)

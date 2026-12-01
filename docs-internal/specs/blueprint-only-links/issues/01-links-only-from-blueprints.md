@@ -1,6 +1,6 @@
 # 01: Links only from Blueprints
 
-Status: ready-for-human
+Status: done
 Base: a23713a0
 
 Parent: [Blueprint-Only Links spec](../spec.md)

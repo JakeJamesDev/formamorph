@@ -1,6 +1,6 @@
 # 01: Rename Held To Acquired
 
-Status: ready-for-human
+Status: done
 Base: 06c3a0f4
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

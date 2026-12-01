@@ -1,6 +1,7 @@
 # Spec: Formaquestion Mascot
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–16, last change 0c296c0c6. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 Spec session: formaquestion-mascot — spec
 
 ## Problem Statement

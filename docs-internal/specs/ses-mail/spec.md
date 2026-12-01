@@ -1,6 +1,7 @@
 # Spec: SES Mail
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–08, last change b39bd7ef7. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 Spec session: ses-mail — spec
 
 Both repos: the server sends and tracks, the client shows. Tickets carry a `Repo:` line for the server half.

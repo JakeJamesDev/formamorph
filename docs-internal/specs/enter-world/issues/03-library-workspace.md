@@ -1,6 +1,6 @@
 # 03: Bring library additions into the workspace
 
-Status: ready-for-human
+Status: done
 Blocked by: 02
 Recommended model: GPT-5.6 Sol (`gpt-5.6-sol`)
 Reasoning effort: high

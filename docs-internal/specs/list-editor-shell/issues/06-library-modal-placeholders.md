@@ -1,6 +1,6 @@
 # 06: Library modals' Placeholders on the List Editor
 
-Status: ready-for-human
+Status: done
 Base: 1be058f6
 Blocked by: 05
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

@@ -1,6 +1,6 @@
 # 03: Tabbed Entity Panel
 
-Status: ready-for-human
+Status: done
 Base: e16d4a91
 Blocked by: 01, 02
 Recommended model: Claude Opus 5 (`claude-opus-5`)

@@ -1,6 +1,6 @@
 # 01: Establish STE Writing Guidance
 
-Status: ready-for-human
+Status: done
 Status note: Guide reviewed; user approved the documentation commit with the existing test-gate failure recorded below.
 Blocked by: None (can start immediately)
 Recommended model: GPT-6 Astra (`gpt-6-astra`)

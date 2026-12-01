@@ -1,6 +1,6 @@
 # 01: Relabel Overview Descriptions
 
-Status: ready-for-human
+Status: done
 Base: f3a536d3
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

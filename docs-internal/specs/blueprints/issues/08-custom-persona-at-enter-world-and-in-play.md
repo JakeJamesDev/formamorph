@@ -1,6 +1,6 @@
 # 08: Custom Persona at Enter World and in play
 
-Status: ready-for-human
+Status: done
 Base: dcfa6752
 Blocked by: 05 — Automatic copies and rewrites; 06 — Pins by blueprint
 Recommended model: Claude Fable 5.1 (`claude-fable-5-1`)

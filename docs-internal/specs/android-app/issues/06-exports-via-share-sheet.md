@@ -1,6 +1,6 @@
 # 06 — Exports via Save As
 
-Status: ready-for-human
+Status: done
 Type: task
 Blocked by: 04
 Spec: ../spec.md (Implementation Decisions › Exports on Android)

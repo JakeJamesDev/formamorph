@@ -1,6 +1,7 @@
 # Answer Cap and Reasoning Room
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–04, last change 2afa2fdc1. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 Spec session: reasoning-answer-split — spec
 
 ## Problem Statement

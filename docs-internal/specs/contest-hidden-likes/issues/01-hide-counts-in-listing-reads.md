@@ -1,6 +1,6 @@
 # 01: Hide contest counts in listing reads
 
-Status: ready-for-human
+Status: done
 Base: 53a24ffb
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

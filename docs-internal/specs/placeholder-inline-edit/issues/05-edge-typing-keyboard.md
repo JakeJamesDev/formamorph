@@ -1,6 +1,6 @@
 # 05: Edge Typing and Keyboard Entry
 
-Status: ready-for-human
+Status: done
 Base: 2530b8df
 Blocked by: 03
 Recommended model: Claude Opus 5 (`claude-opus-5`)

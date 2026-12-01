@@ -1,6 +1,6 @@
 # 01: Panel Tab Strip shows five entity tabs and the guide matches
 
-Status: ready-for-human
+Status: done
 Base: c8a7f81d
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

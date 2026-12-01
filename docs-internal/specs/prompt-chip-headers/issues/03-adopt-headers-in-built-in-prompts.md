@@ -1,6 +1,6 @@
 # 03: Adopt Headers in Built-In Prompts
 
-Status: ready-for-human
+Status: done
 Status note: Four gates green; Standards and Spec reviews found no actionable issues. Header adoption and both requested popover corrections are verified.
 Base: 9f278115
 Blocked by: 02 — Offer Headers on Every Prompt Chip

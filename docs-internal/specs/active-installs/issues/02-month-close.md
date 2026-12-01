@@ -1,6 +1,6 @@
 # 02: Month Close
 
-Status: ready-for-human
+Status: done
 Base: 2ea9b20
 Blocked by: 01
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

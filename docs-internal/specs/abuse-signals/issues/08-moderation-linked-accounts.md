@@ -1,6 +1,6 @@
 # 08 — Moderation: linked accounts on the user row
 
-Status: ready-for-human
+Status: done
 Type: task
 Blocked by: 02
 Spec: ../spec.md (Implementation Decisions › Moderation surfaces › Linked accounts; User Stories 25, 26, 30)

@@ -1,6 +1,6 @@
 # 02: Server: `model` kind with the license gate
 
-Status: ready-for-human
+Status: done
 Base: 0570a37cf58773f4f9258b5febcf9aabecfd2fc9
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

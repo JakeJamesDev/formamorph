@@ -1,6 +1,6 @@
 # 02: Hide contest counts in like replies
 
-Status: ready-for-human
+Status: done
 Base: c4b7873b
 Blocked by: 01
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)

@@ -1,7 +1,8 @@
 # Enter World: unified setup and remembered library additions
 
-Status: ready-for-agent
-Status note: The unified prototype was accepted on September 7, 2026, after removal of its navigation shadow. Testing boundaries were confirmed during spec creation. This specifies production implementation; the prototype remains a design reference.
+Status: done
+Status note: 2026-12-01, tickets 01–05, last change 0fecc897a. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
+Earlier note: The unified prototype was accepted on September 7, 2026, after removal of its navigation shadow. Testing boundaries were confirmed during spec creation. This specifies production implementation; the prototype remains a design reference.
 
 ## Problem Statement
 

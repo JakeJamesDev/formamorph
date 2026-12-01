@@ -1,6 +1,6 @@
 # 03: Templates, Help, And Guide Read The Map Form
 
-Status: ready-for-human
+Status: done
 Base: f8b199db
 Blocked by: 01
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

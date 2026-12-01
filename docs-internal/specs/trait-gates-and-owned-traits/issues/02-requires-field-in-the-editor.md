@@ -1,6 +1,6 @@
 # 02: Requires field in the editor
 
-Status: ready-for-human
+Status: done
 Status note: built in f21bfa85 and 394da2d5; open calls under Comments.
 Base: 9ab25d6d
 Blocked by: 01 — Gate module and enter-world gates

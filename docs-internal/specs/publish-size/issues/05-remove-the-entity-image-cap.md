@@ -1,6 +1,6 @@
 # 05: Remove The Entity Image Cap
 
-Status: ready-for-human
+Status: done
 Status note: Entities only, by user decision 2026-09-10: a filled location background still asks before Generate replaces it. The live preview check did not run (hidden pane); the tests render the real uploader.
 Base: bfc64827
 Blocked by: None (can start immediately)

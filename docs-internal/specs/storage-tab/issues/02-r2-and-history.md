@@ -1,6 +1,6 @@
 # 02: R2 and history
 
-Status: ready-for-human
+Status: done
 Blocked by: 01 — Storage tab with disk and parts
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: medium

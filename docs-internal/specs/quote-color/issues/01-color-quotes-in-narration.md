@@ -1,6 +1,6 @@
 # 01: Color Quotes in Narration and the Player Echo
 
-Status: ready-for-human
+Status: done
 Status note: Built in 6ce3862a. Two criteria changed during the build; see Comments.
 Base: 77ee0e9f
 Blocked by: None (can start immediately)

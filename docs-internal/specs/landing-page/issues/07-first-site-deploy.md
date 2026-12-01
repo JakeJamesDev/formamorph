@@ -1,6 +1,6 @@
 # 07 — First `site_only` deploy
 
-Status: ready-for-human
+Status: done
 Spec: ../spec.md
 Blocked by: 04, 05
 

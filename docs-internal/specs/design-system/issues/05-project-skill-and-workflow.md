@@ -1,6 +1,6 @@
 # 05: Connect the Project Skill and Verify the Complete Workflow
 
-Status: ready-for-human
+Status: done
 Blocked by: 01 — Establish STE Writing Guidance; 03 — Add the Markdown Editing Reference; 04 — Add the Community Card Reference
 Recommended model: GPT-6 Astra (`gpt-6-astra`)
 Reasoning effort: high

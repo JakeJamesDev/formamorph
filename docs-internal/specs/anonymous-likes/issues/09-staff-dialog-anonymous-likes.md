@@ -1,6 +1,6 @@
 # 09: Staff dialog for Anonymous Likes
 
-Status: ready-for-human
+Status: done
 Base: 1745a81f
 Blocked by: 04
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

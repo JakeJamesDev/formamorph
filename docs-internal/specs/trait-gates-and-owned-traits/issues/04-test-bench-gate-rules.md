@@ -1,6 +1,6 @@
 # 04: Test Bench gate rules
 
-Status: ready-for-human
+Status: done
 Status note: built in 249439f5 and 9faec08a; notes for later tickets under Comments.
 Base: 8c74e005
 Blocked by: 01 — Gate module and enter-world gates

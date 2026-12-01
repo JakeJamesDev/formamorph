@@ -1,6 +1,6 @@
 # 04: Catalog Match
 
-Status: ready-for-human
+Status: done
 Base: 603b38b5
 Blocked by: 03
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

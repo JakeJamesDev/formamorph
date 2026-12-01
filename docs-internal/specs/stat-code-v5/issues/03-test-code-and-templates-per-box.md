@@ -1,6 +1,6 @@
 # 03: Test Code And Templates Per Box
 
-Status: ready-for-human
+Status: done
 Status note: Done in 04290a0c. Two calls beyond the ticket, both flagged: the menus are strictly disjoint, and the before box tests on the opening-turn clock rather than the after box's one-hour turn. The template pack .json gains a timing field at pack version 1.
 Base: 9b964be4
 Blocked by: 02

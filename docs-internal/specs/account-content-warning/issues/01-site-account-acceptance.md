@@ -1,6 +1,6 @@
 # 01: Remember Acceptance on Site Profiles
 
-Status: ready-for-human
+Status: done
 Blocked by: None (can start immediately)
 Parent: [Account-Synced Content Warning Acceptance](../spec.md)
 

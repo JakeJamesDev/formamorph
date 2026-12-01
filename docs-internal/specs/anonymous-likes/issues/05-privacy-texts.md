@@ -1,6 +1,6 @@
 # 05: Privacy texts
 
-Status: ready-for-human
+Status: done
 Base: 43b0faaf
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5 (`claude-opus-5`)

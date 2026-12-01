@@ -1,6 +1,7 @@
 # Reasoning Capability and Budget
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–05, last change 40a0058b9. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 Spec session: Reasoning Capability and Budget
 
 ## Problem Statement

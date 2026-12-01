@@ -1,8 +1,9 @@
 # Spec: Avatar Portrait Cards
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 02–05, last change 1d1fe3f9d. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
+Earlier note: Spans both repos. The server flag change lands first; FormamorphServer gets its own ticket under the same slug.
 Spec session: avatar-portrait-cards — spec
-Status note: Spans both repos. The server flag change lands first; FormamorphServer gets its own ticket under the same slug.
 
 ## Problem Statement
 

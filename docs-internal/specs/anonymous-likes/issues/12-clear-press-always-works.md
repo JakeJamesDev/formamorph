@@ -1,6 +1,6 @@
 # 12: A clear press always works
 
-Status: ready-for-human
+Status: done
 Base: 1745a81f
 Blocked by: 01, 03
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

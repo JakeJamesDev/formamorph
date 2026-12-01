@@ -1,6 +1,6 @@
 # 07: Claim on sign-in
 
-Status: ready-for-human
+Status: done
 Status note: Built as `737ae3fd`, review findings folded in as `c8cb7295` (a separate commit, because another session committed in between). Four gates green on the second commit: typecheck 0 errors, lint 0 errors, 11 980 tests pass in 105 s, build succeeds.
 Base: abba05eb
 Blocked by: 03, 06

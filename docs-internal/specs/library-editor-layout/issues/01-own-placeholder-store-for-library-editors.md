@@ -1,6 +1,6 @@
 # 01: Own Placeholder Store for Library Editors
 
-Status: ready-for-human
+Status: done
 Status note: Built in "Give Library Editors Their Own Placeholder Store". The `inWorld` prop is removed: the modal store has no world lists, so the scoped section cannot bind there. The other GameData reads inside the modals belong to ticket 07.
 Base: c53f7b6c
 Blocked by: None (can start immediately)

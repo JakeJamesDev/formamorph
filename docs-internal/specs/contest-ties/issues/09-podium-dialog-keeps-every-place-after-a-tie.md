@@ -1,6 +1,6 @@
 # 09: Podium Dialog Keeps Every Place After a Tie
 
-Status: ready-for-human
+Status: done
 Status note: the live 1, 1, 2 E2E run is open; the local server had no running contest, so both contest tests skipped (24 s)
 Base: 000ba0ef
 Blocked by: 04, 05, 06

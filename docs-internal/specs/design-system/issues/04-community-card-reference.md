@@ -1,6 +1,6 @@
 # 04: Add the Community Card Reference
 
-Status: ready-for-human
+Status: done
 Blocked by: 02 — Build the Settings Reference Showcase
 Recommended model: GPT-5.6 Terra (`gpt-5.6-terra`)
 Reasoning effort: high

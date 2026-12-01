@@ -1,6 +1,6 @@
 # 01: Code Runs Every Turn
 
-Status: ready-for-human
+Status: done
 Status note: Done in 9e43ab6c. All eight acceptance criteria met. The schedule lives in GameViewer, which has no unit-test harness, so the e2e spec is the only guard; the two new cases there are mutation-proven.
 Base: 300d3575
 Blocked by: None (can start immediately)

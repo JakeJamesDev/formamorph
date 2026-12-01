@@ -1,6 +1,6 @@
 # 03: Opening Narration
 
-Status: ready-for-human
+Status: done
 Status note: built in de8d7591, 1711b391 and the review fold; one acceptance line is met by a browser spec, see Comments
 Base: 452ac588
 Blocked by: 02

@@ -1,6 +1,6 @@
 # 01: Pick counts: shape, migration, and max
 
-Status: ready-for-human
+Status: done
 Base: 15d2b102
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

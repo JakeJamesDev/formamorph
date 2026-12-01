@@ -1,6 +1,6 @@
 # 05: Open the same creation in the browser game
 
-Status: ready-for-human
+Status: done
 Blocked by: 02 — Share and open individual creations
 
 Parent: [Website community spec](../spec.md)

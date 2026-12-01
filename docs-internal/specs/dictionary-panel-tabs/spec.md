@@ -1,7 +1,8 @@
 # Dictionary Panel Tabs
 
-Status: ready-for-agent
-Status note: No prototype round. The Panel Tab Strip is an approved pattern and the split was agreed from the grounding. Fifth and last list panel to take the strip. Unlike the earlier four, the split is by cadence rather than height, and the panel has a second host in the library's dictionary editor.
+Status: done
+Status note: 2026-12-01, tickets 01–01, last change 1e1d318f7. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
+Earlier note: No prototype round. The Panel Tab Strip is an approved pattern and the split was agreed from the grounding. Fifth and last list panel to take the strip. Unlike the earlier four, the split is by cadence rather than height, and the panel has a second host in the library's dictionary editor.
 
 ## Problem Statement
 

@@ -1,6 +1,6 @@
 # 04: Choice Rows
 
-Status: ready-for-human
+Status: done
 Base: 3ee13555
 Blocked by: 02
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

@@ -1,6 +1,6 @@
 # 06: Owned traits in the editor
 
-Status: ready-for-human
+Status: done
 Status note: built in 58160dc6 and ef96d217; notes for later tickets under Comments.
 Base: 8c74e005
 Blocked by: 02 — Requires field in the editor

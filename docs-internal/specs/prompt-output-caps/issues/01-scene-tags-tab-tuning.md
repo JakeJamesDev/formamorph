@@ -1,6 +1,6 @@
 # 01: Scene Tags Tab Tunes Its Own Prompt
 
-Status: ready-for-human
+Status: done
 Base: 7dbf23ca
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

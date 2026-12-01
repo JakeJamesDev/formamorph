@@ -1,6 +1,6 @@
 # 03: Player-Action Menu on the Action Line
 
-Status: ready-for-human
+Status: done
 Base: 3ee13555
 Blocked by: 02
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

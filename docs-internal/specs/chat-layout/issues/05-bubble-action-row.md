@@ -1,6 +1,6 @@
 # 05: Bubble Action Row and Rewind to Here
 
-Status: ready-for-human
+Status: done
 Base: 6f7bd1ec
 Blocked by: 02
 Recommended model: Claude Opus 5 (`claude-opus-5`)

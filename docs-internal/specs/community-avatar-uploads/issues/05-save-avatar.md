@@ -1,6 +1,6 @@
 # 05: Save an Avatar to the Model Library
 
-Status: ready-for-human
+Status: done
 Base: 4d04e0a5
 Blocked by: 04
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

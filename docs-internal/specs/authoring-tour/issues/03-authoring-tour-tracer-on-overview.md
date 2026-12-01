@@ -1,6 +1,6 @@
 # 03: Authoring Tour Tracer on Overview
 
-Status: ready-for-human
+Status: done
 Base: 7b6207bd
 Blocked by: 01
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

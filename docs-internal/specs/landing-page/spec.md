@@ -1,6 +1,7 @@
 # Spec: The formamorph.ai site — landing page first
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–07, last change a2c7f4ffd. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 
 ## Problem Statement
 

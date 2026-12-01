@@ -1,6 +1,6 @@
 # 03 — First deploy smoke run
 
-Status: ready-for-human
+Status: done
 Blocked by: 01, 02
 Spec: ../spec.md
 

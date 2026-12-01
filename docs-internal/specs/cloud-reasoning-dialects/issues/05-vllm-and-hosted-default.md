@@ -1,6 +1,6 @@
 # 05: vLLM And The Hosted Default
 
-Status: ready-for-human
+Status: done
 Status note: Built and committed. Four gates green. Reviewed on both axes; findings folded in, two rejected with evidence (see Comments).
 Base: c4901429
 Blocked by: 01

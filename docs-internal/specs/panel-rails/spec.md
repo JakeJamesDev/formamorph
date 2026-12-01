@@ -1,6 +1,7 @@
 # Panel Rails
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–04, last change 402c3e702. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 Spec session: panel-rails — spec
 
 ## Problem Statement

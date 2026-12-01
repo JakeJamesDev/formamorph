@@ -1,6 +1,6 @@
 # 03: Carry Acceptance Through Sign-In
 
-Status: ready-for-human
+Status: done
 Blocked by: 02
 Parent: [Account-Synced Content Warning Acceptance](../spec.md)
 

@@ -1,6 +1,6 @@
 # 07: Podium Edit Refuses to Drop a Deleted Listing
 
-Status: ready-for-human
+Status: done
 Status note: Built in the FormamorphServer repo, commit `bb3b8e4` (unpushed). All 1,670 server tests pass, 66 s wall time. The server repo has no lint or typecheck gate; its test suite is the gate. No changelog entry: the client's Podium dialog already refuses this re-save, so no player or staff surface changes. Not deployed. One call the ticket left open: the guard runs before `readPodium`, not only before the replace, so a malformed body against such a podium now reads 409 rather than 400. The podium's own state refuses, the way an unannounced contest already does. Say so if you want the body judged first.
 Base: 000ba0ef
 Blocked by: 02

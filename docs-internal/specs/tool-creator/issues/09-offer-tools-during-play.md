@@ -1,6 +1,6 @@
 # 09: Offer Tools During Play
 
-Status: ready-for-human
+Status: done
 Status note: built in 6e0d959e plus review follow-up; a router move restarts the turn snapshot; the drainer path and the router restart have no end-to-end test
 Base: 1794c589
 Blocked by: 03 — Give the Code Editor a Surface and JSON Highlighting; 06 — Run the Tool Loop in the Request Layer; 08 — Edit and Try a Tool

@@ -1,6 +1,6 @@
 # 03: Typing Writes Through to the Placeholder
 
-Status: ready-for-human
+Status: done
 Base: 5c4c62bf
 Blocked by: 02
 Recommended model: Claude Opus 5 (`claude-opus-5`)

@@ -1,6 +1,6 @@
 # 02: Paste and Drop Images
 
-Status: ready-for-human
+Status: done
 Base: 69487fd3
 Blocked by: 01
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)

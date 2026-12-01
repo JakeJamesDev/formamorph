@@ -1,6 +1,6 @@
 # 09: Library Persona Placeholders
 
-Status: ready-for-human
+Status: done
 Base: 7313b8b4
 Blocked by: 04
 Recommended model: Claude Opus 5 (`claude-opus-5`)

@@ -1,6 +1,6 @@
 # 04: Always On traits
 
-Status: ready-for-human
+Status: done
 Base: ec0a3fe9
 Blocked by: 01
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

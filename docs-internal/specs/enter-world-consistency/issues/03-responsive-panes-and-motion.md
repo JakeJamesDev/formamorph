@@ -1,6 +1,6 @@
 # 03: Add Responsive Panes and Reliable Navigation Motion
 
-Status: ready-for-human
+Status: done
 Blocked by: 02
 Recommended model: GPT-6 Astra (`gpt-6-astra`)
 Reasoning effort: high

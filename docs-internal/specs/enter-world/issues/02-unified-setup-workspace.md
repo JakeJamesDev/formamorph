@@ -1,6 +1,6 @@
 # 02: Replace sequential setup with the unified workspace
 
-Status: ready-for-human
+Status: done
 Blocked by: 01
 Recommended model: GPT-5.6 Sol (`gpt-5.6-sol`)
 Reasoning effort: high

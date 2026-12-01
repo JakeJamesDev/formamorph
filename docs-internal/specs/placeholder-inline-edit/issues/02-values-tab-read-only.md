@@ -1,6 +1,6 @@
 # 02: Values Tab With Read-Only Open Values
 
-Status: ready-for-human
+Status: done
 Base: 1660dfe3
 Blocked by: 01
 Recommended model: Claude Opus 5 (`claude-opus-5`)

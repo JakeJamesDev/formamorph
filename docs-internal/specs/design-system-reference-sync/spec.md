@@ -1,6 +1,7 @@
 # Design System Reference Sync
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–07, last change fc042ba6f. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 Spec session: design-system-reference-sync — spec
 
 ## Problem Statement

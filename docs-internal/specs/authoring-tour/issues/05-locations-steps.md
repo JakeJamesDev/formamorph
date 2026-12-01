@@ -1,6 +1,6 @@
 # 05: Locations Steps
 
-Status: ready-for-human
+Status: done
 Status note: Built in 1d32c839 and the review follow-up. The one-way Connection ruling (2026-09-23) is built by ticket 15: In Play shows the location the Connection leaves from.
 Base: e56bc579
 Blocked by: 04

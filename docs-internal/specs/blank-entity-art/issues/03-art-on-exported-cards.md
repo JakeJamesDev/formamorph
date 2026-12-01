@@ -1,6 +1,6 @@
 # 03: Morph Art on Exported Character Cards
 
-Status: ready-for-human
+Status: done
 Status note: The id seed also falls back to the library item's id, so a world copy of a library entity gets the same art as the library tile. Awaiting a ruling on that.
 Base: 22781db0
 Blocked by: 01

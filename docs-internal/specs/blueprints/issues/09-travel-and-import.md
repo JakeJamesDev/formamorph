@@ -1,6 +1,6 @@
 # 09: Travel and import
 
-Status: ready-for-human
+Status: done
 Base: bdc06209
 Blocked by: 03 — Link overrides in the editor; 05 — Automatic copies and rewrites; 06 — Pins by blueprint
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

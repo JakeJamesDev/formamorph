@@ -1,6 +1,6 @@
 # 02: Render Player Surfaces From Props
 
-Status: ready-for-human
+Status: done
 Base: f3a536d3
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

@@ -1,6 +1,6 @@
 # 03: Show Publish Size In The World Doctor
 
-Status: ready-for-human
+Status: done
 Status note: Red band verified by unit tests and computed token colors only; a live 90 MB world crashed the preview pane.
 Base: bfc64827
 Blocked by: 02 - Refuse An Over-Limit Publish Before Upload

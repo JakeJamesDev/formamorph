@@ -1,6 +1,6 @@
 # 05: Header Motion And Carried Face
 
-Status: ready-for-human
+Status: done
 Base: 4aea4283
 Blocked by: 04
 Recommended model: Claude Opus 5 (`claude-opus-5`)

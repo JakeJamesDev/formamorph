@@ -1,6 +1,6 @@
 # 02: Mail Log And Event Webhook
 
-Status: ready-for-human
+Status: done
 Base: a8e7d04
 Blocked by: 01
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

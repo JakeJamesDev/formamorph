@@ -1,6 +1,6 @@
 # 07 — Hardware back button
 
-Status: ready-for-human
+Status: done
 Type: task
 Blocked by: 04
 Spec: ../spec.md (Implementation Decisions › The back button)

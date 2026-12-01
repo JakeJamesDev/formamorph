@@ -1,6 +1,6 @@
 # 02: Live adapter in the game view
 
-Status: ready-for-human
+Status: done
 Base: 62982835
 Blocked by: 01 — Chip Values module with the authored adapter
 Recommended model: Claude Fable 5.1 (`claude-fable-5-1`)

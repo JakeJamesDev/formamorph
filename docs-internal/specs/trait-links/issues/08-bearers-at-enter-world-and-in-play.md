@@ -1,6 +1,6 @@
 # 08: Bearers at enter-world and in play
 
-Status: ready-for-human
+Status: done
 Base: d5787517
 Blocked by: 05 — Gates per bearer; 06 — Pins per bearer; 07 — Persona-only entities
 Recommended model: Claude Fable 5.1 (`claude-fable-5-1`)

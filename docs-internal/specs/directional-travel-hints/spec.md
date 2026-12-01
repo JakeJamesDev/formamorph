@@ -1,6 +1,7 @@
 # Directional Travel Hints
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–03, last change 2b3dc2bed. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 Spec session: directional-travel-hints — spec
 
 ## Problem Statement

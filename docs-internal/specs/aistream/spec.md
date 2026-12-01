@@ -1,7 +1,8 @@
 # Spec: AI Stream extraction
 
-Status: ready-for-human
-Status note: all four issues built and their boxes ticked; 03/04 are done, 01/02 sit at ready-for-human awaiting review.
+Status: done
+Status note: 2026-12-01, tickets 01–04, last change 06ebfa942. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
+Earlier note: all four issues built and their boxes ticked; 03/04 are done, 01/02 sit at ready-for-human awaiting review.
 
 ## Problem Statement
 

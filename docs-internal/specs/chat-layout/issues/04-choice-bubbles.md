@@ -1,6 +1,6 @@
 # 04: Choices as Player Bubbles
 
-Status: ready-for-human
+Status: done
 Base: 6f7bd1ec
 Blocked by: 01
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

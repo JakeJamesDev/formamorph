@@ -1,6 +1,6 @@
 # 02: Paths In The Placeholders Map
 
-Status: ready-for-human
+Status: done
 Status note: Implemented in "Reach A Placeholder By Its Path In Stat Code". Four gates green; review fixes folded into that commit.
 Base: 9f53696b
 Blocked by: 01

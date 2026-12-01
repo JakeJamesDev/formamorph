@@ -1,6 +1,7 @@
 # Anonymous Likes
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–14, last change fd4425dbe. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 Spec session: Anonymous Likes
 
 A person who is not signed in can like a listing, and a downloaded world asks for a like once during play. Designed in a grilling session on 2026-09-20, then checked against the client and the server code the same day. The work spans both repos; the server part lands first.

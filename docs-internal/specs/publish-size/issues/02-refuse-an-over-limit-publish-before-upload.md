@@ -1,6 +1,6 @@
 # 02: Refuse An Over-Limit Publish Before Upload
 
-Status: ready-for-human
+Status: done
 Status note: New module `src/lib/publishLimits.ts` exports `PUBLISH_LIMITS`, `measurePublishBytes`, `publishSizeBand`, `formatPublishBytes`, `publishLimitRefusal`. The guard sits at the top of `WorldStorageService.publishItem`, ahead of the auth check, so it refuses before authenticating too.
 Base: bfc64827
 Blocked by: None (can start immediately)

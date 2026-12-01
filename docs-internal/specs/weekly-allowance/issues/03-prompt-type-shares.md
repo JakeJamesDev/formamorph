@@ -1,6 +1,6 @@
 # 03: Prompt Type on Usage Rows and Shares in the Hosted State
 
-Status: ready-for-human
+Status: done
 Base: d401b0f
 Blocked by: 01
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)

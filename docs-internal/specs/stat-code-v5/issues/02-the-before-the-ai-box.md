@@ -1,6 +1,6 @@
 # 02: The Before the AI Box
 
-Status: ready-for-human
+Status: done
 Base: 910d25eb
 Blocked by: 01
 Recommended model: Claude Opus 5 (`claude-opus-5`)

@@ -1,6 +1,6 @@
 # 07: Test Bench Rules Read The Map Form
 
-Status: ready-for-human
+Status: done
 Base: 7959d7a1
 Blocked by: 01
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

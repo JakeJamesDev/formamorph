@@ -1,6 +1,6 @@
 # 04: Both Boxes In Checks, Bench, And Rename
 
-Status: ready-for-human
+Status: done
 Base: b0167802
 Blocked by: 03
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

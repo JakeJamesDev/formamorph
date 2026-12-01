@@ -1,8 +1,9 @@
 # Avatar Thumbnail Source and Details Panel — Spec
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–02, last change 3eb325547. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
+Earlier note: (2026-09-29) Grilled and confirmed, Q1–Q15. Ticketed: 01 thumbnail source, 02 details panel layout.
 Spec session: avatar-thumbnail-and-details — spec
-Status note: (2026-09-29) Grilled and confirmed, Q1–Q15. Ticketed: 01 thumbnail source, 02 details panel layout.
 
 ## Problem Statement
 

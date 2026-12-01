@@ -1,6 +1,6 @@
 # 08: Server Accepts Places With No Gaps
 
-Status: ready-for-human
+Status: done
 Status note: built in FormamorphServer commit d0df7ce (server base 5efeb05); unpushed
 Base: 000ba0ef
 Blocked by: 01

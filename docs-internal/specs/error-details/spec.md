@@ -1,7 +1,8 @@
 # Spec: Error Details on Every Error Toast
 
-Status: ready-for-agent
-Status note: Ten tickets in issues/; 01 gates the rest, 06 follows 05. Ticket 10 covers the four sites the first sweeps missed. The pattern shipped for the ComfyUI rejection in commit f796062b; this spec extends it to every error toast.
+Status: done
+Status note: 2026-12-01, tickets 01–10, last change 8adf3bb85. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
+Earlier note: Ten tickets in issues/; 01 gates the rest, 06 follows 05. Ticket 10 covers the four sites the first sweeps missed. The pattern shipped for the ComfyUI rejection in commit f796062b; this spec extends it to every error toast.
 Spec session: error-details — spec
 
 ## Problem Statement

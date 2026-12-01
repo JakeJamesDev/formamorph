@@ -1,6 +1,6 @@
 # 01: Details field, headline and diagnostics in every error toast
 
-Status: ready-for-human
+Status: done
 Base: c8a7f81d
 Blocked by: None (can start immediately)
 Recommended model: Claude Fable 5.1 (`claude-fable-5-1`)

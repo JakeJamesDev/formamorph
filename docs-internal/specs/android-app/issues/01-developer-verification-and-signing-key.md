@@ -1,6 +1,6 @@
 # 01 — Developer verification and the signing key
 
-Status: ready-for-human
+Status: done
 Type: task
 Spec: ../spec.md (Ordering constraint; Implementation Decisions › Build and release; Further Notes)
 

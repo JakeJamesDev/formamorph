@@ -1,6 +1,6 @@
 # 01: Overview Voice Pass
 
-Status: ready-for-human
+Status: done
 Base: f201524b
 Status note: Hints sit above their controls, per the field-help order in docs/Design-System.md — the ticket's "Hint under the field" meant off the placeholder text, not below the control. Two calls need your eye: the custom avatar upload is now Advanced only, and the shared sound widget shows a blank filename row because the world stores no name.
 Blocked by: None (can start immediately)

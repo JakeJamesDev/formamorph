@@ -1,7 +1,8 @@
 # Placeholder Values Tab — Spec
 
-Status: ready-for-agent
-Status note: written from the prototype on branch `prototype/placeholder-inline-edit` (files beside this spec); the prototype settled the mechanism and the interaction rules
+Status: done
+Status note: 2026-12-01, tickets 01–08, last change b1693364e. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
+Earlier note: written from the prototype on branch `prototype/placeholder-inline-edit` (files beside this spec); the prototype settled the mechanism and the interaction rules
 
 A third tab on every placeholder-capable prose field: **Edit | Values | Preview**. On the Values tab every
 chip expands in place into its drawn value. A header above each value names the placeholder, shows which

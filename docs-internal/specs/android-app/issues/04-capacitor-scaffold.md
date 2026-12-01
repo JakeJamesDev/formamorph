@@ -1,6 +1,6 @@
 # 04 — Capacitor scaffold
 
-Status: ready-for-human
+Status: done
 Status note: Scaffold, icons, splash, manifest, build class and scripts are done and the four gates are green. Three items are the maintainer's: the cleartext bound below, installing Android Studio, and the first run on a real phone.
 Type: task
 Spec: ../spec.md (Implementation Decisions › The Android App)

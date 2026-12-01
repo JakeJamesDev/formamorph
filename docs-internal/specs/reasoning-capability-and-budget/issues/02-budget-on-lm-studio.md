@@ -1,6 +1,6 @@
 # 02: Reasoning Budget Reaches LM Studio
 
-Status: ready-for-human
+Status: done
 Base: 64da340d
 Blocked by: 01
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

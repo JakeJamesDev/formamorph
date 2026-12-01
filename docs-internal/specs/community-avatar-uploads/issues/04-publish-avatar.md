@@ -1,6 +1,6 @@
 # 04: Publish an Avatar from the Model Library
 
-Status: ready-for-human
+Status: done
 Base: fc4c1d75
 Blocked by: 01, 02, 03
 Recommended model: Claude Opus 5 (`claude-opus-5`)

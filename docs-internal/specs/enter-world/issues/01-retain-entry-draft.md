@@ -1,6 +1,6 @@
 # 01: Retain one draft across Enter World
 
-Status: ready-for-human
+Status: done
 Blocked by: None (can start immediately)
 Recommended model: GPT-6 Astra (`gpt-6-astra`)
 Reasoning effort: high

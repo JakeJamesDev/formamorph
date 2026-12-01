@@ -1,6 +1,6 @@
 # 04: Drop cut thoughts
 
-Status: ready-for-human
+Status: done
 Base: 3eeb07ff
 Blocked by: 02
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

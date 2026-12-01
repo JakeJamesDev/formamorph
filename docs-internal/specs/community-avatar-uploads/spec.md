@@ -1,6 +1,7 @@
 # Spec: Community Avatar Uploads
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–05, last change 05c361589. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 
 Publish VRM Avatars to Community Creations as a fourth listing kind, gated on the file's own embedded license, and rework the browser's section switcher to hold five sections. Spans both repos: the Formamorph client and FormamorphServer.
 

@@ -1,6 +1,6 @@
 # 04: Podium Dialog Builds a Tie
 
-Status: ready-for-human
+Status: done
 Status note: Built in commits `1f071735` and `43d8154c` (unpushed). Ranking lives in `src/lib/podiumRanking.ts`. Two intent calls came from the spec session: a click joins tied when its own place would be past 3rd (so a click can never be refused and the podium has no size limit), and the preview writes the server's broadcast ordinals. All four gates green; 11,865 tests pass in 104.8 s. Not deployed — a live save still needs ticket 01 on the server.
 Base: d1785716
 Blocked by: None (can start immediately)

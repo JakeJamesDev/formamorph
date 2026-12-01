@@ -1,6 +1,6 @@
 # 03: Host List Editor parts in the World Editor
 
-Status: ready-for-human
+Status: done
 Base: 3b03ae6e
 Blocked by: 01
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

@@ -1,7 +1,8 @@
 # Trait Panel Tabs
 
-Status: ready-for-agent
-Status note: No prototype round. The Panel Tab Strip is an approved pattern, the grouping had no real alternative, and the three earlier panels settled every shared mechanism this one needs. Fourth panel to take the strip after entities, locations, and stats.
+Status: done
+Status note: 2026-12-01, tickets 01–01, last change 87cc89022. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
+Earlier note: No prototype round. The Panel Tab Strip is an approved pattern, the grouping had no real alternative, and the three earlier panels settled every shared mechanism this one needs. Fourth panel to take the strip after entities, locations, and stats.
 
 ## Problem Statement
 

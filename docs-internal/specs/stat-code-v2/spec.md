@@ -1,7 +1,8 @@
 # Stat Code v2
 
-Status: ready-for-agent
-Status note: Tickets 01–07 cut 2026-09-10 under `issues/`. Trait reads and switches folded in; further additions go to the spec first, then to a new ticket.
+Status: done
+Status note: 2026-12-01, tickets 01–07, last change d53ca309f. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
+Earlier note: Tickets 01–07 cut 2026-09-10 under `issues/`. Trait reads and switches folded in; further additions go to the spec first, then to a new ticket.
 
 ## Problem Statement
 

@@ -1,6 +1,6 @@
 # 05: Deliver the accepted phone portrait navigation
 
-Status: ready-for-human
+Status: done
 Blocked by: 02
 Recommended model: GPT-5.6 Sol (`gpt-5.6-sol`)
 Reasoning effort: high

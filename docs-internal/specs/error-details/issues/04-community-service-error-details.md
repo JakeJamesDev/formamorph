@@ -1,6 +1,6 @@
 # 04: Community service errors carry route, status and body
 
-Status: ready-for-human
+Status: done
 Base: b624cf0b
 Blocked by: 01 — Details field and headline
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

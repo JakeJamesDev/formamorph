@@ -1,6 +1,6 @@
 # 05 — Android update plugin and the Update Bridge accessor
 
-Status: ready-for-human
+Status: done
 Status note: Renderer half is done and unit-tested; the Kotlin plugin and its Gradle changes have never been compiled, because this machine has no Android SDK. Acceptance bullet 2 is the maintainer's.
 Type: task
 Blocked by: 04

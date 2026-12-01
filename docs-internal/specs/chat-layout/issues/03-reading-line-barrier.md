@@ -1,6 +1,6 @@
 # 03: Reading-Line Barrier Drives the Panels
 
-Status: ready-for-human
+Status: done
 Base: 6f7bd1ec
 Blocked by: 01
 Recommended model: Claude Opus 5 (`claude-opus-5`)

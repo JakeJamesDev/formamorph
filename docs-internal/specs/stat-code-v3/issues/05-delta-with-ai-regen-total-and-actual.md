@@ -1,6 +1,6 @@
 # 05: Delta With Ai, Regen, Total, And Actual
 
-Status: ready-for-human
+Status: done
 Base: f8b199db
 Blocked by: 04
 Recommended model: Claude Opus 5 (`claude-opus-5`)

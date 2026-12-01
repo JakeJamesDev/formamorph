@@ -1,6 +1,6 @@
 # 01: Attach Images to Narration
 
-Status: ready-for-human
+Status: done
 Base: 622b9d4e
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

@@ -1,6 +1,6 @@
 # 02: Separate Image Tags From The Gallery Widget
 
-Status: ready-for-human
+Status: done
 Status note: Commits 013beaaa + 8eb5ad98. Prefactor only, no host renders the pieces apart yet; ticket 03 is what makes it visible.
 Base: e16d4a91
 Blocked by: None (can start immediately)

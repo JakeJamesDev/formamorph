@@ -1,7 +1,8 @@
 # Formamorph Design Standards Additions
 
-Status: ready-for-agent
-Status note: The user approved the revised tile menu and group picker and requested this specification. Implementation is a follow-up.
+Status: done
+Status note: 2026-12-01, tickets 01–03, last change a6b255184. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
+Earlier note: The user approved the revised tile menu and group picker and requested this specification. Implementation is a follow-up.
 
 ## Problem Statement
 

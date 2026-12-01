@@ -1,6 +1,6 @@
 # 10 — Device checklist before the first public APK
 
-Status: ready-for-human
+Status: done
 Status note: GitHub signing, an ADB update, and phone import passed September 7. The tested APK opens a share sheet with no save-to-storage action on the Pixel. The Save As replacement needs a new signed build and phone verification before release. Gameplay and published update checks remain pending.
 Type: task
 Blocked by: 01, 02, 03, 05, 06, 07, 08, 09

@@ -1,6 +1,7 @@
 # Spec: Cloudflare web hosting at formamorph.ai/play
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–03, last change 06ebfa942. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 
 ## Problem Statement
 

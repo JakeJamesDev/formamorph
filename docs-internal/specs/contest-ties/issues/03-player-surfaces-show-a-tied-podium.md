@@ -1,6 +1,6 @@
 # 03: Player Surfaces Show a Tied Podium
 
-Status: ready-for-human
+Status: done
 Base: d1785716
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

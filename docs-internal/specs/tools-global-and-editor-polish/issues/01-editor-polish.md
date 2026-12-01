@@ -1,6 +1,6 @@
 # 01: Editor Polish: Offered To Multi-Select, Drop Enabled, Full-Screen Try It
 
-Status: ready-for-human
+Status: done
 Base: 081778f5
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

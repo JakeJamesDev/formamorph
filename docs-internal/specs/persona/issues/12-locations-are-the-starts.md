@@ -1,6 +1,6 @@
 # 12: Locations Are the Starts
 
-Status: ready-for-human
+Status: done
 Base: 1b757d529
 Blocked by: 06
 Recommended model: Claude Opus 5 (`claude-opus-5`)

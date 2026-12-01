@@ -1,6 +1,6 @@
 # 04: Library Avatars Detailed View
 
-Status: ready-for-human
+Status: done
 Base: be9bbf3d
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

@@ -1,6 +1,6 @@
 # 04: Staff audit and removal for Anonymous Likes
 
-Status: ready-for-human
+Status: done
 Base: 43b0faaf
 Blocked by: 02, 03
 Recommended model: Claude Opus 5 (`claude-opus-5`)

@@ -1,6 +1,6 @@
 # 01: Link data and bearer resolution
 
-Status: ready-for-human
+Status: done
 Base: 42a74462
 Blocked by: None (can start immediately)
 Recommended model: Claude Fable 5.1 (`claude-fable-5-1`)

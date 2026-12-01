@@ -1,6 +1,7 @@
 # Action Image Attachments
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–06, last change ba0bff11b. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 Spec session: action-image-attachments — spec
 
 The player can attach up to four images to a player action. The images go to the AI as image content parts, together with the action text. The prompts do not change. The player decides what to tell the AI about the images. Designed in a grilling session on 2026-09-30 (rulings Q1–Q19).

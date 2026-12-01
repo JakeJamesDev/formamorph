@@ -1,6 +1,6 @@
 # 10: Owned traits in AI context
 
-Status: ready-for-human
+Status: done
 Base: d18020f0
 Blocked by: 08 — Enter-world cast pages
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

@@ -1,6 +1,6 @@
 # 01: Split The Entity Field Body Into Named Groups
 
-Status: ready-for-human
+Status: done
 Status note: Done in `2a503266` and `7e949ece`. The acceptance criterion "same labels in the same order" was relaxed for one field: the Type field moves from below the descriptions to the end of the identity group, in both hosts. The user approved the move on 2026-09-09; it is where the spec's Profile tab puts it anyway. Groups exported: `EntityIdentityFields`, `EntityDescriptionFields`, `EntityLocationsField`, `EntityGalleryField`, `EntityModelField`, all taking `EntityFieldGroupProps`. The default `EntityFields` export is now the library modal's stacked composition of those groups.
 Base: e16d4a91
 Blocked by: None (can start immediately)

@@ -1,6 +1,7 @@
 # Android App: Sideloaded APK With In-App Updates
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–10, last change 737c91a12. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 
 Formamorph ships on Android as a sideloaded APK that updates itself from GitHub Releases with the same footer flow desktop uses, and every platform gains a per-request version gate so a stale client learns which feature needs an update instead of failing silently. Designed in a grilling session on 2026-09-04.
 

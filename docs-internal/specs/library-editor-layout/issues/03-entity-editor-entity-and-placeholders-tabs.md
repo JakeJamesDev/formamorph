@@ -1,6 +1,6 @@
 # 03: Entity Editor: Entity and Placeholders Tabs
 
-Status: ready-for-human
+Status: done
 Status note: Built in "Give The Library Entity Editor Entity And Placeholders Tabs". Focus is a `focusField` prop plus `entityEditorTabForField`; no caller sends one yet, because the library modal has no find. Sub-tab labels show from `lg`, through a new `labelClassName` on `PanelTabsList`.
 Base: 6d200263
 Blocked by: 02

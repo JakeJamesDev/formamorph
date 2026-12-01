@@ -1,6 +1,6 @@
 # 02: Stat Code Reads The Turn And Writes Its Value
 
-Status: ready-for-human
+Status: done
 Base: 06c3a0f4
 Blocked by: 01
 Recommended model: Claude Opus 5 (`claude-opus-5`)

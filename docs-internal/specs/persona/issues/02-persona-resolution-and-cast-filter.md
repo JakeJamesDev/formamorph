@@ -1,6 +1,6 @@
 # 02: Persona Resolution and Cast Filter
 
-Status: ready-for-human
+Status: done
 Status note: The reader guard is a source scan, because the game view is too large to mount. The opening pool already reads the cast, so ticket 06 only needs its guard test.
 Base: fe233128
 Blocked by: 01

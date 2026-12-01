@@ -1,6 +1,6 @@
 # 05: Persona in the Side Panel
 
-Status: ready-for-human
+Status: done
 Base: 759e80df
 Blocked by: 04
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

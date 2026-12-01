@@ -1,6 +1,6 @@
 # 03: Give the Code Editor a Surface and JSON Highlighting
 
-Status: ready-for-human
+Status: done
 Base: 5f80e245
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

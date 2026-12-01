@@ -1,6 +1,6 @@
 # 01: Match The Library Entity Editor To The World Editor Tabs
 
-Status: ready-for-human
+Status: done
 Base: 9740ab36
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

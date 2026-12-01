@@ -1,6 +1,6 @@
 # 08: Settle on save load
 
-Status: ready-for-human
+Status: done
 Base: 514bf3a6
 Blocked by: 04
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

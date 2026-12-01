@@ -1,6 +1,7 @@
 # Spec: Character Pins Reach All Text
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–01, last change cd8398a03. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 
 Grill: 2026-11-07, Q6–Q21 (rulings below). The first user is the Centaur Breeder world's dynamic text (its fourth-pass ticket 12), which waits on this.
 

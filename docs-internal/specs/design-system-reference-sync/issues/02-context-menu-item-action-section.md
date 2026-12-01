@@ -1,6 +1,6 @@
 # 02: Grouped Context Actions gets an item-action section and a shared persona item
 
-Status: ready-for-human
+Status: done
 Base: c8a7f81d
 Blocked by: None (can start immediately)
 Recommended model: Claude Fable 5.1 (`claude-fable-5-1`)

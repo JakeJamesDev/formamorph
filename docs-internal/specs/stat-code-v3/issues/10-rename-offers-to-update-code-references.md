@@ -1,6 +1,6 @@
 # 10: Rename Offers To Update Code References
 
-Status: ready-for-human
+Status: done
 Base: 03c57013
 Blocked by: 09
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

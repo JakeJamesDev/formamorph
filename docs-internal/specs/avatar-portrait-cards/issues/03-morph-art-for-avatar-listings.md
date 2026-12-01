@@ -1,6 +1,6 @@
 # 03: Morph Art for Avatar Listings
 
-Status: ready-for-human
+Status: done
 Base: dd79eff8
 Blocked by: 02
 Also blocked by: FormamorphServer 01 (Flag Avatar Stand-Ins)

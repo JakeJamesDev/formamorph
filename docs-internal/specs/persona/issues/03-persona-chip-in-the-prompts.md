@@ -1,6 +1,6 @@
 # 03: Persona Chip in the Prompts
 
-Status: ready-for-human
+Status: done
 Base: f43219d7
 Blocked by: 02
 Recommended model: Claude Opus 5 (`claude-opus-5`)

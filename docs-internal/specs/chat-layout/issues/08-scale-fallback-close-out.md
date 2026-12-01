@@ -1,6 +1,6 @@
 # 08: Long Saves, Anchoring Fallback, Mobile, and Close-Out
 
-Status: ready-for-human
+Status: done
 Base: c74ac97f
 Blocked by: 02, 03
 Recommended model: Claude Opus 5 (`claude-opus-5`)

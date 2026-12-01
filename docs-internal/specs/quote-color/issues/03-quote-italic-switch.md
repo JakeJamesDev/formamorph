@@ -1,6 +1,6 @@
 # 03: Quote Italic Switch
 
-Status: ready-for-human
+Status: done
 Base: 7e2c092e
 Blocked by: 01
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

@@ -1,6 +1,6 @@
 # 02: Offer Headers on Every Prompt Chip
 
-Status: ready-for-human
+Status: done
 Status note: Implemented and verified; closing review corrected Subject request rendering and found no remaining issues.
 Base: 9dc76c89
 Blocked by: 01 — Author Headers on Format-Capable Chips

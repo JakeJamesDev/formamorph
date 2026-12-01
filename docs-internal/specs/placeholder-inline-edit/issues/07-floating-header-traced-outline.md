@@ -1,6 +1,6 @@
 # 07: Floating Header and Traced Outline
 
-Status: ready-for-human
+Status: done
 Base: 2530b8df
 Blocked by: 02
 Recommended model: Claude Opus 5 (`claude-opus-5`)

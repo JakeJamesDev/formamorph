@@ -1,6 +1,6 @@
 # 03: Extract the Settings Display and Output sections into production components
 
-Status: ready-for-human
+Status: done
 Status note: built; the browser check at desktop and 375px is still open
 Base: ca83824a
 Blocked by: None (can start immediately)

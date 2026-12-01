@@ -1,6 +1,6 @@
 # 11: Tour Ending
 
-Status: ready-for-human
+Status: done
 Base: 81739da8
 Blocked by: 03
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

@@ -1,6 +1,7 @@
 # Account-Synced Content Warning Acceptance
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–03, last change 67439f04f. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 
 ## Problem Statement
 

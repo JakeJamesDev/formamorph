@@ -1,6 +1,7 @@
 # Library Editor Layout
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–07, last change bcf04b7d1. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 Spec session: Persona
 
 ## Problem Statement

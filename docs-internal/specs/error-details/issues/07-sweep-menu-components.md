@@ -1,6 +1,6 @@
 # 07: Sweep: menu components
 
-Status: ready-for-human
+Status: done
 Base: 56d36f41
 Blocked by: 01 — Details field and headline
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

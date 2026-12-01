@@ -1,6 +1,7 @@
 # Contest Hidden Likes
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–05, last change ff8faf41d. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 Spec session: contest-hidden-likes — spec
 
 While a contest runs, only staff see every entry's like count, and each author sees their own. Everyone sees the counts once the winners are announced. Designed in a grilling session on 2026-09-30 against the client and the server code. The work spans both repos, and the server part lands first.

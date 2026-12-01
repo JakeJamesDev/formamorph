@@ -1,7 +1,8 @@
 # Stat Code v5: Every Turn, Before And After the AI
 
-Status: ready-for-agent
-Status note: Tickets 01–04 cut 2026-09-12 under `issues/`. Frontier at start: 01.
+Status: done
+Status note: 2026-12-01, tickets 01–04, last change 1b0d50520. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
+Earlier note: Tickets 01–04 cut 2026-09-12 under `issues/`. Frontier at start: 01.
 
 ## Problem Statement
 

@@ -1,6 +1,6 @@
 # 04: Remember library defaults per world
 
-Status: ready-for-human
+Status: done
 Blocked by: 03
 Recommended model: GPT-6 Astra (`gpt-6-astra`)
 Reasoning effort: high

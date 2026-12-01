@@ -1,6 +1,6 @@
 # 06: Run the Tool Loop in the Request Layer
 
-Status: ready-for-human
+Status: done
 Status note: built in 0e87bb79 with the closing review folded in; game-view wiring and its tests are 09's
 Base: d22793e4
 Blocked by: 01 — Store Tools in Presets and the Catalog; 02 — Run a Tool Call in the Tool Runner; 04 — Detect Tool Support per Endpoint and Model; 05 — Probe Reasoning Kept Between Tool Rounds

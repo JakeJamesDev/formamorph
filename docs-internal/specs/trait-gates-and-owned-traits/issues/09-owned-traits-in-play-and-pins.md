@@ -1,6 +1,6 @@
 # 09: Owned traits in play and pins
 
-Status: ready-for-human
+Status: done
 Status note: built in 824ea58c and its review follow-up; notes for later tickets under Comments.
 Base: d18020f0
 Blocked by: 08 — Enter-world cast pages

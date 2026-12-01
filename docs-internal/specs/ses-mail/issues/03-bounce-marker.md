@@ -1,6 +1,6 @@
 # 03: Bounce Marker
 
-Status: ready-for-human
+Status: done
 Base: b17f9ea
 Blocked by: 02
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

@@ -1,6 +1,6 @@
 # 08: Enter-world cast pages
 
-Status: ready-for-human
+Status: done
 Status note: built in 34d012cf and its review follow-up; notes for later tickets under Comments.
 Base: d740336b
 Blocked by: 03 — Gates in play, 07 — Entity nodes in the tree: placement and drags

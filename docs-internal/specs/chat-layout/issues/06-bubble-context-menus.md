@@ -1,6 +1,6 @@
 # 06: Bubble Context Menus
 
-Status: ready-for-human
+Status: done
 Base: aa03a3ef
 Blocked by: 04, 05
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

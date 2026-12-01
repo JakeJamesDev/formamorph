@@ -1,6 +1,6 @@
 # 04: Cropped Face And Staged Reveal
 
-Status: ready-for-human
+Status: done
 Status note: built. The two paused-frame criteria stay open for ticket 05: jsdom has no layout engine, so the tests here pin the keyframes the hook asks for rather than what a frame shows. As a check, the frames were sampled by hand in the live app, driving the animations' own clock because the preview pane holds `document.hidden` true and freezes every animation at time 0. Over 28 frames the folder tile's rectangle in the outer layer matched the region's rectangle in the inner layer exactly, and no frame showed the clip open or a left-out member while the library board had opacity. That is evidence, not the test the criteria ask for.
 Base: ad22ccee
 Blocked by: 03

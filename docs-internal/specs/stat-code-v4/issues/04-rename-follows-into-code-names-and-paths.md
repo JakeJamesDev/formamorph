@@ -1,6 +1,6 @@
 # 04: Rename Follows Into Code Names And Paths
 
-Status: ready-for-human
+Status: done
 Base: 1f77951e
 Blocked by: 02, 03
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

@@ -1,8 +1,9 @@
 # Spec: Authoring Tour
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–17, last change 563098b1d. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
+Earlier note: 17 tickets in `issues/`. The user approved the example world (Appendix A) and the Settings placement on 2026-09-23.
 Spec session: Spec: Authoring Tour
-Status note: 17 tickets in `issues/`. The user approved the example world (Appendix A) and the Settings placement on 2026-09-23.
 Workspace: branch `feature/authoring-tour`, worktree `.claude/worktrees/authoring-tour`. Every ticket is built there, never on `main`. See Further Notes → Workspace.
 
 ## Problem Statement

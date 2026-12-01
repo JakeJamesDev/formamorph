@@ -1,6 +1,6 @@
 # 05: Contextual Blueprints removal
 
-Status: ready-for-human
+Status: done
 Base: f88eee42
 
 Parent: [Blueprint-Only Links spec](../spec.md)

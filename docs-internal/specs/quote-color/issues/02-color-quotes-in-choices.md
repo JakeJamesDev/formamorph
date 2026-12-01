@@ -1,6 +1,6 @@
 # 02: Color Quotes in Choice Buttons
 
-Status: ready-for-human
+Status: done
 Status note: Built in "Color Quotes In Choices". A selected choice keeps its span with an inline `color: inherit`, so ticket 03 italic still applies.
 Base: 7e2c092e
 Blocked by: 01

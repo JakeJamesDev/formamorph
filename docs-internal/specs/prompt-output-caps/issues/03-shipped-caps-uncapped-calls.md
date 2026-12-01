@@ -1,6 +1,6 @@
 # 03: Shipped Caps For Choices, Stat Updates And Location Change
 
-Status: ready-for-human
+Status: done
 Base: 9cfe9b24
 Blocked by: 02 — Max Output Row On The Capped Prompts
 Recommended model: Claude Opus 5 (`claude-opus-5`)

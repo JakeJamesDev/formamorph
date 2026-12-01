@@ -1,6 +1,6 @@
 # 01: Budget Function and Request Body
 
-Status: ready-for-human
+Status: done
 Base: 32088801
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

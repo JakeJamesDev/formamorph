@@ -1,6 +1,6 @@
 # 01: Lower The Server World Limit To 100 MB
 
-Status: ready-for-human
+Status: done
 Base: ec7dd70 (FormamorphServer)
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

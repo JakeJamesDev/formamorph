@@ -1,6 +1,6 @@
 # 03: Fly-Out On Back
 
-Status: ready-for-human
+Status: done
 Base: 0ccf32c1
 Blocked by: 02
 Recommended model: Claude Opus 5 (`claude-opus-5`)

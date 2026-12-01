@@ -1,6 +1,6 @@
 # 01: Connection legs and per-direction hints
 
-Status: ready-for-human
+Status: done
 Base: 577648bb
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

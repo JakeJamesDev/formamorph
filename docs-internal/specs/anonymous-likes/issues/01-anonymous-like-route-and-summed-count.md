@@ -1,6 +1,6 @@
 # 01: Anonymous Like route and summed count
 
-Status: ready-for-human
+Status: done
 Status note: Built in FormamorphServer as 48dd31d, with the review findings folded in as 1127ce1. `Base:` below is the claim-time pointer in this repo; the server-side base is 9f1838e.
 Base: b37a29e7
 Blocked by: None (can start immediately)

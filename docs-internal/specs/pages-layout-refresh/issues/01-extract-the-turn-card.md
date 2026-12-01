@@ -1,6 +1,6 @@
 # 01: Extract the Turn Card from Chat
 
-Status: ready-for-human
+Status: done
 Base: 8a0092b5
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

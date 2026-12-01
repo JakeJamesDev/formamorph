@@ -1,6 +1,6 @@
 # 02: Broadcast and Audit Read a Tie
 
-Status: ready-for-human
+Status: done
 Status note: Built in the FormamorphServer repo, commits `31bf955` and `85be1ad` (unpushed). All 1,616 server tests pass in 57 s wall time. The server repo has no lint or typecheck gate; its test suite is the gate. No changelog entry: the broadcast wording only changes once staff can build a tie, which is tickets 03-05 in the client repo. Not deployed.
 Base: d1785716
 Blocked by: 01

@@ -1,6 +1,6 @@
 # 07: Stat Code Templates, Help, And Docs
 
-Status: ready-for-human
+Status: done
 Base: d1a5bb5b
 Blocked by: 03, 05, 06
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

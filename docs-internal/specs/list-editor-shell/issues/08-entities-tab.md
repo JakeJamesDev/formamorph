@@ -1,6 +1,6 @@
 # 08: Entities tab on the List Editor
 
-Status: ready-for-human
+Status: done
 Base: a9780e9d
 Blocked by: 03
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

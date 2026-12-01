@@ -1,6 +1,6 @@
 # 09 — Moderation: the contest likes audit
 
-Status: ready-for-human
+Status: done
 Type: task
 Blocked by: 08
 Spec: ../spec.md (Implementation Decisions › Moderation surfaces › Likes audit; User Stories 27–29, 31)

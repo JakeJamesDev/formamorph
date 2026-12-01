@@ -1,6 +1,6 @@
 # 07 — Cutover: enable the Privacy Policy
 
-Status: ready-for-human
+Status: done
 Type: task
 Blocked by: 01, 03, 04
 Spec: ../spec.md (Further Notes › Cutover order)

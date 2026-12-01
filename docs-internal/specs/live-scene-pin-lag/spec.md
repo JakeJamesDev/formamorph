@@ -1,6 +1,7 @@
 # Spec: Live Scene Pin Lag
 
-Status: in-progress
+Status: done
+Status note: 2026-12-01, tickets 01–01, last change cc60df745. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 
 ## Problem Statement
 

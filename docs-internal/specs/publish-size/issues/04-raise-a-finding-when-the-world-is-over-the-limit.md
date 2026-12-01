@@ -1,6 +1,6 @@
 # 04: Raise A Finding When The World Is Over The Limit
 
-Status: ready-for-human
+Status: done
 Base: be50291d
 Blocked by: 03 - Show Publish Size In The World Doctor
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

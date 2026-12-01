@@ -1,6 +1,6 @@
 # 02: Scrollbar on Every Select
 
-Status: ready-for-human
+Status: done
 Base: 83502ab3
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)

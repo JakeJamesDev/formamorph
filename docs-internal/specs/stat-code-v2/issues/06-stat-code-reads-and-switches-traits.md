@@ -1,6 +1,6 @@
 # 06: Stat Code Reads And Switches Traits
 
-Status: ready-for-human
+Status: done
 Base: d1a5bb5b
 Blocked by: 03
 Recommended model: Claude Opus 5 (`claude-opus-5`)

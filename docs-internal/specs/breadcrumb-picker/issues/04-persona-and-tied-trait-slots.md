@@ -1,6 +1,6 @@
 # 04: Persona and Tied Trait Slots
 
-Status: ready-for-human
+Status: done
 Base: 32612c5e
 Blocked by: 03
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

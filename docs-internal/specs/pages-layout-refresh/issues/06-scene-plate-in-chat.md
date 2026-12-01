@@ -1,6 +1,6 @@
 # 06: Scene Plate in Chat
 
-Status: ready-for-human
+Status: done
 Base: 5098d930
 Blocked by: 05
 Recommended model: Claude Sonnet 5 (`claude-sonnet-5`)

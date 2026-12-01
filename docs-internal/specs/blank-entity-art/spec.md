@@ -1,7 +1,8 @@
 # Spec: Blank Entity Art
 
-Status: ready-for-agent
-Status note: 5 tickets. Ticket 04 lives in FormamorphServer at `docs-internal/specs/blank-entity-art/issues/04-placeholder-flag-and-backfill.md`. The look was approved from the mock on 2026-09-24.
+Status: done
+Status note: 2026-12-01, tickets 01–05, last change c9b084010. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
+Earlier note: 5 tickets. Ticket 04 lives in FormamorphServer at `docs-internal/specs/blank-entity-art/issues/04-placeholder-flag-and-backfill.md`. The look was approved from the mock on 2026-09-24.
 
 ## Problem Statement
 

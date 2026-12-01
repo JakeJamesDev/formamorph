@@ -1,6 +1,6 @@
 # 04: Privacy Policy Wording
 
-Status: ready-for-human
+Status: done
 Base: 133941e
 Blocked by: 01, 02, 03
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)

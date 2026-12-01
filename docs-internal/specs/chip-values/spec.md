@@ -1,6 +1,7 @@
 # Spec: Chip Values
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–04, last change 9f3fae306. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 Spec session: Spec: Chip Values
 Workspace: `main`, no branch. Tickets run one at a time; each claims its files in its `Status:` line.
 

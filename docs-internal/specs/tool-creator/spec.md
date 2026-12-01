@@ -1,6 +1,7 @@
 # Spec: Tool Creator
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–09, last change 2c680ee22. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 Spec session: 19957bbe-f68f-4d10-bf94-26ef6b1a2d9a
 Prototype: `prototype/tool-creator` at `6599ac09`, variant D (`?variant=D#dev?modal=settings&tab=tools`, run `npx vite --port 5224` in its worktree)
 

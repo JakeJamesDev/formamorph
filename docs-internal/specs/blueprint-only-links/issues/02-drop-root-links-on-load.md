@@ -1,6 +1,6 @@
 # 02: Drop root links on load and import
 
-Status: ready-for-human
+Status: done
 Base: 3b56bf19
 Blocked by: 01
 

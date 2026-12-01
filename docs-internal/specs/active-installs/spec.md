@@ -1,6 +1,7 @@
 # Spec: Active Installs
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–04, last change 1de411c5d. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 Spec session: active-installs — spec
 
 Both repos: the client sends, the server counts. Tickets carry a `Repo:` line for the server half.

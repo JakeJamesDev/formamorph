@@ -1,6 +1,7 @@
 # Spec: Community Creations on the website
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-01, tickets 01–05, last change 49c5b6109. Closed without review or gates (user ruling 2026-12-01: close specs idle over a week).
 
 ## Problem Statement
 

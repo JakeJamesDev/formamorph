@@ -1,6 +1,6 @@
 # 03 — Server per-route minimum client version
 
-Status: ready-for-human
+Status: done
 Type: task
 Spec: ../spec.md (Implementation Decisions › The Version Requirement; Testing Decisions › Server)
 

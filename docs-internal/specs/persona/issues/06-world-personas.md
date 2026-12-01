@@ -1,6 +1,6 @@
 # 06: World Personas
 
-Status: ready-for-human
+Status: done
 Base: 759e80df
 Blocked by: 03, 04
 Recommended model: Claude Opus 5 (`claude-opus-5`)

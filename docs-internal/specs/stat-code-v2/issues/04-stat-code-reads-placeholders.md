@@ -1,6 +1,6 @@
 # 04: Stat Code Reads Placeholders
 
-Status: ready-for-human
+Status: done
 Base: d1a5bb5b
 Blocked by: 02
 Recommended model: Claude Opus 5 (`claude-opus-5`)
