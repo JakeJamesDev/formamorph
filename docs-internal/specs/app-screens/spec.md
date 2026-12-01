@@ -110,9 +110,9 @@ The main menu keeps only its library page's own effects (tabs, tiles, the menu t
 
 **Surface registry.** The registry learns that the three screens are screens, by how they are hosted, not by id. The in-game World Editor keeps reporting the same id as a dialog. The main menu's own layer sits inside the Activity boundary, so the menu stops reporting itself while hidden and reports again on show.
 
-**Character Customization (Q4, Q15).** It opens as a screen from two places: the world-entry flow, which keeps its state at App level, waits while the Introduction shows, and takes the screen's finish, back and abort; and a request for the avatar surface, which opens it on the default avatar and returns to the menu.
+**Character Customization (Q4, Q15).** It opens as a screen from two places: the world-entry flow, which keeps its state at App level, waits while the Introduction shows, and takes the screen's finish, back and abort; and a request for the avatar surface, which opens it on the default avatar and returns to the menu. On that path, Finalize stores the chosen avatar as the device's default avatar and returns to the menu; Back and Abort return to the menu with nothing stored (T10-2). Character Customization gains the shared zoom, which it lacks today; this is the one visual change the effort makes, and it gets a changelog line (T10-1).
 
-**The zoom stays (Q3).** The screens open and close with today's center zoom, from a shell the three screens share. The main menu stays visible under a screen until its open zoom ends, and shows again when its close zoom starts. A closing screen stays mounted until its zoom ends.
+**The zoom stays (Q3).** The screens open and close with today's center zoom, from a shell the three screens share. The main menu stays visible under a screen until its open zoom ends, and shows again when its close zoom starts. A closing screen stays mounted until its zoom ends. Escape runs the open screen's leave step when no layer sits above it, as the dialogs did; ticket 09 adds it to the shared shell for every screen, the World Editor included (T09-1). A full page of skeletons is the live page size, which varies with width (T09-2).
 
 **Dev routes.** Dev-route effects that open a screen or a dialog, or load a world (the tour route, the layered-editor route), run once per route change, never again when the menu shows. The dev editWorld hook opens the World Editor screen.
 
@@ -154,7 +154,7 @@ The main menu keeps only its library page's own effects (tabs, tiles, the menu t
 - Load Game and Save Game.
 - Game-only dialogs (readme, entity, location, AI Context, read-aloud, export).
 - Memoizing the World Editor's own render (the remaining per-keystroke cost after ce221afd7).
-- Visual changes to any surface.
+- Visual changes to any surface, except Character Customization's new zoom (T10-1).
 
 ## Further Notes
 
