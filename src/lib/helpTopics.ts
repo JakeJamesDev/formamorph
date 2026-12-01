@@ -421,17 +421,6 @@ On an entity's trait, the rows change that entity's own stats.
 
 **Add Trait** gives the owner another trait while this one is active. **Add Effect** gives it an Effect for exactly as long, at the **Power** you set. Both end when this trait ends, unless something else still gives them.`,
   },
-  'worldEditor.statAvailability': {
-    title: 'Stat Availability',
-    wikiPage: 'World-Editor-Traits',
-    wikiAnchor: 'stat-availability',
-    body: `Turns a stat on or off while this trait is active. Each row names a stat and picks **Enable** or **Disable**. The row overrides the stat's own **Enabled** checkbox.
-
-A disabled stat isn't shown to the player or sent to the AI. Its Regen and scripts don't run.
-
-When two active traits change the same stat, the trait lower in the trait list wins. The row says when this applies, and it links to the other trait.`,
-  },
-
   'worldEditor.traitSliders': {
     title: 'Sliders',
     wikiPage: 'World-Editor-Traits',

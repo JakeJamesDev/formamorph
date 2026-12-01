@@ -58,6 +58,7 @@ function useViewPins(): { opts: ResolveOptions; pinSet: PinSet } {
     entityStats: viewEntityStats,
     blueprints,
     optionStats: { options, optionValues: viewWorldOptionValues },
+    statGatesOff: inPlay.offStats,
   }, {
     location: locations.find((l) => l.id === viewLocationId),
     stats: viewStats,

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { LeftPanel, RightPanel } from './GamePanels';
 import { defaultSystemPrompt } from './GamePrompts';
 import { renderInGame, renderRightPanel, statFixture, turnHistory, type Gameplay, type TurnFixture } from '@/test/gamePanels';
-import type { EntityStatValues, SceneEntity } from '@/types';
+import type { EntityStatValues, SceneEntity, TraitRequirementRow } from '@/types';
 import { NO_DELTAS } from '@/lib/useStatDeltas';
 import { regenerateState } from '@/lib/turnHistory';
 import EntityStorageService from '@/services/EntityStorageService';
@@ -14,7 +14,9 @@ vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 
 const PICTURE = 'data:image/png;base64,AAAA';
 const YARD = { id: 'yard', name: 'Gate Yard', isStarting: true };
-const bram = { id: 'bram', name: 'Bram', image: PICTURE, locations: ['yard'] };
+// Bram's Dormant is authored with an Enabled gate that never holds.
+const NEVER: TraitRequirementRow[] = [{ all: [{ kind: 'opening', openings: [] }] }];
+const bram = { id: 'bram', name: 'Bram', image: PICTURE, locations: ['yard'], stats: [statFixture('Dormant', 3, { enabledWhen: NEVER })] };
 const odette = { id: 'odette', name: 'Odette', image: PICTURE, locations: ['yard'] };
 const wick = { id: 'wick', name: 'Wick', image: PICTURE, locations: ['yard'], strangerName: 'a thin runner' };
 // Mara stands here too but takes no part, so she is quiet: here, and not in scene.
@@ -22,7 +24,7 @@ const mara = { id: 'mara', name: 'Mara', image: PICTURE, locations: ['yard'] };
 const world = { entities: [bram, odette, wick, mara], locations: [YARD] } as never;
 
 const values: EntityStatValues = {
-  bram: [statFixture('Trust', 40), statFixture('Secret', 9, { hidden: true }), statFixture('Dormant', 3, { enabled: false })],
+  bram: [statFixture('Trust', 40), statFixture('Secret', 9, { hidden: true }), statFixture('Dormant', 3)],
   odette: [statFixture('Stock', 12)],
   wick: [statFixture('Nerve', 7)],
   mara: [statFixture('Poise', 2)],
@@ -60,16 +62,20 @@ describe('RightPanel — entity stats', () => {
     expect(within(section()!).getByText('40 / 100')).toBeInTheDocument();
   });
 
-  it('never shows a hidden or switched-off entity stat', () => {
+  it('never shows a hidden or gated-off entity stat', () => {
     renderRightPanel({}, { ...stage, seed: (g) => { stage.seed(g); g.setSelectedEntityId('bram'); } });
     expect(screen.queryByText('Secret')).not.toBeInTheDocument();
     expect(screen.queryByText('Dormant')).not.toBeInTheDocument();
   });
 
-  it("hides an entity stat while its own trait switches it off, and shows one its trait switches on", () => {
-    // Bram's Grim switches Trust off and Dormant on.
-    const grim = { id: 't-grim', name: 'Grim', modifiers: [], statToggles: [{ statId: 'trust', enabled: false }, { statId: 'dormant', enabled: true }] };
-    const grimWorld = { entities: [{ ...bram, traits: [grim] }, odette, wick] } as never;
+  it("hides an entity stat while its Enabled gate on its own trait fails, and shows one whose gate holds", () => {
+    // Trust is on unless Bram holds Grim; Dormant only while he does.
+    const grim = { id: 't-grim', name: 'Grim', modifiers: [] };
+    const gated = [
+      statFixture('Trust', 40, { enabledWhen: [{ all: [{ kind: 'trait', id: 't-grim', not: true }] }] }),
+      statFixture('Dormant', 3, { enabledWhen: [{ all: [{ kind: 'trait', id: 't-grim' }] }] }),
+    ];
+    const grimWorld = { entities: [{ ...bram, traits: [grim], stats: gated }, odette, wick] } as never;
     const withGrim = (chosen: string[], disabled: string[] = []) => renderRightPanel({}, {
       ...stage, world: grimWorld,
       seed: (g) => { stage.seed(g); g.setOwnedTraits({ bram: { chosen, disabled } }); g.setSelectedEntityId('bram'); },

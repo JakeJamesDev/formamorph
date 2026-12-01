@@ -60,15 +60,12 @@ export interface CodeOwners {
   codeName: (name: string | undefined) => string;
 }
 
-/** A stat authored off runs no code and takes no write. */
-export const isStatOn = (stat: Stat): boolean => stat.enabled !== false;
-
 const NO_LINKS: ReadonlyMap<string, StatLink> = new Map();
 
 export function statCodeOwners(world: StatRouteWorld): CodeOwners {
   const codeName = (text: string | undefined) => statCodeName(text, world.placeholders);
   const statWorld = { stats: [...world.stats ?? []], statGroups: [...world.statGroups ?? []] };
-  const byCodeName = (stats: readonly Stat[]) => statsByCodeName(stats, (stat) => codeName(stat.name), isStatOn);
+  const byCodeName = (stats: readonly Stat[]) => statsByCodeName(stats, (stat) => codeName(stat.name), () => true);
   const worldStats = globalStatsOf(statWorld.stats, statWorld.statGroups);
   const worldOwner: CodeOwner = { entity: null, stats: worldStats, byCodeName: byCodeName(worldStats), linkOf: NO_LINKS };
   const entities = (world.entities ?? []).map((entity): EntityOwner => {

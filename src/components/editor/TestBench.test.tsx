@@ -719,7 +719,8 @@ describe('TestBench Opening instrument', () => {
           id: 's-trust', name: 'Trust', type: 'number', description: '', min: 5, max: 100, value: 20, regen: 2,
           descriptors: [{ id: 'b1', threshold: 25, description: 'Wary' }, { id: 'b2', threshold: 100, description: 'Warm' }],
         }, {
-          id: 's-doubt', name: 'Doubt', type: 'number', description: '', min: 0, max: 10, value: 0, regen: 0, descriptors: [], enabled: false,
+          id: 's-doubt', name: 'Doubt', type: 'number', description: '', min: 0, max: 10, value: 0, regen: 0, descriptors: [],
+          enabledWhen: [{ all: [{ kind: 'opening', openings: [] }] }],
         }],
       }],
     };

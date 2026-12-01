@@ -241,7 +241,10 @@ describe('buildPlayerView items', () => {
 
 describe('buildPlayerView stats and traits', () => {
   it('holds visible stats with their band and leaves hidden and disabled stats out', () => {
-    const v = view({ chain: [state({ globalStats: [stat('health'), stat('secret', { hidden: true }), stat('dormant', { enabled: false })] })] });
+    const v = view({
+      chain: [state({ globalStats: [stat('health'), stat('secret', { hidden: true }), stat('dormant')] })],
+      statsOff: { global: new Set(['dormant']), owners: {} },
+    });
     expect(v.stats).toEqual([{ kind: 'stat', id: 'health', name: 'health', type: 'number', value: 3, min: 0, max: 10, band: 'health low' }]);
   });
 

@@ -240,21 +240,21 @@ describe('which scripts run reads at each script’s turn', () => {
     expect(valueOf(out.stats, 'hp')).toBe(45);
   });
 
-  it('skips a stat’s script when an earlier script’s trait switches the stat off, and runs one it switches on', async () => {
-    const swap = trait('swap', 'Swap', [], {
-      statToggles: [{ statId: 'on', enabled: false }, { statId: 'off', enabled: true }],
-    });
+  // The gate verdict is fixed from the turn start: a trait a script switches on moves it at the next commit.
+  it('keeps each stat’s script on its turn-start gate when an earlier script switches the gating trait', async () => {
+    const swap = trait('swap', 'Swap');
     const out = await run({
       stats: [
         hp(),
-        stat({ id: 'on', name: 'On', scripts: scripts('after', TAKE) }),
-        stat({ id: 'off', name: 'Off', enabled: false, scripts: scripts('after', 'stats.HP.value -= 20;') }),
+        stat({ id: 'on', name: 'On', enabledWhen: [{ all: [{ kind: 'trait', id: 'swap', not: true }] }], scripts: scripts('after', TAKE) }),
+        stat({ id: 'off', name: 'Off', enabledWhen: [{ all: [{ kind: 'trait', id: 'swap' }] }], scripts: scripts('after', 'stats.HP.value -= 20;') }),
       ],
       enabled: { off: false },
       ownerTraits: heldTraits([swap], []),
       worldScripts: scripts('after', 'traits.Swap.enabled = true;'),
     });
-    expect(valueOf(out.stats, 'hp')).toBe(30);
+    expect(valueOf(out.stats, 'hp')).toBe(45);
+    expect(out.traits?.acquired.map((held) => held.id)).toEqual(['swap']);
   });
 });
 

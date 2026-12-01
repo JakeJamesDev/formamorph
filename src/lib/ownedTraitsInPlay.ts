@@ -13,12 +13,12 @@ import type { PlaceholderHomesWorld } from './placeholderHomes';
 import { statBlueprintIds, type StatLinkWorld } from './statLinks';
 import { bindOwnedTraits, type TraitWorld } from './portableTraits';
 import { INITIAL_SOURCE_TURN_ID } from './runtimeCharacters';
-import { defaultPicks, exclusiveSiblings, inAuthoredOrder, statGateSources, traitOrderIndex, type StatGatesOff } from './traitEffects';
+import { defaultPicks, exclusiveSiblings, inAuthoredOrder, statsOffFor, traitOrderIndex, type StatGatesOff } from './traitEffects';
 import type { GateInput, GateOwner } from './traitGates';
 import type { OwnerId } from './scope';
 import { nodePlacement, placeableGroupIds } from './ownerTree';
 import { mapPreservingIdentity } from './utils';
-import { optionPinLists, optionStatTraits, type OptionStatWorld } from './worldOptions';
+import { optionPinLists, type OptionStatWorld } from './worldOptions';
 
 /** The entity whose owned traits are the player's own: the played persona's, or null. */
 export const playedEntityId = (ref: PersonaRef | undefined): string | null =>
@@ -238,7 +238,7 @@ export interface PinSet {
 }
 
 /** Owner pin state and the world-level sources, as one collection reads them. */
-type OwnerPinSources = Omit<PinSources, 'traits' | 'disabledTraitIds' | 'statTraits' | 'entityBands' | 'options'>;
+type OwnerPinSources = Omit<PinSources, 'traits' | 'disabledTraitIds' | 'statsOff' | 'entityBands' | 'options'>;
 
 /** {@link ownerPins} with its sources shown: what the one collection lays, for a reader that wants the layers. */
 export interface OwnerPinPlan {
@@ -309,10 +309,7 @@ export function ownerPinPlan(state: OwnerPinState, sources: OwnerPinSources): Ow
     if (!held?.length) return [];
     const reader = readerOf(entity.id);
     const stats = held.map((s) => bindStatPins(s, blueprints, reader, !!pinBlueprints?.stats.has(s.id), isBlueprint));
-    const statTraits = [
-      ...optionStatTraits(optionStats, entity.id), ...activeIn(owners.find((b) => b.id === entity.id)), ...statGateSources(state.statGatesOff, entity.id),
-    ];
-    return [{ ownerId: entity.id, stats, statTraits }];
+    return [{ ownerId: entity.id, stats, statsOff: statsOffFor(state.statGatesOff, entity.id) }];
   };
   const present = allEntities.filter(presentHere);
   const entityBands = [
@@ -320,10 +317,9 @@ export function ownerPinPlan(state: OwnerPinState, sources: OwnerPinSources): Ow
     ...present.filter(playsHere).flatMap(bandsOf),
   ];
 
-  const statTraits = [...optionStatTraits(optionStats), ...globalOn, ...playedOn, ...statGateSources(state.statGatesOff, null)];
   const traits = [...castLaid, ...[...playedOn, ...globalOn].map((t) => bind(t, null))];
   const options = optionPinLists(optionStats.options, optionStats.optionValues);
-  return { sources: { ...sources, traits, statTraits, entityBands, options }, bind, copies };
+  return { sources: { ...sources, traits, statsOff: statsOffFor(state.statGatesOff, null), entityBands, options }, bind, copies };
 }
 
 /** What an editor preview of one owner's trait text reads: its copies and the pins in force on it. */

@@ -6,7 +6,8 @@ import { seedEntityStats } from './entityStatSeed';
 import { inPlayOwners } from './ownedTraitsInPlay';
 import { playStatWorld } from './statLinks';
 import { inAuthoredOrder, traitOrderIndex } from './traitEffects';
-import { gateStatsOf, heldGlobalTraits, startingTraitState, type TraitWorld } from './traitRuntime';
+import { gateStatsOf, heldGlobalTraits, startingTraitState, traitGateInput, type TraitWorld } from './traitRuntime';
+import { offStatsOf, statGateHolders } from './inPlayGates';
 import type { GateActive, GateInput, GateStats } from './traitGates';
 
 /** What the setup stats read from a world. */
@@ -58,7 +59,9 @@ export function setupStatsOf(
     const held = inAuthoredOrder(heldGlobalTraits(traits.filter((t) => chosen.has(t.id)), traitWorld), order);
     const owned = Object.fromEntries(Object.entries(active.owners).map(([id, ids]) => [id, [...ids]]));
     const { state } = startingTraitState(resolved.stats, held, traitWorld, owned, entityStats);
-    const stats = gateStatsOf(state, traitWorld);
+    // A stat whose Enabled gate fails at the start reads as inert, as at the opening.
+    const statGatesOff = offStatsOf(statGateHolders(resolved.stats, resolved.entities), traitGateInput(state, traitWorld));
+    const stats = gateStatsOf(state, { ...traitWorld, statGatesOff });
     cache.set(key, stats);
     return stats;
   };

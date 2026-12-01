@@ -26,7 +26,7 @@ const world: RuleWorld = {
   worldOverview: { name: 'Sedge Landing', description: '', systemPrompt: '' } as World['worldOverview'],
   stats: [
     stat({ id: 'luck', name: 'Luck', value: 5, starting: 10 }),
-    stat({ id: 'ward', name: 'Ward', enabled: false }),
+    stat({ id: 'ward', name: 'Ward', enabledWhen: [{ all: [{ kind: 'opening', openings: [] }] }] }),
   ],
   traits: [trait({ id: 'brave', name: 'Brave' }), trait({ id: 'calm', name: 'Calm' })],
   entities: [mira, tor],

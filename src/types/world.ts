@@ -110,12 +110,9 @@ export interface Stat {
   /** Avatar colors this stat blends toward a target, by its value's share of [min, authored max], capped at 1.
    *  One per channel. */
   colorBindings?: ColorBinding[];
-  /** `false` starts the stat inert — hidden from the player and the AI, regen and code paused — until a
-   *  trait switches it on. Absent = enabled. */
-  enabled?: boolean;
-  /** The Enabled gate: on while any row holds; absent or empty = always on. A Condition with no owner reads the
-   *  stat's holder: the player for a world stat, else the entity that holds it. Live only while `enabled` and the
-   *  trait toggles also say on. */
+  /** The Enabled gate: on while any row holds; absent or empty = always on. Off, the stat is hidden from the player
+   *  and the AI, and its regen and code pause. A Condition with no owner reads the stat's holder: the player for a
+   *  world stat, else the entity that holds it. */
   enabledWhen?: TraitRequirementRow[];
   /** `true` hides the stat from the player (panel, deltas, trait cards) while the AI still reads it and
    *  regen and code keep running. Absent = visible. */
@@ -186,7 +183,7 @@ export interface StatLinkFields {
   scripts: Script[];
   morphBindings: MorphBinding[];
   colorBindings: ColorBinding[];
-  enabled: boolean;
+  enabledWhen: TraitRequirementRow[];
   hidden: boolean;
   noIncrease: boolean;
   noIncreaseMax: boolean;
@@ -210,14 +207,6 @@ export interface StatChange {
 
 /** Whose stat an owner's trait row names when the id alone could mean two. */
 export type StatRowTarget = 'global';
-
-/** A stat this trait switches on or off while active; overrides the stat's own `enabled` default. */
-export interface TraitStatToggle {
-  statId: string;
-  enabled: boolean;
-  /** As on {@link StatChange}. */
-  target?: StatRowTarget;
-}
 
 /** A placeholder its source forces to a fixed value while the source is active, masking that playthrough's
  *  roll. The one shape every source carries: a trait, a location, a stat descriptor, a placeholder value. */
@@ -438,8 +427,6 @@ export interface Trait {
   order?: number;
   /** The player may switch this trait on and off during the game, not only at game start. */
   playerToggle?: boolean;
-  /** Stats forced on or off while this trait is active. */
-  statToggles?: TraitStatToggle[];
   /** Placeholders held at a fixed value while this trait is active. */
   placeholderPins?: PlaceholderPin[];
   /** Any one row that holds unlocks the trait. Absent or empty = always available. */
@@ -1443,13 +1430,9 @@ interface WorldOptionBase extends WorldOptionCore {
 /** An Option value's stat change. No `ownerId` = the global stat; else that entity's own stat. */
 export type OptionStatChange = StatChange & { ownerId?: string };
 
-/** An Option value's stat toggle, owned as {@link OptionStatChange}. */
-export type OptionStatToggle = TraitStatToggle & { ownerId?: string };
-
 /** The stat rows one Option value carries. They act on stats like a trait's and never reach the prompt. */
 export interface OptionStatRows {
   statChanges?: OptionStatChange[];
-  statToggles?: OptionStatToggle[];
 }
 
 /** One named value of a choice Option. */
@@ -1475,9 +1458,7 @@ export interface BooleanWorldOption extends WorldOptionBase {
   onPins?: PlaceholderPin[];
   offPins?: PlaceholderPin[];
   onStatChanges?: OptionStatChange[];
-  onStatToggles?: OptionStatToggle[];
   offStatChanges?: OptionStatChange[];
-  offStatToggles?: OptionStatToggle[];
   /** Starting Item Instances each state adds at new game. */
   onPlacements?: Placement[];
   offPlacements?: Placement[];

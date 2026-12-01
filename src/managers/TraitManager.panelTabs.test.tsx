@@ -40,7 +40,6 @@ const WORLD: World = panelWorld({
     {
       id: 't1', name: 'Sedge-Born', playerDescription: 'Fen-raised.', aiDescription: 'Grew up in the fen.',
       modifiers: [{ id: 'r0', kind: 'stat', statId: 's1', facet: 'min', amount: 2 }],
-      statToggles: [{ statId: 's2', enabled: true }],
       placeholderPins: [{ placeholderId: 'p1', value: 'copper' }],
     },
     // A second trait in a group of its own, so the persistence case crosses a group boundary.
@@ -104,15 +103,25 @@ describe('the World Editor trait panel tabs', () => {
     expect(panelRows()).toEqual(['Mode', 'Starts', 'In Game']);
   });
 
-  it('puts both stat sections whole on Stats, each with its Add button', () => {
+  it('puts the stat section whole on Stats, with its Add button', () => {
     renderTraitsTab(WORLD, 'advanced');
     selectTrait('Sedge-Born');
     openPanelTab('Stats');
-    expect(panelLabels()).toEqual(['Changes', 'Stat Availability']);
+    expect(panelLabels()).toEqual(['Changes']);
     expect(screen.getByRole('button', { name: 'Add Stat' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add Stat Availability' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'About Changes' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'About Stat Availability' })).toBeInTheDocument();
+  });
+
+  it('shows Stat Availability on no tab in Advanced mode', () => {
+    renderTraitsTab(WORLD, 'advanced');
+    selectTrait('Sedge-Born');
+    const names = panelTabNames();
+    expect(names).toHaveLength(6);
+    for (const name of names) {
+      openPanelTab(name!);
+      expect(panelTab(name!)).toHaveAttribute('aria-selected', 'true');
+      expect(screen.queryByText(/Stat Availability/), name!).toBeNull();
+    }
   });
 
   it('puts Sliders and Colors on Appearance, in that order, and none of them on Stats', () => {
@@ -123,7 +132,7 @@ describe('the World Editor trait panel tabs', () => {
     expect(screen.getByRole('button', { name: 'About Sliders' })).toBeInTheDocument();
     expect(screen.queryByText('Body Sliders')).toBeNull();
     openPanelTab('Stats');
-    expect(panelLabels()).toEqual(['Changes', 'Stat Availability']);
+    expect(panelLabels()).toEqual(['Changes']);
   });
 
   it('keeps Appearance in Simple mode', () => {
@@ -181,7 +190,7 @@ describe('the World Editor trait panel tabs', () => {
     // Marsh-Wed sits in a group of its own, so this crosses a group boundary as well as a trait.
     fireEvent.click(screen.getByText('Marsh-Wed'));
     expect(panelTab('Stats')).toHaveAttribute('aria-selected', 'true');
-    expect(panelLabels()).toEqual(['Changes', 'Stat Availability']);
+    expect(panelLabels()).toEqual(['Changes']);
   });
 
   it('shows a trait group its own panel with no strip', () => {

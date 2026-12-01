@@ -59,6 +59,9 @@ const stat = (overrides: Partial<Stat> & { id: string; name: string }): Stat => 
   type: 'number', description: '', min: 0, max: 100, regen: 0, descriptors: [], ...overrides,
 });
 
+/** An Enabled gate that never holds: an empty Opening list. */
+const OFF: Pick<Stat, 'enabledWhen'> = { enabledWhen: [{ all: [{ kind: 'opening', openings: [] }] }] };
+
 const trait = (overrides: Partial<Trait> & { id: string; name: string }): Trait =>
   ({ modifiers: [], ...overrides });
 
@@ -282,18 +285,6 @@ describe('reference-integrity rules', () => {
     expect(found.map((f) => f.items[0].id)).toEqual(['resident']);
   });
 
-  it('flags a trait toggling a stat that doesn’t exist, and quiets when it points at a real one', () => {
-    const toggled = (statId: string) => base({
-      stats: [stat({ id: 's1', name: 'Mana' })],
-      traits: [trait({ id: 't1', name: 'Blessed', statToggles: [{ statId, enabled: true }] })],
-    });
-    const found = only(toggled('gone'), 'trait-toggle-missing-stat');
-    expect(found).toHaveLength(1);
-    expect(found[0].severity).toBe('error');
-    expect(found[0].items.map((i) => i.id)).toEqual(['t1']);
-    expect(runRules(toggled('s1'))).toEqual([]);
-  });
-
   it('flags an item that becomes a deleted item when used up, and quiets when the target exists or Uses is blank', () => {
     const becomes = (itemId: string, uses?: number) => base({
       items: [
@@ -309,17 +300,6 @@ describe('reference-integrity rules', () => {
     expect(only(becomes('gone'), 'item-becomes-missing-item')).toEqual([]);
   });
 
-  it('leaves an owned trait’s toggles to the owner rule', () => {
-    const w = base({
-      stats: [stat({ id: 's1', name: 'Mana' })],
-      entities: [resident, { id: 'e-you', name: 'Wanderer', customPersona: true, traits: [
-        trait({ id: 't1', name: 'Blessed', statToggles: [{ statId: 'gone', enabled: true }] }),
-      ] }],
-    });
-    expect(only(w, 'trait-toggle-missing-stat')).toEqual([]);
-    expect(only(w, 'trait-stat-no-target').map((f) => f.items[0].id)).toEqual(['t1']);
-  });
-
   describe('entity trait stat changes with no target', () => {
     const rule = 'trait-stat-no-target';
     const hp = stat({ id: 'hp', name: 'Health' });
@@ -327,11 +307,11 @@ describe('reference-integrity rules', () => {
     const raise = (statId: string) => traitRows([{ statId, value: 5, type: 'max' as const }]);
     const bram = (traits: Trait[], over: Partial<Entity> = {}): Entity => ({ ...resident, id: 'bram', name: 'Bram', stats: [vigor], traits, ...over });
 
-    it('flags a cast entity’s trait that changes or toggles a stat that neither the entity nor the world has', () => {
+    it('flags a cast entity’s trait that changes a stat that neither the entity nor the world has', () => {
       const found = only(base({ stats: [hp], entities: [bram([
         trait({ id: 'boast', name: 'Boast', modifiers: raise('hp') }),
-        trait({ id: 'grim', name: 'Grim', statToggles: [{ statId: 'gone', enabled: false }] }),
-        trait({ id: 'hardy', name: 'Hardy', modifiers: raise('vigor'), statToggles: [{ statId: 'vigor', enabled: true }] }),
+        trait({ id: 'grim', name: 'Grim', modifiers: raise('gone') }),
+        trait({ id: 'hardy', name: 'Hardy', modifiers: raise('vigor') }),
         trait({ id: 'draft', name: 'Draft', modifiers: raise('') }),
       ])] }), rule);
       expect(found.map((f) => f.message)).toEqual(['“Grim” on “Bram” changes a stat that “Bram” doesn’t own']);
@@ -1090,27 +1070,28 @@ describe('script two writers rule', () => {
     ])).toEqual([]);
   });
 
-  it('resolves a shared name as the sandbox does: the later stat wins, a live one over one authored off', () => {
+  // A static rule can't tell when an Enabled gate holds, so a gated stat reads as one that can be live.
+  it('resolves a shared name as the sandbox does: the later stat wins, gated or not', () => {
     const writers = [
       stat({ id: 'a', name: 'Fate', scripts: boxScripts({ after: 'stats.Health.value = 1;' }) }),
       stat({ id: 'b', name: 'Luck', scripts: boxScripts({ after: 'stats.Health.value = 2;' }) }),
     ];
     const later = coded([stat({ id: 'h1', name: 'Health' }), stat({ id: 'h2', name: 'Health' }), ...writers]);
     expect(later.map((f) => f.items[0].id)).toEqual(['h2']);
-    const live = coded([stat({ id: 'h1', name: 'Health' }), stat({ id: 'h2', name: 'Health', enabled: false }), ...writers]);
-    expect(live.map((f) => f.items[0].id)).toEqual(['h1']);
+    const gated = coded([stat({ id: 'h1', name: 'Health' }), stat({ id: 'h2', name: 'Health', ...OFF }), ...writers]);
+    expect(gated.map((f) => f.items[0].id)).toEqual(['h2']);
   });
 
-  it('counts no box of a stat authored off as a writer, and no stat authored off as a target', () => {
+  it('counts a gated stat’s box as a writer, and a gated stat as a target', () => {
     expect(coded([
       stat({ id: 'h', name: 'Health', scripts: boxScripts({ after: 'self.value = 1;' }) }),
-      stat({ id: 'a', name: 'Fate', enabled: false, scripts: boxScripts({ after: 'stats.Health.value = 2;' }) }),
-    ])).toEqual([]);
+      stat({ id: 'a', name: 'Fate', ...OFF, scripts: boxScripts({ after: 'stats.Health.value = 2;' }) }),
+    ]).map((f) => f.items[0].id)).toEqual(['h']);
     expect(coded([
-      stat({ id: 'h', name: 'Health', enabled: false }),
+      stat({ id: 'h', name: 'Health', ...OFF }),
       stat({ id: 'a', name: 'Fate', scripts: boxScripts({ after: 'stats.Health.value = 1;' }) }),
       stat({ id: 'b', name: 'Luck', scripts: boxScripts({ after: 'stats.Health.value = 2;' }) }),
-    ])).toEqual([]);
+    ]).map((f) => f.items[0].id)).toEqual(['h']);
   });
 
   it('reads a stat by its code name when the name carries a chip', () => {
@@ -1377,33 +1358,6 @@ describe('reachability rules', () => {
     expect(chipOnly.message).toMatch(/^“.+” has no code name, so scripts can’t look it up$/);
     expect(only(coded('Maren'), 'entity-no-code-name')).toEqual([]);
     expect(only(coded('', ''), 'entity-no-code-name')).toEqual([]);
-  });
-
-  it('flags a disabled stat no trait ever enables, and quiets when one does', () => {
-    const disabled = (toggles: Trait[]) => base({
-      stats: [stat({ id: 's1', name: 'Corruption', enabled: false })],
-      traits: toggles,
-    });
-    const found = only(disabled([]), 'stat-disabled-forever');
-    expect(found).toHaveLength(1);
-    expect(found[0].severity).toBe('warning');
-
-    // A toggle that switches it OFF is not an enable.
-    const offOnly = disabled([trait({ id: 't1', name: 'Pure', statToggles: [{ statId: 's1', enabled: false }] })]);
-    expect(only(offOnly, 'stat-disabled-forever')).toHaveLength(1);
-
-    expect(runRules(disabled([trait({ id: 't1', name: 'Cursed', statToggles: [{ statId: 's1', enabled: true }] })]))).toEqual([]);
-  });
-
-  it('counts a persona entity’s owned trait as enabling a disabled stat, and a cast entity’s as not', () => {
-    const cursed = trait({ id: 't1', name: 'Cursed', statToggles: [{ statId: 's1', enabled: true }] });
-    const ownedBy = (entity: Partial<Entity>) => base({
-      stats: [stat({ id: 's1', name: 'Corruption', enabled: false })],
-      entities: [resident, { id: 'e-you', name: 'Wanderer', ...entity, traits: [cursed] }],
-    });
-    expect(only(ownedBy({ customPersona: true }), 'stat-disabled-forever')).toEqual([]);
-    expect(only(ownedBy({ persona: true }), 'stat-disabled-forever')).toEqual([]);
-    expect(only(ownedBy({}), 'stat-disabled-forever')).toHaveLength(1);
   });
 
   it('catches the Centaur Breeder class of defects together', () => {
@@ -2856,11 +2810,10 @@ describe('trait gate rules', () => {
         expect(messages(gates([berserk(onAsh)], { stats: [rage], entities: [resident, ashOwns([])] }), rule)).toEqual([]);
       });
 
-      it('leaves a switched-off stat to the disabled-stat rule', () => {
-        const off = stat({ id: 'rage', name: 'Rage', enabled: false });
+      it('resolves a stat whose Enabled gate never holds', () => {
+        const off = stat({ id: 'rage', name: 'Rage', ...OFF });
         const w = gates([berserk(atLeast('rage', 80))], { stats: [off] });
         expect(only(w, rule)).toEqual([]);
-        expect(only(w, 'stat-disabled-forever')).toHaveLength(1);
       });
     });
 
@@ -2880,7 +2833,6 @@ describe('trait gate rules', () => {
       it.each([
         ['a value change', { modifiers: [{ id: 'r0', kind: 'stat' as const, statId: 'rage', facet: 'value' as const, amount: 5 }] }],
         ['a max change', { modifiers: [{ id: 'r0', kind: 'stat' as const, statId: 'rage', facet: 'max' as const, amount: 20 }] }],
-        ['a stat toggle', { statToggles: [{ statId: 'rage', enabled: true }] }],
       ])('stays silent for %s', (_, effect) => {
         expect(only(gates([berserk(gate, effect)], { stats: [rage] }), rule)).toEqual([]);
       });
@@ -2962,7 +2914,7 @@ describe('trait gate rules', () => {
       });
 
       it('leaves a stat that is switched off on its owner to the stats rules', () => {
-        const off = stat({ id: 'rage', name: 'Rage', enabled: false });
+        const off = stat({ id: 'rage', name: 'Rage', ...OFF });
         const w = gates([berserk(atLeast('rage', 80, { owner: onBree }))], { stats: [rage], entities: [resident, bree({ stats: [off] })] });
         expect(only(w, 'trait-requirement-unresolved')).toEqual([]);
       });
@@ -3108,7 +3060,7 @@ describe('trait gate rules', () => {
       });
 
       it('leaves a stat that is switched off to the stats rules', () => {
-        const off = stat({ id: 'rage', name: 'Rage', enabled: false });
+        const off = stat({ id: 'rage', name: 'Rage', ...OFF });
         // No global Rage, which Q10 would read in place of the entity's.
         const w = (stats: Stat[]) => crowd([owner([image([atLeast('rage', 80)])], { stats })], { stats: [] });
         expect(only(w([off]), rule)).toEqual([]);
@@ -3140,7 +3092,7 @@ describe('trait gate rules', () => {
         const w = (stats: Stat[]) => crowd([owner([image([you])], { stats: [] })], { stats });
         expect(only(w([rage]), rule)).toEqual([]);
         expect(ids(only(w([]), rule))).toEqual([['ash']]);
-        expect(only(w([stat({ id: 'rage', name: 'Rage', enabled: false })]), rule)).toEqual([]);
+        expect(only(w([stat({ id: 'rage', name: 'Rage', ...OFF })]), rule)).toEqual([]);
       });
 
       it('raises nothing for a gallery with no rules', () => {
@@ -5514,7 +5466,6 @@ const RULE_SCOPE: Record<string, 'simple' | 'advanced'> = {
   'stat-descriptor-out-of-range': 'advanced',
   'stat-start-no-descriptor': 'advanced',
   'stat-trait-delta-clamped': 'advanced',
-  'trait-toggle-missing-stat': 'advanced',
   'wildcard-single-value': 'advanced',
   // Names, placement, structure, stat bounds, lore keywords, the world itself.
   'connection-endpoint-orphan': 'simple',
@@ -5544,7 +5495,6 @@ const RULE_SCOPE: Record<string, 'simple' | 'advanced'> = {
   'location-no-entities': 'simple',
   'location-parent-orphan': 'simple',
   'no-starting-location': 'simple',
-  'stat-disabled-forever': 'simple',
   'stat-percentage-bounds': 'simple',
   'stat-starting-out-of-range': 'simple',
   'stat-update-unknown-stat': 'simple',

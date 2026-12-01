@@ -927,16 +927,15 @@ function locate(idx: Index, lists: GateActive): Located<Trait>[] {
 }
 
 /** The stats a trait's gate reads, its own rows left out: at setup, the stats of the other picks among `on`
- *  (Q26b); in play, the live stats (Q32). Null when the input carries neither. Only the traits with stat rows
- *  key the setup cache, since only they move a stat. */
+ *  (Q26b); in play, the live stats (Q32). Null when the input carries neither. Every trait keys the setup cache:
+ *  one with stat rows moves a stat, and any one can switch a stat through its Enabled gate. */
 function ownRowsReader(input: GateInput, idx: Index): ((on: ReadonlySet<string>, without: Located<Trait>) => GateStats) | null {
   const { statsOf, statsWithout } = input;
   if (!statsOf) return statsWithout ? (_on, without) => statsWithout(without.owner.id, without.item.id) : null;
-  const moving = [...idx.owners.values()].flatMap((o) => [...o.traits.values()])
-    .filter((t) => (t.item.modifiers?.length ?? 0) > 0 || (t.item.statToggles?.length ?? 0) > 0);
+  const every = [...idx.owners.values()].flatMap((o) => [...o.traits.values()]);
   const cache = new Map<string, GateStats>();
   return (on, without) => {
-    const picks = moving.filter((t) => t !== without && on.has(keyOf(t)));
+    const picks = every.filter((t) => t !== without && on.has(keyOf(t)));
     const sig = picks.map(keyOf).join('\u0001');
     const hit = cache.get(sig);
     if (hit) return hit;

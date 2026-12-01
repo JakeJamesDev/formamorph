@@ -110,6 +110,6 @@ describe('a stat Condition at setup (Q23)', () => {
     const line = (rage: Partial<Stat>) => gateLine(gateOf(gateStates(entryGateInput(world(rage), emptyEntryDraft())), null, 'Berserk'));
     expect(line({ starting: 40 })).toBe('Requires: Rage is at least 80.');
     expect(line({ starting: 40, hidden: true })).toBe('Locked');
-    expect(line({ starting: 40, enabled: false })).toBe('Locked');
+    expect(line({ starting: 40, enabledWhen: [{ all: [{ kind: 'opening', openings: [] }] }] })).toBe('Locked');
   });
 });

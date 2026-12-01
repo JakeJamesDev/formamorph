@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
-  deriveEffectiveStats, settleTraits, startingStatsWith, statTraitsInForce, type TraitRuntimeState, type TraitWorld,
+  deriveEffectiveStats, settleTraits, startingStatsWith, statTraitsInForce, traitGateInput, type TraitRuntimeState, type TraitWorld,
 } from './traitRuntime';
-import { activeStatEnabled } from './traitEffects';
+import { activeStatEnabled, statsOffFor } from './traitEffects';
+import { offStatsOf, statGateHolders } from './inPlayGates';
 import { openingStateOf } from './openingState';
 import { buildLens } from './testBench/lens';
 import { settledOpeningStats } from './testBench/opening';
@@ -12,7 +13,8 @@ import type { BooleanWorldOption, ChoiceWorldOption, Entity, PlayerStat, Stat, T
 /** Option stat rows: starting rows at game start, live bounds, regen and toggles after (Q1–Q5, Q7). */
 
 const gold: Stat = { id: 'gold', name: 'Gold', type: 'number', description: '', min: 0, max: 100, value: 10, regen: 1, descriptors: [] };
-const hunger: Stat = { id: 'hunger', name: 'Hunger', type: 'number', description: '', min: 0, max: 100, value: 0, regen: 0, descriptors: [], enabled: false };
+const hunger: Stat = { id: 'hunger', name: 'Hunger', type: 'number', description: '', min: 0, max: 100, value: 0, regen: 0, descriptors: [],
+  enabledWhen: [{ all: [{ kind: 'option', id: 'diff', valueId: 'hard' }] }] };
 
 const difficulty = (over: Partial<ChoiceWorldOption> = {}): ChoiceWorldOption => ({
   id: 'diff', name: 'Difficulty', type: 'choice', shownToPlayer: true, midGame: true, default: 'easy',
@@ -24,7 +26,6 @@ const difficulty = (over: Partial<ChoiceWorldOption> = {}): ChoiceWorldOption =>
     {
       id: 'hard', name: 'Hard',
       statChanges: [{ statId: 'gold', type: 'max', value: -50 }, { statId: 'gold', type: 'regen', value: -1 }],
-      statToggles: [{ statId: 'hunger', enabled: true }],
     },
   ],
   ...over,
@@ -151,16 +152,20 @@ describe('a mid-game Option change', () => {
   });
 });
 
-describe('Option stat toggles', () => {
+describe('An Option Condition on a stat’s Enabled gate', () => {
+  const live = (stat: Stat, state: TraitRuntimeState, world: TraitWorld) =>
+    activeStatEnabled([stat], statsOffFor(offStatsOf(statGateHolders([stat], []), traitGateInput(state, world)), null));
+
   it('turn a stat on', () => {
     const state = stateOf([playerStat(hunger)]);
-    expect(activeStatEnabled([hunger], statTraitsInForce(state, worldOf([difficulty()], { diff: 'hard' })))).toEqual({ hunger: true });
-    expect(activeStatEnabled([hunger], statTraitsInForce(state, worldOf([difficulty()], { diff: 'easy' })))).toEqual({ hunger: false });
+    expect(live(hunger, state, worldOf([difficulty()], { diff: 'hard' }))).toEqual({ hunger: true });
+    expect(live(hunger, state, worldOf([difficulty()], { diff: 'easy' }))).toEqual({ hunger: false });
   });
 
-  it('lose to a trait’s toggle on the same stat', () => {
-    const sated: Trait = { id: 'sated', name: 'Sated', modifiers: [], statToggles: [{ statId: 'hunger', enabled: false }] };
-    const state = stateOf([playerStat(hunger)], [sated]);
-    expect(activeStatEnabled([hunger], statTraitsInForce(state, worldOf([difficulty()], { diff: 'hard' }, [sated])))).toEqual({ hunger: false });
+  it('hold only beside a trait Condition in the same row that holds too', () => {
+    const sated: Trait = { id: 'sated', name: 'Sated', modifiers: [] };
+    const gated: Stat = { ...hunger, enabledWhen: [{ all: [{ kind: 'option', id: 'diff', valueId: 'hard' }, { kind: 'trait', id: 'sated', not: true }] }] };
+    expect(live(gated, stateOf([playerStat(gated)], [sated]), worldOf([difficulty()], { diff: 'hard' }, [sated]))).toEqual({ hunger: false });
+    expect(live(gated, stateOf([playerStat(gated)]), worldOf([difficulty()], { diff: 'hard' }, [sated]))).toEqual({ hunger: true });
   });
 });

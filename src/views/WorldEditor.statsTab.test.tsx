@@ -164,11 +164,6 @@ describe('entity nodes and the Entities tab', () => {
       { id: 'bram', name: 'Bram', playerDescription: 'A smith.', aiDescription: 'A smith.', locations: ['harbor'], stats: [stat('trust', 'Trust')] },
     ],
   } as Partial<World>);
-  /** A tree row found by its drag grip, so the panel's own copy of the name never matches. */
-  const treeRows = (name: string) => screen.getAllByLabelText('Drag to reorder or nest')
-    .map((grip) => grip.parentElement as HTMLElement)
-    .filter((row) => within(row).queryByText(name));
-
   /** An entity node row, found by its chevron, which names it an entity rather than a group. */
   const entityNodeRow = (name: string) => screen.queryAllByRole('button', { name: /(Collapse|Expand) entity/ })
     .map((chevron) => chevron.parentElement as HTMLElement)
@@ -184,33 +179,6 @@ describe('entity nodes and the Entities tab', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Open Entity' }));
       expect(screen.getByRole('tab', { name: /Entities/, selected: true })).toBeInTheDocument();
       expect(entityFieldsTab('Stats')).toHaveAttribute('aria-selected', 'true');
-    });
-  });
-
-  describe('the Off marker on a disabled stat', () => {
-    const OFF_WORLD: World = {
-      ...WORLD,
-      stats: [stat('hp', 'Health', { enabled: false }), stat('luck', 'Luck')],
-      entities: WORLD.entities.map((e) => (e.id === 'ash'
-        ? { ...e, stats: e.stats!.map((s) => (s.id === 'vigor' ? { ...s, enabled: false } : s)) }
-        : e)),
-    };
-    /** The row's own dim, read off the nearest ancestor that carries one. */
-    const opacityOf = (row: HTMLElement) => {
-      let el: HTMLElement | null = row;
-      while (el && !el.style.opacity) el = el.parentElement;
-      return el?.style.opacity;
-    };
-
-    it('marks an entity\'s own disabled stat on the entity Stats tab', () => {
-      renderWorldEditorBench(OFF_WORLD, 'advanced');
-      openEditorTab(/Entities/);
-      fireEvent.click(screen.getByText('Ash'));
-      fireEvent.mouseDown(entityFieldsTab('Stats'));
-      const [vigor] = treeRows('Vigor');
-      expect(vigor).toHaveTextContent(/Off/);
-      expect(opacityOf(vigor)).toBe('0.5');
-      expect(treeRows('Health')[0]).not.toHaveTextContent(/Off/);
     });
   });
 });

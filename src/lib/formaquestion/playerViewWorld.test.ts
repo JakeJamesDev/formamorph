@@ -42,7 +42,7 @@ const CONNECTIONS: Connection[] = [
 const BRAVE = trait('brave');
 const CURSED = trait('cursed', { mode: 'hidden' });
 const IDLE = trait('idle');
-const STATS = [stat('nerve'), stat('dread', { hidden: true }), stat('numb', { enabled: false })];
+const STATS = [stat('nerve'), stat('dread', { hidden: true }), stat('numb')];
 const INSTANCES = [instance('c1', 'key', { kind: 'you' }), instance('c2', 'gem', { kind: 'location', id: 'vault' }), instance('c3', 'key', { kind: 'location', id: 'gate' }, 'hidden')];
 
 const turn = (locationId: string): ChatMessage => ({
@@ -61,7 +61,8 @@ function reach(): PlayerViewReach {
     world: { entities: [WARDEN, STRANGER], locations: LOCATIONS, traits: [BRAVE, CURSED, IDLE], items: [item('key'), item('gem')] },
     chain: [current], history: [turn('hall')], persona: null, resolve: (text) => text,
   });
-  return { view, current };
+  // Numb's Enabled gate fails.
+  return { view, current, statsOff: { global: new Set(['numb']), owners: {} } };
 }
 
 const ids = <T extends { id: string }>(rows: readonly T[] | undefined) => (rows ?? []).map((row) => row.id);

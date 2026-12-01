@@ -1,10 +1,11 @@
 import 'fake-indexeddb/auto';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { useGameData } from '@/contexts/GameDataContext';
 import { panelWorld, renderPanelBench, withEditorProviders } from '@/test/panelBench';
-import type { Stat, StatRequirement, TraitRequirement, TraitRequirementRow } from '@/types';
+import { renderStatsTab } from '@/test/statsTabBench';
+import type { Stat, StatRequirement, TraitRequirement, TraitRequirementRow, World } from '@/types';
 import StatManager from './StatManager';
 
 const ownHp: StatRequirement = { kind: 'stat', id: 'hp', operator: '>', value: 0, unit: 'raw' };
@@ -24,12 +25,13 @@ const gate = () => document.querySelector('[data-host-gate]');
 const warning = () => document.querySelector('[data-host-gate-warning]');
 
 describe("a stat's Enabled gate in the Availability block", () => {
-  it('shows in Advanced with a hint that says what no rows means, beside the old default relabeled', async () => {
+  it('shows in Advanced with a hint that says what no rows means, and no On by Default beside it', async () => {
     mount();
     await waitFor(() => expect(gate()).not.toBeNull());
     expect(gate()?.textContent).toMatch(/Enabled/);
     expect(gate()?.textContent).toMatch(/With no rows, it’s always active\./);
-    expect(screen.getByText('On by Default')).toBeInTheDocument();
+    expect(screen.getByText('Hidden')).toBeInTheDocument();
+    expect(screen.queryByText(/On by Default/)).toBeNull();
   });
 
   it('stays out of Simple mode', async () => {
@@ -58,5 +60,39 @@ describe("a stat's Enabled gate in the Availability block", () => {
     await waitFor(() => expect(stored()).toEqual([{ all: [ownHp] }]));
     await userEvent.click(screen.getByRole('button', { name: /^Delete row:/ }));
     await waitFor(() => expect(stored()).toBeUndefined());
+  });
+});
+
+describe("a linked stat's Enabled gate", () => {
+  const morning: TraitRequirement = { kind: 'time', dayparts: ['morning'] };
+  const blueprintRows: TraitRequirementRow[] = [{ all: [night] }, { all: [morning] }];
+  // Ash links the Blueprint's Trust, whose gate holds at night or in the morning.
+  const LINKED: World = panelWorld({
+    stats: [{ ...hp(blueprintRows), id: 'bp-trust', name: 'Trust', groupId: 'bp' }],
+    statGroups: [{ id: 'bp', name: 'Blueprints', parentId: null, order: 1, system: 'blueprints' }],
+    entities: [{
+      id: 'ash', name: 'Ash', playerDescription: 'A wolf.', aiDescription: 'A wolf.', locations: ['harbor'],
+      statLinks: [{ id: 'l1', originalId: 'bp-trust', kind: 'stat', originalName: 'Trust', groupId: null }],
+    }],
+  } as Partial<World>);
+  const linkOf = (ctx: () => { entities: World['entities'] }) => ctx().entities.find((e) => e.id === 'ash')!.statLinks![0];
+
+  it("shows on the link, writes an edit as the link's override, and its Reset puts the Blueprint's rows back", async () => {
+    const { ctx } = renderStatsTab(LINKED, 'advanced');
+    // The Blueprint row comes first; Ash's link draws under Ash's node.
+    fireEvent.click(screen.getAllByText('Trust')[1]);
+    expect(screen.getByText(/^Linked from/)).toBeInTheDocument();
+    await waitFor(() => expect(gate()).not.toBeNull());
+    expect(screen.queryByRole('button', { name: 'Reset Enabled' })).toBeNull();
+
+    await userEvent.click(screen.getAllByRole('button', { name: /^Delete row:/ })[0]);
+    await waitFor(() => expect(linkOf(ctx).overrides?.['bp-trust']?.enabledWhen)
+      .toEqual({ value: [{ all: [morning] }], blueprint: blueprintRows }));
+    // The Blueprint keeps its own rows.
+    expect(ctx().stats.find((st) => st.id === 'bp-trust')?.enabledWhen).toEqual(blueprintRows);
+
+    await userEvent.click(within(gate() as HTMLElement).getByRole('button', { name: 'Reset Enabled' }));
+    await waitFor(() => expect(linkOf(ctx)).not.toHaveProperty('overrides'));
+    expect(screen.getAllByRole('button', { name: /^Delete row:/ })).toHaveLength(2);
   });
 });

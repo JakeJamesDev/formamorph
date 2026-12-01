@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { encodePlaceholderToken, resolvePlaceholders } from '@/lib/placeholders';
-import type { Entity, GameLocation, Placeholder, Trait, TraitGroup } from '@/types';
+import type { ChoiceWorldOption, Entity, GameLocation, Placeholder, Stat, Trait, TraitGroup, TraitRequirement } from '@/types';
 import { phValueId, phValues } from '@/test/placeholderValues';
 import {
   buildLens, describeBrokenPin, lensActiveTraits, lensLocationOptions, lensNoneLabel, lensPersonaOptions, lensStatOverrides, lensWithPersona, resolveLensText,
@@ -20,7 +20,6 @@ const traits: Trait[] = [
   {
     id: 't-sedge', name: 'Sedge-Born', groupId: 'g-origin', modifiers: [], order: 0,
     placeholderPins: [{ placeholderId: 'ph-hair', value: 'copper' }],
-    statToggles: [{ statId: 's-tide', enabled: true }],
   },
   { id: 't-reach', name: 'Reach-Born', groupId: 'g-origin', modifiers: [], order: 1 },
   { id: 't-keen', name: 'Keen Ear', groupId: 'g-gifts', modifiers: [] },
@@ -38,7 +37,7 @@ const world = (over: Partial<LensWorld> = {}): LensWorld => ({
   locations,
   placeholders: [hairColor, homeland],
   stats: [
-    { id: 's-tide', name: 'Tide Sense', type: 'number', value: 0, enabled: false },
+    { id: 's-tide', name: 'Tide Sense', type: 'number', value: 0, enabledWhen: [{ all: [{ kind: 'trait', id: 't-sedge' }] }] },
     { id: 's-nerve', name: 'Nerve', type: 'number', value: 5 },
   ] as LensWorld['stats'],
   ...over,
@@ -170,8 +169,10 @@ describe('buildLens under a persona', () => {
   });
 
   it('names a stat the persona’s default trait switches on', () => {
-    const gate = { id: 's-gate', name: 'Gate', type: 'number', value: 1, min: 0, max: 5, enabled: false } as LensWorld['stats'][number];
-    const opener: Entity = { ...wren, traits: [{ ...hardy, placeholderPins: [], statToggles: [{ statId: 's-gate', enabled: true }] }] };
+    const gate = {
+      id: 's-gate', name: 'Gate', type: 'number', value: 1, min: 0, max: 5, enabledWhen: [{ all: [{ kind: 'trait', id: 't-hardy' }] }],
+    } as LensWorld['stats'][number];
+    const opener: Entity = { ...wren, traits: [{ ...hardy, placeholderPins: [] }] };
     const gated = world({ entities: [opener], stats: [gate] });
     expect(lensStatOverrides(gated, buildLens(gated, { personaId: 'e-wren', locationId: null }))).toEqual([{ stat: 'Gate', enabled: true }]);
   });
@@ -200,7 +201,7 @@ describe('buildLens', () => {
     expect(buildLens(world(), { personaId: null, pickedTraitId: null, locationId: null }).pins).toEqual({});
   });
 
-  it('applies the PC’s stat toggles over the world’s defaults', () => {
+  it('reads the PC’s trait against the stat gates, and names what differs from no PC', () => {
     const off = buildLens(world(), { personaId: null, pickedTraitId: 't-reach', locationId: null });
     expect(off.statEnabled).toEqual({ 's-tide': false, 's-nerve': true });
     const on = buildLens(world(), { personaId: null, pickedTraitId: 't-sedge', locationId: null });
@@ -215,7 +216,7 @@ describe('pins from every source', () => {
   const layered = (over: Partial<LensWorld> = {}): LensWorld => world({
     locations: [{ ...locations[0], placeholderPins: [{ placeholderId: 'ph-hair', value: 'jet' }] }, locations[1]],
     stats: [
-      { id: 's-tide', name: 'Tide Sense', type: 'number', value: 0, enabled: false },
+      { id: 's-tide', name: 'Tide Sense', type: 'number', value: 0, enabledWhen: [{ all: [{ kind: 'trait', id: 't-sedge' }] }] },
       {
         id: 's-nerve', name: 'Nerve', type: 'number', value: 5, min: 0, max: 100,
         descriptors: [{ id: 'd-low', threshold: 10, description: 'Rattled', placeholderPins: [{ placeholderId: 'ph-hair', value: 'ash' }] }],
@@ -388,10 +389,10 @@ describe('a persona trait picked as the lens PC (Q33)', () => {
     id: 't-envoy', name: 'Envoy', groupId: 'cg', order: 1,
     modifiers: [{ id: 'r0', kind: 'stat', statId: 's-hp', facet: 'value', amount: 3, target: 'global' }],
   };
-  const warden: Trait = { id: 't-warden', name: 'Warden', groupId: 'cg', order: 2, modifiers: [], statToggles: [{ statId: 's-gate', enabled: true }] };
+  const warden: Trait = { id: 't-warden', name: 'Warden', groupId: 'cg', order: 2, modifiers: [] };
   // The Custom Persona entity owns the class group; `ownStats` are the stats it owns.
   const personaWorld = (ownStats: unknown[]): LensWorld => world({
-    stats: [stat('s-hp'), stat('s-gate', { enabled: false })] as LensWorld['stats'],
+    stats: [stat('s-hp'), stat('s-gate', { enabledWhen: [{ all: [{ kind: 'trait', id: 't-warden' }] }] })] as LensWorld['stats'],
     entities: [{
       id: 'cp', name: 'Newcomer', customPersona: true, stats: ownStats,
       traitGroups: [{ id: 'cg', name: 'Class', parentId: null, maxPicks: 1 }], traits: [knight, envoy, warden],
@@ -412,9 +413,11 @@ describe('a persona trait picked as the lens PC (Q33)', () => {
     expect(hpOf(personaWorld([stat('s-hp', { value: 20 })]), 't-envoy')).toBe(13);
   });
 
-  it('switches a global stat on only when the persona owns no stat with that id', () => {
-    expect(asPc(personaWorld([stat('s-gate')]), 't-warden').statEnabled['s-gate']).toBe(false);
+  // The global stat's gate is the global holder's, whatever stats the persona owns.
+  it('switches a global stat gated on the persona trait on when that trait is picked', () => {
+    expect(asPc(personaWorld([stat('s-gate')]), 't-warden').statEnabled['s-gate']).toBe(true);
     expect(asPc(personaWorld([]), 't-warden').statEnabled['s-gate']).toBe(true);
+    expect(asPc(personaWorld([]), 't-knight').statEnabled['s-gate']).toBe(false);
   });
 });
 
@@ -549,5 +552,46 @@ describe('broken pin text', () => {
     const [pin] = buildLens(w, { personaId: null, pickedTraitId: 't-sedge', locationId: null }).brokenPins;
     expect(pin.value).toBe(`${chipHome} born`);
     expect(describeBrokenPin(pin)).toContain('“the Reach born”');
+  });
+});
+
+describe('stat gates under the lens', () => {
+  const gated = (...all: TraitRequirement[]): Stat =>
+    ({ id: 's-gated', name: 'Gated', type: 'number', description: '', min: 0, max: 10, regen: 0, descriptors: [], enabledWhen: [{ all }] });
+  const diff: ChoiceWorldOption = {
+    id: 'diff', name: 'Difficulty', type: 'choice', shownToPlayer: true, midGame: true, default: 'easy',
+    values: [{ id: 'easy', name: 'Easy' }, { id: 'hard', name: 'Hard' }],
+  };
+  const gatedWorld = (stat: Stat) => world({ stats: [stat], options: [diff] });
+  const enabledUnder = (w: LensWorld, over: Partial<Parameters<typeof buildLens>[1]> = {}) =>
+    buildLens(w, { personaId: null, pickedTraitId: null, locationId: null, ...over }).statEnabled['s-gated'];
+
+  it('is off with no pick and on when the gating trait is picked', () => {
+    const w = gatedWorld(gated({ kind: 'trait', id: 't-keen' }));
+    expect(enabledUnder(w)).toBe(false);
+    expect(enabledUnder(w, { pickedTraitId: 't-reach' })).toBe(false);
+    expect(enabledUnder(w, { pickedTraitId: 't-keen' })).toBe(true);
+  });
+
+  it('follows the lens’s Option value, its default when unset', () => {
+    const w = gatedWorld(gated({ kind: 'option', id: 'diff', valueId: 'hard' }));
+    expect(enabledUnder(w)).toBe(false);
+    expect(enabledUnder(w, { optionValues: { diff: 'easy' } })).toBe(false);
+    expect(enabledUnder(w, { optionValues: { diff: 'hard' } })).toBe(true);
+  });
+
+  it('holds a Condition the lens can’t answer, so a row of only an item Condition stays on', () => {
+    const w = gatedWorld(gated({ kind: 'item', id: 'i-lamp', status: 'owned' }));
+    expect(enabledUnder(w)).toBe(true);
+    // Beside a Condition it answers, the row turns on that one alone.
+    const both = gatedWorld(gated({ kind: 'item', id: 'i-lamp', status: 'owned' }, { kind: 'trait', id: 't-keen' }));
+    expect(enabledUnder(both)).toBe(false);
+    expect(enabledUnder(both, { pickedTraitId: 't-keen' })).toBe(true);
+  });
+
+  it('keeps a stat whose only row is an empty Opening list off', () => {
+    const w = gatedWorld(gated({ kind: 'opening', openings: [] }));
+    expect(enabledUnder(w)).toBe(false);
+    expect(enabledUnder(w, { pickedTraitId: 't-keen', optionValues: { diff: 'hard' } })).toBe(false);
   });
 });

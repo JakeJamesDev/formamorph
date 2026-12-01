@@ -12,7 +12,7 @@ const stat = (id: string, over: Partial<Stat> = {}): Stat => ({
   id, name: id, type: 'number', description: '', min: 0, max: 100, value: 10, regen: 0, descriptors: [], ...over,
 });
 const bp: StatGroup = { id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' };
-const noTraits = () => [];
+const noneOff = (): ReadonlySet<string> => new Set();
 
 // A character card made in one world, carrying an own stat and a link to that world's Trust Blueprint.
 const authoring = { stats: [stat('trust', { name: 'Trust', groupId: 'bp', value: 5 })], statGroups: [bp] };
@@ -41,13 +41,13 @@ describe('a library character in play', () => {
   });
 
   it('runs regen and code each turn with the world’s entities, present or not', () => {
-    const owners = entityStatOwners(values, statOwnerEntities({ world: [], library: [ash] }), { source: 'none' }, noTraits);
+    const owners = entityStatOwners(values, statOwnerEntities({ world: [], library: [ash] }), { source: 'none' }, noneOff);
     expect(owners.map((o) => o.id)).toEqual(['copy']);
   });
 
   it('joins the stat request when present, nested under its own heading', () => {
     const owners = statRequestOwners(
-      [ash], values, { source: 'none' }, (stats) => stats, noTraits, (groups) => groups,
+      [ash], values, { source: 'none' }, (stats) => stats, noneOff, (groups) => groups,
     );
     expect(owners.map((o) => [o.id, o.name, o.stats.map((s) => s.id)])).toEqual([['copy', 'Ash', ['grit', 'w-trust']]]);
   });

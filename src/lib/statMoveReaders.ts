@@ -1,7 +1,7 @@
 // What reads a stat on its owner: the trait rows that reach it, as play routes them, and every script that names
 // it: stat, trait and world. A move to another owner that would leave one of them pointing at nothing is refused.
 
-import type { Entity, Placeholder, Script, Stat, Trait, TraitGroup, TraitStatRow, TraitStatToggle } from '@/types';
+import type { Entity, Placeholder, Script, Stat, Trait, TraitGroup, TraitStatRow } from '@/types';
 import { resolveOwners } from './owners';
 import { filledScripts } from './scripts';
 import { routeTargets, routesIn, statCodeOwners, type StatTarget, type TraitRun } from './statCodeTargets';
@@ -22,8 +22,8 @@ export interface StatReaderWorld extends StatLinkWorld {
 
 /** What breaks when a stat changes owner. `stat` names the stat the move would take away. */
 export type StatReader =
-  /** A trait's stat change or stat toggle reaches the stat. */
-  | { kind: 'change' | 'toggle'; trait: string }
+  /** A trait's stat row reaches the stat. */
+  | { kind: 'change'; trait: string }
   /** The code of `stat`, which stays or runs elsewhere, reads the stat. */
   | { kind: 'readBy'; stat: string }
   /** A script of `trait` reads the stat. */
@@ -45,17 +45,13 @@ function traitReader(world: StatReaderWorld, from: string | null, moved: Readonl
   for (const owner of [{ entity: null, traits: resolved.global.traits }, ...resolved.owners]) {
     const entity = owner.entity;
     const own = entity ? new Set(resolvedEntityStats(world, entity).map((s) => s.id)) : new Set<string>();
-    const reaches = (row: TraitStatRow | TraitStatToggle) => (entity
+    const reaches = (row: TraitStatRow) => (entity
       ? reachedOwner(statRowSide(row, own, global), entity.id)
       : global.has(row.statId) ? null : undefined);
     for (const trait of owner.traits) {
-      const rows = [
-        ...traitStatRows(trait).map((row) => ['change', row] as const),
-        ...(trait.statToggles ?? []).map((row) => ['toggle', row] as const),
-      ];
-      for (const [kind, row] of rows) {
+      for (const row of traitStatRows(trait)) {
         const stat = moved.get(row.statId);
-        if (stat && reaches(row) === from) return { stat, reader: { kind, trait: trait.name } };
+        if (stat && reaches(row) === from) return { stat, reader: { kind: 'change', trait: trait.name } };
       }
     }
   }

@@ -267,13 +267,13 @@ export type OwnedTraitDrop =
   | { kind: 'moved'; world?: { traits: Trait[]; groups: TraitGroup[] }; entities: Entity[] }
   | { kind: 'refused'; refusal: TraitDropRefusal };
 
-/** Whether the trait changes stats: stat changes or stat toggles. */
-export const hasStatEffects = (t: Trait): boolean => traitStatRows(t).length > 0 || (t.statToggles?.length ?? 0) > 0;
+/** Whether the trait changes stats. */
+export const hasStatEffects = (t: Trait): boolean => traitStatRows(t).length > 0;
 
-/** The trait's stat changes and stat toggles, each naming one stat. */
-export const statRows = (t: Trait): readonly StatRow[] => [...traitStatRows(t), ...(t.statToggles ?? [])];
+/** The trait's stat rows, each naming one stat. */
+export const statRows = (t: Trait): readonly StatRow[] => traitStatRows(t);
 
-/** One stat change or stat toggle, as routing reads it. */
+/** One stat row, as routing reads it. */
 export type StatRow = Pick<StatChange, 'statId' | 'target'>;
 
 /** Whose stat an owner's trait row moves; null when it names neither. */

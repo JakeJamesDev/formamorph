@@ -110,14 +110,14 @@ describe('the World Editor stat panel tabs', () => {
       'Availability', 'Enabled', 'Prevent AI Changes',
     ]);
     expect(panelSwitches()).toEqual([
-      'On by Default', 'Hidden', "Don't Increase", "Don't Increase Max", "Don't Decrease", "Don't Decrease Max",
+      'Hidden', "Don't Increase", "Don't Increase Max", "Don't Decrease", "Don't Decrease Max",
     ]);
   });
 
   it('carries both meanings of Availability on one short line, with the definitions behind the info control', async () => {
     renderStatsTab(WORLD, 'advanced');
     selectStat('Warmth');
-    const help = screen.getByText(/On by Default keeps the stat active/);
+    const help = screen.getByText(/Enabled decides when the stat is active/);
     expect(help.textContent).toMatch(/Hidden hides it from the player only/);
     // The pair had a paragraph each before; a second line under Availability is the regression.
     expect(screen.queryByText(/Regen and scripts/)).toBeNull();

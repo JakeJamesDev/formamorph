@@ -5,8 +5,7 @@ import { benchEditorWorld, clickFlask, renderWorldEditorBench, searchWorldField 
 import type { World } from '@/types';
 
 /**
- * Where the editor lands when something else picks the trait: a Find hit, a Bench finding, or the rival
- * named in a conflict note.
+ * Where the editor lands when something else picks the trait: a Find hit or a Bench finding.
  *
  * The trait panel hides its stat rows and its pins behind its own tabs, so text alone can no longer reach a
  * hit — whatever navigates has to open the owning tab first, and early enough that the reveal finds the field
@@ -30,8 +29,7 @@ vi.mock('react-toastify', () => ({
   ToastContainer: () => null,
 }));
 
-/** Two traits claiming one stat's availability, so the conflict note has a rival to name. Every searchable
- *  field of the first holds a word found nowhere else, so a query names its field. */
+/** Two traits. Every searchable field of the first holds a word found nowhere else, so a query names its field. */
 const WORLD: World = benchEditorWorld({
   stats: [
     { id: 's1', name: 'Warmth', type: 'number', description: '', min: 0, max: 10, value: 4, regen: 0, descriptors: [] },
@@ -42,13 +40,13 @@ const WORLD: World = benchEditorWorld({
     {
       id: 't1', name: 'Sedge-Born', playerDescription: 'Fen-raised.',
       aiDescription: 'Grew up thawed by peat fires.',
-      modifiers: [], statToggles: [{ statId: 's2', enabled: true }],
+      modifiers: [],
       placeholderPins: [{ placeholderId: 'p1', value: 'burnished' }],
     },
     {
-      // The rival: it claims the same stat, and it carries one Bench finding of its own — a pin naming a
+      // The second carries one Bench finding of its own — a pin naming a
       // placeholder that no longer exists, which the rule pass reports against this trait.
-      id: 't2', name: 'Marsh-Wed', modifiers: [], statToggles: [{ statId: 's2', enabled: false }],
+      id: 't2', name: 'Marsh-Wed', modifiers: [],
       placeholderPins: [{ placeholderId: 'gone', value: 'sable' }],
     },
   ],
@@ -160,22 +158,6 @@ describe('World Editor — a Bench finding keeps the author’s tab', () => {
     expect(shownPanelTab()).toBe('Stats');
     // The finding's own trait is what opened, not the one the author had selected — which Details says,
     // since the name is not on the tab this landed on.
-    openPanelTab('Details');
-    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveTextContent('Marsh-Wed'));
-  });
-});
-
-describe('World Editor — a conflict note opens its rival', () => {
-  it('lands on the rival trait with the Stats tab the author was reading it from', async () => {
-    setup();
-    await selectTrait();
-    openPanelTab('Stats');
-    await waitFor(() => expect(shownPanelTab()).toBe('Stats'));
-
-    const note = screen.getByText(/The lowest in the trait list wins/);
-    fireEvent.click(within(note).getAllByRole('button', { name: 'Marsh-Wed' })[0]);
-
-    await waitFor(() => expect(shownPanelTab()).toBe('Stats'));
     openPanelTab('Details');
     await waitFor(() => expect(screen.getByLabelText('Name')).toHaveTextContent('Marsh-Wed'));
   });

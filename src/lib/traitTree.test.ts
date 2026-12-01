@@ -901,11 +901,12 @@ describe('system nodes in the one tree', () => {
   });
 
   it('moves a persona\'s stat trait to a cast entity', () => {
-    const owning: Entity = { id: 'cp', name: 'Newcomer', customPersona: true, traits: [{ ...trait('elf', null, 0), name: 'Elf', statToggles: [{ statId: 's', enabled: true }] }] };
+    const elfRow = { id: 'r0', kind: 'stat' as const, statId: 's', facet: 'value' as const, amount: 1 };
+    const owning: Entity = { id: 'cp', name: 'Newcomer', customPersona: true, traits: [{ ...trait('elf', null, 0), name: 'Elf', modifiers: [elfRow] }] };
     // Rows: blueprints, classes, paladin, wizard, loner, ash, pack, cp, elf. Elf dropped on Pack joins Ash.
     const out = drop(world, [ash, owning], 'elf', 'pack', 0);
     expect(out?.kind === 'moved' && out.entities.find((e) => e.id === 'ash')?.traits?.find((t) => t.id === 'elf'))
-      .toMatchObject({ statToggles: [{ statId: 's', enabled: true }] });
+      .toMatchObject({ modifiers: [elfRow] });
   });
 
   it('refuses a second link to a Blueprints trait the Custom Persona entity already has', () => {

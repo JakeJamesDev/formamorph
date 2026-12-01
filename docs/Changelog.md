@@ -77,6 +77,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 
 - **👤 User-facing**
   - **The Blueprints group's panel on the World Editor's Traits and Stats tabs now shows only its name.** Its descriptions, pick count and AI heading never reached play. Its name stays Blueprints, as on the Placeholders tab.
+  - **Stat Availability is gone from traits and Option values; each stat's Enabled rows now decide when it is active.** Worlds and character cards that used it, or a stat's On by Default box, open with those settings as Enabled rows. A stat link can override Enabled for its entity.
 
 #### 🔧 Fixed
 

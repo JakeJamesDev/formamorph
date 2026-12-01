@@ -113,7 +113,7 @@ export const statLinkFieldsOf = (stat: Stat): StatLinkFields => ({
   scripts: stat.scripts ?? [],
   morphBindings: stat.morphBindings ?? [],
   colorBindings: stat.colorBindings ?? [],
-  enabled: stat.enabled !== false,
+  enabledWhen: stat.enabledWhen ?? [],
   hidden: stat.hidden === true,
   noIncrease: !!stat.noIncrease,
   noIncreaseMax: !!stat.noIncreaseMax,

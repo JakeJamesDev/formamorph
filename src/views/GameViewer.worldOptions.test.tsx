@@ -59,14 +59,14 @@ beforeEach(async () => {
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('an in-play Option toggle on a banded stat (Q28)', () => {
-  // Heat's band pins Tone over Style's pin until Calm switches Heat off.
+  // Heat's band pins Tone over Style's pin until Calm switches Heat off through Heat's Enabled gate.
   const heat: PlayerStat = {
     id: 'heat', name: 'Heat', type: 'number', description: '', min: 0, max: 100, value: 80, regen: 0,
+    enabledWhen: [{ all: [{ kind: 'option', id: 'o-calm', not: true }] }],
     descriptors: [{ id: 'hot', threshold: 100, description: 'Hot', placeholderPins: [{ placeholderId: 'tone', value: 'lush' }] }],
   };
   const calm: WorldOption = {
     id: 'o-calm', name: 'Calm', type: 'boolean', shownToPlayer: true, midGame: true, default: false,
-    onStatToggles: [{ statId: 'heat', enabled: false }],
   };
 
   it("stops the stat's band pinning once the tab switches the Option on", async () => {

@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { WorldInput } from '@/components/editor/WorldField';
 import { fieldFrame } from '@/lib/historyField';
 import type { StatRow, StatRowSide } from '@/lib/traitTree';
-import type { Stat, StatChange, TraitStatToggle } from '@/types';
+import type { Stat, StatChange } from '@/types';
 
 /** The picker value of a global stat on an owner's trait, kept apart from an own stat with the same id. */
 const GLOBAL_ITEM = 'global:';
@@ -87,27 +87,19 @@ function targetedRow<R extends StatRow>(row: R, target: StatRowTarget): R {
   return { ...rest, ...target } as R;
 }
 
-/** The stat changes and stat toggles an Option value carries, or a trait's stat toggles alone, edited in place. */
-export function StatRowsEditor<C extends StatChange, T extends TraitStatToggle>({
-  statChanges, onStatChanges, statToggles, onStatToggles, choices, label, sideOf = () => null, showToggles, togglesReadOnly = false,
-  changesLabel, togglesLabel, toggleNote, framePrefix = [], ariaPrefix, changesAnchor, statPicker,
+/** The stat changes an Option value carries, edited in place. */
+export function StatRowsEditor<C extends StatChange>({
+  statChanges, onStatChanges, choices, label, sideOf = () => null, changesLabel, framePrefix = [], ariaPrefix, changesAnchor, statPicker,
 }: {
   /** Absent = no stat change list. */
   statChanges?: readonly C[];
   onStatChanges?: (next: C[]) => void;
-  statToggles: readonly T[];
-  onStatToggles: (next: T[]) => void;
   choices: readonly StatChoices[];
   /** A stat's name as the picker shows it. */
   label: (name: string) => string;
   /** Whose stat a row moves, on an owner's trait. Absent = no owner. */
   sideOf?: (row: StatRow) => StatRowSide;
-  showToggles: boolean;
-  togglesReadOnly?: boolean;
   changesLabel?: ReactNode;
-  togglesLabel: ReactNode;
-  /** A line under one toggle, such as a rival that claims the same stat. */
-  toggleNote?: (toggle: T) => ReactNode;
   /** The history field the rows sit under. */
   framePrefix?: readonly string[];
   /** Names each control after its row ("Easy Stat Change 1 Stat"). Absent = unnamed. */
@@ -119,21 +111,20 @@ export function StatRowsEditor<C extends StatChange, T extends TraitStatToggle>(
   const frame = (...parts: string[]) => fieldFrame(...framePrefix, ...parts);
   const aria = (kind: string, index: number, part: string) => (ariaPrefix ? { 'aria-label': `${ariaPrefix} ${kind} ${index + 1} ${part}` } : {});
   /** A row's stat control: the caller's picker, else a Select over `choices`. */
-  const statControl = <R extends C | T>(row: R, kind: string, index: number, list: string, set: (next: R) => void, disabled = false) => {
+  const statControl = <R extends C>(row: R, kind: string, index: number, list: string, set: (next: R) => void) => {
     const ariaLabel = aria(kind, index, 'Stat')['aria-label'];
     if (statPicker) {
       return <div className="w-56 max-w-[40%] shrink-0" {...frame(list, String(index), 'statId')}>{statPicker(row, (target) => set(targetedRow(row, target)), ariaLabel)}</div>;
     }
     return (
       <StatRowSelect
-        row={row} onPick={set} choices={choices} label={label} side={sideOf(row)} disabled={disabled}
+        row={row} onPick={set} choices={choices} label={label} side={sideOf(row)}
         frame={frame(list, String(index), 'statId')} ariaLabel={ariaLabel}
       />
     );
   };
   const setChanges = (next: C[]) => onStatChanges?.(next);
   const setChange = (index: number, next: C) => setChanges((statChanges ?? []).map((row, i) => (i === index ? next : row)));
-  const setToggle = (index: number, next: T) => onStatToggles(statToggles.map((row, i) => (i === index ? next : row)));
 
   return (
     <>
@@ -175,44 +166,6 @@ export function StatRowsEditor<C extends StatChange, T extends TraitStatToggle>(
       </div>
       )}
 
-      {showToggles && (
-        <div className="space-y-2">
-          {togglesLabel}
-          {statToggles.map((toggle, index) => (
-            <div key={index} className="space-y-1">
-              <div className="flex space-x-2">
-                {statControl(toggle, 'Stat Availability', index, 'statToggles', (next) => setToggle(index, next), togglesReadOnly)}
-                <Select
-                  value={toggle.enabled ? 'on' : 'off'}
-                  onValueChange={(v) => setToggle(index, { ...toggle, enabled: v === 'on' })}
-                  disabled={togglesReadOnly}
-                >
-                  <SelectTrigger className="w-32" {...frame('statToggles', String(index), 'enabled')} {...aria('Stat Availability', index, 'State')}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="on">Enable</SelectItem>
-                    <SelectItem value="off">Disable</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Button
-                  variant="ghost" size="icon" disabled={togglesReadOnly}
-                  {...(ariaPrefix ? { 'aria-label': `Delete ${ariaPrefix} Stat Availability ${index + 1}` } : {})}
-                  onClick={() => onStatToggles(statToggles.filter((_, i) => i !== index))}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </div>
-              {toggleNote?.(toggle)}
-            </div>
-          ))}
-          {!togglesReadOnly && (
-            <Button size="sm" onClick={() => onStatToggles([...statToggles, { statId: '', enabled: true } as T])}>
-              Add Stat Availability
-            </Button>
-          )}
-        </div>
-      )}
     </>
   );
 }

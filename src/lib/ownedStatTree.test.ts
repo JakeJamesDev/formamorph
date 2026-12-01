@@ -241,12 +241,10 @@ describe('applyOwnedStatDrop: what reads a stat', () => {
     return r?.reason === 'read' ? r : null;
   };
 
-  it('refuses a world stat a world trait changes or switches', () => {
+  it('refuses a world stat a world trait changes', () => {
     const brave = trait('brave', { modifiers: [{ id: 'r0', kind: 'stat', statId: 'health', facet: 'max', amount: 1 }] });
     expect(read(drop(world([ash], { traits: [brave] }), 'health', a('grit'), 0)))
       .toEqual({ reason: 'read', name: 'health', owner: null, reader: { kind: 'change', trait: 'brave' } });
-    const lit = trait('lit', { statToggles: [{ statId: 'health', enabled: true }] });
-    expect(read(drop(world([ash], { traits: [lit] }), 'health', a('grit'), 0))?.reader).toEqual({ kind: 'toggle', trait: 'lit' });
     const other = trait('other', { modifiers: [{ id: 'r0', kind: 'stat' as const, statId: 'luck', facet: 'value' as const, amount: 1 }] });
     expect(drop(world([ash], { traits: [other] }), 'health', a('grit'), 0)?.kind).toBe('moved');
   });
@@ -397,8 +395,6 @@ describe('applyOwnedStatDrop: what reads a stat moving into Blueprints', () => {
     const brave = trait('brave', { modifiers: [{ id: 'r0', kind: 'stat' as const, statId: 'luck', facet: 'value' as const, amount: 1 }] });
     expect(intoBlueprints(luckIn({ traits: [brave] })))
       .toEqual({ reason: 'into-blueprints', name: 'luck', reader: { kind: 'change', trait: 'brave' } });
-    const lit = trait('lit', { statToggles: [{ statId: 'luck', enabled: false }] });
-    expect(intoBlueprints(luckIn({ traits: [lit] }))?.reader).toEqual({ kind: 'toggle', trait: 'lit' });
   });
 
   it('refuses a world stat that another stat\'s code reads, naming that stat', () => {

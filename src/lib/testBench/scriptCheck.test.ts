@@ -133,9 +133,9 @@ describe('the on-demand script check', () => {
     expect(found?.ruleId).toBe(SCRIPT_EXECUTION.id);
   });
 
-  it('reads a switched-off stat as off, as play does (Q2: the authored enabled map)', async () => {
+  it('reads a stat whose gate fails as off, as play does (Q2)', async () => {
     const world = base([
-      stat({ id: 'luck', name: 'Luck', value: 5, enabled: false }),
+      stat({ id: 'luck', name: 'Luck', value: 5, enabledWhen: [{ all: [{ kind: 'opening', openings: [] }] }] }),
       stat({ id: 'grit', name: 'Grit', value: 5, scripts: boxScripts({ after: 'if (stats.Luck.enabled || !stats.Grit.enabled) throw new Error("on"); return 5;' }) }),
     ]);
     expect(await checkScripts(world)).toEqual([]);

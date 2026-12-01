@@ -10,14 +10,14 @@ import { copyLookup, readerFor, type CopyLookup, type CopyReader } from '../blue
 import { borneByPlayer, inPlayOwners, withOwnerTrees } from '../ownedTraitsInPlay';
 import { resolveOwnerText, resolveEntityText, resolvePlaceholders } from '../placeholders';
 import { bindBlueprintPins, traitScopedPins } from '../placeholderPins';
-import { activeStatEnabled, defaultPicks, enabledStats, inAuthoredOrder, traitOrderIndex } from '../traitEffects';
+import { activeStatEnabled, defaultPicks, enabledStats, inAuthoredOrder, statsOffFor, traitOrderIndex } from '../traitEffects';
 import {
   resolveEntityTexts, resolveOwnedTraitTexts, type ResolveEntityText, type ResolveOwnedTraitText,
 } from '../resolveWorldNames';
 import { resolveStartingLocation } from '../startingLocation';
-import { seedNewGameStats, startingTraitState, statTraitsInForce, treeStatTraits, type TraitWorld } from '../traitRuntime';
-import { optionStatTraits } from '../worldOptions';
-import { enabledOwnerStats, withTraitToggles } from '../statOwners';
+import { seedNewGameStats, startingTraitState, traitGateInput, type TraitWorld } from '../traitRuntime';
+import { enabledOwnerStats } from '../statOwners';
+import { lensStatsOff, statGateHolders } from '../inPlayGates';
 import { playStatWorld } from '../statLinks';
 import { startingInstances } from '../inventory';
 import { openingPlayedEntity, type OpeningPersona } from '../openingState';
@@ -147,18 +147,18 @@ export function authoredChipScene(world: AuthoredWorld, options: AuthoredSceneOp
     ownedPicks,
     Object.fromEntries(entities.filter((e) => e.stats?.length).map((e) => [e.id, seedNewGameStats(e.stats ?? [])])),
   ).state;
-  // Each entity's Option rows, then its default traits, switch its stats on and off.
-  const ownTraits = treeStatTraits(trees, ownedPicks);
-  const ownedStats = enabledOwnerStats(withTraitToggles(
-    start.entityStats ?? {}, (id) => [...optionStatTraits(optionWorld, id), ...ownTraits(id)],
-  ));
+  // The stat gates read the picks and Option values; a Condition the preview can't answer holds.
+  const statsOff = lensStatsOff(
+    statGateHolders(stats, entities.map((e) => ({ id: e.id, stats: e.stats ?? [] }))), traitGateInput(start, traitWorld),
+  );
+  const ownedStats = enabledOwnerStats(start.entityStats ?? {}, (id) => statsOffFor(statsOff, id));
   let instanceCount = 0;
   const openingPlayed = openingPlayedEntity(entities, options.persona);
 
   return {
     overview: worldOverview?.systemPrompt || '',
     // Stats open as a playthrough's do.
-    stats: options.stats ?? enabledStats(start.stats, activeStatEnabled(start.stats, statTraitsInForce(start, traitWorld))),
+    stats: options.stats ?? enabledStats(start.stats, activeStatEnabled(start.stats, statsOffFor(statsOff, null))),
     statPlacement: statPlacementOf(world),
     // The played entity's stats are the player's, as its traits are.
     playedStats: ownerStatParts(played, ownedStats),

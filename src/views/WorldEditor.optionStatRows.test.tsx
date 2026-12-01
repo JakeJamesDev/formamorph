@@ -48,7 +48,7 @@ const pickStat = (name: string, target: string) => {
 beforeEach(() => { localStorage.clear(); });
 
 describe('stat rows on the Options tab', () => {
-  it('adds a stat change and a stat toggle to a choice value', () => {
+  it('adds a stat change to a choice value, and offers no Stat Availability', () => {
     const bench = renderWorldEditorBench(WORLD, 'advanced');
     openEditorTab(/Options/);
     fireEvent.click(screen.getByRole('button', { name: 'Select Difficulty' }));
@@ -56,8 +56,7 @@ describe('stat rows on the Options tab', () => {
     pickStat('Hard Stat Change 1 Stat', 'Gold');
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Hard Stat Change 1 Amount' }), { target: { value: '-50' } });
     pickOption(combo('Hard Stat Change 1 Facet'), 'Regen');
-    fireEvent.click(screen.getAllByRole('button', { name: 'Add Stat Availability' })[1]);
-    pickStat('Hard Stat Availability 1 Stat', 'Hunger');
+    expect(screen.queryByRole('button', { name: 'Add Stat Availability' })).toBeNull();
 
     const hard = () => {
       const option = bench.ctx().options.find((o) => o.id === 'diff');
@@ -65,10 +64,8 @@ describe('stat rows on the Options tab', () => {
     };
     expect(hard()).toEqual({
       id: 'hard', name: 'Hard',
-      statChanges: [{ statId: 'gold', value: -50, type: 'regen' }], statToggles: [{ statId: 'hunger', enabled: true }],
+      statChanges: [{ statId: 'gold', value: -50, type: 'regen' }],
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Delete Hard Stat Availability 1' }));
-    expect(hard()?.statToggles).toBeUndefined();
   });
 
   it('adds a stat change to a boolean’s Off state only', () => {

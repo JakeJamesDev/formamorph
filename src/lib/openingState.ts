@@ -15,13 +15,13 @@ import { playStatWorld } from './statLinks';
 import type { ResolveText, SandboxState } from './statCodeTurn';
 import type { UnitHome } from './sandboxSnapshot';
 import { atStartValues, statStartValue } from './statDescriptorGeometry';
-import { activeStatEnabled, inAuthoredOrder, traitOrderIndex } from './traitEffects';
+import { activeStatEnabled, inAuthoredOrder, statsOffFor, traitOrderIndex, type StatGatesOff } from './traitEffects';
 import {
-  entityStatTraitsInForce, gateStatsOf, heldGlobalTraits, startingTraitState, statTraitsInForce, traitGateInput,
+  gateStatsOf, heldGlobalTraits, startingTraitState, traitGateInput,
   type TraitRuntimeState, type TraitWorld,
 } from './traitRuntime';
 import type { GateInput } from './traitGates';
-import { gatePick } from './inPlayGates';
+import { gatePick, offStatsOf, statGateHolders } from './inPlayGates';
 import type { PersonaPick } from './persona';
 import { equipRequirement, settleInventory, startingInstances, type NewId } from './inventory';
 import { randomUUID } from './uuid';
@@ -74,6 +74,8 @@ export const NO_OPENING_PICKS: OpeningPicks = { traits: [], owned: {} };
 /** The fold, with the parts play keeps beyond the state. */
 export interface OpeningFold {
   state: SandboxState;
+  /** Each holder's stats whose Enabled gate fails at the start. */
+  statsOff: StatGatesOff;
   /** Every seeded entity's stats, cast or not: play's baseline for their first changes. */
   entityStats: EntityStatValues;
   /** The held picks, then the played owners' global rows, in the order they applied. A row names its owner. */
@@ -154,10 +156,12 @@ export function openingFold(
   // A new game has no met-in-play list yet, so the start rule alone says who the player knows.
   const played = openingPlayedEntity(entities, persona);
   const metIds = [...entities, ...library].filter((e) => startsMet(e, played, locations)).map((e) => e.id);
+  // The stat gates read the start as the first commit does.
+  const statsOff = offStatsOf(statGateHolders(authored, statEntities), traitGateInput(traitState, playWorld));
   const state: SandboxState = {
     stats: traitState.stats,
-    enabled: activeStatEnabled(traitState.stats, statTraitsInForce(traitState, playWorld)),
-    owners: entityStatOwners(entityStats, statEntities, ref, (id) => entityStatTraitsInForce(ownedTraits, playWorld, id))
+    enabled: activeStatEnabled(traitState.stats, statsOffFor(statsOff, null)),
+    owners: entityStatOwners(entityStats, statEntities, ref, (id) => statsOffFor(statsOff, id))
       .map(({ id, stats, enabled }) => ({ id, stats, enabled })),
     gateStats: gateStatsOf(traitState, playWorld),
     ownerTraits: {
@@ -184,7 +188,7 @@ export function openingFold(
   };
   const startingTraits = [...held.map((trait) => ({ trait, ownerId: null })), ...opening.appliedRows];
   const gate = traitGateInput(traitState, playWorld);
-  return { state, entityStats, startingTraits, traitState, itemEffects: { ledger: items.ledger, modifiers: items.modifiers, log: items.log }, bodies: items.bodies, gate };
+  return { state, statsOff, entityStats, startingTraits, traitState, itemEffects: { ledger: items.ledger, modifiers: items.modifiers, log: items.log }, bodies: items.bodies, gate };
 }
 
 /** The `SandboxState` of turn one. */

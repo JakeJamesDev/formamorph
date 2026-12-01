@@ -6,7 +6,8 @@ import { describe, it, expect } from 'vitest';
 import raw from '@/defaultworlds/rampage.json?raw';
 import { groupPickStates, settleDefaults, underfills, type SettleResult } from './traitGates';
 import { seedNewGameStats } from './traitRuntime';
-import { activeStatEnabled } from './traitEffects';
+import { activeStatEnabled, statsOffFor } from './traitEffects';
+import { offStatsOf } from './inPlayGates';
 import { activeDescriptor } from './statContext';
 import { runStatCodeTurn, runSwitchScripts, type StatCodeTurn, type StatCodeTurnResult } from './statCodeTurn';
 import { primeRolls, resolvePlaceholders, type PlaceholderPick } from './placeholders';
@@ -19,9 +20,13 @@ import { onCallRunner } from './tools/onCallRunner';
 import type { SandboxMemory } from './statCodeExecutor';
 
 const {
-  world, persona: creature, gate, ownerWorld, none, idOf, activeIds, activeTraits, build, personaStats, turn: harnessTurn, personaStatsOut,
+  world, persona: creature, gate, ownerWorld, none, idOf, activeIds, build, personaStats, turn: harnessTurn, personaStatsOut,
   statAt, entitySlots, locationSlots,
 } = bundledWorldHarness(raw);
+
+/** The creature's stats whose migrated Enabled gate fails on `state`'s build. */
+const creatureOff = (state: SettleResult) =>
+  statsOffFor(offStatsOf([{ ownerId: creature.id, stats: creature.stats! }], { ...gate, active: state.active }), creature.id);
 
 /** Where the AI left the creature's and the world's stats, and the values the turn started from. */
 interface TurnValues { creature?: StatValues; global?: StatValues; previous?: StatValues }
@@ -32,7 +37,7 @@ function turn(state: SettleResult, { creature: own = {}, global = {}, previous =
   const globals = withValues(seedNewGameStats(world.stats), global);
   return harnessTurn(state, {
     stats, previous: withValues(stats, previous), globals, globalPrevious: withValues(globals, previous),
-    enabled: activeStatEnabled(stats, activeTraits(state)),
+    enabled: activeStatEnabled(stats, creatureOff(state)),
   });
 }
 
@@ -65,7 +70,7 @@ describe('Alert Level', () => {
 });
 
 describe('Berserk State', () => {
-  const berserkOn = (state: SettleResult) => activeStatEnabled(creature.stats!, activeTraits(state)).berserk;
+  const berserkOn = (state: SettleResult) => activeStatEnabled(creature.stats!, creatureOff(state)).berserk;
 
   it('starts off, and the player switches it in play', () => {
     expect(activeIds(settleDefaults(gate))).not.toContain(idOf('Berserk State'));

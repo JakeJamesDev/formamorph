@@ -102,7 +102,8 @@ describe('authoredChipScene and stranger labels', () => {
 
 describe('authoredChipScene and entity stats', () => {
   const trust: Stat = { id: 'trust', name: 'Trust', type: 'number', description: '', min: 0, max: 100, value: 30, regen: 0, descriptors: [] };
-  const dread: Stat = { ...trust, id: 'dread', name: 'Dread', enabled: false };
+  // An empty Opening list never holds, so Dread's gate keeps it off.
+  const dread: Stat = { ...trust, id: 'dread', name: 'Dread', enabledWhen: [{ all: [{ kind: 'opening', openings: [] }] }] };
   const stock: Stat = { id: 'stock', name: 'Stock', type: 'number', description: '', min: 5, max: 50, regen: 0, descriptors: [] };
 
   it('holds each entity’s switched-on stats at their starting values', () => {
@@ -112,10 +113,15 @@ describe('authoredChipScene and entity stats', () => {
     expect(chipValues(scene)('<ENTITIES>')).toContain('Trust: 30/100');
   });
 
-  it("switches each entity's stats with its default traits", () => {
-    const grim: Trait = { id: 'grim', name: 'Grim', isDefault: true, modifiers: [], statToggles: [{ statId: 'trust', enabled: false }, { statId: 'dread', enabled: true }] };
-    const scene = authoredChipScene(world({ entities: [{ ...wren, stats: [trust, dread], traits: [grim] }, harrow] }));
-    expect(scene.ownedStats?.wren.map((s) => s.name)).toEqual(['Dread']);
+  it("switches each entity's stats with its gates read against its default traits", () => {
+    const grim: Trait = { id: 'grim', name: 'Grim', isDefault: true, modifiers: [] };
+    const stats: Stat[] = [
+      { ...trust, enabledWhen: [{ all: [{ kind: 'trait', id: 'grim', not: true }] }] },
+      { ...dread, enabledWhen: [{ all: [{ kind: 'trait', id: 'grim' }] }] },
+    ];
+    const ownedOf = (traits: Trait[]) => authoredChipScene(world({ entities: [{ ...wren, stats, traits }, harrow] })).ownedStats?.wren.map((s) => s.name);
+    expect(ownedOf([grim])).toEqual(['Dread']);
+    expect(ownedOf([{ ...grim, isDefault: false }])).toEqual(['Trust']);
   });
 
   describe('under World Options (Q29)', () => {
@@ -125,10 +131,14 @@ describe('authoredChipScene and entity stats', () => {
         { id: 'kind', name: 'Kind', statChanges: [
           { statId: 'trust', ownerId: 'wren', type: 'starting', value: 20 }, { statId: 'warmth', type: 'starting', value: 10 },
         ] },
-        { id: 'cold', name: 'Cold', statToggles: [{ statId: 'trust', ownerId: 'wren', enabled: false }, { statId: 'nerve', enabled: false }] },
+        { id: 'cold', name: 'Cold' },
       ],
     };
-    const optioned = world({ options: [mood], entities: [{ ...wren, stats: [trust, stock], traits: [steady] }, harrow] });
+    // Wren's Trust and the global Nerve are gated off while Mood is Cold.
+    const notCold = { enabledWhen: [{ all: [{ kind: 'option' as const, id: 'mood', valueId: 'cold', not: true as const }] }] };
+    const optioned = world({
+      options: [mood], stats: [warmth, { ...nerve, ...notCold }], entities: [{ ...wren, stats: [{ ...trust, ...notCold }, stock], traits: [steady] }, harrow],
+    });
 
     it("starts each stat with the default value's starting rows, then the entity's default traits", () => {
       const scene = authoredChipScene(optioned);
@@ -136,7 +146,7 @@ describe('authoredChipScene and entity stats', () => {
       expect(scene.stats.map((s) => [s.name, s.value])).toEqual([['Warmth', 50], ['Nerve', 10]]);
     });
 
-    it("reads a caller's pick over the default, its toggles switching an entity's stat and a global stat off", () => {
+    it("reads a caller's pick over the default, its gates switching an entity's stat and a global stat off", () => {
       const scene = authoredChipScene(optioned, { optionValues: { mood: 'cold' } });
       expect(scene.ownedStats?.wren.map((s) => [s.name, s.value])).toEqual([['Stock', 5]]);
       expect(scene.stats.map((s) => [s.name, s.value])).toEqual([['Warmth', 40]]);

@@ -61,9 +61,9 @@ describe('the lens opening starts', () => {
     expect(lensStartingStats(w([{ ...boast, isDefault: false }]), [gold], []).find((s) => s.id === 'gold')?.value).toBe(10);
   });
 
-  it('switches a global stat with a cast entity’s default toggle row', () => {
-    const hunger: Stat = { ...gold, id: 'hunger', name: 'Hunger', enabled: false };
-    const famine: Trait = { id: 't-famine', name: 'Famine', isDefault: true, modifiers: [], statToggles: [{ statId: 'hunger', enabled: true }] };
+  it('switches a global stat gated on a cast entity’s default trait', () => {
+    const hunger: Stat = { ...gold, id: 'hunger', name: 'Hunger', enabledWhen: [{ all: [{ kind: 'trait', id: 't-famine', owner: { kind: 'entity', id: 'dragon' } }] }] };
+    const famine: Trait = { id: 't-famine', name: 'Famine', isDefault: true, modifiers: [] };
     const w = (traits: Trait[]) => worldOf({ stats: [gold, hunger], entities: [dragon({ stats: [], traits })] });
     expect(lensOf(w([famine])).statEnabled.hunger).toBe(true);
     expect(lensOf(w([{ ...famine, isDefault: false }])).statEnabled.hunger).toBe(false);

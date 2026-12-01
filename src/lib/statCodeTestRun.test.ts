@@ -70,8 +70,8 @@ describe('runTestCode writes to other stats', () => {
     expect(luck).toMatchObject({ value: 3, max: 10, regen: 1 });
   });
 
-  it('drops and names a write to a stat that does not exist, and to one a trait switched off', async () => {
-    const off: Stat = { ...luck, id: 'o', name: 'Dusk', enabled: false };
+  it('drops and names a write to a stat that does not exist, and to one whose gate fails', async () => {
+    const off: Stat = { ...luck, id: 'o', name: 'Dusk', enabledWhen: [{ all: [{ kind: 'opening', openings: [] }] }] };
     const report = await runTestCode(
       'stats.Helth.value = 1; stats.Dusk.value = 2; stats.Luck.value = 4;', 'after', HEALTH,
       { ...world, stats: [health, luck, off] },
@@ -135,10 +135,10 @@ const stat = (id: string, name: string, value: number, max = 100, extra: Partial
   ({ id, name, type: 'number', description: '', min: 0, max, value, regen: 0, descriptors: [], ...extra });
 const destruction = stat('destruction', 'Destruction', 10);
 const alert = stat('alert', 'Alert', 20, 50);
-const dusk = stat('dusk', 'Dusk', 1, 10, { enabled: false });
+const dusk = stat('dusk', 'Dusk', 1, 10, { enabledWhen: [{ all: [{ kind: 'opening', openings: [] }] }] });
 const fury = stat('fury', 'Fury', 2, 10);
 const stamina = stat('stamina', 'Stamina', 8, 20);
-const idle = stat('idle', 'Idle', 1, 10, { enabled: false });
+const idle = stat('idle', 'Idle', 1, 10, { enabledWhen: [{ all: [{ kind: 'opening', openings: [] }] }] });
 const nerve = stat('nerve', 'Nerve', 3, 10);
 const fear = stat('fear', 'Fear', 4, 10, { groupId: 'bp-fear' });
 const calm = stat('calm', 'Calm', 6, 10, { groupId: 'bp-fear' });

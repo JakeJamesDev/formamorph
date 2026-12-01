@@ -90,8 +90,6 @@ Select a link to edit it. Its **Details** tab starts with **Linked from** and th
 | **Stat Changes** | Replaces the original's whole list |
 | **Scripts** | Replaces the original's whole list |
 
-**Stat Availability** stays read-only on a link. Change it on the original.
-
 Link rules:
 
 - **An entity has each original one time.** A second link to it, direct or through a linked group, is refused.
@@ -125,7 +123,7 @@ On a link row's menu, **Detach** takes the place of **Duplicate**. It turns the 
 - Any copy the trait needs and the entity lacks is made.
 - Two other moves do the same rewrite. One drags an original onto an entity as its own trait. The other moves an entity's own trait to another entity.
 
-The trait keeps the link's **Stat Changes** and **Stat Availability** on any entity.
+The trait keeps the link's **Stat Changes** on any entity.
 
 ### Links in the Library
 

@@ -16,7 +16,6 @@ import { useCodeUseReveal } from '@/lib/codeUseReveal';
 import { registerScriptInsert, reportScriptInsert } from '@/lib/formaquestion/scriptInsert';
 import { newScript } from '@/lib/scriptRows';
 import { patchScript, SCRIPT_TIMING_DESCRIPTION, SCRIPT_TIMING_LABEL, SCRIPT_TIMINGS, type ScriptPatch } from '@/lib/scripts';
-import { isStatOn } from '@/lib/statCodeTargets';
 import { usePersistentState, type Codec } from '@/lib/usePersistentState';
 import {
   editScripts, orderEdits, ownerRowId, reorderWrites, scriptEntryKey, scriptOwnerGroups, scriptsByTiming, worldScriptEntries,
@@ -73,8 +72,6 @@ const KIND_ICON: Record<ScriptOwnerKind, ReactNode> = {
   entity: <EntityIcon className="h-4 w-4 shrink-0" aria-hidden />,
   blueprint: <BlueprintIcon className="h-4 w-4 shrink-0" aria-hidden />,
 };
-/** The runner skips a disabled stat's scripts. */
-const isOff = (entry: ScriptEntry) => !!entry.box && 'stat' in entry.box && !isStatOn(entry.box.stat);
 
 const kindGroupId = (kind: ScriptOwnerKind) => `owners:${kind}`;
 const ownerGroupId = (kind: ScriptOwnerKind, ownerId: string) => `owners:${kind}:${ownerId}`;
@@ -261,19 +258,11 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
         };
       }
       const { entry } = node;
-      const off = isOff(entry);
       return {
         lead: 'none',
-        faded: off,
         label: <PlaceholderText text={entry.label} placeholders={placeholders} />,
-        ...((entry.entity || off) && {
-          meta: (
-            <>
-              {entry.entity && <PlaceholderText text={entry.entity.name} placeholders={placeholders} />}
-              {entry.entity && off && ' · '}
-              {off && 'Off'}
-            </>
-          ),
+        ...(entry.entity && {
+          meta: <PlaceholderText text={entry.entity.name} placeholders={placeholders} />,
         }),
       };
     },
@@ -323,13 +312,10 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
         };
       }
       const { entry } = node;
-      const off = isOff(entry);
       // An unnamed script's label already ends in its timing.
-      const timing = entry.script.name?.trim() ? SCRIPT_TIMING_LABEL[entry.script.timing] : undefined;
-      const meta = [timing, off ? 'Off' : undefined].filter(Boolean).join(' · ');
+      const meta = entry.script.name?.trim() ? SCRIPT_TIMING_LABEL[entry.script.timing] : undefined;
       return {
         lead: 'none',
-        faded: off,
         label: <PlaceholderText text={entry.label} placeholders={placeholders} />,
         ...(meta && { meta }),
         fixed: true,

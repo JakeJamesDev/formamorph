@@ -8,7 +8,6 @@ import {
   activeStatEnabled,
   enabledStats,
   exclusiveSiblings,
-  traitConflicts,
   capDefaults,
   defaultPicks,
   refreshChosenTraits,
@@ -60,18 +59,16 @@ describe('re-reading chosen traits from the world', () => {
     expect(refreshChosenTraits(saved, authored)[0].playerToggle).toBe(true);
   });
 
-  it('picks up renamed text, stat toggles and pins the author has added since', () => {
+  it('picks up renamed text and pins the author has added since', () => {
     const saved = [T('brave', { name: 'Brave', aiDescription: 'old' })];
     const authored = [T('brave', {
       name: 'Bold',
       aiDescription: 'new',
-      statToggles: [{ statId: 'rage', enabled: true }],
       placeholderPins: [{ placeholderId: 'hair', value: 'red' }],
     })];
     const [t] = refreshChosenTraits(saved, authored);
     expect(t.name).toBe('Bold');
     expect(t.aiDescription).toBe('new');
-    expect(t.statToggles).toEqual([{ statId: 'rage', enabled: true }]);
     expect(t.placeholderPins).toEqual([{ placeholderId: 'hair', value: 'red' }]);
   });
 
@@ -136,13 +133,13 @@ describe('re-reading saved stats from the world', () => {
   it('keeps the numbers the playthrough actually reached, not the author\'s current defaults', () => {
     const saved = [PS('vigor', {
       value: 42, min: 5, max: 90, regen: 3, starting: 10,
-      codeDelta: { max: -18 }, enabled: false, baseMin: 0, baseMax: 100, baseRegen: 1,
+      codeDelta: { max: -18 }, baseMin: 0, baseMax: 100, baseRegen: 1,
     })];
-    const authored = [S('vigor', { min: 0, max: 100, regen: 0, enabled: true })];
+    const authored = [S('vigor', { min: 0, max: 100, regen: 0 })];
     const [stat] = refreshSavedStats(saved, authored);
     expect(stat).toMatchObject({
       value: 42, min: 5, max: 90, regen: 3, starting: 10,
-      codeDelta: { max: -18 }, enabled: false, baseMin: 0, baseMax: 100, baseRegen: 1,
+      codeDelta: { max: -18 }, baseMin: 0, baseMax: 100, baseRegen: 1,
     });
   });
 
@@ -154,24 +151,14 @@ describe('re-reading saved stats from the world', () => {
 });
 
 describe('stat availability', () => {
-  it('defaults to on, honors an authored off, and lets a trait switch it back on', () => {
-    const stats = [S('a'), S('b', { enabled: false })];
-    expect(activeStatEnabled(stats, [])).toEqual({ a: true, b: false });
-    expect(activeStatEnabled(stats, [T('t', { statToggles: [{ statId: 'b', enabled: true }] })]))
-      .toEqual({ a: true, b: true });
+  it('defaults to on, and switches off a stat whose gate fails', () => {
+    const stats = [S('a'), S('b')];
+    expect(activeStatEnabled(stats)).toEqual({ a: true, b: true });
+    expect(activeStatEnabled(stats, new Set(['b']))).toEqual({ a: true, b: false });
   });
 
-  it('lets the later trait in authored order win a conflict', () => {
-    const stats = [S('a')];
-    const first = T('first', { statToggles: [{ statId: 'a', enabled: false }] });
-    const last = T('last', { statToggles: [{ statId: 'a', enabled: true }] });
-    expect(activeStatEnabled(stats, [first, last]).a).toBe(true);
-    expect(activeStatEnabled(stats, [last, first]).a).toBe(false);
-  });
-
-  it('ignores a toggle naming a stat the world no longer has', () => {
-    expect(activeStatEnabled([S('a')], [T('t', { statToggles: [{ statId: 'gone', enabled: false }] })]))
-      .toEqual({ a: true });
+  it('ignores an off id naming a stat the world no longer has', () => {
+    expect(activeStatEnabled([S('a')], new Set(['gone']))).toEqual({ a: true });
   });
 
   it('filters a stat list to the live ones', () => {
@@ -209,45 +196,6 @@ describe('exclusive groups', () => {
   it('retires nothing for a non-exclusive group or an ungrouped trait', () => {
     expect(exclusiveSiblings(traits[2], traits, groups)).toEqual([]);
     expect(exclusiveSiblings(traits[4], traits, groups)).toEqual([]);
-  });
-});
-
-describe('conflict detection', () => {
-  const groups = [G('excl', { maxPicks: 1, order: 0 }), G('plain', { order: 1 })];
-  const vampire = T('vampire', { name: 'Vampire', order: 0, statToggles: [{ statId: 's1', enabled: true }] });
-  const cured = T('cured', { name: 'Cured', order: 1, statToggles: [{ statId: 's1', enabled: false }] });
-  const lone = T('lone', { name: 'Lone', order: 2, statToggles: [{ statId: 's2', enabled: true }] });
-
-  it('names the rival and says the later trait wins', () => {
-    const traits = [vampire, cured, lone];
-    expect(traitConflicts(vampire, traits, groups).stats.s1)
-      .toEqual({ others: [{ id: 'cured', name: 'Cured' }], winsHere: false });
-    expect(traitConflicts(cured, traits, groups).stats.s1)
-      .toEqual({ others: [{ id: 'vampire', name: 'Vampire' }], winsHere: true });
-  });
-
-  it('stays silent for a target nothing else claims', () => {
-    expect(traitConflicts(lone, [vampire, cured, lone], groups).stats.s2).toBeUndefined();
-  });
-
-  it('does not flag exclusive siblings, which can never both be active', () => {
-    const red = T('red', { name: 'Redhead', groupId: 'excl', order: 0, statToggles: [{ statId: 'sun', enabled: false }] });
-    const raven = T('raven', { name: 'Raven', groupId: 'excl', order: 1, statToggles: [{ statId: 'sun', enabled: true }] });
-    expect(traitConflicts(red, [red, raven], groups).stats.sun).toBeUndefined();
-  });
-
-  it('still flags a rival outside the exclusive group', () => {
-    const red = T('red', { name: 'Redhead', groupId: 'excl', order: 0, statToggles: [{ statId: 'sun', enabled: false }] });
-    const raven = T('raven', { name: 'Raven', groupId: 'excl', order: 1, statToggles: [{ statId: 'sun', enabled: true }] });
-    const dyed = T('dyed', { name: 'Dyed', groupId: 'plain', order: 0, statToggles: [{ statId: 'sun', enabled: true }] });
-    expect(traitConflicts(red, [red, raven, dyed], groups).stats.sun)
-      .toEqual({ others: [{ id: 'dyed', name: 'Dyed' }], winsHere: false });
-  });
-
-  it('ignores half-filled rows rather than reporting a conflict on the empty id', () => {
-    const a = T('a', { name: 'A', statToggles: [{ statId: '', enabled: true }] });
-    const b = T('b', { name: 'B', statToggles: [{ statId: '', enabled: false }] });
-    expect(traitConflicts(a, [a, b], [])).toEqual({ stats: {} });
   });
 });
 

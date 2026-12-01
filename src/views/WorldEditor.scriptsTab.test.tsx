@@ -227,28 +227,6 @@ describe('the Scripts tab', () => {
     expect(screen.queryByRole('textbox', { name: 'Code Brave · After the AI' })).toBeNull();
   });
 
-  it('dims the row of a disabled stat’s script until the stat is enabled', () => {
-    const bench = renderWorldEditorBench(WORLD, 'advanced');
-    const warmth = bench.ctx().stats[0];
-    act(() => bench.ctx().updateStat({ ...warmth, enabled: false }));
-    openScripts();
-    const opacityOf = (label: string) => {
-      const text = screen.getAllByText(label).find((el) => !el.closest('[role="group"]'))!;
-      let row: HTMLElement | null = text;
-      while (row && !row.style.opacity) row = row.parentElement;
-      return row?.style.opacity;
-    };
-    expect(opacityOf('Warmth · After the AI')).toBe('0.5');
-    expect(opacityOf('Warmth · Before the AI')).toBe('0.5');
-    expect(opacityOf('World · After the AI')).toBe('1');
-    // Each of the stat's two rows reads Off; no other row does.
-    expect(screen.getAllByText('Off')).toHaveLength(2);
-
-    act(() => bench.ctx().updateStat({ ...bench.ctx().stats[0], enabled: true }));
-    expect(opacityOf('Warmth · After the AI')).toBe('1');
-    expect(screen.queryByText('Off')).toBeNull();
-  });
-
   it('runs each Blueprint box under the Owner the snapshot derives: the group’s stats, or a trait’s unchecked names', () => {
     renderWorldEditorBench(benchEditorWorld({
       statGroups: [{ id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' }, { id: 'pack', name: 'Pack', parentId: 'bp' }],
@@ -332,12 +310,10 @@ describe('the Scripts tab views', () => {
     ]);
   });
 
-  it('marks an Off script in Owners and edits a script selected there', () => {
+  it('edits a script selected in Owners', () => {
     const bench = renderWorldEditorBench(WORLD, 'advanced');
-    act(() => bench.ctx().updateStat({ ...bench.ctx().stats[0], enabled: false }));
     openScripts();
     showView('Owners');
-    expect(listRows()).toContain('2:Warmth · After the AIOff');
     selectRow('Temper');
     fireEvent.change(codeBox('Temper'), { target: { value: 'return 2;' } });
     expect(bench.ctx().entities[0].stats![0].scripts![0].code).toBe('return 2;');

@@ -9,6 +9,7 @@ import { activeDescriptor } from '@/lib/statContext';
 import { visibleImages } from '@/lib/imageVisibility';
 import type { Picture } from '@/lib/layeredImages';
 import type { GateInput } from '@/lib/traitGates';
+import { statsOffFor, type StatGatesOff } from '@/lib/traitEffects';
 import { instanceWorthText } from '@/lib/currency';
 import { instanceFace, instanceState, isUnidentified, stateKey } from '@/lib/items';
 import { resolveEntityByName } from '@/lib/entityMatch';
@@ -102,6 +103,8 @@ export interface PlayerViewInput {
   gate?: GateInput;
   /** The world's Media List, which gallery links resolve through. */
   media?: MediaList;
+  /** Each holder's stats whose Enabled gate fails. Absent, none. */
+  statsOff?: StatGatesOff;
 }
 
 /** The state the entity rows read; a game state satisfies it. */
@@ -322,10 +325,12 @@ function viewItems(input: PlayerViewInput): PlayerViewItem[] {
   })));
 }
 
-/** A stat the player sees: enabled and not hidden. */
-const shownStat = (stat: PlayerStat): boolean => stat.enabled !== false && stat.hidden !== true;
-
 function viewStats(input: PlayerViewInput, current: GameState): PlayerViewStat[] {
+  // A stat the player sees: not hidden, and its Enabled gate holding.
+  const shownBy = (ownerId: string | null) => {
+    const off = statsOffFor(input.statsOff, ownerId);
+    return (stat: PlayerStat) => stat.hidden !== true && !off.has(stat.id);
+  };
   const row = (stat: PlayerStat, ownerId?: string): PlayerViewStat => {
     const band = activeDescriptor(stat, stat.value)?.description;
     return {
@@ -336,8 +341,8 @@ function viewStats(input: PlayerViewInput, current: GameState): PlayerViewStat[]
   const personaId = input.persona?.id;
   const personaStats = personaId ? current.entityStats?.[personaId] ?? [] : [];
   return [
-    ...current.globalStats.filter(shownStat).map((stat) => row(stat)),
-    ...personaStats.filter(shownStat).map((stat) => row(stat, personaId)),
+    ...current.globalStats.filter(shownBy(null)).map((stat) => row(stat)),
+    ...personaStats.filter(shownBy(personaId ?? null)).map((stat) => row(stat, personaId)),
   ];
 }
 

@@ -311,7 +311,7 @@ function pendingPersonaOf(
     traits: [...new Set(entries.flatMap((entity) => entity?.traits.map((trait) => trait.name) ?? []))]
       .map((name) => ({ id: '', name, enabled: false, acquired: false })),
     placeholders: personaPlaceholders(playables, owners),
-    stats: { stats, enabled: activeStatEnabled(stats, []) },
+    stats: { stats, enabled: activeStatEnabled(stats) },
   };
 }
 
@@ -347,7 +347,7 @@ function boardOf(state: SandboxState, { readings, pendingPersona, assumedStats =
   const inPlay = state.bodies && !pendingPersona ? withBodies(withPending, state.bodies) : withPending;
   const assumed = assumedStats.map((name): Stat => ({ id: randomUUID(), name, type: 'number', description: '', regen: 0, descriptors: [], ...ASSUMED_STAT }));
   const globalStats = assumed.length ? [...state.stats, ...assumed] : state.stats;
-  const globalEnabled = assumed.length ? { ...state.enabled, ...activeStatEnabled(assumed, []) } : state.enabled;
+  const globalEnabled = assumed.length ? { ...state.enabled, ...activeStatEnabled(assumed) } : state.enabled;
   const slotName = new Map((state.slots ?? []).map((slot) => [slot.id, slot.name]));
   const authoredItems = new Map((state.items ?? []).map((item) => [item.id, item]));
   const itemInstance = (instance: ItemInstance): SandboxItemInstance => {
@@ -410,7 +410,7 @@ function ownerEntryOf(board: Board, owner: UnitOwner): SandboxEntity | undefined
     case 'persona': return board.inPlay.persona.id ? board.inPlay.persona : undefined;
     case 'entity': return board.inPlay.entities.find((entity) => entity.id === owner.entityId)
       ?? { id: owner.entityId, name: '', type: '', pronouns: '', inScene: false, met: false, traits: [], stats: board.ownerStats(owner.entityId) };
-    case 'blueprintStat': return { name: '', traits: [], stats: { stats: owner.stats, enabled: activeStatEnabled(owner.stats, []) } };
+    case 'blueprintStat': return { name: '', traits: [], stats: { stats: owner.stats, enabled: activeStatEnabled(owner.stats) } };
     case 'blueprintTrait': return { name: '', traits: [], stats: { stats: [], enabled: {} } };
   }
 }

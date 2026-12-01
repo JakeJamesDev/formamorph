@@ -85,7 +85,7 @@ const ENTITY_STATS_CAST = [
     stats: [
       devStat('Trust', 40, { descriptors: [{ id: 'd1', description: 'Wary', threshold: 0 }, { id: 'd2', description: 'Friendly', threshold: 60 }] }),
       devStat('Secret', 9, { hidden: true }),
-      devStat('Dormant', 3, { enabled: false }),
+      devStat('Dormant', 3, { enabledWhen: [{ all: [{ kind: 'opening', openings: [] }] }] }),
     ],
     traits: [{ id: 'dev-trait-oath', name: 'Oathbound', modifiers: [], playerToggle: true }],
   },

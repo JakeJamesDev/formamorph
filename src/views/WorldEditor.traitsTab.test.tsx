@@ -163,7 +163,6 @@ describe('the trait panel and the editor mode', () => {
       {
         id: 't1', name: 'Sedge-Born', playerDescription: 'Fen-raised.', aiDescription: 'Grew up in the fen.',
         modifiers: [{ id: 'r0', kind: 'stat', statId: 's1', facet: 'min', amount: 2 }],
-        statToggles: [{ statId: 's2', enabled: true }],
         placeholderPins: [{ placeholderId: 'p1', value: 'copper' }],
       },
       // A second trait in a group of its own, so the persistence case crosses a group boundary.

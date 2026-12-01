@@ -52,7 +52,7 @@ export function avatarLookTraits(scope: LookTraitScope, on: readonly BodyTraitOn
 /** The stats and traits that drive one Avatar. */
 export interface LookStats {
   /** The live stat copies. */
-  stats: readonly Pick<Stat, "id" | "type" | "min" | "max" | "value" | "enabled" | "morphBindings" | "colorBindings">[];
+  stats: readonly Pick<Stat, "id" | "type" | "min" | "max" | "value" | "morphBindings" | "colorBindings">[];
   /** The authored twins, whose max anchors each stat's scale, in tree order, which orders color blends. A stat
    *  with no twin uses its own max and blends after those with one. */
   authored: readonly Pick<Stat, "id" | "max">[];
@@ -154,7 +154,7 @@ export function resolveAvatarLook(input: AvatarLookInput): AvatarLook {
 
   const refMax = new Map(authored.map((s) => [s.id, s.max]));
   const isOn = (stat: LookStats["stats"][number]) =>
-    typeof stat.value === "number" && (enabled?.[stat.id] ?? stat.enabled !== false);
+    typeof stat.value === "number" && enabled?.[stat.id] !== false;
   for (const stat of stats) {
     if (!stat.morphBindings?.length || !isOn(stat)) continue;
     const t = statShare(stat, refMax.get(stat.id) ?? stat.max);

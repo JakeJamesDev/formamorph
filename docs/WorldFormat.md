@@ -217,13 +217,14 @@ Each stat is a number the game tracks. A stat in the top-level `stats` is global
 | `scripts` | | [Script](#scripts)[] | Code with this stat as `self`. See the [Scripts Guide](ScriptsGuide) |
 | `morphBindings` | | `{ name, by? }`[] | Avatar sliders this stat changes. From `min` to `max`, the stat adds 0 up to `by` to slider `name`. Absent `by` = 1. A negative `by` makes the slider smaller. The changes of several stats on one slider add up |
 | `colorBindings` | | `{ channel, color }`[] | Avatar colors this stat blends toward `color` (`#rrggbb`), in OKLab. `channel` is `skin`, `eye` or `hair`, once each. From `min` to `max`, the blend goes from 0 to the full target, and stops there. Several stats on one channel apply in stat-tree order. Avatars only |
-| `enabled` | | Boolean | `false` starts the stat off. The player and the AI don't see it, and regen and code stop. A trait's `statToggles` switches it on. Absent = on |
-| `enabledWhen` | | [Requirement Row](#trait-requirements)[] | The **Enabled** rows: the stat is live while any row holds and `enabled` and the toggles also say on. A condition with no `owner` reads the stat's holder: the played persona for a world stat, else the entity that holds it. Absent or empty = always on |
+| `enabledWhen` | | [Requirement Row](#trait-requirements)[] | The **Enabled** rows: the stat is live while any row holds. Off, the player and the AI don't see it, and regen and code stop. A condition with no `owner` reads the stat's holder: the played persona for a world stat, else the entity that holds it. Absent or empty = always on |
 | `hidden` | | Boolean | `true` hides the stat from the player. The AI still reads it, and regen and code still run |
 | `noIncrease` / `noDecrease` | | Boolean | The AI can't raise or lower the value |
 | `noIncreaseMax` / `noDecreaseMax` | | Boolean | The AI can't raise or lower the max |
 | `groupId` | | String \| `null` | The [stat group's](#stat-groups) `id`. Absent, `null` or a group the owner lacks = the top level |
 | `order` | | Number | The order among the stats and groups with the same parent |
+
+> 🔁 Files from Formamorph 3.9 and earlier carry a stat's `enabled: false` and a trait's or Option's `statToggles`. The app reads them as `enabledWhen` rows: each "on" toggle becomes a row that checks its trait or Option value, each "off" toggle a **Not** condition, and a stat that started off with nothing to turn it on gets a row that never holds.
 
 ### Scripts
 <!-- keywords: scripts, beforeCode, code field, before the ai, after the ai, during ai output, at game start, when a trait switches, run order, timing -->
@@ -265,8 +266,6 @@ A trait changes its holder's stats with a list of these. Every row holds while t
 | `facet` | ✓ | `"value"` \| `"min"` \| `"max"` \| `"regen"` | The part of the stat it changes. A `"value"` row moves the value when the trait goes on, and moves it back when the trait goes off |
 | `amount` | ✓ | Number | The amount to add. Negative subtracts |
 | `target` | | `"global"` | On an entity's trait, `"global"` moves the global stat with this `id`, even when the entity has its own stat with the same `id`. Absent = the entity's own stat first, else the global stat |
-
-A `statToggles` entry takes the same `target`.
 
 > 🔁 Files from Formamorph 3.7 and earlier write a trait's rows as `statChanges`, each with `value` and `type` (`"starting"` for `"value"`). The app reads them as trait rows. A row with no `type` changed nothing, so it's dropped.
 
@@ -321,7 +320,6 @@ A trait describes the player or an entity. The player picks traits before play. 
 | `playerToggle` | | Boolean | The player can switch the trait on and off during the game |
 | `mode` | | `"alwaysOn"` \| `"hidden"` | Absent = Optional: the player picks. `"alwaysOn"` is active while its requirements hold, and the player can't switch it. `"hidden"` acts as `"alwaysOn"`, and the player never sees it. Both ignore `isDefault` and `playerToggle` |
 | `requires` | | [Requirement row](#trait-requirements)[] | Any one row that holds makes the trait available. Absent or empty = always available |
-| `statToggles` | | `{ "statId", "enabled" }`[] | Stats switched on or off while the trait is active |
 | `placeholderPins` | | [Pin](#placeholder-pins)[] | Placeholder values pinned while the trait is active |
 | `body` | | `{ "pick"? }` | The Body its owner takes while the trait is active. `pick` is a [Body pick](#slots-and-bodies) other than absent. No `pick` = the row sets no Body |
 | `morphPins` | | `{ "name", "value" }`[] | Avatar sliders held at `value` while the trait is active, in place of the player's own. Any number. Bound stats add on top. When two active traits set one slider, the one switched on last wins. A link can't override it |
@@ -533,7 +531,7 @@ A Generic entity is one entity with one set of stats, items and memories. Each o
 > - With neither, in a world where some entity has them: a Generic entity with one Start per location and no rows.
 > - In a world where no entity has them: the same wandering Unique entity.
 
-`modifiers` and `statToggles` on an entity's own traits act on the entity's own stats. A row acts on the global stat when its `target` is `"global"`, or when the entity has no stat with that `id`.
+`modifiers` on an entity's own traits act on the entity's own stats. A row acts on the global stat when its `target` is `"global"`, or when the entity has no stat with that `id`.
 
 ### Persona Marks
 

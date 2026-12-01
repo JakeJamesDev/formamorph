@@ -6,6 +6,7 @@ import {
 } from '@/lib/inventory';
 import { hasCode, isEffectTiming, isItemTiming } from '@/lib/scripts';
 import { inPlayWorldData, playedEntityIdOf, startLocationIdsOpen, startRoutinePick } from '@/lib/inPlayWorld';
+import { useViewedStatGatesOff } from '@/lib/useInPlayWorld';
 import { gatePick } from '@/lib/inPlayGates';
 import { runRowKeys } from '@/lib/worldScripts';
 import { playedEntityIds, scoped } from '@/lib/scope';
@@ -301,11 +302,11 @@ import { downloadBlob } from "../lib/downloadBlob";
 import { rollbackState, regenerateState, canRegenerate, lastTurnAction, markRegeneratedTurn, markPrunedTurns, snapshotPageIndex, placeSnapshot, sliceHistoryToPage, pageAssistantIndex } from "../lib/turnHistory";
 import { useDeferredSnapshot } from "../lib/useDeferredSnapshot";
 import {
-  inAuthoredOrder, refreshChosenTraits, refreshSavedStats, activeStatEnabled, enabledStats, statGateSources,
+  inAuthoredOrder, refreshChosenTraits, refreshSavedStats, activeStatEnabled, enabledStats, statsOffFor,
 } from "../lib/traitEffects";
 import { usePlaceholderSession } from "../contexts/PlaceholderSessionContext";
 import {
-  activeTraits as traitsInForce, causedSwitches, entityStatTraitsInForce, heldGlobalTraits, globalRowTraits, startingTraitLog,
+  activeTraits as traitsInForce, causedSwitches, entityStatTraitsInForce, heldGlobalTraits, startingTraitLog,
   gateStatsOf, statTraitsInForce, switchPersonaStats, switchPlayerTrait, traitForceScope, traitGateInput, traitNameIn, traitSwitchEvents,
   type CausedSwitch, type GatedTraitResult, type TraitRuntimeState, type TraitWorld,
 } from "../lib/traitRuntime";
@@ -318,7 +319,7 @@ import { useTurnSettle } from "../lib/useTurnSettle";
 import type { TraitCascade } from "../components/game/SetupTraitList";
 import { savedTraits } from "../lib/statCodeTraits";
 import { liveSnapshotOf, type LiveSnapshot } from "../lib/globalSaveFields";
-import { NO_WORLD_OPTION_VALUES, optionStatTraits, optionValue, optionValueRef, withOptionWrites } from "../lib/worldOptions";
+import { NO_WORLD_OPTION_VALUES, optionValue, optionValueRef, withOptionWrites } from "../lib/worldOptions";
 import { parseKeywords, locateMatches, type EntryActivation, type MatchHit, type MatchRule } from "../lib/dictionaryUtils";
 import { highlightSegments, HIGHLIGHT_PALETTE, type HighlightRule, type HighlightSegment } from "../lib/highlightUtils";
 import { useIsMobile } from "../lib/useIsMobile";
@@ -540,27 +541,20 @@ interface PreparedStatCode {
   writtenBy: (result: StatCodeTurnResult) => TurnCodeState | null;
 }
 
-/** The traits in force on one slice of saved trait state, and the stats live under them. The live pair is
- *  derived in two steps because `statEnabled` is read on its own; a paged-back turn and a turn's own
+/** The traits in force on one slice of saved trait state, and the stats live under the stat gates. The live
+ *  pair is derived in two steps because `statEnabled` is read on its own; a paged-back turn and a turn's own
  *  before-box pass both want the pair in one go. */
 const activeUnderTraits = (
   stats: PlayerStat[],
   acquired: readonly Trait[],
   disabledTraitIds: readonly string[],
   traitOrder: Parameters<typeof inAuthoredOrder>[1],
-  /** The entities' global-row traits in force on that slice, which switch stats with the rest. */
-  globalRows: readonly Trait[] = [],
-  /** The Option values' stat sources, whose toggles the traits' override. */
-  optionRows: readonly Trait[] = [],
-  /** The failed Enabled gates' source, which overrides every toggle. */
-  gateRows: readonly Trait[] = [],
-): Required<Pick<SceneWrites, 'activeStats' | 'activeTraits'>> => {
-  const inForce = inAuthoredOrder(traitsInForce(acquired, disabledTraitIds), traitOrder);
-  return {
-    activeTraits: inForce,
-    activeStats: enabledStats(stats, activeStatEnabled(stats, [...optionRows, ...inForce, ...globalRows, ...gateRows])),
-  };
-};
+  /** The global stats whose Enabled gate fails. */
+  off: ReadonlySet<string>,
+): Required<Pick<SceneWrites, 'activeStats' | 'activeTraits'>> => ({
+  activeTraits: inAuthoredOrder(traitsInForce(acquired, disabledTraitIds), traitOrder),
+  activeStats: enabledStats(stats, activeStatEnabled(stats, off)),
+});
 
 // The lore chip, whose blocks play fills per turn instead of from the scene.
 const DICTIONARY_VARIABLE = variableForToken('<DICTIONARY>')!;
@@ -921,7 +915,6 @@ const GameViewer = ({
     viewDisabledTraitIds,
     viewOwnedTraits,
     viewEntityStats,
-    viewWorldOptionValues,
     viewBodies,
     viewLocationId,
     gameStates,
@@ -2407,7 +2400,7 @@ const GameViewer = ({
     const items = pass ? heldItemsOf(pass.settled) : replayed;
     const baseStats = base.globalStats ?? [];
     const response = replayedStatResponse(prev, resolveStatNames(baseStats, resolvePH));
-    const { applied, asks, entityTurn } = askedOver(response, baseStats, base.entityStats ?? {}, base.ownedTraits ?? {});
+    const { applied, asks, entityTurn } = askedOver(response, baseStats, base.entityStats ?? {});
     const prepared = prepareStatCode(
       baseStats, applied.stats, asks, { deltaHours: turnHours, elapsedHours: gameTime, calendar }, base, "after",
       { entityTurn, thresholdStats: baseStats, items },
@@ -2784,10 +2777,9 @@ const GameViewer = ({
   // their own inputs and must not re-create every time a trait switches something on or off.
   const statEnabledRef = useRef<Record<string, boolean>>({});
 
-  // A stat is live unless its author started it off or an active trait switched it off. Disabled stats keep
-  // their value in `globalStats` — they are filtered out of everything that reads or moves them instead, so
-  // switching the trait back on resumes exactly where the stat left off.
-  const statEnabled = useMemo(() => activeStatEnabled(globalStats, statTraits), [globalStats, statTraits]);
+  // A stat is live while its Enabled gate holds. An off stat keeps its value in `globalStats`; everything that
+  // reads or moves stats leaves it out, so it resumes where it left off when its gate holds again.
+  const statEnabled = useMemo(() => activeStatEnabled(globalStats, statsOffFor(inPlay.offStats, null)), [globalStats, inPlay.offStats]);
   const activeStats = useMemo(() => enabledStats(globalStats, statEnabled), [globalStats, statEnabled]);
   statEnabledRef.current = statEnabled;
   // The right rail's dots: changes to what the player's tabs show, made while that tab is out of sight.
@@ -2810,6 +2802,11 @@ const GameViewer = ({
     (owned: OwnedTraitStates, world: TraitWorld = gatedWorld()) => (ownerId: string) => entityStatTraitsInForce(owned, world, ownerId),
     [gatedWorld],
   );
+  /** Each entity's stats whose Enabled gate fails in `world`. */
+  const entityStatsOffIn = useCallback(
+    (world: TraitWorld = gatedWorld()) => (ownerId: string) => statsOffFor(world.statGatesOff, ownerId),
+    [gatedWorld],
+  );
   /** A loading save's entity stat traits in force, which its orphan drop re-derives bounds under. */
   const savedOwnerTraits = useCallback(
     (state: GameState, persona?: PersonaRef) => entityInForceUnder(state.ownedTraits ?? {}, gatedWorld(persona)),
@@ -2822,15 +2819,14 @@ const GameViewer = ({
     [codeEntities, personaRef],
   );
   /** The entity owners whose regen and code run over `values`: everyone in the playthrough, present or not.
-   *  `owned` is the owned trait state their toggles read, the live one by default; `world` is the one they
-   *  hold under, the live one by default. */
+   *  `world` is the one they hold under, the live one by default. */
   const entityOwnersOf = useCallback(
-    (values: EntityStatValues, owned: OwnedTraitStates = ownedTraits, world: TraitWorld = gatedWorld()) => {
+    (values: EntityStatValues, world: TraitWorld = gatedWorld()) => {
       const library = libraryIn(world);
       const entities = library === codeEntities.library ? statEntities : statOwnerEntities({ world: codeEntities.world, library });
-      return entityStatOwners(values, entities, world.persona, entityInForceUnder(owned, world));
+      return entityStatOwners(values, entities, world.persona, entityStatsOffIn(world));
     },
-    [statEntities, ownedTraits, gatedWorld, libraryIn, codeEntities, entityInForceUnder],
+    [statEntities, gatedWorld, libraryIn, codeEntities, entityStatsOffIn],
   );
   // The latest committed entity stats, which the turn callbacks read as they read `rawGlobalStatsRef`.
   const entityStatsRef = useRef(entityStats);
@@ -2843,22 +2839,19 @@ const GameViewer = ({
   const requestStatCount = useMemo(
     () => activeStats.length
       + [
-        ...personaStatOwners(playedEntities, entityStats, (owned) => owned, entityInForceUnder(ownedTraits), (groups) => groups),
-        ...statRequestOwners(statEntities, entityStats, personaRef, (owned) => owned, entityInForceUnder(ownedTraits), (groups) => groups),
+        ...personaStatOwners(playedEntities, entityStats, (owned) => owned, entityStatsOffIn(), (groups) => groups),
+        ...statRequestOwners(statEntities, entityStats, personaRef, (owned) => owned, entityStatsOffIn(), (groups) => groups),
       ].reduce((n, owner) => n + owner.stats.length, 0),
-    [activeStats, playedEntities, statEntities, entityStats, personaRef, entityInForceUnder, ownedTraits],
+    [activeStats, playedEntities, statEntities, entityStats, personaRef, entityStatsOffIn],
   );
 
+  // The turn on screen's stat gates: a past page reads its own.
+  const viewedStatsOff = useViewedStatGatesOff(inPlay.offStats);
   // The same derivation for a paged-back turn, so history shows the stats that were live on that turn.
   const viewChosenTraits = useMemo(() => refreshChosenTraits(viewTraits, traits), [viewTraits, traits]);
   const viewActiveStats = useMemo(
-    () => activeUnderTraits(
-      viewStats, viewChosenTraits, viewDisabledTraitIds, traitOrder,
-      globalRowTraits({ ownedTraits: viewOwnedTraits, entityStats: viewEntityStats }, gatedWorld()),
-      optionStatTraits({ options: worldOptions, optionValues: viewWorldOptionValues }),
-      statGateSources(inPlay.offStats, null),
-    ).activeStats,
-    [viewStats, viewChosenTraits, viewDisabledTraitIds, viewOwnedTraits, viewEntityStats, traitOrder, gatedWorld, worldOptions, viewWorldOptionValues, inPlay.offStats],
+    () => activeUnderTraits(viewStats, viewChosenTraits, viewDisabledTraitIds, traitOrder, statsOffFor(viewedStatsOff, null)).activeStats,
+    [viewStats, viewChosenTraits, viewDisabledTraitIds, traitOrder, viewedStatsOff],
   );
   // Each Avatar's active traits on the turn on screen, in the switch-on order that turn kept.
   const viewLookTraits = useMemo(() => {
@@ -2880,11 +2873,9 @@ const GameViewer = ({
   useEffect(() => { setViewEntityLookTraits(viewLookTraits.owners); }, [viewLookTraits, setViewEntityLookTraits]);
 
   useEffect(() => {
-    // The viewed turn's Option values switch its stats, as they do for the global stats above.
-    const inForce = entityInForceUnder(viewOwnedTraits, { ...gatedWorld(), optionValues: viewWorldOptionValues });
     setViewEntityStatEnabled(Object.fromEntries(Object.entries(viewEntityStats)
-      .map(([id, held]) => [id, activeStatEnabled(held, inForce(id))])));
-  }, [viewEntityStats, viewOwnedTraits, viewWorldOptionValues, gatedWorld, entityInForceUnder, setViewEntityStatEnabled]);
+      .map(([id, held]) => [id, activeStatEnabled(held, statsOffFor(viewedStatsOff, id))])));
+  }, [viewEntityStats, viewedStatsOff, setViewEntityStatEnabled]);
 
   // Ambient audio follows the viewed location (the paged turn's when browsing history, the live one
   // otherwise). Centralizing it here also fixes the load/rollback gap where `loadGameState` set the
@@ -2967,9 +2958,7 @@ const GameViewer = ({
     const boxCast = entitiesFor(overPins);
     return {
       ...activeUnderTraits(
-        resolveStatNames(over.globalStats, resolve), held.acquired, held.disabledTraitIds, traitOrder,
-        globalRowTraits({ ...held, entityStats: over.entityStats }, gatedWorld()), optionStatTraits(gatedWorld()),
-        statGateSources(inPlay.offStats, null),
+        resolveStatNames(over.globalStats, resolve), held.acquired, held.disabledTraitIds, traitOrder, statsOffFor(inPlay.offStats, null),
       ),
       ownedTraits: over.ownedTraits ?? {},
       entityStats: over.entityStats,
@@ -2980,7 +2969,7 @@ const GameViewer = ({
       strangerLabels: strangerLabelsOf(boxCast),
       ...(elapsed === undefined ? {} : { elapsed }),
     };
-  }, [pinsFor, resolveFor, resolveTraitFor, resolveEntityFor, entitiesFor, strangerLabelsOf, traits, traitOrder, gatedWorld, inPlay.offStats]);
+  }, [pinsFor, resolveFor, resolveTraitFor, resolveEntityFor, entitiesFor, strangerLabelsOf, traits, traitOrder, inPlay.offStats]);
 
   // The lore a running turn's prompts read under its code's lore writes; the live entries when they changed none.
   const turnLore = useCallback((over: TurnCodeState | null, view: SceneWrites | null): DictionaryEntry[] => {
@@ -3048,8 +3037,7 @@ const GameViewer = ({
     global: sceneTrees.global,
     owners: sceneTrees.owners,
     entityStats,
-    options: worldOptions,
-    optionValues: worldOptionValues,
+    statGatesOff: inPlay.offStats,
     playedEntities,
     resolve: resolvePH,
     resolveTrait: resolveTraitText,
@@ -3161,9 +3149,9 @@ const GameViewer = ({
     const chain = [...gameStates.slice(0, closedTurns(fullMessageHistory)), current];
     const view = buildPlayerView({
       world: getInPlayWorldData(), chain, history: fullMessageHistory, persona: persona?.entity ?? null, resolve: resolvePH, isEntityOn: inPlay.isEntityOn,
-      ...(gate && { gate }), media: worldOverview.mediaList,
+      ...(gate && { gate }), media: worldOverview.mediaList, statsOff: inPlay.offStats,
     });
-    return { view, current };
+    return { view, current, statsOff: inPlay.offStats };
   }, [saveCurrentGameState, gameStates, fullMessageHistory, getInPlayWorldData, persona, resolvePH, inPlay, worldOverview.mediaList]);
   // A Formaquestion Tool and the code test read the Player View while the game shows (Q20).
   const helpToolWorld = useCallback((fired?: readonly DictionaryEntry[]) => {
@@ -4623,7 +4611,7 @@ const GameViewer = ({
         }).world;
         const resolveStart = (text: string) => resolveFor(startPins, text);
         const ownerRows = entityCodeTurns(
-          entityOwnersOf(entityBase, preTurn ? preTurn.ownedTraits ?? {} : undefined, world), readsTurnStart(timing) ? null : clock.deltaHours ?? FLAT_HOURS_PER_TURN,
+          entityOwnersOf(entityBase, world), readsTurnStart(timing) ? null : clock.deltaHours ?? FLAT_HOURS_PER_TURN,
           (ownerId, ticked) => resolveStatText(
             refreshSavedStats(ticked, statEntities.find((e) => e.id === ownerId)?.stats ?? []), resolveRun,
           ),
@@ -4950,10 +4938,10 @@ const GameViewer = ({
 
   // A stat response laid over a turn's stats and its entities' stats, with the asks the After batch reads, by owner.
   const askedOver = useCallback(
-    (response: StatResponse, baseStats: PlayerStat[], entityBase: EntityStatValues, owned: OwnedTraitStates) => {
+    (response: StatResponse, baseStats: PlayerStat[], entityBase: EntityStatValues) => {
       const live = new Set(enabledStats(rawGlobalStatsRef.current, statEnabledRef.current).map((s) => s.id));
       const applied = applyStatResponse(baseStats, response, live, null);
-      const entityApplied = applyEntityStatResponse(entityBase, response, entityInForceUnder(owned));
+      const entityApplied = applyEntityStatResponse(entityBase, response, entityStatsOffIn());
       const asksOf = (ownerId: OwnerId) => response.updates.filter((update) => update.ownerId === ownerId);
       const entityTurn = {
         values: entityApplied.values,
@@ -4961,7 +4949,7 @@ const GameViewer = ({
       };
       return { applied, entityApplied, asks: asksOf(null), entityTurn };
     },
-    [entityInForceUnder],
+    [entityStatsOffIn],
   );
 
   // Apply request identities to authored state; resolved names are only for code and display feedback.
@@ -4979,7 +4967,7 @@ const GameViewer = ({
     ) => {
       const baseStats = base?.globalStats ?? rawGlobalStatsRef.current;
       const entityBase = base ? base.entityStats ?? {} : entityStatsRef.current;
-      const { applied, entityApplied, asks, entityTurn } = askedOver(response, baseStats, entityBase, base ? base.ownedTraits ?? {} : ownedTraits);
+      const { applied, entityApplied, asks, entityTurn } = askedOver(response, baseStats, entityBase);
       const directApplied = applied.stats;
       const diagnostics = [...applied.diagnostics, ...entityApplied.diagnostics];
       setDebugTurns((turns) => turns.map((turn) => ({ ...turn, requests: turn.requests.map((request) =>
@@ -5727,7 +5715,7 @@ const GameViewer = ({
    *  of the `present` entities in `values`, marked for the text pass when its endpoint has refused the schema. */
   const statRequestFor = (stats: readonly PlayerStat[], present: readonly Entity[], values: EntityStatValues): StatRequestSnapshot => {
     const playedOwners = personaStatOwners(
-      playedEntities, values, (owned) => resolveStatNames(owned, resolvePH), entityInForceUnder(ownedTraits),
+      playedEntities, values, (owned) => resolveStatNames(owned, resolvePH), entityStatsOffIn(),
       (groups) => resolveStatGroupTexts(groups, resolvePH),
     );
     return createStatRequest(stats, {
@@ -5737,7 +5725,7 @@ const GameViewer = ({
       persona: playedOwners.find((owner) => owner.id === persona?.entity.id),
       played: playedOwners.filter((owner) => owner.id !== persona?.entity.id),
       entities: statRequestOwners(
-        present, values, personaRef, (owned) => resolveStatNames(owned, resolvePH), entityInForceUnder(ownedTraits),
+        present, values, personaRef, (owned) => resolveStatNames(owned, resolvePH), entityStatsOffIn(),
         (groups) => resolveStatGroupTexts(groups, resolvePH),
       ),
       inSceneIds: present.map((entity) => entity.id),
@@ -6488,7 +6476,7 @@ const GameViewer = ({
     const traitsBefore = traitStateOver(base);
     const settleWorld = settleWorldOf(world);
     const entityStatsBefore = traitsBefore.entityStats ?? {};
-    const inForce = entityInForceUnder(traitsBefore.ownedTraits ?? {});
+    const statsOff = entityStatsOffIn();
     const result = applyInventoryPass(from.instances, ops, {
       items: worldItems, runtimeItems: from.runtimeItems, playerNames: [...new Set([...playerNames, ...playedNames(playedEntities)])],
       // Rebuilt live from the ids, so a re-roll's stored owners match by Alias too (Q18).
@@ -6498,7 +6486,7 @@ const GameViewer = ({
         currencies: worldCurrencies, placements: worldPlacements,
         stats: { globalStats: traitsBefore.stats, entityStats: entityStatsBefore },
         playedIds: playedEntities.map((entity) => entity.id),
-        statsOn: (ownerId, stats) => enabledStats([...stats], ownerId === null ? statEnabledRef.current : activeStatEnabled([...stats], inForce(ownerId))),
+        statsOn: (ownerId, stats) => enabledStats([...stats], ownerId === null ? statEnabledRef.current : activeStatEnabled([...stats], statsOff(ownerId))),
       },
     }, {
       // The Bodies it applies over: a script can have written one since the render.
@@ -6704,6 +6692,7 @@ const GameViewer = ({
         entityStats: opening.entityStats,
         blueprints: pinBlueprints,
         optionStats: { options: worldOptions, optionValues: initialOptionValues },
+        statGatesOff: opening.statsOff,
       }, {
         location: authoredLocation, stats: opening.traitState.stats, placeholders, rolls: sessionRolls,
       }).world;

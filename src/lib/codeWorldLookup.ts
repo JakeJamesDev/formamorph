@@ -256,7 +256,6 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
       const unit = stats.get(row.statId)?.type === 'percentage' ? '%' : '';
       return `${FACET_LABEL[row.facet](statName(row.statId))} ${signedAmount(row.amount, unit)}`;
     }),
-    ...(trait.statToggles ?? []).map((toggle) => `${statName(toggle.statId)} ${toggle.enabled ? 'on' : 'off'}`),
   ];
   const nameOf = (entityId: string) => named.get(entityId)?.name || UNNAMED;
   const traitRecord = (trait: Trait, entityId?: string): CodeTraitRecord => ({

@@ -53,7 +53,7 @@ export function firstShowableEntity(
   return undefined;
 }
 
-/** The stats of one entity the player can see: not hidden, not switched off. */
+/** The live stats of one entity the player can see: not hidden. */
 export function shownEntityStats(stats: readonly PlayerStat[] | undefined): PlayerStat[] {
-  return (stats ?? []).filter((stat) => stat.enabled !== false && stat.hidden !== true);
+  return (stats ?? []).filter((stat) => stat.hidden !== true);
 }

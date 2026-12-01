@@ -125,7 +125,7 @@ Open the entity's **Profile** tab and set **Persona** to **Custom Persona**. The
 | One per world | While one entity holds the mark, the choice is disabled on every other entity. A hint names the entity that has it. |
 | Not in the cast | The mark takes the place of **Playable** and **Persona-Only**, and the entity acts as Persona-Only. It never joins a scene. |
 | A normal entity | It owns traits, links and [copies](World-Editor-Placeholders#copies). You name it. |
-| Stat traits | Its own traits can have **Stat Changes** and **Stat Availability**, the same as a **Playable** or **Persona-Only** entity's |
+| Stat traits | Its own traits can have **Stat Changes**, the same as a **Playable** or **Persona-Only** entity's |
 | Self openings | Its [Self Openings](World-Editor-Openings#self-openings) draw for a player who picks **None**, or a library persona with no Self openings of its own |
 | At the top level | It stays at the top level of the **Traits** tab, in the order you set. A drop into a group is refused. |
 | Always an owner | The **Traits** and **Placeholders** tabs list it, so you can drag and link to it while it is empty. |

@@ -11,6 +11,7 @@ import { positionOf } from '@/lib/entityPlaces';
 import type { LivePlaces } from '@/lib/openingState';
 import { stateWord } from '@/lib/items';
 import { statBlueprintIds } from '@/lib/statLinks';
+import { statsOffFor, type StatGatesOff } from '@/lib/traitEffects';
 import type { StatCodeWorld } from '@/lib/statCodeTestRun';
 import type { ToolMemorySource, ToolScriptSource } from '@/lib/tools/toolSnapshot';
 import { playerItemId, unidentifiedRowId, type PlayerView, type PlayerViewEntity, type PlayerViewItem, type PlayerViewLocation } from './playerView';
@@ -20,6 +21,8 @@ export interface PlayerViewReach {
   view: PlayerView;
   /** The current snapshot: the last of the view's chain. */
   current: GameState;
+  /** Each holder's stats whose Enabled gate fails. Absent, none. */
+  statsOff?: StatGatesOff;
 }
 
 /** What the player has met, by id. */
@@ -31,11 +34,12 @@ interface Met {
   traits: ReadonlyMap<string, string>;
   personaId: string | null;
   current: GameState;
+  statsOff?: StatGatesOff;
 }
 
 const traitKey = (ownerId: string | null, id: string): string => `${ownerId ?? ''}:${id}`;
 
-function metOf({ view, current }: PlayerViewReach): Met {
+function metOf({ view, current, statsOff }: PlayerViewReach): Met {
   return {
     entities: new Map(view.entities.map((row) => [row.id, row])),
     locations: new Map(view.locations.map((row) => [row.id, row])),
@@ -43,14 +47,13 @@ function metOf({ view, current }: PlayerViewReach): Met {
     traits: new Map(view.traits.map((row) => [traitKey(row.ownerId ?? null, row.id), row.description])),
     personaId: view.entities.find((row) => row.player)?.id ?? null,
     current,
+    ...(statsOff && { statsOff }),
   };
 }
 
-/** Whether the player sees `stat` on its owner: not hidden, and not switched off in the current snapshot. */
+/** Whether the player sees `stat` on its owner: not hidden, and its Enabled gate holding. */
 function statShown(met: Met, stat: Stat, ownerId: string | null): boolean {
-  if (stat.hidden === true) return false;
-  const held = ownerId ? met.current.entityStats?.[ownerId] : met.current.globalStats;
-  return (held?.find((s) => s.id === stat.id) ?? stat).enabled !== false;
+  return stat.hidden !== true && !statsOffFor(met.statsOff, ownerId).has(stat.id);
 }
 
 /** `stat` without its description, which is the AI's meaning of the stat. */

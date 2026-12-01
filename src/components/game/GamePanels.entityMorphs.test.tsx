@@ -19,8 +19,10 @@ vi.mock('@/views/ModelViewer', () => ({
 const MODEL = { name: 'golem.glb', data: 'data:model/gltf-binary;base64,AAAA' };
 const PICTURE = 'data:image/png;base64,AAAA';
 const wounds = statFixture('Wounds', 0, { morphBindings: [{ name: 'Cracks' }] });
-const mood = statFixture('Mood', 0, { morphBindings: [{ name: 'Frown' }], enabled: false });
+const mood = statFixture('Mood', 0, { morphBindings: [{ name: 'Frown' }], enabledWhen: [{ all: [{ kind: 'opening', openings: [] }] }] });
 const golem = { id: 'golem', name: 'Golem', model: MODEL, stats: [wounds, mood] };
+// The verdict the view hands down from each stat's Enabled gate: Mood's never holds.
+const gated = { golem: { [wounds.id]: true, [mood.id]: false } };
 
 const at = (value: number): EntityStatValues => ({
   golem: [{ ...wounds, value }, { ...mood, value: 80 }],
@@ -43,6 +45,7 @@ const show = (authored: object, page?: number, preferImage = false) => {
       g.setCurrentLocation(YARD as never);
       g.setEntityStats(at(60));
       g.setVisibleEntities(scene);
+      g.setViewEntityStatEnabled(gated);
       if (preferImage) g.setEntityVisualPreference({ golem: 'image' });
     },
   },
@@ -56,7 +59,7 @@ describe('LeftPanel — entity stat morphs', () => {
     expect(morphsOf(screen.getByTestId('model-viewer'))).toEqual({ Cracks: 0.6 });
   });
 
-  it('leaves a stat its own trait switched off at rest', () => {
+  it('leaves a stat its Enabled gate switched off at rest', () => {
     renderInGame(
       <LeftPanel entities={[{ ...golem, locations: ['yard'] }] as never} onEntityClick={vi.fn()} narrationPrompt={defaultSystemPrompt} />,
       {
@@ -95,7 +98,7 @@ describe('EntityModal — entity stat morphs', () => {
   it("drives the card's model from the entity's stats for the turn on screen", () => {
     renderInGame(<EntityModal entity={golem as never} isOpen onOpenChange={vi.fn()} />, {
       world: { entities: [golem] } as never, turns, page: 1,
-      seed: (g) => { g.setEntityStats(at(60)); g.setVisibleEntities(scene); },
+      seed: (g) => { g.setEntityStats(at(60)); g.setVisibleEntities(scene); g.setViewEntityStatEnabled(gated); },
     });
     expect(morphsOf(screen.getByTestId('model-viewer'))).toEqual({ Cracks: 0.2 });
   });

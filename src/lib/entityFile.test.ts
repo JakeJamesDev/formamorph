@@ -235,7 +235,8 @@ describe('parseEntityCardData', () => {
     const parsed = parseEntityCardData(card);
     const row = (n: number, amount: number) => ({ id: `t:${n}`, kind: 'stat', statId: 'rage', facet: 'max', amount });
     expect(parsed.traits![0].modifiers).toEqual([{ ...row(0, 2), target: 'global' }, { ...row(1, 1), target: 'global' }, row(2, 3)]);
-    expect(parsed.traits![0].statToggles).toEqual([{ statId: 'rage', enabled: false, target: 'global' }]);
+    // A card holds no global stat, so a toggle on one drops (spec ruling Q5).
+    expect(parsed.traits![0]).not.toHaveProperty('statToggles');
     expect(parsed.traitLinks![0].overrides!.smite.modifiers)
       .toEqual({ value: [{ id: 'smite:0', kind: 'stat', statId: 'rage', facet: 'max', amount: 1, target: 'global' }], blueprint: [] });
     expect(parsed.traits![0].requires).toEqual([{ all: [{ kind: 'trait', id: 'w-brave', owner }] }]);
@@ -545,7 +546,8 @@ describe('a character card’s owned traits', () => {
       traitGroups: [{ id: 'g', name: 'G', parentId: 5 }, null],
     });
     expect(parsed.traits).toEqual([
-      { id: 'a', name: 'A', modifiers: [{ id: 'r0', kind: 'stat', statId: 's', facet: 'min', amount: 5 }], statToggles: [{ statId: 's', enabled: true }] },
+      // The card holds no stat `s`, so its toggle drops (spec ruling Q5).
+      { id: 'a', name: 'A', modifiers: [{ id: 'r0', kind: 'stat', statId: 's', facet: 'min', amount: 5 }] },
       { id: 'c', name: 'C', modifiers: [], requires: [{ all: [{ kind: 'group', id: 'g' }] }] },
     ]);
     expect(parsed.traitGroups).toEqual([{ id: 'g', name: 'G', parentId: null }]);

@@ -16,7 +16,7 @@ import { TraitAvailabilityRule } from '@/components/editor/TraitAvailabilityRule
 import { useRenameField } from '@/lib/useCodeRename';
 import { statCodeName } from '@/lib/statCodeNames';
 import { labelPlaceholders } from '@/lib/placementLetters';
-import { colorPinOverlaps, morphPinOverlaps, traitConflicts, type TraitConflict, type TraitName } from '@/lib/traitEffects';
+import { colorPinOverlaps, morphPinOverlaps, type TraitName } from '@/lib/traitEffects';
 import { updateOwnedTrait } from '@/lib/ownedTraits';
 import { statRowSide, type StatRow } from '@/lib/traitTree';
 import { useEditorMode } from '@/lib/editorMode';
@@ -28,9 +28,9 @@ import { TraitScripts } from './TraitScripts';
 import { offWorldOf, traitPanelHome } from '@/lib/scriptBoxHome';
 import { useCodeUseReveal } from '@/lib/codeUseReveal';
 import type {
-  ColorPin, Entity, FocusFieldHint, MorphPin, Placeholder, PlaceholderPin, Stat, StatGroup, Trait, TraitLinkFields, TraitRequirement, TraitRequirementRow, TraitRow, TraitStatToggle,
+  ColorPin, Entity, FocusFieldHint, MorphPin, Placeholder, PlaceholderPin, Stat, StatGroup, Trait, TraitLinkFields, TraitRequirement, TraitRequirementRow, TraitRow,
 } from '@/types';
-import { StatRowSelect, StatRowsEditor, type StatChoices } from '@/components/editor/StatRowsEditor';
+import { StatRowSelect, type StatChoices } from '@/components/editor/StatRowsEditor';
 import { ModifierRowsEditor } from './ModifierRowsEditor';
 import { SliderNumberRow } from '@/components/editor/SliderNumberRow';
 import { ColorRowsField } from '@/components/editor/ColorRowsField';
@@ -51,35 +51,6 @@ export interface TraitLinkEdit {
   write: (next: Trait) => void;
   reset: (field: keyof TraitLinkFields) => void;
 }
-
-/** Names another trait that claims the same target, and says which way the tie falls. Silent when nothing
- *  else claims it — the common case, where an extra line would just be noise. */
-const ConflictNote = ({ conflict, placeholders, onOpen }: {
-  conflict?: TraitConflict;
-  placeholders: Placeholder[];
-  onOpen: (id: string) => void;
-}) => {
-  if (!conflict) return null;
-  // The winner is whichever claimant sits lowest in the trait list; `others` is in authored order, so
-  // when this trait loses, the last one is the one that beats it.
-  const winner = conflict.winsHere ? null : conflict.others[conflict.others.length - 1];
-  const link = (t: { id: string; name: string }) => (
-    <button
-      type="button"
-      className="underline underline-offset-2 hover:text-foreground"
-      onClick={() => onOpen(t.id)}
-    >
-      <PlaceholderText text={t.name} placeholders={placeholders} />
-    </button>
-  );
-  return (
-    <Meta as="p" className="pl-1">
-      Also set by {conflict.others.map((t, i) => (
-        <span key={t.id}>{i > 0 && ', '}{link(t)}</span>
-      ))}. The lowest in the trait list wins: {winner ? link(winner) : 'this trait'}.
-    </Meta>
-  );
-};
 
 /** Names the other traits that pin the same slider. The latest switch-on wins, so no winner is named. */
 const SliderOverlapNote = ({ others, placeholders, onOpen }: {
@@ -192,16 +163,9 @@ const TraitManager = ({
     traitId: trait.id,
   });
 
-  const statToggles = editingTrait.statToggles ?? [];
-  const setStatToggles = (next: TraitStatToggle[]) => apply({ statToggles: next.length ? next : undefined });
-
-  // An owner's rows route to its own stats or the player's; world traits rival only the ones on the player's.
+  // An owner's rows route to its own stats or the player's.
   const statWorld = { stats, statGroups: statGroups ?? [] };
   const rowSide = traitOwner ? ownerRowSide(statWorld, traitOwner) : () => null;
-  const globalToggles = traitOwner ? statToggles.filter((toggle) => rowSide(toggle) === 'global') : statToggles;
-  // Computed off the saved world (edits write through on every keystroke), so the note follows a drag or a
-  // change in another trait without any extra plumbing.
-  const conflicts = traitConflicts({ ...editingTrait, statToggles: globalToggles }, traits, traitGroups);
 
   // Slider pins act on the owner's model, else the player's; the picker lists the same sliders a stat's does.
   const morphPins = editingTrait.morphPins ?? NO_MORPH_PINS;
@@ -376,24 +340,6 @@ const TraitManager = ({
         )}
       />
     </div>
-    <StatRowsEditor
-      statToggles={statToggles}
-      onStatToggles={setStatToggles}
-      choices={statChoices}
-      label={statLabel}
-      sideOf={rowSide}
-      showToggles={advanced}
-      togglesReadOnly={readOnly}
-      togglesLabel={(
-        <div className="flex items-center gap-2">
-          <Label>Stat Availability</Label>
-          <HelpButton topicId="worldEditor.statAvailability" className="h-6 w-6" />
-        </div>
-      )}
-      toggleNote={(toggle) => globalToggles.includes(toggle) && (
-        <ConflictNote conflict={conflicts.stats[toggle.statId]} placeholders={placeholders} onOpen={onOpenTrait} />
-      )}
-    />
     </>
   );
 

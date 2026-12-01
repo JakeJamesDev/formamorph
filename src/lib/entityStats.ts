@@ -5,7 +5,7 @@ import type { Entity, EntityStatChanges, EntityStatValues, LegacyCodeBoundsStat,
 import { inCast, playsAs } from './owners';
 import { backfillPlayerStats } from './statBackfill';
 import { activeStatEnabled, enabledStats } from './traitEffects';
-import { regenOwners, statsOf, type OwnerStats, type OwnerStatTraits, type StatOwner } from './statOwners';
+import { regenOwners, statsOf, type OwnerStats, type OwnerStatsOff, type OwnerStatTraits, type StatOwner } from './statOwners';
 import { statPlacementOf } from './statContext';
 import { applyStatResponse, type StatRequestOwner, type StatResponse, type StatUpdateDiagnostic } from './statRequest';
 import type { EffectEvent } from './modifierSettle';
@@ -67,14 +67,14 @@ export function entityCodeTurns(
 
 /** The present entities whose live stats join the player's in the stat request, each once, in `present` order,
  *  placed as each entity groups its stats. `present` holds the entities the narration confirmed, names
- *  resolved. The played persona stays out. `prepare` readies an owner's live stats for the request, `inForce`
- *  gives the traits that switch them, and `prepareGroups` readies its stat groups. */
+ *  resolved. The played persona stays out. `prepare` readies an owner's live stats for the request, `off` gives
+ *  its stats whose gate fails, and `prepareGroups` readies its stat groups. */
 export function statRequestOwners(
   present: readonly Entity[], values: OwnerStats, persona: PersonaRef | undefined,
-  prepare: (stats: PlayerStat[]) => PlayerStat[], inForce: OwnerStatTraits,
+  prepare: (stats: PlayerStat[]) => PlayerStat[], off: OwnerStatsOff,
   prepareGroups: (groups: StatGroup[]) => StatGroup[],
 ): StatRequestOwner[] {
-  return requestOwners(present.filter((entity) => inCast(entity, persona)), values, prepare, inForce, prepareGroups);
+  return requestOwners(present.filter((entity) => inCast(entity, persona)), values, prepare, off, prepareGroups);
 }
 
 /** The entities whose stats are the player's, each once: the played one from any source, then each of
@@ -90,19 +90,19 @@ export function personaEntities(played: Entity | undefined, world: readonly Enti
  *  `personas` order, placed as each entity groups its stats. Arguments as {@link statRequestOwners} takes. */
 export const personaStatOwners = (
   personas: readonly Entity[], values: OwnerStats,
-  prepare: (stats: PlayerStat[]) => PlayerStat[], inForce: OwnerStatTraits, prepareGroups: (groups: StatGroup[]) => StatGroup[],
-): StatRequestOwner[] => requestOwners(personas, values, prepare, inForce, prepareGroups);
+  prepare: (stats: PlayerStat[]) => PlayerStat[], off: OwnerStatsOff, prepareGroups: (groups: StatGroup[]) => StatGroup[],
+): StatRequestOwner[] => requestOwners(personas, values, prepare, off, prepareGroups);
 
 function requestOwners(
   entities: readonly Entity[], values: OwnerStats,
-  prepare: (stats: PlayerStat[]) => PlayerStat[], inForce: OwnerStatTraits, prepareGroups: (groups: StatGroup[]) => StatGroup[],
+  prepare: (stats: PlayerStat[]) => PlayerStat[], off: OwnerStatsOff, prepareGroups: (groups: StatGroup[]) => StatGroup[],
 ): StatRequestOwner[] {
   const seen = new Set<string>();
   return entities.flatMap((entity) => {
     const held = values[entity.id];
     if (!held || seen.has(entity.id)) return [];
     seen.add(entity.id);
-    const stats = prepare(enabledStats([...held], activeStatEnabled(held, inForce(entity.id))));
+    const stats = prepare(enabledStats([...held], activeStatEnabled(held, off(entity.id))));
     if (!stats.length) return [];
     const authored = statPlacementOf(entity);
     const placement = { ...authored, groups: prepareGroups([...authored.groups]) };
@@ -110,11 +110,11 @@ function requestOwners(
   });
 }
 
-/** `values` with each entity owner's updates from `response` applied, max before value, by identity, bounds
- *  derived under the owner's traits in force. The diagnostics are each owner's own: an owner the playthrough no
- *  longer holds reports every update missing. */
+/** `values` with each entity owner's updates from `response` applied, max before value, by identity, to its live
+ *  stats. The diagnostics are each owner's own: an owner the playthrough no longer holds reports every update
+ *  missing. */
 export function applyEntityStatResponse(
-  values: EntityStatValues, response: StatResponse, inForce: OwnerStatTraits,
+  values: EntityStatValues, response: StatResponse, off: OwnerStatsOff,
 ): { values: EntityStatValues; diagnostics: StatUpdateDiagnostic[]; events: EffectEvent[] } {
   const ownerIds = [...new Set(response.updates.flatMap((u) => (u.ownerId === null ? [] : [u.ownerId])))];
   if (!ownerIds.length) return { values, diagnostics: [], events: [] };
@@ -125,8 +125,7 @@ export function applyEntityStatResponse(
   const events: EffectEvent[] = [];
   for (const ownerId of ownerIds) {
     const held = values[ownerId] ?? [];
-    const active = inForce(ownerId);
-    const live = new Set(enabledStats(held, activeStatEnabled(held, active)).map((s) => s.id));
+    const live = new Set(enabledStats(held, activeStatEnabled(held, off(ownerId))).map((s) => s.id));
     const applied = applyStatResponse(held, updatesOnly, live, ownerId);
     if (values[ownerId]) next[ownerId] = applied.stats;
     diagnostics.push(...applied.diagnostics);
@@ -188,12 +187,12 @@ export function withoutEntityCodeBounds<S extends { entityStats?: EntityStatValu
 }
 
 /** The entity owners whose regen and code run, in authored order: every entity in the playthrough that holds
- *  stat values, present or not, the played world persona among them. Each owner's traits in force switch its
- *  stats on and off. */
+ *  stat values, present or not, the played world persona among them. Each owner's stat gates switch its stats
+ *  on and off. */
 export function entityStatOwners(
-  values: OwnerStats, entities: readonly Entity[], persona: PersonaRef | undefined, inForce: OwnerStatTraits,
+  values: OwnerStats, entities: readonly Entity[], persona: PersonaRef | undefined, off: OwnerStatsOff,
 ): StatOwner[] {
   return entities
     .filter((entity) => values[entity.id] && (inCast(entity, persona) || playsAs(entity, persona)))
-    .map((entity) => ({ id: entity.id, stats: values[entity.id], enabled: activeStatEnabled(values[entity.id], inForce(entity.id)) }));
+    .map((entity) => ({ id: entity.id, stats: values[entity.id], enabled: activeStatEnabled(values[entity.id], off(entity.id)) }));
 }

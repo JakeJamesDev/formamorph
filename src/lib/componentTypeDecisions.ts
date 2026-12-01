@@ -14,6 +14,7 @@ export const ENTITY_TYPE_DECISIONS: readonly ComponentTypeDecision[] = [
   { hash: '0178736eadca9fe6', decision: 'format', format: 13, note: 'Trait rows: trait `statChanges` become `modifiers` rows, and the Link override `statChanges` becomes `modifiers`.' },
   { hash: 'ae76be306736e74a', decision: 'additive', note: 'Trait, Effect and Body rows on traits: a trait row may also grant a trait, apply an Effect or set a Body. Still format 13.' },
   { hash: 'f5367be1afbcef6b', decision: 'format', format: 13, note: 'Stat Enabled gate: an own stat gains the optional `enabledWhen` Requirement Rows, which an older reader would ignore and leave the stat on.' },
+  { hash: '1993a9b79b6c7ab6', decision: 'format', format: 13, note: 'Stat availability moves onto the stat: an own stat drops `enabled`, own traits drop their stat toggles, and a stat Link override `enabled` becomes `enabledWhen`. The old fields migrate on read.' },
 ];
 
 export const DICTIONARY_TYPE_DECISIONS: readonly ComponentTypeDecision[] = [

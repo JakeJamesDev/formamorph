@@ -32,6 +32,7 @@ import { foldMemoryChanges, type TextRewrite } from './turnTextEdits';
 import { migrateTimedRows } from './timedRowMigration';
 import { migrateItemRows } from './itemRowMigration';
 import { migrateTraitListRows, migrateTraitRows, migrateEntityTraitRows } from './traitRowMigration';
+import { migrateEntityStatToggles, migrateStatToggles } from './statToggleMigration';
 import { savedRecordCopies } from './traitCopies';
 import { APP_VERSION } from './appVersion';
 
@@ -921,7 +922,7 @@ function migrateStatScripts(world: Record<string, unknown>): void {
  * Bring an imported world up to the current format and stamp it with `APP_VERSION`. The dictionary→books
  * fold, the keyword-array migration, the entity- and location-gallery folds, the entity-location flip, the
  * connection-record pair-merge, the Connection-leg conversion, the start-flag rename, the placeholder value-record conversion, the
- * opening-cue move, the player-setting split, the requirement-row wrap, the global-scope rewrite, the entity-stat shape guard, the stat-group shape guard, the content-link guard, the code-box-to-scripts rewrite, the stat-code route rewrite, the persona start-location drop, the legacy player-Avatar move, the stat-binding object form, the gallery move into the Media List and the timed-row move into Effects run unconditionally (they aren't version-gated — see `foldDictionaryIntoBooks`); the
+ * opening-cue move, the player-setting split, the requirement-row wrap, the global-scope rewrite, the entity-stat shape guard, the stat-group shape guard, the content-link guard, the code-box-to-scripts rewrite, the stat-code route rewrite, the persona start-location drop, the legacy player-Avatar move, the stat-binding object form, the gallery move into the Media List and the timed-row move into Effects and the stat-toggle move onto Enabled rows run unconditionally (they aren't version-gated — see `foldDictionaryIntoBooks`); the
  * rest is skipped for a world already at `APP_VERSION`. Auto-binds legacy body stats to morphs,
  * and renames v1.2 description keys on entities/locations/traits to the audience-based keys. Remaining field defaults are left to `loadWorldData`. Add further 2.0 → 2.x steps here when the shape changes — a version
  * bump is the user's call (see the export-shape-versioning note); shipped worlds are only reshaped through
@@ -960,6 +961,7 @@ export function migrateWorld(raw: unknown): World {
   migrateTimedRows(world);
   migrateItemRows(world);
   migrateTraitRows(world);
+  migrateStatToggles(world);
   if (world.version === APP_VERSION) return world as unknown as World;
 
   if (Array.isArray(world.stats)) {
@@ -1174,7 +1176,7 @@ export const migrateSnapshotTraitRows = (state: GameState): GameState => migrate
 function migrateSnapshotModifierRows(state: GameState): GameState {
   const { appliedTraitValues: saved, ...rest }: PreModifierTraitSnapshot = state;
   const globalTraits = migrateTraitListRows(state.globalTraits);
-  const discoveredEntities = state.discoveredEntities && mapList((d) => withField(d, 'entity', migrateEntityTraitRows))(state.discoveredEntities) as GameState['discoveredEntities'];
+  const discoveredEntities = state.discoveredEntities && mapList((d) => withField(d, 'entity', (entity) => migrateEntityStatToggles(migrateEntityTraitRows(entity))))(state.discoveredEntities) as GameState['discoveredEntities'];
   if (saved === undefined && globalTraits === state.globalTraits && discoveredEntities === state.discoveredEntities) return state;
   const copies = savedRecordCopies(saved);
   const modifiers = { ...rest.modifiers };

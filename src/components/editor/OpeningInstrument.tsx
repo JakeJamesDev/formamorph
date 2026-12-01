@@ -107,16 +107,13 @@ const StatList = ({ stats, disabled }: { stats: OpeningStat[]; disabled: string[
   </>
 );
 
-/** One trait that applies at game start, with its pins and stat changes under it. */
+/** One trait that applies at game start, with its pins under it. */
 const TraitRow = ({ trait }: { trait: OpeningTrait }) => (
   <div className="rounded-md border p-1.5">
     <span className="block min-w-0 truncate text-label">{trait.name}</span>
-    {(trait.pins.length > 0 || trait.toggles.length > 0) && (
+    {trait.pins.length > 0 && (
       <Meta as="p" className="mt-0.5">
-        {[
-          ...trait.pins.map((pin) => `Pins ${pin.placeholder} to “${pin.value}”`),
-          ...trait.toggles.map((toggle) => `${toggle.enabled ? 'Adds' : 'Removes'} ${toggle.stat}`),
-        ].join(' · ')}
+        {trait.pins.map((pin) => `Pins ${pin.placeholder} to “${pin.value}”`).join(' · ')}
       </Meta>
     )}
   </div>

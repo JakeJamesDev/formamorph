@@ -76,11 +76,13 @@ export function useHasRuleSource(): boolean {
 }
 
 /** The Requirement Rows editor over one rule of `host`, such as an image's, with the host as the default owner. */
-export function HostRuleRows({ host, rows, onChange, label = 'Visibility Rule', hint }: {
+export function HostRuleRows({ host, rows, onChange, label = 'Visibility Rule', labelAside, hint }: {
   host: RuleHost;
   rows: TraitRequirementRow[];
   onChange: (rows: TraitRequirementRow[]) => void;
   label?: string;
+  /** Beside the label, such as a Link's Reset. */
+  labelAside?: ReactNode;
   hint?: ReactNode;
 }) {
   const source = useRuleSource();
@@ -97,6 +99,7 @@ export function HostRuleRows({ host, rows, onChange, label = 'Visibility Rule', 
   return (
     <RequirementRowsField
       label={label}
+      labelAside={labelAside}
       hint={hint}
       rows={rows}
       targets={read.targets}

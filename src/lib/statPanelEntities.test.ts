@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Entity, PlayerStat, SceneEntity } from '@/types';
 import { shownEntityStats, statPanelOptions, statPanelSelection, firstShowableEntity } from './statPanelEntities';
+import { liveOwnerStats } from './statOwners';
 
 const entity = (name: string, overrides: Partial<Entity> = {}): Entity =>
   ({ id: name.toLowerCase(), name, ...overrides }) as Entity;
@@ -91,10 +92,9 @@ describe('firstShowableEntity', () => {
 });
 
 describe('shownEntityStats', () => {
-  it('drops hidden and switched-off stats', () => {
-    const rows = shownEntityStats([
-      stat('Trust'), stat('Secret', { hidden: true }), stat('Dormant', { enabled: false }),
-    ]);
+  it('drops hidden and gated-off stats, as the panel reads its live values', () => {
+    const values = { bram: [stat('Trust'), stat('Secret', { hidden: true }), stat('Dormant')] };
+    const rows = shownEntityStats(liveOwnerStats(values, (ownerId) => new Set(ownerId === 'bram' ? ['dormant'] : [])).bram);
     expect(rows.map((r) => r.name)).toEqual(['Trust']);
   });
 

@@ -34,7 +34,7 @@ const LOCATION_BODY: Record<string, string> = {
 const TRAIT_BODY: Record<string, string> = {
   details: 'Name and both descriptions.',
   availability: 'The trait\'s two switches and its requirements.',
-  stats: 'Stat Changes and Stat Availability, with their conflict notes.',
+  stats: 'Changes: the stat, trait, Effect and Body rows.',
   appearance: 'Body, Sliders and Colors.',
   pins: 'Placeholder pin rows.',
   scripts: 'Script rows, each with its name, timing and code, and Add Script.',

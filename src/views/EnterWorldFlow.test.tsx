@@ -1085,17 +1085,18 @@ describe("Option stat rows on an entity's stat at world entry (Q15, Q27, Q28)", 
   const furyToken = encodePlaceholderToken({ id: 'ph-fury', mode: 'world', placementId: 'pl-fury' });
   beforeEach(async () => {
     const record = world();
-    // Easy raises the Dragon's Health into its high band; Hard raises it too but switches the stat off.
+    // Easy raises the Dragon's Health into its high band; Hard raises it too, but Health's Enabled gate fails under Hard.
     const raise = { statId: 'health', ownerId: 'dragon', type: 'starting' as const, value: 20 };
     const options: WorldOption[] = [{
       id: 'diff', name: 'Difficulty', type: 'choice', shownToPlayer: true, midGame: false, default: 'normal', values: [
         { id: 'normal', name: 'Normal' },
         { id: 'easy', name: 'Easy', statChanges: [raise] },
-        { id: 'hard', name: 'Hard', statChanges: [raise], statToggles: [{ statId: 'health', ownerId: 'dragon', enabled: false }] },
+        { id: 'hard', name: 'Hard', statChanges: [raise] },
       ],
     }];
     const health = {
       id: 'health', name: 'Health', type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0,
+      enabledWhen: [{ all: [{ kind: 'option' as const, id: 'diff', valueId: 'hard', not: true }] }],
       descriptors: [
         { id: 'low', threshold: 60, description: 'Low' },
         { id: 'high', threshold: 100, description: 'High', placeholderPins: [{ placeholderId: 'ph-fury', value: 'Fierce' }] },

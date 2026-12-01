@@ -107,7 +107,8 @@ describe('EntityStorageService', () => {
     await EntityStorageService.storeEntity({ id: 'e1', name: 'Mara', data: stored });
     const read = await EntityStorageService.getEntityData('e1');
     expect(read.traits![0].modifiers).toEqual([{ id: 't-oath:0', kind: 'stat', statId: 'rage', facet: 'max', amount: 2, target: 'global' }]);
-    expect(read.traits![0].statToggles).toEqual([{ statId: 'rage', enabled: false, target: 'global' }]);
+    // A library entity holds no global stat, so a toggle on one drops (spec ruling Q5).
+    expect(read.traits![0]).not.toHaveProperty('statToggles');
     expect(read.traitLinks![0].overrides!.smite.modifiers)
       .toEqual({ value: [{ id: 'smite:0', kind: 'stat', statId: 'rage', facet: 'max', amount: 1, target: 'global' }], blueprint: [] });
     expect(read.traits![0].requires).toEqual([{ all: [{ kind: 'trait', id: 'w-brave', owner }] }]);

@@ -17,8 +17,9 @@ import { clearTurnDerived, parseTurnContent } from '@/lib/turnDigest';
 import { narrationOf } from '@/lib/aiResponse';
 import { usePlayAvatars } from '@/lib/usePlayAvatars';
 import { useIsMobile } from '@/lib/useIsMobile';
-import { traitOrderIndex, activeStatEnabled, refreshChosenTraits } from '@/lib/traitEffects';
-import { entityStatTraitsInForce, listableGlobalTraits, ownerStatTraitSources, statTraitsInForce, traitGateInput, type TraitWorld } from '@/lib/traitRuntime';
+import { traitOrderIndex, activeStatEnabled, refreshChosenTraits, statsOffFor } from '@/lib/traitEffects';
+import { useViewedStatGatesOff } from '@/lib/useInPlayWorld';
+import { listableGlobalTraits, ownerStatTraitSources, traitGateInput, type TraitWorld } from '@/lib/traitRuntime';
 import { GLOBAL_STATS_HOLDER } from '@/lib/traitCopies';
 import { useModifierBreakdowns } from './useModifierBreakdowns';
 import { useStatCallouts } from './modifierCallouts';
@@ -1537,21 +1538,19 @@ export const RightPanel = ({
   // the viewed turn's clock.
   const daypart = daypartAt(gameTime, calendar);
   const opening = usePlayOpening();
+  // The turn on screen's stat gates: a past page reads its own.
+  const viewedStatsOff = useViewedStatGatesOff(inPlay.offStats);
   const gateWorld = React.useMemo<TraitWorld>(() => ({
     traits, groups: traitGroups, entities: worldEntitiesOf(cast, persona), persona: personaRef ?? { source: 'none' }, daypart, weather, opening,
     ...(worldItems ? { items: worldItems } : {}), itemInstances, options: worldOptions, optionValues: viewWorldOptionValues,
-    statGatesOff: inPlay.offStats,
+    statGatesOff: viewedStatsOff,
     ...inPlayOwners(ownerWorld, personaRef, traitLibrary),
-  }), [traits, traitGroups, cast, persona, personaRef, daypart, weather, opening, worldItems, itemInstances, worldOptions, viewWorldOptionValues, inPlay.offStats, ownerWorld, traitLibrary]);
+  }), [traits, traitGroups, cast, persona, personaRef, daypart, weather, opening, worldItems, itemInstances, worldOptions, viewWorldOptionValues, viewedStatsOff, ownerWorld, traitLibrary]);
   const viewTraitState = React.useMemo(
     () => ({ traits: globalTraits, disabledTraitIds: viewDisabledTraitIds, ownedTraits: viewOwnedTraits, appliedValues: viewAppliedTraitValues }),
     [globalTraits, viewDisabledTraitIds, viewOwnedTraits, viewAppliedTraitValues],
   );
-  // The stats a trait switched off stay off under the global traits and every entity's global rows.
-  const statEnabled = React.useMemo(
-    () => activeStatEnabled(globalStats, statTraitsInForce({ ...viewTraitState, entityStats: viewEntityStats }, gateWorld)),
-    [globalStats, viewTraitState, viewEntityStats, gateWorld],
-  );
+  const statEnabled = React.useMemo(() => activeStatEnabled(globalStats, statsOffFor(viewedStatsOff, null)), [globalStats, viewedStatsOff]);
   // Stat Conditions read the viewed turn's stats.
   const gateInput = React.useMemo(
     () => traitGateInput({ ...viewTraitState, stats: globalStats, entityStats: viewEntityStats }, gateWorld),
@@ -1570,11 +1569,7 @@ export const RightPanel = ({
     [statBreakdownsOf, globalStats, forceState, gateWorld],
   );
   const mediaOverrides = useViewedMediaOverrides();
-  // Each entity's own traits switch its stats on and off, on the viewed turn.
-  const entityInForce = React.useCallback(
-    (ownerId: string) => entityStatTraitsInForce(viewOwnedTraits, gateWorld, ownerId),
-    [viewOwnedTraits, gateWorld],
-  );
+  const entityStatsOff = React.useCallback((ownerId: string) => statsOffFor(viewedStatsOff, ownerId), [viewedStatsOff]);
   const itemImageOf = React.useCallback((instance: ItemInstance) => {
     const ref = instance.item;
     const item = ref.kind === 'item' ? worldItems?.find((i) => i.id === ref.itemId) : undefined;
@@ -1593,7 +1588,7 @@ export const RightPanel = ({
   };
   const {
     options: entityOptions, shown: shownEntity, section: entitySection, players: playedOwners, showPicker: entitiesShowStats,
-  } = useStatPanelEntity(entityInForce);
+  } = useStatPanelEntity(entityStatsOff);
   // The listed entities the player doesn't play. Each tab shows the picker only when one of them has something there.
   const otherOptions = entityOptions.filter((option) => !playedOwners.some((owner) => owner.entity.id === option.id));
   const entitiesShowTraits = otherOptions.some((option) => traitTree.entityNodes.has(option.id));

@@ -75,11 +75,8 @@ describe('worldUsesAdvancedFeatures', () => {
     }
   });
 
-  it('says yes about an entity alias and about a trait stat toggle', () => {
+  it('says yes about an entity alias', () => {
     expect(worldUsesAdvancedFeatures(plain({ entities: [{ id: 'e1', name: 'Maren', aliases: ['Wren'] } as Entity] }))).toBe(true);
-    expect(worldUsesAdvancedFeatures(plain({
-      traits: [{ id: 't1', name: 'Hardy', modifiers: [], statToggles: [{ statId: 's1', enabled: true }] } as Trait],
-    }))).toBe(true);
   });
 
   it('says yes about a Persona mark, and no about pronouns, which Simple shows', () => {

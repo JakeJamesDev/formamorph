@@ -8,7 +8,7 @@ import {
 import {
   applyEntityStatResponse, entityCodeTurns, entityStatDeltas, entityStatOwners, personaEntities, personaStatOwners, statRequestOwners,
 } from './entityStats';
-import { enabledOwnerStats, type OwnerStatTraits } from './statOwners';
+import { enabledOwnerStats, type OwnerStatsOff } from './statOwners';
 import { ownerStatParts } from './statContext';
 import { chipValues } from './chipValues/chipValues';
 import type { ChipScene } from './chipValues/chipScene';
@@ -29,13 +29,16 @@ const bram: Entity = { id: 'bram', name: 'Bram' };
 const odette: Entity = { id: 'odette', name: 'Odette' };
 const mira: Entity = { id: 'mira', name: 'Mira', persona: true };
 const values: EntityStatValues = {
-  bram: [stat({ value: 30 }), stat({ id: 'grit', name: 'Grit', value: 5, enabled: false })],
+  bram: [stat({ value: 30 }), stat({ id: 'grit', name: 'Grit', value: 5 })],
   odette: [stat({ value: 40 }), stat({ id: 'stock', name: 'Stock', value: 12 })],
   mira: [stat({ id: 'calm', name: 'Calm' })],
 };
 const none: PersonaRef = { source: 'none' };
-const noTraits = () => [];
-const owners = (present: Entity[], persona: PersonaRef = none) => statRequestOwners(present, values, persona, (s) => s, noTraits, (g) => g);
+/** Each owner's stats whose Enabled gate fails, by owner id. */
+const offIn = (ids: Record<string, string[]>): OwnerStatsOff => (ownerId) => new Set(ids[ownerId] ?? []);
+// Bram's Grit is gated off.
+const gatesOff = offIn({ bram: ['grit'] });
+const owners = (present: Entity[], persona: PersonaRef = none) => statRequestOwners(present, values, persona, (s) => s, gatesOff, (g) => g);
 const snapshotFor = (present: Entity[], textPass = false) =>
   createStatRequest([vigor, playerTrust], { textPass, entities: owners(present), inSceneIds: present.map((e) => e.id) });
 
@@ -51,7 +54,7 @@ const material = emptyTurnMaterial({ action: 'Haul', effectiveAction: 'Haul', tu
 const sceneOf = (
   stats: PlayerStat[], { cast = [bram, odette], persona, held = values }: { cast?: Entity[]; persona?: Entity; held?: EntityStatValues } = {},
 ): ChipScene => {
-  const ownedStats = enabledOwnerStats(held);
+  const ownedStats = enabledOwnerStats(held, gatesOff);
   return {
     overview: '', stats, traits: [], traitGroups: [], ownedStats,
     playedStats: persona ? ownerStatParts([persona], ownedStats) : [],
@@ -95,15 +98,14 @@ describe('the stat request with entities', () => {
     expect(owners([bram, bram]).map((o) => o.id)).toEqual(['bram']);
   });
 
-  it('leaves out an entity stat its own trait switches off, and ignores an update to it', () => {
-    const wary = { id: 'wary', name: 'Wary', modifiers: [], statToggles: [{ statId: 'stock', enabled: false }] };
-    const inForce = (ownerId: string) => (ownerId === 'odette' ? [wary] : []);
-    const asked = statRequestOwners([odette], values, none, (s) => s, inForce, (g) => g);
+  it('leaves out an entity stat its Enabled gate switches off, and ignores an update to it', () => {
+    const off = offIn({ bram: ['grit'], odette: ['stock'] });
+    const asked = statRequestOwners([odette], values, none, (s) => s, off, (g) => g);
     expect(asked.map((o) => o.stats.map((s) => s.id))).toEqual([['trust']]);
 
     const full = createStatRequest([vigor, playerTrust], { entities: owners([odette]) });
     const reply = JSON.stringify({ You: { Vigor: 0, 'Vigor max': 0, Trust: 0, 'Trust max': 0 }, Odette: { Trust: 0, 'Trust max': 0, Stock: 4, 'Stock max': 0 } });
-    const applied = applyEntityStatResponse(values, readStatResponse(reply, full), inForce);
+    const applied = applyEntityStatResponse(values, readStatResponse(reply, full), off);
     expect(applied.values.odette[1].value).toBe(12);
   });
 
@@ -132,7 +134,7 @@ describe('the stat request with entities', () => {
     const playerVigor = { ...vigor, groupId: 'body' };
     const snapshot = createStatRequest([playerVigor, playerTrust], {
       placement: { groups: [body], authored: [playerVigor, playerTrust] },
-      entities: statRequestOwners([grouped], values, none, (s) => s, noTraits, resolveWho), inSceneIds: ['odette'],
+      entities: statRequestOwners([grouped], values, none, (s) => s, gatesOff, resolveWho), inSceneIds: ['odette'],
     });
     const scene = sceneOf([playerVigor, playerTrust], { cast: [{ ...grouped, statGroups: resolveWho([bonds]) }] });
     const { systemPrompt } = build(snapshot, scene);
@@ -151,7 +153,7 @@ describe('the stat request with entities', () => {
     const bonds: StatGroup = { id: 'bonds', name: 'Bonds', aiDescription: 'How Odette regards the player.', parentId: null, aiVisible: false };
     const grouped: Entity = { ...odette, statGroups: [bonds], stats: [stat({ groupId: 'bonds' })] };
     const snapshot = createStatRequest([vigor, playerTrust], {
-      entities: statRequestOwners([grouped], values, none, (s) => s, noTraits, (groups) => groups), inSceneIds: ['odette'],
+      entities: statRequestOwners([grouped], values, none, (s) => s, gatesOff, (groups) => groups), inSceneIds: ['odette'],
     });
     const prompt = build(snapshot, sceneOf([vigor, playerTrust], { cast: [grouped], held: { odette: [stat({ value: 40, groupId: 'bonds' })] } })).systemPrompt;
     expect(prompt).toContain('- **Odette**\n  - **stats:**\n    - **Trust:** 40/100\n');
@@ -173,7 +175,7 @@ describe('the stat request with entities', () => {
       Odette: { Trust: -3, 'Trust max': 0, Stock: 0, 'Stock max': 0 },
     });
     const response = readStatResponse(reply, snapshot);
-    const applied = applyEntityStatResponse(values, response, noTraits);
+    const applied = applyEntityStatResponse(values, response, gatesOff);
     // At 30/100, +15 only fits under the raised cap if the max moves first: 45/110, not clamped.
     expect(applied.values.bram.map(({ id, value, max }) => [id, value, max])).toEqual([['trust', 45, 110], ['grit', 5, 100]]);
     expect(applied.values.odette[0].value).toBe(37);
@@ -183,7 +185,7 @@ describe('the stat request with entities', () => {
 
   it('reports every update to an owner the playthrough no longer holds', () => {
     const response = readStatResponse(JSON.stringify({ Bram: { Trust: 2, 'Trust max': 0 } }), snapshotFor([bram]));
-    const applied = applyEntityStatResponse({ odette: values.odette }, response, noTraits);
+    const applied = applyEntityStatResponse({ odette: values.odette }, response, gatesOff);
     expect(applied.values).toEqual({ odette: values.odette });
     expect(applied.diagnostics).toEqual([{ name: 'Trust', reason: 'missing' }]);
   });
@@ -193,10 +195,10 @@ describe('the played persona in the stat request', () => {
   // Mira is played and owns a Trust of her own beside the world's player Trust.
   const playing: PersonaRef = { source: 'world', entityId: 'mira' };
   const miraValues: EntityStatValues = { ...values, mira: [stat({ value: 60 }), stat({ id: 'calm', name: 'Calm', value: 5 })] };
-  const personaOwners = (personas: Entity[] = [mira], held: EntityStatValues = miraValues, inForce: OwnerStatTraits = noTraits) =>
-    personaStatOwners(personas, held, (s) => s, inForce, (g) => g);
+  const personaOwners = (personas: Entity[] = [mira], held: EntityStatValues = miraValues, off: OwnerStatsOff = gatesOff) =>
+    personaStatOwners(personas, held, (s) => s, off, (g) => g);
   const joined = (textPass = false) => createStatRequest([vigor, playerTrust], {
-    textPass, persona: personaOwners()[0], entities: statRequestOwners([bram, mira], miraValues, playing, (s) => s, noTraits, (g) => g),
+    textPass, persona: personaOwners()[0], entities: statRequestOwners([bram, mira], miraValues, playing, (s) => s, gatesOff, (g) => g),
     inSceneIds: ['bram'],
   });
   const miraScene = () => sceneOf([vigor, playerTrust], { cast: [bram], persona: mira, held: miraValues });
@@ -270,7 +272,7 @@ describe('the played persona in the stat request', () => {
       { ownerId: null, id: 'trust', name: 'Trust', value: 2, max: 0 },
       { ownerId: 'mira', id: 'trust', name: 'Trust', value: -7, max: 0 },
     ]);
-    expect(applyEntityStatResponse(miraValues, response, noTraits).values.mira[0].value).toBe(53);
+    expect(applyEntityStatResponse(miraValues, response, gatesOff).values.mira[0].value).toBe(53);
     expect(statResponseChanges(response)).toEqual([{ trust: 2 }]);
   });
 
@@ -304,9 +306,8 @@ describe('the played persona in the stat request', () => {
     expect(systemPrompt).toContain('## Global Stats\n- **Vigor:** 50/100\n');
   });
 
-  it("leaves out a persona stat its own trait switches off, and a persona that holds no stats", () => {
-    const calmOff = { id: 'still', name: 'Still', modifiers: [], statToggles: [{ statId: 'calm', enabled: false }] };
-    expect(personaOwners([mira], miraValues, () => [calmOff]).map((o) => o.stats.map((s) => s.id))).toEqual([['trust']]);
+  it("leaves out a persona stat its Enabled gate switches off, and a persona that holds no stats", () => {
+    expect(personaOwners([mira], miraValues, offIn({ mira: ['calm'] })).map((o) => o.stats.map((s) => s.id))).toEqual([['trust']]);
     expect(personaOwners([{ id: 'nobody', name: 'Nobody' }, mira, mira]).map((o) => o.id)).toEqual(['mira']);
   });
 
@@ -337,7 +338,7 @@ describe('the played persona in the stat request', () => {
       [PLAYER_STAT_HEADING]: { Trust: 4, 'Trust max': 0, 'Trust (2)': -4, 'Trust (2) max': 0 },
       [GLOBAL_STATS_HEADING]: { Vigor: 0, 'Vigor max': 0 },
     };
-    const applied = applyEntityStatResponse(held, readStatResponse(JSON.stringify(reply), snapshot), noTraits);
+    const applied = applyEntityStatResponse(held, readStatResponse(JSON.stringify(reply), snapshot), gatesOff);
     expect([applied.values.shade[0].value, applied.values.custom[0].value]).toEqual([34, 66]);
   });
 });
@@ -421,7 +422,7 @@ describe('entity stats after the request', () => {
   it("hands each owner's asks to its code, over the values from before them", () => {
     const after = { ...values, bram: [{ ...values.bram[0], value: 45 }, values.bram[1]] };
     const asks = { bram: [{ id: 'trust', value: 15, max: 0 }] };
-    const [turn] = entityCodeTurns(entityStatOwners(after, [bram], none, noTraits), 0, (_, s) => s, { previous: values, asks });
+    const [turn] = entityCodeTurns(entityStatOwners(after, [bram], none, gatesOff), 0, (_, s) => s, { previous: values, asks });
     expect(turn).toMatchObject({ id: 'bram', asks: asks.bram, previous: values.bram });
     expect(turn.stats[0].value).toBe(45);
   });

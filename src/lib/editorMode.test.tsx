@@ -74,7 +74,7 @@ describe('worldUsesAdvancedFeatures', () => {
     ['an entity summary', { entities: [{ ...emptyWorld.entities[0], aiSummary: 'Keeps the lamp.' }] }],
     ['entity image tags', { entities: [{ ...emptyWorld.entities[0], imageTags: '1girl, lamp' }] }],
     ['a location summary', { locations: [{ ...emptyWorld.locations[0], aiSummary: 'Rotting boards.' }] }],
-    ['a trait stat toggle', { traits: [{ ...emptyWorld.traits[0], statToggles: [{ statId: 's1', enabled: false }] }] }],
+    ['a stat Enabled gate', { stats: [{ ...emptyWorld.stats[0], enabledWhen: [{ all: [{ kind: 'trait' as const, id: 't1' }] }] }] }],
     ['a narration override', { worldOverview: { ...emptyWorld.worldOverview, promptOverrides: { systemPrompt: 'You narrate.' } } as unknown as WorldOverview }],
     ['a choices override', { worldOverview: { ...emptyWorld.worldOverview, promptOverrides: { choicesPrompt: 'You offer.' } } as unknown as WorldOverview }],
     // Switched off, but still authored: the section that holds it is Advanced-only either way.

@@ -188,7 +188,8 @@ export const WORLD_FORMATS: readonly WorldFormatEntry[] = [
       { name: 'Effects', test: (s) => someObject(s, (o, key) => key === '' && nonEmpty(o.effects)) },
       { name: 'Item Modifier Rows', test: (s) => someObject(s, (o, key) => key === 'items' && nonEmpty(o.modifiers)) },
       { name: 'Trait Modifier Rows', test: (s) => someObject(s, (o, key) => (key === 'traits' || key === 'globalTraits') && Array.isArray(o.modifiers)) },
-      { name: 'stat Enabled gate', test: (s) => someObject(s, (o, key) => key === 'stats' && nonEmpty(o.enabledWhen)) },
+      { name: 'stat Enabled gate', test: (s) => someObject(s, (o, key) => (key === 'stats' && nonEmpty(o.enabledWhen))
+        || (key === 'statLinks' && isRecord(o.overrides) && Object.values(o.overrides).some((side) => isRecord(side) && 'enabledWhen' in side))) },
     ],
   },
 ];

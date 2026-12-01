@@ -10,7 +10,9 @@ import { useResolvedAuthoredWorld } from '@/lib/useResolvedWorld';
 import { inAuthoredOrder, isHidden, traitOrderIndex } from '@/lib/traitEffects';
 import { ownerPins, inPlayOwners, pinBlueprintsOf, playedEntityId } from '@/lib/ownedTraitsInPlay';
 import { playedEntityIdOf, startLocationIdsOpen } from '@/lib/inPlayWorld';
-import { cascadeOffInput, startingTraitState } from '@/lib/traitRuntime';
+import { cascadeOffInput, startingTraitState, traitGateInput, type TraitWorld } from '@/lib/traitRuntime';
+import { offStatsOf, statGateHolders } from '@/lib/inPlayGates';
+import { playStatWorld } from '@/lib/statLinks';
 import { startRead } from '@/lib/openings';
 import { seedWorldEntityStats } from '@/lib/entityStatSeed';
 import { toastError } from '@/lib/linkToast';
@@ -208,12 +210,16 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
     const world = { traits: rawTraits, traitGroups: rawTraitGroups, entities: worldEntities };
     // The persona's linked stat traits apply after the world picks, as the game's seed does.
     const seeded = seedWorldEntityStats({ stats: rawStats, statGroups: rawStatGroups, entities: [...worldEntities, ...libraryCast] });
-    const starting = startingTraitState(rawStats, chosen, {
+    const traitWorld: TraitWorld = {
       traits: rawTraits, groups: rawTraitGroups, entities: worldEntities, persona: draftPersona,
       options: worldOptions, ...(entryDraft.optionValues && { optionValues: entryDraft.optionValues }),
       ...startRead(null, worldOverview),
       ...inPlayOwners(world, draftPersona, libraryCast),
-    }, ownedTraitPicks, seeded).state;
+    };
+    const starting = startingTraitState(rawStats, chosen, traitWorld, ownedTraitPicks, seeded).state;
+    // A stat whose Enabled gate fails at the start pins no band, as at the opening.
+    const held = playStatWorld({ stats: rawStats, statGroups: rawStatGroups, entities: [...worldEntities, ...libraryCast] });
+    const statGatesOff = offStatsOf(statGateHolders(held.stats, held.entities), traitGateInput(starting, traitWorld));
     return ownerPins({
       world,
       persona: draftPersona,
@@ -224,6 +230,7 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
       entityStats: starting.entityStats,
       blueprints: pinBlueprintsOf({ stats: rawStats, statGroups: rawStatGroups, placeholders: worldPlaceholders, placeholderGroups }),
       optionStats: { options: worldOptions, optionValues: entryDraft.optionValues },
+      statGatesOff,
     }, {
       location: rawLocations.find((l) => l.id === selectedLocationId),
       stats: starting.stats,

@@ -24,7 +24,6 @@ const traits: Trait[] = [
   {
     id: 't-reach', name: 'Reach-Born', groupId: 'g-origin', order: 1,
     modifiers: [{ id: 'r0', kind: 'stat', statId: 's-luck', facet: 'value', amount: -10 }, { id: 'r1', kind: 'stat', statId: 's-nerve', facet: 'max', amount: 60 }],
-    statToggles: [{ statId: 's-tide', enabled: true }],
     placeholderPins: [{ placeholderId: 'ph-hair', value: 'copper' }],
   },
   // An ungrouped default: its pin applies to every fresh game, PC or no PC.
@@ -43,7 +42,8 @@ const stats: Stat[] = [
       { id: 'd3', threshold: 100, description: 'Iron' },
     ],
   },
-  { id: 's-tide', name: 'Tide Sense', type: 'number', description: '', min: 0, max: 10, regen: 0, descriptors: [], enabled: false },
+  { id: 's-tide', name: 'Tide Sense', type: 'number', description: '', min: 0, max: 10, regen: 0, descriptors: [],
+    enabledWhen: [{ all: [{ kind: 'trait', id: 't-reach' }] }] },
   {
     id: 's-doom', name: 'Doom', type: 'number', description: '', min: 0, max: 100, value: 80, regen: 0,
     descriptors: [{ id: 'd4', threshold: 20, description: 'Faint' }],
@@ -135,7 +135,7 @@ describe('buildOpening stats', () => {
     expect(openingFor(world()).stats.find((s) => s.id === 's-luck')?.uncovered).toBe(false);
   });
 
-  it('leaves out a disabled stat and names it, until the PC toggles it on', () => {
+  it('leaves out a stat whose gate fails and names it, until the PC it is gated on is picked', () => {
     const without = openingFor(world());
     expect(without.stats.map((s) => s.id)).not.toContain('s-tide');
     expect(without.disabledStats).toEqual(['Tide Sense']);
@@ -180,10 +180,9 @@ describe('buildOpening traits', () => {
     expect(opening.traits.map((t) => t.id)).toEqual(['t-reach', 't-base']);
   });
 
-  it('names each trait’s pins and stat toggles', () => {
+  it('names each trait’s pins', () => {
     const reach = openingFor(world(), 't-reach').traits.find((t) => t.id === 't-reach');
     expect(reach?.pins).toEqual([{ placeholder: 'Hair Color', value: 'copper' }]);
-    expect(reach?.toggles).toEqual([{ stat: 'Tide Sense', enabled: true }]);
   });
 });
 
@@ -801,8 +800,8 @@ describe('entity stats at game start', () => {
     modifiers: [{ id: 'r0', kind: 'stat', statId: 's-trust', facet: 'max', amount: 50 }, { id: 'r1', kind: 'stat', statId: 's-trust', facet: 'value', amount: 15 }, { id: 'r2', kind: 'stat', statId: 's-trust', facet: 'regen', amount: 2 }],
   };
   const stoic: Trait = { id: 't-stoic', name: 'Stoic', modifiers: [{ id: 'r0', kind: 'stat', statId: 's-trust', facet: 'value', amount: 40 }] };
-  // Calm is a default owned trait that switches Nerve on, as a trait does for the player.
-  const calm: Trait = { id: 't-calm', name: 'Calm', isDefault: true, modifiers: [], statToggles: [{ statId: 's-own-nerve', enabled: true }] };
+  // Calm is a default owned trait that Nerve's Enabled gate reads on its holder.
+  const calm: Trait = { id: 't-calm', name: 'Calm', isDefault: true, modifiers: [] };
 
   const maren = (over: Partial<Entity> = {}): Entity => ({
     id: 'e1', name: 'Maren', locations: ['harbor'],
@@ -869,7 +868,7 @@ describe('entity stats at game start', () => {
   });
 
   it('switches an entity stat on through its own trait, and names a stat that stays off', () => {
-    const nerve = stat('s-own-nerve', { name: 'Nerve', enabled: false });
+    const nerve = stat('s-own-nerve', { name: 'Nerve', enabledWhen: [{ all: [{ kind: 'trait', id: 't-calm' }] }] });
     const on = marenOf(staged([maren({ stats: [trust, nerve], traits: [calm] })]))!;
     expect(on.stats.map((s) => s.name)).toEqual(['Trust', 'Nerve']);
     expect(on.disabledStats).toEqual([]);

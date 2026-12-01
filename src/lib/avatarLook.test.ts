@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import type { MorphBinding, Stat, Trait } from "@/types";
+import type { MorphBinding, Stat } from "@/types";
 import { avatarLookTraits, resolveAvatarLook, type AvatarLookInput, type LookTrait } from "./avatarLook";
 import { activeStatEnabled } from "./traitEffects";
 
@@ -64,17 +64,11 @@ describe("resolveAvatarLook: stats that are off", () => {
     stat({ id: "a", value: 50, morphBindings: bind("Bruise") }),
     stat({ id: "b", value: 50, morphBindings: bind("Fat") }),
   ];
-  it("adds nothing for a stat whose own flag is off", () => {
-    expect(morphs({ stats: [{ ...live[0], enabled: false }, live[1]] })).toEqual({ Fat: 0.5 });
+  it("adds nothing for a stat whose Enabled gate fails", () => {
+    expect(morphs({ stats: live, enabled: activeStatEnabled(live, new Set(["a"])) })).toEqual({ Fat: 0.5 });
   });
-  it("adds nothing for a stat a trait toggle switched off", () => {
-    const trait = { id: "t", name: "Healed", statToggles: [{ statId: "a", enabled: false }] } as unknown as Trait;
-    expect(morphs({ stats: live, enabled: activeStatEnabled(live, [trait]) })).toEqual({ Fat: 0.5 });
-  });
-  it("adds a stat a trait toggle switched on, though its own flag is off", () => {
-    const off = [{ ...live[0], enabled: false }];
-    const trait = { id: "t", name: "Hurt", statToggles: [{ statId: "a", enabled: true }] } as unknown as Trait;
-    expect(morphs({ stats: off, enabled: activeStatEnabled(off, [trait]) })).toEqual({ Bruise: 0.5 });
+  it("adds each stat whose Enabled gate holds", () => {
+    expect(morphs({ stats: live, enabled: activeStatEnabled(live) })).toEqual({ Bruise: 0.5, Fat: 0.5 });
   });
 });
 
@@ -182,7 +176,6 @@ describe("resolveAvatarLook: color plans", () => {
     expect(look({ traits: { on: [...on].reverse(), active: [drow, tan] } }).colors.skin?.set).toBe("#a07050");
   });
   it("adds no step for a stat that is off", () => {
-    expect(look({ stats: [blush(50, { enabled: false })] }).colors.skin).toBeNull();
     expect(look({ stats: [blush(50)], enabled: { blush: false } }).colors.skin).toBeNull();
   });
   it("ignores every color on a model without the channel, as a non-VRM model", () => {

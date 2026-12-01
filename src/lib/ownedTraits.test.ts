@@ -24,7 +24,6 @@ describe('owned trait edits', () => {
   it('adds the first trait at the entity root with no stat effects', () => {
     const next = addOwnedTrait({ id: 'wolf', name: 'Wolf' }, 'new');
     expect(next.traits).toEqual([expect.objectContaining({ id: 'new', groupId: null, modifiers: [], order: 0 })]);
-    expect(next.traits?.[0].statToggles).toBeUndefined();
   });
 
   it('orders a new trait or group after the root items already there', () => {

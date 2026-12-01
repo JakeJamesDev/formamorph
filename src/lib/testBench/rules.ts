@@ -40,7 +40,7 @@ import { filledCodeBoxes, noBoxes, TIMING_LABEL } from '@/lib/statCodeTiming';
 import { filledScripts, scriptLabel } from '@/lib/scripts';
 import { scanStatLookups, scanStatWrites } from '@/lib/statCodeWriteScan';
 import {
-  isStatOn, routeTargets, statCodeOwners, traitCodeBoxes, type CodeOwner, type CodeOwners, type TraitRun,
+  routeTargets, statCodeOwners, traitCodeBoxes, type CodeOwner, type CodeOwners, type TraitRun,
 } from '@/lib/statCodeTargets';
 import { rowKeyOf, runRowPlace, scriptEntryKey, worldScriptList, type ListedScript, type ScriptTreeWorld } from '@/lib/worldScripts';
 import { estimateTokens } from '@/lib/memoryUtils';
@@ -485,24 +485,6 @@ const entityLocationOrphan: Rule = {
       if (live.length === placements.length || live.length === 0) return entity;
       return withMembership(entity, live);
     }));
-  },
-};
-
-const traitToggleMissingStat: Rule = {
-  id: 'trait-toggle-missing-stat',
-  severity: 'error',
-  section: 'traits',
-  advanced: true,
-  summary: (count) => `${count} trait stat toggles name stats that don’t exist`,
-  // An entity's own traits name its own stats, which trait-stat-no-target checks.
-  check: (world) => {
-    const known = new Set((world.stats ?? []).map((s) => s.id));
-    return (world.traits ?? [])
-      .filter((trait) => (trait.statToggles ?? []).some((toggle) => !known.has(toggle.statId)))
-      .map((trait) => {
-        const item = namedItem(trait.id, trait.name, world);
-        return finding(traitToggleMissingStat, `${quote(item.name)} toggles a stat that doesn’t exist`, [item]);
-      });
   },
 };
 
@@ -1253,7 +1235,6 @@ const scriptTwoWriters: Rule = {
     const write = (writerKey: string, from: CodeOwner, label: string, rowKey: string | null, script: Script, run: TraitRun & { self?: Stat }) => {
       for (const route of scanStatWrites(script.code)) {
         for (const { owner: targetOwner, stat: target } of routeTargets(owners, run, route)) {
-          if (!isStatOn(target)) continue;
           const key = JSON.stringify([script.timing, targetOwner.entity?.id ?? null, target.id, route.field]);
           const held = fields.get(key) ?? { owner: targetOwner, target, field: route.field, timing: script.timing, writers: new Map() };
           held.writers.set(writerKey, { owner: from, label, rowKey });
@@ -1265,7 +1246,7 @@ const scriptTwoWriters: Rule = {
       write(JSON.stringify(['world', script.id]), owners.world, scriptRef(script, null), scriptEntryKey({ kind: 'world' }, script.id), script, { owner: null });
     }
     for (const owner of owners.all) {
-      for (const writer of owner.stats.filter(isStatOn)) {
+      for (const writer of owner.stats) {
         const { entity } = owner;
         const home = entity ? { kind: 'entityStat' as const, entityId: entity.id, stat: writer } : { kind: 'globalStat' as const, stat: writer };
         for (const script of filledCodeBoxes(writer)) {
@@ -1471,31 +1452,6 @@ const entityNoCodeName: Rule = {
         const item = asItem(entity, world);
         const who = (entity.name ?? '').trim() ? `${quote(item.name)} has no code name` : 'An entity has no name';
         return finding(entityNoCodeName, `${who}, so scripts can’t look it up`, [item]);
-      });
-  },
-};
-
-/** The stats that can be live at some point in a playthrough — everything except a stat that starts disabled
- *  with no trait to switch it on. A stat that is never live never runs its code and never reaches the AI. */
-const everActiveStats = (world: RuleWorld): Stat[] => {
-  const enabledBy = new Set(statTraits(world).flatMap((trait) =>
-    (trait.statToggles ?? []).filter((toggle) => toggle.enabled).map((toggle) => toggle.statId),
-  ));
-  return (world.stats ?? []).filter((stat) => stat.enabled !== false || enabledBy.has(stat.id));
-};
-
-const statDisabledForever: Rule = {
-  id: 'stat-disabled-forever',
-  severity: 'warning',
-  section: 'stats',
-  summary: (count) => `${count} stats start disabled and no trait ever enables them`,
-  check: (world) => {
-    const live = new Set(everActiveStats(world).map((stat) => stat.id));
-    return (world.stats ?? [])
-      .filter((stat) => !live.has(stat.id))
-      .map((stat) => {
-        const item = namedItem(stat.id, stat.name, world);
-        return finding(statDisabledForever, `${quote(item.name)} starts disabled and no trait ever enables it`, [item]);
       });
   },
 };
@@ -4118,11 +4074,11 @@ const imageMislabeled: Rule = {
 /** Every rule the Bench runs, in catalog order. Display order comes from severity, not this list. */
 export const RULES: readonly Rule[] = [
   aliasLeadingArticle, entityMatchCollision, aliasSelfDuplicate,
-  entityLocationOrphan, linkConnectionBroken, traitToggleMissingStat, itemBecomesMissingItem, placeholderPinBroken,
+  entityLocationOrphan, linkConnectionBroken, itemBecomesMissingItem, placeholderPinBroken,
   chipUnknownPlaceholder, placeholderUnused, placeholderPinnedUnused, scriptUnknownStat, scriptUnknownBlueprintOwnerStat, scriptUnknownBody, scriptUnknownMedia,
   scriptBeforeReadsDelta, scriptTwoWriters,
   entrySecondaryWithoutPrimary, entryInert, entryRegexInvalid,
-  noStartingLocation, legacyStartLocation, entityNowhere, entityRowUnreachable, entityNoCodeName, statDisabledForever,
+  noStartingLocation, legacyStartLocation, entityNowhere, entityRowUnreachable, entityNoCodeName,
   statStartingOutOfRange, statStartNoDescriptor, statDescriptorDuplicateThreshold, statDescriptorOutOfRange,
   statDescriptorCoverageGap, statPercentageBounds,
   statTraitDeltaClamped, scriptOverridesTrait, statAiLockFrozen,

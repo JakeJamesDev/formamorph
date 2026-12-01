@@ -34,14 +34,14 @@ const overviewIsAdvanced = memoByRecord((ov: WorldOverview) =>
   openingTexts(ov).length > 0 ||
   !!worldStartPersona(ov));
 const statIsAdvanced = memoByRecord((s: Stat) =>
-  hasValue(s.scripts) || hasValue(s.descriptors) ||
+  hasValue(s.scripts) || hasValue(s.descriptors) || hasValue(s.enabledWhen) ||
   !!(s.noIncrease || s.noIncreaseMax || s.noDecrease || s.noDecreaseMax));
 const entityIsAdvanced = memoByRecord((e: Entity) =>
   !!e.persona || hasValue(e.aliases) || hasValue(e.aiSummary) || hasValue(e.type) || hasValue(e.model) ||
   hasValue(e.imageTags) || openingTexts(e).length > 0);
 const locationIsAdvanced = memoByRecord((l: GameLocation) =>
   hasValue(l.aiSummary) || hasValue(l.imageTags) || openingTexts(l).length > 0);
-const traitIsAdvanced = memoByRecord((t: Trait) => hasValue(t.statToggles) || hasValue(t.placeholderPins));
+const traitIsAdvanced = memoByRecord((t: Trait) => hasValue(t.placeholderPins));
 
 /**
  * Whether `w` holds anything Simple mode hides. Collections read as `?? []`: hand-edited world JSON can

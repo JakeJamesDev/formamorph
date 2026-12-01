@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
   applyCodeTraitSwitches, applyOwnedStatTraits, applyGlobalRowTraits, gateStatsOf, ownerStatTraitsInForce, settleTraits, switchPersonaStats,
-  switchPlayerTrait, type TraitRuntimeState, type TraitWorld,
+  switchPlayerTrait, traitGateInput, type TraitRuntimeState, type TraitWorld,
 } from './traitRuntime';
 import { entityStatOwners } from './entityStats';
+import { offStatsOf, statGateHolders } from './inPlayGates';
+import { statsOffFor } from './traitEffects';
 import type { Entity, PersonaRef, PlayerStat, StatChange, Trait } from '@/types';
 import { traitRows } from '@/test/traitRows';
 
@@ -17,11 +19,11 @@ const trait = (id: string, statChanges: StatChange[] = [], over: Partial<Trait> 
 });
 
 // Global scope holds h. Bram (cast) owns vigor and trust; Albus (a world persona) owns stock.
-// Hardy raises Bram's Vigor; Boast aims at the global h, which Bram doesn't own; Grim switches Trust off.
+// Hardy raises Bram's Vigor; Boast aims at the global h, which Bram doesn't own; Trust's gate fails while Bram is Grim.
 // Paladin raises the global h (the shipped persona rule) and Albus's own Stock.
 const hardy = trait('hardy', [{ statId: 'vigor', value: 10, type: 'max' }, { statId: 'vigor', value: 5, type: 'starting' }], { name: 'Hardy' });
 const boast = trait('boast', [{ statId: 'h', value: 7, type: 'starting' }], { name: 'Boast' });
-const grim = trait('grim', [], { name: 'Grim', statToggles: [{ statId: 'trust', enabled: false }] });
+const grim = trait('grim', [], { name: 'Grim' });
 const paladin = trait('paladin', [
   { statId: 'h', value: 10, type: 'max' }, { statId: 'h', value: 5, type: 'starting' }, { statId: 'stock', value: 3, type: 'starting' },
 ], { name: 'Paladin' });
@@ -88,10 +90,15 @@ describe('an entity’s own traits change its own stats', () => {
     expect(ownerStatTraitsInForce(on, world(), 'nobody')).toEqual([]);
   });
 
-  it('switches its own stats with its toggles', () => {
+  it('switches its own stats by its own Enabled gates', () => {
+    const trust = stat('trust', { enabledWhen: [{ all: [{ kind: 'trait', id: 'grim', not: true }] }] });
+    const enabledOf = (s: TraitRuntimeState) => {
+      const gates = offStatsOf(statGateHolders([], [{ id: 'bram', stats: [trust] }]), traitGateInput(s, world()));
+      return entityStatOwners(s.entityStats!, entities as Entity[], { source: 'none' }, (id) => statsOffFor(gates, id)).find((o) => o.id === 'bram')!.enabled;
+    };
     const on = flip(state(), 'bram', 'grim', true);
-    const owners = entityStatOwners(on.entityStats!, entities as Entity[], { source: 'none' }, (id) => ownerStatTraitsInForce(on, world(), id));
-    expect(owners.find((o) => o.id === 'bram')!.enabled).toEqual({ vigor: true, trust: false });
+    expect(enabledOf(on)).toEqual({ vigor: true, trust: false });
+    expect(enabledOf(flip(on, 'bram', 'grim', false))).toEqual({ vigor: true, trust: true });
   });
 
   it('reverses its own stats when a gate cascade turns the trait off', () => {
@@ -131,12 +138,15 @@ describe('the global stats as gates read them', () => {
     expect(gates(world()).owners.bram.vigor).toMatchObject({ max: 110 });
   });
 
-  it('switch a global stat off through an unplayed entity’s Global toggle', () => {
-    const quiet = trait('quiet', [], { name: 'Quiet', statToggles: [{ statId: 'h', enabled: false, target: 'global' }] });
+  it('switch a global stat off through an unplayed entity’s trait in its Enabled gate', () => {
+    const quiet = trait('quiet', [], { name: 'Quiet' });
+    const h = stat('h', { enabledWhen: [{ all: [{ kind: 'trait', id: 'quiet', owner: { kind: 'entity', id: 'bram' }, not: true }] }] });
     const w: TraitWorld = { ...world(), owners: [{ ...bram, traits: [quiet] }, albus] };
+    const gated = (s: TraitRuntimeState): TraitWorld => ({ ...w, statGatesOff: offStatsOf(statGateHolders([h], []), traitGateInput(s, w)) });
     const on = flip(state(), 'bram', 'quiet', true, w);
-    expect(gateStatsOf(on, w).global.h).toMatchObject({ inert: true });
-    expect(gateStatsOf(flip(on, 'bram', 'quiet', false, w), w).global.h.inert).toBeUndefined();
+    expect(gateStatsOf(on, gated(on)).global.h).toMatchObject({ inert: true });
+    const off = flip(on, 'bram', 'quiet', false, w);
+    expect(gateStatsOf(off, gated(off)).global.h.inert).toBeUndefined();
   });
 });
 
@@ -171,7 +181,7 @@ describe('a player owner’s traits', () => {
     const oath = trait('oath', [
       { statId: 'h', value: 10, type: 'max', target: 'global' }, { statId: 'h', value: 3, type: 'starting', target: 'global' },
       { statId: 'h', value: 4, type: 'starting' },
-    ], { name: 'Oath', statToggles: [{ statId: 'h', enabled: false, target: 'global' }] });
+    ], { name: 'Oath' });
     const sworn: TraitWorld = {
       traits: [], groups: [], entities, persona: { source: 'world', entityId: 'albus' },
       global: { traits: [], groups: [] }, owners: [bram, { ...albus, traits: [oath] }],
@@ -181,7 +191,7 @@ describe('a player owner’s traits', () => {
     expect(on.stats[0]).toMatchObject({ max: 110, value: 53 });
     expect(own(on, 'albus', 'h')).toMatchObject({ max: 100, value: 24 });
     expect(ownerStatTraitsInForce({ ...on, ownedTraits: { albus: { chosen: ['oath'] } } }, sworn, 'albus')
-      .flatMap((t) => [...t.modifiers, ...(t.statToggles ?? [])])).toEqual([{ id: 'r2', kind: 'stat', statId: 'h', facet: 'value', amount: 4 }]);
+      .flatMap((t) => t.modifiers)).toEqual([{ id: 'r2', kind: 'stat', statId: 'h', facet: 'value', amount: 4 }]);
 
     const off = flip(on, 'albus', 'oath', false, sworn);
     expect(off.stats[0]).toMatchObject({ max: 100, value: 50 });

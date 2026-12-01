@@ -24,7 +24,6 @@ const traits: Trait[] = [
   {
     id: 't-sedge', name: 'Sedge-Born', groupId: 'g-origin', modifiers: [], order: 0,
     placeholderPins: [{ placeholderId: 'ph-hair', value: 'copper' }],
-    statToggles: [{ statId: 's-tide', enabled: true }],
   },
   { id: 't-reach', name: 'Reach-Born', groupId: 'g-origin', modifiers: [], order: 1, isDefault: true },
 ];
@@ -66,7 +65,7 @@ const entities: Entity[] = [
 
 const stats: Stat[] = [
   { id: 's-nerve', name: 'Nerve', type: 'number', value: 5, min: 0, max: 10 } as Stat,
-  { id: 's-tide', name: 'Tide Sense', type: 'number', value: 2, min: 0, max: 10, enabled: false } as Stat,
+  { id: 's-tide', name: 'Tide Sense', type: 'number', value: 2, min: 0, max: 10, enabledWhen: [{ all: [{ kind: 'trait', id: 't-sedge' }] }] } as Stat,
 ];
 
 const dictionaries: Dictionary[] = [{
@@ -198,7 +197,7 @@ describe('the lens PC', () => {
     expect(block(data, 'entities').text).toContain('{ash|copper|jet}');
   });
 
-  it('serves the stats the PC switches on and drops the ones it switches off', () => {
+  it('serves a stat gated on the PC and drops it without that PC', () => {
     expect(block(context(at('loc-harbor')), 'stats').text).not.toContain('Tide Sense');
     expect(block(context(at('loc-harbor', 't-sedge')), 'stats').text).toContain('Tide Sense');
   });

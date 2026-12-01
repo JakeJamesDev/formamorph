@@ -3663,7 +3663,17 @@
                 "threshold": 100
               }
             ],
-            "enabled": false,
+            "enabledWhen": [
+              {
+                "all": [
+                  {
+                    "id": "53b1a4bc-9281-4e39-9fe5-2e1e6d77db34",
+                    "kind": "trait",
+                    "name": "Berserk State"
+                  }
+                ]
+              }
+            ],
             "id": "berserk",
             "max": 100,
             "min": 0,
@@ -3918,12 +3928,6 @@
                 "id": "79f22fab-567e-4eca-ba39-fd9ac0b30f42",
                 "timing": "switch"
               }
-            ],
-            "statToggles": [
-              {
-                "enabled": true,
-                "statId": "berserk"
-              }
             ]
           }
         ]
@@ -4055,7 +4059,17 @@
                 "threshold": 100
               }
             ],
-            "enabled": false,
+            "enabledWhen": [
+              {
+                "all": [
+                  {
+                    "id": "53b1a4bc-9281-4e39-9fe5-2e1e6d77db34",
+                    "kind": "trait",
+                    "name": "Berserk State"
+                  }
+                ]
+              }
+            ],
             "id": "berserk",
             "max": 100,
             "min": 0,
@@ -4310,12 +4324,6 @@
                 "id": "79f22fab-567e-4eca-ba39-fd9ac0b30f42",
                 "timing": "switch"
               }
-            ],
-            "statToggles": [
-              {
-                "enabled": true,
-                "statId": "berserk"
-              }
             ]
           }
         ]
@@ -4447,7 +4455,17 @@
                 "threshold": 100
               }
             ],
-            "enabled": false,
+            "enabledWhen": [
+              {
+                "all": [
+                  {
+                    "id": "53b1a4bc-9281-4e39-9fe5-2e1e6d77db34",
+                    "kind": "trait",
+                    "name": "Berserk State"
+                  }
+                ]
+              }
+            ],
             "id": "berserk",
             "max": 100,
             "min": 0,
@@ -4701,12 +4719,6 @@
                 "code": "// Berserk State: starts each frenzy fresh.\n// The Berserk stat keeps its value while it is switched off, so a new frenzy would start where the last one stopped.\n// When the trait switches on, the stat switches on with it, and this clears it back to zero.\nif (trait.enabled) owner.stats.Berserk.value = 0;",
                 "id": "79f22fab-567e-4eca-ba39-fd9ac0b30f42",
                 "timing": "switch"
-              }
-            ],
-            "statToggles": [
-              {
-                "enabled": true,
-                "statId": "berserk"
               }
             ]
           }

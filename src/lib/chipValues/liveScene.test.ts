@@ -11,7 +11,10 @@ import { buildCharacterUserMessage, buildDiaryUserMessage } from '../stagedPlann
 import { buildToolSnapshot } from '../tools/toolSnapshot';
 import { renderPromptTemplate } from '../promptTemplate';
 import { layerValues } from '../promptValues';
-import type { Currency, Entity, GameLocation, Item, PersonaRef, Placeholder, Placement, PlayerStat, StatGroup, Trait, TraitGroup, TraitLink, WorldOption } from '@/types';
+import type { Currency, Entity, GameLocation, Item, PersonaRef, Placeholder, Placement, PlayerStat, StatGroup, Trait, TraitGroup, TraitLink, WorldOption, WorldOptionValues } from '@/types';
+import { offStatsOf, statGateHolders } from '../inPlayGates';
+import { scoped } from '../scope';
+import type { StatGatesOff } from '../traitEffects';
 
 // The harbor: the Quay contains the Warehouse.
 const quay: GameLocation = { id: 'quay', name: 'Quay', aiDescription: 'Wet stone and rope.' };
@@ -30,6 +33,17 @@ const grit: PlayerStat = {
   id: 'grit', name: 'Grit', type: 'number', description: 'Nerve.', min: 0, max: 10, value: 4, regen: 0, descriptors: [],
 };
 const seaLegs: Trait = { id: 'sea-legs', name: 'Sea Legs', aiDescription: 'Steady on {{deck}}.', modifiers: [] };
+
+/** The gate verdict with only `ids` off on `ownerId`. */
+const offOn = (ownerId: string, ...ids: string[]): StatGatesOff => ({ global: new Set(), owners: { [ownerId]: new Set(ids) } });
+
+/** Each holder's failed stat gates, as play reads them, with `traits` owned and `active` picked by `owner`. */
+const gatesOf = (
+  owner: Entity, traits: Trait[], active: string[], options: WorldOption[] = [], optionValues: WorldOptionValues = {},
+): StatGatesOff => offStatsOf(statGateHolders([], [owner]), {
+  global: { traits: [], groups: [] }, owners: [{ id: owner.id, name: owner.name, traits, groups: [] }],
+  active: scoped([], { [owner.id]: active }), entities: [owner], persona: { source: 'none' }, worldOptions: options, optionValues,
+});
 
 const sources = (over: Partial<LiveSceneSources> = {}): LiveSceneSources => ({
   overview: 'A working harbor.',
@@ -67,8 +81,8 @@ describe('the live adapter', () => {
       expect(read({ entityStats: { harbormaster: [funds({ hidden: true })] } })).toContain('**balance:** 30 Credits');
     });
 
-    it('reads a switched-off stat as untracked', () => {
-      expect(read({ entityStats: { harbormaster: [funds({ enabled: false })] } })).not.toContain('balance');
+    it('reads a stat whose gate fails as untracked', () => {
+      expect(read({ entityStats: { harbormaster: [funds()] }, statGatesOff: offOn('harbormaster', 'funds') })).not.toContain('balance');
     });
 
     it('reads a Global Stat from the switched-on stats play sends, on the player’s block alone', () => {
@@ -242,36 +256,41 @@ describe('the live adapter', () => {
 
   describe('entity stats', () => {
     const trust: PlayerStat = { ...grit, id: 'trust', name: 'Trust', value: 6 };
-    const off: PlayerStat = { ...grit, id: 'dread', name: 'Dread', enabled: false };
+    const off: PlayerStat = { ...grit, id: 'dread', name: 'Dread' };
 
     it('carries each entity’s switched-on stats at their live values, and drops a switched-off one', () => {
-      const scene = liveChipScene(sources({ entityStats: { harbormaster: [trust, off] } }));
+      const scene = liveChipScene(sources({ entityStats: { harbormaster: [trust, off] }, statGatesOff: offOn('harbormaster', 'dread') }));
       expect(scene.ownedStats).toEqual({ harbormaster: [trust] });
       expect(chipValues(scene)('<ENTITIES>')).toContain('Trust: 6/10');
       expect(chipValues(scene)('<ENTITIES>')).not.toContain('Dread');
     });
 
-    it('switches an entity’s stats with its own traits in force', () => {
-      // Grim switches Trust off and Dread on, while the harbormaster holds it.
-      const grim: Trait = { id: 'grim', name: 'Grim', modifiers: [], statToggles: [{ statId: 'trust', enabled: false }, { statId: 'dread', enabled: true }] };
-      const holding = (disabled: string[]) => liveChipScene(sources({
-        entityStats: { harbormaster: [trust, off] },
-        owners: [{ id: 'harbormaster', traits: [grim], groups: [] }],
-        ownedTraits: { harbormaster: { chosen: ['grim'], disabled } },
+    it('switches an entity’s stats with its gates read against its own traits in force', () => {
+      // Trust is gated on Grim being off and Dread on Grim being on, read on the harbormaster.
+      const grim: Trait = { id: 'grim', name: 'Grim', modifiers: [] };
+      const keeper: Entity = {
+        ...harbormaster,
+        stats: [
+          { ...trust, enabledWhen: [{ all: [{ kind: 'trait', id: 'grim', not: true }] }] },
+          { ...off, enabledWhen: [{ all: [{ kind: 'trait', id: 'grim' }] }] },
+        ],
+      };
+      const holding = (active: string[]) => liveChipScene(sources({
+        entityStats: { harbormaster: [trust, off] }, statGatesOff: gatesOf(keeper, [grim], active),
       }));
-      expect(holding([]).ownedStats?.harbormaster.map((s) => s.name)).toEqual(['Dread']);
-      expect(holding(['grim']).ownedStats?.harbormaster.map((s) => s.name)).toEqual(['Trust']);
+      expect(holding(['grim']).ownedStats?.harbormaster.map((s) => s.name)).toEqual(['Dread']);
+      expect(holding([]).ownedStats?.harbormaster.map((s) => s.name)).toEqual(['Trust']);
     });
 
-    it('switches an entity’s stat with an Option row on it, and its own trait toggle wins', () => {
-      const night: WorldOption = {
-        id: 'night', name: 'Night', type: 'boolean', shownToPlayer: true, midGame: true, default: false,
-        onStatToggles: [{ statId: 'dread', enabled: true, ownerId: 'harbormaster' }],
+    it('switches an entity’s stat with an Option Condition on it, and a Not trait Condition beside it', () => {
+      const night: WorldOption = { id: 'night', name: 'Night', type: 'boolean', shownToPlayer: true, midGame: true, default: false };
+      const calm: Trait = { id: 'calm', name: 'Calm', modifiers: [] };
+      const keeper: Entity = {
+        ...harbormaster,
+        stats: [trust, { ...off, enabledWhen: [{ all: [{ kind: 'option', id: 'night' }, { kind: 'trait', id: 'calm', not: true }] }] }],
       };
-      const calm: Trait = { id: 'calm', name: 'Calm', modifiers: [], statToggles: [{ statId: 'dread', enabled: false }] };
       const shown = (on: boolean, traits: string[] = []) => liveChipScene(sources({
-        entityStats: { harbormaster: [trust, off] }, options: [night], optionValues: { night: on },
-        owners: [{ id: 'harbormaster', traits: [calm], groups: [] }], ownedTraits: { harbormaster: { chosen: traits } },
+        entityStats: { harbormaster: [trust, off] }, statGatesOff: gatesOf(keeper, [calm], traits, [night], { night: on }),
       })).ownedStats?.harbormaster.map((s) => s.name);
       expect(shown(false)).toEqual(['Trust']);
       expect(shown(true)).toEqual(['Trust', 'Dread']);
@@ -329,17 +348,19 @@ describe('the live adapter', () => {
       const veiled: PlayerStat = { ...grit, id: 'veiled', name: 'Veiled', value: 2, hidden: true };
       const wren: Entity = { id: 'wren', name: 'Wren', persona: true, stats: [calm, veiled, off], statGroups: [mind] };
       const playing = (over: Partial<LiveSceneSources> = {}) => liveChipScene(sources({
-        playedEntities: [wren], entityStats: { wren: [calm, veiled, off], harbormaster: [trust] }, ...over,
+        playedEntities: [wren], entityStats: { wren: [calm, veiled, off], harbormaster: [trust] }, statGatesOff: offOn('wren', 'dread'), ...over,
       }));
 
       it("lists their switched-on stats after the world's, hidden ones included, placed by their own groups", () => {
         expect(chipValues(playing())('<STATS DESCRIPTION|numbers>')).toBe('Grit: 4/10\nVeiled: 2/10\nMind:\n  Calm: 7/10');
       });
 
-      it('switches their stats with their own traits in force', () => {
-        const stirred: Trait = { id: 'stirred', name: 'Stirred', modifiers: [], statToggles: [{ statId: 'dread', enabled: true }] };
-        const scene = playing({ owners: [{ id: 'wren', traits: [stirred], groups: [] }], ownedTraits: { wren: { chosen: ['stirred'] } } });
-        expect(chipValues(scene)('<STATS DESCRIPTION|numbers>')).toContain('Dread: 4/10');
+      it('switches their stats with their gates read against their own traits in force', () => {
+        const stirred: Trait = { id: 'stirred', name: 'Stirred', modifiers: [] };
+        const gated: Entity = { ...wren, stats: [calm, veiled, { ...off, enabledWhen: [{ all: [{ kind: 'trait', id: 'stirred' }] }] }] };
+        const numbers = (active: string[]) => chipValues(playing({ statGatesOff: gatesOf(gated, [stirred], active) }))('<STATS DESCRIPTION|numbers>');
+        expect(numbers(['stirred'])).toContain('Dread: 4/10');
+        expect(numbers([])).not.toContain('Dread');
       });
 
       it('reads the values a before box wrote', () => {
@@ -356,7 +377,7 @@ describe('the live adapter', () => {
 
       it("nests the persona's own stats in its block at their live values, and leaves the world's in the Stats chip", () => {
         const scene = liveChipScene(sources({
-          persona: { source: 'world', entity: wren }, playedEntities: [wren], entityStats: { wren: [calm, veiled, off] },
+          persona: { source: 'world', entity: wren }, playedEntities: [wren], entityStats: { wren: [calm, veiled, off] }, statGatesOff: offOn('wren', 'dread'),
         }), null, {
           activeStats: [grit], activeTraits: [], ownedTraits: {}, entityStats: { wren: [{ ...calm, value: 9 }, veiled, off] },
           resolve: (text) => text, resolveTrait: (_trait, text) => text, resolveEntity: (_entity, text) => text,

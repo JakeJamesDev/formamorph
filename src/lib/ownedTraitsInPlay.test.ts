@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import type { Entity, PersonaRef, Placeholder, PlaceholderPin, Trait, TraitLink, WorldOption } from '@/types';
+import type { Entity, PersonaRef, Placeholder, PlaceholderPin, Stat, Trait, TraitLink, WorldOption } from '@/types';
+import { offStatsOf, statGateHolders } from './inPlayGates';
+import { scoped } from './scope';
+import type { StatGatesOff } from './traitEffects';
 import { phValueId, phValues } from '@/test/placeholderValues';
 import { allPinTexts, type PinnableStat } from './placeholderPins';
 import {
@@ -34,7 +37,7 @@ const link = (id: string, originalId: string, pins?: PlaceholderPin[]): TraitLin
   ...(pins ? { overrides: { [originalId]: { placeholderPins: { value: pins, blueprint: paladinPins } } } } : {}),
 });
 
-const paladin = trait('paladin', paladinPins, { groupId: 'blueprints', statToggles: [{ statId: 'hunger', enabled: false }] });
+const paladin = trait('paladin', paladinPins, { groupId: 'blueprints' });
 const brave = trait('brave', [pin('mood', 'wary')], { groupId: null, order: 0 });
 const cloak = trait('cloak', [pin('garb', 'Robe')], { groupId: null, order: 1 });
 // Albus rewords Tabard on his copy; Bo removes it; Mira has no copy and her link pins Plate instead.
@@ -55,7 +58,7 @@ const world = {
   entities: [albus, mira, bo, you],
 };
 const hunger: PinnableStat = {
-  id: 'hunger', value: 10, min: 0, max: 100, enabled: true,
+  id: 'hunger', value: 10, min: 0, max: 100,
   descriptors: [{ id: 'starving', threshold: 20, description: 'Starving', placeholderPins: [pin('mood', 'calm')] }],
 };
 const owned = { albus: ['t-stern', 'paladin'], mira: ['paladin'], bo: ['paladin'] };
@@ -160,13 +163,15 @@ describe('ownerPins — every owner’s pins reach every text (Q17)', () => {
     expect(under(AS_ALBUS, [])).toEqual(albusPins);
   });
 
-  it("lets only the player's traits decide which global stat bands pin", () => {
-    const pins = ownerPins(
-      { world, persona: NONE, globalTraits: [], owned, sharedPlaceholders: shared },
+  it("lets only the global stats' failed gates decide which global stat bands pin", () => {
+    const mood = (statGatesOff: StatGatesOff) => ownerPins(
+      { world, persona: NONE, globalTraits: [], owned, sharedPlaceholders: shared, statGatesOff },
       { placeholders: shared, stats: [hunger] },
-    );
-    // Mira's Paladin switches Hunger off; that toggle is not the player's, so the band still pins.
-    expect(pins.world.mood).toBe('calm');
+    ).world.mood;
+    // Mira's own Hunger is off; that is not the global stat, so the band still pins.
+    expect(mood({ global: new Set(), owners: { mira: new Set(['hunger']) } })).toBe('calm');
+    // Off globally, the band lays nothing and Albus's Stern shows through.
+    expect(mood({ global: new Set(['hunger']), owners: {} })).toBe('fierce');
   });
 
   it('drops a disabled player trait, and binds a trait card for its owner', () => {
@@ -197,7 +202,7 @@ describe('ownerPins — a character’s own stat bands (Q6, Q10, Q11, Q19)', () 
   const albusMood: Placeholder = { id: 'albus-mood', name: 'Mood', values: phValues(['proud', 'meek']) };
   /** A stat of `owner` at `value` with one band up to 50 laying `pins`. */
   const standing = (value: number, pins: PlaceholderPin[], extra: Partial<PinnableStat> = {}): PinnableStat => ({
-    id: 'standing', value, min: 0, max: 100, enabled: true,
+    id: 'standing', value, min: 0, max: 100,
     descriptors: [{ id: 'low', threshold: 50, description: 'Low', placeholderPins: pins }], ...extra,
   });
   const run = (persona: PersonaRef, entityStats: Record<string, PinnableStat[]>, extra: Partial<OwnerPinState> = {}, stats: PinnableStat[] = []) =>
@@ -235,12 +240,11 @@ describe('ownerPins — a character’s own stat bands (Q6, Q10, Q11, Q19)', () 
     expect(run(NONE, stats, { world: solo }).world.town).toBeUndefined();
   });
 
-  it("lets the character's own traits in force switch her stat off", () => {
-    const off = trait('t-off', [], { groupId: null, order: 1, statToggles: [{ statId: 'standing', enabled: false }] });
-    const w = { ...world, entities: [albus, { ...mira, traits: [off] }, bo, you] };
+  it("lets the character's own failed gate switch her stat off, and no one else's", () => {
     const stats = { mira: [standing(10, [pin('town', 'Fen')])] };
-    expect(run(NONE, stats, { world: w }).world.town).toBe('Fen');
-    expect(run(NONE, stats, { world: w, owned: { mira: ['t-off'] } }).world.town).toBeUndefined();
+    const off = new Set(['standing']);
+    expect(run(NONE, stats, { statGatesOff: { global: off, owners: { bo: off } } }).world.town).toBe('Fen');
+    expect(run(NONE, stats, { statGatesOff: { global: new Set(), owners: { mira: off } } }).world.town).toBeUndefined();
   });
 
   it('orders ties inside the band kind: global wins, then the played persona, then the later character (Q18)', () => {
@@ -269,7 +273,7 @@ describe('ownerPins — a Blueprint stat’s band pins each owner’s own copy (
   const ember: Entity = { id: 'ember', name: 'Ember', placeholders: [termCopy('ember-term')] };
   const town: Placeholder = { id: 'town', name: 'Town', values: phValues(['Sedge', 'Fen']) };
   const pregnancy = (value: number): PinnableStat => ({
-    id: 'pregnancy', value, min: 0, max: 100, enabled: true,
+    id: 'pregnancy', value, min: 0, max: 100,
     descriptors: [
       { id: 'b-early', threshold: 50, description: 'Early', placeholderPins: [pin('term', 'early', phValueId('early')), pin('town', 'Fen')] },
       { id: 'b-late', threshold: 100, description: 'Late', placeholderPins: [pin('term', 'late', phValueId('late'))] },
@@ -562,24 +566,30 @@ describe('blueprint chips per owner — copies and priming', () => {
   });
 });
 
-describe('an Option toggle on a banded stat (Q28)', () => {
+describe('an Option Condition on a banded stat’s Enabled gate (Q28)', () => {
   const dragon: Entity = { id: 'dragon', name: 'Dragon' };
   const fury: Placeholder = { id: 'fury', name: 'Fury', values: phValues(['Calm', 'Fierce']) };
   const town: Placeholder = { id: 'town', name: 'Town', values: phValues(['Sedge', 'Fen']) };
   const banded = (id: string, placeholderId: string, text: string): PinnableStat => ({
-    id, value: 80, min: 0, max: 100, enabled: true,
+    id, value: 80, min: 0, max: 100,
     descriptors: [{ id: `${id}-high`, threshold: 100, description: 'High', placeholderPins: [pin(placeholderId, text)] }],
   });
-  // Hardcore On switches the Dragon's Health and the global Luck off.
+  // Hardcore On fails the gates on the Dragon's Health and the global Luck.
   const hardcore: WorldOption = {
     id: 'hardcore', name: 'Hardcore', type: 'boolean', shownToPlayer: true, midGame: false, default: false,
-    onStatToggles: [{ statId: 'health', ownerId: 'dragon', enabled: false }, { statId: 'luck', enabled: false }],
   };
+  const offHardcore = [{ all: [{ kind: 'option' as const, id: 'hardcore', not: true as const }] }];
+  const gated = (id: string): Stat => ({ id, name: id, type: 'number', description: '', min: 0, max: 100, regen: 0, descriptors: [], enabledWhen: offHardcore });
+  const gatesUnder = (on: boolean) => offStatsOf(statGateHolders([gated('luck')], [{ id: 'dragon', stats: [gated('health')] }]), {
+    global: { traits: [], groups: [] }, owners: [], active: scoped([], {}), entities: [{ id: 'dragon', name: 'Dragon' }],
+    persona: NONE, worldOptions: [hardcore], optionValues: { hardcore: on },
+  });
   const run = (on: boolean) => ownerPins(
     {
       world: { traits: [], traitGroups: [], entities: [dragon] }, persona: NONE, globalTraits: [], owned: {}, sharedPlaceholders: [fury, town],
       entityStats: { dragon: [banded('health', 'fury', 'Fierce')] },
       optionStats: { options: [hardcore], optionValues: { hardcore: on } },
+      statGatesOff: gatesUnder(on),
     },
     { placeholders: [fury, town], stats: [banded('luck', 'town', 'Fen')] },
   ).world;
@@ -588,7 +598,7 @@ describe('an Option toggle on a banded stat (Q28)', () => {
     expect(run(false)).toMatchObject({ fury: 'Fierce', town: 'Fen' });
   });
 
-  it('stops an entity band and a global band pinning once the Option switches their stats off', () => {
+  it('stops an entity band and a global band pinning once the Option fails their stats’ gates', () => {
     const pins = run(true);
     expect(pins.fury).toBeUndefined();
     expect(pins.town).toBeUndefined();

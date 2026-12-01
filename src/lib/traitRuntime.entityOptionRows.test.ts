@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { entityStatTraitsInForce, settleTraits, type TraitRuntimeState, type TraitWorld } from './traitRuntime';
-import { activeStatEnabled } from './traitEffects';
+import { settleTraits, traitGateInput, type TraitRuntimeState, type TraitWorld } from './traitRuntime';
+import { activeStatEnabled, statsOffFor } from './traitEffects';
+import { offStatsOf, statGateHolders } from './inPlayGates';
 import { openingFold, type OpeningFoldWorld } from './openingState';
 import { backfillEntityStats } from './entityStats';
-import type { ChoiceWorldOption, Entity, OptionStatChange, OptionStatToggle, PlayerStat, Stat, StatChange, StatGroup, StatLink, Trait } from '@/types';
+import type { ChoiceWorldOption, Entity, OptionStatChange, PlayerStat, Stat, StatChange, StatGroup, StatLink, Trait } from '@/types';
 import { traitRows } from '@/test/traitRows';
 
 /** Option rows with an owner move that one entity's own stats (Q6, Q10, Q19–Q20). */
@@ -22,9 +23,9 @@ const howlLink = (id: string): StatLink => ({ id, originalId: 'howl', kind: 'sta
 const dragon = { id: 'dragon', name: 'Dragon', description: '', locations: [], stats: [stat('health')], statLinks: [howlLink('d-howl')] } as Entity;
 const wolf = { id: 'wolf', name: 'Wolf', description: '', locations: [], stats: [stat('health')], statLinks: [howlLink('w-howl')] } as Entity;
 
-const difficulty = (easy: OptionStatChange[], hard: OptionStatChange[] = [], hardToggles: OptionStatToggle[] = []): ChoiceWorldOption => ({
+const difficulty = (easy: OptionStatChange[], hard: OptionStatChange[] = []): ChoiceWorldOption => ({
   id: 'diff', name: 'Difficulty', type: 'choice', shownToPlayer: true, midGame: true, default: 'easy',
-  values: [{ id: 'easy', name: 'Easy', statChanges: easy }, { id: 'hard', name: 'Hard', statChanges: hard, statToggles: hardToggles }],
+  values: [{ id: 'easy', name: 'Easy', statChanges: easy }, { id: 'hard', name: 'Hard', statChanges: hard }],
 });
 
 const foldWorld = (option: ChoiceWorldOption, entities: Entity[] = [dragon, wolf]): OpeningFoldWorld => ({
@@ -136,19 +137,29 @@ describe('a mid-game Option change on entity stats', () => {
   });
 });
 
-describe('Option toggles on an entity stat', () => {
-  const sleepy: Stat = stat('sleep', { enabled: false });
-  const toggled = difficulty([], [], [{ statId: 'sleep', enabled: true, ownerId: 'wolf' }]);
+describe('An Option Condition on an entity stat’s Enabled gate', () => {
+  const onHard = { kind: 'option', id: 'diff', valueId: 'hard' } as const;
+  // The Wolf's Sleep switches on with Hard; the Dragon's never does.
+  const wolfSleep: Stat = stat('sleep', { enabledWhen: [{ all: [onHard] }] });
+  const dragonSleep: Stat = stat('sleep', { enabledWhen: [{ all: [{ kind: 'opening', openings: [] }] }] });
+  const sleepers = [{ id: 'wolf', stats: [wolfSleep] }, { id: 'dragon', stats: [dragonSleep] }];
+  const live = (state: TraitRuntimeState, world: TraitWorld, ownerId: string) =>
+    activeStatEnabled([wolfSleep], statsOffFor(offStatsOf(statGateHolders([], sleepers), traitGateInput(state, world)), ownerId));
 
   it('turn the entity’s stat on, for that entity only', () => {
-    const world = hardWorld(toggled, 'hard');
-    expect(activeStatEnabled([sleepy], entityStatTraitsInForce(undefined, world, 'wolf'))).toEqual({ sleep: true });
-    expect(activeStatEnabled([sleepy], entityStatTraitsInForce(undefined, world, 'dragon'))).toEqual({ sleep: false });
+    const world = hardWorld(difficulty([]), 'hard');
+    expect(live(playState(), world, 'wolf')).toEqual({ sleep: true });
+    expect(live(playState(), world, 'dragon')).toEqual({ sleep: false });
+    expect(live(playState(), hardWorld(difficulty([]), 'easy'), 'wolf')).toEqual({ sleep: false });
   });
 
-  it('lose to the entity’s own trait toggle on the same stat', () => {
-    const calm = trait('calm', [], { statToggles: [{ statId: 'sleep', enabled: false }] });
-    const world: OwnersWorld = { ...hardWorld(toggled, 'hard'), owners: [{ id: 'wolf', name: 'Wolf', traits: [calm], groups: [] }] };
-    expect(activeStatEnabled([sleepy], entityStatTraitsInForce({ wolf: { chosen: ['calm'] } }, world, 'wolf'))).toEqual({ sleep: false });
+  it('read the entity’s own trait beside the Option in the same row', () => {
+    const calm = trait('calm');
+    const calmRow: Stat = { ...wolfSleep, enabledWhen: [{ all: [onHard, { kind: 'trait', id: 'calm', not: true }] }] };
+    const world: OwnersWorld = { ...hardWorld(difficulty([]), 'hard'), owners: [{ id: 'wolf', name: 'Wolf', traits: [calm], groups: [] }] };
+    const off = (chosen: string[]) =>
+      statsOffFor(offStatsOf(statGateHolders([], [{ id: 'wolf', stats: [calmRow] }]), traitGateInput(playState({ ownedTraits: { wolf: { chosen } } }), world)), 'wolf');
+    expect(activeStatEnabled([calmRow], off(['calm']))).toEqual({ sleep: false });
+    expect(activeStatEnabled([calmRow], off([]))).toEqual({ sleep: true });
   });
 });

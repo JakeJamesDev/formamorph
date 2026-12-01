@@ -2,13 +2,14 @@ import { randomUUID } from "@/lib/uuid";
 import type {
   Base64Data, BlueprintOverride, VrmPick, WorldVrmStore, EmbeddedLayeredImage, Entity, GalleryImage, Opening, PortableLayered, Placeholder, PlaceholderPin, LibraryDetails, RequirementOwner, Stat, StatComparison, TraitRow, ItemStatFacet, StatGroup,
   StatLink, Trait, TraitGroup,
-  TraitLink, TraitLinkOverrides, TraitRequirement, TraitRequirementRow, TraitStatToggle,
+  TraitLink, TraitLinkOverrides, TraitRequirement, TraitRequirementRow,
 } from '@/types';
 import { readLibraryDetails } from './contentAuthor';
 import { remintOpeningIds } from './openings';
 import { readOpeningKey } from './drawnOpening';
 import { migrateEntityScriptText } from './scriptTextMigration';
 import { migrateEntityTraitRows } from './traitRowMigration';
+import { migrateEntityStatToggles } from './statToggleMigration';
 import { WrittenImportError } from './writtenImportError';
 import { assertReadable, stampFields } from './contentFormat';
 import { WORLD_FILE_KIND, SAVE_FILE_KIND, conditionWithOwnerKey, globalRowTarget, migrateCarriedPlaceholders, migrateEntityMorphBindings, migrateEntityStatFields, migrateEntityStatScripts } from './version';
@@ -212,6 +213,8 @@ export function parseEntityCardData(raw: unknown, pixels?: Base64Data): Entity {
     : pixels ? [{ data: pixels, ...primaryName, ...primaryRule }] : [];
   const images = [...primary, ...extras];
   const enabledWhen = Array.isArray(obj.enabledWhen) ? cardRows(obj.enabledWhen) : [];
+  // Stat toggles and `enabled` defaults read as the stats' Enabled rows.
+  const owned = migrateEntityStatToggles(obj);
   const openings = Array.isArray(obj.openings) ? (obj.openings as unknown[]).flatMap(cardOpening) : [];
   const weights = obj.openingWeights && typeof obj.openingWeights === 'object' && !Array.isArray(obj.openingWeights)
     ? Object.fromEntries(Object.entries(obj.openingWeights as Record<string, unknown>)
@@ -241,8 +244,8 @@ export function parseEntityCardData(raw: unknown, pixels?: Base64Data): Entity {
     ...(Array.isArray(obj.blueprints) ? { blueprints: migrateCarriedPlaceholders(obj.blueprints) } : {}),
     ...(carried.openings ? { openings: carried.openings } : {}),
     ...(carried.openingWeights ? { openingWeights: carried.openingWeights } : {}),
-    ...cardOwnedTraits(obj),
-    ...cardOwnedStats(obj),
+    ...cardOwnedTraits(owned),
+    ...cardOwnedStats(owned),
   }, openingIds);
 }
 
@@ -383,9 +386,6 @@ const cardTraitRows = (raw: unknown): TraitRow[] => (Array.isArray(raw) ? raw : 
     : [];
 });
 
-const cardStatToggles = (raw: unknown): TraitStatToggle[] => (Array.isArray(raw) ? raw : []).flatMap((t): TraitStatToggle[] =>
-  (isRecord(t) && typeof t.statId === 'string' && typeof t.enabled === 'boolean' ? [{ statId: t.statId, enabled: t.enabled, ...rowTarget(t) }] : []));
-
 /** One override as the card stores it, both sides read through `read`; undefined when either side is not one. */
 function cardOverride<V>(raw: unknown, read: (v: unknown) => V | undefined): BlueprintOverride<V> | undefined {
   if (!isRecord(raw)) return undefined;
@@ -440,12 +440,10 @@ function cardOwnedTraits(raw: Record<string, unknown>): Pick<Entity, 'traits' | 
   const traits: Trait[] = (Array.isArray(obj.traits) ? obj.traits : []).filter(hasIdAndName).map((t) => {
     const requires = Array.isArray(t.requires) ? cardRows(t.requires) : [];
     const pins = cardPins(t.placeholderPins);
-    const statToggles = cardStatToggles(t.statToggles);
     return {
       id: t.id,
       name: t.name,
       modifiers: cardTraitRows(t.modifiers),
-      ...(statToggles.length ? { statToggles } : {}),
       ...(typeof t.playerDescription === 'string' ? { playerDescription: t.playerDescription } : {}),
       ...(typeof t.aiDescription === 'string' ? { aiDescription: t.aiDescription } : {}),
       ...(typeof t.groupId === 'string' ? { groupId: t.groupId } : {}),

@@ -4,7 +4,7 @@ import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import { usePresence } from '@/lib/usePresence';
 import { personaEntities } from '@/lib/entityStats';
 import { shownEntityStats, statPanelOptions, statPanelSelection } from '@/lib/statPanelEntities';
-import { withTraitToggles, type OwnerStatTraits } from '@/lib/statOwners';
+import { liveOwnerStats, type OwnerStatsOff } from '@/lib/statOwners';
 import type { Entity, PlayerStat, Stat, StatGroup } from '@/types';
 import { usePlayAvatars } from '@/lib/usePlayAvatars';
 
@@ -24,14 +24,13 @@ const ownerOf = (entity: Entity, values: Readonly<Record<string, readonly Player
  * and that entity's visible stat rows. With no pick it reads the entity view's own fallback, so both places
  * open on the same entity. The Traits and Inventory tabs read the same shown entity. The entities the player plays as list in `players`, whose rows join the player's;
  * picking one shows no entity section. `showPicker` is false when no other listed entity has a stat the
- * player can see. `inForce` gives each entity's stat traits in force on the viewed turn, which switch its
- * stats on and off.
+ * player can see. `off` gives each entity's stats whose Enabled gate fails.
  */
-export function useStatPanelEntity(inForce: OwnerStatTraits) {
+export function useStatPanelEntity(off: OwnerStatsOff) {
   const { viewEntityStats, currentPage, isViewingPast, selectedEntityId, personaRef } = useGameplay();
   const { persona, traitEntities } = useResolvedWorld();
   const { inScene } = usePresence(isViewingPast ? currentPage : undefined);
-  const values = useMemo(() => withTraitToggles(viewEntityStats, inForce), [viewEntityStats, inForce]);
+  const values = useMemo(() => liveOwnerStats(viewEntityStats, off), [viewEntityStats, off]);
   const played = useMemo(() => personaEntities(persona?.entity, traitEntities, personaRef), [persona, traitEntities, personaRef]);
   const options = useMemo(
     () => statPanelOptions({ persona: persona?.entity ?? null, scene: inScene }),

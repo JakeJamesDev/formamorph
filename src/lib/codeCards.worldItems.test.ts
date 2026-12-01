@@ -25,7 +25,6 @@ const brave = trait('brave', 'Brave', {
     { all: [{ kind: 'playingAs', id: 'tom' }] },
   ],
   modifiers: [{ id: 'r0', kind: 'stat', statId: 'stamina', facet: 'max', amount: 10 }, { id: 'r1', kind: 'stat', statId: 'fatigue', facet: 'regen', amount: -1 }],
-  statToggles: [{ statId: 'fatigue', enabled: false }],
   placeholderPins: [{ placeholderId: 'mood', value: 'calm', valueId: 'calm' }],
 });
 const shy = trait('shy', 'Shy', { mode: 'alwaysOn' });
@@ -104,7 +103,7 @@ describe('trait cards', () => {
     expect(card?.rows).toEqual([
       { label: 'Mode', value: 'Optional' },
       { label: 'Requires', value: 'Courage is at least 50 and Shy is not active\nor the player is Tom' },
-      { label: 'Changes', value: 'Max Stamina +10, Fatigue Regen −1%, Fatigue off' },
+      { label: 'Changes', value: 'Max Stamina +10, Fatigue Regen −1%' },
     ]);
     expect(card?.signature.scope).toBe('global');
     expect(card?.description).toBe('Faces danger without flinching.');

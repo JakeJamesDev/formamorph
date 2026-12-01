@@ -3,6 +3,7 @@ import { migrateWorld } from './version';
 import { migrateGalleriesToMediaList } from './mediaGallery';
 import { migrateOtherImagesToMediaList } from './mediaImages';
 import { migrateSoundsToMediaList } from './mediaSounds';
+import { migrateStatToggles } from './statToggleMigration';
 import { runRules } from './testBench/rules';
 import { entityImages } from './entityImages';
 import { locationImages } from './locationImages';
@@ -22,7 +23,7 @@ const worlds = bundledWorldIds().map((id) => [id, bundledWorldText(id)] as const
 
 /** What a world shows an author. */
 type Feature =
-  | 'scripts' | 'traitGates' | 'traitModes' | 'minMaxPicks' | 'statToggles' | 'openingWeights' | 'blueprints'
+  | 'scripts' | 'traitGates' | 'traitModes' | 'minMaxPicks' | 'statGates' | 'openingWeights' | 'blueprints'
   | 'tools' | 'relationships' | 'timeGates' | 'scriptLore' | 'scriptExits' | 'visibilityRules' | 'mapBackground'
   | 'newFieldChips';
 
@@ -31,7 +32,7 @@ const FEATURES: Record<string, Feature[]> = {
   'drone': ['scripts', 'traitGates', 'minMaxPicks', 'tools', 'newFieldChips', 'visibilityRules'],
   'emberwatch': ['traitGates', 'blueprints', 'tools', 'relationships', 'scriptLore', 'newFieldChips', 'mapBackground', 'visibilityRules'],
   'open-chat': [],
-  'rampage': ['scripts', 'minMaxPicks', 'statToggles', 'tools', 'scriptExits', 'newFieldChips', 'mapBackground', 'visibilityRules'],
+  'rampage': ['scripts', 'minMaxPicks', 'statGates', 'tools', 'scriptExits', 'newFieldChips', 'mapBackground', 'visibilityRules'],
   'slime': ['scripts', 'traitModes', 'traitGates', 'tools', 'relationships', 'timeGates', 'scriptLore', 'newFieldChips', 'visibilityRules'],
   'sugarscape': ['scripts', 'minMaxPicks', 'openingWeights', 'timeGates', 'newFieldChips', 'mapBackground', 'visibilityRules'],
   'valentines': ['scripts', 'relationships', 'newFieldChips', 'visibilityRules'],
@@ -111,7 +112,7 @@ const DETECT: Record<Feature, (world: World) => boolean> = {
   traitGates: (w) => ownersOf(w).some((o) => o.traits.some((t) => (t.requires ?? []).length > 0)),
   traitModes: (w) => ownersOf(w).some((o) => o.traits.some((t) => t.mode)),
   minMaxPicks: (w) => ownersOf(w).some((o) => o.groups.some((g) => (g.minPicks ?? 0) > 0 || (g.maxPicks !== undefined && g.maxPicks > 1))),
-  statToggles: (w) => ownersOf(w).some((o) => o.traits.some((t) => (t.statToggles ?? []).length > 0)),
+  statGates: (w) => [...(w.stats ?? []), ...(w.entities ?? []).flatMap((e) => e.stats ?? [])].some((s) => (s.enabledWhen ?? []).length > 0),
   openingWeights: (w) => openingWeightMaps(w).some((m) => Object.values(m ?? {}).some((weight) => weight !== 1)),
   blueprints: (w) => [...(w.traitGroups ?? []), ...(w.statGroups ?? [])].some((g) => g.system === 'blueprints'),
   tools: (w) => (w.tools ?? []).some((t) => t.handler.kind === 'script' && t.handler.code.trim()),
@@ -136,14 +137,15 @@ describe.each(worlds)('the %s world', (id, raw) => {
   const world = migrateWorld(structuredClone(file));
 
   it('is stored in the current shape', () => {
-    // Every load stamps the running version and moves galleries, the other image fields and sounds into the Media
-    // List; the file is shipped, so it keeps its embedded media (constraint: shipped files are never migrated on
-    // disk). Nothing else may differ.
+    // Every load stamps the running version, moves galleries, the other image fields and sounds into the Media
+    // List, and moves stat toggles onto the stats' Enabled rows; the file is shipped, so it keeps its old shape
+    // (constraint: shipped files are never migrated on disk). Nothing else may differ.
     const { version: _loaded, ...loaded } = stored(world) as Record<string, unknown>;
     const moved = structuredClone(file);
     migrateGalleriesToMediaList(moved);
     migrateOtherImagesToMediaList(moved);
     migrateSoundsToMediaList(moved);
+    migrateStatToggles(moved);
     const { version: _stored, ...onDisk } = moved;
     expect(loaded).toEqual(onDisk);
   });

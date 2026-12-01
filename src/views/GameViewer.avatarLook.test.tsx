@@ -6,7 +6,7 @@ import { deleteSaveRecord, putSaveRecord } from '@/components/modals/dbUtils';
 import { resolveAvatarLook, type LookStats } from '@/lib/avatarLook';
 import type { ChatMessage, Entity, PlayerStat, SaveRecord, Trait, World } from '@/types';
 
-/** The stats GameViewer hands the Avatars switch on and off under the traits in force, player and entity alike. */
+/** The stats GameViewer hands the Avatars switch on and off by their Enabled gates, player and entity alike. */
 
 vi.hoisted(() => { vi.stubEnv('VITE_DEFAULT_ENDPOINT', ''); });
 vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
@@ -27,18 +27,18 @@ const gameplay = () => {
 const morphsOf = (look: LookStats) => resolveAvatarLook({ ...look, catalog: null }).morphs;
 
 describe('the stats the Avatars read', () => {
-  it("adds a player stat authored off once the player's trait switches it on", async () => {
-    const bloat = statOf('bloat', { enabled: false, morphBindings: [{ name: 'Belly' }] });
-    const swollen: Trait = { id: 'swollen', name: 'Swollen', modifiers: [], statToggles: [{ statId: 'bloat', enabled: true }] };
+  it("adds a player stat once its Enabled gate on the player's trait holds", async () => {
+    const bloat = statOf('bloat', { enabledWhen: [{ all: [{ kind: 'trait', id: 'swollen' }] }], morphBindings: [{ name: 'Belly' }] });
+    const swollen: Trait = { id: 'swollen', name: 'Swollen', modifiers: [] };
     const world: World = { ...harborWorld({ stats: [bloat] }), traits: [swollen] };
     renderGameViewer(world, { inGameplay: <Probe />, initialTraits: ['swollen'] });
     await screen.findByPlaceholderText(/Type your action/);
     await waitFor(() => expect(morphsOf(gameplay().playerLookStats)).toEqual({ Belly: 0.5 }));
   });
 
-  it("leaves an entity stat its own trait switched off at rest", async () => {
-    const cracks = statOf('cracks', { morphBindings: [{ name: 'Cracks' }] });
-    const mend: Trait = { id: 'mend', name: 'Mend', modifiers: [], statToggles: [{ statId: 'cracks', enabled: false }] };
+  it("leaves an entity stat its Enabled gate switched off at rest", async () => {
+    const cracks = statOf('cracks', { enabledWhen: [{ all: [{ kind: 'trait', id: 'mend', not: true }] }], morphBindings: [{ name: 'Cracks' }] });
+    const mend: Trait = { id: 'mend', name: 'Mend', modifiers: [] };
     const golem = { id: 'golem', name: 'Golem', locations: ['harbor'], stats: [cracks], traits: [mend] } as unknown as Entity;
     renderGameViewer(harborWorld({ entities: [golem] }), { inGameplay: <Probe />, initialOwnedTraits: { golem: ['mend'] } });
     await screen.findByPlaceholderText(/Type your action/);

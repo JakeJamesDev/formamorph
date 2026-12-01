@@ -1,7 +1,8 @@
 import { useMemo, useRef } from 'react';
 import { useGameData } from '@/contexts/GameDataContext';
 import { useGameplay } from '@/contexts/GameplayContext';
-import { evaluateGates, hasAnyGate, sameVerdicts, statGateHolders, worldHasGates, type GateVerdicts, type InPlaySource } from '@/lib/inPlayGates';
+import { evaluateGates, hasAnyGate, offStatsOf, sameVerdicts, statGateHolders, worldHasGates, type GateVerdicts, type InPlaySource } from '@/lib/inPlayGates';
+import type { StatGatesOff } from '@/lib/traitEffects';
 import { inPlayWorldFrom, playedEntityIdOf, type InPlayWorld } from '@/lib/inPlayWorld';
 import { addedCharacters, inPlayLibrary, inPlayOwners } from '@/lib/ownedTraitsInPlay';
 import { refreshChosenTraits } from '@/lib/traitEffects';
@@ -15,6 +16,35 @@ function useSameVerdicts(verdicts: GateVerdicts): GateVerdicts {
   const last = useRef(verdicts);
   if (last.current !== verdicts && !sameVerdicts(last.current, verdicts)) last.current = verdicts;
   return last.current;
+}
+
+/** The stat gates of the turn on screen: `live` on the latest page; on a past page, read against that turn's own
+ *  traits, stats, items, clock and Option values, as play read them then. */
+export function useViewedStatGatesOff(live: StatGatesOff): StatGatesOff {
+  const { traits, traitGroups, playEntities, items, options, playStats } = useGameData();
+  const {
+    isViewingPast, viewTraits, viewDisabledTraitIds, viewOwnedTraits, viewStats, viewEntityStats, viewWorldOptionValues, viewItemInstances,
+    viewGameTime, viewWeather, calendar, personaRef,
+  } = useGameplay();
+  const opening = usePlayOpening();
+  const holders = useMemo(() => statGateHolders(playStats, playEntities), [playStats, playEntities]);
+  return useMemo(() => {
+    if (!isViewingPast || !holders.length) return live;
+    const ownerWorld = { traits, traitGroups, entities: playEntities };
+    const gate = traitGateInput(
+      { traits: refreshChosenTraits(viewTraits, traits), disabledTraitIds: viewDisabledTraitIds, ownedTraits: viewOwnedTraits, stats: viewStats, entityStats: viewEntityStats },
+      {
+        traits, groups: traitGroups, entities: playEntities, persona: personaRef ?? { source: 'none' },
+        daypart: daypartAt(viewGameTime, calendar), weather: viewWeather, opening,
+        ...(items.length ? { items } : {}), itemInstances: viewItemInstances, options, optionValues: viewWorldOptionValues,
+        ...inPlayOwners(ownerWorld, personaRef),
+      },
+    );
+    return offStatsOf(holders, gate);
+  }, [
+    live, isViewingPast, holders, traits, traitGroups, playEntities, viewTraits, viewDisabledTraitIds, viewOwnedTraits, viewStats, viewEntityStats,
+    personaRef, viewGameTime, calendar, viewWeather, opening, items, viewItemInstances, options, viewWorldOptionValues,
+  ]);
 }
 
 /** The In-Play World for the playthrough in state: the one place a hook below GameViewer takes entity and location verdicts from. */

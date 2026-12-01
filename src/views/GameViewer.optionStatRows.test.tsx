@@ -4,7 +4,7 @@ import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { useGameplay } from '@/contexts/GameplayContext';
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
-import type { ChatMessage, ChoiceWorldOption, Entity, PlayerStat, World, WorldOptionValue } from '@/types';
+import type { ChatMessage, ChoiceWorldOption, Entity, PlayerStat, Stat, World, WorldOptionValue } from '@/types';
 
 /** Option stat rows in play: the start, a switch on the in-play tab, and nothing in the AI request (Q5). */
 
@@ -29,10 +29,14 @@ const worldWith = (values: WorldOptionValue[]): World =>
 
 const cracks: PlayerStat = { id: 'cracks', name: 'Cracks', type: 'number', description: '', min: 0, max: 100, value: 5, regen: 0, descriptors: [] };
 /** `worldWith` plus a golem at the harbor holding its own stat. */
-const golemWorld = (values: WorldOptionValue[], persona = false): World => {
-  const golem = { id: 'golem', name: 'Golem', locations: ['harbor'], stats: [cracks], ...(persona && { persona: true, personaOnly: true }) } as unknown as Entity;
-  return { ...harborWorld({ stats: [gold], entities: [golem] }), options: [difficulty(values)] } as unknown as World;
+const golemWorld = (values: WorldOptionValue[], persona = false, gates: { gold?: Stat['enabledWhen']; cracks?: Stat['enabledWhen'] } = {}): World => {
+  const golem = {
+    id: 'golem', name: 'Golem', locations: ['harbor'], stats: [{ ...cracks, enabledWhen: gates.cracks }], ...(persona && { persona: true, personaOnly: true }),
+  } as unknown as Entity;
+  return { ...harborWorld({ stats: [{ ...gold, enabledWhen: gates.gold }], entities: [golem] }), options: [difficulty(values)] } as unknown as World;
 };
+/** An Enabled gate that holds while Difficulty is `valueId`, or while it is not. */
+const onAt = (valueId: string, not = false): Stat['enabledWhen'] => [{ all: [{ kind: 'option', id: 'diff', valueId, ...(not && { not }) }] }];
 
 let live: ReturnType<typeof useGameplay> | null = null;
 const Probe = () => { live = useGameplay(); return null; };
@@ -107,13 +111,12 @@ describe('Option stat rows in play', () => {
   });
 
   it('adds nothing to the AI request but what the stat values carry', async () => {
-    // Regen and a toggle on a stat that stays on reach no prompt, so the two requests must match.
+    // Regen rows, and an Enabled gate on the Option that keeps the stat on, reach no prompt, so the two requests must match.
     const quiet: WorldOptionValue = {
       id: 'easy', name: 'Easy',
       statChanges: [{ statId: 'gold', type: 'regen', value: 2 }, { statId: 'cracks', type: 'regen', value: 2, ownerId: 'golem' }],
-      statToggles: [{ statId: 'gold', enabled: true }, { statId: 'cracks', enabled: true, ownerId: 'golem' }],
     };
-    const withRows = await turnRequests(golemWorld([quiet], true), true);
+    const withRows = await turnRequests(golemWorld([quiet], true, { gold: onAt('easy'), cracks: onAt('easy') }), true);
     cleanup();
     vi.unstubAllGlobals();
     const without = await turnRequests(golemWorld([{ id: 'easy', name: 'Easy' }], true), true);
@@ -125,8 +128,7 @@ describe('Option stat rows in play', () => {
 
   it('switches a paged-back turn’s entity stats by that turn’s Option value', async () => {
     // Easy, the live value, turns the golem's cracks off; Hard, the viewed turn's, leaves them on.
-    const calm: WorldOptionValue = { id: 'easy', name: 'Easy', statToggles: [{ statId: 'cracks', enabled: false, ownerId: 'golem' }] };
-    renderGameViewer(golemWorld([calm, { id: 'hard', name: 'Hard' }]), { inGameplay: <Probe /> });
+    renderGameViewer(golemWorld([{ id: 'easy', name: 'Easy' }, { id: 'hard', name: 'Hard' }], false, { cracks: onAt('easy', true) }), { inGameplay: <Probe /> });
     await screen.findByPlaceholderText(/Type your action/);
     await waitFor(() => expect(gameplay().viewEntityStatEnabled.golem).toEqual({ cracks: false }));
     const before = { ...gameplay().saveCurrentGameState(), worldOptionValues: { diff: 'hard' } };

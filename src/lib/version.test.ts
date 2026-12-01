@@ -1420,7 +1420,9 @@ describe('migrateWorld — global scope (Q5, Q19)', () => {
       { id: 'brave:0', kind: 'stat', statId: 'rage', facet: 'max', amount: 1, target: 'global' },
       { id: 'brave:1', kind: 'stat', statId: 'rage', facet: 'max', amount: 2 },
     ]);
-    expect(world.traits[0].statToggles).toEqual([{ statId: 'rage', enabled: true, target: 'global' }]);
+    // An "on" toggle on a stat that starts on leaves it ungated, and the toggle leaves the trait.
+    expect(world.traits[0]).not.toHaveProperty('statToggles');
+    expect(world.stats.find((s) => s.id === 'rage')).not.toHaveProperty('enabledWhen');
     const [mira2] = world.entities;
     expect(mira2.traits![0].modifiers[0]).toMatchObject({ target: 'global' });
     const linkRow = { id: 'smite:0', kind: 'stat', statId: 'rage', facet: 'regen', amount: 3, target: 'global' };

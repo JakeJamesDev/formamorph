@@ -144,7 +144,7 @@ export function buildWorldIndex(world: WorldIndexInput): WorldIndex {
   const statPage = (stat: Stat, owner?: string) => add('stat', stat.id, stat.name, owner ? [owner] : [], lines(
     `# ${stat.name}`,
     facts(owner && `Stat of ${owner}`, `Type: ${stat.type}`, `Min: ${stat.min}`, `Max: ${stat.max}`, `Base Value: ${stat.starting ?? stat.value ?? stat.min}`,
-      stat.regen ? `Regen: ${stat.regen}${stat.regenUnit ? ` per ${stat.regenUnit}` : ''}` : undefined, stat.hidden && 'Hidden', stat.enabled === false && 'Disabled'),
+      stat.regen ? `Regen: ${stat.regen}${stat.regenUnit ? ` per ${stat.regenUnit}` : ''}` : undefined, stat.hidden && 'Hidden'),
     field('Description', text(stat.description)),
     // Live editor state can hold a stat with no descriptors yet.
     (stat.descriptors?.length ?? 0) > 0 && `**Stat Descriptors:**\n${stat.descriptors.map((band) => `- From ${band.threshold}: ${text(band.description)}`).join('\n')}`,

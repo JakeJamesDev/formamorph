@@ -432,16 +432,16 @@ describe('the History popover (mobile)', () => {
   });
 });
 
-/** A trait that toggles Damp, so removing Damp is the one defect in an otherwise clean world. */
-const TOGGLED_WORLD: World = benchEditorWorld({
+/** A trait whose script reads Damp, so removing Damp is the one defect in an otherwise clean world. */
+const READER_WORLD: World = benchEditorWorld({
   ...WORLD,
-  traits: [{ id: 't-dry', name: 'Dry Boots', modifiers: [], statToggles: [{ statId: 's-damp', enabled: false }] }],
+  traits: [{ id: 't-dry', name: 'Dry Boots', modifiers: [], scripts: [{ id: 'after', timing: 'after', code: 'return stats.Damp.value;' }] }],
 } as Partial<World>);
 const flask = () => screen.getByRole('button', { name: /^Test Bench/ });
 
 describe('the Test Bench after an undo', () => {
   it('updates its findings after Ctrl+Z as it does after any edit', async () => {
-    renderWorldEditorBench(TOGGLED_WORLD, 'advanced');
+    renderWorldEditorBench(READER_WORLD, 'advanced');
     openEditorTab(/Stats/);
     await waitFor(() => expect(flask()).toHaveAccessibleName('Test Bench'));
 

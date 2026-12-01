@@ -52,7 +52,6 @@ export function StatDropRefusalNotice({ refusal, placeholders, onDismiss }: {
         const other = bold('trait' in reader ? reader.trait : reader.stat);
         switch (reader.kind) {
           case 'change': return <>{stays}, because {other} changes it. Remove that stat change first.</>;
-          case 'toggle': return <>{stays}, because {other} switches it on or off. Remove that stat toggle first.</>;
           case 'readBy': return <>{stays}, because the code of {other} reads it.</>;
           case 'readByTrait': return <>{stays}, because a script of {other} reads it.</>;
           case 'reads': return <>{stays}, because its code reads {other}.</>;
@@ -123,7 +122,7 @@ const WorldStatTree = ({ tree, selectedId, onSelect, world, emptyHint, collapse 
     rowInputs: (node) => {
       const owned = tree.owned.get(node.id);
       const entity = tree.entityNodes.get(node.id);
-      return [owned, entity, node.leaf?.enabled, chipInput(placeholders, node.group?.name, node.leaf?.name, entity?.name, owned?.linked?.link.originalName)];
+      return [owned, entity, chipInput(placeholders, node.group?.name, node.leaf?.name, entity?.name, owned?.linked?.link.originalName)];
     },
     placeholders,
     getVisible: (collapsed) => ownedStatRows(tree, collapsed),

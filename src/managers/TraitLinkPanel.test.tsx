@@ -28,7 +28,7 @@ const trait = (id: string, extra: Partial<Trait> = {}): Trait => ({ id, name: id
 const traits = [
   trait('paladin', {
     name: 'Paladin', groupId: 'classes', order: 0, isDefault: true, aiDescription: 'Sworn to a god.',
-    placeholderPins: [{ placeholderId: 'garb', value: 'Tabard' }], statToggles: [{ statId: 's', enabled: false }],
+    placeholderPins: [{ placeholderId: 'garb', value: 'Tabard' }],
   }),
   trait('wizard', { name: 'Wizard', groupId: 'classes', order: 1, modifiers: [{ id: 'r0', kind: 'stat', statId: 's', facet: 'min', amount: 1 }] }),
   trait('brave', { name: 'Brave', groupId: null, order: 1 }),
@@ -55,7 +55,7 @@ function Harness({ entities, updateTrait = vi.fn(), children }: {
     gateInput: editorGateInput({ traits, traitGroups, entities: current }),
     editEntity: (id: string, edit: (e: Entity) => Entity) => setCurrent((all) => all.map((e) => (e.id === id ? edit(e) : e))),
   } as unknown as TraitStore;
-  // Advanced, so the Pins tab and Stat Availability show.
+  // Advanced, so the Pins tab shows.
   return (
     <EditorModeContext.Provider value={ALWAYS_ADVANCED}>
       <TraitStoreContext.Provider value={store}>{children(current)}</TraitStoreContext.Provider>
@@ -166,13 +166,6 @@ describe('LinkedTraitManager', () => {
     expect(seen.entities[0].traitLinks![0].overrides?.paladin?.modifiers)
       .toEqual({ value: [{ id: expect.any(String), kind: 'stat', statId: '', facet: 'value', amount: 0 }], blueprint: [] });
     expect(screen.getByRole('button', { name: 'Reset Changes' })).toBeInTheDocument();
-  });
-
-  it('keeps Stat Availability read-only on a link', () => {
-    renderLink([ashLinks()], { tab: 'stats' });
-    expect(screen.queryByRole('button', { name: 'Add Stat Availability' })).toBeNull();
-    const toggleRow = screen.getByText('Stat Availability').closest('.space-y-2')!;
-    for (const control of within(toggleRow as HTMLElement).getAllByRole('combobox')) expect(control).toBeDisabled();
   });
 
   it("overrides the pins as a whole list, with a Reset back to the blueprint's pins", () => {

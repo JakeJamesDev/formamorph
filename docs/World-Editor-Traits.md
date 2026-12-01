@@ -58,7 +58,7 @@ To remove a condition, select the **×** after it. To remove a whole row, select
 | **Name** | Always. The AI gets only the name when the AI-Facing Description is blank. |
 | **AI-Facing Description** | Yes. It tells the AI what the trait means. |
 | **Player-Facing Description** | **Never** |
-| Stat rows in **Changes**, **Stat Availability**, **Placeholder Pins** | **Never** |
+| Stat rows in **Changes**, **Placeholder Pins** | **Never** |
 
 A blank **AI-Facing Description** is fine for a name that explains itself, such as *Left-Handed*.
 
@@ -74,7 +74,7 @@ Select a trait to open its panel.
 |---|---|---|
 | **Details** | **Name** and the two descriptions | Simple and Advanced |
 | **Availability** | **Mode**, **Starts**, **In Game** and [**Requires**](#requirements) | Simple and Advanced |
-| **Stats** | **Changes** ([stat](#stat-changes), [trait and Effect rows](#trait-and-effect-rows) and a [**Body**](#body) row) and **Stat Availability** in Advanced mode | Simple and Advanced |
+| **Stats** | **Changes** ([stat](#stat-changes), [trait and Effect rows](#trait-and-effect-rows) and a [**Body**](#body) row) | Simple and Advanced |
 | **Appearance** | [**Sliders**](#sliders) and [**Colors**](#colors) | Simple and Advanced |
 | **Pins** | **Placeholder Pins** | Advanced only |
 | **Scripts** | [Scripts](#scripts) | Advanced only |
@@ -160,12 +160,10 @@ Both end when the trait ends, unless something else still gives them, such as an
 
 On an entity's trait, the trait list shows that entity's traits. On a world trait, it shows every entity's traits, and the player gets the trait from the character they play.
 
-## Stat Availability
-<!-- keywords: unlock a meter, mana for mages, class specific bar, show bar only if, turn on gauge, conditional meter -->
+## Turn a Stat On with a Trait
+<!-- keywords: unlock a meter, mana for mages, class specific bar, show bar only if, turn on gauge, conditional meter, stat availability -->
 
-**Advanced mode only.** Select **Add Stat Availability** to add a row. Each row names a stat and picks **Enable** or **Disable**. The row overrides the stat's own [**Enabled** checkbox](World-Editor-Stats#availability) while the trait is active.
-
-A disabled stat isn't shown to the player or sent to the AI. Its Regen and scripts don't run.
+A stat decides when it's active, on its own panel. To show Mana only for a Mage, open the Mana stat and add an [**Enabled** row](World-Editor-Stats#availability) that checks the *Mage* trait.
 
 ## Body
 <!-- keywords: transformation, wolf form, change shape, equipment slots, lose slots, unequip on transform, curse body -->
@@ -590,7 +588,7 @@ To give a global trait or group to one entity, drag it onto the entity's node. I
 ### Entity Traits and Stats
 <!-- keywords: monster trait raises city stat, trait changes global stat, unplayed entity changes a world stat, global row, rampage, stat row on npc trait, same id as global stat -->
 
-An entity's traits change the entity's own stats: Value, Min, Max, Regen and Stat Availability. Its links do the same. A *Hardy* trait on Bram raises Bram's Vigor.
+An entity's traits change the entity's own stats: Value, Min, Max and Regen. Its links do the same. A *Hardy* trait on Bram raises Bram's Vigor.
 
 A row can also name a global stat. The picker lists the entity's own stats first, then a **Global** group. Every entity gets that group, played or not. A row on a global stat changes it whoever you play. A *Rampage* trait on a monster can raise the city's Destruction.
 
@@ -625,7 +623,6 @@ It shows an error when:
 - A condition names a trait or group the world no longer has. The check reports each condition.
 - A [Visibility rule](World-Editor-Entities#visibility-rules) on an image names a trait or group the world no longer has, or a stat its owner doesn't have.
 - Requirements loop through a **Not** and can never settle. For example, *A* requires *B*, and *B* requires *not A*. Two traits that exclude each other, such as *A: not B* and *B: not A*, are fine.
-- A trait's **Stat Availability** names a stat that doesn't exist.
 - A group's **At Least** is above its **At Most**.
 - A group needs more picks than its traits can ever unlock.
 - A new game starts a group with fewer picks than its minimum. The defaults and active **Automatic** traits don't meet it.

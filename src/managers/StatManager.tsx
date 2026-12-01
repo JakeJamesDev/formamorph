@@ -50,9 +50,7 @@ import { statLookRows, statRowsFromLook } from '@/lib/appearancePreview';
 import { StatEnabledField } from '@/components/editor/HostGateField';
 import type { StatHolder } from '@/lib/inPlayGates';
 
-export const AVAILABILITY_INFO = `**On by Default** keeps the stat active. Uncheck it and the stat stays inactive until a trait enables it. An inactive stat isn't shown to the player or sent to the AI, and its Regen and scripts don't run.
-
-**Enabled** keeps the stat active while any of its rows holds. A stat is active only while On by Default, its trait toggles and its Enabled rows all agree.
+export const AVAILABILITY_INFO = `**Enabled** keeps the stat active while any of its rows holds. With no rows, it's always active. An inactive stat isn't shown to the player or sent to the AI, and its Regen and scripts don't run.
 
 **Hidden** hides the stat from the player. It's still sent to the AI, and its Regen and scripts run. Use it for dice rolls, cooldowns, and other bookkeeping.`;
 
@@ -449,17 +447,8 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
             <HintInfo>{AVAILABILITY_INFO}</HintInfo>
           </div>
           {/* The line decides; the ⓘ defines. Two paragraphs here cost the panel a screen. */}
-          <Hint>On by Default keeps the stat active. Hidden hides it from the player only.</Hint>
+          <Hint>Enabled decides when the stat is active. Hidden hides it from the player only.</Hint>
           <div className="grid grid-cols-2 gap-2">
-            <LabelRow reset={resetControl('enabled', "On by Default")}>
-              <label className="flex items-center space-x-2 cursor-pointer" {...fieldFrame('enabled')}>
-                <Checkbox
-                  checked={editingStat.enabled !== false}
-                  onCheckedChange={(c) => handleChange("enabled", c !== false)}
-                />
-                <span>On by Default</span>
-              </label>
-            </LabelRow>
             <LabelRow reset={resetControl('hidden', "Hidden")}>
               <label className="flex items-center space-x-2 cursor-pointer" {...fieldFrame('hidden')}>
                 <Checkbox
@@ -470,16 +459,14 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
               </label>
             </LabelRow>
           </div>
-          {/* The gate is the stat's own: a link brings its Blueprint's rows and has none to override. */}
-          {!link && (
-            <div {...fieldFrame('enabledWhen')}>
-              <StatEnabledField
-                stat={{ id: stat.id, enabledWhen: editingStat.enabledWhen }}
-                holder={holder}
-                onChange={(rows) => handleChange('enabledWhen', rows.length ? rows : undefined)}
-              />
-            </div>
-          )}
+          <div {...fieldFrame('enabledWhen')}>
+            <StatEnabledField
+              stat={{ id: stat.id, enabledWhen: editingStat.enabledWhen }}
+              holder={holder}
+              onChange={(rows) => handleChange('enabledWhen', rows.length ? rows : undefined)}
+              labelAside={resetControl('enabledWhen', 'Enabled')}
+            />
+          </div>
         </div>
       )}
       {advanced && (

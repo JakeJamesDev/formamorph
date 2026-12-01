@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { Entity, Placeholder, Stat, Trait } from '@/types';
+import type { Entity, Placeholder, Stat, Trait, TraitRequirementRow } from '@/types';
 import type { CodeTemplate } from '@/lib/statCodeTemplates';
 import type { CodeEntityNames, CodeTraitPlace } from '@/lib/statCodeAnalysis';
 import type { CodeWorldLookup } from '@/lib/codeWorldLookup';
@@ -27,8 +27,9 @@ const traits = [
   { id: 't3', name: FURY, modifiers: [] },
 ] as Trait[];
 
-// Mira can be played and Ash cannot, so only Mira's trait is a persona trait. Ash owns a switched-off stat.
-const ashStock = { id: 'a1', name: 'Stock', type: 'number', value: 4, min: 0, max: 10, regen: 0, description: '', enabled: false } as Stat;
+// Mira can be played and Ash cannot, so only Mira's trait is a persona trait. Ash owns a stat whose Enabled gate never holds.
+const NEVER: TraitRequirementRow[] = [{ all: [{ kind: 'opening', openings: [] }] }];
+const ashStock = { id: 'a1', name: 'Stock', type: 'number', value: 4, min: 0, max: 10, regen: 0, description: '', enabledWhen: NEVER } as Stat;
 const entities = [
   { id: 'e1', name: 'Mira', persona: true, traits: [{ id: 't4', name: 'Scarred', modifiers: [] }] },
   { id: 'e2', name: 'Ash', traits: [{ id: 't5', name: 'Loyal', modifiers: [] }], stats: [ashStock] },

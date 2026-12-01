@@ -8,17 +8,18 @@ import type { Entity, Stat, TraitRequirementRow } from '@/types';
 
 /** A gate's Requirement Rows on `host`, such as an entity's or a location's Enabled gate, with an optional
  *  warning under it. */
-export function HostGateField({ host, rows, onChange, label, hint, warning }: {
+export function HostGateField({ host, rows, onChange, label, labelAside, hint, warning }: {
   host: RuleHost;
   rows: TraitRequirementRow[];
   onChange: (rows: TraitRequirementRow[]) => void;
   label: string;
+  labelAside?: ReactNode;
   hint: ReactNode;
   warning?: ReactNode;
 }) {
   return (
     <div data-host-gate="" className="space-y-2">
-      <HostRuleRows host={host} rows={rows} onChange={onChange} label={label} hint={hint} />
+      <HostRuleRows host={host} rows={rows} onChange={onChange} label={label} labelAside={labelAside} hint={hint} />
       {warning && (
         <p role="status" data-host-gate-warning="" className="flex items-start gap-1 text-helper text-warning">
           <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -83,10 +84,12 @@ export function LocationLockField({ rows, onChange }: { rows: TraitRequirementRo
 }
 
 /** A stat's Enabled gate, warning when its rows read only the stat itself. */
-export function StatEnabledField({ stat, holder, onChange }: {
+export function StatEnabledField({ stat, holder, onChange, labelAside }: {
   stat: Pick<Stat, 'id' | 'enabledWhen'>;
   holder: StatHolder;
   onChange: (rows: TraitRequirementRow[]) => void;
+  /** Beside the label, such as a Link's Reset. */
+  labelAside?: ReactNode;
 }) {
   const entityId = holder.kind === 'entity' ? holder.id : undefined;
   const entityHost = useEntityRuleHost(entityId);
@@ -100,6 +103,7 @@ export function StatEnabledField({ stat, holder, onChange }: {
       rows={rows}
       onChange={onChange}
       label="Enabled"
+      labelAside={labelAside}
       hint="Keeps this stat active while any row holds. With no rows, it’s always active."
       warning={locked && 'These rows check only this stat, which pauses while it’s inactive. Once it turns off, it can’t turn back on.'}
     />

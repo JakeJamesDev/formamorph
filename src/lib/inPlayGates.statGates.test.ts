@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { evaluateGates, sameVerdicts, statGateHolders, statSelfLocked, type StatGateHolder } from './inPlayGates';
+import { evaluateGates, lensStatsOff, offStatsOf, sameVerdicts, statGateHolders, statSelfLocked, type StatGateHolder } from './inPlayGates';
 import { scoped } from './scope';
-import { activeStatEnabled, type StatGatesOff } from './traitEffects';
-import { entityStatTraitsInForce, statTraitsInForce, type TraitWorld } from './traitRuntime';
+import { activeStatEnabled, statsOffFor, type StatGatesOff } from './traitEffects';
 import type { GateInput } from './traitGates';
 import type { RequirementOwner, Stat, Trait, TraitRequirement, TraitRequirementRow } from '@/types';
 
@@ -93,27 +92,46 @@ describe('statGateHolders', () => {
 });
 
 describe('the live-stat pass under failed gates', () => {
-  const world = (statGatesOff?: StatGatesOff): TraitWorld => ({ traits: [], groups: [], ...(statGatesOff ? { statGatesOff } : {}) });
-  const switchesOn: Trait = { id: 'lamp', name: 'Lamp', modifiers: [], statToggles: [{ statId: 'hp', enabled: true }] };
-  const stats = [stat('hp', undefined, { enabled: false }), stat('focus')];
-  const live = (traits: Trait[], gates?: TraitWorld['statGatesOff']) =>
-    activeStatEnabled(stats, statTraitsInForce({ traits, disabledTraitIds: [] }, world(gates)));
+  const lamp = T('lamp');
+  const hp = stat('hp', rows({ kind: 'trait', id: 'lamp' }));
+  const stats = [hp, stat('focus')];
+  const withLamp = (active: string[]) => input({ global: { traits: [watchful, lamp], groups: [] }, active: scoped(active, { mira: [] }) });
+  const live = (gates?: StatGatesOff) => activeStatEnabled(stats, statsOffFor(gates, null));
 
-  it('is live only while the old result and the gate both say on', () => {
-    expect(live([switchesOn])).toEqual({ hp: true, focus: true });
-    // A trait's "on" toggle cannot win over a failed gate.
-    expect(live([switchesOn], { global: new Set(['hp']), owners: {} })).toEqual({ hp: false, focus: true });
-    // A gate that holds cannot switch on a stat that starts off.
-    expect(live([], { global: new Set(), owners: {} })).toEqual({ hp: false, focus: true });
-    expect(live([], { global: new Set(['focus']), owners: {} })).toEqual({ hp: false, focus: false });
+  it('is live only while its gate holds', () => {
+    expect(live(offStatsOf(statGateHolders(stats, []), withLamp(['lamp'])))).toEqual({ hp: true, focus: true });
+    expect(live(offStatsOf(statGateHolders(stats, []), withLamp([])))).toEqual({ hp: false, focus: true });
+    expect(live()).toEqual({ hp: true, focus: true });
   });
 
   it('switches off an entity’s stat only for that entity', () => {
     const gates = { global: new Set<string>(), owners: { mira: new Set(['focus']) } };
     const miraStats = [stat('focus')];
-    expect(activeStatEnabled(miraStats, entityStatTraitsInForce(undefined, world(gates), 'mira'))).toEqual({ focus: false });
-    expect(activeStatEnabled(miraStats, entityStatTraitsInForce(undefined, world(gates), 'ash'))).toEqual({ focus: true });
-    expect(live([], gates)).toEqual({ hp: false, focus: true });
+    expect(activeStatEnabled(miraStats, statsOffFor(gates, 'mira'))).toEqual({ focus: false });
+    expect(activeStatEnabled(miraStats, statsOffFor(gates, 'ash'))).toEqual({ focus: true });
+    expect(live(gates)).toEqual({ hp: true, focus: true });
+  });
+});
+
+describe('lensStatsOff', () => {
+  const holds = (enabledWhen: TraitRequirementRow[], over: Partial<GateInput> = {}) =>
+    lensStatsOff([{ ownerId: null, stats: [stat('hp', enabledWhen)] }], input(over)).global.size === 0;
+  const hasSword: TraitRequirement = { kind: 'item', id: 'sword', status: 'owned' };
+
+  it('holds a row whose only Condition the lens can’t answer', () => {
+    // In play the same row fails: no item resolves.
+    expect(offStats([{ ownerId: null, stats: [stat('hp', rows(hasSword))] }]).global.has('hp')).toBe(true);
+    expect(holds(rows(hasSword))).toBe(true);
+  });
+
+  it('still reads a trait Condition, beside one it can’t answer', () => {
+    expect(holds(rows(isWatchful))).toBe(false);
+    expect(holds(rows(isWatchful, hasSword))).toBe(false);
+    expect(holds(rows(isWatchful, hasSword), { active: scoped(['watchful'], { mira: [] }) })).toBe(true);
+  });
+
+  it('never holds an empty Opening Condition', () => {
+    expect(holds(rows({ kind: 'opening', openings: [] }))).toBe(false);
   });
 });
 

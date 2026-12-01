@@ -12,7 +12,6 @@ export const startingGateStat = (stat: Stat): GateStat => ({
   value: statStartValue(stat),
   min: statMin(stat),
   max: statMax(stat),
-  ...(stat.enabled === false ? { inert: true } : {}),
   ...(stat.hidden ? { hidden: true } : {}),
 });
 

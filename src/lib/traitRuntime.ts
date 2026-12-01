@@ -23,7 +23,7 @@ import { addBoundDeltas } from './modifierDelta';
 import { statStartValue } from './statDescriptorGeometry';
 import { ownedTraitStatesFrom, ownStatsRecordKey, recordKey } from './ownedTraitState';
 import { activeOwnedTraitIds, grantOnlyIds } from './ownedTraitsInPlay';
-import { activeStatEnabled, exclusiveSiblings, inAuthoredOrder, isAlwaysOn, isHidden, statGateSources, type StatGatesOff } from './traitEffects';
+import { activeStatEnabled, exclusiveSiblings, inAuthoredOrder, isAlwaysOn, isHidden, statsOffFor, type StatGatesOff } from './traitEffects';
 import { hasStatEffects, offeredWorldTraits, type StatRow } from './traitTree';
 import {
   gateOf, gateStates, modeRefuses, overfills, settle, underfills, type GateEntity, type GateInput, type GateOwner, type GateStat,
@@ -133,12 +133,10 @@ const isPlayedOwner = (world: TraitWorld, ownerId: string): boolean =>
 const ownStatIds = (state: Pick<TraitForceState, 'entityStats'>, ownerId: string): ReadonlySet<string> =>
   new Set((state.entityStats?.[ownerId] ?? []).map((s) => s.id));
 
-/** The trait with only the stat changes and toggles `keep` accepts; the same trait when it accepts all. */
+/** The trait with only the stat rows `keep` accepts; the same trait when it accepts all. */
 function withStatRows(trait: Trait, keep: (row: StatRow) => boolean): Trait {
   const modifiers = trait.modifiers.filter((row) => !isTraitStatRow(row) || keep(row));
-  const statToggles = trait.statToggles?.filter(keep);
-  if (modifiers.length === trait.modifiers.length && statToggles?.length === trait.statToggles?.length) return trait;
-  return { ...trait, modifiers, ...(statToggles ? { statToggles } : {}) };
+  return modifiers.length === trait.modifiers.length ? trait : { ...trait, modifiers };
 }
 
 /** An entity's trait as it acts on global stats: its rows on the entity's own stats left out (Q30). A row
@@ -167,14 +165,13 @@ export const globalRowTraits = (state: Pick<TraitForceState, 'ownedTraits' | 'en
   globalRowTraitsByOwner(state, world).map(([, t]) => t);
 
 /** Every source whose stat effects are in force on global stats: the Option values' rows, the held global traits,
- *  then every entity's active traits cut to their global rows. Bounds derive from this set, and so do stat toggles,
- *  a trait's toggle winning over an Option's. `skip` leaves out an owner's trait. */
+ *  then every entity's active traits cut to their global rows. Bounds derive from this set. `skip` leaves out an
+ *  owner's trait. */
 export function statTraitsInForce(state: TraitForceState, world: TraitWorld, skip: SkipTrait = NO_SKIP): Trait[] {
   return [
     ...optionStatTraits(world),
     ...heldGlobalTraits(activeTraits(state.traits, state.disabledTraitIds), world).filter((t) => !skip(null, t.id)),
     ...globalRowTraitsByOwner(state, world).filter(([ownerId, t]) => !skip(ownerId, t.id)).map(([, t]) => t),
-    ...statGateSources(world.statGatesOff, null),
   ];
 }
 
@@ -200,12 +197,11 @@ const ownTreeStatTraits = (ownedTraits: OwnedTraitStates | undefined, world: Tra
   treeStatTraits(entityOwners(world), activeOwnedTraitIds(ownedTraits ?? {}))(ownerId);
 
 /** Every source in force on an entity's own stats: the Option values' rows on it, owner in play or not, then its
- *  active traits that change stats, in tree order. A trait's toggle wins over an Option's. `skip` leaves out a trait. */
+ *  active traits that change stats, in tree order. `skip` leaves out a trait. */
 export const entityStatTraitsInForce = (
   ownedTraits: OwnedTraitStates | undefined, world: TraitWorld, ownerId: string, skip: SkipTrait = NO_SKIP,
 ): Trait[] => [
   ...optionStatTraits(world, ownerId), ...ownTreeStatTraits(ownedTraits, world, ownerId).filter((t) => !skip(ownerId, t.id)),
-  ...statGateSources(world.statGatesOff, ownerId),
 ];
 
 /** The stat traits in force for one scope's stats: global scope's are {@link statTraitsInForce}; an entity's
@@ -767,9 +763,9 @@ export function traitSwitchEvents(
   return [...moved(false), ...moved(true)];
 }
 
-/** One owner's stats as a stat Condition reads them; a stat the traits in force switch off is inert. */
-function ownerGateStats(stats: readonly PlayerStat[], inForce: readonly Trait[]): Record<string, GateStat> {
-  const enabled = activeStatEnabled(stats, inForce);
+/** One owner's stats as a stat Condition reads them; a stat whose Enabled gate fails is inert. */
+function ownerGateStats(stats: readonly PlayerStat[], off: ReadonlySet<string>): Record<string, GateStat> {
+  const enabled = activeStatEnabled(stats, off);
   return Object.fromEntries(stats.map((s): [string, GateStat] => [s.id, {
     name: s.name, value: s.value, min: s.min, max: s.max,
     ...(enabled[s.id] === false ? { inert: true } : {}),
@@ -788,9 +784,9 @@ export type GateStatState = TraitForceState & {
  *  bounds. */
 export function gateStatsOf(state: GateStatState, world: TraitWorld): GateStats {
   return scoped(
-    ownerGateStats(state.stats, statTraitsInForce(state, world)),
+    ownerGateStats(state.stats, statsOffFor(world.statGatesOff, null)),
     Object.fromEntries(Object.entries(state.entityStats ?? {}).map(([ownerId, stats]) =>
-      [ownerId, ownerGateStats(stats, entityStatTraitsInForce(state.ownedTraits, world, ownerId))])),
+      [ownerId, ownerGateStats(stats, statsOffFor(world.statGatesOff, ownerId))])),
   );
 }
 
@@ -799,7 +795,7 @@ export type OwnRowsOut = NonNullable<GateInput['statsWithout']>;
 
 /** The ids a trait's rows and its record name. */
 const touchedIds = (trait: Trait, record: Record<string, number> | undefined): Set<string> =>
-  new Set([...traitStatRows(trait).map((row) => row.statId), ...(trait.statToggles ?? []).map((t) => t.statId), ...Object.keys(record ?? {})]);
+  new Set([...traitStatRows(trait).map((row) => row.statId), ...Object.keys(record ?? {})]);
 
 /** One scope's stats read twice: under every source in force, and with one trait left out, whose record moved them. */
 interface ScopeWithout {
@@ -810,13 +806,11 @@ interface ScopeWithout {
 }
 
 /** `set` with each stat in `ids` moved from reading `inForce` to reading `without`: the record taken off the value,
- *  the bounds shifted by what the left-out rows set, the on/off state re-read, the value clamped to the new bounds. */
+ *  the bounds shifted by what the left-out rows set, the value clamped to the new bounds. */
 function statSetWithout<S extends GateStatSet | undefined>(set: S, { stats, inForce, without, record }: ScopeWithout, ids: ReadonlySet<string>): S | GateStatSet {
   if (!set || !ids.size) return set;
   const withAll = new Map(deriveEffectiveStats([...stats], inForce).map((s) => [s.id, s]));
   const withLess = new Map(deriveEffectiveStats([...stats], without).map((s) => [s.id, s]));
-  const onAll = activeStatEnabled(stats, inForce);
-  const onLess = activeStatEnabled(stats, without);
   const out: Record<string, GateStat> = { ...set };
   for (const id of ids) {
     const stat = set[id];
@@ -825,9 +819,7 @@ function statSetWithout<S extends GateStatSet | undefined>(set: S, { stats, inFo
     const b = withLess.get(id);
     const min = stat.min + (a && b ? b.min - a.min : 0);
     const max = stat.max + (a && b ? b.max - a.max : 0);
-    const { inert: _inert, ...rest } = stat;
-    const inert = onAll[id] === onLess[id] ? stat.inert : onLess[id] === false;
-    out[id] = { ...rest, min, max, value: clamp(stat.value - (record?.[id] ?? 0), min, max), ...(inert ? { inert: true } : {}) };
+    out[id] = { ...stat, min, max, value: clamp(stat.value - (record?.[id] ?? 0), min, max) };
   }
   return out;
 }

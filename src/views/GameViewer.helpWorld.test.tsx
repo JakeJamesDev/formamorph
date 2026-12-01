@@ -34,7 +34,7 @@ const cursed: Trait = { id: 'cursed', name: 'Cursed', modifiers: [], playerToggl
 
 const world = (): World => ({
   ...harborWorld({
-    stats: [stat('Coins'), stat('Suspicion', { hidden: true }), stat('Frozen', { enabled: false })],
+    stats: [stat('Coins'), stat('Suspicion', { hidden: true }), stat('Frozen', { enabledWhen: [{ all: [{ kind: 'opening', openings: [] }] }] })],
     entities: [keeper, stranger],
   }),
   locations: [{ id: 'harbor', name: 'Harbor', isStarting: true }, { id: 'vault', name: 'Sunken Vault', aiDescription: 'Where the heir hides.' }],

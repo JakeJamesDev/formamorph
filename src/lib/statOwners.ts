@@ -3,7 +3,6 @@
 
 import type { PlayerStat, Trait } from '@/types';
 import { applyRegen } from './statChanges';
-import { activeStatEnabled } from './traitEffects';
 import type { Scoped } from './scope';
 
 /** Runtime stat values by entity owner id, each owner's stats in their own order. A stat id is unique only
@@ -25,29 +24,28 @@ export interface StatOwner {
 /** One owner's stats; none for an owner the map does not hold. */
 export const statsOf = (owners: OwnerStats, ownerId: string): readonly PlayerStat[] => owners[ownerId] ?? [];
 
-/** Each owner's stats that are switched on, as the prompts read them; an owner left with none is dropped. */
-export function enabledOwnerStats(owners: OwnerStats): Record<string, PlayerStat[]> {
-  const out: Record<string, PlayerStat[]> = {};
-  for (const [id, stats] of Object.entries(owners)) {
-    const live = stats.filter((stat) => stat.enabled !== false);
-    if (live.length) out[id] = live;
-  }
-  return out;
-}
-
 /** An owner's stat traits in force, by owner id. */
 export type OwnerStatTraits = (ownerId: string) => readonly Trait[];
 
-/** Each owner's stats with `enabled` as its traits in force switch them, for readers that filter on it. The
- *  stored values keep the author's own switch. The same map when no trait switches anything. */
-export function withTraitToggles(values: OwnerStats, inForce: OwnerStatTraits): OwnerStats {
+/** An owner's stats whose Enabled gate fails, by owner id. */
+export type OwnerStatsOff = (ownerId: string) => ReadonlySet<string>;
+
+/** Each owner's live stats: those whose Enabled gate holds. The same map when none is off. */
+export function liveOwnerStats(values: OwnerStats, off: OwnerStatsOff): OwnerStats {
   let out: Record<string, readonly PlayerStat[]> | null = null;
   for (const [id, stats] of Object.entries(values)) {
-    const enabled = activeStatEnabled(stats, inForce(id));
-    if (stats.every((s) => enabled[s.id] === (s.enabled !== false))) continue;
-    (out ??= { ...values })[id] = stats.map((s) => (enabled[s.id] === (s.enabled !== false) ? s : { ...s, enabled: enabled[s.id] }));
+    const offIds = off(id);
+    if (!stats.some((s) => offIds.has(s.id))) continue;
+    (out ??= { ...values })[id] = stats.filter((s) => !offIds.has(s.id));
   }
   return out ?? values;
+}
+
+/** Each owner's live stats, as the prompts read them; an owner left with none is dropped. */
+export function enabledOwnerStats(owners: OwnerStats, off: OwnerStatsOff): Record<string, PlayerStat[]> {
+  const out: Record<string, PlayerStat[]> = {};
+  for (const [id, stats] of Object.entries(liveOwnerStats(owners, off))) if (stats.length) out[id] = [...stats];
+  return out;
 }
 
 /** One regen tick over `hours` for each owner. `applied` is what each stat moved, by owner, then stat id. */

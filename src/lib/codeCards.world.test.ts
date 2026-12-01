@@ -19,7 +19,7 @@ const calm = stat('calm', 'Calm', { groupId: 'beast' });
 const health = stat('health', 'Health');
 // Fixtures author the opening number as `value`, the start value (Q8).
 const fatigue = stat('fatigue', 'Fatigue', {
-  description: 'How worn out the player is.', value: 20, regen: -2 / 24, regenUnit: 'days', hidden: true, enabled: false,
+  description: 'How worn out the player is.', value: 20, regen: -2 / 24, regenUnit: 'days', hidden: true,
 });
 
 const link = (id: string, overrides?: StatLink['overrides']): StatLink =>
@@ -79,7 +79,6 @@ describe('stat cards: World Details', () => {
       { label: 'Starts At', value: '20' },
       { label: 'Regen', value: '−2 per story day' },
       { label: 'Shown To', value: 'AI only' },
-      { label: 'Off', value: 'Until a trait turns it on' },
     ]);
     expect(card?.description).toBe('How worn out the player is.');
     expect(card?.item).toEqual({ kind: 'stat', statId: 'fatigue' });
@@ -103,7 +102,6 @@ describe('stat cards: World Details', () => {
     ['Starts At', { starting: 1 }, { value: 1 }], // Q8: `starting` is not the start value
     ['Regen', { regen: 0 }, { regen: 1 }],
     ['Shown To', { hidden: false }, { hidden: true }],
-    ['Off', { enabled: true }, { enabled: false }],
   ] as const)('%s drops at its default and shows off it', (label, atDefault, offDefault) => {
     const labels = (extra: Partial<Stat>) => statRows({ stat: stat('s', 'S', extra), owners: ['Tom'] }).map((row) => row.label);
     expect(labels(atDefault)).toEqual(['Type', 'Range', 'Owners']);

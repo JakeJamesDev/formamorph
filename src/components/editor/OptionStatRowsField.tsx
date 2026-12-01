@@ -3,7 +3,6 @@ import { StatRowsEditor, type StatRowPicker, type StatRowTarget } from '@/compon
 import PlaceholderText from '@/components/prompt/PlaceholderText';
 import { BreadcrumbPicker, type BreadcrumbPickerNode, type BreadcrumbPickerRow } from '@/components/ui/breadcrumb-picker';
 import { Meta } from '@/components/ui/typography';
-import { useEditorMode } from '@/lib/editorMode';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { globalStatsOf, resolvedEntityStats } from '@/lib/statLinks';
 import type { OptionStatRows, World } from '@/types';
@@ -46,7 +45,6 @@ export function OptionStatRowsField({ when, name, rows, onChange, valueId, world
   valueId: string;
   world: RowsWorld;
 }) {
-  const { advanced } = useEditorMode();
   const { placeholders } = world;
   const { tree, targets } = useMemo(() => statTree(world), [world]);
   const heading = (text: string) => <Meta as="p" className="font-medium">{when ? `${text} ${when}` : text}</Meta>;
@@ -70,14 +68,10 @@ export function OptionStatRowsField({ when, name, rows, onChange, valueId, world
     <StatRowsEditor
       statChanges={rows.statChanges ?? []}
       onStatChanges={(next) => onChange({ ...rows, statChanges: next.length ? next : undefined })}
-      statToggles={rows.statToggles ?? []}
-      onStatToggles={(next) => onChange({ ...rows, statToggles: next.length ? next : undefined })}
       choices={[]}
       label={(statName) => labelPlaceholders(statName, placeholders)}
       statPicker={statPicker}
-      showToggles={advanced}
       changesLabel={heading('Stat Changes')}
-      togglesLabel={heading('Stat Availability')}
       framePrefix={['statRows', valueId]}
       ariaPrefix={name}
     />

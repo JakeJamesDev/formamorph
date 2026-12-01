@@ -92,21 +92,19 @@ A Number Option has no pins.
 When a trait and an Option pin the same placeholder, the trait wins. An Option wins over a placeholder value's own pins. The placeholder's **Pins** tab lists every Option pin aimed at it.
 
 ## How to Make an Option Change Stats
-<!-- keywords: difficulty, easy, hard, starting gold, regen, max, stat changes, stat availability, hardcore -->
+<!-- keywords: difficulty, easy, hard, starting gold, regen, max, stat changes, stat availability, hardcore, turn a stat on -->
 
 An Option can change stats the way a trait does, such as an **Easy** value that starts the player with more Gold.
 
 1. On the Option, under a choice value, or under **Stat Changes When On** or **When Off**, select **Add Stat Change**.
 2. Pick a stat, an amount and what it changes: **Starting Value**, **Min**, **Max** or **Regen**. The stat list opens on **World** for the world's stats, then one page per entity.
-3. Optional, in Advanced mode: under **Stat Availability**, select **Add Stat Availability** to turn a stat on or off while the value is picked.
 
 | Change | When it applies |
 |---|---|
 | **Starting Value** | Once, when a new game starts, for the value picked then. |
 | **Min**, **Max**, **Regen** | While the value is picked. They add to the traits' changes on the same stat. |
-| **Stat Availability** | While the value is picked. A trait that turns the same stat on or off wins. |
 
-When the Option changes during play, the stats' range, regen and availability change at once. A stat's value never moves, except to fit a new range. Switching from **Easy** to **Hard** keeps the Gold that **Easy** gave.
+When the Option changes during play, the stats' range and regen change at once. A stat's value never moves, except to fit a new range. Switching from **Easy** to **Hard** keeps the Gold that **Easy** gave.
 
 The player sees each value's stat changes listed under it, such as **Gold: +100**, on the **Enter World** dialog and on the **World Options** tab. The tab leaves out **Starting Value** changes, since a switch during play never applies them. Changes to a hidden stat are not listed, and neither are changes whose stat or entity you deleted. A change to an entity's stat reads **Wolf: Health: -2 (regen)**.
 

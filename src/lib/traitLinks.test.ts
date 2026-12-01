@@ -188,15 +188,13 @@ describe('detachLink', () => {
     expect(copy).toMatchObject({ name: 'brave', groupId: 'bond', order: 3, isDefault: true, playerToggle: true, modifiers: world.traits[3].modifiers });
   });
 
-  it('keeps stat changes and stat toggles, as the link reads them, on any entity', () => {
-    const toggles = [{ statId: 's', enabled: true }];
-    const toggled = { ...world, traits: world.traits.map((t) => (t.id === 'brave' ? { ...t, statToggles: toggles } : t)) };
+  it('keeps stat changes, as the link reads them, on any entity', () => {
     const raised = [{ id: 'r0', kind: 'stat' as const, statId: 's', facet: 'max' as const, amount: 3 }];
     const overrides = { brave: { modifiers: { value: raised, blueprint: world.traits[3].modifiers } } };
     for (const mark of [{}, { persona: true }, { customPersona: true }]) {
       const a: Entity = { id: 'a', name: 'A', ...mark, traitLinks: [link('l1', 'brave', 'trait', { overrides })] };
-      const out = detachLink(toggled, a, 'l1')!;
-      expect(out.entity.traits!.find((t) => t.id === out.newId)).toMatchObject({ modifiers: raised, statToggles: toggles });
+      const out = detachLink(world, a, 'l1')!;
+      expect(out.entity.traits!.find((t) => t.id === out.newId)).toMatchObject({ modifiers: raised });
     }
   });
 

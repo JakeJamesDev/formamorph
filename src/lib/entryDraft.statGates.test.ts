@@ -126,8 +126,8 @@ describe('trait gates at setup', () => {
   });
 
   it('read a stat a pick turns off as inert', () => {
-    const tired = T('tired', { statToggles: [{ statId: 'str', enabled: false }] });
-    const world = worldOf([tired, gated('carry', 1)]);
+    const tired = T('tired');
+    const world = worldOf([tired, gated('carry', 1)], { stats: [strength({ enabledWhen: [{ all: [{ kind: 'trait', id: 'tired', not: true }] }] })] });
     expect(unlocked(world, draftOf([]), 'carry')).toBe(true);
     expect(unlocked(world, draftOf(['tired']), 'carry')).toBe(false);
   });

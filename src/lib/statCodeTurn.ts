@@ -31,7 +31,7 @@ import type { RoutineReading } from './positionPlay';
 import { readsTurnStart, type RunTiming } from './statCodeTiming';
 import { filledScriptsAt, inRowOrder, inRunOrder, SCRIPT_TIMING_LABEL, scriptLabel } from './scripts';
 import { rowKeyOf } from './worldScripts';
-import { activeStatEnabled, inAuthoredOrder, traitOrderIndex } from './traitEffects';
+import { inAuthoredOrder, traitOrderIndex } from './traitEffects';
 import { clamp } from './utils';
 import { instantName, settleInstants, type EffectEvent, type InstantSource } from './modifierSettle';
 import { GLOBAL_STATS_HOLDER } from './traitCopies';
@@ -967,14 +967,12 @@ export function afterRun(turn: StatCodeTurn, result: StatCodeTurnResult): StatCo
     state: {
       ...state,
       stats: result.stats,
-      // A trait switch can turn a stat on or off, which the next script's turn reads.
-      enabled: traits ? activeStatEnabled(result.stats, traits.inForce) : state.enabled,
       gateStats: result.gateStats,
       ...(result.items ? { itemInstances: result.items.instances } : {}),
       owners: state.owners?.map((owner) => {
         const ran = result.owners?.[owner.id];
         if (!ran) return owner;
-        return { ...owner, stats: ran.stats, enabled: ran.inForce ? activeStatEnabled(ran.stats, ran.inForce) : owner.enabled };
+        return { ...owner, stats: ran.stats };
       }),
       ownerTraits: result.optionWrites?.length
         ? { ...ownerTraits, world: { ...ownerTraits.world, optionValues: withOptionWrites(ownerTraits.world.optionValues, result.optionWrites) } }

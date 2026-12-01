@@ -90,12 +90,11 @@ describe('an owned trait\'s panel', () => {
     const world = {
       ...WORLD,
       stats: [{ ...health, name: 'Health' }],
-      traits: WORLD.traits.map((t) => (t.id === 't-paladin' ? { ...t, statToggles: [{ statId: 'hp', enabled: true }] } : t)),
       entities: WORLD.entities.map((e) => (e.id === 'ash'
         ? {
           ...e, stats: [{ ...health, name: 'Ash Health' }],
           traits: e.traits!.map((t) => (t.id === 't-tamed'
-            ? { ...t, modifiers: [{ id: 'r0', kind: 'stat', statId: 'hp', facet: 'max', amount: 5 }], statToggles: [{ statId: 'hp', enabled: false }] }
+            ? { ...t, modifiers: [{ id: 'r0', kind: 'stat', statId: 'hp', facet: 'max', amount: 5 }] }
             : t)),
         }
         : e)),
@@ -104,7 +103,6 @@ describe('an owned trait\'s panel', () => {
     fireEvent.click(treeRow('Tamed')!);
     fireEvent.mouseDown(within(screen.getByRole('tablist', { name: 'Trait Fields' })).getByRole('tab', { name: 'Stats' }));
     expect(screen.queryByText(/stat changes apply/i)).toBeNull();
-    expect(screen.queryByText(/Also set by/)).toBeNull();
 
     const choose = async (trigger: HTMLElement, name: string) => {
       fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' });
@@ -114,15 +112,11 @@ describe('an owned trait\'s panel', () => {
       fireEvent.keyDown(options.find((o) => o.textContent === name)!, { key: 'Enter' });
     };
     const statPickers = () => screen.getAllByRole('combobox').filter((c) => /Health|Select stat/.test(c.textContent ?? ''));
-    expect(statPickers().map((c) => c.textContent)).toEqual(['Ash Health', 'Ash Health']);
+    expect(statPickers().map((c) => c.textContent)).toEqual(['Ash Health']);
 
     await choose(statPickers()[0], 'Health');
     expect(entity(ctx, 'ash').traits!.find((t) => t.id === 't-tamed')!.modifiers)
       .toEqual([{ id: 'r0', kind: 'stat', statId: 'hp', facet: 'max', amount: 5, target: 'global' }]);
-
-    await choose(statPickers()[1], 'Health');
-    expect(entity(ctx, 'ash').traits!.find((t) => t.id === 't-tamed')!.statToggles).toEqual([{ statId: 'hp', enabled: false, target: 'global' }]);
-    expect(screen.getByText(/Also set by/)).toBeInTheDocument();
 
     await choose(statPickers()[0], 'Ash Health');
     expect(entity(ctx, 'ash').traits!.find((t) => t.id === 't-tamed')!.modifiers).toEqual([{ id: 'r0', kind: 'stat', statId: 'hp', facet: 'max', amount: 5 }]);

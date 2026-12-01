@@ -90,7 +90,7 @@ describe('Inventory tab — Money', () => {
 
   it.each<[string, Partial<Stat>]>([
     ['hidden', { hidden: true }],
-    ['switched off', { enabled: false }],
+    ['gated-off', { enabledWhen: [{ all: [{ kind: 'opening', openings: [] }] }] }],
   ])('shows no row for a %s backing stat', async (_case, over) => {
     renderRightPanel({}, withMoney([instance('a', 'copper')], { currencies: [CREDITS, MONEY], stats: [funds(over)] }));
     await within(region()).findByRole('list', { name: 'Money' });

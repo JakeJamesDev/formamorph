@@ -31,7 +31,7 @@ import { estimateTokens } from '@/lib/memoryUtils';
 import { newGamePool } from '@/lib/newGameOpening';
 import { samplePlacement } from '@/lib/entityPlaces';
 import { startRoutinePick } from '@/lib/inPlayWorld';
-import { openingPersonaOf, openingStateOf, type OpeningPicks } from '@/lib/openingState';
+import { openingFold, openingPersonaOf, type OpeningPicks } from '@/lib/openingState';
 import type { SandboxState } from '@/lib/statCodeTurn';
 import {
   collectPlaceholderPlacements, decodePlaceholderToken, describePlaceholders, lonePlaceholderToken,
@@ -42,7 +42,7 @@ import { DEFAULT_OPENING, openingOwner, poolChances, poolKey } from '@/lib/openi
 import { renderPromptTemplate } from '@/lib/promptTemplate';
 import { activeDescriptor } from '@/lib/statContext';
 import { allPinTexts, valuePinRollChips } from '@/lib/placeholderPins';
-import { enabledStats } from '@/lib/traitEffects';
+import { enabledStats, type StatGatesOff } from '@/lib/traitEffects';
 import { seedNewGameStats } from '@/lib/traitRuntime';
 import { buildNarrationPrompt } from '@/lib/turnPipeline/narrationPrompt';
 import type {
@@ -96,7 +96,6 @@ export interface OpeningTrait {
   id: string;
   name: string;
   pins: { placeholder: string; value: string }[];
-  toggles: { stat: string; enabled: boolean }[];
 }
 
 /** One option in a wildcard's pool, as the row prints it. A value that is exactly one chip of another
@@ -191,6 +190,8 @@ interface OpeningStart {
   owned: Record<string, string[]>;
   /** The turn-one state the opening fold builds under the persona. */
   state: SandboxState;
+  /** Each holder's stats whose Enabled gate fails at turn one. */
+  statsOff: StatGatesOff;
   settled: PlayerStat[];
   /** The random pool play draws the start from. */
   pool: GameLocation[];
@@ -212,9 +213,9 @@ function openingStart(world: OpeningWorld, lens: BenchLens, startLocationId?: st
   const own = startPersona ? personaStartLocation(startPersona, locations) : null;
   const location = pool.find((l) => l.id === startLocationId) ?? pool.find((l) => l.id === own) ?? pool[0] ?? null;
   const picks = openingPicks(world, active, persona, lens.state.optionValues);
-  const state = openingStateOf(world, picks, openingPersonaOf(persona));
+  const { state, statsOff } = openingFold(world, picks, openingPersonaOf(persona));
   return {
-    active, owned: picks.owned, state, settled: [...state.stats], pool, location, personaId: lens.persona?.id ?? null,
+    active, owned: picks.owned, state, statsOff, settled: [...state.stats], pool, location, personaId: lens.persona?.id ?? null,
     ...(lens.state.optionValues && { optionValues: lens.state.optionValues }),
   };
 }
@@ -268,6 +269,7 @@ const openingPins = (world: OpeningWorld, start: OpeningStart, rolls: Placeholde
     entityStats: Object.fromEntries((start.state.owners ?? []).map((owner) => [owner.id, owner.stats])),
     blueprints: lensPinBlueprints(world),
     optionStats: { options: world.options, optionValues: start.optionValues },
+    statGatesOff: start.statsOff,
   }, {
     location: start.location, stats: globalStatsOf(start.settled, world.statGroups ?? []), placeholders: allPlaceholders(world), rolls,
   }).world;
@@ -423,7 +425,6 @@ export function buildOpening(
   }));
 
   const placeholderName = new Map(placeholders.map((p) => [p.id, p.name || p.id]));
-  const statName = new Map((world.stats ?? []).map((s) => [s.id, s.name || s.id]));
   const traits = active.map((trait): OpeningTrait => ({
     id: trait.id,
     name: resolveLensText(trait.name, placeholders, pins, lens.copies),
@@ -431,10 +432,6 @@ export function buildOpening(
     pins: (trait.placeholderPins ?? [])
       .filter((pin) => pin.placeholderId && pin.value)
       .map((pin) => ({ placeholder: placeholderName.get(pin.placeholderId) ?? pin.placeholderId, value: resolve(pin.value) })),
-    toggles: (trait.statToggles ?? []).map((toggle) => ({
-      stat: statName.get(toggle.statId) ?? toggle.statId,
-      enabled: toggle.enabled,
-    })),
   }));
 
   // A pool option as the row prints it. Only the drawn value resolves; an option the roll passed over reads

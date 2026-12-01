@@ -178,12 +178,9 @@ describe('collectPins — what each source contributes', () => {
     expect(at(90)).toEqual({});
   });
 
-  it('gives a disabled stat nothing to say, whether the author or a trait switched it off', () => {
+  it('gives a stat whose Enabled gate fails nothing to say', () => {
     const hunger = stat('hunger', 20, [{ threshold: 30, pins: [pin('town', 'Marrow')] }]);
-    const authoredOff = { ...hunger, enabled: false };
-    expect(collectPins({ traits: [], stats: [authoredOff], placeholders: [town] })).toEqual({});
-    const mute = trait('mute', [], { statToggles: [{ statId: 'hunger', enabled: false }] });
-    expect(collectPins({ traits: [mute], stats: [hunger], placeholders: [town] })).toEqual({});
+    expect(collectPins({ traits: [], stats: [hunger], placeholders: [town], statsOff: new Set(['hunger']) })).toEqual({});
     expect(collectPins({ traits: [], stats: [hunger], placeholders: [town] })).toEqual({ town: 'Marrow' });
   });
 
@@ -1001,7 +998,7 @@ describe('collectPinLayers — the character layer', () => {
   it('lays each character’s band under her owner, and the global bands over them', () => {
     const { pins, layers } = collectPinLayers({
       traits: [], placeholders: [town], stats: [low('hunger', 'Marrow')],
-      entityBands: [{ ownerId: 'ash', stats: [low('standing', 'Fen')], statTraits: [] }],
+      entityBands: [{ ownerId: 'ash', stats: [low('standing', 'Fen')], statsOff: new Set() }],
     });
     expect(pins).toEqual({ town: 'Marrow' });
     expect(layers.map((l) => [l.source, l.wins])).toEqual([
@@ -1010,12 +1007,12 @@ describe('collectPinLayers — the character layer', () => {
     ]);
   });
 
-  it('switches a character’s stats by her own traits, not the player’s', () => {
-    const off = trait('off', [], { statToggles: [{ statId: 'standing', enabled: false }] });
+  it('switches a character’s stats by her own failed gates, not the global stats’', () => {
     const ashStats = [low('standing', 'Fen')];
-    expect(collectPins({ traits: [off], placeholders: [town], entityBands: [{ ownerId: 'ash', stats: ashStats, statTraits: [] }] }))
+    const off = new Set(['standing']);
+    expect(collectPins({ traits: [], statsOff: off, placeholders: [town], entityBands: [{ ownerId: 'ash', stats: ashStats, statsOff: new Set() }] }))
       .toEqual({ town: 'Fen' });
-    expect(collectPins({ traits: [], placeholders: [town], entityBands: [{ ownerId: 'ash', stats: ashStats, statTraits: [off] }] }))
+    expect(collectPins({ traits: [], placeholders: [town], entityBands: [{ ownerId: 'ash', stats: ashStats, statsOff: off }] }))
       .toEqual({});
   });
 });

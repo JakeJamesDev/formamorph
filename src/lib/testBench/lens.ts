@@ -14,10 +14,11 @@ import { allPlaceholders, placeholderOwners } from '@/lib/placeholderHomes';
 import { labelPlaceholders, worldPlacementLetters } from '@/lib/placementLetters';
 import { allPinRows, bindBlueprintPins, collectPinLayers, samePin, sameSource, type PinLayer } from '@/lib/placeholderPins';
 import { ownerPinPlan, pinBlueprintsOf, type OwnerPinPlan, type PinBlueprints } from '@/lib/ownedTraitsInPlay';
-import { globalStatsOf } from '@/lib/statLinks';
+import { globalStatsOf, resolvedEntityStats } from '@/lib/statLinks';
 import { copyLookup, readerFor, type CopyLookup } from '@/lib/blueprints';
-import { activeStatEnabled, defaultPicks, exclusiveSiblings, inAuthoredOrder, traitOrderIndex } from '@/lib/traitEffects';
-import { startingTraitState, statTraitsInForce, type TraitWorld } from '@/lib/traitRuntime';
+import { activeStatEnabled, defaultPicks, exclusiveSiblings, inAuthoredOrder, traitOrderIndex, type StatGatesOff } from '@/lib/traitEffects';
+import { startingTraitState, traitGateInput, type TraitWorld } from '@/lib/traitRuntime';
+import { lensStatsOff, statGateHolders } from '@/lib/inPlayGates';
 import { seedWorldEntityStats } from '@/lib/entityStatSeed';
 import { ownedTraitStatesFrom } from '@/lib/ownedTraitState';
 import { resolveOwners, type Owner } from '@/lib/owners';
@@ -102,16 +103,24 @@ function lensOwned(world: LensWorld, player: LensPlayer, active: readonly Trait[
   return { ...castDefaults, ...personaPicks(player, active) };
 }
 
-/** The sources that apply on the global stats: the Option values' rows, the global picks, and the global rows of
- *  every present owner's picks, the cast's defaults included (Q30). */
-export function lensStatTraits(
+/** Which global stats are live under the lens: each Enabled gate read against the global picks, every present
+ *  owner's picks (the cast's defaults included) and the Option values. A Condition the lens can't answer holds. */
+export function lensStatEnabled(
   world: LensWorld, active: readonly Trait[], personaId: string | null = null, optionValues?: WorldOptionValues,
-): Trait[] {
+): Record<string, boolean> {
+  return activeStatEnabled(world.stats ?? [], lensGatesOff(world, active, personaId, optionValues).global);
+}
+
+/** Every holder's stats whose Enabled gate fails under the lens, read as {@link lensStatEnabled} reads them. */
+function lensGatesOff(world: LensWorld, active: readonly Trait[], personaId: string | null, optionValues?: WorldOptionValues): StatGatesOff {
   const player = lensPlayer(world, personaId);
   const ownedTraits = ownedTraitStatesFrom(lensOwned(world, player, active, personaId));
-  return statTraitsInForce(
-    { traits: active, disabledTraitIds: [], ownedTraits, entityStats: lensEntityStats(world) }, lensTraitWorld(world, player, optionValues),
+  const linkWorld = { stats: [...(world.stats ?? [])], statGroups: world.statGroups ?? [] };
+  const entities = (world.entities ?? []).map((e) => ({ id: e.id, stats: resolvedEntityStats(linkWorld, e) }));
+  const gate = traitGateInput(
+    { traits: active, disabledTraitIds: [], ownedTraits, stats: [], entityStats: lensEntityStats(world) }, lensTraitWorld(world, player, optionValues),
   );
+  return lensStatsOff(statGateHolders(world.stats ?? [], entities), gate);
 }
 
 /** The global stats a fresh game under the lens starts with: the Option values' starting rows, the global picks, then
@@ -338,7 +347,7 @@ export function buildLens(world: LensWorld, state: LensState): BenchLens {
     pins,
     pinLayers,
     brokenPins: brokenPinsOf(pinLayers, placeholders),
-    statEnabled: activeStatEnabled(world.stats ?? [], lensStatTraits(world, active, personaId, state.optionValues)),
+    statEnabled: lensStatEnabled(world, active, personaId, state.optionValues),
     copies: copyLookup(lensBlueprints(world), lensReader(world, personaId)),
   };
 }
@@ -373,6 +382,7 @@ export function lensPinPlan(
     blueprints: lensPinBlueprints(world),
     // An Option reads the author's pick, else its default (Q25).
     optionStats: { options: world.options, optionValues },
+    statGatesOff: lensGatesOff(world, active, personaId, optionValues),
   }, {
     location,
     stats: globalStatsOf(start.state.stats, world.statGroups ?? []),
@@ -409,12 +419,14 @@ export interface StatOverride {
   enabled: boolean;
 }
 
-/** The stats this lens switches away from the world's default — what an instrument names when it explains why
- *  a stat it is showing (or not showing) isn't the one the stat list would suggest. */
+/** The stats this lens switches away from the world's default, the lens with no persona and no picked trait — what
+ *  an instrument names when it explains why a stat it is showing (or not showing) isn't the one the stat list would
+ *  suggest. */
 export function lensStatOverrides(world: LensWorld, lens: BenchLens): StatOverride[] {
   if (!lens.persona && !lens.pickedTrait) return [];
+  const base = lensStatEnabled(world, activeTraitsFor(world, null, null), null, lens.state.optionValues);
   return (world.stats ?? [])
-    .filter((s) => lens.statEnabled[s.id] !== (s.enabled !== false))
+    .filter((s) => lens.statEnabled[s.id] !== base[s.id])
     .map((s) => ({ stat: s.name || s.id, enabled: lens.statEnabled[s.id] }));
 }
 

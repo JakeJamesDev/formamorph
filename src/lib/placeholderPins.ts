@@ -25,9 +25,9 @@ import { blueprintIds, rootPlaceholder } from './placeholderBlueprints';
 import { setLinkField } from './traitLinks';
 import { linkedStat, setStatLinkEdits, statBlueprintIds } from './statLinks';
 
-/** A stat as the descriptor source reads it: its bands and the value that picks one, plus the id and
- *  enabled flag that gate them. A live `PlayerStat` is one; so is an authored stat given its start value. */
-export type PinnableStat = BandedStat & Pick<Stat, 'id' | 'enabled'> & { value: number };
+/** A stat as the descriptor source reads it: its bands and the value that picks one, plus its id. A live
+ *  `PlayerStat` is one; so is an authored stat given its start value. */
+export type PinnableStat = BandedStat & Pick<Stat, 'id'> & { value: number };
 
 /** A structural problem met while settling value pins. */
 export interface PinFinding {
@@ -43,8 +43,8 @@ export interface PinFinding {
 export interface EntityPinStats {
   ownerId: string;
   stats: readonly PinnableStat[];
-  /** Its active traits, which switch its stats. */
-  statTraits: readonly Trait[];
+  /** Its stats whose Enabled gate fails. */
+  statsOff: ReadonlySet<string>;
 }
 
 /** Everything a pin collection reads. Only `traits` and `placeholders` are always present. */
@@ -52,8 +52,8 @@ export interface PinSources {
   /** The active traits, weakest first. */
   traits: readonly Trait[];
   disabledTraitIds?: readonly string[];
-  /** The traits whose stat toggles decide which global bands pin: the player's. Absent = `traits`. */
-  statTraits?: readonly Trait[];
+  /** The global stats whose Enabled gate fails, whose bands never pin. Absent, none. */
+  statsOff?: ReadonlySet<string>;
   /** The pins the World Options' current values lay, in Options-tab order. They lay under the traits. */
   options?: readonly OptionPins[];
   /** Where the player is; absent or null before a location is picked. */
@@ -152,7 +152,7 @@ export function collectPins(src: PinSources): Record<string, string> {
  */
 export function collectPinLayers(src: PinSources): { pins: Record<string, string>; layers: PinLayer[] } {
   const {
-    traits, disabledTraitIds = [], statTraits, options = [], location, stats = [], entityBands = [], placeholders, rolls, codePins = {}, onFinding,
+    traits, disabledTraitIds = [], statsOff, options = [], location, stats = [], entityBands = [], placeholders, rolls, codePins = {}, onFinding,
   } = src;
   const byId = indexPlaceholders(placeholders);
   const off = new Set(disabledTraitIds);
@@ -164,8 +164,8 @@ export function collectPinLayers(src: PinSources): { pins: Record<string, string
   for (const o of options) layPins(layered, o.pins, byId, laidBy({ kind: 'option', optionId: o.optionId, valueId: o.valueId }));
   for (const t of active) layPins(layered, t.placeholderPins, byId, laidBy({ kind: 'trait', id: t.id }));
   if (location) layPins(layered, location.placeholderPins, byId, laidBy({ kind: 'location', id: location.id }));
-  const layBands = (list: readonly PinnableStat[], switches: readonly Trait[], ownerId?: string) => {
-    const enabled = activeStatEnabled(list, switches);
+  const layBands = (list: readonly PinnableStat[], statOff: ReadonlySet<string> | undefined, ownerId?: string) => {
+    const enabled = activeStatEnabled(list, statOff);
     for (const stat of list) {
       if (enabled[stat.id] === false) continue;
       const band = activeDescriptor(stat, stat.value);
@@ -174,8 +174,8 @@ export function collectPinLayers(src: PinSources): { pins: Record<string, string
       layPins(layered, band.placeholderPins, byId, laidBy(source));
     }
   };
-  for (const owner of entityBands) layBands(owner.stats, owner.statTraits, owner.ownerId);
-  layBands(stats, statTraits ?? active);
+  for (const owner of entityBands) layBands(owner.stats, owner.statsOff, owner.ownerId);
+  layBands(stats, statsOff);
   // Code Pins are runtime state with no authored row to trace, so they lay no layer.
   for (const [id, pin] of Object.entries(codePins)) layered[id] = codePinText(pin);
   const settled = settleValuePins(layered, placeholders, byId, rolls, onFinding);

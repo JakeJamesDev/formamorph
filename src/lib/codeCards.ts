@@ -170,7 +170,6 @@ const STAT_ROWS: readonly {
   },
   { label: 'Owners', value: ({ owners }) => ownersText(owners), drops: ({ scope }) => scope === 'global' },
   { label: 'Shown To', value: ({ stat }) => (stat.hidden ? 'AI only' : 'AI and player'), drops: ({ stat }) => !stat.hidden },
-  { label: 'Off', value: () => 'Until a trait turns it on', drops: ({ stat }) => stat.enabled !== false },
 ];
 
 /** The most names or values a card lists before "and N more". */
