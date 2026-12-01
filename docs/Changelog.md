@@ -78,6 +78,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Buttons now change color while you press them, and stay highlighted while their menu is open.** This works in every theme, on colored buttons too.
   - **Menus and pick lists now open on mouse press, so you can drag to a choice and release.** A second press closes them. Touch and keys still open them with a tap or Enter.
   - **Settings in a game shows Backup & Restore, which exits to the main menu before it opens.** The rows on the Data tab now appear wherever Settings opens.
+  - **User Profile, Feedback and Login now open in a game without leaving it.** Help's links reach them from a game, and the game stays as it was behind them. A listing link inside them still asks before you leave the game.
 - **🛠️ Developer tooling**
   - **A dev route previews the stat breakdown, trait sources, Body line, Effects tab and callout on fixture data.** `#dev?modal=modifierDisplay&tab=<state>` shows the player and an entity side by side, before the panels read real Modifiers.
   - **`narration-layout-probe.mjs` measures whether moving the changing scene blocks after history costs narration quality.** It replays captured requests in three layouts and reports the shared prefix between turns, reply metrics, and blind pairs for judging.

@@ -1,12 +1,7 @@
 import { randomUUID } from "@/lib/uuid";
 import { newBlankWorld } from "@/lib/blankWorld";
 import { filledScripts, SCRIPT_TIMING_LABEL, type ScriptHome } from "@/lib/scripts";
-import { isDefaultWorldId, readDeletedDefaultWorlds } from "@/lib/defaultWorlds";
-import { firstRunStepDue, whatsNewDue } from "@/lib/firstTimeFlow";
-import { isFirstRunStepSeen, markFirstRunStepSeen, markWhatsNewSeen, whatsNewSeenVersion } from "@/lib/firstTimeFlowStore";
-import { APP_VERSION } from "@/lib/version";
-import { releaseBodies } from "@/services/UpdateService";
-import { FirstRunStep } from "@/components/FirstRunStep";
+import { isDefaultWorldId } from "@/lib/defaultWorlds";
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useGameData, useGameDataActions } from '../contexts/GameDataContext';
 import { useResolvedAuthoredWorld } from '@/lib/useResolvedWorld';
@@ -83,14 +78,12 @@ import DictionaryStorageService from '../services/DictionaryStorageService';
 import EntityStorageService from '../services/EntityStorageService';
 import { libraryCopy } from '@/lib/libraryCopy';
 import ModelStorageService from '../services/ModelStorageService';
-import AuthService from '../services/AuthService';
 import ConnectReferencesModal from '@/components/modals/ConnectReferencesModal';
 import type { ReferenceChoices, ReferenceRow } from '@/lib/worldReferences';
 import type { World, Dictionary, Entity, ModelMetadata, ServerEvent, WorldOverview } from '@/types';
 import { parseWorldFile } from '@/lib/jsonFileWorkerUtils';
 import { updateBridge } from '@/lib/updates/updateBridge';
 import { useIsMobile } from '@/lib/useIsMobile';
-import { WhatsNewHost } from '@/components/whatsNew/WhatsNewHost';
 import { WhatsNewVersionButton } from '@/components/whatsNew/WhatsNewVersionButton';
 import { parseDictionaryImport, readDictionaryImportRaw } from '@/lib/dictionaryFile';
 import { readLibraryDetails } from '@/lib/contentAuthor';
@@ -121,7 +114,6 @@ import DictionaryEditorModal from "@/components/modals/DictionaryEditorModal";
 import EntityEditorModal from "@/components/modals/EntityEditorModal";
 import { ModelDetailsModal } from "@/components/modals/ModelDetailsModal";
 import { AdminPanelDialog } from "@/components/menu/AdminPanelDialog";
-import { type ProfileTab } from "@/components/menu/profileTabs";
 import { ENTITY_EDITOR_SUBTABS, ENTITY_EDITOR_TABS } from "@/views/entityPanelTabs";
 import { DICTIONARY_EDITOR_TABS } from '@/views/dictionaryEditorTabs';
 import { TutorialPopover } from "@/components/TutorialPopover";
@@ -130,7 +122,6 @@ import { useHelpLauncher } from "@/lib/formaquestion/helpLauncher";
 import { UserAvatar } from "@/components/UserAvatar";
 import { UserName } from "@/components/UserName";
 import { badgeKind, UNREAD_MARK_STYLES } from "@/lib/unreadSeverity";
-import { type FeedbackTab as MyFeedbackTabKey } from "@/components/menu/feedbackTabs";
 import { type AdminPanelTab } from "@/components/menu/adminPanelTabs";
 import { type PoliciesTab as PoliciesSubTab } from "@/components/menu/policiesTabs";
 import { type FeedbackTab as FeedbackSubTab } from "@/components/menu/feedbackTabs";
@@ -140,11 +131,6 @@ import { isContestEvent } from "@/lib/serverEvents";
 import { placementsBy } from "@/lib/contests";
 import { EventBanner, EventBannerChips, EventBannerCount } from "@/components/events/EventBanner";
 import { useEventBanners } from "@/components/events/useEventBanners";
-import { CudaNoticeHost } from "@/components/menu/CudaNotice";
-import { EventAckModal } from "@/components/events/EventAckModal";
-import { FeedbackHubDialog } from "@/components/menu/FeedbackHubDialog";
-import { toastFeedbackNotify } from "@/lib/feedbackToast";
-import { AuthModals } from "@/components/menu/AuthModals";
 import { requestSignIn } from "@/lib/signInStore";
 import { useSession } from "@/contexts/SessionContext";
 import { useCommunityCounts } from "@/contexts/CommunityCountsContext";
@@ -152,14 +138,8 @@ import { PublishModal } from "@/components/menu/PublishModal";
 import { creditLine, entityPublishPayload, dictionaryPublishPayload, type PublishPayload } from "@/lib/publishPayload";
 import { buildAvatarPublish } from "@/lib/avatarPublish";
 import { buildWorldPublish, type WorldPublishTarget } from "@/lib/worldPublish";
-import { ProfileMergeDialog } from "@/components/menu/ProfileMergeDialog";
-import type { ProfileMergeView } from "@/components/menu/profileMergeView";
-import { useProfileMerge } from "@/components/menu/useProfileMerge";
-import { profileMergeBridge } from "@/lib/profileMerge/bridge";
-import { mergeCategories } from "@/lib/profileMerge/categories";
 import { UnreadableWorldsDialog } from "@/components/menu/UnreadableWorldsDialog";
 import { COMMUNITY_ENABLED } from "@/lib/featureFlags";
-import { useAgeGate } from "@/contexts/AgeGateContext";
 import { isStaff } from "@/lib/roles";
 import { Checkbox } from "@/components/ui/checkbox";
 import { BundledContentChoice } from "@/components/BundledContentChoice";
@@ -188,26 +168,12 @@ interface MainMenuProps {
   onLoadSaveGame: (saveId: string) => void;
   /** Easter-egg: replay the first-run welcome intro (snappy). Wired to the footer version click. */
   onReplayIntro?: () => void;
-  /** True while the welcome intro is playing, so the AI setup gate waits its turn instead of racing it. */
-  introActive?: boolean;
-  /** The intro-seen record as the app launched with it; the intro writes it when it ends, so a live read can't tell. */
-  introSeenAtLaunch?: boolean;
 }
 
-/** Set once the first-run AI setup prompt has been offered, so it never nags again. The play gate still fires. */
-const AI_SETUP_SEEN_KEY = 'FORMAMORPH_aiSetupSeen';
 const TOP_BAR_ROUND_BUTTON = 'flex h-10 w-10 items-center justify-center rounded-full bg-secondary text-secondary-foreground shadow-lg transition-colors hover:bg-secondary/80';
 /** The menu a folded top bar opens: the action buttons, then Load Game and Settings. */
 const FOLDED_MENU = 'flex flex-col gap-2 w-72 [&>button]:w-full [&_svg]:shrink-0';
 
-const aiSetupSeen = (): boolean => {
-  try { return localStorage.getItem(AI_SETUP_SEEN_KEY) !== null; } catch { return false; }
-};
-
-/** The bundled world the first-run step starts. */
-const FIRST_RUN_WORLD_ID = 'emberwatch';
-/** How long the What's New load-time fetch waits; the dialog still applies its own wait on open. */
-const WHATS_NEW_PREFETCH_MS = 4000;
 /** The import toasts' noun for a dictionary, a bare file or a card's lorebook. */
 const DICTIONARY_NOUN = { one: 'dictionary', many: 'dictionaries' };
 
@@ -322,7 +288,7 @@ const WorldCodeText = ({ devSample }: { devSample: string | null }) => {
 /** The Help tab's note sits on the screen side of the tab, whichever edge the tab is on. */
 const HELP_NOTE_SIDE = { right: 'left', left: 'right', top: 'bottom', bottom: 'top' } as const;
 
-const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSeenAtLaunch = true }: MainMenuProps) => {
+const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
   const isMountedRef = useRef(true);
   useEffect(() => {
     isMountedRef.current = true;
@@ -333,7 +299,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
   const { applyWorldPrompt, setApplyWorldPrompt } = useWorldPromptOptOut();
   const { worldPreset, setWorldPreset } = useWorldPromptPresets();
   // The preset list, and the store prompt listings download into; the pin is applied by GameViewer.
-  const { builtinPresets, promptPresets, userPromptPresets, storeDownloadedPreset, activePresetId, selectPreset, requestSurface } = useSettings();
+  const { builtinPresets, promptPresets, userPromptPresets, storeDownloadedPreset, activePresetId, selectPreset } = useSettings();
   const promptTarget = useMemo(
     () => promptLibraryTarget({ presets: userPromptPresets, store: storeDownloadedPreset }),
     [userPromptPresets, storeDownloadedPreset],
@@ -357,7 +323,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
   const { exportWorld, dialog: worldExportDialog } = useWorldExport(promptWorld);
   const {
     selectedWorld, setSelectedWorld, sourceBlock, detailsOpen, setDetailsOpen, selectWorld, startEntry, quickStart,
-    quickStartWorld, editorClosed, playFromEditor, showReadme, setShowReadme, defaultPersona, chooseDefaultPersona,
+    editorClosed, playFromEditor, showReadme, setShowReadme, defaultPersona, chooseDefaultPersona,
     setAvatarOpen, avatarStepShowing,
   } = useWorldEntry();
   const community = useCommunityEntry();
@@ -444,9 +410,9 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
   const [showWorldPrompts, setShowWorldPrompts] = useState(false);
   // Every opening shows Changes, whichever view the last one was left on.
   useEffect(() => { if (showWorldPrompts) setPromptView('changes'); }, [showWorldPrompts]);
-  // Settings, the AI setup gate and Backup and Restore live in the dialog host.
-  const { openSettings, requestGate, registerEditor } = useDialogHost();
-  const { gateOpen: aiGateOpen, ai: { reachable, mode } } = useDialogHostState();
+  // The shared dialogs and the startup steps live in the dialog host.
+  const { openSettings, registerEditor, openProfile, openFeedbackHub } = useDialogHost();
+  const { tutorialHeld, merges } = useDialogHostState();
   const [showLoadDialog, setShowLoadDialog] = useState(false);
   // DEV dev-router: open the Load menu and the menu's own dialogs when the hash asks. Tree-shaken in prod.
   const devRoute = useDevRoute();
@@ -454,9 +420,6 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
   // Whether this build can install an update. The Android app is always "mobile", so its version line has
   // to stay in the footer rather than collapsing into the ⋯ menu — an update offer nobody opens is no offer.
   const canUpdate = updateBridge() !== null;
-  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
-  // The age attestation every community surface waits on (see AgeGateContext).
-  const { gateOpen } = useAgeGate();
   const { openCommunity, openListing } = community;
 
   useEffect(() => {
@@ -467,12 +430,9 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
     if (devRoute?.modal === 'likers') openCommunity();
     // The add-on review opens from a published world, so this route opens the catalog too.
     if (devRoute?.modal === 'manageAddons') openCommunity();
-    if (devRoute?.modal === 'profile') setShowProfileDialog(true);
-    if (devRoute?.modal === 'feedbackHub') setShowFeedback(true);
     if (devRoute?.modal === 'adminPanel') setShowAdminPanel(true);
     if (['worldEditor', 'replaceSource', 'imageReplace', 'codeRename', 'replaceAll', 'savedElsewhere', 'deletedElsewhere', 'deleteWorldAvatar', 'deleteMediaEntry', 'weatherMaskEditor', 'appearancePreview', 'statAppearancePreview'].includes(devRoute?.modal ?? '')) setShowWorldEditor(true);
     if (devRoute?.modal === 'avatar') setAvatarOpen(true);
-    if (devRoute?.modal === 'firstRun') setDevFirstRun(true);
     if (devRoute?.modal === 'credits') setShowCredits(true);
     // The prompt viewer reads a world's overrides, so it opens on a canned one rather than on whatever the
     // library happens to hold — a world really selected from a card still wins over it.
@@ -560,58 +520,6 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
     setShowWorldEditor(true);
   }), [loadWorldData]);
 
-  // --- AI setup gate -------------------------------------------------------------------------------
-  // Only the first-run nudge lives here. Launching is never blocked: the unreachable-AI warning is raised in
-  // the game view instead, so a broken endpoint doesn't strand the player on the menu.
-  // First-run nudge: once the intro is done and we know the bundled engine has nothing to run, offer the
-  // download up front rather than letting them discover it by hitting a dead turn. Skippable, and only
-  // ever shown once — the in-game gate is what catches it later.
-  useEffect(() => {
-    if (introActive || aiGateOpen || reachable !== false || mode !== 'local') return;
-    if (localStorage.getItem(AI_SETUP_SEEN_KEY)) return;
-    localStorage.setItem(AI_SETUP_SEEN_KEY, '1');
-    requestGate('firstRun');
-  }, [introActive, aiGateOpen, reachable, mode, requestGate]);
-
-  // First-run step: it follows the intro and the AI setup gate, which comes first on a desktop with no working
-  // AI. The gate is still possible while the engine's state is unknown or the nudge is unseen.
-  const [firstRunStepSeen, setFirstRunStepSeen] = useState(isFirstRunStepSeen);
-  const [devFirstRun, setDevFirstRun] = useState(false);
-  const aiGatePending = mode === 'local' && (reachable === null || (reachable === false && !aiSetupSeen()));
-  const firstRunDue = devFirstRun || firstRunStepDue({ introSeenAtLaunch, firstRunStepSeen });
-  const firstRunOpen = !introActive && !aiGateOpen && !gateOpen && !aiGatePending && firstRunDue;
-  const closeFirstRun = () => {
-    markFirstRunStepSeen();
-    setFirstRunStepSeen(true);
-    setDevFirstRun(false);
-  };
-
-  // What's New opens once per version, after the startup steps; a fresh install records the version instead.
-  const [whatsNewSeen, setWhatsNewSeen] = useState(whatsNewSeenVersion);
-  useEffect(() => {
-    if (!introSeenAtLaunch) markWhatsNewSeen(APP_VERSION);
-  }, [introSeenAtLaunch]);
-  const whatsNewIsDue = whatsNewDue({
-    introSeenAtLaunch, seenVersion: whatsNewSeen, installedVersion: APP_VERSION, devBuild: import.meta.env.DEV,
-  });
-  // Starts the release fetch on load, so the summary is ready when the startup steps end.
-  useEffect(() => {
-    if (whatsNewIsDue) void releaseBodies(APP_VERSION, WHATS_NEW_PREFETCH_MS);
-  }, [whatsNewIsDue]);
-  const startupStepsWaiting = introActive || aiGateOpen || gateOpen || aiGatePending || firstRunDue;
-  const changeWhatsNewOpen = useCallback((open: boolean) => {
-    if (open) {
-      markWhatsNewSeen(APP_VERSION);
-      setWhatsNewSeen(APP_VERSION);
-    }
-    setWhatsNewOpen(open);
-  }, []);
-  useEffect(() => {
-    if (whatsNewIsDue && !startupStepsWaiting) changeWhatsNewOpen(true);
-  }, [whatsNewIsDue, startupStepsWaiting, changeWhatsNewOpen]);
-  // The event poster, the CUDA notice and the menu tutorial stay held while What's New is due or open.
-  const whatsNewHolds = whatsNewIsDue || whatsNewOpen;
-
   // Cold-load: fetch the save's world into GameData, then hand the save id to App to enter the game.
   // Orphaned saves are blocked inside the dialog, so `worldId` is always an installed world here.
   const handleColdLoad = async (saveId: string, worldId?: string) => {
@@ -656,15 +564,8 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
   // A blank character being authored but not yet saved (New Entity → editor, persisted only on Save).
   const [draftEntity, setDraftEntity] = useState<Entity | null>(null);
 
-  // Shared auth identity (header, publish gating, community browser). The profile forms live in AuthModals.
-  const { isAuthenticated, currentUser, sessionGeneration, rereadUser } = useSession();
-  const [showProfileDialog, setShowProfileDialog] = useState(false);
-  // A sign-out anywhere closes Profile, adjusted during render.
-  const [profileGeneration, setProfileGeneration] = useState(sessionGeneration);
-  if (profileGeneration !== sessionGeneration) {
-    setProfileGeneration(sessionGeneration);
-    setShowProfileDialog(false);
-  }
+  // Shared auth identity (header, publish gating, community browser).
+  const { isAuthenticated, currentUser } = useSession();
 
   // The two footer circles explain themselves, and only ever one of them is on screen: the profile circle
   // offers an account while signed out, the feedback circle appears once there is one.
@@ -675,7 +576,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
     ...(!COMMUNITY_ENABLED || !isAuthenticated ? ['main-menu-feedback'] : []),
   ];
   const { active: menuTutorial, nav: menuTutorialNav, dismiss: dismissMenuTutorial } = useTutorial('mainMenu', {
-    active: !introActive && !firstRunDue && !whatsNewHolds,
+    active: !tutorialHeld,
     held: heldMenuTutorials,
   });
   // Opening the window, by the tab or by F1, reads the Help tab's note.
@@ -749,15 +650,6 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
   const [imageViewerOpen, setImageViewerOpen] = useState(false);
   // Source for the shared pan/zoom viewer, set by whichever modal's thumbnail was clicked.
   const [viewerImage, setViewerImage] = useState<{ src: string; alt: string }>({ src: '', alt: '' });
-  // The jump steps the menu's Profile and Feedback aside; Feedback opens for the deletion flow's step.
-  const { registerMenuDialogs } = community;
-  useEffect(() => registerMenuDialogs({
-    closeForListing: () => {
-      setShowProfileDialog(false);
-      setShowFeedback(false);
-    },
-    openFeedback: () => setShowFeedback(true),
-  }), [registerMenuDialogs]);
 
   const openImageViewer = (src: string | undefined, alt: string | undefined) => {
     if (!src) return;
@@ -769,11 +661,9 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
   const [showAdminPanel, setShowAdminPanel] = useState(false);
   // Badge counts and the events poll live at App level (CommunityCountsContext).
   const {
-    unreadMessages, messageSeverity, setUnreadMessages, unreadBugs, unreadFollows, staffWork,
-    notificationsRead, bugsChanged, queuesChanged, activeEvents, contests, announceable,
+    unreadMessages, messageSeverity, unreadBugs, unreadFollows, staffWork, queuesChanged, activeEvents, contests,
   } = useCommunityCounts();
   const feedbackLabel = unreadBugs > 0 ? `Feedback (${unreadBugs} unread)` : 'Feedback';
-  const [showFeedback, setShowFeedback] = useState(false);
   // What the profile circle counts: the two channels behind it. Feedback replies wear their own badge.
   const unreadWaiting = unreadMessages + unreadFollows;
   // ...colored by the loudest thing in it.
@@ -798,7 +688,8 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
     }
   }, []);
 
-  useEffect(() => { refreshModels(); }, [refreshModels]);
+  // A profile merge writes models too.
+  useEffect(() => { refreshModels(); }, [refreshModels, merges]);
 
   // Work out what a pending model deletion would affect, so the prompt can name the saves rather than warn
   // in the abstract. Runs when the dialog opens; the scan reads every save, so it isn't done up front.
@@ -810,30 +701,6 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
   }, [modelToDelete]);
 
   const setModelThumbnailSource = useAvatarThumbnails(models, setModels, cardType === 'models');
-
-  // A launcher start offers to merge the AppData profile's data. The dev route shows a canned step instead.
-  const reloadMergedLists = useCallback(() => {
-    void refreshWorlds();
-    void refreshEntities();
-    void refreshDictionaries();
-    void refreshModels();
-  }, [refreshWorlds, refreshEntities, refreshDictionaries, refreshModels]);
-  const devMergeStep = import.meta.env.DEV && devRoute?.modal === 'profileMerge' ? devRoute.tab ?? 'offer' : null;
-  const profileMerge = useProfileMerge({
-    bridge: devMergeStep ? null : profileMergeBridge(),
-    categoriesOf: mergeCategories,
-    onMerged: reloadMergedLists,
-  });
-  const [devMergeView, setDevMergeView] = useState<ProfileMergeView | null>(null);
-  const closeDevMerge = useCallback(() => setDevMergeView(null), []);
-  useEffect(() => {
-    if (!devMergeStep) return;
-    let live = true;
-    void import('@/lib/devProfileMergeSample').then(({ devProfileMergeView }) => {
-      if (live) setDevMergeView(devProfileMergeView(devMergeStep));
-    });
-    return () => { live = false; };
-  }, [devMergeStep]);
 
   // Importing a component file: the worlds it says it suits, and the update review a file whose source is
   // already in the library opens instead.
@@ -1155,7 +1022,6 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
     setDraftDictionary({ id: randomUUID(), name: 'New Dictionary', enabled: true, entries: [] });
   };
 
-
   const devEntryActions = useRef({ select: selectWorld, start: startEntry });
   useEffect(() => { devEntryActions.current = { select: selectWorld, start: startEntry }; });
   const [devEntryPending, setDevEntryPending] = useState(false);
@@ -1227,12 +1093,6 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
         else if (tab) community.setTab(tab);
         break;
       }
-      case 'profile':
-        if (isAuthenticated) setShowProfileDialog(true);
-        else requestSignIn();
-        break;
-      case 'auth': if (!isAuthenticated) requestSignIn(); break;
-      case 'feedbackHub': setShowFeedback(true); break;
       case 'menu': setShowLoadDialog(true); break;
       case 'avatar': setAvatarOpen(true); break;
       case 'intro': onReplayIntro?.(); break;
@@ -1400,11 +1260,6 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
   const [moreOpen, setMoreOpen] = useState(false);
   const topBarFold = useHeaderFold(topBarRef, tabSteps, `${COMMUNITY_ENABLED && banners.chips.length > 0}:${isAuthenticated && isStaff(currentUser)}`);
 
-  // Handle logout
-  const handleLogout = () => {
-    AuthService.logout();
-    toast.success('Logged out');
-  };
 
   // Every library grid's tile arrangement — folders, sizes, and the order the two sit in. Device-local,
   // one record per tab, seeded from the flat card order the library kept before tiles.
@@ -1653,15 +1508,6 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
           )}
         </div>
       </div>
-
-      <ProfileMergeDialog
-        view={devMergeStep ? devMergeView : profileMerge.view}
-        onMerge={devMergeStep ? closeDevMerge : () => void profileMerge.merge()}
-        onNotNow={devMergeStep ? closeDevMerge : profileMerge.notNow}
-        onDecline={devMergeStep ? closeDevMerge : profileMerge.decline}
-        onDone={devMergeStep ? closeDevMerge : profileMerge.done}
-        onRestart={devMergeStep ? closeDevMerge : profileMerge.restart}
-      />
 
       {/* The component-file import review, and the update review a file of a source you already hold
           opens in its place. */}
@@ -1953,7 +1799,6 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
           scrolling under floating buttons. Full-width (the root is no longer the max-width container — that
           moved to the grid scroll areas), so the profile/social sit at the viewport edges. Equal flex-1
           side cells keep the copyright truly centered. */}
-      <WhatsNewHost open={whatsNewOpen} onOpenChange={changeWhatsNewOpen}>
       <footer className="shrink-0 flex items-center gap-2 py-3 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))]">
         {/* Left: user profile circle + app version (the version moves into the ⋯ menu on mobile). */}
         <div className="flex-1 flex items-center justify-start gap-2">
@@ -1982,8 +1827,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
                 dismissMenuTutorial('main-menu-sign-in');
                 // An account is what unlocks profiles and comments, so signing up sits behind the same
                 // attestation the browser does. A player who already attested is not asked twice.
-                if (isAuthenticated) setShowProfileDialog(true);
-                else requestSignIn();
+                openProfile();
               }}
               aria-label={
                 isAuthenticated
@@ -2032,7 +1876,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
                   render={(
                     <button
                       className="relative p-3 bg-secondary text-secondary-foreground rounded-full shadow-lg hover:bg-secondary/80 transition-colors"
-                      onClick={() => { dismissMenuTutorial('main-menu-feedback'); setShowFeedback(true); }}
+                      onClick={() => { dismissMenuTutorial('main-menu-feedback'); openFeedbackHub(); }}
                     >
                       <MessageSquarePlus className="h-6 w-6" />
                       {unreadBugs > 0 && (
@@ -2158,7 +2002,6 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
           )}
         </div>
       </footer>
-      </WhatsNewHost>
 
       <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
         <DialogContent aria-describedby={undefined} className={cn("h-[85dvh] flex flex-col overflow-x-hidden", worldModalCollapsed ? "sm:max-w-[600px]" : "sm:max-w-[1200px]")}>
@@ -2644,21 +2487,6 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
       {/* Community-server dialogs (auth, publish, world browser) — omitted entirely in the hosted build. */}
       {COMMUNITY_ENABLED && (
         <>
-          {/* Profile dialogs (change password/logout). Sign-in is the app-wide SignInHost. */}
-          <AuthModals
-            showProfileDialog={showProfileDialog}
-            setShowProfileDialog={setShowProfileDialog}
-            currentUser={currentUser}
-            onAvatarChanged={rereadUser}
-            onLogout={handleLogout}
-            onUnreadChange={setUnreadMessages}
-            onNotificationsRead={notificationsRead}
-            onOpenListing={openListing}
-            onOpenFeedback={() => requestSurface({ id: 'feedbackHub.questions' })}
-            initialTab={surfaceNav.tab('profile') ?? (devRoute?.modal === 'profile' ? (devRoute.tab as ProfileTab | undefined) : undefined)}
-            requestKey={surfaceNav.key}
-          />
-
           {/* Publish Modal — form/handlers live in the component */}
           <PublishModal
             open={showPublishModal}
@@ -2670,26 +2498,6 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
             onLinked={() => { void refreshWorlds(); }}
             events={activeEvents}
           />
-
-          <FirstRunStep
-            open={firstRunOpen}
-            canPlay={!readDeletedDefaultWorlds().has(FIRST_RUN_WORLD_ID)}
-            onPlay={() => { closeFirstRun(); void quickStartWorld(FIRST_RUN_WORLD_ID); }}
-            onBrowse={closeFirstRun}
-          />
-
-          {/* One-time acknowledge poster for an event that has just started or just ended. It waits for
-              the welcome intro, the first-run step and What's New to finish, so a first-run player meets the
-              menu before the poster. */}
-          <EventAckModal
-            events={announceable}
-            isAuthenticated={isAuthenticated}
-            onOpenEvent={openEvent}
-            held={introActive || gateOpen || firstRunDue || whatsNewHolds}
-          />
-
-          {/* One-time CUDA engine offer; waits for the intro, the AI setup gate, the first-run step, What's New and any open modal dialog. */}
-          <CudaNoticeHost held={startupStepsWaiting || whatsNewHolds} />
 
           {/* Community Creations. The host reads its own libraries, account and events from the services,
               so all the menu hands it is where to open — see CommunityBrowserHost.tsx. */}
@@ -2752,15 +2560,6 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
       />
 
       {/* Admin Panel — user management and broadcasts; each tab owns its own fetching */}
-      <FeedbackHubDialog
-        open={showFeedback}
-        onOpenChange={setShowFeedback}
-        initialTab={surfaceNav.tab('feedbackHub') ?? (devRoute?.modal === 'feedbackHub' ? (devRoute.tab as MyFeedbackTabKey | undefined) : undefined)}
-        requestKey={surfaceNav.key}
-        onChanged={bugsChanged}
-        notify={toastFeedbackNotify}
-      />
-
       <AdminPanelDialog
         open={showAdminPanel}
         onOpenChange={setShowAdminPanel}

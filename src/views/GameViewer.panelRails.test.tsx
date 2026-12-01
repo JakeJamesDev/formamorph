@@ -383,7 +383,8 @@ describe('the Entity View model', () => {
     await user.click(await strip('left', 'Collapse Panel')); await settleSides();
     await user.click(within(rail('Story')!).getByRole('button', { name: 'Notes' }));
     expect(openDrawer()).toHaveAccessibleName('Notes');
-    await user.keyboard('{Escape}');
+    // A second click closes it. Escape would go first to the opening's Modifier callout while it shows.
+    await user.click(within(rail('Story')!).getByRole('button', { name: 'Notes' }));
     expect(openDrawer()).toBeNull();
     await user.click(within(rail('Story')!).getByRole('button', { name: 'Memory' }));
     await user.click(await strip('left', 'Dock Panel')); await settleSides();

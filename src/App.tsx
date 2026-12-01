@@ -209,7 +209,12 @@ function AppViews() {
       <WorldEntryProvider onStartGame={handleStartGame} gameShowing={currentView === 'gameViewer'}>
       <CommunityEntryProvider held={currentView === 'gameViewer'}>
       {/* The shared dialogs and the request router, above every view. */}
-      <DialogHost view={currentView} onWorldsRestored={() => { void refreshWorlds(); }}>
+      <DialogHost
+        view={currentView}
+        onWorldsRestored={() => { void refreshWorlds(); }}
+        introActive={introPace !== null}
+        introSeenAtLaunch={introSeenAtLaunch}
+      >
       <DevFixtureLoader onPicked={setInitialCharacters} />
       <LocalEngineManager bootHeld={introPace !== null} />
       {/* Android only: elsewhere there is no hardware back button and the plugin has nothing to send.
@@ -234,8 +239,6 @@ function AppViews() {
           <MainMenu
             onLoadSaveGame={handleLoadSaveGame}
             onReplayIntro={() => setIntroPace('snap')}
-            introActive={introPace !== null}
-            introSeenAtLaunch={introSeenAtLaunch}
           />
         </SurfaceLayer>
       )}

@@ -1,8 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useAgeGate } from '@/contexts/AgeGateContext';
-import { useAccountDeletion } from '@/contexts/AccountDeletionContext';
 import { useLibraryStore } from '@/contexts/LibraryStoreContext';
-import { useUserProfile } from '@/contexts/userProfileStore';
 import { COMMUNITY_ENABLED } from '@/lib/featureFlags';
 import type { BrowseTab } from '@/lib/browseTabs';
 import { consumeCommunityListingHandoff, readCommunityListingHandoff } from '@/lib/communityListingHandoff';
@@ -11,13 +9,6 @@ import { clearCommunityListingRequest, useCommunityListingRequest } from '@/lib/
 export interface ListingRef {
   id: string;
   kind: string;
-}
-
-/** The menu's dialogs a community jump touches. */
-export interface MenuDialogBridge {
-  /** Step the menu's dialogs aside before a listing opens. */
-  closeForListing: () => void;
-  openFeedback: () => void;
 }
 
 /** The way into Community Creations, owned above every view. Every way in asks the age gate first. */
@@ -30,36 +21,23 @@ export interface CommunityEntry {
   pendingListing: ListingRef | null;
   listingOpened: () => void;
   openCommunity: (tab?: BrowseTab) => void;
-  openListing: (listing: ListingRef) => void;
+  /** `before` runs once the age gate is answered, just before the listing opens. */
+  openListing: (listing: ListingRef, options?: { before?: () => void }) => void;
   /** An imported component's associated world. */
   findAssociatedWorld: (listingId: string) => void;
   /** The browser's own open change; closing re-reads the libraries a download wrote to. */
   onOpenChange: (open: boolean) => void;
-  registerMenuDialogs: (bridge: MenuDialogBridge) => () => void;
 }
 
 const CommunityEntryContext = createContext<CommunityEntry | null>(null);
 
-/** `held` while a game shows: requests wait for the menu, and nothing is lent. */
+/** `held` while a game shows: requests from other surfaces and the deep link wait for the menu. */
 export function CommunityEntryProvider({ held, children }: { held: boolean; children: ReactNode }) {
   const { requireAttestation } = useAgeGate();
   const { refresh: refreshLibrary } = useLibraryStore();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<BrowseTab | undefined>(undefined);
   const [pendingListing, setPendingListing] = useState<ListingRef | null>(null);
-  const bridge = useRef<MenuDialogBridge | null>(null);
-  const [bridged, setBridged] = useState(false);
-
-  const registerMenuDialogs = useCallback((next: MenuDialogBridge) => {
-    bridge.current = next;
-    setBridged(true);
-    return () => {
-      if (bridge.current !== next) return;
-      bridge.current = null;
-      setBridged(false);
-    };
-  }, []);
-
   /** Open the browser once the age gate is answered: on `listing` when given, and on `tab` unless `keepTab`. */
   const openOn = useCallback((request: {
     listing?: ListingRef; tab?: BrowseTab; keepTab?: boolean; before?: () => void; onDecline?: () => void;
@@ -77,8 +55,8 @@ export function CommunityEntryProvider({ held, children }: { held: boolean; chil
   }, [requireAttestation]);
 
   const openCommunity = useCallback((nextTab?: BrowseTab) => openOn({ tab: nextTab }), [openOn]);
-  const openListing = useCallback((listing: ListingRef) => openOn({
-    listing, keepTab: true, before: () => bridge.current?.closeForListing(),
+  const openListing = useCallback((listing: ListingRef, options?: { before?: () => void }) => openOn({
+    listing, keepTab: true, before: options?.before,
   }), [openOn]);
   const findAssociatedWorld = useCallback((listingId: string) => openOn({
     listing: { id: listingId, kind: 'world' }, keepTab: true,
@@ -118,24 +96,9 @@ export function CommunityEntryProvider({ held, children }: { held: boolean; chil
     openOn({ listing: { id, kind }, tab: kind });
   }, [requestedListing, held, openOn]);
 
-  // Lent to the App-level profile and deletion dialogs.
-  const { setListingOpener } = useUserProfile();
-  useEffect(() => {
-    if (held) return;
-    setListingOpener(openListing);
-    return () => setListingOpener(null);
-  }, [held, setListingOpener, openListing]);
-  const { setFeedbackOpener } = useAccountDeletion();
-  useEffect(() => {
-    if (held || !bridged) return;
-    setFeedbackOpener(() => bridge.current?.openFeedback());
-    return () => setFeedbackOpener(null);
-  }, [held, bridged, setFeedbackOpener]);
-
   const value = useMemo<CommunityEntry>(() => ({
     open, tab, setTab, pendingListing, listingOpened, openCommunity, openListing, findAssociatedWorld, onOpenChange,
-    registerMenuDialogs,
-  }), [open, tab, pendingListing, listingOpened, openCommunity, openListing, findAssociatedWorld, onOpenChange, registerMenuDialogs]);
+  }), [open, tab, pendingListing, listingOpened, openCommunity, openListing, findAssociatedWorld, onOpenChange]);
 
   return <CommunityEntryContext.Provider value={value}>{children}</CommunityEntryContext.Provider>;
 }

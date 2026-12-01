@@ -12,6 +12,32 @@ import { landsOnPage, settingsLanding, useSurfaceNav } from '@/lib/surface/useSu
 import { opensInHelpWindow, resolveSurface, type SurfaceSteps } from '@/lib/surface/surfaceRoute';
 import type { TokenValues } from '@/lib/promptValues';
 import type { ToolSnapshot } from '@/lib/tools/toolSnapshot';
+import { useSession } from '@/contexts/SessionContext';
+import { useCommunityCounts } from '@/contexts/CommunityCountsContext';
+import { useCommunityEntry, type ListingRef } from '@/contexts/CommunityEntryContext';
+import { useUserProfile } from '@/contexts/userProfileStore';
+import { useAccountDeletion } from '@/contexts/AccountDeletionContext';
+import { useAgeGate } from '@/contexts/AgeGateContext';
+import { useLibraryStore } from '@/contexts/LibraryStoreContext';
+import { useWorldEntry } from '@/contexts/WorldEntryContext';
+import AuthService from '@/services/AuthService';
+import { toast } from 'react-toastify';
+import { COMMUNITY_ENABLED } from '@/lib/featureFlags';
+import { requestSignIn } from '@/lib/signInStore';
+import { readDeletedDefaultWorlds } from '@/lib/defaultWorlds';
+import { isContestEvent } from '@/lib/serverEvents';
+import type { ServerEvent } from '@/types';
+import { AuthModals } from '@/components/menu/AuthModals';
+import type { ProfileTab } from '@/components/menu/profileTabs';
+import { FeedbackHubDialog } from '@/components/menu/FeedbackHubDialog';
+import type { FeedbackTab } from '@/components/menu/feedbackTabs';
+import { toastFeedbackNotify } from '@/lib/feedbackToast';
+import { WhatsNewHost } from '@/components/whatsNew/WhatsNewHost';
+import { FirstRunStep } from '@/components/FirstRunStep';
+import { EventAckModal } from '@/components/events/EventAckModal';
+import { CudaNoticeHost } from '@/components/menu/CudaNotice';
+import { ProfileMergeHost } from '@/components/menu/ProfileMergeHost';
+import { useStartupSequence } from './useStartupSequence';
 
 /** How a view answers the requests the host leaves to it. */
 export interface ViewRequests {
@@ -43,6 +69,9 @@ interface DialogHostActions {
   registerView: (view: DevView, requests: ViewRequests) => () => void;
   registerEditor: (bridge: EditorBridge) => () => void;
   setSettingsExtras: (extras: SettingsExtras | null) => void;
+  /** Profile for a signed-in player, Sign In for a guest. */
+  openProfile: () => void;
+  openFeedbackHub: () => void;
 }
 
 interface DialogHostState {
@@ -50,9 +79,16 @@ interface DialogHostState {
   gateOpen: boolean;
   /** The configured AI's reachability, probed once for the gate and every reader. */
   ai: AiReachable;
+  /** The menu tutorial waits for the startup steps before it. */
+  tutorialHeld: boolean;
+  /** Counts the profile merges this launch, so the menu re-reads the lists it owns. */
+  merges: number;
 }
 
-const HOST_DIALOGS: ReadonlySet<string> = new Set(['settings', 'backup', 'aiSetup']);
+/** The bundled world the first-run step starts. */
+const FIRST_RUN_WORLD_ID = 'emberwatch';
+
+const HOST_DIALOGS: ReadonlySet<string> = new Set(['settings', 'backup', 'aiSetup', 'profile', 'auth', 'feedbackHub']);
 const isHostDialog = (steps: SurfaceSteps) => steps.dialog !== null && HOST_DIALOGS.has(steps.dialog);
 
 const ActionsContext = createContext<DialogHostActions | null>(null);
@@ -91,13 +127,18 @@ export function useSettingsExtras(extras: SettingsExtras): void {
 }
 
 /**
- * The one dialog layer above every view: Settings, the AI setup gate, the LLM setup guide and Backup and
- * Restore. It answers Settings and surface requests, and hands the landings it does not own to the view.
+ * The one dialog layer above every view: Settings, the AI setup gate, the LLM setup guide, Backup and Restore,
+ * Profile, the Feedback hub, What's New and the startup steps. It answers Settings and surface requests, and
+ * hands the landings it does not own to the view.
  */
-export function DialogHost({ view, onWorldsRestored, children }: {
+export function DialogHost({ view, onWorldsRestored, introActive = false, introSeenAtLaunch = true, children }: {
   view: DevView;
   /** Re-reads the library after Restore Default Worlds. */
   onWorldsRestored?: () => void;
+  /** The welcome intro is playing. */
+  introActive?: boolean;
+  /** The intro-seen record as the app launched with it; the intro writes it when it ends, so a live read can't tell. */
+  introSeenAtLaunch?: boolean;
   children: ReactNode;
 }) {
   const settings = useSettings();
@@ -154,12 +195,85 @@ export function DialogHost({ view, onWorldsRestored, children }: {
     };
   }, []);
 
-  // Backup leaves a game first: a restore can overwrite the world being played.
-  const openBackup = (start: BackupStart) => {
-    const game = view === 'gameViewer' ? views.current.get('gameViewer') : undefined;
-    if (game?.leave) game.leave(() => showBackup(start), () => {});
-    else showBackup(start);
+  // --- Profile and the Feedback hub ----------------------------------------------------------------
+  const { isAuthenticated, currentUser, sessionGeneration, rereadUser } = useSession();
+  const { setUnreadMessages, notificationsRead, bugsChanged, announceable } = useCommunityCounts();
+  const community = useCommunityEntry();
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  // A sign-out anywhere closes Profile, adjusted during render.
+  const [profileGeneration, setProfileGeneration] = useState(sessionGeneration);
+  if (profileGeneration !== sessionGeneration) {
+    setProfileGeneration(sessionGeneration);
+    setProfileOpen(false);
+  }
+  const openProfile = useCallback(() => {
+    if (isAuthenticated) setProfileOpen(true);
+    else requestSignIn();
+  }, [isAuthenticated]);
+  const openFeedbackHub = useCallback(() => setFeedbackOpen(true), []);
+  const logout = () => {
+    AuthService.logout();
+    toast.success('Logged out');
   };
+
+  // A listing link steps Profile and the hub aside; in a game it asks to leave first, and a refusal keeps nothing.
+  const { openListing } = community;
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  /** Runs `then` here, or after the game's leave prompt when a game shows. A refusal runs nothing. */
+  const leaveGameThen = useCallback((then: () => void) => {
+    const game = viewRef.current === 'gameViewer' ? views.current.get('gameViewer') : undefined;
+    if (game?.leave) game.leave(then, () => {});
+    else then();
+  }, []);
+  const openListingHere = useCallback((listing: ListingRef) => {
+    const show = () => openListing(listing, {
+      before: () => { setProfileOpen(false); setFeedbackOpen(false); },
+    });
+    leaveGameThen(show);
+  }, [openListing, leaveGameThen]);
+  // Lent to the App-level profile and deletion dialogs on every view.
+  const { setListingOpener } = useUserProfile();
+  useEffect(() => {
+    setListingOpener(openListingHere);
+    return () => setListingOpener(null);
+  }, [setListingOpener, openListingHere]);
+  const { setFeedbackOpener } = useAccountDeletion();
+  useEffect(() => {
+    setFeedbackOpener(openFeedbackHub);
+    return () => setFeedbackOpener(null);
+  }, [setFeedbackOpener, openFeedbackHub]);
+
+  // --- Startup sequence ----------------------------------------------------------------------------
+  const { gateOpen: ageGateOpen } = useAgeGate();
+  const startup = useStartupSequence({
+    introActive,
+    introSeenAtLaunch,
+    menuShowing: view === 'mainMenu',
+    ageGateOpen,
+    aiGateOpen: gate !== null,
+    ai,
+    requestGate: setGate,
+    devFirstRun: import.meta.env.DEV && devRoute?.modal === 'firstRun',
+  });
+  const { quickStartWorld } = useWorldEntry();
+  const { openCommunity } = community;
+  /** Takes the player to where an event's content lives: the contest tab, for a contest. */
+  const openEvent = useCallback((event: ServerEvent) => {
+    openCommunity(isContestEvent(event) ? 'contest' : undefined);
+  }, [openCommunity]);
+
+  // --- Profile merge -------------------------------------------------------------------------------
+  const { refresh: refreshLibrary } = useLibraryStore();
+  const [merges, setMerges] = useState(0);
+  const onMerged = useCallback(() => {
+    refreshLibrary();
+    setMerges((n) => n + 1);
+  }, [refreshLibrary]);
+
+  // Backup leaves a game first: a restore can overwrite the world being played.
+  const openBackup = (start: BackupStart) => leaveGameThen(() => showBackup(start));
   const startTour = editorBridged && view === 'mainMenu'
     ? () => {
       setSettingsOpen(false);
@@ -183,13 +297,16 @@ export function DialogHost({ view, onWorldsRestored, children }: {
       // Backup and Restore start from the Settings Data tab's buttons.
       case 'backup': openSettings('data'); return;
       case 'aiSetup': setGate('firstRun'); return;
+      case 'profile': nav.land(steps); openProfile(); return;
+      case 'auth': if (!isAuthenticated) requestSignIn(); return;
+      case 'feedbackHub': nav.land(steps); openFeedbackHub(); return;
     }
     requests?.open(steps);
   };
   const answer = (steps: SurfaceSteps, requests: ViewRequests | undefined) => {
     const bridge = editor.current;
-    // Settings and the World Editor open over the editor; anything the page lands closes it first.
-    if (view === 'mainMenu' && bridge?.isOpen() && landsOnPage(steps)) bridge.leave(() => deliver(steps, requests));
+    // The host's dialogs and the World Editor open over the editor; anything the page lands closes it first.
+    if (view === 'mainMenu' && bridge?.isOpen() && !isHostDialog(steps) && landsOnPage(steps)) bridge.leave(() => deliver(steps, requests));
     else deliver(steps, requests);
   };
   const answerRef = useRef(answer);
@@ -225,6 +342,8 @@ export function DialogHost({ view, onWorldsRestored, children }: {
     const modal = devRoute?.modal;
     if (modal === 'settings' || modal === 'settingsCompare' || modal === 'chipOptions') setSettingsOpen(true);
     if (modal === 'aiSetup') setGate('firstRun');
+    if (modal === 'profile') setProfileOpen(true);
+    if (modal === 'feedbackHub') setFeedbackOpen(true);
     if (modal === 'backup') setSettingsTab('data');
     if (modal !== 'backup') return;
     // Backup opens with Settings closed. It waits a task, so Settings hides the page before it opens and
@@ -241,19 +360,67 @@ export function DialogHost({ view, onWorldsRestored, children }: {
     registerView,
     registerEditor,
     setSettingsExtras,
-  }), [openSettings, registerView, registerEditor]);
+    openProfile,
+    openFeedbackHub,
+  }), [openSettings, registerView, registerEditor, openProfile, openFeedbackHub]);
   const gateOpen = gate !== null;
   // The probe returns a new object each render; its fields keep the readers still.
   const { reachable, mode, blocker, recheck, revalidate } = ai;
+  const { tutorialHeld } = startup;
   const state = useMemo<DialogHostState>(
-    () => ({ settingsOpen, gateOpen, ai: { reachable, mode, blocker, recheck, revalidate } }),
-    [settingsOpen, gateOpen, reachable, mode, blocker, recheck, revalidate],
+    () => ({ settingsOpen, gateOpen, ai: { reachable, mode, blocker, recheck, revalidate }, tutorialHeld, merges }),
+    [settingsOpen, gateOpen, reachable, mode, blocker, recheck, revalidate, tutorialHeld, merges],
   );
 
   return (
     <ActionsContext.Provider value={actions}>
       <StateContext.Provider value={state}>
-        {children}
+        {/* The footer's version buttons open What's New through its context. */}
+        <WhatsNewHost open={startup.whatsNewOpen} onOpenChange={startup.changeWhatsNewOpen}>
+          {children}
+        </WhatsNewHost>
+        {COMMUNITY_ENABLED && (
+          <>
+            {/* Profile and its account dialogs. Sign-in is the app-wide SignInHost. */}
+            <AuthModals
+              showProfileDialog={profileOpen}
+              setShowProfileDialog={setProfileOpen}
+              currentUser={currentUser}
+              onAvatarChanged={rereadUser}
+              onLogout={logout}
+              onUnreadChange={setUnreadMessages}
+              onNotificationsRead={notificationsRead}
+              onOpenListing={openListingHere}
+              onOpenFeedback={() => settings.requestSurface({ id: 'feedbackHub.questions' })}
+              initialTab={nav.tab('profile') ?? (devRoute?.modal === 'profile' ? (devRoute.tab as ProfileTab | undefined) : undefined)}
+              requestKey={nav.key}
+            />
+            <FirstRunStep
+              open={startup.firstRunOpen}
+              canPlay={!readDeletedDefaultWorlds().has(FIRST_RUN_WORLD_ID)}
+              onPlay={() => { startup.closeFirstRun(); void quickStartWorld(FIRST_RUN_WORLD_ID); }}
+              onBrowse={startup.closeFirstRun}
+            />
+            {/* One-time poster for an event that has just started or ended, after the startup steps. */}
+            <EventAckModal
+              events={announceable}
+              isAuthenticated={isAuthenticated}
+              onOpenEvent={openEvent}
+              held={startup.posterHeld}
+            />
+            {/* One-time CUDA engine offer; it also waits for any open modal dialog. */}
+            <CudaNoticeHost held={startup.cudaHeld} />
+          </>
+        )}
+        <FeedbackHubDialog
+          open={feedbackOpen}
+          onOpenChange={setFeedbackOpen}
+          initialTab={nav.tab('feedbackHub') ?? (devRoute?.modal === 'feedbackHub' ? (devRoute.tab as FeedbackTab | undefined) : undefined)}
+          requestKey={nav.key}
+          onChanged={bugsChanged}
+          notify={toastFeedbackNotify}
+        />
+        <ProfileMergeHost onMerged={onMerged} held={view !== 'mainMenu'} />
         <SettingsModal
           isOpen={settingsOpen}
           onOpenChange={(open) => {

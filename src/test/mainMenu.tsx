@@ -23,9 +23,14 @@ import type { StartGame } from '@/views/EnterWorldFlow';
 import { WorldEntryFlow, WorldEntryProvider } from '@/contexts/WorldEntryContext';
 import { CommunityEntryProvider } from '@/contexts/CommunityEntryContext';
 
-type MenuHarnessProps = Partial<React.ComponentProps<typeof MainMenu> & { onStartGame: StartGame }>;
+/** The menu's props, plus the entry's start and the intro facts App hands the dialog host. */
+type MenuHarnessProps = Partial<React.ComponentProps<typeof MainMenu> & {
+  onStartGame: StartGame;
+  introActive: boolean;
+  introSeenAtLaunch: boolean;
+}>;
 
-const menuPropsWithoutStart = ({ onStartGame: _start, ...rest }: MenuHarnessProps) => rest;
+const menuPropsOnly = ({ onStartGame: _start, introActive: _intro, introSeenAtLaunch: _seen, ...rest }: MenuHarnessProps) => rest;
 
 /**
  * Render the real main menu under the real app providers — the same stack `App.tsx` puts up, in the same
@@ -57,14 +62,13 @@ export function renderMainMenu(
                   <WorldEntryProvider onStartGame={menuProps.onStartGame ?? (() => {})}>
                   <CommunityEntryProvider held={false}>
                   <SurfaceReporterContext.Provider value={registry}>
-                  <DialogHost view="mainMenu">
+                  <DialogHost view="mainMenu" introActive={menuProps.introActive ?? false} introSeenAtLaunch={menuProps.introSeenAtLaunch ?? true}>
                     <SurfaceLayer id="mainMenu">
                       <WorldEntryFlow />
                       <MainMenu
                         onLoadSaveGame={() => {}}
                         onReplayIntro={() => {}}
-                        introActive={false}
-                        {...menuPropsWithoutStart(menuProps)}
+                        {...menuPropsOnly(menuProps)}
                       />
                     </SurfaceLayer>
                   </DialogHost>

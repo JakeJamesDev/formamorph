@@ -128,15 +128,27 @@ describe('a surface request on the main menu', () => {
     requester.send('worldEditor.overview');
     fireEvent.change(await screen.findByDisplayValue('Sedge Landing'), { target: { value: 'Sedge Landing EDITED' } });
 
-    requester.send('backup');
+    requester.send('mainMenu.entities');
     await screen.findByRole('alertdialog', { name: 'Unsaved changes' });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog', { name: 'Unsaved changes' })).toBeNull());
     expect(registry.get().dialog).toBe('worldEditor');
 
-    requester.send('backup');
+    requester.send('mainMenu.entities');
     fireEvent.click(await screen.findByRole('button', { name: 'Exit Without Saving' }));
-    await waitFor(() => expect(registry.get()).toEqual({ screen: 'mainMenu', dialog: 'settings', tabs: ['settings.data'] }));
+    await waitFor(() => expect(registry.get()).toEqual({ screen: 'mainMenu', dialog: null, tabs: ['mainMenu.entities'] }));
+  });
+
+  it('opens a Backup request over the editor with edits, which stays open', async () => {
+    renderMenu();
+    await openWorld();
+    requester.send('worldEditor.overview');
+    fireEvent.change(await screen.findByDisplayValue('Sedge Landing'), { target: { value: 'Sedge Landing EDITED' } });
+
+    requester.send('backup');
+    await waitFor(() => expect(registry.get()).toMatchObject({ dialog: 'settings', tabs: ['settings.data'] }));
+    expect(screen.queryByRole('alertdialog', { name: 'Unsaved changes' })).toBeNull();
+    expect(screen.getByDisplayValue('Sedge Landing EDITED')).toBeInTheDocument();
   });
 
   it('opens Backup straight from the Settings Data tab, and closing it leaves the player there', async () => {

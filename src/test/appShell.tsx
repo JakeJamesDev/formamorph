@@ -69,6 +69,8 @@ export interface AppShellOptions {
   bundledWorlds?: string[];
   /** Launch as the first launch, with the welcome intro due. */
   intro?: boolean;
+  /** Leave the first-run step unseen, so a first launch shows it. */
+  firstRun?: boolean;
   /** Launch with the age gate unanswered on this device. */
   unattested?: boolean;
   /** The address the App launches at. */
@@ -132,7 +134,7 @@ export async function renderAppShell(options: AppShellOptions = {}) {
   // The dev router reads its hash on load and on hashchange.
   window.dispatchEvent(new HashChangeEvent('hashchange'));
   if (!options.intro) localStorage.setItem(INTRO_SEEN_KEY, '1');
-  markFirstRunStepSeen();
+  if (!options.firstRun) markFirstRunStepSeen();
   if (!options.unattested) acceptAgeGate();
   DEFAULT_WORLDS.forEach(({ id }) => { if (!options.bundledWorlds?.includes(id)) tombstoneDefaultWorld(id); });
 

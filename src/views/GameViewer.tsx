@@ -32,7 +32,6 @@ import { stepTab, targetRoute, type SurfaceSteps } from "@/lib/surface/surfaceRo
 import { targetAttribute } from "@/lib/surface/surfaceTargets";
 import { EXIT_TO_MENU_PROMPT } from "@/lib/leavePrompts";
 import { useGameplay } from "@/contexts/GameplayContext";
-import { useAccountDeletion } from "@/contexts/AccountDeletionContext";
 import { EMPTY_REPLY, type SandboxMemory, type SandboxOpening, type SandboxTurn, type StatClock, type WorldWrites } from "@/lib/statCodeExecutor";
 import { advancedClock, baseWritesOf, mergeWorldWrites, withoutEffects } from "@/lib/worldWrites";
 import type { EffectCodeWrite } from "@/lib/modifierSettle";
@@ -1513,16 +1512,6 @@ const GameViewer = ({
   // Filing needs an account, so the in-game entry point is only offered to someone signed in.
   const canReportBug = COMMUNITY_ENABLED && Boolean(AuthService.token);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
-
-  // Lend the Feedback form to the account-deletion flow, which stands above this screen and tells a
-  // suspended account to ask the team here. The Privacy Policy prompt can raise the flow mid-game, so
-  // without this the step names Feedback on a screen with no way to reach it.
-  const { setFeedbackOpener } = useAccountDeletion();
-  useEffect(() => {
-    setFeedbackOpener(() => openFeedback('bug', null));
-
-    return () => setFeedbackOpener(null);
-  }, [setFeedbackOpener]);
 
   // --- AI setup gate -------------------------------------------------------------------------------
   // Warn on entering a world whose configured AI doesn't answer, rather than blocking the launch from the

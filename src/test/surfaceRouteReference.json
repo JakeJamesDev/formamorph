@@ -1279,13 +1279,13 @@
     },
     "profile": {
       "screen": "gameViewer",
-      "dialog": null,
+      "dialog": "profile",
       "tabs": [
-        "gameViewer.memory"
+        "profile.messages"
       ],
-      "leavePrompt": true,
+      "leavePrompt": false,
       "titles": [
-        "Exit to Main Menu"
+        "User Profile"
       ]
     },
     "auth": {
@@ -1294,20 +1294,18 @@
       "tabs": [
         "gameViewer.memory"
       ],
-      "leavePrompt": true,
-      "titles": [
-        "Exit to Main Menu"
-      ]
+      "leavePrompt": false,
+      "titles": []
     },
     "feedbackHub": {
       "screen": "gameViewer",
-      "dialog": null,
+      "dialog": "feedbackHub",
       "tabs": [
-        "gameViewer.memory"
+        "feedbackHub.bugs"
       ],
-      "leavePrompt": true,
+      "leavePrompt": false,
       "titles": [
-        "Exit to Main Menu"
+        "Feedback"
       ]
     },
     "location": {
@@ -1341,13 +1339,14 @@
     },
     "deleteAccount": {
       "screen": "gameViewer",
-      "dialog": null,
+      "dialog": "profile",
       "tabs": [
-        "gameViewer.memory"
+        "profile.settings"
       ],
-      "leavePrompt": true,
+      "leavePrompt": false,
       "titles": [
-        "Exit to Main Menu"
+        "User Profile",
+        "Patreon"
       ]
     },
     "replaceSource": {
@@ -1731,35 +1730,35 @@
     },
     "profile.messages": {
       "screen": "gameViewer",
-      "dialog": null,
+      "dialog": "profile",
       "tabs": [
-        "gameViewer.inventory"
+        "profile.messages"
       ],
-      "leavePrompt": true,
+      "leavePrompt": false,
       "titles": [
-        "Exit to Main Menu"
+        "User Profile"
       ]
     },
     "profile.notifications": {
       "screen": "gameViewer",
-      "dialog": null,
+      "dialog": "profile",
       "tabs": [
-        "gameViewer.inventory"
+        "profile.notifications"
       ],
-      "leavePrompt": true,
+      "leavePrompt": false,
       "titles": [
-        "Exit to Main Menu"
+        "User Profile"
       ]
     },
     "profile.terms": {
       "screen": "gameViewer",
-      "dialog": null,
+      "dialog": "profile",
       "tabs": [
-        "gameViewer.inventory"
+        "profile.messages"
       ],
-      "leavePrompt": true,
+      "leavePrompt": false,
       "titles": [
-        "Exit to Main Menu"
+        "User Profile"
       ]
     },
     "credits.credits": {
@@ -1797,35 +1796,35 @@
     },
     "feedbackHub.bugs": {
       "screen": "gameViewer",
-      "dialog": null,
+      "dialog": "feedbackHub",
       "tabs": [
-        "gameViewer.inventory"
+        "feedbackHub.bugs"
       ],
-      "leavePrompt": true,
+      "leavePrompt": false,
       "titles": [
-        "Exit to Main Menu"
+        "Feedback"
       ]
     },
     "feedbackHub.suggestions": {
       "screen": "gameViewer",
-      "dialog": null,
+      "dialog": "feedbackHub",
       "tabs": [
-        "gameViewer.inventory"
+        "feedbackHub.suggestions"
       ],
-      "leavePrompt": true,
+      "leavePrompt": false,
       "titles": [
-        "Exit to Main Menu"
+        "Feedback"
       ]
     },
     "feedbackHub.questions": {
       "screen": "gameViewer",
-      "dialog": null,
+      "dialog": "feedbackHub",
       "tabs": [
-        "gameViewer.inventory"
+        "feedbackHub.questions"
       ],
-      "leavePrompt": true,
+      "leavePrompt": false,
       "titles": [
-        "Exit to Main Menu"
+        "Feedback"
       ]
     },
     "worldEditorOverview.details": {

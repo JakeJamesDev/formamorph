@@ -1,0 +1,39 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useDevRoute } from '@/lib/devRouter';
+import { profileMergeBridge } from '@/lib/profileMerge/bridge';
+import { mergeCategories } from '@/lib/profileMerge/categories';
+import { ProfileMergeDialog } from './ProfileMergeDialog';
+import type { ProfileMergeView } from './profileMergeView';
+import { useProfileMerge } from './useProfileMerge';
+
+/** A launcher start offers to merge the AppData profile's data, on the menu. The dev route shows a canned step instead. */
+export function ProfileMergeHost({ onMerged, held }: { onMerged: () => void; held: boolean }) {
+  const devRoute = useDevRoute();
+  const devMergeStep = import.meta.env.DEV && devRoute?.modal === 'profileMerge' ? devRoute.tab ?? 'offer' : null;
+  const profileMerge = useProfileMerge({
+    bridge: devMergeStep ? null : profileMergeBridge(),
+    categoriesOf: mergeCategories,
+    onMerged,
+  });
+  const [devMergeView, setDevMergeView] = useState<ProfileMergeView | null>(null);
+  const closeDevMerge = useCallback(() => setDevMergeView(null), []);
+  useEffect(() => {
+    if (!devMergeStep) return;
+    let live = true;
+    void import('@/lib/devProfileMergeSample').then(({ devProfileMergeView }) => {
+      if (live) setDevMergeView(devProfileMergeView(devMergeStep));
+    });
+    return () => { live = false; };
+  }, [devMergeStep]);
+
+  return (
+    <ProfileMergeDialog
+      view={held ? null : devMergeStep ? devMergeView : profileMerge.view}
+      onMerge={devMergeStep ? closeDevMerge : () => void profileMerge.merge()}
+      onNotNow={devMergeStep ? closeDevMerge : profileMerge.notNow}
+      onDecline={devMergeStep ? closeDevMerge : profileMerge.decline}
+      onDone={devMergeStep ? closeDevMerge : profileMerge.done}
+      onRestart={devMergeStep ? closeDevMerge : profileMerge.restart}
+    />
+  );
+}

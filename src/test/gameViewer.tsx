@@ -17,6 +17,10 @@ import { PrivacyPolicyProvider } from '@/contexts/PrivacyPolicyContext';
 import { AccountDeletionProvider } from '@/contexts/AccountDeletionContext';
 import { GameplayProvider } from '@/contexts/GameplayContext';
 import { DialogHost } from '@/contexts/DialogHostContext';
+import { LibraryStoreProvider } from '@/contexts/LibraryStoreContext';
+import { AppOwners } from '@/contexts/AppOwners';
+import { WorldEntryProvider } from '@/contexts/WorldEntryContext';
+import { CommunityEntryProvider } from '@/contexts/CommunityEntryContext';
 import GameViewer from '@/views/GameViewer';
 import type { PersonaPick } from '@/lib/persona';
 import type { Dictionary, Entity, PlayerStat, World } from '@/types';
@@ -95,6 +99,10 @@ export function renderGameViewer(
                       {children}
                       <WithWorld world={world}>
                         <SurfaceReporterContext.Provider value={registry}>
+                        <LibraryStoreProvider>
+                        <AppOwners announcementHeld>
+                        <WorldEntryProvider onStartGame={() => {}} gameShowing>
+                        <CommunityEntryProvider held>
                         <DialogHost view="gameViewer">
                           <SurfaceLayer id="gameViewer">
                             <GameplayProvider>
@@ -105,6 +113,10 @@ export function renderGameViewer(
                             </GameplayProvider>
                           </SurfaceLayer>
                         </DialogHost>
+                        </CommunityEntryProvider>
+                        </WorldEntryProvider>
+                        </AppOwners>
+                        </LibraryStoreProvider>
                         </SurfaceReporterContext.Provider>
                       </WithWorld>
                     </PrivacyPolicyProvider>
