@@ -17,5 +17,6 @@ A trait panel's Stats tab becomes Modifiers, with the TrendingUpDown icon. Its r
 - [ ] Each kind reads as a sentence with no When token; "Add a modifier…" opens the kinds directly.
 - [ ] The trait token lists only the owner's tree on an entity's trait, and every owner on a world trait.
 - [ ] Trait rows tests cover the above, with a guard proved to bite.
+- [ ] The old boxed rows editor (`ModifierRowsEditor`), which ticket 01 left only for the trait panel, is deleted with its tests moved to the sentence form.
 - [ ] World-Editor-Traits follows.
 - [ ] Changelog fragment written.
