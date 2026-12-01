@@ -20,6 +20,7 @@ import { clearDefaultPersona, readDefaultPersona, setDefaultPersona as storeDefa
 import { useReadmeVisibility } from '@/lib/useReadmeVisibility';
 import { useStableCallback } from '@/lib/useStableCallback';
 import { useMountedRef } from '@/lib/useMountedRef';
+import { APP_VERSION } from '@/lib/version';
 
 /** What `WorldStorageService.getWorldData` rejects with for an id it holds no record of. */
 const WORLD_NOT_FOUND = 'World not found';
@@ -81,7 +82,7 @@ interface WorldEntryProviderProps {
 export function WorldEntryProvider({ onStartGame: startGame, gameShowing = false, children }: WorldEntryProviderProps) {
   const onStartGame = useStableCallback(startGame);
   const mountedRef = useMountedRef();
-  const { loadWorldData, readWorldData } = useGameDataActions();
+  const { loadWorldData, readWorldData, readSavedWorld } = useGameDataActions();
   const { worlds, refreshWorlds } = useLibraryStore();
   const { showReadme, setShowReadme } = useReadmeVisibility();
   const [selectedWorld, setSelectedWorld] = useState<WorldRecord | null>(null);
@@ -192,20 +193,28 @@ export function WorldEntryProvider({ onStartGame: startGame, gameShowing = false
   /**
    * Bring the world's card up to date with the editor's committed world.
    *
-   * The record comes from the fresh metadata; `data` comes from the editor's store, which equals disk at
-   * close: Save persisted it, and Exit Without Saving rolled it back. Read at call time, since the rollback
-   * runs in the same handler that closes the editor.
+   * The record comes from the fresh metadata; `data` is the editor's committed world, from the store at call
+   * time unless given.
    */
-  const resync = useCallback((list: WorldRecord[], worldId: string) => {
+  const resync = useCallback((list: WorldRecord[], worldId: string, data: Omit<World, 'id' | 'version'> = readWorldData()) => {
     const record = list.find(w => w.id === worldId);
     // A world the list no longer holds keeps its card, with its source check read again.
-    setSelectedWorld((held) => (record ? { ...record, data: readWorldData() } : held && { ...held }));
+    setSelectedWorld((held) => (record ? { ...record, data } : held && { ...held }));
   }, [readWorldData]);
 
+  // Read at close: a load in the same handler, such as the Authoring Tour's blank world, replaces the store.
   const editorClosed = useStableCallback(async () => {
-    const openId = selectedWorld?.id;
+    const held = selectedWorld;
+    if (!held) { await refreshWorlds(); return; }
+    const closed = readSavedWorld();
+    if (closed.worldId !== held.id || !closed.data) {
+      // The editor held another world: the store takes the selected world back, so entry starts it.
+      loadWorldData({ ...held.data, id: held.id, version: APP_VERSION }, true, { stored: true });
+      await refreshWorlds();
+      return;
+    }
     const list = await refreshWorlds();
-    if (mountedRef.current && openId) resync(list, openId);
+    if (mountedRef.current) resync(list, held.id, closed.data);
   });
 
   const playFromEditor = useStableCallback(async (worldId: string) => {

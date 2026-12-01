@@ -921,6 +921,8 @@ function useProvideGameData() {
   const actions = useMemo(() => ({
     /** The committed world, read at call time, for a caller that must not re-render on every edit. */
     readWorldData: () => latest.current.getWorldData(),
+    /** The open world's id and its last loaded or saved state, current before the next render. */
+    readSavedWorld: () => ({ worldId: latest.current.worldId, data: latest.current.savedWorld }),
     updateWorldOverview, addMedia, renameMedia, removeMedia, loadWorldMetadata,
     addStat, updateStat, removeStat,
     addStatGroup, updateStatGroup, removeStatGroup,

@@ -138,6 +138,26 @@ describe('the card after the World Editor closes', () => {
     expect(screen.queryByText('Harbor World Abandoned')).toBeNull();
   }, 20000);
 
+  it('keeps the world the editor closed when Start Authoring Tour replaces it', async () => {
+    markTutorialSeen(AUTHORING_TOUR_OFFER_ID);
+    const shell = await renderAppShell({ worlds: [harborWorld] });
+    await openEditor();
+
+    shell.requestSurface({ id: 'settings.data' });
+    const settings = await screen.findByRole('dialog', { name: 'Settings' });
+    fireEvent.click(within(settings).getByRole('button', { name: 'Start Authoring Tour' }));
+    const tour = await editor();
+    await waitFor(() => expect(within(tour).queryByDisplayValue('Harbor World')).toBeNull());
+    await shell.settle();
+
+    await leaveEditor(tour);
+    const card = await details();
+    fireEvent.click(within(card).getByRole('button', { name: /Enter World/ }));
+    const setup = await screen.findByRole('dialog', { name: 'Enter Harbor World' });
+    // Harbor World's second starting place, which the tour's blank world lacks.
+    expect(within(setup).getByText('Hill')).toBeInTheDocument();
+  }, 20000);
+
   it('drops the source warning once a check in the editor finds the source again', async () => {
     const shell = await renderAppShell({ worlds: [blockedWorld] });
     recordRemovedSource('not_found');
