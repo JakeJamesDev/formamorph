@@ -558,6 +558,7 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
           shows items&apos; scripts by timing and item. The <strong>Owners</strong> view groups scripts by what holds them.
         </Hint>
         <Hint>In <strong>Items</strong>, drag an item&apos;s script to change its order within that item.</Hint>
+        <Hint>In <strong>Each Turn</strong>, drag a script to change which Effect runs first.</Hint>
         <Hint>During a game, entities&apos; scripts run in the order the entities are listed in the world.</Hint>
       </div>
     );

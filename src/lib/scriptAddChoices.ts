@@ -16,6 +16,7 @@ interface OwnerLeaf {
   name: string;
 }
 
+/** One kind's drill-in rows, and the home each pickable row adds to. */
 export interface ScriptOwners {
   choices: OwnerChoice[];
   /** By owner row id. */
@@ -86,6 +87,7 @@ function withEntities<L extends TreeLeaf>(
   return { choices: [...top.choices, ...entityRows], leaves: new Map(leaves) };
 }
 
+/** The + menu's owner rows for each kind that picks an owner. */
 export function scriptOwners(world: ScriptAddWorld): Record<ScriptAddKind, ScriptOwners> {
   const blueprintTraits = blueprintItemIds({ traits: [...world.traits], traitGroups: [...world.traitGroups] });
   return {

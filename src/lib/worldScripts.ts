@@ -260,7 +260,7 @@ export function itemScriptsByTiming(entries: readonly ScriptEntry[]): Record<Ite
 export type ScriptOwnerKind = 'world' | 'stat' | 'trait' | 'entity' | 'blueprint' | 'item' | 'effect' | 'tool';
 export const SCRIPT_OWNER_KINDS: readonly ScriptOwnerKind[] = ['world', 'stat', 'trait', 'entity', 'blueprint', 'item', 'effect', 'tool'];
 
-/** One owner's scripts: a stat, a trait, an entity, a Blueprint, or the world. */
+/** One owner's scripts: a stat, a trait, an entity, a Blueprint, an item, an Effect, a Tool, or the world. */
 export interface ScriptOwner {
   /** Unique within its kind. */
   id: string;
