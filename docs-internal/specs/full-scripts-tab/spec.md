@@ -1,0 +1,119 @@
+# Spec: Full Scripts Tab
+
+Status: ready-for-agent
+
+Follows the Script Run Order and Script Surface efforts. Their run rules hold. This effort makes the Scripts tab list every Script home, and makes `order` real for item events and Each Turn.
+
+## Prototype
+
+- **Question:** what should a Scripts tab look like when it lists every Script home?
+- **Verdict:** variant C. One animated segmented control with icons, filling the list panel's width, switches the list between four views: Turn, Each Turn, Items and Owners. Group rows are the compact folder rows of the Entities and Items tabs, and they leave no grip slot. Tool rows sit pinned at the top of their timing.
+- **Rejected:** A (Turn, Each Turn and Item Events as nested folder groups, with an icon toggle for Owners), B (the three sections under small captions, with a By Timing | By Owner segmented control).
+- **Branch:** `prototype/scripts-tab`, last commit `2be3385b0`. Worktree `.claude/worktrees/prototype-scripts-tab`. Launch: `prototype-scripts-tab` (port 5234). Load Emberwatch into the editor, then open `?variant=C#dev?view=mainMenu&modal=worldEditor&tab=scripts`. Each Turn shows demo Effects there, because Emberwatch has none.
+
+## Problem Statement
+
+The Scripts tab promises every script in the world in run order, but it lists only world, stat and trait Scripts (global, entity-owned and Blueprint). Item Scripts, Effect Scripts and World Tool Scripts are missing, so an author has no single place to see what runs and when. An author who wants to change which of an item's scripts runs first at one event, or which Effect ticks first, has no way to do it: the runner ignores `order` for those timings.
+
+The tab's timing groups are plain chevron rows with a reserved grip slot, so they read as indented and draggable. They don't match the compact group rows of the Entities and Items tabs.
+
+## Solution
+
+The Scripts tab lists every Script home: world, stats, traits, entities, Blueprints, items, Effects and World Tools. A segmented control at the top of the list switches between four views:
+
+- **Turn:** the five turn Timings as compact groups, in run order. World Tool Scripts sit pinned at the top of Before the AI, During AI Output or After the AI. A drag reorders inside one Timing.
+- **Each Turn:** every Effect's Each Turn scripts, in run order. A drag reorders them.
+- **Items:** the five item Timings as compact groups, each with one subgroup per item. A drag reorders inside one item.
+- **Owners:** every Script grouped by kind, then by owner. This view never reorders.
+
+The + menu drills in like the Openings tab: kind, then owner, then Timing. The runner reads `order` for an item's Scripts at one event, and for Each Turn across the Effects one entity holds.
+
+## User Stories
+
+1. As an author, I want every Script in my world listed in one tab, so that I can see everything that runs without opening each owner.
+2. As an author, I want my items' Scripts in the Scripts tab, so that I can find a When Used script without opening the item.
+3. As an author, I want my Effects' Each Turn scripts in the Scripts tab, so that I can see every per-turn script together.
+4. As an author, I want my World Tools' Script handlers in the Scripts tab, so that I can see where a Tool's script runs in the turn.
+5. As an author, I want a segmented control that switches between Turn, Each Turn, Items and Owners, so that each view stays short.
+6. As an author, I want the segmented control to fill the list panel's width, so that it reads as the list's own header.
+7. As an author, I want the segments to show icons, so that I can tell them apart when the panel is narrow.
+8. As an author, I want the selected view remembered on this device, so that the tab opens where I left it.
+9. As an author, I want the Turn view to show the five turn Timings in run order, so that I read the turn top to bottom.
+10. As an author, I want Tool rows pinned at the top of their Timing, so that I see that a called Tool runs before the other Scripts.
+11. As an author, I want Tool rows to have no grip, so that I don't try to move something the AI's call order decides.
+12. As an author, I want to drag a Script inside one turn Timing to change its order, as today.
+13. As an author, I want the Each Turn view to list every Effect's Each Turn scripts in run order, so that I can decide which Effect ticks first.
+14. As an author, I want to drag an Each Turn script above another, so that poison ticks before regeneration on the same entity.
+15. As an author, I want the Items view to group each item Timing by item, so that I see which items react to each event.
+16. As an author, I want to drag an item's Script inside its own item and Timing, so that I control which of its scripts runs first.
+17. As an author, I want a drag of an item's Script onto another item refused with a short notice, so that I learn that order only holds inside one item.
+18. As an author, I want the Owners view to group Scripts by World, Stats, Traits, Entities, Blueprints, Items, Effects and Tools, so that I can find the Scripts of one owner.
+19. As an author, I want an entity's own stats' and traits' Scripts under that entity in the Owners view, so that I see everything one entity runs.
+20. As an author, I want the Owners view rows to show their Timing, so that I know when each runs.
+21. As an author, I want no grips in the Owners view, so that I don't expect to reorder there.
+22. As an author, I want group rows that look like the Entities and Items tabs' group rows, so that the editor reads as one tool.
+23. As an author, I want group rows with no empty grip slot, so that their chevrons line up with the left edge.
+24. As an author, I want a group's count on its row, so that I see how many Scripts it holds while it is collapsed.
+25. As an author, I want to select any Script and edit its code in the tab's detail pane, so that I don't need to leave the tab.
+26. As an author, I want the detail pane's footer to open the Script's owner, so that I can reach the rest of the owner's fields.
+27. As an author, I want a Script of a disabled stat dimmed and marked Off, as today.
+28. As an author, I want the + menu to let me pick World, Stat, Trait, Item or Effect, then the owner, then the Timing, so that I can add a Script to any home from this tab.
+29. As an author, I want only the Timings that home has in the last level of the + menu, so that I can't add a When Equipped script to a stat.
+30. As an author, I want an entity's own stats and traits one level down in the Stat and Trait drill-ins, so that I can add to them too.
+31. As an author, I want a new Script selected and its box focused, as today.
+32. As an author, I want search to find Scripts of every home, so that typing a name finds an item's script too.
+33. As an author, I want Collapse All to collapse every group of the current view.
+34. As an author, I want a world made before this change to run exactly as before, so that nothing in a shipped world changes.
+35. As a player, I want an Effect's Each Turn scripts to run in the order the author set, so that the world plays as written.
+36. As a player, I want an item's Scripts at one event to run in the order the author set, so that the world plays as written.
+37. As a Formaquestion user, I want Insert to keep writing world Scripts while the Scripts tab is open, as today.
+
+## Implementation Decisions
+
+**Rulings (grill, 2026-11-30):**
+
+- **Q1:** The tab lists items, Effects and World Tools besides today's homes.
+- **Q2:** The tab groups by Timing (run order, drags reorder) or by owner (never reorders). Superseded in form by the prototype: four views in one segmented control.
+- **Q3:** `order` becomes real for item events (inside one item) and for Each Turn.
+- **Q4:** Group rows use the compact folder group rows of the Entities and Items tabs.
+- **Q5:** World Tool Scripts sit pinned at the top of their Timing with no grip. The AI's call order decides their order at runtime.
+- **Q6:** Item events are grouped by Timing, then by item. A drag stays inside one item.
+- **Q7:** Each entity ticks its Effects in their Each Turn scripts' `order`. Copies of one Effect stay together. With no `order`, the current tick order stays.
+- **Q8/Q9:** The + menu follows the Openings + menu: kind (World, Stat, Trait, Item, Effect), owner, Timing. Tools stay out. An entity's own stats and traits sit one level down under Stat and Trait.
+- **Q10:** The Owners view groups by kind in the editor's tab order, then by owner, with Scripts in stored order.
+- **Q11:** The view choice persists per device the same way the Media tab's grouping does (a persistent local key, never in the world).
+
+**Modules:**
+
+- **The Scripts tab adapter** builds four tree views from one entry list. Today's entry builder (world, stat, trait, entity, Blueprint) gains item, Effect and World Tool entries. Item and Effect entries use the existing item and Effect Script home refs. A Tool entry maps its handler timing through the existing Tool-to-Script timing map.
+- **Script writes** extend to item and Effect homes, so the detail pane, drags and the + menu write them through the same edit path as stats and traits. Each write stays one undo Step.
+- **The tree scaffold** gets an adapter option that leaves no grip slot: for chevron rows only, or for every row. Tree guides then sit under the group chevrons. The prototype added this as `gripless: 'groups' | 'all'` on the tree adapter and `guidesGripless` on the row.
+- **The animated segmented toggle group** gets a `fill` option that stretches its segments to the parent's width, the same as the animated tabs list already does.
+- **The + menu** is a drill-in menu built from the Openings + menu's parts (drill rows, owner list, menu levels).
+- **The runner:** an item's Scripts at one event run in `order` (the run-order sort used for turn Timings). Effect ticks for one holder sort by their Effect's Each Turn scripts' `order`, stable, with the current order as the tiebreak.
+- **Drag refusal** reuses the existing drop refusal notice, with item wording ("stays with <item>").
+- **The tab's empty-selection hint** is rewritten for four views; copy follows the Writing Guide. The segment labels Turn, Each Turn, Items and Owners came from the prototype and need a copy pass.
+
+**Save and world shape:** none of the shapes change. `order` already exists on every Script. Item and Effect Scripts start to carry it once an author drags one, which is an additive change to what an exported world holds. No shipped world has `order` on an item or Effect Script, so shipped worlds run as before.
+
+## Testing Decisions
+
+A good test drives the tab or the runner from the outside and asserts what an author or a player sees: rows, their order, the stored `order`, the run order of Scripts. No test reads a row builder's internals.
+
+- **The Scripts tab, through the World Editor bench** (prior art: the existing Scripts tab and script-surface World Editor tests). Each view lists the right rows; Tool rows have no grip; group rows leave no grip slot; a drag inside one item writes `order`; a drag across items is refused; a drag in Owners does nothing; the + menu adds to each kind; the view choice survives a remount.
+- **Item event order, through the item Script runner** (prior art: the item Scripts runner tests). Two Scripts of one item at one event run in `order`; with no `order`, stored order.
+- **Each Turn order, through the turn commit's Effect ticks** (prior art: the turn commit and Each Turn runner tests). One holder's ticks sort by `order`; copies of one Effect stay together; with no `order`, the current order.
+- Each guard is proven by reverting its rule and watching the test fail.
+
+## Out of Scope
+
+- Reordering across items, or across holders for Each Turn.
+- Reordering World Tool Scripts, or changing how called Tools run.
+- Adding a World Tool or a Blueprint Script from the Scripts tab.
+- The owner panels' own Scripts sections (stat, trait, item, Effect panels). They stay as they are.
+- Narrow-width folding of the segmented control beyond what the component already does.
+
+## Further Notes
+
+- **Open question:** what a Tool row's detail pane holds. Options: edit the handler's code in place like other Scripts, or show it read-only with an Open Tool footer. The prototype showed it read-only.
+- The prototype's grip and fill changes to shared components live on the prototype branch only. The build rewrites them under tests.
