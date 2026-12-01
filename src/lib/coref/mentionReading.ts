@@ -15,7 +15,21 @@ export interface MentionLink {
 }
 
 /** Raised whenever the speaker or naming rules change; a contribution carries it so replays know which rules ran. */
-export const readingVersion = 3;
+export const readingVersion = 4;
+
+const QUOTE_MARK = /["“”]/;
+// A sentence end inside a span; a title or initial before the period ("Dr. Kale", "J. Reyes") is not one.
+const SENTENCE_END = /(?<!\b(?:Mr|Mrs|Ms|Mx|Dr|St|Sr|Jr|Prof|Capt|Lt|Sgt|Col|Gen|Rev|Mt)|\b[A-Z])[.!?…]+["”’)*]*\s+\S/;
+const crossesBoundary = (text: string) => QUOTE_MARK.test(text) || text.includes('\n') || SENTENCE_END.test(text);
+
+/** `clusters` without the model spans that cross a quote mark, a line break or a sentence end, and without a
+ *  cluster left empty. The same array when nothing crosses. */
+export function boundedClusters(text: string, clusters: CorefCluster[]): CorefCluster[] {
+  if (!clusters.some((cluster) => cluster.some(([s, e]) => crossesBoundary(text.slice(s, e))))) return clusters;
+  return clusters
+    .map((cluster) => cluster.filter(([s, e]) => !crossesBoundary(text.slice(s, e))))
+    .filter((cluster) => cluster.length > 0);
+}
 
 /** A fallback that names a speaker the five rules left none for, from the quote itself or its paragraph. */
 export type QuoteFallback = 'own-first-person' | 'earlier-quote' | 'pronoun-subject' | 'named-subject';

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Entity } from '@/types';
 import type { CharSpan, CorefCluster } from './corefHost';
-import { entitiesInProse, mentionEntityAt, quoteSpeakingClusters, readingVersion, readMentions, readPassageMentions } from './mentionReading';
+import { boundedClusters, entitiesInProse, mentionEntityAt, quoteSpeakingClusters, readingVersion, readMentions, readPassageMentions } from './mentionReading';
 import { holdPoint } from './streamingQuotes';
 
 // Synthetic passages written for these guards.
@@ -393,5 +393,32 @@ describe('entitiesInProse', () => {
       { id: 'odile', name: 'Odile' }, { id: 'brannock', name: 'Brannock' },
     ));
     expect(entitiesInProse(`Odile nods. ${text}`, named)).toEqual(['odile']);
+  });
+});
+
+describe('boundedClusters', () => {
+  const text = 'Pim smiles at Sarah. "Easy now, Pim," she says. Dr. Kale nods\n\nMira waits.';
+  const between = (from: string, to: string): CharSpan => [at(text, from)[0], at(text, to)[1]];
+
+  it('drops a span that crosses a sentence end', () => {
+    expect(boundedClusters(text, [[between('she', 'Dr. Kale'), at(text, 'Sarah')]])).toEqual([[at(text, 'Sarah')]]);
+  });
+
+  it('drops a span that crosses a quote mark', () => {
+    expect(boundedClusters(text, [[at(text, 'Sarah'), [at(text, 'Pim', 2)[0], at(text, 'she')[1]]]])).toEqual([[at(text, 'Sarah')]]);
+  });
+
+  it('drops a span that crosses a paragraph break', () => {
+    expect(boundedClusters(text, [[between('nods', 'Mira'), at(text, 'she')]])).toEqual([[at(text, 'she')]]);
+  });
+
+  it('keeps a title that ends in a period and spans inside a quote', () => {
+    const clusters: CorefCluster[] = [[at(text, 'Dr. Kale'), at(text, 'she')], [at(text, 'Pim'), at(text, 'Pim', 2)]];
+    expect(boundedClusters(text, clusters)).toBe(clusters);
+  });
+
+  it('drops a cluster left with no span', () => {
+    expect(boundedClusters(text, [[between('Sarah', 'Dr. Kale')], [at(text, 'Mira'), at(text, 'she')]]))
+      .toEqual([[at(text, 'Mira'), at(text, 'she')]]);
   });
 });

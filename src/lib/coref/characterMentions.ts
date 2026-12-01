@@ -8,7 +8,7 @@ import { entrySize, parseCorefManifest, type CorefManifest, type CorefManifestEn
 import {
   downloadEntry, isEntryCached, pruneCache, readEntryFiles, type CorefDownloadProgress, type CorefStoreDeps,
 } from './corefModelStore';
-import { readPassageMentions, type MentionCast, type MentionReading, type MentionSceneContext } from './mentionReading';
+import { boundedClusters, readPassageMentions, type MentionCast, type MentionReading, type MentionSceneContext } from './mentionReading';
 import type { CharacterMentionsModel } from '@/contexts/settingsDefaults';
 import { PROBE_PASSAGE } from './probePassage';
 
@@ -282,7 +282,7 @@ export function createCharacterMentions(deps: CharacterMentionsDeps): CharacterM
     async readPassage(text, cast, scene) {
       const entry = loaded;
       if (state.status !== 'ready' || !entry) return null;
-      const clusters = await deps.host.resolve(text);
+      const clusters = boundedClusters(text, await deps.host.resolve(text));
       const { reading, clusterEntities } = readPassageMentions(text, clusters, cast, scene);
       return { model: entry.model, version: entry.version, reading, clusters, clusterEntities };
     },

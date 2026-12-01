@@ -410,4 +410,15 @@ describe('Character Mentions on the device', () => {
     expect(result).toMatchObject({ model: 'small', version: 1 });
     expect(result?.reading.mentions).toEqual(expect.arrayContaining([{ start: 13, end: 16, entityId: 'mira' }]));
   });
+
+  it('reads and keeps no model span that crosses a sentence end', async () => {
+    const r = rig({ gpu: false });
+    r.server.publish('small', 1);
+    await r.enable('small');
+    // "Mira nodded. She" is one runaway span; "She" alone is the mention.
+    r.host.resolve.mockResolvedValueOnce([[[0, 4], [0, 16], [13, 16]]]);
+    const result = await r.controller.readPassage('Mira nodded. She left.', [], {});
+    expect(result?.clusters).toEqual([[[0, 4], [13, 16]]]);
+    expect(result?.reading.mentions.some((m) => m.end - m.start > 4)).toBe(false);
+  });
 });
