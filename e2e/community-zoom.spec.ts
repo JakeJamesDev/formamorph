@@ -276,9 +276,16 @@ test.describe('the Community Creations loading state', () => {
     const tiles = () => sample(page, 0);
     await expect.poll(async () => (await tiles()).gridTiles).toBeGreaterThan(0);
     const loading = await tiles();
+    const footer = page.locator(`${BOX} [data-results-footer]`);
+    // Layout offsets, which the zoom's scale leaves alone.
+    const footerPlace = () => footer.evaluate((el: HTMLElement) => ({ top: el.offsetTop, height: el.offsetHeight }));
+    const loadingFooter = await footerPlace();
     release();
     await expect(page.locator(BOX).getByText('E2E World 90')).toBeVisible();
     await expect.poll(async () => (await tiles()).gridTiles).toBe(loading.gridTiles);
+    // The pager's row is held while the grid loads, so nothing above it moves when the pager shows.
+    await expect(footer.getByRole('navigation')).toBeVisible();
+    expect(await footerPlace()).toEqual(loadingFooter);
     // A full page: three rows of five at 1280 wide, a flat ten in portrait.
     expect(loading.gridTiles).toBe(test.info().project.name === 'mobile' ? 10 : 15);
   });

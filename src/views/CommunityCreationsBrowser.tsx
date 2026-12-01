@@ -1604,10 +1604,11 @@ const CommunityCreationsBrowser = ({
           </TabsContent>
 
           {/* Frozen footer: pagination */}
-          <div className="shrink-0 border-t px-6 py-3">
-            {!gridLoading && filteredRemoteWorlds.length > 0 && (
+          <div data-results-footer="" className="shrink-0 border-t px-6 py-3">
+            {/* Kept in the layout while hidden, so the results never resize when it appears. */}
+            <div className={gridLoading || filteredRemoteWorlds.length === 0 ? 'invisible' : undefined} inert={gridLoading || filteredRemoteWorlds.length === 0}>
               <Pager page={currentPage} pageCount={totalPages} onPageChange={setCurrentPage} />
-            )}
+            </div>
           </div>
           </div>
           </div>

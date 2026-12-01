@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- shared world-detail module: exports the
    WorldRecord type and the splitColumnClasses helper alongside its presentation components. */
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import { flushSync } from 'react-dom';
 import { parseServerDate } from "@/lib/serverDate"
 import { cn } from "@/lib/utils";
 import { CHIP_BASE } from "@/components/Chip";
@@ -143,19 +144,22 @@ export function CardTags({ tags, onHide, omitEmpty }: { tags: string[]; onHide?:
   const measuredFrom = Math.min(tags.length, MAX_MEASURED_CHIPS);
   const [count, setCount] = useState(measuredFrom); // visible chips before the link
   const [open, setOpen] = useState(false);
-  const lastWidth = useRef(0);
+  // The width the chips were last fitted at; 0 while the row had no layout to fit against.
+  const fittedWidth = useRef(0);
+  // Bumped to refit when the count already stands at its starting value.
+  const [fitRun, setFitRun] = useState(0);
   const truncated = count < tags.length;
 
   // Re-measure from scratch when the tag set changes.
   useLayoutEffect(() => { setCount(measuredFrom); }, [tags, measuredFrom]);
 
-  // Re-measure when the available width changes (but not as our own height shrinks during fitting).
+  // Refit when the width differs from the fitted one, before the frame paints.
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const ro = new ResizeObserver((entries) => {
-      const w = entries[0].contentRect.width;
-      if (w !== lastWidth.current) { lastWidth.current = w; setCount(measuredFrom); }
+      if (entries[0].contentRect.width === fittedWidth.current) return;
+      flushSync(() => { setCount(measuredFrom); setFitRun((n) => n + 1); });
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -165,8 +169,10 @@ export function CardTags({ tags, onHide, omitEmpty }: { tags: string[]; onHide?:
   // Re-runs after each setCount (and on reset) until it fits — a converging loop.
   useLayoutEffect(() => {
     const el = ref.current;
-    if (el && el.scrollHeight > el.clientHeight + 1 && count > 0) setCount((c) => c - 1);
-  }, [count, tags]);
+    if (!el) return;
+    if (el.scrollHeight > el.clientHeight + 1 && count > 0) setCount((c) => c - 1);
+    else fittedWidth.current = el.clientWidth;
+  }, [count, tags, fitRun]);
 
   if (!tags || tags.length === 0) {
     return omitEmpty ? null : <span className="text-muted-foreground text-meta italic">No tags</span>;
