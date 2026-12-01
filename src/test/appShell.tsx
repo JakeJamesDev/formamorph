@@ -69,6 +69,10 @@ export interface AppShellOptions {
   bundledWorlds?: string[];
   /** Launch as the first launch, with the welcome intro due. */
   intro?: boolean;
+  /** Launch with the age gate unanswered on this device. */
+  unattested?: boolean;
+  /** The address the App launches at. */
+  url?: string;
   /** Runs on the storage spies before the App mounts, to hold or change a call the launch makes. */
   beforeRender?: (storage: AppShellStorage) => void;
 }
@@ -124,10 +128,12 @@ export async function renderAppShell(options: AppShellOptions = {}) {
   await clearLibrary();
   localStorage.clear();
   sessionStorage.clear();
-  window.history.replaceState(null, '', '/');
+  window.history.replaceState(null, '', options.url ?? '/');
+  // The dev router reads its hash on load and on hashchange.
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
   if (!options.intro) localStorage.setItem(INTRO_SEEN_KEY, '1');
   markFirstRunStepSeen();
-  acceptAgeGate();
+  if (!options.unattested) acceptAgeGate();
   DEFAULT_WORLDS.forEach(({ id }) => { if (!options.bundledWorlds?.includes(id)) tombstoneDefaultWorld(id); });
 
   AuthService.token = options.signedIn ? 'test-token' : null;
@@ -179,6 +185,8 @@ export async function renderAppShell(options: AppShellOptions = {}) {
     AuthService.token = null;
     AuthService.currentUser = null;
     localStorage.clear();
+    window.history.replaceState(null, '', '/');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
     if (hadPlugin) capacitor.Plugins.FormamorphUpdate = publishedPlugin;
     else delete capacitor.Plugins.FormamorphUpdate;
   });

@@ -42,6 +42,8 @@ import { Formaquestion } from './components/formaquestion/Formaquestion';
 import { TooltipProvider } from './components/ui/tooltip';
 import GameViewer from './views/GameViewer';
 import MainMenu from './views/MainMenu';
+import { WorldEntryFlow, WorldEntryProvider } from './contexts/WorldEntryContext';
+import { CommunityEntryProvider } from './contexts/CommunityEntryContext';
 import type { CharacterData, Dictionary, Entity, OwnedTraitPicks, WorldOptionValues } from '@/types';
 import type { PersonaPick } from '@/lib/persona';
 
@@ -203,6 +205,8 @@ function AppViews() {
   return (
     // The one-time unread toast waits out a game and shows when the menu returns.
     <AppOwners announcementHeld={currentView === 'gameViewer'}>
+      <WorldEntryProvider onStartGame={handleStartGame} gameShowing={currentView === 'gameViewer'}>
+      <CommunityEntryProvider held={currentView === 'gameViewer'}>
       <DevFixtureLoader onPicked={setInitialCharacters} />
       <LocalEngineManager bootHeld={introPace !== null} />
       {/* Android only: elsewhere there is no hardware back button and the plugin has nothing to send.
@@ -223,8 +227,8 @@ function AppViews() {
       {/* Each view reports itself as the open screen. Its tabs and dialogs report from inside it. */}
       {currentView === 'mainMenu' && (
         <SurfaceLayer id="mainMenu">
+          <WorldEntryFlow />
           <MainMenu
-            onStartGame={handleStartGame}
             onLoadSaveGame={handleLoadSaveGame}
             onReplayIntro={() => setIntroPace('snap')}
             introActive={introPace !== null}
@@ -255,6 +259,8 @@ function AppViews() {
           </GameplayProvider>
         </SurfaceLayer>
       )}
+      </CommunityEntryProvider>
+      </WorldEntryProvider>
     </AppOwners>
   );
 }
@@ -290,8 +296,8 @@ function App() {
       <TooltipProvider>
         <SettingsProvider>
           <GameDataProvider>
-            {/* Above the view switch: a playthrough's placeholder rolls are drawn in the enter-world flow,
-                which the main menu owns, and read again by the game view. */}
+            {/* Above the view switch: a playthrough's placeholder rolls are drawn in the enter-world flow
+                and read again by the game view. */}
             <PlaceholderSessionProvider>
               {/* One profile dialog for the whole app: names are clicked from inside other dialogs, and a
                   nested one would inherit their scroll lock and their width. */}

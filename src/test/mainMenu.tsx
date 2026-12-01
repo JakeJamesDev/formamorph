@@ -18,6 +18,13 @@ import { SignInHost } from '@/components/SignInHost';
 import { AppOwners } from '@/contexts/AppOwners';
 import { COMMUNITY_ENABLED } from '@/lib/featureFlags';
 import MainMenu from '@/views/MainMenu';
+import type { StartGame } from '@/views/EnterWorldFlow';
+import { WorldEntryFlow, WorldEntryProvider } from '@/contexts/WorldEntryContext';
+import { CommunityEntryProvider } from '@/contexts/CommunityEntryContext';
+
+type MenuHarnessProps = Partial<React.ComponentProps<typeof MainMenu> & { onStartGame: StartGame }>;
+
+const menuPropsWithoutStart = ({ onStartGame: _start, ...rest }: MenuHarnessProps) => rest;
 
 /**
  * Render the real main menu under the real app providers — the same stack `App.tsx` puts up, in the same
@@ -29,7 +36,7 @@ import MainMenu from '@/views/MainMenu';
  * `vi.mock`ed by the calling test file, because mocks hoist per file and cannot live in a helper.
  */
 export function renderMainMenu(
-  props: Partial<React.ComponentProps<typeof MainMenu>> = {},
+  props: MenuHarnessProps = {},
   { registry = null, children }: { registry?: SurfaceReporter | null; children?: ReactNode } = {},
 ) {
   const tree = (menuProps: typeof props) => (
@@ -46,17 +53,21 @@ export function renderMainMenu(
                   <AppOwners>
                   {children}
                   <LibraryStoreProvider>
+                  <WorldEntryProvider onStartGame={menuProps.onStartGame ?? (() => {})}>
+                  <CommunityEntryProvider held={false}>
                   <SurfaceReporterContext.Provider value={registry}>
                     <SurfaceLayer id="mainMenu">
+                      <WorldEntryFlow />
                       <MainMenu
-                        onStartGame={() => {}}
                         onLoadSaveGame={() => {}}
                         onReplayIntro={() => {}}
                         introActive={false}
-                        {...menuProps}
+                        {...menuPropsWithoutStart(menuProps)}
                       />
                     </SurfaceLayer>
                   </SurfaceReporterContext.Provider>
+                  </CommunityEntryProvider>
+                  </WorldEntryProvider>
                   </LibraryStoreProvider>
                   </AppOwners>
                   </PrivacyPolicyProvider>

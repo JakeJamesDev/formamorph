@@ -102,6 +102,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Typing in World Editor fields is faster on large worlds.** The main menu behind the editor no longer redraws on each keystroke.
   - **Avatars:**
     - **Character Customization now shows pop-up messages.** If an Avatar can't be saved, you see the error and its details.
+  - **Community Creations:**
+    - **Open Listing in an entity or dictionary import now asks Adult Content Ahead first.** Every way into Community Creations asks it before anything opens.
   - **Community Creations downloads now show their progress.** The progress bar fills as a world, entity or dictionary arrives.
   - **The desktop, Android and web builds of Formamorph are smaller.** 3.9.0 carried about 130 MB of bundled world art that the game never loads.
   - **macOS no longer says the Mac desktop app is damaged.** On first launch, open it from Privacy & Security in System Settings with Open Anyway.
