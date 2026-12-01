@@ -5,6 +5,8 @@ export interface SeedScript {
   /** Runs per world in a default batch, sized so a batch yields about 100 passages. */
   runs: number;
   actions: string[];
+  /** The bundled world to play when the key is not its id. Such a script plays only when named, never in `all`. */
+  world?: string;
 }
 
 export const SEED_SCRIPTS: Record<string, SeedScript> = {
@@ -71,6 +73,40 @@ export const SEED_SCRIPTS: Record<string, SeedScript> = {
       'I shout to anyone nearby that I need help with the curse.',
       'I follow the fudge otters along the bank and watch how the bigger one leads the others.',
       'I sit by the gingerbread waypost and talk to myself about the people I left behind.',
+    ],
+  },
+  // Creature scripts: one beast in view for several turns, so the narration carries an "it" chain.
+  'sugarscape-creatures': {
+    world: 'sugarscape',
+    runs: 1,
+    actions: [
+      'I creep toward the gummy bear pools and watch the big gummy bear from behind a wafer tree.',
+      'I toss a gumdrop at the gummy bear and see what it does.',
+      'I back away as the gummy bear lumbers after me, and look for somewhere it cannot follow.',
+      'I wade into the Marshmallow Marsh toward the booming puffmallow toad.',
+      'I poke the puffmallow toad with a licorice stick and watch how it reacts.',
+    ],
+  },
+  'emberwatch-creatures': {
+    world: 'emberwatch',
+    runs: 1,
+    actions: [
+      'I walk out along the frontier road at dusk and watch the heath for anything moving.',
+      'One grave hound has strayed from its pack. I keep still and watch where the lone hound goes.',
+      'I throw my torch toward the hound and see whether it flinches from the fire.',
+      'I climb onto the mossy waystone and wait to see if the hound circles back.',
+      'I follow the hound\'s tracks across the heath toward the barrow.',
+    ],
+  },
+  'drone-creatures': {
+    world: 'drone',
+    runs: 1,
+    actions: [
+      'I fly toward the Blightcrown Peaks and scan the crags for a blight drake.',
+      'I hover at a distance from the blight drake and record how it moves.',
+      'I flash my brightest light at the drake and watch whether it flees.',
+      'I drop down to the dunes and wait for a glassback burrower to surface.',
+      'I roll in slow circles to lure the burrower out and track where it surfaces next.',
     ],
   },
 };

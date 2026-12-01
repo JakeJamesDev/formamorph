@@ -41,7 +41,7 @@ const model = option('--model', 'default');
 const token = process.env.FORMAMORPH_PROBE_TOKEN ?? '';
 const runsOverride = args.includes('--runs') ? whole('--runs', option('--runs', '')) : null;
 const worldIds = option('--worlds', 'all').split(',').map((s) => s.trim()).filter(Boolean)
-  .flatMap((id) => (id === 'all' ? Object.keys(SEED_SCRIPTS) : [id]));
+  .flatMap((id) => (id === 'all' ? Object.keys(SEED_SCRIPTS).filter((key) => !SEED_SCRIPTS[key].world) : [id]));
 const port = whole('--port', option('--port', '0'));
 const outFile = path.resolve(option('--out', path.join(DATA, 'coref/seed/play', `${batch}.jsonl`)));
 
@@ -97,7 +97,8 @@ async function playRun(browser: Browser, baseUrl: string, id: string, run: numbe
       await route.continue({ postData: JSON.stringify({ ...body, reasoning_effort: 'none' }) });
     });
     await page.goto(baseUrl);
-    await enterWorld(page, path.join(REPO_ROOT, 'src/defaultworlds', `${id}.json`), id);
+    const world = SEED_SCRIPTS[id].world ?? id;
+    await enterWorld(page, path.join(REPO_ROOT, 'src/defaultworlds', `${world}.json`), world);
     let error: string | undefined;
     try {
       await playOpening(page, { graceMs: OPENING_GRACE_MS, timeoutMs: TURN_TIMEOUT_MS });
@@ -115,7 +116,7 @@ async function playRun(browser: Browser, baseUrl: string, id: string, run: numbe
       .filter((t) => !t.regenerated && !t.pruned)
       .flatMap((t, i) => {
         const text = t.turnId && t.requests.some((r) => r.type === 'narration') ? byTurn.get(t.turnId)?.trim() : undefined;
-        return text ? [{ id: `seed-${id}-${batch}-${run + 1}-${i + 1}`, text, source: { world: id, run: run + 1, turn: i + 1, action: t.action, model, batch } }] : [];
+        return text ? [{ id: `seed-${id}-${batch}-${run + 1}-${i + 1}`, text, source: { world, run: run + 1, turn: i + 1, action: t.action, model, batch } }] : [];
       });
     return { passages, error };
   } catch (err) {
