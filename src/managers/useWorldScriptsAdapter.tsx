@@ -22,7 +22,7 @@ import {
 } from '@/lib/scripts';
 import { usePersistentState, type Codec } from '@/lib/usePersistentState';
 import {
-  editScripts, effectScriptEntries, itemScriptEntries, itemScriptsByTiming, orderEdits, ownerRowId, reorderWrites, scriptEntryKey,
+  eachTurnMoveWrites, editScripts, effectScriptEntries, itemScriptEntries, itemScriptsByTiming, orderEdits, ownerRowId, reorderWrites, scriptEntryKey,
   scriptOwnerGroups, scriptsByTiming, toolScriptEntries, worldScriptEntries,
   type ScriptEdit, type ScriptEntry, type ScriptHomeRef, type ScriptOwnerKind, type ScriptSlices,
 } from '@/lib/worldScripts';
@@ -229,8 +229,9 @@ function OpenOwnerFooter({ entry }: { entry: ScriptEntry }) {
 /**
  * The Scripts tab, in four views. Turn lists every turn script under its timing, in run order, with each World
  * Tool's script pinned at the top of its timing: a drag reorders within a timing and writes `order` (Q5); the timing
- * menu alone moves a script between timings (Q4). Each Turn lists the Effects' scripts in run order, and Items the
- * item timings, then items, then their scripts. Owners groups the scripts by kind, then owner. Only Turn reorders.
+ * menu alone moves a script between timings (Q4). Each Turn lists the Effects' scripts in run order, and a drag
+ * there moves a script within its Effect or the Effect's scripts as one block (T04-2). Items lists the item
+ * timings, then items, then their scripts. Owners groups the scripts by kind, then owner, and never reorders.
  * Add Script adds a world script.
  */
 export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active = false }: {
@@ -420,11 +421,12 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
     rowDeps: [placeholders],
     placeholders,
     getVisible: () => effectEntries.map((entry) => ({ id: entry.key, depth: 0, entry })),
-    // Effect scripts are fixed in this view.
-    gripless: 'all',
     projectDepth: () => null,
-    onDrop: () => {},
-    rowSpec: (node) => ({ ...scriptRowSpec(node.entry), fixed: true }),
+    onDrop: (activeId, overId) => {
+      const writes = activeId === overId ? null : eachTurnMoveWrites(effectEntries, activeId, overId);
+      if (writes?.length) write(orderEdits(writes));
+    },
+    rowSpec: (node) => scriptRowSpec(node.entry),
   };
 
   const ownersTree: SortableTreeAdapter<OwnerTreeRow> = {

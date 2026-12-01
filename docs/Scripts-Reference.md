@@ -916,6 +916,7 @@ effects.Poisoned.apply(persona, { hours: 1, power: 2, from: entities.Viper });
 - **An unknown Effect or holder stops the script with an error.**
 - **A user Tool reads `effects` and can't call them.**
 - **Test Code applies nothing.** It lists each call with its holder.
+- **Each entity runs its Effects' Each Turn scripts in the order of the Scripts tab's Each Turn view.** All copies of a dragged Effect run together. Effects no one has dragged run after the dragged ones, in the order the entity got them.
 
 ### World Options
 <!-- keywords: options, world options, setting, switch, flag, choice, on or off, setup, unlock, open a door, hidden flag -->

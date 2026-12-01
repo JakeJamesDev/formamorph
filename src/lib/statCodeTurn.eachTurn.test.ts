@@ -88,6 +88,19 @@ describe('runEffectTick', () => {
     expect(out.result?.worldWrites?.effects).toEqual([{ kind: 'remove', effectId: 'poison', holder: { kind: 'entity', id: 'rook' } }]);
   });
 
+  it('runs one Effect\'s scripts in their order, stored order without one', async () => {
+    const twoScripts = (orders: (number | undefined)[]): Effect => ({
+      ...poison(''),
+      scripts: ['stats.Echo.value = 1;', 'stats.Echo.value = 2;'].map((code, i) => ({
+        id: `s${i}`, timing: 'eachTurn' as const, code, ...(orders[i] !== undefined && { order: orders[i] }),
+      })),
+    });
+    // A live turn carries the Scripts tab's row keys, which list no Effect script.
+    const live = async (effect: Effect) => echoOf(await runEffectTick(turnOf(effect, { rowOrder: [] }), tickOf(effect, { kind: 'you' }), stateInventory({})));
+    expect(await live(twoScripts([undefined, undefined]))).toBe(2);
+    expect(await live(twoScripts([1, 0]))).toBe(1);
+  });
+
   it('runs no script for an Effect with none', async () => {
     const out = await run({ ...poison(''), scripts: [] }, { kind: 'you' });
     expect(out.result).toBeNull();

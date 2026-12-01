@@ -1359,6 +1359,43 @@ describe('computeTurnCommit — Effects', () => {
       expect(commit.effectTicks.map((each) => each.copyId)).toEqual(['p', 'b1', 'b2', 'b3', 'm']);
     });
 
+    describe('in Each Turn order (Q7)', () => {
+      const ordered = (effect: Effect, ...orders: (number | undefined)[]): Effect =>
+        ({ ...effect, scripts: orders.map((order, i) => ({ id: `s${i}`, timing: 'eachTurn' as const, code: 'return 1;', ...(order !== undefined && { order }) })) });
+      // Poison and Bleed copies interleave on the hero; Mira holds a Poison.
+      const mixed = (authored: Effect[]): TurnEffects => ({
+        ...effects(),
+        authored,
+        ledger: {
+          hero: [copy('b2', 'bleed', 10, 20), copy('p', 'poison', 0), copy('b3', 'bleed', 10, 20)],
+          mira: [copy('m', 'poison', 3), copy('mb', 'bleed', 10, 20)],
+        },
+      });
+      const ticked = (authored: Effect[]) => {
+        const { plan, result } = rest();
+        return computeTurnCommit({ result, plan, context: context({ gameTime: 10, effects: mixed(authored) }) })!
+          .effectTicks.map((each) => `${each.holderId}:${each.copyId}`);
+      };
+
+      it('keeps the ledger order exactly when no Effect script has an order', () => {
+        expect(ticked([poison, bleed])).toEqual(['hero:b2', 'hero:p', 'hero:b3', 'mira:m', 'mira:mb']);
+      });
+
+      it('sorts each holder’s ticks by order, keeps an Effect’s copies together, and never moves a tick across holders', () => {
+        expect(ticked([ordered(poison, 0), ordered(bleed, 1)])).toEqual(['hero:p', 'hero:b2', 'hero:b3', 'mira:m', 'mira:mb']);
+        expect(ticked([ordered(poison, 1), ordered(bleed, 0)])).toEqual(['hero:b2', 'hero:b3', 'hero:p', 'mira:mb', 'mira:m']);
+      });
+
+      it('ticks an Effect with no order after the ordered ones, in ledger order', () => {
+        expect(ticked([ordered(poison, undefined), ordered(bleed, 4)])).toEqual(['hero:b2', 'hero:b3', 'hero:p', 'mira:mb', 'mira:m']);
+      });
+
+      it('reads an Effect’s lowest order, a blank script’s included', () => {
+        const blankFirst: Effect = { ...bleed, scripts: [{ id: 'blank', timing: 'eachTurn', code: ' ', order: 0 }, { id: 'run', timing: 'eachTurn', code: 'return 1;', order: 9 }] };
+        expect(ticked([ordered(poison, 3), blankFirst])).toEqual(['hero:b2', 'hero:b3', 'hero:p', 'mira:mb', 'mira:m']);
+      });
+    });
+
     it('ticks no copy of an Effect whose scripts hold no code', () => {
       const { plan, result } = rest();
       const blank = { ...held(), authored: [blessed, { ...poison, scripts: tick('  ') }, { ...bleed, scripts: [] }] };

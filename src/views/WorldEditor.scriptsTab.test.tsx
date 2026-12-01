@@ -52,12 +52,15 @@ vi.mock('@/components/prompt/CodeArea', () => ({
 
 // The tree's drop is driven through its adapter: jsdom has no layout for a pointer drag to land anywhere.
 let tree: SortableTreeAdapter<{ id: string; depth: number }> | null = null;
+let eachTurnTree: SortableTreeAdapter<{ id: string; depth: number }> | null = null;
 vi.mock('@/managers/SortableTree', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/managers/SortableTree')>();
   return {
     ...actual,
     SortableTree: (props: Parameters<typeof actual.SortableTree<{ id: string; depth: number }>>[0]) => {
-      if (props.adapter.getVisible(new Set()).some((row) => row.id.startsWith('timing:'))) tree = props.adapter;
+      const rows = props.adapter.getVisible(new Set());
+      if (rows.some((row) => row.id.startsWith('timing:'))) tree = props.adapter;
+      if (rows.length && rows.every((row) => row.id.startsWith('effect/'))) eachTurnTree = props.adapter;
       return <actual.SortableTree {...props} />;
     },
   };
@@ -114,6 +117,7 @@ const codeBox = (label: string) => screen.getByRole('textbox', { name: `Code ${l
 beforeEach(() => {
   localStorage.clear();
   tree = null;
+  eachTurnTree = null;
   navigations.clear();
 });
 
@@ -398,11 +402,11 @@ describe('the Scripts tab views', () => {
       expect(screen.queryByText('No items have scripts.')).toBeNull();
     });
 
-    it('lists every Effect’s Each Turn script in run order, with no grip', () => {
+    it('lists every Effect’s Each Turn script in run order, each with a grip', () => {
       renderWorldEditorBench(HOMES_WORLD, 'advanced');
       openScripts();
       showView('Each Turn');
-      expect(listRows()).toEqual(['0:Venom · Each Turn', '0:Calm · Each Turn']);
+      expect(listRows()).toEqual(['+0:Venom · Each Turn', '+0:Calm · Each Turn']);
       expect(screen.queryByText('No Effects have Each Turn scripts.')).toBeNull();
     });
 
@@ -600,5 +604,68 @@ describe('undo of an edit made on the Scripts tab', () => {
     expect(codeBox(label).value).toBe(was);
     // The detail shows the box of the selected row alone.
     expect(ringed()).toContainElement(codeBox(label));
+  });
+});
+
+describe('the Each Turn view’s order', () => {
+  // Venom holds two Each Turn scripts, Calm one; neither has an order yet.
+  const ORDER_WORLD: World = benchEditorWorld({
+    ...WORLD,
+    effects: [
+      effect('venom', 'Venom', { scripts: [
+        { id: 'tick', name: 'Tick', timing: 'eachTurn', code: 'return 5;' },
+        { id: 'sting', name: 'Sting', timing: 'eachTurn', code: 'return 6;' },
+      ] }),
+      effect('calm', 'Calm', { scripts: [{ id: 'hush', name: 'Hush', timing: 'eachTurn', code: 'return 4;' }] }),
+    ],
+  } as Partial<World>);
+  const KEY = { tick: 'effect/venom|tick', sting: 'effect/venom|sting', hush: 'effect/calm|hush' } as const;
+
+  const open = () => {
+    const bench = renderWorldEditorBench(ORDER_WORLD, 'advanced');
+    openScripts();
+    fireEvent.click(screen.getByRole('radio', { name: 'Each Turn' }));
+    return bench;
+  };
+  const drop = (active: keyof typeof KEY, over: keyof typeof KEY) =>
+    act(() => eachTurnTree!.onDrop(KEY[active], KEY[over], 0, new Set()));
+  const rows = () => eachTurnTree!.getVisible(new Set()).map((row) => row.id);
+  const orders = (bench: ReturnType<typeof open>) => bench.ctx().effects.map((each) => each.scripts!.map((script) => script.order));
+
+  it('moves an Effect’s scripts as one block above another Effect, writes order on every row, and undoes in one step', () => {
+    const bench = open();
+    expect(rows()).toEqual([KEY.tick, KEY.sting, KEY.hush]);
+    drop('hush', 'tick');
+    expect(rows()).toEqual([KEY.hush, KEY.tick, KEY.sting]);
+    expect(orders(bench)).toEqual([[1, 2], [0]]);
+    act(() => bench.history().undo());
+    expect(orders(bench)).toEqual([[undefined, undefined], [undefined]]);
+    expect(rows()).toEqual([KEY.tick, KEY.sting, KEY.hush]);
+  });
+
+  it('moves the whole block below another Effect when a script drops onto it from above', () => {
+    const bench = open();
+    drop('tick', 'hush');
+    expect(rows()).toEqual([KEY.hush, KEY.tick, KEY.sting]);
+    expect(orders(bench)).toEqual([[1, 2], [0]]);
+  });
+
+  it('reorders within one Effect and keeps the Effect where it was', () => {
+    const bench = open();
+    drop('sting', 'tick');
+    expect(rows()).toEqual([KEY.sting, KEY.tick, KEY.hush]);
+    expect(orders(bench)).toEqual([[1, 0], [2]]);
+  });
+
+  it('keeps an Effect of blank scripts where the drag put it', () => {
+    const bench = renderWorldEditorBench(benchEditorWorld({
+      ...ORDER_WORLD,
+      effects: [...ORDER_WORLD.effects!, effect('dull', 'Dull', { scripts: [{ id: 'nap', name: 'Nap', timing: 'eachTurn', code: '' }] })],
+    } as Partial<World>), 'advanced');
+    openScripts();
+    fireEvent.click(screen.getByRole('radio', { name: 'Each Turn' }));
+    act(() => eachTurnTree!.onDrop('effect/dull|nap', KEY.tick, 0, new Set()));
+    expect(rows()).toEqual(['effect/dull|nap', KEY.tick, KEY.sting, KEY.hush]);
+    expect(bench.ctx().effects[2].scripts![0].order).toBe(0);
   });
 });

@@ -29,7 +29,7 @@ import {
 import type { GateStats } from './traitGates';
 import type { RoutineReading } from './positionPlay';
 import { readsTurnStart, type RunTiming } from './statCodeTiming';
-import { filledScriptsAt, inRowOrder, inRunOrder, SCRIPT_TIMING_LABEL, scriptLabel } from './scripts';
+import { eachTurnScripts, filledScriptsAt, inRowOrder, inRunOrder, SCRIPT_TIMING_LABEL, scriptLabel } from './scripts';
 import { rowKeyOf } from './worldScripts';
 import { inAuthoredOrder, traitOrderIndex } from './traitEffects';
 import { clamp } from './utils';
@@ -1167,7 +1167,7 @@ function planOf(turn: StatCodeTurn, began: TimingStart, allScripts = false): Run
   if (effectTick) {
     for (const run of runs) run.units = [];
     const { effect, holder, effectName } = effectTick;
-    globalRun.units = filledScriptsAt(effect, 'eachTurn').map((script): ScriptUnit => ({
+    globalRun.units = eachTurnScripts(effect).map((script): ScriptUnit => ({
       home: { kind: 'effect', effect: { id: effect.id, name: effect.name }, holder }, stat: null, effectName, script,
     }));
   }

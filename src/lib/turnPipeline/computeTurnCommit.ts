@@ -1,7 +1,7 @@
 import type { AITurnResult, Effect, ModifierLedger, Entity, EntityStatValues, InventoryPassOp, Item, TurnToolCall, WeatherKind } from '@/types';
 import { settleModifiers, type ModifierSettleResult, type HolderStatTraits } from '@/lib/modifierSettle';
 import { afterNightfall, isDaylight } from '@/lib/weather';
-import { filledScriptsAt } from '@/lib/scripts';
+import { byOrder, eachTurnOrder, filledScriptsAt } from '@/lib/scripts';
 import type { StatClock, WorldWrites } from '@/lib/statCodeExecutor';
 import { mergeWorldWrites } from '@/lib/worldWrites';
 import type { ClockReading, WorldCalendar } from '@/lib/gameClock';
@@ -125,7 +125,8 @@ export interface TurnCommit {
   passWeather: WeatherKind | null;
   /** The Effect Copies that ended once the turn's time passed. Null when the turn reads no Effects. */
   effects: ModifierSettleResult | null;
-  /** The copies whose Each Turn scripts run after the expiry lands, in ledger order (R29). */
+  /** The copies whose Each Turn scripts run after the expiry lands: holders in ledger order, each holder's copies
+   *  by their Effect's Each Turn order, then ledger order (R29, Q7). */
   effectTicks: EffectTickCopy[];
   /** The nightfall rule turned Bright Sun into Clear, so the change plays no foreground. */
   nightfall: boolean;
@@ -159,9 +160,13 @@ export function turnEffectsAt(effects: TurnEffects | undefined, now: number): Tu
     { ledger: effects.ledger, entityStats: effects.entityStats, now, expire: true },
     { effects: effects.authored, ...(effects.items && { items: effects.items }) }, effects.traitsOf,
   );
-  const scripted = new Set(effects.authored.filter((effect) => filledScriptsAt(effect, 'eachTurn').length).map((effect) => effect.id));
-  const ticks = Object.entries(expiry.ledger).flatMap(([holderId, copies]) => copies
-    .flatMap(({ copyId, origin }) => (origin.kind === 'effect' && scripted.has(origin.effectId) ? [{ holderId, copyId, effectId: origin.effectId }] : [])));
+  // The Effects that tick, each with its Each Turn order.
+  const tickOrder = new Map(effects.authored.filter((effect) => filledScriptsAt(effect, 'eachTurn').length)
+    .map((effect) => [effect.id, eachTurnOrder(effect)]));
+  // Each holder's ticks sort by their Effect's Each Turn order; the ledger order breaks ties (Q7).
+  const ticks = Object.entries(expiry.ledger).flatMap(([holderId, copies]) => byOrder(copies
+    .flatMap(({ copyId, origin }) => (origin.kind === 'effect' && tickOrder.has(origin.effectId) ? [{ holderId, copyId, effectId: origin.effectId }] : [])),
+  (tick) => tickOrder.get(tick.effectId)));
   return { expiry, ticks };
 }
 

@@ -16,7 +16,7 @@ import { rowIdOf, WORLD_SCRIPT_OWNER } from './codeUses';
 import { updateOwnedStat } from './ownedStats';
 import { linksInTreeOrder } from './owners';
 import { updateOwnedTrait } from './ownedTraits';
-import { filledScripts, inRowOrder, inRunOrder, ITEM_SCRIPT_TIMINGS, SCRIPT_TIMINGS, scriptLabel, scriptsOf } from './scripts';
+import { byOrder, eachTurnOrder, filledScripts, inRowOrder, inRunOrder, ITEM_SCRIPT_TIMINGS, SCRIPT_TIMINGS, scriptLabel, scriptsOf } from './scripts';
 import { setStatLinkScripts, withStatLinks } from './statLinks';
 import { SCRIPT_TIMING_OF_TOOL, toolTimingOf } from './tools/worldTools';
 import { traitOrderIndex } from './traitEffects';
@@ -175,13 +175,44 @@ export function itemScriptEntries(world: Pick<ScriptTreeWorld, 'items' | 'itemGr
   });
 }
 
-/** Every Effect's Each Turn scripts, blank ones included, in run order: Effects-tab order, then stored order. */
+/** Every Effect's Each Turn scripts, blank ones included, in run order: Effects by their Each Turn order, then
+ *  Effects-tab order; each Effect's scripts together, in run order (T04-2). */
 export function effectScriptEntries(world: Pick<ScriptTreeWorld, 'effects' | 'effectGroups'>): ScriptEntry[] {
-  const entries = effectsInTabOrder(world.effectGroups, world.effects ?? []).flatMap((effect) => {
+  return byOrder(effectsInTabOrder(world.effectGroups, world.effects ?? []), eachTurnOrder).flatMap((effect) => {
     const home: EffectScriptHome = { kind: 'effect', effectId: effect.id };
-    return scriptsOf(effect).map((script) => entryOf(home, script, effect.name, null));
+    return byOrder(scriptsOf(effect), (script) => script.order).map((script) => entryOf(home, script, effect.name, null));
   });
-  return inRunOrder(entries);
+}
+
+/**
+ * The `order` writes that drop `activeKey` onto `overKey` in the Each Turn list. Within one Effect the script
+ * moves; onto another Effect's script, the dragged Effect's whole block moves past that Effect's, so an Effect's
+ * scripts stay together (T04-2). Every script takes its new index; only one whose `order` differs is written.
+ * Null when either row is not in `rows`.
+ */
+export function eachTurnMoveWrites(rows: readonly ScriptEntry[], activeKey: string, overKey: string): OrderWrite[] | null {
+  const active = rows.find((entry) => entry.key === activeKey);
+  const over = rows.find((entry) => entry.key === overKey);
+  if (!active || !over) return null;
+  const blocks: ScriptEntry[][] = [];
+  for (const entry of rows) {
+    const last = blocks.at(-1);
+    if (last && homeKey(last[0].home) === homeKey(entry.home)) last.push(entry);
+    else blocks.push([entry]);
+  }
+  const from = blocks.findIndex((block) => block.includes(active));
+  const to = blocks.findIndex((block) => block.includes(over));
+  if (from === to) blocks[from] = moveTo(blocks[from], blocks[from].indexOf(active), blocks[from].indexOf(over));
+  const placed = from === to ? blocks : moveTo(blocks, from, to);
+  return placed.flat().flatMap((entry, order) => (entry.script.order === order ? [] : [{ entry, order }]));
+}
+
+/** `list` with the item at `from` moved to `to`. */
+function moveTo<T>(list: readonly T[], from: number, to: number): T[] {
+  const moved = [...list];
+  const [item] = moved.splice(from, 1);
+  moved.splice(to, 0, item);
+  return moved;
 }
 
 /** Each World Tool with a Script handler, blank code included, in Tools-tab order. Its script's timing is the one

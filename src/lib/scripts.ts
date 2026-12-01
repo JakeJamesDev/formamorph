@@ -104,10 +104,26 @@ export const withScriptCode = (scripts: readonly Script[], codeById: Readonly<Re
 
 /** `units` in run order: scripts with an `order` first, ascending; then the rest in the order given, which is
  *  owner order and stat order. Ties keep the order given. */
-export function inRunOrder<T extends { script: Pick<Script, 'order'> }>(units: readonly T[]): T[] {
-  const ordered = units.filter((unit) => typeof unit.script.order === 'number')
-    .sort((a, b) => (a.script.order as number) - (b.script.order as number));
-  return [...ordered, ...units.filter((unit) => typeof unit.script.order !== 'number')];
+export const inRunOrder = <T extends { script: Pick<Script, 'order'> }>(units: readonly T[]): T[] =>
+  byOrder(units, (unit) => unit.script.order);
+
+/** `items` with an order first, ascending; then the rest in the order given. Ties keep the order given. */
+export function byOrder<T>(items: readonly T[], orderOf: (item: T) => number | undefined): T[] {
+  const ordered = items.flatMap((item) => {
+    const order = orderOf(item);
+    return typeof order === 'number' ? [{ item, order }] : [];
+  }).sort((a, b) => a.order - b.order);
+  return [...ordered.map(({ item }) => item), ...items.filter((item) => typeof orderOf(item) !== 'number')];
+}
+
+/** An Effect's Each Turn scripts that hold code, in run order: the order one copy's tick runs them in. */
+export const eachTurnScripts = (effect: ScriptHome): Script[] => byOrder(filledScriptsAt(effect, 'eachTurn'), (script) => script.order);
+
+/** Where an Effect ticks among one holder's Effects: the lowest `order` of its Each Turn scripts, blank ones
+ *  included so the Each Turn list agrees (T04-1); undefined when none has one, which ticks after every ordered one. */
+export function eachTurnOrder(effect: ScriptHome): number | undefined {
+  const orders = scriptsOf(effect).flatMap((script) => (script.timing === 'eachTurn' && typeof script.order === 'number' ? [script.order] : []));
+  return orders.length ? Math.min(...orders) : undefined;
 }
 
 /**
