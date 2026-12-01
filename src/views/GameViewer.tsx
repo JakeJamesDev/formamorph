@@ -25,9 +25,9 @@ import { libraryBooksInPlay } from '@/lib/dictionarySelection';
 import React, { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo, useSyncExternalStore, lazy, Suspense } from "react";
 import { useGameData } from "../contexts/GameDataContext";
 import { useSettings } from "@/contexts/SettingsContext";
-import { useSettingsOpenRequest } from "@/lib/useSettingsOpenRequest";
 import { scriptsChangeChoices } from "@/lib/scriptedChoices";
-import { landsOnPage, settingsLanding, useSurfaceNav, useSurfaceOpenRequest } from "@/lib/surface/useSurfaceOpenRequest";
+import { landsOnPage, useSurfaceNav } from "@/lib/surface/useSurfaceOpenRequest";
+import { useDialogHost, useDialogHostState, useSettingsExtras, useViewRequests } from "@/contexts/DialogHostContext";
 import { stepTab, targetRoute, type SurfaceSteps } from "@/lib/surface/surfaceRoute";
 import { targetAttribute } from "@/lib/surface/surfaceTargets";
 import { EXIT_TO_MENU_PROMPT } from "@/lib/leavePrompts";
@@ -125,8 +125,6 @@ import { groupPromptPreset, loadTabOrganization } from "@/lib/libraryOrganizatio
 import { EntityModal } from "../components/modals/EntityModal";
 import { StrangerModal } from "../components/modals/StrangerModal";
 import { LocationModal } from "../components/modals/LocationModal";
-import { SettingsModal } from "../components/modals/SettingsModal";
-import { asSettingsTab, type SettingsTabId } from "../components/modals/settingsTabs";
 import { openFeedback } from "@/lib/feedbackOpener";
 import { COMMUNITY_ENABLED } from "@/lib/featureFlags";
 import AuthService from "@/services/AuthService";
@@ -136,7 +134,6 @@ import { loadDevFixture, speakerQuotesPassage } from "../lib/devFixtures";
 import { putSaveRecord } from "../components/modals/dbUtils";
 import WorldStorageService from "../services/WorldStorageService";
 import { MenuModal } from "../components/modals/MenuModal";
-import LlmSetupGuide from "../components/modals/LlmSetupGuide";
 import WorldEditor, { type EditorExit } from "./WorldEditor";
 import type { CharacterData, ChatMessage, ChatRole, ImageAttachment, AIRequestType, AITurnResult, GameLocation, Dictionary, DictionaryEntry, Entity, EntityStatValues, GameState, SaveRecord, World, PlayerStat, Trait, PersonaRef, OwnedTraitPicks, OwnedTraitStates, InventoryOwner, InventoryPassOp, ItemInstance, ItemEffectLedger, ModifierLedger, RuntimeItem, BodyRuntime, BodyPick, ValuedWorldOption, WorldOptionValueOf, WorldOptionValues, WeatherKind } from "@/types";
 import { UnsavedChangesDialog } from "../components/UnsavedChangesDialog";
@@ -250,7 +247,6 @@ import { classifyTurnError, type TurnErrorKind } from "../lib/turnPipeline/turnE
 import { emptyTurnMaterial, type TurnMaterial, type TurnPassSubject, type TurnPlan, type TurnPlanInput, type TurnPrompts, type TurnSettings, type TurnWeatherInput } from "../lib/turnPipeline/turnPlan";
 import { parseTurns, buildVerbatimHistory, buildBandedHistory, extractKeywords, type BandCounts } from "../lib/turnBanding";
 import { anatomyRegions, toAnatomyBlocks, type AnatomyRun } from "../lib/requestAnatomy";
-import type { PromptJumpTarget } from "../lib/promptJump";
 import {
   markFindHits, markFraction, parseFindTerms, planFindHits, type FindMarked,
 } from "@/lib/findMarks";
@@ -341,7 +337,6 @@ import { isLayeredPicture } from "@/lib/layeredImages";
 import { afterNightfall, allowedWeatherKinds, hasWeather, isDaylight, landedWeatherChange, offeredWeatherKinds, savedWeather, weatherChanges, type WeatherChange } from "@/lib/weather";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { MusicOffIcon } from "../components/game/MusicOffIcon";
-import { AiSetupGate } from "../components/AiSetupGate";
 import { DemoAIBadge, DemoAIEntryLine, DemoAINotice, type DemoAINoticeHandle } from "../components/game/DemoAINotice";
 import { useDemoAIEntryLine } from "../components/game/demoAISeen";
 import { ENGINE_CARD_COPY, StoryCard } from "../components/road/StoryCard";
@@ -352,7 +347,6 @@ import { LikePrompt } from "../components/game/LikePrompt";
 import { useLikePrompt } from "../components/game/useLikePrompt";
 import { useNarrationRescan } from "../components/game/useNarrationRescan";
 import { nextEntryDialog } from "@/lib/entryDialogOrder";
-import { useAiReachable } from "../lib/useAiReachable";
 import { useLoopingAudio } from "@/hooks/useLoopingAudio";
 
 interface GameViewerProps {
@@ -713,10 +707,8 @@ const GameViewer = ({
     // Applied at every seam that sends narration history.
     stripLinksAndImages: stripMedia,
     streamNarrationAudio,
-    // Active endpoint settings: the user's values when "Use Custom Endpoint" is on, built-in defaults otherwise.
-    activeEndpointUrl: endpointUrl,
     // Per-prompt endpoint routing: every AI call resolves its own target, so a prompt pinned to another
-    // preset sends there. An unpinned prompt resolves to the active endpoint, i.e. the values above.
+    // preset sends there. An unpinned prompt resolves to the active endpoint.
     resolveEndpointForKind,
     disableEndpointOverride,
     systemPrompt: presetSystemPrompt,
@@ -1267,7 +1259,6 @@ const GameViewer = ({
   const [commandPreview, setCommandPreview] = useState(false);
   // The `/choices test` choices; null for a narration-only preview.
   const [commandChoices, setCommandChoices] = useState<CommandChoices | null>(null);
-  const [connectionGuideOpen, setConnectionGuideOpen] = useState(false); // AI-server connection guide (web-only)
   const commandTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Bumped per run, so a stopped run's pending drain can't commit into the next one.
   const commandRun = useRef(0);
@@ -1516,7 +1507,9 @@ const GameViewer = ({
   const [isEntityModalOpen, setIsEntityModalOpen] = useState(false);
   const [selectedStranger, setSelectedStranger] = useState<{ entityId: string; label: string } | null>(null);
   const [ambientSound, setAmbientSound] = useState<SoundValue>(null);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  // Settings, the AI setup gate and the LLM setup guide live in the dialog host.
+  const { openSettings, requestGate, openLlmGuide } = useDialogHost();
+  const { settingsOpen: isSettingsOpen, gateOpen: aiGateOpen, ai: { reachable: aiReachable } } = useDialogHostState();
   // Filing needs an account, so the in-game entry point is only offered to someone signed in.
   const canReportBug = COMMUNITY_ENABLED && Boolean(AuthService.token);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
@@ -1530,26 +1523,12 @@ const GameViewer = ({
 
     return () => setFeedbackOpener(null);
   }, [setFeedbackOpener]);
-  const [settingsTab, setSettingsTab] = useState<SettingsTabId | undefined>(undefined);
-  const [settingsEndpointTab, setSettingsEndpointTab] = useState<string | undefined>(undefined);
-  // Where a click on a highlighted run in the AI-context viewer sends Settings: the prompt that owns the
-  // text, its editor, and — for the stacked narration lines — which field.
-  const [settingsPrompt, setSettingsPrompt] = useState<PromptJumpTarget | undefined>(undefined);
-  useSettingsOpenRequest((tab, endpointTab) => {
-    setSettingsTab(tab);
-    setSettingsEndpointTab(endpointTab);
-    setIsSettingsOpen(true);
-  });
 
   // --- AI setup gate -------------------------------------------------------------------------------
   // Warn on entering a world whose configured AI doesn't answer, rather than blocking the launch from the
   // menu — the player can still read, explore, and fix Settings; only the turn itself would fail. Raised at
   // most once per visit so dismissing it sticks.
-  const { reachable: aiReachable, mode: aiMode, blocker: aiBlocker, recheck: aiRecheck } = useAiReachable();
-  const [aiGateOpen, setAiGateOpen] = useState(false);
   const [aiGateShown, setAiGateShown] = useState(false);
-  // The gate's Continue action after setup finished.
-  const handleAiGateReady = useCallback(() => setAiGateOpen(false), []);
 
   // --- Entry dialogs ---------------------------------------------------------------------------------
   // nextEntryDialog picks one at a time; a lower one waits until the one above it closes.
@@ -1562,14 +1541,14 @@ const GameViewer = ({
   useEffect(() => {
     if (nextEntry === 'aiGate') {
       setAiGateShown(true);
-      setAiGateOpen(true);
+      requestGate('play');
     } else if (nextEntry === 'readme') {
       // A request to open Settings holds the readme too, from the request on.
       if (aiGateOpen || isSettingsOpen || settingsRequestPending) return;
       setReadmePending(false);
       setShowReadmeModal(true);
     }
-  }, [nextEntry, aiGateOpen, isSettingsOpen, settingsRequestPending]);
+  }, [nextEntry, aiGateOpen, isSettingsOpen, settingsRequestPending, requestGate]);
 
   const cardTurns = useCardTurnCounts();
   const turnSettled = totalPages > 0 && !isWaitingForAI && !isRevealingNarration && !isViewingPast;
@@ -1584,7 +1563,6 @@ const GameViewer = ({
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     switch (devRoute?.modal) {
-      case 'settings': setIsSettingsOpen(true); break;
       case 'export': setIsExportModalOpen(true); break;
       case 'location': setIsLocationModalOpen(true); break;
       case 'aiContext': setIsDebugOpen(true); break;
@@ -1945,10 +1923,10 @@ const GameViewer = ({
   const editorExit = useRef<EditorExit | null>(null);
   // Taken as the prompt opens: an autosave wrote the world during this visit.
   const [editorPromptAutoSaved, setEditorPromptAutoSaved] = useState(false);
-  // A request for the main menu, waiting on the leave prompt. Leaving keeps it pending for the menu.
-  const [leaveForSurface, setLeaveForSurface] = useState<{ clear: () => void } | null>(null);
+  // A request to leave for the main menu, waiting on the leave prompt: what runs once the game left, or on a refusal.
+  const [leaveForMenu, setLeaveForMenu] = useState<{ then: () => void; cancel: () => void } | null>(null);
   // Set by the leave prompt's Confirm, so the close that follows it is not read as a refusal.
-  const leavingForSurface = useRef(false);
+  const leavingForMenu = useRef(false);
   /** Closes the in-game editor, after its unsaved prompt when it holds edits, then runs `then`. */
   const askEditorLeave = (then: () => void, cancel: () => void) => {
     if (!isEditingWorld) { then(); return; }
@@ -1999,15 +1977,6 @@ const GameViewer = ({
         else if (isMobile && targetRoute(steps)) setMobilePanel('game');
         else if (!isMobile) landSideTab(stepTab(steps, 'gameViewer'));
         break;
-      case 'settings': {
-        const landing = settingsLanding(steps);
-        if (landing.tab) setSettingsTab(landing.tab);
-        if (landing.endpointTab) setSettingsEndpointTab(landing.endpointTab);
-        // The request replaces an earlier prompt jump, which would otherwise win once the landing clears.
-        setSettingsPrompt(undefined);
-        setIsSettingsOpen(true);
-        break;
-      }
       case 'worldEditor': setIsEditingWorld(true); break;
       case 'export': setIsExportModalOpen(true); break;
       case 'location': setIsLocationModalOpen(true); break;
@@ -2015,16 +1984,14 @@ const GameViewer = ({
       case 'demoAI': demoAINoticeRef.current?.open(); break;
     }
   };
-  useSurfaceOpenRequest((steps, clear) => {
-    // Leaving asks first, so a refusal leaves an open editor and its edits as they are.
-    if (steps.view === 'mainMenu') {
-      setLeaveForSurface({ clear });
-      return;
-    }
-    clear();
+  useViewRequests('gameViewer', {
     // Settings and the World Editor open over the editor; a surface the page lands closes it.
-    if (landsOnPage(steps)) leaveEditorThen(() => openSurfaceHere(steps), () => {});
-    else openSurfaceHere(steps);
+    open: (steps) => {
+      if (landsOnPage(steps)) leaveEditorThen(() => openSurfaceHere(steps), () => {});
+      else openSurfaceHere(steps);
+    },
+    // Leaving asks first, so a refusal leaves an open editor and its edits as they are.
+    leave: (then, cancel) => setLeaveForMenu({ then, cancel }),
   });
   const exportStory = (format: 'txt' | 'md') => {
     const story = storyText(fullMessageHistory);
@@ -2933,8 +2900,6 @@ const GameViewer = ({
     [applyRegenTick, setGameTime, globalStats],
   );
 
-  const getEndpointUrl = () => endpointUrl;
-
   // The world as this turn's passes read it, over what its code wrote and React has not rendered yet, at the
   // time its clock advances reached. Null when code moved nothing, which leaves every pass on the memoized reads.
   // The stranger labels of an authored cast plus the discovered characters, against the live met list.
@@ -3137,6 +3102,7 @@ const GameViewer = ({
     () => buildToolSnapshot(liveScene(), withLoreToggles(playthroughDictionaries, loreToggles), toolMemorySource(), betweenTurnsScript()),
     [liveScene, playthroughDictionaries, loreToggles, toolMemorySource, betweenTurnsScript],
   );
+  useSettingsExtras({ previewValues: promptPreviewValues, toolWorld });
   // The authored world minus what the gates turn off, for every in-play reader of `getWorldData`.
   const getInPlayWorldData = useCallback(() => inPlayWorldData(getWorldData(), inPlay), [getWorldData, inPlay]);
   /** The Player View of the current snapshot, with its chain of the turns up to it. */
@@ -5145,7 +5111,7 @@ const GameViewer = ({
     if (event.type !== "failure") return;
     const { failure } = event;
     if (failure.kind === "rejectedOverride") surfaceRejectedEndpointOverride(failure, disableEndpointOverride);
-    else toastAiRequestFailure(failure.error, () => setConnectionGuideOpen(true));
+    else toastAiRequestFailure(failure.error, openLlmGuide);
   };
 
   /** From a round's Tool calls until the next round's first token, the request waits on those Tools. */
@@ -7379,7 +7345,7 @@ const GameViewer = ({
   const menuModal = (directActions: boolean) => (
     <MenuModal
       directActions={directActions}
-      onSettingsClick={() => setIsSettingsOpen(true)}
+      onSettingsClick={() => openSettings()}
       onReportBug={canReportBug ? () => openFeedback('bug', null) : undefined}
       onSave={handleMenuSave}
       onLoad={handleMenuLoad}
@@ -7626,20 +7592,20 @@ const GameViewer = ({
       />
       {/* A surface request for the main menu asks the in-game Exit's question, then the editor's. */}
       <ConfirmDialog
-        open={leaveForSurface !== null}
+        open={leaveForMenu !== null}
         onOpenChange={(open) => {
           if (open) return;
-          if (!leavingForSurface.current) leaveForSurface?.clear();
-          leavingForSurface.current = false;
-          setLeaveForSurface(null);
+          if (!leavingForMenu.current) leaveForMenu?.cancel();
+          leavingForMenu.current = false;
+          setLeaveForMenu(null);
         }}
         title={EXIT_TO_MENU_PROMPT.title}
         icon={<DoorOpen className="h-4 w-4" />}
         description={EXIT_TO_MENU_PROMPT.description}
         onConfirm={() => {
-          leavingForSurface.current = true;
-          const clear = leaveForSurface?.clear ?? (() => {});
-          leaveEditorThen(onExitToMenu, clear);
+          leavingForMenu.current = true;
+          const { then, cancel } = leaveForMenu ?? { then: () => {}, cancel: () => {} };
+          leaveEditorThen(() => { onExitToMenu(); then(); }, cancel);
         }}
       />
 
@@ -8208,39 +8174,8 @@ const GameViewer = ({
         </LoadFailureBoundary>
       )}
 
-      <SettingsModal
-        isOpen={isSettingsOpen}
-        onOpenChange={(v) => { setIsSettingsOpen(v); if (!v) { setSettingsTab(undefined); setSettingsEndpointTab(undefined); setSettingsPrompt(undefined); } }}
-        previewValues={promptPreviewValues}
-        toolWorld={toolWorld}
-        initialTab={settingsTab ?? asSettingsTab(devRoute?.tab)}
-        initialEndpointTab={settingsEndpointTab}
-        initialPromptTab={surfaceNav.settings?.promptTab ?? settingsPrompt?.tab ?? devRoute?.subtab}
-        initialPromptSurface={surfaceNav.settings?.promptSurface ?? settingsPrompt?.surface ?? devRoute?.surface}
-        initialPromptField={settingsPrompt?.field}
-        initialTarget={surfaceNav.target}
-        requestKey={surfaceNav.key}
-      />
-
-      <AiSetupGate
-        open={aiGateOpen}
-        reason="play"
-        mode={aiMode}
-        blocker={aiBlocker}
-        reachable={aiReachable}
-        recheck={aiRecheck}
-        onOpenChange={(v) => { if (!v) setAiGateOpen(false); }}
-        onOpenSettings={() => { setAiGateOpen(false); setSettingsTab('endpoints'); setIsSettingsOpen(true); }}
-        onReady={handleAiGateReady}
-      />
-
       <DemoAINotice ref={demoAINoticeRef} />
 
-      <LlmSetupGuide
-        open={connectionGuideOpen}
-        onOpenChange={setConnectionGuideOpen}
-        endpointUrl={getEndpointUrl()}
-      />
 
       <AlertDialog open={isExportModalOpen} onOpenChange={setIsExportModalOpen}>
         <AlertDialogContent surface="export">

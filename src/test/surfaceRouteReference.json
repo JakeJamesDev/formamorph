@@ -1,0 +1,2283 @@
+{
+  "mainMenu": {
+    "mainMenu": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "gameViewer": {
+      "screen": "mainMenu",
+      "dialog": "menu",
+      "tabs": [],
+      "leavePrompt": false,
+      "titles": [
+        "Load Game"
+      ]
+    },
+    "settings": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.display"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "entity": {
+      "screen": "mainMenu",
+      "dialog": "menu",
+      "tabs": [],
+      "leavePrompt": false,
+      "titles": [
+        "Load Game"
+      ]
+    },
+    "export": {
+      "screen": "mainMenu",
+      "dialog": "menu",
+      "tabs": [],
+      "leavePrompt": false,
+      "titles": [
+        "Load Game"
+      ]
+    },
+    "menu": {
+      "screen": "mainMenu",
+      "dialog": "menu",
+      "tabs": [],
+      "leavePrompt": false,
+      "titles": [
+        "Load Game"
+      ]
+    },
+    "worldEditor": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "intro": {
+      "screen": "mainMenu",
+      "dialog": "intro",
+      "tabs": [],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "firstRun": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "avatar": {
+      "screen": "mainMenu",
+      "dialog": "avatar",
+      "tabs": [],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "backup": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.data"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "aiSetup": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "entityEditor": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.entities"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "dictionaryEditor": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.dictionaries"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "modelDetails": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.models"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "community": {
+      "screen": "mainMenu",
+      "dialog": "community",
+      "tabs": [
+        "community.world"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Community Creations"
+      ]
+    },
+    "memoryManager": {
+      "screen": "mainMenu",
+      "dialog": "menu",
+      "tabs": [],
+      "leavePrompt": false,
+      "titles": [
+        "Load Game"
+      ]
+    },
+    "profile": {
+      "screen": "mainMenu",
+      "dialog": "profile",
+      "tabs": [
+        "profile.messages"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "User Profile"
+      ]
+    },
+    "auth": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.models"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "feedbackHub": {
+      "screen": "mainMenu",
+      "dialog": "feedbackHub",
+      "tabs": [
+        "feedbackHub.bugs"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Feedback"
+      ]
+    },
+    "location": {
+      "screen": "mainMenu",
+      "dialog": "menu",
+      "tabs": [],
+      "leavePrompt": false,
+      "titles": [
+        "Load Game"
+      ]
+    },
+    "worldPrompts": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "aiContext": {
+      "screen": "mainMenu",
+      "dialog": "menu",
+      "tabs": [],
+      "leavePrompt": false,
+      "titles": [
+        "Load Game"
+      ]
+    },
+    "deleteAccount": {
+      "screen": "mainMenu",
+      "dialog": "profile",
+      "tabs": [
+        "profile.settings"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "User Profile",
+        "Patreon"
+      ]
+    },
+    "replaceSource": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "deleteWorldAvatar": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "layeredEditor": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "weatherMaskEditor": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "appearancePreview": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "statAppearancePreview": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "demoAI": {
+      "screen": "mainMenu",
+      "dialog": "menu",
+      "tabs": [],
+      "leavePrompt": false,
+      "titles": [
+        "Load Game"
+      ]
+    },
+    "settingsCompare": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.narration",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "item": {
+      "screen": "mainMenu",
+      "dialog": "menu",
+      "tabs": [],
+      "leavePrompt": false,
+      "titles": [
+        "Load Game"
+      ]
+    },
+    "tts": {
+      "screen": "mainMenu",
+      "dialog": "menu",
+      "tabs": [],
+      "leavePrompt": false,
+      "titles": [
+        "Load Game"
+      ]
+    },
+    "settings.display": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.display"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settings.output": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.output"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settings.tools": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.tools"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settings.endpoints": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.endpoints",
+        "settingsEndpoints.text"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settings.data": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.data"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsEndpoints.text": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.endpoints",
+        "settingsEndpoints.text"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsEndpoints.image": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.endpoints",
+        "settingsEndpoints.image"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsEndpoints.tagPrompt": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.endpoints",
+        "settingsEndpoints.tagPrompt"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "worldEditor.openings": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "worldEditor.entities": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "worldEditor.items": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "worldEditor.effects": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "worldEditor.dictionary": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "worldEditor.placeholders": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "worldEditor.scripts": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "worldEditor.tools": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "worldEditor.options": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "community.world": {
+      "screen": "mainMenu",
+      "dialog": "community",
+      "tabs": [
+        "community.world"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Community Creations"
+      ]
+    },
+    "community.entity": {
+      "screen": "mainMenu",
+      "dialog": "community",
+      "tabs": [
+        "community.entity"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Community Creations"
+      ]
+    },
+    "community.dictionary": {
+      "screen": "mainMenu",
+      "dialog": "community",
+      "tabs": [
+        "community.dictionary"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Community Creations"
+      ]
+    },
+    "community.model": {
+      "screen": "mainMenu",
+      "dialog": "community",
+      "tabs": [
+        "community.model"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Community Creations"
+      ]
+    },
+    "community.prompt": {
+      "screen": "mainMenu",
+      "dialog": "community",
+      "tabs": [
+        "community.prompt"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Community Creations"
+      ]
+    },
+    "community.mascot": {
+      "screen": "mainMenu",
+      "dialog": "community",
+      "tabs": [
+        "community.mascot"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Community Creations"
+      ]
+    },
+    "community.contest": {
+      "screen": "mainMenu",
+      "dialog": "community",
+      "tabs": [
+        "community.world"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Community Creations"
+      ]
+    },
+    "profile.messages": {
+      "screen": "mainMenu",
+      "dialog": "profile",
+      "tabs": [
+        "profile.messages"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "User Profile"
+      ]
+    },
+    "profile.notifications": {
+      "screen": "mainMenu",
+      "dialog": "profile",
+      "tabs": [
+        "profile.notifications"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "User Profile"
+      ]
+    },
+    "profile.terms": {
+      "screen": "mainMenu",
+      "dialog": "profile",
+      "tabs": [
+        "profile.messages"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "User Profile"
+      ]
+    },
+    "credits.credits": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "credits.supporters": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "credits.licenses": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "feedbackHub.bugs": {
+      "screen": "mainMenu",
+      "dialog": "feedbackHub",
+      "tabs": [
+        "feedbackHub.bugs"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Feedback"
+      ]
+    },
+    "feedbackHub.suggestions": {
+      "screen": "mainMenu",
+      "dialog": "feedbackHub",
+      "tabs": [
+        "feedbackHub.suggestions"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Feedback"
+      ]
+    },
+    "feedbackHub.questions": {
+      "screen": "mainMenu",
+      "dialog": "feedbackHub",
+      "tabs": [
+        "feedbackHub.questions"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Feedback"
+      ]
+    },
+    "worldEditorOverview.details": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "worldEditorOverview.prompts": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "worldEditorBench.triggers": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "worldEditorBench.aiContext": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "worldEditorBench.opening": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "settingsPrompts.narration": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.narration",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.thinking": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.narration",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.director": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.narration",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.character": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.narration",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.discover": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.narration",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.storyboard": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.narration",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.choices": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.choices",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.statupdates": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.statupdates",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.inventory": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.inventory",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.location": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.location",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.narratedmove": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.narratedmove",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.entitylocation": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.entitylocation",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.timepassed": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.narration",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.timeopening": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.narration",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.weather": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.weather",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.summary": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.summary",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.milestone": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.milestone",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.diary": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.narration",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.scenetags": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.scenetags",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPromptSurfaces.system": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.scenetags",
+        "settingsPromptSurfaces.system"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPromptSurfaces.user": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.scenetags",
+        "settingsPromptSurfaces.user"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPromptSurfaces.messages": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.scenetags",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPromptSurfaces.options": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.scenetags",
+        "settingsPromptSurfaces.options"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPromptSurfaces.anatomy": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.scenetags",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPromptPreset.overview": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.narration",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "gameViewer.notes": {
+      "screen": "mainMenu",
+      "dialog": "menu",
+      "tabs": [],
+      "leavePrompt": false,
+      "titles": [
+        "Load Game"
+      ]
+    },
+    "gameViewer.logs": {
+      "screen": "mainMenu",
+      "dialog": "menu",
+      "tabs": [],
+      "leavePrompt": false,
+      "titles": [
+        "Load Game"
+      ]
+    },
+    "gameViewer.stats": {
+      "screen": "mainMenu",
+      "dialog": "menu",
+      "tabs": [],
+      "leavePrompt": false,
+      "titles": [
+        "Load Game"
+      ]
+    },
+    "gameViewer.traits": {
+      "screen": "mainMenu",
+      "dialog": "menu",
+      "tabs": [],
+      "leavePrompt": false,
+      "titles": [
+        "Load Game"
+      ]
+    },
+    "gameViewer.effects": {
+      "screen": "mainMenu",
+      "dialog": "menu",
+      "tabs": [],
+      "leavePrompt": false,
+      "titles": [
+        "Load Game"
+      ]
+    },
+    "gameViewer.location": {
+      "screen": "mainMenu",
+      "dialog": "menu",
+      "tabs": [],
+      "leavePrompt": false,
+      "titles": [
+        "Load Game"
+      ]
+    },
+    "gameViewer.options": {
+      "screen": "mainMenu",
+      "dialog": "menu",
+      "tabs": [],
+      "leavePrompt": false,
+      "titles": [
+        "Load Game"
+      ]
+    }
+  },
+  "gameViewer": {
+    "mainMenu": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.notes"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "gameViewer": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.notes"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "settings": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.display"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "entity": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.entities"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "export": {
+      "screen": "gameViewer",
+      "dialog": "export",
+      "tabs": [],
+      "leavePrompt": false,
+      "titles": [
+        "Export story"
+      ]
+    },
+    "menu": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.entities"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "worldEditor": {
+      "screen": "gameViewer",
+      "dialog": "worldEditor",
+      "tabs": [
+        "worldEditor.overview",
+        "worldEditorOverview.details"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "World Editor"
+      ]
+    },
+    "intro": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.entities"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "firstRun": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.entities"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "avatar": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.entities"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "backup": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.entities"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "aiSetup": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.entities"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "entityEditor": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.entities"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "dictionaryEditor": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.entities"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "modelDetails": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.entities"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "community": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.entities"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "memoryManager": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.memory"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "profile": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.memory"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "auth": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.memory"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "feedbackHub": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.memory"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "location": {
+      "screen": "gameViewer",
+      "dialog": "location",
+      "tabs": [],
+      "leavePrompt": false,
+      "titles": [
+        "Change Location"
+      ]
+    },
+    "worldPrompts": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.memory"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "aiContext": {
+      "screen": "gameViewer",
+      "dialog": "aiContext",
+      "tabs": [],
+      "leavePrompt": false,
+      "titles": [
+        "AI Context"
+      ]
+    },
+    "deleteAccount": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.memory"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "replaceSource": {
+      "screen": "gameViewer",
+      "dialog": "worldEditor",
+      "tabs": [
+        "worldEditor.overview",
+        "worldEditorOverview.details",
+        "worldEditorBench.issues"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "World Editor"
+      ]
+    },
+    "deleteWorldAvatar": {
+      "screen": "gameViewer",
+      "dialog": "worldEditor",
+      "tabs": [
+        "worldEditor.overview",
+        "worldEditorOverview.details"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "World Editor"
+      ]
+    },
+    "layeredEditor": {
+      "screen": "gameViewer",
+      "dialog": "worldEditor",
+      "tabs": [
+        "worldEditor.media"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "World Editor"
+      ]
+    },
+    "weatherMaskEditor": {
+      "screen": "gameViewer",
+      "dialog": "worldEditor",
+      "tabs": [
+        "worldEditor.locations",
+        "worldEditorLocations.list"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "World Editor"
+      ]
+    },
+    "appearancePreview": {
+      "screen": "gameViewer",
+      "dialog": "worldEditor",
+      "tabs": [
+        "worldEditor.traits"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "World Editor"
+      ]
+    },
+    "statAppearancePreview": {
+      "screen": "gameViewer",
+      "dialog": "worldEditor",
+      "tabs": [
+        "worldEditor.stats"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "World Editor"
+      ]
+    },
+    "demoAI": {
+      "screen": "gameViewer",
+      "dialog": "demoAI",
+      "tabs": [],
+      "leavePrompt": false,
+      "titles": [
+        "You're Playing on the Demo AI"
+      ]
+    },
+    "settingsCompare": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.narration",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "item": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.inventory"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "tts": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.inventory"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "settings.display": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.display"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settings.output": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.output"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settings.tools": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.tools"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settings.endpoints": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.endpoints",
+        "settingsEndpoints.text"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settings.data": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.data"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsEndpoints.text": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.endpoints",
+        "settingsEndpoints.text"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsEndpoints.image": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.endpoints",
+        "settingsEndpoints.image"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsEndpoints.tagPrompt": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.endpoints",
+        "settingsEndpoints.tagPrompt"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "worldEditor.openings": {
+      "screen": "gameViewer",
+      "dialog": "worldEditor",
+      "tabs": [
+        "worldEditor.openings"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "World Editor",
+        "This World"
+      ]
+    },
+    "worldEditor.entities": {
+      "screen": "gameViewer",
+      "dialog": "worldEditor",
+      "tabs": [
+        "worldEditor.entities"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "World Editor"
+      ]
+    },
+    "worldEditor.items": {
+      "screen": "gameViewer",
+      "dialog": "worldEditor",
+      "tabs": [
+        "worldEditor.items"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "World Editor"
+      ]
+    },
+    "worldEditor.effects": {
+      "screen": "gameViewer",
+      "dialog": "worldEditor",
+      "tabs": [
+        "worldEditor.effects"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "World Editor"
+      ]
+    },
+    "worldEditor.dictionary": {
+      "screen": "gameViewer",
+      "dialog": "worldEditor",
+      "tabs": [
+        "worldEditor.dictionary"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "World Editor"
+      ]
+    },
+    "worldEditor.placeholders": {
+      "screen": "gameViewer",
+      "dialog": "worldEditor",
+      "tabs": [
+        "worldEditor.placeholders"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "World Editor"
+      ]
+    },
+    "worldEditor.scripts": {
+      "screen": "gameViewer",
+      "dialog": "worldEditor",
+      "tabs": [
+        "worldEditor.scripts"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "World Editor"
+      ]
+    },
+    "worldEditor.tools": {
+      "screen": "gameViewer",
+      "dialog": "worldEditor",
+      "tabs": [
+        "worldEditor.tools"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "World Editor"
+      ]
+    },
+    "worldEditor.options": {
+      "screen": "gameViewer",
+      "dialog": "worldEditor",
+      "tabs": [
+        "worldEditor.options"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "World Editor"
+      ]
+    },
+    "community.world": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.inventory"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "community.entity": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.inventory"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "community.dictionary": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.inventory"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "community.model": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.inventory"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "community.prompt": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.inventory"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "community.mascot": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.inventory"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "community.contest": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.inventory"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "profile.messages": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.inventory"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "profile.notifications": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.inventory"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "profile.terms": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.inventory"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "credits.credits": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.inventory"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "credits.supporters": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.inventory"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "credits.licenses": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.inventory"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "feedbackHub.bugs": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.inventory"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "feedbackHub.suggestions": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.inventory"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "feedbackHub.questions": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.inventory"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "worldEditorOverview.details": {
+      "screen": "gameViewer",
+      "dialog": "worldEditor",
+      "tabs": [
+        "worldEditor.overview",
+        "worldEditorOverview.details"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "World Editor"
+      ]
+    },
+    "worldEditorOverview.prompts": {
+      "screen": "gameViewer",
+      "dialog": "worldEditor",
+      "tabs": [
+        "worldEditor.overview",
+        "worldEditorOverview.details"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "World Editor"
+      ]
+    },
+    "worldEditorBench.triggers": {
+      "screen": "gameViewer",
+      "dialog": "worldEditor",
+      "tabs": [
+        "worldEditor.overview",
+        "worldEditorOverview.details",
+        "worldEditorBench.triggers"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "World Editor"
+      ]
+    },
+    "worldEditorBench.aiContext": {
+      "screen": "gameViewer",
+      "dialog": "worldEditor",
+      "tabs": [
+        "worldEditor.overview",
+        "worldEditorOverview.details",
+        "worldEditorBench.aiContext"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "World Editor"
+      ]
+    },
+    "worldEditorBench.opening": {
+      "screen": "gameViewer",
+      "dialog": "worldEditor",
+      "tabs": [
+        "worldEditor.overview",
+        "worldEditorOverview.details",
+        "worldEditorBench.opening"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "World Editor"
+      ]
+    },
+    "settingsPrompts.narration": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.narration",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.thinking": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.narration",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.director": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.narration",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.character": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.narration",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.discover": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.narration",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.storyboard": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.narration",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.choices": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.choices",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.statupdates": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.statupdates",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.inventory": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.inventory",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.location": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.location",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.narratedmove": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.narratedmove",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.entitylocation": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.entitylocation",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.timepassed": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.narration",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.timeopening": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.narration",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.weather": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.weather",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.summary": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.summary",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.milestone": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.milestone",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.diary": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.narration",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.scenetags": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.scenetags",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPromptSurfaces.system": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.scenetags",
+        "settingsPromptSurfaces.system"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPromptSurfaces.user": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.scenetags",
+        "settingsPromptSurfaces.user"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPromptSurfaces.messages": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.scenetags",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPromptSurfaces.options": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.scenetags",
+        "settingsPromptSurfaces.options"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPromptSurfaces.anatomy": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.scenetags",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPromptPreset.overview": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.narration",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "gameViewer.notes": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.notes"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "gameViewer.logs": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.logs"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "gameViewer.stats": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.stats"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "gameViewer.traits": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.traits"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "gameViewer.effects": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.effects"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "gameViewer.location": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.location"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
+    "gameViewer.options": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.options"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    }
+  }
+}

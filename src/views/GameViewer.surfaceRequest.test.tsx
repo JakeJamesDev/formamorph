@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Mock } from 'vitest';
 import { renderGameViewer } from '@/test/gameViewer';
@@ -52,14 +52,30 @@ describe('a surface request in a running game', () => {
     expect(requester.pending()).toBeNull();
   });
 
-  it('leaves Backup & Restore off the Settings Data tab, because a restore reloads the app', async () => {
+  it('shows Back Up on the Settings Data tab, and asks to leave the game before it opens', async () => {
     await enterGame();
     requester.send('settings.data');
     await waitFor(() => expect(registry.get().tabs).toEqual(['settings.data']));
-    // The tab's own row, so the absence below reads a rendered tab.
-    await waitFor(() => expect(document.getElementById('autosaveEnabled')).not.toBeNull());
-    expect(screen.queryByRole('button', { name: 'Back Up' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Restore' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Restore' })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Back Up' }));
+
+    // A restore can overwrite the world being played, so Backup and Restore open on the menu.
+    expect(await screen.findByRole('alertdialog', { name: 'Exit to Main Menu' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: /Backup & Restore/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    expect(onExitToMenu).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole('dialog', { name: /Backup & Restore/ })).toBeInTheDocument();
+  });
+
+  it('keeps the game when the player refuses to leave for Back Up', async () => {
+    await enterGame();
+    requester.send('settings.data');
+    fireEvent.click(await screen.findByRole('button', { name: 'Back Up' }));
+    fireEvent.click(within(await screen.findByRole('alertdialog', { name: 'Exit to Main Menu' })).getByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog', { name: 'Exit to Main Menu' })).toBeNull());
+    expect(onExitToMenu).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog', { name: /Backup & Restore/ })).toBeNull();
   });
 
   it('selects a side panel tab on the game screen', async () => {

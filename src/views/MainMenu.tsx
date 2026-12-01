@@ -53,16 +53,12 @@ import {
   DialogTitle,
   dialogTitleRow,
 } from "@/components/ui/dialog";
-import { SettingsModal } from '../components/modals/SettingsModal';
-import { asSettingsTab, type SettingsTabId } from '../components/modals/settingsTabs';
-import { useSettingsOpenRequest } from '@/lib/useSettingsOpenRequest';
-import { landsOnPage, settingsLanding, useSurfaceNav, useSurfaceOpenRequest } from '@/lib/surface/useSurfaceOpenRequest';
+import { useSurfaceNav } from '@/lib/surface/useSurfaceOpenRequest';
 import { stepTab, type SurfaceSteps } from '@/lib/surface/surfaceRoute';
 import { targetAttribute, type TargetAttribute } from '@/lib/surface/surfaceTargets';
 import { useSettings } from "@/contexts/SettingsContext";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
-import { AiSetupGate, type GateReason } from '../components/AiSetupGate';
-import { useAiReachable } from '@/lib/useAiReachable';
+import { useDialogHost, useDialogHostState, useViewRequests } from '@/contexts/DialogHostContext';
 import { LoadGameDialog } from '../components/modals/LoadGameDialog';
 import WorldEditor from './WorldEditor';
 import { LibraryTileGrid } from '@/components/library/LibraryTileGrid';
@@ -156,7 +152,6 @@ import { PublishModal } from "@/components/menu/PublishModal";
 import { creditLine, entityPublishPayload, dictionaryPublishPayload, type PublishPayload } from "@/lib/publishPayload";
 import { buildAvatarPublish } from "@/lib/avatarPublish";
 import { buildWorldPublish, type WorldPublishTarget } from "@/lib/worldPublish";
-import { BackupRestoreDialog, type BackupStart } from "@/components/menu/BackupRestoreDialog";
 import { ProfileMergeDialog } from "@/components/menu/ProfileMergeDialog";
 import type { ProfileMergeView } from "@/components/menu/profileMergeView";
 import { useProfileMerge } from "@/components/menu/useProfileMerge";
@@ -436,6 +431,8 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
   const [editorOnNewWorld, setEditorOnNewWorld] = useState(false);
   // The Authoring Tour starts on that new world as soon as the editor opens.
   const [editorStartsTour, setEditorStartsTour] = useState(false);
+  // Keys the editor, so each New World opens a fresh one.
+  const [editorRun, setEditorRun] = useState(0);
   const duplicateBlock = supporterCopyBlock(selectedWorld, 'duplicate');
   const exportBlock = supporterCopyBlock(selectedWorld, 'exportWorld');
   const publishBlock = supporterCopyBlock(selectedWorld, 'publish');
@@ -447,21 +444,12 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
   const [showWorldPrompts, setShowWorldPrompts] = useState(false);
   // Every opening shows Changes, whichever view the last one was left on.
   useEffect(() => { if (showWorldPrompts) setPromptView('changes'); }, [showWorldPrompts]);
-  const [showSettings, setShowSettings] = useState(false);
-  // Forces Settings to a specific tab when something deep-links into it (the AI setup gate → Endpoint).
-  // Cleared on close so the next deep-link re-triggers the modal's initialTab effect.
-  const [settingsTab, setSettingsTab] = useState<SettingsTabId | undefined>(undefined);
-  const [settingsEndpointTab, setSettingsEndpointTab] = useState<string | undefined>(undefined);
+  // Settings, the AI setup gate and Backup and Restore live in the dialog host.
+  const { openSettings, requestGate, registerEditor } = useDialogHost();
+  const { gateOpen: aiGateOpen, ai: { reachable, mode } } = useDialogHostState();
   const [showLoadDialog, setShowLoadDialog] = useState(false);
-  useSettingsOpenRequest((tab, endpointTab) => {
-    setSettingsTab(tab);
-    setSettingsEndpointTab(endpointTab);
-    setShowSettings(true);
-  });
-  // DEV dev-router: open Settings (or the Load menu) when the hash asks. Tree-shaken in prod.
+  // DEV dev-router: open the Load menu and the menu's own dialogs when the hash asks. Tree-shaken in prod.
   const devRoute = useDevRoute();
-  // DEV: a faked VRAM read or class shows the AI setup gate's local walk.
-  const devLocalGate = import.meta.env.DEV && !!(devRoute?.vram || devRoute?.vramClass);
   const isMobile = useIsMobile();
   // Whether this build can install an update. The Android app is always "mobile", so its version line has
   // to stay in the footer rather than collapsing into the ⋯ menu — an update offer nobody opens is no offer.
@@ -473,9 +461,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
-    if (devRoute?.modal === 'settings' || devRoute?.modal === 'settingsCompare' || devRoute?.modal === 'chipOptions') setShowSettings(true);
     if (devRoute?.modal === 'menu') setShowLoadDialog(true);
-    if (devRoute?.modal === 'backup') { setSettingsTab('data'); setShowSettings(true); setBackupAfterSettings(true); }
     if (devRoute?.modal === 'community') openCommunity();
     // The likers list opens from a listing's details, so this route opens the catalog.
     if (devRoute?.modal === 'likers') openCommunity();
@@ -486,7 +472,6 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
     if (devRoute?.modal === 'adminPanel') setShowAdminPanel(true);
     if (['worldEditor', 'replaceSource', 'imageReplace', 'codeRename', 'replaceAll', 'savedElsewhere', 'deletedElsewhere', 'deleteWorldAvatar', 'deleteMediaEntry', 'weatherMaskEditor', 'appearancePreview', 'statAppearancePreview'].includes(devRoute?.modal ?? '')) setShowWorldEditor(true);
     if (devRoute?.modal === 'avatar') setAvatarOpen(true);
-    if (devRoute?.modal === 'aiSetup') setGate({ reason: 'firstRun' });
     if (devRoute?.modal === 'firstRun') setDevFirstRun(true);
     if (devRoute?.modal === 'credits') setShowCredits(true);
     // The prompt viewer reads a world's overrides, so it opens on a canned one rather than on whatever the
@@ -578,22 +563,15 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
   // --- AI setup gate -------------------------------------------------------------------------------
   // Only the first-run nudge lives here. Launching is never blocked: the unreachable-AI warning is raised in
   // the game view instead, so a broken endpoint doesn't strand the player on the menu.
-  const { reachable, mode, blocker, recheck } = useAiReachable();
-  const [gate, setGate] = useState<{ reason: GateReason } | null>(null);
-
-  // The player took the gate's Start Playing action once setup finished — nothing is queued behind the
-  // nudge, so just dismiss it.
-  const handleGateReady = useCallback(() => setGate(null), []);
-
   // First-run nudge: once the intro is done and we know the bundled engine has nothing to run, offer the
   // download up front rather than letting them discover it by hitting a dead turn. Skippable, and only
   // ever shown once — the in-game gate is what catches it later.
   useEffect(() => {
-    if (introActive || gate || reachable !== false || mode !== 'local') return;
+    if (introActive || aiGateOpen || reachable !== false || mode !== 'local') return;
     if (localStorage.getItem(AI_SETUP_SEEN_KEY)) return;
     localStorage.setItem(AI_SETUP_SEEN_KEY, '1');
-    setGate({ reason: 'firstRun' });
-  }, [introActive, gate, reachable, mode]);
+    requestGate('firstRun');
+  }, [introActive, aiGateOpen, reachable, mode, requestGate]);
 
   // First-run step: it follows the intro and the AI setup gate, which comes first on a desktop with no working
   // AI. The gate is still possible while the engine's state is unknown or the nudge is unseen.
@@ -601,7 +579,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
   const [devFirstRun, setDevFirstRun] = useState(false);
   const aiGatePending = mode === 'local' && (reachable === null || (reachable === false && !aiSetupSeen()));
   const firstRunDue = devFirstRun || firstRunStepDue({ introSeenAtLaunch, firstRunStepSeen });
-  const firstRunOpen = !introActive && !gate && !gateOpen && !aiGatePending && firstRunDue;
+  const firstRunOpen = !introActive && !aiGateOpen && !gateOpen && !aiGatePending && firstRunDue;
   const closeFirstRun = () => {
     markFirstRunStepSeen();
     setFirstRunStepSeen(true);
@@ -620,7 +598,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
   useEffect(() => {
     if (whatsNewIsDue) void releaseBodies(APP_VERSION, WHATS_NEW_PREFETCH_MS);
   }, [whatsNewIsDue]);
-  const startupStepsWaiting = introActive || gate !== null || gateOpen || aiGatePending || firstRunDue;
+  const startupStepsWaiting = introActive || aiGateOpen || gateOpen || aiGatePending || firstRunDue;
   const changeWhatsNewOpen = useCallback((open: boolean) => {
     if (open) {
       markWhatsNewSeen(APP_VERSION);
@@ -766,17 +744,6 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
     }
     openPublish(attempt.payload, world.id, typeof world.sourceId === 'string' ? world.sourceId : undefined);
   };
-  const [showBackup, setShowBackup] = useState(false);
-  const [backupStart, setBackupStart] = useState<BackupStart>({ kind: 'backup' });
-  const openBackup = (start: BackupStart) => { setBackupStart(start); setShowBackup(true); };
-  // The dev route opens Backup with Settings closed. It waits a task, so Settings hides the page before it
-  // opens and never hides Backup & Restore itself.
-  const [backupAfterSettings, setBackupAfterSettings] = useState(false);
-  useEffect(() => {
-    if (!backupAfterSettings) return;
-    const timer = setTimeout(() => { setBackupAfterSettings(false); setBackupStart({ kind: 'backup' }); setShowBackup(true); }, 0);
-    return () => clearTimeout(timer);
-  }, [backupAfterSettings]);
 
   // Shared pan/zoom image viewer, opened by the local world modal and the community details modal.
   const [imageViewerOpen, setImageViewerOpen] = useState(false);
@@ -1248,13 +1215,6 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
     const cardTab = stepTab(steps, 'mainMenu');
     if (cardTab) setCardType(cardTab);
     switch (steps.dialog) {
-      case 'settings': {
-        const landing = settingsLanding(steps);
-        if (landing.tab) setSettingsTab(landing.tab);
-        if (landing.endpointTab) setSettingsEndpointTab(landing.endpointTab);
-        setShowSettings(true);
-        break;
-      }
       // The editor edits the open world. With none open, the library is where one is picked.
       case 'worldEditor':
         if (selectedWorld || showWorldEditor) setShowWorldEditor(true);
@@ -1274,23 +1234,11 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
       case 'auth': if (!isAuthenticated) requestSignIn(); break;
       case 'feedbackHub': setShowFeedback(true); break;
       case 'menu': setShowLoadDialog(true); break;
-      // Backup and Restore start from the Data tab's buttons.
-      case 'backup': setSettingsTab('data'); setShowSettings(true); break;
       case 'avatar': setAvatarOpen(true); break;
-      case 'aiSetup': setGate({ reason: 'firstRun' }); break;
       case 'intro': onReplayIntro?.(); break;
     }
   };
-  useSurfaceOpenRequest((steps, clear) => {
-    clear();
-    const leave = editorLeaveRef.current;
-    // Settings and the World Editor open over the editor; a surface the page opens closes it.
-    if (!showWorldEditor || !landsOnPage(steps) || !leave) {
-      openSurfaceHere(steps);
-      return;
-    }
-    leave(() => { exitWorldEditor(); openSurfaceHere(steps); });
-  });
+  useViewRequests('mainMenu', { open: openSurfaceHere });
 
   /**
    * Download this world's linked pictures into the on-device cache so it stays viewable without a connection.
@@ -1413,15 +1361,30 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
       // (so backing out without saving leaves no stray blank world behind).
       loadWorldData(newBlankWorld(), true);
 
-      // Open the world editor on it, which offers the Authoring Tour there.
+      // Open the world editor on it, which offers the Authoring Tour there. A fresh editor, so an editor
+      // closing in the same commit never keeps its first world.
       setEditorOnNewWorld(true);
       setEditorStartsTour(tour);
+      setEditorRun((run) => run + 1);
       setShowWorldEditor(true);
     } catch (error) {
       console.error('Error creating new world:', error);
       toastError(error, { headline: 'Failed to create new world' });
     }
   };
+
+  // The host reaches the editor's leave step and the tour start through this until the editor is a screen.
+  const editorBridge = useRef({ showWorldEditor, exitWorldEditor, handleCreateNewWorld });
+  editorBridge.current = { showWorldEditor, exitWorldEditor, handleCreateNewWorld };
+  useEffect(() => registerEditor({
+    isOpen: () => editorBridge.current.showWorldEditor && editorLeaveRef.current !== null,
+    leave: (then) => {
+      const exit = () => { editorBridge.current.exitWorldEditor(); then(); };
+      const leave = editorLeaveRef.current;
+      if (leave) leave(exit); else exit();
+    },
+    startTour: () => { void editorBridge.current.handleCreateNewWorld({ tour: true }); },
+  }), [registerEditor]);
 
   /** Take the player to where an event's content lives — the contest tab, for a contest. */
   const openEvent = useCallback((event: ServerEvent) => {
@@ -1565,7 +1528,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
       <Button variant="ghost" className="justify-start" onClick={() => setShowLoadDialog(true)}>
         <FolderOpen className="mr-2 h-4 w-4" /> Load Game
       </Button>
-      <Button variant="ghost" className="justify-start" onClick={() => setShowSettings(true)}>
+      <Button variant="ghost" className="justify-start" onClick={() => openSettings()}>
         <Settings className="mr-2 h-4 w-4" /> Settings
       </Button>
     </>
@@ -1642,7 +1605,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
               </button>
             </Tip>
             <Tip tip="Settings">
-              <button className={TOP_BAR_ROUND_BUTTON} onClick={() => setShowSettings(true)}>
+              <button className={TOP_BAR_ROUND_BUTTON} onClick={() => openSettings()}>
                 <Settings className="h-5 w-5" />
               </button>
             </Tip>
@@ -1691,31 +1654,6 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
         </div>
       </div>
 
-      <SettingsModal
-        isOpen={showSettings}
-        onOpenChange={(v) => { setShowSettings(v); if (!v) { setSettingsTab(undefined); setSettingsEndpointTab(undefined); } }}
-        initialTab={settingsTab ?? asSettingsTab(devRoute?.tab)}
-        initialEndpointTab={settingsEndpointTab}
-        initialPromptTab={surfaceNav.settings?.promptTab ?? devRoute?.subtab}
-        initialPromptSurface={surfaceNav.settings?.promptSurface ?? devRoute?.surface}
-        initialTarget={surfaceNav.target}
-        requestKey={surfaceNav.key}
-        onWorldsRestored={refreshWorlds}
-        onStartAuthoringTour={() => { setShowSettings(false); void handleCreateNewWorld({ tour: true }); }}
-        onOpenBackup={openBackup}
-      />
-      <AiSetupGate
-        open={gate !== null}
-        reason={gate?.reason ?? 'firstRun'}
-        mode={devLocalGate ? 'local' : mode}
-        blocker={devLocalGate ? 'noModel' : blocker}
-        reachable={reachable}
-        recheck={recheck}
-        onOpenChange={(v) => { if (!v) setGate(null); }}
-        onOpenSettings={() => { setGate(null); setSettingsTab('endpoints'); setShowSettings(true); }}
-        onReady={handleGateReady}
-      />
-      <BackupRestoreDialog open={showBackup} start={backupStart} onOpenChange={setShowBackup} />
       <ProfileMergeDialog
         view={devMergeStep ? devMergeView : profileMerge.view}
         onMerge={devMergeStep ? closeDevMerge : () => void profileMerge.merge()}
@@ -2788,6 +2726,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro, introActive = false, introSee
         >
           <DialogTitle className="sr-only">World Editor</DialogTitle>
           <WorldEditor
+            key={editorRun}
             embedded
             backButton
             newWorld={editorOnNewWorld}

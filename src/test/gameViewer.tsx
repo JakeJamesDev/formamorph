@@ -16,6 +16,7 @@ import { AgeGateProvider } from '@/contexts/AgeGateContext';
 import { PrivacyPolicyProvider } from '@/contexts/PrivacyPolicyContext';
 import { AccountDeletionProvider } from '@/contexts/AccountDeletionContext';
 import { GameplayProvider } from '@/contexts/GameplayContext';
+import { DialogHost } from '@/contexts/DialogHostContext';
 import GameViewer from '@/views/GameViewer';
 import type { PersonaPick } from '@/lib/persona';
 import type { Dictionary, Entity, PlayerStat, World } from '@/types';
@@ -94,6 +95,7 @@ export function renderGameViewer(
                       {children}
                       <WithWorld world={world}>
                         <SurfaceReporterContext.Provider value={registry}>
+                        <DialogHost view="gameViewer">
                           <SurfaceLayer id="gameViewer">
                             <GameplayProvider>
                               <ViewGate gate={gate}>
@@ -102,6 +104,7 @@ export function renderGameViewer(
                               {inGameplay}
                             </GameplayProvider>
                           </SurfaceLayer>
+                        </DialogHost>
                         </SurfaceReporterContext.Provider>
                       </WithWorld>
                     </PrivacyPolicyProvider>

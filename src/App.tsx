@@ -38,6 +38,7 @@ import { ThemedToastContainer } from './components/ThemedToastContainer';
 import { EXIT_TO_MENU_PROMPT } from './lib/leavePrompts';
 import { LocalEngineManager } from './components/LocalEngineManager';
 import { IntroSequence } from './components/IntroSequence';
+import { DialogHost } from './contexts/DialogHostContext';
 import { Formaquestion } from './components/formaquestion/Formaquestion';
 import { TooltipProvider } from './components/ui/tooltip';
 import GameViewer from './views/GameViewer';
@@ -88,7 +89,7 @@ function AppViews() {
     try { return localStorage.getItem(INTRO_SEEN_KEY) !== null; } catch { return true; }
   });
   // The intro waits for the world library, so first-run seeding stays out of the animation.
-  const { libraryReady } = useLibraryStore();
+  const { libraryReady, refreshWorlds } = useLibraryStore();
   const handleIntroDone = () => {
     setIntroPace(null);
     try { localStorage.setItem(INTRO_SEEN_KEY, '1'); } catch { /* private mode — just don't persist */ }
@@ -207,6 +208,8 @@ function AppViews() {
     <AppOwners announcementHeld={currentView === 'gameViewer'}>
       <WorldEntryProvider onStartGame={handleStartGame} gameShowing={currentView === 'gameViewer'}>
       <CommunityEntryProvider held={currentView === 'gameViewer'}>
+      {/* The shared dialogs and the request router, above every view. */}
+      <DialogHost view={currentView} onWorldsRestored={() => { void refreshWorlds(); }}>
       <DevFixtureLoader onPicked={setInitialCharacters} />
       <LocalEngineManager bootHeld={introPace !== null} />
       {/* Android only: elsewhere there is no hardware back button and the plugin has nothing to send.
@@ -259,6 +262,7 @@ function AppViews() {
           </GameplayProvider>
         </SurfaceLayer>
       )}
+      </DialogHost>
       </CommunityEntryProvider>
       </WorldEntryProvider>
     </AppOwners>

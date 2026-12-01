@@ -16,6 +16,7 @@ import { AccountDeletionProvider } from '@/contexts/AccountDeletionContext';
 import { LibraryStoreProvider } from '@/contexts/LibraryStoreContext';
 import { SignInHost } from '@/components/SignInHost';
 import { AppOwners } from '@/contexts/AppOwners';
+import { DialogHost } from '@/contexts/DialogHostContext';
 import { COMMUNITY_ENABLED } from '@/lib/featureFlags';
 import MainMenu from '@/views/MainMenu';
 import type { StartGame } from '@/views/EnterWorldFlow';
@@ -56,6 +57,7 @@ export function renderMainMenu(
                   <WorldEntryProvider onStartGame={menuProps.onStartGame ?? (() => {})}>
                   <CommunityEntryProvider held={false}>
                   <SurfaceReporterContext.Provider value={registry}>
+                  <DialogHost view="mainMenu">
                     <SurfaceLayer id="mainMenu">
                       <WorldEntryFlow />
                       <MainMenu
@@ -65,6 +67,7 @@ export function renderMainMenu(
                         {...menuPropsWithoutStart(menuProps)}
                       />
                     </SurfaceLayer>
+                  </DialogHost>
                   </SurfaceReporterContext.Provider>
                   </CommunityEntryProvider>
                   </WorldEntryProvider>

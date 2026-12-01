@@ -238,11 +238,11 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
   onOpenChange: (open: boolean) => void;
   /** Called after Restore Default Worlds re-seeds, so a world list on screen can refresh. */
   onWorldsRestored?: () => void;
-  /** Starts the Authoring Tour on a new world. Only the main menu supplies it, so a running game hides the row. */
+  /** Starts the Authoring Tour on a new world. Absent in a game, which hides the row. */
   onStartAuthoringTour?: () => void;
-  /** Opens Backup & Restore. Only the main menu supplies it, because a restore reloads the app and drops a running game. */
+  /** Opens Backup & Restore. Absent, the rows hide. */
   onOpenBackup?: (start: BackupStart) => void;
-  /** Live variable values for the prompt-editor Preview tab. Supplied only in game; absent → no Preview. */
+  /** Live variable values for the prompt-editor Preview tab. Supplied only in game; absent, it shows samples. */
   previewValues?: TokenValues;
   /** The open world as a Tool Snapshot, for Try It. Supplied only in game; absent, Try It uses the sample world. */
   toolWorld?: () => ToolSnapshot;
