@@ -1783,6 +1783,7 @@ This pattern differs from two others on purpose. Its entity list sits inside the
 - 📍 **Location levels.** A location list follows the location tree the same way. A location with a pickable location below it opens its level, with a chevron. Every other row is a plain pick.
 - ➕ **Add to row.** When the location that opened a level can be picked too, the level starts with **Add to <name>**, a plus icon and a divider under it. Without it, a location with pickable children could never be picked.
 - 🚫 **Empty drill-in.** A menu row that opens a list with nothing to pick stays visible and disabled.
+- 📜 **Add Script owners.** The Scripts tab's Stat and Trait lists show the world's own records first. A divider follows, then the entities with records of their own. An entity row carries the entity icon and opens its records.
 - Rows use the menu's row size and padding. Long names wrap. The list scrolls inside the popover when it outgrows the space.
 
 | Instance | Where | After a pick |

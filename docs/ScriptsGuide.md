@@ -266,7 +266,7 @@ To save your own, select **New Template** or **Duplicate** in a world script's m
 Item script templates share the library and the pack file with the other templates. To save your own, select **New Template** or **Duplicate** in an item's menu.
 
 ## How to Review Every Script in One Place
-<!-- keywords: scripts tab, all scripts, list of scripts, run order, order of scripts, drag script, reorder scripts, which script runs first, world script, add a world script, find a script, scripts by timing, scripts by owner, owners view, turn view, each turn view, items view -->
+<!-- keywords: scripts tab, all scripts, list of scripts, run order, order of scripts, drag script, reorder scripts, which script runs first, world script, add a world script, add a script from the scripts tab, add an item script, add an effect script, add a stat script, add a trait script, find a script, scripts by timing, scripts by owner, owners view, turn view, each turn view, items view -->
 <!-- route: worldEditor.scripts -->
 
 1. In the World Editor, select **Advanced** in the mode switch. Open the **Scripts** tab in the **Logic** group.
@@ -277,7 +277,10 @@ Item script templates share the library and the pack file with the other templat
 6. Select a row to edit its script, in the same box its owner shows. A Tool's row edits its code only. **Open** followed by the owner's name opens the owner with the script shown. A world script has no owner to open.
 7. To change when a script runs in its timing, drag its row in **Turn**. A drop sets the **order** of the scripts in that timing. The tree refuses a drag to another timing. To change a script's timing, use its **Timing** menu.
 8. To change the order of an item's scripts within one timing, drag a row in **Items** within its item. The scripts run in that order. The tree refuses a drag to another item or another timing.
-9. To add a world script, select **Add Script** and pick a timing. The script belongs to the world and goes to the bottom of its timing. The text in the search box becomes its name.
+9. To add a script, select **Add Script**. Pick **World**, **Stat**, **Trait**, **Item** or **Effect**, then the owner, then a timing. A world script needs no owner. The text in the search box becomes the script's name.
+   - **Stat** and **Trait** list the world's own first, then each entity that has its own. Open an entity to pick one of its stats or traits.
+   - **Stat** lists number and percentage stats only. To add a Blueprint script, open the stat or trait on its own tab.
+   - A world, stat or trait script goes to the bottom of its timing. An item's or Effect's script goes after that owner's other scripts.
 
 ## How to Debug Scripts
 <!-- keywords: error, console, log, fix, broken, not working, test, script, print values, devtools, f12, trace, inspect, wrong number, canceled prompt -->

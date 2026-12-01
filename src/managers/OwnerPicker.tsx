@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { ArrowLeft, Check, ChevronRight, Link2 } from 'lucide-react';
 import { EntityIcon, GroupIcon, PersonaIcon } from '@/lib/elementIcons';
 import { useGameData, useGameDataOptional } from '@/contexts/GameDataContext';
@@ -32,10 +32,13 @@ const ownerIcon = (row: Extract<OwnerChoice, { kind: 'owner' }>) => {
  * starts with a check column, and a row with a reason reads checked and can't be picked. The reason shows
  * in a tip and is the row's accessible description (`aria-description`), so the row stays reachable by keyboard.
  */
-export function OwnerList({ choices, label, onPick, refusal, back, leafIcon = ownerIcon }: {
+export function OwnerList({ choices, label, onPick, refusal, back, startPath, leafIcon = ownerIcon }: {
   choices: OwnerChoice[];
   label: string;
-  onPick: (id: string) => void;
+  /** `path` holds the group rows opened to reach the pick, for a caller that returns to that level. */
+  onPick: (id: string, path: string[]) => void;
+  /** The level the list opens on; the top level when absent. */
+  startPath?: string[];
   /** The reason a row can't be picked; null when it can. */
   refusal?: (id: string) => string | null;
   back?: { label: string; onBack: () => void };
@@ -44,7 +47,7 @@ export function OwnerList({ choices, label, onPick, refusal, back, leafIcon = ow
 }) {
   // Off-world (the showcase) there are no placeholders to draw.
   const placeholders = useGameDataOptional()?.placeholders ?? NO_PLACEHOLDERS;
-  const [path, setPath] = useState<string[]>([]);
+  const [path, setPath] = useState<string[]>(startPath ?? []);
   const [from, setFrom] = useState<SlideFrom>(null);
   const go = (next: string[], side: SlideFrom) => { setPath(next); setFrom(side); };
   const levelId = path.at(-1) ?? null;
@@ -59,12 +62,17 @@ export function OwnerList({ choices, label, onPick, refusal, back, leafIcon = ow
       {level.map((row) => {
         if (row.kind === 'group') {
           return (
-            <button key={row.id} type="button" className={MENU_ROW} onClick={() => go([...path, row.id], 'right')}>
-              {checkSlot(false)}
-              <GroupIcon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-              <span className={MENU_ROW_NAME}>{text(row.name)}</span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-            </button>
+            <Fragment key={row.id}>
+              {row.ruled && <MenuSeparator />}
+              <button type="button" className={MENU_ROW} onClick={() => go([...path, row.id], 'right')}>
+                {checkSlot(false)}
+                {row.entity
+                  ? <EntityIcon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                  : <GroupIcon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />}
+                <span className={MENU_ROW_NAME}>{text(row.name)}</span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+              </button>
+            </Fragment>
           );
         }
         const refused = refusal?.(row.id);
@@ -76,7 +84,7 @@ export function OwnerList({ choices, label, onPick, refusal, back, leafIcon = ow
             aria-pressed={refusal ? !!reason : undefined}
             aria-description={reason ?? undefined}
             className={cn(MENU_ROW, 'aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-transparent')}
-            onClick={() => { if (!reason) onPick(row.id); }}
+            onClick={() => { if (!reason) onPick(row.id, path); }}
           >
             {checkSlot(!!reason)}
             {leafIcon(row)}
@@ -88,6 +96,9 @@ export function OwnerList({ choices, label, onPick, refusal, back, leafIcon = ow
     </MenuLevel>
   );
 }
+
+/** The rule between two blocks of menu rows. */
+const MenuSeparator = () => <div role="separator" className="-mx-1 my-1 h-px bg-border" />;
 
 /** A wrapping menu row name. */
 export const MENU_ROW_NAME = 'min-w-0 flex-1 break-words [overflow-wrap:anywhere]';
@@ -113,7 +124,7 @@ export function MenuLevel({ levelKey, from, back, label, children }: {
             <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
             <span className={MENU_ROW_NAME}>{back.label}</span>
           </button>
-          <div role="separator" className="-mx-1 my-1 h-px bg-border" />
+          <MenuSeparator />
         </>
       )}
       <ScrollArea className="max-h-[min(20rem,calc(var(--radix-popover-content-available-height)-4rem))]">

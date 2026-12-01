@@ -5,7 +5,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { benchEditorWorld, openEditorTab, renderWorldEditorBench, shownEditorTab } from '@/test/worldEditorBench';
 import { frames } from '@/test/landing';
 import { LANDING_PULSE_CLASS, landingTarget } from '@/lib/landingPulse';
-import { SCRIPT_TIMING_DESCRIPTION } from '@/lib/scripts';
+import { SCRIPT_TIMING_DESCRIPTION, SCRIPT_TIMING_LABEL } from '@/lib/scripts';
 import type { SortableTreeAdapter } from '@/managers/SortableTree';
 import type { CodeCardNavigation } from '@/lib/codeCardNavigation';
 import { scriptInsertTarget } from '@/lib/formaquestion/scriptInsert';
@@ -39,12 +39,12 @@ vi.mock('react-toastify', () => ({
 // Each box's Find All Uses navigation is kept by its label.
 const navigations = new Map<string, CodeCardNavigation | undefined>();
 vi.mock('@/components/prompt/CodeArea', () => ({
-  CodeArea: (props: { value: string; ariaLabel: string; onChange: (value: string) => void; owner?: unknown; navigation?: CodeCardNavigation }) => {
+  CodeArea: (props: { value: string; ariaLabel: string; onChange: (value: string) => void; owner?: unknown; navigation?: CodeCardNavigation; autoFocus?: boolean }) => {
     navigations.set(props.ariaLabel, props.navigation);
     return (
       <textarea
         aria-label={props.ariaLabel} value={props.value} onChange={(e) => props.onChange(e.target.value)}
-        data-owner={JSON.stringify(props.owner ?? null)}
+        data-owner={JSON.stringify(props.owner ?? null)} autoFocus={props.autoFocus}
       />
     );
   },
@@ -115,6 +115,18 @@ const rowKey = (label: string) => tree!.getVisible(new Set()).find((row) => {
 const openScripts = () => openEditorTab(/^Scripts/);
 const selectRow = (label: string) => selectRowOf(screen.getAllByText(label).find((el) => !el.closest('[role="group"]'))!);
 const codeBox = (label: string) => screen.getByRole('textbox', { name: `Code ${label}` }) as HTMLTextAreaElement;
+
+/** The open + menu's flyout, which sits after the editor's own dialog. */
+const addMenu = () => within(screen.getAllByRole('dialog').at(-1)!);
+const pressInAdd = (name: string) => fireEvent.click(addMenu().getByRole('button', { name }));
+/** Opens the + menu and presses each row of the path in turn. */
+const pickFromAdd = (...path: string[]) => {
+  fireEvent.click(screen.getByRole('button', { name: 'Add Script' }));
+  path.forEach(pressInAdd);
+};
+/** The open level's rows, the Back row left out. */
+const levelRows = (level: string) => within(addMenu().getByRole('group', { name: level }))
+  .getAllByRole('button').map((row) => row.textContent);
 
 beforeEach(() => {
   localStorage.clear();
@@ -235,16 +247,14 @@ describe('the Scripts tab', () => {
     const bench = renderWorldEditorBench(WORLD, 'advanced');
     openScripts();
     fireEvent.change(screen.getByPlaceholderText('Search scripts'), { target: { value: 'Opening Roll' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add Script' }));
-    fireEvent.click(screen.getByRole('button', { name: 'At Game Start' }));
+    pickFromAdd('World', 'At Game Start');
     const added = bench.ctx().worldScripts[1];
     expect(added).toMatchObject({ timing: 'start', name: 'Opening Roll', code: '' });
     expect(codeBox('Opening Roll')).toBeInTheDocument();
     // With no search typed the tree stays mounted, and the group's row redraws with its new count.
     const group = (label: string) => screen.getAllByText(label).map((el) => el.closest('div.cursor-pointer')).find(Boolean);
     expect(group('After the AI')?.textContent).toBe('After the AI4');
-    fireEvent.click(screen.getByRole('button', { name: 'Add Script' }));
-    fireEvent.click(screen.getAllByRole('button', { name: 'After the AI' }).find((el) => !el.closest('div.cursor-pointer'))!);
+    pickFromAdd('World', 'After the AI');
     expect(group('After the AI')?.textContent).toBe('After the AI5');
     // The new script takes the last place in its timing, and the rows above it take theirs.
     expect(bench.ctx().worldScripts.at(-1)!.order).toBe(4);
@@ -627,6 +637,168 @@ describe('the Scripts tab views', () => {
 });
 
 type Ctx = ReturnType<ReturnType<typeof renderWorldEditorBench>['ctx']>;
+
+describe('the Scripts tab’s Add Script menu', () => {
+  const TURN = ['At Game Start', 'Before the AI', 'During AI Output', 'After the AI', 'When a Trait Switches'];
+  const ITEM = ['When Gained', 'When Lost', 'When Equipped', 'When Unequipped', 'When Used'];
+  const MENU_WORLD: World = benchEditorWorld({
+    ...HOMES_WORLD,
+    statGroups: [{ id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' }, { id: 'body', name: 'Body', parentId: null }],
+    stats: [
+      ...HOMES_WORLD.stats,
+      stat('chill', 'Chill', { groupId: 'body' }),
+      stat('howl', 'Howl', { groupId: 'bp' }),
+      stat('motto', 'Motto', { type: 'string', value: '' }),
+      stat('asleep', 'Asleep', { enabled: false }),
+    ],
+    traitGroups: [{ id: 'tbp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
+    traits: [...HOMES_WORLD.traits, { id: 'wild', name: 'Wild', groupId: 'tbp', modifiers: [] }],
+    entityGroups: [{ id: 'folk', name: 'Townsfolk', parentId: null }],
+    entities: [
+      { ...HOMES_WORLD.entities[0], traits: [{ id: 'shy', name: 'Shy', modifiers: [] }] },
+      { id: 'keeper', name: 'Keeper', groupId: 'folk', locations: ['harbor'], stats: [stat('thirst', 'Thirst')] },
+      // Nothing of its own that holds scripts, so neither drill-in lists it.
+      { id: 'crow', name: 'Crow', locations: ['harbor'], stats: [stat('call', 'Call', { type: 'string', value: '' })] },
+    ],
+  } as Partial<World>);
+
+  const open = () => {
+    const bench = renderWorldEditorBench(MENU_WORLD, 'advanced');
+    openScripts();
+    return bench;
+  };
+
+  it.each([
+    ['World', ['World'], TURN],
+    ['a global stat', ['Stat', 'Warmth'], TURN],
+    ['an entity’s own stat', ['Stat', 'Odd Wick', 'Rage'], TURN],
+    ['a trait', ['Trait', 'Brave'], TURN],
+    ['an item', ['Item', 'Sword'], ITEM],
+    ['an Effect', ['Effect', 'Venom'], ['Each Turn']],
+  ])('offers the Timings of %s’s own panel', (_home, path, timings) => {
+    open();
+    pickFromAdd(...path);
+    expect(levelRows('Timings')).toEqual(timings);
+  });
+
+  it('lists global stats under their groups, then the entities with stats of their own, one level down', () => {
+    open();
+    pickFromAdd('Stat');
+    // Howl is a Blueprint stat, Motto holds text, and Crow's one stat holds text.
+    expect(levelRows('Stat')).toEqual(['Warmth', 'Body', 'Asleep', 'Townsfolk', 'Odd Wick']);
+    // One rule under Back, and one between the global stats and the entities.
+    const ruledRows = within(addMenu().getByRole('group', { name: 'Stat' })).getAllByRole('separator');
+    expect(ruledRows.map((rule) => rule.nextElementSibling?.textContent)).toEqual(['Townsfolk']);
+    pressInAdd('Townsfolk');
+    pressInAdd('Keeper');
+    expect(levelRows('Stat')).toEqual(['Thirst']);
+  });
+
+  it('keeps the Entities tab’s order when the entities it leaves out hold no place', () => {
+    const holder = (id: string, name: string, extra: object = {}) =>
+      ({ id, name, locations: ['harbor'], stats: [stat(`${id}-s`, 'Nerve')], ...extra });
+    // With no stored `order`, the tab shows Dawn Crew, Idle, Night Crew, Cato.
+    renderWorldEditorBench(benchEditorWorld({
+      entityGroups: [{ id: 'dawn', name: 'Dawn Crew', parentId: null }, { id: 'night', name: 'Night Crew', parentId: null }],
+      entities: [
+        { id: 'idle', name: 'Idle', locations: ['harbor'] }, holder('cato', 'Cato'),
+        holder('ada', 'Ada', { groupId: 'dawn' }), holder('bo', 'Bo', { groupId: 'night' }),
+      ],
+    } as Partial<World>), 'advanced');
+    openScripts();
+    pickFromAdd('Stat');
+    expect(levelRows('Stat')).toEqual(['Dawn Crew', 'Night Crew', 'Cato']);
+  });
+
+  it('stays in Owners after an add made there', async () => {
+    open();
+    fireEvent.click(screen.getByRole('radio', { name: 'Owners' }));
+    pickFromAdd('Item', 'Sword', 'When Used');
+    expect(await screen.findByRole('textbox', { name: 'Code Sword · When Used' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Owners' })).toHaveAttribute('data-state', 'on');
+  });
+
+  it('lists global traits, then the entities with traits of their own', () => {
+    open();
+    pickFromAdd('Trait');
+    expect(levelRows('Trait')).toEqual(['Brave', 'Odd Wick']);
+  });
+
+  it('goes back one level at a time, to the owner level the Timings came from', () => {
+    open();
+    pickFromAdd('Stat', 'Townsfolk', 'Keeper', 'Thirst');
+    pressInAdd('Thirst');
+    expect(levelRows('Stat')).toEqual(['Thirst']);
+    pressInAdd('Keeper');
+    pressInAdd('Townsfolk');
+    pressInAdd('Stat');
+    expect(addMenu().getByRole('button', { name: 'Stat' })).toHaveFocus();
+    pressInAdd('World');
+    pressInAdd('World');
+    expect(addMenu().getByRole('button', { name: 'World' })).toHaveFocus();
+  });
+
+  it('disables a kind with nothing to pick, and never World', () => {
+    renderWorldEditorBench(benchEditorWorld({}), 'advanced');
+    openScripts();
+    pickFromAdd();
+    expect(addMenu().getByRole('button', { name: 'World' })).toBeEnabled();
+    for (const kind of ['Stat', 'Trait', 'Item', 'Effect']) expect(addMenu().getByRole('button', { name: kind })).toBeDisabled();
+  });
+
+  it.each([
+    ['a global stat', ['Stat', 'Body', 'Chill', 'Before the AI'], 'Turn', 'Chill · Before the AI', (ctx: Ctx) => ctx.stats.find((s) => s.id === 'chill')!.scripts],
+    ['an entity’s own stat', ['Stat', 'Townsfolk', 'Keeper', 'Thirst', 'After the AI'], 'Turn', 'Thirst · After the AI', (ctx: Ctx) => ctx.entities[1].stats![0].scripts],
+    ['a global trait', ['Trait', 'Brave', 'Before the AI'], 'Turn', 'Brave · Before the AI', (ctx: Ctx) => ctx.traits[0].scripts],
+    ['an entity’s own trait', ['Trait', 'Odd Wick', 'Shy', 'At Game Start'], 'Turn', 'Shy · At Game Start', (ctx: Ctx) => ctx.entities[0].traits![0].scripts],
+    ['an item', ['Item', 'Sword', 'When Used'], 'Items', 'Sword · When Used', (ctx: Ctx) => ctx.items[0].scripts],
+    ['an Effect', ['Effect', 'Venom', 'Each Turn'], 'Each Turn', 'Venom · Each Turn', (ctx: Ctx) => ctx.effects[1].scripts],
+  ])('adds a script to %s, focuses its box in its view, and undoes it in one step', async (_home, path, view, label, scriptsAt) => {
+    const bench = open();
+    const before = scriptsAt(bench.ctx()) ?? [];
+    pickFromAdd(...path);
+    const scripts = scriptsAt(bench.ctx())!;
+    expect(scripts.slice(0, before.length).map((s) => s.id)).toEqual(before.map((s) => s.id));
+    expect(scripts).toHaveLength(before.length + 1);
+    expect(scripts.at(-1)!.code).toBe('');
+    expect(SCRIPT_TIMING_LABEL[scripts.at(-1)!.timing]).toBe(path.at(-1));
+    expect(screen.getByRole('radio', { name: view })).toHaveAttribute('data-state', 'on');
+    const boxes = await screen.findAllByRole('textbox', { name: `Code ${label}` });
+    expect(boxes).toHaveLength(1);
+    await waitFor(() => expect(boxes[0]).toHaveFocus());
+    expect(screen.queryByRole('group', { name: 'Timings' })).toBeNull();
+    act(() => bench.history().undo());
+    expect(scriptsAt(bench.ctx()) ?? []).toEqual(before);
+  });
+
+  it('puts a turn script last in the whole timing, and renumbers the rows above it in one step', () => {
+    const bench = open();
+    pickFromAdd('Stat', 'Warmth', 'After the AI');
+    // The timing held the world's, Warmth's, Brave's and Rage's scripts.
+    expect(bench.ctx().stats[0].scripts!.at(-1)!.order).toBe(4);
+    expect(bench.ctx().worldScripts[0].order).toBe(0);
+    expect(bench.ctx().entities[0].stats![0].scripts![0].order).toBe(3);
+    act(() => bench.history().undo());
+    expect(bench.ctx().worldScripts[0]).not.toHaveProperty('order');
+    expect(bench.ctx().entities[0].stats![0].scripts![0]).not.toHaveProperty('order');
+  });
+
+  it.each([
+    ['item', ['Item', 'Sword', 'When Used'], (ctx: Ctx) => ctx.items.flatMap((i) => i.scripts ?? [])],
+    ['Effect', ['Effect', 'Venom', 'Each Turn'], (ctx: Ctx) => ctx.effects.flatMap((e) => e.scripts ?? [])],
+  ])('adds an %s script with no order, and writes no other script’s', (_kind, path, all) => {
+    const bench = open();
+    pickFromAdd(...path);
+    expect(all(bench.ctx()).filter((s) => 'order' in s)).toEqual([]);
+  });
+
+  it('names the new script with the search text', () => {
+    const bench = open();
+    fireEvent.change(screen.getByPlaceholderText('Search scripts'), { target: { value: 'Bite' } });
+    pickFromAdd('Item', 'Tonic', 'When Gained');
+    expect(bench.ctx().items[1].scripts!.at(-1)).toMatchObject({ name: 'Bite', timing: 'gained' });
+  });
+});
 
 describe('undo of an edit made on the Scripts tab', () => {
   /** One author action, then the event loop moves on as it does between two presses. */

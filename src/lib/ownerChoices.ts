@@ -5,9 +5,10 @@ import { buildTree, flattenTree, type TreeGroup, type TreeLeaf } from './groupTr
 import type { Entity, EntityGroup } from '@/types';
 
 /** One row of a drill-down level. `parentId` is the group the row sits in; null = the top level. An owner row
- *  carries `customPersona` when the entity holds that mark. */
+ *  carries `customPersona` when the entity holds that mark. A group row carries `entity` when it opens an entity,
+ *  and `ruled` when a separator sits above it. */
 export type OwnerChoice =
-  | { kind: 'group'; id: string; name: string; parentId: string | null }
+  | { kind: 'group'; id: string; name: string; parentId: string | null; entity?: true; ruled?: true }
   | { kind: 'owner'; id: string; name: string; parentId: string | null; customPersona?: true };
 
 /** Every leaf and group in tree order. A group with no leaf anywhere below it has no row. */

@@ -16,7 +16,10 @@ import { rowIdOf, WORLD_SCRIPT_OWNER } from './codeUses';
 import { updateOwnedStat } from './ownedStats';
 import { linksInTreeOrder } from './owners';
 import { updateOwnedTrait } from './ownedTraits';
-import { byOrder, eachTurnOrder, filledScripts, inRowOrder, inRunOrder, ITEM_SCRIPT_TIMINGS, SCRIPT_TIMINGS, scriptLabel, scriptsOf } from './scripts';
+import {
+  byOrder, EFFECT_SCRIPT_TIMINGS, eachTurnOrder, filledScripts, inRowOrder, inRunOrder, ITEM_SCRIPT_TIMINGS, SCRIPT_TIMINGS, scriptLabel,
+  scriptsOf,
+} from './scripts';
 import { setStatLinkScripts, withStatLinks } from './statLinks';
 import { SCRIPT_TIMING_OF_TOOL, toolTimingOf } from './tools/worldTools';
 import { traitOrderIndex } from './traitEffects';
@@ -69,6 +72,13 @@ export interface ScriptEntry<H extends ScriptListHome = ScriptListHome> {
   /** The stat or trait the box opens on its own tab; absent on a world script. */
   box?: StatCodeBox | TraitCodeBox;
 }
+
+/** Whether a home's scripts run at the turn timings; an item's run at its events, an Effect's each turn. */
+export const isTurnHome = (home: ScriptHomeRef): boolean => home.kind !== 'item' && home.kind !== 'effect';
+
+/** The timings a home's scripts run at, as its own panel offers them. */
+export const timingsOfHome = (home: ScriptHomeRef): readonly ScriptTiming[] =>
+  home.kind === 'item' ? ITEM_SCRIPT_TIMINGS : home.kind === 'effect' ? EFFECT_SCRIPT_TIMINGS : SCRIPT_TIMINGS;
 
 /** One key per stored script list. */
 export const homeKey = (home: ScriptListHome): string => {

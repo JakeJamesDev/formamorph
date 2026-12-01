@@ -6,7 +6,6 @@ import type { TreeCollapse } from '@/components/treeCollapse';
 import { Hint, Meta } from '@/components/ui/typography';
 import { HelpButton } from '@/components/HelpButton';
 import { DropRefusalNotice } from '@/components/editor/DropRefusalNotice';
-import { ListMenuRow } from '@/components/ListToolbar';
 import type { ListEditorAdapter } from '@/components/listEditorHooks';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
 import { useGameData } from '@/contexts/GameDataContext';
@@ -18,16 +17,17 @@ import { useCodeUseReveal } from '@/lib/codeUseReveal';
 import { registerScriptInsert, reportScriptInsert } from '@/lib/formaquestion/scriptInsert';
 import { newScript } from '@/lib/scriptRows';
 import {
-  EFFECT_SCRIPT_TIMINGS, isItemTiming, ITEM_SCRIPT_TIMINGS, patchScript, SCRIPT_TIMING_DESCRIPTION, SCRIPT_TIMING_LABEL, SCRIPT_TIMINGS, type ScriptPatch,
+  isItemTiming, ITEM_SCRIPT_TIMINGS, patchScript, SCRIPT_TIMING_DESCRIPTION, SCRIPT_TIMING_LABEL, SCRIPT_TIMINGS, type ScriptPatch,
 } from '@/lib/scripts';
 import { usePersistentState, type Codec } from '@/lib/usePersistentState';
 import {
-  eachTurnMoveWrites, editScripts, effectScriptEntries, itemScriptEntries, itemScriptsByTiming, orderEdits, ownerRowId, reorderWrites, scriptEntryKey,
-  scriptOwnerGroups, scriptsByTiming, toolScriptEntries, worldScriptEntries,
+  eachTurnMoveWrites, editScripts, effectScriptEntries, isTurnHome, itemScriptEntries, itemScriptsByTiming, orderEdits, ownerRowId,
+  reorderWrites, scriptEntryKey, scriptOwnerGroups, scriptsByTiming, timingsOfHome, toolScriptEntries, worldScriptEntries,
   type ScriptEdit, type ScriptEntry, type ScriptHomeRef, type ScriptOwnerKind, type ScriptSlices,
 } from '@/lib/worldScripts';
 import type { ItemScriptTiming, Script, ScriptTiming } from '@/types';
 import { SortableTree, type SortableTreeAdapter } from './SortableTree';
+import { ScriptsAddMenu } from './ScriptsAddMenu';
 import { ScriptRow } from './ScriptsSection';
 import { useScriptBoxContext } from './useScriptBoxContext';
 import { useWorldToolCode } from './useWorldToolsAdapter';
@@ -132,10 +132,6 @@ const homeViewOf = (id: string, entry: ScriptEntry | undefined): ScriptsView | n
   return groupTiming(id) ? 'turn' : null;
 };
 
-/** The timings a home's scripts run at. */
-const timingsOf = (home: ScriptHomeRef): readonly ScriptTiming[] =>
-  home.kind === 'item' ? ITEM_SCRIPT_TIMINGS : home.kind === 'effect' ? EFFECT_SCRIPT_TIMINGS : SCRIPT_TIMINGS;
-
 /** Writes the slices a script edit rewrote through the per-record writers, so a typed run is one Step and a
  *  write that spans homes lands in one commit. */
 export function useScriptWrites() {
@@ -190,7 +186,7 @@ function WorldScriptDetail({ entry, home, onWrite, autoFocus }: {
       onRemove={remove}
       reveal={home.kind === 'world' ? reveal : null}
       autoFocus={autoFocus}
-      timings={timingsOf(home)}
+      timings={timingsOfHome(home)}
     />
   );
 }
@@ -244,7 +240,7 @@ function OpenOwnerFooter({ entry }: { entry: ScriptEntry }) {
  * there moves a script within its Effect or the Effect's scripts as one block (T04-2). Items lists the item
  * timings, then items, then their scripts: a drag reorders within one item at one timing. Owners groups the
  * scripts by kind, then owner, and never reorders.
- * Add Script adds a world script.
+ * Add Script drills in by kind, owner and timing.
  */
 export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active = false }: {
   selectedId: string | null;
@@ -297,13 +293,15 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
     if (own && own !== view && !(view === 'owners' && entry)) setView(own);
   }, [selectedId, byKey, view, setView]);
 
-  const add = useCallback((timing: ScriptTiming, name: string, code = '') => {
-    // The timing's rows take their places in the list, and the new script the last, so it reads everything above it.
-    const rows = byTiming[timing];
-    const script: Script = { ...newScript(timing, code), ...(name && { name }), order: rows.length };
+  const add = useCallback((home: ScriptHomeRef, timing: ScriptTiming, name: string, code = '') => {
+    // A turn timing's rows take their places in the list, and the new script the last, so it reads everything above
+    // it. An item's or Effect's script goes last in its own list with no `order`.
+    const turn = isTurnHome(home);
+    const rows = turn ? byTiming[timing] : [];
+    const script: Script = { ...newScript(timing, code), ...(name && { name }), ...(turn && { order: rows.length }) };
     const places = rows.flatMap((entry, order) => (entry.script.order === order ? [] : [{ entry, order }]));
-    write([...orderEdits(places), { home: { kind: 'world' }, edit: (scripts) => [...scripts, script] }]);
-    const key = scriptEntryKey({ kind: 'world' }, script.id);
+    write([...orderEdits(places), { home, edit: (scripts) => [...scripts, script] }]);
+    const key = scriptEntryKey(home, script.id);
     setFocusKey(key);
     onSelect(key);
   }, [byTiming, write, onSelect]);
@@ -316,7 +314,7 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
     return registerScriptInsert({
       homeName: 'World Scripts',
       insert: (timing, code) => {
-        latestAdd.current(timing, '', code);
+        latestAdd.current({ kind: 'world' }, timing, '', code);
         reportScriptInsert('written');
       },
     });
@@ -595,9 +593,7 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
     },
     add: {
       label: 'Add Script',
-      menu: SCRIPT_TIMINGS.map((timing) => (
-        <ListMenuRow key={timing} label={SCRIPT_TIMING_LABEL[timing]} onAdd={(typed) => add(timing, typed)} />
-      )),
+      menu: <ScriptsAddMenu onPick={add} />,
     },
     placeholder: 'Search scripts',
     holds: (id) => byKey.has(id) || groupTiming(id) !== null || ownerParents.includes(id) || itemParents.includes(id),
