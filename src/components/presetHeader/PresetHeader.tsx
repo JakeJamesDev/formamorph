@@ -38,7 +38,7 @@ export function PresetHeader({ actions, testId, layout = 'auto', disabled, targe
   const showMenu = layout !== 'wide' && actions.length > 0;
   const iconButton = (action: PresetHeaderAction) => (
     <Tip key={action.key} tip={action.tip ?? action.label}>
-      <Button variant="ghost" size="icon" aria-label={action.label} className={cn('h-9 w-9 shrink-0', auto && 'hidden md:inline-flex')} disabled={disabled} onClick={action.run}>
+      <Button variant="ghost" size="icon" aria-label={action.label} className={cn('shrink-0', auto && 'hidden md:inline-flex')} disabled={disabled} onClick={action.run}>
         <action.icon className="h-4 w-4" aria-hidden />
       </Button>
     </Tip>

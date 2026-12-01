@@ -31,7 +31,7 @@ export function PresetHeaderMenu({ actions, className, disabled }: { actions: Pr
             disabled={disabled}
             aria-label="Preset Actions"
             aria-haspopup="menu"
-            className={cn('h-9 w-9 shrink-0', className)}
+            className={cn('shrink-0', className)}
             onClick={(event) => openBubbleMenu(event.currentTarget)}
           >
             <MoreHorizontal className="h-4 w-4" aria-hidden />
