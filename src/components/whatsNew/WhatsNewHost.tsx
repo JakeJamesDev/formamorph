@@ -3,7 +3,8 @@ import bundledSummary from 'virtual:whats-new-summary';
 import bundledRecent from 'virtual:whats-new-recent';
 import { APP_VERSION } from '@/lib/version';
 import { useSettings } from '@/contexts/SettingsContext';
-import { useUpdateChecker, type UpdateChecker } from '@/hooks/useUpdateChecker';
+import type { UpdateChecker } from '@/hooks/useUpdateChecker';
+import { useAppUpdateChecker } from '@/contexts/UpdateCheckerContext';
 import { updateBridge } from '@/lib/updates/updateBridge';
 import type { UpdateState } from '@/lib/updates/updateState';
 import { releaseBodies } from '@/services/UpdateService';
@@ -33,8 +34,9 @@ export function WhatsNewHost(props: HostProps) {
 }
 
 function BridgeHost(props: HostProps) {
-  const { updateChannel, setUpdateChannel } = useSettings();
-  const checker = useUpdateChecker(updateChannel);
+  const { setUpdateChannel } = useSettings();
+  const checker = useAppUpdateChecker();
+  if (!checker) throw new Error('WhatsNewHost needs an UpdateCheckerProvider on a bridge build');
   const { state, check, download } = checker;
   const { onOpenChange } = props;
   const update = useMemo<WhatsNewUpdate>(() => ({

@@ -18,6 +18,7 @@ vi.mock('@/components/game/MarkdownRenderer', () => ({
 
 import { resetReleaseFetch } from '@/services/UpdateService';
 import { WhatsNewHost } from './WhatsNewHost';
+import { UpdateCheckerProvider } from '@/contexts/UpdateCheckerContext';
 import { WhatsNewVersionButton } from './WhatsNewVersionButton';
 
 const INSTALLED = `v${APP_VERSION}`;
@@ -58,9 +59,11 @@ function serveReleases(reply: FetchReply) {
 function Harness({ timeoutMs }: { timeoutMs?: number }) {
   const [open, setOpen] = useState(false);
   return (
-    <WhatsNewHost open={open} onOpenChange={setOpen} summaryTimeoutMs={timeoutMs}>
-      <WhatsNewVersionButton />
-    </WhatsNewHost>
+    <UpdateCheckerProvider>
+      <WhatsNewHost open={open} onOpenChange={setOpen} summaryTimeoutMs={timeoutMs}>
+        <WhatsNewVersionButton />
+      </WhatsNewHost>
+    </UpdateCheckerProvider>
   );
 }
 

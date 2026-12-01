@@ -138,30 +138,24 @@ import { useHelpLauncher } from "@/lib/formaquestion/helpLauncher";
 import { UserAvatar } from "@/components/UserAvatar";
 import { UserName } from "@/components/UserName";
 import { badgeKind, UNREAD_MARK_STYLES } from "@/lib/unreadSeverity";
-import UserService from "@/services/UserService";
-import ReportService from "@/services/ReportService";
-import ReviewService from "@/services/ReviewService";
-import { useListingReviewMeta } from "@/lib/useListingReviewMeta";
 import { type FeedbackTab as MyFeedbackTabKey } from "@/components/menu/feedbackTabs";
 import { type AdminPanelTab } from "@/components/menu/adminPanelTabs";
 import { type PoliciesTab as PoliciesSubTab } from "@/components/menu/policiesTabs";
 import { type FeedbackTab as FeedbackSubTab } from "@/components/menu/feedbackTabs";
 import { type ModerationTab as ModerationSubTab } from "@/components/menu/moderationTabs";
-import MessageService from "@/services/MessageService";
-import { useActiveEvents } from "@/lib/useActiveEvents";
 import { asBrowseTab, type BrowseTab } from "@/lib/browseTabs";
 import { isContestEvent } from "@/lib/serverEvents";
-import { placementsBy, judgingContestsOf } from "@/lib/contests";
-import { useContests } from "@/lib/useContests";
+import { placementsBy } from "@/lib/contests";
 import { EventBanner, EventBannerChips, EventBannerCount } from "@/components/events/EventBanner";
 import { useEventBanners } from "@/components/events/useEventBanners";
 import { CudaNoticeHost } from "@/components/menu/CudaNotice";
 import { EventAckModal } from "@/components/events/EventAckModal";
-import FeedbackService from "@/services/FeedbackService";
 import { FeedbackHubDialog } from "@/components/menu/FeedbackHubDialog";
 import { toastFeedbackNotify } from "@/lib/feedbackToast";
 import { AuthModals } from "@/components/menu/AuthModals";
-import { onSignInSucceeded, requestSignIn } from "@/lib/signInStore";
+import { requestSignIn } from "@/lib/signInStore";
+import { useSession } from "@/contexts/SessionContext";
+import { useCommunityCounts } from "@/contexts/CommunityCountsContext";
 import { PublishModal } from "@/components/menu/PublishModal";
 import { creditLine, entityPublishPayload, dictionaryPublishPayload, type PublishPayload } from "@/lib/publishPayload";
 import { linkedSourceCopies, sourceBlockReason } from "@/lib/sourceChecks";
@@ -178,7 +172,6 @@ import { UnreadableWorldsDialog } from "@/components/menu/UnreadableWorldsDialog
 import { COMMUNITY_ENABLED } from "@/lib/featureFlags";
 import { useAgeGate } from "@/contexts/AgeGateContext";
 import { useAccountDeletion } from "@/contexts/AccountDeletionContext";
-import { isAgeAttested } from "@/lib/ageGate";
 import {
   consumeCommunityListingHandoff,
   readCommunityListingHandoff,
@@ -505,7 +498,7 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
   const canUpdate = updateBridge() !== null;
   const [whatsNewOpen, setWhatsNewOpen] = useState(false);
   // The age attestation every community surface waits on (see AgeGateContext).
-  const { attested, gateOpen, requireAttestation } = useAgeGate();
+  const { gateOpen, requireAttestation } = useAgeGate();
 
   /**
    * Open Community Creations, asking for the age attestation first.
@@ -731,12 +724,14 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
   const [draftEntity, setDraftEntity] = useState<Entity | null>(null);
 
   // Shared auth identity (header, publish gating, community browser). The profile forms live in AuthModals.
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [currentUser, setCurrentUser] = useState<WorldRecord | null>(null);
+  const { isAuthenticated, currentUser, sessionGeneration, rereadUser } = useSession();
   const [showProfileDialog, setShowProfileDialog] = useState(false);
-  // Bumped when another tab signs in, so the identity below is re-read rather than left as this tab
-  // found it. Signing in on formamorph.ai writes the same storage keys this build reads.
-  const [adoptedSessionNonce, setAdoptedSessionNonce] = useState(0);
+  // A sign-out anywhere closes Profile, adjusted during render.
+  const [profileGeneration, setProfileGeneration] = useState(sessionGeneration);
+  if (profileGeneration !== sessionGeneration) {
+    setProfileGeneration(sessionGeneration);
+    setShowProfileDialog(false);
+  }
 
   // The two footer circles explain themselves, and only ever one of them is on screen: the profile circle
   // offers an account while signed out, the feedback circle appears once there is one.
@@ -840,10 +835,6 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
   // Source for the shared pan/zoom viewer, set by whichever modal's thumbnail was clicked.
   const [viewerImage, setViewerImage] = useState<{ src: string; alt: string }>({ src: '', alt: '' });
   const handleListingOpened = useCallback(() => setPendingListing(null), []);
-  // Stable identities: each of these is handed to a tab that fetches, and an inline arrow would give a
-  // new one on every render. The tabs guard themselves too, but a caller should not be the hazard.
-  const handleNotificationsRead = useCallback(() => setFollowCountNonce((n) => n + 1), []);
-  const handleBugsChange = useCallback(() => setBugCountNonce((n) => n + 1), []);
   const handleOpenListing = useCallback((listing: { id: string; kind: string }) => {
     requireAttestation({
       onAccept: () => {
@@ -883,86 +874,21 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
 
   // Admin "Manage Users" dialog: open state here; its list/paging/fetch live in the dialog component.
   const [showAdminPanel, setShowAdminPanel] = useState(false);
-  // Targets with an open report on them, for the badge on the Admin Panel button. Staff only, and zero
-  // against a server without the feature — the button simply wears no badge there.
-  const [openReports, setOpenReports] = useState(0);
-  const [waitingReviews, setWaitingReviews] = useState(0);
-  const listingReview = useListingReviewMeta(COMMUNITY_ENABLED && isAuthenticated && isStaff(currentUser));
-  // Open reports plus waiting reviews: the work the Admin Panel button badges.
-  const staffWork = openReports + waitingReviews;
-  // Bumped after a resolution, so the badge follows the queue rather than the session.
-  const [reportCountNonce, setReportCountNonce] = useState(0);
-  const [unreadMessages, setUnreadMessages] = useState(0);
-  // The loudest unread message, which is what colors the badge. Null when the inbox holds nothing new.
-  const [messageSeverity, setMessageSeverity] = useState<string | null>(null);
-  // Feedback threads — bugs and suggestions both — with a reply the user hasn't seen. Badged on the
-  // Feedback button rather than the profile circle: that is where the threads are now, and a count is
-  // easiest to act on sitting on the thing it is about.
-  const [unreadBugs, setUnreadBugs] = useState(0);
+  // Badge counts and the events poll live at App level (CommunityCountsContext).
+  const {
+    unreadMessages, messageSeverity, setUnreadMessages, unreadBugs, unreadFollows, staffWork,
+    notificationsRead, bugsChanged, queuesChanged, activeEvents, contests, announceable,
+  } = useCommunityCounts();
   const feedbackLabel = unreadBugs > 0 ? `Feedback (${unreadBugs} unread)` : 'Feedback';
-  // Bumped to re-read the bug count after a thread is opened or replied to.
-  const [bugCountNonce, setBugCountNonce] = useState(0);
   const [showFeedback, setShowFeedback] = useState(false);
-  // New work from the accounts this reader follows. Re-read on demand like the feedback half, since
-  // opening the feed is what clears it.
-  const [unreadFollows, setUnreadFollows] = useState(0);
-  const [followCountNonce, setFollowCountNonce] = useState(0);
-  // What the profile circle counts: the two channels that live behind it. Feedback replies are not in
-  // it — they are behind their own button, wearing their own count.
+  // What the profile circle counts: the two channels behind it. Feedback replies wear their own badge.
   const unreadWaiting = unreadMessages + unreadFollows;
-  // ...and it takes the color of the loudest thing in it, so a suspension notice does not arrive looking
-  // like a bug reply. Only channels with something waiting are offered; the rest are simply absent.
+  // ...colored by the loudest thing in it.
   const unreadKind = badgeKind({
     messages: unreadMessages,
     messageSeverity,
     follows: unreadFollows,
   });
-  // One announcement per session: the count is refetched whenever auth changes, and re-toasting the
-  // same backlog on every refresh would be noise.
-  const announcedUnreadRef = useRef(false);
-
-  // Check authentication status on component mount (skipped when community features are disabled — the
-  // hosted build never contacts the auth server).
-  //
-  // It also waits on the age attestation, which is what makes a held token harmless until the player has
-  // answered: nothing here runs, so the badge reads below it stay off, and a decline — which signs the
-  // token out — is never overtaken by a session this adopted first.
-  useEffect(() => {
-    if (!COMMUNITY_ENABLED || !attested) return;
-    const checkAuth = async () => {
-      const isLoggedIn = AuthService.isAuthenticated();
-      setIsAuthenticated(isLoggedIn);
-
-      if (isLoggedIn) {
-        const user = AuthService.getCurrentUser();
-        setCurrentUser(user);
-
-        // Refresh user profile
-        try {
-          const refreshedUser = await AuthService.fetchUserProfile();
-
-          if (refreshedUser) {
-            // Ensure we have a username
-            if (!refreshedUser.username && user && user.username) {
-              refreshedUser.username = user.username;
-            }
-
-            setCurrentUser(refreshedUser);
-          } else {
-            // Token expired or invalid
-            setIsAuthenticated(false);
-            setCurrentUser(null);
-          }
-        } catch (error) {
-          console.error('Error refreshing user profile:', error);
-
-          // If we failed to refresh but have a user with username, keep using it (no action needed).
-        }
-      }
-    };
-
-    checkAuth();
-  }, [attested, adoptedSessionNonce]);
 
   /**
    * Bring the open world's card up to date with the edits just made to it.
@@ -1705,64 +1631,6 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
     }
   };
 
-  // Re-read the admin-message badge. The first count of a session also raises a toast, so a message
-  // sent while the player was away is noticed without opening the profile dialog.
-  //
-  // Counted rather than fire-and-forget: the auth effect and the events poll both call this, so two
-  // reads can be in flight at once, and a signing-out-and-back-in-as-someone-else round trip would
-  // otherwise let the previous account's count arrive last.
-  const unreadReadId = useRef(0);
-  const refreshUnreadCount = useCallback(() => {
-    // Read straight from the flag rather than from the context: the events poll holds this callback, and a
-    // new identity every time the attestation changed would restart the poll.
-    if (!COMMUNITY_ENABLED || !isAgeAttested() || !AuthService.isAuthenticated()) return;
-    const read = (unreadReadId.current += 1);
-
-    MessageService.fetchUnreadCount()
-      .then(({ unread, topSeverity }) => {
-        if (read !== unreadReadId.current) return;
-        setUnreadMessages(unread);
-        setMessageSeverity(topSeverity);
-
-        if (unread > 0 && !announcedUnreadRef.current) {
-          announcedUnreadRef.current = true;
-          toast.info(unread === 1 ? 'You have a new message' : `You have ${unread} unread messages`);
-        }
-      })
-      // The badge is not worth a toast of its own when the community server is unreachable.
-      .catch((error) => console.error('Failed to load unread message count:', error));
-  }, []);
-
-  // Whenever the session changes: on mount for an already-signed-in user, and again right after a login.
-  useEffect(() => {
-    if (!COMMUNITY_ENABLED || !isAuthenticated) {
-      setUnreadMessages(0);
-      setMessageSeverity(null);
-      announcedUnreadRef.current = false;
-      // Retires any read still in flight from the session that just ended.
-      unreadReadId.current += 1;
-      return;
-    }
-
-    refreshUnreadCount();
-  }, [isAuthenticated, refreshUnreadCount]);
-
-  // Running community events, polled. The poll nudges the badge along with itself: the server pushes
-  // nothing, so this is the only thing that notices a broadcast sent mid-session.
-  const activeEvents = useActiveEvents({ onPoll: refreshUnreadCount });
-
-  // The contests feed, read once at launch. The events poll carries only what is running, so a contest
-  // that closed while nobody was looking is invisible to it — and the poster saying judging has begun
-  // would only ever reach whoever happened to be online at the deadline.
-  const { contests } = useContests(COMMUNITY_ENABLED);
-
-  // What the acknowledge poster may show: what is running, plus contests waiting on results. An announce or
-  // a cancellation drops one out of the second list, so no stale "judging has begun" survives the news.
-  const announceable = useMemo(
-    () => [...activeEvents, ...judgingContestsOf(contests)],
-    [activeEvents, contests],
-  );
-
   // Which Community Creations tab to open on. Set when an event banner sends the player to its content;
   // cleared as the browser closes, so the next plain visit opens on the catalog again.
   const [communityTab, setCommunityTab] = useState<BrowseTab | undefined>(undefined);
@@ -1813,98 +1681,6 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
   const windowFullScreen = useWindowFullScreen();
   const [moreOpen, setMoreOpen] = useState(false);
   const topBarFold = useHeaderFold(topBarRef, tabSteps, `${COMMUNITY_ENABLED && banners.chips.length > 0}:${isAuthenticated && isStaff(currentUser)}`);
-
-  // The staff half of the badge story. Its own channel because it counts work rather than news: it is
-  // the same number for every staff member, and it clears when somebody — anybody — resolves a group.
-  useEffect(() => {
-    if (!COMMUNITY_ENABLED || !isAuthenticated || !isStaff(currentUser)) {
-      setOpenReports(0);
-      return;
-    }
-
-    let current = true;
-
-    ReportService.fetchOpenCount()
-      .then((open) => { if (current) setOpenReports(open); })
-      .catch((error) => console.error('Failed to load the open report count:', error));
-
-    return () => { current = false; };
-  }, [isAuthenticated, currentUser, reportCountNonce]);
-
-  // The review queue is the same kind of shared work, so it joins the same badge.
-  useEffect(() => {
-    if (!COMMUNITY_ENABLED || !isAuthenticated || !isStaff(currentUser) || !listingReview.supported) {
-      setWaitingReviews(0);
-      return;
-    }
-
-    let current = true;
-
-    void ReviewService.fetchCount().then((count) => { if (current) setWaitingReviews(count); });
-
-    return () => { current = false; };
-  }, [isAuthenticated, currentUser, reportCountNonce, listingReview.supported]);
-
-  // The feedback half of the badge. Separate from messages because reading a thread changes it, so it is
-  // re-read on demand rather than only when auth changes.
-  useEffect(() => {
-    if (!COMMUNITY_ENABLED || !isAuthenticated) {
-      setUnreadBugs(0);
-      return;
-    }
-
-    let current = true;
-
-    FeedbackService.fetchUnreadCount()
-      .then((unread) => { if (current) setUnreadBugs(unread); })
-      .catch((error) => console.error('Failed to load unread feedback count:', error));
-
-    return () => { current = false; };
-  }, [isAuthenticated, bugCountNonce]);
-
-  // The follow half of the badge. Same shape as the feedback one: reading the feed changes it.
-  useEffect(() => {
-    if (!COMMUNITY_ENABLED || !isAuthenticated) {
-      setUnreadFollows(0);
-      return;
-    }
-
-    let current = true;
-
-    UserService.fetchNotificationCount()
-      .then((unread) => { if (current) setUnreadFollows(unread); })
-      .catch((error) => console.error('Failed to load unread notification count:', error));
-
-    return () => { current = false; };
-  }, [isAuthenticated, followCountNonce]);
-
-  // Signing out is raised from more than this screen's button — the privacy prompt ends the session
-  // too, and so does a 401 answering any request — so the identity follows the service rather than one
-  // handler.
-  useEffect(() => AuthService.onSessionEnded(() => {
-    setIsAuthenticated(false);
-    setCurrentUser(null);
-    setShowProfileDialog(false);
-    setUnreadMessages(0);
-  }), []);
-
-  // A held account rewritten elsewhere (a rename, an email change) shows its new fields in the header.
-  useEffect(() => AuthService.onSessionChanged(() => {
-    setCurrentUser((held) => (held && AuthService.isAuthenticated() ? AuthService.getCurrentUser() : held));
-  }), []);
-
-  // The sign-in dialog is shared by every view, so a sign-in raised from Error Details arrives here too.
-  useEffect(() => onSignInSucceeded(() => {
-    setIsAuthenticated(true);
-    setCurrentUser(AuthService.getCurrentUser());
-  }), []);
-
-  // Signing in is raised from more than this screen's dialog too: /login on the site writes the same
-  // session, and this tab has to show it without a reload. The check above does the adopting — it is
-  // already the one path that waits on the age attestation and refreshes the profile.
-  useEffect(() => AuthService.onSessionAdopted(() => {
-    setAdoptedSessionNonce((nonce) => nonce + 1);
-  }), []);
 
   // Handle logout
   const handleLogout = () => {
@@ -3201,10 +2977,10 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
             showProfileDialog={showProfileDialog}
             setShowProfileDialog={setShowProfileDialog}
             currentUser={currentUser}
-            onAvatarChanged={() => setCurrentUser(AuthService.getCurrentUser())}
+            onAvatarChanged={rereadUser}
             onLogout={handleLogout}
             onUnreadChange={setUnreadMessages}
-            onNotificationsRead={handleNotificationsRead}
+            onNotificationsRead={notificationsRead}
             onOpenListing={handleOpenListing}
             onOpenFeedback={() => requestSurface({ id: 'feedbackHub.questions' })}
             initialTab={surfaceNav.tab('profile') ?? (devRoute?.modal === 'profile' ? (devRoute.tab as ProfileTab | undefined) : undefined)}
@@ -3308,7 +3084,7 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
         onOpenChange={setShowFeedback}
         initialTab={surfaceNav.tab('feedbackHub') ?? (devRoute?.modal === 'feedbackHub' ? (devRoute.tab as MyFeedbackTabKey | undefined) : undefined)}
         requestKey={surfaceNav.key}
-        onChanged={handleBugsChange}
+        onChanged={bugsChanged}
         notify={toastFeedbackNotify}
       />
 
@@ -3325,7 +3101,7 @@ const MainMenu = ({ onStartGame, onLoadSaveGame, onReplayIntro, introActive = fa
           // queue, not a departure from it.
           handleOpenListing({ id: listingId, kind: 'world' });
         }}
-        onQueuesChanged={() => setReportCountNonce((n) => n + 1)}
+        onQueuesChanged={queuesChanged}
       />
     </div>
   );

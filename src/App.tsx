@@ -24,6 +24,7 @@ import { SettingsProvider } from './contexts/SettingsContext';
 import { useCharacterMentionsSync } from './lib/coref/characterMentionsApp';
 import { GameplayProvider } from './contexts/GameplayContext';
 import { LibraryStoreProvider, useLibraryStore } from './contexts/LibraryStoreContext';
+import { AppOwners } from './contexts/AppOwners';
 import { PlaceholderSessionProvider, usePlaceholderSession } from './contexts/PlaceholderSessionContext';
 import { AgeGateProvider } from './contexts/AgeGateContext';
 import { PrivacyPolicyProvider } from './contexts/PrivacyPolicyContext';
@@ -199,7 +200,8 @@ function AppViews() {
   };
 
   return (
-    <>
+    // The one-time unread toast waits out a game and shows when the menu returns.
+    <AppOwners announcementHeld={currentView === 'gameViewer'}>
       <DevFixtureLoader onPicked={setInitialCharacters} />
       <LocalEngineManager bootHeld={introPace !== null} />
       {/* Android only: elsewhere there is no hardware back button and the plugin has nothing to send.
@@ -252,7 +254,7 @@ function AppViews() {
           </GameplayProvider>
         </SurfaceLayer>
       )}
-    </>
+    </AppOwners>
   );
 }
 

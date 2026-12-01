@@ -106,6 +106,11 @@ export function readEvents(): Promise<ServerEvent[]> {
   return inFlight ?? fetchAndStore();
 }
 
+/** A fresh read whatever the cache's age, sharing one already in flight. For the events poll. */
+export function refreshEvents(): Promise<ServerEvent[]> {
+  return inFlight ?? fetchAndStore();
+}
+
 /**
  * Drop what is held, and tell anyone listening what replaces it.
  *
