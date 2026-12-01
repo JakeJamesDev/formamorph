@@ -1,6 +1,6 @@
 # In-world time — research & design
 
-**Status:** design proposal, nothing implemented. Needs a user decision on export-shape versioning before any code lands.
+**Status (2026-12-01):** phases 1 and 2 are built, both behind settings that default off (`timeContext`, `aiClock`): `src/lib/gameClock.ts`, time-stamped digests, and the measured `AITurnResult.timeDelta`. Phase 2b added `GameState.startHour`. Phases 3 and 4 are not started. Still needs a user decision on export-shape versioning for `timeDelta` and `startHour`.
 
 **Problem:** memory is accurate about *what* happened and useless about *when*. Digests ride as an undated chronicle, so the model cannot tell whether a remembered moment was an hour or three weeks ago, and it invents. No prompt fix reaches this — the data isn't recorded.
 
