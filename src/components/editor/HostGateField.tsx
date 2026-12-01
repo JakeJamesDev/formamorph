@@ -1,10 +1,10 @@
 import { useMemo, type ReactNode } from 'react';
 import { TriangleAlert } from 'lucide-react';
-import { HostRuleRows, LOCATION_RULE_HOST, useEntityRuleHost, type RuleHost } from '@/components/editor/ImageRuleCog';
+import { BLUEPRINT_RULE_HOST, HostRuleRows, LOCATION_RULE_HOST, PLAYER_RULE_HOST, useEntityRuleHost, type RuleHost } from '@/components/editor/ImageRuleCog';
 import { useGameData } from '@/contexts/GameDataContext';
-import { ownGateIds, selfLocked } from '@/lib/inPlayGates';
+import { ownGateIds, selfLocked, statSelfLocked, type StatHolder } from '@/lib/inPlayGates';
 import { resolvedEntityStats } from '@/lib/statLinks';
-import type { Entity, TraitRequirementRow } from '@/types';
+import type { Entity, Stat, TraitRequirementRow } from '@/types';
 
 /** A gate's Requirement Rows on `host`, such as an entity's or a location's Enabled gate, with an optional
  *  warning under it. */
@@ -78,6 +78,30 @@ export function LocationLockField({ rows, onChange }: { rows: TraitRequirementRo
       onChange={onChange}
       label="Unlocked"
       hint="Lets the player travel into this location and the locations inside it while any row holds. With no rows, it’s never locked."
+    />
+  );
+}
+
+/** A stat's Enabled gate, warning when its rows read only the stat itself. */
+export function StatEnabledField({ stat, holder, onChange }: {
+  stat: Pick<Stat, 'id' | 'enabledWhen'>;
+  holder: StatHolder;
+  onChange: (rows: TraitRequirementRow[]) => void;
+}) {
+  const entityId = holder.kind === 'entity' ? holder.id : undefined;
+  const entityHost = useEntityRuleHost(entityId);
+  const host = holder.kind === 'player' ? PLAYER_RULE_HOST : holder.kind === 'blueprint' ? BLUEPRINT_RULE_HOST : entityHost;
+  const rows = stat.enabledWhen ?? [];
+  const locked = useMemo(() => statSelfLocked(stat.id, holder, stat.enabledWhen), [stat.id, stat.enabledWhen, holder]);
+  if (!host) return null;
+  return (
+    <HostGateField
+      host={host}
+      rows={rows}
+      onChange={onChange}
+      label="Enabled"
+      hint="Keeps this stat active while any row holds. With no rows, it’s always active."
+      warning={locked && 'These rows check only this stat, which pauses while it’s inactive. Once it turns off, it can’t turn back on.'}
     />
   );
 }

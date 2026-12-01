@@ -7,6 +7,7 @@
 // author sets precedence by dragging rows in the editor rather than by learning a rule.
 
 import { buildTree, flattenTree } from './groupTree';
+import { partOf, type OwnerId, type Scoped } from './scope';
 import type { ColorChannel, PlaceholderValue, PlayerStat, Stat, Trait, TraitGroup } from '@/types';
 
 /** Trait id → its position in the authored tree, depth-first. Ids missing from the world sort last. */
@@ -104,6 +105,20 @@ export function activeStatEnabled(
     }
   }
   return out;
+}
+
+/** Each holder's stats whose Enabled gate does not hold: the global stats', then each entity's by id. */
+export type StatGatesOff = Scoped<ReadonlySet<string>>;
+
+/** The id of the stat source that carries the failed Enabled gates, which no authored trait carries. */
+export const STAT_GATE_SOURCE = 'gate:stats';
+
+/** One holder's failed Enabled gates as a stat source that switches those stats off; none when all hold. A source
+ *  list ends with it, so it wins over every toggle and a stat is live only while its toggles and its gate agree. */
+export function statGateSources(gates: StatGatesOff | undefined, ownerId: OwnerId): Trait[] {
+  const off = gates && partOf(gates, ownerId);
+  if (!off?.size) return [];
+  return [{ id: STAT_GATE_SOURCE, name: '', modifiers: [], statToggles: [...off].map((statId) => ({ statId, enabled: false })) }];
 }
 
 /** Only the stats that are currently live — what the player panel, the AI context, regen and stat code see. */

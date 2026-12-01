@@ -301,7 +301,7 @@ import { downloadBlob } from "../lib/downloadBlob";
 import { rollbackState, regenerateState, canRegenerate, lastTurnAction, markRegeneratedTurn, markPrunedTurns, snapshotPageIndex, placeSnapshot, sliceHistoryToPage, pageAssistantIndex } from "../lib/turnHistory";
 import { useDeferredSnapshot } from "../lib/useDeferredSnapshot";
 import {
-  inAuthoredOrder, refreshChosenTraits, refreshSavedStats, activeStatEnabled, enabledStats,
+  inAuthoredOrder, refreshChosenTraits, refreshSavedStats, activeStatEnabled, enabledStats, statGateSources,
 } from "../lib/traitEffects";
 import { usePlaceholderSession } from "../contexts/PlaceholderSessionContext";
 import {
@@ -552,9 +552,14 @@ const activeUnderTraits = (
   globalRows: readonly Trait[] = [],
   /** The Option values' stat sources, whose toggles the traits' override. */
   optionRows: readonly Trait[] = [],
+  /** The failed Enabled gates' source, which overrides every toggle. */
+  gateRows: readonly Trait[] = [],
 ): Required<Pick<SceneWrites, 'activeStats' | 'activeTraits'>> => {
   const inForce = inAuthoredOrder(traitsInForce(acquired, disabledTraitIds), traitOrder);
-  return { activeTraits: inForce, activeStats: enabledStats(stats, activeStatEnabled(stats, [...optionRows, ...inForce, ...globalRows])) };
+  return {
+    activeTraits: inForce,
+    activeStats: enabledStats(stats, activeStatEnabled(stats, [...optionRows, ...inForce, ...globalRows, ...gateRows])),
+  };
 };
 
 // The lore chip, whose blocks play fills per turn instead of from the scene.
@@ -1086,11 +1091,12 @@ const GameViewer = ({
     (ref: PersonaRef | undefined = personaRef): TraitWorld => ({
       traits: authoredTraits, groups: traitGroups, persona: ref ?? { source: 'none' }, daypart, weather, opening: playOpening,
       items: worldItems, itemInstances: heldItemInstances, options: worldOptions, optionValues: worldOptionValues,
+      statGatesOff: inPlay.offStats,
       // A persona change reads this before its render, so its entities and library are the ones under `ref`.
       entities: ref === personaRef ? worldEntitiesOf(entities, persona) : presentEntitiesUnder(ref),
       ...inPlayOwners(ownerWorld, ref, libraryUnder(traitLibrary, personaRef, ref)),
     }),
-    [authoredTraits, traitGroups, daypart, weather, playOpening, worldItems, heldItemInstances, worldOptions, worldOptionValues, entities, persona, personaRef, ownerWorld, traitLibrary, presentEntitiesUnder],
+    [authoredTraits, traitGroups, daypart, weather, playOpening, worldItems, heldItemInstances, worldOptions, worldOptionValues, inPlay.offStats, entities, persona, personaRef, ownerWorld, traitLibrary, presentEntitiesUnder],
   );
   /** The gameplay slice the trait runtime reads and rewrites. */
   const traitState = useMemo<TraitRuntimeState>(
@@ -2850,8 +2856,9 @@ const GameViewer = ({
       viewStats, viewChosenTraits, viewDisabledTraitIds, traitOrder,
       globalRowTraits({ ownedTraits: viewOwnedTraits, entityStats: viewEntityStats }, gatedWorld()),
       optionStatTraits({ options: worldOptions, optionValues: viewWorldOptionValues }),
+      statGateSources(inPlay.offStats, null),
     ).activeStats,
-    [viewStats, viewChosenTraits, viewDisabledTraitIds, viewOwnedTraits, viewEntityStats, traitOrder, gatedWorld, worldOptions, viewWorldOptionValues],
+    [viewStats, viewChosenTraits, viewDisabledTraitIds, viewOwnedTraits, viewEntityStats, traitOrder, gatedWorld, worldOptions, viewWorldOptionValues, inPlay.offStats],
   );
   // Each Avatar's active traits on the turn on screen, in the switch-on order that turn kept.
   const viewLookTraits = useMemo(() => {
@@ -2962,6 +2969,7 @@ const GameViewer = ({
       ...activeUnderTraits(
         resolveStatNames(over.globalStats, resolve), held.acquired, held.disabledTraitIds, traitOrder,
         globalRowTraits({ ...held, entityStats: over.entityStats }, gatedWorld()), optionStatTraits(gatedWorld()),
+        statGateSources(inPlay.offStats, null),
       ),
       ownedTraits: over.ownedTraits ?? {},
       entityStats: over.entityStats,
@@ -2972,7 +2980,7 @@ const GameViewer = ({
       strangerLabels: strangerLabelsOf(boxCast),
       ...(elapsed === undefined ? {} : { elapsed }),
     };
-  }, [pinsFor, resolveFor, resolveTraitFor, resolveEntityFor, entitiesFor, strangerLabelsOf, traits, traitOrder, gatedWorld]);
+  }, [pinsFor, resolveFor, resolveTraitFor, resolveEntityFor, entitiesFor, strangerLabelsOf, traits, traitOrder, gatedWorld, inPlay.offStats]);
 
   // The lore a running turn's prompts read under its code's lore writes; the live entries when they changed none.
   const turnLore = useCallback((over: TurnCodeState | null, view: SceneWrites | null): DictionaryEntry[] => {

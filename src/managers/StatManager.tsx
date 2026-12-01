@@ -47,8 +47,12 @@ import { Button } from '@/components/ui/button';
 import { AppearancePreviewDialog } from '@/components/editor/AppearancePreviewDialog';
 import { DetailFooterLead } from '@/components/ui/detail-footer';
 import { statLookRows, statRowsFromLook } from '@/lib/appearancePreview';
+import { StatEnabledField } from '@/components/editor/HostGateField';
+import type { StatHolder } from '@/lib/inPlayGates';
 
-export const AVAILABILITY_INFO = `**Enabled** keeps the stat active. Uncheck it and the stat stays inactive until a trait enables it. An inactive stat isn't shown to the player or sent to the AI, and its Regen and scripts don't run.
+export const AVAILABILITY_INFO = `**On by Default** keeps the stat active. Uncheck it and the stat stays inactive until a trait enables it. An inactive stat isn't shown to the player or sent to the AI, and its Regen and scripts don't run.
+
+**Enabled** keeps the stat active while any of its rows holds. A stat is active only while On by Default, its trait toggles and its Enabled rows all agree.
 
 **Hidden** hides the stat from the player. It's still sent to the AI, and its Regen and scripts run. Use it for dice rolls, cooldowns, and other bookkeeping.`;
 
@@ -168,6 +172,12 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
     [ownerId, linkId, originalId, stat.id],
   );
   const codeContext = useScriptBoxContext(scriptHome, store?.offWorld);
+  // An owned stat reads its entity; a world stat the player holds reads the player; any other is a Blueprint's.
+  const isPlayerStat = !store && !!world?.playStats.some((s) => s.id === stat.id);
+  const holder = useMemo<StatHolder>(
+    () => (ownerId ? { kind: 'entity', id: ownerId } : isPlayerStat ? { kind: 'player' } : { kind: 'blueprint' }),
+    [ownerId, isPlayerStat],
+  );
 
   const resetControl = (field: keyof StatLinkFields, label: string) => (link?.overridden.includes(field)
     ? <FieldReset field={label} stale={link.stale.includes(field)} onReset={() => link.reset(field)} />
@@ -439,15 +449,15 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
             <HintInfo>{AVAILABILITY_INFO}</HintInfo>
           </div>
           {/* The line decides; the ⓘ defines. Two paragraphs here cost the panel a screen. */}
-          <Hint>Enabled keeps the stat active. Hidden hides it from the player only.</Hint>
+          <Hint>On by Default keeps the stat active. Hidden hides it from the player only.</Hint>
           <div className="grid grid-cols-2 gap-2">
-            <LabelRow reset={resetControl('enabled', "Enabled")}>
+            <LabelRow reset={resetControl('enabled', "On by Default")}>
               <label className="flex items-center space-x-2 cursor-pointer" {...fieldFrame('enabled')}>
                 <Checkbox
                   checked={editingStat.enabled !== false}
                   onCheckedChange={(c) => handleChange("enabled", c !== false)}
                 />
-                <span>Enabled</span>
+                <span>On by Default</span>
               </label>
             </LabelRow>
             <LabelRow reset={resetControl('hidden', "Hidden")}>
@@ -460,6 +470,16 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
               </label>
             </LabelRow>
           </div>
+          {/* The gate is the stat's own: a link brings its Blueprint's rows and has none to override. */}
+          {!link && (
+            <div {...fieldFrame('enabledWhen')}>
+              <StatEnabledField
+                stat={{ id: stat.id, enabledWhen: editingStat.enabledWhen }}
+                holder={holder}
+                onChange={(rows) => handleChange('enabledWhen', rows.length ? rows : undefined)}
+              />
+            </div>
+          )}
         </div>
       )}
       {advanced && (

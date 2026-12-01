@@ -200,6 +200,14 @@ export const portableImages = (entity: Entity, world?: TraitWorld, media?: Media
 export const portableEnabledGate = (entity: Entity, world?: TraitWorld): TraitRequirementRow[] | undefined =>
   (entity.enabledWhen?.length ? mapConditions(entity.enabledWhen, portableRequirement(entity, world)) : undefined);
 
+/** The entity's own stats with each Enabled gate as it travels, as {@link portableEnabledGate} carries the entity's;
+ *  undefined when no own stat has a gate. */
+export function portableStatGates(entity: Entity, world?: TraitWorld): Stat[] | undefined {
+  if (!entity.stats?.some((s) => s.enabledWhen?.length)) return undefined;
+  const portable = portableRequirement(entity, world);
+  return entity.stats.map((s) => (s.enabledWhen?.length ? { ...s, enabledWhen: mapConditions(s.enabledWhen, portable) } : s));
+}
+
 /**
  * The entity's owned traits and links as they travel: a requirement into the entity keeps its id, one out of
  * it also stores its target's name, a named owner stores its name, and the entity itself reads

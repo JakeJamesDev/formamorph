@@ -65,6 +65,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The Collapse All button beside a World Editor list's filter now matches the Add button's size, with an outline.** It still switches to Expand All when every group is folded.
   - **An expanded trait in the Traits tab lists its stat changes as "Max Strength +2", in green or red.** Regen changes read per hour, such as "Health -2 / h".
   - **In the World Editor, an item's Effects tab is now Modifiers, and each row reads as a sentence.** For example, "While equipped, modify Vigor by +2." Click a part to edit it. "Add a modifier…" asks for the When, then the kind.
+  - **A stat in the World Editor can now have Enabled rows that keep it active while any row holds.** Find them under **Availability** in Advanced mode. A trait row can switch a stat on and off as the player gains and loses that trait.
 - **🛠️ Developer tooling**
   - **A dev route previews the stat breakdown, trait sources, Body line, Effects tab and callout on fixture data.** `#dev?modal=modifierDisplay&tab=<state>` shows the player and an entity side by side, before the panels read real Modifiers.
   - **`narration-layout-probe.mjs` measures whether moving the changing scene blocks after history costs narration quality.** It replays captured requests in three layouts and reports the shared prefix between turns, reply metrics, and blind pairs for judging.

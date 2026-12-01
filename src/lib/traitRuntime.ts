@@ -23,7 +23,7 @@ import { addBoundDeltas } from './modifierDelta';
 import { statStartValue } from './statDescriptorGeometry';
 import { ownedTraitStatesFrom, ownStatsRecordKey, recordKey } from './ownedTraitState';
 import { activeOwnedTraitIds, grantOnlyIds } from './ownedTraitsInPlay';
-import { activeStatEnabled, exclusiveSiblings, inAuthoredOrder, isAlwaysOn, isHidden } from './traitEffects';
+import { activeStatEnabled, exclusiveSiblings, inAuthoredOrder, isAlwaysOn, isHidden, statGateSources, type StatGatesOff } from './traitEffects';
 import { hasStatEffects, offeredWorldTraits, type StatRow } from './traitTree';
 import {
   gateOf, gateStates, modeRefuses, overfills, settle, underfills, type GateEntity, type GateInput, type GateOwner, type GateStat,
@@ -75,6 +75,8 @@ export type TraitWorld = {
   options?: GateInput['worldOptions'];
   /** The playthrough's Option values. Absent ⇒ each Option's default. */
   optionValues?: GateInput['optionValues'];
+  /** The stats whose Enabled gate failed at the last commit, per holder. Absent ⇒ every gate holds. */
+  statGatesOff?: StatGatesOff;
 } & (
   | { entities?: readonly GateEntity[]; global?: undefined; owners?: undefined }
   /** Global scope's tree and every present entity owner as the gate module reads them (see lib/owners).
@@ -172,6 +174,7 @@ export function statTraitsInForce(state: TraitForceState, world: TraitWorld, ski
     ...optionStatTraits(world),
     ...heldGlobalTraits(activeTraits(state.traits, state.disabledTraitIds), world).filter((t) => !skip(null, t.id)),
     ...globalRowTraitsByOwner(state, world).filter(([ownerId, t]) => !skip(ownerId, t.id)).map(([, t]) => t),
+    ...statGateSources(world.statGatesOff, null),
   ];
 }
 
@@ -200,7 +203,10 @@ const ownTreeStatTraits = (ownedTraits: OwnedTraitStates | undefined, world: Tra
  *  active traits that change stats, in tree order. A trait's toggle wins over an Option's. `skip` leaves out a trait. */
 export const entityStatTraitsInForce = (
   ownedTraits: OwnedTraitStates | undefined, world: TraitWorld, ownerId: string, skip: SkipTrait = NO_SKIP,
-): Trait[] => [...optionStatTraits(world, ownerId), ...ownTreeStatTraits(ownedTraits, world, ownerId).filter((t) => !skip(ownerId, t.id))];
+): Trait[] => [
+  ...optionStatTraits(world, ownerId), ...ownTreeStatTraits(ownedTraits, world, ownerId).filter((t) => !skip(ownerId, t.id)),
+  ...statGateSources(world.statGatesOff, ownerId),
+];
 
 /** The stat traits in force for one scope's stats: global scope's are {@link statTraitsInForce}; an entity's
  *  are its own. A change on a stat the owner lacks finds nothing to move. */

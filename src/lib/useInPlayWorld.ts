@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { useGameData } from '@/contexts/GameDataContext';
 import { useGameplay } from '@/contexts/GameplayContext';
-import { evaluateGates, hasAnyGate, sameVerdicts, worldHasGates, type GateVerdicts, type InPlaySource } from '@/lib/inPlayGates';
+import { evaluateGates, hasAnyGate, sameVerdicts, statGateHolders, worldHasGates, type GateVerdicts, type InPlaySource } from '@/lib/inPlayGates';
 import { inPlayWorldFrom, playedEntityIdOf, type InPlayWorld } from '@/lib/inPlayWorld';
 import { addedCharacters, inPlayLibrary, inPlayOwners } from '@/lib/ownedTraitsInPlay';
 import { refreshChosenTraits } from '@/lib/traitEffects';
@@ -19,7 +19,7 @@ function useSameVerdicts(verdicts: GateVerdicts): GateVerdicts {
 
 /** The In-Play World for the playthrough in state: the one place a hook below GameViewer takes entity and location verdicts from. */
 export function useInPlayWorld(): InPlayWorld {
-  const { locations, connections, playEntities, traits, traitGroups, items, options } = useGameData();
+  const { locations, connections, playEntities, traits, traitGroups, items, options, playStats } = useGameData();
   const {
     personaRef, libraryPersona, discoveredEntities, globalStats, globalTraits, disabledTraitIds, ownedTraits, entityStats,
     gameTime, calendar, itemInstances, worldOptionValues, currentLocation, weather,
@@ -35,16 +35,18 @@ export function useInPlayWorld(): InPlayWorld {
     const libraryIds = new Set(library.map((e) => e.id));
     return [...library, ...discoveredEntities.map((d) => d.entity).filter((e) => !libraryIds.has(e.id))];
   }, [library, discoveredEntities]);
+  const statHolders = useMemo(() => statGateHolders(playStats, [...playEntities, ...others]), [playStats, playEntities, others]);
   const source = useMemo<InPlaySource>(
-    () => ({ entities: playEntities, locations, connections, others }),
-    [playEntities, locations, connections, others],
+    () => ({ entities: playEntities, locations, connections, others, ...(statHolders.length ? { statHolders } : {}) }),
+    [playEntities, locations, connections, others, statHolders],
   );
   const gated = useMemo(
-    () => worldHasGates(playEntities, locations) || others.some(hasAnyGate), [playEntities, locations, others],
+    () => worldHasGates(playEntities, locations) || others.some(hasAnyGate) || statHolders.length > 0,
+    [playEntities, locations, others, statHolders],
   );
   const daypart = daypartAt(gameTime, calendar);
   const opening = usePlayOpening();
-  // Every owner reads as committed, off ones frozen (Q47); built only when some entity or location has a gate.
+  // Every owner reads as committed, off ones frozen (Q47); built only when some entity, location or stat has a gate.
   const gate = useMemo<GateInput | undefined>(() => (gated ? traitGateInput(
     { traits: refreshChosenTraits(globalTraits, traits), disabledTraitIds, ownedTraits, stats: globalStats, entityStats },
     {

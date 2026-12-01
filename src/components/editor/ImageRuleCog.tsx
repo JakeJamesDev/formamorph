@@ -17,11 +17,17 @@ import { cn } from '@/lib/utils';
 import type { TraitRequirementRow } from '@/types';
 
 /** Whose images a rule shows: an entity's, read from that entity; a location's, read from the played persona
- *  (Q48); or an item's, read from its Item Instance's owner. */
-export type RuleHost = { kind: 'entity'; id: string } | { kind: 'location' } | { kind: 'item'; id: string };
+ *  (Q48); or an item's, read from its Item Instance's owner. A Blueprint stat's gate reads the entity that holds it. */
+export type RuleHost = { kind: 'entity'; id: string } | { kind: 'location' } | { kind: 'item'; id: string } | { kind: 'blueprint' };
 
 /** Every location's rule host, one object so a memo keyed on it holds. */
 export const LOCATION_RULE_HOST: RuleHost = { kind: 'location' };
+
+/** A world stat's rule host: it reads the played persona, as a location's does. */
+export const PLAYER_RULE_HOST = LOCATION_RULE_HOST;
+
+/** A Blueprint stat's rule host. */
+export const BLUEPRINT_RULE_HOST: RuleHost = { kind: 'blueprint' };
 
 /** An entity's rule host, the same object while the id holds. */
 export const useEntityRuleHost = (id: string | undefined): RuleHost | undefined =>
@@ -32,10 +38,12 @@ export const useItemRuleHost = (id: string): RuleHost => useMemo(() => ({ kind: 
 
 const ITEM_CLAUSE_HOST: ClauseHost = { kind: 'item' };
 const PERSONA_CLAUSE_HOST: ClauseHost = { kind: 'persona' };
+const BLUEPRINT_CLAUSE_HOST: ClauseHost = { kind: 'blueprint' };
 
 /** The host a rule's Conditions sit on, as its clauses read them. */
 const clauseHostOf = (input: GateInput, host: RuleHost): ClauseHost => {
   if (host.kind === 'entity') return { kind: 'entity', id: host.id, name: input.owners.find((o) => o.id === host.id)?.name };
+  if (host.kind === 'blueprint') return BLUEPRINT_CLAUSE_HOST;
   return host.kind === 'item' ? ITEM_CLAUSE_HOST : PERSONA_CLAUSE_HOST;
 };
 

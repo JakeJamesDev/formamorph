@@ -218,6 +218,7 @@ Each stat is a number the game tracks. A stat in the top-level `stats` is global
 | `morphBindings` | | `{ name, by? }`[] | Avatar sliders this stat changes. From `min` to `max`, the stat adds 0 up to `by` to slider `name`. Absent `by` = 1. A negative `by` makes the slider smaller. The changes of several stats on one slider add up |
 | `colorBindings` | | `{ channel, color }`[] | Avatar colors this stat blends toward `color` (`#rrggbb`), in OKLab. `channel` is `skin`, `eye` or `hair`, once each. From `min` to `max`, the blend goes from 0 to the full target, and stops there. Several stats on one channel apply in stat-tree order. Avatars only |
 | `enabled` | | Boolean | `false` starts the stat off. The player and the AI don't see it, and regen and code stop. A trait's `statToggles` switches it on. Absent = on |
+| `enabledWhen` | | [Requirement Row](#trait-requirements)[] | The **Enabled** rows: the stat is live while any row holds and `enabled` and the toggles also say on. A condition with no `owner` reads the stat's holder: the played persona for a world stat, else the entity that holds it. Absent or empty = always on |
 | `hidden` | | Boolean | `true` hides the stat from the player. The AI still reads it, and regen and code still run |
 | `noIncrease` / `noDecrease` | | Boolean | The AI can't raise or lower the value |
 | `noIncreaseMax` / `noDecreaseMax` | | Boolean | The AI can't raise or lower the max |

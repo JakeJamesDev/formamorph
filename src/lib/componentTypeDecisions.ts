@@ -13,6 +13,7 @@ export const ENTITY_TYPE_DECISIONS: readonly ComponentTypeDecision[] = [
   { hash: '3a217e24b31e2b64', decision: 'additive', note: 'Each Turn: a script timing gains `eachTurn`, which only an Effect holds.' },
   { hash: '0178736eadca9fe6', decision: 'format', format: 13, note: 'Trait rows: trait `statChanges` become `modifiers` rows, and the Link override `statChanges` becomes `modifiers`.' },
   { hash: 'ae76be306736e74a', decision: 'additive', note: 'Trait, Effect and Body rows on traits: a trait row may also grant a trait, apply an Effect or set a Body. Still format 13.' },
+  { hash: 'f5367be1afbcef6b', decision: 'format', format: 13, note: 'Stat Enabled gate: an own stat gains the optional `enabledWhen` Requirement Rows, which an older reader would ignore and leave the stat on.' },
 ];
 
 export const DICTIONARY_TYPE_DECISIONS: readonly ComponentTypeDecision[] = [

@@ -51,7 +51,7 @@ const WORLD: World = panelWorld({
   ],
 } as Partial<World>);
 const FIELD_LABELS =
-  /^(Name|Type|Description|Min|Max|Base Value|Base Value \(%\)|Regen|Sliders|Colors|Availability|Prevent AI Changes|Stat Descriptors|Scripts|Warmth · After the AI)$/;
+  /^(Name|Type|Description|Min|Max|Base Value|Base Value \(%\)|Regen|Sliders|Colors|Availability|Enabled|Prevent AI Changes|Stat Descriptors|Scripts|Warmth · After the AI)$/;
 
 /** Every field label the panel shows, in document order. The panel's own strip carries a Scripts tab and a
  *  Details tab, so the match is taken from the panel body rather than the whole editor. */
@@ -63,7 +63,7 @@ const panelLabels = () =>
 
 /** The checkbox captions the panel shows, which are spans rather than labeled fields. */
 const panelSwitches = () =>
-  screen.getAllByText(/^(Enabled|Hidden|Don't Increase|Don't Increase Max|Don't Decrease|Don't Decrease Max)$/)
+  screen.getAllByText(/^(On by Default|Hidden|Don't Increase|Don't Increase Max|Don't Decrease|Don't Decrease Max)$/)
     .map((el) => el.textContent);
 
 /** One range box, read through its own label. The four carry no accessible name of their own, so the label
@@ -107,17 +107,17 @@ describe('the World Editor stat panel tabs', () => {
     selectStat('Warmth');
     expect(panelLabels()).toEqual([
       'Name', 'Type', 'Description', 'Base Value', 'Min', 'Max', 'Regen',
-      'Availability', 'Prevent AI Changes',
+      'Availability', 'Enabled', 'Prevent AI Changes',
     ]);
     expect(panelSwitches()).toEqual([
-      'Enabled', 'Hidden', "Don't Increase", "Don't Increase Max", "Don't Decrease", "Don't Decrease Max",
+      'On by Default', 'Hidden', "Don't Increase", "Don't Increase Max", "Don't Decrease", "Don't Decrease Max",
     ]);
   });
 
   it('carries both meanings of Availability on one short line, with the definitions behind the info control', async () => {
     renderStatsTab(WORLD, 'advanced');
     selectStat('Warmth');
-    const help = screen.getByText(/Enabled keeps the stat active/);
+    const help = screen.getByText(/On by Default keeps the stat active/);
     expect(help.textContent).toMatch(/Hidden hides it from the player only/);
     // The pair had a paragraph each before; a second line under Availability is the regression.
     expect(screen.queryByText(/Regen and scripts/)).toBeNull();
@@ -167,6 +167,7 @@ describe('the World Editor stat panel tabs', () => {
     openPanelTab('Appearance');
     expect(panelLabels()).toEqual(['Sliders', 'Colors']);
     expect(screen.queryByText('Enabled')).toBeNull();
+    expect(screen.queryByText('On by Default')).toBeNull();
     expect(screen.queryByText('Hidden')).toBeNull();
     expect(screen.queryByText('Stat Descriptors')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add Script' })).toBeNull();
@@ -198,7 +199,7 @@ describe('the World Editor stat panel tabs', () => {
     expect(panelTabNames()).toEqual(['Details', 'Appearance', 'Descriptors', 'Scripts']);
     expect(panelLabels()).toEqual([
       'Name', 'Type', 'Description', 'Base Value (%)', 'Min', 'Max', 'Regen',
-      'Availability', 'Prevent AI Changes',
+      'Availability', 'Enabled', 'Prevent AI Changes',
     ]);
     const min = rangeInput('Min');
     const max = rangeInput('Max');

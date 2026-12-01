@@ -6,6 +6,7 @@ import { evaluateGates, gatePick, hasRoutineGate, worldHasGates, type GateVerdic
 import { setupStatsOf } from '@/lib/setupGateStats';
 import { inPlayOwners } from '@/lib/ownedTraitsInPlay';
 import { gateLine } from '@/lib/traitGateLine';
+import type { StatGatesOff } from '@/lib/traitEffects';
 import { settleDefaults, worldGateInput, type GateActive, type GateInput } from '@/lib/traitGates';
 import type {
   Connection, DiscoveredEntity, Entity, GameLocation, PersonaRef, Stat, StatGroup, Trait, TraitGroup, WorldOption, WorldOptionValues,
@@ -44,6 +45,8 @@ export interface InPlayWorld {
   lockLine: (locationId: string) => LockLine | null;
   /** Every entity a gate turns off: authored, library and runtime. */
   offEntityIds: ReadonlySet<string>;
+  /** Each holder's stats whose Enabled gate fails, which the live-stat pass switches off. */
+  offStats: StatGatesOff;
   /** Whether an entity is on: an authored one, a library one or a runtime one, each by its own gate. */
   isEntityOn: (entity: Pick<Entity, 'id'>) => boolean;
   /** On and not stranded: in reach of scenes, the AI and the player (Q27, Q50). */
@@ -205,5 +208,6 @@ export function inPlayWorldFrom(source: InPlaySource, verdicts: GateVerdicts, pl
     routinePick: routineIds.size ? (entity) => (routineIds.has(entity.id) ? routineIds.get(entity.id) ?? null : ungatedPick(entity)) : ungatedPick,
     entitiesOn,
     discoveredOn: (list) => kept(list, (d) => isEntityOn(d.entity)),
+    offStats: verdicts.offStats,
   };
 }

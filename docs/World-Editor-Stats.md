@@ -150,12 +150,17 @@ In Simple mode the panel shows the basic fields with no tabs.
 
 ### Availability
 
-**Advanced mode only.** Two checkboxes:
+**Advanced mode only.** Two checkboxes and the **Enabled** rows:
 
-| Checkbox | What it does |
+| Field | What it does |
 |---|---|
-| **Enabled** | Keeps the stat active. Uncheck it, and the stat stays inactive until a [trait](World-Editor-Traits#stat-availability) enables it. An inactive stat isn't shown to the player or sent to the AI. Its Regen and code don't run. |
+| **On by Default** | Keeps the stat active. Uncheck it, and the stat stays inactive until a [trait](World-Editor-Traits#stat-availability) enables it. An inactive stat isn't shown to the player or sent to the AI. Its Regen and code don't run. |
 | **Hidden** | Hides the stat from the player. The AI still reads it, and its Regen and code still run. Use it for dice rolls, cooldowns and other bookkeeping. |
+| **Enabled** | Rows that keep the stat active while any row holds. With no rows, it's always active. A condition with no owner reads whoever holds the stat: the player for a world stat, or the entity for an entity's stat. |
+
+A stat is active only while **On by Default**, its trait toggles and its **Enabled** rows all agree.
+
+> ⚠️ If every row checks only this stat, a warning shows. An inactive stat's value pauses, so once it turns off it can't turn back on.
 
 ### Prevent AI Changes
 

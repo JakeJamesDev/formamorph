@@ -1,9 +1,11 @@
-import type { Connection, Entity, GameLocation, TraitRequirementRow } from '@/types';
+import type { Connection, Entity, GameLocation, RequirementOwner, Stat, TraitRequirementRow } from '@/types';
 import { applyingRoutine, type RoutinePick } from './entityKind';
 import { presenceOf } from './entityPlaces';
 import { locationRuleStates } from './imageVisibility';
 import { parentIndex } from './locationGraph';
 import { conditionsOf } from './requirementRows';
+import type { OwnerId } from './scope';
+import type { StatGatesOff } from './traitEffects';
 import { ruleStates, type GateInput, type GateState } from './traitGates';
 
 /** The authored lists the gates read. */
@@ -13,6 +15,14 @@ export interface InPlaySource {
   connections: readonly Connection[];
   /** The library and runtime entities the playthrough holds, each gated by its own rows. */
   others?: readonly Entity[];
+  /** Each holder of a stat with an Enabled gate: null for the world stats, else the entity's id. Absent, none. */
+  statHolders?: readonly StatGateHolder[];
+}
+
+/** One holder's stats as their Enabled gates read them. */
+export interface StatGateHolder {
+  ownerId: OwnerId;
+  stats: readonly Pick<Stat, 'id' | 'enabledWhen'>[];
 }
 
 /** The playthrough state the gates read. */
@@ -39,16 +49,19 @@ export interface GateVerdicts {
   /** Each entity with a Routine gate → the id of its applying Routine, null when none holds (Q3, Q9). An entity
    *  absent here plays its first Routine with a Start. */
   routineIds: ReadonlyMap<string, string | null>;
+  /** Each holder's stats whose Enabled gate fails. */
+  offStats: StatGatesOff;
 }
 
+const NO_STATS: StatGatesOff = { global: new Set(), owners: {} };
 const NONE: ReadonlySet<string> = new Set();
 const NO_ROUTINES: ReadonlyMap<string, string | null> = new Map();
 export const ALL_OPEN: GateVerdicts = {
-  offEntityIds: NONE, offLocationIds: NONE, lockedLocationIds: NONE, lockRoots: new Map(), strandedEntityIds: NONE, routineIds: NO_ROUTINES,
+  offEntityIds: NONE, offLocationIds: NONE, lockedLocationIds: NONE, lockRoots: new Map(), strandedEntityIds: NONE, routineIds: NO_ROUTINES, offStats: NO_STATS,
 };
 
-/** Whether the entity or location carries an Enabled gate with any row. */
-export const hasEnabledGate = (host: Pick<Entity | GameLocation, 'enabledWhen'>): boolean => !!host.enabledWhen?.length;
+/** Whether the entity, location or stat carries an Enabled gate with any row. */
+export const hasEnabledGate = (host: Pick<Entity | GameLocation | Stat, 'enabledWhen'>): boolean => !!host.enabledWhen?.length;
 
 /** Whether the location carries a Lock gate with any row. */
 export const hasLockGate = (location: Pick<GameLocation, 'unlockedWhen'>): boolean => !!location.unlockedWhen?.length;
@@ -117,6 +130,35 @@ function strandedEntities(
 export const entityGateHolds = (input: GateInput, entityId: string, rows: readonly TraitRequirementRow[] | undefined): boolean =>
   !rows?.length || ruleStates(input, entityId, rows).some((row) => row.holds);
 
+/** Whether a stat's Enabled rows hold for its holder: a blank owner reads the player for a world stat, else the
+ *  entity that holds it. No rows = on. */
+export const statGateHolds = (input: GateInput, ownerId: OwnerId, rows: readonly TraitRequirementRow[] | undefined): boolean =>
+  (ownerId === null ? locationGateHolds(input, rows) : entityGateHolds(input, ownerId, rows));
+
+/** Every holder of a gated stat: the world, then each entity by its own stats. One with none is left out. */
+export function statGateHolders(worldStats: readonly Stat[], entities: readonly Pick<Entity, 'id' | 'stats'>[]): StatGateHolder[] {
+  const gated = (stats: readonly Stat[] | undefined) => (stats ?? []).filter(hasEnabledGate);
+  const global = gated(worldStats);
+  return [
+    ...(global.length ? [{ ownerId: null, stats: global }] : []),
+    ...entities.flatMap((e) => { const stats = gated(e.stats); return stats.length ? [{ ownerId: e.id, stats }] : []; }),
+  ];
+}
+
+/** Each holder's stats whose Enabled gate fails under `gate`, read in one pass: a stat Condition reads another
+ *  stat by its value whatever that stat's own gate says. */
+export function offStatsOf(holders: readonly StatGateHolder[], gate: GateInput): StatGatesOff {
+  let global: ReadonlySet<string> = NONE;
+  const owners: Record<string, ReadonlySet<string>> = {};
+  for (const { ownerId, stats } of holders) {
+    const off = new Set(stats.filter((s) => !statGateHolds(gate, ownerId, s.enabledWhen)).map((s) => s.id));
+    if (!off.size) continue;
+    if (ownerId === null) global = off;
+    else owners[ownerId] = off;
+  }
+  return global.size || Object.keys(owners).length ? { global, owners } : NO_STATS;
+}
+
 /** The Routine pick under `gate`: a blank owner reads the entity (Q7). */
 export const gatePick = (gate: GateInput): RoutinePick => (entity) =>
   applyingRoutine(entity, (rows) => entityGateHolds(gate, entity.id, rows))?.id ?? null;
@@ -145,11 +187,12 @@ export function evaluateGates(source: InPlaySource, state: InPlayState): GateVer
   const stranded = offPlaces.size ? strandedEntities(source, offPlaces, off, state.playedEntityId) : NONE;
   const lockRoots = lockRootsOf(source, gate);
   const routineIds = routinePicks(all, gate);
-  if (!off.size && !offPlaces.size && !lockRoots.size && !routineIds.size) return ALL_OPEN;
+  const offStats = source.statHolders?.length ? offStatsOf(source.statHolders, gate) : NO_STATS;
+  if (!off.size && !offPlaces.size && !lockRoots.size && !routineIds.size && offStats === NO_STATS) return ALL_OPEN;
   const locked = lockRoots.size ? withSubtrees(new Set(lockRoots.keys()), source.locations) : NONE;
   return {
     offEntityIds: off, offLocationIds: offPlaces, lockedLocationIds: locked, lockRoots, strandedEntityIds: stranded,
-    routineIds: routineIds.size > 0 ? routineIds : NO_ROUTINES,
+    routineIds: routineIds.size > 0 ? routineIds : NO_ROUTINES, offStats,
   };
 }
 
@@ -157,14 +200,36 @@ export function evaluateGates(source: InPlaySource, state: InPlayState): GateVer
 const sameLockRoots = (a: ReadonlyMap<string, GateState>, b: ReadonlyMap<string, GateState>) =>
   a.size === b.size && [...a].every(([id, gate]) => b.has(id) && JSON.stringify(b.get(id)) === JSON.stringify(gate));
 
+/** Whether the two sets hold the same ids. */
+const sameIds = (x: ReadonlySet<string>, y: ReadonlySet<string>) => x.size === y.size && [...x].every((id) => y.has(id));
+
+/** Whether the two maps switch off the same stats for the same holders. */
+function sameOffStats(a: StatGatesOff, b: StatGatesOff): boolean {
+  const ids = new Set([...Object.keys(a.owners), ...Object.keys(b.owners)]);
+  return sameIds(a.global, b.global) && [...ids].every((id) => sameIds(a.owners[id] ?? NONE, b.owners[id] ?? NONE));
+}
+
 /** Whether the two verdicts switch off, lock and strand the same ids and pick the same Routines. */
 export function sameVerdicts(a: GateVerdicts, b: GateVerdicts): boolean {
-  const same = (x: ReadonlySet<string>, y: ReadonlySet<string>) => x.size === y.size && [...x].every((id) => y.has(id));
+  const same = sameIds;
   const sameRoutines = a.routineIds.size === b.routineIds.size
     && [...a.routineIds].every(([id, routine]) => b.routineIds.has(id) && b.routineIds.get(id) === routine);
   return same(a.offEntityIds, b.offEntityIds) && same(a.offLocationIds, b.offLocationIds)
     && same(a.lockedLocationIds, b.lockedLocationIds) && same(a.strandedEntityIds, b.strandedEntityIds)
-    && sameLockRoots(a.lockRoots, b.lockRoots) && sameRoutines;
+    && sameLockRoots(a.lockRoots, b.lockRoots) && sameRoutines && sameOffStats(a.offStats, b.offStats);
+}
+
+/** Who holds a stat, as its Enabled gate reads a Condition with no owner: the player, the entity, or a Blueprint's. */
+export type StatHolder = { kind: 'player' } | { kind: 'entity'; id: string } | { kind: 'blueprint' };
+
+/** Whether every Condition of a stat's Enabled gate reads only that stat on its holder: a blank owner, or the
+ *  holder named. Such a gate can never reopen once it fails, since an off stat pauses. */
+export function statSelfLocked(statId: string, holder: StatHolder, rows: readonly TraitRequirementRow[] | undefined): boolean {
+  const all = conditionsOf(rows);
+  if (!all.length) return false;
+  const namesHolder = (owner: RequirementOwner) =>
+    (holder.kind === 'player' ? owner.kind === 'you' : holder.kind === 'entity' && owner.kind === 'entity' && owner.id === holder.id);
+  return all.every((req) => req.kind === 'stat' && req.id === statId && (!req.owner || namesHolder(req.owner)));
 }
 
 /** The ids a Condition reads as the entity's own: its traits and groups, linked ones under their original's id,

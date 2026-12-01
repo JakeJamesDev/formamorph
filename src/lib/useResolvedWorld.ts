@@ -301,6 +301,7 @@ export function useResolvedWorld(): ResolvedWorld {
     entityStats: over.entityStats ?? entityStats,
     blueprints: pinBlueprints,
     optionStats: { options: worldOptions, optionValues: worldOptionValues },
+    statGatesOff: inPlay.offStats,
   }, {
     location: rawLocations.find((l) => l.id === storedLocationId),
     stats: over.stats ?? rawGlobalStats,

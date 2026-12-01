@@ -30,7 +30,7 @@ import { isEmbeddedLayered, mapVariants, readPortableLayered } from './portableL
 import { fetchAsDataUrl, isRemoteImage } from './imageSource';
 import { morphCardImage } from './morphArtCanvas';
 import { portableOwnedStats, type OwnedStatFields } from './portableStats';
-import { SELF_ENTITY, portableEnabledGate, portableImages, portableOwnedTraits, type TraitWorld } from './portableTraits';
+import { SELF_ENTITY, portableEnabledGate, portableImages, portableOwnedTraits, portableStatGates, type TraitWorld } from './portableTraits';
 import { carriedBlueprints } from './blueprintTravel';
 import { mapConditions, notFlag } from './requirementRows';
 import { withEntityRules } from './entityRules';
@@ -131,6 +131,7 @@ export function buildEntityCardData(
   const shared = portablePlaceholders(sharedPlaceholdersUsed([...chipTexts(entity), ...reworded], [...owned, ...blueprints], available));
   const [primary, ...extras] = portableImages(entity, world, media);
   const enabledWhen = portableEnabledGate(entity, world);
+  const gatedStats = portableStatGates(entity, world);
   const body = {
     name: entity.name,
     ...(libraryDetails?.author ? { author: libraryDetails.author } : {}),
@@ -157,6 +158,7 @@ export function buildEntityCardData(
       ? { openingWeights: entity.openingWeights } : {}),
     ...portableOwnedTraits(entity, world),
     ...portableOwnedStats(entity, world),
+    ...(gatedStats ? { stats: gatedStats } : {}),
     ...(links.source ? { source: links.source } : {}),
     ...(links.associations?.length ? { associations: links.associations } : {}),
     ...(entity.vrmPick ? { vrmPick: entity.vrmPick } : {}),
@@ -478,7 +480,15 @@ function cardOwnedTraits(raw: Record<string, unknown>): Pick<Entity, 'traits' | 
 function cardOwnedStats(obj: Record<string, unknown>): OwnedStatFields {
   const { stats, statGroups, statLinks } = obj;
   const { stats: s, statGroups: g, statLinks: l } = migrateEntityScriptText(migrateEntityMorphBindings(migrateEntityStatScripts(migrateEntityStatFields({ stats, statGroups, statLinks })))) as OwnedStatFields;
-  return { ...(s ? { stats: s } : {}), ...(g ? { statGroups: g } : {}), ...(l ? { statLinks: l } : {}) };
+  // Each stat's Enabled rows are kept to the Conditions a card can hold, as the entity's own are.
+  const gated = s?.map((stat) => {
+    const raw: unknown = stat.enabledWhen;
+    if (raw === undefined) return stat;
+    const { enabledWhen: _raw, ...rest } = stat;
+    const rows = Array.isArray(raw) ? cardRows(raw) : [];
+    return rows.length ? { ...rest, enabledWhen: rows } : rest;
+  });
+  return { ...(gated ? { stats: gated } : {}), ...(g ? { statGroups: g } : {}), ...(l ? { statLinks: l } : {}) };
 }
 
 /** One card row as an opening, or nothing when it is not one. An unknown kind reads as a Player Action. The

@@ -113,6 +113,10 @@ export interface Stat {
   /** `false` starts the stat inert — hidden from the player and the AI, regen and code paused — until a
    *  trait switches it on. Absent = enabled. */
   enabled?: boolean;
+  /** The Enabled gate: on while any row holds; absent or empty = always on. A Condition with no owner reads the
+   *  stat's holder: the player for a world stat, else the entity that holds it. Live only while `enabled` and the
+   *  trait toggles also say on. */
+  enabledWhen?: TraitRequirementRow[];
   /** `true` hides the stat from the player (panel, deltas, trait cards) while the AI still reads it and
    *  regen and code keep running. Absent = visible. */
   hidden?: boolean;

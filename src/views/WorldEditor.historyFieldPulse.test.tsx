@@ -332,7 +332,7 @@ describe('the field pulse on controls and chips', () => {
     expect(ctx().stats[0].hidden).toBeFalsy();
     expect(shownEditorTab()).toMatch(/Stats/);
     expect(ringed()).toContainElement(screen.getByRole('checkbox', { name: 'Hidden' }));
-    expect(ringed()).not.toContainElement(screen.getByRole('checkbox', { name: 'Enabled' }));
+    expect(ringed()).not.toContainElement(screen.getByRole('checkbox', { name: 'On by Default' }));
     expect(document.activeElement).toBe(trigger);
 
     await leaveFor(/Entities/);

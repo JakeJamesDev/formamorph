@@ -29,6 +29,7 @@
     { "format": 12, "signal": "14:Layered Images and masks", "entity": { "id": "e", "name": "Wren", "images": [{ "layered": { "name": "Wren", "layers": [] } }] } },
     { "format": 12, "signal": "card layered primary", "entity": { "formamorphKind": "entity", "name": "Wren", "primaryLayered": { "name": "Wren", "layers": [] } } },
     { "format": 5, "signal": "card gallery objects", "entity": { "formamorphKind": "entity", "name": "Wren", "extraImages": [{ "data": "data:image/png;base64,AA" }] } },
-    { "format": 13, "signal": "15:Trait Modifier Rows", "entity": { "id": "e", "name": "Wren", "traits": [{ "id": "t", "name": "T", "modifiers": [{ "id": "a", "kind": "stat", "statId": "s", "facet": "max", "amount": 1 }] }] } }
+    { "format": 13, "signal": "15:Trait Modifier Rows", "entity": { "id": "e", "name": "Wren", "traits": [{ "id": "t", "name": "T", "modifiers": [{ "id": "a", "kind": "stat", "statId": "s", "facet": "max", "amount": 1 }] }] } },
+    { "format": 13, "signal": "15:stat Enabled gate", "entity": { "id": "e", "name": "Wren", "stats": [{ "id": "s", "name": "S", "enabledWhen": [{ "all": [{ "kind": "time", "dayparts": ["night"] }] }] }] } }
   ]
 }

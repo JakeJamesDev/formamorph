@@ -81,6 +81,29 @@ describe('a character card’s Enabled gate', () => {
   });
 });
 
+describe('a character card’s stat Enabled gates', () => {
+  const gatedHp = (enabledWhen: TraitRequirementRow[]): Entity => ({ ...wren([{ data: A }]), stats: [{ ...S('hp', 'Health'), enabledWhen }] });
+  const hpGate = (entity: Entity) => entity.stats?.find((s) => s.id === 'hp')?.enabledWhen;
+
+  it('round-trips through the card, an outward Condition named and bound by name, an own one by id', () => {
+    const carried = throughText(gatedHp(row(paladin, knight)), A);
+    expect(conditionsOf(hpGate(carried))).toEqual([{ ...paladin, name: 'Paladin' }, knight]);
+    const elsewhere: TraitWorld = { ...home, traits: [{ id: 'n-paladin', name: 'Paladin', modifiers: [] }] };
+    expect(conditionsOf(hpGate(bindOwnedTraits(carried, elsewhere))).map((r) => r.id)).toEqual(['n-paladin', 't-knight']);
+  });
+
+  it('drops a malformed Condition on the way in, and the field with it', () => {
+    const card = { formamorphKind: 'entity', name: 'X', stats: [{ ...S('hp', 'Health'), enabledWhen: [{ all: [{ kind: 'mood', id: 'x' }] }] }] };
+    expect(parseEntityCardData(card, A).stats?.[0]).not.toHaveProperty('enabledWhen');
+  });
+
+  it('follows the copy’s own trait to its fresh id when the entity is duplicated', () => {
+    const copy = remintOwnedTraits(gatedHp(row(knight)));
+    const [ownTrait] = copy.traits ?? [];
+    expect(conditionsOf(hpGate(copy))).toEqual([{ ...knight, id: ownTrait.id }]);
+  });
+});
+
 describe('a character card’s gallery', () => {
   it('imports a card whose extras are data strings, the card pixels leading', () => {
     const parsed = parseEntityCardData({ formamorphKind: 'entity', name: 'Old', extraImages: [B, '', C, 7] }, A);
