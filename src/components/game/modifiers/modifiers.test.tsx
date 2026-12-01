@@ -39,7 +39,7 @@ describe('StatBreakdownList', () => {
     render(<StatBreakdownList statName="Strength" value={13} view={VIEW} />);
     const group = screen.getByRole('group', { name: 'Strength breakdown' });
     expect(lines(group)).toEqual([
-      'Base9', 'Greatsword+2', 'Potion of Might7 h 30 min left+5', 'Unknown sourcePermanent-3', 'Poison1 h left-1 / h',
+      'Base9', 'Greatsword+2', 'Potion of Might7 h 30 min left+5', 'Unknown sourceUntil Removed-3', 'Poison1 h left-1 / h',
     ]);
   });
 
@@ -196,7 +196,7 @@ describe('source lines', () => {
 });
 
 describe('EffectRows', () => {
-  it('shows copies, what each Effect changes, its description and time left, and Permanent for an untimed one', () => {
+  it('shows copies, what each Effect changes, its description and time left, and Until Removed for an untimed one', () => {
     render(<EffectRows rows={[
       { key: 'poison', name: 'Poison', description: 'Venom drains you.', time: { kind: 'timed', hoursLeft: 1 }, copies: 2,
         changes: [{ key: 'regen', kind: 'stat', statName: 'Health', facet: 'regen', amount: -2 }] },
@@ -213,7 +213,7 @@ describe('EffectRows', () => {
     expect(lines(screen.getByRole('list', { name: 'Blessing of Dawn changes' }))).toEqual(['Max Health +10', 'Trait: Warded', 'Body: Stone Form']);
     expect(screen.getByText('Venom drains you.')).toBeTruthy();
     expect(screen.getByText('1 h left')).toBeTruthy();
-    expect(screen.getByText('Permanent')).toBeTruthy();
+    expect(screen.getByText('Until Removed')).toBeTruthy();
     expect(screen.getByLabelText('2 copies')).toBeTruthy();
   });
 

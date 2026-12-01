@@ -11,7 +11,7 @@ export const sourceName = (source: ModifierSource): string | null => (source.hid
 /** The time a Modifier has left, or null while its source holds it. */
 export function timeText(time: ModifierTime): string | null {
   if (time.kind === 'held') return null;
-  return time.kind === 'permanent' ? 'Permanent' : `${formatTimeLeft(time.hoursLeft)} left`;
+  return time.kind === 'permanent' ? 'Until Removed' : `${formatTimeLeft(time.hoursLeft)} left`;
 }
 
 /** A number to a tenth, whole when it is whole: the one precision every breakdown line uses, so they add up. */

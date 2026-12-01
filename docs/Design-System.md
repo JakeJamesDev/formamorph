@@ -2874,7 +2874,7 @@ Open `#dev?modal=designSystem&tab=inventory-tab`, or `#dev?view=gameViewer&fixtu
 - 🖱️ **Hover and pin.** A mouse opens it on hover. While unpinned it lets the pointer through, so moving down the list opens each row's breakdown in turn, at once. A click or a tap pins it; a second click or a click outside closes it.
 - 🧬 **Trait sources.** Inside the trait's inline expansion: **From**, one line per source with its time left, then the trait's changes. A trait the player picked, or one that starts on, shows no **From**.
 - 🐺 **Body line.** One meta line above the figure, or above an entity's **Equipped** list: "Wolf Form · Moonlit Curse · 6 h left".
-- ⏳ **Effects tab.** Between Traits and Inventory. Each Effect is a trait-style row: its name, ×N for copies, the time left or **Permanent** at the end, and the description under it. A chevron expands the changes, summed over the copies, at the bottom. Rows start collapsed.
+- ⏳ **Effects tab.** Between Traits and Inventory. Each Effect is a trait-style row: its name, ×N for copies, the time left or **Until Removed** at the end, and the description under it. A chevron expands the changes, summed over the copies, at the bottom. Rows start collapsed.
 - 💬 **Callout.** A small bubble above the touched row's end: the source's name and the change, "Healing Tonic +12 Health". It lets the pointer through and fades after 4 seconds.
 
 ### Production mapping

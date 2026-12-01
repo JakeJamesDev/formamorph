@@ -58,7 +58,7 @@ describe('RightPanel — stat breakdowns', () => {
     render();
     await userEvent.hover(within(screen.getByTestId('entity-stats')).getByRole('button', { name: 'Trust breakdown' }));
     const breakdown = await screen.findByRole('group', { name: 'Trust breakdown' });
-    expect(lines(breakdown)).toEqual(['Base40', 'Unknown sourcePermanent-4']);
+    expect(lines(breakdown)).toEqual(['Base40', 'Unknown sourceUntil Removed-4']);
   });
 
   it("reads a Hidden trait's bound row as Unknown source", async () => {
