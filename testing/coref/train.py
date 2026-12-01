@@ -138,7 +138,7 @@ def main():
         torch.set_num_threads(4)
         train_file, dev_file = smoke_corpus(out + '.smoke-data')
     else:
-        kit.gpu_guard()
+        kit.gpu_guard(a.arch, a.max_tokens)
         train_file, dev_file = (os.path.join(kit.CORPUS, f) for f in ('train.jsonlines', 'litbank.dev.jsonlines'))
         for f in (train_file, dev_file):
             if not os.path.exists(f):
@@ -146,6 +146,10 @@ def main():
     sys.path.insert(0, kit.VENDOR)
     argv = vendor_args(a, out, train_file, dev_file)
     (train_lingmess if a.arch == 'lingmess' else train_fcoref)(argv)
+    if not a.smoke:
+        import torch
+        # PyTorch's own peak; the CUDA context adds a few hundred MiB on top.
+        print(f'Peak GPU memory reserved by PyTorch: {torch.cuda.max_memory_reserved() >> 20} MiB', flush=True)
 
 
 if __name__ == '__main__':

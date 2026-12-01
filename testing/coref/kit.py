@@ -29,7 +29,10 @@ VENDOR = os.path.join(KIT, 'vendor', 'lingmess_coref')
 
 GRAPH_CONTRACT = 1
 ARCHS = ('lingmess', 'fcoref')
-GPU_BUSY_MIB = 3000
+# Peak per run at --max-tokens 5000, measured 2026-11-30: fcoref 6,421 MiB, lingmess 11,163 MiB. Headroom on top.
+GPU_NEED_MIB = {'fcoref': 8000, 'lingmess': 14000}
+GPU_NEED_TOKENS = 5000
+LOCAL_LLM_SERVERS = {'Ollama': 'http://127.0.0.1:11434/api/ps', 'LM Studio': 'http://127.0.0.1:1234/api/v1/models'}
 os.environ.setdefault('WANDB_MODE', 'disabled')
 os.environ.setdefault('HF_HUB_DISABLE_PROGRESS_BARS', '1')
 
@@ -54,18 +57,46 @@ def sha256(path):
     return h.hexdigest()
 
 
-def gpu_guard():
-    """Training needs CUDA and a nearly empty GPU: another loaded model pushes it to OOM or spills."""
+def loaded_llms(servers=None):
+    """The models a local Ollama or LM Studio server holds loaded. A server that does not answer holds none."""
+    import urllib.request
+    found = []
+    for name, url in (servers or LOCAL_LLM_SERVERS).items():
+        try:
+            # Windows waits out the whole timeout on a refused local port, so keep it short.
+            with urllib.request.urlopen(url, timeout=0.5) as r:
+                models = json.load(r).get('models') or []
+        except (OSError, ValueError, AttributeError):
+            continue
+        # Ollama's /api/ps lists only loaded models; LM Studio lists every model with its loaded instances.
+        found += [f'{name}: {m.get("name") or m.get("key")}' for m in models
+                  if 'loaded_instances' not in m or m['loaded_instances']]
+    return found
+
+
+def gpu_refusal(need_mib, free_mib, loaded):
+    """Why a training run cannot start now, or None."""
+    if loaded:
+        return f'Unload these local models first: {", ".join(loaded)}.'
+    if free_mib < need_mib:
+        return f'The GPU has {free_mib} MiB free and this run needs about {need_mib} MiB. Close GPU-heavy apps first.'
+    return None
+
+
+def gpu_guard(arch, max_tokens):
+    """Training needs CUDA, room for its peak memory, and no local LLM holding the GPU."""
     if not torch.cuda.is_available():
         sys.exit('CUDA is not available; refusing to train on CPU (use --smoke for a CPU check).')
     try:
-        used = int(subprocess.run(['nvidia-smi', '--query-gpu=memory.used', '--format=csv,noheader,nounits'],
+        free = int(subprocess.run(['nvidia-smi', '--query-gpu=memory.free', '--format=csv,noheader,nounits'],
                                   capture_output=True, text=True, check=True).stdout.split()[0])
     except (OSError, subprocess.CalledProcessError, ValueError, IndexError) as e:
         sys.exit(f'Could not read GPU memory with nvidia-smi: {e}')
-    if used > GPU_BUSY_MIB:
-        sys.exit(f'GPU is busy ({used} MiB in use, limit {GPU_BUSY_MIB}). Unload LM Studio/Ollama models and start again.')
-    print(f'GPU memory in use: {used} MiB')
+    need = math.ceil(GPU_NEED_MIB[arch] * max(1, max_tokens / GPU_NEED_TOKENS))
+    refusal = gpu_refusal(need, free, loaded_llms())
+    if refusal:
+        sys.exit(refusal)
+    print(f'GPU memory free: {free} MiB; this run needs about {need} MiB')
 
 
 def dense_longformer():

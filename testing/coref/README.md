@@ -56,7 +56,11 @@ $PY testing/coref/train.py --arch fcoref --run small-2026-11
 $PY testing/coref/train.py --arch lingmess --run big-2026-11 --epochs 120
 ```
 
-- The GPU guard refuses to start when CUDA is missing or more than 3000 MiB of GPU memory is in use.
+- The GPU guard refuses to start when:
+  - CUDA is missing.
+  - A local Ollama or LM Studio server has a model loaded.
+  - The GPU has less free memory than the run needs: about 8,000 MiB for small and 14,000 MiB for big, more with a larger `--max-tokens`.
+- A finished run prints PyTorch's peak GPU memory. Update `GPU_NEED_MIB` in `kit.py` when it drifts.
 - Stop with Ctrl+C, or create `../formamorph-training-data/coref/work/runs/STOP`. The run saves and exits with code 3.
 - Run the same command again to continue. It deletes the STOP file first. State also saves every 10 minutes (`SAVE_MINUTES`).
 - `GC=0` turns off gradient checkpointing for LingMess. `AMP=fp16` trains in fp16 instead of bf16.
