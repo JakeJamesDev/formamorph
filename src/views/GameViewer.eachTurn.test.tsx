@@ -190,6 +190,36 @@ describe('a stat re-roll\'s Effect step', () => {
     expect(copies()).toEqual(liveTurn);
   });
 
+  // The copy ends at 2, between the first end at 1 and the final end at 4.
+  it.each([
+    ['Refresh', undefined, { nerve: 45, ends: [6], started: [0], lines: [] }],
+    ['Stack', 'stack', { nerve: 45, ends: [6], started: [4], lines: ['Bleed started', 'Bleed: Nerve -5', 'Bleed ended', 'Bleed: Nerve +5'] }],
+    // An Extend adds two hours to the held end, so the copy ends with the turn.
+    ['Extend', 'extend', { nerve: 50, ends: [], started: undefined, lines: ['Bleed ended', 'Bleed: Nerve +5'] }],
+  ] as const)(
+    'matches the live turn when After the AI advances the clock past the end of the %s copy it applies again',
+    async (_name, stackMode, expected) => {
+      const again = script('again', 'after', 'effects.Bleed.apply(persona); clock.advance(240);');
+      const { calls, before } = await useThenPlay(worldOf(bleed({ stackMode }), { scripts: [again] }));
+      expect(gameplay().gameTime).toBe(4);
+      const liveTurn = { ...copies(), lines: effectLines(before) };
+      expect(liveTurn).toEqual(expected);
+      const from = await rerollStats(calls);
+      expect(gameplay().gameTime).toBe(4);
+      expect({ ...copies(), lines: effectLines(from) }).toEqual(liveTurn);
+    },
+  );
+
+  it('ticks regen before and after the script that advanced the clock, as the live turn did', async () => {
+    // The script caps the first hour's regen at 55, so the other three hours land on it: 55 + 3 * 10 = 85.
+    const world = worldOf(bleed(), { scripts: [script('cap', 'after', 'stats.Vigor.value = Math.min(stats.Vigor.value, 55); clock.advance(240);')] });
+    const { calls } = await useThenPlay({ ...world, stats: [{ ...stat('vigor', 'Vigor'), regen: 10 }] }, 0);
+    const vigor = () => gameplay().globalStats.find((s) => s.id === 'vigor')?.value;
+    await waitFor(() => expect(vigor()).toBe(85));
+    await rerollStats(calls);
+    expect(vigor()).toBe(85);
+  });
+
   // The stat re-roll does not land During AI Output writes yet (turn-landing ticket 06), so only the live turn is checked.
   it('ends a During AI Output copy relative to the final end time in the live turn', async () => {
     const scripts = [script('apply', 'output', 'effects.Bleed.apply(persona);'), script('rest', 'after', 'clock.advance(240);')];

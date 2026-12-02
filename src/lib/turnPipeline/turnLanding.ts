@@ -125,14 +125,14 @@ export interface LandingSteps {
   /** Writes the stored turn whole, after stat code. Off, the stat changes patch it before the wait. */
   writeStoredTurn: boolean;
   outputRun: boolean;
-  /** Effects apply at the turn's first end and retime to the final one. Off, code and copies read the final end throughout. */
-  firstEnd: boolean;
   /** Reads who can hold the Inventory pass's items now. Off, the owners are the saved ones. */
   liveOwners: boolean;
   /** Places the cast the pass, the After the AI batch and the item scripts read. */
   passCast: boolean;
   /** Merges the After the AI code writes and lands their memory writes. */
   codeWrites: boolean;
+  /** The code writes set the turn's final hours. Off, the saved turn's own hours stay. */
+  codeHours: boolean;
   /** The later scripts of the turn read the scripted choices. */
   scriptedChoicesRead: boolean;
   /** Takes the Effect step from the commit. Off, the step reads the copies the view passed in. */
@@ -143,7 +143,7 @@ export interface LandingSteps {
 const LIVE_STEPS: LandingSteps = {
   openingSteps: true, statResponseFromCommit: true, liveChoices: true, advanceClock: true, clearMoveOffer: true,
   codeMove: true, earlyGo: true, worldWeather: true, placeFollowers: true, discoveries: true, clearBeforeBoxUndo: true, writeStoredTurn: true,
-  outputRun: true, firstEnd: true, liveOwners: true, passCast: true, codeWrites: true,
+  outputRun: true, liveOwners: true, passCast: true, codeWrites: true, codeHours: true,
   scriptedChoicesRead: true, effectStepFromCommit: true, resetBarDeltas: true,
 };
 
@@ -168,14 +168,14 @@ const STAT_REROLL_STEPS: LandingSteps = {
   writeStoredTurn: false,
   // Mode difference, Q10: the During AI Output writes do not land.
   outputRun: false,
-  // Mode difference, Q12 and Q23: stat code and Effect times read the final end alone, with no retime.
-  firstEnd: false,
   // The saved pass replays against the owners it landed with (Q53, Q62).
   liveOwners: false,
   // Mode difference, Q13: the runs read the cast as it stands, with no book for the pass.
   passCast: false,
   // Mode difference, Q14 and Q18: the script memory of the original turn stays.
   codeWrites: false,
+  // Named skip: the turn's final hours stay as saved, whatever its scripts write.
+  codeHours: false,
   // Mode difference, Q16: the later scripts read the AI's own choices.
   scriptedChoicesRead: false,
   // Mode difference, Q21: the step is worked out from the copies the view read.
@@ -191,6 +191,8 @@ export interface SavedTurnLanding<S> {
   /** Who the saved Inventory pass validated against (Q62). */
   owners: InventoryOwner[];
   effects: TurnEffects;
+  /** The hours and clock the turn ended on, which a re-roll keeps. */
+  landed: Pick<TurnCommit, 'turnHours' | 'clock'>;
 }
 
 export interface LiveLandingInput extends LandingFacts {
@@ -236,21 +238,24 @@ export interface TurnLanded {
 /** The landing input of a stat re-roll over a saved turn. */
 export function statRerollInput<S>(
   turn: AITurnResult,
-  at: Pick<StatRerollLandingInput<S>, 'signal' | 'location' | 'thresholdStats' | 'saved'> & { gameTime: number; calendar: WorldCalendar | undefined },
+  at: Pick<StatRerollLandingInput<S>, 'signal' | 'location' | 'thresholdStats'> & {
+    gameTime: number; calendar: WorldCalendar | undefined; saved: Omit<SavedTurnLanding<S>, 'landed'>;
+  },
 ): StatRerollLandingInput<S> {
   // The turn's own measured duration; an unmeasured turn stores none.
-  const turnHours = turn.timeDelta ?? FLAT_HOURS_PER_TURN;
+  const landedHours = turn.timeDelta ?? FLAT_HOURS_PER_TURN;
+  const turnHours = turn.timeDeltaBeforeCode ?? landedHours;
   return {
     mode: 'statReroll',
-    saved: at.saved,
+    // Only the latest turn is re-rolled, so the clock already stands at its end.
+    saved: { ...at.saved, landed: { turnHours: landedHours, clock: { deltaHours: landedHours, elapsedHours: at.gameTime, calendar: at.calendar } } },
     signal: at.signal,
     location: at.location,
     thresholdStats: at.thresholdStats,
     commit: {
       turn: { ...turn, choices: aiChoicesOf(turn) },
       turnHours,
-      // Only the latest turn is re-rolled, so the clock already stands at its end.
-      clock: { deltaHours: turnHours, elapsedHours: at.gameTime, calendar: at.calendar },
+      clock: { deltaHours: turnHours, elapsedHours: at.gameTime + (turnHours - landedHours), calendar: at.calendar },
       inventoryOps: turn.inventoryOps ?? [],
       statResponse: null, statChanges: [], statMaxChanges: {}, suggestedLocation: null, isOpeningTurn: false, openingHour: null,
       discoveries: [], codeMove: null, codeWrites: null, entityMoves: NO_ENTITY_MOVES, weather: null, passWeather: null,
@@ -258,12 +263,13 @@ export function statRerollInput<S>(
     },
     // The saved operations already left out what the turn's Listed Actions did.
     told: [],
+    worldEffects: at.saved.effects.authored,
     // Only the steps this mode skips read the rest.
     context: {
-      participants: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: at.gameTime - turnHours, calendar: at.calendar,
+      participants: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: at.gameTime - landedHours, calendar: at.calendar,
     },
     entityMove: { start: EMPTY_BOOK, from: undefined, applied: EMPTY_BOOK },
-    prose: '', entities: [], allEntities: [], locations: [], worldEffects: undefined,
+    prose: '', entities: [], allEntities: [], locations: [],
   };
 }
 
@@ -274,10 +280,10 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
   const { commit, signal, context, entities, allEntities, saved, thresholdStats } = input;
   const steps = input.mode === 'live' ? LIVE_STEPS : STAT_REROLL_STEPS;
   // From here every Effect application starts at the turn's end (R31), retimed once the final end is known (R32).
-  const provisionalEnd = context.gameTime + commit.turnHours;
   const endOf = (landing: TurnCommit) => landing.clock.elapsedHours ?? context.gameTime + landing.turnHours;
-  const copiesAtNarration = steps.firstEnd ? port.readEffectCopies() : undefined;
-  port.setEffectTime(steps.firstEnd ? provisionalEnd : endOf(commit));
+  const provisionalEnd = endOf(commit);
+  const copiesAtNarration = port.readEffectCopies();
+  port.setEffectTime(provisionalEnd);
 
   const holdForScripts = steps.openingSteps && port.choicesHeldForScripts();
   const turnSeq = steps.openingSteps ? port.readTurnSeq() : undefined;
@@ -355,7 +361,8 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
   const run = await statCode;
 
   // The output and After the AI code writes beat the passes too, so the stored turn waits for them.
-  const final = steps.codeWrites ? withCodeWrites(commit, mergeWorldWrites(outputWorld, run?.world), context) : commit;
+  const coded = steps.codeWrites ? withCodeWrites(commit, mergeWorldWrites(outputWorld, run?.world), context) : commit;
+  const final = steps.codeHours || !saved ? coded : { ...coded, ...saved.landed };
   // The scripts' list replaces the AI's once the batch lands, and the turn keeps both (Q7, Q18). A Stop during
   // a held batch keeps the AI's own list (Q30).
   const scriptedChoices = holdForScripts && signal.aborted ? undefined : run?.choices;
@@ -372,21 +379,22 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
     if (holdForScripts) port.releaseHeldChoices([...(scriptedChoices ?? commit.turn.choices)], !signal.aborted);
     else if (scriptedChoices) port.showChoices([...scriptedChoices]);
   }
-  const storedTurn: AITurnResult = { ...final.turn, ...choicesPatch(final.turn.choices, scriptedChoices), ...inventoryRecord };
+  const storedTurn: AITurnResult = {
+    ...final.turn, ...choicesPatch(final.turn.choices, scriptedChoices), ...inventoryRecord,
+    ...(final.turnHours !== commit.turnHours ? { timeDeltaBeforeCode: commit.turnHours } : {}),
+  };
   if (steps.clearMoveOffer && commit.suggestedLocation && !final.suggestedLocation) port.clearMoveOffer();
-  // Regen already ticked at the commit's hours: a longer code duration ticks the extra, a shorter one moves the clock alone.
+  // Regen already ticked at the commit's hours: a longer code duration ticks the extra, a shorter one ticks none.
   const extraHours = final.turnHours - commit.turnHours;
   if (steps.advanceClock) {
     if (extraHours > 0) port.passTime(extraHours, thresholdStats);
     else if (extraHours < 0) port.moveClock(extraHours);
-  }
+  } else if (extraHours > 0) port.tickRegen(extraHours, thresholdStats);
   const turnEnd = endOf(final);
-  if (steps.firstEnd) {
-    port.setEffectTime(turnEnd);
-    const heldCopies = port.readEffectCopies();
-    const retimed = heldCopies && retimeCopies(heldCopies, copiesAtNarration, provisionalEnd, turnEnd, input.worldEffects);
-    if (retimed && retimed !== heldCopies) port.setEffectCopies(retimed);
-  }
+  port.setEffectTime(turnEnd);
+  const heldCopies = port.readEffectCopies();
+  const retimed = heldCopies && retimeCopies(heldCopies, copiesAtNarration, provisionalEnd, turnEnd, input.worldEffects);
+  if (retimed && retimed !== heldCopies) port.setEffectCopies(retimed);
 
   const codeTarget = steps.codeMove && final.codeMove && final.codeMove !== input.location?.id ? input.locations.find((loc) => loc.id === final.codeMove) : undefined;
   if (codeTarget) port.moveByCode(codeTarget);

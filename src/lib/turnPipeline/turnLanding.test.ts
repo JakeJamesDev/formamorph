@@ -169,12 +169,14 @@ const REROLLED: StatResponse = {
 const HELD: ModifierLedger = {
   player: [{ copyId: 'copy-0', origin: { kind: 'effect', effectId: 'fx-0' }, startedAt: 8, endsAt: 10.5, values: {} }],
 };
+/** The hours and clock `STAT_RUN` left the turn on. */
+const LANDED = { turnHours: 2, clock: { deltaHours: 2, elapsedHours: 12 } };
 const HELD_EFFECTS = { authored: [], ledger: HELD, entityStats: {}, traitsOf: () => [] };
 
 /** `fullInput` and its fake, landed as a stat re-roll. */
 const landReroll = async (over: FakePortOptions = {}, commit = fullCommit()): Promise<FakePort> => {
-  const fake = fakeTurnLandingPort(fullOptions({ statResponse: REROLLED, ...over }));
-  await landTurn(rerollLandingInput(fullInput(commit), { effects: HELD_EFFECTS }), fake.port);
+  const fake = fakeTurnLandingPort(fullOptions({ statResponse: REROLLED, copiesDuringStatCode: APPLIED, ...over }));
+  await landTurn(rerollLandingInput(fullInput(commit), { effects: HELD_EFFECTS, landed: LANDED }), fake.port);
   return fake;
 };
 
@@ -184,9 +186,10 @@ describe('landTurn — stat re-roll mode', () => {
   it('lands its steps in the live order, and makes no call for a skipped step', async () => {
     const fake = await landReroll();
     expect(fake.steps()).toEqual([
-      'setEffectTime', 'readAfterTriggers', 'startActionTotals', 'landInventoryPass',
+      'readEffectCopies', 'setEffectTime', 'readAfterTriggers', 'startActionTotals', 'landInventoryPass',
       'requestStats', 'applyStatChanges', 'tickRegen', 'patchStoredTurn', 'statCode:wait',
       'choicesEnabled', 'showChoices', 'patchStoredTurn',
+      'tickRegen', 'setEffectTime', 'readEffectCopies', 'setEffectCopies',
       'landEffectExpiry', 'runEffectTicks', 'settle', 'runItemEvents', 'armSnapshot',
     ]);
   });
@@ -209,7 +212,10 @@ describe('landTurn — stat re-roll mode', () => {
     const shortLive = fakeTurnLandingPort(fullOptions(shorter));
     await landTurn(fullInput(fullCommit()), shortLive.port);
     expect(shortLive.steps()).toContain('moveClock');
-    expect((await landReroll(shorter)).steps()).not.toContain('moveClock');
+    const shortened = fakeTurnLandingPort(fullOptions(shorter));
+    const halfHour = { turnHours: 0.5, clock: { deltaHours: 0.5, elapsedHours: 10.5 } };
+    await landTurn(rerollLandingInput(fullInput(fullCommit()), { landed: halfHour }), shortened.port);
+    expect(shortened.steps()).not.toContain('moveClock');
   });
 
   it('lands nothing past the request when a Stop ends it', async () => {
@@ -255,7 +261,7 @@ describe('landTurn — parity of the two modes', () => {
     'stat request (Q26)': { reroll: ['requestStats'] },
     'choices landing (Q26, Script Run Order Q18)': { live: ['readTurnSeq', 'showChoices'], reroll: ['choicesEnabled', 'showChoices', 'patchStoredTurn'] },
     'saved owners (Q53, Q62)': { live: ['inventoryOwnersAt'] },
-    'clock advance': { live: ['passTime'], reroll: ['tickRegen'] },
+    'clock advance': { live: ['passTime', 'passTime'], reroll: ['tickRegen', 'tickRegen'] },
     'move offer clear': { live: ['clearMoveOffer'] },
     'code move': { live: ['moveByCode'] },
     'early Go': { live: ['takeEarlyGo'] },
@@ -266,7 +272,6 @@ describe('landTurn — parity of the two modes', () => {
     // Each removed by the ticket that fixes it.
     Q9: { live: ['writeStoredTurn'], reroll: ['patchStoredTurn'] },
     Q10: { live: ['landOutputRun'] },
-    'Q12 and Q23': { live: ['passTime', 'readEffectCopies', 'setEffectTime', 'readEffectCopies', 'setEffectCopies'] },
     Q13: { live: ['setScriptBook', 'setScriptBook'] },
     'Q14 and Q18': { live: ['landMeets', 'landScriptPins', 'landNamedWrites', 'landMemoryWrites'] },
     Q16: { live: ['patchTurnRead'] },
@@ -321,20 +326,38 @@ describe('landTurn — parity of the two modes', () => {
     expect(reroll.argsOf('landInventoryPass')?.[3]).toEqual({ label: 'replayed' });
   });
 
-  it('Q12 and Q23: a re-roll of the landed turn reads its final hours and end, with no retime', async () => {
-    const { live } = await bothModes();
+  /** `fullInput` landed live with `statRun`, and its stored turn landed again through the saved-turn input. */
+  const landedThenRerolled = async (statRun: StatCodeLanding, strip = (turn: AITurnResult) => turn, rerun = statRun) => {
+    const live = fakeTurnLandingPort(fullOptions({ statRun }));
+    const landed = await landTurn(fullInput(fullCommit()), live.port);
     const stored = storedTurnOf(live.argsOf('writeStoredTurn'));
-    const reroll = fakeTurnLandingPort(fullOptions({ statResponse: REROLLED }));
-    await landTurn(statRerollInput(stored, {
-      signal: new AbortController().signal, location: PIER, gameTime: 12, calendar: undefined, thresholdStats: PRE_TURN_STATS,
+    const reroll = fakeTurnLandingPort(fullOptions({ statResponse: REROLLED, statRun: rerun, copiesDuringStatCode: APPLIED }));
+    const rerolled = await landTurn(statRerollInput(strip(stored), {
+      signal: new AbortController().signal, location: PIER, gameTime: 10 + landed.final.turnHours, calendar: undefined, thresholdStats: PRE_TURN_STATS,
       saved: { base: { label: 'replayed' }, owners: stored.inventoryOwners ?? [], effects: HELD_EFFECTS },
     }), reroll.port);
+    return { live, reroll, stored, rerolled };
+  };
+  const hoursOf = (fake: FakePort, name: 'passTime' | 'tickRegen') => argsOfEvery(fake, name).map(([hours]) => hours);
+
+  it('charges a re-roll of a turn whose script added time the live hours, in the same steps', async () => {
+    const { live, reroll, stored, rerolled } = await landedThenRerolled(STAT_RUN);
+    expect(stored).toMatchObject({ timeDelta: 2, timeDeltaBeforeCode: 1 });
     expect(live.argsOf('applyStatChanges')?.[1]).toEqual({ deltaHours: 1, elapsedHours: 11 });
-    expect(reroll.argsOf('applyStatChanges')?.[1]).toEqual({ deltaHours: 2, elapsedHours: 12, calendar: undefined });
-    expect(argsOfEvery(live, 'passTime').map(([hours]) => hours)).toEqual([1, 1]);
-    expect(argsOfEvery(reroll, 'tickRegen').map(([hours]) => hours)).toEqual([2]);
+    expect(reroll.argsOf('applyStatChanges')?.[1]).toEqual({ deltaHours: 1, elapsedHours: 11, calendar: undefined });
+    expect(hoursOf(live, 'passTime')).toEqual([1, 1]);
+    expect(hoursOf(reroll, 'tickRegen')).toEqual([1, 1]);
+    // One tick before the wait for stat code and one after it, in both modes.
+    for (const [fake, tick] of [[live, 'passTime'], [reroll, 'tickRegen']] as const) {
+      const wait = fake.steps().indexOf('statCode:wait');
+      expect(fake.steps().indexOf(tick)).toBeLessThan(wait);
+      expect(fake.steps().lastIndexOf(tick)).toBeGreaterThan(wait);
+    }
+    for (const step of ['passTime', 'moveClock'] as const) expect(reroll.steps()).not.toContain(step);
     expect(argsOfEvery(live, 'setEffectTime')).toEqual([[11], [12]]);
-    expect(argsOfEvery(reroll, 'setEffectTime')).toEqual([[12]]);
+    expect(argsOfEvery(reroll, 'setEffectTime')).toEqual([[11], [12]]);
+    expect(reroll.argsOf('setEffectCopies')).toEqual(live.argsOf('setEffectCopies'));
+    expect(rerolled?.final).toMatchObject({ turnHours: 2, clock: { deltaHours: 2, elapsedHours: 12 } });
     // The rest of the landing matches: the saved pass, the hours and end of the Effect step.
     expect(reroll.argsOf('landInventoryPass')?.slice(0, 3)).toEqual([[], PIER, []]);
     expect(reroll.steps()).not.toContain('inventoryOwnersAt');
@@ -342,6 +365,50 @@ describe('landTurn — parity of the two modes', () => {
     expect(reroll.argsOf('applyStatChanges')?.[4]).toEqual(PRE_TURN_STATS);
     expect(reroll.argsOf('showChoices')).toEqual([['Run for the hall']]);
     expect(argsOfEvery(reroll, 'patchStoredTurn')[1]).toEqual([{ choices: ['Run for the hall'], aiChoices: ['Wave', 'Walk on'] }]);
+  });
+
+  it('ticks no extra regen in either mode when the script shortened the turn', async () => {
+    const { live, reroll, stored } = await landedThenRerolled({ gateStats: scoped({}), world: { minutes: 30 } });
+    expect(stored).toMatchObject({ timeDelta: 0.5, timeDeltaBeforeCode: 1 });
+    expect(reroll.argsOf('applyStatChanges')?.[1]).toMatchObject({ deltaHours: 1, elapsedHours: 11 });
+    expect(hoursOf(live, 'passTime')).toEqual([1]);
+    expect(hoursOf(reroll, 'tickRegen')).toEqual([1]);
+    expect(argsOfEvery(live, 'moveClock')).toEqual([[-0.5]]);
+    expect(reroll.steps()).not.toContain('moveClock');
+    expect(argsOfEvery(reroll, 'setEffectTime')).toEqual(argsOfEvery(live, 'setEffectTime'));
+  });
+
+  it('stores the pre-code hours only when a script changed the hours', async () => {
+    for (const world of [undefined, { pins: ['A note.'] }, { minutes: 60 }]) {
+      const { stored } = await landedThenRerolled({ gateStats: scoped({}), world });
+      expect(stored).not.toHaveProperty('timeDeltaBeforeCode');
+    }
+  });
+
+  it('stores the hours from after On Call and before During AI Output clock writes', async () => {
+    const fake = fakeTurnLandingPort(fullOptions({ output: { written: null, world: { minutes: 180 } }, statRun: { gateStats: scoped({}) } }));
+    // An On Call write already set the commit to two hours.
+    const onCall = { turnHours: 2, clock: { deltaHours: 2, elapsedHours: 12 }, codeWrites: { minutes: 120 } };
+    await landTurn(fullInput({ ...fullCommit(), ...onCall }), fake.port);
+    const stored = storedTurnOf(fake.argsOf('writeStoredTurn'));
+    expect(stored.timeDeltaBeforeCode).toBe(2);
+    expect(stored.timeDelta).toBeGreaterThan(2);
+    expect(fake.argsOf('applyStatChanges')?.[1]).toEqual({ deltaHours: 2, elapsedHours: 12 });
+  });
+
+  it('re-rolls a turn stored without the pre-code hours over its stored hours', async () => {
+    const { reroll } = await landedThenRerolled(STAT_RUN, ({ timeDeltaBeforeCode: _, ...turn }) => turn);
+    expect(reroll.argsOf('applyStatChanges')?.[1]).toMatchObject({ deltaHours: 2, elapsedHours: 12 });
+    expect(hoursOf(reroll, 'tickRegen')).toEqual([2]);
+    expect(argsOfEvery(reroll, 'setEffectTime')).toEqual([[12], [12]]);
+    expect(reroll.steps()).not.toContain('setEffectCopies');
+    expect(reroll.steps()).toContain('armSnapshot');
+  });
+
+  it('keeps the turn\'s hours when the replayed script writes others', async () => {
+    const { reroll } = await landedThenRerolled(STAT_RUN, (turn) => turn, { gateStats: scoped({}), world: { minutes: 600 } });
+    expect(hoursOf(reroll, 'tickRegen')).toEqual([1, 1]);
+    expect(argsOfEvery(reroll, 'setEffectTime')).toEqual([[11], [12]]);
   });
 
   it('Q21: the re-roll works the Effect step out, and the live mode takes it from the commit', async () => {

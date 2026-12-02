@@ -28,6 +28,8 @@ export interface FakePortOptions {
   copies?: ModifierLedger;
   /** The copies the port holds once the output run lands. */
   copiesAfterOutput?: ModifierLedger;
+  /** The copies the port holds once stat code runs. */
+  copiesDuringStatCode?: ModifierLedger;
   holdForScripts?: boolean;
   output?: { written: FakeCodeState | null; world?: WorldWrites };
   afterTriggers?: readonly ScriptTrigger[];
@@ -70,6 +72,7 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
     return {
       then: (resolve, reject) => {
         record('statCode:wait', [], undefined);
+        if (options.copiesDuringStatCode) copies = options.copiesDuringStatCode;
         options.whileStatCodeRuns?.();
         if (options.supersededDuringStatCode) turnSeq += 1;
         return Promise.resolve(options.statRun ?? null).then(resolve, reject);
@@ -182,7 +185,7 @@ export const landingInput = (commit: TurnCommit, over: Partial<LandingFacts> = {
   ...over,
 });
 
-/** The same landing as `facts`, as a stat re-roll. */
+/** The same landing as `facts`, as a stat re-roll of a turn that ended on the commit's own hours. */
 export const rerollLandingInput = (
   facts: LiveLandingInput, saved: Partial<StatRerollLandingInput<FakeCodeState>['saved']> = {},
 ): StatRerollLandingInput<FakeCodeState> => ({
@@ -192,6 +195,7 @@ export const rerollLandingInput = (
     base: { label: 'replayed' },
     owners: [],
     effects: { authored: [], ledger: undefined, entityStats: {}, traitsOf: () => [] },
+    landed: { turnHours: facts.commit.turnHours, clock: facts.commit.clock },
     ...saved,
   },
 });

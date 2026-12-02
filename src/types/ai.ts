@@ -223,6 +223,10 @@ export interface AITurnResult {
    *  written before the clock, and whenever the pass was off or failed — absent reads as the flat one
    *  hour the game has always charged, never as zero. */
   timeDelta?: number;
+  /** The hours the turn's After the AI stat code ran with, before During AI Output and After the AI scripts
+   *  moved the clock, which a re-roll charges. Absent when it equals `timeDelta`, and on saves written before
+   *  the field; absent reads as `timeDelta`. */
+  timeDeltaBeforeCode?: number;
   /** The booru tag line this turn's scene images were generated from, kept so the player's edits survive a
    *  reload and a saved scene stays reproducible without carrying its pixels. Absent until a scene image is
    *  made. The images themselves are deliberately NOT here — see lib/sceneImages. */

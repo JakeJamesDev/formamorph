@@ -10,7 +10,7 @@ import { parseTurnContent } from '@/lib/turnDigest';
 import { scriptPrompts } from '@/lib/scriptPrompts';
 import type { StatCodeTurn } from '@/lib/statCodeTurn';
 import { boxScripts } from '@/test/scriptFixtures';
-import type { AITurnResult, ChatMessage, PlayerStat, Script, Trait, World } from '@/types';
+import type { AITurnResult, ChatMessage, Effect, Entity, PlayerStat, Script, Trait, World } from '@/types';
 
 /** An After the AI script's `turn.choices` write on a mounted game: the shown list, the stored turn, and the re-rolls. */
 
@@ -115,8 +115,8 @@ beforeEach(async () => {
 const box = () => screen.getByPlaceholderText(/Type your action/);
 const turnDone = () => waitFor(() => expect(screen.getByRole('button', { name: 'Regenerate Stats' })).toBeEnabled());
 
-async function enter(world: World) {
-  renderGameViewer(world, { inGameplay: <Probe /> });
+async function enter(world: World, over: Partial<Parameters<typeof renderGameViewer>[1]> = {}) {
+  renderGameViewer(world, { inGameplay: <Probe />, ...over });
   await screen.findByPlaceholderText(/Type your action/);
   stubEndpoint();
 }
@@ -256,6 +256,31 @@ describe('Re-Roll Choices in a world that scripts them', () => {
     // The draw stayed off screen until the rerun landed.
     expect(shownLists.flat()).not.toContain('Turn back');
     expect(ranChoicesOnly()).toBe(true);
+  });
+
+  it('reruns a script that advances the clock over the hours the turn charged it', async () => {
+    await enter(worldWith([after('clocked', 'turn.choices.push(`Wait ${clock.deltaHours} until ${clock.elapsedHours}`); clock.advance(240);')]));
+    await send('I walk the pier.');
+    await waitFor(() => expect(live().choices).toEqual([...AI, 'Wait 1 until 1']));
+    expect(live().gameTime).toBe(4);
+    await rerollChoices();
+    await waitFor(() => expect(live().choices).toEqual([...REDRAWN, 'Wait 1 until 1']));
+    expect(live().gameTime).toBe(4);
+  });
+
+  it('reruns a script that reads an Effect at the time left it read in the turn', async () => {
+    const ward: Effect = { id: 'ward', name: 'Ward', description: '', duration: { kind: 'time', hours: 6 }, statRows: [], traitRows: [] };
+    const ash: Entity = { id: 'ash', name: 'Ash', persona: true, personaOnly: true, traits: [], stats: [] };
+    const scripts = [
+      ...boxScripts({ before: 'effects.Ward.apply(persona);' }),
+      after('left', 'turn.choices.push(`Ward ${persona.effects[0].hoursLeft}`); clock.advance(240);'),
+    ];
+    const world = { ...harborWorld({ stats: [vigor], entities: [ash] }), scripts, effects: [ward] };
+    await enter(world, { initialPersona: { ref: { source: 'world', entityId: 'ash' } } });
+    await send('I walk the pier.');
+    await waitFor(() => expect(live().choices).toEqual([...AI, 'Ward 5']));
+    await rerollChoices();
+    await waitFor(() => expect(live().choices).toEqual([...REDRAWN, 'Ward 5']));
   });
 
   it('lands no stat write, trait switch or discover from the rerun', async () => {

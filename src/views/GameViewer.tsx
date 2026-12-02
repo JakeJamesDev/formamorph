@@ -2332,9 +2332,15 @@ const GameViewer = ({
     if (!preTurnState?.globalStats) return { ran: false };
     const preTurn = liveSnapshotOf(preTurnState);
     const turnHours = prev.timeDelta ?? FLAT_HOURS_PER_TURN;
+    // The batch is charged what the live one was, before its own clock writes.
+    const codeHours = prev.timeDeltaBeforeCode ?? turnHours;
     const preTurnItems = heldItemsOf({ instances: preTurnState.itemInstances ?? [], ledger: preTurnState.itemEffects ?? {}, modifiers: withoutTraitCopies(preTurnState.modifiers), bodies: preTurnState.bodies ?? {} });
+    // Effects read the turn's start through the replay, then its first end, as in the live turn.
+    effectTimeRef.current = gameTime - turnHours;
     const replay = await replayToAfter("quiet", { prev, action, page, preTurn, turnHours, afterChoices: drawn, quietItems: preTurnItems });
     if (!replay) return { ran: false };
+    const codeEnd = gameTime + (codeHours - turnHours);
+    effectTimeRef.current = codeEnd;
     const { afterTriggers } = replay;
     const replayed = replay.items ?? preTurnItems;
     const pass = inventoryPassOver(
@@ -2347,7 +2353,7 @@ const GameViewer = ({
     const response = replayedStatResponse(prev, resolveStatNames(baseStats, resolvePH));
     const { applied, asks, entityTurn } = askedOver(response, baseStats, base.entityStats ?? {});
     const prepared = prepareStatCode(
-      baseStats, applied.stats, asks, { deltaHours: turnHours, elapsedHours: gameTime, calendar }, base, "after",
+      baseStats, applied.stats, asks, { deltaHours: codeHours, elapsedHours: codeEnd, calendar }, base, "after",
       { entityTurn, thresholdStats: thresholdStatsOf(preTurn), items, triggers: afterTriggers },
     );
     if (!prepared) return { ran: false };
@@ -2421,10 +2427,8 @@ const GameViewer = ({
     void runPartialRegen(async (signal) => {
       // The replay re-fills the bar deltas from empty.
       holdStatDeltas(null, {});
-      // The turn's own measured duration, so a re-roll reproduces the regen and stat code the turn actually
-      // charged rather than a flat hour (unmeasured turns store nothing and fall back to that hour anyway).
-      // `gameTime` already includes this turn — only the latest turn is ever re-rolled — so it is the
-      // end-of-turn elapsed the live pass used, and code re-derives the same value instead of drifting.
+      // The turn's own duration (unmeasured turns store nothing and fall back to the flat hour). `gameTime`
+      // already includes this turn, since only the latest is ever re-rolled, so this gives the turn's start.
       const turnHours = prev.timeDelta ?? FLAT_HOURS_PER_TURN;
       // The turn's code writes go back to the pre-turn Code Pins and traits, so stat code re-makes them once.
       // Entity stats too: no ask resets them, so without this the replayed regen and code would stack.
