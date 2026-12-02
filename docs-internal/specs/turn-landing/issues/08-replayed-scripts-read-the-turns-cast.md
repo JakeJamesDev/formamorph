@@ -13,6 +13,7 @@ Today the live turn gives each timing its own view: the before box reads the loc
 
 - The replayed before box reads the turn-start location. The replayed After the AI batch and item scripts read the cast and the minute the live turn gave them.
 - **Save shape (Q20).** Use what the pre-turn snapshot and the stored turn already hold wherever that gives the live turn's view. Add a saved-turn field only for what cannot be derived. Before adding one, send the spec session its name, shape, size on a busy world and the reason it cannot be derived, and wait for the user's ruling.
+- **Evidence from ticket 05, read from source.** The pre-turn snapshot's location is not always the turn-start location: the player can travel between turns. Check that first; if it holds, the turn-start location needs its own source, and that is a field question for the user. The same gap reaches stat name chips that a location pin sets: every placeholder pin read resolves under the current location, so a re-roll of a turn that moved the player resolves them under the destination. Say in your first message to the spec session whether this ticket can close that gap with the same turn-start location.
 - A turn saved without any new field re-rolls as it does today for that part.
 - Remove this named mode difference from the module.
 
