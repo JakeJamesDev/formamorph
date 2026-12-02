@@ -217,16 +217,28 @@ describe('an After the AI script', () => {
     expect([value('giftMaelaWaiting'), value('giftAshaAtWell')]).toEqual([1, 1]);
   });
 
-  it('reads the live places on a stats re-roll (Q219)', async () => {
+  it('reads the turn’s own places on a stats re-roll, whoever moved since (Turn Landing Q13, Q33)', async () => {
     await walkToTheWell();
     expect(value('ashaAtWell')).toBe(1);
     // Asha goes back to her hut between the turn and the re-roll.
     act(() => play.applyFollowerState({ ...play.currentBook(), positions: { ...play.currentBook().positions, asha: 'hut' } }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Regenerate Stats' }));
+    const reroll = async () => {
+      const snapshot = play.gameStates.at(-1);
+      fireEvent.click(await screen.findByRole('button', { name: 'Regenerate Stats' }));
+      // The re-roll ends by arming the page's snapshot.
+      await waitFor(() => expect(play.gameStates.at(-1)).not.toBe(snapshot));
+    };
 
-    await waitFor(() => expect(value('ashaAtWell')).toBe(0));
-    expect(value('wellHasAsha')).toBe(0);
+    await reroll();
+
+    expect(value('ashaAtWell')).toBe(1);
+    expect(value('wellHasAsha')).toBe(1);
     expect(value('maelaWaiting')).toBe(1);
+    // The re-roll left Asha where she went, and keeps where the turn had her for the next re-roll.
+    expect(play.entityPositions.asha).toBe('hut');
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Stop generating' })).toBeNull());
+    await reroll();
+    expect(value('ashaAtWell')).toBe(1);
   });
 });

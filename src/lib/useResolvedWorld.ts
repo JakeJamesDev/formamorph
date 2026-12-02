@@ -134,6 +134,8 @@ export interface PinSources {
   ownedTraits?: OwnedTraitStates;
   stats?: PlayerStat[];
   entityStats?: Readonly<Record<string, readonly PlayerStat[]>>;
+  /** Where the player stands. Absent ⇒ where they stand now. */
+  locationId?: string;
 }
 
 /**
@@ -303,7 +305,7 @@ export function useResolvedWorld(): ResolvedWorld {
     optionStats: { options: worldOptions, optionValues: worldOptionValues },
     statGatesOff: inPlay.offStats,
   }, {
-    location: rawLocations.find((l) => l.id === storedLocationId),
+    location: rawLocations.find((l) => l.id === (over.locationId ?? storedLocationId)),
     stats: over.stats ?? rawGlobalStats,
     placeholders,
     rolls,

@@ -1,5 +1,5 @@
 import type { WorldMetadata } from './world';
-import type { InventoryOwner, InventoryPassOp } from './gameplay';
+import type { EntityPositions, GenericStates, InventoryOwner, InventoryPassOp, UniqueStates } from './gameplay';
 import type { SavedScriptWrites } from '@/lib/statCodeTurn';
 
 /** Sender role of a chat message, matching the OpenAI chat-completion roles. */
@@ -246,6 +246,23 @@ export interface AITurnResult {
   inventoryOwners?: InventoryOwner[];
   /** Where the pass landed, which the re-roll validates against. Set with `inventoryOps`; absent when it had no location. */
   inventoryLocationId?: string;
+  /** Where the player stood when the turn was sent, which a re-roll's before box reads. Absent when it equals
+   *  `locationId`, and on saves written before the field. */
+  startLocationId?: string;
+  /** Where the turn's After the AI scripts stood, when a script's own move then set `locationId`. Absent when it
+   *  equals `locationId`, and on saves written before the field. */
+  scriptLocationId?: string;
+  /** The cast the After the AI and item scripts read, as its difference from the cast in the page's snapshot.
+   *  Absent when there is none, and on saves written before the field. */
+  scriptBook?: SavedScriptBook;
+}
+
+/** The entries of a cast book that differ from a snapshot's, null for an entry the book lacks. Each part is absent
+ *  when nothing in it differs. */
+export interface SavedScriptBook {
+  positions?: { [id: string]: EntityPositions[string] | null };
+  uniques?: { [id: string]: UniqueStates[string] | null };
+  generics?: { [id: string]: GenericStates[string] | null };
 }
 
 /** One Script World Tool call a turn made. */

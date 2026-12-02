@@ -691,13 +691,13 @@ Each timing reads `location`, `following`, `waiting`, `action`, `held` and `pres
 | 🌅 **At Game Start** and **Before the AI** | As the turn began, before the player moves |
 | ✍️ **During AI Output**, and a Tool's script during the turn | After the player's move, once it is known: followers beside the player, the entities told to wait left behind. An entity the narration calls over is still where it was |
 | ✅ **After the AI**, and an item script that the turn's item changes fire | After the player's move and the followers, with each entity the narration calls over at the player's location |
-| 🎲 A re-roll of the turn's stats | Where they are now, after the turn ended |
+| 🎲 A re-roll of the turn's stats or choices | Where that timing's scripts read them during the turn |
 | ⏸️ Between turns | Where they are now |
 
 - **A move the narration describes is known only when the narration ends.** Until then, scripts read the entities as the turn began.
 - **After the AI scripts read the end of the turn.** Each entity is where its routine puts it when the turn ends, and `action` and `held` read that same time.
 - **A turn that begins with no current location is the exception.** After the AI scripts then read the entities, with their `action` and `held`, as the turn began.
-- **After the AI scripts' own writes come later.** Their entity writes, and a `clock.advance` they call, apply once the turn's item scripts run. A re-roll reads the result.
+- **After the AI scripts' own writes come later.** Their entity writes, and a `clock.advance` they call, apply once the turn's item scripts run. A re-roll reads the entities from before those writes, as the turn did.
 
 Which scripts read an entity write before the turn ends:
 

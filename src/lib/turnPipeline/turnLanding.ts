@@ -12,6 +12,7 @@ import { landedWeatherChange, type WeatherChange } from '@/lib/weather';
 import { placeAll, reseatForOpening, withPlayerAt, type PositionWorld } from '@/lib/positionPlay';
 import { EMPTY_BOOK } from '@/lib/positionEngine';
 import { NO_ENTITY_MOVES, type EntityMoveOffer, type FollowerState } from '@/lib/entityFollowing';
+import { scriptBookDifference } from './scriptBook';
 import type { NamedWrite } from '@/lib/namedMemories';
 import type { SandboxTurn, StatClock, WorldWrites } from '@/lib/statCodeExecutor';
 import type { ActionTotals, ScriptTrigger } from '@/lib/statCodeTurn';
@@ -129,8 +130,6 @@ export interface LandingSteps {
   outputRun: boolean;
   /** Reads who can hold the Inventory pass's items now. Off, the owners are the saved ones. */
   liveOwners: boolean;
-  /** Places the cast the pass, the After the AI batch and the item scripts read. */
-  passCast: boolean;
   /** Merges the After the AI code writes and lands their memory writes. */
   codeWrites: boolean;
   /** The code writes set the turn's final hours. Off, the saved turn's own hours stay. */
@@ -142,7 +141,7 @@ export interface LandingSteps {
 const LIVE_STEPS: LandingSteps = {
   openingSteps: true, statResponseFromCommit: true, liveChoices: true, advanceClock: true, clearMoveOffer: true,
   codeMove: true, earlyGo: true, worldWeather: true, placeFollowers: true, discoveries: true, clearBeforeBoxUndo: true, writeWholeTurn: true, landsAfterStop: true,
-  outputRun: true, liveOwners: true, passCast: true, codeWrites: true, codeHours: true,
+  outputRun: true, liveOwners: true, codeWrites: true, codeHours: true,
   effectStepFromCommit: true,
 };
 
@@ -171,8 +170,6 @@ const STAT_REROLL_STEPS: LandingSteps = {
   outputRun: false,
   // The saved pass replays against the owners it landed with (Q53, Q62).
   liveOwners: false,
-  // Mode difference, Q13: the runs read the cast as it stands, with no book for the pass.
-  passCast: false,
   // Mode difference, Q14 and Q18: the script memory of the original turn stays.
   codeWrites: false,
   // Named skip: the turn's final hours stay as saved, whatever its scripts write.
@@ -188,6 +185,10 @@ export interface SavedTurnLanding<S> {
   /** Who the saved Inventory pass validated against (Q62). */
   owners: InventoryOwner[];
   effects: TurnEffects;
+  /** The cast the turn's After the AI batch and item scripts read. */
+  book: FollowerState;
+  /** `book` as the stored turn keeps it once the re-roll's snapshot replaces the page's. */
+  bookDifference: AITurnResult['scriptBook'];
   /** The hours and clock the turn ended on, which a re-roll keeps. */
   landed: Pick<TurnCommit, 'turnHours' | 'clock'>;
 }
@@ -236,6 +237,8 @@ export interface TurnLanded {
 export function statRerollInput<S>(
   turn: AITurnResult,
   at: Pick<StatRerollLandingInput<S>, 'signal' | 'location' | 'thresholdStats'> & {
+    /** Where the player stood when the turn was sent. */
+    startLocationId: string | undefined;
     gameTime: number; calendar: WorldCalendar | undefined; saved: Omit<SavedTurnLanding<S>, 'landed'>;
   },
 ): StatRerollLandingInput<S> {
@@ -265,7 +268,7 @@ export function statRerollInput<S>(
     context: {
       participants: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: at.gameTime - landedHours, calendar: at.calendar,
     },
-    entityMove: { start: EMPTY_BOOK, from: undefined, applied: EMPTY_BOOK },
+    entityMove: { start: EMPTY_BOOK, from: at.startLocationId, applied: EMPTY_BOOK },
     prose: '', entities: [], allEntities: [], locations: [],
   };
 }
@@ -319,12 +322,13 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
     const pulled = calledOver(book, input.location, world);
     return moved || pulled !== book ? pulled : undefined;
   };
-  const passBook = steps.passCast ? ownerPositions() : undefined;
+  const passBook = saved ? undefined : ownerPositions();
+  const scriptBook = saved?.book ?? passBook ?? moveApplied;
   const inventoryOwners = steps.liveOwners
     ? (commit.inventoryOps.length ? port.inventoryOwnersAt(input.location, discovered, passBook) : [])
     : saved?.owners ?? [];
   // The After batch and item scripts read the Inventory pass's cast at the minute it was placed for (Q218, Q227, Q234).
-  if (steps.passCast) port.setScriptBook({ book: passBook ?? moveApplied, now: endWorld(moveFrom ? commit.turnHours : 0).scene.now });
+  port.setScriptBook({ book: scriptBook, now: endWorld(moveFrom ? commit.turnHours : 0).scene.now });
   const totals = port.startActionTotals();
   const { kept: inventoryKept, landed: inventory } = port.landInventoryPass(
     commit.inventoryOps, input.location, inventoryOwners, outputWritten, totals, input.told,
@@ -380,6 +384,8 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
   const storedTurn: AITurnResult = {
     ...final.turn, ...choicesPatch(final.turn.choices, scriptedChoices), ...inventoryRecord,
     ...(final.turnHours !== commit.turnHours ? { timeDeltaBeforeCode: commit.turnHours } : {}),
+    ...(moveFrom !== undefined && moveFrom !== final.turn.locationId ? { startLocationId: moveFrom } : {}),
+    ...(input.location && input.location.id !== final.turn.locationId ? { scriptLocationId: input.location.id } : {}),
   };
   if (steps.clearMoveOffer && commit.suggestedLocation && !final.suggestedLocation) port.clearMoveOffer();
   // Regen already ticked at the commit's hours: a longer code duration ticks the extra, a shorter one ticks none.
@@ -422,9 +428,11 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
     // The characters the prose names join the place where the player ends the turn, after every move.
     afterMoves = calledOver(afterMoves, location, world);
     port.placeFollowers(afterMoves);
+    const bookDifference = scriptBookDifference(scriptBook, afterMoves);
+    if (bookDifference) storedTurn.scriptBook = bookDifference;
   }
 
-  port.writeStoredTurn(steps.writeWholeTurn ? storedTurn : rerolled);
+  port.writeStoredTurn(steps.writeWholeTurn ? storedTurn : { ...rerolled, scriptBook: saved?.bookDifference });
   // Pins become notes anchored after this turn, so they leave with it.
   const committedTurnId = final.turn.turnId;
   const pins = memory?.pins;
@@ -449,7 +457,7 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
   await port.runItemEvents(inventory?.events ?? [], totals);
   if (stopped()) return null;
   // The end-of-turn placement is live for every later run.
-  if (steps.passCast) port.setScriptBook(null);
+  port.setScriptBook(null);
   port.armSnapshot();
   // The turn committed, so the before box's writes stand.
   if (steps.clearBeforeBoxUndo) port.clearBeforeBoxUndo();

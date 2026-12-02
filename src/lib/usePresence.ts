@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import type { DiscoveredEntity, GenericStates } from '@/types';
 import { useGameplay } from '@/contexts/GameplayContext';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -8,7 +8,7 @@ import { computePresence, IN_SCENE_TURNS, type Presence } from '@/lib/presence';
 import type { StrangerLabels } from '@/lib/locationContext';
 import { discoveredAsEntities } from '@/lib/runtimeCharacters';
 import { followerIds } from '@/lib/positionPlay';
-import { runtimePositions } from '@/lib/entityFollowing';
+import { runtimePositions, type FollowerState } from '@/lib/entityFollowing';
 import { recentSceneTurns } from '@/lib/turnDigest';
 import { pageAssistantIndex } from '@/lib/turnHistory';
 
@@ -64,6 +64,26 @@ export function usePresence(viewedPage?: number): Presence {
     entities: cast, runtime, positions, generics, followers, locationId, locations, connections,
     persona: personaEntity, met, strangerAliases: aliases, turns: sceneTurns,
   }), [cast, runtime, positions, generics, followers, locationId, locations, connections, personaEntity, met, aliases, sceneTurns]);
+}
+
+/**
+ * Who was in scene when the latest turn was sent: the story before that turn, with the player at `locationId` and
+ * the cast placed as `book`.
+ */
+export function useInSceneBeforeTurn(): (locationId: string | undefined, book: FollowerState) => string[] {
+  const { entities: cast, locations, connections, persona, inPlay } = useResolvedWorld();
+  const { fullMessageHistory, discoveredEntities, metEntities, strangerAliases, correctedReadings } = useGameplay();
+  const { characterMentions } = useSettings();
+  return useCallback((locationId, book) => {
+    const runtime = discoveredAsEntities(inPlay.discoveredOn(discoveredEntities));
+    const before = fullMessageHistory.slice(0, Math.max(0, fullMessageHistory.findLastIndex((m) => m.role === 'assistant')));
+    const readingNames = readingNamesFor(characterMentions, correctedReadings, [...cast, ...runtime]);
+    return computePresence({
+      entities: cast, runtime, positions: book.positions, generics: book.generics, followers: followerIds(book.uniques),
+      locationId, locations, connections, persona: persona?.entity ?? null, met: metEntities, strangerAliases,
+      turns: recentSceneTurns(before, IN_SCENE_TURNS, readingNames),
+    }).inScene.map(({ entity }) => entity.id);
+  }, [cast, locations, connections, persona, inPlay, fullMessageHistory, discoveredEntities, metEntities, strangerAliases, correctedReadings, characterMentions]);
 }
 
 /** The previous value while the new one serializes the same. */

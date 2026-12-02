@@ -3,10 +3,15 @@ import { landTurn, statRerollInput } from './turnLanding';
 import { fakeTurnLandingPort, landingCommit, landingInput, rerollLandingInput, type FakeCodeState, type FakePort, type FakePortOptions } from './turnLandingFakePort';
 import { scoped } from '@/lib/scope';
 import { EMPTY_BOOK } from '@/lib/positionEngine';
-import type { StatCodeLanding } from './turnLanding';
+import { positionWorld } from '@/lib/positionPlay';
+import { castCourses, ungatedPick } from '@/lib/entityKind';
+import { oneRoutine } from '@/test/routines';
+import { withScriptBook } from './scriptBook';
+import type { FollowerState } from '@/lib/entityFollowing';
+import type { ScriptBook, StatCodeLanding } from './turnLanding';
 import type { TurnCommit } from './computeTurnCommit';
 import type { StatResponse } from '@/lib/statRequest';
-import type { AITurnResult, GameLocation, ModifierLedger, PlayerStat } from '@/types';
+import type { AITurnResult, Entity, GameLocation, ModifierLedger, PlayerStat } from '@/types';
 
 const PIER: GameLocation = { id: 'loc-pier', name: 'The Long Pier' };
 const HALL: GameLocation = { id: 'loc-hall', name: 'Guild Hall' };
@@ -188,11 +193,11 @@ describe('landTurn — stat re-roll mode', () => {
   it('lands its steps in the live order, and makes no call for a skipped step', async () => {
     const fake = await landReroll();
     expect(fake.steps()).toEqual([
-      'readEffectCopies', 'setEffectTime', 'readAfterTriggers', 'startActionTotals', 'landInventoryPass', 'resetBarDeltas',
+      'readEffectCopies', 'setEffectTime', 'readAfterTriggers', 'setScriptBook', 'startActionTotals', 'landInventoryPass', 'resetBarDeltas',
       'requestStats', 'applyStatChanges', 'tickRegen', 'statCode:wait',
       'patchTurnRead', 'choicesEnabled', 'showChoices',
       'tickRegen', 'setEffectTime', 'readEffectCopies', 'setEffectCopies', 'writeStoredTurn',
-      'landEffectExpiry', 'runEffectTicks', 'settle', 'runItemEvents', 'armSnapshot',
+      'landEffectExpiry', 'runEffectTicks', 'settle', 'runItemEvents', 'setScriptBook', 'armSnapshot',
     ]);
   });
 
@@ -292,7 +297,6 @@ describe('landTurn — parity of the two modes', () => {
     'before-box undo clear (Q27)': { live: ['clearBeforeBoxUndo'] },
     // Each removed by the ticket that fixes it.
     Q10: { live: ['landOutputRun'] },
-    Q13: { live: ['setScriptBook', 'setScriptBook'] },
     'Q14 and Q18': { live: ['landMeets', 'landScriptPins', 'landNamedWrites', 'landMemoryWrites'] },
   };
 
@@ -331,7 +335,7 @@ describe('landTurn — parity of the two modes', () => {
 
   it('gives the shared steps the same arguments, bar Q21', async () => {
     const { live, reroll } = await bothModes();
-    for (const step of ['readAfterTriggers', 'startActionTotals', 'settle', 'runItemEvents', 'armSnapshot'] as const) {
+    for (const step of ['readAfterTriggers', 'setScriptBook', 'startActionTotals', 'settle', 'runItemEvents', 'armSnapshot'] as const) {
       expect(reroll.argsOf(step), step).toEqual(live.argsOf(step));
     }
     // The clock, the triggers and the threshold stats match; the base state follows Q10.
@@ -364,7 +368,8 @@ describe('landTurn — parity of the two modes', () => {
     const reroll = fakeTurnLandingPort(fullOptions({ statResponse: REROLLED, statRun: rerun, copiesDuringStatCode: APPLIED }));
     const rerolled = await landTurn(statRerollInput(strip(stored), {
       signal: new AbortController().signal, location: PIER, gameTime: 10 + landed.final.turnHours, calendar: undefined, thresholdStats: PRE_TURN_STATS,
-      saved: { base: { label: 'replayed' }, owners: stored.inventoryOwners ?? [], effects: HELD_EFFECTS },
+      startLocationId: PIER.id,
+      saved: { base: { label: 'replayed' }, owners: stored.inventoryOwners ?? [], effects: HELD_EFFECTS, book: EMPTY_BOOK, bookDifference: undefined },
     }), reroll.port);
     return { live, reroll, stored, rerolled };
   };
@@ -445,6 +450,83 @@ describe('landTurn — parity of the two modes', () => {
     const { live, reroll } = await bothModes();
     expect(live.argsOf('landEffectExpiry')?.[0]).toBeNull();
     expect((reroll.argsOf('landEffectExpiry')?.[0] as { ended: { copyId: string }[] }).ended.map((copy) => copy.copyId)).toEqual(['copy-0']);
+  });
+});
+
+describe('landTurn — the cast and the places a turn\'s scripts read', () => {
+  // Bram follows the player from the Pier to the Hall; an After the AI script then sends Bram back and takes two hours.
+  const bram: Entity = { id: 'bram', name: 'Bram', kind: 'unique', routines: oneRoutine([{ id: 'hall', place: HALL.id, weight: 1, schedule: [] }], 'anywhere') } as Entity;
+  const courses = castCourses([bram], [], ungatedPick);
+  const START: FollowerState = {
+    positions: { bram: PIER.id }, uniques: { bram: { startId: 'hall', lastRun: 600, follow: { mode: 'following' } } }, generics: {},
+  };
+  const SENT_BACK: StatCodeLanding = {
+    gateStats: scoped({}),
+    world: { location: PIER.id, minutes: 120, entities: [{ kind: 'move', entity: 'bram', location: PIER.id }] },
+  };
+
+  const landBoth = async (statRun: StatCodeLanding) => {
+    const withCast = (fake: FakePort) => ({
+      ...fake, port: { ...fake.port, positionWorldAt: (now: number, at: string | undefined) => positionWorld(courses, now, at, [PIER, HALL], [], () => 0) },
+    });
+    const commit = landingCommit({
+      statResponse: REROLLED, turn: { ...landingCommit().turn, locationId: HALL.id },
+      inventoryOps: [{ op: 'gain', item: 'Rope', quantity: 1, owner: 'player', to: 'player' }],
+    });
+    const live = withCast(fakeTurnLandingPort({ statRun }));
+    await landTurn(landingInput(commit, {
+      location: HALL, locations: [PIER, HALL], thresholdStats: PRE_TURN_STATS, entityMove: { start: START, from: PIER.id, applied: START },
+    }), live.port);
+    const stored = storedTurnOf(live.argsOf('writeStoredTurn'));
+    const landed = live.argsOf('placeFollowers')?.[0] as FollowerState;
+    const reroll = withCast(fakeTurnLandingPort({ statRun, statResponse: REROLLED }));
+    await landTurn(statRerollInput(stored, {
+      signal: new AbortController().signal, location: HALL, gameTime: 10 + (stored.timeDelta ?? 1), calendar: undefined, thresholdStats: PRE_TURN_STATS,
+      startLocationId: stored.startLocationId ?? stored.locationId,
+      saved: {
+        base: { label: 'replayed' }, owners: [], effects: HELD_EFFECTS,
+        book: withScriptBook(landed, stored.scriptBook), bookDifference: stored.scriptBook,
+      },
+    }), reroll.port);
+    return { live, reroll, stored, landed };
+  };
+
+  it('gives both modes the cast and the minute of the Inventory pass, when the script then moved the player, a character and the clock', async () => {
+    const { live, reroll, stored, landed } = await landBoth(SENT_BACK);
+    const [read] = live.argsOf('setScriptBook') as [ScriptBook];
+    expect(read.book.positions).toEqual({ bram: HALL.id });
+    expect(landed.positions).toEqual({ bram: PIER.id });
+    expect(reroll.argsOf('setScriptBook')).toEqual([read]);
+    // The pass, the batch and the item scripts all run before the book is let go.
+    for (const fake of [live, reroll]) {
+      const steps = fake.steps();
+      expect(steps.indexOf('setScriptBook')).toBeLessThan(steps.indexOf('landInventoryPass'));
+      expect(steps.lastIndexOf('setScriptBook')).toBeGreaterThan(steps.indexOf('runItemEvents'));
+      expect(argsOfEvery(fake, 'setScriptBook').at(-1)).toEqual([null]);
+    }
+    expect(stored).toMatchObject({ locationId: PIER.id, scriptLocationId: HALL.id, scriptBook: { positions: { bram: HALL.id } } });
+    // The script's move took the player back to where the turn began.
+    expect(stored).not.toHaveProperty('startLocationId');
+  });
+
+  it('stores only where the turn began when its scripts moved nobody', async () => {
+    const { live, reroll, stored } = await landBoth({ gateStats: scoped({}) });
+    expect(reroll.argsOf('setScriptBook')).toEqual(live.argsOf('setScriptBook'));
+    expect(stored.startLocationId).toBe(PIER.id);
+    expect(stored).not.toHaveProperty('scriptLocationId');
+    expect(stored).not.toHaveProperty('scriptBook');
+  });
+
+  it('stores no cast when a script moved the clock alone', async () => {
+    const { live, reroll, stored } = await landBoth({ gateStats: scoped({}), world: { minutes: 120 } });
+    expect(stored).not.toHaveProperty('scriptBook');
+    expect((reroll.argsOf('setScriptBook')?.[0] as ScriptBook).now).toBe((live.argsOf('setScriptBook')?.[0] as ScriptBook).now);
+  });
+
+  it('keeps the difference a re-roll hands it on the stored turn', async () => {
+    const fake = fakeTurnLandingPort({ statResponse: REROLLED });
+    await landTurn(rerollLandingInput(landingInput(landingCommit()), { bookDifference: { positions: { bram: null } } }), fake.port);
+    expect(storedTurnOf(fake.argsOf('writeStoredTurn')).scriptBook).toEqual({ positions: { bram: null } });
   });
 });
 

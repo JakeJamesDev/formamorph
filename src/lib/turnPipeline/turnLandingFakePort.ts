@@ -194,6 +194,8 @@ export const rerollLandingInput = (
     base: { label: 'replayed' },
     owners: [],
     effects: { authored: [], ledger: undefined, entityStats: {}, traitsOf: () => [] },
+    book: facts.entityMove.applied,
+    bookDifference: undefined,
     landed: { turnHours: facts.commit.turnHours, clock: facts.commit.clock },
     ...saved,
   },
