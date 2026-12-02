@@ -188,7 +188,7 @@ describe('landTurn — stat re-roll mode', () => {
   it('lands its steps in the live order, and makes no call for a skipped step', async () => {
     const fake = await landReroll();
     expect(fake.steps()).toEqual([
-      'readEffectCopies', 'setEffectTime', 'readAfterTriggers', 'startActionTotals', 'landInventoryPass',
+      'readEffectCopies', 'setEffectTime', 'readAfterTriggers', 'startActionTotals', 'landInventoryPass', 'resetBarDeltas',
       'requestStats', 'applyStatChanges', 'tickRegen', 'statCode:wait',
       'patchTurnRead', 'choicesEnabled', 'showChoices',
       'tickRegen', 'setEffectTime', 'readEffectCopies', 'setEffectCopies', 'writeStoredTurn',
@@ -294,7 +294,6 @@ describe('landTurn — parity of the two modes', () => {
     Q10: { live: ['landOutputRun'] },
     Q13: { live: ['setScriptBook', 'setScriptBook'] },
     'Q14 and Q18': { live: ['landMeets', 'landScriptPins', 'landNamedWrites', 'landMemoryWrites'] },
-    'Q26 (bar reset)': { live: ['resetBarDeltas'] },
   };
 
   const bothModes = async () => {
@@ -317,6 +316,17 @@ describe('landTurn — parity of the two modes', () => {
     const named = new Set([...onlyIn('live'), ...onlyIn('reroll')]);
     const common = (fake: FakePort) => fake.steps().filter((step) => !named.has(step));
     expect(common(live)).toEqual(common(reroll));
+  });
+
+  it('Q26: both modes reset the bar deltas once, straight after the Inventory pass and before the stat request or changes', async () => {
+    const { live, reroll } = await bothModes();
+    for (const [mode, fake] of [['live', live], ['reroll', reroll]] as const) {
+      const steps = fake.steps();
+      expect(steps.filter((step) => step === 'resetBarDeltas'), mode).toHaveLength(1);
+      const reset = steps.indexOf('resetBarDeltas');
+      expect(steps[reset - 1], mode).toBe('landInventoryPass');
+      expect(reset, mode).toBeLessThan(steps.indexOf('applyStatChanges'));
+    }
   });
 
   it('gives the shared steps the same arguments, bar Q21', async () => {

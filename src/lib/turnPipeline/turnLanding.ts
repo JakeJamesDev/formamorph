@@ -137,14 +137,13 @@ export interface LandingSteps {
   codeHours: boolean;
   /** Takes the Effect step from the commit. Off, the step reads the copies the view passed in. */
   effectStepFromCommit: boolean;
-  resetBarDeltas: boolean;
 }
 
 const LIVE_STEPS: LandingSteps = {
   openingSteps: true, statResponseFromCommit: true, liveChoices: true, advanceClock: true, clearMoveOffer: true,
   codeMove: true, earlyGo: true, worldWeather: true, placeFollowers: true, discoveries: true, clearBeforeBoxUndo: true, writeWholeTurn: true, landsAfterStop: true,
   outputRun: true, liveOwners: true, passCast: true, codeWrites: true, codeHours: true,
-  effectStepFromCommit: true, resetBarDeltas: true,
+  effectStepFromCommit: true,
 };
 
 const STAT_REROLL_STEPS: LandingSteps = {
@@ -180,8 +179,6 @@ const STAT_REROLL_STEPS: LandingSteps = {
   codeHours: false,
   // Mode difference, Q21: the step is worked out from the copies the view read.
   effectStepFromCommit: false,
-  // Mode difference, Q26: the view resets the bar deltas before the replay.
-  resetBarDeltas: false,
 };
 
 /** What a stat re-roll's landing starts from in place of the live turn's own runs. */
@@ -341,7 +338,7 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
   const outputBase = inventory?.state ?? outputWritten;
 
   // Stat changes and regen below re-fill the bar deltas; the before box's share is laid straight back.
-  if (steps.resetBarDeltas) port.resetBarDeltas();
+  port.resetBarDeltas();
 
   const statResponse = steps.statResponseFromCommit ? commit.statResponse : await port.requestStats(outputBase);
   if (stopped()) return null;
