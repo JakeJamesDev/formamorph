@@ -5,11 +5,12 @@
 import { positionWorld } from '@/lib/positionPlay';
 import { EMPTY_BOOK } from '@/lib/positionEngine';
 import { NO_ENTITY_MOVES } from '@/lib/entityFollowing';
-import type { StatCodeLanding, TurnLandingInput, TurnLandingPort } from './turnLanding';
+import type { LandingFacts, LiveLandingInput, StatCodeLanding, StatRerollLandingInput, TurnLandingPort } from './turnLanding';
 import type { TurnCommit } from './computeTurnCommit';
 import type { WorldWrites } from '@/lib/statCodeExecutor';
 import { actionTotals, type ActionTotals, type ScriptTrigger } from '@/lib/statCodeTurn';
 import type { ItemScriptEvent } from '@/lib/inventory';
+import type { StatResponse } from '@/lib/statRequest';
 import type { GameLocation, InventoryPassOp, ModifierLedger, WeatherKind } from '@/types';
 
 /** The code state the fake passes along: a label, so a test can follow which state reached which call. */
@@ -31,6 +32,10 @@ export interface FakePortOptions {
   output?: { written: FakeCodeState | null; world?: WorldWrites };
   afterTriggers?: readonly ScriptTrigger[];
   inventory?: { kept: InventoryPassOp[]; landed: { state: FakeCodeState; events: ItemScriptEvent[] } | null };
+  /** A stat re-roll's response, and what runs while it is asked for. */
+  statResponse?: StatResponse;
+  whileStatsRequested?: () => void;
+  choicesEnabled?: boolean;
   statRun?: StatCodeLanding | null;
   /** Runs when the landing starts waiting for stat code. */
   whileStatCodeRuns?: () => void;
@@ -90,9 +95,16 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
     startActionTotals: () => record('startActionTotals', [], TOTALS),
     landInventoryPass: (...args) => record('landInventoryPass', args, options.inventory ?? { kept: [], landed: null }),
     resetBarDeltas: (...args) => record('resetBarDeltas', args, undefined),
+    requestStats: async (...args) => {
+      record('requestStats', args, undefined);
+      options.whileStatsRequested?.();
+      return options.statResponse ?? { requestId: 'req-1', updates: [], diagnostics: [] };
+    },
     applyStatChanges: (...args) => statCode('applyStatChanges', args),
     runStatCode: (...args) => statCode('runStatCode', args),
     passTime: (...args) => record('passTime', args, undefined),
+    tickRegen: (...args) => record('tickRegen', args, undefined),
+    choicesEnabled: () => record('choicesEnabled', [], options.choicesEnabled ?? true),
     moveClock: (...args) => record('moveClock', args, undefined),
     releaseHeldChoices: (...args) => record('releaseHeldChoices', args, undefined),
     clearMoveOffer: (...args) => record('clearMoveOffer', args, undefined),
@@ -108,6 +120,7 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
     offerEntityMoves: (...args) => record('offerEntityMoves', args, undefined),
     placeFollowers: (...args) => record('placeFollowers', args, undefined),
     writeStoredTurn: (...args) => record('writeStoredTurn', args, undefined),
+    patchStoredTurn: (...args) => record('patchStoredTurn', args, undefined),
     landScriptPins: (...args) => record('landScriptPins', args, undefined),
     landNamedWrites: (...args) => record('landNamedWrites', args, undefined),
     landMemoryWrites: (...args) => record('landMemoryWrites', args, undefined),
@@ -152,7 +165,7 @@ export const landingCommit = (over: Partial<TurnCommit> = {}): TurnCommit => ({
 });
 
 /** The landing's input for `commit`, live mode, at game time 10. */
-export const landingInput = (commit: TurnCommit, over: Partial<TurnLandingInput> = {}): TurnLandingInput => ({
+export const landingInput = (commit: TurnCommit, over: Partial<LandingFacts> = {}): LiveLandingInput => ({
   mode: 'live',
   commit,
   signal: new AbortController().signal,
@@ -166,4 +179,18 @@ export const landingInput = (commit: TurnCommit, over: Partial<TurnLandingInput>
   locations: [],
   worldEffects: undefined,
   ...over,
+});
+
+/** The same landing as `facts`, as a stat re-roll. */
+export const rerollLandingInput = (
+  facts: LiveLandingInput, saved: Partial<StatRerollLandingInput<FakeCodeState>['saved']> = {},
+): StatRerollLandingInput<FakeCodeState> => ({
+  ...facts,
+  mode: 'statReroll',
+  saved: {
+    base: { label: 'replayed' },
+    owners: [],
+    effects: { authored: [], ledger: undefined, entityStats: {}, traitsOf: () => [] },
+    ...saved,
+  },
 });

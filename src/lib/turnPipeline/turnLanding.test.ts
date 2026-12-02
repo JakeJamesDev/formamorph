@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { landTurn } from './turnLanding';
-import { fakeTurnLandingPort, landingCommit, landingInput, type FakePortOptions } from './turnLandingFakePort';
+import { landTurn, statRerollInput } from './turnLanding';
+import { fakeTurnLandingPort, landingCommit, landingInput, rerollLandingInput, type FakePort, type FakePortOptions } from './turnLandingFakePort';
 import { scoped } from '@/lib/scope';
 import { EMPTY_BOOK } from '@/lib/positionEngine';
 import type { StatCodeLanding } from './turnLanding';
 import type { TurnCommit } from './computeTurnCommit';
+import type { StatResponse } from '@/lib/statRequest';
 import type { AITurnResult, GameLocation, ModifierLedger } from '@/types';
 
 const PIER: GameLocation = { id: 'loc-pier', name: 'The Long Pier' };
@@ -149,5 +150,201 @@ describe('landTurn — live mode', () => {
     await landTurn(fullInput(fullCommit()), fake.port);
     expect(fake.steps()).not.toContain('releaseHeldChoices');
     expect(fake.steps()).toContain('clearBeforeBoxUndo');
+  });
+});
+
+/** What a stat re-roll's request answers. */
+const REROLLED: StatResponse = {
+  requestId: 'req-2', diagnostics: [],
+  updates: [{ ownerId: null, id: 'stat-nerve', name: 'Nerve', value: -2, max: 0 }],
+};
+/** A copy the turn outlasts. */
+const HELD: ModifierLedger = {
+  player: [{ copyId: 'copy-0', origin: { kind: 'effect', effectId: 'fx-0' }, startedAt: 8, endsAt: 10.5, values: {} }],
+};
+const HELD_EFFECTS = { authored: [], ledger: HELD, entityStats: {}, traitsOf: () => [] };
+
+/** `fullInput` and its fake, landed as a stat re-roll. */
+const landReroll = async (over: FakePortOptions = {}, commit = fullCommit()): Promise<FakePort> => {
+  const fake = fakeTurnLandingPort(fullOptions({ statResponse: REROLLED, ...over }));
+  await landTurn(rerollLandingInput(fullInput(commit), { effects: HELD_EFFECTS }), fake.port);
+  return fake;
+};
+
+const argsOfEvery = (fake: FakePort, name: FakePort['calls'][number]['name']) => fake.calls.filter((call) => call.name === name).map((call) => call.args);
+
+describe('landTurn — stat re-roll mode', () => {
+  it('lands its steps in the live order, and makes no call for a skipped step', async () => {
+    const fake = await landReroll();
+    expect(fake.steps()).toEqual([
+      'setEffectTime', 'readAfterTriggers', 'startActionTotals', 'landInventoryPass',
+      'requestStats', 'applyStatChanges', 'tickRegen', 'patchStoredTurn', 'statCode:wait',
+      'choicesEnabled', 'showChoices', 'patchStoredTurn',
+      'landEffectExpiry', 'runEffectTicks', 'settle', 'runItemEvents', 'armSnapshot',
+    ]);
+  });
+
+  it('makes no call for any named skip, over a commit where the live turn makes each', async () => {
+    const discovery = { entity: { id: 'ent-7', name: 'Oriel' }, sourceTurnId: 'turn-1' } as TurnCommit['discoveries'][number];
+    const commit = { ...fullCommit(), discoveries: [discovery], codeMove: HALL.id, codeWrites: { weather: 'storm' as const, entities: [{ kind: 'meet' as const, entity: 'ent-9' }] } };
+    const live = fakeTurnLandingPort(fullOptions({ earlyGo: HALL }));
+    await landTurn(fullInput(commit), live.port);
+    const reroll = await landReroll({ earlyGo: HALL }, commit);
+    for (const step of [
+      'moveByCode', 'takeEarlyGo', 'passTime', 'readWeather', 'landWeather', 'landDiscoveries', 'offerEntityMoves', 'placeFollowers', 'clearMoveOffer',
+      'clearBeforeBoxUndo',
+    ] as const) {
+      expect(live.steps(), step).toContain(step);
+      expect(reroll.steps(), step).not.toContain(step);
+    }
+    // Code that shortens the turn moves the live clock back.
+    const shorter: FakePortOptions = { statRun: { gateStats: scoped({}), world: { minutes: 30 } } };
+    const shortLive = fakeTurnLandingPort(fullOptions(shorter));
+    await landTurn(fullInput(fullCommit()), shortLive.port);
+    expect(shortLive.steps()).toContain('moveClock');
+    expect((await landReroll(shorter)).steps()).not.toContain('moveClock');
+  });
+
+  it('lands nothing past the request when a Stop ends it', async () => {
+    const controller = new AbortController();
+    const fake = fakeTurnLandingPort(fullOptions({ whileStatsRequested: () => controller.abort() }));
+    const landed = await landTurn(rerollLandingInput(fullInput(fullCommit(), controller.signal)), fake.port);
+    expect(landed).toBeNull();
+    expect(fake.steps().at(-1)).toBe('requestStats');
+  });
+
+  it('lands the rest when a Stop comes during stat code', async () => {
+    const controller = new AbortController();
+    const fake = fakeTurnLandingPort(fullOptions({ whileStatCodeRuns: () => controller.abort() }));
+    const landed = await landTurn(rerollLandingInput(fullInput(fullCommit(), controller.signal)), fake.port);
+    expect(landed).not.toBeNull();
+    expect(fake.steps()).toContain('armSnapshot');
+  });
+
+  it('asks and lands over the state the Inventory pass left', async () => {
+    const moved = { label: 'after the pass' };
+    const fake = await landReroll({ inventory: { kept: [], landed: { state: moved, events: [] } } });
+    expect(fake.argsOf('landInventoryPass')?.[3]).toEqual({ label: 'replayed' });
+    expect(fake.argsOf('requestStats')).toEqual([moved]);
+    expect(fake.argsOf('applyStatChanges')?.slice(0, 3)).toEqual([REROLLED, { deltaHours: 1, elapsedHours: 11 }, moved]);
+  });
+
+  it('puts the AI list back over a saved scripted one, and leaves choices alone otherwise', async () => {
+    const statRun = { gateStats: scoped({}) };
+    const scripted = { ...fullCommit(), turn: { ...fullCommit().turn, aiChoices: ['Wave', 'Walk on'] } };
+    const back = await landReroll({ statRun }, scripted);
+    expect(back.argsOf('showChoices')).toEqual([['Wave', 'Walk on']]);
+    expect(argsOfEvery(back, 'patchStoredTurn')[1]).toEqual([{ choices: ['Wave', 'Walk on'], aiChoices: undefined }]);
+    expect((await landReroll({ statRun })).steps()).not.toContain('showChoices');
+    expect((await landReroll({ choicesEnabled: false }, scripted)).steps()).not.toContain('showChoices');
+  });
+});
+
+describe('landTurn — parity of the two modes', () => {
+  /** The port calls only one mode makes over one commit, by the reason the module names. */
+  const ONLY_IN_ONE_MODE: Record<string, { live?: string[]; reroll?: string[] }> = {
+    // Permanent.
+    'opening steps (Q26)': { live: ['choicesHeldForScripts', 'readTurnSeq', 'showChoices', 'patchTurnRead', 'seedOpeningHour'] },
+    'stat request (Q26)': { reroll: ['requestStats'] },
+    'choices landing (Q26, Script Run Order Q18)': { live: ['readTurnSeq', 'showChoices'], reroll: ['choicesEnabled', 'showChoices', 'patchStoredTurn'] },
+    'saved owners (Q53, Q62)': { live: ['inventoryOwnersAt'] },
+    'clock advance': { live: ['passTime'], reroll: ['tickRegen'] },
+    'move offer clear': { live: ['clearMoveOffer'] },
+    'code move': { live: ['moveByCode'] },
+    'early Go': { live: ['takeEarlyGo'] },
+    'World Weather': { live: ['readWeather', 'landWeather'] },
+    'follower placement': { live: ['offerEntityMoves', 'placeFollowers'] },
+    discoveries: { live: ['landDiscoveries'] },
+    'before-box undo clear (Q27)': { live: ['clearBeforeBoxUndo'] },
+    // Each removed by the ticket that fixes it.
+    Q9: { live: ['writeStoredTurn'], reroll: ['patchStoredTurn'] },
+    Q10: { live: ['landOutputRun'] },
+    'Q12 and Q23': { live: ['passTime', 'readEffectCopies', 'setEffectTime', 'readEffectCopies', 'setEffectCopies'] },
+    Q13: { live: ['setScriptBook', 'setScriptBook'] },
+    'Q14 and Q18': { live: ['landMeets', 'landScriptPins', 'landNamedWrites', 'landMemoryWrites'] },
+    Q16: { live: ['patchTurnRead'] },
+    'Q26 (bar reset)': { live: ['resetBarDeltas'] },
+  };
+
+  const bothModes = async () => {
+    const live = fakeTurnLandingPort(fullOptions());
+    await landTurn(fullInput(fullCommit()), live.port);
+    return { live, reroll: await landReroll() };
+  };
+
+  it('makes the same calls, and the steps no difference names in the same order', async () => {
+    const { live, reroll } = await bothModes();
+    const onlyIn = (mode: 'live' | 'reroll') => Object.values(ONLY_IN_ONE_MODE).flatMap((difference) => difference[mode] ?? []);
+    /** How many calls of each step `fake` makes that `named` does not claim. */
+    const shared = (fake: FakePort, named: string[]) => {
+      const left = new Map<string, number>();
+      for (const step of fake.steps()) left.set(step, (left.get(step) ?? 0) + 1);
+      for (const step of named) left.set(step, (left.get(step) ?? 0) - 1);
+      return Object.fromEntries([...left].filter(([, count]) => count !== 0).sort());
+    };
+    expect(shared(live, onlyIn('live'))).toEqual(shared(reroll, onlyIn('reroll')));
+    const named = new Set([...onlyIn('live'), ...onlyIn('reroll')]);
+    const common = (fake: FakePort) => fake.steps().filter((step) => !named.has(step));
+    expect(common(live)).toEqual(common(reroll));
+  });
+
+  it('gives the shared steps the same arguments, bar Q11 and Q21', async () => {
+    const { live, reroll } = await bothModes();
+    for (const step of ['readAfterTriggers', 'startActionTotals', 'settle', 'runItemEvents', 'armSnapshot'] as const) {
+      expect(reroll.argsOf(step), step).toEqual(live.argsOf(step));
+    }
+    // The clock and the triggers match; the base state follows Q10.
+    expect(reroll.argsOf('applyStatChanges')?.[1]).toEqual(live.argsOf('applyStatChanges')?.[1]);
+    expect(reroll.argsOf('applyStatChanges')?.[3]).toEqual(live.argsOf('applyStatChanges')?.[3]);
+  });
+
+  it('Q9: the re-roll patches the stat changes before the wait, and the live mode writes the turn after it', async () => {
+    const { live, reroll } = await bothModes();
+    expect(reroll.steps().indexOf('patchStoredTurn')).toBeLessThan(reroll.steps().indexOf('statCode:wait'));
+    expect(live.steps().indexOf('writeStoredTurn')).toBeGreaterThan(live.steps().indexOf('statCode:wait'));
+    expect(reroll.argsOf('patchStoredTurn')).toEqual([{
+      stat_changes: [{ nerve: -2 }], statAsks: [{ ownerId: null, id: 'stat-nerve', value: -2, max: 0 }],
+    }]);
+  });
+
+  it('Q10: the re-roll starts from the replay, with no output run', async () => {
+    const { live, reroll } = await bothModes();
+    expect(live.argsOf('landInventoryPass')?.[3]).toBeNull();
+    expect(reroll.argsOf('landInventoryPass')?.[3]).toEqual({ label: 'replayed' });
+  });
+
+  it('Q11: the re-roll thresholds on the stats it starts from, and the live mode on the pre-turn stats', async () => {
+    const { live, reroll } = await bothModes();
+    expect(live.argsOf('applyStatChanges')?.[4]).toBeNull();
+    expect(reroll.argsOf('applyStatChanges')?.[4]).toEqual({ label: 'replayed' });
+    expect(reroll.argsOf('tickRegen')).toEqual([1, { label: 'replayed' }]);
+  });
+
+  it('Q12 and Q23: a re-roll of the landed turn reads its final hours and end, with no retime', async () => {
+    const { live } = await bothModes();
+    const stored = storedTurnOf(live.argsOf('writeStoredTurn'));
+    const reroll = fakeTurnLandingPort(fullOptions({ statResponse: REROLLED }));
+    await landTurn(statRerollInput(stored, {
+      signal: new AbortController().signal, location: PIER, gameTime: 12, calendar: undefined,
+      saved: { base: { label: 'replayed' }, owners: stored.inventoryOwners ?? [], effects: HELD_EFFECTS },
+    }), reroll.port);
+    expect(live.argsOf('applyStatChanges')?.[1]).toEqual({ deltaHours: 1, elapsedHours: 11 });
+    expect(reroll.argsOf('applyStatChanges')?.[1]).toEqual({ deltaHours: 2, elapsedHours: 12, calendar: undefined });
+    expect(argsOfEvery(live, 'passTime')).toEqual([[1], [1]]);
+    expect(argsOfEvery(reroll, 'tickRegen').map(([hours]) => hours)).toEqual([2]);
+    expect(argsOfEvery(live, 'setEffectTime')).toEqual([[11], [12]]);
+    expect(argsOfEvery(reroll, 'setEffectTime')).toEqual([[12]]);
+    // The rest of the landing matches: the saved pass, the hours and end of the Effect step.
+    expect(reroll.argsOf('landInventoryPass')?.slice(0, 3)).toEqual([[], PIER, []]);
+    expect(reroll.steps()).not.toContain('inventoryOwnersAt');
+    expect(reroll.argsOf('runEffectTicks')?.slice(1, 3)).toEqual(live.argsOf('runEffectTicks')?.slice(1, 3));
+    expect(reroll.argsOf('showChoices')).toEqual([['Run for the hall']]);
+    expect(argsOfEvery(reroll, 'patchStoredTurn')[1]).toEqual([{ choices: ['Run for the hall'], aiChoices: ['Wave', 'Walk on'] }]);
+  });
+
+  it('Q21: the re-roll works the Effect step out, and the live mode takes it from the commit', async () => {
+    const { live, reroll } = await bothModes();
+    expect(live.argsOf('landEffectExpiry')?.[0]).toBeNull();
+    expect((reroll.argsOf('landEffectExpiry')?.[0] as { ended: { copyId: string }[] }).ended.map((copy) => copy.copyId)).toEqual(['copy-0']);
   });
 });

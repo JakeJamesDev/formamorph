@@ -226,8 +226,8 @@ import { TOOL_GLYPH, WAITING_FOR_ANSWER_STATUS, requestLabel, requestStatus } fr
 import { buildNarrationPrompt, type DictionaryDebug } from "../lib/turnPipeline/narrationPrompt";
 import { buildPlannerBand } from "../lib/turnPipeline/plannerBand";
 import { readNarration, presentSceneEntities, splitParticipants } from "../lib/turnPipeline/narrationReading";
-import { choicesPatch, turnReply } from "../lib/turnPipeline/storedTurn";
-import { landTurn, type ScriptBook, type TurnLandingPort } from "../lib/turnPipeline/turnLanding";
+import { aiChoicesOf, choicesPatch, turnReply } from "../lib/turnPipeline/storedTurn";
+import { landTurn, statRerollInput, type ScriptBook, type TurnLandingPort } from "../lib/turnPipeline/turnLanding";
 import { planTurn, planHasPass } from "../lib/turnPipeline/planTurn";
 import { runTurn, type TurnAdvance, type TurnRequestAdapter } from "../lib/turnPipeline/turnRunner";
 import { createPendingRequests } from "../lib/turnPipeline/pendingRequests";
@@ -235,7 +235,7 @@ import { effectLog, settleModifiers } from "@/lib/modifierSettle";
 import { ModifierCalloutsProvider, useModifierCalloutHost } from "@/components/game/modifierCallouts";
 import { withoutTraitCopies } from "@/lib/traitCopies";
 import {
-  computeTurnCommit, entityMovesOf, turnEffectsAt, withCodeLines, type EffectTickCopy, type TurnCommit,
+  computeTurnCommit, entityMovesOf, withCodeLines, type EffectTickCopy, type TurnCommit, type TurnEffects,
   type TurnCommitContext,
 } from "../lib/turnPipeline/computeTurnCommit";
 import {
@@ -276,7 +276,7 @@ import { appliedStatDeltas, applyRegen, sumDeltas } from "../lib/statChanges";
 import { currenciesSettle } from "../lib/currency";
 import type { OwnerId } from "../lib/scope";
 
-import { applyStatResponse, createStatRequest, keyedScene, readStatResponse, replayedStatResponse, savedStatAsks, statResponseChanges, type StatRequestSnapshot, type StatResponse } from "../lib/statRequest";
+import { applyStatResponse, createStatRequest, keyedScene, readStatResponse, replayedStatResponse, type StatRequestSnapshot, type StatResponse } from "../lib/statRequest";
 import { resolveDictionaryEntryNames, resolveEntityTexts, resolveStatGroupTexts, resolveStatNames, resolveStatText } from "../lib/resolveWorldNames";
 import { loreEntries, withLoreToggles, withLoreWrites } from "../lib/loreToggles";
 import { AiContextRequestCard, type AiContextCardSection, type AiContextTextSlot } from "@/components/aiContext/AiContextRequestCard";
@@ -423,9 +423,6 @@ const withLatestTurnPatched = (history: readonly ChatMessage[], patch: Partial<A
 
 /** `turn` as a run reads it now: no choices while the player has them off (Q24). */
 const underChoicesSetting = (turn: SandboxTurn, choicesOn: boolean): SandboxTurn => (choicesOn ? turn : { ...turn, choices: [], choicesOff: true });
-
-/** The turn's choices as the AI gave them, before any script edit (Q18). */
-const aiChoicesOf = (stored: AITurnResult): string[] => stored.aiChoices ?? stored.choices ?? [];
 
 /** What a Regenerate Choices rerun of the After the AI batch answers: not started, no change, or the scripts' list. */
 type ChoicesRerun = { ran: false } | { ran: true; changed: false } | { ran: true; changed: true; choices: readonly string[] };
@@ -2405,7 +2402,6 @@ const GameViewer = ({
 
   // Re-roll only the stat changes for the latest turn. Deltas are applied onto the pre-turn baseline
   // (not the current, already-changed stats), so repeated re-rolls don't stack.
-  // Named Turn Landing skip: a stat re-roll leaves the World Weather and reports no Weather Change.
   const handleRegenerateStats = (page = currentPage) => {
     const target = partialRegenTarget(page);
     if (!target || !statUpdatesEnabled || requestStatCount === 0) return;
@@ -2414,10 +2410,7 @@ const GameViewer = ({
     const preTurn = liveSnapshotOf(preTurnState);
     const { prev, action } = target;
     void runPartialRegen(async (signal) => {
-      // Mirror the live turn's stat commit: reset the per-turn bar deltas, apply max-cap + value deltas onto
-      // the pre-turn baseline, then re-run the regen/starvation tick (thresholded on that baseline) WITHOUT
-      // re-advancing game time. Not awaited, so regen stacks before stat code — the same order the live turn
-      // uses. Without this the re-roll dropped the turn's regen and left stale held deltas on the bar.
+      // The replay re-fills the bar deltas from empty.
       holdStatDeltas(null, {});
       // The turn's own measured duration, so a re-roll reproduces the regen and stat code the turn actually
       // charged rather than a flat hour (unmeasured turns store nothing and fall back to that hour anyway).
@@ -2471,56 +2464,36 @@ const GameViewer = ({
           prev, action, page, preTurn, turnHours, afterChoices: aiChoicesOf(prev), signal, onWrote: (w) => { boxed = !!w; },
         });
         if (!replay) return;
-        effectTimeRef.current = gameTime;
         // The copies the live commit's expiry read: those held once the before box and the On Call writes landed.
-        const expiryReads = {
+        const effects: TurnEffects = {
           authored: worldEffects ?? [], items: worldItems, ledger: liveItemsRef.current.modifierCopies,
           entityStats: liveTraitStateRef.current.entityStats ?? {}, traitsOf: entityInForceUnder(liveTraitStateRef.current.ownedTraits ?? {}),
         };
         const { written, afterTriggers } = replay;
-        // The turn's Inventory pass replays as saved, at the place and presence it landed at (Q53, Q62).
-        const turnLocation = locations.find((loc) => loc.id === prev.inventoryLocationId) ?? null;
-        const commitTotals = startActionTotals();
-        // The saved operations already left out what the turn's Listed Actions did.
-        const { landed } = landInventoryPass(prev.inventoryOps ?? [], turnLocation, prev.inventoryOwners ?? [], replay.base, {
-          ...liveItemsRef.current, runtimeItems: preTurnItems.runtimeItems,
-        }, commitTotals);
-        const base = landed?.state ?? replay.base;
-        const snapshot = statRequestFor(enabledStats(
-          written ? resolveStatNames(written.globalStats ?? [], resolvePH) : globalStatsRef.current,
-          statEnabledRef.current,
-        ), presentEntitiesOf(splitParticipants(prev.entities ?? [], liveScene(null, turnCodeView(written)).entities, []).diary), base.entityStats ?? {});
-        // A turn with nothing to ask about replays its regen and code over no asks, as the live turn did.
-        const parsed: StatResponse = statRequestReady(snapshot)
-          ? readStatResponse(await requestStats(
-            contextValues(null, turnCodeView(written), snapshot), snapshot, action, prev.narration ?? "", signal,
-          ), snapshot)
-          : { requestId: snapshot.id, updates: [], diagnostics: [] };
-        if (signal.aborted) return;
-        const statChanges = statResponseChanges(parsed);
-        const statCode = applyStatChanges(parsed, {
-          deltaHours: turnHours,
-          elapsedHours: gameTime,
-          calendar,
-        }, base, base.globalStats, afterTriggers);
-        applyRegenTick(turnHours, base.globalStats);
-        patchLatestTurn({ stat_changes: statChanges, statAsks: savedStatAsks(parsed) });
-        committed = true;
-        // Code writes land after the sandbox settles; the settle and the snapshot wait for them.
-        const run = await statCode;
-        // The replay's scripted choices, else the AI's own, replace a scripted list (Q18). With choices off, no script wrote.
-        if (choicesEnabledRef.current && (run?.choices || prev.aiChoices)) {
-          const patch = choicesPatch(aiChoicesOf(prev), run?.choices);
-          setChoices(patch.choices);
-          patchLatestTurn(patch);
-        }
-        // The live turn's Effect step, at its end time: expiry, then the Each Turn scripts.
-        const effectStep = turnEffectsAt(expiryReads, gameTime);
-        landEffectExpiry(effectStep.expiry, gameTime);
-        await runEffectTicks(effectStep.ticks, turnHours, gameTime, commitTotals);
-        await settleTurn(run?.gateStats ?? null, commitTotals);
-        await runItemEvents(landed?.events ?? [], commitTotals);
-        armTurnSnapshot();
+        await landTurn(statRerollInput(prev, {
+          signal, gameTime, calendar,
+          // The turn's Inventory pass replays as saved, at the place and presence it landed at (Q53, Q62).
+          location: locations.find((loc) => loc.id === prev.inventoryLocationId) ?? null,
+          saved: { base: replay.base, owners: prev.inventoryOwners ?? [], effects },
+        }), {
+          ...turnLandingPort(() => afterTriggers, preTurnItems.runtimeItems),
+          requestStats: async (base) => {
+            const snapshot = statRequestFor(enabledStats(
+              written ? resolveStatNames(written.globalStats ?? [], resolvePH) : globalStatsRef.current,
+              statEnabledRef.current,
+            ), presentEntitiesOf(splitParticipants(prev.entities ?? [], liveScene(null, turnCodeView(written)).entities, []).diary), base?.entityStats ?? {});
+            // A turn with nothing to ask about replays its regen and code over no asks, as the live turn did.
+            return statRequestReady(snapshot)
+              ? readStatResponse(await requestStats(
+                contextValues(null, turnCodeView(written), snapshot), snapshot, action, prev.narration ?? "", signal,
+              ), snapshot)
+              : { requestId: snapshot.id, updates: [], diagnostics: [] };
+          },
+          patchStoredTurn: (patch) => {
+            patchLatestTurn(patch);
+            committed = true;
+          },
+        });
       } finally {
         if (!committed && boxed) {
           beforeBoxDeltasRef.current = {};
@@ -3319,8 +3292,10 @@ const GameViewer = ({
     setMemoryNotes((prev) => notesAfter(prev, verbs));
   }, [setMemoryPins, setTurnTextEdits, setMemoryNotes]);
 
-  /** The live turn's effects port: this render's domain operations, for the Turn Landing to call in its order. */
-  const turnLandingPort = (toolCalls: WorldToolTurn | null): TurnLandingPort<TurnCodeState> => ({
+  /** The effects port: this render's domain operations, for the Turn Landing to call in its order. */
+  const turnLandingPort = (
+    afterTriggers: () => readonly ScriptTrigger[], runtimeItemsBefore: typeof runtimeItems,
+  ): TurnLandingPort<TurnCodeState> => ({
     setEffectTime: (at) => { effectTimeRef.current = at; },
     readEffectCopies: () => liveItemsRef.current.modifierCopies,
     choicesHeldForScripts: () => choicesScriptedRef.current,
@@ -3331,21 +3306,26 @@ const GameViewer = ({
     seedOpeningHour: (hour) => setStartHour(hour),
     // Its bar share joins the before box's; the On Call runs' state is already live, and the output run's lands over it.
     landOutputRun,
-    readAfterTriggers: () => toolCalls?.armed("after") ?? [],
+    readAfterTriggers: afterTriggers,
     positionWorldAt,
     inventoryOwnersAt,
     setScriptBook: (book) => { scriptBookRef.current = book; },
     startActionTotals,
     landInventoryPass: (ops, location, owners, base, totals, told) =>
-      landInventoryPass(ops, location, owners, base, { ...liveItemsRef.current, runtimeItems }, totals, told),
+      landInventoryPass(ops, location, owners, base, { ...liveItemsRef.current, runtimeItems: runtimeItemsBefore }, totals, told),
     resetBarDeltas: () => holdStatDeltas(null, beforeBoxDeltasRef.current),
-    // The starvation check reads the same pre-turn stats, so the run's stat snapshot holds the penalty.
-    applyStatChanges: (response, clock, base, triggers) => applyStatChanges(response, clock, base, globalStats, triggers),
+    // A stat re-roll's port replaces it; a live turn's response comes with its commit.
+    requestStats: () => Promise.reject(new Error("A live turn landing requests no stats")),
+    // The starvation check reads the same stats as the regen tick's, so the run's stat snapshot holds the penalty.
+    applyStatChanges: (response, clock, base, triggers, thresholdBase) =>
+      applyStatChanges(response, clock, base, thresholdBase?.globalStats ?? globalStats, triggers),
     runStatCode: (clock, base, triggers) => runStatCode(
       base?.globalStats ?? rawGlobalStatsRef.current, base?.globalStats ?? rawGlobalStatsRef.current, [], clock,
       base ?? undefined, 'after', { thresholdStats: globalStats, triggers },
     ),
     passTime: handleTimePassed,
+    tickRegen: (hours, thresholdBase) => applyRegenTick(hours, thresholdBase?.globalStats ?? globalStats),
+    choicesEnabled: () => choicesEnabledRef.current,
     moveClock: (hours) => setGameTime((prev) => prev + hours),
     releaseHeldChoices: (shown, ready) => {
       choicesHeldRef.current = false;
@@ -3384,6 +3364,7 @@ const GameViewer = ({
       }
       return updatedHistory;
     }),
+    patchStoredTurn: patchLatestTurn,
     landScriptPins: (turnId, pins) => {
       const anchor = fullMessageHistoryRef.current.length;
       setMemoryNotes((prev) => withScriptPins(prev, turnId, pins, anchor));
@@ -3457,7 +3438,7 @@ const GameViewer = ({
     const { final, location } = await landTurn({
       mode: 'live', commit, signal, location: turn.location, context: turn.context, entityMove: turn.entityMove,
       prose: turn.prose, told: turn.told, entities, allEntities, locations, worldEffects,
-    }, turnLandingPort(toolCalls));
+    }, turnLandingPort(() => toolCalls?.armed("after") ?? [], runtimeItems));
     cardTurns.countTurn({
       narrationIsDemoAI: settings.narrationIsDemoAI,
       narrationIsBuiltInEngine: settings.narrationIsBuiltInEngine,
