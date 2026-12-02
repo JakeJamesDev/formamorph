@@ -465,8 +465,10 @@ interface RunReads {
   items?: HeldItems;
   /** The turn's Stat Enabled gates (Q36). */
   gates?: TurnStatGates;
-  /** The World Option values of a replay's runs before the landing. */
+  /** The World Option values the turn was sent with, for a replayed run (Q44). */
   optionValues?: WorldOptionValues;
+  /** The Option values the run's pins and stat rows read, when the live run had no code state under it and read the latest. */
+  latestOptions?: WorldOptionValues;
   /** The place a replayed run's pins read. */
   pinsAt?: string;
 }
@@ -475,11 +477,18 @@ interface RunReads {
 interface QuietReplay {
   items: HeldItems;
   base: TurnCodeState | null;
+  optionValues?: WorldOptionValues;
 }
 
-/** `world` with its item gates reading `items`, when a quiet replay holds its own. */
-const worldHolding = (world: TraitWorld, items: HeldItems | undefined): TraitWorld =>
-  (items ? { ...world, itemInstances: items.instances } : world);
+/** `world` with its gates reading the `items` and Option values a replay holds. */
+const worldHolding = (world: TraitWorld, items: HeldItems | undefined, optionValues?: WorldOptionValues): TraitWorld => (
+  items || optionValues ? { ...world, ...(items && { itemInstances: items.instances }), ...(optionValues && { optionValues }) } : world
+);
+
+/** The World Option values a re-roll's scripts and gates read: those the turn was sent with. Undefined reads live, for a
+ *  turn saved before every turn kept its edits record: its Options stay as they are (Q17, Q44). */
+const turnOptionValues = (prev: AITurnResult, preTurnState: GameState): WorldOptionValues | undefined =>
+  (prev.scriptMemory?.edits ? preTurnState.worldOptionValues ?? NO_WORLD_OPTION_VALUES : undefined);
 
 /** `traits` in the shape a code run hands on, with the pins and lore of `pins`. */
 const codeStateOf = (traits: TraitRuntimeState, pins: Pick<PreTurnCodeState, 'codePins' | 'loreToggles' | 'mediaOverrides'>): TurnCodeState => ({
@@ -1028,7 +1037,7 @@ const GameViewer = ({
   // values above stay untouched for roll priming, which has to see the chips it is rolling for.
   const {
     entities, locations, connections, stats, traits, traitGroups, dictionary, globalStats, viewStats,
-    currentLocation, traitOrder, pins, pinsFor, resolvePH, resolveFor, resolveWith, resolveOpening, resolveTraitText,
+    currentLocation, traitOrder, pins, pinsFor: resolvedPinsFor, resolvePH, resolveFor, resolveWith, resolveOpening, resolveTraitText,
     resolveTraitFor, resolveEntityText, resolveEntityFor, entitiesFor, playerNames, persona, traitEntities, traitLibrary, codeEntities,
     presentEntitiesUnder, worldPersonas, customPersona: resolvedCustomPersona, pinBlueprints, inPlay,
   } = useResolvedWorld();
@@ -1071,18 +1080,29 @@ const GameViewer = ({
   const daypart = daypartAt(gameTime, calendar);
   // Every turn commit's gates read the Drawn Opening from the save record (Q11).
   const playOpening = usePlayOpening();
+  /** A stat re-roll's Options, the ones its turn was sent with, and the `over` its render holds in their place. Runs that
+   *  close over that render read them, as the live turn's close over the send; a later render reads its own (Q44). */
+  const turnOptionsRef = useRef<{ over: WorldOptionValues; sent: WorldOptionValues } | null>(null);
+  const optionsRead = useCallback(
+    () => (turnOptionsRef.current?.over === worldOptionValues ? turnOptionsRef.current.sent : worldOptionValues),
+    [worldOptionValues],
+  );
+  const pinsFor = useCallback<typeof resolvedPinsFor>(
+    (codePins, over = {}) => resolvedPinsFor(codePins, { ...over, optionValues: over.optionValues ?? optionsRead() }),
+    [resolvedPinsFor, optionsRead],
+  );
   /** The authored world every owner's trait gates read: the traits, the groups, who the player is, each
    *  present owner's tree under that persona, and the story clock's daypart. */
   const gatedWorld = useCallback(
     (ref: PersonaRef | undefined = personaRef): TraitWorld => ({
       traits: authoredTraits, groups: traitGroups, persona: ref ?? { source: 'none' }, daypart, weather, opening: playOpening,
-      items: worldItems, itemInstances: heldItemInstances, options: worldOptions, optionValues: worldOptionValues,
+      items: worldItems, itemInstances: heldItemInstances, options: worldOptions, optionValues: optionsRead(),
       statGatesOff: inPlay.offStats,
       // A persona change reads this before its render, so its entities and library are the ones under `ref`.
       entities: ref === personaRef ? worldEntitiesOf(entities, persona) : presentEntitiesUnder(ref),
       ...inPlayOwners(ownerWorld, ref, libraryUnder(traitLibrary, personaRef, ref)),
     }),
-    [authoredTraits, traitGroups, daypart, weather, playOpening, worldItems, heldItemInstances, worldOptions, worldOptionValues, inPlay.offStats, entities, persona, personaRef, ownerWorld, traitLibrary, presentEntitiesUnder],
+    [authoredTraits, traitGroups, daypart, weather, playOpening, worldItems, heldItemInstances, worldOptions, optionsRead, inPlay.offStats, entities, persona, personaRef, ownerWorld, traitLibrary, presentEntitiesUnder],
   );
   /** The gameplay slice the trait runtime reads and rewrites. */
   const traitState = useMemo<TraitRuntimeState>(
@@ -1115,8 +1135,13 @@ const GameViewer = ({
   );
   /** The stat traits in force on a saved slice, under the current persona. */
   const inForceOn = useCallback(
-    (held: Pick<TraitRuntimeState, 'ownedTraits'> & { acquired: readonly Trait[]; disabledTraitIds: readonly string[] }, entityStats?: EntityStatValues) =>
-      statTraitsInForce({ traits: held.acquired, disabledTraitIds: held.disabledTraitIds, ownedTraits: held.ownedTraits, entityStats }, gatedWorld()),
+    (
+      held: Pick<TraitRuntimeState, 'ownedTraits'> & { acquired: readonly Trait[]; disabledTraitIds: readonly string[] }, entityStats?: EntityStatValues,
+      optionValues?: WorldOptionValues,
+    ) => statTraitsInForce(
+      { traits: held.acquired, disabledTraitIds: held.disabledTraitIds, ownedTraits: held.ownedTraits, entityStats },
+      worldHolding(gatedWorld(), undefined, optionValues),
+    ),
     [gatedWorld],
   );
 
@@ -2277,6 +2302,7 @@ const GameViewer = ({
   /** Clears what a re-roll's scripts read. A stopped one clears at the press, ahead of a turn sent before its run unwinds. */
   const clearRerollReads = () => {
     effectTimeRef.current = null;
+    turnOptionsRef.current = null;
     turnReadRef.current = null;
     clearScriptView();
     turnMemoriesRef.current = null;
@@ -2336,13 +2362,22 @@ const GameViewer = ({
     gates: TurnStatGates; items?: HeldItems;
     /** The World Option values the replay left. */
     optionValues: WorldOptionValues;
+    /** The World Option values its During AI Output writes land under. */
+    outputOptions: WorldOptionValues;
+    /** An On Call or During AI Output run left code state, which the live batch started from in place of the live state. */
+    overCode: boolean;
     /** What the runs before the AI wrote to the world; absent in a `quiet` replay. */
     world?: WorldWrites;
   } | null> => {
     let items = quietItems;
     // How far a quiet replay's runs advanced the clock.
     let quietMinutes = 0;
-    let optionValues = preTurnState.worldOptionValues ?? NO_WORLD_OPTION_VALUES;
+    // Every run reads the Options the turn was sent with, as the live runs did; the gates count the runs' writes too (Q44).
+    const sentOptions = preTurnState.worldOptionValues ?? NO_WORLD_OPTION_VALUES;
+    let optionValues = sentOptions;
+    let overCode = false;
+    // The live output runs read the sent values and the On Call writes.
+    let outputOptions = sentOptions;
     const offAt = (over: LiveSnapshot | TurnCodeState, instances: readonly ItemInstance[]) => statGatesOffAt({
       traits: over.globalTraits ?? [], disabledTraitIds: over.disabledTraitIds ?? [], ownedTraits: over.ownedTraits ?? {},
       stats: over.globalStats ?? preTurn.globalStats, entityStats: over.entityStats ?? {},
@@ -2359,12 +2394,14 @@ const GameViewer = ({
      *  nothing or failed. Its item and Body writes settle as a written run's do, so the next stage reads them. */
     const quietly = async (
       prepared: PreparedStatCode | null, over: TurnCodeState, run: (turn: StatCodeTurn) => Promise<StatCodeTurnResult> = runStatCodeTurn,
+      onWrites?: (writes: StatCodeTurnResult["optionWrites"]) => void,
     ): Promise<TurnCodeState | null> => {
       if (!prepared) return null;
       try {
         const result = await run({ ...prepared.turn, prompts: silentPrompts });
         const left = prepared.writtenBy(result);
         optionValues = withOptionWrites(optionValues, result.optionWrites);
+        onWrites?.(result.optionWrites);
         quietMinutes += result.worldWrites?.minutes ?? 0;
         const baseWrites = baseWritesOf(result.worldWrites);
         const effectWrites = result.worldWrites?.effects;
@@ -2375,7 +2412,7 @@ const GameViewer = ({
           instances, previous: result.items?.from ?? items.instances, traits: codeStateOver(base, liveTraitStateRef.current, traits),
           ledger: items.effects, modifiers: items.modifierCopies, itemUses: result.items?.itemUses ?? [], now: effectTimeRef.current ?? gameTime, bodies: items.bodies, ...(baseWrites && { baseWrites }),
           ...(effectWrites && { effectWrites }),
-        }, settleWorldOf(worldHolding(gatedWorld(), { ...items, instances })));
+        }, settleWorldOf(worldHolding(gatedWorld(), { ...items, instances }, sentOptions)));
         items = heldItemsOf(settled);
         return codeStateOf(settled.traits, base);
       } catch (error) {
@@ -2397,15 +2434,15 @@ const GameViewer = ({
     let written: TurnCodeState | null;
     let world: WorldWrites | undefined;
     if (landing === "land") {
-      const ran = await runBeforeAI(stats, clock, preTurn, opening, { signal, pinsAt, gates: sentGates, optionValues });
+      const ran = await runBeforeAI(stats, clock, preTurn, opening, { signal, pinsAt, gates: sentGates, optionValues: sentOptions });
       if (signal?.aborted) return null;
       ({ written, world, settled } = ran);
       optionValues = withOptionWrites(optionValues, ran.optionWrites);
     } else {
-      const started = opening ? await quietly(prepareStatCode(stats, stats, [], clock, preTurn, "start", { items, pinsAt, gates: sentGates, optionValues }), preTurn) : null;
+      const started = opening ? await quietly(prepareStatCode(stats, stats, [], clock, preTurn, "start", { items, pinsAt, gates: sentGates, optionValues: sentOptions }), preTurn) : null;
       if (signal?.aborted) return null;
       const boxStats = started?.globalStats ?? stats;
-      written = await quietly(prepareStatCode(boxStats, boxStats, [], clock, started ?? preTurn, "before", { items, pinsAt, gates: sentGates, optionValues }), started ?? preTurn) ?? started;
+      written = await quietly(prepareStatCode(boxStats, boxStats, [], clock, started ?? preTurn, "before", { items, pinsAt, gates: sentGates, optionValues: sentOptions }), started ?? preTurn) ?? started;
       // A turn sent after the Stop can hold the turn read by now.
       if (signal?.aborted) return null;
     }
@@ -2425,9 +2462,11 @@ const GameViewer = ({
       if (signal?.aborted) return null;
       const over: TurnCodeState = onCalled ?? wroteBefore ?? liveState() ?? preTurn;
       const replay = { replayed: [write], triggersOnly: true };
-      const call = prepareTurnStartCode(over, 'before', { items, pinsAt, gates: gatesOver(settled ?? over), optionValues });
+      const call = prepareTurnStartCode(over, 'before', { items, pinsAt, gates: gatesOver(settled ?? over), optionValues: outputOptions });
       if (landing === "quiet") {
-        onCalled = await quietly(call, over, (turn) => runStatCodeTurn({ ...turn, ...replay })) ?? onCalled;
+        onCalled = await quietly(call, over, (turn) => runStatCodeTurn({ ...turn, ...replay }), (writes) => {
+          outputOptions = withOptionWrites(outputOptions, writes);
+        }) ?? onCalled;
         continue;
       }
       const ran = call && await runStatCodeTurn({ ...call.turn, prompts: replayedCallPrompts, ...replay });
@@ -2437,7 +2476,9 @@ const GameViewer = ({
       settled = called.settled ?? (called.written ? undefined : settled);
       onCalled = called.written ?? onCalled;
       optionValues = withOptionWrites(optionValues, ran.optionWrites);
+      outputOptions = withOptionWrites(outputOptions, ran.optionWrites);
     }
+    overCode = onCalled !== null;
     await awaitLive();
     if (signal?.aborted) return null;
     // The output run opened over what the runs wrote, ahead of their settles.
@@ -2451,17 +2492,19 @@ const GameViewer = ({
     if (landing === "quiet" && outputWrites?.length) {
       // Their Effects start at the turn's first end, as they did live; the stat re-roll's land inside the landing.
       effectTimeRef.current = gameTime + ((prev.timeDeltaBeforeCode ?? turnHours) - turnHours);
-      const outputs = prepareTurnStartCode(outputBase, 'output', { items, gates, optionValues }, clock.elapsedHours + quietMinutes / 60);
-      const left = await quietly(outputs, outputBase, (turn) => replayOutputRun(turn, outputWrites)) ?? outputBase;
+      const outputs = prepareTurnStartCode(outputBase, 'output', { items, gates, optionValues: outputOptions }, clock.elapsedHours + quietMinutes / 60);
+      const left = await quietly(outputs, outputBase, (turn) => replayOutputRun(turn, outputWrites));
+      overCode ||= left !== null;
       if (signal?.aborted) return null;
-      return { base: left, outputBase, afterTriggers, gates, optionValues, ...(items ? { items } : {}) };
+      return { base: left ?? outputBase, outputBase, afterTriggers, gates, optionValues, outputOptions, overCode, ...(items ? { items } : {}) };
     }
-    return { base, outputBase, afterTriggers, gates, optionValues, ...(items ? { items } : {}), ...(world ? { world } : {}) };
+    return { base, outputBase, afterTriggers, gates, optionValues, outputOptions, overCode, ...(items ? { items } : {}), ...(world ? { world } : {}) };
   };
 
   /** The pre-turn stats a re-roll's starvation check reads, with names resolved under the pre-turn pins at `locationId`. */
-  const thresholdStatsOf = (preTurn: LiveSnapshot, locationId: string | undefined): PlayerStat[] => {
+  const thresholdStatsOf = (preTurn: LiveSnapshot, locationId: string | undefined, optionValues: WorldOptionValues | undefined): PlayerStat[] => {
     const prePins = pinsFor(preTurn.codePins ?? {}, {
+      optionValues,
       traits: preTurn.globalTraits, disabledTraitIds: preTurn.disabledTraitIds ?? [], ownedTraits: preTurn.ownedTraits ?? {},
       stats: preTurn.globalStats, entityStats: preTurn.entityStats ?? {}, locationId,
     }).world;
@@ -2498,10 +2541,11 @@ const GameViewer = ({
     effectTimeRef.current = codeEnd;
     scriptBookRef.current = { book: view.book, now: view.startLocation ? storyMinute(codeEnd, calendar) : view.startNow };
     const { afterTriggers, gates } = replay;
+    const optionValues = turnOptionValues(prev, preTurnState);
     const replayed = replay.items ?? preTurnItems;
     const pass = inventoryPassOver(
       prev.inventoryOps ?? [], locations.find((loc) => loc.id === prev.inventoryLocationId) ?? null, prev.inventoryOwners ?? [], replay.base,
-      { ...replayed, runtimeItems: preTurnState.runtimeItems ?? [] }, worldHolding(gatedWorld(), replayed), [], gates,
+      { ...replayed, runtimeItems: preTurnState.runtimeItems ?? [] }, worldHolding(gatedWorld(), replayed, optionValues), [], gates,
     )?.moved;
     const base = pass?.state ?? replay.base;
     const items = pass ? heldItemsOf(pass.settled) : replayed;
@@ -2510,7 +2554,10 @@ const GameViewer = ({
     const { applied, asks, entityTurn } = askedOver(response, baseStats, base.entityStats ?? {}, gates);
     const prepared = prepareStatCode(
       baseStats, applied.stats, asks, { deltaHours: codeHours, elapsedHours: codeEnd, calendar }, base, "after",
-      { entityTurn, thresholdStats: thresholdStatsOf(preTurn, view.startLocation?.id), gates, items, triggers: afterTriggers },
+      {
+        entityTurn, thresholdStats: thresholdStatsOf(preTurn, view.startLocation?.id, optionValues), gates, items, optionValues,
+        triggers: afterTriggers, ...(optionValues && !replay.overCode && !pass && { latestOptions: replay.optionValues }),
+      },
     );
     if (!prepared) return { ran: false };
     try {
@@ -2654,6 +2701,12 @@ const GameViewer = ({
         setGlobalStats(preTurn.globalStats);
         resetEntityStats(preTurn.entityStats ?? {});
         layItems(preTurnItems, preTurnRuntimeItems);
+        // The replay's writes land over the Options the turn was sent with, so a toggle ends where the turn's did.
+        const optionValues = turnOptionValues(prev, preTurnState);
+        if (optionValues) {
+          turnOptionsRef.current = { over: worldOptionValues, sent: optionValues };
+          setWorldOptionValues(optionValues);
+        }
         // The replay re-fills the bar deltas from empty.
         holdStatDeltas(null, {});
         // A re-roll replays the whole turn, so the before box runs again first, on the clock as it read at
@@ -2686,9 +2739,13 @@ const GameViewer = ({
         let outputLeft: TurnCodeState | null = null;
         // What their settle left, when the writes themselves moved no stat or trait.
         let outputSettled: TurnCodeState | null = null;
-        const port = turnLandingPort(() => afterTriggers, preTurnRuntimeItems, signal);
+        const port = turnLandingPort(() => afterTriggers, preTurnRuntimeItems, {
+          signal,
+          // An output run or an Inventory pass that moved anything leaves another base.
+          ...(optionValues && !replay.overCode && { latestOptions: (base) => (base === replay.base ? replay.optionValues : undefined) }),
+        });
         landed = await landTurn(statRerollInput(prev, {
-          signal, gameTime, calendar, thresholdStats: thresholdStatsOf(preTurn, view.startLocation?.id), startLocationId: view.startLocation?.id,
+          signal, gameTime, calendar, thresholdStats: thresholdStatsOf(preTurn, view.startLocation?.id, optionValues), startLocationId: view.startLocation?.id,
           // The turn's Inventory pass replays as saved, at the place and presence it landed at (Q53, Q62).
           location: locations.find((loc) => loc.id === prev.inventoryLocationId) ?? null,
           saved: {
@@ -2707,7 +2764,7 @@ const GameViewer = ({
             await awaitLandedWrites();
             const start = gameTime - turnHours;
             const prepared = signal.aborted ? null
-              : prepareTurnStartCode(replay.outputBase, 'output', { gates, optionValues: replay.optionValues }, advancedClock(start, replay.world) ?? start);
+              : prepareTurnStartCode(replay.outputBase, 'output', { gates, optionValues: replay.outputOptions }, advancedClock(start, replay.world) ?? start);
             if (!prepared) return { written: saved.base };
             const result = await replayOutputRun({ ...prepared.turn, prompts: replayedCallPrompts }, saved.writes);
             if (signal.aborted) return { written: saved.base };
@@ -2720,17 +2777,20 @@ const GameViewer = ({
           requestStats: async (base) => {
             // The request reads the state ahead of the output writes and the runs' settles, as the turn's own did (Q42).
             const asked = replay.outputBase;
-            const askedStats = resolveStatNames(asked.globalStats ?? [], resolvePH);
+            const codeView = turnCodeView(asked, undefined, optionValues && replay.optionValues);
+            const askPins = optionValues && pinsFor(codePins, { optionValues: replay.optionValues }).world;
+            const resolve = askPins ? (text: string) => resolveFor(askPins, text) : resolvePH;
+            const askedStats = resolveStatNames(asked.globalStats ?? [], resolve);
             const askedOwners = base === outputLeft || base === replay.base ? asked.entityStats : base?.entityStats;
             const snapshot = statRequestFor(
               enabledStats(askedStats, activeStatEnabled(askedStats, gates.player)),
-              presentEntitiesOf(splitParticipants(prev.entities ?? [], liveScene(null, turnCodeView(asked)).entities, []).diary),
-              askedOwners ?? {}, gates.sent,
+              presentEntitiesOf(splitParticipants(prev.entities ?? [], liveScene(null, codeView).entities, []).diary),
+              askedOwners ?? {}, gates.sent, resolve,
             );
             // A turn with nothing to ask about replays its regen and code over no asks, as the live turn did.
             return statRequestReady(snapshot)
               ? readStatResponse(await requestStats(
-                contextValues(null, turnCodeView(asked), snapshot), snapshot, action, prev.narration ?? "", signal,
+                contextValues(null, codeView, snapshot), snapshot, action, prev.narration ?? "", signal,
               ), snapshot)
               : { requestId: snapshot.id, updates: [], diagnostics: [] };
           },
@@ -3193,9 +3253,10 @@ const GameViewer = ({
     new Set(discoveredInPlay.map((d) => d.entity.id)), strangerAliases,
   ), [discoveredInPlay, metEntities, persona, locations, strangerAliases]);
 
-  const turnCodeView = useCallback((over: TurnCodeState | null, elapsed?: number): SceneWrites | null => {
+  const turnCodeView = useCallback((over: TurnCodeState | null, elapsed?: number, optionValues?: WorldOptionValues): SceneWrites | null => {
     if (!over) return elapsed === undefined ? null : { elapsed };
     const overPins = pinsFor(over.codePins ?? {}, {
+      optionValues,
       traits: over.globalTraits, disabledTraitIds: over.disabledTraitIds, ownedTraits: over.ownedTraits, stats: over.globalStats,
       entityStats: over.entityStats,
     });
@@ -3653,8 +3714,12 @@ const GameViewer = ({
   /** The effects port: this render's domain operations, for the Turn Landing to call in its order. */
   const turnLandingPort = (
     afterTriggers: () => readonly ScriptTrigger[], runtimeItemsBefore: typeof runtimeItems,
-    /** A stat re-roll's, whose runs land nothing once it aborts. */
-    signal?: AbortSignal,
+    /** A stat re-roll's, whose runs land nothing once `signal` aborts. */
+    { signal, latestOptions }: {
+      signal?: AbortSignal;
+      /** The After the AI batch's `latestOptions` over a base. */
+      latestOptions?: (base: TurnCodeState | null) => WorldOptionValues | undefined;
+    } = {},
   ): TurnLandingPort<TurnCodeState> => ({
     setEffectTime: (at) => { effectTimeRef.current = at; },
     readEffects: () => ({
@@ -3684,10 +3749,10 @@ const GameViewer = ({
     readStatGates: () => ({ player: statsOffFor(statsOffRef.current, null), sent: inPlay.offStats }),
     // The starvation check reads the same stats as the regen tick's, so the run's stat snapshot holds the penalty.
     applyStatChanges: (response, clock, base, triggers, thresholdStats, gates) =>
-      applyStatChanges(response, clock, base, thresholdStats, gates, triggers, signal),
+      applyStatChanges(response, clock, base, thresholdStats, gates, triggers, { signal, latestOptions: latestOptions?.(base) }),
     runStatCode: (clock, base, triggers, thresholdStats, gates) => runStatCode(
       base?.globalStats ?? rawGlobalStatsRef.current, base?.globalStats ?? rawGlobalStatsRef.current, [], clock,
-      base ?? undefined, 'after', { thresholdStats, gates, triggers, signal },
+      base ?? undefined, 'after', { thresholdStats, gates, triggers, signal, latestOptions: latestOptions?.(base) },
     ),
     passTime: handleTimePassed,
     tickRegen: applyRegenTick,
@@ -4756,7 +4821,7 @@ const GameViewer = ({
       before: PlayerStat[], afterAsks: PlayerStat[], asks: StatCodeTurn["asks"], clock: StatClock,
       preTurn?: PreTurnCodeState,
       timing: RunTiming = 'after',
-      { entityTurn, thresholdStats, gates, traitWorld, triggers, items, optionValues, pinsAt }: RunReads & {
+      { entityTurn, thresholdStats, gates, traitWorld, triggers, items, optionValues, latestOptions = optionValues, pinsAt }: RunReads & {
         /** World Tool calls that run ahead of the timing's scripts. */
         triggers?: readonly ScriptTrigger[];
         /** The entities' values after this turn's AI asks, and the asks, by owner. */
@@ -4783,8 +4848,8 @@ const GameViewer = ({
         // Every entity in the playthrough runs beside the player, over the same tick, each over its own asks.
         const entityPrevious = preTurn ? preTurn.entityStats ?? {} : entityStatsRef.current;
         const entityBase = entityTurn?.values ?? entityPrevious;
-        const heldWorld = worldHolding(traitWorld ?? gatedWorld(), items);
-        const world = { ...heldWorld, ...(gates && { statGatesOff: gates.sent }), ...(optionValues && { optionValues }) };
+        const heldWorld = worldHolding(traitWorld ?? gatedWorld(), items, optionValues);
+        const world = { ...heldWorld, ...(gates && { statGatesOff: gates.sent }) };
         const itemsNow = items ?? liveItemsRef.current;
         // The same slice the player's checkbox switches, so a code switch is that switch.
         const live = liveCodeStateRef.current;
@@ -4793,18 +4858,22 @@ const GameViewer = ({
             acquired: live.chosenTraits, disabledTraitIds: live.disabledTraitIds, appliedValues: live.appliedTraitValues,
             cascadeOffTraitIds: live.cascadeOffTraitIds, ownedTraits: live.ownedTraits,
           };
-        const inForce = preTurn ? inForceOn(held, entityBase) : live.statTraits;
+        const inForce = preTurn ? inForceOn(held, entityBase, latestOptions) : live.statTraits;
         const basePins = preTurn ? preTurn.codePins ?? {} : live.codePins;
         const baseLore = preTurn ? preTurn.loreToggles ?? {} : live.loreToggles;
         const baseMedia = preTurn ? preTurn.mediaOverrides ?? {} : live.mediaOverrides;
         // The run's stat text resolves under the pins its `placeholders` read, so the two agree.
-        const runPins = preTurn ? pinsFor(basePins, { locationId: pinsAt }).world : live.pins;
+        const runPins = preTurn ? pinsFor(basePins, { locationId: pinsAt, optionValues: latestOptions }).world : live.pins;
+        const sentOptions = optionValues ?? optionsRead();
+        // Text reads the render's own pins, as `resolvePH` does, under the run's Options.
+        const textPins = sentOptions === worldOptionValues ? null : pinsFor(live.codePins, { optionValues: sentOptions });
+        const ownersUnder = (owned: OwnedTraitStates) => entityInForceUnder(owned, worldHolding(gatedWorld(), undefined, optionValues));
         const resolveRun = (text: string) => resolveFor(runPins, text);
         const stats = resolveStatText(refreshSavedStats(regenStats, authoredStats), resolveRun);
         // `previous` reads its bands under the pins the turn started with: its own stats' bands, traits and code pins.
         const startPins = pinsFor(basePins, {
           traits: [...held.acquired], disabledTraitIds: [...held.disabledTraitIds], ownedTraits: held.ownedTraits, stats: before,
-          entityStats: entityBase, locationId: pinsAt,
+          entityStats: entityBase, locationId: pinsAt, optionValues,
         }).world;
         const resolveStart = (text: string) => resolveFor(startPins, text);
         const ownerRows = entityCodeTurns(
@@ -4843,13 +4912,15 @@ const GameViewer = ({
             // A During AI Output run reads the pins its earlier sentences left.
             pinsAfter: (after) => pinsFor(after.codePins, {
               traits: [...after.acquired], disabledTraitIds: [...after.disabledTraitIds], ownedTraits: after.ownedTraits, stats: [...after.stats],
-              entityStats: { ...entityBase, ...after.entityStats }, locationId: pinsAt,
+              entityStats: { ...entityBase, ...after.entityStats }, locationId: pinsAt, optionValues,
             }).world,
           },
           owners,
           places: { locations, location: here && { id: here.id, name: here.name }, connections },
           ...scriptPlacesNow(),
-          resolveText: (text, owner) => (owner ? resolveEntityText(owner, text) : resolvePH(text)),
+          resolveText: textPins
+            ? (text, owner) => (owner ? resolveEntityFor(textPins, owner, text) : resolveFor(textPins.world, text))
+            : (text, owner) => (owner ? resolveEntityText(owner, text) : resolvePH(text)),
           memories: turnMemoriesRef.current ?? scriptMemoriesRef.current,
           notes: liveScene().notes,
           turn: currentTurnRead(),
@@ -4895,13 +4966,13 @@ const GameViewer = ({
         };
         /** Read at each write, since the settle reads the live state. */
         const inventorySteps = (): Pick<InventoryStep, 'apply' | 'settle'> =>
-          scriptInventoryRef.current?.(state.itemInstances ?? [], (so) => writtenBy(so), items && { items, base: preTurn ? { ...preTurn, globalStats: before } : null }) ?? stateInventory(state);
+          scriptInventoryRef.current?.(state.itemInstances ?? [], (so) => writtenBy(so), items && { items, optionValues, base: preTurn ? { ...preTurn, globalStats: before } : null }) ?? stateInventory(state);
         /** What the run left, in the shapes state holds, with nothing landed; null when it changed nothing. */
         const writtenBy = (result: StatCodeTurnResult): TurnCodeState | null => {
           const nextPins = withPinWrites(basePins, result.pinWrites);
           const nextLore = withLoreWrites(baseLore, result.loreWrites);
           const nextMedia = withMediaWrites(baseMedia, result.mediaWrites);
-          const ownersInForce = entityInForceUnder(result.traits?.ownedTraits ?? held.ownedTraits ?? {});
+          const ownersInForce = ownersUnder(result.traits?.ownedTraits ?? held.ownedTraits ?? {});
           const nextEntityStats = withOwnerCodeResults(entityBase, result.owners, ownersInForce);
           if (!result.traits && !changedAnyStat(result)
             && nextPins === basePins && nextLore === baseLore && nextMedia === baseMedia && nextEntityStats === entityPrevious) return null;
@@ -4951,7 +5022,7 @@ const GameViewer = ({
           setMediaOverrides((prev) => withMediaWrites(prev, result.mediaWrites));
           setWorldOptionValues((prev) => withOptionWrites(prev, result.optionWrites));
           // Onto the latest values, as the player's stats below: the regen tick can apply while the run awaits.
-          const ownersInForce = entityInForceUnder(result.traits?.ownedTraits ?? held.ownedTraits ?? {});
+          const ownersInForce = ownersUnder(result.traits?.ownedTraits ?? held.ownedTraits ?? {});
           setEntityStats((prev) => withOwnerCodeResults(prev, result.owners, ownersInForce));
           setCodePins((prev) => withPinWrites(prev, result.pinWrites));
           if (result.traits) {
@@ -5021,8 +5092,8 @@ const GameViewer = ({
         return null;
       }
     },
-    [setGlobalStats, setEntityStats, entityOwnersOf, entityInForceUnder, addStatDeltas, setCodePins, setLoreToggles, setMediaOverrides, worldOverview?.mediaList, worldOverview?.bgm, currentBook, resolvePH, resolveFor, statCodePlaceholders, pinsFor, traits, authoredStats, worldScripts, scriptTabWorld, resolveTraitText, gatedWorld, codeEntities, statEntities, inForceOn, liveScene, presence, libraryIn, locations, currentLocation, discoveredEntities,
-      scriptPlacesNow, resolveEntityText, setGlobalTraits, setDisabledTraitIds, setAppliedTraitValues, setCascadeOffTraitIds, setOwnedTraits, addLogEntry, playPrompts, commitTraitState,
+    [setGlobalStats, setEntityStats, entityOwnersOf, entityInForceUnder, addStatDeltas, setCodePins, setLoreToggles, setMediaOverrides, worldOverview?.mediaList, worldOverview?.bgm, currentBook, resolvePH, resolveFor, statCodePlaceholders, pinsFor, traits, authoredStats, worldScripts, scriptTabWorld, resolveTraitText, gatedWorld, codeEntities, statEntities, inForceOn, optionsRead, worldOptionValues, liveScene, presence, libraryIn, locations, currentLocation, discoveredEntities,
+      scriptPlacesNow, resolveEntityText, resolveEntityFor, setGlobalTraits, setDisabledTraitIds, setAppliedTraitValues, setCascadeOffTraitIds, setOwnedTraits, addLogEntry, playPrompts, commitTraitState,
       worldItems, worldSlots, inventoryWorld, personaRef, startActionTotals, worldEffects, gameTime, announceCallouts],
   );
 
@@ -5152,9 +5223,7 @@ const GameViewer = ({
     if (replay.signal?.aborted) return { written: null };
     const started = start?.written ?? null;
     const base = started?.globalStats ?? stats;
-    const before = await runStatCode(base, base, [], clock, started ?? preTurn, 'before', {
-      ...replay, ...(replay.optionValues && { optionValues: withOptionWrites(replay.optionValues, start?.optionWrites) }),
-    });
+    const before = await runStatCode(base, base, [], clock, started ?? preTurn, 'before', replay);
     return {
       written: before?.written ?? started, world: mergeWorldWrites(start?.world, before?.world),
       optionWrites: [...start?.optionWrites ?? [], ...before?.optionWrites ?? []],
@@ -5192,8 +5261,8 @@ const GameViewer = ({
       gates: TurnStatGates,
       // The turn's armed After the AI World Tool calls; a re-roll passes the saved ones (Q39).
       triggers: readonly ScriptTrigger[] = [],
-      // A stat re-roll's: aborted while stat code runs, the run lands nothing.
-      signal?: AbortSignal,
+      // A stat re-roll's, as in `turnLandingPort`.
+      reroll: Pick<RunReads, "optionValues" | "latestOptions"> & { signal?: AbortSignal } = {},
     ) => {
       const baseStats = base?.globalStats ?? rawGlobalStatsRef.current;
       const entityBase = base ? base.entityStats ?? {} : entityStatsRef.current;
@@ -5222,7 +5291,7 @@ const GameViewer = ({
       showStatDeltas(null, actualChanges);
 
       setGlobalStats(directApplied);
-      return runStatCode(baseStats, directApplied, asks, clock, base ?? undefined, 'after', { entityTurn, thresholdStats, gates, triggers, signal });
+      return runStatCode(baseStats, directApplied, asks, clock, base ?? undefined, 'after', { entityTurn, thresholdStats, gates, triggers, ...reroll });
     },
     [runStatCode, setGlobalStats, setEntityStats, showStatDeltas, resolvePH, askedOver, ownedTraits, addLogEntry],
   );
@@ -5953,21 +6022,21 @@ const GameViewer = ({
 
   /** A stat request snapshot over the player's live `stats`, the played entities' live stats and the live stats
    *  of the `present` entities in `values`, marked for the text pass when its endpoint has refused the schema. */
-  const statRequestFor = (stats: readonly PlayerStat[], present: readonly Entity[], values: EntityStatValues, statsOff = inPlay.offStats): StatRequestSnapshot => {
+  const statRequestFor = (stats: readonly PlayerStat[], present: readonly Entity[], values: EntityStatValues, statsOff = inPlay.offStats, resolve = resolvePH): StatRequestSnapshot => {
     const offOf = (ownerId: string) => statsOffFor(statsOff, ownerId);
     const playedOwners = personaStatOwners(
-      playedEntities, values, (owned) => resolveStatNames(owned, resolvePH), offOf,
-      (groups) => resolveStatGroupTexts(groups, resolvePH),
+      playedEntities, values, (owned) => resolveStatNames(owned, resolve), offOf,
+      (groups) => resolveStatGroupTexts(groups, resolve),
     );
     return createStatRequest(stats, {
       textPass: !schemaAccepted(resolveEndpointForKind("statUpdates").reasoning),
-      placement: { groups: resolveStatGroupTexts(authoredStatGroups, resolvePH), authored: authoredStats },
+      placement: { groups: resolveStatGroupTexts(authoredStatGroups, resolve), authored: authoredStats },
       // Every played entity's stats are the Player Character's.
       persona: playedOwners.find((owner) => owner.id === persona?.entity.id),
       played: playedOwners.filter((owner) => owner.id !== persona?.entity.id),
       entities: statRequestOwners(
-        present, values, personaRef, (owned) => resolveStatNames(owned, resolvePH), offOf,
-        (groups) => resolveStatGroupTexts(groups, resolvePH),
+        present, values, personaRef, (owned) => resolveStatNames(owned, resolve), offOf,
+        (groups) => resolveStatGroupTexts(groups, resolve),
       ),
       inSceneIds: present.map((entity) => entity.id),
       omit: statPassOmits(standalonePassInput(), worldCurrencies),
@@ -6488,19 +6557,20 @@ const GameViewer = ({
 
   /** Script inventory writes through the Inventory module, checked against `over`, else the live state, and the
    *  Bodies in force under it with `baseWrites` on top (Q41, Q58). The render's Bodies can be behind a write. */
-  const applyScriptOps = useCallback((instances: readonly ItemInstance[], ops: readonly InventoryOp[], over: TraitRuntimeState = liveTraitStateRef.current, replay?: HeldItems, baseWrites?: Record<string, BodyPick>) => {
-    const { effects, modifierCopies: copies, bodies: heldBodies } = replay ?? liveItemsRef.current;
+  const applyScriptOps = useCallback((instances: readonly ItemInstance[], ops: readonly InventoryOp[], over: TraitRuntimeState = liveTraitStateRef.current, replay?: Pick<QuietReplay, "items" | "optionValues">, baseWrites?: Record<string, BodyPick>) => {
+    const { effects, modifierCopies: copies, bodies: heldBodies } = replay?.items ?? liveItemsRef.current;
+    const gateWorld = worldHolding(gatedWorld(), replay?.items, replay?.optionValues);
     return applyInventoryOps(instances, ops, {
-      world: { ...inventoryWorld, modifierPicks: bodyPicksInPlay(heldBodies, over, gatedWorld(), { items: worldItems, effects: worldEffects }), basePicks: { ...heldBodies.base, ...baseWrites } },
+      world: { ...inventoryWorld, modifierPicks: bodyPicksInPlay(heldBodies, over, gateWorld, { items: worldItems, effects: worldEffects }), basePicks: { ...heldBodies.base, ...baseWrites } },
       source: 'script', newId: randomUUID, persona: personaRef,
-      requirement: equipRequirement({ traits: over, ledger: effects, modifiers: copies, now: gameTime }, settleWorldOf(worldHolding(gatedWorld(), replay))),
+      requirement: equipRequirement({ traits: over, ledger: effects, modifiers: copies, now: gameTime }, settleWorldOf(gateWorld)),
     });
   }, [inventoryWorld, personaRef, gameTime, settleWorldOf, gatedWorld, worldItems, worldEffects]);
   scriptInventoryRef.current = (from, written, replay) => {
     const chainTraits = (so: StatCodeTurnResult) => codeStateOver(written(so) ?? replay?.base ?? null, liveTraitStateRef.current, traits);
     const held = () => replay?.items ?? liveItemsRef.current;
     return {
-      apply: (instances, ops, so) => applyScriptOps(instances, ops, so && chainTraits(so), replay?.items, so && baseWritesOf(so.worldWrites)),
+      apply: (instances, ops, so) => applyScriptOps(instances, ops, so && chainTraits(so), replay, so && baseWritesOf(so.worldWrites)),
       // Each write's automatic unequips fire one level below it, settled over what the runs so far left. The
       // chain's Body writes count, and the commit writes their log line.
       settle: (instances, itemUses, so) => {
@@ -6508,7 +6578,7 @@ const GameViewer = ({
         return settleInventory({
           instances, previous: from, traits: chainTraits(so), ledger: effects, modifiers: copies, itemUses, now: effectTimeRef.current ?? gameTime,
           bodies: { ...heldBodies, base: { ...heldBodies.base, ...baseWritesOf(so.worldWrites) } },
-        }, settleWorldOf(worldHolding(gatedWorld(), replay?.items)));
+        }, settleWorldOf(worldHolding(gatedWorld(), replay?.items, replay?.optionValues)));
       },
     };
   };
