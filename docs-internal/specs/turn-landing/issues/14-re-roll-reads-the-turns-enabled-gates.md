@@ -1,6 +1,6 @@
 # 14: Re-Roll Reads The Turn's Stat Enabled Gates
 
-Status: ready-for-human
+Status: done
 Blocked by: 02
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: medium

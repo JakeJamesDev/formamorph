@@ -1,6 +1,6 @@
 # 06: Re-Roll Lands During AI Output Writes
 
-Status: ready-for-human
+Status: done
 Blocked by: 02, 11
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high

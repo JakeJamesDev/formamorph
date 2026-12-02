@@ -21,3 +21,9 @@ One line per gap, newest last:
 - 2026-12-01 · listing-details-speed · Open for the next iteration · The disabled Changelog switch has no tooltip saying why it is off.
 - 2026-12-01 · listing-details-speed · Open for the next iteration · The window-visible timing has no target number to hold it to.
 - 2026-12-01 · website-accounts · inventory.md, Adjacent findings · 11 source call sites still read `WorldStorageService.API_URL` instead of `src/lib/apiBase.ts`.
+- 2026-12-02 · turn-landing · src/lib/memoryUndo.ts:43-79,117-118,133-134 · ConditionalExpression, StringLiteral, MethodExpression, ObjectLiteral and ArrowFunction mutants survive the module's own tests.
+- 2026-12-02 · turn-landing · src/lib/scriptMemory.ts:44-127,157-172,222-226 · 79 mutants survive the module's own tests, the player-wins guards among them; only the mounted and landing tests cover those lines.
+- 2026-12-02 · turn-landing · src/lib/scriptPins.ts:21-28 · MethodExpression, ArithmeticOperator, ConditionalExpression, EqualityOperator, UnaryOperator and ArrowFunction mutants survive the pin place and pin index reads.
+- 2026-12-02 · turn-landing · src/lib/outputRun.ts:113 · an ArrowFunction mutant survives.
+- 2026-12-02 · turn-landing · src/lib/sandboxSnapshot.ts:78 · ConditionalExpression and StringLiteral mutants survive.
+- 2026-12-02 · turn-landing · src/lib/scriptPrompts.ts:194 · an ArrowFunction mutant survives.

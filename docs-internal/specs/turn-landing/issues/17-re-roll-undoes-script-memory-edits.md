@@ -1,6 +1,6 @@
 # 17: Re-Roll Undoes Script Memory Edits
 
-Status: ready-for-human
+Status: done
 Blocked by: 09
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
