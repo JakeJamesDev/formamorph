@@ -390,3 +390,21 @@ Files are dated by export, the models are unknown, and saves and logs may overla
 - November logs: 84 of 86 kept on arrival; 17 forgets. Forget does most of the dropping there.
 - All 17 citations named a kept new moment, so the voided-citation failure never appeared. "Nothing notable" summaries: 0.
 - Splitting the held-out junk figure: pure noise kept is 0.54 at batch 1 and 0.10 at batch 4 (shipped prompt); replaced setups 0.95 and 0.71.
+
+### Story test: no selector, shipped selector, batch 4 (2026-12-02, cloud default)
+
+`memory-story-probe.cli.ts`: the app's own digest band, selector and parser; interleaved arms; 4-turn
+floor, 10k context, no Semantic Memory. Facts: 8 runs of 50 turns, 10 questions asked outside the story,
+graded by patterns (replies re-scored after a grader typo). Dialogue: 6 runs of 50 turns on the interview corpus.
+
+| Arm | Facts right | Facts in the request | Aged dropped (facts) | Narration in | Selector in / out | Dialogue turns | Aged dropped (dialogue) |
+|---|---|---|---|---|---|---|---|
+| keep all | 75/80 | 80/80 | 0/376 | 744k | 0 / 0 | 24/300 | 0/276 |
+| shipped, 1 | 63/80 | 75/80 | 73/376 | 728k | 476k / 11.4k | 28/300 | 0/276 |
+| batch 4 | 67/80 | 71/80 | 212/376 | 666k | 97k / 3.5k | 24/300 | 20/276 |
+
+- Nothing was budget-trimmed in any arm, so nothing here covers sessions that outgrow the context.
+- Dialogue sits at the floor in every arm (8-9% of turns, 0 in the last 8), so it cannot separate them.
+- Batch 4 dropped the burned hand in 7 of 8 runs.
+- Endpoint reports no cached tokens, so dollar savings are still unmeasured.
+- Two smoke runs were discarded: an unfilled system prompt, then a judge that accepted replies holding no answer.

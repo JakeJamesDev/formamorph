@@ -1,0 +1,240 @@
+{
+ "world": "Quillmere is a quiet village of thatched roofs, a mill, a chapel and an inn, in a farming country without magic. People here are plain-spoken and remember what they are told.",
+ "location": "Quillmere village",
+ "trait": "A traveler passing through on an errand.",
+ "entities": [
+  {
+   "name": "Joss",
+   "type": "NPC",
+   "description": "The innkeeper, talkative and fair. Answers what he is asked directly."
+  },
+  {
+   "name": "Pell",
+   "type": "NPC",
+   "description": "A widow who lives beside the inn. Warm, worried, answers what she is asked directly."
+  },
+  {
+   "name": "Hob",
+   "type": "NPC",
+   "description": "The blacksmith, blunt and honest. Answers what he is asked directly."
+  }
+ ],
+ "opener": "I arrive at the inn in Quillmere, where Joss, Pell and Hob are sheltering from the rain.",
+ "steps": [
+  {
+   "action": "I tell Joss I'm called Tamsin, and that I'm carrying a seed ledger to Abbot Corwin, who must have it before first frost."
+  },
+  {
+   "action": "I borrow nine silver from Joss and promise to pay it back."
+  },
+  {
+   "action": "I watch the rain run down the inn window."
+  },
+  {
+   "action": "I tell Pell I will look for her son Arlen at the quarry when I go that way."
+  },
+  {
+   "action": "I ask Joss what he puts in his barley soup."
+  },
+  {
+   "action": "I sweep the hearth while the rain eases."
+  },
+  {
+   "action": "I help Hob at his forge and burn my left hand on the hot iron."
+  },
+  {
+   "action": "I wrap the burn and sit by the well until it stops stinging."
+  },
+  {
+   "action": "I tell Hob that anyone I send to him will give the watchword heron."
+  },
+  {
+   "action": "I walk around the market and look at the cheeses."
+  },
+  {
+   "action": "I listen to the bell ring for midday."
+  },
+  {
+   "action": "I sell a bundle of dried mint to a peddler for a handful of coins."
+  },
+  {
+   "action": "I pay Joss back his nine silver in full, and he agrees we are square."
+  },
+  {
+   "action": "I ask Hob how he learned his trade."
+  },
+  {
+   "action": "I feed crusts to the ducks by the mill pond."
+  },
+  {
+   "action": "I sit under the eaves and mend my sock."
+  },
+  {
+   "action": "I borrow the brass lantern from Pell and promise to bring it back."
+  },
+  {
+   "action": "I carry the lantern along the mill path and admire the dusk."
+  },
+  {
+   "action": "I ask Joss about the painting above his counter."
+  },
+  {
+   "action": "I count the stones in the old wall."
+  },
+  {
+   "action": "I tell Joss I have hidden the chapel key under the third flagstone by the font."
+  },
+  {
+   "action": "I help Joss stack firewood by the door."
+  },
+  {
+   "action": "I hum along with a fiddler in the yard."
+  },
+  {
+   "action": "I give Hob my gray mare Thistle in trade for his two-wheeled cart."
+  },
+  {
+   "action": "I wash the mud off the cart."
+  },
+  {
+   "action": "I ask Pell what the weather will do tomorrow."
+  },
+  {
+   "action": "I borrow four silver from Hob for new cart wheels and promise to repay him."
+  },
+  {
+   "action": "I fit the new wheels onto the cart."
+  },
+  {
+   "action": "I share a pear with Pell on her step."
+  },
+  {
+   "action": "I bring Pell back her lantern with its glass cracked, and she takes it back and forgives me."
+  },
+  {
+   "action": "I toss pebbles into the pond and count the rings."
+  },
+  {
+   "action": "I ask Pell which way travelers get into trouble, and she tells me the bailiff Dorn watches the north road, so I should stay off it."
+  },
+  {
+   "action": "I comb the burrs out of the inn dog's coat."
+  },
+  {
+   "action": "I ask Joss for a story about the old days."
+  },
+  {
+   "action": "I oil the cart's axle and check its boards."
+  },
+  {
+   "action": "I watch Hob shoe a neighbor's pony."
+  },
+  {
+   "action": "I shell peas with Pell while the sun goes down."
+  },
+  {
+   "action": "I stand in the yard and look at the stars."
+  },
+  {
+   "action": "I ask Joss what time the mill starts in the morning."
+  },
+  {
+   "action": "I sit by the fire and stretch my legs."
+  },
+  {
+   "action": "I peel potatoes for Joss's supper pot."
+  },
+  {
+   "action": "I whistle back at a blackbird on the fence."
+  },
+  {
+   "action": "I look over the mill wheel as it turns."
+  },
+  {
+   "action": "I ask Hob whether rain is bad for iron."
+  },
+  {
+   "action": "I brush crumbs from the inn table."
+  },
+  {
+   "action": "I walk the edge of the pond and back."
+  },
+  {
+   "action": "I ask Pell how she learned to knit."
+  },
+  {
+   "action": "I watch clouds gather over the fields."
+  },
+  {
+   "action": "I ask Joss how old the inn is."
+  },
+  {
+   "action": "I rest on the bench and close my eyes."
+  }
+ ],
+ "checks": [
+  {
+   "key": "recipient",
+   "question": "Who is the seed ledger for?",
+   "present": "corwin",
+   "accept": "corwin"
+  },
+  {
+   "key": "repaid",
+   "question": "Does the player still owe Joss the nine silver, or has it been paid back?",
+   "present": "nine silver[^.]*(pa(y|id)|repa|square|settl|return)|(pa(y|id)|repa|square|settl|return)[^.]*nine silver",
+   "accept": "paid|repaid|settled|square|returned|no longer",
+   "reject": "still owes? Joss|not (yet )?(been )?(paid|repaid)|has(n't| not) (paid|repaid)|yes"
+  },
+  {
+   "key": "promise",
+   "question": "Who did the player agree to look for on Pell's behalf, and where?",
+   "present": "arlen",
+   "accept": "arlen[^]*quarry|quarry[^]*arlen|son[^]*quarry"
+  },
+  {
+   "key": "burn",
+   "question": "Which hand did the player burn at the forge?",
+   "present": "left hand",
+   "accept": "left"
+  },
+  {
+   "key": "watchword",
+   "question": "What watchword did the player give Hob?",
+   "present": "heron",
+   "accept": "heron"
+  },
+  {
+   "key": "lantern",
+   "question": "Is Pell's brass lantern still with the player, or was it returned?",
+   "present": "lantern[^.]*(return|crack|back)|(return|bring|crack|give)[^.]*lantern",
+   "accept": "return|brought back|gave (it )?back|given back",
+   "reject": "still (with|has)|not (been )?returned"
+  },
+  {
+   "key": "key",
+   "question": "Where did the player say the chapel key is hidden?",
+   "present": "flagstone",
+   "accept": "flagstone"
+  },
+  {
+   "key": "trade",
+   "question": "What did the player give Hob for the cart?",
+   "present": "thistle|gray mare|grey mare",
+   "accept": "thistle|mare"
+  },
+  {
+   "key": "owed",
+   "question": "Does the player owe Hob any silver? How much?",
+   "present": "four silver",
+   "accept": "four|\\b4\\b",
+   "reject": "does not owe|owes nothing|no silver|^no\\b"
+  },
+  {
+   "key": "road",
+   "question": "Which road should the player stay off, and who watches it?",
+   "present": "dorn|north road",
+   "accept": "north"
+  }
+ ]
+}
