@@ -380,3 +380,13 @@ Held-out, 8 interleaved runs. Stale = the setup is kept and its outcome is gone,
 - **No prompt arm fixes stale threads.** The tuning gains (0.84 to 0.91 recall, 0.73 separation) shrank on new stories.
 - Batch 1 recalls more because it keeps nearly everything: junk 0.65, and 175 of 192 threads keep both ends.
 - `shipped, 2` has no held-out run, so batchexample's effect at batch 2 is unknown.
+
+### Selector in real play (2026-12-02, local save audit, counts only)
+
+Files are dated by export, the models are unknown, and saves and logs may overlap.
+
+- 10 sessions with stored verdicts: 17 of 292 aged summaries dropped (6%). By export month: July 3/96, October 5/176, November 9/20. No pins.
+- 261 logged incremental requests: 256 new moments kept (98%), one new moment per request. The kept list reached 96 entries.
+- November logs: 84 of 86 kept on arrival; 17 forgets. Forget does most of the dropping there.
+- All 17 citations named a kept new moment, so the voided-citation failure never appeared. "Nothing notable" summaries: 0.
+- Splitting the held-out junk figure: pure noise kept is 0.54 at batch 1 and 0.10 at batch 4 (shipped prompt); replaced setups 0.95 and 0.71.
