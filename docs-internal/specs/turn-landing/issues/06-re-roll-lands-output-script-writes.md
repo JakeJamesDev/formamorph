@@ -14,6 +14,7 @@ Today the re-roll resets to pre-turn and never lands those writes again. The nar
 - **Save shape (Q17, Q20).** The saved turn gains one optional field: what the turn's During AI Output run wrote, in the shape a saved On Call write uses. The live landing stores it. It is absent when the run wrote nothing. Scene writes are left out, as for On Call writes.
 - **Effect writes (Q22).** The saved-write shape gains the script's Effect writes: applies and removals, absent when there are none. This ticket owns that addition; ticket 12 uses it for On Call writes. The re-roll lays them on at the turn's end time, as the live turn applies a During AI Output Effect.
 - The stat re-roll lands the saved writes at the same point of the order where the live mode lands the output run, with no script run. That point is after the landing reads the Effect copies (Q21), so an Effect the output run applied does not run its Each Turn script this turn in either mode.
+- **From tickets 09 and 11.** The output run's memory writes are already kept on the turn, in ticket 09's script memory field; this ticket's field leaves memory out. Ticket 11 left one test row for this ticket: the output run's case in re-roll mode, in the landing's Effect tests.
 - A turn saved without the field re-rolls as it does today.
 - Remove this named mode difference from the module.
 
