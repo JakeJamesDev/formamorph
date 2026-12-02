@@ -32,13 +32,14 @@ import { stepTab, targetRoute, type SurfaceSteps } from "@/lib/surface/surfaceRo
 import { targetAttribute } from "@/lib/surface/surfaceTargets";
 import { EXIT_TO_MENU_PROMPT } from "@/lib/leavePrompts";
 import { useGameplay } from "@/contexts/GameplayContext";
-import { EMPTY_REPLY, type SandboxMemory, type SandboxOpening, type SandboxTurn, type StatClock, type WorldWrites } from "@/lib/statCodeExecutor";
+import { EMPTY_REPLY, type MemoryWrite, type SandboxMemory, type SandboxOpening, type SandboxTurn, type StatClock, type WorldWrites } from "@/lib/statCodeExecutor";
 import { advancedClock, baseWritesOf, mergeWorldWrites, withoutEffects } from "@/lib/worldWrites";
 import type { EffectCodeWrite } from "@/lib/modifierSettle";
-import { addScriptPins, pruneScriptPins, withScriptPins } from "@/lib/scriptPins";
-import { knowsTurnMemory, remadeNames, remadePins, withLaterMemory, withoutTurnMemory, withTurnMemoryBack, type PlayerChanges } from "@/lib/scriptMemory";
+import { addScriptPins, isScriptPinOf, pruneScriptPins, withScriptPins } from "@/lib/scriptPins";
+import { remadeNames, remadePins, remadeVerbs, withLaterMemory, withoutScriptMemory, withTurnMemoryBack, type PlayerChanges } from "@/lib/scriptMemory";
 import { addNamedWrites, pruneNamedMemories, withNamedWrites } from "@/lib/namedMemories";
 import { notesAfter, pinsAfter, textEditsAfter } from "@/lib/memoryWrites";
+import { fieldsWith, memoryRow, notesWith, pinsWith, stoppedRows, textEditsWith, withLeftRows, withRowChanges, writeMemory, type MemoryFields, type RerollMemory, type RowState } from "@/lib/memoryUndo";
 import { deletedMemoryIds } from "@/lib/turnTextEdits";
 import { buildDiaries, readEntryCount } from "@/lib/diaryView";
 import {
@@ -1202,9 +1203,11 @@ const GameViewer = ({
     (met: readonly string[]) => metCheck(met, persona?.entity ?? null, locations, new Set(discoveredInPlay.map((d) => d.entity.id))),
     [persona, locations, discoveredInPlay],
   );
+  /** Who a choices re-roll's scripts read as met, at the turn's start. Null outside one: the live list. */
+  const turnMetRef = useRef<readonly string[] | null>(null);
   /** The ids of everyone the player has met now: the met-in-play list plus the start rule. */
   const metIdsNow = useCallback((): string[] => {
-    const isMet = metCheckFor(metEntitiesRef.current);
+    const isMet = metCheckFor(turnMetRef.current ?? metEntitiesRef.current);
     return allEntities.filter(isMet).map((entity) => entity.id);
   }, [allEntities, metCheckFor]);
   // What each turn's Mention Reading adds: participants for In Scene and the diary passes, characters its
@@ -1462,7 +1465,7 @@ const GameViewer = ({
     box: { text: string; images: ImageAttachment[] } | null;
   } | null>(null);
   // The running stat re-roll, which a run it starts captures at that start: once its signal aborts, the run lands nothing.
-  const rerollRef = useRef<{ signal: AbortSignal; abandon: () => void; restore: () => void; changes?: PlayerChanges } | null>(null);
+  const rerollRef = useRef<{ signal: AbortSignal; abandon: () => void; restore: () => void; changes?: PlayerChanges; memory: RerollMemory } | null>(null);
   // The running choices re-roll. It moves no state a script run depends on, so unlike `rerollRef` its Stop drops no run.
   const choicesRerollRef = useRef<{ abandon: () => void; restore: () => void } | null>(null);
   // The prompt host of one run: its tells keep the run's timing (Q54), a toast shows at once, asks go to the line.
@@ -2284,6 +2287,7 @@ const GameViewer = ({
     scriptLocationRef.current = null;
     scriptBookRef.current = null;
     scriptSceneRef.current = null;
+    turnMetRef.current = null;
   };
 
   /** The cast the latest turn's After the AI batch and item scripts read (Q13), and that cast as the stored turn keeps
@@ -2447,6 +2451,12 @@ const GameViewer = ({
     // Effects read the turn's start through the replay, then its first end, as in the live turn.
     effectTimeRef.current = gameTime - turnHours;
     const view = turnScriptView(prev, page, preTurnState, turnHours);
+    // A turn saved before the record reads the live memory.
+    const start = prev.scriptMemory ? turnMemoryStart(prev) : null;
+    if (start) {
+      turnMetRef.current = start.met;
+      turnMemoriesRef.current = start.memories;
+    }
     const replay = await replayToAfter("quiet", { prev, action, page, preTurnState, preTurn, view, turnHours, afterChoices: drawn, quietItems: preTurnItems, signal });
     if (!replay) return { ran: false };
     const codeEnd = gameTime + (codeHours - turnHours);
@@ -2475,6 +2485,21 @@ const GameViewer = ({
       console.error("Error processing stat code:", error);
       return { ran: false };
     }
+  };
+
+  /** The latest turn's memory without what its scripts wrote, and what the player changed of it. `memories` and `met` are
+   *  what its scripts read at its start. Null for a turn saved before the record, which keeps its memory (Q17). */
+  const turnMemoryStart = (prev: AITurnResult) => {
+    const turnId = latestTurnId(fullMessageHistoryRef.current);
+    const start = turnId === undefined ? null : withoutScriptMemory(heldMemory(), turnId, prev);
+    if (turnId === undefined || !start) return null;
+    // A pin the player changed stays, and the turn's start had none.
+    const read = { ...start.fields, notes: start.fields.notes.filter((note) => !isScriptPinOf(note.id, turnId)) };
+    const scriptMet = new Set(prev.scriptMemory?.meets);
+    return {
+      ...start, met: metEntities.filter((id) => !scriptMet.has(id)),
+      memories: scriptMemoriesOf(fullMessageHistory.slice(0, -messagesPerPage), read),
+    };
   };
 
   // Re-roll only the choices for the latest turn, keeping its narration and stats. A world whose scripts change
@@ -2562,13 +2587,13 @@ const GameViewer = ({
       // already includes this turn, since only the latest is ever re-rolled, so this gives the turn's start.
       const turnHours = prev.timeDelta ?? FLAT_HOURS_PER_TURN;
       const turnId = latestTurnId(fullMessageHistoryRef.current);
-      // What the turn's scripts wrote to memory goes, and the replay makes it again. A turn saved before the record
-      // keeps its memory (Q17).
-      const remade = turnId !== undefined && knowsTurnMemory(prev, memoryNotes, turnId)
-        ? withoutTurnMemory(memoryNotes, deletedIds, turnId, prev.scriptMemory) : null;
-      const turn = captureTurn(turnId, prev, remade?.notes);
+      // What the turn's scripts wrote to memory goes, and the replay makes it again.
+      const remade = turnMemoryStart(prev);
+      const turn = captureTurn(turnId, prev, remade?.fields.notes);
+      const memoryThen = heldMemory();
+      const undone = (remade?.rows ?? []).map(({ id, row }) => ({ id, before: memoryRow(memoryThen, id), after: row }));
       const reroll = {
-        signal,
+        signal, memory: { then: memoryThen, left: withLeftRows({}, undone, memoryThen) } as RerollMemory,
         ...(remade && { changes: remade.changes }),
         abandon: () => {
           controller.abort();
@@ -2576,7 +2601,7 @@ const GameViewer = ({
         },
         restore: () => {
           reroll.abandon();
-          restoreTurn(turn);
+          restoreTurn(turn, reroll.memory);
         },
       };
       rerollRef.current = reroll;
@@ -2600,13 +2625,13 @@ const GameViewer = ({
         // The replay tells again, so its timings' tells give way to the new ones (Q54).
         if (turnId) setScriptTells((now) => withoutTimings(now, turnId, REROLLED_TIMINGS));
         if (remade) {
-          setMemoryNotes(remade.notes);
-          const scriptMet = new Set(prev.scriptMemory?.meets);
-          const met = metEntities.filter((id) => !scriptMet.has(id));
-          setMetEntities(met);
+          setMemoryNotes(remade.fields.notes);
+          layMemoryRows(remade.rows);
+          holdMemory(remade.fields);
+          setMetEntities(remade.met);
           // The replayed scripts read the memories and the met characters of the turn's start, ahead of the render.
-          metEntitiesRef.current = met;
-          turnMemoriesRef.current = scriptMemoriesOf(fullMessageHistory.slice(0, -messagesPerPage), remade.notes);
+          metEntitiesRef.current = remade.met;
+          turnMemoriesRef.current = remade.memories;
         }
         // Page one of a fresh game restores the pre-start state, so the start scripts run again first.
         // A stat re-roll keeps the turn's location, clock and cast, so only the memory of the replay's world writes lands.
@@ -2647,7 +2672,11 @@ const GameViewer = ({
           },
           writeStoredTurn: patchLatestTurn,
           // The turn's earlier writes went above, so the replay's join what the player kept.
-          landScriptPins: (id, pins) => setMemoryNotes((now) => addScriptPins(now, id, pins, fullMessageHistoryRef.current.length)),
+          landScriptPins: (id, pins) => {
+            const anchor = fullMessageHistoryRef.current.length;
+            memoryNotesRef.current = addScriptPins(memoryNotesRef.current, id, pins, anchor);
+            setMemoryNotes((now) => addScriptPins(now, id, pins, anchor));
+          },
           landNamedWrites: (id, writes) => setMemoryNotes((now) =>
             addNamedWrites(now, deletedIdsRef.current, id, writes, fullMessageHistoryRef.current.length)),
         }) !== null;
@@ -2703,7 +2732,7 @@ const GameViewer = ({
       codeMemory: stored.codeMemory, codeDiaries: stored.codeDiaries, scriptMemory: stored.scriptMemory, scriptBook: stored.scriptBook,
     },
   });
-  const restoreTurn = (turn: ReturnType<typeof captureTurn>) => {
+  const restoreTurn = (turn: ReturnType<typeof captureTurn>, memory: RerollMemory) => {
     const {
       stats: globalStatsThen, code, ownerStats, ownerBaseline, optionValues, items, runtime, tells, bars, boxBars, shownChoices, cascade,
       heldWrites, met, notes, turnId, stored, ...missed
@@ -2724,6 +2753,8 @@ const GameViewer = ({
     heldWritesRef.current = heldWrites;
     heldChangesRef.current = undefined;
     setMetEntities(met);
+    // The rows first, so a note the re-roll rewrote reads as its reset left it.
+    layMemoryRows(stoppedRows(heldMemory(), memory.then, memory.left));
     if (notes && turnId) setMemoryNotes((now) => withTurnMemoryBack(now, notes.then, notes.reset, turnId));
     patchLatestTurn(stored);
     clearRerollReads();
@@ -2766,6 +2797,18 @@ const GameViewer = ({
   memoryNotesRef.current = memoryNotes;
   const turnTextEditsRef = useRef(turnTextEdits);
   turnTextEditsRef.current = turnTextEdits;
+  const memoryPinsRef = useRef(memoryPins);
+  memoryPinsRef.current = memoryPins;
+  /** The memory fields a script's verbs land on, ahead of the render that commits them. */
+  const heldMemory = useCallback(
+    (): MemoryFields => ({ pins: memoryPinsRef.current, textEdits: turnTextEditsRef.current, notes: memoryNotesRef.current }), [],
+  );
+  const holdMemory = useCallback(({ pins, textEdits, notes }: MemoryFields) => {
+    memoryPinsRef.current = pins;
+    turnTextEditsRef.current = textEdits;
+    memoryNotesRef.current = notes;
+    deletedIdsRef.current = deletedMemoryIds(textEdits);
+  }, []);
   const parseEffectiveTurns = useCallback(
     (history: ChatMessage[]) => applyMemoryOverrides(parseTurns(history), memoryOverrides),
     [memoryOverrides],
@@ -3513,13 +3556,35 @@ const GameViewer = ({
   };
 
   // A script's verdicts, edits and removals land on the fields the Memory Manager writes, so a rewind keeps them (Q18).
-  const landMemoryWrites = useCallback((writes: WorldWrites | undefined | null) => {
-    const verbs = writes?.memoryWrites;
+  // The latest turn records the rows they change, for its stat re-roll (Q35).
+  const landMemoryWrites = useCallback((verbs: readonly MemoryWrite[] | undefined) => {
     if (!verbs?.length) return;
+    const { fields, changes } = writeMemory(heldMemory(), verbs);
+    holdMemory(fields);
     setMemoryPins((prev) => pinsAfter(prev, verbs));
     setTurnTextEdits((prev) => textEditsAfter(prev, verbs));
     setMemoryNotes((prev) => notesAfter(prev, verbs));
-  }, [setMemoryPins, setTurnTextEdits, setMemoryNotes]);
+    if (!changes.length) return;
+    const reroll = rerollRef.current;
+    if (reroll) reroll.memory.left = withLeftRows(reroll.memory.left, changes, reroll.memory.then);
+    setFullMessageHistory((prev) => {
+      const at = prev.findLastIndex((message) => message.role === "assistant");
+      const turn = at < 0 ? null : parseTurnContent(prev[at].content);
+      const edits = turn?.scriptMemory?.edits;
+      if (!edits) return prev;
+      const next = [...prev];
+      const landed: AITurnResult = { ...turn, scriptMemory: { ...turn.scriptMemory, edits: withRowChanges(edits, changes) } };
+      next[at] = { role: "assistant", content: JSON.stringify(landed) };
+      return next;
+    });
+  }, [heldMemory, holdMemory, setMemoryPins, setTurnTextEdits, setMemoryNotes, setFullMessageHistory]);
+  const layMemoryRows = useCallback((rows: readonly RowState[]) => {
+    if (!rows.length) return;
+    holdMemory(fieldsWith(heldMemory(), rows));
+    setMemoryPins((prev) => pinsWith(prev, rows));
+    setTurnTextEdits((prev) => textEditsWith(prev, rows));
+    setMemoryNotes((prev) => notesWith(prev, rows));
+  }, [heldMemory, holdMemory, setMemoryPins, setTurnTextEdits, setMemoryNotes]);
 
   /** The effects port: this render's domain operations, for the Turn Landing to call in its order. */
   const turnLandingPort = (
@@ -3604,6 +3669,7 @@ const GameViewer = ({
     }),
     landScriptPins: (turnId, pins) => {
       const anchor = fullMessageHistoryRef.current.length;
+      memoryNotesRef.current = withScriptPins(memoryNotesRef.current, turnId, pins, anchor);
       setMemoryNotes((prev) => withScriptPins(prev, turnId, pins, anchor));
     },
     landNamedWrites: (turnId, writes) => {
@@ -4592,13 +4658,16 @@ const GameViewer = ({
     return scriptPlaces(turnBook?.book ?? currentBook(), positionWorldAt(turnBook?.now ?? storyNow, undefined));
   }, [currentBook, positionWorldAt, storyNow]);
   // The Memory panel's rows as a script's `memories` reads them, from the ledger the panel builds.
-  const scriptMemoriesOf = useCallback((history: ChatMessage[], memories: MemoryNote[]) => scriptMemories(buildMemoryLedger({
-    history, overrides: { textEdits: turnTextEdits, notes: memories }, pins: memoryPins, selection: milestoneSelection,
+  const scriptMemoriesOf = useCallback((history: ChatMessage[], { pins, textEdits, notes }: MemoryFields) => scriptMemories(buildMemoryLedger({
+    history, overrides: { textEdits, notes }, pins, selection: milestoneSelection,
     verbatimFloor: narrationVerbatimTurns, context: { bandIds: contextMemoryIds, rehydratedIds: rehydratedMemoryIds },
   }), history, calendar), [
-    turnTextEdits, memoryPins, milestoneSelection, narrationVerbatimTurns, contextMemoryIds, rehydratedMemoryIds, calendar,
+    milestoneSelection, narrationVerbatimTurns, contextMemoryIds, rehydratedMemoryIds, calendar,
   ]);
-  const scriptMemoryList = useMemo(() => scriptMemoriesOf(fullMessageHistory, memoryNotes), [scriptMemoriesOf, fullMessageHistory, memoryNotes]);
+  const scriptMemoryList = useMemo(
+    () => scriptMemoriesOf(fullMessageHistory, { pins: memoryPins, textEdits: turnTextEdits, notes: memoryNotes }),
+    [scriptMemoriesOf, fullMessageHistory, memoryPins, turnTextEdits, memoryNotes],
+  );
   const scriptMemoriesRef = useRef(scriptMemoryList);
   scriptMemoriesRef.current = scriptMemoryList;
   // The list every run of a turn reads, taken once as the turn starts (Q40). Null between turns, where the live list stands.
@@ -4914,7 +4983,7 @@ const GameViewer = ({
   // After a re-roll, what the player `changed` of the turn's script memory is left alone.
   const landOnLatestTurn = useCallback((writes: WorldWrites | undefined, changed?: PlayerChanges) => {
     // A verdict needs no turn: a Custom line can stand before the first one.
-    landMemoryWrites(writes);
+    landMemoryWrites(writes?.memoryWrites);
     const history = fullMessageHistoryRef.current;
     const turnId = latestTurnId(history);
     if (!writes || !turnId) return;
@@ -4955,7 +5024,8 @@ const GameViewer = ({
   // What the player changed under the re-roll that held writes came from.
   const heldChangesRef = useRef<PlayerChanges | undefined>(undefined);
   /** `reroll` is the stat re-roll the run started in, if one ran. */
-  const landBetweenTurns = useCallback((writes: WorldWrites | undefined, reroll: { changes?: PlayerChanges } | null) => {
+  const landBetweenTurns = useCallback((ran: WorldWrites | undefined, reroll: { changes?: PlayerChanges } | null) => {
+    const writes = reroll ? remadeVerbs(ran, reroll.changes) : ran;
     if (abortControllerRef.current) {
       heldWritesRef.current = mergeWorldWrites(heldWritesRef.current, writes);
       heldChangesRef.current = reroll?.changes ?? heldChangesRef.current;

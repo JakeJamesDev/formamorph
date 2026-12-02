@@ -16,7 +16,7 @@ import { EMPTY_BOOK } from '@/lib/positionEngine';
 import { NO_ENTITY_MOVES, type EntityMoveOffer, type FollowerState } from '@/lib/entityFollowing';
 import { scriptBookDifference } from './scriptBook';
 import type { NamedWrite } from '@/lib/namedMemories';
-import type { SandboxTurn, StatClock, WorldWrites } from '@/lib/statCodeExecutor';
+import type { MemoryWrite, SandboxTurn, StatClock, WorldWrites } from '@/lib/statCodeExecutor';
 import type { ActionTotals, ScriptTrigger } from '@/lib/statCodeTurn';
 import type { TurnStatGates } from '@/lib/statGates';
 import type { GateStats } from '@/lib/traitGates';
@@ -102,7 +102,8 @@ export interface TurnLandingPort<S> {
   writeStoredTurn(turn: Partial<AITurnResult>): void;
   landScriptPins(turnId: string, pins: readonly string[]): void;
   landNamedWrites(turnId: string, writes: readonly NamedWrite[]): void;
-  landMemoryWrites(writes: WorldWrites | null): void;
+  /** Lands the scripts' edits, removals and verdicts on memory rows, and joins the rows they changed to the stored turn. */
+  landMemoryWrites(writes: readonly MemoryWrite[]): void;
   landDiscoveries(discoveries: readonly TurnDiscovery[]): void;
   landEffectExpiry(expiry: TurnEffectStep['expiry'], now: number): void;
   /** Resolves once a later step reads every write the landing queued so far. */
@@ -144,8 +145,6 @@ export interface LandingSteps {
   outputRun: boolean;
   /** Reads who can hold the Inventory pass's items now. Off, the owners are the saved ones. */
   liveOwners: boolean;
-  /** Lands the scripts' edits, removals and verdicts on memory rows. */
-  memoryEdits: boolean;
   /** The code writes set the turn's final hours. Off, the saved turn's own hours stay. */
   codeHours: boolean;
 }
@@ -153,7 +152,7 @@ export interface LandingSteps {
 const LIVE_STEPS: LandingSteps = {
   openingSteps: true, statResponseFromCommit: true, liveChoices: true, liveStatGates: true, advanceClock: true, clearMoveOffer: true,
   codeMove: true, earlyGo: true, worldWeather: true, placeFollowers: true, discoveries: true, clearBeforeBoxUndo: true, writeWholeTurn: true, landsAfterStop: true,
-  outputRun: true, liveOwners: true, memoryEdits: true, codeHours: true,
+  outputRun: true, liveOwners: true, codeHours: true,
 };
 
 const STAT_REROLL_STEPS: LandingSteps = {
@@ -183,8 +182,6 @@ const STAT_REROLL_STEPS: LandingSteps = {
   outputRun: false,
   // The saved pass replays against the owners it landed with (Q53, Q62).
   liveOwners: false,
-  // Mode difference, Q35: the turn's own edits, removals and verdicts stay.
-  memoryEdits: false,
   // Named skip: the turn's final hours stay as saved, whatever its scripts write.
   codeHours: false,
 };
@@ -469,9 +466,9 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
     if (bookDifference) storedTurn.scriptBook = bookDifference;
   }
 
-  const remade = playerChanges && remadeMemory(commit.turn.scriptMemory, memory, newlyMet, playerChanges);
+  const remade = playerChanges && remadeMemory(commit.turn.scriptMemory, memory, newlyMet, playerChanges, final.turn.turnId);
   const { pins, namedWrites } = remade ?? { pins: memory?.pins, namedWrites: memory?.namedWrites };
-  const scriptMemory = remade ? remade.record : turnScriptMemory(memory, mergeWorldWrites(input.onCallWorld, outputWorld), newlyMet);
+  const scriptMemory = remade ? remade.record : turnScriptMemory(memory, mergeWorldWrites(input.onCallWorld, outputWorld), newlyMet, run !== null);
   if (remade && scriptMemory) {
     rerolled = { ...rerolled, codeMemory: final.turn.codeMemory, codeDiaries: final.turn.codeDiaries, scriptMemory };
   }
@@ -480,7 +477,8 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
   const committedTurnId = final.turn.turnId;
   if (committedTurnId && pins?.length) port.landScriptPins(committedTurnId, pins);
   if (committedTurnId && namedWrites?.length) port.landNamedWrites(committedTurnId, namedWrites);
-  if (steps.memoryEdits) port.landMemoryWrites(memory);
+  // A turn saved before the record of its row changes keeps them, and takes none (Q41).
+  if (!saved || playerChanges?.rows) port.landMemoryWrites((remade ?? memory)?.memoryWrites ?? []);
 
   // Characters this turn discovered, anchored to its location and turn so they roll back with it.
   if (steps.discoveries && final.discoveries.length > 0) port.landDiscoveries(final.discoveries);

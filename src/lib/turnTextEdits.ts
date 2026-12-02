@@ -57,7 +57,7 @@ function withRecord(layer: TurnTextEdits, id: string, next: TurnTextRecord): Tur
 }
 
 /** `layer` with `id`'s memory set to `memory`, pruning a record left empty. */
-function withMemory(layer: TurnTextEdits, id: string, memory: TextEdit | undefined): TurnTextEdits {
+export function withMemory(layer: TurnTextEdits, id: string, memory: TextEdit | undefined): TurnTextEdits {
   const record = layer[id];
   if (record?.memory === memory) return layer;
   const { memory: _drop, ...rest } = record ?? {};

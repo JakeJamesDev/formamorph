@@ -271,3 +271,203 @@ describe('script memory in a stat re-roll', () => {
     expect(texts()).toEqual(['Slept.']);
   });
 });
+
+/** A turn 2 script works on turn 1's memory row and on a Custom line, when Vigor is low. */
+const ROW = 'const row = memories.find((m) => !m.custom);\nconst line = memories.find((m) => m.custom);\n';
+const onLow = (verbs: string, otherwise = '') => `${ROW}if (turn.number === 1) { memories.append("Once."); return; }\nif (stats.Vigor.value < 45) { ${verbs} } else { ${otherwise} }`;
+const verbsState = () => structuredClone({ pins: gameplay().memoryPins, edits: gameplay().turnTextEdits, texts: texts() });
+const firstId = () => parseTurnContent(gameplay().fullMessageHistory.find(({ role }) => role === 'assistant')!.content)!.turnId!;
+/** Turn 1 makes the row, the player writes a Custom line, and turn 2 runs `scripts` with Vigor low. */
+async function playLow(scripts: readonly Script[], tools: readonly Tool[] = [], got = GOT) {
+  delta = 0;
+  await playTurn(scripts, tools, got);
+  act(() => gameplay().setMemoryNotes((notes) => [...notes, { id: 'n1', text: 'Note.', anchorTurn: 2 }]));
+  const start = verbsState();
+  delta = -9;
+  await sendTurn();
+  return { start, id: firstId() };
+}
+
+describe('script edits, removals and verdicts on memory rows in a stat re-roll', () => {
+  it.each([
+    ['an edit', 'row.edit("Changed.");'], ['a Custom line\'s edit', 'line.edit("Changed.");'], ['a removal', 'row.remove();'],
+    ['a Custom line\'s removal', 'line.remove();'], ['a keep verdict', 'row.pin();'], ['a drop verdict', 'row.forget();'],
+  ])('undoes %s the re-rolled script does not make, and makes it again', async (_what, verb) => {
+    const { start } = await playLow([script('a', 'after', onLow(verb))]);
+    const changed = verbsState();
+    expect(changed).not.toEqual(start);
+    const record = turn().scriptMemory?.edits;
+    expect(record).toHaveLength(1);
+    await rerollTo(-8);
+    expect(verbsState()).toEqual(changed);
+    expect(turn().scriptMemory?.edits).toEqual(record);
+    await rerollTo(-1);
+    expect(verbsState()).toEqual(start);
+    expect(turn().scriptMemory?.edits).toEqual([]);
+    await rerollTo(-9);
+    expect(verbsState()).toEqual(changed);
+  });
+
+  it('lands a verb only the re-rolled script makes, and an item script\'s once', async () => {
+    gain = true;
+    const { start, id } = await playLow([script('a', 'after', onLow('', 'row.forget();'))], [], `${ROW}if (turn.number === 2) line.edit("Got " + stats.Vigor.value);`);
+    await waitFor(() => expect(texts()).toEqual(['Got 41']));
+    expect(gameplay().memoryPins).toEqual(start.pins);
+    await rerollTo(-1);
+    await waitFor(() => expect(texts()).toEqual(['Got 49']));
+    expect(gameplay().memoryPins).toEqual({ [id]: 'drop' });
+    expect(turn().scriptMemory?.edits).toEqual([
+      { id, before: {}, after: { verdict: 'drop' } }, { id: 'n1', before: { note: 'Note.' }, after: { note: 'Got 49' } },
+    ]);
+  });
+
+  it.each<[string, string, (id: string) => void]>([
+    ['edited', 'row.edit("Changed.");', (id) => gameplay().setTurnTextEdits((layer) => withMemoryText(layer, id, 'Mine.', 'player'))],
+    ['edited as a Custom line', 'line.edit("Changed.");', () => gameplay().setMemoryNotes((notes) => notes.map((note) => ({ ...note, text: 'Mine.' })))],
+    ['restored', 'row.remove();', (id) => gameplay().setTurnTextEdits((layer) => withMemoryDeleted(layer, id, false))],
+    ['re-judged', 'row.pin();', (id) => gameplay().setMemoryPins(() => ({ [id]: 'drop' }))],
+  ])('leaves a row the player %s, whatever the re-rolls\' scripts do', async (_how, verb, change) => {
+    const { id } = await playLow([script('a', 'after', onLow(verb))]);
+    act(() => change(id));
+    const mine = verbsState();
+    for (const value of [-1, -9, -1]) {
+      await rerollTo(value);
+      expect(verbsState()).toEqual(mine);
+    }
+  });
+
+  it('leaves a row the player changed, whatever a re-rolled item script does', async () => {
+    gain = true;
+    await playLow([], [], `${ROW}if (turn.number === 2) line.edit("Got " + stats.Vigor.value);`);
+    await waitFor(() => expect(texts()).toEqual(['Got 41']));
+    act(() => gameplay().setMemoryNotes((notes) => notes.map((note) => ({ ...note, text: 'Mine.' }))));
+    await rerollTo(-1);
+    expect(texts()).toEqual(['Mine.']);
+  });
+
+  it('follows a pin the turn made and another script of it rewrote', async () => {
+    const { start } = await playLow([
+      script('a', 'after', 'if (turn.number === 2) memories.pin("Pinned.");'),
+      script('b', 'after', 'if (stats.Vigor.value < 45) memories.find((m) => m.text === "Pinned.")?.edit("Rewritten.");'),
+    ]);
+    const low = texts();
+    expect(low).toEqual([...start.texts, 'Rewritten.']);
+    await rerollTo(-1);
+    expect(texts()).toEqual([...start.texts, 'Pinned.']);
+    await rerollTo(-9);
+    expect(texts()).toEqual(low);
+  });
+
+  it.each([['A', 'Mine.', 'B 2', 'B 2'], ['B', 'A 2', 'Mine.', 'A 2']])('leaves pin %s as the player changed it, and rewrites no other pin in its place', async (pin, a, b, other) => {
+    await playLow([
+      script('a', 'after', 'if (turn.number === 2) { memories.pin("A"); memories.pin("B"); }'),
+      script('b', 'after', 'for (const m of memories) if (m.text === "A" || m.text === "B") m.edit(m.text + " 2");'),
+    ]);
+    expect(texts()).toEqual(['Note.', 'A 2', 'B 2']);
+    act(() => gameplay().setMemoryNotes((notes) => notes.map((note) => (note.text === `${pin} 2` ? { ...note, text: 'Mine.' } : note))));
+    expect(texts()).toEqual(['Note.', a, b]);
+    for (const value of [-1, -9]) {
+      await rerollTo(value);
+      expect([...texts()].sort()).toEqual(['Note.', 'Mine.', other].sort());
+    }
+  });
+
+  it('changes no row of a turn saved before the record', async () => {
+    await playLow([script('a', 'after', onLow('row.edit("Changed.");', 'line.edit("Other."); row.forget();'))]);
+    const kept = verbsState();
+    act(() => gameplay().setFullMessageHistory((history) => history.map((message) => {
+      if (message.role !== 'assistant') return message;
+      const { scriptMemory: _gone, ...old } = parseTurnContent(message.content)!;
+      return { ...message, content: JSON.stringify(old) };
+    })));
+    await rerollTo(-1);
+    expect(verbsState()).toEqual(kept);
+  });
+
+  it('puts the rows back when stopped at the stat request, with the row the player changed meanwhile', async () => {
+    const { id } = await playLow([script('a', 'after', onLow('row.remove(); line.edit("Changed.");'))]);
+    const before = memoryState();
+    holdStats = true;
+    const asked = statCalls;
+    fireEvent.click(rerollButton());
+    await waitFor(() => expect(statCalls).toBe(asked + 1));
+    expect(texts()).toEqual(['Note.']);
+    expect(gameplay().turnTextEdits).toEqual({});
+    act(() => gameplay().setMemoryPins(() => ({ [id]: 'keep' })));
+    fireEvent.click(screen.getByRole('button', { name: 'Stop generating' }));
+    await idle();
+    expect(memoryState()).toEqual({ ...before, pins: { [id]: 'keep' } });
+  });
+
+  it('puts the rows back when stopped after the re-roll landed its own', async () => {
+    let answering = true;
+    const leave = scriptPrompts.subscribe(() => {
+      if (answering) for (const { id } of scriptPrompts.pending()) scriptPrompts.answer(id, true);
+    });
+    onTestFinished(leave);
+    gain = true;
+    await playLow([script('a', 'after', onLow('row.remove(); line.edit("Changed.");', 'row.forget(); line.edit("Other.");'))], [], 'player.confirm("Keep it?");');
+    const before = memoryState();
+    answering = false;
+    delta = -1;
+    fireEvent.click(rerollButton());
+    await waitFor(() => expect(scriptPrompts.pending()).toHaveLength(1));
+    expect(texts()).toEqual(['Other.']);
+    fireEvent.click(screen.getByRole('button', { name: 'Stop generating' }));
+    await idle();
+    expect(memoryState()).toEqual(before);
+  });
+
+  it('re-rolls the same from a loaded save', async () => {
+    const { start } = await playLow([script('a', 'after', onLow('row.edit("Changed.");'))]);
+    const record = turn().scriptMemory?.edits;
+    await act(async () => { await gameplay().saveGame('slot', 'Harbor', 'w1', 'row-record'); });
+    await act(async () => { expect(await gameplay().loadGame('row-record', [], [vigor])).toBe(true); });
+    await idle();
+    expect(turn().scriptMemory?.edits).toEqual(record);
+    await rerollTo(-1);
+    expect(verbsState()).toEqual(start);
+  });
+});
+
+describe('script memory in a choices re-roll', () => {
+  it('reads the memories and the met characters of the turn\'s start', async () => {
+    const code = [
+      'if (turn.number !== 2) return;',
+      'const row = memories.find((m) => m.text === "Note.");',
+      'turn.choices.push([!memories.some((m) => m.text === "Pinned."), !!row, entities.Bram.met].join());',
+      'memories.pin("Pinned."); row?.edit("Changed."); entities.Bram.meet();',
+    ].join('\n');
+    await playLow([script('a', 'after', code)]);
+    expect(gameplay().choices).toContain('true,true,false');
+    const kept = memoryState();
+    for (let n = 0; n < 2; n += 1) {
+      fireEvent.click(screen.getByRole('button', { name: 'Regenerate Choices' }));
+      await waitFor(() => expect(gameplay().isWaitingForAI).toBe(true));
+      await idle();
+      expect(gameplay().choices).toContain('true,true,false');
+    }
+    const after = memoryState();
+    expect({ ...after, history: null, pages: null }).toEqual({ ...kept, history: null, pages: null });
+    expect(turn().scriptMemory).toEqual(expect.objectContaining({ meets: ['bram'] }));
+  });
+
+  it('reads the live memory on a turn saved before the record', async () => {
+    const code = 'if (turn.number !== 2) return;\nconst mine = memories.filter((m) => m.custom);\nturn.choices.push(mine.map((m) => m.text).concat(String(memories.length)).join());\nmine.at(-1)?.edit("Changed.");';
+    await playLow([script('a', 'after', code)]);
+    expect(gameplay().choices).toContain('Note.,2');
+    // The turn's own digest is the third row.
+    await waitFor(() => expect(turn().summary).toBeTruthy());
+    act(() => {
+      gameplay().setFullMessageHistory((history) => history.map((message) => {
+        if (message.role !== 'assistant') return message;
+        const { scriptMemory: _gone, ...old } = parseTurnContent(message.content)!;
+        return { ...message, content: JSON.stringify(old) };
+      }));
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Regenerate Choices' }));
+    await waitFor(() => expect(gameplay().isWaitingForAI).toBe(true));
+    await idle();
+    expect(gameplay().choices).toContain('Changed.,3');
+  });
+});

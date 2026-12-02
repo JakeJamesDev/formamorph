@@ -118,6 +118,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **A stat re-roll now gives later scripts the choices an earlier script set.** Before, they read the AI's own choices. A re-roll now matches the first roll.
     - **Regenerate Stats now matches a turn that switched a stat on or off.** It applies the regen and the starvation Health loss the turn had, and asks the AI about the same stats. Regenerate Choices gives its scripts the same regen and loss.
     - **Stopping Regenerate Choices brings the turn's choices back at once.** Paging back could show the turn with no choices, and the stopped Regenerate Choices could put its old choices on your next turn.
+    - **Regenerate Stats now undoes a script's `edit()`, `remove()`, `pin()` and `forget()` on memories, then runs the script again.** A memory you changed stays as you left it. Regenerate Choices now shows scripts the memories and met characters from the turn's start. Turns saved earlier stay as they are.
   - **Community Creations downloads now show their progress.** The progress bar fills as a world, entity or dictionary arrives.
   - **The desktop, Android and web builds of Formamorph are smaller.** 3.9.0 carried about 130 MB of bundled world art that the game never loads.
   - **macOS no longer says the Mac desktop app is damaged.** On first launch, open it from Privacy & Security in System Settings with Open Anyway.

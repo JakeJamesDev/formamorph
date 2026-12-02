@@ -1580,7 +1580,7 @@ if (traits.Betrayed.enabled) entities.Mira.diary("I trusted them, and they sold 
 
 A script's move, advance or discovery wins over the AI's answer for the same turn. Memory and diary lines are the exception. They join the AI's summary and diary entries. With no script write, the AI's answer applies.
 
-Like every script write, each one belongs to its turn. A regenerate or a stopped turn discards it. A stat re-roll keeps the turn's location, time and scene entities. It makes the memories, named memories, appended lines, diary lines and `meet()` calls again from the new stats. A memory that the player edited or deleted stays as it is. A `pin()`, `forget()`, `edit()` or `remove()` on an unnamed memory stays as the turn made it.
+Like every script write, each one belongs to its turn. A regenerate or a stopped turn discards it. A stat re-roll keeps the turn's location, time and scene entities. It makes the memories, named memories, appended lines, diary lines and `meet()` calls again from the new stats. A memory that the player edited or deleted stays as it is. A `pin()`, `forget()`, `edit()` or `remove()` on an unnamed memory is undone first, then made again.
 
 ### Examples
 <!-- keywords: sample scripts, cookbook, survival needs, decay over time, combat math, rng, randomness same number, soft cap, copy paste ideas -->

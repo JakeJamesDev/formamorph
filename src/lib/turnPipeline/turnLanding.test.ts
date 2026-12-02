@@ -181,7 +181,7 @@ const REROLLED: StatResponse = {
 /** What that answer writes on the stored turn. */
 const REROLLED_FIELDS = { stat_changes: [{ nerve: -2 }], statAsks: [{ ownerId: null, id: 'stat-nerve', value: -2, max: 0 }] };
 /** What `STAT_RUN`'s memory writes on it. */
-const REROLLED_MEMORY = { scriptMemory: { pins: [{ place: 0, call: 0, text: 'The ledger is open.' }], meets: ['ent-9'] } };
+const REROLLED_MEMORY = { scriptMemory: { edits: [], pins: [{ place: 0, call: 0, text: 'The ledger is open.' }], meets: ['ent-9'] } };
 /** The hours and clock `STAT_RUN` left the turn on. */
 const LANDED = { turnHours: 2, clock: { deltaHours: 2, elapsedHours: 12 } };
 
@@ -202,7 +202,7 @@ describe('landTurn — stat re-roll mode', () => {
       'requestStats', 'applyStatChanges', 'tickRegen', 'statCode:wait',
       'patchTurnRead', 'choicesEnabled', 'showChoices',
       'tickRegen', 'setEffectTime', 'readEffectCopies', 'setEffectCopies',
-      'readMet', 'landMeets', 'writeStoredTurn', 'landScriptPins', 'landNamedWrites',
+      'readMet', 'landMeets', 'writeStoredTurn', 'landScriptPins', 'landNamedWrites', 'landMemoryWrites',
       'landEffectExpiry', 'runEffectTicks', 'settle', 'runItemEvents', 'setScriptBook', 'armSnapshot',
     ]);
   });
@@ -304,7 +304,6 @@ describe('landTurn — parity of the two modes', () => {
     'before-box undo clear (Q27)': { live: ['clearBeforeBoxUndo'] },
     // Each removed by the ticket that fixes it.
     Q10: { live: ['landOutputRun'] },
-    'Q35 (memory edits)': { live: ['landMemoryWrites'] },
   };
 
   const bothModes = async () => {
@@ -378,7 +377,7 @@ describe('landTurn — parity of the two modes', () => {
       startLocationId: PIER.id,
       saved: {
         base: { label: 'replayed' }, owners: stored.inventoryOwners ?? [], gates: OPEN_GATES, book: EMPTY_BOOK,
-        bookDifference: undefined, playerChanges: { pins: [], untouched: [], names: [] },
+        bookDifference: undefined, playerChanges: { pins: [], untouched: [], names: [], rows: [] },
       },
     }), reroll.port);
     return { live, reroll, stored, rerolled };

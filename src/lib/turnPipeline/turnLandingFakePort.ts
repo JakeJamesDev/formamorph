@@ -216,7 +216,7 @@ export const rerollLandingInput = (
     book: facts.entityMove.applied,
     bookDifference: undefined,
     landed: { turnHours: facts.commit.turnHours, clock: facts.commit.clock },
-    playerChanges: { pins: [], untouched: [], names: [] },
+    playerChanges: { pins: [], untouched: [], names: [], rows: [] },
     ...saved,
   },
 });
