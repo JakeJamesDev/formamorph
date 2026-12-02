@@ -14,12 +14,14 @@ Read from source, not reproduced: when no before-box script wrote, the stopped r
 - Start with a mounted test that reproduces each part. If a part does not reproduce, record what the runtime state showed and close that part as a finding.
 - A stopped or failed re-roll restores the whole turn: player stats, entity stats, traits, pins, lore, media, items, tells and the bar deltas.
 - The page snapshot after a stopped re-roll holds the turn as it was.
+- **Stored-turn patch point (Q26).** The re-roll patches the stat changes onto the stored turn before the wait for stat code, and a Stop after that patch restores nothing today. This ticket decides where the patch goes so that a Stop at any point restores the whole turn; writing the stored turn once, after the wait, as the live mode does, is the default. Remove this named mode difference from the module.
 - The restore stays in the game view (Q19). It restores from one captured state, so a field added later cannot be missed; ticket 09 extends that state with memory.
 
 ## Acceptance criteria
 
 - [ ] A mounted test stops a stat re-roll in a world with no before-box script and finds every part of the turn as it was before the re-roll. It fails on the code before this ticket, or the Landed section says it did not reproduce and shows the state read.
 - [ ] The same test in a world whose before-box script writes still passes.
+- [ ] A mounted test stops the re-roll while stat code runs, after the stat request answered: the stored turn's stat changes and every part of the turn are as before the re-roll.
 - [ ] The stat bars show the turn's deltas again after the Stop.
 - [ ] Paging back and forward after the Stop shows the turn as it was.
 - [ ] A re-roll that completes is unchanged: the parity test from 02 still passes untouched.
