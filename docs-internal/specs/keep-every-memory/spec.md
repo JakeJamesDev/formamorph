@@ -116,7 +116,8 @@ A failed mark at step 4 or 6 stops the effort (Q14). A failure at step 5 drops o
 - From the stored stories, build every request a turn sends under each arm: narration, planner, Formaquestion where it reads the story, selector, and summary. Use the app's own builders and full prompts with an average authored world.
 - Report tokens per turn at 50, 100 and 200 turns, for summaries of about 90 and about 290 characters. The two lengths cover the script and real exports.
 - Price each request twice: with no caching, and with the shared prefix cached. Report both bounds.
-- Include how often a real session reaches each length, if the local audit can show it.
+- Session lengths, from the local audit (counts only): turns 3, 12, 15, 16, 21, 25, 42, 47, 50 and 100 over ten sessions.
+- Ticket 01 rulings. Thinking Off is marked; a Precall profile is reported. The mark prices one turn at that length, averaged over the facts chains. Drops are simulated: 18% is marked, 6% and 45% are reported, and the verdict names any that flips it. The mark uses the app's default context window, with a sweep of generic sizes. Both arms use today's trimming. The mark must hold at the stored narration length and at the longer recorded one, because a longer narration makes the saving a smaller share. Selector thinking is priced at zero. Formaquestion is reported per question, outside the turn. Prices stay in an untracked file; tracked results are tokens and percentages.
 
 ### Probes
 
