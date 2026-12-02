@@ -341,3 +341,21 @@ if steps 1–3 show similarity-only misses in practice — don't build speculati
 - No save-envelope changes — vectors are derived data, cache-keyed by content hash + model id.
 - Model swaps invalidate via the key, never via migration.
 - Work happens on branch `Mem0` only.
+
+## Selector batching probe (2026-12-02, cloud default, 12 interleaved runs per arm)
+
+`milestone-select-probe.mjs --mode incremental --prompt shipped --runs 12 --batch 1,2,3,4`. Shipped
+prompt, one arm per batch size, batch phase shifted each run. Native reasoning off; Cydonia not run.
+
+| Batch | Calls | Tokens in / out | Must recall (lowest-highest run) | Drop keep | Must-forgets | Weight separation |
+|---|---|---|---|---|---|---|
+| 1 (shipped) | 792 | 614k / 11.9k | 0.86 (0.85-0.90) | 0.47 | 21 | 0.70 |
+| 2 | 426 | 328k / 7.5k | 0.87 (0.85-0.90) | 0.28 | 12 | 0.71 |
+| 3 | 304 | 235k / 6.2k | 0.80 (0.55-0.95) | 0.28 | 5 | 0.35 |
+| 4 | 243 | 190k / 5.7k | 0.88 (0.80-0.95) | 0.26 | 3 | 0.14 |
+
+- The endpoint is near-deterministic at temperature 0, so 12 runs are mostly repeats of each batch
+  phase on 66 entries with 20 must-keeps. Batch 3's low runs are one phase.
+- Batching adds an inconsistency: the repaid debt is lost 12/12 at batch 2 and 6/12 at batch 4
+  (0/12 at batch 1), while the loan itself is kept 12/12 and 7/12. The Halvern delivery is lost
+  4/12 at batch 4 (0/12).
