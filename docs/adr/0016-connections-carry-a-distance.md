@@ -1,6 +1,6 @@
 # ADR-0016 — A link carries a distance: Nearby or Far
 
-**Status:** Accepted · **Date:** 2026-11-09 · **Extends:** [ADR-0002](0002-connections-override-implicit-navigation.md)
+**Date:** 2026-11-09 · **Extends:** [ADR-0002](0002-connections-override-implicit-navigation.md)
 
 ## Context
 

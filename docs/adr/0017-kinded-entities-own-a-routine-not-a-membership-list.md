@@ -1,6 +1,6 @@
 # ADR-0017 — An entity with a kind owns a routine, not a membership list
 
-**Status:** Accepted · **Date:** 2026-11-11 · **Replaces in part:** [ADR-0003](0003-entity-owned-location-membership.md)
+**Date:** 2026-11-11
 
 ## Context
 
@@ -25,6 +25,8 @@ One field held three meanings. Each reader had to know which one it held. Ten of
 - A new reader fails lint until it asks the module.
 
 ## Alternatives rejected
+
+**Keep the stored membership list for entities with a kind** (ADR-0003 as first written): we did this, and dropped it, because the list became a copy derived from the routine, and in play a record of where the entity stood. One field held three meanings, and half its readers got the wrong one.
 
 **Keep the derived list stored, read only by the module**: no shape change, but the file can still contradict the routine, and a writer that forgets the rebuild stores a stale list.
 

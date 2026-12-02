@@ -1,6 +1,6 @@
 # ADR-0004 — The Locations Canvas is manual-first; Auto Arrange is an explicit command
 
-**Status:** Accepted · **Date:** 2026-08-14
+**Date:** 2026-08-14
 
 ## Context
 

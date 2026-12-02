@@ -1,6 +1,6 @@
 # ADR-0007 — One drag layer holds the editor's drag invariants
 
-**Status:** Accepted · **Date:** 2026-08-29
+**Date:** 2026-08-29
 
 ## Context
 

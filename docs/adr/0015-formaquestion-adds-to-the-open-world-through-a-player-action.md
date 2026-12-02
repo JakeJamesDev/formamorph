@@ -1,6 +1,6 @@
 # ADR-0015 — Formaquestion may add to the open world in a World Editor, through an action the player clicks
 
-**Status:** Accepted · **Date:** 2026-10-31 · **Amends:** "It only answers: it never navigates and never edits a world" in the Formaquestion glossary entry
+**Date:** 2026-10-31 · **Amends:** "It only answers: it never navigates and never edits a world" in the Formaquestion glossary entry
 
 ## Context
 

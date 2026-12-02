@@ -1,4 +1,6 @@
-# Keep Formamorph's design authority with its components
+# ADR-0020 — Formamorph's design authority stays with its components
+
+**Date:** 2026-09-07
 
 The repository design guide and live component showcase are the authoritative references for Formamorph UI, including prototypes. Keeping examples tied to production components reduces drift between sessions and between approved designs and implementation; an external design canvas is not required to maintain a second authoritative representation.
 

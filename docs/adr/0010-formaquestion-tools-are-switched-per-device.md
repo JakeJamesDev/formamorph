@@ -1,6 +1,6 @@
 # ADR-0010 — Formaquestion Tools are a list of their own, switched per device, and never scoped to a prompt preset
 
-**Status:** Accepted · **Date:** 2026-10-03
+**Date:** 2026-10-03
 
 ## Context
 

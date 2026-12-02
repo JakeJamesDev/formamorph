@@ -1,6 +1,6 @@
 # ADR-0011 — An app-internal function may read the open world when its purpose needs it
 
-**Status:** Accepted · **Date:** 2026-10-05 · In game, "It reads the authored world, with no playthrough" is superseded by [ADR-0014](0014-formaquestion-reads-the-world-through-the-player-view-in-game.md)
+**Date:** 2026-10-05
 
 ## Context
 
@@ -11,7 +11,7 @@ The AI writes stat code that fails without an error: a wrong clock field reads `
 ## Decision
 
 - **An app-internal function may read the open world when its purpose needs it.** The code test is the first. It runs the stat-code analysis and a **Test Code** run on the open world, and its results carry the world's stat, trait, entity, placeholder and dictionary names to the help endpoint.
-- **It reads the authored world, with no playthrough.** The game and the editor register their authored world beside the Tool Snapshot. In the game, the code test reads the authored world, not the live stat and trait state, as **Test Code** does in the editor.
+- **In the World Editor it reads the authored world.** The editor registers its authored world beside the Tool Snapshot, and the code test reads it as **Test Code** does. In game it reads the Player View ([ADR-0014](0014-formaquestion-reads-the-world-through-the-player-view-in-game.md)).
 - **It applies nothing.** The run's writes are reported, never committed.
 - **With no world open, it reads nothing.** The analysis runs with every name check off, and the run is skipped: a run on an empty world reports throws on correct code.
 - **It keeps the ADR-0009 pattern.** Its own module and executor, the shared capability gate, no Tool catalog entry, and a built-in name a Formaquestion Tool cannot take.

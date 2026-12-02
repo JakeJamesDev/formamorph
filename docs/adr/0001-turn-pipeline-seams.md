@@ -1,6 +1,6 @@
 # ADR-0001 — The Turn Pipeline has two seams, not one
 
-**Status:** Accepted · **Date:** 2026-08-13
+**Date:** 2026-08-13
 
 > The Request Transport fills the request adapter, with one sink per call: see [ADR-0012](0012-request-transport-has-one-sink-per-call.md).
 >

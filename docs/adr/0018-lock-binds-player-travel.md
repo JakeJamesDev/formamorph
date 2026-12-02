@@ -1,6 +1,6 @@
 # ADR-0018 — A location's Lock binds player travel; navigation rules still bind only the AI
 
-**Status:** Accepted · **Date:** 2026-11-13 · **Replaces in part:** [ADR-0006](0006-travel-rules-bind-only-the-ai.md)
+**Date:** 2026-11-13
 
 ## Context
 
@@ -24,6 +24,8 @@ World Options added a Lock gate on locations: Requirement Rows that say when the
 - Entity routines and followers ignore the Lock. It binds only the player's travel.
 
 ## Alternatives rejected
+
+**Every location open to the player** (ADR-0006 as first written): we did this, and dropped it, because an author could bar a room only in prose, and the player could still click in.
 
 **Hide locked places from the player**: simpler, but the player loses the barred door, and the author loses the place to tell them why. Enabled already hides a place.
 

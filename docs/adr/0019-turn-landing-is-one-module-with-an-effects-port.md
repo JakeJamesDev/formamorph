@@ -1,6 +1,6 @@
 # ADR-0019 — The Turn Landing is one module with an effects port
 
-**Status:** Accepted · **Date:** 2026-11-18
+**Date:** 2026-11-18
 
 ## Context
 

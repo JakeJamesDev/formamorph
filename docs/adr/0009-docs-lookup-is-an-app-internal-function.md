@@ -1,6 +1,6 @@
 # ADR-0009 — The docs lookup is an app-internal function call, outside the Tool catalog
 
-**Status:** Accepted · **Date:** 2026-10-01
+**Date:** 2026-10-01
 
 ## Context
 

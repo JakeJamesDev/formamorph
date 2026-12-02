@@ -1,6 +1,6 @@
 # ADR-0013 — World Tools ship in worlds, follow the global switch, and skip preset switches
 
-**Status:** Accepted · **Date:** 2026-10-17 · **Supersedes:** the "A world author cannot ship a Tool" line of [ADR-0008](0008-tools-are-preset-scoped-and-capability-gated.md)
+**Date:** 2026-10-17
 
 ## Context
 
@@ -22,6 +22,8 @@ ADR-0008 kept every Tool in settings, switched per prompt preset, so the world e
 - An import drops a malformed World Tool and a second Tool that repeats an earlier one's name or id, and keeps the rest.
 
 ## Alternatives rejected
+
+**No Tools in worlds** (ADR-0008 as first written): we did this, and dropped it, because authors need the AI to call world-specific functions in every playthrough without each player building the Tool by hand. It had kept the world export shape untouched.
 
 **Let presets switch World Tools:** gives the player per-Tool control, but a preset would need entries for Tools of worlds it has never seen, and a world would play differently per preset.
 

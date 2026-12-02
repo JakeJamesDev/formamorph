@@ -1,6 +1,6 @@
 # ADR-0014 — Formaquestion reads the open world, and in game only through the Player View
 
-**Status:** Accepted · **Date:** 2026-10-29 · **Supersedes:** the in-game part of "It reads the authored world, with no playthrough" in [ADR-0011](0011-app-internal-functions-may-read-the-open-world.md)
+**Date:** 2026-10-29
 
 ## Context
 
@@ -23,6 +23,8 @@ Formaquestion answers from the docs. A player who asks about the world in front 
 - No world or save export changes shape.
 
 ## Alternatives rejected
+
+**The authored world in game too** (ADR-0011 as first written): we did this, and dropped it, because in game the authored world holds the plot the player has not reached.
 
 **A pruned copy of the world:** the existing readers could take it unchanged, but it keeps the AI fields in the type, and one missed field leaks.
 

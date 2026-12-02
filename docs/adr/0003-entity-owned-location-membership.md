@@ -1,6 +1,6 @@
 # ADR-0003 — Entities own their location membership
 
-**Status:** Accepted · **Date:** 2026-08-13 · **Replaced in part by:** [ADR-0017](0017-kinded-entities-own-a-routine-not-a-membership-list.md) (entities with a kind)
+**Date:** 2026-08-13
 
 ## Context
 
@@ -8,13 +8,12 @@ Presence has been location-owned since 1.x: `GameLocation.entities` lists the en
 
 ## Decision
 
-Flip ownership: an **entity owns the list of locations it belongs to**; `location.entities` is migrated away (hard flip, idempotent migration inverting existing worlds, in `version.ts`). Semantics are unchanged by the flip — an entity listing multiple locations is present at all of them simultaneously — until the range feature distinguishes residence from frequenting. Rosters that today read `location.entities` read an inverted index instead.
+Flip ownership: an **entity with no kind owns the list of locations it belongs to**; `location.entities` is migrated away (hard flip, idempotent migration inverting existing worlds, in `version.ts`). Semantics are unchanged by the flip: an entity listing multiple locations is present at all of them simultaneously. Rosters that today read `location.entities` read an inverted index instead. An entity with a kind gets its places from its routine instead ([ADR-0017](0017-kinded-entities-own-a-routine-not-a-membership-list.md)).
 
 ## Consequences
 
 - This is the largest export-shape change of the Location Graph work — world JSON both gains a field and loses one, so it is version-bump + migration territory (user-managed).
 - Authored entities and runtime `DiscoveredEntity` (which already carries `locationId`) now agree on ownership direction; saves need no change.
-- The future range feature lands as a refinement of one entity-side field instead of a second membership system.
 
 ## Alternatives rejected
 

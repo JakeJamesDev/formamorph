@@ -1,6 +1,6 @@
 # ADR-0012 — The Request Transport has one sink per call
 
-**Status:** Accepted · **Date:** 2026-10-11
+**Date:** 2026-10-11
 
 ## Context
 

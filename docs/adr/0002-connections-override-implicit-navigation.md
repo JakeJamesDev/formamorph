@@ -1,6 +1,6 @@
 # ADR-0002 — A Connection between a pair replaces that pair's implicit navigation
 
-**Status:** Accepted · **Date:** 2026-08-13
+**Date:** 2026-08-13
 
 ## Context
 

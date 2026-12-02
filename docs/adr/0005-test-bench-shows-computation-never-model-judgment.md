@@ -1,6 +1,6 @@
 # ADR-0005 — The Test Bench shows computation, never model judgment
 
-**Status:** Accepted · **Date:** 2026-08-16
+**Date:** 2026-08-16
 
 ## Context
 

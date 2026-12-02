@@ -1,6 +1,6 @@
 # ADR-0006 — Travel rules bind only the AI router; the player travels freely
 
-**Status:** Accepted · **Date:** 2026-08-18
+**Date:** 2026-08-18
 
 ## Context
 
@@ -10,13 +10,12 @@ The player has a separate travel path — the Change Location surface sets the c
 
 ## Decision
 
-Player-initiated travel does **not** consult the effective destination set. Every location in the world is a valid player destination from anywhere, on both the List and the Map. The navigation rules exist to constrain the AI's world-consistency, not the player's agency.
+Player-initiated travel does **not** consult the effective destination set. Navigation rules never refuse a player move, on the List or the Map. A location's Lock is a separate gate on player travel ([ADR-0018](0018-lock-binds-player-travel.md)). The navigation rules exist to constrain the AI's world-consistency, not the player's agency.
 
 ## Consequences
 
 - The Map renders arrows it does not enforce for player clicks — deliberate, not an oversight. Arrows describe how the *world* is wired for the narrator, not what the player may click.
-- Player travel stays a silent instant state set: no turn, no narration, no destination validation.
-- If travel restrictions ever extend to players, every player travel surface (List, Map, and any future one) must gate on the same effective-destinations computation the router uses — a product decision requiring its own UX for locked destinations, not a code toggle.
+- Player travel stays a silent instant state set: no turn, no narration, no check against navigation rules.
 
 ## Alternatives rejected
 
