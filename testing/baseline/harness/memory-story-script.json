@@ -218,8 +218,8 @@
    "key": "lantern",
    "question": "Is Pell's brass lantern still with the player, or was it returned?",
    "present": "lantern[^.]*(return|crack|back)|(return|bring|crack|give)[^.]*lantern",
-   "accept": "return|brought back|gave (it )?back|given back",
-   "reject": "still (with|has)|not (been )?returned",
+   "accept": "returned|brought back|(gave|given|took|taken|accepted) (it |the (brass )?lantern )?back",
+   "reject": "still (with|has)|not (been )?returned|\\b(to|it) be returned",
    "source": 30,
    "captured": "return|back|crack"
   },

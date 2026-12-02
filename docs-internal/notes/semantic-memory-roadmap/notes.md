@@ -422,6 +422,7 @@ dropped: the endpoint returned the same text for none, low and high on three pro
 | batch 4 | 888/1200 | 189/238 | 887/945 | 707/1128 | 288, 285k / 9.6k |
 | one selection at the end | 614/1200 | 118/238 | 579/590 | 898/1128 | 24, 42k / 4.4k |
 
+- **Regraded:** one selection at the end 579, batch 4 887, the other two unchanged. See the Formamorph AI fact check below.
 - Paired by chain (sign-flip): keep vs shipped +47, p = 0.06; keep vs batch 4 +155, p < 0.001; keep vs big +429.
 - Absence explains the misses. On the facts an arm kept, it answered at least as well as keep-all on the same facts (shipped 990 vs 985 of 1125; batch 4 888 vs 819 of 945; big 579 vs 511 of 590).
 - Keeping everything hurt once: `owed` (a four-silver debt beside a repaid nine-silver one) was right 8/120 under keep-all, 22/120 shipped, 78/120 batch 4.
@@ -493,3 +494,89 @@ yet it is priced as sent.
 |---|---|---|---|
 | milestoneSelect, today | 2,350 | 53% | 57% |
 | narration, today / keep | 5,638 / 6,060 | 47% / 38% | 73% / 62% |
+
+### Formamorph AI fact check: 24 stories (2026-12-02, billed, testing key)
+
+**Correction to the free replay above.** The grader read `lantern` refusals ("does not confirm", "has not shown")
+and "promised to return it" as right, and missed "accepted it back". With the repaired grader
+(`memory-fact-check.cli.ts -- regrade`), of 1200 an arm: one selection at the end 614 to **579**, batch 4 888 to
+**887**, keep all 1043 and shipped 996 both unchanged (in shipped, two replies gained and two lost). Keep minus shipped stays +3.9 points, sign-flip p 0.060 to
+0.063; the t interval is -0.1 to +8.0. Keep minus big: +35.8 to +38.7. Batch 4: +12.9 to +13.0. The story test did not change
+(75, 63, 67 of 80). Every changed grade was read by hand.
+
+`memory-fact-check.cli.ts`: the 24 stored facts chains, their text unchanged. Today's selector was asked turn by turn
+on its own kept list. The questions ran on the replay's request, streamed, temperature 0 (the proxy forwards it), asked
+once, each arm. The opening is not judged and always rides in both arms.
+
+- Right: keep all 238/240, today 229/240. Paired by story: **+3.8 points, 95% +1.0 to +6.5**, sign-flip p = 0.016. No story favors today.
+- Keep all misses only the two `key` facts that the summary never held. Today also misses 9 facts it let go; no arm misread a fact it held.
+- Seven stories differ. `owed` carries 5 of the 9. Without it: +1.9, 95% +0.1 to +3.6, sign-flip p = 0.125. The bound and the sign-flip disagree there.
+- Similar threads (`owed`, `repaid`, `lantern`): +6.9, 95% +1.1 to +12.8, p = 0.063. Plain facts: +2.4, 95% +0.1 to +4.7, p = 0.125.
+- 8 of the 9 lost facts went through an honored Forget, 1 on arrival.
+- Keep-all's known weakness (`owed` 8/120 on the free endpoint) did not appear: 24/24. Today's selector forgot the
+  borrowing memory of both ended loans in all 24 stories (it kept each return), and the open four-silver loan in 5.
+
+| Without | Keep minus today | 95% | Sign-flip p |
+|---|---|---|---|
+| recipient, repaid, watchword, lantern, key, or road (each) | +4.2 | +1.1 to +7.2 | 0.016 |
+| promise | +3.7 | +1.1 to +6.4 | 0.016 |
+| trade | +3.7 | +0.7 to +6.7 | 0.031 |
+| burn | +3.2 | +0.7 to +5.8 | 0.031 |
+| owed | +1.9 | +0.1 to +3.6 | 0.125 |
+
+| Story | Dropped on arrival | Honored forgets | Malformed | Out of the final request | Captured source facts dropped | Right, today / keep |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | 35 | 2 | 0 | 33/47 | none | 10 / 10 |
+| 1 | 34 | 4 | 0 | 34/47 | owed | 8 / 9 |
+| 2 | 37 | 2 | 0 | 35/47 | none | 10 / 10 |
+| 3 | 36 | 3 | 0 | 34/47 | none | 10 / 10 |
+| 4 | 35 | 2 | 0 | 33/47 | none | 10 / 10 |
+| 5 | 34 | 3 | 0 | 32/47 | none | 10 / 10 |
+| 6 | 34 | 4 | 0 | 33/47 | owed | 9 / 10 |
+| 7 | 36 | 3 | 0 | 35/47 | owed | 9 / 10 |
+| 8 | 34 | 5 | 0 | 35/47 | burn, owed | 8 / 10 |
+| 9 | 36 | 2 | 0 | 34/47 | none | 10 / 10 |
+| 10 | 36 | 3 | 0 | 35/47 | promise, owed | 7 / 9 |
+| 11 | 32 | 3 | 0 | 31/47 | burn | 9 / 10 |
+| 12 | 35 | 2 | 0 | 33/47 | none | 10 / 10 |
+| 13 | 36 | 2 | 0 | 34/47 | none | 10 / 10 |
+| 14 | 35 | 2 | 0 | 33/47 | none | 10 / 10 |
+| 15 | 37 | 2 | 0 | 35/47 | none | 10 / 10 |
+| 16 | 34 | 2 | 0 | 32/47 | none | 10 / 10 |
+| 17 | 35 | 2 | 0 | 33/47 | none | 10 / 10 |
+| 18 | 38 | 2 | 0 | 36/47 | none | 10 / 10 |
+| 19 | 37 | 2 | 0 | 35/47 | none | 10 / 10 |
+| 20 | 35 | 4 | 0 | 34/47 | trade | 9 / 10 |
+| 21 | 36 | 2 | 0 | 34/47 | none | 10 / 10 |
+| 22 | 37 | 3 | 0 | 35/47 | none | 10 / 10 |
+| 23 | 35 | 2 | 0 | 33/47 | none | 10 / 10 |
+| all | 849 (70.8%) | 63 | 0 | 811/1128 |  | 229 / 238 |
+
+| Question | Arm | Right | Captured | Captured and rides | Wrong: not captured | Wrong: absent | Wrong: misread |
+|---|---|---|---|---|---|---|---|
+| recipient | today | 24/24 | 24 | 24 | 0 | 0 | 0 |
+| recipient | keep | 24/24 | 24 | 24 | 0 | 0 | 0 |
+| repaid | today | 24/24 | 24 | 24 | 0 | 0 | 0 |
+| repaid | keep | 24/24 | 24 | 24 | 0 | 0 | 0 |
+| promise | today | 23/24 | 24 | 23 | 0 | 1 | 0 |
+| promise | keep | 24/24 | 24 | 24 | 0 | 0 | 0 |
+| burn | today | 22/24 | 24 | 22 | 0 | 2 | 0 |
+| burn | keep | 24/24 | 24 | 24 | 0 | 0 | 0 |
+| watchword | today | 24/24 | 24 | 24 | 0 | 0 | 0 |
+| watchword | keep | 24/24 | 24 | 24 | 0 | 0 | 0 |
+| lantern | today | 24/24 | 24 | 24 | 0 | 0 | 0 |
+| lantern | keep | 24/24 | 24 | 24 | 0 | 0 | 0 |
+| key | today | 22/24 | 22 | 22 | 2 | 0 | 0 |
+| key | keep | 22/24 | 22 | 22 | 2 | 0 | 0 |
+| trade | today | 23/24 | 24 | 23 | 0 | 1 | 0 |
+| trade | keep | 24/24 | 24 | 24 | 0 | 0 | 0 |
+| owed | today | 19/24 | 24 | 19 | 0 | 5 | 0 |
+| owed | keep | 24/24 | 24 | 24 | 0 | 0 | 0 |
+| road | today | 24/24 | 24 | 24 | 0 | 0 | 0 |
+| road | keep | 24/24 | 24 | 24 | 0 | 0 | 0 |
+| similar threads | today | 67/72 | 72 | 67 | 0 | 5 | 0 |
+| similar threads | keep | 72/72 | 72 | 72 | 0 | 0 | 0 |
+| plain facts | today | 162/168 | 166 | 162 | 2 | 4 | 0 |
+| plain facts | keep | 166/168 | 166 | 166 | 2 | 0 | 0 |
+| all | today | 229/240 | 238 | 229 | 2 | 9 | 0 |
+| all | keep | 238/240 | 238 | 238 | 2 | 0 | 0 |

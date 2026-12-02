@@ -23,6 +23,7 @@ import { milestoneSelectPass } from '@/lib/turnPipeline/turnPasses';
 import { emptyTurnMaterial, type TurnPassRequest, type TurnPlanInput, type TurnSettings } from '@/lib/turnPipeline/turnPlan';
 import { runTurn } from '@/lib/turnPipeline/turnRunner';
 import { migrateWorld } from '@/lib/version';
+import { FLOOR } from './memory-story';
 import type { AIRequestType, ChatMessage } from '@/types';
 
 export const argv = process.argv.slice(2);
@@ -42,7 +43,6 @@ Math.random = () => {
 
 export const CHECKPOINTS = [50, 100, 200] as const;
 const LAST_TURN = CHECKPOINTS[CHECKPOINTS.length - 1];
-const FLOOR = 4;
 export const MARK_RATE = 18;
 export const RATES = [6, MARK_RATE, 45];
 export type Arm = 'today' | 'keep';
@@ -206,6 +206,32 @@ export function storyFor(c: Config): Story {
 const serialize = (request: TurnPassRequest) =>
   [`system\n${request.systemPrompt}`, ...request.messages.map((m) => `${m.role}\n${String(m.content)}`)].join('\n\n');
 
+/** The settings and prompts every modeled turn plays under. */
+function planInput(world: World, action: string, precall: boolean): TurnPlanInput {
+  const { scene } = world;
+  const settings: TurnSettings = {
+    ...PARITY_SETTINGS, thinkingMode: precall ? 'precall' : 'off', locationAutoApply: false, aiClock: false,
+    characterDiaries: false, describeCharacters: false, statCount: world.statRequest.targets.length,
+    inventoryDue: (world.world.items?.length ?? 0) > 0, stripLinksAndImages: true,
+  };
+  return {
+    action, isGameStarted: true, destinationCount: 1, locationCount: scene.locations.length, hasCurrentLocation: !!scene.location,
+    settings, prompts: PARITY_PROMPTS,
+  };
+}
+
+/** The selector's plan and request over `turns`, the last of which just finished. */
+export function selectorTurn(world: World, turns: BandTurn[], selection: StoredMilestoneSelection) {
+  const plan = planMilestone(turns, selection, {});
+  const [kept, fresh] = [plan.kept, plan.fresh].map((list) => list.map((t) => t.summary!.trim()));
+  if (fresh.length !== 1) throw new Error(`turn ${turns.length - 1} judged ${fresh.length} digests`);
+  const turnId = turns[turns.length - 1].turnId!;
+  const request = milestoneSelectPass.buildRequest(planInput(world, '', false), {
+    ...emptyTurnMaterial({ action: '', effectiveAction: '', turnId, baseCtx: world.ctx, destinations: [] }), milestone: { kept, fresh },
+  });
+  return { plan, request };
+}
+
 /** The requests turn `n` sends, in dispatch order. */
 export async function buildTurn(world: World, c: Config, n: number): Promise<Turn> {
   const { history, turns: all } = storyFor(c);
@@ -213,15 +239,7 @@ export async function buildTurn(world: World, c: Config, n: number): Promise<Tur
   const current = all[n];
   const action = String(current.userMsg.content);
   const { scene } = world;
-  const settings: TurnSettings = {
-    ...PARITY_SETTINGS, thinkingMode: c.precall ? 'precall' : 'off', locationAutoApply: false, aiClock: false,
-    characterDiaries: false, describeCharacters: false, statCount: world.statRequest.targets.length,
-    inventoryDue: (world.world.items?.length ?? 0) > 0, stripLinksAndImages: true,
-  };
-  const input: TurnPlanInput = {
-    action, isGameStarted: true, destinationCount: 1, locationCount: scene.locations.length, hasCurrentLocation: !!scene.location,
-    settings, prompts: PARITY_PROMPTS,
-  };
+  const input = planInput(world, action, c.precall);
   const selection = c.selection ?? selectionAt(past, c);
   const drop = c.arm === 'keep' ? null
     : resolveMilestoneDrop(agedMilestoneCandidates(past, FLOOR), { seen: new Set(selection.seen), selected: new Set(selection.selected) }, {});
@@ -271,15 +289,9 @@ export async function buildTurn(world: World, c: Config, n: number): Promise<Tur
   let judgedOld = 0;
   if (c.arm === 'today') {
     // The queue runs the selector after the turn, over the digests through this one.
-    const plan = planMilestone(all.slice(0, n + 1), selection, {});
-    const kept = plan.kept.map((t) => t.summary!.trim());
-    const fresh = plan.fresh.map((t) => t.summary!.trim());
-    judgedOld = kept.length;
-    if (fresh.length !== 1) throw new Error(`turn ${n} judged ${fresh.length} digests`);
-    const request = milestoneSelectPass.buildRequest(input, {
-      ...emptyTurnMaterial({ action: '', effectiveAction: '', turnId: current.turnId!, baseCtx: world.ctx, destinations: [] }), milestone: { kept, fresh },
-    });
-    const id = kept.length + 1;
+    const { plan, request } = selectorTurn(world, all.slice(0, n + 1), selection);
+    judgedOld = plan.kept.length;
+    const id = judgedOld + 1;
     const keeps = keptAtAge(c, n, 0);
     requests.push({ request, reply: keeps ? `Keep: ${id}\nForget: none\nWeight: ${id}=2` : 'Keep: none\nForget: none\nWeight: none' });
   }

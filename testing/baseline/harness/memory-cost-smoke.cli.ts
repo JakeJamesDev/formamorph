@@ -15,19 +15,13 @@
 // Usage: npx vite-node testing/baseline/harness/memory-cost-smoke.cli.ts -- build|live|report --dir <dir> --data <dir>
 //        --prices <json> [--turns 50] [--story 0] [--gap 45000] [--summary-chars 0] [--light] [--others <dir>]
 //        [--server <FormamorphServer>] [--cap 0.30]
-import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import {
-  DEFAULT_CONTEXT_WINDOW, DEFAULT_GEN_MIN_P, DEFAULT_GEN_REPETITION_PENALTY, DEFAULT_GEN_TEMPERATURE, DEFAULT_GEN_TOP_K,
-  DEFAULT_GEN_TOP_P, DEFAULT_MAX_TOKENS,
-} from '@/contexts/settingsDefaults';
-import { buildRequestBody, type AiSettingsSnapshot } from '@/lib/aiRequest/aiRequestSpec';
-import { hostedEndpointSamplerOverrides } from '@/lib/endpointSamplers';
+import { DEFAULT_CONTEXT_WINDOW } from '@/contexts/settingsDefaults';
 import { planMilestone, type StoredMilestoneSelection } from '@/lib/backgroundPassQueue/backgroundPassQueue';
 import { applyIncrementalVerdict, parseIncrementalMilestoneReply } from '@/lib/milestoneMemory';
-import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
+import { passBody, readRows, sendPaid, type Listed, type Row } from './memory-paid-run';
 import {
   ARMS, IN_CHARS, MARK_RATE, OUT_CHARS, arg, argv, buildTurn, loadWorld, markCached, mean, medianWorld, storyFor, sum,
   type Arm, type Sent, type Shape, type Turn, type World,
@@ -60,16 +54,6 @@ const shape: Shape = {
 
 // ---- build ----
 
-const settings: AiSettingsSnapshot = {
-  resolveTarget: () => ({
-    endpointId: 'smoke', url: '', apiToken: '', model: 'hosted', maxTokens: DEFAULT_MAX_TOKENS, localEngine: false, hosted: true,
-    samplerOverrides: hostedEndpointSamplerOverrides(), reasoning: UNKNOWN_REASONING_CAPABILITY,
-  }),
-  thinkingMode: 'off', reasoningEffort: 'none', reasoningEngaged: false, promptReasoning: {}, promptReasoningBudget: {}, promptSamplers: {},
-  promptMaxOutput: {}, genTemperature: DEFAULT_GEN_TEMPERATURE, genRepetitionPenalty: DEFAULT_GEN_REPETITION_PENALTY,
-  genTopP: DEFAULT_GEN_TOP_P, genTopK: DEFAULT_GEN_TOP_K, genMinP: DEFAULT_GEN_MIN_P, paragraphLimit: 'auto', disableThinking: false,
-};
-
 /** Turn `n` of one arm, with each request's shared prefix against the turn before. */
 async function turnOf(world: World, arm: Arm, n: number, precall: boolean, rate = MARK_RATE, verdicts?: StoredMilestoneSelection[]): Promise<Turn> {
   const config = { ...shape, rate, precall, arm, story: STORY };
@@ -81,7 +65,6 @@ async function turnOf(world: World, arm: Arm, n: number, precall: boolean, rate 
 
 type Tags = Record<Arm, string>;
 const newTags = () => Object.fromEntries(ARMS.map((arm) => [arm, randomBytes(4).toString('hex')])) as Tags;
-interface Listed { id: string; arm: string; promptType: string; waitMs: number; body: object }
 
 /** The requests of turns `from` to `to`, in order. `verdicts` sends today's arm under real verdicts. */
 async function listTurns(world: World, tags: Tags, from: number, to: number, verdicts?: StoredMilestoneSelection[]): Promise<{ requests: Listed[]; meta: Meta[] }> {
@@ -93,11 +76,9 @@ async function listTurns(world: World, tags: Tags, from: number, to: number, ver
     const add = (arm: Arm | 'both', sent: Sent, judgedOld = 0) => {
       const { request } = sent;
       const oneToken = ONE_TOKEN.includes(sent.type);
-      const body = buildRequestBody(settings, {
-        systemPrompt: oneToken && arm !== 'both' ? `[${tags[arm]}]\n${request.systemPrompt}` : request.systemPrompt,
-        messages: request.messages, requestType: request.type, maxTokensOverride: oneToken ? 1 : request.maxTokens,
-        ...(request.responseSchema && { responseSchema: request.responseSchema }),
-      });
+      const body = passBody(oneToken
+        ? { ...request, maxTokens: 1, ...(arm !== 'both' && { systemPrompt: `[${tags[arm]}]\n${request.systemPrompt}` }) }
+        : request);
       const id = `t${String(n).padStart(2, '0')}-${sent.type}-${arm}`;
       requests.push({
         id, arm, promptType: sent.type === 'narratedMove' ? 'locationChange' : sent.type, waitMs, body,
@@ -143,13 +124,8 @@ async function build(): Promise<void> {
 
 // ---- live ----
 
-const readRows = (dir: string) =>
-  readFileSync(path.join(dir, 'rows.jsonl'), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line) as Row);
-
 /** Sends the story a turn at a time, so each turn plays under the verdicts of the turns before it. */
 async function live(): Promise<void> {
-  const server = path.resolve(arg('--server', '../FormamorphServer'), 'src/utils/runHostedLive.js');
-  if (!existsSync(server)) throw new Error(`no paid run at ${server}`);
   const file = (name: string) => path.join(DIR, name);
   mkdirSync(DIR, { recursive: true });
   if (!existsSync(file('tags.json'))) writeFileSync(file('tags.json'), JSON.stringify(newTags()));
@@ -163,10 +139,8 @@ async function live(): Promise<void> {
   for (let n = 1; n <= TURNS; n++) {
     const list = await listTurns(world, tags, n, n, verdicts);
     meta.push(...list.meta);
-    writeFileSync(file('requests.json'), JSON.stringify(list.requests));
     writeFileSync(file('meta.json'), JSON.stringify(meta));
-    const run = spawnSync(process.execPath, [server, '--requests', file('requests.json'), '--out', file('rows.jsonl'), '--cap', arg('--cap', '0.30')], { stdio: 'inherit' });
-    if (run.status !== 0) throw new Error(`turn ${n}: the paid run stopped`);
+    if (!sendPaid(list.requests, DIR, arg('--cap', '0.30'))) throw new Error(`turn ${n}: the paid run stopped`);
     const rows = readRows(DIR);
     if (rows.some((r) => r.retry && ONE_TOKEN.some((type) => r.id.includes(`-${type}-`)))) throw new Error(`turn ${n}: a 1-token reply was sent twice`);
     const select = list.meta.find((m) => m.type === 'milestoneSelect');
@@ -181,10 +155,6 @@ async function live(): Promise<void> {
 
 // ---- report ----
 
-interface Row {
-  id: string; retry?: boolean; status: string; httpStatus?: number; code?: string | null; costClass: string | null; billedMicros: number | null; countedMicros: number;
-  promptTokens: number; cachedTokens: number | null; outputTokens: number; reply?: string; thinkingChars?: number;
-}
 interface Cell { meta: Meta; row: Row; cost: number; none: number; prefix: number; tenth: number }
 
 const pct = (x: number) => `${x >= 0 ? '+' : ''}${x.toFixed(1)}%`;

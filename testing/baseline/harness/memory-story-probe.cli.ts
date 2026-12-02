@@ -25,16 +25,17 @@
 //        [--replay chains.json] [--asks 5] [--temp 0.7]
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import {
-  defaultSystemPrompt, defaultSummaryPrompt, defaultSummaryUserPrompt, defaultMilestoneSelectPrompt, defaultRecapUserPrompt,
-} from '@/components/game/GamePrompts';
+import { defaultMilestoneSelectPrompt, defaultSummaryPrompt, defaultSummaryUserPrompt } from '@/components/game/GamePrompts';
 import { planMilestone } from '@/lib/backgroundPassQueue/backgroundPassQueue';
 import {
   agedMilestoneCandidates, applyIncrementalVerdict, milestoneMomentValues, milestoneReplyFormat,
   parseIncrementalMilestoneReply, resolveMilestoneDrop,
 } from '@/lib/milestoneMemory';
-import { buildBandedHistory, type BandTurn } from '@/lib/turnBanding';
-import { estimateTokens } from '@/lib/memoryUtils';
+import type { BandTurn } from '@/lib/turnBanding';
+import {
+  FLOOR, MAX_TOKENS, bandTurn, factsScript, fill, graded, hit, replayQuestion, storyRequest, systemPromptOf,
+  type Msg, type Step, type StoryScript,
+} from './memory-story';
 import { splitQuotes } from './speech-attrib.mjs';
 import * as interview from './charged-interview-corpus.mjs';
 
@@ -49,9 +50,6 @@ const OUT = arg('--out', '');
 const REPLAY = arg('--replay', '');
 const ASKS = Number(arg('--asks', '5'));
 const TEMP = Number(arg('--temp', '0.7'));
-const FLOOR = 4;
-const CONTEXT = 10_000;
-const MAX_TOKENS = 500;
 
 const HARNESS = path.resolve('testing/baseline/harness');
 interface ModelCfg { label: string; modelName?: string; endpointUrl?: string; apiToken?: string }
@@ -60,11 +58,8 @@ const cfg = profiles.models.find((m) => m.label === 'gemma4-e4b-cloud');
 if (!cfg?.endpointUrl) throw new Error('no cloud model in profiles.json');
 const { endpointUrl, modelName, apiToken } = cfg;
 
-interface Check { key: string; question: string; present: string; accept: string; reject?: string; source: number; captured: string }
-interface Step { action: string; hot?: boolean }
-interface Story { world: string; location: string; trait: string; entities: Array<{ name: string; type: string; description: string }>; opener: string; steps: Step[]; checks: Check[] }
-const story: Story = SCRIPT === 'facts'
-  ? (JSON.parse(readFileSync(path.join(HARNESS, 'memory-story-script.json'), 'utf8')) as Story)
+const story: StoryScript = SCRIPT === 'facts'
+  ? factsScript()
   : {
     world: interview.WORLD, location: interview.LOCATION, trait: interview.PLAYER_TRAIT, entities: interview.ENTITIES, opener: interview.OPENER, checks: [],
     steps: Array.from({ length: TURNS }, (_, i) => {
@@ -73,31 +68,9 @@ const story: Story = SCRIPT === 'facts'
     }),
   };
 
-const entMd = story.entities.map((e) => `- **${e.name}** (${e.type}): ${e.description}`).join('\n');
-/** Values by chip: the exact chip, or its name and first options. A chip's header and lead-in ride with its value. */
-const FILL: Array<[string, string]> = [
-  ['LENGTH GUIDANCE', 'Write at most 4 short paragraphs.'],
-  ['WORLD DESCRIPTION', story.world],
-  ['PERSONA|norange', story.trait],
-  ['LOCATION|markdown', `- **name:** ${story.location}`],
-  ['ENTITIES|norange', entMd],
-  ['LANGUAGE', 'English'],
-];
-/** The shipped template with the story filled in; a chip with no value here leaves nothing. */
-const fill = (template: string, values: Array<[string, string]>) =>
-  template.replace(/<([A-Z][A-Z ]+(?:\|[^>]*)?)>/g, (_, chip: string) => {
-    const value = values.find(([key]) => chip === key || chip.startsWith(`${key}|`) || chip.startsWith(`${key}.`))?.[1];
-    if (!value) return '';
-    const opt = (name: string) => (chip.match(new RegExp(`${name}="([^"]*)"`))?.[1] ?? '');
-    const header = opt('header');
-    return `${header ? `## ${header}\n` : ''}${opt('pre')}${value}${opt('post')}`;
-  }).replace(/\n{3,}/g, '\n\n');
-const SYSTEM = fill(defaultSystemPrompt, FILL);
-for (const text of [story.world, story.trait, story.location, entMd])
-  if (!SYSTEM.includes(text)) throw new Error(`the system prompt lost '${text.slice(0, 40)}'`);
+const SYSTEM = systemPromptOf(story);
 const SELECTOR = fill(defaultMilestoneSelectPrompt, []);
 
-type Msg = { role: string; content: string };
 interface Cost { calls: number; in: number; out: number; cached: number }
 const cost = (): Cost => ({ calls: 0, in: 0, out: 0, cached: 0 });
 
@@ -158,16 +131,8 @@ function session(arm: string, c: Pick<Chain, 'aged' | 'dropped' | 'malformed' | 
     const drop = batch && aged.length ? resolveMilestoneDrop(aged, view, {}) : null;
     c.aged = aged.length;
     c.dropped = drop?.size ?? 0;
-    const band = buildBandedHistory({
-      turns, contextWindow: CONTEXT, promptTokens: estimateTokens(SYSTEM.length + action.length), maxTokens: MAX_TOKENS,
-      verbatimFloor: FLOOR, keywords: [], actionEntities: [], rehydrateCap: 0, recapPrompt: defaultRecapUserPrompt, milestoneDrop: drop,
-    });
-    const messages: Msg[] = [
-      { role: 'system', content: SYSTEM },
-      ...band.messages.map((m) => ({ role: m.role, content: m.content })),
-      { role: 'user', content: action },
-    ];
-    return { messages, bandIds: band.bandTurnIds, riding: band.bandTurnIds.length, aged: aged.length };
+    const { messages, bandIds } = storyRequest(SYSTEM, turns, drop, action);
+    return { messages, bandIds, riding: bandIds.length, aged: aged.length };
   };
   /** Judge the unseen digests once at least `min` of them wait. */
   const select = async (min = batch) => {
@@ -184,13 +149,9 @@ function session(arm: string, c: Pick<Chain, 'aged' | 'dropped' | 'malformed' | 
     selection = applyIncrementalVerdict(plan.selection, plan.kept.map((t) => t.turnId!), plan.fresh.map((t) => t.turnId!), verdict);
   };
   const add = (i: number, action: string, narration: string, summary: string) =>
-    turns.push({ index: i, turnId: `t${i}`, userMsg: { role: 'user', content: action }, gameText: narration, summary });
+    turns.push(bandTurn(i, action, narration, summary));
   return { request, select, add };
 }
-
-const hit = (pattern: string | undefined, text: string) => pattern !== undefined && new RegExp(pattern, 'i').test(text);
-const graded = (check: Check, reply: string) =>
-  hit(check.accept, reply) && !hit(check.reject, reply) && !hit('\\bnot (explicitly )?(state|specif|mention)', reply);
 
 async function play(arm: string, run: number): Promise<Chain> {
   const c: Chain = { arm, run, turns: [], checks: [], narr: cost(), select: cost(), aged: 0, dropped: 0, malformed: 0 };
@@ -257,7 +218,7 @@ async function replay(): Promise<void> {
     if (arm === 'big') await mem.select(1);
     let total = 0;
     for (const check of story.checks) {
-      const { messages, bandIds } = mem.request(`Pause the story. Answer this question about it in one short sentence, from what the story above says. ${check.question}`);
+      const { messages, bandIds } = mem.request(replayQuestion(check));
       const replies: string[] = [];
       for (let a = 0; a < ASKS; a++) replies.push(await call(messages, { temperature: TEMP, max_tokens: 80 }));
       const right = replies.filter((reply) => graded(check, reply)).length;
