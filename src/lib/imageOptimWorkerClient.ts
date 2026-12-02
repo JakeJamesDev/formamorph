@@ -4,6 +4,7 @@
  * OffscreenCanvas are unavailable (jsdom, older browsers) or the worker fails to load.
  */
 import { createWorkerClient } from './createWorkerClient';
+import { readImageFacts, type ImageFacts } from './imageScan';
 
 let webpSupport: boolean | null = null;
 /** True when the browser can emit WebP from a canvas — cached after the first probe. */
@@ -51,6 +52,18 @@ export async function encodeInWorker(
   // the worker path is unavailable and we actually have to encode here.
   const { encodeImageDataUrl } = await import('./imageEncode');
   return encodeImageDataUrl(url, maxDim, webpSupported, lossless, allowGrow);
+}
+
+/** An image's size and drawn box, read off the main thread. Throws when the image can't be read there. */
+export async function factsInWorker(url: string): Promise<ImageFacts | null> {
+  if (workerUsable) {
+    try {
+      return (await client.run({ op: 'facts', url })) as ImageFacts | null;
+    } catch {
+      // Worker failed to load or crashed: read on the main thread.
+    }
+  }
+  return readImageFacts(url);
 }
 
 /**
