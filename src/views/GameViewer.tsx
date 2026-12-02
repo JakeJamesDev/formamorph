@@ -1463,6 +1463,8 @@ const GameViewer = ({
   } | null>(null);
   // The running stat re-roll, which a run it starts captures at that start: once its signal aborts, the run lands nothing.
   const rerollRef = useRef<{ signal: AbortSignal; abandon: () => void; restore: () => void; changes?: PlayerChanges } | null>(null);
+  // The running choices re-roll. It moves no state a script run depends on, so unlike `rerollRef` its Stop drops no run.
+  const choicesRerollRef = useRef<{ abandon: () => void; restore: () => void } | null>(null);
   // The prompt host of one run: its tells keep the run's timing (Q54), a toast shows at once, asks go to the line.
   const playPrompts = useCallback((timing: RunTiming | 'call'): ScriptPromptHost => stoppableHost(rerollRef.current?.signal, tellHost(scriptPrompts, timing, (tell) => {
     const turnId = tellTurnRef.current ?? latestTurnId(fullMessageHistoryRef.current);
@@ -2067,8 +2069,9 @@ const GameViewer = ({
   const newPlaythroughRef = useRef(false);
   useEffect(() => {
     if (saveLoads > 0) newPlaythroughRef.current = false;
-    // A loaded save replaces the turn under a running stat re-roll, so nothing of it lands or goes back.
+    // A loaded save replaces the turn under a running re-roll, so nothing of it lands or goes back.
     rerollRef.current?.abandon();
+    choicesRerollRef.current?.abandon();
   }, [saveLoads]);
   // A completed turn dispatches several state updates together (finalized message, applied stat changes,
   // advanced time). Saving the snapshot synchronously alongside them captures a stale, half-applied state
@@ -2260,15 +2263,20 @@ const GameViewer = ({
       // A run the player stopped ends late, and a newer turn can hold these by then.
       if (abortControllerRef.current === null || abortControllerRef.current === controller) {
         // A stats re-roll holds its turn's reading; whatever ended the run, the next run reads between turns.
-        turnReadRef.current = null;
-        turnMemoriesRef.current = null;
-        effectTimeRef.current = null;
-        clearScriptView();
+        clearRerollReads();
         setIsWaitingForAI(false);
         setAiRequestType(null);
         abortControllerRef.current = null;
       }
     }
+  };
+
+  /** Clears what a re-roll's scripts read. A stopped one clears at the press, ahead of a turn sent before its run unwinds. */
+  const clearRerollReads = () => {
+    effectTimeRef.current = null;
+    turnReadRef.current = null;
+    clearScriptView();
+    turnMemoriesRef.current = null;
   };
 
   /** The scripts read the live place, cast and scene again. */
@@ -2381,8 +2389,11 @@ const GameViewer = ({
       optionValues = withOptionWrites(optionValues, ran.optionWrites);
     } else {
       const started = opening ? await quietly(prepareStatCode(stats, stats, [], clock, preTurn, "start", { items, pinsAt, gates: sentGates, optionValues }), preTurn) : null;
+      if (signal?.aborted) return null;
       const boxStats = started?.globalStats ?? stats;
       written = await quietly(prepareStatCode(boxStats, boxStats, [], clock, started ?? preTurn, "before", { items, pinsAt, gates: sentGates, optionValues }), started ?? preTurn) ?? started;
+      // A turn sent after the Stop can hold the turn read by now.
+      if (signal?.aborted) return null;
     }
     // Past the before box, the batch reads the turn's own page and the choices it is given.
     if (turnReadRef.current) turnReadRef.current = { ...turnReadRef.current, ...turnReply(prev), choices: [...afterChoices] };
@@ -2481,7 +2492,26 @@ const GameViewer = ({
       choicesHeldRef.current = true;
       heldChoicesRef.current = null;
     }
-    void runPartialRegen(async ({ signal }) => {
+    void runPartialRegen(async (controller) => {
+      const { signal } = controller;
+      const end = () => {
+        choicesRerollRef.current = null;
+        if (!scripted) return;
+        choicesHeldRef.current = false;
+        heldChoicesRef.current = null;
+      };
+      const reroll = {
+        abandon: () => {
+          controller.abort();
+          end();
+        },
+        restore: () => {
+          reroll.abandon();
+          setChoices(prev.choices ?? []);
+          clearRerollReads();
+        },
+      };
+      choicesRerollRef.current = reroll;
       const presentNames = new Set([
         ...(prev.entities ?? []),
         ...recentParticipants(fullMessageHistory, IN_SCENE_TURNS - 1),
@@ -2503,12 +2533,13 @@ const GameViewer = ({
         // The new draw is the AI's own list now.
         shown = choicesPatch(drawn, rerun.changed ? rerun.choices : undefined);
       } finally {
-        if (scripted) {
-          choicesHeldRef.current = false;
-          heldChoicesRef.current = null;
+        // A Stop restored at the press, and can have a newer turn after it by now.
+        if (choicesRerollRef.current === reroll) {
+          if (shown) {
+            end();
+            setChoices(shown.choices);
+          } else reroll.restore();
         }
-        // A stopped or failed re-roll puts the turn's own choices back.
-        setChoices(shown ? shown.choices : prev.choices ?? []);
       }
       if (!shown) return;
       patchLatestTurn({ ...shown, scriptBook: bookDifference });
@@ -2695,11 +2726,7 @@ const GameViewer = ({
     setMetEntities(met);
     if (notes && turnId) setMemoryNotes((now) => withTurnMemoryBack(now, notes.then, notes.reset, turnId));
     patchLatestTurn(stored);
-    // The re-roll's clock and reading leave with it, ahead of a turn sent before the run unwinds.
-    effectTimeRef.current = null;
-    turnReadRef.current = null;
-    clearScriptView();
-    turnMemoriesRef.current = null;
+    clearRerollReads();
   };
 
   const addMessageToHistory = useCallback((role: ChatRole, content: string) => {
@@ -5135,9 +5162,10 @@ const GameViewer = ({
     setAiRequestType(null);
     setChoicesReady(false);
 
-    // The turn under a stat re-roll landed before it, so its page snapshot stands and only its state goes back.
-    if (rerollRef.current) {
-      rerollRef.current.restore();
+    // The turn under a re-roll landed before it, so its page snapshot stands and only its state goes back.
+    const reroll = rerollRef.current ?? choicesRerollRef.current;
+    if (reroll) {
+      reroll.restore();
       addSystemLogEntry("You stopped the AI.");
       return;
     }
