@@ -172,6 +172,8 @@ The player sees a stat re-roll that replays the turn as it ran: the same script 
   - Memory: a row the turn's scripts did not change follows the live rule; a named memory edited by the player and rewritten by a script in the same turn loses the player's text; of two pins with one text, the one made again counts as the deleted one; a turn whose stat code failed has no marker.
   - Cast and place: the before box's cast after a "come along" (Q32); a turn that began with no location; an older save's moved turn; the page-one clock.
   - The re-roll's first end time can differ from the turn's in the last float digit.
+  - When the Inventory pass gives an entity an item that grants a trait, that trait's switch script ran its stat writes in the stat re-roll and not in the turn as read. The run is detached. Seen in ticket 18's mounted probe, twice; not investigated.
+  - The replayed Inventory pass's trait settle, equip check and switch scripts read the gates from after the turn (ticket 20).
 - **Checked and not a fault:** the re-roll's stat request reading the Inventory pass's state (a mutation changed no test); the bar delta difference (ticket 13); the AI context flag on a loaded save (ticket 16).
 - A stat re-roll leaves the World Weather and reports no Weather Change. The Weather work recorded that as a named Turn Landing skip.
 - Player-visible fixes each get a changelog entry. The extraction and routing tickets get none.
