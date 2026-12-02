@@ -104,9 +104,11 @@ node testing/coref/bench/run.mjs --exports ../formamorph-training-data/coref/wor
 **6. Rescore the published model.** The gate compares against the published export scored on today's sets, never against the numbers stored in the manifest:
 
 ```bash
-$PY testing/coref/score.py --checkpoint ../formamorph-training-data/coref/work/runs/small-litbank/model \
-  --export ../formamorph-training-data/coref/work/exports/small-litbank --out ../formamorph-training-data/coref/work/scores/baseline-small.json
+$PY testing/coref/score.py --checkpoint ../formamorph-training-data/coref/work/runs/<published run>/model \
+  --export ../formamorph-training-data/coref/work/exports/<published run> --out ../formamorph-training-data/coref/work/scores/baseline-small.json
 ```
+
+- The published run is `<recipe>-s<seed>` from the live manifest entry (for example `small-2026-12a-s42`). Rescore after every publish and after any change to a scored set.
 
 **7. Compare and publish.**
 
