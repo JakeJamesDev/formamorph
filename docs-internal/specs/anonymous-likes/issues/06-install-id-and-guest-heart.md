@@ -31,7 +31,7 @@ A guest in the app presses the heart and it fills, on the tile and in the detail
 - [ ] With the setting on, a guest press never opens the dialog; only the cap toast's Sign in action does. Tests: setting off → dialog; setting on → toggle, no dialog; cap refusal → the toast action opens the dialog.
 - [ ] The cap refusal shows a short toast that offers sign-in. Other refusals restore the heart silently. A network failure toasts.
 - [ ] An own listing still shows a static count for a guest whose linked account wrote it (the server refusal restores the heart).
-- [ ] `CONTEXT.md` gains **Install**, **Anonymous Like**, and **Claim**, and the **Like** entry says the public count is the sum.
+- [ ] `GLOSSARY.md` gains **Install**, **Anonymous Like**, and **Claim**, and the **Like** entry says the public count is the sum.
 - [ ] Copy follows the player-facing voice. The word is "like".
 - [ ] Changelog In-Progress entry, 👤 bucket.
 - [ ] Tests over mocked fetch: header only without a session; guest toggle with the capability on; sign-in routing with it off or the setting off; cap toast; cache tag changes with the Install.

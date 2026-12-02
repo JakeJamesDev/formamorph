@@ -225,4 +225,4 @@ A good test calls a seam with inputs a player or author could produce and assert
 
 - Q9 makes settle run on every commit for every world. Gates without stat Conditions produce the same set as before, but the cost is now per turn. Keep the evaluator's per-commit work bounded by the owners present.
 - Percent shares the descriptor-threshold definition on purpose. One meaning of "%" across the stat system.
-- The player-facing term for the mechanic is **Visibility rule**; the trait side keeps **Availability rule**. Glossary entries go to `CONTEXT.md` with the terms ticket.
+- The player-facing term for the mechanic is **Visibility rule**; the trait side keeps **Availability rule**. Glossary entries go to `GLOSSARY.md` with the terms ticket.

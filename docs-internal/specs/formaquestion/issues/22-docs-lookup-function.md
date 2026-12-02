@@ -45,7 +45,7 @@ Recommended model rationale: a function-call loop with model-dependent behavior 
 | `src/lib/formaquestion/helpSession.ts` | `askHelp` picks lookup or retrieval mode before the request, from `toolsSupported` |
 | `src/lib/formaquestion/helpPrompt.ts` | The lookup prompt and its user message. The answer rules are shared with the retrieval prompt |
 | `src/lib/aiRequest/aiRequestSpec.ts`, `toolLoop.ts`, `src/lib/tools/toolSchema.ts` | `OfferedFunction`: the request layer and the loop take any offered function. No behavior change |
-| `docs/adr/0009-docs-lookup-is-an-app-internal-function.md`, `CONTEXT.md` | The ADR, and the terms Formaquestion, Docs Index, Surface |
+| `docs/adr/0009-docs-lookup-is-an-app-internal-function.md`, `GLOSSARY.md` | The ADR, and the terms Formaquestion, Docs Index, Surface |
 | `testing/baseline/harness/help-probe.cli.ts` | `--lookup` adds an arm that runs the app's own help session in lookup mode |
 
 **Rulings from the spec session (2026-10-01).** Both are in the spec.

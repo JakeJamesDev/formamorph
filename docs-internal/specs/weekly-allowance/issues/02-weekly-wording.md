@@ -10,7 +10,7 @@ Model rationale: copy and one date format across known surfaces; the Writing Gui
 **What to build:** everywhere the app and site describe the allowance, it reads as weekly, and the reset shows as a local weekday and time. A Supporter gets one toast per week, at the highest warning threshold.
 
 - [x] Follow the Writing Guide's "Before you write". An allowance reads as a thank-you, never as a plan. Copy written from the user-visible facts; `hostedCopy.test.ts` sales-word guard still green.
-- [x] The state reason, usage help line, warning text, site profile, help topics and wiki pages say weekly. A search of those surfaces finds no monthly allowance wording. Grep of `src`, `site`, `docs`, `CONTEXT.md` for monthly/month phrasing: no match. The help topics read from `docs/Connect-Your-Own-AI.md`.
+- [x] The state reason, usage help line, warning text, site profile, help topics and wiki pages say weekly. A search of those surfaces finds no monthly allowance wording. Grep of `src`, `site`, `docs`, `GLOSSARY.md` for monthly/month phrasing: no match. The help topics read from `docs/Connect-Your-Own-AI.md`.
 - [x] The reset shows as a local weekday and time in the app and on the site, proven by a test with a fixed time zone. `resetTime.test.ts`, and the `America/Los_Angeles` cases in the allowance, notice and site tests.
 - [x] The toast fires only for the highest value in `warnThresholds`, and a lower threshold raises none. Test through the existing notice tests. `hostedNotices.test.tsx` and `pendingWarning` cases.
 - [x] The glossary's Formamorph AI and subject entries lose their monthly wording.

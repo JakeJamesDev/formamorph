@@ -24,7 +24,7 @@ Rulings: Q8, Q12, Q18, Q21.
 - [x] The chip's sample scene and What the AI Reads show the new lines. Corpus snapshot and `WorldDetailsManager.chipOptions.test.tsx`.
 - [x] Probe numbers with in-batch controls, cloud by default, show the narrator's stated prices against a control. The numbers are in the landing. Fair price: control 0/90, chip 16/90. Any price: control 17/90, chip 37/90. Broke player gets the item: control 7/30, chip 6/30.
 - [x] Frames of the Inventory tab with a coin and a stat balance, in both themes at 1366: `.scratch/frames/balances-light.png`, `balances-dark.png`. Crops of the panel at a 1366 viewport.
-- [x] `CONTEXT.md` gains Balance, docs name balances, and a changelog fragment exists. Read in the diff.
+- [x] `GLOSSARY.md` gains Balance, docs name balances, and a changelog fragment exists. Read in the diff.
 
 ## Landed
 

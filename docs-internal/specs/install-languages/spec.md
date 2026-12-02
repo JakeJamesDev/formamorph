@@ -70,7 +70,7 @@ The Daily Send carries two more values: the **Device Language** and the **AI Lan
 
 **Glossary**
 
-- CONTEXT.md gains **Device Language**. **Daily Send** names the two language values.
+- GLOSSARY.md gains **Device Language**. **Daily Send** names the two language values.
 
 ## Testing Decisions
 

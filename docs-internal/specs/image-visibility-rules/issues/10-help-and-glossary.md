@@ -15,7 +15,7 @@ The help window answers "how do I show a portrait only when hurt" and "can a tra
 
 - A wiki section on **Visibility rules**: what they are, the "Shown while" sentence, author order as priority, slot 0 as the cover outside play, Not, bearers. A route line to the gallery cog.
 - The trait gates page gains **stat Conditions**: six operators, raw vs `%`, the once-per-turn settle, hand switch-off stays off.
-- `CONTEXT.md` glossary: **Visibility rule** (image), **stat Condition**, with "image condition", "image gate" and "hide rule" under Avoid.
+- `GLOSSARY.md` glossary: **Visibility rule** (image), **stat Condition**, with "image condition", "image gate" and "hide rule" under Avoid.
 - The help search covers the new sections (fuzzy and semantic indexes rebuilt where the project rebuilds them).
 
 ## Acceptance criteria

@@ -71,4 +71,4 @@ No world or save export shape changed. No column was added, so the drift-guard c
 - Both removals sit behind `canModerate` against the listing's author, as `quarantineWorld` does. A mark has no account of its own to protect.
 - `LIKE_LIST_LIMIT` now hangs off the `World` export so both halves of the screen share one ceiling.
 
-**Left for somebody else.** `CONTEXT.md` gained **Address key** and grew its **Anonymous Like** and **Audit log** entries. The **Install**, **Anonymous Like** and **Claim** terms the parent spec asks for already landed with tickets 01-03.
+**Left for somebody else.** `GLOSSARY.md` gained **Address key** and grew its **Anonymous Like** and **Audit log** entries. The **Install**, **Anonymous Like** and **Claim** terms the parent spec asks for already landed with tickets 01-03.

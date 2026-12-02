@@ -20,7 +20,7 @@ The **Intent Classifier** gives each Formaquestion question one **Intent** befor
 - The chosen Intent and the classifier request show in the AI context viewer only (Q33).
 - An **Intent Classifier** switch in Formaquestion's settings, default off until ticket 06 passes (Q32, Q43). Off sends no classifier request and today's full request.
 - The help preset gains the Intent Classifier prompt. A preset file without it loads with the built-in default (Q58).
-- CONTEXT.md gains **Intent Classifier** and **Intent**. The player docs describe the switch and its endpoint.
+- GLOSSARY.md gains **Intent Classifier** and **Intent**. The player docs describe the switch and its endpoint.
 
 This ticket owns the Intent type. Tickets 03 and 05 build on it.
 
@@ -38,7 +38,7 @@ Spec: Q19–Q27, Q32, Q33, Q43, Q44, Q47–Q49, Q58, Q59, Q69; stories 1–15.
 - [x] The schema path and the prompted-label path both reach the same plan: "sends the schema where the endpoint accepts one…"; a refused schema retries once without it
 - [x] The AI context viewer shows the Intent and the classifier request: `Formaquestion.aiContext.test.tsx` "shows the sorted kind and the sorting request…"
 - [x] A help preset file without the classifier prompt loads with the default; one with it round-trips: `helpPresetFile.test.ts`, and the stored store in `helpPresets.test.ts`
-- [x] The CONTEXT.md entries and the player docs exist: **Intent** and **Intent Classifier** in CONTEXT.md; "How to Turn On Sort Questions" and the settings, prompt and AI Context rows in `docs/Formaquestion.md`
+- [x] The GLOSSARY.md entries and the player docs exist: **Intent** and **Intent Classifier** in GLOSSARY.md; "How to Turn On Sort Questions" and the settings, prompt and AI Context rows in `docs/Formaquestion.md`
 
 ## Landed
 

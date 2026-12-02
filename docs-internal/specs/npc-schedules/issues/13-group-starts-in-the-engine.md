@@ -33,7 +33,7 @@ Spec rulings: Q130, Q131, Q132, Q133, Q140, Q141. The spec's "World shape: entit
 - [x] Two Starts of one Group at the same place are accepted and both run. Groups › runs two Starts at the same place.
 - [x] The Routine tab's place control for a Group adds and removes Starts, and undo restores a removed Start. `RoutineTab.test.tsx` › a Group's place list.
 - [x] No bundled world or fixture still stores a Group as a place list, and no code reads that form. Seven bundled worlds (40 Groups) and `devFixtures.ts` converted; test fixtures swept by grep.
-- [x] The world format doc and the glossary describe a Group's Starts. `docs/WorldFormat.md`, `CONTEXT.md`.
+- [x] The world format doc and the glossary describe a Group's Starts. `docs/WorldFormat.md`, `GLOSSARY.md`.
 
 ## Landed
 

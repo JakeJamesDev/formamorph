@@ -29,7 +29,7 @@ Spec: Solution; Implementation Decisions under The Item and the Item Copy and Th
 - [x] Scripts read `uses` and set it with `setUses`; `use()` follows the validator (statCodeExecutor.items.test verb writes and `uses` field; statCodeAnalysis.itemScript.test)
 - [x] Formaquestion's player view and world index facts show Uses and When Empty in place of Consumable and Charges (playerViewWorld.test `keeps a met item’s Uses and When Empty`; worldIndex.test facts case)
 - [x] Emberwatch's items move to Uses and When Empty, and its world tests pass (Draught and Tea Uses 1 Gone, Lantern Uses 3 Stays; emberwatchWorld tests green)
-- [x] The glossary, the Items wiki page and the Scripts guide describe Uses, When Empty and Use, and drop Consumable and Charges (CONTEXT.md Use/Uses/When Empty; World-Editor-Items.md; ScriptsGuide.md; How-to-Play and Design-System too)
+- [x] The glossary, the Items wiki page and the Scripts guide describe Uses, When Empty and Use, and drop Consumable and Charges (GLOSSARY.md Use/Uses/When Empty; World-Editor-Items.md; ScriptsGuide.md; How-to-Play and Design-System too)
 
 ## Blocked by
 

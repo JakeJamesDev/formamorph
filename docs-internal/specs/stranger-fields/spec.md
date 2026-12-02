@@ -80,7 +80,7 @@ Each replacement field sits next to the field it replaces, on entities and items
 - The Inventory pass matches an owner by Name, by any Alias with placeholders resolved, and by Stranger Name or story alias, met or not. A Name wins; a name two owners share matches no one. The owner list on the turn stays `{ id, name }`.
 
 **Glossary**
-- `CONTEXT.md`: **Stranger** becomes an unmet entity with a Stranger Name or a Stranger Description. Only one with a Stranger Name hides its true name. **Met**'s first start case becomes "It has neither a Stranger Name nor a Stranger Description." **Met** also says the map and the Help window list the Met set plus each unmet entity with no Stranger Name.
+- `GLOSSARY.md`: **Stranger** becomes an unmet entity with a Stranger Name or a Stranger Description. Only one with a Stranger Name hides its true name. **Met**'s first start case becomes "It has neither a Stranger Name nor a Stranger Description." **Met** also says the map and the Help window list the Met set plus each unmet entity with no Stranger Name.
 
 ## Testing Decisions
 

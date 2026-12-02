@@ -116,7 +116,7 @@ A Preset Option stores nothing. No gate, pin or script can read it, so it can ne
 - **Setup screen.** The World Options category renders a Preset Option as a radio group with each value's description. A click calls apply and puts the result through the same draft update as other changes. The selected radio comes from match. The notice is a Preset form of the existing cascade notice, worded as Q30 and Q37 set out. Like the cascade notice, it never names a Hidden trait.
 - **Editor.** The Options tab type switch gains Preset. Its panel has a snapshot/overlay control and a value list. Each value has a name, a description and a row editor. The row editor offers shown Options, root and owned traits, locations and world personas as targets.
 - **Preset check.** A new pure check reports, for each Preset value, the rows that fail in that value's own target state. It applies each value to one default draft and reads apply's skip list (Q39). It also reports rows whose target no longer exists. The Options tab shows its results as a warning on the value.
-- **Glossary.** Add **Preset** to CONTEXT.md as a World Option type. Note that it stores no value and that no gate, pin or script reads it.
+- **Glossary.** Add **Preset** to GLOSSARY.md as a World Option type. Note that it stores no value and that no gate, pin or script reads it.
 
 ## Testing Decisions
 

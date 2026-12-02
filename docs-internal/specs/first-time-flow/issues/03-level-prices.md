@@ -16,7 +16,7 @@ Model rationale: one more field on an existing refresh and route, with a live ch
 - [x] The hourly reconcile stores each tier's price with its title. A failed refresh keeps the last prices. `patreonTierNames.test.js`: "keep the old prices when Patreon fails", "serve the stored cents beside the titles".
 - [x] The public route returns the stored prices, `null` for an unknown tier, and makes no Patreon call on a request. "are null before any price is known", "are made without a Patreon call on a request".
 - [x] A client that reads the existing title shape keeps working. A test holds that shape. "keep the title keys as plain strings for a client that reads only titles"; the older title tests read only the title keys.
-- [x] The server's docs for the route are current. `README.md` route line and `CONTEXT.md` Tier name entry.
+- [x] The server's docs for the route are current. `README.md` route line and `GLOSSARY.md` Tier name entry.
 
 ## Landed
 

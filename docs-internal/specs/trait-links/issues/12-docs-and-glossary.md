@@ -18,7 +18,7 @@ An author can read how links, Templates, Custom Persona, persona-only entities, 
 
 - [ ] The traits wiki page gains sections for links, Templates, Custom Persona, Detach, and per-bearer requirements and pins, with the RPG class example.
 - [ ] The persona page covers persona-only entities and Custom Persona.
-- [ ] `CONTEXT.md` gains Link, Bearer and Original with the spec's definitions.
+- [ ] `GLOSSARY.md` gains Link, Bearer and Original with the spec's definitions.
 - [ ] The In-Progress changelog entries for tickets 01–11 are folded into one lead per user-facing subject where the guard allows.
 - [ ] Every doc follows the Writing Guide and never references agent files.
 

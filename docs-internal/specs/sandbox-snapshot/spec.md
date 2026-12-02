@@ -34,7 +34,7 @@ Rulings from the grill, numbered as asked. Q7 was folded into Q6 before it was a
 - **Q6** Test Code's editor-only overlays, the pending persona of the playable entities and the assumed stats for names the world lacks, are snapshot construction options. The Bench passes none. Play never sees them.
 - **Q8** Play's seed rule is canonical: a stat opens at its authored value, then its min, then zero. `starting` is the delta baseline, not the opening number. The Bench, Test Code and the gate-stat start value adopt it. A Bench result that changes is a fix.
 - **Q9** Four guards: an options table per Timing and Owner kind with no sandbox engine; Bench equals Test Code on a fixture world; only the snapshot imports the executor; a seed-rule bite test.
-- **Q10** The name is Sandbox Snapshot. Its glossary entry is in `CONTEXT.md`.
+- **Q10** The name is Sandbox Snapshot. Its glossary entry is in `GLOSSARY.md`.
 - **Q11** Three home-to-Owner copies fold into the snapshot: the Bench's unit enumeration, Test Code's stat and trait lookup, and the editor's box owner (the script entry context and Find All Uses). The trait-gate owner resolver in the Bench rules stays out; it is not a Script owner.
 - **Q12** GameViewer's Enter World effect switches to `openingStateOf` in this effort. The extraction would otherwise be a fourth copy.
 - **Q13** A `SandboxState` is split out of the turn's input type. The turn type holds it as one field beside the per-turn parts (timing, triggers, replayed writes, narration, switched trait). `openingStateOf` returns a `SandboxState`.
@@ -138,5 +138,5 @@ A good test drives the snapshot's interface or the opening fold and asserts what
 
 - This effort comes from the architecture review of 2026-10-20. It is candidate 1 of eight; candidates 4 and 5 (the Script Reader and the Bench analyzer) build on it.
 - ADR-0005 stands. This effort moves its promise one seam higher: the Bench shares play's world assembly, not only play's engine.
-- The glossary entry for Sandbox Snapshot was added to `CONTEXT.md` during the grill and lands with this spec.
+- The glossary entry for Sandbox Snapshot was added to `GLOSSARY.md` during the grill and lands with this spec.
 - The seed rule ruling (Q8) can change a Bench Issues list, a Test Code result and the Enter World gate preview for a world that authors both `starting` and `value` with different numbers. The changelog line covers it.

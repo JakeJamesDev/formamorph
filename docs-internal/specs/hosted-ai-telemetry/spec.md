@@ -70,7 +70,7 @@ The abort cause is already recorded and is not part of this spec. The status `ab
 - The `rate_limited` path must stay cheap. One upsert is the whole cost.
 - The existing usage sweep deletes refusal totals whose first time is older than `retentionDays`. Deleting on the first time means no stored time is ever older than the policy allows. The sweep's return value gains `refusalsDeleted`, under the same `retentionDays` gate.
 - Account erasure nulls the account id on refusal totals, as it does on usage rows.
-- CONTEXT.md gains a **Refusal total** entry.
+- GLOSSARY.md gains a **Refusal total** entry.
 
 **Usage row fields**
 

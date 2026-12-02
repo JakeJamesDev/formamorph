@@ -203,7 +203,7 @@ From the sweep on 2026-11-02.
 
 - Write user-facing copy from a facts list under `docs/Writing-Guide.md`, not from this spec.
 - The How to Play topic becomes **Credits**, with route and keywords that keep "who made the icons" answerable. Help vectors need `build:help-vectors` before release.
-- `CONTEXT.md`'s **Supporters wall** entry changes: it is no longer only a page on formamorph.ai. Its "avoid: credits" stays right: the wall is a tab in Credits, not a synonym.
+- `GLOSSARY.md`'s **Supporters wall** entry changes: it is no longer only a page on formamorph.ai. Its "avoid: credits" stays right: the wall is a tab in Credits, not a synonym.
 - `STEAM-RELEASE-CHECKLIST.md` records the two separate efforts.
 
 ## Testing Decisions

@@ -23,7 +23,7 @@ The World Editor gets a **Media** tab, after Overview and outside the groups, in
 
 Every kind shows in both modes (Q26). Copy never says "owner".
 
-Ship with it: a dev-router entry for the tab, the Nav Rail reference body line, a **Media tab** glossary entry in `CONTEXT.md`, and a new wiki page for the tab linked from the World Editor page. A changelog fragment covers the tab's arrival.
+Ship with it: a dev-router entry for the tab, the Nav Rail reference body line, a **Media tab** glossary entry in `GLOSSARY.md`, and a new wiki page for the tab linked from the World Editor page. A changelog fragment covers the tab's arrival.
 
 ## Acceptance criteria
 

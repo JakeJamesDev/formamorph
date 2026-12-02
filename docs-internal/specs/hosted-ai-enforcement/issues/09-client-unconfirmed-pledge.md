@@ -15,7 +15,7 @@ Model rationale: a new state through several surfaces, with new copy.
 - [x] A call in this state does not send, and the player sees the new text. (requestTransport.hosted.test "sends no call while the pledge is unconfirmed"; DOM read of the status)
 - [x] The copy follows the Writing Guide, from a facts list in the player's words. (sentence set by the spec session; checked against the status-text rules)
 - [x] Frames at `.scratch/frames/unconfirmed-*.png`, light and dark, at a desktop and a mobile width. (four frames)
-- [x] The Hosted state entry in the client glossary lists the state, and a changelog fragment is added. (`CONTEXT.md`, `docs-internal/changelog.d/hosted-ai-enforcement-09.md`)
+- [x] The Hosted state entry in the client glossary lists the state, and a changelog fragment is added. (`GLOSSARY.md`, `docs-internal/changelog.d/hosted-ai-enforcement-09.md`)
 
 ## Landed
 

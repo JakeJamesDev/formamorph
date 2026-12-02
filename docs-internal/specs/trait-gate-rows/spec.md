@@ -86,7 +86,7 @@ The prototype that settled the shape is `prototype.html` beside this spec (varia
 | --- | --- |
 | Q1 | The gate model is rows of Conditions. "And" inside a row, "or" between rows, Not per Condition. No nested tree, no separate Excludes list. The prototype compared all three. |
 | Q2 | The Availability tab's top is three rows, Mode / Starts / In Game, plus one summary sentence. Picked from the prototype's rule top. |
-| Q3 | The Mode row reads Optional / Automatic / Hidden. Automatic replaces Always On as the mode's name everywhere: glossary, `CONTEXT.md`, wiki, editor copy and Test Bench messages. The stored value `alwaysOn` does not change. The row label stays Mode; the summary sentence carries the meaning, so the label matters less. Supersedes trait-modes Q18. |
+| Q3 | The Mode row reads Optional / Automatic / Hidden. Automatic replaces Always On as the mode's name everywhere: glossary, `GLOSSARY.md`, wiki, editor copy and Test Bench messages. The stored value `alwaysOn` does not change. The row label stays Mode; the summary sentence carries the meaning, so the label matters less. Supersedes trait-modes Q18. |
 | Q4 | Under Automatic and Hidden, Starts and In Game are disabled, not hidden. The stored fields are still ignored, so trait-modes Q13 holds: no invalid mix is possible. |
 | Q5 | A Condition is today's requirement plus an optional `not` flag. The target kinds stay: trait, group, playing as, each with the bearer rules it has now. |
 | Q6 | A trait with no rows is always available. A row with no Conditions cannot exist: removing the last chip removes the row. |
@@ -108,7 +108,7 @@ The prototype that settled the shape is `prototype.html` beside this spec (varia
 | Q22 | Rows are the whole override field on a link, as `requires` is today. Reset puts back the original's rows. |
 | Q23 | At the persona boundary, a Condition that names the played entity as bearer can never hold: the relationship cannot apply to yourself. The whole row that holds it is dropped as closed. A trait with every row dropped is not offered, as today. A trait with no rows to begin with is unaffected. (Refined 2026-10-07 on ticket 02's question; the earlier text read as dropping the Condition alone.) |
 | Q24 | **In Game** is the one term for "after the game has started". Label form In Game; adjective form in-game, hyphenated only before a noun; prose "in game" or "during the game". In Play, In-Game and during play are retired everywhere, including the Authoring Tour pane and the Entities wiki page. Ticket 01 is the sweep. |
-| Q25 | "In the game" and "in the scene" are two terms and never swap. In the game is the whole playthrough, every turn from Enter World on; the stat-code roster strings and the "owners not in the game" warnings mean this. In the scene is a selection of narration turns at a location; entity presence is its own system. `CONTEXT.md` gains a **Scene** entry. Ticket 06 checks the Traits and StatCodeGuide pages against both. |
+| Q25 | "In the game" and "in the scene" are two terms and never swap. In the game is the whole playthrough, every turn from Enter World on; the stat-code roster strings and the "owners not in the game" warnings mean this. In the scene is a selection of narration turns at a location; entity presence is its own system. `GLOSSARY.md` gains a **Scene** entry. Ticket 06 checks the Traits and StatCodeGuide pages against both. |
 | Q26 | A trait's own activity never counts toward its own gate, in either polarity. "Scout" in group Class with "not any Class" does not turn itself off, and a gate line never reads "Unlocked by any Class" from the trait itself. |
 | Q27 | An unresolved Condition never holds, plain or Not, so its row fails. A deleted target leaves dependents locked, never open (trait-gates story 17). |
 | Q28 | Settle order (Q7, Q8 made concrete): positive growth treats every Not Condition as holding; then a check against the final set turns off the latest-proposed failing trait, one per pass, and the pass reruns. Proposal order is the active list (pick order), then Automatic traits, then cascade-off returners. |
@@ -165,9 +165,9 @@ type TraitRequirementRow = { all: TraitRequirement[] };
 **Docs and copy.**
 
 - World Editor: Traits wiki page: the Requirements section describes rows, And, Or Another Way, and Not. The Glossary's Requirement row gains Condition and Not.
-- `CONTEXT.md` gains **Requirement Row** and **Condition**, with Not as a flag on a Condition. Avoid: exclusion, negation, rule (a rule is Test Bench's word).
+- `GLOSSARY.md` gains **Requirement Row** and **Condition**, with Not as a flag on a Condition. Avoid: exclusion, negation, rule (a rule is Test Bench's word).
 - **In Game** replaces In Play, In-Game and during play across copy, wiki and glossary (Q24). The sweep is its own ticket and runs first; the editor's new rows use the term from the start.
-- **Always On** becomes **Automatic** (Q3) in `CONTEXT.md`, the Glossary, the World Editor: Traits page, editor copy, Test Bench rule messages and the help docs. Released changelog entries keep their text. Code identifiers such as `alwaysOn` and `isAlwaysOn` are not renamed.
+- **Always On** becomes **Automatic** (Q3) in `GLOSSARY.md`, the Glossary, the World Editor: Traits page, editor copy, Test Bench rule messages and the help docs. Released changelog entries keep their text. Code identifiers such as `alwaysOn` and `isAlwaysOn` are not renamed.
 - Changelog: one entry under In Progress, Added, 👤.
 
 ## Testing Decisions

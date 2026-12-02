@@ -31,15 +31,15 @@ Spec rulings: Q162, Q163.
 - [x] A released world still migrates, and its entities get `unique` or `generic` by ticket 18's rule. (`version.test.ts` routine-migration cases.)
 - [x] The save's per-kind state uses the new names, and a new game saves and loads with them. (`GameplayContext.positions.test.tsx`: rolls, saves and loads `uniqueStates` and `genericStates`.)
 - [x] No user-facing string, doc, wiki page or unreleased changelog entry calls a kind Individual or Group. (Grep of `docs/`, `src/` strings and the In Progress section.)
-- [x] The glossary defines Unique and Generic and drops the old entries. (`CONTEXT.md`: Unique (entity kind), Generic (entity kind); old words in `_Avoid_`.)
+- [x] The glossary defines Unique and Generic and drops the old entries. (`GLOSSARY.md`: Unique (entity kind), Generic (entity kind); old words in `_Avoid_`.)
 
 ## Landed
 
-**Search used:** `git grep -n -E "kind: ?['\"](individual|group)['\"]|\"kind\": ?\"(individual|group)\"|[Ii]ndividual"` over `src`, `e2e`, `testing`, `scripts`, `docs`, `CONTEXT.md`. Remaining hits:
+**Search used:** `git grep -n -E "kind: ?['\"](individual|group)['\"]|\"kind\": ?\"(individual|group)\"|[Ii]ndividual"` over `src`, `e2e`, `testing`, `scripts`, `docs`, `GLOSSARY.md`. Remaining hits:
 - `kind: 'group'` in trait links, gate conditions (`{ kind: 'group', id }`), group-tree nodes, stat links, the script variable tree and placeholder scopes. None is the entity kind.
 - `"kind": "group"` in `emberwatch.json` and `src/lib/__parity__/ownerTreeLinks.json`: trait links.
 - "individual" in `GamePrompts.ts`, `testing/parity/*.json` and `testing/baseline/fantasy-futanari.json`: plain English in prompts and world prose (out of scope by the spec session's answer).
-- `Individual` and `Group (entity kind)` in the `CONTEXT.md` `_Avoid_` lines.
+- `Individual` and `Group (entity kind)` in the `GLOSSARY.md` `_Avoid_` lines.
 
 **Script surface:** scripts expose no kind. No entity entry field, sandbox global or script-help text names it. `docs/Scripts-Reference.md` already said Unique and Generic in prose.
 

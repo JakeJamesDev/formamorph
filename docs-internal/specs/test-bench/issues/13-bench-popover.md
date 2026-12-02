@@ -13,7 +13,7 @@ while keeping the detail pane for landing on items.
 
 ## Solution
 
-Three chromes for one Test Bench (glossary terms in `CONTEXT.md`):
+Three chromes for one Test Bench (glossary terms in `GLOSSARY.md`):
 
 1. **Bench Popover** — the flask's first stop. A popover anchored to the flask hosting the full
    World Doctor findings list (fixes, dismissals, stat-code check included). Small worlds get
@@ -109,7 +109,7 @@ All settled in the grilling session (2026-08-17) and validated by the working pr
 
 ## Further Notes
 
-- Vocabulary lives in `CONTEXT.md` (Test Bench, Bench Popover, World Doctor, Instrument).
+- Vocabulary lives in `GLOSSARY.md` (Test Bench, Bench Popover, World Doctor, Instrument).
 - A validated prototype of the full design currently sits as an uncommitted diff in the working
   tree (marked `PROTOTYPE (bench-popover)`), verified live 2026-08-17. Capture it to a
   `prototype/bench-popover` branch when implementation starts; the real build rewrites it properly

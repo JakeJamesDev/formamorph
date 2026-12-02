@@ -150,5 +150,5 @@ A new two-way Connection starts linked. An author who writes one hint therefore 
 ## Further Notes
 
 - ⚠️ **Export shape:** this replaces the shape of `connections[]` in world `.json`. The `migrateWorld` step keeps old files loading.
-- Update the glossary entry for **Connection** in `CONTEXT.md` to mention legs and the per-direction Travel Hint.
+- Update the glossary entry for **Connection** in `GLOSSARY.md` to mention legs and the per-direction Travel Hint.
 - The wiki page that documents Connections needs the new hint pair and link toggle.

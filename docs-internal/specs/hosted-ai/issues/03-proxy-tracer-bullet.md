@@ -38,4 +38,4 @@ Model rationale: a new public route that spends money and carries explicit playe
 - Set `HOSTED_AI_UPSTREAM_URL`, `HOSTED_AI_API_KEY` and `HOSTED_AI_USER_SECRET` in the server `.env` by hand. Generate the secret once and never rotate it.
 - Write the `hosted_ai` setting (models, active model, `maxTokensCap`, `idleLimitSeconds`) from the local hosted-tier note. Until then the route answers 503 `service_paused`.
 - Add `POST /api/hosted-ai` to `client_minimums` when the client that speaks to it ships.
-- The server's `CONTEXT.md` glossary has no entries yet for Formamorph AI, Spend subject or refusal code.
+- The server's `GLOSSARY.md` glossary has no entries yet for Formamorph AI, Spend subject or refusal code.

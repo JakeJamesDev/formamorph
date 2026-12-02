@@ -21,7 +21,7 @@ In this ticket the old stat default and the trait and Option toggles still work:
 - [x] The self-read warning shows when every row reads only that stat. `statSelfLocked` cases cover the player, entity and Blueprint holders, and the panel shows and hides the warning.
 - [x] World format 15's signal covers the new field; entity cards carry it. Covered by the `stat Enabled gate` world and entity fixtures and the card round trip in `galleryImageCard.test.ts`.
 - [x] Tests at the live-stat computation and the stat panel field, with a guard proved to bite. Each guard went red with its bug reinstated: the gate source, the panel world, the warning and the card mapping.
-- [x] World-Editor-Stats and WorldFormat document the field; CONTEXT.md names the stat Enabled gate.
+- [x] World-Editor-Stats and WorldFormat document the field; GLOSSARY.md names the stat Enabled gate.
 - [x] Changelog fragment written.
 
 For you: a stat gated on a trait, toggled in play, in the panel and the AI context.

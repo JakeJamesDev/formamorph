@@ -19,7 +19,7 @@ The engine gets one Modifier settle module, one Modifier ledger in the save and 
 - [x] Min, max and regen derive through one Modifier delta per stat that replaces the Effect delta. (`modifierDelta` in `boundsUnderCode`, `traitRuntime.ts`; "derives max and regen from the copies in force" test.)
 - [x] The save holds the Modifier ledger in place of the Effect ledger; save and load keep copies with the same time left. No conversion from the unreleased Effect ledger is written. (`GameState.modifiers`; `GameplayContext.effects.test.tsx` round-trip time-left tests; save-format 15 signal and fixture read `modifiers`.)
 - [x] The commit's shared expiry step (`turnEffectsAt`, used by the live turn and the stat re-roll) runs the Modifier settle. (The Turn Landing recording-port check waits for the Turn Landing tickets; spec session ruling Q1.) (`computeTurnCommit.test.ts` "lands the Modifier settle at the turn's end…"; goes red when the step stops expiring.)
-- [x] `CONTEXT.md` gains **Modifier**; Effect and Effect Copy point at it.
+- [x] `GLOSSARY.md` gains **Modifier**; Effect and Effect Copy point at it.
 - [x] Changelog fragment written. (`docs-internal/changelog.d/modifiers-01.md`.)
 
 ## Landed

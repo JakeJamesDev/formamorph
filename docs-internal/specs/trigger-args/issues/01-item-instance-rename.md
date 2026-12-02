@@ -18,7 +18,7 @@ Model rationale: one mechanical rename across about 1,060 lines, checked by the 
 ## Acceptance criteria
 
 - [x] No code identifier, comment, test name or fixture says copy for an Item Instance, except the save keys and the script surface. Typecheck green; grep sweeps of identifiers, comments and prose, and a two-axis review against Base.
-- [x] The glossary entry is **Item Instance**; its `_Avoid_` line lists "Item Copy"; entries that named Item Copy use the new term. `CONTEXT.md`.
+- [x] The glossary entry is **Item Instance**; its `_Avoid_` line lists "Item Copy"; entries that named Item Copy use the new term. `GLOSSARY.md`.
 - [ ] The docs and UI copy say Item Instance, written per the Writing Guide (copy-sweep on the changed strings). Strings changed; copy-sweep not run.
 - [x] A save written from the same state before and after the rename is identical (test). `GameplayContext.itemInstances.test.tsx` "write the same keys a save carried before the rename"; shown to bite by writing `itemInstances` again (5 tests failed).
 - [x] The script surface and its hover text are unchanged. `statCodeSurface.ts` hover text and `toolScriptSurface.ts` have no text change.

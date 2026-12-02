@@ -111,7 +111,7 @@ Each copy of the app tells the server once per UTC day that it was opened. The s
 
 **Glossary**
 
-- CONTEXT.md gains **Active Install**, **Daily Send**, **Month Key** and **Month Close**.
+- GLOSSARY.md gains **Active Install**, **Daily Send**, **Month Key** and **Month Close**.
 - **Install** changes to "made by every copy of the app on first need", and **Claim** to "on every sign-in".
 
 ## Testing Decisions

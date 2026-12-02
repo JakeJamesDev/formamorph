@@ -96,7 +96,7 @@ The app shows the gems on page 1 of the Worlds tab, in slots 3, 6 and 9, with a 
 - **Toggle.** `showHiddenGems` is a new per-tab browse setting, saved with the other tab filters. `readStoredFilters` reads it as `!== false`, so saved settings from before this feature read as on. Flipping it resets to page 1, like the other settings. `clearFilters` leaves it alone, because it is a preference, not a filter. The control shows only on the Worlds tab, next to the sort control.
 - **Badge.** `RemoteWorldCard` shows a badge when its `hiddenGem` prop is true. A flagged row outside a gem slot gets no prop and no badge.
 - **Copy.** The toggle label, the badge and its tooltip follow the Writing Guide.
-- **Glossary.** `CONTEXT.md` gains **Hidden Gem**.
+- **Glossary.** `GLOSSARY.md` gains **Hidden Gem**.
 - **Changelog.** One 👤 Added entry under Minor.
 
 ## Testing Decisions

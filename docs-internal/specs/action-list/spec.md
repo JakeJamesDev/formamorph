@@ -183,5 +183,5 @@ Good tests drive a seam's public behavior and assert observable results: the lis
 ## Further Notes
 
 - ⚠️ **Save shape changes:** a new live-list field (`actionList`) and the sent lists (`sentActions`, the newest with its `after` state).
-- New glossary entries for **Action List** and **Listed Action** go into `CONTEXT.md` with the first ticket.
+- New glossary entries for **Action List** and **Listed Action** go into `GLOSSARY.md` with the first ticket.
 - The prototype branch `prototype/action-list` and worktree stay for reference; its README holds the variant table.

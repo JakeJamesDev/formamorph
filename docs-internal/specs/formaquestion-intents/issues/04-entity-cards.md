@@ -19,7 +19,7 @@ A fenced `entity` block in any Formaquestion answer renders as a card that adds 
 - **Note:** after Add, the next help request carries one line that names the entity added (Q7).
 - **Rider:** in a World Editor, with the **Creation** switch on, the full request carries the entity rider that names the block format (Q64). This ticket owns the rider text; ticket 05 reuses it.
 - **Switch:** a **Creation** switch in Formaquestion's settings, default off until ticket 07 passes (Q16, Q43).
-- **Docs:** a new ADR records that Formaquestion may add to the open world in a World Editor through an action the player clicks, covering Code Insert and Take Me There too (Q40). Amend the Formaquestion entry in CONTEXT.md. The player docs describe cards and the switch.
+- **Docs:** a new ADR records that Formaquestion may add to the open world in a World Editor through an action the player clicks, covering Code Insert and Take Me There too (Q40). Amend the Formaquestion entry in GLOSSARY.md. The player docs describe cards and the switch.
 
 Spec: Q5, Q7, Q10, Q11, Q16, Q36–Q41, Q43, Q50–Q53, Q55, Q56, Q61, Q64; stories 16–36.
 
@@ -34,7 +34,7 @@ Spec: Q5, Q7, Q10, Q11, Q16, Q36–Q41, Q43, Q50–Q53, Q55, Q56, Q61, Q64; stor
 - [x] The next help request carries the Add note: `Formaquestion.entityCards.test.tsx` (and kept when that question fails) and `helpSession.entityBlocks.test.ts`
 - [x] The full request carries the entity rider in a World Editor with the switch on, and not otherwise: `helpSession.entityBlocks.test.ts`
 - [x] The game registers no add action: a test that reads the registry in game: `GameViewer.helpWorld.test.tsx`
-- [x] The ADR, the CONTEXT.md amendment and the player docs exist: ADR-0015, the Formaquestion glossary entry, `docs/Formaquestion.md` "How to Add an Entity From an Answer" and the **Creation** settings row
+- [x] The ADR, the GLOSSARY.md amendment and the player docs exist: ADR-0015, the Formaquestion glossary entry, `docs/Formaquestion.md` "How to Add an Entity From an Answer" and the **Creation** settings row
 - [x] Frames: `.scratch/frames/entity-card-light.png` and `.scratch/frames/entity-card-dark.png`, at the Formaquestion window's default width: from `#dev?modal=formaquestion&fixture=entityCards` at 1280×800
 
 ## Landed

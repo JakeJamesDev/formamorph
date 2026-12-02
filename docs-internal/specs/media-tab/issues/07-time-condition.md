@@ -23,7 +23,7 @@ A new **time** Condition joins the shared Requirement Rows (Q50–Q52). It holds
 
 This is an export-shape change (a new Condition kind in world and card JSON). It is additive and unreleased, so it needs no migration.
 
-Ship the docs it stales: the trait gates and Visibility rule wiki lines, and the `CONTEXT.md` glossary (a **Time Condition** entry beside Stat Condition). Changelog fragment of its own.
+Ship the docs it stales: the trait gates and Visibility rule wiki lines, and the `GLOSSARY.md` glossary (a **Time Condition** entry beside Stat Condition). Changelog fragment of its own.
 
 ## Acceptance criteria
 

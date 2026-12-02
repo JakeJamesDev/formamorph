@@ -28,7 +28,7 @@ Spec rulings: Q37–Q39, Q48, Q49, Q61, Q82. Stories 30–34, 58. The spec's "Wo
 - [x] A Far link draws differently from a Nearby one on the canvas and on the player's Map. (`locationCanvas.test.ts` "a Far Connection"; `LocationMap.test.tsx` dotted vs solid; frames.)
 - [x] The Entities chip's nearby section lists an entity one Nearby link away and omits one across a Far link. The guard is proven by reinstating the old rule. (`chipValues.test.ts`; went red with the tree-only rule reinstated and with Far ignored in `nearbyPlaces`.)
 - [x] The Nearby Through Connections checkbox is gone from the location editor, with its copy and its help text. (Repo grep finds it only in history docs and the migration.)
-- [x] A new ADR extends ADR 0002 with distance. `CONTEXT.md` defines Nearby and Far. The world format doc and the locations wiki page describe the field. (ADR 0016; `WorldFormat.md`; `World-Editor-Locations.md` "Nearby and Far".)
+- [x] A new ADR extends ADR 0002 with distance. `GLOSSARY.md` defines Nearby and Far. The world format doc and the locations wiki page describe the field. (ADR 0016; `WorldFormat.md`; `World-Editor-Locations.md` "Nearby and Far".)
 - [x] Copy for the choice is written under the Writing Guide. (Captions verb-first, no period, 10 and 11 words; Standards review passed them.)
 - [x] Frames: `.scratch/frames/far-link-canvas.png` and `.scratch/frames/far-link-map.png`, light and dark, at 1440 px wide. (Stored with `-light` and `-dark` suffixes.)
 

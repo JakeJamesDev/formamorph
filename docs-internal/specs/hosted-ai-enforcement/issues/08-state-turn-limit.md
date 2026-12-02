@@ -14,7 +14,7 @@ Model rationale: one additive field beside its neighbors.
 
 - [x] A ready account's state holds the configured value. (`hostedAiState.test.js` "returns the tier, window, caps…": `turnLimitSeconds: 600`; daily-paused state too)
 - [x] States with no config, such as locked or age gate, hold null. (same file: locked, age-gate and no-model paused tests)
-- [x] The Hosted state entry in the server glossary lists the field. (`CONTEXT.md`; README state table row added too, per the spec session)
+- [x] The Hosted state entry in the server glossary lists the field. (`GLOSSARY.md`; README state table row added too, per the spec session)
 
 ## Landed
 

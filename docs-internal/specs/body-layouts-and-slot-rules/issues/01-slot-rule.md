@@ -19,7 +19,7 @@ Emberwatch moves to Main Hand + Off Hand, and its Slot Size 2 item becomes All o
 
 The save does not change: `equipped.slotId` is the chosen slot for Either of and the first listed slot for All of.
 
-Fold the amends into the closed specs (inventory Q77; bodies Q8) and update CONTEXT.md's Slot entry. Update the wiki and help pages that describe Slot Size.
+Fold the amends into the closed specs (inventory Q77; bodies Q8) and update GLOSSARY.md's Slot entry. Update the wiki and help pages that describe Slot Size.
 
 ## Acceptance criteria
 

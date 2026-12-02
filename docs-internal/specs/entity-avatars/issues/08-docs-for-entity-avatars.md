@@ -13,10 +13,10 @@ The player docs describe per-entity Avatars instead of the **3D Player Avatar** 
 
 ## Acceptance criteria
 
-- [x] No doc mentions the 3D Player Avatar checkbox or a single world Avatar. Grep over `docs/*.md` and `CONTEXT.md` finds only changelog history and the legacy-key note in WorldFormat.
+- [x] No doc mentions the 3D Player Avatar checkbox or a single world Avatar. Grep over `docs/*.md` and `GLOSSARY.md` finds only changelog history and the legacy-key note in WorldFormat.
 - [x] The docs cover the world store, the entity dropdown, User's Default and its badge, the one entity view, and the avatar step.
 - [x] Help vectors rebuilt; the build passes. `npm run build:help-vectors` ran twice; typecheck and changed-file lint passed, and prepare runs the build.
-- [x] Glossary updated. `CONTEXT.md` and `docs/Glossary.md`.
+- [x] Glossary updated. `GLOSSARY.md` and `docs/Glossary.md`.
 
 ## Landed
 

@@ -219,7 +219,7 @@ These supersede the earlier rulings. Fold a note into each spec's ruling when it
 
 - **inventory Q77:** Slot Size retires.
 - **bodies-and-equipment Q8, Q18, Q53, Q55:** follow Q39, Q43, Q41 and Q45 here. Q3, Q12 and Q22 stand; this spec builds what Q22 left room for.
-- **CONTEXT.md:** Slot and Body stop mentioning slot size. Add Slot Rule, Body Layout, Backdrop and Slot Box. Body's "avoid: paperdoll" stands: a paperdoll is not a Body. Use "doll" only in chat and code names.
+- **GLOSSARY.md:** Slot and Body stop mentioning slot size. Add Slot Rule, Body Layout, Backdrop and Slot Box. Body's "avoid: paperdoll" stands: a paperdoll is not a Body. Use "doll" only in chat and code names.
 
 ### UI and copy
 

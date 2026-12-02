@@ -18,7 +18,7 @@ Stat availability has one home: the stat's Enabled gate from ticket 02. `migrate
 - [x] Every bundled world loads with the same live stats before and after, checked by a test. `statToggleMigration.test.ts` "every bundled world" (old toggle rules vs. migrated gates, no trait and each trait alone); `rampageWorld.test.ts` reads Berserk through its migrated gate.
 - [x] `enabled` on stats and `statToggles` on traits and Option values are gone from the types, editors and importers; format 15's migration step and signal cover the change. Typecheck; `entityFile.test.ts`, `EntityStorageService.test.ts`, `version.test.ts`; the stat Link override signal in `statToggleMigration.test.ts`.
 - [x] No editor shows Stat Availability. `TraitManager.panelTabs.test.tsx`, `WorldEditor.optionStatRows.test.tsx`, `StatManager.enabledGate.test.tsx`; frame below.
-- [x] World-Editor-Traits, World-Editor-Options, World-Editor-Blueprints, Persona-Authoring and WorldFormat drop Stat Availability; CONTEXT.md drops it. Grep of `docs/` and CONTEXT.md.
+- [x] World-Editor-Traits, World-Editor-Options, World-Editor-Blueprints, Persona-Authoring and WorldFormat drop Stat Availability; GLOSSARY.md drops it. Grep of `docs/` and GLOSSARY.md.
 - [x] Changelog fragment written. `docs-internal/changelog.d/modifier-sentences-03.md`.
 
 ## Landed

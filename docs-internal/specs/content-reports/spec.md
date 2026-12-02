@@ -108,5 +108,5 @@ A Report is a signed-in user's one-shot ticket flagging a Report Target — a li
 
 - **Spans both repos.** The server is FieryLion's live production deployment (MIT collaboration) — server changes need coordinating with the owner before deploy, and the client must degrade gracefully in the meantime (see Implementation Decisions).
 - No world/save export shape is touched.
-- Glossary terms **Report**, **Report Target**, **Outcome** are in the repo's CONTEXT.md.
+- Glossary terms **Report**, **Report Target**, **Outcome** are in the repo's GLOSSARY.md.
 - The prototype stays in this directory as a primary source; when implementation lands, capture it to a throwaway branch per the prototype skill's convention.

@@ -19,7 +19,7 @@ Model rationale: removes a rule that ticket 02 added, with its tests and docs.
 - [x] An unknown or foreign turn id still gets `turn_expired`, and after a lift continuations are admitted again. `turn_expired` holds on an unpaused day; on a paused day it is `service_paused` (spec session ruling A). Spend suite, "answers turn_expired ... on an unpaused day", "answers service_paused to an unknown, foreign or expired turn id too", "admits continuations and first calls again".
 - [x] The per-turn pause query and its use are removed. `HostedUsage.turnStartedSince` and `pausedCallUsed` are gone; grep finds no reference.
 - [x] Reinstating the grace call makes a test fail. Mutation: `&& !turnId` back on both pause checks turns 12 tests red across three suites; source restored and grepped.
-- [x] The pause alert text, the server's Pause glossary entry, the README and the server guide state the new rule. `hostedPause.js` alert, `CONTEXT.md`, `README.md`, `docs-internal/server.md`. The spec session updates the client glossary after the landing.
+- [x] The pause alert text, the server's Pause glossary entry, the README and the server guide state the new rule. `hostedPause.js` alert, `GLOSSARY.md`, `README.md`, `docs-internal/server.md`. The spec session updates the client glossary after the landing.
 
 ## Landed
 

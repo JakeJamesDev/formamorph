@@ -21,7 +21,7 @@ Spec: Q34, Q63, Q67; stories 85–88.
 - [x] A hidden owned Item Copy satisfies the Condition — "counts a hidden Item Copy (Q63)"
 - [x] An owner-less Condition in an item image rule reads the Item Copy's owner — `itemRuleStates` tests; the location case is mutation-tested; nothing renders item images in play yet
 - [x] Item Conditions export with the world and rebind by name in entity files — "entity files" tests (card round trip, rebind by name); the world export holds the Condition as plain data
-- [x] CONTEXT.md's Condition entry lists the Item kind; the traits docs page describes it; changelog fragment written — `CONTEXT.md`, `docs/World-Editor-Traits.md` Item conditions, `docs-internal/changelog.d/inventory-10.md`
+- [x] GLOSSARY.md's Condition entry lists the Item kind; the traits docs page describes it; changelog fragment written — `GLOSSARY.md`, `docs/World-Editor-Traits.md` Item conditions, `docs-internal/changelog.d/inventory-10.md`
 - [x] An owner-less stat Condition in an item rule targets the Item Copy's owner; the editor stops offering Global stats as its own section there (from ticket 01's landing) — `itemRuleStates` and `itemHostStatSections` tests
 
 ## Blocked by

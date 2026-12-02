@@ -166,7 +166,7 @@ Scripts never write Enabled or Locked directly. They write a World Option, and t
 - **Play UI.** A World Options section above the traits on the trait selection screen (Q18). A new rightmost tab in the right panel lists mid-game Options (Q22, Q26). The List and the Map show locked locations with the lock line or Locked text and refuse travel.
 - **Open Chat conversion.** Reply Length, Style and Pacing become choice Options with the same pins; their trait groups are removed. The bundled world JSON changes.
 - **Export shape.** ⚠️ World shape: new `options` list on the world, Enabled gate on entities and locations, Lock gate (stored as `unlockedWhen`: rows that hold unlock) and Locked text (`lockedText`) on locations, new Condition kind. Entity card files carry the Enabled gate (`enabledWhen`). Save shape: new Option values record.
-- **Glossary.** Add World Option, Enabled (entity and location sense), Locked location and the World Option Condition to CONTEXT.md. "Locked" for a location means its Lock gate fails, matching a Locked trait.
+- **Glossary.** Add World Option, Enabled (entity and location sense), Locked location and the World Option Condition to GLOSSARY.md. "Locked" for a location means its Lock gate fails, matching a Locked trait.
 - **Copy.** Every label, hint and the default lock text are written from the Writing Guide at build time; this spec fixes no user-facing wording beyond the names in Q5.
 
 ## Testing Decisions

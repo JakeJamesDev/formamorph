@@ -17,7 +17,7 @@ A pure **Player View** builder takes the authored world and the current playthro
 - **Stats and traits:** visible stats and the player's own traits. Hidden stats, disabled stats, hidden traits and AI-only group headings are out.
 - **Never:** AI descriptions, AI summaries, diaries, script memory lines, unmet content.
 
-A new ADR records world reading and the Player View, and marks ADR-0011's in-game "authored world, no playthrough" as superseded. CONTEXT.md gains **Player View**.
+A new ADR records world reading and the Player View, and marks ADR-0011's in-game "authored world, no playthrough" as superseded. GLOSSARY.md gains **Player View**.
 
 Spec: Q1, Q10, Q11, Q18, Q21, Q22, Q25, Q26; stories 11–22, 26.
 
@@ -32,7 +32,7 @@ Spec: Q1, Q10, Q11, Q18, Q21, Q22, Q25, Q26; stories 11–22, 26.
 - [x] Hidden stats, disabled stats and hidden traits are absent; visible stats and the player's traits are present: stat and trait cases
 - [x] Building from an earlier snapshot (undo) drops what later turns added: "drops what the undone turn added"
 - [x] Each exclusion test fails when its filter is removed: 18 filter removals, each red (a mutation script run in the worktree)
-- [x] The new ADR and the CONTEXT.md entry exist: ADR-0014, ADR-0011 status line, **Player View** glossary entry
+- [x] The new ADR and the GLOSSARY.md entry exist: ADR-0014, ADR-0011 status line, **Player View** glossary entry
 
 ## Landed
 

@@ -3,7 +3,7 @@
 Status: ready-for-agent
 
 The read side of a placeholder list as one deep module. Raised by the 2026-09-01 architecture review
-(candidate 1); decisions settled in the grilling that followed. Re-checked against 228d734: 44 describe/resolve sites, 7 migration sites. Terms: `CONTEXT.md` → Placeholders.
+(candidate 1); decisions settled in the grilling that followed. Re-checked against 228d734: 44 describe/resolve sites, 7 migration sites. Terms: `GLOSSARY.md` → Placeholders.
 
 ## Problem
 
@@ -45,5 +45,5 @@ the same one-line fix across five surfaces.
 - Every describe and resolve site reads through a Set; the two free functions are not exported.
 - Tests ported; a throwaway parity script runs old and new over every text in the three bundled worlds with an
   empty diff, then is deleted.
-- `CONTEXT.md` Placeholders family present (done in the grilling).
+- `GLOSSARY.md` Placeholders family present (done in the grilling).
 - Ticket 13 filed (done in the grilling).

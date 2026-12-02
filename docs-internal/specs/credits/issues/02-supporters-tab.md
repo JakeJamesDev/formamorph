@@ -25,7 +25,7 @@ Rulings: Q4, Q5, Q6, Q7, Q12, Q13, Q16.
 - [ ] Closing the dialog during a fetch leaves no state write and no unhandled error.
 - [x] `SupportersPage.test.tsx` still passes against the shared component, and the page keeps its layout and subtitle. Existing cases unchanged; a new case reads the heading and subtitle.
 - [x] `site/bundleBoundary.test.ts` passes, with the component on its allow list and scan list, and the ceiling raised with its comment. Ceiling 75.
-- [x] `CONTEXT.md`'s **Supporters wall** entry and the How to Play topic match.
+- [x] `GLOSSARY.md`'s **Supporters wall** entry and the How to Play topic match.
 - [x] A changelog fragment is added. `docs-internal/changelog.d/credits-02.md`.
 - [x] Frames at 1366, both themes, with a dev fixture: `.scratch/frames/supporters-tab-light.png`, `.scratch/frames/supporters-tab-dark.png`. Playwright on `fixture=supporters`; the tier titles are fixture values.
 

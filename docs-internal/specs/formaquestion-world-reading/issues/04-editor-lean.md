@@ -17,7 +17,7 @@ In the World Editor, Formaquestion answers about the open world as well as the d
 - The lean comes from the open-world registry: an editor world gets the editor lean. The in-game World Editor counts as the editor. No world, or the switch off, sends the request as today.
 - Each world source opens its item in the editor, the way Take Me There opens a docs target.
 
-Docs: the guide's Formaquestion page gains a world-reading section for the editor. The CONTEXT.md Formaquestion entry says a request carries world text from the open world.
+Docs: the guide's Formaquestion page gains a world-reading section for the editor. The GLOSSARY.md Formaquestion entry says a request carries world text from the open world.
 
 Spec: Q2, Q3, Q8, Q14, Q16, Q17, Q24; stories 1–10, 35, 36.
 
@@ -31,7 +31,7 @@ Spec: Q2, Q3, Q8, Q14, Q16, Q17, Q24; stories 1–10, 35, 36.
 - [x] The switch off, or no open world, sends a body equal to today's (editorWorld "sends the body of today"; the guide pick body is equal too)
 - [x] A world source opens its item in the editor (`WorldEditor.worldSourceOpen.test.tsx`, `Formaquestion.worldSource.test.tsx`)
 - [x] A rebuild on the largest bundled world stays under a set time, and the time is recorded in the ticket: bar 50 ms; emberwatch (111,166 chars) rebuilds in a 4.4 ms median
-- [x] Guide page and CONTEXT.md updated
+- [x] Guide page and GLOSSARY.md updated
 
 For you: ask a few editor questions on a bundled world and judge whether the answers explain your world.
 

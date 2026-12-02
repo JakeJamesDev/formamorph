@@ -64,7 +64,7 @@ Recommended model rationale: the layering against the dialog library and the sha
 - Under the mobile breakpoint there is no tab, F1 does nothing, and an open window hides with its state kept.
 - A press on the Help tab closes an open window, as in the prototype (Q37).
 - The contents list is one collapsible row per page with a plain chevron (Q45).
-- Ticket 22 owns the `CONTEXT.md` terms Formaquestion, Docs Index and Surface.
+- Ticket 22 owns the `GLOSSARY.md` terms Formaquestion, Docs Index and Surface.
 
 **Picks made here.**
 

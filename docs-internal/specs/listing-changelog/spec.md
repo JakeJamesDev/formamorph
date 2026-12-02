@@ -88,7 +88,7 @@ Per the test bar: each guard must be shown to fail when its bug is reinstated; n
 
 ## Further Notes
 
-- Glossary terms **Listing Changelog** and **Changelog Entry** are recorded in the project CONTEXT.md.
+- Glossary terms **Listing Changelog** and **Changelog Entry** are recorded in the project GLOSSARY.md.
 - FormamorphServer is ours but FieryLion hosts the production deploy — graceful client degradation exists precisely so the hosted deploy can lag the client release.
 - The "no `updated_at` bump" decision is a candidate ADR (hard to reverse, surprising later, real trade-off); not yet written pending the user's call.
 - Publish-flow entries ride an actual content update, which bumps `updated_at` through the normal path — the no-bump rule concerns only the changelog sub-resource writes.

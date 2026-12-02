@@ -19,7 +19,7 @@ Model rationale: background work after the response, with ordering and failure p
 - [x] A burst of deliveries makes one read, through ticket 05's `refreshLinksFromMembers()`, which throws on failure and does not count. (test "a burst of deliveries makes one read"; reconcile test "counts a failed run of the shared read nowhere")
 - [x] A failed delivery-triggered read does not count toward the alert. (test "a failed delivery read does not count toward the alert"; calling the hourly run instead fails it)
 - [x] The signature tests still pass, and an unsigned delivery triggers no read. (signature suite; each refusal now also asserts no read while the list shows a new tier)
-- [x] The Patreon glossary entries and the server guide state the rule. (`CONTEXT.md`, `docs-internal/server.md`)
+- [x] The Patreon glossary entries and the server guide state the rule. (`GLOSSARY.md`, `docs-internal/server.md`)
 
 ## Landed
 

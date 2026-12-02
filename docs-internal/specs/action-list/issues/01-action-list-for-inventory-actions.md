@@ -23,7 +23,7 @@ Spec rulings: Q2, Q5 (inventory part), Q6, Q16, Q17 (inventory reversals), Q18, 
 - [x] Unequip right after equip of the same copy leaves no entry and does not run the unequip scripts. (`GameViewer.actionList.test.tsx`; fails with the reversal removed)
 - [x] The tray shows only when the list has entries; its header counts shown and hidden entries; its chevron points right when collapsed and down when expanded; expand and collapse animate. (DOM test reads `aria-expanded`, `rotate-90` and the `grid-template-rows` transition; motion itself not watched)
 - [x] Each row's icon is the Inventory tab's icon. (test reads `lucide-package` on each row; the tab uses `ItemIcon`)
-- [x] **Action List** and **Listed Action** are in `CONTEXT.md`.
+- [x] **Action List** and **Listed Action** are in `GLOSSARY.md`.
 - [x] Tray copy is written under the Writing Guide. (labels Title Case: Since Last Turn, Only You, Undo One; tooltips verb-first)
 - [x] Frames: `.scratch/frames/tray-expanded.png` and `.scratch/frames/tray-collapsed.png`, light and dark, at 1440 px wide. (Playwright; dark ones end in `-dark`)
 

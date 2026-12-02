@@ -114,5 +114,5 @@ The Avatar details panel collapses its details table by default and remembers th
 ## Further Notes
 
 - The tilted case that started this is the alternate Avatar used in release builds. Its embedded image is a three-quarter profile. The renderer draws it straight.
-- `CONTEXT.md` defines **Avatar** as the copy term and `model` as the code kind id. Copy never says "model" or "VRM".
+- `GLOSSARY.md` defines **Avatar** as the copy term and `model` as the code kind id. Copy never says "model" or "VRM".
 - Every new menu item and control needs a dev-route check through `verify-ui`, in both themes.

@@ -145,7 +145,7 @@ the editor's list/detail split. Mobile: a full-height sheet.
 
 ### Naming
 
-Glossary terms (CONTEXT.md): **Test Bench**, **Instrument**, **World Doctor**, **Activation
+Glossary terms (GLOSSARY.md): **Test Bench**, **Instrument**, **World Doctor**, **Activation
 Tester**. UI tab labels: **Issues · Triggers · AI Context · Opening** — "AI Context" deliberately
 reuses the in-game dialog's established label for the same concept.
 

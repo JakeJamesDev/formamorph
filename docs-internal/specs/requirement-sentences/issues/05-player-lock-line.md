@@ -26,7 +26,7 @@ It covers every place the player reads a gate: a locked trait at new game and in
 - [x] A persona Condition reads "you are Albus" / "you are not Albus". (`traitGateLine.test.ts`, `traitGates.clause.test.ts`)
 - [x] A Locked location shows the new line in the List and the Map; the locked-locations Playwright run reads it. (`e2e/locked-locations.spec.ts`, desktop, 5 passed)
 - [x] A hidden trait or Option is still left out of the line. (`traitGateLine.test.ts`, `traitGates.option.test.ts`, `inPlayWorld.locks.test.ts`)
-- [x] The glossary's **Requires** entry quotes the new lock line; wiki pages that quote a lock line are updated. (`CONTEXT.md`, three `docs/` pages)
+- [x] The glossary's **Requires** entry quotes the new lock line; wiki pages that quote a lock line are updated. (`GLOSSARY.md`, three `docs/` pages)
 - [x] A changelog fragment under Minor, Added: lock lines read as full sentences. (`requirement-sentences-05.md`)
 
 For you: start a new game in a world with gated traits. Does the lock line read naturally at a glance, or is it too long on the trait card?

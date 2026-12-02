@@ -190,7 +190,7 @@ A good test drives a seam from outside and reads its output: never a private hel
 ## Further Notes
 
 - ⚠️ Export shape: worlds change (trait and item rows, Effects, Body rows) and saves change (one Modifier ledger). The user approved migrating shipped worlds and converting shipped saves (Q26, Q27).
-- "Modifier" is a new glossary term. `CONTEXT.md` needs Modifier, and updates to Effect, Effect Copy and Stack Mode. **Effect Copy** stays: one application of a named Effect, held in the save's Modifier ledger. A plain timed row's copy is a Modifier copy, not an Effect Copy.
+- "Modifier" is a new glossary term. `GLOSSARY.md` needs Modifier, and updates to Effect, Effect Copy and Stack Mode. **Effect Copy** stays: one application of a named Effect, held in the save's Modifier ledger. A plain timed row's copy is a Modifier copy, not an Effect Copy.
 - Bundled worlds use trait max and regen rows (43 and 44 rows) and two Starting rows; only emberwatch has items and Effects.
 - User docs describing item and trait rows (`docs/World-Editor-Items.md` and the traits page) need updates.
 - Grill rulings Q1–Q33 were settled 2026-11-29 in the session that wrote this spec.

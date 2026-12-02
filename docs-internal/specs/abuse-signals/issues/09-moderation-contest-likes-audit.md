@@ -74,5 +74,5 @@ Two notes for review:
   new color entered the component.
 
 Named, not fixed: the parent spec's Further Notes asks for **Signal**, **Browser Family**, **Linked
-Accounts**, **Privacy Policy**, **Grace Period** and **Erasure** in the domain doc. `CONTEXT.md` defines
+Accounts**, **Privacy Policy**, **Grace Period** and **Erasure** in the domain doc. `GLOSSARY.md` defines
 none of the six, and tickets 02–08 did not add them either. That is spec-level work, not this ticket's.

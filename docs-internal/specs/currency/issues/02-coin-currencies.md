@@ -26,7 +26,7 @@ From ticket 01's landing: the parser checks record shape only, so this ticket's 
 - [x] The item popup, the Formaquestion player view and the world index show the Breakdown. `InventoryTab.itemPopup.test.tsx`, `playerViewUnidentified.test.ts`, `worldIndex.test.ts`.
 - [x] The Items fixture covers a coin Currency. Crowns with Copper, Silver Bit and Gold, and a Coin Pouch priced in it.
 - [x] Frames of the coin rows and the coin Value fields, in both themes at 1366: `.scratch/frames/coin-rows-light.png`, `coin-rows-dark.png`, `coin-value-light.png`, `coin-value-dark.png`. Playwright at 1366×768.
-- [x] `CONTEXT.md` gains Coin, docs name coin Currencies, and a changelog fragment exists. `docs/World-Editor-Items.md`, `docs/WorldFormat.md`, `docs-internal/changelog.d/currency-02.md`.
+- [x] `GLOSSARY.md` gains Coin, docs name coin Currencies, and a changelog fragment exists. `docs/World-Editor-Items.md`, `docs/WorldFormat.md`, `docs-internal/changelog.d/currency-02.md`.
 - [x] The response carries the export-shape reminder.
 
 For you: set up Copper, Silver and Gold and price an item in it. Do the fields read faster than one total?

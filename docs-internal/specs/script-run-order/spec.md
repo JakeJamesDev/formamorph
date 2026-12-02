@@ -88,7 +88,7 @@ Settled with the user on 2026-11-02. A ruling reopens on new evidence, never on 
 | Q62 | (ticket 11) The user allowed one bounded stress run to reproduce the failure: about 8 busy-loop processes for about 60 s |
 | Q63 | (ticket 11) `listProcesses` rejects with an Error naming the cause (timeout, spawn error or non-zero exit), instead of resolving an empty or partial table |
 | Q66 | (ticket 11) The bounded stress run didn't reproduce the failure, so the ticket ships Q63 with no repro and runs no more stress. The next failure names its cause. The cause itself stays unproven, and the landing says so |
-| Q67 | (ticket 10) `runItemScripts` takes one inventory step, and its test call sites change arguments only. `CONTEXT.md` defines Script Chain for code and specs. User-facing docs don't use the word: they say what happens, such as "the writes add up" |
+| Q67 | (ticket 10) `runItemScripts` takes one inventory step, and its test call sites change arguments only. `GLOSSARY.md` defines Script Chain for code and specs. User-facing docs don't use the word: they say what happens, such as "the writes add up" |
 | Q64 | (ticket 09) Regenerate Choices' quiet replay carries script Body writes, so the Inventory pass fix doesn't open a new disagreement with the live turn. Q52's other replay limits stay |
 | Q65 | (ticket 09) A trait a script turns on reaches its Body row only at a settle. This stays out of ticket 09 as a known gap, named at landing |
 | Q52 | (close) The between-turn loop and the persona order get tickets 07 and 08. Two gaps stay known and unticketed: `rowOrder` stays optional with a fallback, though play always passes it; and the Test Bench and Regenerate Choices edges stay, as Check Scripts counts a Blueprint row's write once, and a quiet replay reads live Body picks and enabled stats and fires no script on an item settle's switch |
@@ -147,7 +147,7 @@ Settled with the user on 2026-11-02. A ruling reopens on new evidence, never on 
 
 **Timing order.** The shared timing list takes the Q18 order. The AI prompt text and the help tool's schema read a list of their own in the current order, so their bytes don't change. Their request bodies must stay byte-equal.
 
-**Sandbox Snapshot keeps its name.** Its meaning narrows from one per turn to one per script. CONTEXT.md and its Timing and After the AI entries change with this.
+**Sandbox Snapshot keeps its name.** Its meaning narrows from one per turn to one per script. GLOSSARY.md and its Timing and After the AI entries change with this.
 
 **Docs to change.**
 - Scripts Reference: Order of Effects, One snapshot per run, Owner order, Two Scripts, One Field, the prompts rule that a script that never names `player` is not held, and the "later in the same run" lines.

@@ -110,4 +110,4 @@ A good test drives a public seam with real inputs and asserts what an author see
 
 - Rulings Q1–Q11 come from the 2026-10-22 grill. Q4 ruled no scrub. Q9 was settled on a code trace: play and the Scripts tab run a linked stat's script under the original id, the stat panel under the link id. Ticket 04's Test Code test on both surfaces, run against the real executor, proved the trace.
 - The bug this effort closes landed with the Scripts tab in 3.4.0 and was fixed on 2026-10-22 by reducing each entry to the Script shape. That fix hard-codes the Script field list, which the patch boundary replaces.
-- Glossary: **Script** in `CONTEXT.md` already says its home decides `self`. No change needed.
+- Glossary: **Script** in `GLOSSARY.md` already says its home decides `self`. No change needed.

@@ -149,7 +149,7 @@ An author meets four more names in the World Editor. A relationship targets **Yo
 - Editor-side docs name the owner **Persona**: World Editor Traits (the owner step, the **Whose Trait Counts** text and its table row) and the Glossary's **Owner** row.
 - The built-in chip docs name it **Persona Name**: Persona Authoring, World Editor Placeholders, World Editor Entities, World Editor Openings, the Glossary, Home, and the Design System's Built-in chips section.
 - The Persona Authoring heading, the anchor fixture and every inbound link change together.
-- The glossary in CONTEXT.md names the owner **Persona**.
+- The glossary in GLOSSARY.md names the owner **Persona**.
 - The help search index is rebuilt in the commit that renames the docs.
 - Released changelog entries stay as they are. The relationships entry in 🚧 In Progress folds in **Persona** in place of **You**. A fragment can't edit an existing line, so the spec session rewords that entry on main after ticket 05 lands.
 

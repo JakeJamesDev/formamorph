@@ -33,7 +33,7 @@ Rulings: Q75. Spec rulings keep their old wording as history, and Q75 maps it.
 - [x] Inventory pass and chip text the AI reads: if a default prompt says "coin", remove the word and ship probe numbers with in-batch controls. If no prompt text changes, the landing says so. (`pay` line in `GamePrompts.ts`; pay-probe `payOld` arm in the same batch.)
 - [x] Bundled-world fingerprints stay correct. `npm run fingerprints` crashes on main until `c3cbde4f5` lands, so check that first. (`c3cbde4f5` is not on this branch, so I did not run the script. `worldFingerprint` of Emberwatch at the base and now is the same hash.)
 - [ ] Frames of the Currencies entry with an Items Currency, in both themes at 1366: `.scratch/frames/items-currency-light.png`, `items-currency-dark.png`.
-- [x] Docs name the new label, and the world format and scripting docs show the new shape. No changelog fragment: the spec session rewords the unreleased entries when this lands. (`World-Editor-Items.md`, `WorldFormat.md`, `Scripts-Reference.md`, `CONTEXT.md`.)
+- [x] Docs name the new label, and the world format and scripting docs show the new shape. No changelog fragment: the spec session rewords the unreleased entries when this lands. (`World-Editor-Items.md`, `WorldFormat.md`, `Scripts-Reference.md`, `GLOSSARY.md`.)
 - [x] The response carries the export-shape reminder. (Landing report.)
 
 For you: open the Currencies entry and read the Items option, its hint and its delete confirm with a non-coin Currency. Does anything still sound like coins?

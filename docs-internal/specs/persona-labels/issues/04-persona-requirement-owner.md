@@ -16,7 +16,7 @@ A player whose trait carries the same requirement sees "Kate [You]: Elf": the pe
 The editor-side wiki follows:
 
 - World Editor Traits names the owner **Persona**. This covers the owner step, the **Whose Trait Counts** text and its table row.
-- The Glossary's **Owner** row and CONTEXT.md name the owner **Persona**.
+- The Glossary's **Owner** row and GLOSSARY.md name the owner **Persona**.
 - In-game pages keep "marked **You**".
 - The help search index is rebuilt in the same commit.
 
@@ -27,6 +27,6 @@ The editor-side wiki follows:
 - [ ] Stored data still uses the owner kind `you`. No world or save shape changes.
 - [ ] **Playing As** and its **Persona** breadcrumb are unchanged.
 - [ ] Trait-gate and requirement field tests assert **Persona** in the editor and the name plus the pill in play. Putting back **You** makes them fail.
-- [ ] World Editor Traits, the Glossary **Owner** row and CONTEXT.md say **Persona**. In-game pages still say "marked **You**".
+- [ ] World Editor Traits, the Glossary **Owner** row and GLOSSARY.md say **Persona**. In-game pages still say "marked **You**".
 - [ ] `build:help-vectors` ran, and its output is in the commit.
 - [ ] A changelog fragment. Four gates green, exit codes read.

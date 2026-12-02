@@ -101,5 +101,5 @@ The palette strip and the `{` typeahead show a **Built-in** section at the top, 
 - Story 8, checked live on 2026-09-25 (ticket 01): a hand-typed `{{user}}` in an entity's AI-Facing Description stays plain text. It stays plain after a Preview/Edit round trip. Preview shows it as "Player Name", so the stored value holds the token. The editor has no text transform that turns typed tokens into chips, so the story is dropped. A stored token still loads as a chip, because the chip parse matches it.
 - Finding for story 9: a pasted `{{user}}` in the same field also stays plain text. `PromptTokenPastePlugin` turns pasted tokens into chips, but `PromptField` mounts it only when the vocabulary has a header, which means prompt fields only. So a pasted `{{char}}` in entity text will not become a chip unless that plugin also mounts on placeholder fields.
 
-- Glossary: "Built-in Placeholder" is a new term for `CONTEXT.md`. It is a Placeholder that every world has, that has no values, and that resolves from the playthrough.
+- Glossary: "Built-in Placeholder" is a new term for `GLOSSARY.md`. It is a Placeholder that every world has, that has no values, and that resolves from the playthrough.
 - Related specs: `open-chat` ticket 07 explains why Player Name is not offered in custom prompts. `persona` defines the Player Name chip as the stored `{{user}}` marker.

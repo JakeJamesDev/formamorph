@@ -18,7 +18,7 @@ Each Effect picks a stack mode: Refresh, Extend or Stack. Extend adds the new du
 - [x] Settle tests cover each mode, the cap replacing the oldest copy, and Permanent under each mode. `effectSettle.test.ts` "stack modes"; 9 reinstated bugs each turned them red.
 - [x] Each Stack copy reverses only its own value deltas on expiry. "reverses only the expiring Stack copy's own values".
 - [x] The Effects list shows a copy count for a stacked Effect and its soonest end time. "lists stacked copies as one row…" through `effectViews`; not seen in a running game.
-- [x] CONTEXT.md gains **Stack Mode**.
+- [x] GLOSSARY.md gains **Stack Mode**.
 - [x] Changelog fragment written.
 
 ## Landed

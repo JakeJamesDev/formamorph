@@ -30,7 +30,7 @@ Rulings: Q1, Q4, Q5, Q13, Q14, Q21.
 - [x] No reader of `valueUnit` remains, and Emberwatch's priced items open with their Currency shown. Grep; live read: Cold Iron Sword shows 40 and Gold.
 - [x] Every new screen has a dev route, and the Items fixture covers a stat and a name-only Currency. `subtab=currencies` with `fixture=items`.
 - [x] Frames of the Currencies entry and the item Properties tab, in both themes at 1366: `.scratch/frames/currencies-light.png`, `currencies-dark.png`, `item-price-light.png`, `item-price-dark.png`. Playwright at 1366×768.
-- [x] `CONTEXT.md` gains Currency and Backing, and Item's entry drops the unit wording.
+- [x] `GLOSSARY.md` gains Currency and Backing, and Item's entry drops the unit wording.
 - [x] Docs that describe item Value and the world format name Currencies, and a changelog fragment exists. `docs/World-Editor-Items.md`, `docs/WorldFormat.md`, `docs-internal/changelog.d/currency-01.md`.
 - [x] The response carries the export-shape reminder.
 

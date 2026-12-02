@@ -77,7 +77,7 @@ The canvas becomes a **manual-first** node editor (ADR-0004): positions are auth
 
 **Fullscreen**: reuse `FullscreenShell` / `useMorphFullscreen`. Embedded chrome: zoom controls + fullscreen button only (snap silently honors the setting; context menu still available). Fullscreen adds: toolbar (Auto Arrange, snap/grid toggles, style picker, align/distribute), themed xyflow `MiniMap`, and the location search box.
 
-**Vocabulary** (CONTEXT.md): **Group** — the rendered frame of a container location; containment is the frame, never lines (avoid "box"). **Auto Arrange** — the explicit command; the only automatic layout. **Locations Canvas** — the surface itself.
+**Vocabulary** (GLOSSARY.md): **Group** — the rendered frame of a container location; containment is the frame, never lines (avoid "box"). **Auto Arrange** — the explicit command; the only automatic layout. **Locations Canvas** — the surface itself.
 
 **Sequencing** — slices, each landing with gates green:
 - **A. Controls** — input scheme, marquee/Shift multi-select, multi-drag, pan remap, context-menu shell, Esc/Ctrl+A.

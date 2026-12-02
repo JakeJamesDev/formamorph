@@ -47,7 +47,7 @@ The prototype is the reference for layout and behavior, not code to merge (spec,
 - [x] In the image rule popover, a token popover's list scrolls with the wheel. `e2e/requires-sentences.spec.ts`, a real wheel over the target list in the image rule popover.
 - [x] The field's test files move to the sentence design; none is deleted without a replacement. Seven `RequirementRowsField.*` files, both `TraitRequiresField` files and the six host tests ported; the old owner-page tests moved to items; the Not-flip tooltip test became the flip token's spoken label.
 - [x] Frames `.scratch/frames/requires-sentences-dark-1280.png`, `.scratch/frames/requires-sentences-light-1280.png` and `.scratch/frames/requires-sentences-dark-mobile.png`, on a trait with two rows and a wrapped row. Taken with Playwright.
-- [x] The glossary's **Requirement Row** entry names the "and…" and "or…" controls; wiki pages that show the Requires field are updated. `CONTEXT.md`, `World-Editor-Traits.md`, `World-Editor-Entities.md`, `Design-System.md` (Sentence Token pattern).
+- [x] The glossary's **Requirement Row** entry names the "and…" and "or…" controls; wiki pages that show the Requires field are updated. `GLOSSARY.md`, `World-Editor-Traits.md`, `World-Editor-Entities.md`, `Design-System.md` (Sentence Token pattern).
 - [x] A changelog fragment under Major, Added: the Requires field reads as sentences. `docs-internal/changelog.d/requirement-sentences-02.md`.
 
 For you: open a trait's Availability tab in a world with long rules. Do the underlines feel too dense on a row of three or more Conditions?

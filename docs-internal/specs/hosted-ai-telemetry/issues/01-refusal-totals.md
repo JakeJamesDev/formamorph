@@ -26,7 +26,7 @@ Each refused Formamorph AI call adds one to a per-day total for its account, ref
 - [x] No part of the `refusals` section holds a spend subject or an account id. ("never names an account or a spend subject")
 - [x] The usage sweep deletes totals whose first time is past `retentionDays` and keeps newer ones. Its return value holds the refusal deletions. ("sweeps totals whose first time is past retention", "judges a total by its first time"; a `last_at` mutation went red)
 - [x] Account erasure nulls the account on its totals and keeps the totals. ("nulls the account on an erased account's totals"; removing `forgetUser` went red)
-- [x] CONTEXT.md has a **Refusal total** entry. (read in the diff)
+- [x] GLOSSARY.md has a **Refusal total** entry. (read in the diff)
 - [x] Removing the refusal write turns at least one refusal test red. (mutation: 10 of 12 refusal tests red)
 
 ## Landed

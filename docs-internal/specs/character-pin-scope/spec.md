@@ -51,7 +51,7 @@ A character's pins work like global ones: they reach every text, for any persona
 - **When a pin applies.** As today: a stat that crosses a band in a turn pins from the next prompt build, and a script's same-turn write pins in that turn's later prompts.
 - **Editor.** The placeholder's **Pins** tab lists character stat bands, with their owner, in the new order. A descriptor on a Blueprint stat offers only Blueprint placeholders.
 - **Test Bench.** A new rule finds two characters (stat bands or traits) that can pin one placeholder to different values, and names the winner by the Q18 order.
-- **Docs.** `docs/World-Editor-Placeholders.md` (Pins), `World-Editor-Stats.md` (Pins on a descriptor), `World-Editor-Blueprints.md` (pins by Blueprint) and `World-Editor-Traits.md` (Placeholder Pins) state the new reach. The CONTEXT.md **Pin** entry gains the character layer and the order inside a kind.
+- **Docs.** `docs/World-Editor-Placeholders.md` (Pins), `World-Editor-Stats.md` (Pins on a descriptor), `World-Editor-Blueprints.md` (pins by Blueprint) and `World-Editor-Traits.md` (Placeholder Pins) state the new reach. The GLOSSARY.md **Pin** entry gains the character layer and the order inside a kind.
 - **Changelog.** One entry under Minor → Fixed or Added for the stat bands, with the trait reach change stated in it (Q20).
 - **No export-shape change.** Pins already live on descriptors and traits.
 

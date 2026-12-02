@@ -20,7 +20,7 @@ Spec: R5, Q5, Q6, Q7, Q10, Q17; stories 1–5, 27–29, 33–35, 40.
 - [ ] A World Tool named like a catalog Tool replaces it in that world only; another world still gets the catalog Tool
 - [ ] The Tools tab shows in the advanced editor only, has a dev-route entry, reorders by drag, and warns on a name clash
 - [ ] The game's Tool-call indicator names a World Tool when the AI calls it
-- [ ] ADR and CONTEXT.md entries written; changelog fragment written
+- [ ] ADR and GLOSSARY.md entries written; changelog fragment written
 - [ ] Four gates green
 
 ## Blocked by

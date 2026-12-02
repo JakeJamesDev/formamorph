@@ -217,7 +217,7 @@ Slots, Bodies and the player's starting items move out of Overview. They go into
 
 ### Glossary
 
-- CONTEXT.md gains **Body**, **Default Body** and **Body in force**. **Slot** is rewritten: it is a name, and its capacity comes from the Body. Its "_Avoid_: equipment slot list per entity" note goes.
+- GLOSSARY.md gains **Body**, **Default Body** and **Body in force**. **Slot** is rewritten: it is a name, and its capacity comes from the Body. Its "_Avoid_: equipment slot list per entity" note goes.
 
 ## Testing Decisions
 

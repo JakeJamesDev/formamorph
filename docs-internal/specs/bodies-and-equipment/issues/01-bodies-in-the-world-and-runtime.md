@@ -25,7 +25,7 @@ Spec: Solution; Implementation Decisions under Data and Body in force; Q3, Q8 (v
 - [x] The validator refuses an equip into a slot the owner's Body lacks, as a skipped operation: `inventory.test.ts` › the owner's Body in force
 - [x] Capacity, swap-out and Slot Size checks use the Body entry's capacity: `inventory.test.ts` (one Hand swaps out, size 2 refused); Slot Size max tests in `WorldEditor.itemsListEditor.test.tsx`. The settle unequip is 05's (Q32)
 - [x] The Inventory panel shows the owner's Body slots in entry order, and shows none for None: `GamePanels.inventory.test.tsx` › the played Persona's Body in force (stale equip under Carried, Q35)
-- [x] CONTEXT.md gains Body, Default Body and Body in force, and Slot is rewritten. `docs/WorldFormat.md` describes the new shape: new Slots and Bodies section, `slots`/`bodies` file rows, entity `body` row
+- [x] GLOSSARY.md gains Body, Default Body and Body in force, and Slot is rewritten. `docs/WorldFormat.md` describes the new shape: new Slots and Bodies section, `slots`/`bodies` file rows, entity `body` row
 
 ## Landed
 

@@ -17,7 +17,7 @@ Model rationale: turn state shared by concurrent calls, with waiters and a clock
 - [x] A background pass and a scene-tags call on an old turn succeed under budget after expiry. `finishes a late summary call…` and `finishes a late sceneTags call…`.
 - [x] The allowance surface has one line saying background work pauses when the week is spent. It names no weekday and follows the Writing Guide. `says background work pauses on a spent week…`, and a DOM read of the popover.
 - [x] Frames at `.scratch/frames/allowance-background-*.png`, light and dark. Allowance Ring popover in the `ready` dev route.
-- [x] The Formamorph AI glossary entries state the rule, and a changelog fragment is added. `CONTEXT.md` and `docs-internal/changelog.d/hosted-ai-enforcement-10.md`.
+- [x] The Formamorph AI glossary entries state the rule, and a changelog fragment is added. `GLOSSARY.md` and `docs-internal/changelog.d/hosted-ai-enforcement-10.md`.
 
 ## Landed
 

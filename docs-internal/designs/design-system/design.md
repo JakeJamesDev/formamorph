@@ -68,7 +68,7 @@ Full STE compliance is a target, not an automatic label. Review against the offi
 - [Community cards](../../../src/components/community/RemoteWorldCard.tsx) reuse the [card shell](../../../src/components/WorldCardShell.tsx).
 - [Theme values](../../../src/index.css) and [typography roles](../../../src/components/ui/typography.tsx) provide existing visual foundations.
 - [Settings copy](../../../src/components/modals/settingsCopy.ts) documents local copy rules; these do not establish full STE compliance.
-- [Product glossary](../../../CONTEXT.md) records existing terminology.
+- [Product glossary](../../../GLOSSARY.md) records existing terminology.
 - [Official ASD-STE100 guidance](https://www.asd-ste100.org/STE_faq.html) explains the writing rules and controlled dictionary.
 
 ## Confirmation

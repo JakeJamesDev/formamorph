@@ -18,7 +18,7 @@ Model rationale: a transaction subtlety, because the pause must survive a refusa
 - [x] A continuation that reaches the ceiling starts the pause and is admitted as its grace call. Spend suite, "starts the pause, runs as its one call, and the turn stops after it".
 - [x] After a lift, continuations and first calls are admitted again. Spend suite, "admits continuations, spent grace or not, and first calls".
 - [x] Reinstating the turn-id exemption or discarding the pause answer makes a test fail. Both mutations ran, and each failed tests in the spend and limits suites.
-- [x] The pause alert text, the server's Pause glossary entry and the server guide state the new rule. The spec session updates the client glossary after the landing. Read in `src/utils/hostedPause.js`, `CONTEXT.md`, `README.md` and `docs-internal/server.md`.
+- [x] The pause alert text, the server's Pause glossary entry and the server guide state the new rule. The spec session updates the client glossary after the landing. Read in `src/utils/hostedPause.js`, `GLOSSARY.md`, `README.md` and `docs-internal/server.md`.
 
 ## Landed
 

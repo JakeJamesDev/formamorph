@@ -13,7 +13,7 @@ A build-ready spec in `docs-internal/specs/contest-events/spec.md` plus sliced i
 - Two repos: this client and `D:\Documents\GitHub\FormamorphServer` (Express + better-sqlite3, MIT). Server changes deploy as a **handoff to FieryLion's live prod** (`workshop.fierylion.com/api`) — spec must include a HANDOFF section (compatibility, rollback), schema changes must be additive, boot-time idempotent migrations (`src/utils/add*.js` pattern).
 - Server capability map (scout report, 2026-08-20): pinned broadcasts = existing undismissable message; `spoiler` column + endpoint = precedent for server-side world flags; quarantine sweeper (unref'd interval + lazy read-path check) = template for timed transitions; timestamps are mixed-format — write ISO, compare via `datetime()`. No websockets: polling only.
 - Skills per ticket type: grilling tickets → /grilling + /domain-modeling (AskUserQuestion delivery); prototype tickets → /prototype; research → /research subagent.
-- Glossary lives in `CONTEXT.md` at repo root (create lazily as terms crystallize).
+- Glossary lives in `GLOSSARY.md` at repo root (create lazily as terms crystallize).
 
 ## Decisions so far
 

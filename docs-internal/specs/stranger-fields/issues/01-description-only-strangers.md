@@ -18,7 +18,7 @@ An entity with a Stranger Description and no Stranger Name starts unmet (Q11). T
 - The meeting rule does not change (Q13).
 - Opening such an entity in play opens the Stranger view under its real Name, showing the Stranger Description (Q14). After meeting, the normal entity panel shows.
 - The Formaquestion Player World lists it under its real Name with the Stranger Description, never the Player-Facing Description.
-- `CONTEXT.md`: update **Stranger** and **Met** as the spec says.
+- `GLOSSARY.md`: update **Stranger** and **Met** as the spec says.
 - The dev-router `stranger` modal picks the first entity with a stranger face.
 - Add a changelog fragment for description-only strangers.
 

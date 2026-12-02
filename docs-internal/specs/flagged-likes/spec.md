@@ -149,7 +149,7 @@ Nothing acts on its own. Counts, sorts and acceptance do not change. Staff decid
 
 ## Further Notes
 
-- Glossary terms for `CONTEXT.md`: **Network Kind**, **Flagged Like**, **Burst**, **Likes Marker**.
+- Glossary terms for `GLOSSARY.md`: **Network Kind**, **Flagged Like**, **Burst**, **Likes Marker**.
 - The lists catch commercial VPNs, cloud servers and Tor. They miss residential proxies, and mobile carriers look normal. The Burst is there for what the lists miss.
 - The Tor list has no IPv6 entries.
 - X4BNet's lists are MIT, built from IPLocate.io data under CC BY-SA 4.0, so the credit carries over. Facts checked on 2026-10-30.

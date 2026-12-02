@@ -169,7 +169,7 @@ Settled with the user on 2026-10-17. R rulings came from the design discussion; 
 ### Docs and glossary
 
 - A new ADR supersedes ADR-0008's "A world author cannot ship a Tool": World Tools ship in worlds, follow the global switch and capability gate, and skip preset switches.
-- CONTEXT.md: **Tool** drops "Read-only"; add **World Tool**, **Trigger**, **Reply**. The Scripts guide documents the new writes and World Tools.
+- GLOSSARY.md: **Tool** drops "Read-only"; add **World Tool**, **Trigger**, **Reply**. The Scripts guide documents the new writes and World Tools.
 - One bundled world gains an example output filter Tool (Q18). That ticket follows the bundled-worlds skill.
 
 ## Testing Decisions

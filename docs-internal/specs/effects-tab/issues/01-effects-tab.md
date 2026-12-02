@@ -27,7 +27,7 @@ The pinned Effects row leaves the Items list. Everything that opened it now open
 - [x] The Test Bench's Effect targets and the script rename offer still reach the Effect. (Per Q12: no bench rule names an Effect; `effects` joined the reveal sections. Ticked against Find All Uses and the rename offer, which stays on the Name field.)
 - [x] The `effects` tab and its three panel tabs have dev-router entries and surface labels, and the drift guards pass with them. (`devRouter.test.ts`, `docsCoverage.test.ts`, surface tests)
 - [x] Each new guard fails when its bug returns (reinstate the pinned row; point the reveal at the Items tab). (Both reinstated and red; also the hint link, the find-bar sources and the history reveal)
-- [x] The glossary's Effect entry and the wiki no longer place Effects in the Items tab; the wiki has an Effects page for the new tab. (`CONTEXT.md`, `docs/World-Editor-Effects.md`, Items, Scripts Reference, World Editor pages)
+- [x] The glossary's Effect entry and the wiki no longer place Effects in the Items tab; the wiki has an Effects page for the new tab. (`GLOSSARY.md`, `docs/World-Editor-Effects.md`, Items, Scripts Reference, World Editor pages)
 - [ ] The In Progress changelog entry for Effects says where Effects now live (fragment, not a direct edit).
 - [x] Frames: `.scratch/frames/effects-tab-light.png` and `.scratch/frames/effects-tab-dark.png` at 1280 wide, and `.scratch/frames/effects-tab-mobile.png` at 390 wide, each with one Effect selected. (Playwright, `fixture=items`)
 

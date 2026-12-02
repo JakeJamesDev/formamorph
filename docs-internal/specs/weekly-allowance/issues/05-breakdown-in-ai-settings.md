@@ -13,7 +13,7 @@ Model rationale: a pure rollup module with thorough cases and one display compon
 - [x] The rollup maps every prompt type to the spec's groups. A test fails when `AIRequestType` gains a type with no group. (`holds every prompt type in exactly one group`, over the keys of the total `REQUEST_STATUS` record; bites when `storyboard` leaves its group)
 - [x] Tests cover both sides of the threshold, no nested row in a one-prompt group, largest-remainder totals of 100, an Other row only above zero, and an empty breakdown. (`breakdownRollup.test.ts`; bites with `>=` changed to `>`)
 - [x] Nested rows use the prompt's AI settings name. The editor types get their own names, following the Writing Guide. (`breakdownPromptLabel`)
-- [x] Final group labels follow the Writing Guide, and the glossary lists any new term. ("Story Planning" per the spec session; **Usage breakdown** in `CONTEXT.md`)
+- [x] Final group labels follow the Writing Guide, and the glossary lists any new term. ("Story Planning" per the spec session; **Usage breakdown** in `GLOSSARY.md`)
 - [x] Zero-share groups still show, and an empty state shows when nothing is spent this week. (`HostedBreakdown.test.tsx`)
 - [x] AI settings shows the component, with a dev fixture and frames at `.scratch/frames/05-breakdown-1440-dark.png` and `.scratch/frames/05-breakdown-1440-light.png`. (`fixture=fai-ready`; DOM read and frames)
 - [x] A changelog fragment covers the breakdown.

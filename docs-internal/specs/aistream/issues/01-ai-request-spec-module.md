@@ -1,6 +1,6 @@
 # 01 — AI Request Spec module
 
-**What to build:** A pure AI Request Spec layer: given a per-call settings snapshot plus prompt/messages/request-type, it resolves the endpoint and sampler and builds the complete request body for any engine kind (built-in local engine, external OpenAI-compatible, LM Studio) — including the reasoning split (budget-tokens vs effort), dual penalty spellings, and omit-the-field rules. Built beside the existing code; nothing consumes it yet. See [../spec.md](../spec.md) for the settled interface decisions and CONTEXT.md vocabulary.
+**What to build:** A pure AI Request Spec layer: given a per-call settings snapshot plus prompt/messages/request-type, it resolves the endpoint and sampler and builds the complete request body for any engine kind (built-in local engine, external OpenAI-compatible, LM Studio) — including the reasoning split (budget-tokens vs effort), dual penalty spellings, and omit-the-field rules. Built beside the existing code; nothing consumes it yet. See [../spec.md](../spec.md) for the settled interface decisions and GLOSSARY.md vocabulary.
 
 **Blocked by:** None — can start immediately.
 

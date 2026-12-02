@@ -170,4 +170,4 @@ The main menu keeps only its library page's own effects (tabs, tiles, the menu t
   4. Community Creations becomes a screen.
   5. Character Customization becomes a screen.
 - Unverified, to check in the ticket that meets it: whether an open Radix modal in the hidden menu (a world dialog that opened the editor) keeps its focus trap and pointer lock across hide and show.
-- Proposed glossary entries for CONTEXT.md once the effort lands: **Screen** (a full-window Surface that hides the main menu while open) and **Dialog Host** (the one layer above every screen that owns the shared dialogs).
+- Proposed glossary entries for GLOSSARY.md once the effort lands: **Screen** (a full-window Surface that hides the main menu while open) and **Dialog Host** (the one layer above every screen that owns the shared dialogs).

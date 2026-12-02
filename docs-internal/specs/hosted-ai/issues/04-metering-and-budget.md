@@ -21,7 +21,7 @@ Model rationale: concurrency-sensitive accounting where a race is a billing hole
 - [x] A first call is refused with `budget_exhausted` (carrying the reset time) once the subject's month sum, open rows included, reaches its tier budget; the month resets at 00:00 UTC on the 1st; a tier change applies against the same sum. Tests: the `monthly budget` block, with the clock at 23:59 on Oct 31 and 00:00 on Nov 1.
 - [x] `window_exceeded` fires only past the estimate plus margin, carries the current window, and the row records estimated and upstream prompt tokens. Tests: `refuses only past the window plus the margin` (edge admitted, one under refused), `counts tool schemas`, `records the upstream prompt count`.
 - [x] Each guard is proven by removing it once. 26 mutations run from a scratch script, each red on its own test, sources restored byte-for-byte.
-- [x] The server's `CONTEXT.md` glossary gains entries for Formamorph AI, Spend subject and refusal code (left open by ticket 03). Added, with Turn and Reservation.
+- [x] The server's `GLOSSARY.md` glossary gains entries for Formamorph AI, Spend subject and refusal code (left open by ticket 03). Added, with Turn and Reservation.
 
 ## Landed
 

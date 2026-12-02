@@ -19,7 +19,7 @@ An author can add a Preset Option on the Options tab, and a player can click its
 - **Apply and match.** Add the pure apply and match functions beside the entry draft. They follow the spec's Apply and Match decisions. This ticket owns both functions and their signatures. Tickets 02 and 03 extend them for the other row kinds. In this ticket, apply handles Option rows for snapshot and overlay, and the snapshot resets Options to their defaults.
 - **Setup screen.** In the World Options category, a Preset Option renders as a radio group with each value's description. A click applies the value through the normal draft update. The selected radio comes from match.
 - **Editor.** The Options tab type switch offers Preset. Its panel has the snapshot/overlay control and a value list with name, description and rows. In this ticket, the row editor offers shown Options as targets. Hidden Options are never offered.
-- **Docs.** Add **Preset** to CONTEXT.md. Add the type to [World-Editor-Options.md](docs/World-Editor-Options.md). Write a changelog fragment.
+- **Docs.** Add **Preset** to GLOSSARY.md. Add the type to [World-Editor-Options.md](docs/World-Editor-Options.md). Write a changelog fragment.
 
 ## Acceptance criteria
 

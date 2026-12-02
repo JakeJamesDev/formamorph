@@ -33,7 +33,7 @@ Spec rulings: Q3, Q8, Q14, Q15, Q33, Q36, Q40–Q43, Q52–Q54, Q56, Q62–Q65. 
 - [x] Connected reaches through a Far link. Allowed returns every place for Anywhere and only row places for an empty list. "connects through a Far link…" and "allows every place for Anywhere…".
 - [x] Each guard is proven by reinstating its bug. 34 mutations of the engine, each turned a named test red.
 - [x] The test file's own duration is stated in the landing. 41 tests in 29 ms (vitest run 220 ms).
-- [x] `CONTEXT.md` defines Group, Individual, Start, Schedule, Stay, Wander, Patrol, Strict and Traversable as working terms. Read in the diff.
+- [x] `GLOSSARY.md` defines Group, Individual, Start, Schedule, Stay, Wander, Patrol, Strict and Traversable as working terms. Read in the diff.
 
 ## Landed
 
@@ -43,7 +43,7 @@ Spec rulings: Q3, Q8, Q14, Q15, Q33, Q36, Q40–Q43, Q52–Q54, Q56, Q62–Q65. 
 
 **For you**
 
-- "Group" now names two things in `CONTEXT.md`: the canvas frame of a parent location and the entity kind (entered as "Group (entity kind)"). The final label is yours.
+- "Group" now names two things in `GLOSSARY.md`: the canvas frame of a parent location and the entity kind (entered as "Group (entity kind)"). The final label is yours.
 - On entering a Wander row, a character already at one of its places stays and idles there instead of picking at once. That keeps a new game's character at its Start. Say if a row entry should always pick.
 - A narration pull on a Stay row replaces a script hold that never ends (Q90). Say if a script hold should survive a pull.
 - The Far test fixture adds `distance: 'far'` through a local type, because ticket 01 owns the field. It confirms Connected ignores distance.

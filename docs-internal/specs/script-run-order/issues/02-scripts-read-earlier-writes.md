@@ -26,7 +26,7 @@ Rulings: Q1, Q6, Q11, Q12, Q13, Q14, Q17.
 - [x] Bundled-world tests pass with no scenario changed. (`bundledWorlds.test.ts` and the world tests unedited, green in the affected-tests gate)
 - [x] The Test Bench and the help window's code test run scripts in the Scripts tab's order. Ticket 01 left them on the old sort because `rowOrder` is optional. Every multi-script caller passes it, and a test proves the Test Bench's order. (Replaced by Q26, see below. `scriptCheck.test.ts`: "fails that script once a drag puts it above the write")
 - [x] Two Scripts, One Field shows the writers' list order and says each script reads the one before it. (`rules.test.ts`: "lists the writers in the Scripts tab's order")
-- [x] CONTEXT.md, Order of Effects, One snapshot per run, Owner order, the prompts rule, A Note on Accumulating Stats and the Test Bench's Issues describe the new rule. (Read in the diff)
+- [x] GLOSSARY.md, Order of Effects, One snapshot per run, Owner order, the prompts rule, A Note on Accumulating Stats and the Test Bench's Issues describe the new rule. (Read in the diff)
 - [x] A changelog fragment under Major says shipped worlds with stacking writes play differently and how to check a world. (`changelog.d/script-run-order-02.md`)
 
 ## Landed

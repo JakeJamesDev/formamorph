@@ -23,7 +23,7 @@ Spec: Implementation Decisions under The Item and the Item Copy, The operation v
 - [x] Items Here shows each copy's State and uses left beside the name (inventoryContext "gives each copy its State, then its uses left")
 - [x] Scripts read `state` and set it with `setState`, through the validator (statCodeTurn.itemScripts "reads a copy’s State and sets it"; statCodeExecutor.items)
 - [x] Formaquestion's player view shows the State (playerView "one row per item and State"; gameWorld.test; playerViewWorld; worldIndex)
-- [x] The glossary and the Items wiki page describe State (CONTEXT.md, docs/World-Editor-Items.md, docs/ScriptsGuide.md)
+- [x] The glossary and the Items wiki page describe State (GLOSSARY.md, docs/World-Editor-Items.md, docs/ScriptsGuide.md)
 
 ## Blocked by
 

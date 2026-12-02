@@ -19,7 +19,7 @@ Model rationale: threads a new endpoint kind through SettingsContext, per-prompt
 - [x] Background passes never raise their own toast for a hosted refusal. (requestTransport.hosted.test: background refusal; a blocked state shows once per state change, per the spec ruling)
 - [x] Locked, signed-out, age-gate, paused, outdated and unavailable states render with their action, with dev-route entries; frames in both themes at desktop width: `.scratch/frames/fai-locked-light.png`, `.scratch/frames/fai-locked-dark.png`, `.scratch/frames/fai-paused-dark.png`. (DOM reads of all eleven states on `fixture=fai-<state>`; the three frames)
 - [x] Seam 3 tests run the Request Transport and SettingsContext against a fake proxy with the existing SSE fixtures. (requestTransport.hosted.test, SettingsContext.hosted.test)
-- [x] The client `CONTEXT.md` glossary gains entries for Formamorph AI and Hosted state. (CONTEXT.md)
+- [x] The client `GLOSSARY.md` glossary gains entries for Formamorph AI and Hosted state. (GLOSSARY.md)
 - [x] A changelog fragment states what a Supporter gets; no export shape changes. (docs-internal/changelog.d/hosted-ai-07.md; no world or save type changed)
 - [x] Help-window calls on Formamorph AI go through the same path and carry their own turn id. (helpSession.hosted.test: two questions, two turns, pick and answer share each)
 

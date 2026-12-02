@@ -84,7 +84,7 @@ Rulings from the closing review (2026-10-13):
 - **Q14** Formaquestion's default code rider names `owner.stats` beside the world's `stats`. The user waived probe numbers for this line.
 - **Q15** An unknown `owner.stats` name in a Blueprint box is a warning in the editor and on the Test Bench, because a bearer can hold more stats than the group.
 - **Q16** The changelog folds this effort into the Entity Stats group, and the v6 Stat Code lines it supersedes go.
-- **Q17** CONTEXT.md's Bearer avoid line keeps the clause that names the `owner` stat-code global as the one exception.
+- **Q17** GLOSSARY.md's Bearer avoid line keeps the clause that names the `owner` stat-code global as the one exception.
 - The review's plain fixes land with these rulings: the stat move check knows the destination, so a moved stat that reaches `owner` breaks a move to the world; the unused turn-owner path goes; stale comments and guide lines follow owner order.
 
 Settled before the grill, same day:
@@ -161,7 +161,7 @@ Docs:
 - The guide has one heading each for `self`, `stats`, and `owner`, so the Code Hover Cards spec can link each global to its own anchor (its Q32). Ticket 07 reports the final anchors to that spec's session.
 - The Persona section says that under a library persona, code reaches the Custom Persona's stats through `entities[...]`, not `persona`.
 - The accumulating-stats note explains Q12: a Blueprint box's world-stat write moves the stat once, not once per bearer.
-- CONTEXT.md gains an entry for the `owner` stat-code global: the entity that owns the running stat, or the bearer for a Blueprint stat. The Bearer entry's avoid line stays, because it covers prose, not the code name. The Quick Reference test keeps its rows tied to the surface tables.
+- GLOSSARY.md gains an entry for the `owner` stat-code global: the entity that owns the running stat, or the bearer for a Blueprint stat. The Bearer entry's avoid line stays, because it covers prose, not the code name. The Quick Reference test keeps its rows tied to the surface tables.
 - The changelog folds this into the unreleased entity stats entry, not a new one.
 
 ## Testing Decisions

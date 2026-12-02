@@ -18,5 +18,5 @@ An author can read how pick counts and trait modes work in the wiki. The glossar
 
 - [x] The wiki trait pages describe the count presets, the three modes, curses via Always On with a requirement, and the Test Bench rules. They follow human doc formatting.
 - [x] Any mention of exclusive groups reads as "Up to One".
-- [x] `CONTEXT.md` has entries for Always On, Hidden (trait) and Pick Count, with Avoid lists.
+- [x] `GLOSSARY.md` has entries for Always On, Hidden (trait) and Pick Count, with Avoid lists.
 - [x] `copy-sweep` passes on the changed docs.

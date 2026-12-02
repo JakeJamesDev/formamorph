@@ -42,7 +42,7 @@ Extract the entire request path — settings resolution through streaming — in
 - The whole request path converts to the modules in this effort — no old protocol code (fetch, SSE parsing, body building) survives in GameViewer. Call sites keep calling GameViewer's consumer function; it is a consumer of the stream, not a compatibility wrapper (revised 2026-08-13: only narration/choices consume per-delta state, and one site passes the function by value, so per-site for-await loops would duplicate the capture/label/toast concerns ~30×).
 - GameViewer retains only: building the settings snapshot, the for-await loop, and UI state updates (reveal, TTS cursors, entity cursors, debug turns) plus its consumer concerns (debug capture, status label, silent-request rules, error toasts).
 - Engine variance behind the seam: built-in local engine vs external OpenAI-compatible vs LM Studio — including the reasoning body split (budget-tokens vs effort), the dual penalty spellings, and omit-field rules. These become data-driven cases, not comments.
-- Vocabulary per CONTEXT.md: **AI Stream**, **AI Request Spec**. Use these names.
+- Vocabulary per GLOSSARY.md: **AI Stream**, **AI Request Spec**. Use these names.
 
 ## Testing Decisions
 

@@ -13,7 +13,7 @@ Traits and image Visibility rules can react to the weather. The spec covers this
 - **Reading.** Once per turn commit, after ticket 03's final weather step. Outside play it reads Default Weather, or Clear when unset.
 - **Editor.** A picker and text following the Time Condition's, offered while Weather is on.
 - **Test Bench.** A finding for a Weather Condition naming a kind outside the allowed list.
-- **Docs.** The Requirements wiki page describes the Condition, and `CONTEXT.md` gets the Weather Condition entry.
+- **Docs.** The Requirements wiki page describes the Condition, and `GLOSSARY.md` gets the Weather Condition entry.
 
 ## Acceptance criteria
 

@@ -43,4 +43,4 @@ The Media tab manages the Media List.
 
 **For later tickets:**
 - `mediaEntryItems` (`lib/mediaEntries.ts`) is one card per entry with its uses; `MediaUse` now carries a gallery link's `requires`.
-- `CONTEXT.md` has no glossary entry for Media List itself; the Media tab entry names it.
+- `GLOSSARY.md` has no glossary entry for Media List itself; the Media tab entry names it.

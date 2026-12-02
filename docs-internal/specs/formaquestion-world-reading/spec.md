@@ -181,7 +181,7 @@ Settled with the user on 2026-10-29 in the grill. Q20–Q27 came from a gap revi
 ### Docs and glossary
 
 - The guide's Formaquestion page gains a section on world reading and its two leans.
-- The CONTEXT.md Formaquestion entry changes: a request now carries world text from the open world, filtered to the Player View in game. Add **Player View** to the glossary.
+- The GLOSSARY.md Formaquestion entry changes: a request now carries world text from the open world, filtered to the Player View in game. Add **Player View** to the glossary.
 - A new ADR records world reading and the Player View, and marks the in-game part of ADR-0011 as superseded.
 
 ## Testing Decisions

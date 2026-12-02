@@ -65,4 +65,4 @@ Every change is additive to existing routes and payloads. Existing clients keep 
 - A content-only `PUT /api/worlds/:id` now bumps `updated_at` and `revision`. Before this change it moved
   neither, so a re-exported dictionary never reached the follow feed as an update.
 
-**Contract summary** is in the server `README.md` under "Linked content", and the glossary in `CONTEXT.md`.
+**Contract summary** is in the server `README.md` under "Linked content", and the glossary in `GLOSSARY.md`.

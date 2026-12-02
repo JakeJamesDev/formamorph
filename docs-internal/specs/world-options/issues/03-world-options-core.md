@@ -14,7 +14,7 @@ An author adds World Options on a new Options tab, and the player picks them at 
 - Save shape: an Option values record in GameplayContext and the save envelope, keyed by Option id, following the `loreToggles` precedent. A missing id reads the default (Q21).
 - New game: shown Options appear in a World Options section above the traits on the trait selection screen. A number uses a slider. No section when no Option is shown (Q18).
 - Pins: an Option's current value applies its pins in play through the placeholder pin path traits already use.
-- Glossary: add World Option to CONTEXT.md.
+- Glossary: add World Option to GLOSSARY.md.
 - Docs: the wiki's world authoring pages gain Options. Changelog fragment in `docs-internal/changelog.d/`.
 - ⚠️ Export-shape change for worlds and saves.
 

@@ -25,7 +25,7 @@ Spec: Q1, Q8, Q10, Q12, Q13, Q15, Q16, Q32, Q42, Q44, Q46, Q47, Q68; stories 1�
 - [x] Item image rules use the shared rule cog with a new item rule host — `ImageTagsField.rules.test.tsx` "Gallery Visibility rules on an item"
 - [x] Item placeholders resolve once per item per playthrough (Q42) — `PlaceholderSessionContext.test.tsx` item case (mutation-tested); item home in `placeholderHomes.items.test.ts`
 - [x] Frames: `.scratch/frames/item-editor-light.png`, `.scratch/frames/item-editor-dark.png` at 1280 wide — Playwright, 1280×860, Properties tab
-- [x] CONTEXT.md entries for Item, Item Copy, Placement and Slot; the World Editor docs page describes Items and Slots; changelog fragment written — `CONTEXT.md`, `docs/World-Editor-Items.md` (+ hub, Home, sidebar), `docs-internal/changelog.d/inventory-01.md`
+- [x] GLOSSARY.md entries for Item, Item Copy, Placement and Slot; the World Editor docs page describes Items and Slots; changelog fragment written — `GLOSSARY.md`, `docs/World-Editor-Items.md` (+ hub, Home, sidebar), `docs-internal/changelog.d/inventory-01.md`
 
 For you: open a world, add an item and a slot, and check the editor reads like the entity editor.
 

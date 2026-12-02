@@ -16,7 +16,7 @@ A player picks Focused (Experimental) in the Thinking Mode picker and plays a tu
 - The reply parses into a map from entity id to Focus Tier. A failed call, a missing letter, an unknown tier word or no readable line sends the full roster (Q10). No code-side floors (Q9).
 - This ticket owns the tier map type and the roster builder's tier option. With no tier map, every roster renders as today. Only the narration's here and sublocation scopes read it (Q3). Post-narration passes keep their rosters (Q18).
 - The turn records the tier map, or that it fell back, where the request inspector can read it later (ticket 04).
-- CONTEXT.md gains Focus Classifier, Focus Tier and Focused, each noting that In Scene is a separate idea.
+- GLOSSARY.md gains Focus Classifier, Focus Tier and Focused, each noting that In Scene is a separate idea.
 - A changelog fragment for the new experimental mode.
 
 ## Acceptance criteria

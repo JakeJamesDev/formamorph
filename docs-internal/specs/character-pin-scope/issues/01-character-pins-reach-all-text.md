@@ -10,7 +10,7 @@ Model rationale: it changes shipped trait behavior and the pin order every text 
 
 ## What to build
 
-A character's stat bands and traits pin placeholders in every text, for any persona, by the spec's rulings Q6–Q21. A Blueprint stat's band pins each owner's own copy. Ties inside one kind follow the Q18 order. The Test Bench warns about a tie between characters. Docs, CONTEXT.md and the changelog say so.
+A character's stat bands and traits pin placeholders in every text, for any persona, by the spec's rulings Q6–Q21. A Blueprint stat's band pins each owner's own copy. Ties inside one kind follow the Q18 order. The Test Bench warns about a tie between characters. Docs, GLOSSARY.md and the changelog say so.
 
 ## Acceptance criteria
 
@@ -23,7 +23,7 @@ A character's stat bands and traits pin placeholders in every text, for any pers
 - [x] A character's pin holds while she is out of the scene. ("holds while the character is out of the scene": the collection reads presence, not the scene)
 - [x] The Test Bench warns when two characters can pin one placeholder to different values, and names the winner. (rules.test "warns when two characters can pin one placeholder to different values")
 - [x] The placeholder's **Pins** tab lists character stat bands with their owner, in play order. (placeholderPins.test "lists the cast's bands in entity order…", link override rows too)
-- [x] Docs, the CONTEXT.md **Pin** entry and one changelog entry (fragment) state the new reach, the trait change included. (four World Editor pages, CONTEXT.md, `changelog.d/character-pin-scope-01.md`)
+- [x] Docs, the GLOSSARY.md **Pin** entry and one changelog entry (fragment) state the new reach, the trait change included. (four World Editor pages, GLOSSARY.md, `changelog.d/character-pin-scope-01.md`)
 - [x] A test fails when the collection goes back to global stats only, and another when trait pins go back to per-owner scope. (mutation-tested: dropping the entity bands fails 10 tests; dropping cast traits from the set fails 13)
 
 ## Landed

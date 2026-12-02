@@ -236,7 +236,7 @@ The plan is the one place that holds Q8, Q11, Q18, Q21, Q26 and Q29. The Invento
 
 ### Glossary and docs
 
-- `CONTEXT.md` gains Currency, Backing, Currency Item and Balance, and Item's entry drops the unit wording.
+- `GLOSSARY.md` gains Currency, Backing, Currency Item and Balance, and Item's entry drops the unit wording.
 - The user-facing help and wiki describe Currencies. Copy starts from a facts list under the Writing Guide, not from this spec.
 - ⚠️ Export shape: world `.json` gains `currencies`, and items swap `valueUnit` for `currencyId`.
 

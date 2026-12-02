@@ -26,7 +26,7 @@ A copy of the app sends `POST /api/active-installs` once a day with its Install 
 - [x] One address past its daily budget is refused. The route has its own rate-limit config. (`gives each address a daily budget...`: 100 per 24 h, 429 on the 101st)
 - [x] The admin route returns the spec's `days` and `months` shape, newest first, with `?days=N` and zero-filled days, counted live from every month that has rows. (`returns DAU per day and MAU per month...`, two months; first-row order mutation turned it red)
 - [x] The admin route refuses non-admins, and no response holds a hash, a key or an Install id. (`refuses a guest...`; `never answers with a hash, a key or an Install id`)
-- [x] CONTEXT.md gains **Active Install**, **Daily Send** and **Month Key**, and its **Install** and **Claim** entries match the spec. (new "Active installs" section; diff read)
+- [x] GLOSSARY.md gains **Active Install**, **Daily Send** and **Month Key**, and its **Install** and **Claim** entries match the spec. (new "Active installs" section; diff read)
 - [x] Dropping the unique index turns the repeated-send test red. (ran: 2 tests red, then restored)
 
 ## Landed

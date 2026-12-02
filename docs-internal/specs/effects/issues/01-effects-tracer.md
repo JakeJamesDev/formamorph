@@ -24,7 +24,7 @@ An author creates an Effect in a new Effects manager in the World Editor: name, 
 - [x] Undo of a panel item use removes the Effect Copy it applied. `GameViewer.effects.test.tsx` > undoes the use.
 - [x] The Inventory tab's Effects section lists Effect Copies (name, stat summary, time left) beside the old timed rows, soonest end first. Frames `.scratch/frames/inventory-effects-light.png` and `.scratch/frames/inventory-effects-dark.png` at 1280 wide. Playwright frames on `#dev?view=gameViewer&fixture=items&tab=inventory` after using the Cloudy Vial and a Healing Tonic.
 - [x] Log lines show an Effect starting and ending, with stat deltas. `GameViewer.effects.test.tsx` ("Steady started", "Steady ended" with delta lines).
-- [x] CONTEXT.md gains **Effect** and **Effect Copy**.
+- [x] GLOSSARY.md gains **Effect** and **Effect Copy**.
 - [x] Changelog fragment written. `docs-internal/changelog.d/effects-01.md`.
 
 ## Landed

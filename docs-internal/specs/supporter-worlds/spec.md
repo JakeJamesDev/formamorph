@@ -140,5 +140,5 @@ A good test drives a public seam and asserts what a player, admin or route calle
 
 ## Further Notes
 
-- "Supporter Copy" is a new term. Add it to `CONTEXT.md` when this lands. Avoid "locked" (the glossary keeps it for travel locks) and "install" as a noun (the glossary keeps it for an app's local storage).
+- "Supporter Copy" is a new term. Add it to `GLOSSARY.md` when this lands. Avoid "locked" (the glossary keeps it for travel locks) and "install" as a noun (the glossary keeps it for an app's local storage).
 - Base Q3's removal of the exclusive Mascot on lapse is unchanged.

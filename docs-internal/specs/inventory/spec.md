@@ -418,6 +418,6 @@ Settled with the user on 2026-10-19 and 2026-10-28. The design discussion ruled 
 
 - ⚠️ **Export shape.** World `.json` gains items, the slot list, placements, the `item` Requirement Condition kind, item script homes and the five item `ScriptTiming` values. Save `.json` gains Item Copies, runtime items, the applied-effect ledger, timed effects and First Obtain records. Settings export gains the Inventory pass prompt-preset keys.
 - The Inventory tab, slot display and timed-effect rows are a new visual pattern. They need the user's approval through the `design-system` flow before they are built.
-- CONTEXT.md needs entries for Item, Item Copy, Placement, Slot, Inventory pass, Item Condition and the five item timings. The Owner entry gains items; the script-home and Timing entries gain Items. Its curse example already reads "an Automatic trait that requires the cursed item".
+- GLOSSARY.md needs entries for Item, Item Copy, Placement, Slot, Inventory pass, Item Condition and the five item timings. The Owner entry gains items; the script-home and Timing entries gain Items. Its curse example already reads "an Automatic trait that requires the cursed item".
 - Item images use the `character` tag guidance for now (ticket 01). An item image subject is a prompt change and needs probe numbers first.
 - The stat pass changes only by Q53's prompt line (R1).

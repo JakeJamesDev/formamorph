@@ -27,7 +27,7 @@ Spec: Implementation Decisions under The Item and the Item Copy, The operation v
 - [x] Formaquestion's player view, world index facts and script state never hold the true face. `playerViewUnidentified.test.ts`: split rows (Q40), pages, scene, Inventory chip, script state
 - [x] Scripts read both faces and `unidentified`, and `reveal()` identifies. `statCodeExecutor.items.test.ts`, `statCodeTurn.itemScripts.test.ts`
 - [x] `applyInventoryPass` resolves a name against both faces. `unidentified.test.ts` pass cases, Q43 unique and shared names
-- [x] The glossary and the Items wiki page describe unidentified items. CONTEXT.md **Unidentified**; World-Editor-Items.md "Unidentified items"; ScriptsGuide.md items members
+- [x] The glossary and the Items wiki page describe unidentified items. GLOSSARY.md **Unidentified**; World-Editor-Items.md "Unidentified items"; ScriptsGuide.md items members
 
 For you: play a world with an unidentified item and judge whether the narrator keeps the mystery until a reveal.
 

@@ -18,7 +18,7 @@ Spec: What each reader shows (Requirement Rows); Q22.
 - [x] Both combine with owned or equipped, the owner, and Not (`traitGates.item.test.ts`: owner and Not, same copy)
 - [x] The Requirement Row editor shows both fields on an item row (`RequirementRowsField.item.test.tsx`: fields, State write, identity set and clear)
 - [x] Requirement text that names a required item uses its unidentified face while the owner holds no identified copy (Q45) (`traitGates.item.test.ts`: unidentified face)
-- [x] The glossary entry for Item Condition and the wiki page that documents Requirement Rows describe the new checks (`CONTEXT.md`, `docs/World-Editor-Traits.md`)
+- [x] The glossary entry for Item Condition and the wiki page that documents Requirement Rows describe the new checks (`GLOSSARY.md`, `docs/World-Editor-Traits.md`)
 
 ## Blocked by
 

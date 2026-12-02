@@ -117,7 +117,7 @@ The user confirmed the testing boundary: the live showcase is the primary integr
 
 - [Confirmed design and source map](../../designs/design-system/design.md) records the interview decisions and links to the existing components.
 - [Design authority decision](../../../docs/adr/0008-design-authority-in-repository.md) records why design authority stays in the repository.
-- [Product glossary](../../../CONTEXT.md) provides established domain vocabulary.
+- [Product glossary](../../../GLOSSARY.md) provides established domain vocabulary.
 - [Official ASD-STE100 guidance](https://www.asd-ste100.org/STE_faq.html) explains the standard; use its full rules and dictionary for implementation review.
 - The first build is the guide, project skill, and dev-only showcase. The user's confirmation reserves implementation for a follow-up; this spec makes that work ready for an agent.
 

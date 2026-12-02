@@ -22,7 +22,7 @@ Model rationale: a public unauthenticated write gains two client-set values, so 
 - [x] An install that sends two languages in one day counts under the first. Its month total counts under its first row that month. Proved by "counts an install under its first languages that day, and that month".
 - [x] Each language list adds up to its period's total and sorts by count, then language. Proved by "adds each list up to its total and sorts it by count, then language", for live periods. A closed period shows empty lists ("shows no language split for a closed period…") until ticket 02.
 - [x] No new column holds an account id, an address or a raw Install id. Proved by "stores no account id, address or raw Install id", which now pins the six column names.
-- [x] CONTEXT.md gains **Device Language**, and **Daily Send** names the two values. Read in the diff.
+- [x] GLOSSARY.md gains **Device Language**, and **Daily Send** names the two values. Read in the diff.
 
 ## Landed
 

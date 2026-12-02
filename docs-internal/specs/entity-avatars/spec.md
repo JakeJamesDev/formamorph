@@ -251,7 +251,7 @@ A good test drives a public seam with real inputs and asserts what a player or a
 
 ## Further Notes
 
-- Glossary: **Avatar** in `CONTEXT.md` still says "chosen for a world". It needs an update to "chosen for an entity" once this lands. Add **User's Default** as a term.
+- Glossary: **Avatar** in `GLOSSARY.md` still says "chosen for a world". It needs an update to "chosen for an entity" once this lands. Add **User's Default** as a term.
 - All eight bundled worlds have the flag set to `false`, so none of them change.
 - The server caps a world at 100 MB and an entity listing at 25 MB.
 - Rulings Q1–Q19 come from the 2026-10-22 grill. The spec review added Q20–Q24, and Q22 dropped Q5. The user reopened Q23: an exported entity carries the Avatar its author picked. One extra ruling from the user: a missing flag means no Avatar.

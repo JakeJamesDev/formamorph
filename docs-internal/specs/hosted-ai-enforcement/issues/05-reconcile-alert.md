@@ -17,7 +17,7 @@ Model rationale: a small counter that follows the balance alert's pattern.
 - [x] A success clears the count, and a later outage alerts again. (test "clears the count on a success…"; removing the reset fails it)
 - [x] The count survives a restart. (test "keeps the count across a restart", reloads the module over the same database)
 - [x] A server without Patreon configured counts nothing. (test "counts nothing on a server without Patreon configured")
-- [x] The Patreon reconcile entry in the server glossary states the alert. (`CONTEXT.md`)
+- [x] The Patreon reconcile entry in the server glossary states the alert. (`GLOSSARY.md`)
 
 ## Landed
 

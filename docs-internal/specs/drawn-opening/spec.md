@@ -186,6 +186,6 @@ Editor surfaces (name field, Condition picker, unresolved row, Test Bench picker
 
 ## Further Notes
 
-- Glossary additions for `CONTEXT.md`: **Drawn Opening** (the Opening a playthrough started from, recorded in the save) and **Opening Condition**. The Time Condition and Weather Condition entries lose "no Not".
+- Glossary additions for `GLOSSARY.md`: **Drawn Opening** (the Opening a playthrough started from, recorded in the save) and **Opening Condition**. The Time Condition and Weather Condition entries lose "no Not".
 - The `opening` global depends on the `category` ticket. The Opening Condition depends on the save record. Opening names can land first and on their own.
 - ⚠️ Export shape changes on both the world and the save `.json`.

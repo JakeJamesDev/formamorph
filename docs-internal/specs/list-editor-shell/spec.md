@@ -47,7 +47,7 @@ This is a refactor. The only behavior changes are the ones the rulings name. Any
 - **Q23** The Dictionary tab's search shows a flat list of matching books and entries through the shared match.
 - **Q24** The unreachable Stat Updates editor branches and `StatUpdatesManager` are deleted in the stats ticket. The world's `statUpdates` field stays. `drift.md` records the upstream idea (below) for a later ruling.
 - **Q25** The drift log lives at `docs-internal/specs/list-editor-shell/drift.md`.
-- **Q26** The shell is the **List Editor** (`ListEditor`) in code and in `CONTEXT.md`.
+- **Q26** The shell is the **List Editor** (`ListEditor`) in code and in `GLOSSARY.md`.
 - **Q27** The parts come from a hook, `useListEditor(adapter, selection)`: toolbar, list, detail, footer, `showDetail`, `onBack`. The `ListEditor` component takes `layout: 'stacked' | 'sideBySide'` and wraps those parts in the existing `ListDetail`, toolbar above the scrolled list. `ListDetail` keeps its boolean `stacked` prop unchanged; there is no second `ListDetail`.
 - **Q28** "The label its row shows" in a flat search means the disambiguated label, as in Q11: an owned trait reads `Entity › Name`, a Link reads `Bearer › <Original's name>`, and a world trait reads its bare name. Two entities' same-named traits never read alike in search.
 - **Q29** The shell's flat list takes an optional drag. Traits search rows keep today's raw-index drag (Q18); drift #3 stays open for a later ruling. Ticket 07's Stats list uses the same option.

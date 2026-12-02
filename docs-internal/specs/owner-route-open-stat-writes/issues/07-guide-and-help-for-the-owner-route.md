@@ -13,7 +13,7 @@ The Stat Code Guide drops the read-only and same-owner lines, documents `owner`,
 
 - The Persona section says that under a library persona, code reaches the Custom Persona's stats through `entities[...]`, not `persona`.
 - The accumulating-stats note explains Q12: a Blueprint box's world-stat write moves the stat once, not once per bearer.
-- CONTEXT.md gains an entry for the `owner` stat-code global.
+- GLOSSARY.md gains an entry for the `owner` stat-code global.
 - The Quick Reference test keeps its rows tied to the surface tables and runs its code forms through the executor and diagnostics.
 
 ## Acceptance criteria

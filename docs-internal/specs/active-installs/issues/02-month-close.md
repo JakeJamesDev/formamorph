@@ -23,7 +23,7 @@ Once a calendar month ends, the hourly retention sweep closes it. It writes each
 - [x] The admin route returns the same numbers before and after the close. ("shows the admin the same numbers before and after the close")
 - [x] A close that runs twice writes the totals once, and a month that already has totals is never closed again. ("writes the totals once when it runs twice, and never closes a closed month again"; skipping the check turned it red)
 - [x] A close that runs days late produces the same totals. ("produces the same totals when it runs days late")
-- [x] CONTEXT.md gains **Month Close**.
+- [x] GLOSSARY.md gains **Month Close**.
 - [x] Removing the key delete turns a test red. (2 tests red; narrowing it to months with rows turns "deletes a past month key that has no rows" red)
 
 ## Landed

@@ -121,7 +121,7 @@ Three more problems follow from this:
 - **Bearer:** an entity (or Custom Persona) whose tree holds a trait, directly or through a link. The played persona is the bearer "You".
 - **Cast entity:** a world entity that is not the played Persona (the glossary's cast). Never "NPC".
 - **Original:** the world trait or group a link points at, at the root or under Templates. An owned trait is never an original (Q50).
-- These terms should join `CONTEXT.md` when this effort lands (see the domain-modeling skill).
+- These terms should join `GLOSSARY.md` when this effort lands (see the domain-modeling skill).
 
 ### Data
 

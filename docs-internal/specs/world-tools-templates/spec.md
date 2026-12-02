@@ -189,7 +189,7 @@ The `worldScript` kind and the `location` slot add values to the v2 pack shape. 
 ### Docs and glossary
 
 - The Scripts guide's template section names the timings each menu shows and documents the World Tools Templates menu and the Parameter slot.
-- CONTEXT.md gains **Template** (a code template; the current _Avoid_ entries refer to other meanings).
+- GLOSSARY.md gains **Template** (a code template; the current _Avoid_ entries refer to other meanings).
 
 ## Testing Decisions
 

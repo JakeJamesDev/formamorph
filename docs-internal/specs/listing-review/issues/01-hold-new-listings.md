@@ -28,7 +28,7 @@ This ticket owns the "skips review" check (staff only here; ticket 04 adds trust
 - [x] `moderation_state` and `moderation_queued_at` never reach a player's payload. (Catalog, read, download, author listing, dependency listing and add-ons, signed out and as a player.)
 - [x] The catalog's "newest" sort reads `listed_at`. (`sort=created_at` maps to `COALESCE(listed_at, created_at)`, per the ticket 01 ruling.)
 - [x] Each visibility filter is proven by reverting it once and watching its test fail. (17 guards reverted one at a time; each failed its test.)
-- [x] `CONTEXT.md` gains the new glossary terms from the spec. (All six, with the Review state cross-reference.)
+- [x] `GLOSSARY.md` gains the new glossary terms from the spec. (All six, with the Review state cross-reference.)
 
 ## Landed
 

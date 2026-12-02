@@ -28,7 +28,7 @@ A signed-in request with an Install header performs a **Claim**: the Install's A
 - [x] The "already Likes" answer is a 200 with its code, `liked: true`, and the count, and stores nothing. A clear press on that listing gets the same answer.
 - [x] The suspended and own-listing guards fire on a like press only. A clear press always removes the Install's own Anonymous Like. Test: suspended linked account with an existing Anonymous Like; the clear succeeds and a new like is refused.
 - [x] Each new refusal code joins the shared codes export that ticket 01 made in the anonymous-likes config.
-- [x] The server repo's `CONTEXT.md` gains **Claim**.
+- [x] The server repo's `GLOSSARY.md` gains **Claim**.
 - [x] The guest `liked` flag is true when the linked account Likes the listing.
 - [x] A token for an account that has not accepted the Privacy Policy is handled as a guest request on the anonymous route.
 - [x] Tests: overlap; own listing; Claim twice; signed-out refusal after a Claim; suspended linked account; erasure removing the link; unchanged totals.
@@ -48,7 +48,7 @@ One commit in FormamorphServer: `3d7ead0` "Claim A Guest's Likes On Sign-In", on
 | Claim handler | `src/controllers/userController.js` |
 | Three guards, guest heart, mark cleanup | `src/controllers/worldController.js` |
 | Three codes, shared no-Install body | `src/config/anonymousLikes.js` |
-| **Claim** glossary entry | `CONTEXT.md` |
+| **Claim** glossary entry | `GLOSSARY.md` |
 | 22 new tests | `tests/anonymousLikes.test.js` |
 
 **Gates.** The server repo has no lint or type config, so `npm test` is the only gate. Full suite green: 1641 passed, 51 files, 53s.

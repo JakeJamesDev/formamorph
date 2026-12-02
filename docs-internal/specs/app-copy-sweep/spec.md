@@ -148,7 +148,7 @@ Counts are real notices from `copy:sweep --all` on 2026-10-31, without tests and
 ### Per ticket
 
 - Run `npm run copy:sweep <the ticket's files>` and record the count per rule before and after.
-- Write the facts list for each screen in the user's words, checked against the code. Write the copy from that list, never from the spec, `CONTEXT.md` or code identifiers.
+- Write the facts list for each screen in the user's words, checked against the code. Write the copy from that list, never from the spec, `GLOSSARY.md` or code identifiers.
 - Rewrite every help line, ⓘ body, tooltip, description, status, error and confirmation in the ticket's files, notice or not. The script's notices are a lead, not the scope.
 - Swap raw help paragraphs to Hint or Meta (Q2). A status line takes Meta.
 - Labels: fix only the Q5 cases. For each renamed label, check the Find bar's caption guard and every test that names it.

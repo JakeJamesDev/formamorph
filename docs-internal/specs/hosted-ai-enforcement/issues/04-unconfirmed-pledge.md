@@ -19,7 +19,7 @@ Model rationale: a clear rule with several readers and boundary tests.
 - [x] Flair and the wall still show the tier. ("leaves flair and the Supporters wall…", model level)
 - [x] A successful read refreshes `checked_at`, and the next call is served. ("resumes on the next call…", via `PatreonLink.setTier`)
 - [x] Removing the cutoff makes a test fail. (4 tests red with the cutoff removed; the exact-7-days test red with `<=` turned to `<`)
-- [x] The server glossary's Refusal code and Patreon reconcile entries, and the server guide, state the rule. (`CONTEXT.md`, `docs-internal/server.md`)
+- [x] The server glossary's Refusal code and Patreon reconcile entries, and the server guide, state the rule. (`GLOSSARY.md`, `docs-internal/server.md`)
 
 ## Landed
 

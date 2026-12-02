@@ -20,7 +20,7 @@ Independent of the other tickets. The editor's new rows take their labels from t
 - [ ] Trait panel: **Player Can Toggle In Game** and its hint read with the new term (the hint says "during the game", not "during play").
 - [ ] Authoring Tour pane title and its tour step copy read **In Game**. Its dev route and `aria` ids may keep their names.
 - [ ] Wiki: the Entities page title reads "Entities in Game"; the Personas headings "How to Change Persona During Play" and "Change It in Game" agree on the term; every "in play", "during play" and "in-game" in prose follows the hyphen rule. The surface map anchors follow any heading change, and the surface tests pass.
-- [ ] Glossary and `CONTEXT.md`: the **In Play** term becomes **In Game**, with "In Play", "in-play" and "during play" under Avoid.
+- [ ] Glossary and `GLOSSARY.md`: the **In Play** term becomes **In Game**, with "In Play", "in-play" and "during play" under Avoid.
 - [ ] Settings copy, the AI setup gate and the reveal demo use the term where they name the moment.
 - [ ] Released changelog entries keep their text. Code identifiers are not renamed.
 - [ ] The ticket's comments list every file changed, grouped by surface.
@@ -58,7 +58,7 @@ Files changed, by surface. Code identifiers, test titles, comments that already 
 **Wiki and glossary**
 - `docs/Entities.md` (title), `docs/Personas.md` (heading and body), `docs/Glossary.md`, `docs/Home.md`, `docs/_Sidebar.md`, `docs/How-to-Play.md`, `docs/Settings.md`, `docs/Starting-a-Game.md`
 - `docs/Memory.md`, `docs/StatCodeGuide.md`, `docs/World-Editor-Traits.md`, `docs/WorldEditor.md`, `docs/WorldFormat.md`, `docs/Writing-Guide.md`
-- `CONTEXT.md`: **In Game** replaces **In Play**; Avoid lists In Play, in-play, during play
+- `GLOSSARY.md`: **In Game** replaces **In Play**; Avoid lists In Play, in-play, during play
 
 **Tests and comments that name the pane or label**
 - `e2e/authoring-tour.spec.ts`

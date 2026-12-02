@@ -217,7 +217,7 @@ Settled with the user on 2026-10-30 and 2026-10-31 in the grill. Q40–Q67 came 
 
 ### Docs and glossary (Q40, Q69)
 
-- CONTEXT.md: amend the Formaquestion entry (it may add to the world in a World Editor through a card); add **Intent Classifier** and **Intent**.
+- GLOSSARY.md: amend the Formaquestion entry (it may add to the world in a World Editor through a card); add **Intent Classifier** and **Intent**.
 - New ADR: Formaquestion may add to the open world in a World Editor, through an action the player clicks. It covers Code Insert and Take Me There too, which already act on the editor.
 - Player docs: the help pages on Formaquestion describe creation, the Intent Classifier setting and the Tool's Intent list. Copy follows `docs/Writing-Guide.md`.
 

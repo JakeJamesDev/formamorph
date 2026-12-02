@@ -17,7 +17,7 @@ This ticket owns the **Body Layout module**, which is pure: box sync to entries,
 
 Behavior: Q1, Q2, Q5, Q6, Q13–Q19, Q23, Q29, Q31–Q34, Q47. The Backdrop select offers Humanoid, Quadruped and Plain; ticket 05 adds Custom Image. Edits go through the Bodies setter, so History and Auto Save work.
 
-Snap to Others' choice is an app setting with a default in the settings defaults. Add a Design System reference and a `devRoutes` entry. Update CONTEXT.md (Body Layout, Backdrop, Slot Box) and the wiki's Equipment page.
+Snap to Others' choice is an app setting with a default in the settings defaults. Add a Design System reference and a `devRoutes` entry. Update GLOSSARY.md (Body Layout, Backdrop, Slot Box) and the wiki's Equipment page.
 
 ⚠️ This changes the world export shape. Remind the user in the landing report.
 

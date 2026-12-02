@@ -243,6 +243,6 @@ Settled in the grill, 2026-11-21. A ruling reopens on new evidence, never on a n
 
 - ⚠️ **Export shape:** the world file (Weather block, Default Time, Sheltered on locations, Weather and Time on Openings), library entities and character cards that carry Openings, and the save file (current World Weather, which each turn's history snapshot carries too) all change.
 - Ticket 1 is Time on Openings with Default Time. It needs no weather code (Q26).
-- Glossary candidates for `CONTEXT.md`: World Weather, Weather Kind, Sheltered, Weather Pass, Weather Change, Weather Background, Weather Foreground, Weather Condition, Default Weather, Default Time.
+- Glossary candidates for `GLOSSARY.md`: World Weather, Weather Kind, Sheltered, Weather Pass, Weather Change, Weather Background, Weather Foreground, Weather Condition, Default Weather, Default Time.
 - Spec-session calls, not grill rulings, each reopened by the user's word: the Weather Condition copies the Time Condition's no-owner, no-Not shape and reads the World Weather, not the experienced weather; Clear has no foreground effect; the stat re-roll fires no Weather Change; Sheltered shows only while Weather is on.
 - Copy for the editor, Settings and the Test Bench follows the Writing Guide, written from a facts list in the user's words.
