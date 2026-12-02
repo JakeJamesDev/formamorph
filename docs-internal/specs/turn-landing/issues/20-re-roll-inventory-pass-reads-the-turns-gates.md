@@ -11,7 +11,9 @@ In a re-roll, the Inventory pass pays with the same currencies as the turn did w
 
 Read from source by ticket 14, not run: the replayed Inventory pass checks whether a currency stat is on through the live Stat Enabled gates, in the stat re-roll and the choices re-roll. A turn that switched a currency's stat can pay differently in the re-roll.
 
+- **Reproduced by the triage (Q47)**, in a mounted probe on main before ticket 18: the turn paid 30 and both re-rolls gave 50; in the reverse case the turn could not pay and the re-rolls charged. It reproduced with a stat gate and with an Option gate; a trait-on gate did not. Use a stat gate for this ticket's own test, since the Option rows overlap ticket 18.
 - Start with a mounted test that reproduces a different payment. If it does not reproduce, record the state read and close the ticket as a finding.
+- This is the last ticket of the effort. Record out-of-scope faults in Landed as usual; none becomes a ticket here.
 - The replayed Inventory pass reads the gates the turn's pass read: the ones ticket 14 derives for the landing's start.
 - The same read for the choices re-roll's replayed pass, in the view (Q4 stands).
 - Add no saved field. The saved pass operations, owners and place stay as they are (Q53, Q62).
