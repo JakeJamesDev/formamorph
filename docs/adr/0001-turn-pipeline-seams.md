@@ -5,8 +5,8 @@
 > The Request Transport fills the request adapter, with one sink per call: see [ADR-0012](0012-request-transport-has-one-sink-per-call.md).
 >
 > The view's apply step is the Turn Landing, a module of its own: see [ADR-0019](0019-turn-landing-is-one-module-with-an-effects-port.md).
->
-> The Turn Commit does not carry the Effect step: the Turn Landing reads the Effect Copies at its start and works the step out once, at the turn's final end.
+
+**Amended 2026-12-02:** The Turn Commit does not carry the Effect step. The Turn Landing reads the Effect Copies at its start and works the step out once, at the turn's final end, so the live turn and the stat re-roll cannot read the copies at different points.
 
 ## Context
 

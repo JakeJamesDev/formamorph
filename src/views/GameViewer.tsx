@@ -486,7 +486,7 @@ const worldHolding = (world: TraitWorld, items: HeldItems | undefined, optionVal
 );
 
 /** The World Option values a re-roll's scripts and gates read: those the turn was sent with. Undefined reads live, for a
- *  turn saved before every turn kept its edits record: its Options stay as they are (Q17, Q44). */
+ *  turn with no edits record: its Options stay as they are (Q17, Q44). */
 const turnOptionValues = (prev: AITurnResult, preTurnState: GameState): WorldOptionValues | undefined =>
   (prev.scriptMemory?.edits ? preTurnState.worldOptionValues ?? NO_WORLD_OPTION_VALUES : undefined);
 
