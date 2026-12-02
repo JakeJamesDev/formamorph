@@ -1,4 +1,4 @@
-import { Activity, useCallback, useEffect, useMemo, type ReactNode } from 'react';
+import { Activity, useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { ScreenShell } from '@/components/ScreenShell';
 import { currentHelpSettings, useHelpSettings } from '@/components/formaquestion/useHelpSettings';
 import { useCommunityEntry } from '@/contexts/CommunityEntryContext';
@@ -99,6 +99,22 @@ function CommunityScreen() {
 }
 
 /**
+ * Shows the menu's open dialogs as they were left. A hidden element's CSS animation restarts when it shows
+ * again, so each open fade would play a second time.
+ */
+function HoldOpenLayers() {
+  const shown = useRef(false);
+  useLayoutEffect(() => {
+    if (!shown.current) { shown.current = true; return; }
+    for (const animation of document.getAnimations?.() ?? []) {
+      const target = (animation.effect as KeyframeEffect | null)?.target;
+      if (target?.getAttribute('data-state') === 'open' && 'animationName' in animation) animation.finish();
+    }
+  }, []);
+  return null;
+}
+
+/**
  * The main menu and the screens that open over it. Under an open screen the menu is hidden: it keeps its
  * state and runs no effects. It shows while a screen zooms open or closed.
  */
@@ -106,7 +122,7 @@ export function MenuScreens({ menu }: { menu: ReactNode }) {
   const { phase } = useScreensState();
   return (
     <>
-      <Activity mode={phase === 'open' ? 'hidden' : 'visible'}>{menu}</Activity>
+      <Activity mode={phase === 'open' ? 'hidden' : 'visible'}><HoldOpenLayers />{menu}</Activity>
       <WorldEditorScreen />
       {COMMUNITY_ENABLED && <CommunityScreen />}
     </>

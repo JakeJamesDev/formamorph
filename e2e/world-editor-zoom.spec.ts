@@ -147,9 +147,23 @@ test.describe('the World Editor zoom', () => {
     await expect(editor.getByRole('tab', { name: /^Stats/ }).first()).toHaveAttribute('data-state', 'active');
     await expect(details).toBeHidden();
 
+    // The dialog returns as it was left: its open fade does not play again.
+    await page.evaluate(() => {
+      const w = window as unknown as { __faded: number[] };
+      w.__faded = [];
+      const frame = () => {
+        const dialog = [...document.querySelectorAll<HTMLElement>('[role="dialog"][data-state="open"]')]
+          .find((d) => d.textContent?.includes('Emberwatch') && d.checkVisibility());
+        const opacity = dialog ? Number(getComputedStyle(dialog).opacity) : 1;
+        if (opacity < 0.99) w.__faded.push(opacity);
+        if (document.querySelector('section[aria-label="World Editor"]') || w.__faded.length === 0) requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    });
     await editor.getByRole('button', { name: 'Back' }).first().click();
     await expect(editor).toHaveCount(0);
     await expect(details).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { __faded: number[] }).__faded)).toEqual([]);
     await expect.poll(() => page.evaluate(() => document.activeElement?.closest('[role="dialog"]')?.textContent?.includes('Emberwatch') ?? false)).toBe(true);
     // The dialog takes clicks again, and Escape still closes it.
     await details.getByRole('button', { name: 'Edit World' }).hover();
