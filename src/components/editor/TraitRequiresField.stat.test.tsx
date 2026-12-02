@@ -70,7 +70,7 @@ describe('TraitRequiresField with stats', () => {
     expect(screen.getByText('Global Stats')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('option', { name: /^Nerve/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add a condition to this row' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add a condition to this requirement' }));
     fireEvent.click(await screen.findByRole('option', { name: /^Rage/ }));
     expect(JSON.parse(screen.getByTestId('rows').textContent!)[0].all.map((c: { id: string; owner?: unknown }) => [c.id, c.owner ?? null]))
       .toEqual([['nerve', null], ['rage', null]]);

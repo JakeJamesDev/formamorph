@@ -179,7 +179,7 @@ Simple mode also hides **AI-Facing Summary**.
 ### Enabled
 <!-- keywords: enabled, turn a location off, hide a location, close a district, open later, gate, only exists when -->
 
-**Enabled** decides when the location is on. Add rows of conditions, the same kind a trait's **Requires** uses. The location is on while any row holds. With no rows, it's always on.
+**Enabled** decides when the location is on. Add requirements, the same kind a trait's **Requires** uses. The location is on while any requirement is met. With no requirements, it's always on.
 
 - 🙈 **While it's off,** the location and the locations inside it are gone. The player and the AI never see them: not in the list, on the map or in what the AI reads. Connections to them stop working.
 - 🧍 **The player stays put.** If the player is standing in it when it turns off, they keep that location and the locations inside it until they leave. Going deeper keeps only where they stand and what's inside it.
@@ -190,7 +190,7 @@ Simple mode also hides **AI-Facing Summary**.
 ### Unlocked
 <!-- keywords: locked, lock a location, barred door, key, gate, can't enter, keep the player out, open later, locked text -->
 
-**Unlocked** decides when the player may enter the location. Add rows of conditions, the same kind a trait's **Requires** uses. The player may enter while any row holds. With no rows, it's never locked.
+**Unlocked** decides when the player may enter the location. Add requirements, the same kind a trait's **Requires** uses. The player may enter while any requirement is met. With no requirements, it's never locked.
 
 - 🔒 **While it's locked,** the player still sees it on the list and the map, with a lock. Selecting it does nothing. The locations inside it are locked too.
 - 💬 **The line under it** is the **Locked Text** when you write one. Without it, the player reads what unlocks it, such as *Requires: Alcove Open is on.* A hidden World Option never shows there; with nothing else to show, it reads *Locked*. A location inside shows its own **Locked Text**, or else the line of the lock around it.

@@ -83,7 +83,7 @@ Select a link to edit it. Its **Details** tab starts with **Linked from** and th
 | Field | Override |
 |---|---|
 | **Starts** | Selects the trait for this entity when a new game starts. A linked group lists each of its traits under **Enabled by Default** in **This Link**. |
-| **Requires** | Replaces the original's whole list of rows |
+| **Requires** | Replaces the original's whole list of requirements |
 | **Placeholder Pins** | Replaces the original's whole list |
 | **Mode** | Makes the trait Optional, Automatic or Hidden for this entity. One owner can have a trait innately, and another can pick it. |
 | **In Game** | Locks (**Fixed**) or opens (**Toggleable**) the trait for this entity |

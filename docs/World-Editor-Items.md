@@ -188,12 +188,12 @@ An **Effect** row's **Duration** is the **Effect's Duration**, **Instant**, **Un
 <!-- keywords: equip requirements, strength needed, cannot equip, unequips, requirement -->
 <!-- route: worldEditorItem.requirements -->
 
-Requirement Rows on the **Requirements** tab set what an owner needs to equip the item. Any one row that holds is enough. With no rows, any owner can equip it.
+The **Requirements** tab sets what an owner needs to equip the item. Any one requirement that is met is enough. With no requirements, any owner can equip it.
 
 - 🧑 A Condition with no owner reads the item's owner.
 - 🗡️ The item's own effects never count, in either direction. A +2 Strength sword cannot meet its own Strength 5 requirement, and a cursed -2 Strength sword cannot fail it. Every instance of the same item on that owner is left out.
-- ⛔ Equipping fails, and the log names the requirement, when no row holds.
-- 🔄 An equipped item unequips on its own once no row holds, and its effects reverse. One unequip can set off another; the game settles them all, up to 10 rounds.
+- ⛔ Equipping fails, and the log names the requirement, when none is met.
+- 🔄 An equipped item unequips on its own once no requirement is met, and its effects reverse. One unequip can set off another; the game settles them all, up to 10 rounds.
 
 ## Scripts
 <!-- keywords: item scripts, when gained, when lost, when equipped, when unequipped, when used, when consumed, item code, item event -->

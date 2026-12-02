@@ -9,7 +9,7 @@ export const ItemRequirementsField = ({ item, apply }: { item: Item; apply: (pat
       <HostRuleRows
         host={host}
         label="Equip Requirements"
-        hint="Lets its owner equip it while any row is true"
+        hint="Lets its owner equip it while any requirement is met"
         rows={item.equipRequires}
         onChange={(equipRequires) => apply({ equipRequires })}
       />

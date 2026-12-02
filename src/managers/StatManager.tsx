@@ -50,7 +50,7 @@ import { statLookRows, statRowsFromLook } from '@/lib/appearancePreview';
 import { StatEnabledField } from '@/components/editor/HostGateField';
 import type { StatHolder } from '@/lib/inPlayGates';
 
-export const AVAILABILITY_INFO = `**Enabled** keeps the stat active while any of its rows holds. With no rows, it's always active. An inactive stat isn't shown to the player or sent to the AI, and its Regen and scripts don't run.
+export const AVAILABILITY_INFO = `**Enabled** keeps the stat active while any of its requirements is met. With no requirements, it's always active. An inactive stat isn't shown to the player or sent to the AI, and its Regen and scripts don't run.
 
 **Hidden** hides the stat from the player. It's still sent to the AI, and its Regen and scripts run. Use it for dice rolls, cooldowns, and other bookkeeping.`;
 

@@ -115,14 +115,14 @@ Until the player meets an entity with a **Stranger Name**, the map shows it unde
 ### Routines
 <!-- keywords: routine, add routine, requires, move earlier, move later, delete routine, behaves differently, second schedule -->
 
-An entity can have more than one Routine. Each Routine has its own starts and schedules, its own **Can Also Go**, and its own **Requires** rows. In play, the first Routine whose **Requires** holds applies.
+An entity can have more than one Routine. Each Routine has its own starts and schedules, its own **Can Also Go**, and its own **Requires** field. In play, the first Routine whose **Requires** holds applies.
 
 - ➕ **Add Routine** adds a Routine with no starts. With one Routine and no gate, the tab shows only this button above the starts.
 - 👆 The **Routines** list shows each Routine's name and when it applies. Click a row to show that Routine. Its **Name** and **Requires** come next, then its starts and schedule, then **Can Also Go**.
 - ✏️ Type in **Name** to rename it. A blank name shows as *Routine 2*, *Routine 3* and so on.
 - ↕️ Each row's **Move Earlier** and **Move Later** buttons change the order. When more than one Routine's **Requires** holds, the earliest applies.
 - 🗑 Each row's **Delete Routine** button removes that Routine. The last Routine can't be deleted.
-- 🔐 **Requires** takes rows of conditions, the same kind **Enabled** uses. The Routine applies while any row holds. With no rows, it always applies. A condition with no owner checks this entity.
+- 🔐 **Requires** takes requirements, the same kind **Enabled** uses. The Routine applies while any requirement is met. With no requirements, it always applies. A condition with no owner checks this entity.
 - ⚠️ A Routine with no starts shows a warning, because it never applies.
 
 Switching **Placement** keeps every Routine. Deleting a location removes it from every Routine.
@@ -197,7 +197,7 @@ Each Routine has its own **Can Also Go**. With two or more Routines, it sits und
 ### Enabled
 <!-- keywords: enabled, turn an entity off, hide an entity, appear later, disappear, gate, only exists when -->
 
-**Enabled** decides when the entity is on. Add rows of conditions, the same kind a trait's **Requires** uses. The entity is on while any row holds. With no rows, it's always on.
+**Enabled** decides when the entity is on. Add requirements, the same kind a trait's **Requires** uses. The entity is on while any requirement is met. With no requirements, it's always on.
 
 - 🙈 **While it's off,** the player and the AI never see it: not in the scene, on the map, in lists or in what the AI reads. Scripts can't find it by name.
 - ⏸️ **It pauses.** Its stats, regen, traits, scripts and schedule stop where they are. When it turns back on, it picks up from there, in the same place.
@@ -205,7 +205,7 @@ Each Routine has its own **Can Also Go**. With two or more Routines, it sits und
 - 👤 **A condition with no owner** checks this entity's own traits, stats and items.
 - 🎭 **The character the player plays** is always on.
 
-⚠️ If every condition checks only this entity's own traits or stats, a warning shows under the rows. Those pause while the entity is off, so once it turns off it can't turn back on. Add a condition on something else, such as a World Option, a global stat or the time of day.
+⚠️ If every condition checks only this entity's own traits or stats, a warning shows under the requirements. Those pause while the entity is off, so once it turns off it can't turn back on. Add a condition on something else, such as a World Option, a global stat or the time of day.
 
 ### Known In
 
@@ -504,7 +504,7 @@ A **Visibility rule** makes an image show only in the right state. Give the woun
 - During a game, the entity shows the **first image that is visible**, counting from the left.
 - An entity with an Avatar or a 3D model shows that first, unless the player picks another default view. Its image is then behind the **View Image** button.
 
-The rule uses the same [requirement rows](World-Editor-Traits#requirements) as a trait's **Requires** field, including [stat conditions](World-Editor-Traits#stat-conditions) and [time conditions](World-Editor-Traits#time-conditions). Give a night portrait the rule *night*, and it shows only at night.
+The rule uses the same [requirements](World-Editor-Traits#requirements) as a trait's **Requires** field, including [stat conditions](World-Editor-Traits#stat-conditions) and [time conditions](World-Editor-Traits#time-conditions). Give a night portrait the rule *night*, and it shows only at night.
 
 ### How to add a rule
 <!-- keywords: eye button on image, add visibility rule, edit rule, shown while, badge on image, eye badge -->
@@ -512,9 +512,9 @@ The rule uses the same [requirement rows](World-Editor-Traits#requirements) as a
 1. Select the entity, then open its **Profile** tab.
 2. Select the image's thumbnail, then select the eye button on the top-right corner of the large image.
 3. Select **Add a requirement…**, then pick a trait, a stat, **Time of Day**, **Weather** (while the world allows two or more kinds), or a persona under **Playing As**.
-4. Select **and…** at the end of the sentence to add a condition to the same row. Select **or…** to add a row.
+4. Select **and…** at the end of the sentence to add a condition to the same requirement. Select **or…** to add another requirement.
 
-An image shows while **any one row** holds. A row holds when **all** its conditions hold.
+An image shows while **any one requirement** is met. A requirement is met when **all** its conditions hold.
 
 A thumbnail with a rule carries an eye badge, and its eye button is highlighted. The eye button's tooltip reads the rule: *Shown while Health < 20% and not Healed*.
 

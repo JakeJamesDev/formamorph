@@ -170,11 +170,10 @@ The words Formamorph uses, and what each one means. Each term links the page tha
 | [Trait Modes](World-Editor-Traits#mode) | **Optional**: the player chooses. **Automatic**: active while its requirements hold. **Hidden**: Automatic, and the player never sees it. |
 | [Curse](World-Editor-Traits#curses) | An Automatic trait that requires the cursed item |
 | [Pick Count](World-Editor-Traits#pick-count) | How many traits the player must and can pick from a group: **Any**, **Exactly One**, **Up to One** or **Custom** |
-| [Requirement](World-Editor-Traits#requirements) | What a trait needs before it is available: a list of rows. The trait opens when any one row holds. |
-| [Requirement Row](World-Editor-Traits#rows) | One way to open a trait. It holds when every Condition in it holds. |
-| [Condition](World-Editor-Traits#conditions) | One check in a row: a trait, any trait in a group, a persona, a stat, an item or the time of day. **Not** makes it hold while the target is off. |
+| [Requirement](World-Editor-Traits#requirements) | What a trait needs before it is available: one or more conditions. With several, the trait opens when any one is met. |
+| [Condition](World-Editor-Traits#conditions) | One check in a requirement: a trait, any trait in a group, a persona, a stat, an item or the time of day. **Not** makes it hold while the target is off. |
 | [Stat Condition](World-Editor-Traits#stat-conditions) | A Condition that compares a stat to a number, raw or as a percent of the stat's range. *Rage >= 80* |
-| [Visibility Rule](World-Editor-Entities#visibility-rules) | Rows on a gallery image that decide when it shows during the game. With no rows, it always shows. |
+| [Visibility Rule](World-Editor-Entities#visibility-rules) | Requirements on a gallery image that decide when it shows during the game. With no requirements, it always shows. |
 | [Item](World-Editor-Items) | An object the player or an entity can own, with its own description, image and rules |
 | [Item Instance](World-Editor-Items) | One instance of an item in a game. An owner holds it, or it lies at a location. |
 | [Starting Items](World-Editor-Items#starting-items) | The Item Instances a new game starts with. Each one goes to the player, an entity or a location. |

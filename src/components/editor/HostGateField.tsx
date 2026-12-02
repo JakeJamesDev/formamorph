@@ -50,8 +50,8 @@ export function EntityEnabledField({ entity, onChange }: { entity: Entity; onCha
       rows={rows}
       onChange={write}
       label="Enabled"
-      hint="Keeps this entity on while any row holds. With no rows, it’s always on."
-      warning={locked && 'These rows check only this entity’s own traits and stats, which pause while it’s off. Once it turns off, it can’t turn back on.'}
+      hint="Keeps this entity on while any requirement is met. With no requirements, it’s always on."
+      warning={locked && 'These requirements check only this entity’s own traits and stats, which pause while it’s off. Once it turns off, it can’t turn back on.'}
     />
   );
 }
@@ -64,7 +64,7 @@ export function LocationEnabledField({ rows, onChange }: { rows: TraitRequiremen
       rows={rows}
       onChange={onChange}
       label="Enabled"
-      hint="Keeps this location and the locations inside it on while any row holds. With no rows, it’s always on."
+      hint="Keeps this location and the locations inside it on while any requirement is met. With no requirements, it’s always on."
     />
   );
 }
@@ -78,7 +78,7 @@ export function LocationLockField({ rows, onChange }: { rows: TraitRequirementRo
       rows={rows}
       onChange={onChange}
       label="Unlocked"
-      hint="Lets the player travel into this location and the locations inside it while any row holds. With no rows, it’s never locked."
+      hint="Lets the player travel into this location and the locations inside it while any requirement is met. With no requirements, it’s never locked."
     />
   );
 }
@@ -104,8 +104,8 @@ export function StatEnabledField({ stat, holder, onChange, labelAside }: {
       onChange={onChange}
       label="Enabled"
       labelAside={labelAside}
-      hint="Keeps this stat active while any row holds. With no rows, it’s always active."
-      warning={locked && 'These rows check only this stat, which pauses while it’s inactive. Once it turns off, it can’t turn back on.'}
+      hint="Keeps this stat active while any requirement is met. With no requirements, it’s always active."
+      warning={locked && 'These requirements check only this stat, which pauses while it’s inactive. Once it turns off, it can’t turn back on.'}
     />
   );
 }

@@ -45,4 +45,4 @@ export const sentences = () => [...document.querySelectorAll('[data-requirement-
 
 export const ADD_FIRST = 'Add a requirement…';
 export const ADD_ROW = 'Add another way';
-export const ADD_TO_ROW = 'Add a condition to this row';
+export const ADD_TO_ROW = 'Add a condition to this requirement';

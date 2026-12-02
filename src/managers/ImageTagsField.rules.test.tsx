@@ -142,7 +142,7 @@ describe('Gallery Visibility rules', () => {
   it('drops the field when the last row is removed', async () => {
     render(<Harness initial={[{ data: A }, { data: B, requires: lowHealth }]} />);
     fireEvent.click(ruleOf(/^Image 2/));
-    fireEvent.click(await screen.findByRole('button', { name: /^Delete row: / }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Delete requirement: / }));
 
     expect(stored()).toEqual([{ data: A }, { data: B }]);
     expect(stored()[1]).not.toHaveProperty('requires');

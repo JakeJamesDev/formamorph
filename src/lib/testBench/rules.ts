@@ -2627,11 +2627,11 @@ const traitRequirementRowNeverHolds: Rule = {
   id: 'trait-requirement-row-never-holds',
   severity: 'warning',
   section: 'traits',
-  summary: (count) => `${count} requirement rows can never hold`,
+  summary: (count) => `${count} requirements can never be met`,
   check: (world) => gateReportOf(world).deadRows.map(({ gate, row }) => {
     const item = heldItem(gate, world);
     const subject = gate.link ? `${quote(labelOf(gate.owner.name, world))} links ${quote(item.name)} with` : `${quote(item.name)} has`;
-    return finding(traitRequirementRowNeverHolds, `${subject} a row that can never hold: ${row}`, [item]);
+    return finding(traitRequirementRowNeverHolds, `${subject} a requirement that can never be met: ${row}`, [item]);
   }),
 };
 

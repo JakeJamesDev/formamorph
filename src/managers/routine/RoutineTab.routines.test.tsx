@@ -156,7 +156,7 @@ describe('the Routine list', () => {
   it('writes the Requires rows of the shown Routine only', async () => {
     const bench = mount(mira([day, night]));
     await userEvent.click(routineButton('Night Life'));
-    await userEvent.click(screen.getByRole('button', { name: /Delete row|Remove row/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Delete requirement:/ }));
     expect(stored(bench).routines?.[1]).not.toHaveProperty('requires');
     expect(stored(bench).routines?.[0]).toEqual(day);
   });

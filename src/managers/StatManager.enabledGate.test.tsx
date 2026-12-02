@@ -29,7 +29,7 @@ describe("a stat's Enabled gate in the Availability block", () => {
     mount();
     await waitFor(() => expect(gate()).not.toBeNull());
     expect(gate()?.textContent).toMatch(/Enabled/);
-    expect(gate()?.textContent).toMatch(/With no rows, it’s always active\./);
+    expect(gate()?.textContent).toMatch(/With no requirements, it’s always active\./);
     expect(screen.getByText('Hidden')).toBeInTheDocument();
     expect(screen.queryByText(/On by Default/)).toBeNull();
   });
@@ -56,9 +56,9 @@ describe("a stat's Enabled gate in the Availability block", () => {
     const bench = mount([{ all: [night] }, { all: [ownHp] }]);
     await waitFor(() => expect(gate()).not.toBeNull());
     const stored = () => bench.ctx().stats.find((s) => s.id === 'hp')?.enabledWhen;
-    await userEvent.click(screen.getAllByRole('button', { name: /^Delete row:/ })[0]);
+    await userEvent.click(screen.getAllByRole('button', { name: /^Delete requirement:/ })[0]);
     await waitFor(() => expect(stored()).toEqual([{ all: [ownHp] }]));
-    await userEvent.click(screen.getByRole('button', { name: /^Delete row:/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Delete requirement:/ }));
     await waitFor(() => expect(stored()).toBeUndefined());
   });
 });
@@ -85,7 +85,7 @@ describe("a linked stat's Enabled gate", () => {
     await waitFor(() => expect(gate()).not.toBeNull());
     expect(screen.queryByRole('button', { name: 'Reset Enabled' })).toBeNull();
 
-    await userEvent.click(screen.getAllByRole('button', { name: /^Delete row:/ })[0]);
+    await userEvent.click(screen.getAllByRole('button', { name: /^Delete requirement:/ })[0]);
     await waitFor(() => expect(linkOf(ctx).overrides?.['bp-trust']?.enabledWhen)
       .toEqual({ value: [{ all: [morning] }], blueprint: blueprintRows }));
     // The Blueprint keeps its own rows.
@@ -93,6 +93,6 @@ describe("a linked stat's Enabled gate", () => {
 
     await userEvent.click(within(gate() as HTMLElement).getByRole('button', { name: 'Reset Enabled' }));
     await waitFor(() => expect(linkOf(ctx)).not.toHaveProperty('overrides'));
-    expect(screen.getAllByRole('button', { name: /^Delete row:/ })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: /^Delete requirement:/ })).toHaveLength(2);
   });
 });

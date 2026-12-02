@@ -37,9 +37,9 @@ A new trait goes to the top level of the list. Drag it to put it in a group.
 4. Pick a target in the **Traits**, **Any Trait in a Group** or **Playing As** list. The row now reads as a sentence, such as *Mira has Knight*.
 5. Optional: to change whose trait counts, select the name at the start of the sentence and pick another owner. With no name at the start, as in *Paladin is active*, select the trait's name and pick the owner at the top of its list.
 6. Optional: to need a second target as well, select **and…** at the end of the sentence and pick it. The trait then needs both.
-7. Optional: to open the trait another way, select **or…** below the rows and pick a target for the new row. Any one row is enough.
+7. Optional: to open the trait another way, select **or…** below the requirements and pick a target for the new one. Any one requirement is enough.
 
-To remove a condition, select the **×** after it. To remove a whole row, select the trash can at the end of the row.
+To remove a condition, select the **×** after it. To remove a whole requirement, select the trash can at its end.
 
 ## How to Set a Pick Count
 <!-- keywords: limit, cap, how many, choose one, max, min, exactly one, radio, multiple, mutually exclusive, single choice, one of, at least two, force selection, mandatory, slots, required choice -->
@@ -167,7 +167,7 @@ On an entity's trait, the trait list shows that entity's traits. On a world trai
 ## Turn a Stat On with a Trait
 <!-- keywords: unlock a meter, mana for mages, class specific bar, show bar only if, turn on gauge, conditional meter, stat availability -->
 
-A stat decides when it's active, on its own panel. To show Mana only for a Mage, open the Mana stat and add an [**Enabled** row](World-Editor-Stats#availability) that checks the *Mage* trait.
+A stat decides when it's active, on its own panel. To show Mana only for a Mage, open the Mana stat and add an [**Enabled** requirement](World-Editor-Stats#availability) that checks the *Mage* trait.
 
 ## Body
 <!-- keywords: transformation, wolf form, change shape, equipment slots, lose slots, unequip on transform, curse body -->
@@ -314,20 +314,20 @@ During the game:
 ## Requirements
 <!-- keywords: rows, and, or another way, not, exclude, cant have both, only when not, condition, who must have it, either or, any of, depends on player class, npc needs player choice, owner check, relationship perk -->
 
-**Requires** on the **Availability** tab makes a trait available only when its requirements hold. A trait with no requirements is always available. The requirements are rows of conditions.
+**Requires** on the **Availability** tab makes a trait available only when its requirements hold. A trait with no requirements is always available. Each requirement is one or more conditions.
 
-### Rows
+### And and Or
 
-A **row** is one way to open the trait. It holds when every condition in it holds, so a row means **and**. The trait opens when any one row holds, so rows mean **or**.
+A **requirement** is one way to open the trait. It is met when every condition in it holds, so its conditions join with **and**. The trait opens when any one requirement is met, so requirements join with **or**.
 
 - **Add a requirement…** adds the first condition. It opens a search with these lists: **Traits**, **Any Trait in a Group**, **Stats** with a page for each owner, **Items**, **Time of Day**, **Weather** (while the world allows two or more kinds), **Opening** (while the world has an opening), **World Options** and **Playing As**. In a large world, the search opens on those lists with a count beside each. Select a list, then an owner, to see its targets. Type in the search to find a target in every list.
-- **and…** (at the end of a sentence) adds another condition to that row.
-- **or…** (below the rows) adds a new row.
-- The trash can at the end of a row removes the whole row. Remove the last condition in a row, and the row goes too.
+- **and…** (at the end of a sentence) adds another condition to that requirement.
+- **or…** (below the requirements) adds a new requirement.
+- The trash can at the end of a requirement removes the whole requirement. Remove its last condition, and the requirement goes too.
 
-Each row reads as one sentence, with **or** on its own line between rows. A long row breaks after an **and**, so each condition stays on one line.
+Each requirement reads as one sentence, with **or** on its own line between requirements. A long one breaks after an **and**, so each condition stays on one line.
 
-For example, two rows read *Mira has Knight and Mira has Heavy Build*, then *Mira has Mercenary*. The trait opens for a Knight with Heavy Build, and it opens for a Mercenary.
+For example, two requirements read *Mira has Knight and Mira has Heavy Build*, then *Mira has Mercenary*. The trait opens for a Knight with Heavy Build, and it opens for a Mercenary.
 
 ### Conditions
 
@@ -356,7 +356,7 @@ A Not condition holds while its target is off.
 | *The player is not Sir Aldric* | The player plays any other persona |
 | *Ash doesn't have Tamed* | Ash doesn't have Tamed on |
 
-For example, one row reads *Mira has Knight and Mira doesn't have Paladin*, and a second row reads *Mira has Mercenary*. The trait opens for a Knight who isn't a Paladin, and for a Mercenary.
+For example, one requirement reads *Mira has Knight and Mira doesn't have Paladin*, and a second one reads *Mira has Mercenary*. The trait opens for a Knight who isn't a Paladin, and for a Mercenary.
 
 A trait's own state never counts toward its own requirements. A condition whose target is gone never holds, so the trait stays locked. Its name reads red under its saved name, with a warning icon. Point at it to see why.
 
@@ -381,7 +381,7 @@ A **stat condition** compares an owner's stat to a number. *Berserk* requires *R
 | **%** | Compares the share of the stat's range, from its min to its max. *Health < 20%* keeps working when you change the max. |
 
 - **Not** works like on any condition. *Health is not exactly 0* is one condition.
-- Add the same stat twice in one row for a range. *Rage >= 20* and *Rage < 80* are two conditions.
+- Add the same stat twice in one requirement for a range. *Rage >= 20* and *Rage < 80* are two conditions.
 - To check another owner's stat, pick that owner, as with a trait. The list holds that owner's own stats.
 - **=** and **≠** compare the number the stat bar shows, rounded. A bar that reads 20 matches *= 20*.
 - A stat with the same min and max reads 0%, so a **%** condition on it is always 0%. Use **Raw** or widen the range.
@@ -465,7 +465,7 @@ A **time condition** checks the story's time of day. *Night Hunter* requires *ev
 
 - The narration's time of day uses the same split, so the condition matches what the story says.
 - The condition starts with no time of day on, in red, and never holds while it stays empty. Select **Change to "is not"** in its controls to make it **Not**. *It is not night* holds in every other time of day.
-- A row holds one time condition. It never checks the day number or an hour.
+- A requirement holds one time condition. It never checks the day number or an hour.
 - The game checks once per turn, after the turn's time passes, like a [stat condition](#when-the-game-checks). With the AI clock off, each turn is one hour.
 - Outside play, the [Test Bench](#test-bench-checks) reads the time the story opens at, which is morning.
 
@@ -480,7 +480,7 @@ A **weather condition** checks the world's current weather. *Awning Up* requires
 3. Select the condition, then turn on each kind that counts. The list holds **Clear** and the kinds the world allows.
 
 - The condition starts with no kind on, in red, and never holds while it stays empty. Select **Change to "is not"** in its controls to make it **Not**. *The weather is not Rain or Storm* holds in every other weather, **Clear** included.
-- A row holds one weather condition.
+- A requirement holds one weather condition.
 - It checks the world's weather, not what the player feels. A player in a Sheltered location still holds it.
 - The game checks once per turn, after the turn's weather is set.
 - Outside play, the [Test Bench](#test-bench-checks) reads the world's Default Weather, or Clear when none is set.
@@ -497,7 +497,7 @@ An **opening condition** checks which opening started the game. *Hunted* require
 3. Select the condition, open its list and check each opening that counts, or select **Select All**. The list shows every opening in the world: the world's own first, then each entity's, then each location's. An opening with no name shows as *Aki · Opening 2*. In a world with more than 8 openings, the list opens on the owners: select one to see its openings.
 
 - **Select All** checks every opening, or clears them all when they're already checked. With none checked, the condition turns red and never holds. Select **Change to "is not"** in its controls to make it **Not**. *The opening is not ambush* holds after every other start, and in a game that started with no opening.
-- A row holds one opening condition.
+- A requirement holds one opening condition.
 - It holds for the whole game, not just page one. A page-one re-roll that draws another opening checks it again.
 - Players never see it in a trait's requirement line. A trait locked by it alone reads **Locked**.
 - If you delete an opening the condition lists, the condition turns red. The next change to its list removes the deleted opening.
@@ -531,12 +531,12 @@ A **World Option condition** checks an Option from the [Options tab](World-Edito
 
 A locked trait shows its requirements as one line: *Requires: you have Knight and you don't have Paladin, or you have Mercenary.*
 
-- Conditions join with **and**, and rows join with **or**. Each condition reads as a full clause.
+- Conditions join with **and**, and requirements join with **or**. Each condition reads as a full clause.
 - A condition about the persona the player plays says **you**. A condition about another entity names it.
 - A condition on a world trait or stat names no one: *Requires: Paladin is active and Rage is at least 80.* A percent keeps its **%**.
-- A trait that opens shows the rows that opened it, after *Unlocked by:*.
+- A trait that opens shows the requirements that opened it, after *Unlocked by:*.
 - The line leaves out conditions on a [Hidden](#hidden-traits) trait, a hidden stat or a switched-off stat.
-- A row with nothing left to show is dropped. A trait with no row left to show reads **Locked**.
+- A requirement with nothing left to show is dropped. A trait with no requirement left to show reads **Locked**.
 
 ### Whose trait counts
 
@@ -558,12 +558,12 @@ For example, *Squire* requires **Persona**: *Paladin*. A squire entity gets its 
 
 > ⚠️ **A global trait can't use Same Owner with an entity's trait.** A global *Duelist* that requires an entity's *Paladin* from the same owner never opens. The [Test Bench](Test-Bench) warns about it. Pick **Persona** or the entity.
 
-A condition that names an entity describes a relationship to another entity. When the player plays that entity, the relationship would point at the persona itself. The row with that condition can never hold, so the game drops it.
+A condition that names an entity describes a relationship to another entity. When the player plays that entity, the relationship would point at the persona itself. The requirement with that condition can never be met, so the game drops it.
 
 - *Squire to Albus* requires *Albus: Paladin*. It is offered to every player except Albus.
-- A trait with a second row, such as *Paladin* on the same owner, stays and opens by that row.
-- A trait with no row left is not offered.
-- An entity's own traits keep every row. Albus can still gate its own trait on *Albus: Paladin*.
+- A trait with a second requirement, such as *Paladin* on the same owner, stays and opens by that requirement.
+- A trait with no requirement left is not offered.
+- An entity's own traits keep every requirement. Albus can still gate its own trait on *Albus: Paladin*.
 
 ## Entity Traits
 <!-- keywords: npc perks, npc abilities, give character a class, companion skills, name the owner, can npcs have stats, move to character -->
@@ -635,8 +635,8 @@ It shows a warning when:
 
 - More **Automatic** traits can be active together than a group's maximum allows. The check can report a group that never fills, because it ignores the maximums of other groups.
 - A group marks more traits as default than its maximum allows. Some defaults won't apply.
-- A row can never hold, such as *Paladin and not Paladin*. Remove the row or change a condition.
-- A global trait requires an entity's trait, group or stat from the same owner. Only entities have the target, so the row never holds. Pick **Persona** or the entity.
+- A requirement can never be met, such as *Paladin and not Paladin*. Remove the requirement or change a condition.
+- A global trait requires an entity's trait, group or stat from the same owner. Only entities have the target, so the requirement is never met. Pick **Persona** or the entity.
 - A trait requires a stat whose **Regen** the trait changes. Its own regen can turn the requirement off over time.
 - A **%** condition, in a trait's rule or an image's Visibility rule, reads a stat whose min and max are equal. It always reads 0%.
 - Every image of an entity has a Visibility rule, and the rules don't cover every case. The entity can end up with no image. Two images with opposite conditions cover every case. So do images that name every pick of required groups, where each group has a minimum and a maximum of one pick.

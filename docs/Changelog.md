@@ -74,7 +74,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The Collapse All button beside a World Editor list's filter now matches the Add button's size, with an outline.** It still switches to Expand All when every group is folded.
   - **An expanded trait in the Traits tab lists its stat changes as "Max Strength +2", in green or red.** Regen changes read per hour, such as "Health -2 / h".
   - **Item, trait and Option value rows in the World Editor now read as sentences, such as "Modify Vigor by +2."** The item and trait tabs are now named Modifiers. Click a part of a sentence to edit it. On an item, **Add a modifier…** asks for the When first.
-  - **A stat in the World Editor can now have Enabled rows that keep it active while any row holds.** Find them under **Availability** in Advanced mode. A trait row can switch a stat on and off as the player gains and loses that trait.
+  - **A stat in the World Editor can now have Enabled requirements that keep it active while any is met.** Find them under **Availability** in Advanced mode. A trait row can switch a stat on and off as the player gains and loses that trait.
   - **Buttons now change color while you press them, and stay highlighted while their menu is open.** This works in every theme, on colored buttons too.
   - **Menus and pick lists now open on mouse press, so you can drag to a choice and release.** A second press closes them. Touch and keys still open them with a tap or Enter.
   - **Settings in a game shows Backup & Restore, which exits to the main menu before it opens.** The rows on the Data tab now appear wherever Settings opens.
@@ -90,7 +90,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 
 - **👤 User-facing**
   - **The Blueprints group's panel on the World Editor's Traits and Stats tabs now shows only its name.** Its descriptions, pick count and AI heading never reached play. Its name stays Blueprints, as on the Placeholders tab.
-  - **Stat Availability is gone from traits and Option values; each stat's Enabled rows now decide when it is active.** Worlds and character cards that used it, or a stat's On by Default box, open with those settings as Enabled rows. A stat link can override Enabled for its entity.
+  - **Stat Availability is gone from traits and Option values; each stat's Enabled requirements now decide when it is active.** Worlds and character cards that used it, or a stat's On by Default box, open with those settings as Enabled requirements. A stat link can override Enabled for its entity.
 
 #### 🔧 Fixed
 
@@ -259,10 +259,10 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **World Options:**
     - **Worlds can offer World Options at new game.** Authors add choices, switches and number sliders on the new Options tab; the player sets them above the traits, and choices and switches pin placeholder text.
     - **Players can change a World Option during play on a new World Options tab.** It lists the Options the author allows to change. A change applies at once and **Undo** reverses it.
-    - **Authors can switch an entity on and off during a game with its new Enabled rows.** Set them on the entity's Presence tab. While off, it's hidden from the player and the AI, and its stats, scripts and routine pause until it returns. Rows read each entity's starting traits, in the Test Bench too.
+    - **Authors can switch an entity on and off during a game with its new Enabled requirements.** Set them on the entity's Presence tab. While off, it's hidden from the player and the AI, and its stats, scripts and routine pause until it returns. Requirements read each entity's starting traits, in the Test Bench too.
     - **Traits and images can require a World Option, and scripts can change one.** A Requires row checks a Choice value, On or Off, or a Number. Scripts read and write `options`, and the Test Bench lets you pick each value. A default trait starts on when the Option's default meets its Requires.
-    - **Authors can switch a location and the locations inside it on and off during a game with Enabled rows.** Set them on the location's Presence tab. While off, it's gone from the map, the list and the AI, and no new game starts there.
-    - **Authors can lock a location with Unlocked rows, so the player can't travel in until a row holds.** Set them on the location's Presence tab. The map and the list show a lock and the reason. The AI never moves the player in; a script still can.
+    - **Authors can switch a location and the locations inside it on and off during a game with Enabled requirements.** Set them on the location's Presence tab. While off, it's gone from the map, the list and the AI, and no new game starts there.
+    - **Authors can lock a location with Unlocked requirements, so the player can't travel in until one is met.** Set them on the location's Presence tab. The map and the list show a lock and the reason. The AI never moves the player in; a script still can.
     - **Open Chat sets Reply Length, Style and Pacing as World Options.** They show at new game and change in the World Options tab. Old saves start on the defaults.
     - **Preset Options set several World Options in one click at new game.** Authors list the values each Preset value sets, and choose whether it resets the other Options or keeps them. The selected value shows while the setup still matches it.
     - **Preset Options can turn traits on or off and choose the persona and Starting Location at new game.** A value applies in one click even when your current picks would block it. A notice names what changed. Reset to Defaults keeps your persona and Starting Location unless it sets them.

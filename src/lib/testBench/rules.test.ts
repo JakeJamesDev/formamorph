@@ -2697,26 +2697,26 @@ describe('trait gate rules', () => {
       const found = only(gates([rowed('a', [{ all: [ref('paladin'), not(ref('paladin'))] }]), paladin], { traitGroups }), rule);
       expect(ids(found)).toEqual([['a']]);
       expect(found[0].severity).toBe('warning');
-      expect(found[0].message).toBe('“A” has a row that can never hold: “Paladin is active and Paladin is not active”');
+      expect(found[0].message).toBe('“A” has a requirement that can never be met: “Paladin is active and Paladin is not active”');
     });
 
     it('flags a trait plain and any group above it Not, under the same owner (Q34)', () => {
       const w = (group: string) => gates([rowed('a', [{ all: [ref('paladin'), not({ kind: 'group', id: group })] }]), paladin], { traitGroups });
-      expect(only(w('knights'), rule).map((f) => f.message)).toEqual(['“A” has a row that can never hold: “Paladin is active and no trait in Knights is active”']);
-      expect(only(w('class'), rule).map((f) => f.message)).toEqual(['“A” has a row that can never hold: “Paladin is active and no trait in Class is active”']);
+      expect(only(w('knights'), rule).map((f) => f.message)).toEqual(['“A” has a requirement that can never be met: “Paladin is active and no trait in Knights is active”']);
+      expect(only(w('class'), rule).map((f) => f.message)).toEqual(['“A” has a requirement that can never be met: “Paladin is active and no trait in Class is active”']);
     });
 
     it('flags "playing as" both plain and Not', () => {
       const asAsh = { kind: 'playingAs' as const, id: 'ash' };
       const found = only(gates([rowed('a', [{ all: [asAsh, not(asAsh)] }])], { entities: [resident, ash] }), rule);
-      expect(found.map((f) => f.message)).toEqual(['“A” has a row that can never hold: “the player is Ash and the player is not Ash”']);
+      expect(found.map((f) => f.message)).toEqual(['“A” has a requirement that can never be met: “the player is Ash and the player is not Ash”']);
     });
 
     it('flags a pair that names one owner two ways', () => {
       // On a global target, "You:" reads global scope, as no owner does (Q10).
       const youNot = { ...ref('paladin'), owner: { kind: 'you' as const }, not: true as const };
       const found = only(gates([rowed('a', [{ all: [ref('paladin'), youNot] }]), paladin], { traitGroups }), rule);
-      expect(found.map((f) => f.message)).toEqual(['“A” has a row that can never hold: “Paladin is active and the player doesn\'t have Paladin”']);
+      expect(found.map((f) => f.message)).toEqual(['“A” has a requirement that can never be met: “Paladin is active and the player doesn\'t have Paladin”']);
     });
 
     it('passes the same pair under two owners, or split across two rows', () => {
@@ -3529,7 +3529,7 @@ describe('trait link rules', () => {
 
     it('flags a dead row a link override holds, and opens the link', () => {
       const found = run('trait-requirement-row-never-holds', albus({ traitLinks: [smiteRows([{ all: [{ kind: 'trait', id: 'faithful' }, notTrait('faithful')] }])] }));
-      expect(found.map((f) => f.message)).toEqual(['“Albus” links “Smite” with a row that can never hold: “Faithful is active and Faithful is not active”']);
+      expect(found.map((f) => f.message)).toEqual(['“Albus” links “Smite” with a requirement that can never be met: “Faithful is active and Faithful is not active”']);
       expect(opened(found)).toEqual([['l-smite']]);
     });
 
@@ -3582,7 +3582,7 @@ describe('trait link rules', () => {
         traitLinks: [link('l-paladin', 'paladin', 'trait', { groupId: 'order' }), link('l-smite', 'smite', 'trait')],
       })], { traits: [faithful, ...smite] });
       const found = only(w, 'trait-requirement-row-never-holds');
-      expect(found.map((f) => f.message)).toEqual(['“Albus” links “Smite” with a row that can never hold: “Albus has Paladin and Albus has no trait in Order”']);
+      expect(found.map((f) => f.message)).toEqual(['“Albus” links “Smite” with a requirement that can never be met: “Albus has Paladin and Albus has no trait in Order”']);
       expect(opened(found)).toEqual([['l-smite']]);
     });
 

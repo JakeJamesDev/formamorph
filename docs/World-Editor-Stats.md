@@ -150,16 +150,16 @@ In Simple mode the panel shows the basic fields with no tabs.
 
 ### Availability
 
-**Advanced mode only.** The **Hidden** checkbox and the **Enabled** rows:
+**Advanced mode only.** The **Hidden** checkbox and the **Enabled** requirements:
 
 | Field | What it does |
 |---|---|
 | **Hidden** | Hides the stat from the player. The AI still reads it, and its Regen and code still run. Use it for dice rolls, cooldowns and other bookkeeping. |
-| **Enabled** | Rows that keep the stat active while any row holds. With no rows, it's always active. A condition with no owner reads whoever holds the stat: the player for a world stat, or the entity for an entity's stat. |
+| **Enabled** | Requirements that keep the stat active while any requirement is met. With no requirements, it's always active. A condition with no owner reads whoever holds the stat: the player for a world stat, or the entity for an entity's stat. |
 
 An inactive stat isn't shown to the player or sent to the AI. Its Regen and code don't run. It keeps its value, and picks up from there when it turns back on.
 
-💡 To show a stat only while a trait is active, such as Mana for a Mage, add an **Enabled** row that checks the trait.
+💡 To show a stat only while a trait is active, such as Mana for a Mage, add an **Enabled** requirement that checks the trait.
 
 > ⚠️ If every row checks only this stat, a warning shows. An inactive stat's value pauses, so once it turns off it can't turn back on.
 
@@ -290,7 +290,7 @@ The **Stats** tab shows a node for each entity that owns stats. Select a stat un
 - **Blueprints has only a name, and you can't change it.** The player never sees the group, and the AI never reads it.
 - **Link from the blueprint.** Select a blueprint stat or group, then select **Link To…** in the footer. Check each entity that gets it.
 - **Link from the entity.** On the entity's **Stats** tab, select the **Add to** *entity name* icon button (+), then **Link Stat**, and pick the blueprint. Or drag a blueprint onto an entity's node.
-- **Change it for one entity.** Select the link row, which shows a link icon, and change a field. **Reset** returns one field to the blueprint. **Reset to Blueprint** in the footer returns them all. Changed **Enabled** rows replace the blueprint's rows for that entity.
+- **Change it for one entity.** Select the link row, which shows a link icon, and change a field. **Reset** returns one field to the blueprint. **Reset to Blueprint** in the footer returns them all. Changed **Enabled** requirements replace the blueprint's requirements for that entity.
 - **Make it the entity's own.** Select **Detach** on the link row. The stat keeps the link's current values.
 - **Remove the link.** Select **Remove Link** on the link row. The blueprint stays.
 - **Remove the Blueprints group.** Each link becomes its entity's own stat. The linked blueprints are deleted, and the other stats move to the top level as global stats. When the group holds anything, a confirmation asks first.

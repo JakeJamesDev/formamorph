@@ -207,16 +207,16 @@ export function RequirementRowsField({
                           <X className="h-3 w-3" aria-hidden />
                         </button>
                         {j < row.all.length - 1 ? ' and' : (
-                          <>{' '}{picker(i, <button type="button" aria-label="Add a condition to this row" className={MUTED_SENTENCE_TOKEN_CLASS}>and…</button>)}</>
+                          <>{' '}{picker(i, <button type="button" aria-label="Add a condition to this requirement" className={MUTED_SENTENCE_TOKEN_CLASS}>and…</button>)}</>
                         )}
                       </span>
                       </Fragment>
                     ))}
                   </p>
-                  <Tip tip="Delete this row">
+                  <Tip tip="Delete this requirement">
                     <Button
                       type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
-                      aria-label={`Delete row: ${rowText}`} onClick={() => onChange(rows.filter((_, k) => k !== i))}
+                      aria-label={`Delete requirement: ${rowText}`} onClick={() => onChange(rows.filter((_, k) => k !== i))}
                     >
                       <Trash2 className="h-4 w-4" aria-hidden />
                     </Button>

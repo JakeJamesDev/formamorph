@@ -241,7 +241,7 @@ function EntityRoutine({ entity, kind, book, locations, connections, commit, onC
   );
 }
 
-const REQUIRES_HINT = 'Applies while any row holds. With no rows, it always applies.';
+const REQUIRES_HINT = 'Applies while any requirement is met. With no requirements, it always applies.';
 const EMPTY_WARNING = 'This Routine has no starts, so it never applies.';
 
 const ROUTINE_KEYS: Record<string, (at: number, count: number) => number> = {

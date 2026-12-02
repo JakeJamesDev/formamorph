@@ -123,7 +123,7 @@ export function ImageRuleEditor(props: {
 }) {
   return (
     <div className="space-y-2">
-      <HostRuleRows {...props} hint="Shows this image to the player while any row holds. With no rows, it always shows." />
+      <HostRuleRows {...props} hint="Shows this image to the player while any requirement is met. With no requirements, it always shows." />
     </div>
   );
 }

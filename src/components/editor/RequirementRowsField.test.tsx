@@ -147,7 +147,7 @@ describe('the Requires field as sentences', () => {
     expect(writtenRows()).toEqual([{ all: [arms] }, { all: [albus] }, { all: [{ kind: 'trait', id: 'paladin' }] }]);
     fireEvent.click(button('Remove the player is Albus'));
     expect(writtenRows()).toEqual([{ all: [arms] }, { all: [{ kind: 'trait', id: 'paladin' }] }]);
-    fireEvent.click(button('Delete row: Ash has a trait in Arms'));
+    fireEvent.click(button('Delete requirement: Ash has a trait in Arms'));
     expect(writtenRows()).toEqual([{ all: [{ kind: 'trait', id: 'paladin' }] }]);
     fireEvent.click(button('Remove Paladin is active'));
     expect(writtenRows()).toEqual([]);

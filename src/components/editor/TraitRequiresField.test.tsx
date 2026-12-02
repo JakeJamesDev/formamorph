@@ -333,13 +333,13 @@ describe('TraitRequiresField rows', () => {
 
   it('removes a whole row with its own control', () => {
     render(<Harness trait={smite([{ all: [paladin, brave] }, { all: [wizard] }])} />);
-    fireEvent.click(button('Delete row: this entity has Paladin and Brave is active'));
+    fireEvent.click(button('Delete requirement: this entity has Paladin and Brave is active'));
     expect(sentences()).toEqual(['This entity has Wizard and…']);
   });
 
   it('removes the last row and goes back to "Add a requirement…"', () => {
     render(<Harness trait={smite([{ all: [paladin] }])} />);
-    fireEvent.click(button('Delete row: this entity has Paladin'));
+    fireEvent.click(button('Delete requirement: this entity has Paladin'));
     expect(sentences()).toEqual([]);
     expect(button(ADD_FIRST)).toBeInTheDocument();
   });
@@ -355,7 +355,7 @@ describe('TraitRequiresField Not flip', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Change to “doesn\'t have”' })[0]);
     expect(onRows).toHaveBeenLastCalledWith([{ all: [{ ...paladin, not: true }, brave] }]);
     expect(sentences()).toEqual(["This entity doesn't have Paladin and Brave is active and…"]);
-    expect(button("Delete row: this entity doesn't have Paladin and Brave is active")).toBeInTheDocument();
+    expect(button("Delete requirement: this entity doesn't have Paladin and Brave is active")).toBeInTheDocument();
   });
 
   it('flips a Not Condition back to plain', () => {
