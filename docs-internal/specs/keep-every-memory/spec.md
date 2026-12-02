@@ -1,0 +1,166 @@
+# Spec: Keep Every Memory
+
+Status: ready-for-agent
+
+The game stops asking the AI which turn summaries to remember. Every summary stays a memory until the player forgets it, a later summary settles it (if that probe wins), or the prompt has no room. Probes decide first; the build follows only if they pass.
+
+Evidence: [semantic memory notes](../../notes/semantic-memory-roadmap/notes.md), the 2026-12-02 sections. Original design: [milestone memory](../../designs/milestone-memory/design.md).
+
+## Problem Statement
+
+After each turn the game sends a request that judges which memories to keep. Players on Formamorph AI spend part of their allowance on it: about 13% of production spend in the week of 2026-11-03, third after narration and choices.
+
+The request returns little. In a local audit it dropped 17 of 292 aged summaries. On identical stories, keeping every memory answered 1043 of 1200 fact questions and today's selector 996 (paired by story, p = 0.06).
+
+Cheaper forms of the same request lose facts: 888 of 1200 with four turns per request, and 614 with one selection at the end of a story.
+
+Keeping everything has one known weakness. When two threads look alike and one has ended, the model mixes them up (a repaid loan beside an open one: 8 of 120 right, against 22 with today's selector).
+
+## Solution
+
+A story remembers every turn. The player decides what to forget and what to protect. When memories no longer fit, the oldest unprotected one leaves first and the story's opening stays.
+
+If a probe shows it works, the summary request also names the memory that its turn settled. That memory leaves the prompt and stays in the list, where the player can pin it back.
+
+## Rulings
+
+- **Q1.** Remove the selector request for everyone, on every endpoint.
+- **Q2.** Probe a "settles" line in the summary request, which already runs each turn.
+- **Q3.** When memories don't fit, drop the oldest first and keep the opening. Pinned memories and player notes stay (see Q21).
+- **Q4.** Gates before shipping: long sessions, a second story set, dialogue at a usable baseline. A local model run was offered and not chosen.
+- **Q5.** Ignore stored verdicts in existing saves. Let-go memories return unless the player forgot them. Loading drops the old field.
+- **Q6.** The Memory tab and Manage Memories show the player's choices only, plus settled memories if Q2's probe wins.
+- **Q7.** A pinned memory is never retired by a settled line, and is trimmed only under Q21.
+- **Q8.** If "settles" does not win, the removal ships without it and the weakness is recorded as a known issue.
+- **Q9.** The Milestone prompt tab goes, with its reasoning, sampler and output settings. Older presets load without error and drop the two prompt fields.
+- **Q10.** Nothing replaces the selector's weights. A player's own rewrite keeps its high weight. Weights already stored stay stored.
+- **Q11.** A settled memory leaves the prompt and stays in the list as let go. The player can pin it back.
+- **Q12.** Pass mark: paired by story, the removal's fact score is at most 3 points of 100 below today's selector, over at least 24 stories. Dialogue has the same margin.
+- **Q13.** "Settles" wins only if all three hold: similar-thread answers improve significantly over keeping everything, under 2% of open facts are retired by mistake, and summaries keep as many facts as the control.
+- **Q14.** If the long-session or dialogue test fails, nothing ships and the result comes back to the user.
+- **Q15.** Every turn memory shows Pin and Forget in fixed places. Clear Pin has its own fixed slot. Using one never moves the others.
+- **Q16.** Probes run first, while today's selector exists to compare with.
+- **Q17.** Add a Formamorph AI run: replay at least 24 stored free-endpoint stories through `live:hosted-ai` in FormamorphServer, on the testing key. It plays no stories there. Never the production key or the production API.
+- **Q18.** That run has a hard cap of $2. It stops by itself at the cap and reports what it has.
+- **Q19.** That run must pass Q12's fact mark. It runs last, and only if the free tests pass.
+- **Q20.** Test seams: the history band builder, the memory ledger, the Background Pass Queue, and save and preset loading. Story probes stay outside the test suite.
+- **Q21.** When pinned memories alone don't fit, unpinned memories go first, then the oldest pins, and the opening last of all. The Memory tab shows a pin that left as held.
+
+## User Stories
+
+1. As a player on Formamorph AI, I want fewer requests per turn, so that my allowance lasts longer.
+2. As a player on my own endpoint, I want the pause between turns to be shorter, so that I can keep playing.
+3. As a player, I want the story to remember what happened, so that a fact from turn 7 still holds at turn 50.
+4. As a player in a long story, I want the opening to stay remembered, so that the story does not restart its scene.
+5. As a player in a long story, I want to protect an old fact, so that it survives when the prompt is full.
+6. As a player, I want to forget a memory, so that the story stops bringing it up.
+7. As a player, I want to undo a forget, so that a wrong click costs nothing.
+8. As a player, I want to clear a pin, so that the memory returns to the default.
+9. As a player, I want Pin and Forget to stay in the same place on every memory, so that repeated clicks do what I mean.
+10. As a player, I want memories I wrote to stay as they are today, so that my own notes are unaffected.
+11. As a player who rewrote a memory, I want my version to stay protected, so that my edit is not lost.
+12. As a player with an existing save, I want it to load without a warning, so that an update does not interrupt my story.
+13. As a player with an existing save, I want memories I forgot to stay forgotten, so that the update respects my choice.
+14. As a player with an existing save, I want memories the story let go to return, so that every turn follows one rule.
+15. As a player who deleted a memory, I want it to stay deleted, so that the update does not undo it.
+16. As a player, I want to see which memories the AI received last turn, so that I understand what it knows.
+17. As a player, I want to see which memories are held back for room, so that I know when to pin one.
+18. As a player with two similar threads, I want the finished one to stop competing with the open one, so that the story does not mix them up.
+19. As a player, I want a memory that was settled by mistake to be easy to pin back, so that a wrong match costs nothing lasting.
+20. As a player who re-rolls or rolls back a turn, I want the settled marks from that turn to go with it, so that memory matches the story.
+21. As a player who edits or rewrites a summary, I want any settled mark that came from the old text to go with it, so that memory matches the text I see.
+22. As a player with Memory Summaries off, I want no change, so that my setup behaves as before.
+23. As a player with Semantic Memory on, I want relevance ranking and the Memory Cap to keep working, so that my setting still means something.
+24. As a player with Scene Recall on, I want a settled scene not to return as live, so that the story does not reopen it.
+25. As a player using staged planning, I want the planner to see the same memories as the narration, so that plans match the story.
+26. As a player asking Formaquestion about my story, I want it to read the same memories as the narration, so that its answers match.
+27. As a player with a custom selector prompt, I want my preset to load, so that my other prompts survive the update.
+28. As a player who shares presets, I want an older preset to import without error, so that I can still use it.
+29. As a player on an older version, I want Formamorph AI to keep accepting my requests, so that I am not forced to update.
+30. As a player reading the wiki, I want the Memory page to describe how memories work now, so that I am not told the story judges them.
+31. As a script author, I want `kept`, `pinned` and `forgotten` to stay true to the Memory list, so that my scripts keep working.
+32. As a script author, I want `memories` verbs to behave as before, so that pinned lines stay pinned.
+33. As the maintainer, I want the removal proved against today's selector on stories that outgrow the context, so that the main risk is measured.
+34. As the maintainer, I want a second story set written blind to the results, so that one script does not decide it.
+35. As the maintainer, I want a dialogue test where characters do speak, so that the July warning about unfiltered memories is checked.
+36. As the maintainer, I want billed cost per request type from Formamorph AI, so that the saving is a real figure, caching included.
+37. As the maintainer, I want the paid run to stop at a cap, so that a bug cannot spend money.
+38. As the maintainer, I want one place that decides which memories leave, so that the narration, planner, Formaquestion and Memory list never disagree.
+
+## Implementation Decisions
+
+### Order
+
+1. Second story set and probe arms.
+2. Free-endpoint tests: facts, long sessions, dialogue.
+3. The "settles" probe.
+4. The Formamorph AI replay.
+5. The build.
+
+A failure at step 2 stops the effort (Q14). A failure at step 3 drops only "settles" (Q8). A failure at step 4 stops the effort.
+
+### Probes
+
+- The base is the memory story probe and its replay mode. Arms select over the same stored turns, so the memory choice is the only difference. Checks are graded by source turn: captured, kept, right.
+- **Blind story set.** At least three new scripts in different genres, written by an agent that has not read the prompts, the notes or the results. Each has open facts, replaced threads and at least two pairs of similar threads where only one ends. Together with the existing script, the sets supply at least 24 stories.
+- **Known grading traps**, each already met once: an AI judge accepted replies that held no answer, so patterns grade. "Present" read from the request text matched the wrong digest, so grading uses the source turn. A "not stated" hint invites refusals, so questions do not offer one. A probe that fills prompt chips by an old name sends an empty world, so the probe fails when the world, trait, location or cast is missing.
+- **Long sessions.** The window is set so the memory band overflows by about turn 60 of 100 or more. The summaries in the existing script average under 90 characters, and real exports average about 290, so scripts need denser facts or a smaller window. Arms: today's selector with today's trimming; keep all with Q3 and Q21's trimming. The candidate trimming lives behind a probe-side switch until the build.
+- **Dialogue.** First find a corpus or prompt setup where the control speaks on at least a third of turns. The interview corpus sits at 8 to 9% in every arm, so it cannot decide. If no such setup exists on the free endpoint, stop and ask.
+- **Native reasoning.** The free endpoint returned identical text for `none`, `low` and `high` on three selector prompts. Record that the low-reasoning selector is untested there.
+- **The "settles" probe.** The summary request receives the current memory list, or a short part of it, and may name one memory that its turn settled. The baseline for cost is the summary request as shipped, because a longer list costs more every turn. The line must never reach the stored summary. Batch the control in the same run. Report tokens as well as accuracy: the arm loses its point if it spends what the selector did.
+- Every arm's table carries runs, stories, a paired test by story, and the split between absent and misread facts.
+
+### The Formamorph AI replay
+
+- Runs from the FormamorphServer live harness with a scratch database, on the testing key.
+- **Cost rules:** reuse stored narration, so no narration call is made. Write each story's summaries once and share them between arms. Run keep all and today's selector only, plus "settles" if it won. Ask each question twice. When both arms build the same request for a question, send it once and share the answer. Send requests that share a prefix one after another, so cached pricing can apply.
+- **Smoke first:** one story, then read its billed cost and project the total. If the projection passes $2, stop and ask.
+- **Cap:** the harness sums the billed cost per response and stops before a request that could pass $2. A missing billed cost counts as a stop, never as zero.
+- Record billed cost per request type and cached share. Numbers that describe the production service stay out of the repo, as in the hosted tier rules.
+
+### The build
+
+- **Background Pass Queue.** The milestone pass, its request, its place in the order and the selection it stores all go. The rule that a milestone waits for every due digest goes with it. Discover, describe item, digest and diary keep their order.
+- **One decision for what leaves.** A single function answers which memories are out: forgotten by the player, or settled and not pinned. The narration band, the planner band, Formaquestion's story so far and the memory ledger all read it. The force-keep of the opening moves from selection into trimming.
+- **Trimming.** The history band builder takes the protected ids. It drops unprotected memories first, then the oldest pins, then the opening. Oldest first applies only without relevance scores. With Semantic Memory on, its ranking, Memory Cap and recent protection work as today, and pinned ids join the protected ones. Player notes keep their current rule: never trimmed.
+- **Weights.** New turns get none, and ranking treats them as neutral. Stored weights and the player-rewrite weight keep working.
+- **Pins.** The stored pin shape does not change: keep or drop. A player rewrite still sets a keep pin. The "Let the Story Decide" wording goes, because no decision remains.
+- **Memory tab and Manage Memories.** Q15's layout on turn memories. Player-written memories keep their current controls. The **Let Go** filter holds forgotten and settled memories. The layout follows the Design System and its showcase; any new visual pattern needs the user's approval first.
+- **Saves.** Loading ignores and drops the stored selection. Nothing writes it. ⚠️ Save export shape: a field is removed; with "settles", one mark is added. The version is the user's call.
+- **Settled marks (only if Q2 wins).** A mark belongs to the turn that made it and names the memory it settles by turn id. Rollback, re-roll, regenerate and deletion of the settling turn remove it. A mark on a memory the player pinned has no effect.
+- **Presets and settings.** The two selector prompts, their tab, defaults, reasoning, sampler pin, output cap and preview go. Import and stored settings tolerate the old fields and drop them. ⚠️ Preset export shape changes.
+- **Formamorph AI.** The server keeps accepting the selector request type, because older clients send it. The client's Breakdown still maps that type to Memory for past use.
+- **Scripts.** The `memories` surface keeps its fields. `kept` is true unless the memory is forgotten or settled. Its description loses any suggestion that the story judges.
+- **Docs.** The Memory page, the settings reference, help topics and the AI context views describe the new rule. The line that says the story prunes memories on purpose goes. Copy follows the Writing Guide.
+- **Parity.** The Turn Pipeline parity record and the selector's drainer entry lose the request.
+- **Old code.** The full-vote and incremental parsers and prompts leave production. The probes need today's selector to compare with, so they read it from a recorded commit, or carry a frozen copy in the harness.
+
+## Testing Decisions
+
+A good test states what the player or the AI receives, not which function ran.
+
+- **History band builder:** what rides for a given set of memories, window and protected ids. Cases: everything fits; unpinned oldest leaves first; opening stays; oldest pin leaves only after every unpinned memory; opening leaves last; notes never leave; forgotten and settled memories never ride; with relevance scores, pinned ids never rank out before unprotected ones. Prior art: the turn banding suites.
+- **Memory ledger:** which rows are kept, let go or held, for each pin and mark, and that an old save's verdicts change nothing. Prior art: the memory view suites.
+- **Background Pass Queue:** a finished digest starts no further memory pass, and the remaining passes keep their order. Prior art: the queue's own suite.
+- **Save and preset loading:** an old save with verdicts loads, drops the field and keeps pins, notes and edits; an old preset with the two prompts loads and drops them. Prior art: the existing migration and preset suites.
+- **Agreement:** one test feeds the same state to the narration, planner and Formaquestion and expects the same memories out.
+- **Layout:** Pin, Forget and Clear Pin positions on a row are measured in every state and do not move.
+- Each guard is proved by putting the bug back once. A scenario is never shaped so that a trim cannot happen: the band really overflows.
+
+## Out of Scope
+
+- Training a memory model.
+- Batching the selector, or keeping it as an option.
+- Turning Semantic Memory on by default, changing its embedder, or adding keyword search.
+- Rating memories in the summary request.
+- Changing the summary prompt for any reason except the "settles" probe.
+- Summarizing several memories into one.
+- A local model run (offered in Q4, not chosen).
+- Testing Formamorph AI's own narration or dialogue.
+- Changes to character diaries.
+
+## Further Notes
+
+- Parallel work: the Turn Landing effort changes script memory and re-roll. Settled marks must follow the same landing and rollback path, so check its rulings before building them.
+- The evidence so far comes from one story script, one model and stories of 50 turns that never overflowed. It also includes exports from one person. None of it alone justifies shipping, which is why the gates exist.
+- Batch 4 stays on record as a tested alternative: it drops more noise, and loses facts.
