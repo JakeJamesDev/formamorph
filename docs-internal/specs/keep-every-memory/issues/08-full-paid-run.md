@@ -19,6 +19,8 @@ The last proof, inside what remains of the shared $2 (Q17, Q19, Q23, Q25).
 
 Mark: Q23. A significant fact loss also fails. The ticket ends with a `## Verdict` section: pass or fail against its mark, the numbers, and what they do not show. On a fail, the landing message to the spec session says so in its first words. Figures that describe production stay out of the repo; results are percentages.
 
+From ticket 03: the provider bills only streamed replies with a cost. A non-streamed row is `computed`. Stream every body, the 1-token ones too, and stop if one is sent twice. Reuse ticket 03's smoke CLI. If ticket 03's verdict is "not shown", this run must answer it.
+
 ## Acceptance criteria
 
 - [ ] The user approved the projected spend before the first paid call
