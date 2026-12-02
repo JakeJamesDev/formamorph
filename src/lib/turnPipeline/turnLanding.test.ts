@@ -190,7 +190,7 @@ describe('landTurn — stat re-roll mode', () => {
     expect(fake.steps()).toEqual([
       'readEffectCopies', 'setEffectTime', 'readAfterTriggers', 'startActionTotals', 'landInventoryPass',
       'requestStats', 'applyStatChanges', 'tickRegen', 'statCode:wait',
-      'choicesEnabled', 'showChoices',
+      'patchTurnRead', 'choicesEnabled', 'showChoices',
       'tickRegen', 'setEffectTime', 'readEffectCopies', 'setEffectCopies', 'writeStoredTurn',
       'landEffectExpiry', 'runEffectTicks', 'settle', 'runItemEvents', 'armSnapshot',
     ]);
@@ -294,7 +294,6 @@ describe('landTurn — parity of the two modes', () => {
     Q10: { live: ['landOutputRun'] },
     Q13: { live: ['setScriptBook', 'setScriptBook'] },
     'Q14 and Q18': { live: ['landMeets', 'landScriptPins', 'landNamedWrites', 'landMemoryWrites'] },
-    Q16: { live: ['patchTurnRead'] },
     'Q26 (bar reset)': { live: ['resetBarDeltas'] },
   };
 
@@ -465,5 +464,33 @@ describe('landTurn — the starvation threshold', () => {
     const fake = fakeTurnLandingPort();
     await landTurn(landingInput(landingCommit(), { thresholdStats: PRE_TURN_STATS }), fake.port);
     expect(fake.argsOf('runStatCode')?.[3]).toBe(PRE_TURN_STATS);
+  });
+});
+
+describe('landTurn — scripted choices reach the later scripts (Q16)', () => {
+  const landBoth = async (options: FakePortOptions) => {
+    const live = fakeTurnLandingPort(fullOptions(options));
+    await landTurn(fullInput(fullCommit()), live.port);
+    return { live, reroll: await landReroll(options) };
+  };
+
+  it('hands the scripted list on before the settle and item-event steps, in both modes', async () => {
+    const { live, reroll } = await landBoth({});
+    for (const fake of [live, reroll]) {
+      const steps = fake.calls.map((call) => call.name);
+      const handed = steps.findIndex((step, i) => step === 'patchTurnRead' && i > steps.indexOf('statCode:wait'));
+      expect(handed, 'patched after stat code').toBeGreaterThan(-1);
+      expect(fake.calls[handed]?.args).toEqual([{ choices: ['Run for the hall'] }]);
+      expect(handed).toBeLessThan(steps.indexOf('settle'));
+      expect(handed).toBeLessThan(steps.indexOf('runItemEvents'));
+    }
+  });
+
+  it('hands no list on when the scripts left none, as with choices off', async () => {
+    const { live, reroll } = await landBoth({ statRun: { gateStats: scoped({}) }, choicesEnabled: false });
+    for (const fake of [live, reroll]) {
+      const afterCode = fake.calls.slice(fake.calls.findIndex((call) => call.name === 'statCode:wait')).filter((call) => call.name === 'patchTurnRead');
+      expect(afterCode).toEqual([]);
+    }
   });
 });

@@ -114,6 +114,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Regenerate Choices now runs a turn's After the AI World Tool calls again.** A script that reads a Tool's write edits the new choices as it edited the old ones.
     - **Regenerate Stats and Regenerate Choices now match a turn whose After the AI script advanced the clock.** Scripts read the same hours as in the turn. Regenerate Stats also lands regen in the same order, and an Effect applied again keeps its end time.
     - **Stopping Regenerate Stats puts the turn back exactly as it was.** Entity stats, traits, items, and stat bar changes could stay half undone, and a stopped Regenerate Stats could still finish over your next turn.
+    - **A stat re-roll now gives later scripts the choices an earlier script set.** Before, they read the AI's own choices. A re-roll now matches the first roll.
   - **Community Creations downloads now show their progress.** The progress bar fills as a world, entity or dictionary arrives.
   - **The desktop, Android and web builds of Formamorph are smaller.** 3.9.0 carried about 130 MB of bundled world art that the game never loads.
   - **macOS no longer says the Mac desktop app is damaged.** On first launch, open it from Privacy & Security in System Settings with Open Anyway.

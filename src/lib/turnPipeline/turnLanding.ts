@@ -135,8 +135,6 @@ export interface LandingSteps {
   codeWrites: boolean;
   /** The code writes set the turn's final hours. Off, the saved turn's own hours stay. */
   codeHours: boolean;
-  /** The later scripts of the turn read the scripted choices. */
-  scriptedChoicesRead: boolean;
   /** Takes the Effect step from the commit. Off, the step reads the copies the view passed in. */
   effectStepFromCommit: boolean;
   resetBarDeltas: boolean;
@@ -146,7 +144,7 @@ const LIVE_STEPS: LandingSteps = {
   openingSteps: true, statResponseFromCommit: true, liveChoices: true, advanceClock: true, clearMoveOffer: true,
   codeMove: true, earlyGo: true, worldWeather: true, placeFollowers: true, discoveries: true, clearBeforeBoxUndo: true, writeWholeTurn: true, landsAfterStop: true,
   outputRun: true, liveOwners: true, passCast: true, codeWrites: true, codeHours: true,
-  scriptedChoicesRead: true, effectStepFromCommit: true, resetBarDeltas: true,
+  effectStepFromCommit: true, resetBarDeltas: true,
 };
 
 const STAT_REROLL_STEPS: LandingSteps = {
@@ -180,8 +178,6 @@ const STAT_REROLL_STEPS: LandingSteps = {
   codeWrites: false,
   // Named skip: the turn's final hours stay as saved, whatever its scripts write.
   codeHours: false,
-  // Mode difference, Q16: the later scripts read the AI's own choices.
-  scriptedChoicesRead: false,
   // Mode difference, Q21: the step is worked out from the copies the view read.
   effectStepFromCommit: false,
   // Mode difference, Q26: the view resets the bar deltas before the replay.
@@ -369,7 +365,7 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
   // The scripts' list replaces the AI's once the batch lands, and the turn keeps both (Q7, Q18). A Stop during
   // a held batch keeps the AI's own list (Q30).
   const scriptedChoices = holdForScripts && signal.aborted ? undefined : run?.choices;
-  if (steps.scriptedChoicesRead && scriptedChoices) port.patchTurnRead({ choices: scriptedChoices });
+  if (scriptedChoices) port.patchTurnRead({ choices: scriptedChoices });
   // What a stat re-roll changes on the stored turn.
   let rerolled: Partial<AITurnResult> = statResponse ? { stat_changes: statResponseChanges(statResponse), statAsks: savedStatAsks(statResponse) } : {};
   if (!steps.liveChoices) {
