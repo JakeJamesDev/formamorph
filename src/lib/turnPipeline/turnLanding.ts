@@ -5,6 +5,7 @@
 import { commitEntityMoves, turnEffectsAt, withCodeWrites, type TurnCommit, type TurnCommitContext, type TurnDiscovery, type TurnEffects, type EffectTickCopy } from './computeTurnCommit';
 import { aiChoicesOf, choicesPatch, turnReply } from './storedTurn';
 import { selectVisitorAdditions } from './narrationReading';
+import { memoryPart, remadeMemory, turnScriptMemory, type PlayerChanges } from '@/lib/scriptMemory';
 import { mergeWorldWrites } from '@/lib/worldWrites';
 import { retimeCopies } from '@/lib/modifierSettle';
 import { FLAT_HOURS_PER_TURN, storyMinute, type WorldCalendar } from '@/lib/gameClock';
@@ -85,6 +86,8 @@ export interface TurnLandingPort<S> {
   takeEarlyGo(): GameLocation | undefined;
   readWeather(): WeatherKind;
   landWeather(change: WeatherChange | null, weather: WeatherKind): void;
+  /** The ids of the entities met in play. */
+  readMet(): readonly string[];
   landMeets(ids: readonly string[]): void;
   offerEntityMoves(offer: EntityMoveOffer): void;
   placeFollowers(state: FollowerState): void;
@@ -130,8 +133,8 @@ export interface LandingSteps {
   outputRun: boolean;
   /** Reads who can hold the Inventory pass's items now. Off, the owners are the saved ones. */
   liveOwners: boolean;
-  /** Merges the After the AI code writes and lands their memory writes. */
-  codeWrites: boolean;
+  /** Lands the scripts' edits, removals and verdicts on memory rows. */
+  memoryEdits: boolean;
   /** The code writes set the turn's final hours. Off, the saved turn's own hours stay. */
   codeHours: boolean;
   /** Takes the Effect step from the commit. Off, the step reads the copies the view passed in. */
@@ -141,7 +144,7 @@ export interface LandingSteps {
 const LIVE_STEPS: LandingSteps = {
   openingSteps: true, statResponseFromCommit: true, liveChoices: true, advanceClock: true, clearMoveOffer: true,
   codeMove: true, earlyGo: true, worldWeather: true, placeFollowers: true, discoveries: true, clearBeforeBoxUndo: true, writeWholeTurn: true, landsAfterStop: true,
-  outputRun: true, liveOwners: true, codeWrites: true, codeHours: true,
+  outputRun: true, liveOwners: true, memoryEdits: true, codeHours: true,
   effectStepFromCommit: true,
 };
 
@@ -170,8 +173,8 @@ const STAT_REROLL_STEPS: LandingSteps = {
   outputRun: false,
   // The saved pass replays against the owners it landed with (Q53, Q62).
   liveOwners: false,
-  // Mode difference, Q14 and Q18: the script memory of the original turn stays.
-  codeWrites: false,
+  // Mode difference, Q35: the turn's own edits, removals and verdicts stay.
+  memoryEdits: false,
   // Named skip: the turn's final hours stay as saved, whatever its scripts write.
   codeHours: false,
   // Mode difference, Q21: the step is worked out from the copies the view read.
@@ -191,6 +194,9 @@ export interface SavedTurnLanding<S> {
   bookDifference: AITurnResult['scriptBook'];
   /** The hours and clock the turn ended on, which a re-roll keeps. */
   landed: Pick<TurnCommit, 'turnHours' | 'clock'>;
+  /** What the player changed of the turn's script memory, whose rest the caller took out. Absent, the turn's memory
+   *  stays as it was made (Q17). */
+  playerChanges?: PlayerChanges;
 }
 
 export interface LiveLandingInput extends LandingFacts {
@@ -220,6 +226,8 @@ export interface LandingFacts {
   prose: string;
   /** The shown Listed Actions the turn was sent with, which the Inventory pass must not repeat (Q7). */
   told: readonly ToldAction[];
+  /** What the turn's On Call runs wrote, which the commit already holds. */
+  onCallWorld?: WorldWrites;
   entities: Entity[];
   allEntities: Entity[];
   locations: readonly GameLocation[];
@@ -240,11 +248,23 @@ export function statRerollInput<S>(
     /** Where the player stood when the turn was sent. */
     startLocationId: string | undefined;
     gameTime: number; calendar: WorldCalendar | undefined; saved: Omit<SavedTurnLanding<S>, 'landed'>;
+    diaryNames?: Readonly<Record<string, string>>;
+    /** What the replayed runs before the AI wrote. */
+    replayedWorld?: WorldWrites;
   },
 ): StatRerollLandingInput<S> {
   // The turn's own measured duration; an unmeasured turn stores none.
   const landedHours = turn.timeDelta ?? FLAT_HOURS_PER_TURN;
   const turnHours = turn.timeDeltaBeforeCode ?? landedHours;
+  const context: TurnCommitContext = {
+    participants: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: at.gameTime - landedHours, calendar: at.calendar,
+    ...(at.diaryNames ? { diaryNames: at.diaryNames } : {}),
+  };
+  // The turn's own script lines go, and the landing makes them again.
+  const { codeMemory, codeDiaries, ...bare } = turn;
+  const remade = at.saved.playerChanges ? bare : turn;
+  // The runs before the narration wrote first, then those a re-roll does not repeat, as in the live commit.
+  const before = at.saved.playerChanges ? memoryPart(mergeWorldWrites(at.replayedWorld, turn.scriptMemory?.kept)) : undefined;
   return {
     mode: 'statReroll',
     // Only the latest turn is re-rolled, so the clock already stands at its end.
@@ -252,22 +272,20 @@ export function statRerollInput<S>(
     signal: at.signal,
     location: at.location,
     thresholdStats: at.thresholdStats,
-    commit: {
-      turn: { ...turn, choices: aiChoicesOf(turn) },
+    commit: withCodeWrites({
+      turn: { ...remade, choices: aiChoicesOf(turn) },
       turnHours,
       clock: { deltaHours: turnHours, elapsedHours: at.gameTime + (turnHours - landedHours), calendar: at.calendar },
       inventoryOps: turn.inventoryOps ?? [],
       statResponse: null, statChanges: [], statMaxChanges: {}, suggestedLocation: null, isOpeningTurn: false, openingHour: null,
       discoveries: [], codeMove: null, codeWrites: null, entityMoves: NO_ENTITY_MOVES, weather: null, passWeather: null,
       effects: null, effectTicks: [], nightfall: false,
-    },
+    }, before, context),
     // The saved operations already left out what the turn's Listed Actions did.
     told: [],
     worldEffects: at.saved.effects.authored,
     // Only the steps this mode skips read the rest.
-    context: {
-      participants: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: at.gameTime - landedHours, calendar: at.calendar,
-    },
+    context,
     entityMove: { start: EMPTY_BOOK, from: at.startLocationId, applied: EMPTY_BOOK },
     prose: '', entities: [], allEntities: [], locations: [],
   };
@@ -361,7 +379,11 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
   if (stopped()) return null;
 
   // The output and After the AI code writes beat the passes too, so the stored turn waits for them.
-  const coded = steps.codeWrites ? withCodeWrites(commit, mergeWorldWrites(outputWorld, run?.world), context) : commit;
+  const playerChanges = saved?.playerChanges;
+  // A turn saved before the record keeps its memory.
+  const makesMemory = !saved || playerChanges !== undefined;
+  const ran = mergeWorldWrites(outputWorld, run?.world);
+  const coded = makesMemory ? withCodeWrites(commit, ran, context) : commit;
   const final = steps.codeHours || !saved ? coded : { ...coded, ...saved.landed };
   // The scripts' list replaces the AI's once the batch lands, and the turn keeps both (Q7, Q18). A Stop during
   // a held batch keeps the AI's own list (Q30).
@@ -413,9 +435,14 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
     });
     port.landWeather(change, final.weather);
   }
-  const memory = steps.codeWrites ? final.codeWrites : null;
-  const meets = memory?.entities?.flatMap((write) => (write.kind === 'meet' ? [write.entity] : []));
-  if (meets?.length) port.landMeets(meets);
+  const memory = makesMemory ? final.codeWrites : null;
+  const meets = memory?.entities?.flatMap((write) => (write.kind === 'meet' ? [write.entity] : [])) ?? [];
+  let newlyMet: string[] = [];
+  if (meets.length) {
+    const met = new Set(port.readMet());
+    newlyMet = [...new Set(meets)].filter((id) => !met.has(id));
+    port.landMeets(meets);
+  }
   if (steps.placeFollowers) {
     // Every Unique entity is placed for the turn's end, after the replies and the code moved who they name.
     const world = endWorld(final.turnHours);
@@ -432,14 +459,18 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
     if (bookDifference) storedTurn.scriptBook = bookDifference;
   }
 
-  port.writeStoredTurn(steps.writeWholeTurn ? storedTurn : { ...rerolled, scriptBook: saved?.bookDifference });
+  const remade = playerChanges && remadeMemory(commit.turn.scriptMemory, memory, newlyMet, playerChanges);
+  const { pins, namedWrites } = remade ?? { pins: memory?.pins, namedWrites: memory?.namedWrites };
+  const scriptMemory = remade ? remade.record : turnScriptMemory(memory, mergeWorldWrites(input.onCallWorld, outputWorld), newlyMet);
+  if (remade && scriptMemory) {
+    rerolled = { ...rerolled, codeMemory: final.turn.codeMemory, codeDiaries: final.turn.codeDiaries, scriptMemory };
+  }
+  port.writeStoredTurn(steps.writeWholeTurn ? { ...storedTurn, ...(scriptMemory ? { scriptMemory } : {}) } : { ...rerolled, scriptBook: saved?.bookDifference });
   // Pins become notes anchored after this turn, so they leave with it.
   const committedTurnId = final.turn.turnId;
-  const pins = memory?.pins;
   if (committedTurnId && pins?.length) port.landScriptPins(committedTurnId, pins);
-  const namedWrites = memory?.namedWrites;
   if (committedTurnId && namedWrites?.length) port.landNamedWrites(committedTurnId, namedWrites);
-  if (steps.codeWrites) port.landMemoryWrites(memory);
+  if (steps.memoryEdits) port.landMemoryWrites(memory);
 
   // Characters this turn discovered, anchored to its location and turn so they roll back with it.
   if (steps.discoveries && final.discoveries.length > 0) port.landDiscoveries(final.discoveries);

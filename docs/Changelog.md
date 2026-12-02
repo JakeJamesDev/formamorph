@@ -131,6 +131,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The unread messages notice no longer repeats each time you return from a game.** It shows once per launch or sign-in. A new message that arrives during a game shows its notice when you're back on the main menu.
   - **Regenerate Stats keeps the starvation Health loss the turn had.** A change to Hunger during the turn no longer adds or removes that loss. Regenerate Choices runs its scripts against the same loss.
   - **A stat or choices re-roll shows scripts the location and entity positions that the turn showed them.** Before, a re-roll read where everyone stood when you re-rolled. A script that relied on that now reads the places from the turn itself.
+  - **A stat re-roll now updates the memories, diary lines and `meet()` calls of the turn's scripts.** They follow the new stats. Memories you edited or deleted stay as you left them. On older saves, turns that already hold script memories keep them.
 - **🛠️ Developer tooling**
   - **The release smoke browser tests pass again and ignore a developer's `.env.local` AI defaults.** The test servers blank every `VITE_DEFAULT_*`, so a personal endpoint no longer hides the Demo AI or reaches a run.
 

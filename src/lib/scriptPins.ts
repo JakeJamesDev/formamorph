@@ -18,7 +18,14 @@ const pinTurn = (note: MemoryNote): string | null =>
   (note.id.startsWith(PREFIX) ? note.id.slice(PREFIX.length, note.id.lastIndexOf(':')) : null);
 
 /** A script pin's place among its turn's pins. */
-const pinIndex = (note: MemoryNote): number => Number(note.id.slice(note.id.lastIndexOf(':') + 1));
+export const pinIndexOf = (note: MemoryNote): number => Number(note.id.slice(note.id.lastIndexOf(':') + 1));
+
+/** The turn's script pins in `notes`. */
+export const pinsOfTurn = (notes: readonly MemoryNote[], turnId: string): MemoryNote[] => notes.filter((note) => pinTurn(note) === turnId);
+
+/** The place the turn's next pin takes: past its highest, so a pin the player deleted frees no id a kept one holds. */
+export const nextPinIndex = (notes: readonly MemoryNote[], turnId: string): number =>
+  Math.max(-1, ...pinsOfTurn(notes, turnId).map(pinIndexOf)) + 1;
 
 /** `notes` with the turn's pins set to `lines`, anchored at `anchorTurn`. The same list when the turn pins nothing new. */
 export function withScriptPins(notes: readonly MemoryNote[], turnId: string, lines: readonly string[], anchorTurn: number): MemoryNote[] {
@@ -30,8 +37,7 @@ export function withScriptPins(notes: readonly MemoryNote[], turnId: string, lin
 /** `notes` with `lines` after the turn's pins, anchored at `anchorTurn`. The same list when `lines` is empty. */
 export function addScriptPins(notes: readonly MemoryNote[], turnId: string, lines: readonly string[], anchorTurn: number): MemoryNote[] {
   if (!lines.length) return notes as MemoryNote[];
-  // Past the turn's highest index, so a pin the player deleted frees no id a kept one holds.
-  const next = Math.max(-1, ...notes.filter((note) => pinTurn(note) === turnId).map(pinIndex)) + 1;
+  const next = nextPinIndex(notes, turnId);
   return [...notes, ...lines.map((text, index) => ({ id: pinId(turnId, next + index), text, anchorTurn }))];
 }
 

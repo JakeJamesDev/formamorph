@@ -70,7 +70,7 @@ export function pruneNamedMemories(notes: readonly MemoryNote[], history: ChatMe
 
 /** `notes` keeping only the script revisions whose turn `keep` accepts; player revisions always stay. A memory with
  *  no script revision left goes. */
-function keepingTurns(notes: readonly MemoryNote[], keep: (turnId: string) => boolean): MemoryNote[] {
+export function keepingTurns(notes: readonly MemoryNote[], keep: (turnId: string) => boolean): MemoryNote[] {
   let changed = false;
   const out = notes.flatMap((note): MemoryNote[] => {
     const revisions = note.revisions;

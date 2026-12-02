@@ -177,28 +177,39 @@ describe('a stat re-roll', () => {
     ...WORLD_WITH({ scripts: [script('b', 'before', scene('before')), script('a', 'after', scene('after'))] }, [ash, guard]),
     locations: [{ id: 'harbor', name: 'Harbor', isStarting: true }, { id: 'dock', name: 'Dock' }, { id: 'far', name: 'Far' }],
   } as World;
-  /** What the latest turn holds, short of the stat fields a re-roll replaces. */
+  const latest = () => parseTurnContent(gameplay().fullMessageHistory.findLast((message) => message.role === 'assistant')?.content ?? '');
+  /** What the latest turn holds, short of the stat and script memory fields a re-roll replaces. */
   const scenery = () => {
-    const last = gameplay().fullMessageHistory.findLast((message) => message.role === 'assistant');
-    const { stat_changes: _changes, statAsks: _asks, ...kept } = parseTurnContent(last?.content ?? '') ?? {};
+    const { stat_changes: _changes, statAsks: _asks, codeMemory: _lines, codeDiaries: _diaries, scriptMemory: _record, ...kept } = latest() ?? {};
     return kept;
   };
+  /** Every text the turn's scripts wrote, by where it is kept. */
+  const scriptMemory = () => ({
+    notes: gameplay().memoryNotes.map((note) => note.text), lines: latest()?.codeMemory ?? [], diary: latest()?.codeDiaries?.Guard ?? [],
+  });
+  /** The script each text came from, without its random part. */
+  const writers = (texts: readonly string[]) => texts.map((text) => text.split(' ')[0]);
 
-  it('keeps the turn’s location, time, scene entities, memories and diary lines', async () => {
+  it('keeps the turn’s location, time and scene entities, and makes its memories and diary lines again', async () => {
     const calls = await playOneTurn(world);
     await waitFor(() => expect(gameplay().currentLocation?.name).toBe('Far'));
     const kept = {
-      location: gameplay().currentLocation?.id, time: gameplay().gameTime, turn: scenery(), notes: gameplay().memoryNotes,
+      location: gameplay().currentLocation?.id, time: gameplay().gameTime, turn: scenery(),
       discovered: gameplay().discoveredEntities.map((found) => found.entity.name),
     };
-    // The control: the turn really holds each kind of write the re-roll must keep.
-    expect(kept.notes.length).toBeGreaterThan(0);
+    const made = scriptMemory();
+    // The control: the turn really holds each kind of write.
+    for (const texts of Object.values(made)) expect(writers(texts)).toEqual(['before', 'after']);
     expect(kept.discovered.length).toBeGreaterThan(0);
-    expect(JSON.stringify(kept.turn)).toContain('before ');
     await rerollStats(calls);
     expect({
-      location: gameplay().currentLocation?.id, time: gameplay().gameTime, turn: scenery(), notes: gameplay().memoryNotes,
+      location: gameplay().currentLocation?.id, time: gameplay().gameTime, turn: scenery(),
       discovered: gameplay().discoveredEntities.map((found) => found.entity.name),
     }).toEqual(kept);
+    const again = scriptMemory();
+    for (const kind of ['notes', 'lines', 'diary'] as const) {
+      expect(writers(again[kind]), kind).toEqual(writers(made[kind]));
+      for (const text of made[kind]) expect(again[kind], kind).not.toContain(text);
+    }
   });
 });

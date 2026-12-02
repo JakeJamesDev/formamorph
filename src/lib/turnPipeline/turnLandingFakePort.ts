@@ -37,6 +37,7 @@ export interface FakePortOptions {
   /** A stat re-roll's response, and what runs while it is asked for. */
   statResponse?: StatResponse;
   whileStatsRequested?: () => void;
+  met?: readonly string[];
   choicesEnabled?: boolean;
   statRun?: StatCodeLanding | null;
   /** Runs when the landing starts waiting for stat code. */
@@ -119,6 +120,7 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
     takeEarlyGo: () => record('takeEarlyGo', [], options.earlyGo),
     readWeather: () => record('readWeather', [], options.weather ?? 'clear'),
     landWeather: (...args) => record('landWeather', args, undefined),
+    readMet: () => record('readMet', [], options.met ?? []),
     landMeets: (...args) => record('landMeets', args, undefined),
     offerEntityMoves: (...args) => record('offerEntityMoves', args, undefined),
     placeFollowers: (...args) => record('placeFollowers', args, undefined),
@@ -197,6 +199,7 @@ export const rerollLandingInput = (
     book: facts.entityMove.applied,
     bookDifference: undefined,
     landed: { turnHours: facts.commit.turnHours, clock: facts.commit.clock },
+    playerChanges: { pins: [], untouched: [], names: [] },
     ...saved,
   },
 });

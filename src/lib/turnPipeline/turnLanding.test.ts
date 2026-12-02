@@ -83,7 +83,7 @@ describe('landTurn — live mode', () => {
       // Code move, early Go, World Weather.
       'moveByCode', 'takeEarlyGo', 'readWeather', 'landWeather',
       // Meets, follower placement, the stored turn and memory.
-      'landMeets', 'offerEntityMoves', 'placeFollowers', 'writeStoredTurn', 'landScriptPins', 'landNamedWrites', 'landMemoryWrites',
+      'readMet', 'landMeets', 'offerEntityMoves', 'placeFollowers', 'writeStoredTurn', 'landScriptPins', 'landNamedWrites', 'landMemoryWrites',
       'landDiscoveries',
       // Effect expiry, Each Turn, settle, item events.
       'landEffectExpiry', 'runEffectTicks', 'settle', 'runItemEvents',
@@ -172,6 +172,8 @@ const REROLLED: StatResponse = {
 };
 /** What that answer writes on the stored turn. */
 const REROLLED_FIELDS = { stat_changes: [{ nerve: -2 }], statAsks: [{ ownerId: null, id: 'stat-nerve', value: -2, max: 0 }] };
+/** What `STAT_RUN`'s memory writes on it. */
+const REROLLED_MEMORY = { scriptMemory: { pins: [{ place: 0, call: 0, text: 'The ledger is open.' }], meets: ['ent-9'] } };
 /** A copy the turn outlasts. */
 const HELD: ModifierLedger = {
   player: [{ copyId: 'copy-0', origin: { kind: 'effect', effectId: 'fx-0' }, startedAt: 8, endsAt: 10.5, values: {} }],
@@ -196,7 +198,8 @@ describe('landTurn — stat re-roll mode', () => {
       'readEffectCopies', 'setEffectTime', 'readAfterTriggers', 'setScriptBook', 'startActionTotals', 'landInventoryPass', 'resetBarDeltas',
       'requestStats', 'applyStatChanges', 'tickRegen', 'statCode:wait',
       'patchTurnRead', 'choicesEnabled', 'showChoices',
-      'tickRegen', 'setEffectTime', 'readEffectCopies', 'setEffectCopies', 'writeStoredTurn',
+      'tickRegen', 'setEffectTime', 'readEffectCopies', 'setEffectCopies',
+      'readMet', 'landMeets', 'writeStoredTurn', 'landScriptPins', 'landNamedWrites',
       'landEffectExpiry', 'runEffectTicks', 'settle', 'runItemEvents', 'setScriptBook', 'armSnapshot',
     ]);
   });
@@ -297,7 +300,7 @@ describe('landTurn — parity of the two modes', () => {
     'before-box undo clear (Q27)': { live: ['clearBeforeBoxUndo'] },
     // Each removed by the ticket that fixes it.
     Q10: { live: ['landOutputRun'] },
-    'Q14 and Q18': { live: ['landMeets', 'landScriptPins', 'landNamedWrites', 'landMemoryWrites'] },
+    'Q35 (memory edits)': { live: ['landMemoryWrites'] },
   };
 
   const bothModes = async () => {
@@ -351,7 +354,7 @@ describe('landTurn — parity of the two modes', () => {
       expect(fake.steps().indexOf('writeStoredTurn')).toBeGreaterThan(fake.steps().indexOf('statCode:wait'));
     }
     expect(storedTurnOf(live.argsOf('writeStoredTurn')).narration).toBe('The gulls scatter.');
-    expect(reroll.argsOf('writeStoredTurn')).toEqual([{ ...REROLLED_FIELDS, choices: ['Run for the hall'], aiChoices: ['Wave', 'Walk on'] }]);
+    expect(reroll.argsOf('writeStoredTurn')).toEqual([{ ...REROLLED_FIELDS, ...REROLLED_MEMORY, choices: ['Run for the hall'], aiChoices: ['Wave', 'Walk on'] }]);
   });
 
   it('Q10: the re-roll starts from the replay, with no output run', async () => {
@@ -369,7 +372,10 @@ describe('landTurn — parity of the two modes', () => {
     const rerolled = await landTurn(statRerollInput(strip(stored), {
       signal: new AbortController().signal, location: PIER, gameTime: 10 + landed.final.turnHours, calendar: undefined, thresholdStats: PRE_TURN_STATS,
       startLocationId: PIER.id,
-      saved: { base: { label: 'replayed' }, owners: stored.inventoryOwners ?? [], effects: HELD_EFFECTS, book: EMPTY_BOOK, bookDifference: undefined },
+      saved: {
+        base: { label: 'replayed' }, owners: stored.inventoryOwners ?? [], effects: HELD_EFFECTS, book: EMPTY_BOOK, bookDifference: undefined,
+        playerChanges: { pins: [], untouched: [], names: [] },
+      },
     }), reroll.port);
     return { live, reroll, stored, rerolled };
   };
@@ -399,7 +405,7 @@ describe('landTurn — parity of the two modes', () => {
     expect(reroll.argsOf('runEffectTicks')?.slice(1, 3)).toEqual(live.argsOf('runEffectTicks')?.slice(1, 3));
     expect(reroll.argsOf('applyStatChanges')?.[4]).toEqual(PRE_TURN_STATS);
     expect(reroll.argsOf('showChoices')).toEqual([['Run for the hall']]);
-    expect(reroll.argsOf('writeStoredTurn')).toEqual([{ ...REROLLED_FIELDS, choices: ['Run for the hall'], aiChoices: ['Wave', 'Walk on'] }]);
+    expect(reroll.argsOf('writeStoredTurn')).toEqual([{ ...REROLLED_FIELDS, ...REROLLED_MEMORY, choices: ['Run for the hall'], aiChoices: ['Wave', 'Walk on'] }]);
   });
 
   it('ticks no extra regen in either mode when the script shortened the turn', async () => {

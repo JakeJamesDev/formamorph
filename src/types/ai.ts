@@ -1,5 +1,6 @@
 import type { WorldMetadata } from './world';
 import type { EntityPositions, GenericStates, InventoryOwner, InventoryPassOp, UniqueStates } from './gameplay';
+import type { TurnScriptMemory } from '@/lib/scriptMemory';
 import type { SavedScriptWrites } from '@/lib/statCodeTurn';
 
 /** Sender role of a chat message, matching the OpenAI chat-completion roles. */
@@ -213,6 +214,9 @@ export interface AITurnResult {
   /** The lines scripts added to entities' diaries with `diary`, by entity name, in call order. Read after
    *  that name's `diaries` entry. */
   codeDiaries?: Record<string, string[]>;
+  /** What the turn's scripts wrote to memory, as a stat re-roll needs it to make that memory again. Absent when they
+   *  wrote none, and on saves written before the record, whose re-rolls keep the turn's memory. */
+  scriptMemory?: TurnScriptMemory;
   /** The location this turn took place at, so a runtime-discovered character joins the right roster. */
   locationId?: string;
   /** The player's notes as they were for this turn — frozen from the live scratchpad when the turn commits,
