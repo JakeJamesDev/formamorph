@@ -1,7 +1,5 @@
-import type { AITurnResult, Effect, ModifierLedger, Entity, EntityStatValues, InventoryPassOp, Item, TurnToolCall, WeatherKind } from '@/types';
-import { settleModifiers, type ModifierSettleResult, type HolderStatTraits } from '@/lib/modifierSettle';
+import type { AITurnResult, Entity, InventoryPassOp, TurnToolCall, WeatherKind } from '@/types';
 import { afterNightfall, isDaylight } from '@/lib/weather';
-import { byOrder, eachTurnOrder, filledScriptsAt } from '@/lib/scripts';
 import type { StatClock, WorldWrites } from '@/lib/statCodeExecutor';
 import { mergeWorldWrites } from '@/lib/worldWrites';
 import type { ClockReading, WorldCalendar } from '@/lib/gameClock';
@@ -70,18 +68,6 @@ export interface TurnCommitContext {
   diaryNames?: Readonly<Record<string, string>>;
   /** The turn's Script World Tool calls, in call order. */
   toolCalls?: readonly TurnToolCall[];
-  /** The Effect Copies as the turn began, which its expiry reads. Absent ⇒ none ends. */
-  effects?: TurnEffects;
-}
-
-/** What the Turn Commit's Effect expiry reads. */
-export interface TurnEffects {
-  authored: readonly Effect[];
-  /** The items a copy's source names, for its unidentified face. */
-  items?: readonly Item[];
-  ledger: ModifierLedger | undefined;
-  entityStats: EntityStatValues;
-  traitsOf: HolderStatTraits;
 }
 
 export interface TurnCommitInput {
@@ -123,11 +109,6 @@ export interface TurnCommit {
   weather: WeatherKind | null;
   /** The World Weather after the pass alone, which the nightfall rule reads again when code moves the clock. */
   passWeather: WeatherKind | null;
-  /** The Effect Copies that ended once the turn's time passed. Null when the turn reads no Effects. */
-  effects: ModifierSettleResult | null;
-  /** The copies whose Each Turn scripts run after the expiry lands: holders in ledger order, each holder's copies
-   *  by their Effect's Each Turn order, then ledger order (R29, Q7). */
-  effectTicks: EffectTickCopy[];
   /** The nightfall rule turned Bright Sun into Clear, so the change plays no foreground. */
   nightfall: boolean;
 }
@@ -137,43 +118,6 @@ const withNightfall = (passWeather: WeatherKind | null, clock: StatClock): Pick<
   if (!passWeather) return { weather: null, nightfall: false };
   const weather = afterNightfall(passWeather, isDaylight(clock.elapsedHours ?? 0, clock.calendar));
   return { weather, nightfall: weather !== passWeather };
-};
-
-/** One Effect Copy whose Each Turn scripts run this turn. */
-export interface EffectTickCopy {
-  holderId: string;
-  copyId: string;
-  effectId: string;
-}
-
-/** The Effect step of a turn that ends at `now`: the expiry, then the copies that tick. */
-export interface TurnEffectStep {
-  expiry: ModifierSettleResult | null;
-  ticks: EffectTickCopy[];
-}
-
-/** The Effect step at `now`, the turn's end: every copy whose end time it reached ends, then each copy still
- *  held whose Effect has an Each Turn script ticks, once per copy (R29). The re-roll runs it too. */
-export function turnEffectsAt(effects: TurnEffects | undefined, now: number): TurnEffectStep {
-  if (!effects?.ledger || !Object.keys(effects.ledger).length) return { expiry: null, ticks: [] };
-  const expiry = settleModifiers(
-    { ledger: effects.ledger, entityStats: effects.entityStats, now, expire: true },
-    { effects: effects.authored, ...(effects.items && { items: effects.items }) }, effects.traitsOf,
-  );
-  // The Effects that tick, each with its Each Turn order.
-  const tickOrder = new Map(effects.authored.filter((effect) => filledScriptsAt(effect, 'eachTurn').length)
-    .map((effect) => [effect.id, eachTurnOrder(effect)]));
-  // Each holder's ticks sort by their Effect's Each Turn order; the ledger order breaks ties (Q7).
-  const ticks = Object.entries(expiry.ledger).flatMap(([holderId, copies]) => byOrder(copies
-    .flatMap(({ copyId, origin }) => (origin.kind === 'effect' && tickOrder.has(origin.effectId) ? [{ holderId, copyId, effectId: origin.effectId }] : [])),
-  (tick) => tickOrder.get(tick.effectId)));
-  return { expiry, ticks };
-}
-
-/** The Effect step at the turn's end. */
-const effectsAt = (clock: StatClock, context: TurnCommitContext): Pick<TurnCommit, 'effects' | 'effectTicks'> => {
-  const { expiry, ticks } = turnEffectsAt(context.effects, clock.elapsedHours ?? context.gameTime);
-  return { effects: expiry, effectTicks: ticks };
 };
 
 /** Every outcome one pass produced, in dispatch order. A failed request is left out — it answered nothing. */
@@ -308,7 +252,6 @@ export function computeTurnCommit({ result, plan, context }: TurnCommitInput): T
     inventoryOps,
     passWeather,
     ...withNightfall(passWeather, clock),
-    ...effectsAt(clock, context),
   }, context.codeWrites, context);
 }
 
@@ -360,7 +303,7 @@ export function commitEntityMoves(
 export function withCodeWrites(commit: TurnCommit, writes: WorldWrites | undefined, context: TurnCommitContext): TurnCommit {
   if (!writes) return commit;
   const codeWrites = mergeWorldWrites(commit.codeWrites ?? undefined, writes) ?? null;
-  let { turn, discoveries, suggestedLocation, codeMove, turnHours, clock, weather, nightfall, effects, effectTicks } = commit;
+  let { turn, discoveries, suggestedLocation, codeMove, turnHours, clock, weather, nightfall } = commit;
 
   if (writes.location !== undefined) {
     codeMove = writes.location;
@@ -373,7 +316,6 @@ export function withCodeWrites(commit: TurnCommit, writes: WorldWrites | undefin
     turnHours = minutes / 60;
     turn = { ...turn, timeDelta: turnHours };
     clock = { ...clock, deltaHours: turnHours, elapsedHours: (clock.elapsedHours ?? 0) - (clock.deltaHours ?? 0) + turnHours };
-    ({ effects, effectTicks } = effectsAt(clock, context));
   }
   // A script's set replaces the pass's answer, and the nightfall rule reads the final weather at the turn's end,
   // so a set of Bright Sun that ends at night is Clear. A world whose weather cannot change keeps none.
@@ -396,7 +338,7 @@ export function withCodeWrites(commit: TurnCommit, writes: WorldWrites | undefin
   if (entities !== turn.entities) turn = { ...turn, entities };
 
   turn = withCodeLines(turn, writes, context.diaryNames);
-  return { ...commit, turn, discoveries, suggestedLocation, codeMove, turnHours, clock, codeWrites, weather, nightfall, effects, effectTicks };
+  return { ...commit, turn, discoveries, suggestedLocation, codeMove, turnHours, clock, codeWrites, weather, nightfall };
 }
 
 /**

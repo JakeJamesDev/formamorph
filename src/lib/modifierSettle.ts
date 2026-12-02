@@ -96,9 +96,9 @@ export interface ModifierSettleState {
   entityStats: EntityStatValues;
   /** The story clock's `gameTime`: what applications start from and what expiry reads. */
   now: number;
-  /** End every copy whose end time `now` has reached. Only the Turn Commit expires. */
+  /** End every copy whose end time `now` has reached. Only the Turn Landing expires. */
   expire?: boolean;
-  /** Copy ids to end, as a commit's expiry names them. A named copy ends only while `now` still reaches its end
+  /** Copy ids to end, as a landing's expiry names them. A named copy ends only while `now` still reaches its end
    *  time, so a copy that a Refresh or Extend moved meanwhile holds (R30). */
   end?: readonly string[];
   /** Every item source whose stat rows should hold. Absent = the held stat copies stay as they are. */

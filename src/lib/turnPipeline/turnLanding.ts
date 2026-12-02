@@ -2,7 +2,8 @@
  * The Turn Landing (ADR-0019): lands one finished turn's results in one order, from the During AI Output
  * writes to the armed snapshot. The view passes one effects port; the order lives here.
  */
-import { commitEntityMoves, turnEffectsAt, withCodeWrites, type TurnCommit, type TurnCommitContext, type TurnDiscovery, type TurnEffects, type EffectTickCopy } from './computeTurnCommit';
+import { commitEntityMoves, withCodeWrites, type TurnCommit, type TurnCommitContext, type TurnDiscovery } from './computeTurnCommit';
+import { turnEffectsAt, type EffectTickCopy, type TurnEffects, type TurnEffectStep } from './turnEffects';
 import { aiChoicesOf, choicesPatch, turnReply } from './storedTurn';
 import { selectVisitorAdditions } from './narrationReading';
 import { memoryPart, remadeMemory, turnScriptMemory, type PlayerChanges } from '@/lib/scriptMemory';
@@ -22,7 +23,7 @@ import type { GateStats } from '@/lib/traitGates';
 import type { ToldAction } from '@/lib/actionList';
 import type { ItemScriptEvent } from '@/lib/inventory';
 import { savedStatAsks, statResponseChanges, type StatResponse } from '@/lib/statRequest';
-import type { AITurnResult, Effect, Entity, GameLocation, InventoryOwner, InventoryPassOp, ModifierLedger, PlayerStat, WeatherKind } from '@/types';
+import type { AITurnResult, Entity, GameLocation, InventoryOwner, InventoryPassOp, ModifierLedger, PlayerStat, WeatherKind } from '@/types';
 
 /** What one stat-code run left for the landing. */
 export interface StatCodeLanding {
@@ -44,6 +45,8 @@ export interface ScriptBook {
  */
 export interface TurnLandingPort<S> {
   setEffectTime(at: number): void;
+  /** What the Effect step reads, the live copies included. */
+  readEffects(): TurnEffects;
   readEffectCopies(): ModifierLedger | undefined;
   /** A script batch holds the choices back until it lands. */
   choicesHeldForScripts(): boolean;
@@ -101,7 +104,7 @@ export interface TurnLandingPort<S> {
   landNamedWrites(turnId: string, writes: readonly NamedWrite[]): void;
   landMemoryWrites(writes: WorldWrites | null): void;
   landDiscoveries(discoveries: readonly TurnDiscovery[]): void;
-  landEffectExpiry(expiry: TurnCommit['effects'], now: number): void;
+  landEffectExpiry(expiry: TurnEffectStep['expiry'], now: number): void;
   /** Resolves once a later step reads every write the landing queued so far. */
   awaitLandedWrites(): Promise<void>;
   runEffectTicks(ticks: readonly EffectTickCopy[], hours: number, now: number, totals: ActionTotals): Promise<void>;
@@ -145,15 +148,12 @@ export interface LandingSteps {
   memoryEdits: boolean;
   /** The code writes set the turn's final hours. Off, the saved turn's own hours stay. */
   codeHours: boolean;
-  /** Takes the Effect step from the commit. Off, the step reads the copies the view passed in. */
-  effectStepFromCommit: boolean;
 }
 
 const LIVE_STEPS: LandingSteps = {
   openingSteps: true, statResponseFromCommit: true, liveChoices: true, liveStatGates: true, advanceClock: true, clearMoveOffer: true,
   codeMove: true, earlyGo: true, worldWeather: true, placeFollowers: true, discoveries: true, clearBeforeBoxUndo: true, writeWholeTurn: true, landsAfterStop: true,
   outputRun: true, liveOwners: true, memoryEdits: true, codeHours: true,
-  effectStepFromCommit: true,
 };
 
 const STAT_REROLL_STEPS: LandingSteps = {
@@ -187,8 +187,6 @@ const STAT_REROLL_STEPS: LandingSteps = {
   memoryEdits: false,
   // Named skip: the turn's final hours stay as saved, whatever its scripts write.
   codeHours: false,
-  // Mode difference, Q21: the step is worked out from the copies the view read.
-  effectStepFromCommit: false,
 };
 
 /** What a stat re-roll's landing starts from in place of the live turn's own runs. */
@@ -199,7 +197,6 @@ export interface SavedTurnLanding<S> {
   owners: InventoryOwner[];
   /** The gates the turn landed under, from its pre-turn state and the replay's runs (Q36). */
   gates: TurnStatGates;
-  effects: TurnEffects;
   /** The cast the turn's After the AI batch and item scripts read. */
   book: FollowerState;
   /** `book` as the stored turn keeps it once the re-roll's snapshot replaces the page's. */
@@ -243,7 +240,6 @@ export interface LandingFacts {
   entities: Entity[];
   allEntities: Entity[];
   locations: readonly GameLocation[];
-  worldEffects: readonly Effect[] | undefined;
 }
 
 /** What the view's edges read after the landing. */
@@ -291,11 +287,10 @@ export function statRerollInput<S>(
       inventoryOps: turn.inventoryOps ?? [],
       statResponse: null, statChanges: [], statMaxChanges: {}, suggestedLocation: null, isOpeningTurn: false, openingHour: null,
       discoveries: [], codeMove: null, codeWrites: null, entityMoves: NO_ENTITY_MOVES, weather: null, passWeather: null,
-      effects: null, effectTicks: [], nightfall: false,
+      nightfall: false,
     }, before, context),
     // The saved operations already left out what the turn's Listed Actions did.
     told: [],
-    worldEffects: at.saved.effects.authored,
     // Only the steps this mode skips read the rest.
     context,
     entityMove: { start: EMPTY_BOOK, from: at.startLocationId, applied: EMPTY_BOOK },
@@ -313,7 +308,8 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
   // From here every Effect application starts at the turn's end (R31), retimed once the final end is known (R32).
   const endOf = (landing: TurnCommit) => landing.clock.elapsedHours ?? context.gameTime + landing.turnHours;
   const provisionalEnd = endOf(commit);
-  const copiesAtNarration = port.readEffectCopies();
+  // Ahead of every write below, so a copy one of them applies neither ends nor ticks this turn (Q21).
+  const effects = port.readEffects();
   port.setEffectTime(provisionalEnd);
 
   const holdForScripts = steps.openingSteps && port.choicesHeldForScripts();
@@ -433,7 +429,7 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
   const turnEnd = endOf(final);
   port.setEffectTime(turnEnd);
   const heldCopies = port.readEffectCopies();
-  const retimed = heldCopies && retimeCopies(heldCopies, copiesAtNarration, provisionalEnd, turnEnd, input.worldEffects);
+  const retimed = heldCopies && retimeCopies(heldCopies, effects.ledger, provisionalEnd, turnEnd, effects.authored);
   if (retimed && retimed !== heldCopies) port.setEffectCopies(retimed);
 
   const codeTarget = steps.codeMove && final.codeMove && final.codeMove !== input.location?.id ? input.locations.find((loc) => loc.id === final.codeMove) : undefined;
@@ -490,9 +486,7 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
   if (steps.discoveries && final.discoveries.length > 0) port.landDiscoveries(final.discoveries);
 
   // The Effect step over the landed turn, its moves included, as a re-roll finds it: expiry, then Each Turn.
-  const effectStep = steps.effectStepFromCommit
-    ? { expiry: final.effects, ticks: final.effectTicks }
-    : turnEffectsAt(saved?.effects, turnEnd);
+  const effectStep = turnEffectsAt(effects, turnEnd);
   port.landEffectExpiry(effectStep.expiry, turnEnd);
   // The Each Turn scripts land over the state the steps above left (Q34, Q37).
   if (effectStep.ticks.length) {

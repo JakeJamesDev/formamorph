@@ -77,7 +77,7 @@ function act(play: Play, ops: InventoryOp[], list: readonly Item[] = items, effe
   );
   return { ...play, instances: settled.instances, traits: settled.traits, ledger: settled.ledger, modifiers: settled.modifiers, log: [...log, ...settled.log], skipped: diagnostics };
 }
-/** The clock advances, the Turn Commit ends the copies it reached, then the inventory settle runs. */
+/** The clock advances, the Turn Landing ends the copies it reached, then the inventory settle runs. */
 const advance = (play: Play, by: number, list: readonly Item[] = items, effects: readonly Effect[] = authored.effects): Play => {
   const now = play.now + by;
   const tw = { ...world(list, effects).traits, itemInstances: play.instances };

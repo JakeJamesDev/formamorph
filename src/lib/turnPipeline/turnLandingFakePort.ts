@@ -7,6 +7,7 @@ import { EMPTY_BOOK } from '@/lib/positionEngine';
 import { NO_ENTITY_MOVES } from '@/lib/entityFollowing';
 import type { LandingFacts, LiveLandingInput, StatCodeLanding, StatRerollLandingInput, TurnLandingPort } from './turnLanding';
 import type { TurnCommit } from './computeTurnCommit';
+import type { TurnEffects } from './turnEffects';
 import type { WorldWrites } from '@/lib/statCodeExecutor';
 import { actionTotals, type ActionTotals, type ScriptTrigger } from '@/lib/statCodeTurn';
 import type { ItemScriptEvent } from '@/lib/inventory';
@@ -27,8 +28,12 @@ export interface RecordedCall {
 export interface FakePortOptions {
   /** The Effect copies the port holds when the landing starts. */
   copies?: ModifierLedger;
+  /** The rest of what the Effect step reads. */
+  effects?: Omit<TurnEffects, 'ledger'>;
   /** The copies the port holds once the output run lands. */
   copiesAfterOutput?: ModifierLedger;
+  /** The copies the port holds once the Inventory pass lands. */
+  copiesAfterPass?: ModifierLedger;
   /** The copies the port holds once stat code runs. */
   copiesDuringStatCode?: ModifierLedger;
   holdForScripts?: boolean;
@@ -91,6 +96,7 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
   };
   const port: TurnLandingPort<FakeCodeState> = {
     setEffectTime: (...args) => record('setEffectTime', args, undefined),
+    readEffects: () => record('readEffects', [], { authored: [], entityStats: {}, traitsOf: () => [], ...options.effects, ledger: copies }),
     readEffectCopies: () => record('readEffectCopies', [], copies),
     choicesHeldForScripts: () => record('choicesHeldForScripts', [], options.holdForScripts ?? false),
     readTurnSeq: () => record('readTurnSeq', [], turnSeq),
@@ -106,7 +112,10 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
     inventoryOwnersAt: (...args) => record('inventoryOwnersAt', args, []),
     setScriptBook: (...args) => record('setScriptBook', args, undefined),
     startActionTotals: () => record('startActionTotals', [], TOTALS),
-    landInventoryPass: (...args) => record('landInventoryPass', args, options.inventory ?? { kept: [], landed: null }),
+    landInventoryPass: (...args) => {
+      if (options.copiesAfterPass) copies = options.copiesAfterPass;
+      return record('landInventoryPass', args, options.inventory ?? { kept: [], landed: null });
+    },
     resetBarDeltas: (...args) => record('resetBarDeltas', args, undefined),
     requestStats: async (...args) => {
       record('requestStats', args, undefined);
@@ -173,8 +182,6 @@ export const landingCommit = (over: Partial<TurnCommit> = {}): TurnCommit => ({
   inventoryOps: [],
   weather: null,
   passWeather: null,
-  effects: null,
-  effectTicks: [],
   nightfall: false,
   ...over,
 });
@@ -193,7 +200,6 @@ export const landingInput = (commit: TurnCommit, over: Partial<LandingFacts> = {
   entities: [],
   allEntities: [],
   locations: [],
-  worldEffects: undefined,
   ...over,
 });
 
@@ -207,7 +213,6 @@ export const rerollLandingInput = (
     base: { label: 'replayed' },
     owners: [],
     gates: OPEN_GATES,
-    effects: { authored: [], ledger: undefined, entityStats: {}, traitsOf: () => [] },
     book: facts.entityMove.applied,
     bookDifference: undefined,
     landed: { turnHours: facts.commit.turnHours, clock: facts.commit.clock },

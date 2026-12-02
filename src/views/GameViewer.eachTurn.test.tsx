@@ -161,6 +161,19 @@ describe('a stat re-roll\'s Effect step', () => {
     expect(endTimes()).toEqual([undefined]);
   });
 
+  it('runs the Each Turn script of a copy the replayed Before the AI script applies, as the live turn did', async () => {
+    const poison: Effect = {
+      id: 'bleed', name: 'Bleed', description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [],
+      scripts: eachTurn('owner.stats.Nerve.value -= args.minutes / 60;'),
+    };
+    const world = worldOf(poison, { scripts: [script('rest', 'before', 'effects.Bleed.apply(persona); clock.advance(240);')] });
+    const { calls } = await useThenPlay(world, 0);
+    await waitFor(() => expect(nerve()).toBe(46));
+    await rerollStats(calls);
+    expect(nerve()).toBe(46);
+    expect(endTimes()).toEqual([undefined]);
+  });
+
   it.each([['stack'], ['extend']] as const)(
     'matches the live turn when After the AI applies a %s copy again: stats, end times and log lines',
     async (stackMode) => {

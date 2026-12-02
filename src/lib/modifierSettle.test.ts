@@ -40,7 +40,7 @@ describe('settleModifiers', () => {
     expect(effectLog(due)).toEqual(['Blessed ended', 'Blessed: Strength -2']);
   });
 
-  it('never expires without the expire flag, so only the Turn Commit ends copies by time', () => {
+  it('never expires without the expire flag, so only the Turn Landing ends copies by time', () => {
     const started = apply(statsOf(stat('strength', 5)), 'blessed');
     expect(settle({ entityStats: started.entityStats, ledger: started.ledger, now: 99 }).ended).toEqual([]);
   });

@@ -211,7 +211,7 @@ A named, timed condition in the world's Effects list, such as Poisoned or Blesse
 _Avoid_: buff, debuff, status, condition (as a term), effect (lowercase: an item effect row)
 
 **Effect Copy**:
-One application of an **Effect** held by one holder: a **Modifier** copy in the save's Modifier ledger, with its start, its end time (none for Permanent) and the value it moved. It ends once the story clock reaches its end time, in the **Turn Commit**, and reverses exactly the value it moved. Min, max and regen derive from the copies in force. A second application of a held Effect follows its **Stack Mode**.
+One application of an **Effect** held by one holder: a **Modifier** copy in the save's Modifier ledger, with its start, its end time (none for Permanent) and the value it moved. It ends once the story clock reaches its end time, in the **Turn Landing**, and reverses exactly the value it moved. Min, max and regen derive from the copies in force. A second application of a held Effect follows its **Stack Mode**.
 _Avoid_: instance, stack, active effect
 
 **Stack Mode**:

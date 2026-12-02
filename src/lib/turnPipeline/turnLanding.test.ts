@@ -32,6 +32,11 @@ const APPLIED: ModifierLedger = {
   player: [{ copyId: 'copy-1', origin: { kind: 'effect', effectId: 'fx-1' }, startedAt: 11, endsAt: 14, values: {} }],
 };
 
+/** A copy the turn outlasts. */
+const HELD: ModifierLedger = {
+  player: [{ copyId: 'copy-0', origin: { kind: 'effect', effectId: 'fx-0' }, startedAt: 8, endsAt: 10.5, values: {} }],
+};
+
 /** An opening turn where every live step has something to land. */
 const fullCommit = (): TurnCommit => landingCommit({
   statResponse: { requestId: 'req-1', updates: [], diagnostics: [] },
@@ -44,7 +49,7 @@ const fullCommit = (): TurnCommit => landingCommit({
 });
 
 const fullOptions = (over: FakePortOptions = {}): FakePortOptions => ({
-  copies: {}, copiesAfterOutput: APPLIED, statRun: STAT_RUN, ...over,
+  copies: HELD, copiesAfterOutput: APPLIED, statRun: STAT_RUN, ...over,
 });
 
 const hungerAt = (value: number): PlayerStat[] => [
@@ -68,8 +73,8 @@ describe('landTurn — live mode', () => {
     const fake = fakeTurnLandingPort(fullOptions());
     await landTurn(fullInput(fullCommit()), fake.port);
     expect(fake.steps()).toEqual([
-      // Effect copies read and the Effect time set to the turn's first end.
-      'readEffectCopies', 'setEffectTime',
+      // What the Effect step reads, and the Effect time set to the turn's first end.
+      'readEffects', 'setEffectTime',
       // The AI's choices, the turn read and the opening hour (Q25).
       'choicesHeldForScripts', 'readTurnSeq', 'showChoices', 'patchTurnRead', 'seedOpeningHour',
       // Output-run writes, then the cast book for the pass and the Inventory pass.
@@ -116,7 +121,7 @@ describe('landTurn — live mode', () => {
     const fake = fakeTurnLandingPort();
     await landTurn(landingInput(landingCommit()), fake.port);
     expect(fake.steps()).toEqual([
-      'readEffectCopies', 'setEffectTime', 'choicesHeldForScripts', 'readTurnSeq', 'showChoices', 'patchTurnRead',
+      'readEffects', 'setEffectTime', 'choicesHeldForScripts', 'readTurnSeq', 'showChoices', 'patchTurnRead',
       'landOutputRun', 'readAfterTriggers', 'setScriptBook', 'startActionTotals', 'landInventoryPass', 'resetBarDeltas',
       'readStatGates', 'runStatCode', 'passTime', 'statCode:wait', 'readTurnSeq', 'setEffectTime', 'readEffectCopies',
       'takeEarlyGo', 'placeFollowers', 'writeStoredTurn', 'landMemoryWrites',
@@ -177,18 +182,13 @@ const REROLLED: StatResponse = {
 const REROLLED_FIELDS = { stat_changes: [{ nerve: -2 }], statAsks: [{ ownerId: null, id: 'stat-nerve', value: -2, max: 0 }] };
 /** What `STAT_RUN`'s memory writes on it. */
 const REROLLED_MEMORY = { scriptMemory: { pins: [{ place: 0, call: 0, text: 'The ledger is open.' }], meets: ['ent-9'] } };
-/** A copy the turn outlasts. */
-const HELD: ModifierLedger = {
-  player: [{ copyId: 'copy-0', origin: { kind: 'effect', effectId: 'fx-0' }, startedAt: 8, endsAt: 10.5, values: {} }],
-};
 /** The hours and clock `STAT_RUN` left the turn on. */
 const LANDED = { turnHours: 2, clock: { deltaHours: 2, elapsedHours: 12 } };
-const HELD_EFFECTS = { authored: [], ledger: HELD, entityStats: {}, traitsOf: () => [] };
 
 /** `fullInput` and its fake, landed as a stat re-roll. */
 const landReroll = async (over: FakePortOptions = {}, commit = fullCommit()): Promise<FakePort> => {
   const fake = fakeTurnLandingPort(fullOptions({ statResponse: REROLLED, copiesDuringStatCode: APPLIED, ...over }));
-  await landTurn(rerollLandingInput(fullInput(commit), { effects: HELD_EFFECTS, landed: LANDED }), fake.port);
+  await landTurn(rerollLandingInput(fullInput(commit), { landed: LANDED }), fake.port);
   return fake;
 };
 
@@ -198,7 +198,7 @@ describe('landTurn — stat re-roll mode', () => {
   it('lands its steps in the live order, and makes no call for a skipped step', async () => {
     const fake = await landReroll();
     expect(fake.steps()).toEqual([
-      'readEffectCopies', 'setEffectTime', 'readAfterTriggers', 'setScriptBook', 'startActionTotals', 'landInventoryPass', 'resetBarDeltas',
+      'readEffects', 'setEffectTime', 'readAfterTriggers', 'setScriptBook', 'startActionTotals', 'landInventoryPass', 'resetBarDeltas',
       'requestStats', 'applyStatChanges', 'tickRegen', 'statCode:wait',
       'patchTurnRead', 'choicesEnabled', 'showChoices',
       'tickRegen', 'setEffectTime', 'readEffectCopies', 'setEffectCopies',
@@ -340,9 +340,9 @@ describe('landTurn — parity of the two modes', () => {
     }
   });
 
-  it('gives the shared steps the same arguments, bar Q21', async () => {
+  it('gives the shared steps the same arguments', async () => {
     const { live, reroll } = await bothModes();
-    for (const step of ['readAfterTriggers', 'setScriptBook', 'startActionTotals', 'settle', 'runItemEvents', 'armSnapshot'] as const) {
+    for (const step of ['readAfterTriggers', 'setScriptBook', 'startActionTotals', 'landEffectExpiry', 'runEffectTicks', 'settle', 'runItemEvents', 'armSnapshot'] as const) {
       expect(reroll.argsOf(step), step).toEqual(live.argsOf(step));
     }
     // The clock, the triggers and the threshold stats match; the base state follows Q10.
@@ -377,7 +377,7 @@ describe('landTurn — parity of the two modes', () => {
       signal: new AbortController().signal, location: PIER, gameTime: 10 + landed.final.turnHours, calendar: undefined, thresholdStats: PRE_TURN_STATS,
       startLocationId: PIER.id,
       saved: {
-        base: { label: 'replayed' }, owners: stored.inventoryOwners ?? [], gates: OPEN_GATES, effects: HELD_EFFECTS, book: EMPTY_BOOK,
+        base: { label: 'replayed' }, owners: stored.inventoryOwners ?? [], gates: OPEN_GATES, book: EMPTY_BOOK,
         bookDifference: undefined, playerChanges: { pins: [], untouched: [], names: [] },
       },
     }), reroll.port);
@@ -455,12 +455,6 @@ describe('landTurn — parity of the two modes', () => {
     expect(hoursOf(reroll, 'tickRegen')).toEqual([1, 1]);
     expect(argsOfEvery(reroll, 'setEffectTime')).toEqual([[11], [12]]);
   });
-
-  it('Q21: the re-roll works the Effect step out, and the live mode takes it from the commit', async () => {
-    const { live, reroll } = await bothModes();
-    expect(live.argsOf('landEffectExpiry')?.[0]).toBeNull();
-    expect((reroll.argsOf('landEffectExpiry')?.[0] as { ended: { copyId: string }[] }).ended.map((copy) => copy.copyId)).toEqual(['copy-0']);
-  });
 });
 
 describe('landTurn — the cast and the places a turn\'s scripts read', () => {
@@ -494,7 +488,7 @@ describe('landTurn — the cast and the places a turn\'s scripts read', () => {
       signal: new AbortController().signal, location: HALL, gameTime: 10 + (stored.timeDelta ?? 1), calendar: undefined, thresholdStats: PRE_TURN_STATS,
       startLocationId: stored.startLocationId ?? stored.locationId,
       saved: {
-        base: { label: 'replayed' }, owners: [], gates: OPEN_GATES, effects: HELD_EFFECTS,
+        base: { label: 'replayed' }, owners: [], gates: OPEN_GATES,
         book: withScriptBook(landed, stored.scriptBook), bookDifference: stored.scriptBook,
       },
     }), reroll.port);
@@ -554,7 +548,7 @@ describe('landTurn — the starvation threshold', () => {
     const live = fakeTurnLandingPort(options);
     await landTurn(fullInput(fullCommit()), live.port);
     const reroll = fakeTurnLandingPort(options);
-    await landTurn(rerollLandingInput(fullInput(fullCommit()), { base, effects: HELD_EFFECTS }), reroll.port);
+    await landTurn(rerollLandingInput(fullInput(fullCommit()), { base }), reroll.port);
     // The re-roll lands its asks over the crossed stats, and still thresholds on the pre-turn ones.
     expect(reroll.argsOf('applyStatChanges')?.[2]).toBe(fed);
     for (const fake of [live, reroll]) expect(fake.argsOf('applyStatChanges')?.[4]).toBe(PRE_TURN_STATS);
@@ -581,7 +575,7 @@ describe('landTurn — the stat gates (Q36)', () => {
     await landTurn(statRerollInput(stored, {
       signal: new AbortController().signal, location: PIER, gameTime: 10 + landed.final.turnHours, calendar: undefined, thresholdStats: PRE_TURN_STATS,
       startLocationId: PIER.id,
-      saved: { base: { label: 'replayed' }, owners: [], gates: TURNS, effects: HELD_EFFECTS, book: EMPTY_BOOK, bookDifference: undefined },
+      saved: { base: { label: 'replayed' }, owners: [], gates: TURNS, book: EMPTY_BOOK, bookDifference: undefined },
     }), reroll.port);
     for (const fake of [live, reroll]) expect(fake.argsOf('applyStatChanges')?.[5]).toBe(TURNS);
     expect(argsOfEvery(live, 'passTime')).toEqual([[1, PRE_TURN_STATS, TURNS], [1, PRE_TURN_STATS, TURNS]]);
@@ -635,10 +629,10 @@ describe('the Each Turn step of a landing', () => {
     scripts: [{ id: 'tick', timing: 'eachTurn', code: 'stats.Vigor.value -= 1;' }],
   };
   const COPY: ModifierLedger = { player: [{ copyId: 'copy-0', origin: { kind: 'effect', effectId: 'fx-0' }, startedAt: 8, values: {} }] };
-  const TICKS = [{ holderId: 'player', copyId: 'copy-0', effectId: 'fx-0' }];
+  const HELD_POISON: FakePortOptions = { copies: COPY, effects: { authored: [POISON], entityStats: {}, traitsOf: () => [] } };
   const inputOf = (mode: 'live' | 'statReroll', signal?: AbortSignal) => {
-    const facts = landingInput(landingCommit({ effectTicks: TICKS }), signal && { signal });
-    return mode === 'live' ? facts : rerollLandingInput(facts, { effects: { authored: [POISON], ledger: COPY, entityStats: {}, traitsOf: () => [] } });
+    const facts = landingInput(landingCommit(), signal && { signal });
+    return mode === 'live' ? facts : rerollLandingInput(facts);
   };
   // The overloads take one mode each, so the union narrows first.
   const land = (input: ReturnType<typeof inputOf>, fake: FakePort) => (input.mode === 'live' ? landTurn(input, fake.port) : landTurn(input, fake.port));
@@ -646,7 +640,7 @@ describe('the Each Turn step of a landing', () => {
   /** A port whose writes queue until the landing waits for them, as a view's do until it renders. The tick takes 1 and
    *  commits the whole state it read. */
   const queueingPort = () => {
-    const fake = fakeTurnLandingPort();
+    const fake = fakeTurnLandingPort(HELD_POISON);
     let state = { vigor: 50, brave: false };
     const queued: ((s: typeof state) => typeof state)[] = [];
     const flush = () => { for (const write of queued.splice(0)) state = write(state); };
@@ -669,7 +663,7 @@ describe('the Each Turn step of a landing', () => {
   });
 
   it.each(['live', 'statReroll'] as const)('waits after the expiry and before the scripts: %s', async (mode) => {
-    const fake = fakeTurnLandingPort();
+    const fake = fakeTurnLandingPort(HELD_POISON);
     await land(inputOf(mode), fake);
     const steps = fake.steps();
     expect(steps.slice(steps.indexOf('landEffectExpiry'), steps.indexOf('settle'))).toEqual(['landEffectExpiry', 'awaitLandedWrites', 'runEffectTicks']);
@@ -677,7 +671,7 @@ describe('the Each Turn step of a landing', () => {
 
   it('lands no script when a Stop ends a re-roll during the wait, where the live turn lands on', async () => {
     const stopAt = (stop: AbortController) => {
-      const fake = fakeTurnLandingPort();
+      const fake = fakeTurnLandingPort(HELD_POISON);
       const wait = fake.port.awaitLandedWrites;
       Object.assign(fake.port, { awaitLandedWrites: async () => { await wait(); stop.abort(); } });
       return fake;

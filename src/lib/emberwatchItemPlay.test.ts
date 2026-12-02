@@ -28,7 +28,7 @@ function act(play: Play, ...ops: InventoryOp[]): Play {
   const settled = settleInventory({ instances, previous: play.instances, traits: play.traits, ledger: play.ledger, modifiers: play.modifiers, itemUses, now: play.now }, settleWorld);
   return { ...play, instances: settled.instances, traits: settled.traits, ledger: settled.ledger, modifiers: settled.modifiers };
 }
-/** The turns pass to `now`: the Turn Commit's expiry, then the settle. */
+/** The turns pass to `now`: the Turn Landing's expiry, then the settle. */
 function turnsTo(play: Play, now: number): Play {
   const expired = settleModifiers({ ledger: play.modifiers, entityStats: play.traits.entityStats!, now, expire: true }, { effects, items }, () => []);
   return act({ ...play, now, modifiers: expired.ledger, traits: { ...play.traits, entityStats: expired.entityStats } });

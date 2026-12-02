@@ -50,7 +50,7 @@ function memoryGame(notes: MemoryNote[] = [], met: readonly string[] = []) {
       game.met = game.met.filter((id) => !scriptMet.includes(id));
       return land(() => fakeTurnLandingPort({ met: game.met, statRun: ran(after), ...options }), true, (fake) => landTurn(statRerollInput(turn, {
         signal: new AbortController().signal, location: null, gameTime: 11, calendar: undefined, startLocationId: undefined, thresholdStats: [], replayedWorld: before,
-        saved: { base: { label: 'replayed' }, owners: [], gates: OPEN_GATES, effects: { authored: [], ledger: undefined, entityStats: {}, traitsOf: () => [] }, book: EMPTY_BOOK, bookDifference: undefined, playerChanges: changes },
+        saved: { base: { label: 'replayed' }, owners: [], gates: OPEN_GATES, book: EMPTY_BOOK, bookDifference: undefined, playerChanges: changes },
       }), fake.port));
     },
     texts: () => game.notes.map((note) => note.text),
@@ -168,7 +168,7 @@ describe('script memory in a stat re-roll', () => {
     const fake = fakeTurnLandingPort({ statRun: ran({ pins: ['New.'], memory: ['New line.'], entities: [meet('mara')] }) });
     await landTurn(statRerollInput(old, {
       signal: new AbortController().signal, location: null, gameTime: 11, calendar: undefined, startLocationId: undefined, thresholdStats: [], replayedWorld: { pins: ['x'] },
-      saved: { base: { label: 'replayed' }, owners: [], gates: OPEN_GATES, effects: { authored: [], ledger: undefined, entityStats: {}, traitsOf: () => [] }, book: EMPTY_BOOK, bookDifference: undefined },
+      saved: { base: { label: 'replayed' }, owners: [], gates: OPEN_GATES, book: EMPTY_BOOK, bookDifference: undefined },
     }), fake.port);
     for (const step of ['landScriptPins', 'landNamedWrites', 'landMeets', 'landMemoryWrites'] as const) expect(fake.steps()).not.toContain(step);
     const patch = fake.argsOf('writeStoredTurn')?.[0] as object;

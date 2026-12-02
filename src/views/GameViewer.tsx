@@ -237,9 +237,9 @@ import { effectLog, settleModifiers } from "@/lib/modifierSettle";
 import { ModifierCalloutsProvider, useModifierCalloutHost } from "@/components/game/modifierCallouts";
 import { withoutTraitCopies } from "@/lib/traitCopies";
 import {
-  computeTurnCommit, entityMovesOf, withCodeLines, type EffectTickCopy, type TurnCommit, type TurnEffects,
-  type TurnCommitContext,
+  computeTurnCommit, entityMovesOf, withCodeLines, type TurnCommit, type TurnCommitContext,
 } from "../lib/turnPipeline/computeTurnCommit";
+import type { EffectTickCopy, TurnEffectStep } from "../lib/turnPipeline/turnEffects";
 import {
   entityMoveRequests, hasEntityOffer, joinEntityMoves, moveWithPlayer,
   NO_ENTITY_MOVES, NO_ENTITY_OFFER, runtimePositions,
@@ -2588,18 +2588,13 @@ const GameViewer = ({
           prev, action, page, preTurnState, preTurn, view, turnHours, afterChoices: aiChoicesOf(prev), signal,
         });
         if (!replay) return;
-        // The copies the live commit's expiry read: those held once the before box and the On Call writes landed.
-        const effects: TurnEffects = {
-          authored: worldEffects ?? [], items: worldItems, ledger: liveItemsRef.current.modifierCopies,
-          entityStats: liveTraitStateRef.current.entityStats ?? {}, traitsOf: entityInForceUnder(liveTraitStateRef.current.ownedTraits ?? {}),
-        };
         const { written, afterTriggers, gates } = replay;
         landed = await landTurn(statRerollInput(prev, {
           signal, gameTime, calendar, thresholdStats: thresholdStatsOf(preTurn, view.startLocation?.id), startLocationId: view.startLocation?.id,
           // The turn's Inventory pass replays as saved, at the place and presence it landed at (Q53, Q62).
           location: locations.find((loc) => loc.id === prev.inventoryLocationId) ?? null,
           saved: {
-            base: replay.base, owners: prev.inventoryOwners ?? [], gates, effects, book: view.book, bookDifference: view.bookDifference,
+            base: replay.base, owners: prev.inventoryOwners ?? [], gates, book: view.book, bookDifference: view.bookDifference,
             ...(remade && { playerChanges: remade.changes }),
           },
           diaryNames, replayedWorld: replay.world,
@@ -3506,6 +3501,10 @@ const GameViewer = ({
     signal?: AbortSignal,
   ): TurnLandingPort<TurnCodeState> => ({
     setEffectTime: (at) => { effectTimeRef.current = at; },
+    readEffects: () => ({
+      authored: worldEffects ?? [], items: worldItems, ledger: liveItemsRef.current.modifierCopies,
+      entityStats: liveTraitStateRef.current.entityStats ?? {}, traitsOf: entityInForceUnder(liveTraitStateRef.current.ownedTraits ?? {}),
+    }),
     readEffectCopies: () => liveItemsRef.current.modifierCopies,
     choicesHeldForScripts: () => choicesScriptedRef.current,
     readTurnSeq: () => turnSeqRef.current,
@@ -3651,7 +3650,7 @@ const GameViewer = ({
     if (signal.aborted) return;
     const { final, location } = await landTurn({
       mode: 'live', commit, signal, location: turn.location, thresholdStats: globalStats, context: turn.context, entityMove: turn.entityMove,
-      prose: turn.prose, told: turn.told, onCallWorld: turn.onCallWorld, entities, allEntities, locations, worldEffects,
+      prose: turn.prose, told: turn.told, onCallWorld: turn.onCallWorld, entities, allEntities, locations,
     }, turnLandingPort(() => toolCalls?.armed("after") ?? [], runtimeItems));
     cardTurns.countTurn({
       narrationIsDemoAI: settings.narrationIsDemoAI,
@@ -4400,10 +4399,6 @@ const GameViewer = ({
         heldNames: [...entities.map((entity) => entity.name), ...suppressedCharacterNames],
         diaryNames,
         toolCalls: worldToolTurn.calls(),
-        effects: {
-          authored: worldEffects ?? [], items: worldItems, ledger: liveItemsRef.current.modifierCopies, entityStats: liveTraitStateRef.current.entityStats ?? {},
-          traitsOf: entityInForceUnder(liveTraitStateRef.current.ownedTraits ?? {}),
-        },
       };
       const commit = computeTurnCommit({ result, plan, context: commitContext });
       if (!commit) return;
@@ -4500,8 +4495,8 @@ const GameViewer = ({
   gatedWorldRef.current = gatedWorld;
   // The story time an Effect application starts at: the turn's end once its narration is in, else the clock (R31).
   const effectTimeRef = useRef<number | null>(null);
-  /** The copies the Turn Commit's expiry ended, ended on the live ledger and stats, each reversing what it moved. */
-  const landEffectExpiry = (expiry: TurnCommit['effects'], now: number) => {
+  /** The copies the Effect step's expiry ended, ended on the live ledger and stats, each reversing what it moved. */
+  const landEffectExpiry = (expiry: TurnEffectStep['expiry'], now: number) => {
     if (!expiry?.ended.length) return;
     const ledger = liveItemsRef.current.modifierCopies;
     const end = expiry.ended.map((copy) => copy.copyId);

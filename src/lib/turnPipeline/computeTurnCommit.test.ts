@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { planTurn } from './planTurn';
-import { commitEntityMoves, computeTurnCommit, turnEffectsAt, withCodeLines, withCodeWrites } from './computeTurnCommit';
+import { commitEntityMoves, computeTurnCommit, withCodeLines, withCodeWrites } from './computeTurnCommit';
 import {
   entityMoveSubjects, followersOf, moveWithPlayer, runtimePositions, withRuntimePositions, type FollowerState,
 } from '@/lib/entityFollowing';
@@ -14,12 +14,10 @@ import type { TurnMaterial, TurnPassId, TurnPassSubject, TurnPlanInput, TurnSett
 import type { TurnPassOutcome, TurnResult, TurnRun } from './turnRunner';
 import { CLOCK_TEXT_FORMAT, FLAT_HOURS_PER_TURN, storyMinute, type WorldCalendar } from '@/lib/gameClock';
 import { SchemaRefused, withTextFallback } from '@/lib/aiRequest/responseSchema';
-import type { TurnCommitContext, TurnEffects } from './computeTurnCommit';
-import { effectLog, settleModifiers } from '@/lib/modifierSettle';
-import { seedStatBases } from '@/lib/traitRuntime';
+import type { TurnCommitContext } from './computeTurnCommit';
 import type { WorldWrites } from '@/lib/statCodeExecutor';
 import { parseTurnContent, serializeTurnContent } from '@/lib/turnDigest';
-import type { Effect, Entity, EntityStart, GameLocation, PlayerStat, Traversable, TurnToolCall, UniqueState } from '@/types';
+import type { Entity, EntityStart, GameLocation, Traversable, TurnToolCall, UniqueState } from '@/types';
 import { oneRoutine } from '@/test/routines';
 
 /**
@@ -1257,149 +1255,5 @@ describe('withCodeLines — lines landed on a stored turn', () => {
   it('hands back the same turn for writes with no line', () => {
     expect(withCodeLines(stored, { pins: ['Kept.'], minutes: 30 }, names)).toBe(stored);
     expect(withCodeLines(stored, undefined, names)).toBe(stored);
-  });
-});
-
-describe('computeTurnCommit — Effects', () => {
-  const blessed: Effect = {
-    id: 'blessed', name: 'Blessed', description: '', duration: { kind: 'time', hours: 2 },
-    statRows: [{ id: 'r', statId: 'strength', facet: 'value', amount: 2 }], traitRows: [],
-  };
-  // Blessed started at hour 9 and ends at 11, an hour into the turn; Strength stands at 7 with its +2.
-  const effects = (endsAt = 11): TurnEffects => ({
-    authored: [blessed],
-    ledger: { hero: [{ copyId: 'c1', origin: { kind: 'effect' as const, effectId: 'blessed' }, startedAt: endsAt - 2, endsAt, values: { strength: 2 } }] },
-    entityStats: { hero: seedStatBases([{ id: 'strength', name: 'Strength', value: 7, min: 0, max: 10 } as PlayerStat]) },
-    traitsOf: () => [],
-  });
-  const rest = () => runOf([{ id: 'narration', raw: NARRATION }, { id: 'timePassed', raw: '8h' }]);
-
-  it('ends an Effect mid-rest, once the turn\'s time has passed', () => {
-    const { plan, result } = rest();
-    const commit = computeTurnCommit({ result, plan, context: context({ gameTime: 10, effects: effects() }) });
-    expect(commit?.effects?.ended).toEqual([{ holderId: 'hero', copyId: 'c1', effectId: 'blessed' }]);
-    expect(commit?.effects?.ledger).toEqual({});
-    expect(commit?.effects?.entityStats.hero[0].value).toBe(5);
-    expect(effectLog(commit!.effects!)).toEqual(['Blessed ended', 'Blessed: Strength -2']);
-  });
-
-  it('keeps an Effect whose end the turn does not reach', () => {
-    const { plan, result } = rest();
-    const commit = computeTurnCommit({ result, plan, context: context({ gameTime: 10, effects: effects(20) }) });
-    expect(commit?.effects?.ended).toEqual([]);
-  });
-
-  it('reads the clock a code write set, not the pass', () => {
-    const { plan, result } = rest();
-    const commit = computeTurnCommit({ result, plan, context: context({ gameTime: 10, effects: effects(), codeWrites: { minutes: 30 } }) });
-    expect(commit?.clock.elapsedHours).toBe(10.5);
-    expect(commit?.effects?.ended).toEqual([]);
-  });
-
-  it('lands the Modifier settle at the turn\'s end, in the live turn and through the re-roll\'s shared step', () => {
-    const { plan, result } = rest();
-    const held = effects();
-    const commit = computeTurnCommit({ result, plan, context: context({ gameTime: 10, effects: held }) })!;
-    const settled = settleModifiers(
-      { ledger: held.ledger, entityStats: held.entityStats, now: commit.clock.elapsedHours!, expire: true }, { effects: held.authored }, held.traitsOf,
-    );
-    expect(settled.ended.map((ended) => ended.copyId)).toEqual(['c1']);
-    expect(settled.entityStats.hero[0].value).toBe(5);
-    expect(commit.effects).toEqual(settled);
-    expect(turnEffectsAt(held, commit.clock.elapsedHours!).expiry).toEqual(settled);
-  });
-
-  it('reads no Effects when the turn holds none', () => {
-    const { plan, result } = rest();
-    expect(computeTurnCommit({ result, plan, context: context() })?.effects).toBeNull();
-    expect(computeTurnCommit({ result, plan, context: context() })?.effectTicks).toEqual([]);
-  });
-
-  describe('Each Turn', () => {
-    const tick = (code = 'owner.stats.Strength.value -= 1;') => [{ id: 's', timing: 'eachTurn' as const, code }];
-    const poison: Effect = { ...blessed, id: 'poison', name: 'Poison', duration: { kind: 'permanent' }, statRows: [], scripts: tick() };
-    const bleed: Effect = { ...blessed, id: 'bleed', name: 'Bleed', stackMode: 'stack', statRows: [], scripts: tick() };
-    const copy = (copyId: string, effectId: string, startedAt: number, endsAt?: number) =>
-      ({ copyId, origin: { kind: 'effect' as const, effectId }, startedAt, ...(endsAt !== undefined && { endsAt }), values: {} });
-    // As the turn began (after its Before the AI scripts): a Poison, three Bleeds, one ending mid-turn, and a Blessed with no script.
-    const held = (): TurnEffects => ({
-      ...effects(),
-      authored: [blessed, poison, bleed],
-      ledger: {
-        hero: [copy('p', 'poison', 0), copy('b1', 'bleed', 9, 11), copy('b2', 'bleed', 10, 20), copy('b3', 'bleed', 10, 20), copy('c1', 'blessed', 9, 11)],
-        mira: [copy('m', 'poison', 3)],
-      },
-    });
-
-    it('runs expiry first: a copy that ended does not tick, and each scripted copy left ticks once, in ledger order', () => {
-      const { plan, result } = rest();
-      const commit = computeTurnCommit({ result, plan, context: context({ gameTime: 10, effects: held() }) })!;
-      expect(commit.effects?.ended.map((ended) => ended.copyId)).toEqual(['b1', 'c1']);
-      expect(commit.effectTicks).toEqual([
-        { holderId: 'hero', copyId: 'p', effectId: 'poison' },
-        { holderId: 'hero', copyId: 'b2', effectId: 'bleed' },
-        { holderId: 'hero', copyId: 'b3', effectId: 'bleed' },
-        { holderId: 'mira', copyId: 'm', effectId: 'poison' },
-      ]);
-    });
-
-    it('ticks a Before the AI copy shorter than the turn never: it ends at expiry', () => {
-      const { plan, result } = rest();
-      // A one-hour copy the Before the AI scripts started at the turn's start, in an eight-hour turn.
-      const commit = computeTurnCommit({
-        result, plan, context: context({ gameTime: 10, effects: { ...held(), ledger: { hero: [copy('short', 'poison', 10, 11)] } } }),
-      })!;
-      expect(commit.effects?.ended.map((ended) => ended.copyId)).toEqual(['short']);
-      expect(commit.effectTicks).toEqual([]);
-    });
-
-    it('reads the clock a code write set for its ticks too', () => {
-      const { plan, result } = rest();
-      const commit = computeTurnCommit({ result, plan, context: context({ gameTime: 10, effects: held(), codeWrites: { minutes: 30 } }) })!;
-      expect(commit.effectTicks.map((each) => each.copyId)).toEqual(['p', 'b1', 'b2', 'b3', 'm']);
-    });
-
-    describe('in Each Turn order (Q7)', () => {
-      const ordered = (effect: Effect, ...orders: (number | undefined)[]): Effect =>
-        ({ ...effect, scripts: orders.map((order, i) => ({ id: `s${i}`, timing: 'eachTurn' as const, code: 'return 1;', ...(order !== undefined && { order }) })) });
-      // Poison and Bleed copies interleave on the hero; Mira holds a Poison.
-      const mixed = (authored: Effect[]): TurnEffects => ({
-        ...effects(),
-        authored,
-        ledger: {
-          hero: [copy('b2', 'bleed', 10, 20), copy('p', 'poison', 0), copy('b3', 'bleed', 10, 20)],
-          mira: [copy('m', 'poison', 3), copy('mb', 'bleed', 10, 20)],
-        },
-      });
-      const ticked = (authored: Effect[]) => {
-        const { plan, result } = rest();
-        return computeTurnCommit({ result, plan, context: context({ gameTime: 10, effects: mixed(authored) }) })!
-          .effectTicks.map((each) => `${each.holderId}:${each.copyId}`);
-      };
-
-      it('keeps the ledger order exactly when no Effect script has an order', () => {
-        expect(ticked([poison, bleed])).toEqual(['hero:b2', 'hero:p', 'hero:b3', 'mira:m', 'mira:mb']);
-      });
-
-      it('sorts each holder’s ticks by order, keeps an Effect’s copies together, and never moves a tick across holders', () => {
-        expect(ticked([ordered(poison, 0), ordered(bleed, 1)])).toEqual(['hero:p', 'hero:b2', 'hero:b3', 'mira:m', 'mira:mb']);
-        expect(ticked([ordered(poison, 1), ordered(bleed, 0)])).toEqual(['hero:b2', 'hero:b3', 'hero:p', 'mira:mb', 'mira:m']);
-      });
-
-      it('ticks an Effect with no order after the ordered ones, in ledger order', () => {
-        expect(ticked([ordered(poison, undefined), ordered(bleed, 4)])).toEqual(['hero:b2', 'hero:b3', 'hero:p', 'mira:mb', 'mira:m']);
-      });
-
-      it('reads an Effect’s lowest order, a blank script’s included', () => {
-        const blankFirst: Effect = { ...bleed, scripts: [{ id: 'blank', timing: 'eachTurn', code: ' ', order: 0 }, { id: 'run', timing: 'eachTurn', code: 'return 1;', order: 9 }] };
-        expect(ticked([ordered(poison, 3), blankFirst])).toEqual(['hero:b2', 'hero:b3', 'hero:p', 'mira:mb', 'mira:m']);
-      });
-    });
-
-    it('ticks no copy of an Effect whose scripts hold no code', () => {
-      const { plan, result } = rest();
-      const blank = { ...held(), authored: [blessed, { ...poison, scripts: tick('  ') }, { ...bleed, scripts: [] }] };
-      expect(computeTurnCommit({ result, plan, context: context({ gameTime: 10, effects: blank }) })!.effectTicks).toEqual([]);
-    });
   });
 });
