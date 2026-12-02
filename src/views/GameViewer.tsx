@@ -47,7 +47,7 @@ import {
   type ChainedItems, type InventoryStep, type SandboxState, type ScriptTrigger, type StatCodeTurn, type StatCodeTurnResult,
 } from "@/lib/statCodeTurn";
 import { landSwitchRun } from "@/lib/switchRunLanding";
-import { openOutputRun, type OutputRun } from "@/lib/outputRun";
+import { openOutputRun, replayOutputRun, type OutputRun } from "@/lib/outputRun";
 import {
   applyEntityStatResponse, entityCodeTurns, entityStatOwners, personaEntities, personaStatOwners, statOwnerEntities,
   statRequestOwners, withEntityRegen, withOwnerCodeResults,
@@ -2318,6 +2318,7 @@ const GameViewer = ({
   /**
    * A turn replayed up to its After the AI batch, for the stats re-roll and the choices rerun: the start scripts on
    * a fresh game's first page, the before box, then the turn's On Call writes. `land` applies each run to the game.
+   * `quiet` replays the turn's During AI Output writes too, which `land` leaves to the Turn Landing.
    * `quiet` answers every `player` call silent (Q20) and writes nothing to the game, its runs chaining from `quietItems`. The batch
    * then reads the turn's own page and `afterChoices`. `signal` stops the replay (null then).
    */
@@ -2331,10 +2332,14 @@ const GameViewer = ({
     written: TurnCodeState | null; base: TurnCodeState; afterTriggers: ReturnType<typeof replayedToolEffects>["afterTriggers"];
     /** The Stat Enabled gates the turn's results landed under (Q36). */
     gates: TurnStatGates; items?: HeldItems;
+    /** The World Option values the replay left. */
+    optionValues: WorldOptionValues;
     /** What the runs before the AI wrote to the world; absent in a `quiet` replay. */
     world?: WorldWrites;
   } | null> => {
     let items = quietItems;
+    // How far a quiet replay's runs advanced the clock.
+    let quietMinutes = 0;
     let optionValues = preTurnState.worldOptionValues ?? NO_WORLD_OPTION_VALUES;
     const offAt = (over: LiveSnapshot | TurnCodeState, instances: readonly ItemInstance[]) => statGatesOffAt({
       traits: over.globalTraits ?? [], disabledTraitIds: over.disabledTraitIds ?? [], ownedTraits: over.ownedTraits ?? {},
@@ -2350,12 +2355,15 @@ const GameViewer = ({
     let settled: TurnCodeState | undefined;
     /** What a prepared run over `over` leaves with nothing written to the game and every `player` call silent; null when it changed
      *  nothing or failed. Its item and Body writes settle as a written run's do, so the next stage reads them. */
-    const quietly = async (prepared: PreparedStatCode | null, over: TurnCodeState, mode: Partial<StatCodeTurn> = {}): Promise<TurnCodeState | null> => {
+    const quietly = async (
+      prepared: PreparedStatCode | null, over: TurnCodeState, run: (turn: StatCodeTurn) => Promise<StatCodeTurnResult> = runStatCodeTurn,
+    ): Promise<TurnCodeState | null> => {
       if (!prepared) return null;
       try {
-        const result = await runStatCodeTurn({ ...prepared.turn, prompts: silentPrompts, ...mode });
+        const result = await run({ ...prepared.turn, prompts: silentPrompts });
         const left = prepared.writtenBy(result);
         optionValues = withOptionWrites(optionValues, result.optionWrites);
+        quietMinutes += result.worldWrites?.minutes ?? 0;
         const baseWrites = baseWritesOf(result.worldWrites);
         const effectWrites = result.worldWrites?.effects;
         if (!items || (!result.items && !baseWrites && !effectWrites)) return left;
@@ -2415,13 +2423,23 @@ const GameViewer = ({
           optionValues = withOptionWrites(optionValues, ran.optionWrites);
         }
       } else {
-        written = await quietly(onCalled, written ?? preTurn, replay) ?? written;
+        written = await quietly(onCalled, written ?? preTurn, (turn) => runStatCodeTurn({ ...turn, ...replay })) ?? written;
       }
     }
     if (signal?.aborted) return null;
     scriptLocationRef.current = view.location;
-    const base = written ?? preTurn;
-    return { written, base, afterTriggers, gates: gatesOver(settled ?? base), ...(items ? { items } : {}), ...(world ? { world } : {}) };
+    // The gates the turn landed under leave its During AI Output writes out (Q36).
+    const gates = gatesOver(settled ?? written ?? preTurn);
+    const { outputWrites } = prev;
+    if (landing === "quiet" && outputWrites?.length) {
+      // Their Effects start at the turn's first end, as they did live; the stat re-roll's land inside the landing.
+      effectTimeRef.current = gameTime + ((prev.timeDeltaBeforeCode ?? turnHours) - turnHours);
+      const from = written ?? preTurn;
+      const outputs = prepareTurnStartCode(from, 'output', { items, gates, optionValues }, clock.elapsedHours + quietMinutes / 60);
+      written = await quietly(outputs, from, (turn) => replayOutputRun(turn, outputWrites)) ?? written;
+      if (signal?.aborted) return null;
+    }
+    return { written, base: written ?? preTurn, afterTriggers, gates, optionValues, ...(items ? { items } : {}), ...(world ? { world } : {}) };
   };
 
   /** The pre-turn stats a re-roll's starvation check reads, with names resolved under the pre-turn pins at `locationId`. */
@@ -2645,6 +2663,11 @@ const GameViewer = ({
         });
         if (!replay) return;
         const { written, afterTriggers, gates } = replay;
+        // The state the output writes left, once they landed.
+        let outputLeft: TurnCodeState | null = null;
+        // What their settle left, when the writes themselves moved no stat or trait.
+        let outputSettled: TurnCodeState | null = null;
+        const port = turnLandingPort(() => afterTriggers, preTurnRuntimeItems, signal);
         landed = await landTurn(statRerollInput(prev, {
           signal, gameTime, calendar, thresholdStats: thresholdStatsOf(preTurn, view.startLocation?.id), startLocationId: view.startLocation?.id,
           // The turn's Inventory pass replays as saved, at the place and presence it landed at (Q53, Q62).
@@ -2655,18 +2678,40 @@ const GameViewer = ({
           },
           diaryNames, replayedWorld: replay.world,
         }), {
-          ...turnLandingPort(() => afterTriggers, preTurnRuntimeItems, signal),
+          ...port,
+          // The pass commits its base whole, so it starts from the settle too, as the live pass reads the live state.
+          landInventoryPass: (ops, location, owners, base, totals, told) =>
+            port.landInventoryPass(ops, location, owners, (base === outputLeft && outputSettled) || base, totals, told),
+          landOutputRun: async (saved) => {
+            if (!saved) return { written: replay.base };
+            // The writes' settles read the live state, so it must hold what the reset and the replay queued.
+            await awaitLandedWrites();
+            const start = gameTime - turnHours;
+            const prepared = signal.aborted ? null
+              : prepareTurnStartCode(saved.base, 'output', { gates, optionValues: replay.optionValues }, advancedClock(start, replay.world) ?? start);
+            if (!prepared) return { written: saved.base };
+            const result = await replayOutputRun({ ...prepared.turn, prompts: replayedCallPrompts }, saved.writes);
+            if (signal.aborted) return { written: saved.base };
+            // The memory part is on the turn's record, and a re-roll keeps the scene.
+            const finished = prepared.finish(result);
+            outputLeft = finished.written ?? saved.base;
+            outputSettled = finished.written ? null : finished.settled ?? null;
+            return { written: outputLeft };
+          },
           requestStats: async (base) => {
-            const askedStats = written ? resolveStatNames(written.globalStats ?? [], resolvePH) : globalStatsRef.current;
+            // The request reads the state ahead of the output writes, as the turn's own did (Q42).
+            const asked = written ?? (outputLeft && replay.base);
+            const askedStats = asked ? resolveStatNames(asked.globalStats ?? [], resolvePH) : globalStatsRef.current;
+            const askedOwners = base === outputLeft ? replay.base.entityStats : base?.entityStats;
             const snapshot = statRequestFor(
               enabledStats(askedStats, activeStatEnabled(askedStats, gates.player)),
-              presentEntitiesOf(splitParticipants(prev.entities ?? [], liveScene(null, turnCodeView(written)).entities, []).diary),
-              base?.entityStats ?? {}, gates.sent,
+              presentEntitiesOf(splitParticipants(prev.entities ?? [], liveScene(null, turnCodeView(asked)).entities, []).diary),
+              askedOwners ?? {}, gates.sent,
             );
             // A turn with nothing to ask about replays its regen and code over no asks, as the live turn did.
             return statRequestReady(snapshot)
               ? readStatResponse(await requestStats(
-                contextValues(null, turnCodeView(written), snapshot), snapshot, action, prev.narration ?? "", signal,
+                contextValues(null, turnCodeView(asked), snapshot), snapshot, action, prev.narration ?? "", signal,
               ), snapshot)
               : { requestId: snapshot.id, updates: [], diagnostics: [] };
           },
@@ -5505,10 +5550,10 @@ const GameViewer = ({
 
   /**
    * Lays the output run's writes onto live state, once, ahead of the After batch. Answers the state it left,
-   * which the After batch then starts from, null when the run wrote nothing or never ran, and its world writes,
-   * which the commit lays on.
+   * which the After batch then starts from, null when the run wrote nothing or never ran, its world writes,
+   * which the commit lays on, and the writes the turn saves.
    */
-  const landOutputRun = async (): Promise<{ written: TurnCodeState | null; world?: WorldWrites }> => {
+  const landOutputRun = async (): ReturnType<TurnLandingPort<TurnCodeState>["landOutputRun"]> => {
     const held = outputRunRef.current;
     outputRunRef.current = null;
     // The reply landed, so its images join the turn's saved list.
@@ -5525,13 +5570,15 @@ const GameViewer = ({
     const { written, world } = landing.finish(result);
     // A turn that never commits puts the writes back with the before box's.
     if (written && !beforeBoxUndoRef.current) beforeBoxUndoRef.current = turnPreBoxRef.current;
-    return { written: written ?? onCalled, world };
+    return { written: written ?? onCalled, world, writes: result.outputWrites };
   };
 
   /** A run over the turn's start as code has left it: `base`, else the live state; no asks, no regen. */
-  const prepareTurnStartCode = (base: TurnCodeState | null, timing: RunTiming = 'before', reads: RunReads = {}) => {
+  const prepareTurnStartCode = (
+    base: TurnCodeState | null, timing: RunTiming = 'before', reads: RunReads = {}, elapsedHours = turnClockRef.current ?? gameTime,
+  ) => {
     const stats = base?.globalStats ?? rawGlobalStatsRef.current;
-    return prepareStatCode(stats, stats, [], { deltaHours: 0, elapsedHours: turnClockRef.current ?? gameTime, calendar }, base ?? undefined, timing, reads);
+    return prepareStatCode(stats, stats, [], { deltaHours: 0, elapsedHours, calendar }, base ?? undefined, timing, reads);
   };
   toolScriptSourceRef.current = (base) => {
     const world = getInPlayWorldData();

@@ -493,7 +493,7 @@ The script reads and writes everything a world script does: stats, traits, place
 - **Errors follow the script rules.** A During AI Output Tool that throws passes its sentence unchanged. On Call and After the AI discard the script's writes, as for a failed script. An On Call error goes back to the AI as the Tool's answer.
 - **`player` works in On Call and After the AI only**, as in the script timings.
 - **A regenerate or a cancel discards everything a Tool did that turn**, On Call writes included. A stop that keeps its narration keeps the On Call writes, because they shaped the kept text.
-- **A stat re-roll keeps a Tool's effects.** An After the AI Tool runs again with the AI's call. An On Call Tool's writes come back unchanged, so a random result still matches the story. A During AI Output Tool is skipped, the same as a During AI Output script.
+- **A stat re-roll keeps a Tool's effects.** An After the AI Tool runs again with the AI's call. An On Call Tool's writes come back unchanged, so a random result still matches the story. The re-roll applies a During AI Output Tool's writes again without running it, the same as a During AI Output script's.
 - **An On Call Tool's item changes come back too.** On a stat re-roll, the items it gave and the Currency items it paid change once, and their item scripts run again. If the Tool changed an item that a script gave earlier in that turn, the change is skipped and the log says so.
 - **A During AI Output Tool makes the reveal show only complete sentences**, on every turn that offers the Tool.
 

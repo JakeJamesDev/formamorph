@@ -233,11 +233,28 @@ describe('a stat re-roll\'s Effect step', () => {
     expect(vigor()).toBe(85);
   });
 
-  // The stat re-roll does not land During AI Output writes yet (turn-landing ticket 06), so only the live turn is checked.
-  it('ends a During AI Output copy relative to the final end time in the live turn', async () => {
+  it('ends a During AI Output copy relative to the final end time and never ticks it that turn, in the re-roll as in the turn', async () => {
     const scripts = [script('apply', 'output', 'effects.Bleed.apply(persona);'), script('rest', 'after', 'clock.advance(240);')];
-    await useThenPlay(worldOf(sixHourStack, { scripts }), 0);
+    const ticking = { ...sixHourStack, scripts: eachTurn('owner.stats.Nerve.value -= 1;') };
+    const { calls, before } = await useThenPlay(worldOf(ticking, { scripts }), 0);
     expect(gameplay().gameTime).toBe(4);
-    await waitFor(() => expect(copies()).toEqual({ nerve: 45, ends: [10], started: [4] }));
+    const liveTurn = { nerve: 45, ends: [10], started: [4] };
+    await waitFor(() => expect(copies()).toEqual(liveTurn));
+    const liveLines = effectLines(before);
+    for (let again = 0; again < 2; again += 1) {
+      const from = await rerollStats(calls);
+      expect(copies()).toEqual(liveTurn);
+      expect(effectLines(from)).toEqual(liveLines);
+    }
+  });
+
+  it('keeps a copy that a During AI Output script removed removed', async () => {
+    const scripts = [script('cure', 'output', 'effects.Bleed.remove(persona);')];
+    const { calls } = await useThenPlay(worldOf(bleed({ duration: { kind: 'permanent' } }), { scripts }));
+    await waitFor(() => expect(gameplay().modifiers).toEqual({}));
+    expect(nerve()).toBe(50);
+    await rerollStats(calls);
+    expect(gameplay().modifiers).toEqual({});
+    expect(nerve()).toBe(50);
   });
 });

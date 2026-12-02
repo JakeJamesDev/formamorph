@@ -3,14 +3,14 @@
  * (No DOM needed; node keeps the QuickJS WASM engine loading through its filesystem path.)
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { openOutputRun } from './outputRun';
+import { openOutputRun, replayOutputRun } from './outputRun';
 import { narrationStream, type NarrationEvent } from './aiRequest/narrationStream';
 import { rewriteSentences } from './aiRequest/narrationRewrite';
 import { transportRequest, type TransportContext } from './aiRequest/requestTransport';
 import type { ToolExecutor } from './aiRequest/toolLoop';
 import { TOOL_CATALOG } from './tools/toolCatalog';
 import { UNKNOWN_REASONING_CAPABILITY } from './reasoningEffort';
-import type { ScriptTrigger, StatCodeTurn } from './statCodeTurn';
+import { runStatCodeTurn, type ScriptTrigger, type StatCodeTurn } from './statCodeTurn';
 import type { Placeholder, PlaceholderRolls, PlayerStat, Script, Tool, Trait } from '@/types';
 import { collectPins } from './placeholderPins';
 import { phValues } from '@/test/placeholderValues';
@@ -334,5 +334,114 @@ describe('an output run through a narration round that ends in Tool calls', () =
     const saved = heard.filter((e) => e.type === 'partial').at(-1);
     expect(saved).toEqual({ type: 'partial', text: expect.not.stringMatching(/check|ledger/i) });
     expect(final).toBe('<The door creaks.> <Wind howls.> <Rain falls.>');
+  });
+});
+
+describe('replayOutputRun', () => {
+  const saved = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+  const health = stat({ id: 'h', name: 'Health', value: 10 });
+  const start = (over: Partial<FlatStatCodeTurn> = {}) => turn({ stats: [health], ...over });
+  const holding = (...traits: Trait[]): FlatStatCodeTurn['ownerTraits'] =>
+    ({ acquired: [], disabledTraitIds: [], appliedValues: {}, world: { traits, groups: [] } });
+
+  it('lands what the run landed, one write after another, with no output script run', async () => {
+    const opened = start({
+      worldScripts: [script("if (narration.index === 0) stats.Health.value = 5; if (narration.index === 1) { traits.Calm.enabled = true; placeholders.Mood.pin('angry'); }")],
+      ownerTraits: holding({ ...calm, modifiers: [{ id: 'm', kind: 'stat', statId: 'h', facet: 'value', amount: 10 }] }),
+    });
+    const run = openOutputRun(opened)!;
+    await play(run, ['One.', 'Two.', 'Three.']);
+    const landed = (await run.landing())!;
+    // The switch's +10 lands over the first sentence's 5, and the third sentence wrote nothing.
+    expect(valueOf(landed.stats, 'h')).toBe(15);
+    expect(landed.outputWrites).toHaveLength(2);
+    const again = await replayOutputRun(opened, saved(landed.outputWrites!));
+    expect(again.stats).toEqual(landed.stats);
+    expect(again.traits).toEqual(landed.traits);
+    expect(again.pinWrites).toEqual({ mood: 'angry' });
+    expect(again.statEvents).toEqual(landed.statEvents);
+  });
+
+  it('runs the switch scripts the writes set off, as the landing does', async () => {
+    const opened = start({
+      worldScripts: [script('if (narration.index === 0) traits.Calm.enabled = true;')],
+      ownerTraits: holding({ ...calm, scripts: [{ id: 'sw', timing: 'switch', code: 'stats.Health.value += 7;' }] }),
+    });
+    const run = openOutputRun(opened)!;
+    await play(run, ['One.', 'Two.']);
+    const landed = (await run.landing())!;
+    expect(valueOf(landed.stats, 'h')).toBe(17);
+    expect(landed.outputWrites).toHaveLength(1);
+    expect(valueOf((await replayOutputRun(opened, saved(landed.outputWrites!))).stats, 'h')).toBe(17);
+  });
+
+  it('switches the trait of the entity whose stat script wrote through owner', async () => {
+    const grit = stat({ id: 'g', name: 'Grit', value: 1, scripts: [script("owner.traits.Bold.enabled = true;")] });
+    const mira = { id: 'mira', name: 'Mira', traits: [{ id: 'bold', name: 'Bold', modifiers: [] }], stats: [grit] };
+    // A second Mira holds the name, so the write reaches the first through `owner` alone.
+    const namesake = { ...mira, id: 'mira-2', stats: [] };
+    const opened = start({
+      owners: [{ id: 'mira', stats: [grit], enabled: {}, previous: [grit], regenApplied: {} }],
+      ownerTraits: { ...holding(calm), world: { traits: [calm], groups: [], entities: [mira, namesake], owners: [{ id: 'mira', traits: mira.traits, groups: [] }] } as never, entities: [mira, namesake] as never },
+    });
+    const run = openOutputRun(opened)!;
+    await play(run, ['One.']);
+    const landed = (await run.landing())!;
+    expect(landed.traits?.ownedTraits?.mira).toBeDefined();
+    expect(landed.outputWrites).toMatchObject([{ name: 'Grit', owner: 'mira', writes: { traits: { entities: [{ owner: true }] } } }]);
+    expect((await replayOutputRun(opened, saved(landed.outputWrites!))).traits?.ownedTraits).toEqual(landed.traits?.ownedTraits);
+  });
+
+  it('names a stat script\'s writes by its stat, and a world script\'s by its own name', async () => {
+    const run = openOutputRun(start({
+      stats: [stat({ id: 'h', name: 'Health', value: 10, scripts: [script('return 11;')] })],
+      worldScripts: [script('stats.Health.value += 1;', { name: 'Ink' })],
+    }))!;
+    await play(run, ['One.']);
+    const named = run.result()?.outputWrites?.map(({ name, owner }) => ({ name, owner }));
+    expect(named).toEqual([{ name: 'Ink', owner: undefined }, { name: 'Health', owner: null }]);
+  });
+
+  it('saves a Tool call\'s writes, and leaves clock and memory writes out', async () => {
+    const opened = start({ worldScripts: [script('memories.append("Line."); clock.advance(30);')] });
+    const run = openOutputRun(opened, { triggers: () => [{ name: 'strike', code: 'stats.Health.value -= 1;', args: {} }] })!;
+    await play(run, ['One.']);
+    expect(run.result()?.worldWrites).toMatchObject({ minutes: 30, memory: ['Line.'] });
+    const writes = run.result()?.outputWrites;
+    expect(writes).toMatchObject([{ name: 'strike', writes: { stats: [{ owner: null, writes: [{ id: 'h', value: 9 }] }] } }]);
+    expect(Object.keys(writes![0].writes)).toEqual(['stats']);
+    expect((await replayOutputRun(opened, run.result()!.outputWrites!)).worldWrites).toBeUndefined();
+  });
+
+  it('keeps nothing of a retracted reply', async () => {
+    const run = openOutputRun(start({ worldScripts: [script('stats.Health.value += 1;')] }))!;
+    await play(run, ['One.', 'Two.']);
+    run.listener({ type: 'retract', hadPartial: false });
+    await play(run, ['Again.']);
+    expect(run.result()?.outputWrites).toHaveLength(1);
+  });
+
+  it('saves and lays on an Effect write, which an On Call run leaves out of its saved writes', async () => {
+    const mira = { id: 'mira', name: 'Mira', traits: [], stats: [] };
+    const bleed = { id: 'bleed', name: 'Bleed', description: '', duration: { kind: 'permanent' as const }, statRows: [], traitRows: [] };
+    const opened = start({
+      worldScripts: [script('effects.Bleed.apply(entities.Mira);')], effects: { authored: [bleed], ledger: {}, now: 0 },
+      ownerTraits: { ...holding(calm), entities: [mira] } as never,
+    });
+    const run = openOutputRun(opened)!;
+    await play(run, ['One.']);
+    const writes = run.result()!.outputWrites!;
+    const applied = [{ kind: 'apply', effectId: 'bleed' }];
+    expect(writes[0].writes.effects).toMatchObject(applied);
+    expect((await replayOutputRun(opened, saved(writes))).worldWrites?.effects).toMatchObject(applied);
+    const called = await runStatCodeTurn({ ...opened, timing: 'before', triggersOnly: true, triggers: [{ name: 'cut', code: 'stats.Health.value = 1; effects.Bleed.apply(entities.Mira);', args: {} }] });
+    expect(called.worldWrites?.effects).toMatchObject(applied);
+    expect(Object.keys(called.triggerWrites ?? {})).toEqual(['stats']);
+  });
+
+  it('keeps no writes of a run at another timing', async () => {
+    const result = await runStatCodeTurn({ ...start({ worldScripts: [script('stats.Health.value += 1;', { timing: 'after' })] }), timing: 'after' });
+    expect(valueOf(result.stats, 'h')).toBe(11);
+    expect(result.outputWrites).toBeUndefined();
   });
 });

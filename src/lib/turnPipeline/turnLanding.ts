@@ -17,7 +17,7 @@ import { NO_ENTITY_MOVES, type EntityMoveOffer, type FollowerState } from '@/lib
 import { scriptBookDifference } from './scriptBook';
 import type { NamedWrite } from '@/lib/namedMemories';
 import type { MemoryWrite, SandboxTurn, StatClock, WorldWrites } from '@/lib/statCodeExecutor';
-import type { ActionTotals, ScriptTrigger } from '@/lib/statCodeTurn';
+import type { ActionTotals, ReplayedTrigger, ScriptTrigger } from '@/lib/statCodeTurn';
 import type { TurnStatGates } from '@/lib/statGates';
 import type { GateStats } from '@/lib/traitGates';
 import type { ToldAction } from '@/lib/actionList';
@@ -54,7 +54,10 @@ export interface TurnLandingPort<S> {
   showChoices(choices: string[]): void;
   patchTurnRead(patch: Partial<SandboxTurn>): void;
   seedOpeningHour(hour: number): void;
-  landOutputRun(): Promise<{ written: S | null; world?: WorldWrites }>;
+  /** Lands the During AI Output run: the live one, or a saved turn's writes over `base` with no script run. A live one
+   *  hands back the writes the turn saves. */
+  landOutputRun(saved?: { base: S; writes: readonly ReplayedTrigger[] }):
+    Promise<{ written: S | null; world?: WorldWrites; writes?: readonly ReplayedTrigger[] }>;
   readAfterTriggers(): readonly ScriptTrigger[];
   positionWorldAt(now: number, playerAt: string | undefined): PositionWorld;
   inventoryOwnersAt(location: GameLocation | null, discovered: readonly InventoryOwner[], standings?: FollowerState): InventoryOwner[];
@@ -142,7 +145,6 @@ export interface LandingSteps {
   writeWholeTurn: boolean;
   /** A Stop leaves the landing running. Off, the landing ends at its next await, and the caller puts the turn back. */
   landsAfterStop: boolean;
-  outputRun: boolean;
   /** Reads who can hold the Inventory pass's items now. Off, the owners are the saved ones. */
   liveOwners: boolean;
   /** The code writes set the turn's final hours. Off, the saved turn's own hours stay. */
@@ -152,7 +154,7 @@ export interface LandingSteps {
 const LIVE_STEPS: LandingSteps = {
   openingSteps: true, statResponseFromCommit: true, liveChoices: true, liveStatGates: true, advanceClock: true, clearMoveOffer: true,
   codeMove: true, earlyGo: true, worldWeather: true, placeFollowers: true, discoveries: true, clearBeforeBoxUndo: true, writeWholeTurn: true, landsAfterStop: true,
-  outputRun: true, liveOwners: true, codeHours: true,
+  liveOwners: true, codeHours: true,
 };
 
 const STAT_REROLL_STEPS: LandingSteps = {
@@ -178,8 +180,6 @@ const STAT_REROLL_STEPS: LandingSteps = {
   writeWholeTurn: false,
   // A stopped re-roll lands nothing more, so the turn goes back whole (Q9, Q27).
   landsAfterStop: false,
-  // Mode difference, Q10: the During AI Output writes do not land.
-  outputRun: false,
   // The saved pass replays against the owners it landed with (Q53, Q62).
   liveOwners: false,
   // Named skip: the turn's final hours stay as saved, whatever its scripts write.
@@ -190,6 +190,8 @@ const STAT_REROLL_STEPS: LandingSteps = {
 export interface SavedTurnLanding<S> {
   /** The state the replay left. */
   base: S;
+  /** The turn's During AI Output writes, which land over `base`. Empty ⇒ none land (Q10). */
+  outputWrites: readonly ReplayedTrigger[];
   /** Who the saved Inventory pass validated against (Q62). */
   owners: InventoryOwner[];
   /** The gates the turn landed under, from its pre-turn state and the replay's runs (Q36). */
@@ -252,7 +254,7 @@ export function statRerollInput<S>(
   at: Pick<StatRerollLandingInput<S>, 'signal' | 'location' | 'thresholdStats'> & {
     /** Where the player stood when the turn was sent. */
     startLocationId: string | undefined;
-    gameTime: number; calendar: WorldCalendar | undefined; saved: Omit<SavedTurnLanding<S>, 'landed'>;
+    gameTime: number; calendar: WorldCalendar | undefined; saved: Omit<SavedTurnLanding<S>, 'landed' | 'outputWrites'>;
     diaryNames?: Readonly<Record<string, string>>;
     /** What the replayed runs before the AI wrote. */
     replayedWorld?: WorldWrites;
@@ -273,7 +275,7 @@ export function statRerollInput<S>(
   return {
     mode: 'statReroll',
     // Only the latest turn is re-rolled, so the clock already stands at its end.
-    saved: { ...at.saved, landed: { turnHours: landedHours, clock: { deltaHours: landedHours, elapsedHours: at.gameTime, calendar: at.calendar } } },
+    saved: { ...at.saved, outputWrites: turn.outputWrites ?? [], landed: { turnHours: landedHours, clock: { deltaHours: landedHours, elapsedHours: at.gameTime, calendar: at.calendar } } },
     signal: at.signal,
     location: at.location,
     thresholdStats: at.thresholdStats,
@@ -320,9 +322,11 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
   }
 
   // What the narration's During AI Output scripts wrote lands now, so the After batch starts from it.
-  const { written: outputWritten, world: outputWorld } = steps.outputRun
-    ? await port.landOutputRun()
-    : { written: saved?.base ?? null, world: undefined };
+  const output: Awaited<ReturnType<typeof port.landOutputRun>> = !saved ? await port.landOutputRun()
+    : saved.outputWrites.length ? await port.landOutputRun({ base: saved.base, writes: saved.outputWrites })
+      : { written: saved.base };
+  if (stopped()) return null;
+  const { written: outputWritten, world: outputWorld, writes: outputWrites } = output;
   const afterTriggers = port.readAfterTriggers();
   // The story's item changes land before the stat deltas, which then read their effects (Q53).
   const discovered = commit.discoveries.map((d) => ({ id: d.entity.id, name: d.entity.name }));
@@ -415,6 +419,7 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
     ...(final.turnHours !== commit.turnHours ? { timeDeltaBeforeCode: commit.turnHours } : {}),
     ...(moveFrom !== undefined && moveFrom !== final.turn.locationId ? { startLocationId: moveFrom } : {}),
     ...(input.location && input.location.id !== final.turn.locationId ? { scriptLocationId: input.location.id } : {}),
+    ...(outputWrites?.length ? { outputWrites: [...outputWrites] } : {}),
   };
   if (steps.clearMoveOffer && commit.suggestedLocation && !final.suggestedLocation) port.clearMoveOffer();
   // Regen already ticked at the commit's hours: a longer code duration ticks the extra, a shorter one ticks none.

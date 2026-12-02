@@ -225,7 +225,7 @@ describe('Regenerate Choices', () => {
     await waitFor(() => expect(gameplay().choices).toEqual(['Swim across', 'Wait', 'Funds 30']));
   });
 
-  it('reads no item a During AI Output script wrote, since the save keeps no such write', async () => {
+  it('reads the item a During AI Output script wrote, from the turn\'s saved writes (Turn Landing Q43)', async () => {
     const calls = await playOneTurn(worldOf({
       items: [GEM],
       scripts: [
@@ -234,7 +234,7 @@ describe('Regenerate Choices', () => {
       ],
     }));
     await reroll(calls, 'Held 1');
-    await waitFor(() => expect(gameplay().choices).toEqual(['Swim across', 'Wait', 'Held 0']));
+    await waitFor(() => expect(gameplay().choices).toEqual(['Swim across', 'Wait', 'Held 1']));
   });
 
   it('checks an equip’s requirement against the turn’s stats, not the state the turn ended on', async () => {

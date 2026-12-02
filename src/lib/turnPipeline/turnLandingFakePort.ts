@@ -9,7 +9,7 @@ import type { LandingFacts, LiveLandingInput, StatCodeLanding, StatRerollLanding
 import type { TurnCommit } from './computeTurnCommit';
 import type { TurnEffects } from './turnEffects';
 import type { WorldWrites } from '@/lib/statCodeExecutor';
-import { actionTotals, type ActionTotals, type ScriptTrigger } from '@/lib/statCodeTurn';
+import { actionTotals, type ActionTotals, type ReplayedTrigger, type ScriptTrigger } from '@/lib/statCodeTurn';
 import type { ItemScriptEvent } from '@/lib/inventory';
 import type { TurnStatGates } from '@/lib/statGates';
 import type { StatResponse } from '@/lib/statRequest';
@@ -37,7 +37,9 @@ export interface FakePortOptions {
   /** The copies the port holds once stat code runs. */
   copiesDuringStatCode?: ModifierLedger;
   holdForScripts?: boolean;
-  output?: { written: FakeCodeState | null; world?: WorldWrites };
+  output?: { written: FakeCodeState | null; world?: WorldWrites; writes?: readonly ReplayedTrigger[] };
+  /** Runs while the output run lands. */
+  whileOutputLands?: () => void;
   afterTriggers?: readonly ScriptTrigger[];
   inventory?: { kept: InventoryPassOp[]; landed: { state: FakeCodeState; events: ItemScriptEvent[] } | null };
   /** A stat re-roll's response, and what runs while it is asked for. */
@@ -103,9 +105,10 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
     showChoices: (...args) => record('showChoices', args, undefined),
     patchTurnRead: (...args) => record('patchTurnRead', args, undefined),
     seedOpeningHour: (...args) => record('seedOpeningHour', args, undefined),
-    landOutputRun: async () => {
+    landOutputRun: async (...args) => {
       if (options.copiesAfterOutput) copies = options.copiesAfterOutput;
-      return record('landOutputRun', [], options.output ?? { written: null });
+      options.whileOutputLands?.();
+      return record('landOutputRun', args, options.output ?? { written: args[0]?.base ?? null });
     },
     readAfterTriggers: () => record('readAfterTriggers', [], options.afterTriggers ?? []),
     positionWorldAt: (...args) => record('positionWorldAt', args, positionWorld([], args[0], args[1], [], [], () => 0)),
@@ -211,6 +214,7 @@ export const rerollLandingInput = (
   mode: 'statReroll',
   saved: {
     base: { label: 'replayed' },
+    outputWrites: [],
     owners: [],
     gates: OPEN_GATES,
     book: facts.entityMove.applied,

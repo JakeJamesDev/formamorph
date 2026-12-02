@@ -10,6 +10,7 @@ import { withScriptBook } from './scriptBook';
 import type { FollowerState } from '@/lib/entityFollowing';
 import type { ScriptBook, StatCodeLanding } from './turnLanding';
 import type { TurnCommit } from './computeTurnCommit';
+import type { ReplayedTrigger } from '@/lib/statCodeTurn';
 import type { TurnStatGates } from '@/lib/statGates';
 import type { StatResponse } from '@/lib/statRequest';
 import type { AITurnResult, Effect, Entity, GameLocation, ModifierLedger, PlayerStat } from '@/types';
@@ -185,10 +186,16 @@ const REROLLED_MEMORY = { scriptMemory: { edits: [], pins: [{ place: 0, call: 0,
 /** The hours and clock `STAT_RUN` left the turn on. */
 const LANDED = { turnHours: 2, clock: { deltaHours: 2, elapsedHours: 12 } };
 
-/** `fullInput` and its fake, landed as a stat re-roll. */
+/** A saved During AI Output run's writes to a stat, a trait and a pin. */
+const OUTPUT_WRITES: readonly ReplayedTrigger[] = [
+  { name: 'Ink', writes: { stats: [{ owner: null, writes: [{ id: 'nerve', value: 5 }] }], placeholders: [{ id: 'tone', path: [], value: 'bright' }] } },
+  { name: 'Nerve', owner: 'ent-9', writes: { traits: { world: [{ name: 'Brave', enabled: true }], entities: [] } } },
+];
+
+/** `fullInput` and its fake, landed as a stat re-roll of a turn with output writes. */
 const landReroll = async (over: FakePortOptions = {}, commit = fullCommit()): Promise<FakePort> => {
   const fake = fakeTurnLandingPort(fullOptions({ statResponse: REROLLED, copiesDuringStatCode: APPLIED, ...over }));
-  await landTurn(rerollLandingInput(fullInput(commit), { landed: LANDED }), fake.port);
+  await landTurn(rerollLandingInput(fullInput(commit), { landed: LANDED, outputWrites: OUTPUT_WRITES }), fake.port);
   return fake;
 };
 
@@ -198,7 +205,7 @@ describe('landTurn — stat re-roll mode', () => {
   it('lands its steps in the live order, and makes no call for a skipped step', async () => {
     const fake = await landReroll();
     expect(fake.steps()).toEqual([
-      'readEffects', 'setEffectTime', 'readAfterTriggers', 'setScriptBook', 'startActionTotals', 'landInventoryPass', 'resetBarDeltas',
+      'readEffects', 'setEffectTime', 'landOutputRun', 'readAfterTriggers', 'setScriptBook', 'startActionTotals', 'landInventoryPass', 'resetBarDeltas',
       'requestStats', 'applyStatChanges', 'tickRegen', 'statCode:wait',
       'patchTurnRead', 'choicesEnabled', 'showChoices',
       'tickRegen', 'setEffectTime', 'readEffectCopies', 'setEffectCopies',
@@ -288,7 +295,6 @@ describe('landTurn — stat re-roll mode', () => {
 describe('landTurn — parity of the two modes', () => {
   /** The port calls only one mode makes over one commit, by the reason the module names. */
   const ONLY_IN_ONE_MODE: Record<string, { live?: string[]; reroll?: string[] }> = {
-    // Permanent.
     'opening steps (Q26)': { live: ['choicesHeldForScripts', 'readTurnSeq', 'showChoices', 'patchTurnRead', 'seedOpeningHour'] },
     'stat request (Q26)': { reroll: ['requestStats'] },
     'choices landing (Q26, Script Run Order Q18)': { live: ['readTurnSeq', 'showChoices'], reroll: ['choicesEnabled', 'showChoices'] },
@@ -302,8 +308,6 @@ describe('landTurn — parity of the two modes', () => {
     discoveries: { live: ['landDiscoveries'] },
     'stat gates read as they stand (Q36)': { live: ['readStatGates', 'readStatGates'] },
     'before-box undo clear (Q27)': { live: ['clearBeforeBoxUndo'] },
-    // Each removed by the ticket that fixes it.
-    Q10: { live: ['landOutputRun'] },
   };
 
   const bothModes = async () => {
@@ -344,7 +348,7 @@ describe('landTurn — parity of the two modes', () => {
     for (const step of ['readAfterTriggers', 'setScriptBook', 'startActionTotals', 'landEffectExpiry', 'runEffectTicks', 'settle', 'runItemEvents', 'armSnapshot'] as const) {
       expect(reroll.argsOf(step), step).toEqual(live.argsOf(step));
     }
-    // The clock, the triggers and the threshold stats match; the base state follows Q10.
+    // The clock, the triggers and the threshold stats match; the base state has its own tests.
     expect(reroll.argsOf('applyStatChanges')?.[1]).toEqual(live.argsOf('applyStatChanges')?.[1]);
     expect(reroll.argsOf('applyStatChanges')?.[3]).toEqual(live.argsOf('applyStatChanges')?.[3]);
     expect(reroll.argsOf('applyStatChanges')?.[4]).toEqual(live.argsOf('applyStatChanges')?.[4]);
@@ -360,15 +364,21 @@ describe('landTurn — parity of the two modes', () => {
     expect(reroll.argsOf('writeStoredTurn')).toEqual([{ ...REROLLED_FIELDS, ...REROLLED_MEMORY, choices: ['Run for the hall'], aiChoices: ['Wave', 'Walk on'] }]);
   });
 
-  it('Q10: the re-roll starts from the replay, with no output run', async () => {
-    const { live, reroll } = await bothModes();
-    expect(live.argsOf('landInventoryPass')?.[3]).toBeNull();
-    expect(reroll.argsOf('landInventoryPass')?.[3]).toEqual({ label: 'replayed' });
+  it('Q10: both modes start the rest of the landing from the state the output run left', async () => {
+    const output = { written: { label: 'after the output run' } };
+    const live = fakeTurnLandingPort(fullOptions({ output }));
+    await landTurn(fullInput(fullCommit()), live.port);
+    for (const fake of [live, await landReroll({ output })]) {
+      expect(fake.argsOf('landInventoryPass')?.[3]).toEqual(output.written);
+      expect(fake.argsOf('applyStatChanges')?.[2]).toEqual(output.written);
+    }
   });
 
   /** `fullInput` landed live with `statRun`, and its stored turn landed again through the saved-turn input. */
-  const landedThenRerolled = async (statRun: StatCodeLanding, strip = (turn: AITurnResult) => turn, rerun = statRun) => {
-    const live = fakeTurnLandingPort(fullOptions({ statRun }));
+  const landedThenRerolled = async (
+    statRun: StatCodeLanding, strip = (turn: AITurnResult) => turn, rerun = statRun, output?: FakePortOptions['output'],
+  ) => {
+    const live = fakeTurnLandingPort(fullOptions({ statRun, ...(output && { output }) }));
     const landed = await landTurn(fullInput(fullCommit()), live.port);
     const stored = storedTurnOf(live.argsOf('writeStoredTurn'));
     const reroll = fakeTurnLandingPort(fullOptions({ statResponse: REROLLED, statRun: rerun, copiesDuringStatCode: APPLIED }));
@@ -382,6 +392,35 @@ describe('landTurn — parity of the two modes', () => {
     }), reroll.port);
     return { live, reroll, stored, rerolled };
   };
+
+  it('Q10: lands the stored turn\'s output writes through the port again, over the replayed state', async () => {
+    const { live, reroll, stored } = await landedThenRerolled(STAT_RUN, undefined, undefined, { written: { label: 'live' }, writes: OUTPUT_WRITES });
+    expect(live.argsOf('landOutputRun')).toEqual([]);
+    expect(stored.outputWrites).toEqual(OUTPUT_WRITES);
+    expect(reroll.argsOf('landOutputRun')).toEqual([{ base: { label: 'replayed' }, writes: OUTPUT_WRITES }]);
+  });
+
+  it('stores no output writes for a run that wrote none, and its re-roll lands none', async () => {
+    for (const writes of [undefined, []]) {
+      const { reroll, stored, rerolled } = await landedThenRerolled(STAT_RUN, undefined, undefined, { written: null, writes });
+      expect(stored).not.toHaveProperty('outputWrites');
+      expect(reroll.steps()).not.toContain('landOutputRun');
+      expect(reroll.argsOf('landInventoryPass')?.[3]).toEqual({ label: 'replayed' });
+      expect(rerolled).not.toBeNull();
+    }
+  });
+
+  it('lands nothing past the output writes when a Stop comes during them, where the live turn lands on', async () => {
+    const stop = new AbortController();
+    const reroll = fakeTurnLandingPort(fullOptions({ whileOutputLands: () => stop.abort() }));
+    expect(await landTurn(rerollLandingInput(fullInput(fullCommit(), stop.signal), { outputWrites: OUTPUT_WRITES }), reroll.port)).toBeNull();
+    expect(reroll.steps().at(-1)).toBe('landOutputRun');
+    const liveStop = new AbortController();
+    const live = fakeTurnLandingPort(fullOptions({ whileOutputLands: () => liveStop.abort() }));
+    await landTurn(fullInput(fullCommit(), liveStop.signal), live.port);
+    expect(live.steps()).toContain('armSnapshot');
+  });
+
   const hoursOf = (fake: FakePort, name: 'passTime' | 'tickRegen') => argsOfEvery(fake, name).map(([hours]) => hours);
 
   it('charges a re-roll of a turn whose script added time the live hours, in the same steps', async () => {

@@ -5,7 +5,7 @@ import { filledScriptsAt } from './scripts';
 import { noticeHost, silentPrompts } from './scriptPrompts';
 import type { ScriptImageTell } from './scriptTells';
 import {
-  afterRun, chainedResult, runStatCodeTurn, timingStartOf, withSwitchRuns, type ScriptTrigger, type StatCodeTurn, type StatCodeTurnResult,
+  afterRun, chainedResult, runStatCodeTurn, timingStartOf, withSwitchRuns, type ReplayedTrigger, type ScriptTrigger, type StatCodeTurn, type StatCodeTurnResult,
 } from './statCodeTurn';
 
 /**
@@ -107,3 +107,8 @@ export function openOutputRun(
 
   return { rewrite, listener, result, landing, onCallLanded, shows: () => shows };
 }
+
+/** A finished run's saved `writes` laid on over `turn` with no output script run, and the runs its switches and
+ *  inventory writes fire, as `landing` answers them. */
+export const replayOutputRun = async (turn: StatCodeTurn, writes: readonly ReplayedTrigger[]): Promise<StatCodeTurnResult> =>
+  withSwitchRuns(turn, await runStatCodeTurn({ ...turn, timing: 'output', replayed: writes, triggersOnly: true }));

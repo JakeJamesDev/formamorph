@@ -46,7 +46,8 @@ export type UnitHome =
   | { kind: 'trait'; trait: HomeTrait; entityId: string | null }
   | { kind: 'blueprintTrait'; trait: HomeTrait }
   | { kind: 'world' }
-  | { kind: 'tool' }
+  /** A World Tool's call, or saved writes laid on again under the entity whose script made them. */
+  | { kind: 'tool'; entityId?: string }
   /** An item's script, run on one Item Instance event at `where` (Q67). */
   | { kind: 'item'; item: Pick<Item, 'id' | 'name'>; where: ItemInstanceWhere }
   /** An Effect's script, run on one Effect Copy its holder holds (R28). */
@@ -74,6 +75,7 @@ export function ownerOfHome(home: UnitHome): UnitOwner {
       const { where } = home;
       return where.kind === 'you' ? { kind: 'persona' } : where.kind === 'entity' ? { kind: 'entity', entityId: where.id } : { kind: 'none' };
     }
+    case 'tool': return home.entityId === undefined ? { kind: 'none' } : { kind: 'entity', entityId: home.entityId };
     case 'effect': return home.holder.kind === 'you' ? { kind: 'persona' } : { kind: 'entity', entityId: home.holder.id };
     default: return { kind: 'none' };
   }

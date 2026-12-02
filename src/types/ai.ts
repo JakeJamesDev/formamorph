@@ -1,7 +1,7 @@
 import type { WorldMetadata } from './world';
 import type { EntityPositions, GenericStates, InventoryOwner, InventoryPassOp, UniqueStates } from './gameplay';
 import type { TurnScriptMemory } from '@/lib/scriptMemory';
-import type { SavedScriptWrites } from '@/lib/statCodeTurn';
+import type { ReplayedTrigger, SavedScriptWrites } from '@/lib/statCodeTurn';
 
 /** Sender role of a chat message, matching the OpenAI chat-completion roles. */
 export type ChatRole = 'system' | 'user' | 'assistant';
@@ -245,6 +245,9 @@ export interface AITurnResult {
   /** The turn's Script World Tool calls, in call order, which a stat re-roll replays (Q39). Absent when the
    *  AI called none. */
   toolCalls?: TurnToolCall[];
+  /** What each During AI Output script and Tool call wrote, in run order, which a stat re-roll lays on again in place
+   *  of a run (Q10). Absent when none wrote, and on saves written before the field, whose re-rolls land no such write. */
+  outputWrites?: ReplayedTrigger[];
   /** What the Inventory pass returned, which a stat re-roll replays. Absent when it changed nothing. */
   inventoryOps?: InventoryPassOp[];
   /** The owners present when the pass landed (Q62), which the re-roll validates against. Set with `inventoryOps`. */

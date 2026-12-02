@@ -47,7 +47,7 @@ async function land(
   const facts = landingInput(landingCommit({ turnHours: hours, clock: { deltaHours: hours, elapsedHours: 10 + hours } }));
   const final = codeHours ?? hours;
   if (mode === 'live') await landTurn(facts, fake.port);
-  else await landTurn(rerollLandingInput(facts, { landed: { turnHours: final, clock: { deltaHours: final, elapsedHours: 10 + final } } }), fake.port);
+  else await landTurn(rerollLandingInput(facts, { outputWrites: [{ name: 'Ink', writes: {} }], landed: { turnHours: final, clock: { deltaHours: final, elapsedHours: 10 + final } } }), fake.port);
   return fake;
 }
 
@@ -97,13 +97,11 @@ describe.each(MODES)('the Effect step of a landing: %s', (mode) => {
     expect(tickedIds(fake)).toEqual(['p']);
   });
 
-  // A re-roll runs no output run, so its case is live only.
-  const applied: [string, 'copiesAfterOutput' | 'copiesAfterPass' | 'copiesDuringStatCode'][] = [
-    ...(mode === 'live' ? [['output run', 'copiesAfterOutput'] as [string, 'copiesAfterOutput']] : []),
+  it.each([
+    ['output run', 'copiesAfterOutput'],
     ['Inventory pass', 'copiesAfterPass'],
     ['After the AI batch', 'copiesDuringStatCode'],
-  ];
-  it.each(applied)('neither ticks nor ends a copy the %s applies', async (_name, step) => {
+  ] as const)('neither ticks nor ends a copy the %s applies', async (_name, step) => {
     const held = copy('p', 'poison', 0);
     const fake = await land(mode, effectsOf({ hero: [held] }), { [step]: { hero: [held, copy('new', 'poison', 18), copy('short', 'bleed', 18, 18)] } });
     expect(tickedIds(fake)).toEqual(['p']);
