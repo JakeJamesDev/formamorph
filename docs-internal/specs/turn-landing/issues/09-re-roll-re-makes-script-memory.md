@@ -26,6 +26,7 @@ Today the re-roll re-makes Code Pins, traits and items, but a script's meets, me
 - [ ] A memory text the player edited or deleted before the re-roll is unchanged after it.
 - [ ] A mounted test stops such a re-roll and finds the turn's memory as it was.
 - [ ] The re-roll makes no port call for location, clock, follower placement or discoveries.
+- [ ] The move offer clear stays skipped once the re-roll merges code writes: a replayed script that withdraws the offer leaves the shown offer alone. Ticket 02 could not test this skip alone, because no code write merged in a re-roll before this ticket.
 - [ ] The parity test from 02 no longer lists this difference.
 - [ ] Changelog fragment written, under Fixed.
 - [ ] World and save `.json` shape unchanged.
