@@ -13,7 +13,7 @@ After each turn the game sends a request that judges which memories to keep. Pla
 
 The request returns little. In a local audit it dropped 17 of 292 aged summaries (9 of 20 in the newest exports, 208 of 1128 in the replay). On identical stories, keeping every memory answered 1043 of 1200 fact questions and today's selector 996 (paired by story, p = 0.06; one script, and one question supplies 37 of the 47).
 
-Cheaper forms of the same request lose facts: 888 of 1200 with four turns per request, and 614 with one selection at the end of a story.
+Cheaper forms of the same request lose facts: 887 of 1200 with four turns per request, and 579 with one selection at the end of a story.
 
 Keeping everything has one known weakness. When two threads look alike and one has ended, the model mixes them up (a repaid loan beside an open one: 8 of 120 right, against 22 with today's selector).
 
@@ -54,7 +54,7 @@ If a probe shows it works, the summary request also names the memory that its tu
 - **Q27.** Stories played on the free endpoint measure stale threads, natural recall and repetition.
 - **Q28.** A significant loss on any Q27 measure stops the effort. An unclear result is reported.
 - **Q29.** One replay arm covers Semantic Memory with and without the selector's weights.
-- **Q30.** New evidence from ticket 03 (the hosted selector drops 70% on arrival, keeps the planted facts and settles the repaid loans, in one story). A Formamorph AI fact check over all stored stories runs before ticket 04. This changes Q19 and Q24 for that check only: it is paid, small, and inside the $2 cap. A proven gain for removal continues the effort. A significant loss stops it. Anything else comes back to the user before ticket 04 starts.
+- **Q30.** New evidence from ticket 03 (the hosted selector drops 70% on arrival, keeps the planted facts and settles the repaid loans, in one story). A Formamorph AI fact check over all stored stories runs before ticket 04. This changes Q19 and Q24 for that check only: it is paid, small, and inside the $2 cap. A proven gain for removal continues the effort. A significant loss stops it. Anything else comes back to the user before ticket 04 starts. Result (ticket 14): continue. Keep-all answered 238 of 240 and today 229 (+3.8 points, 95% bound +1.0 to +6.5). The 24 stories are one script, and without `owed` the result reads ask. The questions ran at temperature 0; the grader repair ran before the first paid call and corrected two published free-replay totals. Q23 is not affected.
 
 ## User Stories
 
