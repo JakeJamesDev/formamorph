@@ -2343,6 +2343,7 @@ const GameViewer = ({
     const preTurnItems = heldItemsOf({ instances: preTurnState.itemInstances ?? [], ledger: preTurnState.itemEffects ?? {}, modifiers: withoutTraitCopies(preTurnState.modifiers), bodies: preTurnState.bodies ?? {} });
     const replay = await replayToAfter("quiet", { prev, action, page, preTurn, turnHours, afterChoices: drawn, quietItems: preTurnItems });
     if (!replay) return { ran: false };
+    const { afterTriggers } = replay;
     const replayed = replay.items ?? preTurnItems;
     const pass = inventoryPassOver(
       prev.inventoryOps ?? [], locations.find((loc) => loc.id === prev.inventoryLocationId) ?? null, prev.inventoryOwners ?? [], replay.base,
@@ -2355,7 +2356,7 @@ const GameViewer = ({
     const { applied, asks, entityTurn } = askedOver(response, baseStats, base.entityStats ?? {});
     const prepared = prepareStatCode(
       baseStats, applied.stats, asks, { deltaHours: turnHours, elapsedHours: gameTime, calendar }, base, "after",
-      { entityTurn, thresholdStats: baseStats, items },
+      { entityTurn, thresholdStats: baseStats, items, triggers: afterTriggers },
     );
     if (!prepared) return { ran: false };
     try {

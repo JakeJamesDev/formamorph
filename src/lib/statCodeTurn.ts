@@ -1238,8 +1238,9 @@ async function runScripts(turn: StatCodeTurn, nesting: RunNesting = ACTION_TOP, 
   /** A World Tool call's unit. */
   const toolUnit = (name: string, code: string, rest: Pick<ScriptUnit, 'args' | 'writes'>): ScriptUnit =>
     ({ home: { kind: 'tool' }, stat: null, script: { id: `tool:${name}`, name, timing, code }, ...rest });
-  // A choices-only run runs no World Tool: its choice writes drop (Q21), and nothing else it writes is kept.
-  const triggers = (turn.choicesOnly ? [] : turn.triggers ?? []).map(({ name, code, args }) => toolUnit(name, code, { args }));
+  // A choices-only run fires the After Tool calls so later scripts read their writes. A Tool's own choices write drops
+  // (Turn Reply Q21), and nothing else it writes is kept. Saved On Call writes are not replayed.
+  const triggers = (turn.triggers ?? []).map(({ name, code, args }) => toolUnit(name, code, { args }));
   const replayed = (turn.choicesOnly ? [] : turn.replayed ?? []).map(({ name, writes }) => toolUnit(name, '', { writes: scriptWritesOf(writes) }));
   /** A script's name in the logs: its stat's or trait's, else its own name or the world-and-timing fallback. */
   const whoRan = ({ stat, trait, itemName, effectName, script, args }: ScriptUnit) => (stat ? `Stat ${stat.name}`

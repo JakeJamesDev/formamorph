@@ -181,14 +181,22 @@ describe('the After the AI batch’s choices', () => {
       expect(asked).toEqual([]);
     });
 
-    it('runs no World Tool call, saved or armed', async () => {
-      const out = await batch([], [], {
+    it('replays no saved World Tool write', async () => {
+      const out = await batch([after('a', 'if (stats.Count.value === 4) turn.choices.push("Rang.");')], [], {
         ...choicesOnly,
-        triggers: [{ name: 'Bell', code: 'stats.Count.value = 3;', args: {} }],
         replayed: [{ name: 'Bell', writes: { stats: [{ owner: null, writes: [{ id: 'c', value: 4 }] }] } }],
       });
       expect(out.stats.find((s) => s.id === 'c')?.value).toBe(-1);
-      expect(out.reply).toBeUndefined();
+      expect(out.choices).toBeUndefined();
+    });
+
+    it('fires an armed After Tool call for the scripts after it, and keeps none of its writes', async () => {
+      const out = await batch([after('a', 'if (stats.Count.value === 3) turn.choices.push("Rang.");')], [], {
+        ...choicesOnly,
+        triggers: [{ name: 'Bell', code: 'stats.Count.value = 3; turn.choices.push("From the Tool.");', args: {} }],
+      });
+      expect(out.choices).toEqual([...LIVE.choices, 'Rang.']);
+      expect(out.stats.find((s) => s.id === 'c')?.value).toBe(-1);
     });
   });
 });
