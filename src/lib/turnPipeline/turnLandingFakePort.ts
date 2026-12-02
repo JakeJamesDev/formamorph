@@ -1,0 +1,169 @@
+/**
+ * A recording fake of the Turn Landing's effects port, for tests at the module's interface. Every call is
+ * recorded in order with its arguments; reads answer from the options.
+ */
+import { positionWorld } from '@/lib/positionPlay';
+import { EMPTY_BOOK } from '@/lib/positionEngine';
+import { NO_ENTITY_MOVES } from '@/lib/entityFollowing';
+import type { StatCodeLanding, TurnLandingInput, TurnLandingPort } from './turnLanding';
+import type { TurnCommit } from './computeTurnCommit';
+import type { WorldWrites } from '@/lib/statCodeExecutor';
+import { actionTotals, type ActionTotals, type ScriptTrigger } from '@/lib/statCodeTurn';
+import type { ItemScriptEvent } from '@/lib/inventory';
+import type { GameLocation, InventoryPassOp, ModifierLedger, WeatherKind } from '@/types';
+
+/** The code state the fake passes along: a label, so a test can follow which state reached which call. */
+export interface FakeCodeState {
+  label: string;
+}
+
+export interface RecordedCall {
+  name: keyof TurnLandingPort<FakeCodeState> | 'statCode:wait';
+  args: unknown[];
+}
+
+export interface FakePortOptions {
+  /** The Effect copies the port holds when the landing starts. */
+  copies?: ModifierLedger;
+  /** The copies the port holds once the output run lands. */
+  copiesAfterOutput?: ModifierLedger;
+  holdForScripts?: boolean;
+  output?: { written: FakeCodeState | null; world?: WorldWrites };
+  afterTriggers?: readonly ScriptTrigger[];
+  inventory?: { kept: InventoryPassOp[]; landed: { state: FakeCodeState; events: ItemScriptEvent[] } | null };
+  statRun?: StatCodeLanding | null;
+  /** Runs when the landing starts waiting for stat code. */
+  whileStatCodeRuns?: () => void;
+  weather?: WeatherKind;
+  earlyGo?: GameLocation;
+  /** A newer turn started while this one landed. */
+  supersededDuringStatCode?: boolean;
+}
+
+export interface FakePort {
+  port: TurnLandingPort<FakeCodeState>;
+  calls: RecordedCall[];
+  /** The step names in call order, geometry reads left out. */
+  steps(): string[];
+  /** The arguments of the first call to `name`. */
+  argsOf(name: RecordedCall['name']): unknown[] | undefined;
+}
+
+const TOTALS: ActionTotals = actionTotals(() => {});
+
+export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
+  const calls: RecordedCall[] = [];
+  let copies = options.copies;
+  let turnSeq = 1;
+  const record = <T>(name: RecordedCall['name'], args: unknown[], value: T): T => {
+    calls.push({ name, args });
+    return value;
+  };
+  /** A stat-code run whose wait the landing's await records. */
+  const statCode = (name: 'applyStatChanges' | 'runStatCode', args: unknown[]): PromiseLike<StatCodeLanding | null> => {
+    record(name, args, undefined);
+    return {
+      then: (resolve, reject) => {
+        record('statCode:wait', [], undefined);
+        options.whileStatCodeRuns?.();
+        if (options.supersededDuringStatCode) turnSeq += 1;
+        return Promise.resolve(options.statRun ?? null).then(resolve, reject);
+      },
+    };
+  };
+  const port: TurnLandingPort<FakeCodeState> = {
+    setEffectTime: (...args) => record('setEffectTime', args, undefined),
+    readEffectCopies: () => record('readEffectCopies', [], copies),
+    choicesHeldForScripts: () => record('choicesHeldForScripts', [], options.holdForScripts ?? false),
+    readTurnSeq: () => record('readTurnSeq', [], turnSeq),
+    showChoices: (...args) => record('showChoices', args, undefined),
+    patchTurnRead: (...args) => record('patchTurnRead', args, undefined),
+    seedOpeningHour: (...args) => record('seedOpeningHour', args, undefined),
+    landOutputRun: async () => {
+      if (options.copiesAfterOutput) copies = options.copiesAfterOutput;
+      return record('landOutputRun', [], options.output ?? { written: null });
+    },
+    readAfterTriggers: () => record('readAfterTriggers', [], options.afterTriggers ?? []),
+    positionWorldAt: (...args) => record('positionWorldAt', args, positionWorld([], args[0], args[1], [], [], () => 0)),
+    inventoryOwnersAt: (...args) => record('inventoryOwnersAt', args, []),
+    setScriptBook: (...args) => record('setScriptBook', args, undefined),
+    startActionTotals: () => record('startActionTotals', [], TOTALS),
+    landInventoryPass: (...args) => record('landInventoryPass', args, options.inventory ?? { kept: [], landed: null }),
+    resetBarDeltas: (...args) => record('resetBarDeltas', args, undefined),
+    applyStatChanges: (...args) => statCode('applyStatChanges', args),
+    runStatCode: (...args) => statCode('runStatCode', args),
+    passTime: (...args) => record('passTime', args, undefined),
+    moveClock: (...args) => record('moveClock', args, undefined),
+    releaseHeldChoices: (...args) => record('releaseHeldChoices', args, undefined),
+    clearMoveOffer: (...args) => record('clearMoveOffer', args, undefined),
+    setEffectCopies: (...args) => {
+      copies = args[0];
+      record('setEffectCopies', args, undefined);
+    },
+    moveByCode: (...args) => record('moveByCode', args, undefined),
+    takeEarlyGo: () => record('takeEarlyGo', [], options.earlyGo),
+    readWeather: () => record('readWeather', [], options.weather ?? 'clear'),
+    landWeather: (...args) => record('landWeather', args, undefined),
+    landMeets: (...args) => record('landMeets', args, undefined),
+    offerEntityMoves: (...args) => record('offerEntityMoves', args, undefined),
+    placeFollowers: (...args) => record('placeFollowers', args, undefined),
+    writeStoredTurn: (...args) => record('writeStoredTurn', args, undefined),
+    landScriptPins: (...args) => record('landScriptPins', args, undefined),
+    landNamedWrites: (...args) => record('landNamedWrites', args, undefined),
+    landMemoryWrites: (...args) => record('landMemoryWrites', args, undefined),
+    landDiscoveries: (...args) => record('landDiscoveries', args, undefined),
+    landEffectExpiry: (...args) => record('landEffectExpiry', args, undefined),
+    runEffectTicks: async (...args) => record('runEffectTicks', args, undefined),
+    settle: async (...args) => record('settle', args, undefined),
+    runItemEvents: async (...args) => record('runItemEvents', args, undefined),
+    armSnapshot: (...args) => record('armSnapshot', args, undefined),
+    clearBeforeBoxUndo: (...args) => record('clearBeforeBoxUndo', args, undefined),
+  };
+  return {
+    port,
+    calls,
+    steps: () => calls.filter((call) => call.name !== 'positionWorldAt').map((call) => call.name),
+    argsOf: (name) => calls.find((call) => call.name === name)?.args,
+  };
+}
+
+/** A Turn Commit with nothing to land beyond the narration and its choices. */
+export const landingCommit = (over: Partial<TurnCommit> = {}): TurnCommit => ({
+  statResponse: null,
+  turn: { narration: 'The gulls scatter.', choices: ['Wave', 'Walk on'], stat_changes: [], turnId: 'turn-1' },
+  statChanges: [],
+  statMaxChanges: {},
+  suggestedLocation: null,
+  turnHours: 1,
+  clock: { deltaHours: 1, elapsedHours: 11 },
+  isOpeningTurn: false,
+  openingHour: null,
+  discoveries: [],
+  codeMove: null,
+  codeWrites: null,
+  entityMoves: NO_ENTITY_MOVES,
+  inventoryOps: [],
+  weather: null,
+  passWeather: null,
+  effects: null,
+  effectTicks: [],
+  nightfall: false,
+  ...over,
+});
+
+/** The landing's input for `commit`, live mode, at game time 10. */
+export const landingInput = (commit: TurnCommit, over: Partial<TurnLandingInput> = {}): TurnLandingInput => ({
+  mode: 'live',
+  commit,
+  signal: new AbortController().signal,
+  location: null,
+  context: { participants: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: 10, newEntityId: () => 'entity-1' },
+  entityMove: { start: EMPTY_BOOK, from: undefined, applied: EMPTY_BOOK },
+  prose: '',
+  told: [],
+  entities: [],
+  allEntities: [],
+  locations: [],
+  worldEffects: undefined,
+  ...over,
+});

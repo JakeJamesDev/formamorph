@@ -153,7 +153,7 @@ import { selectRelevantDiary } from "../lib/semanticDiary";
 import { findEntityByCharacterName, materializeDiscoveredEntity, discoveredAsEntities, cleanDiscoveredDescription, pruneDiscoveredToHistory, pickedAtStart, INITIAL_SOURCE_TURN_ID } from "../lib/runtimeCharacters";
 import { positionedCast, presentEntityIds, presentInState, type Standings } from "../lib/entityPresence";
 import { castCourses, withoutRoutinePlace } from "../lib/entityKind";
-import { placeAll, positionWorld, reseatForOpening, scriptPlaces, withPlayerAt, type PositionWorld } from "../lib/positionPlay";
+import { placeAll, positionWorld, scriptPlaces, type PositionWorld } from "../lib/positionPlay";
 import { EMPTY_BOOK } from "../lib/positionEngine";
 import { openingPlacesOf, placementOf } from "../lib/openingPlacement";
 import { selectRegenSource, buildRegenContext } from "../lib/discoveredRegen";
@@ -225,15 +225,17 @@ import { RequestStatusRow } from "../components/game/RequestStatusRow";
 import { TOOL_GLYPH, WAITING_FOR_ANSWER_STATUS, requestLabel, requestStatus } from "../components/game/statusGlyphs/glyphMap";
 import { buildNarrationPrompt, type DictionaryDebug } from "../lib/turnPipeline/narrationPrompt";
 import { buildPlannerBand } from "../lib/turnPipeline/plannerBand";
-import { readNarration, selectVisitorAdditions, presentSceneEntities, splitParticipants } from "../lib/turnPipeline/narrationReading";
+import { readNarration, presentSceneEntities, splitParticipants } from "../lib/turnPipeline/narrationReading";
+import { choicesPatch, turnReply } from "../lib/turnPipeline/storedTurn";
+import { landTurn, type ScriptBook, type TurnLandingPort } from "../lib/turnPipeline/turnLanding";
 import { planTurn, planHasPass } from "../lib/turnPipeline/planTurn";
 import { runTurn, type TurnAdvance, type TurnRequestAdapter } from "../lib/turnPipeline/turnRunner";
 import { createPendingRequests } from "../lib/turnPipeline/pendingRequests";
-import { effectLog, retimeCopies, settleModifiers } from "@/lib/modifierSettle";
+import { effectLog, settleModifiers } from "@/lib/modifierSettle";
 import { ModifierCalloutsProvider, useModifierCalloutHost } from "@/components/game/modifierCallouts";
 import { withoutTraitCopies } from "@/lib/traitCopies";
 import {
-  commitEntityMoves, computeTurnCommit, entityMovesOf, turnEffectsAt, withCodeLines, withCodeWrites, type EffectTickCopy, type TurnCommit,
+  computeTurnCommit, entityMovesOf, turnEffectsAt, withCodeLines, type EffectTickCopy, type TurnCommit,
   type TurnCommitContext,
 } from "../lib/turnPipeline/computeTurnCommit";
 import {
@@ -419,27 +421,11 @@ const withLatestTurnPatched = (history: readonly ChatMessage[], patch: Partial<A
   return updated;
 };
 
-/** The page and choices `turn` reads from a stored turn. */
-const turnReply = (stored: AITurnResult | null): Pick<SandboxTurn, "narration" | "choices"> => ({
-  narration: stored?.narration ?? "", choices: stored?.choices ?? [],
-});
-
 /** `turn` as a run reads it now: no choices while the player has them off (Q24). */
 const underChoicesSetting = (turn: SandboxTurn, choicesOn: boolean): SandboxTurn => (choicesOn ? turn : { ...turn, choices: [], choicesOff: true });
 
 /** The turn's choices as the AI gave them, before any script edit (Q18). */
 const aiChoicesOf = (stored: AITurnResult): string[] => stored.aiChoices ?? stored.choices ?? [];
-
-/** The patch that stores the choices an After the AI batch left: the shown list, with the AI's kept beside it
- *  when a script changed it. */
-const choicesPatch = (aiChoices: readonly string[], scripted: readonly string[] | undefined): Pick<AITurnResult, "choices" | "aiChoices"> =>
-  (scripted ? { choices: [...scripted], aiChoices: [...aiChoices] } : { choices: [...aiChoices], aiChoices: undefined });
-
-/** The book a running turn's scripts read, and the story minute it was placed at. */
-interface ScriptBook {
-  book: FollowerState;
-  now: number;
-}
 
 /** What a Regenerate Choices rerun of the After the AI batch answers: not started, no change, or the scripts' list. */
 type ChoicesRerun = { ran: false } | { ran: true; changed: false } | { ran: true; changed: true; choices: readonly string[] };
@@ -3333,9 +3319,99 @@ const GameViewer = ({
     setMemoryNotes((prev) => notesAfter(prev, verbs));
   }, [setMemoryPins, setTurnTextEdits, setMemoryNotes]);
 
+  /** The live turn's effects port: this render's domain operations, for the Turn Landing to call in its order. */
+  const turnLandingPort = (toolCalls: WorldToolTurn | null): TurnLandingPort<TurnCodeState> => ({
+    setEffectTime: (at) => { effectTimeRef.current = at; },
+    readEffectCopies: () => liveItemsRef.current.modifierCopies,
+    choicesHeldForScripts: () => choicesScriptedRef.current,
+    readTurnSeq: () => turnSeqRef.current,
+    showChoices: setChoices,
+    patchTurnRead: (patch) => { if (turnReadRef.current) turnReadRef.current = { ...turnReadRef.current, ...patch }; },
+    // Null reads downstream as the shipped DEFAULT_START_HOUR.
+    seedOpeningHour: (hour) => setStartHour(hour),
+    // Its bar share joins the before box's; the On Call runs' state is already live, and the output run's lands over it.
+    landOutputRun,
+    readAfterTriggers: () => toolCalls?.armed("after") ?? [],
+    positionWorldAt,
+    inventoryOwnersAt,
+    setScriptBook: (book) => { scriptBookRef.current = book; },
+    startActionTotals,
+    landInventoryPass: (ops, location, owners, base, totals, told) =>
+      landInventoryPass(ops, location, owners, base, { ...liveItemsRef.current, runtimeItems }, totals, told),
+    resetBarDeltas: () => holdStatDeltas(null, beforeBoxDeltasRef.current),
+    // The starvation check reads the same pre-turn stats, so the run's stat snapshot holds the penalty.
+    applyStatChanges: (response, clock, base, triggers) => applyStatChanges(response, clock, base, globalStats, triggers),
+    runStatCode: (clock, base, triggers) => runStatCode(
+      base?.globalStats ?? rawGlobalStatsRef.current, base?.globalStats ?? rawGlobalStatsRef.current, [], clock,
+      base ?? undefined, 'after', { thresholdStats: globalStats, triggers },
+    ),
+    passTime: handleTimePassed,
+    moveClock: (hours) => setGameTime((prev) => prev + hours),
+    releaseHeldChoices: (shown, ready) => {
+      choicesHeldRef.current = false;
+      heldChoicesRef.current = null;
+      setChoices(shown);
+      if (ready) setChoicesReady(true);
+    },
+    clearMoveOffer: () => setSuggestedLocation(null),
+    setEffectCopies: (copies) => {
+      liveItemsRef.current = { ...liveItemsRef.current, modifierCopies: copies };
+      setModifierCopies(copies);
+    },
+    moveByCode: (target) => {
+      // The landing reports this move's Weather Change with the turn's weather.
+      changeLocation(target, { reportWeather: false });
+      addLogEntry(`Moved to location: ${target.name}`);
+    },
+    takeEarlyGo: () => {
+      const to = earlyGoRef.current.to;
+      earlyGoRef.current = { pending: false };
+      return to;
+    },
+    readWeather: () => weatherRef.current,
+    landWeather: (change, landed) => {
+      reportWeather(change);
+      weatherRef.current = landed;
+      setWeather(landed);
+    },
+    landMeets: (ids) => setMetEntities((met) => withMet(met, ids)),
+    offerEntityMoves: (offer) => { entityOfferRef.current = offer; },
+    placeFollowers: applyFollowerState,
+    writeStoredTurn: (storedTurn) => setFullMessageHistory((prev) => {
+      const updatedHistory = [...prev];
+      if (updatedHistory.length > 0 && updatedHistory[updatedHistory.length - 1].role === "assistant") {
+        updatedHistory[updatedHistory.length - 1] = { role: "assistant", content: JSON.stringify(storedTurn) };
+      }
+      return updatedHistory;
+    }),
+    landScriptPins: (turnId, pins) => {
+      const anchor = fullMessageHistoryRef.current.length;
+      setMemoryNotes((prev) => withScriptPins(prev, turnId, pins, anchor));
+    },
+    landNamedWrites: (turnId, writes) => {
+      const anchor = fullMessageHistoryRef.current.length;
+      setMemoryNotes((prev) => withNamedWrites(prev, deletedIdsRef.current, turnId, writes, anchor));
+    },
+    landMemoryWrites,
+    // Guarded against a double-add (variant-aware name match) by a visitor added moments ago.
+    landDiscoveries: (discoveries) => setDiscoveredEntities((prev) => {
+      const additions = discoveries.filter((d) => !prev.some((p) => sameCharacterName(p.entity.name, d.entity.name)));
+      return additions.length ? [...prev, ...additions] : prev;
+    }),
+    landEffectExpiry,
+    runEffectTicks,
+    settle: settleTurn,
+    runItemEvents,
+    armSnapshot: armTurnSnapshot,
+    clearBeforeBoxUndo: () => {
+      beforeBoxUndoRef.current = null;
+      turnStartItemsRef.current = null;
+    },
+  });
+
   /**
-   * Apply one Turn Commit: thin setters, in the order the turn's presentation depends on. The turn's own
-   * locals ride in `turn` — everything else here is component state.
+   * Apply one Turn Commit: the move offer and the reveal hold, then the Turn Landing, then the turn count and
+   * the scene image. The turn's own locals ride in `turn`.
    */
   const applyTurnCommit = async (
     commit: TurnCommit,
@@ -3378,208 +3454,16 @@ const GameViewer = ({
     // Stop pressed while the reveal was still draining — bail before committing choices/stats/snapshot.
     // abortGeneration already kept the narration.
     if (signal.aborted) return;
-    // From here every Effect application starts at the turn's end (R31), retimed once the final end is known (R32).
-    const provisionalEnd = turn.context.gameTime + commit.turnHours;
-    const copiesAtNarration = liveItemsRef.current.modifierCopies;
-    effectTimeRef.current = provisionalEnd;
-
-    const holdForScripts = choicesScriptedRef.current;
-    const turnSeq = turnSeqRef.current;
-    if (!holdForScripts) setChoices(commit.turn.choices);
-    // The After the AI batch and later runs of the turn read the finished page and its choices.
-    if (turnReadRef.current) turnReadRef.current = { ...turnReadRef.current, ...turnReply(commit.turn) };
-
-    // Seed the story's opening hour. Only ever written on the opening turn; null reads downstream as the
-    // shipped DEFAULT_START_HOUR, so an unreadable answer plays exactly as before this pass existed.
-    // An authored hour was set when the opening was drawn, and the pass that would answer it did not run.
-    if (commit.isOpeningTurn && commit.openingHour !== null) setStartHour(commit.openingHour);
-
-    // What the narration's During AI Output scripts wrote lands now, so the After batch starts from it. Its
-    // bar share joins the before box's.
-    // The On Call runs' state is already live, and the output run's lands over it.
-    const { written: outputWritten, world: outputWorld } = await landOutputRun();
-    const afterTriggers = toolCalls?.armed("after") ?? [];
-    // The story's item changes land before the stat deltas, which then read their effects (Q53).
-    const discovered = commit.discoveries.map((d) => ({ id: d.entity.id, name: d.entity.name }));
-    const { start: moveStart, from: moveFrom, applied: moveApplied } = turn.entityMove;
-    /** The engine's view at the turn's end, `hours` after it began. */
-    const endWorld = (hours: number) => positionWorldAt(storyMinute(turn.context.gameTime + hours, commit.clock.calendar), moveFrom);
-    /** The book the turn's moves start from: on the opening turn, placed again for the hour it measured. */
-    const startBook = (book: FollowerState, hours: number) => (commit.isOpeningTurn ? reseatForOpening(book, endWorld(hours)) : book);
-    /** `book` with the characters the prose names called over to `location`. */
-    const calledOver = (book: FollowerState, location: GameLocation | null | undefined, world: PositionWorld) =>
-      (location && turn.prose ? selectVisitorAdditions({ prose: turn.prose, entities, allEntities, location, book, world }) : book);
-    /** Where everyone stands for the pass: after the turn's moves, with the characters the prose calls over (Q100). */
-    const ownerPositions = () => {
-      const world = endWorld(commit.turnHours);
-      const moved = moveFrom
-        ? commitEntityMoves(startBook(moveStart, commit.turnHours), commit, { from: moveFrom, to: turn.location?.id }, world).state
-        : undefined;
-      // Without a move the pass reads where everyone stood this turn, so only a pull changes it.
-      const book = moved ?? moveApplied;
-      const pulled = calledOver(book, turn.location, world);
-      return moved || pulled !== book ? pulled : undefined;
-    };
-    const passBook = ownerPositions();
-    const inventoryOwners = commit.inventoryOps.length ? inventoryOwnersAt(turn.location, discovered, passBook) : [];
-    // The After batch and item scripts read the Inventory pass's cast at the minute it was placed for (Q218, Q227, Q234).
-    scriptBookRef.current = { book: passBook ?? moveApplied, now: endWorld(moveFrom ? commit.turnHours : 0).scene.now };
-    const commitTotals = startActionTotals();
-    const { kept: inventoryKept, landed: inventory } = landInventoryPass(
-      commit.inventoryOps, turn.location, inventoryOwners, outputWritten,
-      { ...liveItemsRef.current, runtimeItems }, commitTotals, turn.told,
-    );
-    // What the pass landed and validated against, which the turn keeps for its re-roll.
-    const inventoryRecord: Pick<AITurnResult, 'inventoryOps' | 'inventoryOwners' | 'inventoryLocationId'> = commit.inventoryOps.length ? {
-      inventoryOps: inventoryKept,
-      inventoryOwners,
-      ...(turn.location ? { inventoryLocationId: turn.location.id } : {}),
-    } : {};
-    const outputBase = inventory?.state ?? outputWritten;
-
-    // Reset the persistent bar deltas for this turn, then let stat changes + regen below re-fill them. The
-    // before box already moved before the narration, so its share is laid straight back over the reset.
-    holdStatDeltas(null, beforeBoxDeltasRef.current);
-
-    // Apply stat changes. Stat code runs inside; it is awaited below, before the snapshot arms, so the
-    // snapshot holds its writes even when the sandbox first loads on this turn.
-    // A turn with no stat response still runs code, over zero asks: the request off, the request failed,
-    // or the opening turn.
-    // The starvation check below reads the same pre-turn stats, so the run's stat snapshot holds the penalty.
-    const statCode = commit.statResponse
-      ? applyStatChanges(commit.statResponse, commit.clock, outputBase, globalStats, afterTriggers)
-      : runStatCode(
-        outputBase?.globalStats ?? rawGlobalStatsRef.current, outputBase?.globalStats ?? rawGlobalStatsRef.current, [], commit.clock,
-        outputBase ?? undefined, 'after', { thresholdStats: globalStats, triggers: afterTriggers },
-      );
-
-    // Advance the clock by what this turn actually took (the flat hour when unmeasured).
-    handleTimePassed(commit.turnHours);
-
-    // Snapshot this turn once the updates above commit (deferred so the snapshot captures the finalized
-    // message, applied stat changes, code writes, and advanced time rather than a stale mid-batch read).
-    // The per-turn settle runs first, against the run's one stat snapshot (Q9, Q19).
-    const run = await statCode;
-
-    // The output and After the AI code writes beat the passes too, so the stored turn waits for them.
-    const final = withCodeWrites(commit, mergeWorldWrites(outputWorld, run?.world), turn.context);
-    // The scripts' list replaces the AI's once the batch lands, and the turn keeps both (Q7, Q18). A Stop during
-    // a held batch keeps the AI's own list (Q30).
-    const scriptedChoices = holdForScripts && signal.aborted ? undefined : run?.choices;
-    if (scriptedChoices && turnReadRef.current) turnReadRef.current = { ...turnReadRef.current, choices: scriptedChoices };
-    if (turnSeqRef.current === turnSeq) {
-      // Held choices show once, with the input box unlocking behind them.
-      if (holdForScripts) {
-        choicesHeldRef.current = false;
-        heldChoicesRef.current = null;
-        setChoices([...(scriptedChoices ?? commit.turn.choices)]);
-        if (!signal.aborted) setChoicesReady(true);
-      } else if (scriptedChoices) setChoices([...scriptedChoices]);
-    }
-    const storedTurn: AITurnResult = { ...final.turn, ...choicesPatch(final.turn.choices, scriptedChoices), ...inventoryRecord };
-    if (commit.suggestedLocation && !final.suggestedLocation) setSuggestedLocation(null);
-    // Regen already ticked at the commit's hours: a longer code duration ticks the extra, a shorter one moves the clock alone.
-    const extraHours = final.turnHours - commit.turnHours;
-    if (extraHours > 0) handleTimePassed(extraHours);
-    else if (extraHours < 0) setGameTime((prev) => prev + extraHours);
-    const turnEnd = final.clock.elapsedHours ?? turn.context.gameTime + final.turnHours;
-    effectTimeRef.current = turnEnd;
-    const heldCopies = liveItemsRef.current.modifierCopies;
-    const retimed = heldCopies && retimeCopies(heldCopies, copiesAtNarration, provisionalEnd, turnEnd, worldEffects);
-    if (retimed && retimed !== heldCopies) {
-      liveItemsRef.current = { ...liveItemsRef.current, modifierCopies: retimed };
-      setModifierCopies(retimed);
-    }
-    const codeTarget = final.codeMove && final.codeMove !== turn.location?.id ? locations.find((loc) => loc.id === final.codeMove) : undefined;
-    if (codeTarget) {
-      // The landing reports this move's Weather Change with the turn's weather below.
-      changeLocation(codeTarget, { reportWeather: false });
-      addLogEntry(`Moved to location: ${codeTarget.name}`);
-    }
-    // A Go taken before this point is the turn's move, so "come along" joins it below.
-    const earlyGo = earlyGoRef.current.to;
-    earlyGoRef.current = { pending: false };
-    const location = codeTarget ?? earlyGo ?? turn.location;
-    // The World Weather the turn leaves, after the pass and the nightfall rule. The move up to
-    // here already reported its own change, so this one compares from where the code move started.
-    if (final.weather !== null) {
-      reportWeather(landedWeatherChange({
-        before: weatherRef.current, after: final.weather, from: earlyGo ?? turn.location, to: location,
-        isOpeningTurn: commit.isOpeningTurn, nightfall: final.nightfall,
-      }));
-      weatherRef.current = final.weather;
-      setWeather(final.weather);
-    }
-    const meets = final.codeWrites?.entities?.flatMap((write) => (write.kind === 'meet' ? [write.entity] : []));
-    if (meets?.length) setMetEntities((met) => withMet(met, meets));
-    // Every Unique entity is placed for the turn's end, after the replies and the code moved who they name.
-    const world = endWorld(final.turnHours);
-    let afterMoves: FollowerState;
-    if (moveFrom) {
-      const moves = commitEntityMoves(startBook(moveStart, final.turnHours), final, { from: moveFrom, to: location?.id }, world);
-      afterMoves = moves.state;
-      entityOfferRef.current = moves.offer;
-    } else afterMoves = placeAll(startBook(moveApplied, final.turnHours), withPlayerAt(world, location?.id));
-    // The characters the prose names join the place where the player ends the turn, after every move.
-    afterMoves = calledOver(afterMoves, location, world);
-    applyFollowerState(afterMoves);
-
-    setFullMessageHistory((prev) => {
-      const updatedHistory = [...prev];
-      if (
-        updatedHistory.length > 0 &&
-        updatedHistory[updatedHistory.length - 1].role === "assistant"
-      ) {
-        updatedHistory[updatedHistory.length - 1] = {
-          role: "assistant",
-          content: JSON.stringify(storedTurn),
-        };
-      }
-      return updatedHistory;
-    });
-    // Pins become notes anchored after this turn, so they leave with it.
-    const committedTurnId = final.turn.turnId;
-    const pins = final.codeWrites?.pins;
-    if (committedTurnId && pins?.length) {
-      const anchor = fullMessageHistoryRef.current.length;
-      setMemoryNotes((prev) => withScriptPins(prev, committedTurnId, pins, anchor));
-    }
-    const namedWrites = final.codeWrites?.namedWrites;
-    if (committedTurnId && namedWrites?.length) {
-      const anchor = fullMessageHistoryRef.current.length;
-      setMemoryNotes((prev) => withNamedWrites(prev, deletedIdsRef.current, committedTurnId, namedWrites, anchor));
-    }
-    landMemoryWrites(final.codeWrites);
-
-    // Persist any characters this turn discovered, anchored to its location + turn so they roll back with
-    // it. Guarded against a double-add (variant-aware name match) by a visitor added moments ago.
-    if (final.discoveries.length > 0) {
-      setDiscoveredEntities((prev) => {
-        const additions = final.discoveries.filter(
-          (d) => !prev.some((p) => sameCharacterName(p.entity.name, d.entity.name)),
-        );
-        return additions.length ? [...prev, ...additions] : prev;
-      });
-    }
-
-    // The Effect step over the landed turn, its moves included, as a re-roll finds it: expiry, then Each Turn.
-    landEffectExpiry(final.effects, turnEnd);
-    await runEffectTicks(final.effectTicks, final.turnHours, turnEnd, commitTotals);
-    await settleTurn(run?.gateStats ?? null, commitTotals);
-    // The pass's item scripts run over the committed turn, and the snapshot holds their writes.
-    await runItemEvents(inventory?.events ?? [], commitTotals);
-    // The end-of-turn placement is live for every later run.
-    scriptBookRef.current = null;
-    armTurnSnapshot();
+    const { final, location } = await landTurn({
+      mode: 'live', commit, signal, location: turn.location, context: turn.context, entityMove: turn.entityMove,
+      prose: turn.prose, told: turn.told, entities, allEntities, locations, worldEffects,
+    }, turnLandingPort(toolCalls));
     cardTurns.countTurn({
       narrationIsDemoAI: settings.narrationIsDemoAI,
       narrationIsBuiltInEngine: settings.narrationIsBuiltInEngine,
       isOpeningTurn: commit.isOpeningTurn,
       isNewTurn: turn.isNewTurn,
     });
-    // The turn committed, so the before box's writes stand.
-    beforeBoxUndoRef.current = null;
-    turnStartItemsRef.current = null;
 
     // Only set game as started after a successful opening turn
     if (commit.isOpeningTurn) {

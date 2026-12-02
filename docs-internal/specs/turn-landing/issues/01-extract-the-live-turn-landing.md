@@ -1,6 +1,6 @@
 # 01: Extract The Live Turn Landing
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
@@ -19,13 +19,30 @@ The live turn lands through the Turn Landing module, and the game plays exactly 
 
 ## Acceptance criteria
 
-- [ ] The live turn's landing runs through the Turn Landing; the game view holds no second copy of the live order.
-- [ ] An interface test with the recording fake port asserts the full live order from the spec, step by step.
-- [ ] An interface test shows the wait for stat code falls after time passes and before the code writes merge; moving the wait fails it.
-- [ ] An interface test shows a Stop signal raised during the landing still lands every step and only gates the choices, as today.
-- [ ] No existing test expectation changed. Any that had to change is listed in the Landed section as a finding.
-- [ ] The module imports nothing from React and nothing from the game view.
-- [ ] World and save `.json` shape unchanged.
-- [ ] No changelog fragment: nothing a player can see changed.
+- [x] The live turn's landing runs through the Turn Landing; the game view holds no second copy of the live order. `applyTurnCommit` calls `landTurn` with `turnLandingPort`; an independent spec review compared the removed body step by step and found no reorder, drop or moved read.
+- [x] An interface test with the recording fake port asserts the full live order from the spec, step by step. `turnLanding.test.ts` "lands every step in the live order", plus "skips the steps a plain turn has nothing for".
+- [x] An interface test shows the wait for stat code falls after time passes and before the code writes merge; moving the wait fails it. "waits for stat code after time passes and before the code writes merge"; moving the wait before `passTime` failed 3 tests, merging before the wait failed 3 tests.
+- [x] An interface test shows a Stop signal raised during the landing still lands every step and only gates the choices, as today. "lands every step when Stop is raised…" and "shows the scripted choices of a turn that held none…"; a mutant that ends the landing on Stop failed both.
+- [x] No existing test expectation changed. The diff adds `turnLanding.test.ts` only and touches no existing test file; prepare's affected tests run the mounted game-view tests.
+- [x] The module imports nothing from React and nothing from the game view. Its direct imports are lib modules only (read from source). See the Landed finding on a transitive edge.
+- [x] World and save `.json` shape unchanged. No type in `src/types` or the save envelope changed (diff read).
+- [x] No changelog fragment: nothing a player can see changed. None written.
 
 For you: play three turns in a world with scripts, an Inventory pass and a follower, with one move, and check the turn log, stat bars and choices read as before.
+
+## Landed
+
+**Findings**
+
+- Spec order wording: the spec lists "Effect time set → Effect copies read"; the live code read the copies first, then set the time. The landing keeps the code's order, and the order test asserts it. The two steps touch separate refs, so either order lands the same. The spec line can be aligned.
+- Transitive React edge, pre-existing: `computeTurnCommit` reaches React through `src/lib/worldPrompt.ts` and `@dnd-kit` (esbuild metafile). The Turn Landing imports `computeTurnCommit`, so a bundle of it holds React. The module's own imports are React-free.
+- Turn count: `cardTurns.countTurn` now runs right after the landing, after the before-box undo clear (ruling Q25). Checked: it reads neither `beforeBoxUndoRef` nor `turnStartItemsRef`.
+- The worktree setup hook could not rename the branch; the user approved a manual `git branch -m ticket/turn-landing-01`.
+
+**Not verified**
+
+- Nothing in the live game was played: the turn-by-turn feel is the For-you step.
+
+**For you**
+
+- Play three turns in a world with scripts, an Inventory pass and a follower, with one move, and check the turn log, stat bars and choices read as before.
