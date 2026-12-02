@@ -426,3 +426,39 @@ dropped: the endpoint returned the same text for none, low and high on three pro
 - Absence explains the misses. On the facts an arm kept, it answered at least as well as keep-all on the same facts (shipped 990 vs 985 of 1125; batch 4 888 vs 819 of 945; big 579 vs 511 of 590).
 - Keeping everything hurt once: `owed` (a four-silver debt beside a repaid nine-silver one) was right 8/120 under keep-all, 22/120 shipped, 78/120 batch 4.
 - Digest chars average 86-89 here; the chains came from one script and one model.
+
+### Offline cost model: a turn with and without the selector (2026-12-02, no calls; modeled, not production)
+
+`memory-cost-model.cli.ts`, all tables in [cost-model-tables.md](cost-model-tables.md). Run it from the repo root
+(`--script dlg` takes the dialogue chains; `--totals` adds whole-story totals):
+
+`npx vite-node testing/baseline/harness/memory-cost-model.cli.ts -- --data .scratch/keep-every-memory --prices <json> --totals --out <path>`
+
+The untracked prices file holds `{ "input", "cached", "output" }` from the public list. Both arms are built by the
+app's own pipeline on the 24 facts chains in Veilwood, the median bundled world, with default settings and 18% of
+digests dropped. Later turns join chains; longer text joins neighbors.
+
+Saving per turn, no cache / shared prefix cached (default window, Thinking Off):
+
+| Lengths (summary, narration characters) | Turn 50 | Turn 100 | Turn 200 | Input tokens at 50, today / keep all |
+|---|---|---|---|---|
+| 86, 705 (stored) | 10.9% / 8.7% | 14.7% / 10.6% | 19.7% / 13.3% | 11,879 / 10,532 |
+| 290, 705 | 18.0% / 12.8% | 30.0% / 22.4% * | 44.5% / 34.4% ** | 15,523 / 12,603 |
+| 86, 1,600 | 9.0% / 6.4% | 12.4% / 8.3% | 20.0% / 13.5% * | 13,839 / 12,492 |
+| 290, 1,600 | 15.5% / 10.1% | 27.8% / 19.6% * | 41.9% / 31.4% ** | 17,483 / 14,563 |
+
+\* The band overflowed, so today's trimming decides what rides. \** The selector request also no longer fits the window,
+yet it is priced as sent.
+
+- **Drop rate.** 6% saves more. At 45% the mark passes only with no cache (5.9-8.4% at 50); cached it is 1.2-4.4%.
+- **Windows.** No window from 8K to 64K flips a result.
+- **Largest world** (Emberwatch, 8 stats, 35 items): 7.6-15.9% / 5.4-11.7% at 50, so the mark passes.
+- **Precall planner.** It sends the memories twice. At 1,600-character narrations it passes only with no cache; with
+  290-character summaries the cached bound is -3.9% at turn 100, where both bands overflow.
+- **Cache discount.** With cached input at a tenth of the input price, 18% passes only with no cache (cached 1.8-4.0%
+  at 50). At 45% keep-all then costs more at 50 (-1.0% to -11.3%).
+- **Whole story to turn 50:** 7.3-13.2% / 5.5-10.1%. It is lower than turn 50 alone because early turns save less.
+- **Formaquestion** (no cache). A question adds at most 292 input tokens. Eight a turn cancel the smallest saving.
+- **Staged planning** reads no memories; only Precall does.
+- **Dialogue chains (18):** 10.2-17.3% / 6.6-12.1% at 50, so the mark passes.
+- **Lengths in real play** (one person's ten exports): 3, 12, 15, 16, 21, 25, 42, 47, 50, 100 turns. Two reach 50.
