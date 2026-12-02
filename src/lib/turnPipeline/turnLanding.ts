@@ -130,7 +130,7 @@ export interface LandingSteps {
   /** Shows the scripted choices over the AI's, releasing held ones unless a newer turn started. Off, the AI's own
    *  list replaces a saved scripted one. */
   liveChoices: boolean;
-  /** The stat gates are read as they stand, again for the extra hours. Off, they are the saved turn's. */
+  /** The stat gates are read as they stand when the stats land. Off, they are the saved turn's. */
   liveStatGates: boolean;
   advanceClock: boolean;
   clearMoveOffer: boolean;
@@ -164,7 +164,7 @@ const STAT_REROLL_STEPS: LandingSteps = {
   statResponseFromCommit: false,
   // The turn's choices already show, so only the scripts' part of them lands again (Q26; Script Run Order Q18).
   liveChoices: false,
-  // Named difference, Q36: live, a gate that moves during the landing can count for the extra hours; a re-roll's are fixed.
+  // The live gates stand where the turn left them, so a re-roll lands under the turn's own (Q36).
   liveStatGates: false,
   // Named skips: a stat re-roll redoes the stats and never the scene (World Tools Q31).
   advanceClock: false,
@@ -374,8 +374,8 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
   const statResponse = steps.statResponseFromCommit ? commit.statResponse : await port.requestStats(outputBase);
   if (stopped()) return null;
 
-  const statGates = () => (steps.liveStatGates || !saved ? port.readStatGates() : saved.gates);
-  const gates = statGates();
+  // One read for the whole landing, the extra hours included, so a render during it moves no tick (Q40).
+  const gates = steps.liveStatGates || !saved ? port.readStatGates() : saved.gates;
   // Stat code runs inside and is awaited after time passes, so the snapshot holds its writes. A turn with no
   // stat response still runs code, over zero asks.
   const statCode = statResponse
@@ -425,9 +425,9 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
   // Regen already ticked at the commit's hours: a longer code duration ticks the extra, a shorter one ticks none.
   const extraHours = final.turnHours - commit.turnHours;
   if (steps.advanceClock) {
-    if (extraHours > 0) port.passTime(extraHours, thresholdStats, statGates());
+    if (extraHours > 0) port.passTime(extraHours, thresholdStats, gates);
     else if (extraHours < 0) port.moveClock(extraHours);
-  } else if (extraHours > 0) port.tickRegen(extraHours, thresholdStats, statGates());
+  } else if (extraHours > 0) port.tickRegen(extraHours, thresholdStats, gates);
   const turnEnd = endOf(final);
   port.setEffectTime(turnEnd);
   const heldCopies = port.readEffectCopies();

@@ -86,7 +86,7 @@ describe('landTurn — live mode', () => {
       // Scripted choices.
       'patchTurnRead', 'readTurnSeq', 'showChoices', 'clearMoveOffer',
       // Extra hours, then the final end and the retimed copies.
-      'readStatGates', 'passTime', 'setEffectTime', 'readEffectCopies', 'setEffectCopies',
+      'passTime', 'setEffectTime', 'readEffectCopies', 'setEffectCopies',
       // Code move, early Go, World Weather.
       'moveByCode', 'takeEarlyGo', 'readWeather', 'landWeather',
       // Meets, follower placement, the stored turn and memory.
@@ -306,7 +306,7 @@ describe('landTurn — parity of the two modes', () => {
     'World Weather': { live: ['readWeather', 'landWeather'] },
     'follower placement': { live: ['offerEntityMoves', 'placeFollowers'] },
     discoveries: { live: ['landDiscoveries'] },
-    'stat gates read as they stand (Q36)': { live: ['readStatGates', 'readStatGates'] },
+    'stat gates read as they stand (Q36)': { live: ['readStatGates'] },
     'before-box undo clear (Q27)': { live: ['clearBeforeBoxUndo'] },
   };
 
@@ -626,10 +626,10 @@ describe('landTurn — the stat gates (Q36)', () => {
     expect(fake.argsOf('runStatCode')?.[4]).toBe(TURNS);
   });
 
-  it('reads the gates again for the live extra hours, the named difference', async () => {
+  it('ticks the extra hours under the gates of the first tick when the rendered gates moved during stat code (Q40)', async () => {
     const fake = fakeTurnLandingPort(fullOptions({ gates: TURNS, gatesAfterStatCode: OPEN_GATES }));
     await landTurn(fullInput(fullCommit()), fake.port);
-    expect(argsOfEvery(fake, 'passTime').map(([, , gates]) => gates)).toEqual([TURNS, OPEN_GATES]);
+    expect(argsOfEvery(fake, 'passTime').map(([, , gates]) => gates)).toEqual([TURNS, TURNS]);
   });
 });
 

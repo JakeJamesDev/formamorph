@@ -52,7 +52,7 @@ export interface FakePortOptions {
   whileStatCodeRuns?: () => void;
   weather?: WeatherKind;
   earlyGo?: GameLocation;
-  /** The stat gates the port reads when the stats land, and once stat code ran. */
+  /** The stat gates the port reads when the stats land, and once stat code ran. The landing reads them once (Q40). */
   gates?: TurnStatGates;
   gatesAfterStatCode?: TurnStatGates;
   /** A newer turn started while this one landed. */

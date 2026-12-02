@@ -35,6 +35,7 @@ const valueOf = (id: string) => live().globalStats.find((s) => s.id === id)?.val
 let statCalls = 0;
 let choiceCalls = 0;
 let statBodies: string[] = [];
+let statReply = 'No changes.';
 function stubEndpoint() {
   vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
     if (!init?.body) return new Response(JSON.stringify({ data: [{ id: 'm' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -43,7 +44,7 @@ function stubEndpoint() {
     if (system.includes('stat tracker')) {
       statCalls += 1;
       statBodies.push(init.body as string);
-      return sseResponse(sseReply('No changes.'));
+      return sseResponse(sseReply(statReply));
     }
     if (system.includes('player choice writer')) {
       choiceCalls += 1;
@@ -58,6 +59,7 @@ beforeEach(() => {
   statCalls = 0;
   choiceCalls = 0;
   statBodies = [];
+  statReply = 'No changes.';
   localStorage.clear();
   localStorage.setItem('FORMAMORPH_endpointUrl', 'http://127.0.0.1:5190/v1/chat/completions');
   localStorage.setItem('FORMAMORPH_thinkingMode', 'off');
@@ -65,24 +67,36 @@ beforeEach(() => {
 
 const rerollReady = () => waitFor(() => expect(screen.getByRole('button', { name: 'Regenerate Stats' })).toBeEnabled());
 
-async function playTurn(world: World, tool?: string) {
+async function mountGame(world: World) {
   renderGameViewer(world, { inGameplay: <Probe /> });
   await screen.findByPlaceholderText(/Type your action/);
   stubEndpoint();
+}
+
+async function playTurn(world: World, tool?: string) {
+  await mountGame(world);
   if (tool) callingTool(tool);
   await playNext(1);
 }
 
-async function playNext(turn: number) {
+function send() {
   fireEvent.change(screen.getByPlaceholderText(/Type your action/), { target: { value: 'I wait.' } });
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+}
+
+async function playNext(turn: number) {
+  send();
   await waitFor(() => expect(closedTurns(live().fullMessageHistory)).toBe(turn));
   await rerollReady();
 }
 
-async function rerollStats(calls = 2) {
+async function startReroll(calls: number) {
   fireEvent.click(screen.getByRole('button', { name: 'Regenerate Stats' }));
   await waitFor(() => expect(statCalls).toBe(calls));
+}
+
+async function rerollStats(calls = 2) {
+  await startReroll(calls);
   await rerollReady();
 }
 
@@ -200,6 +214,33 @@ describe('a stat re-roll of a turn that switched a stat gate', () => {
     await waitFor(() => expect(valueOf('calm')).toBe(200));
     await rerollStats();
     await waitFor(() => expect(valueOf('calm')).toBe(200));
+  });
+});
+
+describe('a turn whose AI stat change crosses a stat gate while an After script adds an hour (Q40)', () => {
+  // Calm's gate holds from 50. The open question leaves time for a render before the extra hour ticks.
+  const ask = 'player.confirm("Ring it?");';
+  const advance = 'clock.advance(120);';
+
+  // Each reply is Calm's change on the turn, then on two re-rolls, all to one side of the gate.
+  it.each([
+    { name: 'shuts it, with no wait', from: 90, replies: [-80, -70, -75], wait: '', turn: [490, 106, 114] },
+    { name: 'shuts it, with a render during the wait', from: 90, replies: [-80, -70, -75], wait: ask, turn: [490, 106, 114] },
+    { name: 'opens it, with no wait', from: 10, replies: [80, 70, 75], wait: '', turn: SHUT },
+    { name: 'opens it, with a render during the wait', from: 10, replies: [80, 70, 75], wait: ask, turn: SHUT },
+  ])('counts every hour under the gates the landing started with, in the turn and its re-rolls: $name', async ({ from, replies, wait, turn }) => {
+    const world = gatedWorld(whenCalm, [script('s', 'after', `${wait} ${advance}`)]);
+    await mountGame({ ...world, stats: world.stats.map((stat) => (stat.id === 'calm' ? { ...stat, value: from } : stat)) });
+    for (const [at, change] of replies.entries()) {
+      statReply = `Calm: ${change > 0 ? '+' : ''}${change}`;
+      if (at) await startReroll(at + 1);
+      else send();
+      if (wait) fireEvent.click(await screen.findByRole('button', { name: 'Yes' }));
+      // Before the extra hour ticks, a turn that opens the gate already shows these values.
+      await rerollReady();
+      expect(live().gameTime).toBe(2);
+      await waitFor(() => expect([valueOf('calm'), ...landed()]).toEqual([from + change, ...turn]));
+    }
   });
 });
 
