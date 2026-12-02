@@ -25,7 +25,7 @@ Found by ticket 03, read from source, not run:
 - [x] A mounted test stops a choices re-roll while its request runs: the choices shown and stored are the turn's own, and paging back and forward shows them. It fails on the code before this ticket, or the Landed section says it did not reproduce and shows the state read. `GameViewer.choicesRerollStop.test.tsx`, the six request cases; red before the fix.
 - [x] A mounted test stops a choices re-roll, then sends a new turn: the new turn's choices and what its scripts read are its own. "writes nothing into a turn sent after it" and "shows nothing of a new turn's scripted choices"; red before the fix, and the script-read half is red without the replay's signal check.
 - [x] A mounted test on a loaded save: the Stop does not flag the turn's AI context entry as aborted. "leaves the AI context entries of a loaded save alone". It did not reproduce: see Findings.
-- [x] A choices re-roll that completes is unchanged: the existing choices re-roll tests pass untouched. `GameViewer.choicesWrite`, `choicesReRollTools` and `rerolls` tests, not edited.
+- [x] A choices re-roll that completes is unchanged: the existing choices re-roll tests pass untouched. `GameViewer.choicesWrite`, `choicesRerollTools` and `rerolls` tests, not edited.
 - [x] A Stop of a stat re-roll is unchanged: ticket 03's tests pass untouched. `GameViewer.rerollStop.test.tsx`, not edited.
 - [x] Changelog fragment written, under Fixed. `docs-internal/changelog.d/turn-landing-16.md`, In Game.
 - [x] World and save `.json` shape unchanged. No type or stored field changes.

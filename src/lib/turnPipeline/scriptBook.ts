@@ -2,8 +2,9 @@
 import { runtimePositions, type FollowerState } from '@/lib/entityFollowing';
 import type { GameState, SavedScriptBook } from '@/types';
 
-/** What scripts read of one entity's engine state: everything but the engine's own clocks. */
-function readOf(state: object | undefined): string {
+/** A key of what scripts read of one entity's engine state: everything but the engine's own clocks. */
+function scriptReadKey(state: object | undefined): string {
+  // The two state types have no index signature.
   const { lastRun: _run, idleEnd: _idle, stop: _stop, ...read } = { ...state } as Record<string, unknown>;
   return JSON.stringify(Object.entries(read).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)));
 }
@@ -29,8 +30,8 @@ function withDifference<T>(base: Readonly<Record<string, T>>, difference: Readon
 /** How `book` differs from `base` in what scripts read. Undefined when it does not. */
 export function scriptBookDifference(book: FollowerState, base: FollowerState): SavedScriptBook | undefined {
   const positions = differing(book.positions, base.positions, (a, b) => a === b);
-  const uniques = differing(book.uniques, base.uniques, (a, b) => readOf(a) === readOf(b));
-  const generics = differing(book.generics, base.generics, (a, b) => !differing(a, b, (x, y) => readOf(x) === readOf(y)));
+  const uniques = differing(book.uniques, base.uniques, (a, b) => scriptReadKey(a) === scriptReadKey(b));
+  const generics = differing(book.generics, base.generics, (a, b) => !differing(a, b, (x, y) => scriptReadKey(x) === scriptReadKey(y)));
   return positions || uniques || generics
     ? { ...(positions ? { positions } : {}), ...(uniques ? { uniques } : {}), ...(generics ? { generics } : {}) }
     : undefined;

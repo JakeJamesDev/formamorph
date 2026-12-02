@@ -41,7 +41,7 @@ describe('useLandedWrites', () => {
       pending = wait();
       unmount();
     });
-    await pending;
-    await wait();
+    await expect(pending).resolves.toBeUndefined();
+    await expect(wait()).resolves.toBeUndefined();
   });
 });

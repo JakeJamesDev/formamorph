@@ -8,7 +8,7 @@ import { castCourses, ungatedPick } from '@/lib/entityKind';
 import { oneRoutine } from '@/test/routines';
 import { withScriptBook } from './scriptBook';
 import type { FollowerState } from '@/lib/entityFollowing';
-import type { ScriptBook, StatCodeLanding } from './turnLanding';
+import type { LiveLandingInput, ScriptBook, StatCodeLanding } from './turnLanding';
 import type { TurnCommit } from './computeTurnCommit';
 import type { ReplayedTrigger } from '@/lib/statCodeTurn';
 import type { TurnStatGates } from '@/lib/statGates';
@@ -59,6 +59,13 @@ const hungerAt = (value: number): PlayerStat[] => [
 /** Hunger at the starvation threshold when the turn began. */
 const PRE_TURN_STATS = hungerAt(20);
 
+/** A live landing that the player stayed for. */
+const landLive = async (...args: [LiveLandingInput, FakePort['port']]) => {
+  const landed = await landTurn(...args);
+  if (!landed) throw new Error('the landing ended early');
+  return landed;
+};
+
 const fullInput = (commit: TurnCommit, signal?: AbortSignal) => landingInput(commit, {
   location: PIER,
   thresholdStats: PRE_TURN_STATS,
@@ -100,7 +107,7 @@ describe('landTurn — live mode', () => {
 
   it('passes each step what the turn landed', async () => {
     const fake = fakeTurnLandingPort(fullOptions());
-    const landed = await landTurn(fullInput(fullCommit()), fake.port);
+    const landed = await landLive(fullInput(fullCommit()), fake.port);
     expect(landed.location).toBe(HALL);
     expect(fake.argsOf('seedOpeningHour')).toEqual([8]);
     expect(fake.calls.filter((call) => call.name === 'passTime').map((call) => call.args)).toEqual([
@@ -183,6 +190,8 @@ const REROLLED: StatResponse = {
 const REROLLED_FIELDS = { stat_changes: [{ nerve: -2 }], statAsks: [{ ownerId: null, id: 'stat-nerve', value: -2, max: 0 }] };
 /** What `STAT_RUN`'s memory writes on it. */
 const REROLLED_MEMORY = { scriptMemory: { edits: [], pins: [{ place: 0, call: 0, text: 'The ledger is open.' }], meets: ['ent-9'] } };
+/** What a replay with no script memory writes on it. */
+const NO_MEMORY = { scriptMemory: { edits: [] } };
 /** The hours and clock `STAT_RUN` left the turn on. */
 const LANDED = { turnHours: 2, clock: { deltaHours: 2, elapsedHours: 12 } };
 
@@ -190,8 +199,6 @@ const LANDED = { turnHours: 2, clock: { deltaHours: 2, elapsedHours: 12 } };
 const OUTPUT_WRITES: readonly ReplayedTrigger[] = [
   { name: 'Ink', writes: { stats: [{ owner: null, writes: [{ id: 'nerve', value: 5 }] }], placeholders: [{ id: 'tone', path: [], value: 'bright' }] } },
   { name: 'Nerve', owner: 'ent-9', writes: { traits: { world: [{ name: 'Brave', enabled: true }], entities: [] } } },
-/** What a replay with no script memory writes on it. */
-const NO_MEMORY = { scriptMemory: { edits: [] } };
 ];
 
 /** `fullInput` and its fake, landed as a stat re-roll of a turn with output writes. */
@@ -381,7 +388,7 @@ describe('landTurn — parity of the two modes', () => {
     statRun: StatCodeLanding, strip = (turn: AITurnResult) => turn, rerun = statRun, output?: FakePortOptions['output'],
   ) => {
     const live = fakeTurnLandingPort(fullOptions({ statRun, ...(output && { output }) }));
-    const landed = await landTurn(fullInput(fullCommit()), live.port);
+    const landed = await landLive(fullInput(fullCommit()), live.port);
     const stored = storedTurnOf(live.argsOf('writeStoredTurn'));
     const reroll = fakeTurnLandingPort(fullOptions({ statResponse: REROLLED, statRun: rerun, copiesDuringStatCode: APPLIED }));
     const rerolled = await landTurn(statRerollInput(strip(stored), {
@@ -612,7 +619,7 @@ describe('landTurn — the stat gates (Q36)', () => {
 
   it('passes both modes the gates the turn landed under, to the stat step and every regen tick', async () => {
     const live = fakeTurnLandingPort(fullOptions({ gates: TURNS }));
-    const landed = await landTurn(fullInput(fullCommit()), live.port);
+    const landed = await landLive(fullInput(fullCommit()), live.port);
     const stored = storedTurnOf(live.argsOf('writeStoredTurn'));
     // The live gates moved with the turn.
     const reroll = fakeTurnLandingPort(fullOptions({ statResponse: REROLLED, gates: OPEN_GATES }));
@@ -729,4 +736,12 @@ describe('the Each Turn step of a landing', () => {
     await land(inputOf('live', liveStop.signal), live);
     expect(live.steps()).toContain('runEffectTicks');
   });
+
+  it.each(['landOutputRun', 'statCode:wait', 'awaitLandedWrites', 'runEffectTicks', 'settle', 'runItemEvents'] as const)(
+    'ends a live landing when the player leaves during %s', async (step) => {
+      const fake: FakePort = fakeTurnLandingPort({ ...HELD_POISON, hasLeft: () => fake.calls.some((call) => call.name === step) });
+      expect(await land(inputOf('live'), fake)).toBeNull();
+      expect(fake.steps().at(-1)).toBe(step);
+    },
+  );
 });

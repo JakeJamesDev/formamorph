@@ -44,6 +44,9 @@ const samePart = (a: MemoryRowState[typeof PARTS[number]], b: MemoryRowState[typ
   return a.text === b.text && a.source === b.source && a.deleted === b.deleted;
 };
 
+/** Sets `row`'s `part` as `from` holds it. */
+const copyPart = <P extends typeof PARTS[number]>(row: MemoryRowState, part: P, from: MemoryRowState): void => { row[part] = from[part]; };
+
 const sameRow = (a: MemoryRowState, b: MemoryRowState): boolean => PARTS.every((part) => samePart(a[part], b[part]));
 
 /** The row `id` as `fields` hold it. */
@@ -131,7 +134,7 @@ export function withLeftRows(left: LeftRows, changes: readonly MemoryRowChange[]
   const out = { ...left };
   for (const { id, before, after } of changes) {
     const row: MemoryRowState = { ...(out[id] ?? memoryRow(then, id)) };
-    for (const part of PARTS) if (!samePart(before[part], after[part])) Object.assign(row, { [part]: after[part] });
+    for (const part of PARTS) if (!samePart(before[part], after[part])) copyPart(row, part, after);
     out[id] = row;
   }
   return out;
@@ -142,7 +145,7 @@ export function stoppedRows(now: MemoryFields, then: MemoryFields, left: LeftRow
   return Object.entries(left).map(([id, leftRow]) => {
     const row: MemoryRowState = memoryRow(now, id);
     const was = memoryRow(then, id);
-    for (const part of PARTS) if (samePart(row[part], leftRow[part])) Object.assign(row, { [part]: was[part] });
+    for (const part of PARTS) if (samePart(row[part], leftRow[part])) copyPart(row, part, was);
     return { id, row };
   });
 }

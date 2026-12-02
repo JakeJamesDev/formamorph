@@ -16,7 +16,7 @@ Read from source, not reproduced: the choices re-roll replays the turn up to Aft
 
 ## Acceptance criteria
 
-- [x] A mounted test re-generates choices on a turn whose After Tool call writes a stat that an After the AI script reads to edit the choices, and the new list carries the edit. It fails on the code before this ticket. (`GameViewer.choicesReRollTools.test.tsx`, first two tests, failed before the fix and pass after.)
+- [x] A mounted test re-generates choices on a turn whose After Tool call writes a stat that an After the AI script reads to edit the choices, and the new list carries the edit. It fails on the code before this ticket. (`GameViewer.choicesRerollTools.test.tsx`, first two tests, failed before the fix and pass after.)
 - [x] A turn with no Tool calls re-generates choices as before. (`GameViewer.choicesWrite.test.tsx`, 18 tests green.)
 - [x] A stopped choices re-roll still puts the turn's own choices back. (`puts the turn's lists back when stopped`, green.)
 - [x] Changelog fragment written, under Fixed. (`docs-internal/changelog.d/turn-landing-04.md`.)

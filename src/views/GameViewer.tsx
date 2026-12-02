@@ -2431,6 +2431,8 @@ const GameViewer = ({
     const clock = { deltaHours: 0, elapsedHours: gameTime - turnHours, calendar };
     const stats = preTurn.globalStats ?? [];
     const opening = page === 1 && newPlaythroughRef.current;
+    const prepareSent = (over: TurnCodeState, sentStats: PlayerStat[], timing: RunTiming) =>
+      prepareStatCode(sentStats, sentStats, [], clock, over, timing, { items, pinsAt, gates: sentGates, optionValues: sentOptions });
     let written: TurnCodeState | null;
     let world: WorldWrites | undefined;
     if (landing === "land") {
@@ -2439,10 +2441,10 @@ const GameViewer = ({
       ({ written, world, settled } = ran);
       optionValues = withOptionWrites(optionValues, ran.optionWrites);
     } else {
-      const started = opening ? await quietly(prepareStatCode(stats, stats, [], clock, preTurn, "start", { items, pinsAt, gates: sentGates, optionValues: sentOptions }), preTurn) : null;
+      const started = opening ? await quietly(prepareSent(preTurn, stats, "start"), preTurn) : null;
       if (signal?.aborted) return null;
       const boxStats = started?.globalStats ?? stats;
-      written = await quietly(prepareStatCode(boxStats, boxStats, [], clock, started ?? preTurn, "before", { items, pinsAt, gates: sentGates, optionValues: sentOptions }), started ?? preTurn) ?? started;
+      written = await quietly(prepareSent(started ?? preTurn, boxStats, "before"), started ?? preTurn) ?? started;
       // A turn sent after the Stop can hold the turn read by now.
       if (signal?.aborted) return null;
     }
@@ -2674,8 +2676,9 @@ const GameViewer = ({
       const turn = captureTurn(turnId, prev, remade?.fields.notes);
       const memoryThen = heldMemory();
       const undone = (remade?.rows ?? []).map(({ id, row }) => ({ id, before: memoryRow(memoryThen, id), after: row }));
+      const memory: RerollMemory = { then: memoryThen, left: withLeftRows({}, undone, memoryThen) };
       const reroll = {
-        signal, memory: { then: memoryThen, left: withLeftRows({}, undone, memoryThen) } as RerollMemory,
+        signal, memory,
         ...(remade && { changes: remade.changes }),
         abandon: () => {
           controller.abort();
@@ -3742,13 +3745,11 @@ const GameViewer = ({
     landInventoryPass: (ops, location, owners, base, totals, told, gates) =>
       landInventoryPass(ops, location, owners, base, { ...liveItemsRef.current, runtimeItems: runtimeItemsBefore }, totals, told, gates),
     resetBarDeltas: () => holdStatDeltas(null, beforeBoxDeltasRef.current),
-    // A stat re-roll's port replaces it; a live turn's response comes with its commit.
-    requestStats: () => Promise.reject(new Error("A live turn landing requests no stats")),
     // The player's stats read the latest render, and entity stats the one the turn was sent from (Q36).
     readStatGates: () => ({ player: statsOffFor(statsOffRef.current, null), sent: inPlay.offStats }),
     // The starvation check reads the same stats as the regen tick's, so the run's stat snapshot holds the penalty.
     applyStatChanges: (response, clock, base, triggers, thresholdStats, gates) =>
-      applyStatChanges(response, clock, base, thresholdStats, gates, triggers, { signal, latestOptions: latestOptions?.(base) }),
+      applyStatChanges(response, clock, base, triggers, thresholdStats, gates, { signal, latestOptions: latestOptions?.(base) }),
     runStatCode: (clock, base, triggers, thresholdStats, gates) => runStatCode(
       base?.globalStats ?? rawGlobalStatsRef.current, base?.globalStats ?? rawGlobalStatsRef.current, [], clock,
       base ?? undefined, 'after', { thresholdStats, gates, triggers, signal, latestOptions: latestOptions?.(base) },
@@ -3820,6 +3821,7 @@ const GameViewer = ({
       beforeBoxUndoRef.current = null;
       turnStartItemsRef.current = null;
     },
+    hasLeft: () => !mounted.current,
   });
 
   /**
@@ -3869,10 +3871,12 @@ const GameViewer = ({
     // Stop pressed while the reveal was still draining — bail before committing choices/stats/snapshot.
     // abortGeneration already kept the narration.
     if (signal.aborted) return;
-    const { final, location } = await landTurn({
+    const landed = await landTurn({
       mode: 'live', commit, signal, location: turn.location, thresholdStats: globalStats, context: turn.context, entityMove: turn.entityMove,
       prose: turn.prose, told: turn.told, onCallWorld: turn.onCallWorld, entities, allEntities, locations,
     }, turnLandingPort(() => toolCalls?.armed("after") ?? [], runtimeItems));
+    if (!landed) return;
+    const { final, location } = landed;
     cardTurns.countTurn({
       narrationIsDemoAI: settings.narrationIsDemoAI,
       narrationIsBuiltInEngine: settings.narrationIsBuiltInEngine,
@@ -5098,19 +5102,19 @@ const GameViewer = ({
 
   // Runs one timing's scripts over this turn and lays the result: a turn with no stat response runs it directly.
   // Null when the run failed.
-  const runStatCode = useCallback(
-    async (...args: Parameters<typeof prepareStatCode>): Promise<ReturnType<PreparedStatCode["finish"]> | null> => {
-      const prepared = prepareStatCode(...args);
+  const runStatCode = useCallback<(...args: Parameters<typeof prepareStatCode>) => Promise<ReturnType<PreparedStatCode["finish"]> | null>>(
+    async (before, afterAsks, asks, clock, preTurn, timing, reads) => {
+      const prepared = prepareStatCode(before, afterAsks, asks, clock, preTurn, timing, reads);
       if (!prepared) return null;
       try {
         const result = await runStatCodeTurn(prepared.turn);
-        return args[6]?.signal?.aborted ? null : prepared.finish(result);
+        return !mounted.current || reads?.signal?.aborted ? null : prepared.finish(result);
       } catch (error) {
         console.error("Error processing stat code:", error);
         return null;
       }
     },
-    [prepareStatCode],
+    [prepareStatCode, mounted],
   );
 
   // A run outside a turn lands its memory and diary lines on the latest turn, and its pins anchored after it (Q6).
@@ -5254,12 +5258,12 @@ const GameViewer = ({
       response: StatResponse,
       clock: StatClock,
       base: TurnCodeState | null,
+      // The turn's armed After the AI World Tool calls; a re-roll passes the saved ones (Q39).
+      triggers: readonly ScriptTrigger[],
       // The pre-turn stats the regen tick's starvation check reads.
       thresholdStats: readonly PlayerStat[],
       // The Stat Enabled gates the turn lands under (Q36).
       gates: TurnStatGates,
-      // The turn's armed After the AI World Tool calls; a re-roll passes the saved ones (Q39).
-      triggers: readonly ScriptTrigger[] = [],
       // A stat re-roll's, as in `turnLandingPort`.
       reroll: Pick<RunReads, "optionValues" | "latestOptions"> & { signal?: AbortSignal } = {},
     ) => {
@@ -5651,7 +5655,7 @@ const GameViewer = ({
     const result = await held?.run.landing();
     // The On Call runs landed after the run opened, so the run's writes go on over theirs.
     const onCalled = onCallStateRef.current;
-    if (!held || !result) return { written: onCalled };
+    if (!held || !result || !mounted.current) return { written: onCalled };
     const landing = onCalled ? prepareTurnStartCode(onCalled, 'output') : held.prepared;
     if (!landing) return { written: onCalled };
     const { written, world } = landing.finish(result);

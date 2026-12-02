@@ -69,8 +69,6 @@ export interface TurnLandingPort<S> {
     totals: ActionTotals, told: readonly ToldAction[], gates?: TurnStatGates,
   ): { kept: InventoryPassOp[]; landed: { state: S; events: ItemScriptEvent[] } | null };
   resetBarDeltas(): void;
-  /** A stat re-roll's request over the state the Inventory pass left. */
-  requestStats(base: S | null): Promise<StatResponse>;
   /** The gates as they stand, which a live turn lands under. */
   readStatGates(): TurnStatGates;
   /** `thresholdStats` as in `LandingFacts`. */
@@ -117,6 +115,14 @@ export interface TurnLandingPort<S> {
   runItemEvents(events: readonly ItemScriptEvent[], totals: ActionTotals): Promise<void>;
   armSnapshot(): void;
   clearBeforeBoxUndo(): void;
+  /** The player left the game, so nothing more lands. */
+  hasLeft(): boolean;
+}
+
+/** A stat re-roll's port, which also asks for the stats. */
+export interface StatRerollLandingPort<S> extends TurnLandingPort<S> {
+  /** The request over the state the Inventory pass left. */
+  requestStats(base: S | null): Promise<StatResponse>;
 }
 
 /**
@@ -298,13 +304,13 @@ export function statRerollInput<S>(
   };
 }
 
-/** Lands one turn. Null when a Stop ended a stat re-roll. */
-export async function landTurn<S>(input: LiveLandingInput, port: TurnLandingPort<S>): Promise<TurnLanded>;
-export async function landTurn<S>(input: StatRerollLandingInput<S>, port: TurnLandingPort<S>): Promise<TurnLanded | null>;
-export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInput<S>, port: TurnLandingPort<S>): Promise<TurnLanded | null> {
+/** Lands one turn. Null when the player left, or a Stop ended a stat re-roll. */
+export async function landTurn<S>(input: LiveLandingInput, port: TurnLandingPort<S>): Promise<TurnLanded | null>;
+export async function landTurn<S>(input: StatRerollLandingInput<S>, port: StatRerollLandingPort<S>): Promise<TurnLanded | null>;
+export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInput<S>, port: TurnLandingPort<S> | StatRerollLandingPort<S>): Promise<TurnLanded | null> {
   const { commit, signal, context, entities, allEntities, saved, thresholdStats } = input;
   const steps = input.mode === 'live' ? LIVE_STEPS : STAT_REROLL_STEPS;
-  const stopped = () => !steps.landsAfterStop && signal.aborted;
+  const stopped = () => port.hasLeft() || (!steps.landsAfterStop && signal.aborted);
   // From here every Effect application starts at the turn's end (R31), retimed once the final end is known (R32).
   const endOf = (landing: TurnCommit) => landing.clock.elapsedHours ?? context.gameTime + landing.turnHours;
   const provisionalEnd = endOf(commit);
@@ -372,7 +378,7 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
   // Stat changes and regen below re-fill the bar deltas; the before box's share is laid straight back.
   port.resetBarDeltas();
 
-  const statResponse = steps.statResponseFromCommit ? commit.statResponse : await port.requestStats(outputBase);
+  const statResponse = steps.statResponseFromCommit || !('requestStats' in port) ? commit.statResponse : await port.requestStats(outputBase);
   if (stopped()) return null;
 
   // One read for the whole landing, the extra hours included, so a render during it moves no tick (Q40).

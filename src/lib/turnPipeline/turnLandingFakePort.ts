@@ -5,7 +5,7 @@
 import { positionWorld } from '@/lib/positionPlay';
 import { EMPTY_BOOK } from '@/lib/positionEngine';
 import { NO_ENTITY_MOVES } from '@/lib/entityFollowing';
-import type { LandingFacts, LiveLandingInput, StatCodeLanding, StatRerollLandingInput, TurnLandingPort } from './turnLanding';
+import type { LandingFacts, LiveLandingInput, StatCodeLanding, StatRerollLandingInput, StatRerollLandingPort } from './turnLanding';
 import type { TurnCommit } from './computeTurnCommit';
 import type { TurnEffects } from './turnEffects';
 import type { WorldWrites } from '@/lib/statCodeExecutor';
@@ -21,7 +21,7 @@ export interface FakeCodeState {
 }
 
 export interface RecordedCall {
-  name: keyof TurnLandingPort<FakeCodeState> | 'statCode:wait';
+  name: keyof StatRerollLandingPort<FakeCodeState> | 'statCode:wait';
   args: unknown[];
 }
 
@@ -55,12 +55,14 @@ export interface FakePortOptions {
   /** The stat gates the port reads when the stats land, and once stat code ran. The landing reads them once (Q40). */
   gates?: TurnStatGates;
   gatesAfterStatCode?: TurnStatGates;
+  /** Answers each `hasLeft` read. */
+  hasLeft?: () => boolean;
   /** A newer turn started while this one landed. */
   supersededDuringStatCode?: boolean;
 }
 
 export interface FakePort {
-  port: TurnLandingPort<FakeCodeState>;
+  port: StatRerollLandingPort<FakeCodeState>;
   calls: RecordedCall[];
   /** The step names in call order, geometry reads left out. */
   steps(): string[];
@@ -96,7 +98,7 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
       },
     };
   };
-  const port: TurnLandingPort<FakeCodeState> = {
+  const port: StatRerollLandingPort<FakeCodeState> = {
     setEffectTime: (...args) => record('setEffectTime', args, undefined),
     readEffects: () => record('readEffects', [], { authored: [], entityStats: {}, traitsOf: () => [], ...options.effects, ledger: copies }),
     readEffectCopies: () => record('readEffectCopies', [], copies),
@@ -157,6 +159,8 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
     settle: async (...args) => record('settle', args, undefined),
     runItemEvents: async (...args) => record('runItemEvents', args, undefined),
     armSnapshot: (...args) => record('armSnapshot', args, undefined),
+    // Not recorded: it changes nothing and the landing reads it at every await.
+    hasLeft: () => options.hasLeft?.() ?? false,
     clearBeforeBoxUndo: (...args) => record('clearBeforeBoxUndo', args, undefined),
   };
   return {
