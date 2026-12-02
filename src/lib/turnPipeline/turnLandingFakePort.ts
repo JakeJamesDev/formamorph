@@ -10,6 +10,7 @@ import type { TurnCommit } from './computeTurnCommit';
 import type { WorldWrites } from '@/lib/statCodeExecutor';
 import { actionTotals, type ActionTotals, type ScriptTrigger } from '@/lib/statCodeTurn';
 import type { ItemScriptEvent } from '@/lib/inventory';
+import type { TurnStatGates } from '@/lib/statGates';
 import type { StatResponse } from '@/lib/statRequest';
 import type { GameLocation, InventoryPassOp, ModifierLedger, WeatherKind } from '@/types';
 
@@ -44,6 +45,9 @@ export interface FakePortOptions {
   whileStatCodeRuns?: () => void;
   weather?: WeatherKind;
   earlyGo?: GameLocation;
+  /** The stat gates the port reads when the stats land, and once stat code ran. */
+  gates?: TurnStatGates;
+  gatesAfterStatCode?: TurnStatGates;
   /** A newer turn started while this one landed. */
   supersededDuringStatCode?: boolean;
 }
@@ -57,12 +61,16 @@ export interface FakePort {
   argsOf(name: RecordedCall['name']): unknown[] | undefined;
 }
 
+/** Every gate holds. */
+export const OPEN_GATES: TurnStatGates = { player: new Set(), sent: { global: new Set(), owners: {} } };
+
 const TOTALS: ActionTotals = actionTotals(() => {});
 
 export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
   const calls: RecordedCall[] = [];
   let copies = options.copies;
   let turnSeq = 1;
+  let gates = options.gates ?? OPEN_GATES;
   const record = <T>(name: RecordedCall['name'], args: unknown[], value: T): T => {
     calls.push({ name, args });
     return value;
@@ -73,6 +81,7 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
     return {
       then: (resolve, reject) => {
         record('statCode:wait', [], undefined);
+        if (options.gatesAfterStatCode) gates = options.gatesAfterStatCode;
         if (options.copiesDuringStatCode) copies = options.copiesDuringStatCode;
         options.whileStatCodeRuns?.();
         if (options.supersededDuringStatCode) turnSeq += 1;
@@ -104,6 +113,7 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
       options.whileStatsRequested?.();
       return options.statResponse ?? { requestId: 'req-1', updates: [], diagnostics: [] };
     },
+    readStatGates: () => record('readStatGates', [], gates),
     applyStatChanges: (...args) => statCode('applyStatChanges', args),
     runStatCode: (...args) => statCode('runStatCode', args),
     passTime: (...args) => record('passTime', args, undefined),
@@ -196,6 +206,7 @@ export const rerollLandingInput = (
   saved: {
     base: { label: 'replayed' },
     owners: [],
+    gates: OPEN_GATES,
     effects: { authored: [], ledger: undefined, entityStats: {}, traitsOf: () => [] },
     book: facts.entityMove.applied,
     bookDifference: undefined,

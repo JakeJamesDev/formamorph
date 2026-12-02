@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { landTurn, statRerollInput } from './turnLanding';
-import { fakeTurnLandingPort, landingCommit, landingInput, rerollLandingInput, type FakeCodeState, type FakePort, type FakePortOptions } from './turnLandingFakePort';
+import { fakeTurnLandingPort, landingCommit, landingInput, OPEN_GATES, rerollLandingInput, type FakeCodeState, type FakePort, type FakePortOptions } from './turnLandingFakePort';
 import { scoped } from '@/lib/scope';
 import { EMPTY_BOOK } from '@/lib/positionEngine';
 import { positionWorld } from '@/lib/positionPlay';
@@ -10,6 +10,7 @@ import { withScriptBook } from './scriptBook';
 import type { FollowerState } from '@/lib/entityFollowing';
 import type { ScriptBook, StatCodeLanding } from './turnLanding';
 import type { TurnCommit } from './computeTurnCommit';
+import type { TurnStatGates } from '@/lib/statGates';
 import type { StatResponse } from '@/lib/statRequest';
 import type { AITurnResult, Effect, Entity, GameLocation, ModifierLedger, PlayerStat } from '@/types';
 
@@ -75,11 +76,11 @@ describe('landTurn — live mode', () => {
       'landOutputRun', 'readAfterTriggers', 'inventoryOwnersAt', 'setScriptBook', 'startActionTotals', 'landInventoryPass',
       'resetBarDeltas',
       // Stat changes with the After the AI batch, time passes, then the wait for stat code.
-      'applyStatChanges', 'passTime', 'statCode:wait',
+      'readStatGates', 'applyStatChanges', 'passTime', 'statCode:wait',
       // Scripted choices.
       'patchTurnRead', 'readTurnSeq', 'showChoices', 'clearMoveOffer',
       // Extra hours, then the final end and the retimed copies.
-      'passTime', 'setEffectTime', 'readEffectCopies', 'setEffectCopies',
+      'readStatGates', 'passTime', 'setEffectTime', 'readEffectCopies', 'setEffectCopies',
       // Code move, early Go, World Weather.
       'moveByCode', 'takeEarlyGo', 'readWeather', 'landWeather',
       // Meets, follower placement, the stored turn and memory.
@@ -96,7 +97,9 @@ describe('landTurn — live mode', () => {
     const landed = await landTurn(fullInput(fullCommit()), fake.port);
     expect(landed.location).toBe(HALL);
     expect(fake.argsOf('seedOpeningHour')).toEqual([8]);
-    expect(fake.calls.filter((call) => call.name === 'passTime').map((call) => call.args)).toEqual([[1, PRE_TURN_STATS], [1, PRE_TURN_STATS]]);
+    expect(fake.calls.filter((call) => call.name === 'passTime').map((call) => call.args)).toEqual([
+      [1, PRE_TURN_STATS, OPEN_GATES], [1, PRE_TURN_STATS, OPEN_GATES],
+    ]);
     expect(fake.calls.filter((call) => call.name === 'setEffectTime').map((call) => call.args)).toEqual([[11], [12]]);
     expect(fake.argsOf('setEffectCopies')?.[0]).toEqual({ player: [{ ...APPLIED.player[0], startedAt: 12, endsAt: 15 }] });
     expect(fake.argsOf('moveByCode')).toEqual([HALL]);
@@ -115,7 +118,7 @@ describe('landTurn — live mode', () => {
     expect(fake.steps()).toEqual([
       'readEffectCopies', 'setEffectTime', 'choicesHeldForScripts', 'readTurnSeq', 'showChoices', 'patchTurnRead',
       'landOutputRun', 'readAfterTriggers', 'setScriptBook', 'startActionTotals', 'landInventoryPass', 'resetBarDeltas',
-      'runStatCode', 'passTime', 'statCode:wait', 'readTurnSeq', 'setEffectTime', 'readEffectCopies',
+      'readStatGates', 'runStatCode', 'passTime', 'statCode:wait', 'readTurnSeq', 'setEffectTime', 'readEffectCopies',
       'takeEarlyGo', 'placeFollowers', 'writeStoredTurn', 'landMemoryWrites',
       'landEffectExpiry', 'runEffectTicks', 'settle', 'runItemEvents', 'setScriptBook', 'armSnapshot', 'clearBeforeBoxUndo',
     ]);
@@ -297,6 +300,7 @@ describe('landTurn — parity of the two modes', () => {
     'World Weather': { live: ['readWeather', 'landWeather'] },
     'follower placement': { live: ['offerEntityMoves', 'placeFollowers'] },
     discoveries: { live: ['landDiscoveries'] },
+    'stat gates read as they stand (Q36)': { live: ['readStatGates', 'readStatGates'] },
     'before-box undo clear (Q27)': { live: ['clearBeforeBoxUndo'] },
     // Each removed by the ticket that fixes it.
     Q10: { live: ['landOutputRun'] },
@@ -373,8 +377,8 @@ describe('landTurn — parity of the two modes', () => {
       signal: new AbortController().signal, location: PIER, gameTime: 10 + landed.final.turnHours, calendar: undefined, thresholdStats: PRE_TURN_STATS,
       startLocationId: PIER.id,
       saved: {
-        base: { label: 'replayed' }, owners: stored.inventoryOwners ?? [], effects: HELD_EFFECTS, book: EMPTY_BOOK, bookDifference: undefined,
-        playerChanges: { pins: [], untouched: [], names: [] },
+        base: { label: 'replayed' }, owners: stored.inventoryOwners ?? [], gates: OPEN_GATES, effects: HELD_EFFECTS, book: EMPTY_BOOK,
+        bookDifference: undefined, playerChanges: { pins: [], untouched: [], names: [] },
       },
     }), reroll.port);
     return { live, reroll, stored, rerolled };
@@ -490,7 +494,7 @@ describe('landTurn — the cast and the places a turn\'s scripts read', () => {
       signal: new AbortController().signal, location: HALL, gameTime: 10 + (stored.timeDelta ?? 1), calendar: undefined, thresholdStats: PRE_TURN_STATS,
       startLocationId: stored.startLocationId ?? stored.locationId,
       saved: {
-        base: { label: 'replayed' }, owners: [], effects: HELD_EFFECTS,
+        base: { label: 'replayed' }, owners: [], gates: OPEN_GATES, effects: HELD_EFFECTS,
         book: withScriptBook(landed, stored.scriptBook), bookDifference: stored.scriptBook,
       },
     }), reroll.port);
@@ -555,13 +559,45 @@ describe('landTurn — the starvation threshold', () => {
     expect(reroll.argsOf('applyStatChanges')?.[2]).toBe(fed);
     for (const fake of [live, reroll]) expect(fake.argsOf('applyStatChanges')?.[4]).toBe(PRE_TURN_STATS);
     expect(argsOfEvery(live, 'passTime').map(([, stats]) => stats)).toEqual([PRE_TURN_STATS, PRE_TURN_STATS]);
-    expect(argsOfEvery(reroll, 'tickRegen')).toEqual([[1, PRE_TURN_STATS]]);
+    expect(argsOfEvery(reroll, 'tickRegen')).toEqual([[1, PRE_TURN_STATS, OPEN_GATES]]);
   });
 
   it('passes the pre-turn stats to stat code over zero asks', async () => {
     const fake = fakeTurnLandingPort();
     await landTurn(landingInput(landingCommit(), { thresholdStats: PRE_TURN_STATS }), fake.port);
     expect(fake.argsOf('runStatCode')?.[3]).toBe(PRE_TURN_STATS);
+  });
+});
+
+describe('landTurn — the stat gates (Q36)', () => {
+  const TURNS: TurnStatGates = { player: new Set(['stat-hunger']), sent: { global: new Set(), owners: { 'ent-1': new Set(['stat-cracks']) } } };
+
+  it('passes both modes the gates the turn landed under, to the stat step and every regen tick', async () => {
+    const live = fakeTurnLandingPort(fullOptions({ gates: TURNS }));
+    const landed = await landTurn(fullInput(fullCommit()), live.port);
+    const stored = storedTurnOf(live.argsOf('writeStoredTurn'));
+    // The live gates moved with the turn.
+    const reroll = fakeTurnLandingPort(fullOptions({ statResponse: REROLLED, gates: OPEN_GATES }));
+    await landTurn(statRerollInput(stored, {
+      signal: new AbortController().signal, location: PIER, gameTime: 10 + landed.final.turnHours, calendar: undefined, thresholdStats: PRE_TURN_STATS,
+      startLocationId: PIER.id,
+      saved: { base: { label: 'replayed' }, owners: [], gates: TURNS, effects: HELD_EFFECTS, book: EMPTY_BOOK, bookDifference: undefined },
+    }), reroll.port);
+    for (const fake of [live, reroll]) expect(fake.argsOf('applyStatChanges')?.[5]).toBe(TURNS);
+    expect(argsOfEvery(live, 'passTime')).toEqual([[1, PRE_TURN_STATS, TURNS], [1, PRE_TURN_STATS, TURNS]]);
+    expect(argsOfEvery(reroll, 'tickRegen')).toEqual(argsOfEvery(live, 'passTime'));
+  });
+
+  it('passes them to stat code over zero asks', async () => {
+    const fake = fakeTurnLandingPort({ gates: TURNS });
+    await landTurn(landingInput(landingCommit()), fake.port);
+    expect(fake.argsOf('runStatCode')?.[4]).toBe(TURNS);
+  });
+
+  it('reads the gates again for the live extra hours, the named difference', async () => {
+    const fake = fakeTurnLandingPort(fullOptions({ gates: TURNS, gatesAfterStatCode: OPEN_GATES }));
+    await landTurn(fullInput(fullCommit()), fake.port);
+    expect(argsOfEvery(fake, 'passTime').map(([, , gates]) => gates)).toEqual([TURNS, OPEN_GATES]);
   });
 });
 

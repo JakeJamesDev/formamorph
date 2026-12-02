@@ -17,6 +17,7 @@ import { scriptBookDifference } from './scriptBook';
 import type { NamedWrite } from '@/lib/namedMemories';
 import type { SandboxTurn, StatClock, WorldWrites } from '@/lib/statCodeExecutor';
 import type { ActionTotals, ScriptTrigger } from '@/lib/statCodeTurn';
+import type { TurnStatGates } from '@/lib/statGates';
 import type { GateStats } from '@/lib/traitGates';
 import type { ToldAction } from '@/lib/actionList';
 import type { ItemScriptEvent } from '@/lib/inventory';
@@ -63,18 +64,21 @@ export interface TurnLandingPort<S> {
   resetBarDeltas(): void;
   /** A stat re-roll's request over the state the Inventory pass left. */
   requestStats(base: S | null): Promise<StatResponse>;
+  /** The gates as they stand, which a live turn lands under. */
+  readStatGates(): TurnStatGates;
   /** `thresholdStats` as in `LandingFacts`. */
   applyStatChanges(
     response: StatResponse, clock: StatClock, base: S | null, triggers: readonly ScriptTrigger[], thresholdStats: readonly PlayerStat[],
+    gates: TurnStatGates,
   ): PromiseLike<StatCodeLanding | null>;
   /** Stat code over zero asks. */
   runStatCode(
-    clock: StatClock, base: S | null, triggers: readonly ScriptTrigger[], thresholdStats: readonly PlayerStat[],
+    clock: StatClock, base: S | null, triggers: readonly ScriptTrigger[], thresholdStats: readonly PlayerStat[], gates: TurnStatGates,
   ): PromiseLike<StatCodeLanding | null>;
   /** Advances the clock and ticks regen. */
-  passTime(hours: number, thresholdStats: readonly PlayerStat[]): void;
+  passTime(hours: number, thresholdStats: readonly PlayerStat[], gates: TurnStatGates): void;
   /** Ticks regen alone. */
-  tickRegen(hours: number, thresholdStats: readonly PlayerStat[]): void;
+  tickRegen(hours: number, thresholdStats: readonly PlayerStat[], gates: TurnStatGates): void;
   /** Moves the clock alone. */
   moveClock(hours: number): void;
   choicesEnabled(): boolean;
@@ -119,6 +123,8 @@ export interface LandingSteps {
   /** Shows the scripted choices over the AI's, releasing held ones unless a newer turn started. Off, the AI's own
    *  list replaces a saved scripted one. */
   liveChoices: boolean;
+  /** The stat gates are read as they stand, again for the extra hours. Off, they are the saved turn's. */
+  liveStatGates: boolean;
   advanceClock: boolean;
   clearMoveOffer: boolean;
   codeMove: boolean;
@@ -144,7 +150,7 @@ export interface LandingSteps {
 }
 
 const LIVE_STEPS: LandingSteps = {
-  openingSteps: true, statResponseFromCommit: true, liveChoices: true, advanceClock: true, clearMoveOffer: true,
+  openingSteps: true, statResponseFromCommit: true, liveChoices: true, liveStatGates: true, advanceClock: true, clearMoveOffer: true,
   codeMove: true, earlyGo: true, worldWeather: true, placeFollowers: true, discoveries: true, clearBeforeBoxUndo: true, writeWholeTurn: true, landsAfterStop: true,
   outputRun: true, liveOwners: true, memoryEdits: true, codeHours: true,
   effectStepFromCommit: true,
@@ -157,6 +163,8 @@ const STAT_REROLL_STEPS: LandingSteps = {
   statResponseFromCommit: false,
   // The turn's choices already show, so only the scripts' part of them lands again (Q26; Script Run Order Q18).
   liveChoices: false,
+  // Named difference, Q36: live, a gate that moves during the landing can count for the extra hours; a re-roll's are fixed.
+  liveStatGates: false,
   // Named skips: a stat re-roll redoes the stats and never the scene (World Tools Q31).
   advanceClock: false,
   clearMoveOffer: false,
@@ -189,6 +197,8 @@ export interface SavedTurnLanding<S> {
   base: S;
   /** Who the saved Inventory pass validated against (Q62). */
   owners: InventoryOwner[];
+  /** The gates the turn landed under, from its pre-turn state and the replay's runs (Q36). */
+  gates: TurnStatGates;
   effects: TurnEffects;
   /** The cast the turn's After the AI batch and item scripts read. */
   book: FollowerState;
@@ -367,15 +377,17 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
   const statResponse = steps.statResponseFromCommit ? commit.statResponse : await port.requestStats(outputBase);
   if (stopped()) return null;
 
+  const statGates = () => (steps.liveStatGates || !saved ? port.readStatGates() : saved.gates);
+  const gates = statGates();
   // Stat code runs inside and is awaited after time passes, so the snapshot holds its writes. A turn with no
   // stat response still runs code, over zero asks.
   const statCode = statResponse
-    ? port.applyStatChanges(statResponse, commit.clock, outputBase, afterTriggers, thresholdStats)
-    : port.runStatCode(commit.clock, outputBase, afterTriggers, thresholdStats);
+    ? port.applyStatChanges(statResponse, commit.clock, outputBase, afterTriggers, thresholdStats, gates)
+    : port.runStatCode(commit.clock, outputBase, afterTriggers, thresholdStats, gates);
 
   // Advance the clock by what this turn actually took (the flat hour when unmeasured).
-  if (steps.advanceClock) port.passTime(commit.turnHours, thresholdStats);
-  else port.tickRegen(commit.turnHours, thresholdStats);
+  if (steps.advanceClock) port.passTime(commit.turnHours, thresholdStats, gates);
+  else port.tickRegen(commit.turnHours, thresholdStats, gates);
 
   const run = await statCode;
   if (stopped()) return null;
@@ -415,9 +427,9 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
   // Regen already ticked at the commit's hours: a longer code duration ticks the extra, a shorter one ticks none.
   const extraHours = final.turnHours - commit.turnHours;
   if (steps.advanceClock) {
-    if (extraHours > 0) port.passTime(extraHours, thresholdStats);
+    if (extraHours > 0) port.passTime(extraHours, thresholdStats, statGates());
     else if (extraHours < 0) port.moveClock(extraHours);
-  } else if (extraHours > 0) port.tickRegen(extraHours, thresholdStats);
+  } else if (extraHours > 0) port.tickRegen(extraHours, thresholdStats, statGates());
   const turnEnd = endOf(final);
   port.setEffectTime(turnEnd);
   const heldCopies = port.readEffectCopies();
