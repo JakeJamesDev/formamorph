@@ -141,7 +141,7 @@ The previously confirmed boundary remains authoritative: use the real showcase f
 ## Further Notes
 
 - Parent: [Design System Foundation](../design-system/spec.md). Its [main-menu context-menu ticket](../design-system/issues/09-main-menu-context-menu-reference.md) records the review that led to this extension.
-- Authority: [Design System guide](../../../docs/Design-System.md), [Writing Guide](../../../docs/Writing-Guide.md), and [repository design authority decision](../../../docs/adr/0020-design-authority-in-repository.md).
+- Authority: [Design System guide](../../../docs/Design-System.md), and [Writing Guide](../../../docs/Writing-Guide.md).
 - Approved artifact: branch `prototype/tile-group-picker`, commit `47ed367b`. The user's approval applies to the revision with text-only shortcuts, compact picker rows, and corrected footer order.
 - Prototype source and evidence live in `docs-internal/prototypes/tile-groups/README.md` on that branch. In its worktree, run `npm run prototype:tile-groups` and open [the direct preview](http://127.0.0.1:5174/?prototype=tile-groups#dev?modal=designSystem).
 - Source map: [production tile menu](../../../src/components/library/LibraryTileContextMenu.tsx), [shared scrollbar](../../../src/components/ui/scroll-area.tsx), [World Editor row](../../../src/components/EditorRow.tsx), [Save/Load dialog](../../../src/components/modals/LoadGameDialog.tsx), and [shared footer](../../../src/components/ui/dialog.tsx).

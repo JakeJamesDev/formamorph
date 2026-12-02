@@ -27,4 +27,6 @@ All three must be true:
 
 An ADR that only adds to another one keeps both files. Say so in its header: `**Extends:** ADR-NNNN`.
 
+A change that refines a decision without replacing it can go in the ADR itself, as a dated amendment: `**Amended YYYY-MM-DD:**` followed by what changed and why.
+
 Delete any ADR that no longer meets the three tests.
