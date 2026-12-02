@@ -54,6 +54,7 @@ If a probe shows it works, the summary request also names the memory that its tu
 - **Q27.** Stories played on the free endpoint measure stale threads, natural recall and repetition.
 - **Q28.** A significant loss on any Q27 measure stops the effort. An unclear result is reported.
 - **Q29.** One replay arm covers Semantic Memory with and without the selector's weights.
+- **Q30.** New evidence from ticket 03 (the hosted selector drops 70% on arrival, keeps the planted facts and settles the repaid loans, in one story). A Formamorph AI fact check over all stored stories runs before ticket 04. This changes Q19 and Q24 for that check only: it is paid, small, and inside the $2 cap. A proven gain for removal continues the effort. A significant loss stops it. Anything else comes back to the user before ticket 04 starts.
 
 ## User Stories
 
@@ -103,13 +104,14 @@ If a probe shows it works, the summary request also names the memory that its tu
 
 1. Offline cost model (no calls).
 2. Paid smoke: one story on Formamorph AI. If neither step 1 nor step 2 shows a net saving, stop.
-3. Second story set and probe arms.
-4. Free-endpoint tests: facts, long sessions, dialogue, played stories.
-5. The "settles" probe.
-6. The full Formamorph AI run.
-7. The build.
+3. The Formamorph AI fact check (Q30).
+4. Second story set and probe arms.
+5. Free-endpoint tests: facts, long sessions, dialogue, played stories.
+6. The "settles" probe.
+7. The full Formamorph AI run.
+8. The build.
 
-A failed mark at step 4 or 6 stops the effort (Q14). A failure at step 5 drops only "settles" (Q8). Today's selector stays in the app until step 7.
+Step 3 follows Q30. A failed mark at step 5 or 7 stops the effort (Q14). A failure at step 6 drops only "settles" (Q8). Today's selector stays in the app until step 8.
 
 ### Cost model
 

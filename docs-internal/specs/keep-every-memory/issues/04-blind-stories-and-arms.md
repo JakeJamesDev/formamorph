@@ -1,7 +1,7 @@
 # 04: Blind Stories And Probe Arms
 
 Status: ready-for-agent
-Blocked by: 03
+Blocked by: 03, 14
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
 
@@ -9,7 +9,7 @@ Test design decides whether the rest means anything.
 
 ## What to build
 
-**Go check first.** Read the `## Verdict` of 01 and 03. Unless one says pass, change nothing, set this ticket back to `ready-for-agent`, and report to the spec session.
+**Go check first.** Read the `## Verdict` of 14. Unless it says continue, or a line in it records that the user chose to continue, change nothing, set this ticket back to `ready-for-agent`, and report to the spec session.
 
 At least three new story scripts and the probe arms every later test uses (spec: Probes).
 
