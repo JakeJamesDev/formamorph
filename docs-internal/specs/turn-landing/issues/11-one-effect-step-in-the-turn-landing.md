@@ -14,6 +14,7 @@ Today the live turn takes the step from the Turn Commit, which reads the Effect 
 - The landing reads the Effect copies at its start, before the output-run writes, in both modes.
 - It works the step out once, at the turn's final end, with the function the Turn Commit uses today. Expiry lands, then the Each Turn scripts run, at the same place in the order as before.
 - The Turn Commit stops carrying the Effect step, and the game view stops building its inputs.
+- **From ticket 15.** The landing now waits for a render that holds its earlier writes before the Each Turn scripts run, and the view waits again between ticks. Keep both waits where they are. The read of the Effect copies at the landing's start is a different read and comes before any of this turn's writes; say in Landed how the two relate.
 - Remove this named mode difference from the module.
 - **Check the live read point first.** The live read moves from before the reveal hold to after it. Find out whether the Effect copies can change in between (an item use, an undo, a between-turn script). If they can, send the spec session what changes for the player before the first edit past that point.
 - The Turn Pipeline's seams ADR gets a note that the Effect step left the Turn Commit. The Effects spec's R29 wording ("the copies the commit's expiry read") is updated to name the landing's read.
