@@ -312,6 +312,7 @@ import type { GateStats } from "../lib/traitGates";
 import { starvationLoss } from "../lib/starvation";
 import { useSettleOnSaveLoad } from "../lib/useSettleOnSaveLoad";
 import { useTurnSettle } from "../lib/useTurnSettle";
+import { useLandedWrites } from "../lib/useLandedWrites";
 import type { TraitCascade } from "../components/game/SetupTraitList";
 import { savedTraits } from "../lib/statCodeTraits";
 import { liveSnapshotOf, type LiveSnapshot } from "../lib/globalSaveFields";
@@ -3543,6 +3544,7 @@ const GameViewer = ({
       return additions.length ? [...prev, ...additions] : prev;
     }),
     landEffectExpiry,
+    awaitLandedWrites,
     runEffectTicks,
     settle: (gateStats, totals) => settleTurn(gateStats, totals, signal),
     runItemEvents,
@@ -4445,6 +4447,10 @@ const GameViewer = ({
   // A landing writes them at once, so the next landing before a render builds on it.
   const liveItemsRef = useRef(heldItemsOf({ instances: itemInstances, ledger: itemEffects, modifiers: modifierCopies, bodies }));
   liveItemsRef.current = heldItemsOf({ instances: itemInstances, ledger: itemEffects, modifiers: modifierCopies, bodies });
+  const awaitLandedWrites = useLandedWrites();
+  // The world the latest render gates traits under, its Options included, which the Each Turn scripts read.
+  const gatedWorldRef = useRef(gatedWorld);
+  gatedWorldRef.current = gatedWorld;
   // The story time an Effect application starts at: the turn's end once its narration is in, else the clock (R31).
   const effectTimeRef = useRef<number | null>(null);
   /** The copies the Turn Commit's expiry ended, ended on the live ledger and stats, each reversing what it moved. */
@@ -6365,7 +6371,8 @@ const GameViewer = ({
     const generation = itemRunGenerationRef.current;
     const reroll = rerollRef.current;
     const dropped = () => !mounted.current || generation !== itemRunGenerationRef.current || !!reroll?.signal.aborted;
-    for (const tick of ticks) {
+    for (const [index, tick] of ticks.entries()) {
+      if (index > 0) await awaitLandedWrites();
       // A discarded turn takes the ticks it started with it, and so does a stopped re-roll.
       if (dropped()) return;
       const effect = byId.get(tick.effectId);
@@ -6377,7 +6384,7 @@ const GameViewer = ({
         codePins: code.codePins, loreToggles: code.loreToggles, mediaOverrides: code.mediaOverrides, globalTraits: live.traits, disabledTraitIds: live.disabledTraitIds,
         appliedTraitValues: live.appliedValues, cascadeOffTraitIds: live.cascadeOffTraitIds ?? {}, ownedTraits: live.ownedTraits ?? {},
         entityStats: live.entityStats ?? {},
-      }, 'eachTurn');
+      }, 'eachTurn', { traitWorld: gatedWorldRef.current() });
       if (!prepared) continue;
       try {
         const holder: SlotOwner = tick.holderId === 'you' || playedIds.has(tick.holderId) ? { kind: 'you' } : { kind: 'entity', id: tick.holderId };

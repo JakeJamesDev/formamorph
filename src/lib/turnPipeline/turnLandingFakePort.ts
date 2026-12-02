@@ -130,6 +130,7 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
     landMemoryWrites: (...args) => record('landMemoryWrites', args, undefined),
     landDiscoveries: (...args) => record('landDiscoveries', args, undefined),
     landEffectExpiry: (...args) => record('landEffectExpiry', args, undefined),
+    awaitLandedWrites: async () => record('awaitLandedWrites', [], undefined),
     runEffectTicks: async (...args) => record('runEffectTicks', args, undefined),
     settle: async (...args) => record('settle', args, undefined),
     runItemEvents: async (...args) => record('runItemEvents', args, undefined),

@@ -98,6 +98,8 @@ export interface TurnLandingPort<S> {
   landMemoryWrites(writes: WorldWrites | null): void;
   landDiscoveries(discoveries: readonly TurnDiscovery[]): void;
   landEffectExpiry(expiry: TurnCommit['effects'], now: number): void;
+  /** Resolves once a later step reads every write the landing queued so far. */
+  awaitLandedWrites(): Promise<void>;
   runEffectTicks(ticks: readonly EffectTickCopy[], hours: number, now: number, totals: ActionTotals): Promise<void>;
   settle(gateStats: GateStats | null, totals: ActionTotals): Promise<void>;
   runItemEvents(events: readonly ItemScriptEvent[], totals: ActionTotals): Promise<void>;
@@ -480,6 +482,11 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
     ? { expiry: final.effects, ticks: final.effectTicks }
     : turnEffectsAt(saved?.effects, turnEnd);
   port.landEffectExpiry(effectStep.expiry, turnEnd);
+  // The Each Turn scripts land over the state the steps above left (Q34, Q37).
+  if (effectStep.ticks.length) {
+    await port.awaitLandedWrites();
+    if (stopped()) return null;
+  }
   await port.runEffectTicks(effectStep.ticks, final.turnHours, turnEnd, totals);
   if (stopped()) return null;
   await port.settle(run?.gateStats ?? null, totals);

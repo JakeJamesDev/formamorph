@@ -11,7 +11,7 @@ import type { FollowerState } from '@/lib/entityFollowing';
 import type { ScriptBook, StatCodeLanding } from './turnLanding';
 import type { TurnCommit } from './computeTurnCommit';
 import type { StatResponse } from '@/lib/statRequest';
-import type { AITurnResult, Entity, GameLocation, ModifierLedger, PlayerStat } from '@/types';
+import type { AITurnResult, Effect, Entity, GameLocation, ModifierLedger, PlayerStat } from '@/types';
 
 const PIER: GameLocation = { id: 'loc-pier', name: 'The Long Pier' };
 const HALL: GameLocation = { id: 'loc-hall', name: 'Guild Hall' };
@@ -590,5 +590,69 @@ describe('landTurn — scripted choices reach the later scripts (Q16)', () => {
       const afterCode = fake.calls.slice(fake.calls.findIndex((call) => call.name === 'statCode:wait')).filter((call) => call.name === 'patchTurnRead');
       expect(afterCode).toEqual([]);
     }
+  });
+});
+
+describe('the Each Turn step of a landing', () => {
+  const POISON: Effect = {
+    id: 'fx-0', name: 'Poison', description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [],
+    scripts: [{ id: 'tick', timing: 'eachTurn', code: 'stats.Vigor.value -= 1;' }],
+  };
+  const COPY: ModifierLedger = { player: [{ copyId: 'copy-0', origin: { kind: 'effect', effectId: 'fx-0' }, startedAt: 8, values: {} }] };
+  const TICKS = [{ holderId: 'player', copyId: 'copy-0', effectId: 'fx-0' }];
+  const inputOf = (mode: 'live' | 'statReroll', signal?: AbortSignal) => {
+    const facts = landingInput(landingCommit({ effectTicks: TICKS }), signal && { signal });
+    return mode === 'live' ? facts : rerollLandingInput(facts, { effects: { authored: [POISON], ledger: COPY, entityStats: {}, traitsOf: () => [] } });
+  };
+  // The overloads take one mode each, so the union narrows first.
+  const land = (input: ReturnType<typeof inputOf>, fake: FakePort) => (input.mode === 'live' ? landTurn(input, fake.port) : landTurn(input, fake.port));
+
+  /** A port whose writes queue until the landing waits for them, as a view's do until it renders. The tick takes 1 and
+   *  commits the whole state it read. */
+  const queueingPort = () => {
+    const fake = fakeTurnLandingPort();
+    let state = { vigor: 50, brave: false };
+    const queued: ((s: typeof state) => typeof state)[] = [];
+    const flush = () => { for (const write of queued.splice(0)) state = write(state); };
+    const regen = async () => { queued.push((s) => ({ ...s, vigor: s.vigor + 1 })); };
+    Object.assign(fake.port, {
+      applyStatChanges: async () => { queued.push((s) => ({ vigor: s.vigor - 9, brave: true })); return null; },
+      runStatCode: async () => { queued.push((s) => ({ vigor: s.vigor - 9, brave: true })); return null; },
+      passTime: regen,
+      tickRegen: regen,
+      awaitLandedWrites: async () => flush(),
+      runEffectTicks: async () => { const read = state; queued.push(() => ({ ...read, vigor: read.vigor - 1 })); },
+    });
+    return { fake, landed: () => { flush(); return state; } };
+  };
+
+  it.each(['live', 'statReroll'] as const)('lands over the stat and trait state the earlier steps left: %s', async (mode) => {
+    const { fake, landed } = queueingPort();
+    await land(inputOf(mode), fake);
+    expect(landed()).toEqual({ vigor: 41, brave: true });
+  });
+
+  it.each(['live', 'statReroll'] as const)('waits after the expiry and before the scripts: %s', async (mode) => {
+    const fake = fakeTurnLandingPort();
+    await land(inputOf(mode), fake);
+    const steps = fake.steps();
+    expect(steps.slice(steps.indexOf('landEffectExpiry'), steps.indexOf('settle'))).toEqual(['landEffectExpiry', 'awaitLandedWrites', 'runEffectTicks']);
+  });
+
+  it('lands no script when a Stop ends a re-roll during the wait, where the live turn lands on', async () => {
+    const stopAt = (stop: AbortController) => {
+      const fake = fakeTurnLandingPort();
+      const wait = fake.port.awaitLandedWrites;
+      Object.assign(fake.port, { awaitLandedWrites: async () => { await wait(); stop.abort(); } });
+      return fake;
+    };
+    const stop = new AbortController();
+    const reroll = stopAt(stop);
+    expect(await land(inputOf('statReroll', stop.signal), reroll)).toBeNull();
+    expect(reroll.steps().at(-1)).toBe('awaitLandedWrites');
+    const liveStop = new AbortController();
+    const live = stopAt(liveStop);
+    await land(inputOf('live', liveStop.signal), live);
+    expect(live.steps()).toContain('runEffectTicks');
   });
 });
