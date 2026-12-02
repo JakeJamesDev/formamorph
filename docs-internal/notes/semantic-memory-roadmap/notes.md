@@ -462,3 +462,34 @@ yet it is priced as sent.
 - **Staged planning** reads no memories; only Precall does.
 - **Dialogue chains (18):** 10.2-17.3% / 6.6-12.1% at 50, so the mark passes.
 - **Lengths in real play** (one person's ten exports): 3, 12, 15, 16, 21, 25, 42, 47, 50, 100 turns. Two reach 50.
+
+### Paid smoke: one story on Formamorph AI (2026-12-02, billed, testing key)
+
+`memory-cost-smoke.cli.ts` (builds lists, sends the live pass, reports). Results and verdict:
+[ticket 03](../../specs/keep-every-memory/issues/03-paid-smoke-story.md). Turns per arm are paired; percentages only.
+
+- Real verdicts on Formamorph AI dropped 70% of turns on arrival, all filler, none of the ten planted facts.
+- At 49-50 both arms hit the cache and removal saved 4.6% and 4.0%. Ticket 01 modeled 10.9% / 8.7% at 50 with an 18% drop.
+- Narration is cached by chance: a miss in one arm moves a turn by about 15%. Pass 3 is the marked one.
+- A non-streamed reply has no billed cost. Send `stream: true`.
+
+| Request (pass 1, 8 measured turns) | Input | Cached, billed | Place between no-cache (0%) and prefix bound (100%) |
+|---|---|---|---|
+| milestoneSelect, today | 1,249 | 78% | 85% |
+| narration, today / keep | 4,709 / 4,819 | 40% / 56% | 55% / 79% |
+| choices | 2,335 | 76% | 81% |
+| statUpdates | 1,662 | 70% | 78% |
+| summary | 670 | 59% | 85% |
+| narratedMove | 1,140 | 46% | 56% |
+| planner (Precall), today / keep | 3,172 / 3,289 | 84% / 84% | 89% / 89% |
+
+| Request (real verdicts, pass 3) | Input | Cached, billed | Place between bounds |
+|---|---|---|---|
+| milestoneSelect, today | 951 | 84% | 94% |
+| narration, today / keep | 4,502 / 4,820 | 22% / 40% | 29% / 56% |
+| planner (Precall), today / keep | 2,953 / 3,290 | 82% / 84% | 88% / 89% |
+
+| Request (290-character summaries, pass 2) | Input | Cached, billed | Place between bounds |
+|---|---|---|---|
+| milestoneSelect, today | 2,350 | 53% | 57% |
+| narration, today / keep | 5,638 / 6,060 | 47% / 38% | 73% / 62% |
