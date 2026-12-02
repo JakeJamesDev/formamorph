@@ -359,3 +359,24 @@ prompt, one arm per batch size, batch phase shifted each run. Native reasoning o
 - Batching adds an inconsistency: the repaid debt is lost 12/12 at batch 2 and 6/12 at batch 4
   (0/12 at batch 1), while the loan itself is kept 12/12 and 7/12. The Halvern delivery is lost
   4/12 at batch 4 (0/12).
+
+### Prompt fix for batching (2026-12-02, cloud default)
+
+Arms are in the probe (`--arms key:batch,...`). Tuned on the original fixture (4 runs), then scored on
+`milestone-fixture-heldout.json` (135 entries, 41 must-keeps, 24 linked setups; written blind
+to the prompt and results). `batchexample` was picked before the held-out run.
+
+Held-out, 8 interleaved runs. Stale = the setup is kept and its outcome is gone, of 192 thread checks.
+
+| Arm | Tokens in / out | Must recall | Drop keep | Stale | Lost | Weight separation |
+|---|---|---|---|---|---|---|
+| shipped, 1 | 936k / 19.8k | 0.97 | 0.65 | 7 | 0 | 1.14 |
+| shipped, 4 | 261k / 8.7k | 0.88 | 0.27 | 15 | 8 | 0.51 |
+| batchexample, 4 | 278k / 8.4k | 0.91 | 0.30 | 19 | 6 | 0.43 |
+| batchrule, 4 | 278k / 8.4k | 0.90 | 0.27 | 16 | 7 | 0.51 |
+| batchfull, 4 | 304k / 9.4k | 0.91 | 0.31 | 16 | 2 | 0.38 |
+| batchexample, 2 | 510k / 11.4k | 0.94 | 0.42 | 12 | 0 | 0.77 |
+
+- **No prompt arm fixes stale threads.** The tuning gains (0.84 to 0.91 recall, 0.73 separation) shrank on new stories.
+- Batch 1 recalls more because it keeps nearly everything: junk 0.65, and 175 of 192 threads keep both ends.
+- `shipped, 2` has no held-out run, so batchexample's effect at batch 2 is unknown.

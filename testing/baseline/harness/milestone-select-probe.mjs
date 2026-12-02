@@ -448,13 +448,31 @@ Reply with the Keep line, then the Forget line.`,
   INC_PROMPTS.preweight =
     stripTail(SHIPPED_INC).replace(WEIGHT_RULE, "") + `\n\nReply with the Keep line, then the Forget line.`;
 
+  // batch*: the shipped prompt for several new moments at once. 'batchrule' states what happens when a
+  // setup and its outcome arrive together; 'batchexample' shows it instead, inside the first example so
+  // the prompt keeps two; 'batchweight' adds relative weighting to the rule; 'batchfull' is all three.
+  const must = (from, to, text) => {
+    if (!text.includes(from)) throw new Error(`batch arm: shipped prompt no longer contains '${from.slice(0, 50)}'`);
+    return text.replace(from, () => to);
+  };
+  const BATCH_RULE = (p) => must("Most of the time nothing is replaced",
+    "A new moment that settles something - a debt repaid, a task done, a secret told - is always kept, because it is how that thread ends. When the thread's start and its end are both among the new moments, keep the end and leave the start out. Most of the time nothing is replaced", p);
+  const BATCH_EXAMPLE = (p) => must("Entry 3 is a passing moment.", "Entry 6 ends what entry 5 began and both are new, so 6 is kept and 5 is left out. Entry 3 is a passing moment.",
+    must("Correct reply:\nKeep: 4\nForget: 2 replaced by 4", "5. <the player borrows something from a second character>\n6. <the player gives the borrowed thing back>\nCorrect reply:\nKeep: 4, 6\nForget: 2 replaced by 4", p));
+  const BATCH_WEIGHT = (p) => must("1 when it simply holds true.",
+    "1 when it simply holds true. Weigh each kept moment against everything in memory: its place in this reply says nothing about its weight, and several may share one.", p);
+  INC_PROMPTS.batchrule = BATCH_RULE(SHIPPED_INC);
+  INC_PROMPTS.batchexample = BATCH_EXAMPLE(SHIPPED_INC);
+  INC_PROMPTS.batchweight = BATCH_WEIGHT(BATCH_RULE(SHIPPED_INC));
+  INC_PROMPTS.batchfull = BATCH_WEIGHT(BATCH_EXAMPLE(BATCH_RULE(SHIPPED_INC)));
+
   const INC_KEY = strArg("--prompt", "shipped");
   const MARKED = INC_KEY.startsWith("mark");
   // 'shipped' now carries the weight contract (it grabs the live GamePrompts text), so it must emit
   // the Weight line in the user message too — a system prompt asking for a line the user message
   // never requests measures a mismatch the app doesn't have.
-  const WEIGHTED = INC_KEY.startsWith("weight") || MARKED || INC_KEY === "shipped";
-  const INC_SYS = INC_PROMPTS[INC_KEY] ?? (() => { throw new Error(`unknown incremental prompt '${INC_KEY}'`); })();
+  const WEIGHTED = INC_KEY.startsWith("weight") || INC_KEY.startsWith("batch") || MARKED || INC_KEY === "shipped";
+  const promptOf = (key) => INC_PROMPTS[key] ?? (() => { throw new Error(`unknown incremental prompt '${key}'`); })();
 
   // Mirrors of lib/milestoneMemory's incremental builder + parser (keep in sync by hand).
   const buildIncMsg = (keptOld, fresh) => {
@@ -524,7 +542,7 @@ Reply with the Keep line, then the Forget line.`,
     };
   };
 
-  const callInc = async (keptOld, fresh) => {
+  const callInc = async (sys, keptOld, fresh) => {
     const headers = { "Content-Type": "application/json" };
     if (TOKEN) headers.Authorization = `Bearer ${TOKEN}`;
     const res = await fetch(ENDPOINT, {
@@ -532,7 +550,7 @@ Reply with the Keep line, then the Forget line.`,
       body: JSON.stringify({
         model: MODEL, temperature: 0, max_tokens: 300, reasoning_effort: "none", stream: false,
         messages: [
-          { role: "system", content: INC_SYS },
+          { role: "system", content: sys },
           { role: "user", content: buildIncMsg(keptOld, fresh) },
         ],
       }),
@@ -544,9 +562,9 @@ Reply with the Keep line, then the Forget line.`,
     return { reply, usage: json.usage ?? {} };
   };
   // A transport failure is not a verdict: retry, then abort the run.
-  const callRetry = async (keptOld, fresh) => {
+  const callRetry = async (sys, keptOld, fresh) => {
     for (let attempt = 1; ; attempt++) {
-      try { return await callInc(keptOld, fresh); }
+      try { return await callInc(sys, keptOld, fresh); }
       catch (e) {
         console.error(`  call failed (${attempt}): ${e.message}`);
         if (attempt >= 4) throw e;
@@ -555,25 +573,32 @@ Reply with the Keep line, then the Forget line.`,
     }
   };
 
-  const BATCHES = strArg("--batch", "1").split(",").map(Number);
-  const newArm = () => ({
+  // --arms key:batch,... compares prompts too; every key must speak the shipped reply protocol.
+  const ARMS_ARG = strArg("--arms", "");
+  const armSpecs = ARMS_ARG
+    ? ARMS_ARG.split(",").map((a) => ({ key: a.split(":")[0], batch: Number(a.split(":")[1]) }))
+    : strArg("--batch", "1").split(",").map((b) => ({ key: INC_KEY, batch: Number(b) }));
+  if (ARMS_ARG && (INC_KEY !== "shipped" || armSpecs.some((a) => !/^(shipped$|batch|weight)/.test(a.key))))
+    throw new Error("--arms takes shipped, batch* and weight* prompts, without --prompt");
+  const newArm = ({ key, batch }) => ({
+    key, batch, sys: promptOf(key),
     agg: { mKept: 0, mAll: 0, eKept: 0, eAll: 0, dKept: 0, dAll: 0, malformed: 0, calls: 0, mForgotten: 0,
-      tokIn: 0, tokOut: 0, voided: 0, wSeen: 0, wMissing: 0, wMust: [], wDrop: [], wEither: [], runMust: [], runDrop: [] },
+      tokIn: 0, tokOut: 0, voided: 0, thStale: 0, thBoth: 0, thClean: 0, thLost: 0, wSeen: 0, wMissing: 0, wMust: [], wDrop: [], wEither: [], runMust: [], runDrop: [] },
     missNever: new Map(), // must-keep never kept on arrival -> count
     missForgot: new Map(), // must-keep later forgotten -> count (the new failure mode)
     keptDrops: new Map(), // drop-tier text kept at end -> count (history mass)
   });
-  const arms = new Map(BATCHES.map((b) => [b, newArm()]));
+  const arms = armSpecs.map(newArm);
   const bump = (map, key) => map.set(key, (map.get(key) || 0) + 1);
 
-  const replay = async (story, r, batch, { agg, missNever, missForgot, keptDrops }) => {
+  const replay = async (story, r, { sys, batch, agg, missNever, missForgot, keptDrops }) => {
     const { entries } = story;
     let kept = []; // chronological [{i, text}] the selector currently keeps
     const everKept = new Set();
     for (let start = 0; start < entries.length;) {
       const size = start === 0 ? batch - (r % batch) : batch;
       const fresh = entries.slice(start, start + size).map((e, k) => ({ i: start + k, text: e.text }));
-      const { reply, usage } = await callRetry(kept.map((k) => k.text), fresh.map((f) => f.text));
+      const { reply, usage } = await callRetry(sys, kept.map((k) => k.text), fresh.map((f) => f.text));
       agg.calls++;
       agg.tokIn += usage.prompt_tokens ?? 0;
       agg.tokOut += usage.completion_tokens ?? 0;
@@ -606,6 +631,10 @@ Reply with the Keep line, then the Forget line.`,
     const t = { mK: 0, mA: 0, dK: 0, dA: 0 };
     entries.forEach((e, i) => {
       const isKept = keepSet.has(i);
+      if (e.resolvedBy !== undefined) {
+        const end = keepSet.has(e.resolvedBy);
+        if (isKept) { if (end) agg.thBoth++; else agg.thStale++; } else if (end) agg.thClean++; else agg.thLost++;
+      }
       if (e.label === "must") {
         t.mA++;
         if (isKept) t.mK++;
@@ -618,19 +647,18 @@ Reply with the Keep line, then the Forget line.`,
   };
 
   for (let r = 0; r < RUNS; r++) {
-    for (const batch of BATCHES) {
-      const arm = arms.get(batch);
+    for (const arm of arms) {
       const sum = { mK: 0, mA: 0, dK: 0, dA: 0 };
-      for (const t of await Promise.all(stories.map((story) => replay(story, r, batch, arm))))
+      for (const t of await Promise.all(stories.map((story) => replay(story, r, arm))))
         for (const k of Object.keys(sum)) sum[k] += t[k];
       arm.agg.runMust.push(sum.mK / sum.mA);
       arm.agg.runDrop.push(sum.dK / sum.dA);
-      console.log(`r${r + 1} batch ${batch}: must ${sum.mK}/${sum.mA} drop↑ ${sum.dK}/${sum.dA}`);
+      console.log(`r${r + 1} ${arm.key} batch ${arm.batch}: must ${sum.mK}/${sum.mA} drop↑ ${sum.dK}/${sum.dA}`);
     }
   }
 
-  for (const [batch, { agg, missNever, missForgot, keptDrops }] of arms) {
-    console.log(`\n==== ${MODEL_LABEL} · incremental (${INC_KEY} prompt) · batch ${batch} · ${RUNS} run(s)/story ====`);
+  for (const { key, batch, agg, missNever, missForgot, keptDrops } of arms) {
+    console.log(`\n==== ${MODEL_LABEL} · incremental (${key} prompt) · batch ${batch} · ${RUNS} run(s)/story ====`);
     console.log(
       `must recall ${(agg.mKept / Math.max(1, agg.mAll)).toFixed(2)} (gate >= 0.90)` +
       ` · drop keep ${(agg.dKept / Math.max(1, agg.dAll)).toFixed(2)} (target <= 0.10)` +
@@ -642,6 +670,9 @@ Reply with the Keep line, then the Forget line.`,
       `calls ${agg.calls} · tokens in ${agg.tokIn} out ${agg.tokOut} · new-by-new replacements ${agg.voided}` +
       ` · per-run must ${agg.runMust.map((x) => x.toFixed(2)).join(" ")} · per-run drop ${agg.runDrop.map((x) => x.toFixed(2)).join(" ")}`,
     );
+    // Threads the fixture links with resolvedBy. Stale is the costly one: the setup rides, its outcome is gone.
+    const threads = agg.thStale + agg.thBoth + agg.thClean + agg.thLost;
+    if (threads) console.log(`threads ${threads}: clean ${agg.thClean} both ${agg.thBoth} stale ${agg.thStale} lost ${agg.thLost}`);
     if (WEIGHTED) {
       const mean = (a) => (a.length ? (a.reduce((s, x) => s + x, 0) / a.length) : NaN);
       const cov = agg.wSeen / Math.max(1, agg.wSeen + agg.wMissing);

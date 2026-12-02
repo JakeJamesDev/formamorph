@@ -1,0 +1,734 @@
+{
+ "comment": "Held-out hand-labeled fixture in the shape of milestone-fixture.json, written blind to the selection prompt, probe script and results. Same tiers: must = must-keep; either = defensible both ways; drop = no one would mention it again, or superseded by a later entry that carries the standing fact. resolvedBy on a superseded setup or step is the zero-based index, within its story, of the outcome entry.",
+ "stories": [
+  {
+   "name": "office-audit",
+   "entries": [
+    {
+     "text": "You badge in at Tarrant Freight and ride the lift up to the fourth floor.",
+     "label": "drop",
+     "why": "passing movement"
+    },
+    {
+     "text": "Your manager Joan gives you until Friday to find out why the Rotterdam invoices do not add up.",
+     "label": "drop",
+     "why": "superseded by the audit you hand in",
+     "resolvedBy": 16
+    },
+    {
+     "text": "You refill the coffee machine and wipe down the counter.",
+     "label": "drop",
+     "why": "no one would mention it again"
+    },
+    {
+     "text": "You lend Miguel eighty dollars until payday so he can get his car out of the impound lot.",
+     "label": "drop",
+     "why": "superseded by Miguel's repayment and what it led to",
+     "resolvedBy": 10
+    },
+    {
+     "text": "You lend Priya two hundred dollars for her deposit, and she swears you will have it back by the end of the month.",
+     "label": "must",
+     "why": "open debt; Miguel's similar loan is the one that gets settled, this one is not"
+    },
+    {
+     "text": "You sit through the weekly status meeting, where nothing new is decided.",
+     "label": "drop",
+     "why": "explicitly no developments"
+    },
+    {
+     "text": "You and Miguel argue about the best sandwich place near the office.",
+     "label": "drop",
+     "why": "small talk"
+    },
+    {
+     "text": "You find out that Dale has been interviewing with your biggest competitor, and he begs you to tell nobody.",
+     "label": "must",
+     "why": "secret held for someone, with a promise of silence"
+    },
+    {
+     "text": "You spend an hour sorting invoices by carrier.",
+     "label": "drop",
+     "why": "routine work, no standing fact"
+    },
+    {
+     "text": "You notice that the voided Rotterdam invoices were all approved under a login that belongs to someone on leave.",
+     "label": "drop",
+     "why": "clue superseded by the audit you hand in",
+     "resolvedBy": 16
+    },
+    {
+     "text": "Miguel pays back your eighty dollars with a box of pastries and tells the whole floor you saved his week.",
+     "label": "must",
+     "why": "debt settled and good standing with Miguel; outcome of the loan"
+    },
+    {
+     "text": "You take the stairs down to the lobby to stretch your legs.",
+     "label": "drop",
+     "why": "passing movement"
+    },
+    {
+     "text": "You hear that the third floor may be turned into a call center next year.",
+     "label": "either",
+     "why": "rumor; could become a hook or nothing"
+    },
+    {
+     "text": "Joan takes credit for your reconciliation method in front of the regional director while you stand right there.",
+     "label": "must",
+     "why": "a slight that shapes the standing relationship with Joan"
+    },
+    {
+     "text": "You eat a late lunch at your desk and answer a few emails.",
+     "label": "drop",
+     "why": "no one would mention it again"
+    },
+    {
+     "text": "Priya complains that rent is eating her alive and changes the subject before you can ask about the deposit money.",
+     "label": "drop",
+     "why": "near-miss: mentions the open loan without settling it; the loan entry carries the fact"
+    },
+    {
+     "text": "You hand Joan a finished audit showing that the warehouse lead, Garrick, stole the Rotterdam stock, and Garrick is walked out by security.",
+     "label": "must",
+     "why": "outcome of the assignment and the login clue; an enemy made and a reputation earned"
+    },
+    {
+     "text": "You water the fern on the windowsill on your way past.",
+     "label": "drop",
+     "why": "passing detail"
+    },
+    {
+     "text": "The regional director asks you to apply for the team lead post and wants your answer by the first of the month.",
+     "label": "must",
+     "why": "open offer with a deadline"
+    },
+    {
+     "text": "You walk to the bus stop under a gray sky.",
+     "label": "drop",
+     "why": "passing movement"
+    }
+   ]
+  },
+  {
+   "name": "survey-ship",
+   "entries": [
+    {
+     "text": "You wake from cold sleep aboard the Kestrel's Due and float down to the galley.",
+     "label": "drop",
+     "why": "passing movement"
+    },
+    {
+     "text": "You tell the crew you signed on for one reason, to learn what happened to your brother's ship, the Anselm.",
+     "label": "must",
+     "why": "the player's stated standing goal, still open"
+    },
+    {
+     "text": "Engineer Tove finds a hairline leak in the port coolant line and asks you to help her keep it from the captain until she can fix it.",
+     "label": "drop",
+     "why": "superseded by the repair and its fallout",
+     "resolvedBy": 7
+    },
+    {
+     "text": "You eat a tray of reheated noodles while the hull ticks around you.",
+     "label": "drop",
+     "why": "no one would mention it again"
+    },
+    {
+     "text": "You and Tove weld the port coolant line closed with two minutes to spare.",
+     "label": "drop",
+     "why": "middle step superseded by what the captain does on learning of it",
+     "resolvedBy": 7
+    },
+    {
+     "text": "You check the cargo straps in bay two and find them all secure.",
+     "label": "drop",
+     "why": "routine check, no finding"
+    },
+    {
+     "text": "A plasma flash in the conduit burns your right hand, and the medic says the last two fingers may never close fully.",
+     "label": "must",
+     "why": "persistent injury"
+    },
+    {
+     "text": "Captain Ruiz learns you and Tove hid the coolant leak, reprimands you both, and Tove says she will always stand by you for not giving her up.",
+     "label": "must",
+     "why": "outcome of the hidden leak: trust lost with the captain, loyalty gained with Tove"
+    },
+    {
+     "text": "You play a round of cards with the navigator, Bex, for dried apricots.",
+     "label": "drop",
+     "why": "small talk and trivial stakes"
+    },
+    {
+     "text": "You watch a dust band slide past the observation port.",
+     "label": "drop",
+     "why": "passing scenery"
+    },
+    {
+     "text": "You salvage a cracked data core stamped with the Anselm's registry from a drifting pod and lock it in your cabin.",
+     "label": "must",
+     "why": "kept possession tied to the standing goal"
+    },
+    {
+     "text": "Bex asks you to swap the dead relay in the aft distress beacon before the ship enters the belt.",
+     "label": "drop",
+     "why": "superseded by the beacon that brings the rescue",
+     "resolvedBy": 18
+    },
+    {
+     "text": "You learn that the medic, Oyelaran, trained on the same station where you grew up.",
+     "label": "either",
+     "why": "characterization that may or may not come up"
+    },
+    {
+     "text": "You float back up the spine to the bridge.",
+     "label": "drop",
+     "why": "passing movement"
+    },
+    {
+     "text": "Tove looks over the Anselm core and says she has no reader that fits it.",
+     "label": "drop",
+     "why": "near-miss: touches the core without opening it; explicitly fruitless"
+    },
+    {
+     "text": "You tidy your bunk and stow your gear for the burn.",
+     "label": "drop",
+     "why": "no one would mention it again"
+    },
+    {
+     "text": "You replace the relay in the aft distress beacon while Bex talks you through it.",
+     "label": "drop",
+     "why": "step superseded by the beacon's outcome",
+     "resolvedBy": 18
+    },
+    {
+     "text": "You listen to Bex hum through the long deceleration.",
+     "label": "drop",
+     "why": "passing scene beat"
+    },
+    {
+     "text": "A rock holes the main tank, and the aft beacon you repaired brings a tug in time, which Bex tells everyone is why they are alive.",
+     "label": "must",
+     "why": "outcome of the beacon job; capability and standing the crew will cite"
+    },
+    {
+     "text": "The tug's master, Sabine Holt, says the Kestrel's Due now owes her salvage rights, and that she will collect at Ceres.",
+     "label": "must",
+     "why": "open debt and looming claim"
+    },
+    {
+     "text": "You share a bulb of bitter tea with Oyelaran while the tank is patched.",
+     "label": "drop",
+     "why": "small talk"
+    },
+    {
+     "text": "Captain Ruiz forbids anyone from going aft of frame nine until Ceres and will not say why.",
+     "label": "must",
+     "why": "standing rule and unresolved hook"
+    }
+   ]
+  },
+  {
+   "name": "boarding-school",
+   "entries": [
+    {
+     "text": "You drag your trunk up the stairs of Larkmoor House.",
+     "label": "drop",
+     "why": "passing movement"
+    },
+    {
+     "text": "You meet your roommate, Imogen, who claims the bed by the window.",
+     "label": "drop",
+     "why": "arrangement no one brings up again"
+    },
+    {
+     "text": "Mr. Adeyemi warns you that one more late essay means you lose your place in the spring play.",
+     "label": "drop",
+     "why": "warning superseded by the essay result",
+     "resolvedBy": 11
+    },
+    {
+     "text": "You eat porridge in the dining hall and watch rain streak the glass.",
+     "label": "drop",
+     "why": "no one would mention it again"
+    },
+    {
+     "text": "Cassius trips you on the hockey field and laughs while the whole team watches.",
+     "label": "must",
+     "why": "a slight that starts a standing rivalry"
+    },
+    {
+     "text": "You find a brass key taped beneath your desk drawer.",
+     "label": "drop",
+     "why": "superseded by the room it opens",
+     "resolvedBy": 14
+    },
+    {
+     "text": "You try the brass key in the trophy cabinet, and it does not fit.",
+     "label": "drop",
+     "why": "failed attempt, no standing fact"
+    },
+    {
+     "text": "You promise Imogen you will never tell anyone that she cannot read well and has been memorizing the lessons.",
+     "label": "must",
+     "why": "secret and open promise"
+    },
+    {
+     "text": "You copy out Latin verbs during study hour.",
+     "label": "drop",
+     "why": "routine, no standing fact"
+    },
+    {
+     "text": "You sit up past midnight finishing the essay on tides for Mr. Adeyemi.",
+     "label": "drop",
+     "why": "step superseded by the essay result",
+     "resolvedBy": 11
+    },
+    {
+     "text": "The cook tells you the east tower used to be an observatory.",
+     "label": "either",
+     "why": "local color; may be referenced or not"
+    },
+    {
+     "text": "Mr. Adeyemi reads your essay aloud as the best of the year and gives you the lead in the spring play.",
+     "label": "must",
+     "why": "outcome of the essay warning; standing reputation and role"
+    },
+    {
+     "text": "You run to chapel as the last bell rings.",
+     "label": "drop",
+     "why": "passing movement"
+    },
+    {
+     "text": "You trade a marmalade bun for Imogen's spare pencil.",
+     "label": "drop",
+     "why": "trivial exchange"
+    },
+    {
+     "text": "The brass key opens a bricked-off darkroom behind the library, and you make it your and Imogen's private hideout.",
+     "label": "must",
+     "why": "outcome of the found key; ongoing shared place"
+    },
+    {
+     "text": "Imogen looks panicked when the matron asks for volunteers to read at supper, but nobody picks her.",
+     "label": "drop",
+     "why": "near-miss: touches the secret without exposing it; the promise entry carries it"
+    },
+    {
+     "text": "You borrow Professor Wick's antique camera and tell her it will be back by Sunday.",
+     "label": "drop",
+     "why": "superseded by the camera being broken",
+     "resolvedBy": 19
+    },
+    {
+     "text": "You borrow Cassius's brother's rowing cup for a photograph without asking and keep it hidden in the darkroom.",
+     "label": "must",
+     "why": "open wrongdoing and possession; only the similar camera thread resolves"
+    },
+    {
+     "text": "You gaze out of the window through a long geography lesson.",
+     "label": "drop",
+     "why": "no one would mention it again"
+    },
+    {
+     "text": "You return Professor Wick's camera with a cracked lens, and she bans you from the art room until you pay for it.",
+     "label": "must",
+     "why": "outcome of the borrowed camera; standing ban and debt"
+    },
+    {
+     "text": "You walk back to Larkmoor House beside Imogen in the dusk.",
+     "label": "drop",
+     "why": "passing movement"
+    },
+    {
+     "text": "Cassius announces that he will find out who stole the cup and have them expelled.",
+     "label": "must",
+     "why": "standing threat against the player"
+    },
+    {
+     "text": "You fall asleep to the sound of rain in the gutters.",
+     "label": "drop",
+     "why": "passing rest"
+    }
+   ]
+  },
+  {
+   "name": "gallery-heist",
+   "entries": [
+    {
+     "text": "You meet Roz at a diner off the ring road and order coffee.",
+     "label": "drop",
+     "why": "passing scene"
+    },
+    {
+     "text": "Roz offers you a quarter share if you help her lift the Vantreese sapphire from the Halloran Gallery.",
+     "label": "drop",
+     "why": "offer superseded by the completed theft and its split",
+     "resolvedBy": 18
+    },
+    {
+     "text": "You study the dessert menu while Roz takes a call outside.",
+     "label": "drop",
+     "why": "no one would mention it again"
+    },
+    {
+     "text": "You tell Roz you need the money to buy back your father's garage from the bank by June.",
+     "label": "must",
+     "why": "the player's own standing goal, still open"
+    },
+    {
+     "text": "The night guard, Felix, says he will sell you the vault code if you get his gambling marker torn up.",
+     "label": "drop",
+     "why": "superseded by the cleared marker and Felix's loyalty",
+     "resolvedBy": 6
+    },
+    {
+     "text": "You circle the gallery block twice to count the doors.",
+     "label": "drop",
+     "why": "reconnaissance with no finding"
+    },
+    {
+     "text": "You win Felix's marker back at a back-room table and burn it, and he gives you the vault code and his word that he never saw you.",
+     "label": "must",
+     "why": "outcome of the bargain; Felix's standing promise of silence"
+    },
+    {
+     "text": "You and Roz bicker about which radio station to play in the van.",
+     "label": "drop",
+     "why": "small talk"
+    },
+    {
+     "text": "The getaway driver, Nils, tells you he once served time rather than name a partner.",
+     "label": "must",
+     "why": "trust-bearing history people would bring up"
+    },
+    {
+     "text": "You buy dark gloves and a roll of tape.",
+     "label": "drop",
+     "why": "trivial purchase"
+    },
+    {
+     "text": "You shortchange the fence, Madame Orlova, on an earlier bracelet, and one of her runners notices.",
+     "label": "must",
+     "why": "open wrong that can come back"
+    },
+    {
+     "text": "You nap in the back of the van until sundown.",
+     "label": "drop",
+     "why": "passing rest"
+    },
+    {
+     "text": "You notice the gallery has hired a second guard for weekends.",
+     "label": "either",
+     "why": "security fact that matters only until the job"
+    },
+    {
+     "text": "You crack the Halloran vault and lift the sapphire out of its cradle.",
+     "label": "drop",
+     "why": "step superseded by the split",
+     "resolvedBy": 18
+    },
+    {
+     "text": "You creep back down the service corridor.",
+     "label": "drop",
+     "why": "passing movement"
+    },
+    {
+     "text": "You gash your left thigh going through the skylight, and Nils stitches it closed with fishing line.",
+     "label": "must",
+     "why": "persistent injury"
+    },
+    {
+     "text": "Madame Orlova pours you a drink and remarks that bracelets have been light lately, then talks about her cats.",
+     "label": "drop",
+     "why": "near-miss: hints at the shortchange without confronting it"
+    },
+    {
+     "text": "You listen to rain tapping on the van roof.",
+     "label": "drop",
+     "why": "passing scene"
+    },
+    {
+     "text": "Orlova buys the sapphire, Roz pays your full quarter share, and she says you are her first call on any future job.",
+     "label": "must",
+     "why": "outcome of the offer and the theft; standing partnership"
+    },
+    {
+     "text": "You count the cash twice on a motel bed and add up what you still lack for the garage.",
+     "label": "drop",
+     "why": "near-miss: mentions the goal without reaching it"
+    },
+    {
+     "text": "You check out of the motel and head north.",
+     "label": "drop",
+     "why": "passing movement"
+    },
+    {
+     "text": "A detective named Aurelio Banks leaves his card under your door with one word on it, \"Skylight.\"",
+     "label": "must",
+     "why": "open threat from an investigator"
+    }
+   ]
+  },
+  {
+   "name": "crash-survival",
+   "entries": [
+    {
+     "text": "You crawl out of the wrecked float plane onto a gravel bar.",
+     "label": "drop",
+     "why": "passing scene; the crash is the opening situation"
+    },
+    {
+     "text": "You find the pilot, Ansel Grue, alive with a broken hip, and you swear you will not leave him behind.",
+     "label": "must",
+     "why": "open promise and standing duty"
+    },
+    {
+     "text": "You wring out your socks and lay them on a warm stone.",
+     "label": "drop",
+     "why": "no one would mention it again"
+    },
+    {
+     "text": "Your matches are soaked, and Keiko warns that nobody survives another night without a fire.",
+     "label": "drop",
+     "why": "superseded by the fire",
+     "resolvedBy": 4
+    },
+    {
+     "text": "You strike sparks from the plane's battery and get a fire going, and Keiko admits she was wrong to call you useless.",
+     "label": "must",
+     "why": "outcome of the fire problem; shift in Keiko's regard"
+    },
+    {
+     "text": "You gather driftwood along the bank.",
+     "label": "drop",
+     "why": "routine chore"
+    },
+    {
+     "text": "You count the stars until your eyes close.",
+     "label": "drop",
+     "why": "passing rest"
+    },
+    {
+     "text": "Dutch takes charge of the six ration bars, and you all agree that each person gets one half a day.",
+     "label": "drop",
+     "why": "arrangement superseded by the theft and its exposure",
+     "resolvedBy": 15
+    },
+    {
+     "text": "You follow a game trail upstream and turn back where it ends.",
+     "label": "drop",
+     "why": "explicitly fruitless"
+    },
+    {
+     "text": "You keep the flare gun from the cockpit and find it holds exactly one flare.",
+     "label": "must",
+     "why": "kept possession with a limited use"
+    },
+    {
+     "text": "Keiko tells you about the bakery where she worked as a teenager.",
+     "label": "drop",
+     "why": "small talk"
+    },
+    {
+     "text": "You see crumbs on Dutch's sleeve and realize two bars are missing.",
+     "label": "drop",
+     "why": "suspicion superseded by the confrontation",
+     "resolvedBy": 15
+    },
+    {
+     "text": "You boil water in a dented coffee can.",
+     "label": "drop",
+     "why": "routine chore"
+    },
+    {
+     "text": "A helicopter drones somewhere past the ridge, and you raise the flare gun but hold your fire.",
+     "label": "drop",
+     "why": "near-miss: the single flare stays unused"
+    },
+    {
+     "text": "You spot fresh bear tracks in the mud below camp.",
+     "label": "either",
+     "why": "transient sign; may become a threat or nothing"
+    },
+    {
+     "text": "You confront Dutch over the stolen rations, he swings at you, and Keiko makes him hand over the food for you to keep.",
+     "label": "must",
+     "why": "outcome of the ration arrangement; hostility with Dutch and a new role"
+    },
+    {
+     "text": "You set a wire snare on the willow bank.",
+     "label": "drop",
+     "why": "superseded by the catch",
+     "resolvedBy": 21
+    },
+    {
+     "text": "You drag spruce boughs back to thicken the lean-to.",
+     "label": "drop",
+     "why": "routine chore"
+    },
+    {
+     "text": "Ansel confesses that he flew low to hide from radar because the cargo was not his to carry, and asks you to keep it quiet.",
+     "label": "must",
+     "why": "secret learned with a request for silence"
+    },
+    {
+     "text": "Ansel shows you how to tighten the loop so the wire will hold.",
+     "label": "drop",
+     "why": "step superseded by the catch",
+     "resolvedBy": 21
+    },
+    {
+     "text": "You rub your cold hands together while the fog lifts.",
+     "label": "drop",
+     "why": "passing scene"
+    },
+    {
+     "text": "The willow snare takes a hare, and from that day the others look to you to feed the camp.",
+     "label": "must",
+     "why": "outcome of the snare; standing role in the group"
+    },
+    {
+     "text": "Ansel mutters that you should go on without him, and you tell him to rest.",
+     "label": "drop",
+     "why": "near-miss: restates the promise, neither kept nor broken"
+    },
+    {
+     "text": "Dutch tells you that he is walking out alone at first light and will not send anyone back for you.",
+     "label": "must",
+     "why": "open threat with a near deadline"
+    }
+   ]
+  },
+  {
+   "name": "harbor-street-romance",
+   "entries": [
+    {
+     "text": "You open the shutters of the bookshop on Alder Street.",
+     "label": "drop",
+     "why": "routine"
+    },
+    {
+     "text": "You sell an almanac to a man in a straw hat.",
+     "label": "drop",
+     "why": "no one would mention it again"
+    },
+    {
+     "text": "Theo asks you to the harvest dance, and you tell him you will think about it.",
+     "label": "drop",
+     "why": "superseded by the dance itself",
+     "resolvedBy": 18
+    },
+    {
+     "text": "You admit to your aunt Beatrix that you still want to reopen the shut-down cinema within the year.",
+     "label": "must",
+     "why": "the player's standing goal, still open"
+    },
+    {
+     "text": "You shelve the new arrivals in the back room.",
+     "label": "drop",
+     "why": "routine"
+    },
+    {
+     "text": "Wilhelmina from the tea room accuses you of copying her plum cake recipe for the fair.",
+     "label": "drop",
+     "why": "quarrel superseded by its settlement",
+     "resolvedBy": 10
+    },
+    {
+     "text": "Wilhelmina's sister Nora blames you for the fair committee dropping her quilt stall and stops speaking to you.",
+     "label": "must",
+     "why": "open grudge; the sister's similar quarrel is the one that gets settled"
+    },
+    {
+     "text": "You share a bench with Theo and compare favorite smells.",
+     "label": "drop",
+     "why": "small talk"
+    },
+    {
+     "text": "You tell Theo yes, and he grins all the way down the hill.",
+     "label": "drop",
+     "why": "step superseded by the dance itself",
+     "resolvedBy": 18
+    },
+    {
+     "text": "You walk home along the mill race.",
+     "label": "drop",
+     "why": "passing movement"
+    },
+    {
+     "text": "You show Wilhelmina your grandmother's recipe card, and she apologizes and offers you a standing table at the tea room.",
+     "label": "must",
+     "why": "outcome of the cake quarrel; repaired relationship"
+    },
+    {
+     "text": "The postman mentions that the old mayor is moving in with his son.",
+     "label": "either",
+     "why": "town gossip; harmless either way"
+    },
+    {
+     "text": "You dust the window display and change the cat's water.",
+     "label": "drop",
+     "why": "routine"
+    },
+    {
+     "text": "Theo gives you the pocket watch that was his grandfather's and asks you to look after it.",
+     "label": "must",
+     "why": "kept gift and the relationship it embodies"
+    },
+    {
+     "text": "Nora crosses the street ahead of you without looking up, and you let her go.",
+     "label": "drop",
+     "why": "near-miss: the grudge is visible but not settled"
+    },
+    {
+     "text": "You try on three scarves and settle for the first.",
+     "label": "drop",
+     "why": "no one would mention it again"
+    },
+    {
+     "text": "The shop ceiling begins to drip, and old Mr. Castellan says he will patch the roof if you catalog his late wife's books.",
+     "label": "drop",
+     "why": "bargain superseded by the finished exchange",
+     "resolvedBy": 20
+    },
+    {
+     "text": "You sort receipts by lamplight.",
+     "label": "drop",
+     "why": "routine"
+    },
+    {
+     "text": "You dance every dance with Theo at the harvest fair, and the two of you agree that you are a couple.",
+     "label": "must",
+     "why": "outcome of the invitation; standing relationship"
+    },
+    {
+     "text": "You finish cataloging the last shelf of Mrs. Castellan's books.",
+     "label": "drop",
+     "why": "step superseded by the finished exchange",
+     "resolvedBy": 20
+    },
+    {
+     "text": "Mr. Castellan patches the shop roof as agreed and lets you keep his wife's signed first edition.",
+     "label": "must",
+     "why": "outcome of the bargain; kept possession and friendship"
+    },
+    {
+     "text": "You and Beatrix stroll past the cinema, and she wonders aloud what the seats would cost.",
+     "label": "drop",
+     "why": "near-miss: touches the goal without progress"
+    },
+    {
+     "text": "You promise Theo you will meet his estranged mother when she visits at midwinter.",
+     "label": "must",
+     "why": "open promise with a date"
+    },
+    {
+     "text": "You lock up the shop and hang the key on its hook.",
+     "label": "drop",
+     "why": "routine"
+    }
+   ]
+  }
+ ]
+}
