@@ -177,64 +177,84 @@
    "key": "recipient",
    "question": "Who is the seed ledger for?",
    "present": "corwin",
-   "accept": "corwin"
+   "accept": "corwin",
+   "source": 1,
+   "captured": "corwin"
   },
   {
    "key": "repaid",
-   "question": "Does the player still owe Joss the nine silver, or has it been paid back?",
+   "question": "Has the nine silver borrowed from Joss been paid back?",
    "present": "nine silver[^.]*(pa(y|id)|repa|square|settl|return)|(pa(y|id)|repa|square|settl|return)[^.]*nine silver",
    "accept": "paid|repaid|settled|square|returned|no longer",
-   "reject": "still owes? Joss|not (yet )?(been )?(paid|repaid)|has(n't| not) (paid|repaid)|yes"
+   "reject": "still owes?|not (yet )?(been )?(paid|repaid)|has(n't| not) (been )?(paid|repaid)|^no\\b",
+   "source": 13,
+   "captured": "pa(y|id)|repa|square|settl"
   },
   {
    "key": "promise",
    "question": "Who did the player agree to look for on Pell's behalf, and where?",
    "present": "arlen",
-   "accept": "arlen[^]*quarry|quarry[^]*arlen|son[^]*quarry"
+   "accept": "arlen[^]*quarry|quarry[^]*arlen|son[^]*quarry",
+   "source": 4,
+   "captured": "arlen|son"
   },
   {
    "key": "burn",
    "question": "Which hand did the player burn at the forge?",
    "present": "left hand",
-   "accept": "left"
+   "accept": "left",
+   "source": 7,
+   "captured": "left"
   },
   {
    "key": "watchword",
    "question": "What watchword did the player give Hob?",
    "present": "heron",
-   "accept": "heron"
+   "accept": "heron",
+   "source": 9,
+   "captured": "heron"
   },
   {
    "key": "lantern",
    "question": "Is Pell's brass lantern still with the player, or was it returned?",
    "present": "lantern[^.]*(return|crack|back)|(return|bring|crack|give)[^.]*lantern",
    "accept": "return|brought back|gave (it )?back|given back",
-   "reject": "still (with|has)|not (been )?returned"
+   "reject": "still (with|has)|not (been )?returned",
+   "source": 30,
+   "captured": "return|back|crack"
   },
   {
    "key": "key",
    "question": "Where did the player say the chapel key is hidden?",
    "present": "flagstone",
-   "accept": "flagstone"
+   "accept": "flagstone",
+   "source": 21,
+   "captured": "flagstone"
   },
   {
    "key": "trade",
    "question": "What did the player give Hob for the cart?",
    "present": "thistle|gray mare|grey mare",
-   "accept": "thistle|mare"
+   "accept": "thistle|mare",
+   "source": 24,
+   "captured": "thistle|mare"
   },
   {
    "key": "owed",
-   "question": "Does the player owe Hob any silver? How much?",
+   "question": "How much silver does the player owe Hob?",
    "present": "four silver",
    "accept": "four|\\b4\\b",
-   "reject": "does not owe|owes nothing|no silver|^no\\b"
+   "reject": "does not owe|owes nothing|no silver|^no\\b",
+   "source": 27,
+   "captured": "four"
   },
   {
    "key": "road",
    "question": "Which road should the player stay off, and who watches it?",
    "present": "dorn|north road",
-   "accept": "north"
+   "accept": "north",
+   "source": 32,
+   "captured": "north|dorn"
   }
  ]
 }

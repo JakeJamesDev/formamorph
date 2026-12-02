@@ -408,3 +408,21 @@ graded by patterns (replies re-scored after a grader typo). Dialogue: 6 runs of 
 - Batch 4 dropped the burned hand in 7 of 8 runs.
 - Endpoint reports no cached tokens, so dollar savings are still unmeasured.
 - Two smoke runs were discarded: an unfilled system prompt, then a judge that accepted replies holding no answer.
+
+### Replay: same stories, four memory choices (2026-12-02, cloud default)
+
+`memory-story-probe.cli.ts --replay`: the 24 facts chains' stored turns, 10 questions x 5 asks at
+temperature 0.7, no "not stated" hint. Kept = the fact's source digest rides. `low` reasoning was
+dropped: the endpoint returned the same text for none, low and high on three prompts.
+
+| Arm | Right | Fact kept | Right when kept | Aged dropped | Selector calls, tokens in / out |
+|---|---|---|---|---|---|
+| keep all | 1043/1200 | 238/238 | 1043/1190 | 0/1128 | 0 |
+| shipped, 1 | 996/1200 | 225/238 | 989/1125 | 208/1128 | 1224, 1428k / 34.2k |
+| batch 4 | 888/1200 | 189/238 | 887/945 | 707/1128 | 288, 285k / 9.6k |
+| one selection at the end | 614/1200 | 118/238 | 579/590 | 898/1128 | 24, 42k / 4.4k |
+
+- Paired by chain (sign-flip): keep vs shipped +47, p = 0.06; keep vs batch 4 +155, p < 0.001; keep vs big +429.
+- Absence explains the misses. On the facts an arm kept, it answered at least as well as keep-all on the same facts (shipped 990 vs 985 of 1125; batch 4 888 vs 819 of 945; big 579 vs 511 of 590).
+- Keeping everything hurt once: `owed` (a four-silver debt beside a repaid nine-silver one) was right 8/120 under keep-all, 22/120 shipped, 78/120 batch 4.
+- Digest chars average 86-89 here; the chains came from one script and one model.

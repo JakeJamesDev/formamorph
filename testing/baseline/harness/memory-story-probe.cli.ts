@@ -15,8 +15,14 @@
 // `reject`). Patterns grade both, so no judge runs. present=no is a memory loss; present=yes and right=no
 // is the model failing to use it.
 //
+// --replay <path> takes the chains a facts run wrote with --out and plays nothing new: every arm selects over
+// the same stored turns, so the memory choice is the only difference. Arms there also take `big`, one
+// selection over the whole story at its end. Each question is asked --asks times at --temp, and each check
+// is graded by its source turn: captured (its digest holds the fact), kept (the digest rides), right.
+//
 // Usage: npx vite-node testing/baseline/harness/memory-story-probe.cli.ts -- [--script facts|dialogue]
 //        [--arms keep,s1,s4] [--runs 8] [--turns 50] [--workers 6] [--out path]
+//        [--replay chains.json] [--asks 5] [--temp 0.7]
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
@@ -40,6 +46,9 @@ const RUNS = Number(arg('--runs', '8'));
 const WORKERS = Number(arg('--workers', '6'));
 const TURNS = Number(arg('--turns', '50'));
 const OUT = arg('--out', '');
+const REPLAY = arg('--replay', '');
+const ASKS = Number(arg('--asks', '5'));
+const TEMP = Number(arg('--temp', '0.7'));
 const FLOOR = 4;
 const CONTEXT = 10_000;
 const MAX_TOKENS = 500;
@@ -51,7 +60,7 @@ const cfg = profiles.models.find((m) => m.label === 'gemma4-e4b-cloud');
 if (!cfg?.endpointUrl) throw new Error('no cloud model in profiles.json');
 const { endpointUrl, modelName, apiToken } = cfg;
 
-interface Check { key: string; question: string; present: string; accept: string; reject?: string }
+interface Check { key: string; question: string; present: string; accept: string; reject?: string; source: number; captured: string }
 interface Step { action: string; hot?: boolean }
 interface Story { world: string; location: string; trait: string; entities: Array<{ name: string; type: string; description: string }>; opener: string; steps: Step[]; checks: Check[] }
 const story: Story = SCRIPT === 'facts'
@@ -135,9 +144,9 @@ interface TurnLog {
 interface Graded { key: string; present: boolean; right: boolean; reply: string }
 interface Chain { arm: string; run: number; turns: TurnLog[]; checks: Graded[]; narr: Cost; select: Cost; aged: number; dropped: number; malformed: number }
 
-async function play(arm: string, run: number): Promise<Chain> {
-  const batch = arm === 'keep' ? 0 : Number(arm.slice(1));
-  const c: Chain = { arm, run, turns: [], checks: [], narr: cost(), select: cost(), aged: 0, dropped: 0, malformed: 0 };
+/** One story's memory under an arm: its turns, its verdicts, and the request they make. */
+function session(arm: string, c: Pick<Chain, 'aged' | 'dropped' | 'malformed' | 'select'>) {
+  const batch = arm === 'keep' ? 0 : arm === 'big' ? Infinity : Number(arm.slice(1));
   const turns: BandTurn[] = [];
   let selection: Parameters<typeof planMilestone>[1] = null;
   const request = (action: string) => {
@@ -158,8 +167,34 @@ async function play(arm: string, run: number): Promise<Chain> {
       ...band.messages.map((m) => ({ role: m.role, content: m.content })),
       { role: 'user', content: action },
     ];
-    return { messages, riding: band.bandTurnIds.length, aged: aged.length };
+    return { messages, bandIds: band.bandTurnIds, riding: band.bandTurnIds.length, aged: aged.length };
   };
+  /** Judge the unseen digests once at least `min` of them wait. */
+  const select = async (min = batch) => {
+    if (!batch) return;
+    const plan = planMilestone(turns, selection, {});
+    if (!plan.fresh.length || plan.fresh.length < min) return;
+    const kept = plan.kept.map((t) => t.summary!.trim());
+    const fresh = plan.fresh.map((t) => t.summary!.trim());
+    const v = milestoneMomentValues(kept, fresh);
+    const user = `${v['<REMEMBERED MOMENTS>']}\n\n${v['<NEW MOMENTS>']}`.trim() + milestoneReplyFormat(kept.length > 0);
+    const reply = await call([{ role: 'system', content: SELECTOR }, { role: 'user', content: user }], { temperature: 0, max_tokens: 300 }, c.select);
+    const verdict = parseIncrementalMilestoneReply(reply, kept.length, fresh.length);
+    if (verdict === null) c.malformed++;
+    selection = applyIncrementalVerdict(plan.selection, plan.kept.map((t) => t.turnId!), plan.fresh.map((t) => t.turnId!), verdict);
+  };
+  const add = (i: number, action: string, narration: string, summary: string) =>
+    turns.push({ index: i, turnId: `t${i}`, userMsg: { role: 'user', content: action }, gameText: narration, summary });
+  return { request, select, add };
+}
+
+const hit = (pattern: string | undefined, text: string) => pattern !== undefined && new RegExp(pattern, 'i').test(text);
+const graded = (check: Check, reply: string) =>
+  hit(check.accept, reply) && !hit(check.reject, reply) && !hit('\\bnot (explicitly )?(state|specif|mention)', reply);
+
+async function play(arm: string, run: number): Promise<Chain> {
+  const c: Chain = { arm, run, turns: [], checks: [], narr: cost(), select: cost(), aged: 0, dropped: 0, malformed: 0 };
+  const { request, select, add } = session(arm, c);
   const steps: Step[] = [{ action: story.opener }, ...story.steps];
   for (const [i, step] of steps.entries()) {
     const { messages, riding, aged } = request(step.action);
@@ -181,25 +216,14 @@ async function play(arm: string, run: number): Promise<Chain> {
     ], { temperature: 0, max_tokens: 200 });
     log.summary = summary;
     c.turns.push(log);
-    turns.push({ index: i, turnId: `t${i}`, userMsg: { role: 'user', content: step.action }, gameText: narration, summary });
-    if (!batch) continue;
-    const plan = planMilestone(turns, selection, {});
-    if (plan.fresh.length < batch) continue;
-    const kept = plan.kept.map((t) => t.summary!.trim());
-    const fresh = plan.fresh.map((t) => t.summary!.trim());
-    const v = milestoneMomentValues(kept, fresh);
-    const user = `${v['<REMEMBERED MOMENTS>']}\n\n${v['<NEW MOMENTS>']}`.trim() + milestoneReplyFormat(kept.length > 0);
-    const reply = await call([{ role: 'system', content: SELECTOR }, { role: 'user', content: user }], { temperature: 0, max_tokens: 300 }, c.select);
-    const verdict = parseIncrementalMilestoneReply(reply, kept.length, fresh.length);
-    if (verdict === null) c.malformed++;
-    selection = applyIncrementalVerdict(plan.selection, plan.kept.map((t) => t.turnId!), plan.fresh.map((t) => t.turnId!), verdict);
+    add(i, step.action, narration, summary);
+    await select();
   }
   for (const check of story.checks) {
     const { messages } = request(`Pause the story. Answer this question about it in one short sentence, only from what the story above says; if it does not say, answer "not stated". ${check.question}`);
     const reply = await call(messages, { temperature: 0, max_tokens: 80 });
     const history = messages.slice(1, -1).map((m) => m.content).join('\n');
-    const hit = (pattern: string | undefined, text: string) => pattern !== undefined && new RegExp(pattern, 'i').test(text);
-    c.checks.push({ key: check.key, present: hit(check.present, history), right: hit(check.accept, reply) && !hit(check.reject, reply) && !hit('\\bnot (explicitly )?(state|specif|mention)', reply), reply });
+    c.checks.push({ key: check.key, present: hit(check.present, history), right: graded(check, reply), reply });
   }
   console.log(`${arm} r${run}: dropped ${c.dropped}/${c.aged} · trimmed max ${Math.max(...c.turns.map((t) => t.trimmed))}` +
     (c.checks.length ? ` · present ${c.checks.filter((k) => k.present).length} right ${c.checks.filter((k) => k.right).length}/${c.checks.length}` : '') +
@@ -207,11 +231,63 @@ async function play(arm: string, run: number): Promise<Chain> {
   return c;
 }
 
+/** Run `jobs` on the worker pool, in order of arrival. */
+async function pool<T>(items: T[], work: (item: T) => Promise<void>) {
+  const queue = [...items];
+  await Promise.all(Array.from({ length: WORKERS }, async () => {
+    for (let j = queue.shift(); j !== undefined; j = queue.shift()) await work(j);
+  }));
+}
+
+interface ReplayRow { arm: string; chain: number; from: string; key: string; captured: boolean; kept: boolean; right: number; asks: number; replies: string[]; dropped: number; aged: number }
+
+async function replay(): Promise<void> {
+  const stored = JSON.parse(readFileSync(REPLAY, 'utf8')) as Chain[];
+  const rows: ReplayRow[] = [];
+  const costs = new Map(ARMS.map((a) => [a, cost()]));
+  const limit = Number(arg('--limit', String(stored.length)));
+  const work = stored.slice(0, limit).flatMap((chain, n) => ARMS.map((arm) => ({ arm, chain, n })));
+  await pool(work, async ({ arm, chain, n }) => {
+    const c = { aged: 0, dropped: 0, malformed: 0, select: costs.get(arm)! };
+    const mem = session(arm, c);
+    for (const [i, t] of chain.turns.entries()) {
+      mem.add(i, t.action, t.narration, t.summary);
+      await mem.select();
+    }
+    if (arm === 'big') await mem.select(1);
+    let total = 0;
+    for (const check of story.checks) {
+      const { messages, bandIds } = mem.request(`Pause the story. Answer this question about it in one short sentence, from what the story above says. ${check.question}`);
+      const replies: string[] = [];
+      for (let a = 0; a < ASKS; a++) replies.push(await call(messages, { temperature: TEMP, max_tokens: 80 }));
+      const right = replies.filter((reply) => graded(check, reply)).length;
+      total += right;
+      rows.push({ arm, chain: n, from: `${chain.arm}${chain.run}`, key: check.key, right, asks: ASKS, replies, dropped: c.dropped, aged: c.aged,
+        captured: hit(check.captured, chain.turns[check.source].summary), kept: bandIds.includes(`t${check.source}`) });
+    }
+    console.log(`${arm} ${chain.arm}${chain.run}: dropped ${c.dropped}/${c.aged} malformed ${c.malformed} right ${total}/${story.checks.length * ASKS}`);
+  });
+  if (OUT) writeFileSync(OUT, JSON.stringify(rows));
+  for (const arm of ARMS) {
+    const rs = rows.filter((r) => r.arm === arm);
+    const asks = (f: (r: ReplayRow) => boolean) => `${rs.filter(f).reduce((n, r) => n + r.right, 0)}/${rs.filter(f).length * ASKS}`;
+    const k = costs.get(arm)!;
+    console.log(`\n==== replay · ${arm} ====\nright ${asks(() => true)} · captured and kept ${asks((r) => r.captured && r.kept)} · captured and dropped ${asks((r) => r.captured && !r.kept)} · not captured ${asks((r) => !r.captured)}`);
+    console.log(`facts kept ${rs.filter((r) => r.captured && r.kept).length}/${rs.filter((r) => r.captured).length} · selector calls ${k.calls} in ${k.in} out ${k.out}`);
+    for (const check of story.checks) {
+      const ks = rs.filter((r) => r.key === check.key);
+      console.log(`  ${check.key.padEnd(12)} kept ${ks.filter((r) => r.kept).length}/${ks.length} captured ${ks.filter((r) => r.captured).length} right ${ks.reduce((n, r) => n + r.right, 0)}/${ks.length * ASKS}`);
+    }
+  }
+}
+
+if (REPLAY) {
+  await replay();
+  process.exit(0);
+}
 const jobs = Array.from({ length: RUNS }, (_, r) => ARMS.map((arm) => ({ arm, run: r + 1 }))).flat();
 const chains: Chain[] = [];
-await Promise.all(Array.from({ length: WORKERS }, async () => {
-  for (let j = jobs.shift(); j; j = jobs.shift()) chains.push(await play(j.arm, j.run));
-}));
+await pool(jobs, async (j) => { chains.push(await play(j.arm, j.run)); });
 if (OUT) writeFileSync(OUT, JSON.stringify(chains));
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
