@@ -226,6 +226,7 @@ export default defineConfig({
               '**/GRAPH_REPORT.md',
               path.resolve(import.meta.dirname, '.claude/worktrees/**').replace(/\\/g, '/'),
               '**/.scratch/**',
+              '**/.stryker-tmp/**',
               '**/dist/**',
               '**/sourcemaps/**',
             ],
