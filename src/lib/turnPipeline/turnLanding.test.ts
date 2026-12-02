@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { landTurn, statRerollInput } from './turnLanding';
-import { fakeTurnLandingPort, landingCommit, landingInput, rerollLandingInput, type FakePort, type FakePortOptions } from './turnLandingFakePort';
+import { fakeTurnLandingPort, landingCommit, landingInput, rerollLandingInput, type FakeCodeState, type FakePort, type FakePortOptions } from './turnLandingFakePort';
 import { scoped } from '@/lib/scope';
 import { EMPTY_BOOK } from '@/lib/positionEngine';
 import type { StatCodeLanding } from './turnLanding';
 import type { TurnCommit } from './computeTurnCommit';
 import type { StatResponse } from '@/lib/statRequest';
-import type { AITurnResult, GameLocation, ModifierLedger } from '@/types';
+import type { AITurnResult, GameLocation, ModifierLedger, PlayerStat } from '@/types';
 
 const PIER: GameLocation = { id: 'loc-pier', name: 'The Long Pier' };
 const HALL: GameLocation = { id: 'loc-hall', name: 'Guild Hall' };
@@ -41,8 +41,15 @@ const fullOptions = (over: FakePortOptions = {}): FakePortOptions => ({
   copies: {}, copiesAfterOutput: APPLIED, statRun: STAT_RUN, ...over,
 });
 
+const hungerAt = (value: number): PlayerStat[] => [
+  { id: 'stat-hunger', name: 'Hunger', type: 'number', description: '', min: 0, max: 100, value, regen: 0, descriptors: [] },
+];
+/** Hunger at the starvation threshold when the turn began. */
+const PRE_TURN_STATS = hungerAt(20);
+
 const fullInput = (commit: TurnCommit, signal?: AbortSignal) => landingInput(commit, {
   location: PIER,
+  thresholdStats: PRE_TURN_STATS,
   locations: [PIER, HALL],
   entityMove: { start: EMPTY_BOOK, from: PIER.id, applied: EMPTY_BOOK },
   ...(signal ? { signal } : {}),
@@ -84,7 +91,7 @@ describe('landTurn — live mode', () => {
     const landed = await landTurn(fullInput(fullCommit()), fake.port);
     expect(landed.location).toBe(HALL);
     expect(fake.argsOf('seedOpeningHour')).toEqual([8]);
-    expect(fake.calls.filter((call) => call.name === 'passTime').map((call) => call.args)).toEqual([[1], [1]]);
+    expect(fake.calls.filter((call) => call.name === 'passTime').map((call) => call.args)).toEqual([[1, PRE_TURN_STATS], [1, PRE_TURN_STATS]]);
     expect(fake.calls.filter((call) => call.name === 'setEffectTime').map((call) => call.args)).toEqual([[11], [12]]);
     expect(fake.argsOf('setEffectCopies')?.[0]).toEqual({ player: [{ ...APPLIED.player[0], startedAt: 12, endsAt: 15 }] });
     expect(fake.argsOf('moveByCode')).toEqual([HALL]);
@@ -288,14 +295,15 @@ describe('landTurn — parity of the two modes', () => {
     expect(common(live)).toEqual(common(reroll));
   });
 
-  it('gives the shared steps the same arguments, bar Q11 and Q21', async () => {
+  it('gives the shared steps the same arguments, bar Q21', async () => {
     const { live, reroll } = await bothModes();
     for (const step of ['readAfterTriggers', 'startActionTotals', 'settle', 'runItemEvents', 'armSnapshot'] as const) {
       expect(reroll.argsOf(step), step).toEqual(live.argsOf(step));
     }
-    // The clock and the triggers match; the base state follows Q10.
+    // The clock, the triggers and the threshold stats match; the base state follows Q10.
     expect(reroll.argsOf('applyStatChanges')?.[1]).toEqual(live.argsOf('applyStatChanges')?.[1]);
     expect(reroll.argsOf('applyStatChanges')?.[3]).toEqual(live.argsOf('applyStatChanges')?.[3]);
+    expect(reroll.argsOf('applyStatChanges')?.[4]).toEqual(live.argsOf('applyStatChanges')?.[4]);
   });
 
   it('Q9: the re-roll patches the stat changes before the wait, and the live mode writes the turn after it', async () => {
@@ -313,24 +321,17 @@ describe('landTurn — parity of the two modes', () => {
     expect(reroll.argsOf('landInventoryPass')?.[3]).toEqual({ label: 'replayed' });
   });
 
-  it('Q11: the re-roll thresholds on the stats it starts from, and the live mode on the pre-turn stats', async () => {
-    const { live, reroll } = await bothModes();
-    expect(live.argsOf('applyStatChanges')?.[4]).toBeNull();
-    expect(reroll.argsOf('applyStatChanges')?.[4]).toEqual({ label: 'replayed' });
-    expect(reroll.argsOf('tickRegen')).toEqual([1, { label: 'replayed' }]);
-  });
-
   it('Q12 and Q23: a re-roll of the landed turn reads its final hours and end, with no retime', async () => {
     const { live } = await bothModes();
     const stored = storedTurnOf(live.argsOf('writeStoredTurn'));
     const reroll = fakeTurnLandingPort(fullOptions({ statResponse: REROLLED }));
     await landTurn(statRerollInput(stored, {
-      signal: new AbortController().signal, location: PIER, gameTime: 12, calendar: undefined,
+      signal: new AbortController().signal, location: PIER, gameTime: 12, calendar: undefined, thresholdStats: PRE_TURN_STATS,
       saved: { base: { label: 'replayed' }, owners: stored.inventoryOwners ?? [], effects: HELD_EFFECTS },
     }), reroll.port);
     expect(live.argsOf('applyStatChanges')?.[1]).toEqual({ deltaHours: 1, elapsedHours: 11 });
     expect(reroll.argsOf('applyStatChanges')?.[1]).toEqual({ deltaHours: 2, elapsedHours: 12, calendar: undefined });
-    expect(argsOfEvery(live, 'passTime')).toEqual([[1], [1]]);
+    expect(argsOfEvery(live, 'passTime').map(([hours]) => hours)).toEqual([1, 1]);
     expect(argsOfEvery(reroll, 'tickRegen').map(([hours]) => hours)).toEqual([2]);
     expect(argsOfEvery(live, 'setEffectTime')).toEqual([[11], [12]]);
     expect(argsOfEvery(reroll, 'setEffectTime')).toEqual([[12]]);
@@ -338,6 +339,7 @@ describe('landTurn — parity of the two modes', () => {
     expect(reroll.argsOf('landInventoryPass')?.slice(0, 3)).toEqual([[], PIER, []]);
     expect(reroll.steps()).not.toContain('inventoryOwnersAt');
     expect(reroll.argsOf('runEffectTicks')?.slice(1, 3)).toEqual(live.argsOf('runEffectTicks')?.slice(1, 3));
+    expect(reroll.argsOf('applyStatChanges')?.[4]).toEqual(PRE_TURN_STATS);
     expect(reroll.argsOf('showChoices')).toEqual([['Run for the hall']]);
     expect(argsOfEvery(reroll, 'patchStoredTurn')[1]).toEqual([{ choices: ['Run for the hall'], aiChoices: ['Wave', 'Walk on'] }]);
   });
@@ -346,5 +348,34 @@ describe('landTurn — parity of the two modes', () => {
     const { live, reroll } = await bothModes();
     expect(live.argsOf('landEffectExpiry')?.[0]).toBeNull();
     expect((reroll.argsOf('landEffectExpiry')?.[0] as { ended: { copyId: string }[] }).ended.map((copy) => copy.copyId)).toEqual(['copy-0']);
+  });
+});
+
+describe('landTurn — the starvation threshold', () => {
+  /** The turn's writes fed Hunger past the threshold it began at. */
+  const fed: FakeCodeState & { globalStats: PlayerStat[] } = { label: 'fed', globalStats: hungerAt(60) };
+  const crossings: [string, { base: FakeCodeState; pass: FakePortOptions['inventory'] }][] = [
+    // Both reach the landing before it starts: live already, and in a re-roll as the replay's base.
+    ['a before-box or On Call write', { base: fed, pass: undefined }],
+    ['an Inventory pass payment', { base: { label: 'replayed' }, pass: { kept: [], landed: { state: fed, events: [] } } }],
+  ];
+
+  it.each(crossings)('reads the pre-turn stats in both modes when %s moves a stat across it', async (_name, { base, pass }) => {
+    const options = fullOptions({ statResponse: REROLLED, inventory: pass });
+    const live = fakeTurnLandingPort(options);
+    await landTurn(fullInput(fullCommit()), live.port);
+    const reroll = fakeTurnLandingPort(options);
+    await landTurn(rerollLandingInput(fullInput(fullCommit()), { base, effects: HELD_EFFECTS }), reroll.port);
+    // The re-roll lands its asks over the crossed stats, and still thresholds on the pre-turn ones.
+    expect(reroll.argsOf('applyStatChanges')?.[2]).toBe(fed);
+    for (const fake of [live, reroll]) expect(fake.argsOf('applyStatChanges')?.[4]).toBe(PRE_TURN_STATS);
+    expect(argsOfEvery(live, 'passTime').map(([, stats]) => stats)).toEqual([PRE_TURN_STATS, PRE_TURN_STATS]);
+    expect(argsOfEvery(reroll, 'tickRegen')).toEqual([[1, PRE_TURN_STATS]]);
+  });
+
+  it('passes the pre-turn stats to stat code over zero asks', async () => {
+    const fake = fakeTurnLandingPort();
+    await landTurn(landingInput(landingCommit(), { thresholdStats: PRE_TURN_STATS }), fake.port);
+    expect(fake.argsOf('runStatCode')?.[3]).toBe(PRE_TURN_STATS);
   });
 });

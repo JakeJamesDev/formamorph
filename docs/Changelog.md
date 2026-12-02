@@ -126,6 +126,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The CUDA engine now installs on drives formatted as FAT32 or exFAT.** A File Explorer window open in the engine folders no longer stops the install either.
   - **Community downloads no longer stop while Formamorph is in the background.** A download that gets no data for 30 seconds now says so, in place of "The user aborted a request."
   - **The unread messages notice no longer repeats each time you return from a game.** It shows once per launch or sign-in. A new message that arrives during a game shows its notice when you're back on the main menu.
+  - **Regenerate Stats keeps the starvation Health loss the turn had.** A change to Hunger during the turn no longer adds or removes that loss. Regenerate Choices runs its scripts against the same loss.
 - **🛠️ Developer tooling**
   - **The release smoke browser tests pass again and ignore a developer's `.env.local` AI defaults.** The test servers blank every `VITE_DEFAULT_*`, so a personal endpoint no longer hides the Demo AI or reaches a run.
 

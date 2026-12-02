@@ -170,6 +170,7 @@ export const landingInput = (commit: TurnCommit, over: Partial<LandingFacts> = {
   commit,
   signal: new AbortController().signal,
   location: null,
+  thresholdStats: [],
   context: { participants: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: 10, newEntityId: () => 'entity-1' },
   entityMove: { start: EMPTY_BOOK, from: undefined, applied: EMPTY_BOOK },
   prose: '',

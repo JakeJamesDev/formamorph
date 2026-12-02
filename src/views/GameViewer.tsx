@@ -2311,6 +2311,15 @@ const GameViewer = ({
     return { written, base: written ?? preTurn, afterTriggers, ...(items ? { items } : {}) };
   };
 
+  /** The pre-turn stats a re-roll's starvation check reads, with names resolved under the pre-turn pins. */
+  const thresholdStatsOf = (preTurn: LiveSnapshot): PlayerStat[] => {
+    const prePins = pinsFor(preTurn.codePins ?? {}, {
+      traits: preTurn.globalTraits, disabledTraitIds: preTurn.disabledTraitIds ?? [], ownedTraits: preTurn.ownedTraits ?? {},
+      stats: preTurn.globalStats, entityStats: preTurn.entityStats ?? {},
+    }).world;
+    return resolveStatNames(preTurn.globalStats, (text) => resolveFor(prePins, text));
+  };
+
   /**
    * The After the AI batch rerun over a new draw, on the turn's replay state (Q19): the pre-turn state, the before
    * box, the turn's On Call writes, its Inventory pass and its saved asks, replayed with nothing written to the game. Answers `ran: false` when
@@ -2339,7 +2348,7 @@ const GameViewer = ({
     const { applied, asks, entityTurn } = askedOver(response, baseStats, base.entityStats ?? {});
     const prepared = prepareStatCode(
       baseStats, applied.stats, asks, { deltaHours: turnHours, elapsedHours: gameTime, calendar }, base, "after",
-      { entityTurn, thresholdStats: baseStats, items, triggers: afterTriggers },
+      { entityTurn, thresholdStats: thresholdStatsOf(preTurn), items, triggers: afterTriggers },
     );
     if (!prepared) return { ran: false };
     try {
@@ -2471,7 +2480,7 @@ const GameViewer = ({
         };
         const { written, afterTriggers } = replay;
         await landTurn(statRerollInput(prev, {
-          signal, gameTime, calendar,
+          signal, gameTime, calendar, thresholdStats: thresholdStatsOf(preTurn),
           // The turn's Inventory pass replays as saved, at the place and presence it landed at (Q53, Q62).
           location: locations.find((loc) => loc.id === prev.inventoryLocationId) ?? null,
           saved: { base: replay.base, owners: prev.inventoryOwners ?? [], effects },
@@ -2802,7 +2811,7 @@ const GameViewer = ({
   // time either). `thresholdStats` is the pre-turn stats the starvation check reads, so a re-roll thresholds
   // on the same pre-turn Hunger the original turn did rather than the re-rolled value.
   const applyRegenTick = useCallback(
-    (hours: number, thresholdStats: PlayerStat[]) => {
+    (hours: number, thresholdStats: readonly PlayerStat[]) => {
       // New turn's changes are landing — make sure any pending text fade-out flag is cleared so this
       // turn's delta text shows normally (covers a response that beat the submit-time fade timer).
       settleStatDeltas();
@@ -2841,12 +2850,11 @@ const GameViewer = ({
   );
 
   const handleTimePassed = useCallback(
-    (hours: number) => {
+    (hours: number, thresholdStats: readonly PlayerStat[]) => {
       setGameTime((prevTime) => prevTime + hours);
-      // Threshold on the pre-turn stats (globalStats here is still this render's pre-commit snapshot).
-      applyRegenTick(hours, globalStats);
+      applyRegenTick(hours, thresholdStats);
     },
-    [applyRegenTick, setGameTime, globalStats],
+    [applyRegenTick, setGameTime],
   );
 
   // The world as this turn's passes read it, over what its code wrote and React has not rendered yet, at the
@@ -3317,14 +3325,14 @@ const GameViewer = ({
     // A stat re-roll's port replaces it; a live turn's response comes with its commit.
     requestStats: () => Promise.reject(new Error("A live turn landing requests no stats")),
     // The starvation check reads the same stats as the regen tick's, so the run's stat snapshot holds the penalty.
-    applyStatChanges: (response, clock, base, triggers, thresholdBase) =>
-      applyStatChanges(response, clock, base, thresholdBase?.globalStats ?? globalStats, triggers),
-    runStatCode: (clock, base, triggers) => runStatCode(
+    applyStatChanges: (response, clock, base, triggers, thresholdStats) =>
+      applyStatChanges(response, clock, base, thresholdStats, triggers),
+    runStatCode: (clock, base, triggers, thresholdStats) => runStatCode(
       base?.globalStats ?? rawGlobalStatsRef.current, base?.globalStats ?? rawGlobalStatsRef.current, [], clock,
-      base ?? undefined, 'after', { thresholdStats: globalStats, triggers },
+      base ?? undefined, 'after', { thresholdStats, triggers },
     ),
     passTime: handleTimePassed,
-    tickRegen: (hours, thresholdBase) => applyRegenTick(hours, thresholdBase?.globalStats ?? globalStats),
+    tickRegen: applyRegenTick,
     choicesEnabled: () => choicesEnabledRef.current,
     moveClock: (hours) => setGameTime((prev) => prev + hours),
     releaseHeldChoices: (shown, ready) => {
@@ -3436,7 +3444,7 @@ const GameViewer = ({
     // abortGeneration already kept the narration.
     if (signal.aborted) return;
     const { final, location } = await landTurn({
-      mode: 'live', commit, signal, location: turn.location, context: turn.context, entityMove: turn.entityMove,
+      mode: 'live', commit, signal, location: turn.location, thresholdStats: globalStats, context: turn.context, entityMove: turn.entityMove,
       prose: turn.prose, told: turn.told, entities, allEntities, locations, worldEffects,
     }, turnLandingPort(() => toolCalls?.armed("after") ?? [], runtimeItems));
     cardTurns.countTurn({
