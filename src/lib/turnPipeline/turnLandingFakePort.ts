@@ -123,7 +123,6 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
     offerEntityMoves: (...args) => record('offerEntityMoves', args, undefined),
     placeFollowers: (...args) => record('placeFollowers', args, undefined),
     writeStoredTurn: (...args) => record('writeStoredTurn', args, undefined),
-    patchStoredTurn: (...args) => record('patchStoredTurn', args, undefined),
     landScriptPins: (...args) => record('landScriptPins', args, undefined),
     landNamedWrites: (...args) => record('landNamedWrites', args, undefined),
     landMemoryWrites: (...args) => record('landMemoryWrites', args, undefined),

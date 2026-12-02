@@ -1188,6 +1188,7 @@ function useProvideGameplay() {
     setOwnedTraits,
     entityStats,
     setEntityStats,
+    entityStatBaseline,
     setEntityStatBaseline,
     resetEntityStats,
     entityPositions,

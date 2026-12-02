@@ -33,6 +33,13 @@ interface StatDeltaState {
   chipsOpen: boolean;
 }
 
+/** The bands and chips as they stood, for `restore`. */
+export interface StatDeltasCapture {
+  state: StatDeltaState;
+  /** The chips were on their 10 s clear. */
+  timed: boolean;
+}
+
 export interface StatDeltas extends Omit<StatDeltaState, 'chipsOpen'> {
   /** The stat response landed: `owner`'s chips become `changes`, its bands take them, and the chips time out. */
   show: (owner: OwnerId, changes: Record<string, number>) => void;
@@ -46,6 +53,10 @@ export interface StatDeltas extends Omit<StatDeltaState, 'chipsOpen'> {
   drain: () => void;
   /** A turn is abandoned: every chip and band goes, with no motion. */
   drop: () => void;
+  /** The bands and chips as this render shows them. */
+  capture: () => StatDeltasCapture;
+  /** Put a captured state back. Timed chips take their 10 s again; a drain or fade under way then does not. */
+  restore: (captured: StatDeltasCapture) => void;
   /** A full load: nothing shows for anyone, and no timer is left. */
   clear: () => void;
 }
@@ -87,6 +98,13 @@ export function useStatDeltas(followed: FollowedStatDeltas): StatDeltas {
   const drainTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stopChipTimer = () => { if (chipTimer.current) clearTimeout(chipTimer.current); chipTimer.current = null; };
   const stopDrainTimer = () => { if (drainTimer.current) clearTimeout(drainTimer.current); drainTimer.current = null; };
+  const startChipTimer = useCallback(() => {
+    stopChipTimer();
+    chipTimer.current = setTimeout(() => {
+      chipTimer.current = null;
+      setState((s) => ({ ...s, recent: NO_DELTAS, chipsOpen: false }));
+    }, CHIP_MS);
+  }, []);
 
   useEffect(() => () => { stopChipTimer(); stopDrainTimer(); }, []);
 
@@ -97,12 +115,8 @@ export function useStatDeltas(followed: FollowedStatDeltas): StatDeltas {
       held: withPart(s.held, owner, { ...partOf(s.held, owner), ...changes }),
       chipsOpen: true,
     }));
-    stopChipTimer();
-    chipTimer.current = setTimeout(() => {
-      chipTimer.current = null;
-      setState((s) => ({ ...s, recent: NO_DELTAS, chipsOpen: false }));
-    }, CHIP_MS);
-  }, []);
+    startChipTimer();
+  }, [startChipTimer]);
 
   const add = useCallback((owner: OwnerId, changes: Record<string, number>) => {
     setState((s) => ({
@@ -144,6 +158,16 @@ export function useStatDeltas(followed: FollowedStatDeltas): StatDeltas {
 
   const drop = useCallback(() => setState((s) => ({ ...s, recent: NO_DELTAS, held: NO_DELTAS, chipsOpen: false })), []);
 
+  const capture = useCallback((): StatDeltasCapture => ({ state: stateRef.current, timed: chipTimer.current !== null }), []);
+
+  const restore = useCallback(({ state: s, timed }: StatDeltasCapture) => {
+    stopChipTimer();
+    stopDrainTimer();
+    // A fade had its chips on the way out.
+    setState({ ...s, draining: NO_DELTAS, fading: false, ...(s.fading ? { recent: NO_DELTAS, chipsOpen: false } : {}) });
+    if (timed && !s.fading) startChipTimer();
+  }, [startChipTimer]);
+
   const clear = useCallback(() => {
     stopChipTimer();
     stopDrainTimer();
@@ -153,8 +177,8 @@ export function useStatDeltas(followed: FollowedStatDeltas): StatDeltas {
   const { recent, held } = useMemo(() => shown(state, followed), [state, followed]);
   const { fading, draining } = state;
   return useMemo(
-    () => ({ recent, fading, held, draining, show, add, hold, settle, drain, drop, clear }),
-    [recent, fading, held, draining, show, add, hold, settle, drain, drop, clear],
+    () => ({ recent, fading, held, draining, show, add, hold, settle, drain, drop, capture, restore, clear }),
+    [recent, fading, held, draining, show, add, hold, settle, drain, drop, capture, restore, clear],
   );
 }
 

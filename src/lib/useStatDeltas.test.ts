@@ -92,6 +92,26 @@ describe('useStatDeltas', () => {
     expect(rowDelta(result.current, ASH, 'trust', null)).toMatchObject({ change: 0, barDelta: 2 });
   });
 
+  it('puts captured bands and chips back, with a fresh 10 s for timed chips only', () => {
+    const { result } = setup();
+    act(() => result.current.show(null, { health: -5 }));
+    const timed = result.current.capture();
+    act(() => { result.current.hold(null, {}); result.current.show(null, { mana: 2 }); });
+    wait(CHIP_MS - 1);
+    act(() => result.current.restore(timed));
+    expect(result.current).toMatchObject({ recent: { global: { health: -5 } }, held: { global: { health: -5 } } });
+    wait(CHIP_MS - 1);
+    expect(result.current.recent.global).toEqual({ health: -5 });
+    wait(1);
+    expect(result.current.recent).toEqual(NO_DELTAS);
+    // The chips were gone at this capture, so none come back and no timer runs.
+    const gone = result.current.capture();
+    act(() => result.current.show(null, { mana: 2 }));
+    act(() => result.current.restore(gone));
+    expect(result.current).toMatchObject({ recent: NO_DELTAS, held: { global: { health: -5 } } });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('closes the chips when a turn is abandoned', () => {
     const { result, rerender } = setup();
     act(() => result.current.add(null,{ health: 1 }));

@@ -190,6 +190,16 @@ export const silentPrompts: ScriptPromptHost = {
   },
 };
 
+/** `host` until `signal` aborts; from then on every ask is canceled and every notice dropped. */
+export const stoppableHost = (signal: AbortSignal | undefined, host: ScriptPromptHost): ScriptPromptHost => (signal
+  ? {
+    prompt(request) {
+      if (!signal.aborted) return host.prompt(request);
+      return isNotice(request) ? Promise.resolve(answerAs<typeof request.kind>(undefined)) : Promise.reject(new PromptCanceled());
+    },
+  }
+  : host);
+
 /** `host` with every ask, confirm and input stamped with `asker`; a notice passes unchanged. */
 export function askedBy(host: ScriptPromptHost, asker: string): ScriptPromptHost {
   return {

@@ -163,6 +163,25 @@ describe('the per-turn settle', () => {
   });
 });
 
+describe('a per-turn settle whose signal aborts', () => {
+  it('resolves without settling, where one that runs on settles', async () => {
+    const world: TraitWorld = { traits: [berserk([])], groups: [] };
+    const state: TraitRuntimeState = { stats: [stat('rage', 10)], traits: [berserk([])], disabledTraitIds: [], appliedValues: {} };
+    const commit = vi.fn<(result: GatedTraitResult) => void>();
+    const hook = renderHook(() => useTurnSettle(state, () => world, nameOf, commit));
+    const stop = new AbortController();
+    let settled: Promise<void> = Promise.resolve();
+    await act(async () => {
+      settled = hook.result.current(null, undefined, stop.signal);
+      stop.abort();
+    });
+    await settled;
+    expect(commit).not.toHaveBeenCalled();
+    await act(async () => { settled = hook.result.current(null, undefined, new AbortController().signal); });
+    expect(commit).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('the per-turn settle with a time gate', () => {
   // Lantern holds while it is evening or night; the player chose it.
   const lantern: Trait = {

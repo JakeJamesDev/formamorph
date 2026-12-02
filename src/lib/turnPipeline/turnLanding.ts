@@ -87,8 +87,8 @@ export interface TurnLandingPort<S> {
   landMeets(ids: readonly string[]): void;
   offerEntityMoves(offer: EntityMoveOffer): void;
   placeFollowers(state: FollowerState): void;
-  writeStoredTurn(turn: AITurnResult): void;
-  patchStoredTurn(patch: Partial<AITurnResult>): void;
+  /** The whole turn in the live mode; the fields a stat re-roll changes in its mode. */
+  writeStoredTurn(turn: Partial<AITurnResult>): void;
   landScriptPins(turnId: string, pins: readonly string[]): void;
   landNamedWrites(turnId: string, writes: readonly NamedWrite[]): void;
   landMemoryWrites(writes: WorldWrites | null): void;
@@ -122,8 +122,10 @@ export interface LandingSteps {
   discoveries: boolean;
   /** Clears the before box's undo and the turn-start items. */
   clearBeforeBoxUndo: boolean;
-  /** Writes the stored turn whole, after stat code. Off, the stat changes patch it before the wait. */
-  writeStoredTurn: boolean;
+  /** The stored turn is written whole. Off, the landing writes the fields it changes. */
+  writeWholeTurn: boolean;
+  /** A Stop leaves the landing running. Off, the landing ends at its next await, and the caller puts the turn back. */
+  landsAfterStop: boolean;
   outputRun: boolean;
   /** Reads who can hold the Inventory pass's items now. Off, the owners are the saved ones. */
   liveOwners: boolean;
@@ -142,7 +144,7 @@ export interface LandingSteps {
 
 const LIVE_STEPS: LandingSteps = {
   openingSteps: true, statResponseFromCommit: true, liveChoices: true, advanceClock: true, clearMoveOffer: true,
-  codeMove: true, earlyGo: true, worldWeather: true, placeFollowers: true, discoveries: true, clearBeforeBoxUndo: true, writeStoredTurn: true,
+  codeMove: true, earlyGo: true, worldWeather: true, placeFollowers: true, discoveries: true, clearBeforeBoxUndo: true, writeWholeTurn: true, landsAfterStop: true,
   outputRun: true, liveOwners: true, passCast: true, codeWrites: true, codeHours: true,
   scriptedChoicesRead: true, effectStepFromCommit: true, resetBarDeltas: true,
 };
@@ -164,8 +166,10 @@ const STAT_REROLL_STEPS: LandingSteps = {
   discoveries: false,
   // The turn already landed, so any undo held now is a newer turn's (Q27).
   clearBeforeBoxUndo: false,
-  // Mode difference, Q9 and Q26: the early patch is the point past which a Stop restores nothing.
-  writeStoredTurn: false,
+  // The turn is stored already, and a background pass can add to it during the re-roll (Q30).
+  writeWholeTurn: false,
+  // A stopped re-roll lands nothing more, so the turn goes back whole (Q9, Q27).
+  landsAfterStop: false,
   // Mode difference, Q10: the During AI Output writes do not land.
   outputRun: false,
   // The saved pass replays against the owners it landed with (Q53, Q62).
@@ -208,7 +212,7 @@ export interface StatRerollLandingInput<S> extends LandingFacts {
 /** One turn to land. Every value here is fixed for the whole landing. */
 export interface LandingFacts {
   commit: TurnCommit;
-  /** A Stop raised during the live landing gates the choices only. A stat re-roll's also ends it at its stat request. */
+  /** A Stop raised during the live landing gates the choices only. A stat re-roll's ends it at any await. */
   signal: AbortSignal;
   location: GameLocation | null;
   /** The pre-turn stats, which the starvation check reads (Q11). */
@@ -273,12 +277,13 @@ export function statRerollInput<S>(
   };
 }
 
-/** Lands one turn. Null when a Stop ended a stat re-roll at its stat request, before any stat change. */
+/** Lands one turn. Null when a Stop ended a stat re-roll. */
 export async function landTurn<S>(input: LiveLandingInput, port: TurnLandingPort<S>): Promise<TurnLanded>;
 export async function landTurn<S>(input: StatRerollLandingInput<S>, port: TurnLandingPort<S>): Promise<TurnLanded | null>;
 export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInput<S>, port: TurnLandingPort<S>): Promise<TurnLanded | null> {
   const { commit, signal, context, entities, allEntities, saved, thresholdStats } = input;
   const steps = input.mode === 'live' ? LIVE_STEPS : STAT_REROLL_STEPS;
+  const stopped = () => !steps.landsAfterStop && signal.aborted;
   // From here every Effect application starts at the turn's end (R31), retimed once the final end is known (R32).
   const endOf = (landing: TurnCommit) => landing.clock.elapsedHours ?? context.gameTime + landing.turnHours;
   const provisionalEnd = endOf(commit);
@@ -343,7 +348,7 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
   if (steps.resetBarDeltas) port.resetBarDeltas();
 
   const statResponse = steps.statResponseFromCommit ? commit.statResponse : await port.requestStats(outputBase);
-  if (!steps.statResponseFromCommit && signal.aborted) return null;
+  if (stopped()) return null;
 
   // Stat code runs inside and is awaited after time passes, so the snapshot holds its writes. A turn with no
   // stat response still runs code, over zero asks.
@@ -354,11 +359,9 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
   // Advance the clock by what this turn actually took (the flat hour when unmeasured).
   if (steps.advanceClock) port.passTime(commit.turnHours, thresholdStats);
   else port.tickRegen(commit.turnHours, thresholdStats);
-  if (!steps.writeStoredTurn && statResponse) {
-    port.patchStoredTurn({ stat_changes: statResponseChanges(statResponse), statAsks: savedStatAsks(statResponse) });
-  }
 
   const run = await statCode;
+  if (stopped()) return null;
 
   // The output and After the AI code writes beat the passes too, so the stored turn waits for them.
   const coded = steps.codeWrites ? withCodeWrites(commit, mergeWorldWrites(outputWorld, run?.world), context) : commit;
@@ -367,12 +370,14 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
   // a held batch keeps the AI's own list (Q30).
   const scriptedChoices = holdForScripts && signal.aborted ? undefined : run?.choices;
   if (steps.scriptedChoicesRead && scriptedChoices) port.patchTurnRead({ choices: scriptedChoices });
+  // What a stat re-roll changes on the stored turn.
+  let rerolled: Partial<AITurnResult> = statResponse ? { stat_changes: statResponseChanges(statResponse), statAsks: savedStatAsks(statResponse) } : {};
   if (!steps.liveChoices) {
     // With choices off, no script wrote.
     if (port.choicesEnabled() && (scriptedChoices || commit.turn.aiChoices)) {
       const patch = choicesPatch(commit.turn.choices, scriptedChoices);
       port.showChoices(patch.choices);
-      port.patchStoredTurn(patch);
+      rerolled = { ...rerolled, ...patch };
     }
   } else if (port.readTurnSeq() === turnSeq) {
     // Held choices show once, with the input box unlocking behind them.
@@ -426,7 +431,7 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
     port.placeFollowers(afterMoves);
   }
 
-  if (steps.writeStoredTurn) port.writeStoredTurn(storedTurn);
+  port.writeStoredTurn(steps.writeWholeTurn ? storedTurn : rerolled);
   // Pins become notes anchored after this turn, so they leave with it.
   const committedTurnId = final.turn.turnId;
   const pins = memory?.pins;
@@ -444,9 +449,12 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
     : turnEffectsAt(saved?.effects, turnEnd);
   port.landEffectExpiry(effectStep.expiry, turnEnd);
   await port.runEffectTicks(effectStep.ticks, final.turnHours, turnEnd, totals);
+  if (stopped()) return null;
   await port.settle(run?.gateStats ?? null, totals);
+  if (stopped()) return null;
   // The pass's item scripts run over the committed turn, and the snapshot holds their writes.
   await port.runItemEvents(inventory?.events ?? [], totals);
+  if (stopped()) return null;
   // The end-of-turn placement is live for every later run.
   if (steps.passCast) port.setScriptBook(null);
   port.armSnapshot();

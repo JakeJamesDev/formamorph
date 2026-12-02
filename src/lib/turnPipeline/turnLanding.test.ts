@@ -165,6 +165,8 @@ const REROLLED: StatResponse = {
   requestId: 'req-2', diagnostics: [],
   updates: [{ ownerId: null, id: 'stat-nerve', name: 'Nerve', value: -2, max: 0 }],
 };
+/** What that answer writes on the stored turn. */
+const REROLLED_FIELDS = { stat_changes: [{ nerve: -2 }], statAsks: [{ ownerId: null, id: 'stat-nerve', value: -2, max: 0 }] };
 /** A copy the turn outlasts. */
 const HELD: ModifierLedger = {
   player: [{ copyId: 'copy-0', origin: { kind: 'effect', effectId: 'fx-0' }, startedAt: 8, endsAt: 10.5, values: {} }],
@@ -187,9 +189,9 @@ describe('landTurn — stat re-roll mode', () => {
     const fake = await landReroll();
     expect(fake.steps()).toEqual([
       'readEffectCopies', 'setEffectTime', 'readAfterTriggers', 'startActionTotals', 'landInventoryPass',
-      'requestStats', 'applyStatChanges', 'tickRegen', 'patchStoredTurn', 'statCode:wait',
-      'choicesEnabled', 'showChoices', 'patchStoredTurn',
-      'tickRegen', 'setEffectTime', 'readEffectCopies', 'setEffectCopies',
+      'requestStats', 'applyStatChanges', 'tickRegen', 'statCode:wait',
+      'choicesEnabled', 'showChoices',
+      'tickRegen', 'setEffectTime', 'readEffectCopies', 'setEffectCopies', 'writeStoredTurn',
       'landEffectExpiry', 'runEffectTicks', 'settle', 'runItemEvents', 'armSnapshot',
     ]);
   });
@@ -226,12 +228,29 @@ describe('landTurn — stat re-roll mode', () => {
     expect(fake.steps().at(-1)).toBe('requestStats');
   });
 
-  it('lands the rest when a Stop comes during stat code', async () => {
+  it('lands nothing more when a Stop comes during stat code', async () => {
     const controller = new AbortController();
     const fake = fakeTurnLandingPort(fullOptions({ whileStatCodeRuns: () => controller.abort() }));
     const landed = await landTurn(rerollLandingInput(fullInput(fullCommit(), controller.signal)), fake.port);
-    expect(landed).not.toBeNull();
-    expect(fake.steps()).toContain('armSnapshot');
+    expect(landed).toBeNull();
+    expect(fake.steps().at(-1)).toBe('statCode:wait');
+  });
+
+  it.each(['runEffectTicks', 'settle', 'runItemEvents'] as const)('lands nothing past %s when a Stop comes during it, where the live turn lands on', async (step) => {
+    const stopAt = (controller: AbortController) => {
+      const fake = fakeTurnLandingPort(fullOptions({ statResponse: REROLLED }));
+      const run = fake.port[step] as (...args: unknown[]) => Promise<void>;
+      Object.assign(fake.port, { [step]: async (...args: unknown[]) => { await run(...args); controller.abort(); } });
+      return fake;
+    };
+    const rerollStop = new AbortController();
+    const reroll = stopAt(rerollStop);
+    expect(await landTurn(rerollLandingInput(fullInput(fullCommit(), rerollStop.signal)), reroll.port)).toBeNull();
+    expect(reroll.steps().at(-1)).toBe(step);
+    const liveStop = new AbortController();
+    const live = stopAt(liveStop);
+    await landTurn(fullInput(fullCommit(), liveStop.signal), live.port);
+    expect(live.steps()).toContain('armSnapshot');
   });
 
   it('asks and lands over the state the Inventory pass left', async () => {
@@ -247,8 +266,10 @@ describe('landTurn — stat re-roll mode', () => {
     const scripted = { ...fullCommit(), turn: { ...fullCommit().turn, aiChoices: ['Wave', 'Walk on'] } };
     const back = await landReroll({ statRun }, scripted);
     expect(back.argsOf('showChoices')).toEqual([['Wave', 'Walk on']]);
-    expect(argsOfEvery(back, 'patchStoredTurn')[1]).toEqual([{ choices: ['Wave', 'Walk on'], aiChoices: undefined }]);
-    expect((await landReroll({ statRun })).steps()).not.toContain('showChoices');
+    expect(back.argsOf('writeStoredTurn')).toEqual([{ ...REROLLED_FIELDS, choices: ['Wave', 'Walk on'], aiChoices: undefined }]);
+    const kept = await landReroll({ statRun });
+    expect(kept.steps()).not.toContain('showChoices');
+    expect(kept.argsOf('writeStoredTurn')).toEqual([REROLLED_FIELDS]);
     expect((await landReroll({ choicesEnabled: false }, scripted)).steps()).not.toContain('showChoices');
   });
 });
@@ -259,7 +280,7 @@ describe('landTurn — parity of the two modes', () => {
     // Permanent.
     'opening steps (Q26)': { live: ['choicesHeldForScripts', 'readTurnSeq', 'showChoices', 'patchTurnRead', 'seedOpeningHour'] },
     'stat request (Q26)': { reroll: ['requestStats'] },
-    'choices landing (Q26, Script Run Order Q18)': { live: ['readTurnSeq', 'showChoices'], reroll: ['choicesEnabled', 'showChoices', 'patchStoredTurn'] },
+    'choices landing (Q26, Script Run Order Q18)': { live: ['readTurnSeq', 'showChoices'], reroll: ['choicesEnabled', 'showChoices'] },
     'saved owners (Q53, Q62)': { live: ['inventoryOwnersAt'] },
     'clock advance': { live: ['passTime', 'passTime'], reroll: ['tickRegen', 'tickRegen'] },
     'move offer clear': { live: ['clearMoveOffer'] },
@@ -270,7 +291,6 @@ describe('landTurn — parity of the two modes', () => {
     discoveries: { live: ['landDiscoveries'] },
     'before-box undo clear (Q27)': { live: ['clearBeforeBoxUndo'] },
     // Each removed by the ticket that fixes it.
-    Q9: { live: ['writeStoredTurn'], reroll: ['patchStoredTurn'] },
     Q10: { live: ['landOutputRun'] },
     Q13: { live: ['setScriptBook', 'setScriptBook'] },
     'Q14 and Q18': { live: ['landMeets', 'landScriptPins', 'landNamedWrites', 'landMemoryWrites'] },
@@ -311,13 +331,14 @@ describe('landTurn — parity of the two modes', () => {
     expect(reroll.argsOf('applyStatChanges')?.[4]).toEqual(live.argsOf('applyStatChanges')?.[4]);
   });
 
-  it('Q9: the re-roll patches the stat changes before the wait, and the live mode writes the turn after it', async () => {
+  it('Q9: both modes write the stored turn once, after the wait, the re-roll only the fields it changes', async () => {
     const { live, reroll } = await bothModes();
-    expect(reroll.steps().indexOf('patchStoredTurn')).toBeLessThan(reroll.steps().indexOf('statCode:wait'));
-    expect(live.steps().indexOf('writeStoredTurn')).toBeGreaterThan(live.steps().indexOf('statCode:wait'));
-    expect(reroll.argsOf('patchStoredTurn')).toEqual([{
-      stat_changes: [{ nerve: -2 }], statAsks: [{ ownerId: null, id: 'stat-nerve', value: -2, max: 0 }],
-    }]);
+    for (const fake of [live, reroll]) {
+      expect(argsOfEvery(fake, 'writeStoredTurn')).toHaveLength(1);
+      expect(fake.steps().indexOf('writeStoredTurn')).toBeGreaterThan(fake.steps().indexOf('statCode:wait'));
+    }
+    expect(storedTurnOf(live.argsOf('writeStoredTurn')).narration).toBe('The gulls scatter.');
+    expect(reroll.argsOf('writeStoredTurn')).toEqual([{ ...REROLLED_FIELDS, choices: ['Run for the hall'], aiChoices: ['Wave', 'Walk on'] }]);
   });
 
   it('Q10: the re-roll starts from the replay, with no output run', async () => {
@@ -364,7 +385,7 @@ describe('landTurn — parity of the two modes', () => {
     expect(reroll.argsOf('runEffectTicks')?.slice(1, 3)).toEqual(live.argsOf('runEffectTicks')?.slice(1, 3));
     expect(reroll.argsOf('applyStatChanges')?.[4]).toEqual(PRE_TURN_STATS);
     expect(reroll.argsOf('showChoices')).toEqual([['Run for the hall']]);
-    expect(argsOfEvery(reroll, 'patchStoredTurn')[1]).toEqual([{ choices: ['Run for the hall'], aiChoices: ['Wave', 'Walk on'] }]);
+    expect(reroll.argsOf('writeStoredTurn')).toEqual([{ ...REROLLED_FIELDS, choices: ['Run for the hall'], aiChoices: ['Wave', 'Walk on'] }]);
   });
 
   it('ticks no extra regen in either mode when the script shortened the turn', async () => {

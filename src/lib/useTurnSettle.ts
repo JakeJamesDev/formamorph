@@ -8,6 +8,8 @@ interface PendingSettle<Action> {
   nonce: number;
   gateStats: GateStats | null;
   action: Action;
+  /** Aborted, a settle still waiting for its render resolves without settling. */
+  signal?: AbortSignal;
   resolve: () => void;
   /** The settle has committed; the next render holds its result. */
   committed?: true;
@@ -29,7 +31,7 @@ export function useTurnSettle<Action = void>(
   nameOf: (trait: Trait) => string,
   commit: (result: GatedTraitResult, action: Action) => void | Promise<void>,
   settle: TraitSettle = settleTraits,
-): (gateStats: GateStats | null, action: Action) => Promise<void> {
+): (gateStats: GateStats | null, action: Action, signal?: AbortSignal) => Promise<void> {
   const pending = useRef<PendingSettle<Action> | null>(null);
   const [nonce, setNonce] = useState(0);
   const nonceRef = useRef(0);
@@ -46,6 +48,11 @@ export function useTurnSettle<Action = void>(
       pending.current = null;
       if (at.landing) void at.landing.then(at.resolve, at.resolve);
       else at.resolve();
+      return;
+    }
+    if (at.signal?.aborted) {
+      pending.current = null;
+      at.resolve();
       return;
     }
     const live = world();
@@ -65,13 +72,13 @@ export function useTurnSettle<Action = void>(
     pending.current = null;
   }, []);
 
-  return useCallback((gateStats: GateStats | null, action: Action) => new Promise<void>((resolve) => {
+  return useCallback((gateStats: GateStats | null, action: Action, signal?: AbortSignal) => new Promise<void>((resolve) => {
     pending.current?.resolve();
     pending.current = null;
     if (!mounted.current) {
       resolve();
       return;
     }
-    pending.current = { nonce: bump(), gateStats, action, resolve };
+    pending.current = { nonce: bump(), gateStats, action, signal, resolve };
   }), [mounted]);
 }
