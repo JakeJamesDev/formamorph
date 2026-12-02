@@ -123,6 +123,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Extra time from an After the AI script now applies regen and starvation to the same stats every time.** A stat that the turn switched on or off could count for the extra hours or not, depending on timing.
     - **Regenerate Stats now keeps a Body that a During AI Output script or an On Call Tool set.** Before, the Body went back and worn items came off. Regenerate Choices lets scripts read it. Turns from older saves re-roll as before.
     - **Regenerate Stats now keeps the Effects that a World Tool's On Call script gave or ended.** Regenerate Choices lets scripts read them. Regenerate Stats no longer adds a player stat change twice when a script's only change is an Effect. Turns from older saves don't get their Effects back.
+    - **Regenerate Stats now keeps the payments of a turn that switched a currency's stat on or off.** Before, a payment the turn made could disappear, or one it refused could go through. Scripts that run on Regenerate Choices now see the same payments.
   - **Community Creations downloads now show their progress.** The progress bar fills as a world, entity or dictionary arrives.
   - **The desktop, Android and web builds of Formamorph are smaller.** 3.9.0 carried about 130 MB of bundled world art that the game never loads.
   - **macOS no longer says the Mac desktop app is damaged.** On first launch, open it from Privacy & Security in System Settings with Open Anyway.

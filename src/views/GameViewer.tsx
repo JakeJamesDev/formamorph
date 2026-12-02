@@ -2501,7 +2501,7 @@ const GameViewer = ({
     const replayed = replay.items ?? preTurnItems;
     const pass = inventoryPassOver(
       prev.inventoryOps ?? [], locations.find((loc) => loc.id === prev.inventoryLocationId) ?? null, prev.inventoryOwners ?? [], replay.base,
-      { ...replayed, runtimeItems: preTurnState.runtimeItems ?? [] }, worldHolding(gatedWorld(), replayed),
+      { ...replayed, runtimeItems: preTurnState.runtimeItems ?? [] }, worldHolding(gatedWorld(), replayed), [], gates,
     )?.moved;
     const base = pass?.state ?? replay.base;
     const items = pass ? heldItemsOf(pass.settled) : replayed;
@@ -2699,8 +2699,8 @@ const GameViewer = ({
         }), {
           ...port,
           // The pass commits its base whole, so it starts from the settle too, as the live pass reads the live state.
-          landInventoryPass: (ops, location, owners, base, totals, told) =>
-            port.landInventoryPass(ops, location, owners, (base === outputLeft && outputSettled) || base, totals, told),
+          landInventoryPass: (ops, location, owners, base, totals, told, turnGates) =>
+            port.landInventoryPass(ops, location, owners, (base === outputLeft && outputSettled) || base, totals, told, turnGates),
           landOutputRun: async (saved) => {
             if (!saved) return { written: replay.base };
             // The writes' settles read the live state, so it must hold what the reset and the replay queued.
@@ -3675,8 +3675,8 @@ const GameViewer = ({
     inventoryOwnersAt,
     setScriptBook: (book) => { scriptBookRef.current = book; },
     startActionTotals,
-    landInventoryPass: (ops, location, owners, base, totals, told) =>
-      landInventoryPass(ops, location, owners, base, { ...liveItemsRef.current, runtimeItems: runtimeItemsBefore }, totals, told),
+    landInventoryPass: (ops, location, owners, base, totals, told, gates) =>
+      landInventoryPass(ops, location, owners, base, { ...liveItemsRef.current, runtimeItems: runtimeItemsBefore }, totals, told, gates),
     resetBarDeltas: () => holdStatDeltas(null, beforeBoxDeltasRef.current),
     // A stat re-roll's port replaces it; a live turn's response comes with its commit.
     requestStats: () => Promise.reject(new Error("A live turn landing requests no stats")),
@@ -6706,8 +6706,8 @@ const GameViewer = ({
 
   /**
    * The Inventory pass's operations through the validator and the inventory settle, with nothing committed. `owners`
-   * are the entities present (Q62); `from` holds what it applies over, under `world`'s gates. `moved` is what the pass
-   * left, null when nothing moved. Answers null with no operations.
+   * are the entities present (Q62); `from` holds what it applies over, under `world`'s gates. A re-roll's payments read
+   * the turn's Stat Enabled `gates` (Q40), and the live ones when absent. `moved` is what the pass left, null when nothing moved. Answers null with no operations.
    */
   const inventoryPassOver = (
     ops: readonly InventoryPassOp[],
@@ -6717,12 +6717,17 @@ const GameViewer = ({
     from: InventoryPassFrom,
     world: TraitWorld = gatedWorld(),
     told: readonly ToldAction[] = [],
+    gates?: TurnStatGates,
   ) => {
     if (!ops.length) return null;
     const traitsBefore = traitStateOver(base);
     const settleWorld = settleWorldOf(world);
     const entityStatsBefore = traitsBefore.entityStats ?? {};
-    const statsOff = entityStatsOffIn();
+    const entityStatsOff = gates ? (ownerId: string) => statsOffFor(gates.sent, ownerId) : entityStatsOffIn();
+    const enabledOf = (ownerId: string | null, stats: readonly PlayerStat[]) => {
+      if (ownerId !== null) return activeStatEnabled(stats, entityStatsOff(ownerId));
+      return gates ? activeStatEnabled(stats, gates.player) : statEnabledRef.current;
+    };
     const result = applyInventoryPass(from.instances, ops, {
       items: worldItems, runtimeItems: from.runtimeItems, playerNames: [...new Set([...playerNames, ...playedNames(playedEntities)])],
       // Rebuilt live from the ids, so a re-roll's stored owners match by Alias too (Q18).
@@ -6732,7 +6737,7 @@ const GameViewer = ({
         currencies: worldCurrencies, placements: worldPlacements,
         stats: { globalStats: traitsBefore.stats, entityStats: entityStatsBefore },
         playedIds: playedEntities.map((entity) => entity.id),
-        statsOn: (ownerId, stats) => enabledStats([...stats], ownerId === null ? statEnabledRef.current : activeStatEnabled([...stats], statsOff(ownerId))),
+        statsOn: (ownerId, stats) => enabledStats([...stats], enabledOf(ownerId, stats)),
       },
     }, {
       // The Bodies it applies over: a script can have written one since the render.
@@ -6764,8 +6769,9 @@ const GameViewer = ({
     from: InventoryPassFrom,
     totals: ActionTotals,
     told: readonly ToldAction[] = [],
+    gates?: TurnStatGates,
   ): { kept: InventoryPassOp[]; landed: { state: TurnCodeState; events: ItemScriptEvent[] } | null } => {
-    const pass = inventoryPassOver(ops, location, owners, base, from, gatedWorld(), told);
+    const pass = inventoryPassOver(ops, location, owners, base, from, gatedWorld(), told, gates);
     if (!pass) return { kept: [], landed: null };
     const { result, moved } = pass;
     for (const line of result.diagnostics) addSystemLogEntry(line);

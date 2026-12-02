@@ -63,9 +63,10 @@ export interface TurnLandingPort<S> {
   inventoryOwnersAt(location: GameLocation | null, discovered: readonly InventoryOwner[], standings?: FollowerState): InventoryOwner[];
   setScriptBook(book: ScriptBook | null): void;
   startActionTotals(): ActionTotals;
+  /** `gates` are a saved turn's, which its payments read. Absent, they read the gates as they stand. */
   landInventoryPass(
     ops: readonly InventoryPassOp[], location: GameLocation | null, owners: readonly InventoryOwner[], base: S | null,
-    totals: ActionTotals, told: readonly ToldAction[],
+    totals: ActionTotals, told: readonly ToldAction[], gates?: TurnStatGates,
   ): { kept: InventoryPassOp[]; landed: { state: S; events: ItemScriptEvent[] } | null };
   resetBarDeltas(): void;
   /** A stat re-roll's request over the state the Inventory pass left. */
@@ -358,7 +359,7 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
   port.setScriptBook({ book: scriptBook, now: endWorld(moveFrom ? commit.turnHours : 0).scene.now });
   const totals = port.startActionTotals();
   const { kept: inventoryKept, landed: inventory } = port.landInventoryPass(
-    commit.inventoryOps, input.location, inventoryOwners, outputWritten, totals, input.told,
+    commit.inventoryOps, input.location, inventoryOwners, outputWritten, totals, input.told, saved?.gates,
   );
   // What the pass landed and validated against, which the turn keeps for its re-roll.
   const inventoryRecord: Pick<AITurnResult, 'inventoryOps' | 'inventoryOwners' | 'inventoryLocationId'> = commit.inventoryOps.length ? {

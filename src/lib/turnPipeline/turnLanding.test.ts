@@ -443,6 +443,10 @@ describe('landTurn — parity of the two modes', () => {
     expect(rerolled?.final).toMatchObject({ turnHours: 2, clock: { deltaHours: 2, elapsedHours: 12 } });
     // The rest of the landing matches: the saved pass, the hours and end of the Effect step.
     expect(reroll.argsOf('landInventoryPass')?.slice(0, 3)).toEqual([[], PIER, []]);
+    // The pass pays under the gates the stats land under; a live one reads its own.
+    expect(reroll.argsOf('landInventoryPass')?.[6]).toBeDefined();
+    expect(reroll.argsOf('landInventoryPass')?.[6]).toBe(reroll.argsOf('applyStatChanges')?.[5]);
+    expect(live.argsOf('landInventoryPass')?.[6]).toBeUndefined();
     expect(reroll.steps()).not.toContain('inventoryOwnersAt');
     expect(reroll.argsOf('runEffectTicks')?.slice(1, 3)).toEqual(live.argsOf('runEffectTicks')?.slice(1, 3));
     expect(reroll.argsOf('applyStatChanges')?.[4]).toEqual(PRE_TURN_STATS);
