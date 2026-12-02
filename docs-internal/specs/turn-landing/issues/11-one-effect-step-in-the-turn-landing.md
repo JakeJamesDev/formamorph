@@ -1,7 +1,7 @@
 # 11: One Effect Step In The Turn Landing
 
 Status: ready-for-agent
-Blocked by: 02
+Blocked by: 02, 15
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
 
