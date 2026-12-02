@@ -15,6 +15,7 @@ Read from source by ticket 09, not run: memory text edits, verdicts and notes si
 - The live landing writes the record. It covers every script run that lands on the turn: the timing batches, On Call and During AI Output runs, Each Turn, settle switches, item events, and player-action runs after the turn.
 - The stat re-roll first undoes the record: it puts a row's earlier value back only where the row still holds the value the script left. Then the replay's edits, removals and verdicts land, and a new record replaces the old one.
 - **The player's own change always wins.** A row the player edited, restored or re-judged since the script's write is left exactly as it is, and the replay does not write over it.
+- **Left by ticket 09.** The choices re-roll's scripts still read the memory as it is at the turn's end. They read it as at the turn's start, as the stat re-roll's now do, in the view (Q4 stands), with a mounted test that fails first.
 - A turn saved without the record re-rolls as it does after ticket 09: edits, removals and verdicts stay.
 - A Stop during the re-roll puts the record's rows back as they were (ticket 03's captured state).
 
