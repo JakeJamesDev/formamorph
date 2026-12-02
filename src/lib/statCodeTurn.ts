@@ -6,7 +6,7 @@ import type { BodyWorld, SlotOwner } from './bodies';
 import { bareLoreWrite, withLoreWrites, type LoreWrite } from './loreToggles';
 import { withMediaWrites, type MediaWrite } from './mediaOverrides';
 import {
-  CODE_BOUND_FIELDS, type EntityTraitWrites, type NarrationInput, type OptionWrite, type PlaceholderWrite, type StatClock, type StatCodeResult,
+  CODE_BOUND_FIELDS, type BodyWrite, type EntityTraitWrites, type NarrationInput, type OptionWrite, type PlaceholderWrite, type StatClock, type StatCodeResult,
   type StatTurnInputs, type StatWrite, type SandboxTurn, type SandboxOpening, type TraitWrite, type ValueAndMax, type SandboxMemory, type SandboxPlace, type WorldWrites,
   type SandboxMedia, type SandboxWeather,
 } from './statCodeExecutor';
@@ -252,7 +252,7 @@ export interface ScriptTrigger {
   args: Readonly<Record<string, unknown>>;
 }
 
-/** What one script wrote to stats, pins, traits, items and Effects, in the shape a save keeps. Its scene
+/** What one script wrote to stats, pins, traits, items, Effects and Bodies, in the shape a save keeps. Its scene
  *  writes are left out: a stat re-roll keeps the turn's location, clock and cast. */
 export interface SavedScriptWrites {
   stats?: { owner: OwnerId; writes: TargetWrite[] }[];
@@ -266,8 +266,10 @@ export interface SavedScriptWrites {
   options?: OptionWrite[];
   /** Media member assignments, in write order. Absent ⇒ none. */
   media?: MediaWrite[];
-  /** Effect applies and removals, in write order. Absent ⇒ none, as on every On Call write. */
+  /** Effect applies and removals, in write order. Absent ⇒ none; an older save's On Call writes lack it. */
   effects?: EffectCodeWrite[];
+  /** Base Body assignments, in write order. Absent ⇒ none; an older save's runs lack it. */
+  bodies?: BodyWrite[];
 }
 
 /** A run laid on again from its saved writes: its Tool, stat, trait or script name, for the log, and the writes. */
@@ -528,6 +530,7 @@ function savedWrites({ stats, placeholders, traits, lore, world, options, media 
     ...(options?.length ? { options: [...options] } : {}),
     ...(media?.length ? { media: [...media] } : {}),
     ...(world?.effects?.length ? { effects: [...world.effects] } : {}),
+    ...(world?.bodies?.length ? { bodies: [...world.bodies] } : {}),
   };
 }
 
@@ -539,9 +542,10 @@ function replayedOf(turn: StatCodeTurn, unit: ScriptUnit, writes: ScriptWrites, 
 }
 
 /** Saved writes as a run lays them on. */
-const scriptWritesOf = ({ stats = [], placeholders = [], traits, lore, inventory, options, media, effects }: SavedScriptWrites): ScriptWrites => ({
+const scriptWritesOf = ({ stats = [], placeholders = [], traits, lore, options, media, inventory, effects, bodies }: SavedScriptWrites): ScriptWrites => ({
   stats: new Map(stats.map(({ owner, writes }) => [owner, writes])), placeholders, ...(traits ? { traits } : {}), ...(lore ? { lore } : {}),
-  ...(inventory || effects ? { world: { ...(inventory ? { inventory } : {}), ...(effects ? { effects } : {}) } } : {}), ...(options ? { options } : {}), ...(media ? { media } : {}),
+  ...(inventory || effects || bodies ? { world: { ...(inventory ? { inventory } : {}), ...(effects ? { effects } : {}), ...(bodies ? { bodies } : {}) } } : {}),
+  ...(options ? { options } : {}), ...(media ? { media } : {}),
 });
 
 /** One script's writes by target scope, each target stat's merged field by field, its later write winning a field. */
@@ -1325,11 +1329,7 @@ async function runScripts(turn: StatCodeTurn, nesting: RunNesting = ACTION_TOP, 
     if (result.sentence !== undefined) sentence = result.sentence;
     if (result.choices) choices = result.choices;
     const writes = scriptWritesFrom(stat, result, ownerId);
-    if (first) {
-      // An On Call Tool saves no Effect writes.
-      const { effects: _dropped, ...kept } = savedWrites(writes);
-      triggerWrites = kept;
-    }
+    if (first) triggerWrites = savedWrites(writes);
     const kept = timing === 'output' ? replayedOf(now, unit, writes, ownerId) : undefined;
     if (kept) outputWrites.push(kept);
     if (!turn.choicesOnly) warnDroppedWrites(whoRan(unit), result);

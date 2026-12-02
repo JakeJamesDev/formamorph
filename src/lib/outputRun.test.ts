@@ -421,7 +421,7 @@ describe('replayOutputRun', () => {
     expect(run.result()?.outputWrites).toHaveLength(1);
   });
 
-  it('saves and lays on an Effect write, which an On Call run leaves out of its saved writes', async () => {
+  it('saves and lays on an Effect write, as an On Call run does', async () => {
     const mira = { id: 'mira', name: 'Mira', traits: [], stats: [] };
     const bleed = { id: 'bleed', name: 'Bleed', description: '', duration: { kind: 'permanent' as const }, statRows: [], traitRows: [] };
     const opened = start({
@@ -436,7 +436,7 @@ describe('replayOutputRun', () => {
     expect((await replayOutputRun(opened, saved(writes))).worldWrites?.effects).toMatchObject(applied);
     const called = await runStatCodeTurn({ ...opened, timing: 'before', triggersOnly: true, triggers: [{ name: 'cut', code: 'stats.Health.value = 1; effects.Bleed.apply(entities.Mira);', args: {} }] });
     expect(called.worldWrites?.effects).toMatchObject(applied);
-    expect(Object.keys(called.triggerWrites ?? {})).toEqual(['stats']);
+    expect(called.triggerWrites?.effects).toMatchObject(applied);
   });
 
   it('keeps no writes of a run at another timing', async () => {

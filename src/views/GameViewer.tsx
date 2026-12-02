@@ -2329,7 +2329,9 @@ const GameViewer = ({
       turnHours: number; afterChoices: readonly string[]; signal?: AbortSignal; quietItems?: HeldItems;
     },
   ): Promise<{
-    written: TurnCodeState | null; base: TurnCodeState; afterTriggers: ReturnType<typeof replayedToolEffects>["afterTriggers"];
+    base: TurnCodeState; afterTriggers: ReturnType<typeof replayedToolEffects>["afterTriggers"];
+    /** What the During AI Output writes land over. */
+    outputBase: TurnCodeState;
     /** The Stat Enabled gates the turn's results landed under (Q36). */
     gates: TurnStatGates; items?: HeldItems;
     /** The World Option values the replay left. */
@@ -2410,36 +2412,51 @@ const GameViewer = ({
     // Past the before box, the batch reads the turn's own page and the choices it is given.
     if (turnReadRef.current) turnReadRef.current = { ...turnReadRef.current, ...turnReply(prev), choices: [...afterChoices] };
     const { onCallWrites, afterTriggers } = replayedToolEffects(worldTools, prev.toolCalls ?? []);
-    if (onCallWrites.length) {
-      const replay = { replayed: onCallWrites, triggersOnly: true };
-      const onCalled = prepareTurnStartCode(written ?? preTurn, 'before', { items, pinsAt, gates: gatesOver(settled ?? written ?? preTurn), optionValues });
-      if (landing === "land") {
-        const ran = onCalled && await runStatCodeTurn({ ...onCalled.turn, prompts: replayedCallPrompts, ...replay });
-        if (signal?.aborted) return null;
-        if (onCalled && ran) {
-          const called = onCalled.finish(ran);
-          settled = called.settled ?? (called.written ? undefined : settled);
-          written = called.written ?? written;
-          optionValues = withOptionWrites(optionValues, ran.optionWrites);
-        }
-      } else {
-        written = await quietly(onCalled, written ?? preTurn, (turn) => runStatCodeTurn({ ...turn, ...replay })) ?? written;
+    const wroteBefore = written;
+    /** The live state that a landed run starts from when no run before it wrote one. */
+    const liveState = (): TurnCodeState | null => (landing === "quiet" ? null
+      : { ...codeStateOf(liveTraitStateRef.current, liveCodeStateRef.current), globalStats: rawGlobalStatsRef.current });
+    // A settle reads the live state, so a landed run waits until it holds what the reset and the runs so far queued.
+    const awaitLive = () => (landing === "quiet" ? Promise.resolve() : awaitLandedWrites());
+    // Each call lands on its own, as it did live, so a later call's saved value lands over an earlier call's Effect.
+    let onCalled: TurnCodeState | null = null;
+    for (const write of onCallWrites) {
+      await awaitLive();
+      if (signal?.aborted) return null;
+      const over: TurnCodeState = onCalled ?? wroteBefore ?? liveState() ?? preTurn;
+      const replay = { replayed: [write], triggersOnly: true };
+      const call = prepareTurnStartCode(over, 'before', { items, pinsAt, gates: gatesOver(settled ?? over), optionValues });
+      if (landing === "quiet") {
+        onCalled = await quietly(call, over, (turn) => runStatCodeTurn({ ...turn, ...replay })) ?? onCalled;
+        continue;
       }
+      const ran = call && await runStatCodeTurn({ ...call.turn, prompts: replayedCallPrompts, ...replay });
+      if (signal?.aborted) return null;
+      if (!call || !ran) continue;
+      const called = call.finish(ran);
+      settled = called.settled ?? (called.written ? undefined : settled);
+      onCalled = called.written ?? onCalled;
+      optionValues = withOptionWrites(optionValues, ran.optionWrites);
     }
+    await awaitLive();
     if (signal?.aborted) return null;
+    // The output run opened over what the runs wrote, ahead of their settles.
+    const outputBase: TurnCodeState = onCalled ?? wroteBefore ?? preTurn;
+    // The turn's results started from what the calls wrote, else from the live state, Effects included.
+    const base: TurnCodeState = onCalled ?? liveState() ?? outputBase;
     scriptLocationRef.current = view.location;
     // The gates the turn landed under leave its During AI Output writes out (Q36).
-    const gates = gatesOver(settled ?? written ?? preTurn);
+    const gates = gatesOver(settled ?? outputBase);
     const { outputWrites } = prev;
     if (landing === "quiet" && outputWrites?.length) {
       // Their Effects start at the turn's first end, as they did live; the stat re-roll's land inside the landing.
       effectTimeRef.current = gameTime + ((prev.timeDeltaBeforeCode ?? turnHours) - turnHours);
-      const from = written ?? preTurn;
-      const outputs = prepareTurnStartCode(from, 'output', { items, gates, optionValues }, clock.elapsedHours + quietMinutes / 60);
-      written = await quietly(outputs, from, (turn) => replayOutputRun(turn, outputWrites)) ?? written;
+      const outputs = prepareTurnStartCode(outputBase, 'output', { items, gates, optionValues }, clock.elapsedHours + quietMinutes / 60);
+      const left = await quietly(outputs, outputBase, (turn) => replayOutputRun(turn, outputWrites)) ?? outputBase;
       if (signal?.aborted) return null;
+      return { base: left, outputBase, afterTriggers, gates, optionValues, ...(items ? { items } : {}) };
     }
-    return { written, base: written ?? preTurn, afterTriggers, gates, optionValues, ...(items ? { items } : {}), ...(world ? { world } : {}) };
+    return { base, outputBase, afterTriggers, gates, optionValues, ...(items ? { items } : {}), ...(world ? { world } : {}) };
   };
 
   /** The pre-turn stats a re-roll's starvation check reads, with names resolved under the pre-turn pins at `locationId`. */
@@ -2633,6 +2650,8 @@ const GameViewer = ({
         });
         const preTurnRuntimeItems = preTurnState.runtimeItems ?? [];
         layCodeState(preTurn);
+        // The player's stats too, since the replay's settles commit the live state.
+        setGlobalStats(preTurn.globalStats);
         resetEntityStats(preTurn.entityStats ?? {});
         layItems(preTurnItems, preTurnRuntimeItems);
         // The replay re-fills the bar deltas from empty.
@@ -2662,7 +2681,7 @@ const GameViewer = ({
           prev, action, page, preTurnState, preTurn, view, turnHours, afterChoices: aiChoicesOf(prev), signal,
         });
         if (!replay) return;
-        const { written, afterTriggers, gates } = replay;
+        const { afterTriggers, gates } = replay;
         // The state the output writes left, once they landed.
         let outputLeft: TurnCodeState | null = null;
         // What their settle left, when the writes themselves moved no stat or trait.
@@ -2688,7 +2707,7 @@ const GameViewer = ({
             await awaitLandedWrites();
             const start = gameTime - turnHours;
             const prepared = signal.aborted ? null
-              : prepareTurnStartCode(saved.base, 'output', { gates, optionValues: replay.optionValues }, advancedClock(start, replay.world) ?? start);
+              : prepareTurnStartCode(replay.outputBase, 'output', { gates, optionValues: replay.optionValues }, advancedClock(start, replay.world) ?? start);
             if (!prepared) return { written: saved.base };
             const result = await replayOutputRun({ ...prepared.turn, prompts: replayedCallPrompts }, saved.writes);
             if (signal.aborted) return { written: saved.base };
@@ -2699,10 +2718,10 @@ const GameViewer = ({
             return { written: outputLeft };
           },
           requestStats: async (base) => {
-            // The request reads the state ahead of the output writes, as the turn's own did (Q42).
-            const asked = written ?? (outputLeft && replay.base);
-            const askedStats = asked ? resolveStatNames(asked.globalStats ?? [], resolvePH) : globalStatsRef.current;
-            const askedOwners = base === outputLeft ? replay.base.entityStats : base?.entityStats;
+            // The request reads the state ahead of the output writes and the runs' settles, as the turn's own did (Q42).
+            const asked = replay.outputBase;
+            const askedStats = resolveStatNames(asked.globalStats ?? [], resolvePH);
+            const askedOwners = base === outputLeft || base === replay.base ? asked.entityStats : base?.entityStats;
             const snapshot = statRequestFor(
               enabledStats(askedStats, activeStatEnabled(askedStats, gates.player)),
               presentEntitiesOf(splitParticipants(prev.entities ?? [], liveScene(null, turnCodeView(asked)).entities, []).diary),
