@@ -12,7 +12,8 @@ import { deletedMemoryIds } from './turnTextEdits';
 /** The part of a run's world writes a stat re-roll makes again: lines, pins, named writes, meets and the memory rows' verbs. */
 export type TurnMemoryWrites = Pick<WorldWrites, 'memory' | 'pins' | 'namedWrites' | 'diary' | 'entities' | 'memoryWrites'>;
 
-/** The stored turn's record of its script memory. */
+/** The stored turn's record of its script memory, on every turn from its first stored text. Absent ⇒ saved before the
+ *  record, so a re-roll keeps the turn's memory and Options (Q17). */
 export interface TurnScriptMemory {
   /** What the On Call and During AI Output runs wrote, which a re-roll lands again with no run. Absent ⇒ none. */
   kept?: TurnMemoryWrites;
@@ -20,9 +21,8 @@ export interface TurnScriptMemory {
   pins?: ScriptPin[];
   /** The ids of the entities the turn's scripts met, which were unmet before. Absent ⇒ none. */
   meets?: string[];
-  /** The memory rows the turn's scripts edited, removed or judged, empty when they changed none. Absent ⇒ saved before
-   *  the record, so a re-roll changes no row. */
-  edits?: MemoryRowChange[];
+  /** The memory rows the turn's scripts edited, removed or judged. */
+  edits: MemoryRowChange[];
 }
 
 /** One `memories.pin` line and its place in the calls of its runs, from 0. */
@@ -61,24 +61,12 @@ function withPins(record: TurnScriptMemory, pins: readonly CalledPin[], first: n
 const called = (lines: readonly string[] = [], first = 0): CalledPin[] => lines.map((text, index) => ({ text, call: first + index }));
 
 /** The record of a turn that landed `writes` and met `meets`, before its row changes land. `unrepeated` is the part a
- *  re-roll does not run again. Undefined when the turn's scripts did not run (`ran`) and it landed no script memory. */
-export function turnScriptMemory(
-  writes: WorldWrites | null, unrepeated: WorldWrites | undefined, meets: readonly string[], ran: boolean,
-): TurnScriptMemory | undefined {
+ *  re-roll does not run again. */
+export function turnScriptMemory(writes: WorldWrites | null, unrepeated: WorldWrites | undefined, meets: readonly string[]): TurnScriptMemory {
   const part = memoryPart(writes);
-  if (!part && !ran) return undefined;
   const kept = memoryPart(unrepeated);
   return withPins({ ...(kept ? { kept } : {}), ...(meets.length ? { meets: [...meets] } : {}), edits: [] }, called(part?.pins), 0, false);
 }
-
-/** Whether `notes` or the turn hold script memory under the turn's key. */
-const holdsTurnMemory = (turn: AITurnResult, notes: readonly MemoryNote[], turnId: string): boolean =>
-  !!turn.codeMemory?.length || !!turn.codeDiaries
-  || notes.some((note) => isScriptPinOf(note.id, turnId) || note.revisions?.some((revision) => revision.turnId === turnId));
-
-/** Whether a re-roll can tell what the turn's scripts wrote. A turn saved before the record keeps its memory (Q17). */
-export const knowsTurnMemory = (turn: AITurnResult, notes: readonly MemoryNote[], turnId: string): boolean =>
-  turn.scriptMemory !== undefined || !holdsTurnMemory(turn, notes, turnId);
 
 /** `turn` with what a run after its landing wrote joined to its record, over the `notes` that run found. After a re-roll,
  *  `pins` replaces the writes' own. The same turn when it was saved before the record, or the run wrote no turn memory. */
@@ -86,8 +74,8 @@ export function withLaterMemory(
   turn: AITurnResult, writes: WorldWrites, notes: readonly MemoryNote[], turnId: string, pins?: readonly CalledPin[],
 ): AITurnResult {
   const part = memoryPart(writes);
-  if (!part || !knowsTurnMemory(turn, notes, turnId)) return turn;
-  const record = turn.scriptMemory ?? {};
+  const record = turn.scriptMemory;
+  if (!part || !record) return turn;
   const lastCall = Math.max(-1, ...(record.pins ?? []).flatMap(({ call, later }) => (later ? [call] : [])));
   return { ...turn, scriptMemory: withPins(record, pins ?? called(part.pins, lastCall + 1), nextPinIndex(notes, turnId), true) };
 }
@@ -100,20 +88,20 @@ export interface PlayerChanges {
   untouched: ScriptPin[];
   /** The named memories the player edited or deleted, by name key. */
   names: string[];
-  /** The entries of the memory rows the player changed. Absent ⇒ the turn was saved before the record of them. */
-  rows?: MemoryRowChange[];
+  /** The entries of the memory rows the player changed. */
+  rows: MemoryRowChange[];
 }
 
 /** `notes` without the turn's script memory, bar what the player changed. */
 export function withoutTurnMemory(
-  notes: readonly MemoryNote[], deleted: readonly string[], turnId: string, record: TurnScriptMemory | undefined,
-): { notes: MemoryNote[]; changes: PlayerChanges } {
+  notes: readonly MemoryNote[], deleted: readonly string[], turnId: string, record: Pick<TurnScriptMemory, 'pins'>,
+): { notes: MemoryNote[]; changes: Omit<PlayerChanges, 'rows'> } {
   const held = new Map(pinsOfTurn(notes, turnId).map((note) => [pinIndexOf(note), note]));
   const isChanged = ({ place, text }: ScriptPin) => {
     const note = held.get(place);
     return note !== undefined && (deleted.includes(note.id) || note.text !== text);
   };
-  const made = record?.pins ?? [];
+  const made = record.pins ?? [];
   const pins = made.filter(isChanged);
   const places = new Set(pins.map(({ place }) => place));
   const changed = new Set(notes.filter(({ id, revisions }) => revisions?.some((revision) => revision.turnId === turnId)
@@ -132,20 +120,20 @@ export function withoutTurnMemory(
 export function withoutScriptMemory(
   fields: MemoryFields, turnId: string, turn: AITurnResult,
 ): { fields: MemoryFields; rows: RowState[]; changes: PlayerChanges } | null {
-  if (!knowsTurnMemory(turn, fields.notes, turnId)) return null;
   const record = turn.scriptMemory;
-  const undo = record?.edits && undoMemory(fields, record.edits);
+  if (!record) return null;
+  const undo = undoMemory(fields, record.edits);
   // The rows go back first, so a pin a script rewrote or removed reads as the script made it.
-  const undone = undo ? fieldsWith(fields, undo.rows) : fields;
+  const undone = fieldsWith(fields, undo.rows);
   const { notes, changes } = withoutTurnMemory(undone.notes, deletedMemoryIds(undone.textEdits), turnId, record);
-  return { fields: { ...undone, notes }, rows: undo?.rows ?? [], changes: { ...changes, ...(undo ? { rows: undo.changed } : {}) } };
+  return { fields: { ...undone, notes }, rows: undo.rows, changes: { ...changes, rows: undo.changed } };
 }
 
 /** `writes` of a run after a stat re-roll's landing, which may change only the rows `changes` leaves it. */
 export function remadeVerbs(writes: WorldWrites | undefined, changes: PlayerChanges | undefined): WorldWrites | undefined {
   if (!writes?.memoryWrites) return writes;
   const { memoryWrites, ...rest } = writes;
-  const left = changes?.rows ? remadeWrites(memoryWrites, changes.rows) : [];
+  const left = changes ? remadeWrites(memoryWrites, changes.rows) : [];
   return left.length ? { ...rest, memoryWrites: left } : rest;
 }
 
@@ -190,17 +178,16 @@ function movedVerbs(
 /** What a re-roll's landing makes of `writes`: the pins, named writes and row verbs that land, and the turn's new record. */
 export function remadeMemory(
   record: TurnScriptMemory | undefined, writes: WorldWrites | null, meets: readonly string[], changes: PlayerChanges, turnId: string | undefined,
-): { pins: string[]; namedWrites: NamedWrite[]; memoryWrites: MemoryWrite[]; record: TurnScriptMemory | undefined } {
+): { pins: string[]; namedWrites: NamedWrite[]; memoryWrites: MemoryWrite[]; record: TurnScriptMemory } {
   const pins = remadePins(writes?.pins ?? [], changes);
   const namedWrites = remadeNames(writes?.namedWrites ?? [], changes);
   const lines = pins.map(({ text }) => text);
   const first = Math.max(-1, ...changes.pins.map(({ place }) => place)) + 1;
   const moved = turnId === undefined || !writes ? writes?.memoryWrites : movedVerbs(writes, turnId, pins, first);
-  const memoryWrites = changes.rows ? remadeWrites(moved, changes.rows) : [];
-  if (!record && !memoryPart(writes)) return { pins: lines, namedWrites, memoryWrites, record: undefined };
+  const memoryWrites = remadeWrites(moved, changes.rows);
   const base: TurnScriptMemory = {
     ...(record?.kept ? { kept: record.kept } : {}), ...(changes.pins.length ? { pins: changes.pins } : {}),
-    ...(meets.length ? { meets: [...meets] } : {}), ...(changes.rows ? { edits: changes.rows } : {}),
+    ...(meets.length ? { meets: [...meets] } : {}), edits: changes.rows,
   };
   return { pins: lines, namedWrites, memoryWrites, record: withPins(base, pins, first, false) };
 }

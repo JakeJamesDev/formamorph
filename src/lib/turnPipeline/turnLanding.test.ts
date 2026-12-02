@@ -190,6 +190,8 @@ const LANDED = { turnHours: 2, clock: { deltaHours: 2, elapsedHours: 12 } };
 const OUTPUT_WRITES: readonly ReplayedTrigger[] = [
   { name: 'Ink', writes: { stats: [{ owner: null, writes: [{ id: 'nerve', value: 5 }] }], placeholders: [{ id: 'tone', path: [], value: 'bright' }] } },
   { name: 'Nerve', owner: 'ent-9', writes: { traits: { world: [{ name: 'Brave', enabled: true }], entities: [] } } },
+/** What a replay with no script memory writes on it. */
+const NO_MEMORY = { scriptMemory: { edits: [] } };
 ];
 
 /** `fullInput` and its fake, landed as a stat re-roll of a turn with output writes. */
@@ -284,10 +286,10 @@ describe('landTurn — stat re-roll mode', () => {
     const scripted = { ...fullCommit(), turn: { ...fullCommit().turn, aiChoices: ['Wave', 'Walk on'] } };
     const back = await landReroll({ statRun }, scripted);
     expect(back.argsOf('showChoices')).toEqual([['Wave', 'Walk on']]);
-    expect(back.argsOf('writeStoredTurn')).toEqual([{ ...REROLLED_FIELDS, choices: ['Wave', 'Walk on'], aiChoices: undefined }]);
+    expect(back.argsOf('writeStoredTurn')).toEqual([{ ...REROLLED_FIELDS, ...NO_MEMORY, choices: ['Wave', 'Walk on'], aiChoices: undefined }]);
     const kept = await landReroll({ statRun });
     expect(kept.steps()).not.toContain('showChoices');
-    expect(kept.argsOf('writeStoredTurn')).toEqual([REROLLED_FIELDS]);
+    expect(kept.argsOf('writeStoredTurn')).toEqual([{ ...REROLLED_FIELDS, ...NO_MEMORY }]);
     expect((await landReroll({ choicesEnabled: false }, scripted)).steps()).not.toContain('showChoices');
   });
 });

@@ -44,12 +44,12 @@ function memoryGame(notes: MemoryNote[] = [], met: readonly string[] = []) {
       }),
     reroll: ({ before, after }: { before?: WorldWrites; after?: WorldWrites }, options: FakePortOptions = {}) => {
       const turn = game.turn!;
-      const { notes: left, changes: turnChanges } = withoutTurnMemory(game.notes, game.deleted, 'turn-1', turn.scriptMemory);
+      const record = turn.scriptMemory!;
+      const { notes: left, changes: turnChanges } = withoutTurnMemory(game.notes, game.deleted, 'turn-1', record);
       game.notes = left;
       // No row holds what a script left, so every entry reads as the player's.
-      const rows = turn.scriptMemory?.edits;
-      const changes = { ...turnChanges, ...(rows ? { rows } : {}) };
-      const scriptMet = turn.scriptMemory?.meets ?? [];
+      const changes = { ...turnChanges, rows: record.edits };
+      const scriptMet = record.meets ?? [];
       game.met = game.met.filter((id) => !scriptMet.includes(id));
       return land(() => fakeTurnLandingPort({ met: game.met, statRun: ran(after), ...options }), true, (fake) => landTurn(statRerollInput(turn, {
         signal: new AbortController().signal, location: null, gameTime: 11, calendar: undefined, startLocationId: undefined, thresholdStats: [], replayedWorld: before,
@@ -178,7 +178,7 @@ describe('script memory in a stat re-roll', () => {
     for (const field of ['codeMemory', 'codeDiaries', 'scriptMemory']) expect(patch).not.toHaveProperty(field);
   });
 
-  it('stores a record on every turn whose stat code ran, with no row changes yet', async () => {
+  it('stores a record on every turn, with no row changes yet', async () => {
     for (const [after, record] of [
       [{ namedWrites: [{ name: 'Door', text: 'Ajar.' }] }, {}], [{ memory: ['Line.'] }, {}], [{ entities: [meet('bram')] }, { meets: ['bram'] }],
       [{ pins: ['A'] }, { pins: [{ place: 0, call: 0, text: 'A' }] }], [{ minutes: 30, entities: [{ kind: 'follow' as const, entity: 'bram' }] }, {}],
@@ -187,6 +187,10 @@ describe('script memory in a stat re-roll', () => {
       await live({ after });
       expect(game.turn?.scriptMemory).toEqual({ ...record, edits: [] });
     }
+    // The stat code run failed.
+    const failed = fakeTurnLandingPort({ statRun: null });
+    await landTurn(landingInput(landingCommit()), failed.port);
+    expect(failed.argsOf('writeStoredTurn')?.[0]).toMatchObject({ scriptMemory: { edits: [] } });
   });
 
   it('lands the replay\'s edits, removals and verdicts with the On Call and output runs\' own, bar rows the player changed (Q35, Q41)', async () => {
@@ -202,16 +206,6 @@ describe('script memory in a stat re-roll', () => {
       expect(fake.argsOf('landMemoryWrites')).toEqual([[{ id: 't2', kind: 'remove' }, { id: 't1', kind: 'pin' }, { id: 't1', kind: 'forget' }]]);
       expect(game.turn?.scriptMemory).toMatchObject({ kept: { memoryWrites: [{ id: 't1', kind: 'pin' }, { id: 'mine', kind: 'pin' }] }, edits: [entry] });
     }
-  });
-
-  it('lands no replayed edit, removal or verdict on a turn saved before the record of them (Q41)', async () => {
-    const { live, reroll, game } = memoryGame();
-    await live({ after: { pins: ['A'] } });
-    const { edits: _gone, ...old } = game.turn!.scriptMemory!;
-    game.turn = { ...game.turn!, scriptMemory: old };
-    const fake = await reroll({ after: { pins: ['A'], memoryWrites: [{ id: 't0', kind: 'remove' }] } });
-    expect(fake.steps()).not.toContain('landMemoryWrites');
-    expect(game.turn?.scriptMemory).not.toHaveProperty('edits');
   });
 });
 

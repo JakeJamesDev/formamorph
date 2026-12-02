@@ -474,17 +474,16 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
 
   const remade = playerChanges && remadeMemory(commit.turn.scriptMemory, memory, newlyMet, playerChanges, final.turn.turnId);
   const { pins, namedWrites } = remade ?? { pins: memory?.pins, namedWrites: memory?.namedWrites };
-  const scriptMemory = remade ? remade.record : turnScriptMemory(memory, mergeWorldWrites(input.onCallWorld, outputWorld), newlyMet, run !== null);
-  if (remade && scriptMemory) {
+  const scriptMemory = remade ? remade.record : turnScriptMemory(memory, mergeWorldWrites(input.onCallWorld, outputWorld), newlyMet);
+  if (remade) {
     rerolled = { ...rerolled, codeMemory: final.turn.codeMemory, codeDiaries: final.turn.codeDiaries, scriptMemory };
   }
-  port.writeStoredTurn(steps.writeWholeTurn ? { ...storedTurn, ...(scriptMemory ? { scriptMemory } : {}) } : { ...rerolled, scriptBook: saved?.bookDifference });
+  port.writeStoredTurn(steps.writeWholeTurn ? { ...storedTurn, scriptMemory } : { ...rerolled, scriptBook: saved?.bookDifference });
   // Pins become notes anchored after this turn, so they leave with it.
   const committedTurnId = final.turn.turnId;
   if (committedTurnId && pins?.length) port.landScriptPins(committedTurnId, pins);
   if (committedTurnId && namedWrites?.length) port.landNamedWrites(committedTurnId, namedWrites);
-  // A turn saved before the record of its row changes keeps them, and takes none (Q41).
-  if (!saved || playerChanges?.rows) port.landMemoryWrites((remade ?? memory)?.memoryWrites ?? []);
+  if (makesMemory) port.landMemoryWrites((remade ?? memory)?.memoryWrites ?? []);
 
   // Characters this turn discovered, anchored to its location and turn so they roll back with it.
   if (steps.discoveries && final.discoveries.length > 0) port.landDiscoveries(final.discoveries);

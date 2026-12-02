@@ -214,9 +214,8 @@ export interface AITurnResult {
   /** The lines scripts added to entities' diaries with `diary`, by entity name, in call order. Read after
    *  that name's `diaries` entry. */
   codeDiaries?: Record<string, string[]>;
-  /** What the turn's scripts wrote to memory, as a stat re-roll needs it to make that memory again. Its `edits` list is
-   *  there for every turn whose stat code ran. Absent on saves written before the record, whose re-rolls keep the
-   *  turn's memory. */
+  /** What the turn's scripts wrote to memory, as a stat re-roll needs it to make that memory again. On every
+   *  turn from its first stored text. Absent on saves written before the record, whose re-rolls keep the turn's memory. */
   scriptMemory?: TurnScriptMemory;
   /** The location this turn took place at, so a runtime-discovered character joins the right roster. */
   locationId?: string;

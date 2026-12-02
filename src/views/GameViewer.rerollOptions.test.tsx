@@ -37,6 +37,7 @@ const valueOf = (id: string) => live().globalStats.find((s) => s.id === id)?.val
 
 let statCalls = 0;
 let choiceCalls = 0;
+let holdStats = false;
 let statBodies: string[] = [];
 /** The item the story gives the player. */
 let gained: string | undefined;
@@ -49,6 +50,11 @@ function stubEndpoint() {
     if (system.includes('stat tracker')) {
       statCalls += 1;
       statBodies.push(init.body as string);
+      if (holdStats) {
+        return new Response(new ReadableStream<Uint8Array>({
+          start(controller) { init.signal?.addEventListener('abort', () => controller.error(new DOMException('Aborted', 'AbortError'))); },
+        }), { headers: { 'Content-Type': 'text/event-stream' } });
+      }
       return sseResponse(sseReply('No changes.'));
     }
     if (system.includes('inventory keeper')) {
@@ -67,6 +73,7 @@ beforeEach(() => {
   play = null;
   statCalls = 0;
   choiceCalls = 0;
+  holdStats = false;
   statBodies = [];
   gained = undefined;
   gainedBy = 'you';
@@ -252,7 +259,26 @@ describe('a stat re-roll of a turn that wrote a World Option', () => {
     await waitFor(() => expect(landed()).toEqual(turn));
   });
 
-  it('leaves the Options of a turn saved before its edits record as they are', async () => {
+  it('flips an Option once on a turn stopped after its narration, whatever the count of re-rolls', async () => {
+    holdStats = true;
+    renderGameViewer(worldOf([script('w', 'after', FLIP)], false), { inGameplay: <Probe /> });
+    await screen.findByPlaceholderText(/Type your action/);
+    stubEndpoint();
+    fireEvent.change(screen.getByPlaceholderText(/Type your action/), { target: { value: 'I wait.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(statCalls).toBe(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Stop generating' }));
+    await ready();
+    // Unset reads the Option's default, off.
+    expect(live().worldOptionValues.lit ?? false).toBe(false);
+    holdStats = false;
+    for (const calls of [2, 3, 4]) {
+      await rerollStats(calls);
+      await waitFor(() => expect(live().worldOptionValues.lit).toBe(true));
+    }
+  });
+
+  it('leaves the Options of a turn saved before its record as they are', async () => {
     await playTurn(worldOf([script('w', 'output', 'options.Lit = true;'), read], false));
     act(() => live().setFullMessageHistory((history) => history.map((message) => {
       const turn = message.role === 'assistant' ? parseTurnContent(message.content) : null;

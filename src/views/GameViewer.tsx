@@ -228,7 +228,7 @@ import { TOOL_GLYPH, WAITING_FOR_ANSWER_STATUS, requestLabel, requestStatus } fr
 import { buildNarrationPrompt, type DictionaryDebug } from "../lib/turnPipeline/narrationPrompt";
 import { buildPlannerBand } from "../lib/turnPipeline/plannerBand";
 import { readNarration, presentSceneEntities, splitParticipants } from "../lib/turnPipeline/narrationReading";
-import { aiChoicesOf, choicesPatch, turnReply } from "../lib/turnPipeline/storedTurn";
+import { aiChoicesOf, choicesPatch, startedTurn, turnReply } from "../lib/turnPipeline/storedTurn";
 import { scriptBookDifference, snapshotBook, withScriptBook } from "../lib/turnPipeline/scriptBook";
 import { landTurn, statRerollInput, type ScriptBook, type TurnLandingPort } from "../lib/turnPipeline/turnLanding";
 import { planTurn, planHasPass } from "../lib/turnPipeline/planTurn";
@@ -486,9 +486,9 @@ const worldHolding = (world: TraitWorld, items: HeldItems | undefined, optionVal
 );
 
 /** The World Option values a re-roll's scripts and gates read: those the turn was sent with. Undefined reads live, for a
- *  turn with no edits record: its Options stay as they are (Q17, Q44). */
+ *  turn saved before the script memory record: its Options stay as they are (Q17, Q44). */
 const turnOptionValues = (prev: AITurnResult, preTurnState: GameState): WorldOptionValues | undefined =>
-  (prev.scriptMemory?.edits ? preTurnState.worldOptionValues ?? NO_WORLD_OPTION_VALUES : undefined);
+  (prev.scriptMemory ? preTurnState.worldOptionValues ?? NO_WORLD_OPTION_VALUES : undefined);
 
 /** `traits` in the shape a code run hands on, with the pins and lore of `pins`. */
 const codeStateOf = (traits: TraitRuntimeState, pins: Pick<PreTurnCodeState, 'codePins' | 'loreToggles' | 'mediaOverrides'>): TurnCodeState => ({
@@ -2530,7 +2530,7 @@ const GameViewer = ({
     effectTimeRef.current = gameTime - turnHours;
     const view = turnScriptView(prev, page, preTurnState, turnHours);
     // A turn saved before the record reads the live memory.
-    const start = prev.scriptMemory ? turnMemoryStart(prev) : null;
+    const start = turnMemoryStart(prev);
     if (start) {
       turnMetRef.current = start.met;
       turnMemoriesRef.current = start.memories;
@@ -3695,10 +3695,9 @@ const GameViewer = ({
     setFullMessageHistory((prev) => {
       const at = prev.findLastIndex((message) => message.role === "assistant");
       const turn = at < 0 ? null : parseTurnContent(prev[at].content);
-      const edits = turn?.scriptMemory?.edits;
-      if (!edits) return prev;
+      if (!turn?.scriptMemory) return prev;
       const next = [...prev];
-      const landed: AITurnResult = { ...turn, scriptMemory: { ...turn.scriptMemory, edits: withRowChanges(edits, changes) } };
+      const landed: AITurnResult = { ...turn, scriptMemory: { ...turn.scriptMemory, edits: withRowChanges(turn.scriptMemory.edits, changes) } };
       next[at] = { role: "assistant", content: JSON.stringify(landed) };
       return next;
     });
@@ -4389,7 +4388,7 @@ const GameViewer = ({
           // so the page renders it through the normal path and Stop keeps it like any narration.
           setFullMessageHistory((prev) => [...prev, {
             role: "assistant",
-            content: JSON.stringify({ narration: event.narration, choices: [], stat_changes: [], turnId: currentTurnIdRef.current }),
+            content: JSON.stringify(startedTurn(event.narration, currentTurnIdRef.current)),
           }]);
           // No reveal runs here, so page one sets the live text that Text to Speech and saves read.
           setGameplayText(event.narration);
@@ -5611,7 +5610,7 @@ const GameViewer = ({
     if (event.type === "partial") {
       const message = {
         role: "assistant" as const,
-        content: JSON.stringify({ narration: event.text, choices: [], stat_changes: [], turnId: currentTurnIdRef.current }),
+        content: JSON.stringify(startedTurn(event.text, currentTurnIdRef.current)),
       };
       setFullMessageHistory((prev) => (prev.at(-1)?.role === "assistant" ? [...prev.slice(0, -1), message] : [...prev, message]));
     } else if (event.type === "retract" && event.hadPartial) {

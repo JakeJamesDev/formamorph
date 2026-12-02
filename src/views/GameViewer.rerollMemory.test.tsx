@@ -372,6 +372,42 @@ describe('script edits, removals and verdicts on memory rows in a stat re-roll',
     }
   });
 
+  it('lands and undoes the verbs of a turn stopped after its narration', async () => {
+    delta = 0;
+    await playTurn([script('a', 'after', onLow('row.edit("Changed."); memories.pin("Low.");'))]);
+    const { id, start } = { id: firstId(), start: verbsState() };
+    holdStats = true;
+    fireEvent.change(screen.getByPlaceholderText(/Type your action/), { target: { value: 'I wait.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    const asked = statCalls;
+    await waitFor(() => expect(statCalls).toBe(asked + 1));
+    fireEvent.click(screen.getByRole('button', { name: 'Stop generating' }));
+    await idle();
+    expect(verbsState()).toEqual(start);
+    holdStats = false;
+    await rerollTo(-9);
+    const changed = verbsState();
+    expect(changed.texts).toEqual(['Low.']);
+    expect(changed.edits[id]?.memory?.text).toBe('Changed.');
+    await rerollTo(-1);
+    expect(verbsState()).toEqual(start);
+    await rerollTo(-9);
+    expect(verbsState()).toEqual(changed);
+  });
+
+  it('gives no memory to a turn saved before the record that held none', async () => {
+    await playTurn([script('a', 'after', 'if (stats.Vigor.value > 45) memories.pin("High.");')]);
+    expect(texts()).toEqual([]);
+    act(() => gameplay().setFullMessageHistory((history) => history.map((message) => {
+      if (message.role !== 'assistant') return message;
+      const { scriptMemory: _gone, ...old } = parseTurnContent(message.content)!;
+      return { ...message, content: JSON.stringify(old) };
+    })));
+    await rerollTo(-1);
+    expect(texts()).toEqual([]);
+    expect(turn()).not.toHaveProperty('scriptMemory');
+  });
+
   it('changes no row of a turn saved before the record', async () => {
     await playLow([script('a', 'after', onLow('row.edit("Changed.");', 'line.edit("Other."); row.forget();'))]);
     const kept = verbsState();

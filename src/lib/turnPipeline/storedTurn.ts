@@ -1,6 +1,10 @@
 import type { SandboxTurn } from '@/lib/statCodeExecutor';
 import type { AITurnResult } from '@/types';
 
+/** A turn as its first text is stored, ahead of its landing. A turn stopped there keeps its empty script record. */
+export const startedTurn = (narration: string, turnId: string | undefined): AITurnResult =>
+  ({ narration, choices: [], stat_changes: [], ...(turnId !== undefined ? { turnId } : {}), scriptMemory: { edits: [] } });
+
 /** The page and choices a run reads from a stored turn. */
 export const turnReply = (stored: AITurnResult | null): Pick<SandboxTurn, 'narration' | 'choices'> => ({
   narration: stored?.narration ?? '', choices: stored?.choices ?? [],

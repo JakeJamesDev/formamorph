@@ -12,14 +12,13 @@ const A = { place: 0, call: 0, text: 'A' };
 describe('withLaterMemory', () => {
   it('records the pins of a later run past the turn\'s own', () => {
     const notes = addScriptPins([], 't', ['A'], 2);
-    expect(withLaterMemory({ ...TURN, scriptMemory: { pins: [A] } }, { pins: ['B'] }, notes, 't').scriptMemory)
-      .toEqual({ pins: [A, { place: 1, call: 0, text: 'B', later: true }] });
+    expect(withLaterMemory({ ...TURN, scriptMemory: { pins: [A], edits: [] } }, { pins: ['B'] }, notes, 't').scriptMemory)
+      .toEqual({ edits: [], pins: [A, { place: 1, call: 0, text: 'B', later: true }] });
   });
 
-  it('starts a record on a turn that holds no script memory, and none on a turn saved with some', () => {
-    expect(withLaterMemory(TURN, { memory: ['x'] }, [], 't').scriptMemory).toEqual({});
+  it('starts no record on a turn saved without one', () => {
     for (const [turn, notes] of [
-      [TURN, addScriptPins([], 't', ['A'], 2)], [TURN, addNamedWrites([], [], 't', [{ name: 'L', text: 'x' }], 2)],
+      [TURN, []], [TURN, addScriptPins([], 't', ['A'], 2)], [TURN, addNamedWrites([], [], 't', [{ name: 'L', text: 'x' }], 2)],
       [{ ...TURN, codeMemory: ['x'] }, []], [{ ...TURN, codeDiaries: { Mara: ['x'] } }, []],
     ] as [AITurnResult, MemoryNote[]][]) {
       expect(withLaterMemory(turn, { pins: ['B'] }, notes, 't')).toBe(turn);
@@ -54,7 +53,7 @@ describe('withTurnMemoryBack', () => {
 describe('remadePins', () => {
   const pin = (place: number, text: string, call = place) => ({ place, text, call });
   const landing = (lines: string[], pins: ReturnType<typeof pin>[], untouched: ReturnType<typeof pin>[]) =>
-    remadePins(lines, { pins, untouched, names: [] }).map(({ text }) => text);
+    remadePins(lines, { pins, untouched, names: [], rows: [] }).map(({ text }) => text);
 
   it('takes out the line of a changed pin by its call, wherever its note stands', () => {
     // A first re-roll moved A to place 2 and C to 3 behind the edited B; the player then edited A.
@@ -71,7 +70,7 @@ describe('remadePins', () => {
   });
 
   it('matches no line of the batch to a pin a later run made', () => {
-    const changes = { pins: [{ ...pin(1, 'N', 0), later: true as const }], untouched: [pin(0, 'A')], names: [] };
+    const changes = { pins: [{ ...pin(1, 'N', 0), later: true as const }], untouched: [pin(0, 'A')], names: [], rows: [] };
     expect(remadePins(['A 2', 'B 2'], changes).map(({ text }) => text)).toEqual(['A 2', 'B 2']);
     expect(remadePins(['N 2', 'M'], changes, true)).toEqual([{ text: 'M', call: 1 }]);
   });
