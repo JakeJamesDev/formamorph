@@ -136,8 +136,8 @@ A failed mark at step 4 or 6 stops the effort (Q14). A failure at step 5 drops o
 ### The Formamorph AI run
 
 - A FormamorphServer ticket builds it: a run on the live harness with a scratch database, on the testing key. The existing harness has no cap, keeps its database in memory, and reports no cost per prompt type, so the ticket adds what is below.
-- **Ledger:** a saved total, kept across runs. Only a cost the provider billed counts as measured. The server's computed and estimated costs count as spent at twice their value and are reported apart.
-- **Cap:** before each call, reserve its worst case twice over, because a retry can bill again. Stop if the reserve would pass $2. The seeded account's budgets must not end the run first.
+- **Ledger:** a saved total, kept across runs. Only a cost the provider billed counts as measured. A row without complete token counts, cut off or finished, counts at twice its worst case. A complete one without a cost counts at twice its computed cost, and a plain HTTP error at twice its estimate. Each class is reported apart.
+- **Cap:** before each call, reserve four times its worst case: a retry gives two rows, and an unbilled row counts double. A row above its reserve stops the run. Stop if the reserve would pass $2. The seeded account's budgets must not end the run first.
 - **Type:** send the prompt type header, so cost per request type is recorded. Refresh the local copy of the hosted settings first; the server's reasoning setting decides whether today's selector thinks.
 - **Cost check:** at checkpoints in stored stories, send each arm's full narration and planner requests with a 1-token reply, and the real selector and summary requests. The arms differ in input, so the reply length is not under test.
 - **Fact check:** replay the stored stories' questions for keep all and today's selector, plus "settles" if it won. When both arms build the same request, send it once.

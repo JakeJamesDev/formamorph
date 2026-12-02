@@ -21,6 +21,14 @@ One stored story on Formamorph AI through the capped ledger, to check the cost m
 
 Mark: net billed cost per turn falls. The ticket ends with a `## Verdict` section: pass or fail against its mark, the numbers, and what they do not show. On a fail, the landing message to the spec session says so in its first words. If this and ticket 01 both fail, say that the effort stops here.
 
+From ticket 02's landing:
+
+- Start the saved total once with `--new-ledger`, after the user approves the spend. Hold $0.30 with `--cap 0.30`, which reads the saved total.
+- Put `"stream": false` in the 1-token bodies. A streamed token with no text is sent twice and can bill twice.
+- Check `costClass` before comparing costs: an `ok` row can carry its worst case.
+
+Ticket 01's result turns on the cached share and on the cached price. Report both, and say which of its bounds the bill is nearer.
+
 ## Acceptance criteria
 
 - [ ] The user approved the spend before the first paid call
