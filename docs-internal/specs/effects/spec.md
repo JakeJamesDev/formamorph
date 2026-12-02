@@ -198,4 +198,4 @@ A good test drives the module through its public input and checks its output: le
 - "effects" as a lowercase word already describes item rows in docs. User docs (`docs/World-Editor-Items.md`) need an update where they describe timed After Use rows.
 - Renames and Find All Uses for Effect scripts landed outside the tickets, as 596691119 and 27a4c3871, from side sessions ticket 05 started. They close ticket 08's first two criteria.
 - Named follow-ups, not built: a World Tool's saved writes carry no Effect writes, so a stat re-roll that replays a World Tool drops its Effect calls (a save-shape change); `loadGame` takes ten positional parameters; `TimedEffectView` keeps the old "timed" name and fields.
-- Known re-roll gaps: R32's window case, and During AI Output writes, which the stat re-roll drops (turn-landing ticket 06).
+- Known re-roll gaps: R32's window case, and During AI Output writes, which the stat re-roll drops (turn-landing ticket 06). The Turn Landing spec takes all three on: its Q23 closes the window case (ticket 07), and its Q22 makes saved On Call and During AI Output writes carry Effect writes (tickets 06 and 12).

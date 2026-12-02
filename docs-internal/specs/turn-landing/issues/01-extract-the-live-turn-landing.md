@@ -14,6 +14,7 @@ The live turn lands through the Turn Landing module, and the game plays exactly 
 - The game view passes one effects port: its existing domain operations, as trusted callbacks. Pure helpers are direct imports of the module. Values that can change across an await are read through the port at the moment of use.
 - The move offer, the reveal hold, the Stop check after the reveal, the turn count, the started flag and the scene image stay in the game view (Q5).
 - This ticket owns the module, the port type and the recording fake port that later tickets' tests use. It takes a mode input with one mode, live; ticket 02 adds the stat re-roll.
+- The Effect time, the copy retime, the early Go, the World Weather report, Effect expiry and the Each Turn scripts are landing steps and move with the rest. In this ticket the Effect step still comes from the Turn Commit; ticket 11 moves it (Q21).
 - The stat re-roll and the choices re-roll are not touched.
 
 ## Acceptance criteria

@@ -14,6 +14,7 @@ Today the re-roll re-makes Code Pins, traits and items, but a script's meets, me
 - In stat re-roll mode the Turn Landing lands the replay's script memory writes: meets, memory pins, named writes, memory edits and removals, lines appended to the turn's memory, and script diary lines.
 - The turn's earlier script memory goes first. Pins and named writes are keyed by turn and are replaced. Meets, memory edits and removals return to the pre-turn snapshot before the replay's land. Appended lines and diary lines on the stored turn are replaced by the replay's.
 - The reset to pre-turn and the restore on Stop (ticket 03) cover memory, so a stopped re-roll puts the turn's memory back.
+- Memory edits now land through the shared text edit layer. The ruling covers what a script wrote there in the turn; a player's own edits, deletions and regenerated entries are never touched.
 - Location, time, scene entities and discoveries stay kept. The AI's own digest and diaries are not touched.
 - Remove this named mode difference from the module.
 
@@ -22,6 +23,7 @@ Today the re-roll re-makes Code Pins, traits and items, but a script's meets, me
 - [ ] An interface test lands a commit in re-roll mode where the script's memory pin depends on a stat; the port receives the new pin and the turn's old pin is gone. It fails on the code before this ticket.
 - [ ] The same for a named memory write, a memory edit, a memory removal, an appended memory line and a script diary line.
 - [ ] A character a script marked as met in the turn is not met after a re-roll whose script does not mark it; a character met before the turn stays met.
+- [ ] A memory text the player edited or deleted before the re-roll is unchanged after it.
 - [ ] A mounted test stops such a re-roll and finds the turn's memory as it was.
 - [ ] The re-roll makes no port call for location, clock, follower placement or discoveries.
 - [ ] The parity test from 02 no longer lists this difference.

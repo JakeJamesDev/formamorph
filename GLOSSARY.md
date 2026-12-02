@@ -540,7 +540,7 @@ The computed state delta a finished turn applies — history, clock, stats, disc
 _Avoid_: turn state, commit object
 
 **Turn Landing**:
-The ordered application of a **Turn Commit** to the game: output-script writes, the Inventory pass, stat changes and stat code, time, follower placement, the stored turn, script memory, settle, item events, the snapshot. One module with two modes, the live turn and the stat re-roll.
+The ordered application of a **Turn Commit** to the game: output-script writes, the Inventory pass, stat changes and stat code, time, follower placement, the stored turn, script memory, the Effect step, settle, item events, the snapshot. One module with two modes, the live turn and the stat re-roll.
 _Avoid_: apply step, turn apply, commit handler
 
 **Stat Request**:
