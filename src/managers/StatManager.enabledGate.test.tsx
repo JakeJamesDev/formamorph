@@ -25,11 +25,13 @@ const gate = () => document.querySelector('[data-host-gate]');
 const warning = () => document.querySelector('[data-host-gate-warning]');
 
 describe("a stat's Enabled gate in the Availability block", () => {
-  it('shows in Advanced with a hint that says what no rows means, and no On by Default beside it', async () => {
+  it('shows in Advanced saying what no rows means with no ⓘ of its own, and no On by Default beside it', async () => {
     mount();
     await waitFor(() => expect(gate()).not.toBeNull());
     expect(gate()?.textContent).toMatch(/Enabled/);
-    expect(gate()?.textContent).toMatch(/With no requirements, it’s always active\./);
+    expect(screen.getByRole('button', { name: 'Add a requirement…' })).toHaveAccessibleDescription('Always active');
+    expect(gate()?.querySelector('p')).toBeNull();
+    expect(gate()?.querySelector('[data-hint-info]')).toBeNull();
     expect(screen.getByText('Hidden')).toBeInTheDocument();
     expect(screen.queryByText(/On by Default/)).toBeNull();
   });

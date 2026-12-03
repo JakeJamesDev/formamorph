@@ -241,7 +241,8 @@ function EntityRoutine({ entity, kind, book, locations, connections, commit, onC
   );
 }
 
-const REQUIRES_HINT = 'Applies while any requirement is met. With no requirements, it always applies.';
+/** The ⓘ body beside a Routine's Requires. */
+export const ROUTINE_REQUIRES_INFO = 'Applies this Routine while any requirement is met. If several Routines apply, the earliest in the list wins.';
 const EMPTY_WARNING = 'This Routine has no starts, so it never applies.';
 
 const ROUTINE_KEYS: Record<string, (at: number, count: number) => number> = {
@@ -305,7 +306,8 @@ function RoutineLevel({ entity, routine, level, book, commit, onChange, onShow, 
       {host && (
         <div {...fieldFrame('routines', routine.id, 'requires')}>
           <HostGateField
-            host={host} rows={routine.requires ?? []} label="Requires" hint={REQUIRES_HINT} warning={empty && EMPTY_WARNING}
+            host={host} rows={routine.requires ?? []} label="Requires" info={ROUTINE_REQUIRES_INFO}
+            emptyLabel={empty ? undefined : 'Always applies'} warning={empty && EMPTY_WARNING}
             onChange={(rows) => commit('Change Requires', withRoutineRequires(entity, routine.id, rows))}
           />
         </div>

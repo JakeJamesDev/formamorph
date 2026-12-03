@@ -48,8 +48,6 @@ const EXEMPTIONS: HelpExemption[] = [
 
 /** Files not swept yet. Remove a file's line once no help line in it passes the cap. */
 const PENDING: string[] = [
-  'src/components/editor/HostGateField.tsx',
-  'src/components/editor/ImageRuleCog.tsx',
   'src/components/modals/ImportComponentModal.tsx',
   'src/components/modals/StatCodeTemplateDialog.tsx',
   'src/managers/BodiesSection.tsx',

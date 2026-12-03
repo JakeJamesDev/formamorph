@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { screen } from '@testing-library/react';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { RequirementRowsField } from '@/components/editor/RequirementRowsField';
@@ -12,7 +12,7 @@ export const EMPTY_INPUT: FieldInput = { global: { traits: [], groups: [] }, own
 
 /** The Requires field over a real gate input's clauses and options, with edits that land in an `<output>`. */
 export function FieldHarness({
-  input = EMPTY_INPUT, initial = [], options, targets, host = { kind: 'entity' }, offWorld = false, onOpen = () => {}, opens,
+  input = EMPTY_INPUT, initial = [], options, targets, host = { kind: 'entity' }, offWorld = false, onOpen = () => {}, opens, emptyLabel, info, labelAside,
 }: {
   input?: FieldInput;
   initial?: TraitRequirementRow[];
@@ -24,13 +24,16 @@ export function FieldHarness({
   offWorld?: boolean;
   onOpen?: (requirement: TraitRequirement) => void;
   opens?: (requirement: TraitRequirement) => boolean;
+  emptyLabel?: string;
+  info?: string;
+  labelAside?: ReactNode;
 }) {
   const [rows, setRows] = useState(initial);
   return (
     <TooltipProvider>
       <RequirementRowsField
         rows={rows} targets={targets ?? requirementTargets(input, host)} options={options ?? requirementOptions(input)} clausesOf={conditionClauses(input)} clauseHost={host}
-        placeholders={[]} offWorld={offWorld} onChange={setRows} onOpen={onOpen} opens={opens}
+        placeholders={[]} offWorld={offWorld} onChange={setRows} onOpen={onOpen} opens={opens} emptyLabel={emptyLabel} info={info} labelAside={labelAside}
       />
       <output data-testid="rows">{JSON.stringify(rows)}</output>
     </TooltipProvider>

@@ -3,6 +3,7 @@ import { useTraitStore } from '@/contexts/TraitStoreContext';
 import { RequirementRowsField } from '@/components/editor/RequirementRowsField';
 import { conditionClauses, isBlueprintTrait, ownerHolding, requirementOptions, type ClauseHost } from '@/lib/traitGates';
 import { SELF_ENTITY } from '@/lib/portableTraits';
+import { isAlwaysOn } from '@/lib/traitEffects';
 import { joinAnd, summarizeRequirement } from '@/lib/requirementSummary';
 import { requirementTargets } from '@/lib/requirementTargets';
 import type { Trait, TraitRequirement, TraitRequirementRow } from '@/types';
@@ -93,6 +94,7 @@ export function TraitRequiresField({ trait, onChange, onOpen, opens, ownerId, la
       onOpen={onOpen}
       opens={opens}
       labelAside={labelAside}
+      emptyLabel={isAlwaysOn(trait) ? 'Always on' : 'Always available'}
     />
   );
 }

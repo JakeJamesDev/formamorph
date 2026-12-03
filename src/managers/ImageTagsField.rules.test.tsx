@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { IMAGE_CAPS } from '../lib/imageOptim';
 import ImageTagsField from './ImageTagsField';
-import { LOCATION_RULE_HOST, type RuleHost } from '@/components/editor/ImageRuleCog';
+import { LOCATION_RULE_HOST, VISIBILITY_RULE_INFO, type RuleHost } from '@/components/editor/ImageRuleCog';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { TraitStoreContext, type TraitStore } from '@/contexts/TraitStoreContext';
@@ -191,6 +191,17 @@ describe('Gallery Visibility rules', () => {
 
     render(<Harness initial={[{ data: A, requires: lowHealth }, { data: B }]} />);
     expect(document.querySelector('[data-image-rule-cover-warning]')).toHaveTextContent('Outside a game, the primary image shows even when its rule hides it');
+  });
+
+  it('says an image with no rule always shows, and opens its ⓘ over the popover and the dialog', async () => {
+    render(<Harness initial={[{ data: A }, { data: B }]} inDialog />);
+    fireEvent.click(ruleOf('Image 2'));
+    expect(await screen.findByRole('button', { name: 'Add a requirement…' })).toHaveAccessibleDescription('Always shows');
+    expect(screen.getByRole('group', { name: 'Visibility Rule' }).querySelector('p')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'More about Visibility Rule' }));
+    expect(await screen.findByText(VISIBILITY_RULE_INFO)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add a requirement…', hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Wren', hidden: true })).toBeInTheDocument();
   });
 
   it('keeps the entity editor dialog open while the popover is used', async () => {

@@ -36,15 +36,15 @@ export function SettingsNote({ text }: { text: string }) {
  *  lead sentence and a short bullet list so the popover reads as structure, not a blob. Portaled (the
  *  default) so it floats above the settings ScrollArea instead of being clipped by its overflow. Content
  *  taller than the room scrolls, by `useWheelScroll` since a modal's scroll lock cancels the wheel.
- *  Click-to-open so it works on touch. */
-export function HintInfo({ children }: { children: string }) {
+ *  Click-to-open so it works on touch. `field` names it for a screen reader, where a panel holds several. */
+export function HintInfo({ children, field }: { children: string; field?: string }) {
   const wheelRef = useWheelScroll<HTMLDivElement>();
   return (
     <Popover>
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label="More info"
+          aria-label={field ? `More about ${field}` : 'More info'}
           data-hint-info
           className="shrink-0 text-muted-foreground hover:text-foreground focus-visible:text-foreground outline-none"
         >

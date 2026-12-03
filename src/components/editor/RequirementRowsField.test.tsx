@@ -31,6 +31,39 @@ const optionNames = () => screen.getAllByRole('option').map((o) => o.textContent
 /** The add menu's rows under one page's section, such as "Mira Traits": a target can sit on Persona and on its holder's page. */
 const onPage = (heading: string) => within(screen.getByRole('group', { name: heading }));
 
+describe('the empty label', () => {
+  it('describes the add control, leaves at the first row and returns when the last row goes', async () => {
+    field([], { emptyLabel: 'Always on' });
+    const shown = () => document.querySelector('[data-requirement-empty]');
+    expect(button(ADD_FIRST)).toHaveAccessibleDescription('Always on');
+
+    fireEvent.click(button(ADD_FIRST));
+    fireEvent.click(await screen.findByRole('option', { name: /^Healer/ }));
+    expect(shown()).toBeNull();
+    expect(screen.getByRole('button', { name: ADD_ROW, hidden: true })).not.toHaveAttribute('aria-describedby');
+
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(button(/^Delete requirement:/));
+    expect(shown()).toHaveTextContent('Always on');
+    expect(button(ADD_FIRST)).toHaveAccessibleDescription('Always on');
+  });
+
+  it('shows nothing for a host with no words for it', () => {
+    field();
+    expect(document.querySelector('[data-requirement-empty]')).toBeNull();
+    expect(button(ADD_FIRST)).not.toHaveAttribute('aria-describedby');
+  });
+});
+
+it('puts the named ⓘ after the group label and before a label-side control', () => {
+  field([], { info: 'Applies while any requirement is met', labelAside: <button type="button">Reset</button> });
+  const info = button('More about Requires');
+  expect(info.closest('label')).toBeNull();
+  expect(info.previousElementSibling).toHaveTextContent('Requires');
+  expect(info.nextElementSibling).toBe(button('Reset'));
+  expect(screen.getByRole('group', { name: 'Requires' })).toBeInTheDocument();
+});
+
 describe('the Requires field as sentences', () => {
   it('reads a trait, a group and a persona Condition as the grammar table writes them', () => {
     field([threeKinds]);

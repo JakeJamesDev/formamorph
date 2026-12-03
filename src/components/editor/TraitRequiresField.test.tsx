@@ -295,6 +295,15 @@ describe('TraitRequiresField rows', () => {
     expect(screen.queryByRole('button', { name: ADD_TO_ROW })).toBeNull();
   });
 
+  it.each([[undefined, 'Always available'], ['alwaysOn', 'Always on'], ['hidden', 'Always on']] as const)(
+    'reads mode %s with no rows as %s', (mode, label) => {
+      render(<Harness trait={{ ...smite(undefined), mode }} />);
+      expect(button(ADD_FIRST)).toHaveAccessibleDescription(label);
+      expect(document.querySelector('[data-hint-info]')).toBeNull();
+      expect(screen.getByRole('group', { name: 'Requires' }).querySelector('p')).toBeNull();
+    },
+  );
+
   it('joins Conditions with "and" inside a row and rows with "or" between them', () => {
     render(<Harness trait={smite([{ all: [paladin, brave] }, { all: [wizard] }])} />);
     expect(sentences()).toEqual(['This entity has Paladin and Brave is active and…', 'This entity has Wizard and…']);

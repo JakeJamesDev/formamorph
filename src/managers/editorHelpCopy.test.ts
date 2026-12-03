@@ -6,6 +6,10 @@ import { STARTING_INFO } from './LocationManager';
 import { KIND_INFO } from './PlaceholderManager';
 import { AVAILABILITY_INFO } from './StatManager';
 import { PUBLISH_SIZE_INFO } from '@/components/editor/IssuesInstrument';
+import { ENTITY_ENABLED_INFO, LOCATION_ENABLED_INFO, LOCATION_UNLOCKED_INFO } from '@/components/editor/HostGateField';
+import { VISIBILITY_RULE_INFO } from '@/components/editor/ImageRuleCog';
+import { EQUIP_REQUIREMENTS_INFO } from './ItemRequirementsField';
+import { ROUTINE_REQUIRES_INFO } from './routine/RoutineTab';
 import { START_PERSONA_HINT } from './WorldOverviewManager';
 import { AI_DESCRIPTION_INFO, PLAYER_DESCRIPTION_INFO } from './WorldDetailsManager';
 
@@ -17,6 +21,12 @@ const TIPS: Record<string, string> = {
   Kind: KIND_INFO,
   Availability: AVAILABILITY_INFO,
   'Publish Size': PUBLISH_SIZE_INFO,
+  'Entity Enabled': ENTITY_ENABLED_INFO,
+  'Location Enabled': LOCATION_ENABLED_INFO,
+  'Location Unlocked': LOCATION_UNLOCKED_INFO,
+  'Visibility Rule': VISIBILITY_RULE_INFO,
+  'Routine Requires': ROUTINE_REQUIRES_INFO,
+  'Equip Requirements': EQUIP_REQUIREMENTS_INFO,
   'Player-Facing Description': PLAYER_DESCRIPTION_INFO,
   'AI-Facing Description': AI_DESCRIPTION_INFO,
 };

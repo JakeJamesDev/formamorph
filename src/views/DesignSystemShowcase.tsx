@@ -5,6 +5,7 @@ import { BreadcrumbPickerReference } from '@/components/design-system/Breadcrumb
 import { ItemIconPickerReference } from '@/components/design-system/ItemIconPickerReference';
 import { TravelHintPairReference } from '@/components/design-system/TravelHintPairReference';
 import { ConnectionFieldsReference } from '@/components/design-system/ConnectionFieldsReference';
+import { RequirementRowsReference } from '@/components/design-system/RequirementRowsReference';
 import { RoutineSentenceReference } from '@/components/design-system/RoutineSentenceReference';
 import { ModifierSentencesReference, QuietTrashButtonReference } from '@/components/design-system/ModifierSentencesReference';
 import { FormaquestionReference } from '@/components/design-system/FormaquestionReference';
@@ -506,6 +507,12 @@ const DESIGN_SYSTEM_REFERENCES: readonly ReferenceDefinition[] = [
     label: 'Connection Widget',
     description: 'Travel, Distance and Travel Hints for one Connection, with the distance mark',
     Component: ConnectionFieldsReference,
+  },
+  {
+    id: 'requirement-rows',
+    label: 'Requirement Rows',
+    description: 'Requirements read as sentences, with what an empty list means beside the add control',
+    Component: RequirementRowsReference,
   },
   {
     id: 'routine-sentences',

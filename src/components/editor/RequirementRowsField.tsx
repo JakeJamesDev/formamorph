@@ -17,7 +17,7 @@ import {
 import { joinAnd } from '@/lib/requirementSummary';
 import type { PagedKind, RequirementPage, RequirementTargets } from '@/lib/requirementTargets';
 import type { Placeholder, TraitRequirement, TraitRequirementRow } from '@/types';
-import { Hint } from '@/components/ui/typography';
+import { HintInfo } from '@/components/SettingsRows';
 
 /** The add menu's categories over the owner pages. `noun` follows the page's name in a section heading. */
 const PAGED_CATEGORIES: readonly { key: string; heading: string; kind: PagedKind; noun: string }[] = [
@@ -47,7 +47,7 @@ type AddTarget = number | 'new';
  * with no owner reads.
  */
 export function RequirementRowsField({
-  rows, targets, options, clausesOf, clauseHost, placeholders, offWorld = false, onChange, onOpen, opens = () => true, label = 'Requires', labelAside, hint,
+  rows, targets, options, clausesOf, clauseHost, placeholders, offWorld = false, onChange, onOpen, opens = () => true, label = 'Requires', info, labelAside, emptyLabel,
 }: {
   rows: TraitRequirementRow[];
   targets: RequirementTargets;
@@ -61,12 +61,16 @@ export function RequirementRowsField({
   opens?: (requirement: TraitRequirement) => boolean;
   /** The field's name, for a host whose rows are not a trait's requirement. */
   label?: string;
+  /** The ⓘ body beside the label. */
+  info?: string;
   labelAside?: ReactNode;
-  /** Help line between the label and the rows. */
-  hint?: ReactNode;
+  /** What no rows means, beside the add control while the list is empty. */
+  emptyLabel?: string;
 }) {
   const [target, setTarget] = useState<AddTarget | null>(null);
   const labelId = useId();
+  const emptyId = useId();
+  const empty = rows.length ? undefined : emptyLabel;
 
   // **And** never repeats a Condition in its row; a new row never repeats a one-chip row.
   const taken = target === null ? []
@@ -178,8 +182,7 @@ export function RequirementRowsField({
 
   return (
     <div className="space-y-2" role="group" aria-labelledby={labelId}>
-      <div className="flex items-center gap-2"><Label id={labelId}>{label}</Label>{labelAside}</div>
-      {hint && <Hint>{hint}</Hint>}
+      <div className="flex items-center gap-2"><Label id={labelId}>{label}</Label>{info && <HintInfo field={label}>{info}</HintInfo>}{labelAside}</div>
       {rows.length > 0 && (
         <ul className="space-y-0.5">
           {rows.map((row, i) => {
@@ -229,10 +232,14 @@ export function RequirementRowsField({
       )}
       <div className="pl-1 text-label leading-7">
         {picker('new', (
-          <button type="button" aria-label={rows.length ? 'Add another way' : undefined} className={MUTED_SENTENCE_TOKEN_CLASS}>
+          <button
+            type="button" aria-label={rows.length ? 'Add another way' : undefined}
+            aria-describedby={empty ? emptyId : undefined} className={MUTED_SENTENCE_TOKEN_CLASS}
+          >
             {rows.length ? 'or…' : 'Add a requirement…'}
           </button>
         ))}
+        {empty && <span id={emptyId} data-requirement-empty="" className="ml-2 text-muted-foreground">{empty}</span>}
       </div>
     </div>
   );

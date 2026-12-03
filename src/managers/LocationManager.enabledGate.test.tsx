@@ -25,7 +25,9 @@ describe("a location's Enabled gate on the Presence tab", () => {
     expect(await screen.findByText('Enabled')).toBeInTheDocument();
     const gate = document.querySelector('[data-host-gate]');
     expect(gate?.parentElement?.firstElementChild).toBe(gate);
-    expect(gate?.textContent).toMatch(/locations inside it/);
+    expect(gate?.textContent).toMatch(/^Enabled.*Always on$/);
+    expect(gate?.querySelector('p')).toBeNull();
+    expect(screen.getByRole('button', { name: 'More about Enabled' })).toBeInTheDocument();
   });
 
   it('shows the rows the location stores', async () => {

@@ -55,6 +55,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Presets:**
     - **Preset buttons in Settings and Formaquestion now match the height of the preset list beside them.** The action icons and the Preset Actions button are 40 pixels tall, like the list.
     - **The preset Delete button in Settings and Formaquestion now has a red icon and turns red on hover.**
+  - **World Editor Help:**
+    - **Requirement fields in the World Editor now say what no requirements means, such as Always on or Never locked.** The paragraphs moved behind an ⓘ beside the label. An inner location reads Follows and the name of the location it depends on.
   - **Find All Uses now lists the lines in item and Effect scripts, and a click opens that script.** An item's row opens its Scripts tab. An Effect's row opens that Effect's Scripts tab.
   - **Each script's Test Code now has its own Test Opening, below the Test Code button.** It shows when the script uses `opening`. A pick there changes no other script or the Test Bench, and the result names the Opening it ran as.
   - **Daily Check-In now sends your device language and AI Language choice.** The AI Language goes as a listed language or "other," never your typed words. Turning the switch off stops the whole send.

@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { useGameData } from '@/contexts/GameDataContext';
 import { panelWorld, renderPanelBench } from '@/test/panelBench';
@@ -37,6 +37,10 @@ describe("an entity's Enabled gate on the Presence tab", () => {
   it('shows in Simple mode (Q46)', async () => {
     mount(undefined);
     expect(await screen.findByText('Enabled')).toBeInTheDocument();
+    const gate = screen.getByRole('group', { name: 'Enabled' });
+    expect(within(gate).getByRole('button', { name: 'Add a requirement…' })).toHaveAccessibleDescription('Always on');
+    expect(within(gate).getByRole('button', { name: 'More about Enabled' })).toBeInTheDocument();
+    expect(gate.querySelector('p')).toBeNull();
   });
 
   it('warns when every row reads only the entity itself (Q48)', async () => {

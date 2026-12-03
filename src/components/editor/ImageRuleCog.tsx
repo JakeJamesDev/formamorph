@@ -75,15 +75,21 @@ export function useHasRuleSource(): boolean {
   return !!(build ?? store ?? world);
 }
 
+/** The ⓘ body beside an image's Visibility Rule. */
+export const VISIBILITY_RULE_INFO = 'Lets this image show to the player while any requirement is met';
+
 /** The Requirement Rows editor over one rule of `host`, such as an image's, with the host as the default owner. */
-export function HostRuleRows({ host, rows, onChange, label = 'Visibility Rule', labelAside, hint }: {
+export function HostRuleRows({ host, rows, onChange, label = 'Visibility Rule', info, labelAside, emptyLabel }: {
   host: RuleHost;
   rows: TraitRequirementRow[];
   onChange: (rows: TraitRequirementRow[]) => void;
   label?: string;
+  /** The ⓘ body beside the label. */
+  info?: string;
   /** Beside the label, such as a Link's Reset. */
   labelAside?: ReactNode;
-  hint?: ReactNode;
+  /** What no rows means. */
+  emptyLabel?: string;
 }) {
   const source = useRuleSource();
   const read = useMemo(() => {
@@ -99,8 +105,9 @@ export function HostRuleRows({ host, rows, onChange, label = 'Visibility Rule', 
   return (
     <RequirementRowsField
       label={label}
+      info={info}
       labelAside={labelAside}
-      hint={hint}
+      emptyLabel={emptyLabel}
       rows={rows}
       targets={read.targets}
       options={read.options}
@@ -115,16 +122,14 @@ export function HostRuleRows({ host, rows, onChange, label = 'Visibility Rule', 
   );
 }
 
-/** One image's rule editor with its help line, as the cog's popover and the Media tab's image panel show it. */
+/** One image's rule editor, as the cog's popover and the Media tab's image panel show it. */
 export function ImageRuleEditor(props: {
   host: RuleHost;
   rows: TraitRequirementRow[];
   onChange: (rows: TraitRequirementRow[]) => void;
 }) {
   return (
-    <div className="space-y-2">
-      <HostRuleRows {...props} hint="Shows this image to the player while any requirement is met. With no requirements, it always shows." />
-    </div>
+    <HostRuleRows {...props} info={VISIBILITY_RULE_INFO} emptyLabel="Always shows" />
   );
 }
 

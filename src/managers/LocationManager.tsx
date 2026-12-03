@@ -20,6 +20,8 @@ import { LocationOpenings } from './OpeningsPanel';
 import { useEditorMode } from '@/lib/editorMode';
 import { HelpButton } from '@/components/HelpButton';
 import { HintInfo } from '@/components/SettingsRows';
+import { gatedLocationAbove, hasEnabledGate, hasLockGate } from '@/lib/inPlayGates';
+import { UNNAMED_LOCATION } from '@/lib/locationCanvas';
 import { PlaceholderPinRows } from '@/components/editor/PlaceholderPinRows';
 import { LocationEnabledField, LocationLockField } from '@/components/editor/HostGateField';
 import PlacementsSection from './PlacementsSection';
@@ -86,6 +88,10 @@ const LocationManager = ({ location, tab, onTabChange, focusField, connectionOpe
   const locationLabel = (id: string) => {
     const found = world.locations.find((l) => l.id === id);
     return found ? label(found.name) : 'Unknown Location';
+  };
+  const followed = (hasGate: (l: GameLocation) => boolean) => {
+    const above = gatedLocationAbove(world.locations, location.id, hasGate);
+    return above && (label(above.name).trim() || UNNAMED_LOCATION);
   };
   // Before the reveal, which is a timer behind this render: the field it looks for has to be mounting by
   // then. A key no tab claims leaves the panel where the author put it.
@@ -195,10 +201,12 @@ const LocationManager = ({ location, tab, onTabChange, focusField, connectionOpe
       <PanelTabContent value="presence">
         <LocationEnabledField
           rows={editingLocation.enabledWhen ?? []}
+          follows={followed(hasEnabledGate)}
           onChange={(rows) => apply({ enabledWhen: rows.length ? rows : undefined })}
         />
         <LocationLockField
           rows={editingLocation.unlockedWhen ?? []}
+          follows={followed(hasLockGate)}
           onChange={(rows) => apply({ unlockedWhen: rows.length ? rows : undefined })}
         />
         <PlaceholderField

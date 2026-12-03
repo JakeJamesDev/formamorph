@@ -1,4 +1,5 @@
 import type { Connection, Entity, GameLocation, RequirementOwner, Stat, TraitRequirement, TraitRequirementRow } from '@/types';
+import { ancestors, parentLookup } from './ancestors';
 import { applyingRoutine, type RoutinePick } from './entityKind';
 import { presenceOf } from './entityPlaces';
 import { locationRuleStates } from './imageVisibility';
@@ -65,6 +66,18 @@ export const hasEnabledGate = (host: Pick<Entity | GameLocation | Stat, 'enabled
 
 /** Whether the location carries a Lock gate with any row. */
 export const hasLockGate = (location: Pick<GameLocation, 'unlockedWhen'>): boolean => !!location.unlockedWhen?.length;
+
+/** The nearest location above `id` that `hasGate` accepts, or undefined. */
+export function gatedLocationAbove(
+  locations: readonly GameLocation[], id: string, hasGate: (location: GameLocation) => boolean,
+): GameLocation | undefined {
+  const byId = new Map(locations.map((l) => [l.id, l]));
+  for (const above of ancestors(id, parentLookup(locations, (l) => l.parentId))) {
+    const location = byId.get(above);
+    if (location && hasGate(location)) return location;
+  }
+  return undefined;
+}
 
 /** Whether any of the entity's Routines carries a Requires row. */
 export const hasRoutineGate = (entity: Pick<Entity, 'routines'>): boolean => !!entity.routines?.some((routine) => routine.requires?.length);

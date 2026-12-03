@@ -1,6 +1,13 @@
 import { HostRuleRows, useItemRuleHost } from '@/components/editor/ImageRuleCog';
 import type { Item } from '@/types';
 
+/** The ⓘ body beside Equip Requirements. */
+export const EQUIP_REQUIREMENTS_INFO = `Lets its owner equip this item while any requirement is met
+
+- An equipped item unequips once none is met
+- A condition with no owner checks the item's owner
+- The item's own effects never count`;
+
 /** The item's equip Requirement Rows. A Condition with no owner reads the Item Instance's owner (Q67). */
 export const ItemRequirementsField = ({ item, apply }: { item: Item; apply: (patch: Partial<Item>) => void }) => {
   const host = useItemRuleHost(item.id);
@@ -9,7 +16,8 @@ export const ItemRequirementsField = ({ item, apply }: { item: Item; apply: (pat
       <HostRuleRows
         host={host}
         label="Equip Requirements"
-        hint="Lets its owner equip it while any requirement is met"
+        info={EQUIP_REQUIREMENTS_INFO}
+        emptyLabel="Always equippable"
         rows={item.equipRequires}
         onChange={(equipRequires) => apply({ equipRequires })}
       />

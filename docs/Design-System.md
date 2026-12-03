@@ -1958,6 +1958,25 @@ Open `#dev?modal=designSystem&tab=connection-widget` for both values of the mark
 
 Open `#dev?modal=designSystem&tab=routine-sentences` to see it in the routine sentences.
 
+## Pattern: Requirement Rows
+
+**Purpose:** Edit when something applies, such as an entity's **Enabled** or a trait's **Requires**, as [sentences](#pattern-sentence-token).
+
+- 🏷️ **Label.** The field's name, then an optional **ⓘ**, then a control such as a link's **Reset**. The **ⓘ** is named for its field, such as *More about Unlocked*. There is no line under the label.
+- ➕ **Empty.** With no requirements, muted words after **Add a requirement…** say what that means, such as *Always on* or *Never locked*. They leave at the first requirement and return when the last one goes. The add control keeps its left edge.
+- 🪆 **Nested.** A location with no requirements inside one that has them reads *Follows* and the nearest such location's name.
+- ⚠️ **Warning.** A problem stays visible under the rows. Where the words would contradict it, only the warning shows.
+- ♿ **Screen reader.** The words are the add control's description.
+
+| Need | Component |
+| --- | --- |
+| The rows | `RequirementRowsField` in [`RequirementRowsField.tsx`](../src/components/editor/RequirementRowsField.tsx) |
+| The rows on an image, gate or item | `HostRuleRows` in [`ImageRuleCog.tsx`](../src/components/editor/ImageRuleCog.tsx) |
+| A gate with its warning | `HostGateField` in [`HostGateField.tsx`](../src/components/editor/HostGateField.tsx) |
+| Isolated reference | [`RequirementRowsReference.tsx`](../src/components/design-system/RequirementRowsReference.tsx) |
+
+Open `#dev?modal=designSystem&tab=requirement-rows` for the field empty, nested, with rows and with an **ⓘ**, in local state.
+
 ## Pattern: Routine Sentences
 
 **Purpose:** Edit an entity's daily routine as plain sentences, such as *Morning – Afternoon, stays at Smithy.*
