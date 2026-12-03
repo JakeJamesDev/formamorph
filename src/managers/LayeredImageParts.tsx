@@ -604,7 +604,7 @@ export const BLEND_INFO = `Sets how this Layer's colors mix with the Layers belo
 - **Screen** lightens the Layers below it. Black leaves them as they are, and white makes them white. Use it for soft light and haze.
 - **Add** adds its colors to the Layers below it, so it brightens the most. Black leaves them as they are. Use it for glows, sparks and light.
 
-A mode acts on the Layers below it inside this picture only, never on the page behind it`;
+A mode acts on the Layers below it inside this image only, never on the page behind it`;
 
 /** The Layer's blend mode over the Layers below it. */
 export function BlendField({ rig, layer }: { rig: Rig; layer: MediaLayer }) {

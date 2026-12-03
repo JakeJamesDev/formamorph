@@ -5,6 +5,7 @@ import { PlaceholderPinRows } from '@/components/editor/PlaceholderPinRows';
 import { OptionStatRowsField } from '@/components/editor/OptionStatRowsField';
 import { OptionItemsField } from '@/managers/OptionItemsField';
 import PlaceholderText, { PlaceholderVocabularyProvider } from '@/components/prompt/PlaceholderText';
+import { InfoLabel } from '@/components/editor/InfoLabel';
 import { HintInfo, OptionSwitcher } from '@/components/SettingsRows';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -333,10 +334,7 @@ function PresetFields({ option, world, placeholders, onChange }: {
     <PresetPlaceholders.Provider value={placeholders}>
       <PlaceholderVocabularyProvider placeholders={placeholders}>
           <div className="space-y-2" {...fieldFrame('mode')}>
-            <div className="flex items-center gap-2">
-              <Label>Other Choices</Label>
-              <HintInfo field="Other Choices">{OTHER_CHOICES_INFO}</HintInfo>
-            </div>
+            <InfoLabel field="Other Choices" info={OTHER_CHOICES_INFO} />
             <OptionSwitcher ariaLabel="Other Choices" value={option.mode} options={MODES} onChange={(mode) => onChange({ ...option, mode })} />
           </div>
           <div className="space-y-3">

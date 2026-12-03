@@ -80,7 +80,7 @@ An item's scripts use five timings of their own, one for each event of its Item 
 |---|---|
 | **When Gained** | An owner or a location gains one. |
 | **When Lost** | An owner or a location loses one. Use it to undo what the item started. |
-| **When Equipped** | One is equipped. Use it for what the effect rows can't do. |
+| **When Equipped** | One is equipped. Use it for what the Modifiers rows can't do. |
 | **When Unequipped** | One is unequipped, swapped out included. Use it to undo what equipping did. |
 | **When Used** | One is used. The last use counts as used, not as lost. |
 

@@ -38,7 +38,7 @@ import { useRenameField } from '@/lib/useCodeRename';
 export const DEFAULT_TIME_INFO = `Sets the time of day the story starts at
 
 - An opening with its own **Time** starts at that time instead
-- With **Not Set**, the AI reads the time from page one. With the AI Clock off, the story starts at 8 in the morning.`;
+- With **Not Set**, the AI reads the time from page one. With **Measured Clock** off, the story starts at 8 in the morning.`;
 
 /** The ⓘ for how the world's openings draw. */
 export const WORLD_OPENINGS_INFO = `Draws one opening by weight when a player starts this world

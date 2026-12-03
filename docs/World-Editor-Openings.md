@@ -104,7 +104,7 @@ The game picks the start time in this order. The first one that is set wins:
 
 1. The Time of the opening that was drawn.
 2. The world's **Default Time**.
-3. The AI reads the time from page one. This step needs the AI Clock setting on.
+3. The AI reads the time from page one. This step needs **Measured Clock** on.
 4. 8 in the morning.
 
 When a time is set, the AI doesn't read it from page one. Page one is written at that time of day. **Regenerate Narration** on page one picks the time again from the new opening.

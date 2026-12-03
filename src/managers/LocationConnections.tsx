@@ -28,7 +28,7 @@ import { DistanceMark } from '@/components/editor/DistanceMark';
 import { PANEL_TRAVEL_LABELS, TRAVEL_ICONS, travelLabelText } from '@/components/editor/connectionTravel';
 
 /** The ⓘ body beside Automatic Links. */
-export const AUTOMATIC_LINKS_INFO = 'Lists the locations you can travel to and from with no Connection. Each is Nearby.';
+export const AUTOMATIC_LINKS_INFO = 'Lists the locations the player can travel to and from with no Connection. Each is Nearby.';
 
 /** A request to open one Connection's row. A new object opens it again. */
 export interface ConnectionOpen {
