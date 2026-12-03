@@ -642,3 +642,90 @@ Paired by story, each script weighted the same, 95% t interval over pooled withi
 - **By kind, the weakness shows:** replaced threads -11.8 for keep-all at turn 50 (-30.5 to +6.9) and pair-ended +16.7 (-1.9 to +35.3), both too wide to read.
 - **At turn 110 the window, not the selector, costs the most:** about half of all asks are absent in every arm.
 - The native-reasoning selector stays untested on this endpoint.
+
+### Facts and long sessions: plan, written before the run (2026-12-02, cloud default, free)
+
+- **Frozen:** the four scripts (checks, rejects, captures), the question frame and the refusal pattern, all as of `5c16f3d5e`. No check changes after this line.
+- **Chains.** `orbital`, `harbor`, `court`: 34 each, runs 1-17 under `keep` and under `today`, pilot chains included. `facts`: the stored chains.
+- **Facts test, turn 50, window 10,000:** the first 20 chains of each script by run, then by playing arm (facts: 7 keep, 7 shipped, 6 batch 4). 80 in all.
+  Arms `keep`, `today`, and Semantic Memory at the default cap of 12: `keep+sem` (after the removal), `keep+semw` (all memories, with the
+  selector's stored weights), `today+semw` (as today).
+- **Long test, turn 110, at each script's fixed window:** all 34 of each blind script. 102 in all. Arms `today`, `today+new`, `keep+new`.
+- Two asks a question at temperature 0.7. All arms of a chain ask side by side, and equal requests share replies. Pilot chains are asked again in this batch.
+- **Mark (Q22):** the 95% lower bound of keep minus today (facts) and of keep+new minus today+new (long) is above -3. Paired by story, scripts weighted the
+  same, spread pooled within scripts. A lower bound above 0 is a proven gain. Also reported, not marked: without the pilot chains, without `facts`, each fact left out.
+- **Semantic Memory ranks by the question alone,** not by the probe's frame around it, and carries last turn's band over each played turn. Scene Recall is off.
+
+### Facts and long sessions: results (2026-12-02, cloud default, free)
+
+**Pass on both.** Run as planned: 80 stories at turn 50, 102 at turn 110, no call lost (a call retries up to 8 times), no check changed, no chain added after a look. Endpoint root `/home/fiery/gemma_deploy/model`.
+Full tables, with every fact left out: [facts-and-long-tables.md](facts-and-long-tables.md). Two early smokes (`facts` keep1 at 50, `court` keep1 at 110) were run before the plan was written and discarded; they checked plumbing.
+
+**Mark.** Points of 100, paired by story, scripts weighted the same.
+
+| Test | Stories | Difference (95%) | Mark (> -3) | Reading |
+|---|---|---|---|---|
+| Facts, turn 50: keep minus today | 80 | **+3.9 (+2.0 to +5.8)** | pass | a proven gain on these scripts |
+| Long, turn 110: keep+new minus today+new | 102 | **-0.2 (-1.1 to +0.7)** | pass | no difference shown |
+| Long: today+new minus today (trimming alone) | 102 | +0.3 (-0.5 to +1.1) | above -3 | no difference shown |
+| Long: keep+new minus today (both changes) | 102 | +0.1 (-0.9 to +1.1) | above -3 | no difference shown; worked out after the run |
+
+| By script | Stories | Facts: keep minus today | Stories | Long: keep+new minus today+new |
+|---|---|---|---|---|
+| facts | 20 | +2.5 (-1.6 to +6.6) | | |
+| orbital | 20 | +10.8 (+6.3 to +15.3) | 34 | +0.4 (-1.3 to +2.2) |
+| harbor | 20 | +3.4 (+0.3 to +6.5) | 34 | -0.6 (-2.4 to +1.2) |
+| court | 20 | **-0.9 (-5.0 to +3.1)** | 34 | -0.4 (-1.7 to +0.8) |
+
+`court` alone does not meet the mark at turn 50; the mark is on the mean of the scripts.
+
+| Also reported | Facts | Long |
+|---|---|---|
+| Without the pilot chains | +4.6 (+2.6 to +6.5), 72 stories | -0.1 (-1.1 to +0.8), 96 stories |
+| Without `facts` | +4.4 (+2.2 to +6.6) | no `facts` stories |
+| Without `orbital` | +1.6 (-0.4 to +3.7) | -0.5 (-1.6 to +0.6) |
+| Without `harbor` / `court` | +4.1 / +5.6 | +0.0 / -0.1 |
+| Each fact left out: lowest bound | +1.2 (`orbital burn`, `orbital cat`) | -1.3 (`orbital letter-bellamy` and five more) |
+| `orbital burn` and `cat` both out, after the look | +2.1 (+0.2 to +4.0) | |
+| Stories played by `keep` / the rest | +5.4 (37) / +2.4 (43) | +0.1 (51) / -0.5 (51) |
+
+**Absent against misread.** Wrong asks, all scripts.
+
+| Turn | Arm | Right | Not captured | Absent | Misread | Let go by the selector | Left out by the window |
+|---|---|---|---|---|---|---|---|
+| 50 | keep | 1747/2360 | 60 | 0 | 553 | 0 | 0 of 47.0 |
+| 50 | today | 1651/2360 | 58 | 208 | 443 | 658/3760 (17.5%) | 0 of 38.8 |
+| 110 | today | 1991/5508 | 181 | 2522 | 814 | 1013/10914 (9.3%) | 33.5 of 97.1 |
+| 110 | today+new | 2007/5508 | 180 | 2556 | 765 | 1013/10914 | 33.7 of 97.1 |
+| 110 | keep+new | 1996/5508 | 183 | 2574 | 755 | 0 | 43.4 of 107.0 |
+
+The removal ends 208 absent answers at turn 50 and adds 110 misreads.
+
+**Where keep is worse.** By kind of fact. Not marked, and not corrected for looking at four kinds.
+- Turn 50, pair-open: -5.7 (-9.5 to -1.9). Largest: `orbital blanket` 15 against 28 of 40, `facts owed` 3 against 9 (a single fact, not in the kind table).
+- Turn 50, `court book-kitchen` (a replaced place): 5 against 21 of 40.
+- Turn 110, open: -1.2 (-2.0 to -0.4). Largest: `harbor kitten` 6 against 16 of 68, `court alias` 8 against 17. At turn 110 more memories overflow.
+- Turn 50, open +8.6 (+6.0 to +11.1) and pair-ended +9.6 (+2.2 to +16.9) are gains. In keep+new minus today+new no other kind moves off zero.
+- Turn 110, the trimming alone (today+new minus today): replaced +3.7 (+1.3 to +6.1), open -0.7 (-1.3 to -0.2).
+- Turn 110, both changes (keep+new minus today, worked out after the run): replaced **+6.1 (+3.0 to +9.2)**, open **-1.9 (-2.8 to -1.0)**. The flat total is a trade: newer versions of a fact survive, old plain facts do not.
+- Turn 50, keep+sem minus keep, pair-ended: -7.8 (-14.2 to -1.3). Largest: `court penknife` 14 against 33 of 40. Also `court postern-word` (replaced) 18 against 29.
+
+**Semantic Memory, turn 50, Memory Cap 12.** Not marked.
+
+| Arm | Right | Absent | Misread | Compared |
+|---|---|---|---|---|
+| keep+sem (no weights) | 1790/2360 | 12 | 490 | minus today+semw: **+5.8 (+3.9 to +7.6)**; minus keep: +2.2 (+0.7 to +3.7) |
+| keep+semw (stored weights) | 1789/2360 | 24 | 481 | minus today+semw: +5.7 (+3.9 to +7.6); keep+sem minus it: **+0.0 (-1.3 to +1.4)** |
+| today+semw (as today) | 1651/2360 | 223 | 420 | |
+
+By script, keep+sem minus today+semw: facts +4.0 (+0.4 to +7.6), orbital +10.5 (+6.0 to +15.0), harbor +3.4 (-0.2 to +7.0), court +5.2 (+1.2 to +9.1). Lowest with one fact left out: +3.0.
+The stored weights show no average effect; keep+sem minus keep+semw is -3.4 (-6.5 to -0.3) on `harbor` and +3.4 (-0.4 to +7.3) on `court`.
+keep+sem minus keep is mostly `facts owed`: +0.9 (-0.6 to +2.4) without it.
+
+**What this does not show.**
+- The facts gain is partly one script: `orbital` gives +10.8 of it, and two of its facts most of that. Without `orbital` the gain is not proven. The interval covers stories within these four scripts; taking the scripts as the sample (4 means, 3 degrees of freedom) gives about -4 to +12, so it does not hold for any script.
+- The long test has a low ceiling: 36% right, and 46-47% of asks are wrong because the memory is absent, in every arm. Its small spread (4.7) is partly that. It says the removal costs nothing more, not that long sessions work.
+- The free endpoint lets few memories go (9.3% at turn 110), and the windows are small (3,800-3,950). A model that drops more is not covered; the paid run is later.
+- Checks were repaired after the pilot replies were read, blindness is partial, and one model played and answered. The mark holds without the pilot chains, and without `facts`.
+- Read by hand: up to two right replies and two wrong replies a fact, the wrong ones only where the memory rode, pooled over `keep`, `today`, `keep+sem` at 50 and `today+new`, `keep+new` at 110. The other arms were not read. Some grades are wrong ("You paid Odile the six dollars you had borrowed." counts wrong; "You promised to take the letter from Brother Cuddy at Saltgate Priory." counts right). No check was changed. The lean of these errors by arm was not measured.
+- Semantic Memory ran at one cap (12) with one embedder, at turn 50 only. No dialogue, no settle check, no cost.

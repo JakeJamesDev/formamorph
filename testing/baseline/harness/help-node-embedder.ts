@@ -16,13 +16,14 @@ export interface NodeEmbedder {
   stale: string[];
 }
 
-export async function nodeEmbedder(index: DocsIndex): Promise<NodeEmbedder> {
+/** The app's embedding model, over any texts. */
+export async function nodeTextEmbedder(): Promise<(texts: string[]) => Promise<Float32Array[]>> {
   const { pipeline } = await import('@huggingface/transformers');
   // The pipeline's own type is a union too large for tsc to resolve; `Extractor` is the one call made here.
   const extractor = await pipeline('feature-extraction', EMBEDDING_MODEL_ID, { dtype: 'q8' }) as unknown as Extractor;
   // One model run at a time: the probe's parallel questions share one session.
   let queue: Promise<unknown> = Promise.resolve();
-  const embed = (texts: string[]): Promise<Float32Array[]> => {
+  return (texts: string[]): Promise<Float32Array[]> => {
     const run = queue.then(async () => {
       const vectors: Float32Array[] = [];
       for (let at = 0; at < texts.length; at += BATCH) {
@@ -36,6 +37,10 @@ export async function nodeEmbedder(index: DocsIndex): Promise<NodeEmbedder> {
     queue = run.catch(() => undefined);
     return run;
   };
+}
+
+export async function nodeEmbedder(index: DocsIndex): Promise<NodeEmbedder> {
+  const embed = await nodeTextEmbedder();
   const texts = sectionTexts(index);
   const vectors = await embed(texts.map(({ text }) => text));
   const file: SectionVectorsFile = {

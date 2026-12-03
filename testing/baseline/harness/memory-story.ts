@@ -78,24 +78,32 @@ export function systemPromptOf(story: StoryScript): string {
   return system;
 }
 
+/** The Memory Cap a new player has (SettingsContext `semanticBandCap`). */
+export const MEMORY_CAP = 12;
+/** Semantic Memory's ranking: a score for every memory, the selector's stored weights, and last turn's band. */
+export interface Ranking { scores: Map<string, number>; weights?: Map<string, number>; sticky?: ReadonlySet<string> }
+
 export const bandTurn = (i: number, action: string, narration: string, summary: string): BandTurn =>
   ({ index: i, turnId: `t${i}`, userMsg: { role: 'user', content: action }, gameText: narration, summary });
 
 /** `old` is the app's trimming, oldest first. `new` keeps the opening longest, then the pins. */
 export type Trimming = 'old' | 'new';
-export interface RequestOptions { window?: number; trimming?: Trimming; pins?: Pins }
+export interface RequestOptions { window?: number; trimming?: Trimming; pins?: Pins; ranking?: Ranking }
 export interface StoryRequest {
   messages: Msg[]; bandIds: string[];
-  /** Memories the arm chose, and how many of them the window left out. */
+  /** Memories the arm chose, and how many of them the window or the Memory Cap left out. */
   eligible: number; trimmed: number;
 }
 
 /** The narration request over `turns` without the memories in `drop`. */
 export function storyRequest(system: string, turns: BandTurn[], drop: Set<string> | null, action: string, options: RequestOptions = {}): StoryRequest {
-  const { window = CONTEXT, trimming = 'old', pins = {} } = options;
+  const { window = CONTEXT, trimming = 'old', pins = {}, ranking } = options;
+  if (ranking && trimming === 'new') throw new Error('the new trimming has no ranked form');
+  const ridden = ranking?.weights ? turns.map((t) => ({ ...t, importance: ranking.weights!.get(t.turnId!) })) : turns;
   const bandWithout = (out: Set<string>) => buildBandedHistory({
-    turns, contextWindow: window, promptTokens: estimateTokens(system.length + action.length), maxTokens: MAX_TOKENS,
+    turns: ridden, contextWindow: window, promptTokens: estimateTokens(system.length + action.length), maxTokens: MAX_TOKENS,
     verbatimFloor: FLOOR, keywords: [], actionEntities: [], rehydrateCap: 0, recapPrompt: defaultRecapUserPrompt, milestoneDrop: out,
+    relevanceScores: ranking?.scores ?? null, bandCap: ranking ? MEMORY_CAP : 0, stickyIds: ranking?.sticky ?? null,
   });
   const out = new Set(drop);
   let band = bandWithout(out);

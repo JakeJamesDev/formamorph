@@ -8,6 +8,8 @@
 //   big    one selection over the whole story at its end (replay only)
 // `+new` on an arm (keep+new, today+new) trims the way the candidate does: unpinned memories leave first, oldest first,
 // then the oldest pins, and the opening last. An arm without it trims as the app does today.
+// `+sem` ranks the arm's memories as Semantic Memory does, at the default Memory Cap, with last turn's band carried over.
+// `+semw` adds the weights that the selector stored. Replay only: keep+sem, keep+semw, today+semw.
 //
 // Scripts:
 //   facts      memory-story-script.json: facts planted early, asked for directly 10-40 turns later
@@ -19,25 +21,28 @@
 //           only difference. At each of the script's checkpoints, or --at, each question is asked --asks times at --temp,
 //           outside the story and with no "not stated" hint. A check is graded by its source turn: captured (its summary
 //           holds the fact), kept (that memory rides), right (patterns, so no judge runs). Rows go to --out after each chain.
+//           --limit <n> takes the first chains by run, then by arm, whatever order they finished in.
 // overflow  --overflow <chains> [--window n]: the first turn each chain's keep-all band is trimmed, and the band at the
 //           end. Without --window, the two windows that overflow nearest turn 60. No calls.
-// report    --report rows.json[,rows.json] grades the stored replies again and prints the tables; --answers lists the
-//           replies to read by hand. No calls.
+// report    --report rows.json[,rows.json] [--without script/chain,...]: grades the stored replies again and prints the
+//           tables, without the named chains; --answers lists the replies to read by hand. No calls.
 //
 // Usage: npx vite-node testing/baseline/harness/memory-story-probe.cli.ts -- [--script facts|orbital|harbor|court|dialogue]
 //        [--arms keep,today] [--runs 8] [--turns 50] [--workers 6] [--out path]
-//        [--replay chains.json] [--at 50,110] [--asks 2] [--temp 0.7]
+//        [--replay chains.json] [--at 50,110] [--asks 2] [--temp 0.7] [--limit n]
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { defaultSummaryPrompt, defaultSummaryUserPrompt } from '@/components/game/GamePrompts';
+import { buildRelevanceScores, vectorKey } from '@/lib/memoryRelevance';
 import type { BandTurn } from '@/lib/turnBanding';
 import * as interview from './charged-interview-corpus.mjs';
+import { nodeTextEmbedder } from './help-node-embedder';
 import {
   applyIncrementalVerdict, frozenDrop, frozenPlan, frozenRequest, parseIncrementalMilestoneReply, type FrozenSelection,
 } from './memory-frozen-selector';
 import {
   CONTEXT, FLOOR, MAX_TOKENS, assertStory, bandTurn, fill, graded, hit, loadScript, replayQuestion, storyRequest, systemPromptOf,
-  type Msg, type Step, type StoryScript, type Trimming,
+  type Msg, type RequestOptions, type Step, type StoryScript, type Trimming,
 } from './memory-story';
 import { report, type ReplayRow } from './memory-story-report';
 import { splitQuotes } from './speech-attrib.mjs';
@@ -60,7 +65,10 @@ const OVERFLOW_TURN = 60;
 
 const readJson = <T>(file: string) => JSON.parse(readFileSync(file, 'utf8')) as T;
 if (REPORT) {
-  const stored = REPORT.split(',').flatMap((f) => readJson<ReplayRow[]>(f));
+  const all = REPORT.split(',').flatMap((f) => readJson<ReplayRow[]>(f));
+  const without = arg('--without', '').split(',').filter(Boolean);
+  for (const w of without) if (!all.some((r) => `${r.script}/${r.chain}` === w)) throw new Error(`no chain '${w}'`);
+  const stored = all.filter((r) => !without.includes(`${r.script}/${r.chain}`));
   const scripts = new Map([...new Set(stored.map((r) => r.script))].map((name) => [name, loadScript(name)]));
   const checkOf = (r: ReplayRow) => scripts.get(r.script)!.checks.find((c) => c.key === r.key)!;
   const rows = stored.map((r) => ({
@@ -80,8 +88,11 @@ if (REPORT) {
   process.exit(0);
 }
 
-for (const arm of ARMS) if (!/^(keep|today|s\d+|big)(\+new)?$/.test(arm)) throw new Error(`no arm '${arm}'`);
-const baseOf = (arm: string) => arm.replace('+new', '');
+for (const arm of ARMS) if (!/^((keep|today|s\d+|big)(\+new)?|keep\+semw?|today\+semw)$/.test(arm)) throw new Error(`no arm '${arm}'`);
+if (!REPLAY && ARMS.some((arm) => arm.includes('+sem'))) throw new Error('+sem is a replay arm');
+const baseOf = (arm: string) => arm.replace(/\+.*/, '');
+/** Whose verdicts the arm reads: the weights are the selector's, also when every memory stays. */
+const selectorOf = (arm: string) => (arm.endsWith('+semw') ? 'today' : baseOf(arm));
 const trimmingOf = (arm: string): Trimming => (arm.endsWith('+new') ? 'new' : 'old');
 
 interface ModelCfg { label: string; modelName?: string; endpointUrl?: string; apiToken?: string }
@@ -147,14 +158,16 @@ interface TurnLog {
 }
 interface Chain { arm: string; run: number; turns: TurnLog[]; narr: Cost; select: Cost; aged: number; dropped: number; malformed: number }
 
+type ArmOptions = RequestOptions & { keepAll?: boolean };
 /** One story's memory under a selector: its turns, its verdicts, and the request they make. */
 function session(base: string, c: Pick<Chain, 'malformed' | 'select'>) {
   const batch = base === 'keep' ? 0 : base === 'big' ? Infinity : base === 'today' ? 1 : Number(base.slice(1));
   const turns: BandTurn[] = [];
+  const weights = new Map<string, number>();
   let selection: FrozenSelection | null = null;
-  const request = (action: string, window: number, trimming: Trimming) => {
-    const { aged, drop } = frozenDrop(turns, batch ? selection : null, FLOOR);
-    const built = storyRequest(SYSTEM, turns, drop, action, { window, trimming });
+  const request = (action: string, options: ArmOptions) => {
+    const { aged, drop } = frozenDrop(turns, batch && !options.keepAll ? selection : null, FLOOR);
+    const built = storyRequest(SYSTEM, turns, drop, action, options);
     assertStory(story, built.messages);
     return { ...built, aged: aged.length, dropped: drop.size };
   };
@@ -167,11 +180,12 @@ function session(base: string, c: Pick<Chain, 'malformed' | 'select'>) {
     const reply = await call([{ role: 'system', content: system }, { role: 'user', content: user }], { temperature, max_tokens: maxTokens }, c.select);
     const verdict = parseIncrementalMilestoneReply(reply, plan.kept.length, plan.fresh.length);
     if (verdict === null) c.malformed++;
+    for (const [n, weight] of verdict?.weights ?? []) weights.set(plan.fresh[n].turnId!, weight);
     selection = applyIncrementalVerdict(plan.selection, plan.kept.map((t) => t.turnId!), plan.fresh.map((t) => t.turnId!), verdict);
   };
   const add = (i: number, action: string, narration: string, summary: string) =>
     turns.push(bandTurn(i, action, narration, summary));
-  return { request, select, add };
+  return { turns, weights, request, select, add };
 }
 
 async function play(arm: string, run: number): Promise<Chain> {
@@ -179,7 +193,7 @@ async function play(arm: string, run: number): Promise<Chain> {
   const { request, select, add } = session(baseOf(arm), c);
   const steps: Step[] = [{ action: story.opener }, ...story.steps.slice(0, TURNS)];
   for (const [i, step] of steps.entries()) {
-    const { messages, bandIds, trimmed, aged, dropped } = request(step.action, CONTEXT, trimmingOf(arm));
+    const { messages, bandIds, trimmed, aged, dropped } = request(step.action, { window: CONTEXT, trimming: trimmingOf(arm) });
     Object.assign(c, { aged, dropped });
     const narration = await call(messages, {}, c.narr);
     const log: TurnLog = {
@@ -220,6 +234,17 @@ const resumed = <T>(): T[] => (OUT && existsSync(OUT) ? readJson<T[]>(OUT) : [])
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const mean = (xs: number[]) => (xs.length ? sum(xs) / xs.length : 0);
 
+/** The app's embedding model in Node, each text embedded once. */
+async function cachedEmbedder() {
+  const raw = await nodeTextEmbedder();
+  const known = new Map<string, Promise<Float32Array>>();
+  return (text: string): Promise<Float32Array> => {
+    const vector = known.get(text) ?? raw([text]).then((vectors) => vectors[0]);
+    known.set(text, vector);
+    return vector;
+  };
+}
+
 async function replay(): Promise<void> {
   const last = story.steps.length;
   const checkpoints = story.checkpoints ?? [{ at: last, window: CONTEXT }];
@@ -230,6 +255,8 @@ async function replay(): Promise<void> {
     return point;
   });
   const stored = readJson<Chain[]>(REPLAY);
+  const played = [...new Set(stored.map((c) => c.arm))].sort();
+  stored.sort((a, b) => a.run - b.run || played.indexOf(a.arm) - played.indexOf(b.arm));
   const chosen = stored.slice(0, Number(arg('--limit', String(stored.length)))).map((chain) => ({ chain, name: `${chain.arm}${chain.run}` }));
   for (const { chain, name } of chosen) {
     if (points.some((p) => p.at >= chain.turns.length)) throw new Error(`${name} has ${chain.turns.length - 1} turns`);
@@ -239,44 +266,64 @@ async function replay(): Promise<void> {
   const kind = (arms: string[], at: number[], script: string) => JSON.stringify([[...arms].sort(), [...at].sort(), script]);
   if (rows.length && kind([...new Set(rows.map((r) => r.arm))], [...new Set(rows.map((r) => r.at))], rows[0].script) !== kind(ARMS, ats, SCRIPT))
     throw new Error(`${OUT} holds another replay's arms, checkpoints or script`);
-  const bases = [...new Set(ARMS.map(baseOf))];
-  const costs = new Map(bases.map((b) => [b, { select: cost(), malformed: 0 }]));
-  const work = chosen.filter(({ name }) => !rows.some((r) => r.chain === name)).flatMap((c) => bases.map((base) => ({ ...c, base })));
-  const waiting = new Map<string, ReplayRow[][]>();
-  await pool(work, async ({ base, chain, name }) => {
-    const mem = session(base, costs.get(base)!);
-    const arms = ARMS.filter((a) => baseOf(a) === base);
+  const selectors = [...new Set(ARMS.map(selectorOf))];
+  const costs = new Map(selectors.map((b) => [b, { select: cost(), malformed: 0 }]));
+  const ranked = ARMS.filter((arm) => arm.includes('+sem'));
+  const embed = ranked.length ? await cachedEmbedder() : null;
+  const end = Math.max(...points.map((p) => p.at));
+  // One job a chain: its arms ask side by side, so they share the endpoint's drift, and it is stored whole.
+  await pool(chosen.filter(({ name }) => !rows.some((r) => r.chain === name)), async ({ chain, name }) => {
+    const turns = chain.turns.slice(0, end + 1);
+    const mems = new Map(selectors.map((b) => [b, session(b, costs.get(b)!)]));
+    const sticky = new Map<string, ReadonlySet<string>>();
+    const vectors = new Map<string, Float32Array>();
+    if (embed) for (const { summary } of turns) vectors.set(vectorKey(summary.trim()), await embed(summary.trim()));
+    /** `query` is what Semantic Memory ranks by: the player's words, without the probe's frame. */
+    const requestOf = async (arm: string, action: string, query: string, window: number) => {
+      const mem = mems.get(selectorOf(arm))!;
+      const options: ArmOptions = { window, trimming: trimmingOf(arm), keepAll: baseOf(arm) === 'keep' };
+      if (embed && ranked.includes(arm)) {
+        const scores = buildRelevanceScores(mem.turns, await embed(query), vectors);
+        if (!scores) throw new Error(`${name}: a memory has no vector`);
+        options.ranking = { scores, weights: arm.endsWith('+semw') ? mem.weights : undefined, sticky: sticky.get(arm) };
+      }
+      return mem.request(action, options);
+    };
     const mine: ReplayRow[] = [];
-    for (const [i, t] of chain.turns.entries()) {
-      mem.add(i, t.action, t.narration, t.summary);
-      await mem.select();
+    for (const [i, t] of turns.entries()) {
+      // The band a turn was played with carries over to the next, as in the app.
+      if (i) for (const arm of ranked) sticky.set(arm, new Set((await requestOf(arm, t.action, t.action, CONTEXT)).bandIds));
+      for (const mem of mems.values()) {
+        mem.add(i, t.action, t.narration, t.summary);
+        await mem.select();
+      }
       const point = points.find((p) => p.at === i);
       if (!point) continue;
-      if (base === 'big') await mem.select(1);
-      // Arms that build the same request share its replies, so trimming that did nothing scores as no difference.
-      const asked = new Map<string, string[]>();
-      for (const check of story.checks.filter((k) => (k.ask ?? [last]).includes(point.at))) for (const arm of arms) {
-        const { messages, bandIds, aged, dropped, eligible, trimmed } = mem.request(replayQuestion(check), point.window, trimmingOf(arm));
-        const sameRequest = JSON.stringify(messages);
-        const replies = asked.get(sameRequest) ?? [];
-        while (replies.length < ASKS) replies.push(await call(messages, { temperature: TEMP, max_tokens: 80 }));
-        asked.set(sameRequest, replies);
-        mine.push({
+      await mems.get('big')?.select(1);
+      for (const check of story.checks.filter((k) => (k.ask ?? [last]).includes(point.at))) {
+        // Arms that build the same request share its replies, so a choice that changed nothing scores as no difference.
+        const asked = new Map<string, { messages: Msg[]; replies: string[] }>();
+        const built = [];
+        for (const arm of ARMS) {
+          const b = await requestOf(arm, replayQuestion(check), check.question, point.window);
+          const key = JSON.stringify(b.messages);
+          if (!asked.has(key)) asked.set(key, { messages: b.messages, replies: [] });
+          built.push({ arm, b, replies: asked.get(key)!.replies });
+        }
+        for (let ask = 0; ask < ASKS; ask++)
+          for (const { messages, replies } of asked.values()) replies.push(await call(messages, { temperature: TEMP, max_tokens: 80 }));
+        for (const { arm, b, replies } of built) mine.push({
           script: SCRIPT, chain: name, at: point.at, window: point.window, arm, key: check.key, kind: check.kind, asks: ASKS, replies,
-          right: replies.filter((reply) => graded(check, reply)).length, aged, dropped, eligible, trimmed,
-          summary: chain.turns[check.source].summary, captured: hit(check.captured, chain.turns[check.source].summary), kept: bandIds.includes(`t${check.source}`),
+          right: replies.filter((reply) => graded(check, reply)).length, aged: b.aged, dropped: b.dropped, eligible: b.eligible, trimmed: b.trimmed,
+          summary: chain.turns[check.source].summary, captured: hit(check.captured, chain.turns[check.source].summary), kept: b.bandIds.includes(`t${check.source}`),
         });
       }
     }
-    console.log(`${SCRIPT} ${name}: ${points.flatMap((p) => arms.map((arm) => {
+    console.log(`${SCRIPT} ${name}: ${points.flatMap((p) => ARMS.map((arm) => {
       const rs = mine.filter((r) => r.at === p.at && r.arm === arm);
       return `${arm}@${p.at} right ${sum(rs.map((r) => r.right))}/${rs.length * ASKS} let go ${rs[0]?.dropped}/${rs[0]?.aged} trimmed ${rs[0]?.trimmed}/${rs[0]?.eligible}`;
     })).join(' · ')}`);
-    // A chain is stored whole, so a rerun never pairs two runs' arms.
-    const done = [...(waiting.get(name) ?? []), mine];
-    waiting.set(name, done);
-    if (done.length < bases.length) return;
-    rows.push(...done.flat());
+    rows.push(...mine);
     if (OUT) writeFileSync(OUT, JSON.stringify(rows));
   });
   for (const [base, c] of costs) console.log(`${base}: selector calls ${c.select.calls} in ${c.select.in} out ${c.select.out} malformed ${c.malformed}`);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assertStory, bandTurn, loadScript, storyRequest, systemPromptOf, type StoryScript } from './memory-story';
+import { MEMORY_CAP, assertStory, bandTurn, loadScript, storyRequest, systemPromptOf, type StoryScript } from './memory-story';
 import { chainsNeeded, paired, report, signFlip, t975, tally, type ReplayRow } from './memory-story-report';
 
 const story: StoryScript = loadScript('facts');
@@ -37,6 +37,35 @@ describe('the trimming arms', () => {
     expect(built.bandIds.some((id) => drop.has(id))).toBe(false);
     expect(built.eligible).toBe(33);
     expect(built.bandIds).toEqual([...ids(14, 19), ...ids(21, 34)].slice(-built.bandIds.length));
+  });
+});
+
+describe('the Semantic Memory arms', () => {
+  /** Memories 5, 10 and 15 match the question best, in that order; the rest score low, older lower. */
+  const scores = new Map(turns.map((t, i) => [t.turnId!, i === 5 ? 0.9 : i === 10 ? 0.8 : i === 15 ? 0.7 : i / 1000]));
+  const band = (options: Parameters<typeof at>[1]) => at(20_000, options).bandIds;
+
+  it('keep the default Memory Cap: the opening, the newest two, then the best scores', () => {
+    const ids = band({ ranking: { scores } });
+    expect(ids).toHaveLength(MEMORY_CAP);
+    expect(ids).toEqual(['t0', 't5', 't10', 't15', 't28', 't29', 't30', 't31', 't32', 't33', 't34', 't35']);
+    expect(at(20_000, { ranking: { scores } })).toMatchObject({ eligible: 36, trimmed: 24 });
+  });
+
+  it('weights move a memory, and carry-over protects last turn\'s band', () => {
+    const weights = new Map([['t28', 1], ['t27', 3]]);
+    expect(band({ ranking: { scores, weights } })).toEqual(band({ ranking: { scores } }).map((id) => (id === 't28' ? 't27' : id)));
+    expect(band({ ranking: { scores, sticky: new Set(['t27']) } })).toContain('t27');
+  });
+
+  it('never bring back a memory the selector let go', () => {
+    const built = at(20_000, { ranking: { scores } }, new Set(['t5']));
+    expect(built.bandIds).not.toContain('t5');
+    expect(built).toMatchObject({ eligible: 35, trimmed: 23 });
+  });
+
+  it('refuse the new trimming, which has no ranked form', () => {
+    expect(() => at(20_000, { ranking: { scores }, trimming: 'new' })).toThrow('no ranked form');
   });
 });
 
@@ -82,11 +111,21 @@ describe('the replay report', () => {
   it('pairs by story and counts each script the same', () => {
     const r = paired(pairs, 'keep', 'today');
     expect(r.byScript.map((s) => [s.script, s.n, Math.round(s.mean * 10) / 10])).toEqual([['a', 3, 16.7], ['b', 2, -100]]);
+    // A script's own bound needs four stories.
+    expect(r.byScript.map((s) => s.low)).toEqual([-Infinity, -Infinity]);
     expect(r.mean).toBeCloseTo((50 / 3 - 100) / 2, 6);
     expect(r.df).toBe(3);
     const sd = Math.sqrt((50 ** 2 * 2 / 3) / 3);
     expect(r.sd).toBeCloseTo(sd, 6);
     expect(r.high - r.mean).toBeCloseTo(t975(3) * sd * Math.sqrt(1 / 3 + 1 / 2) / 2, 6);
+  });
+
+  it('gives each script its own bound', () => {
+    const four = ['c1', 'c2', 'c3', 'c4'].flatMap((chain, i) => [row({ chain, right: i < 2 ? 2 : 1 }), row({ chain, arm: 'today', right: 1 })]);
+    const [a] = paired(four, 'keep', 'today').byScript;
+    expect(a.mean).toBe(25);
+    expect(a.high - a.mean).toBeCloseTo(t975(3) * Math.sqrt(4 * 25 ** 2 / 3) / 2, 6);
+    expect(a.mean - a.low).toBeCloseTo(a.high - a.mean, 6);
   });
 
   it('refuses arms that answered different questions', () => {
