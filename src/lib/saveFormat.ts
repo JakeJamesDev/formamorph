@@ -57,7 +57,7 @@ export const SAVE_FORMATS: readonly SaveFormatEntry[] = [
   { format: 14, release: '3.9.0', signals: [{ name: 'turn text edits', test: ({ save }) => isRecord(save.turnTextEdits) }] },
   {
     format: 15,
-    release: '3.9.1',
+    release: '3.10.0',
     signals: [{
       name: 'Modifier ledger',
       test: ({ save }) => [save.currentState, ...(Array.isArray(save.stateHistory) ? save.stateHistory : [])]

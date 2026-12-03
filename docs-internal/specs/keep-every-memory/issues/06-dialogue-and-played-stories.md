@@ -1,6 +1,7 @@
 # 06: Dialogue And Played Stories Test
 
-Status: ready-for-agent
+Status: in-progress
+Base: 40b99a7d7
 Blocked by: 04
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high

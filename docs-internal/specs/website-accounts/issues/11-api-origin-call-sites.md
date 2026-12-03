@@ -1,6 +1,6 @@
 # 11: Read the API Origin from apiBase
 
-Status: ready-for-human
+Status: done
 Source: backlog line 2026-12-01 (inventory.md, Adjacent findings), picked as a hold on release 3.10.0 on 2026-12-03.
 Blocks: release 3.10.0
 Blocked by: none

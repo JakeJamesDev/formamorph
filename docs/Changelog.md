@@ -2,7 +2,7 @@
 
 All notable changes to Formamorph. This fork's first line is **2.0.0** — a full TypeScript rebuild of the upstream JavaScript app ([FieryLionite's Formamorph](https://fierylion.itch.io/formamorph), ~v1.2) — with feature parity as the baseline plus new features on top.
 
-> ✅ **3.0.0 – 3.9.0 are released** (collapsed below). Releases 2.0.0 – 2.19.x are in [Changelog-v2](Changelog-v2). New work lands under **🚧 In Progress** — an unnumbered section, so changes accumulate without pinning a version. When a batch earns a release its section is marked **Released** and collapsed, and a fresh In Progress opens. `package.json` reads **3.9.0** — the latest released version.
+> ✅ **3.0.0 – 3.10.0 are released** (collapsed below). Releases 2.0.0 – 2.19.x are in [Changelog-v2](Changelog-v2). New work lands under **🚧 In Progress** — an unnumbered section, so changes accumulate without pinning a version. When a batch earns a release its section is marked **Released** and collapsed, and a fresh In Progress opens. `package.json` reads **3.10.0** — the latest released version.
 
 Each release groups changes as **Major** / **Minor**, then **Added** / **Removed** / **Fixed**, and within those by audience: 👤 user-facing · 🛠️ developer tooling · ⚙️ backend. Where two or more additions touch the same feature, they sit together under that feature's name. Fixes sit under the part of the app they touch, such as **In Game** or **World Editor**.
 
@@ -10,15 +10,31 @@ Each release groups changes as **Major** / **Minor**, then **Added** / **Removed
 
 ## 🚧 In Progress
 
-_Unreleased — new work accumulates here until it earns a version bump. The next batch will pin its own version; `package.json` reads **3.9.0** (just released below)._
+_Unreleased — new work accumulates here until it earns a version bump. The next batch will pin its own version; `package.json` reads **3.10.0** (just released below)._
+
+---
+
+<details>
+<summary><strong>✅ 3.10.0 — Released 2026-12-03</strong> — timed Effects on items and scripts — Modifiers read as sentences — newer content names the version it needs — a Scripts tab with four views — help behind an ⓘ in the World Editor (click to expand)</summary>
 
 ### Major Changes
 
 #### ➕ Added
 
+- **👤 User-facing**
+  - **Effects:**
+    - **Items can apply named Effects that change stats or give traits for a set story time.** Make them on the **Effects** tab, under **Combat** in the World Editor. Each one undoes its change when it ends.
+    - **The World Editor's Effects tab can sort Effects into nested groups and make preset Effects.** Drag an Effect into a group to move it. The **+** button makes damage or healing over time, a stat buff or debuff, or instant damage or healing.
+    - **Each Effect can refresh, extend or stack when applied again, and each dose can set its own power.** Pick it under **When Applied Again**, and a stack can have a limit. Power multiplies stat changes, and Refresh and Extend refuse a weaker dose.
+    - **An Effect can be Hidden from the player.** A Hidden Effect still changes stats and gives traits, but no panel or log line names it.
+    - **In a game, Effects have their own tab between Traits and Inventory, and Inventory lists only items.** Expand an Effect to see what it changes. A companion's popup lists its Effects too. When an item, an Effect or a script changes a stat, a bubble over that stat names the cause.
+    - **The AI that writes the story now hears about the Effects you and the entities in the scene are under.** It gets their time left but no numbers, including timed item boosts such as a potion. Yours come with each action. Uncheck Tell the AI to keep an Effect out.
+    - **Scripts can give, end and read Effects, and end every Effect with a tag at once.** Add tags to an Effect on its **Profile** tab. Test Code lists each call, and renaming an Effect updates the scripts that name it.
+    - **An Effect can run a script each turn it lasts, once per copy, such as poison that hurts over time.** Add it under **Scripts** on the Effect. The script reads the story minutes the turn took, so a long rest runs it once for the whole rest.
+    - **A world's timed After Use item rows now become Effects named after the item.** Saved games keep their running boosts. An Effect from a hidden or unidentified item keeps that item's hidden or unidentified name.
 - **🛠️ Developer tooling**
   - **Effects:**
-    - **Effects now settle through one Modifier settle, the path items and traits will join.** Saves keep held Effects in one Modifier ledger (`modifiers`), and each stat carries one `modifierDelta` for min, max and regen.
+    - **Effects, items and traits now settle through one Modifier settle.** Saves keep held Effects in one Modifier ledger (`modifiers`), and each stat carries one `modifierDelta` for min, max and regen.
     - **AI stat changes, regen ticks and script stat writes now land through the Modifier settle as Instant writes.** Each names its source, and the log shows AI and script changes ("Narration: Health -5"). Saves fold `aiMaxDelta` into `baseMax`.
 
 ### Minor Changes
@@ -26,35 +42,15 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 #### ➕ Added
 
 - **👤 User-facing**
-  - **Weather Masks:**
-    - **A location image in the World Editor can get its own copy of a shared Weather Mask.** **Copy for This Image** in the Weather Mask menu keeps the original on the other images and opens the brush editor on the copy.
-    - **The Weather Mask brush editor shows the mask in magenta, cyan, or black and white.** Magenta is the new default, and Show Mask in the Weather Mask menu also tints in magenta. An eye button hides or shows the mask.
-  - **SillyTavern Import:**
-    - **A SillyTavern card now keeps its example dialogue, Character's Note, nickname and group greetings.** A warning lists dropped fields, such as the system prompt and creator notes.
-    - **The World Editor now warns you when a card import leaves out the card's lorebook.** The warning names the lorebook.
-    - **You can import Agnai, NovelAI and RisuAI lorebooks as dictionaries.** NovelAI lorebooks work as `.json` or `.png` files. A warning names probability when a RisuAI activation chance is below 100%.
-  - **Effects:**
-    - **Items can apply named Effects that change stats or give traits for a set story time.** Make them on the **Effects** tab, under **Combat** in the World Editor. Each one undoes its change when it ends.
-    - **The World Editor's Effects tab can sort Effects into nested groups and make preset Effects.** Drag an Effect into a group to move it. The **+** button makes damage or healing over time, a stat buff or debuff, or instant damage or healing.
-    - **Each Effect can refresh, extend or stack when applied again, and each dose can set its own power.** Pick it under **When Applied Again**, and a stack can have a limit. Power multiplies stat changes, and Refresh and Extend refuse a weaker dose.
-    - **An Effect can be Hidden from the player.** A Hidden Effect still changes stats and gives traits, but no panel or log line names it.
-    - **Scripts can give, end and read Effects, and end every Effect with a tag at once.** Add tags to an Effect on its **Profile** tab. Test Code lists each call, and renaming an Effect updates the scripts that name it.
-    - **An Effect can run a script each turn it lasts, once per copy, such as poison that hurts over time.** Add it under **Scripts** on the Effect. The script reads the story minutes the turn took, so a long rest runs it once for the whole rest.
-    - **A world's timed After Use item rows now become Effects named after the item.** Saved games keep their running boosts. An Effect from a hidden or unidentified item keeps that item's hidden or unidentified name.
-    - **Items and traits now share one list of stat, trait and Effect rows.** An item's Modifiers tab groups them by When, and timed rows run beside earlier uses. A trait's Modifiers tab holds the same rows while the trait is active. Worlds and saves convert on load.
-    - **Items and Effects can set a Body, as traits do, and the newest Body wins.** Add a Body row on an item's or an Effect's Modifiers tab. A trait's Body row moves to its Modifiers tab. Worlds and saves convert on load.
-    - **Effects now have their own tab between Traits and Inventory, and Inventory lists only items.** Expand an Effect to see what it changes. A companion's popup lists its Effects too. When an item, an Effect or a script changes a stat, a bubble over that stat names the cause.
-    - **Hover or tap a stat in the Stats tab to see what changes it, with each amount and time left.** Expanding a trait shows what gives it, and the Inventory tab names what set your Body. Before a game, Option lists show each change once, with its characters.
-    - **The AI that writes the story now hears about the Effects you and the entities in the scene are under.** It gets their time left but no numbers, including timed item boosts such as a potion. Yours come with each action. Uncheck Tell the AI to keep an Effect out.
-  - **Scripts Tab:**
-    - **The World Editor's Scripts tab switches between Turn, Each Turn, Items and Owners views.** Owners groups scripts by what holds them: the world, a stat, trait, entity, Blueprint, item, Effect or Tool. The tab opens on the view you picked last.
-    - **The World Editor's Scripts tab now lists and edits item, Effect and World Tool scripts.** Items shows each item timing by item, Each Turn lists Effects' scripts, and a World Tool's script is pinned at the top of its timing.
-    - **Drag an Effect's script in the Scripts tab's Each Turn view to change which Effect runs first.** Each entity then runs its Effects in that order, so poison can hurt before regeneration heals. An Effect's scripts move together.
-    - **Drag an item's scripts in the Scripts tab's Items view to change their order within one timing.** The scripts run in that order. A drag stays within its item. Worlds without a set order run as before.
-    - **Add Script on the World Editor's Scripts tab now adds stat, trait, item and Effect scripts.** Pick the kind, the owner, then the timing. An entity's own stats and traits are one level down.
-  - **Presets:**
-    - **Preset buttons in Settings and Formaquestion now match the height of the preset list beside them.** The action icons and the Preset Actions button are 40 pixels tall, like the list.
-    - **The preset Delete button in Settings and Formaquestion now has a red icon and turns red on hover.**
+  - **Update Required:**
+    - **Worlds, entities, dictionaries and saves in your library now record the oldest Formamorph version that opens them.** Restore a backup or merge a profile into an older version, and anything it can't open stays locked.
+    - **World file imports refuse a world made for a newer version of Formamorph, and add nothing to your library.** Worlds you export or publish now record the oldest version that opens them.
+    - **Worlds made for a newer version of Formamorph show as locked tiles in your library, with an Update button.** Downloads refuse them, and restored backups keep them locked. A locked world opens once you update, and you can still delete it.
+    - **Entities and dictionaries from a newer Formamorph version are refused at import and download, and show as locked tiles.** A world that requires one is refused whole, and such an add-on is skipped and reported. Entities and dictionaries you export or publish now record the oldest version that opens them.
+    - **Save files from a newer Formamorph version are refused at import and show as locked in Load Game.** A locked save offers Update, Export and Delete, and loads once you update.
+    - **Community Creations shows the Formamorph version a listing requires, disables its Download, and offers Update.** A copy you already have offers no update that you can't open. Older released versions now get the Update Required dialog for content they can't read.
+    - **New mascot card, prompt preset, Tool pack and Formaquestion preset files don't open in older Formamorph versions.** Older files still import. A mascot card, preset or pack made by a newer version is now refused.
+    - **A Supporter Mascot update from a newer Formamorph version now shows in the Mascot tab with Update.** Your current mascot keeps working until you update.
   - **World Editor Help:**
     - **Requirement fields in the World Editor now say what no requirements means, such as Always on or Never locked.** The paragraphs moved behind an ⓘ beside the label. An inner location reads Follows and the name of the location it depends on.
     - **A location's Locked Text is now disabled in the World Editor until an Unlocked requirement can lock that location.** A requirement on a location above it counts. Text you already wrote stays and can still be edited.
@@ -62,32 +58,45 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Entity, location, stat and trait panels in the World Editor put field details behind an ⓘ.** **Placement**, **On Map**, **Known In** and **Can Also Go** each explain every choice there. A trait's **Availability** shows one short line for its **Mode**.
     - **The Scripts, Tools, Options and Openings tabs in the World Editor no longer open with paragraphs of help.** The detail is behind an ⓘ, and script help is in the ? beside Scripts, which now explains every timing and the tab's four views.
     - **The World Editor's Overview tab, Test Bench, stat Preview and Code Templates put their help behind an ⓘ.** **Starting Persona**, **Weather**, **Readme** and **Custom Prompts** each explain themselves there.
+  - **Modifiers:**
+    - **Item, trait, Effect and Option value rows in the World Editor read as sentences, such as "Modify Vigor by +2."** The item, trait and Effect tabs are now named Modifiers. Click a part of a sentence to edit it. On an item, **Add a modifier…** asks for the When first.
+    - **Items and traits now share one list of stat, trait and Effect rows.** An item's Modifiers tab groups them by When, and timed rows run beside earlier uses. A trait's Modifiers tab holds the same rows while the trait is active. Worlds and saves convert on load.
+    - **Items and Effects can set a Body, as traits do, and the newest Body wins.** Add a Body row on an item's or an Effect's Modifiers tab. A trait's Body row moves to its Modifiers tab. Worlds and saves convert on load.
+    - **Hover or tap a stat in the Stats tab to see what changes it, with each amount and time left.** Expanding a trait shows what gives it, and the Inventory tab names what set your Body. Before a game, Option lists show each change once, with its characters.
+    - **An expanded trait in the Traits tab lists its stat changes as "Max Strength +2", in green or red.** Regen changes read per hour, such as "Health -2 / h".
+  - **Scripts Tab:**
+    - **The World Editor's Scripts tab switches between Turn, Each Turn, Items and Owners views.** Owners groups scripts by what holds them: the world, a stat, trait, entity, Blueprint, item, Effect or Tool. The tab opens on the view you picked last.
+    - **The World Editor's Scripts tab now lists and edits item, Effect and World Tool scripts.** Items shows each item timing by item, Each Turn lists Effects' scripts, and a World Tool's script is pinned at the top of its timing.
+    - **Drag an Effect's script in the Scripts tab's Each Turn view to change which Effect runs first.** Each entity then runs its Effects in that order, so poison can hurt before regeneration heals. An Effect's scripts move together.
+    - **Drag an item's scripts in the Scripts tab's Items view to change their order within one timing.** The scripts run in that order. A drag stays within its item. Worlds without a set order run as before.
+    - **Add Script on the World Editor's Scripts tab now adds stat, trait, item and Effect scripts.** Pick the kind, the owner, then the timing. An entity's own stats and traits are one level down.
+  - **Lists:**
+    - **World Editor groups and owner headers that only sort lists now show as short divider rows.** Sorting groups show counts; select one to delete or duplicate it from its panel. Placeholder groups only delete. Owner headers keep their icons and clicks. Stat groups, trait groups and Blueprints keep their full-size rows.
+    - **Clicking the selected row in a World Editor or Library list now deselects it.** On the Openings tab, the World shows again, and a click anywhere on a location or folder header folds it.
+    - **World Editor and Library trees now draw a line down the left of each group, closing at its last row.** A selected nested row highlights from its own indent, so the line stays visible beside it.
+    - **World Editor and Library row buttons lose their outlines, and rows that hold others draw a line after their name.** Buttons still fill on hover, and Delete still turns red.
+    - **The Collapse All button beside a World Editor list's filter now matches the Add button's size, with an outline.** It still switches to Expand All when every group is folded.
+  - **SillyTavern Import:**
+    - **A SillyTavern card now keeps its example dialogue, Character's Note, nickname and group greetings.** A warning lists dropped fields, such as the system prompt and creator notes.
+    - **The World Editor now warns you when a card import leaves out the card's lorebook.** The warning names the lorebook.
+    - **You can import Agnai, NovelAI and RisuAI lorebooks as dictionaries.** NovelAI lorebooks work as `.json` or `.png` files. A warning names probability when a RisuAI activation chance is below 100%.
+  - **Weather Masks:**
+    - **A location image in the World Editor can get its own copy of a shared Weather Mask.** **Copy for This Image** in the Weather Mask menu keeps the original on the other images and opens the brush editor on the copy.
+    - **The Weather Mask brush editor shows the mask in magenta, cyan, or black and white.** Magenta is the new default, and Show Mask in the Weather Mask menu also tints in magenta. An eye button hides or shows the mask.
+  - **Presets:**
+    - **Preset buttons in Settings and Formaquestion now match the height of the preset list beside them.** The action icons and the Preset Actions button are 40 pixels tall, like the list.
+    - **The preset Delete button in Settings and Formaquestion now has a red icon and turns red on hover.**
+  - **A stat in the World Editor can now have Enabled requirements that keep it active while any is met.** Find them under **Availability** in Advanced mode. A trait row can switch a stat on and off as the player gains and loses that trait.
   - **Find All Uses now lists the lines in item and Effect scripts, and a click opens that script.** An item's row opens its Scripts tab. An Effect's row opens that Effect's Scripts tab.
   - **Each script's Test Code now has its own Test Opening, below the Test Code button.** It shows when the script uses `opening`. A pick there changes no other script or the Test Bench, and the result names the Opening it ran as.
-  - **Daily Check-In now sends your device language and AI Language choice.** The AI Language goes as a listed language or "other," never your typed words. Turning the switch off stops the whole send.
-  - **Bug reports now name your browser's version.** Samsung Internet and in-app browsers on Android show as themselves, not as Chrome.
-  - **World file imports refuse a world made for a newer version of Formamorph, and add nothing to your library.** Worlds you export or publish now record the oldest version that opens them.
-  - **New mascot card, prompt preset, Tool pack and Formaquestion preset files don't open in older Formamorph versions.** Older files still import. A mascot card, preset or pack made by a newer version is now refused.
-  - **Worlds made for a newer version of Formamorph show as locked tiles in your library, with an Update button.** Downloads refuse them, and restored backups keep them locked. A locked world opens once you update, and you can still delete it.
-  - **Save files from a newer Formamorph version are refused at import and show as locked in Load Game.** A locked save offers Update, Export and Delete, and loads once you update.
-  - **Entities and dictionaries from a newer Formamorph version are refused at import and download, and show as locked tiles.** A world that requires one is refused whole, and such an add-on is skipped and reported. Entities and dictionaries you export or publish now record the oldest version that opens them.
-  - **Worlds, entities, dictionaries and saves in your library now record the oldest Formamorph version that opens them.** Restore a backup or merge a profile into an older version, and anything it can't open stays locked.
-  - **Community Creations shows the Formamorph version a listing requires, disables its Download, and offers Update.** A copy you already have offers no update that you can't open. Older released versions now get the Update Required dialog for content they can't read.
-  - **A Supporter Mascot update from a newer Formamorph version now shows in the Mascot tab with Update.** Your current mascot keeps working until you update.
-  - **World Editor groups and owner headers that only sort lists now show as short divider rows.** Sorting groups show counts; select one to delete or duplicate it from its panel. Placeholder groups only delete. Owner headers keep their icons and clicks. Stat groups, trait groups and Blueprints keep their full-size rows.
-  - **Clicking the selected row in a World Editor or Library list now deselects it.** On the Openings tab, the World shows again, and a click anywhere on a location or folder header folds it.
-  - **World Editor and Library trees now draw a line down the left of each group, closing at its last row.** A selected nested row highlights from its own indent, so the line stays visible beside it.
-  - **World Editor and Library row buttons lose their outlines, and rows that hold others draw a line after their name.** Buttons still fill on hover, and Delete still turns red.
-  - **The Collapse All button beside a World Editor list's filter now matches the Add button's size, with an outline.** It still switches to Expand All when every group is folded.
-  - **An expanded trait in the Traits tab lists its stat changes as "Max Strength +2", in green or red.** Regen changes read per hour, such as "Health -2 / h".
-  - **Item, trait, Effect and Option value rows in the World Editor read as sentences, such as "Modify Vigor by +2."** The item, trait and Effect tabs are now named Modifiers. Click a part of a sentence to edit it. On an item, **Add a modifier…** asks for the When first.
-  - **A stat in the World Editor can now have Enabled requirements that keep it active while any is met.** Find them under **Availability** in Advanced mode. A trait row can switch a stat on and off as the player gains and loses that trait.
   - **Buttons now change color while you press them, and stay highlighted while their menu is open.** This works in every theme, on colored buttons too.
   - **Menus and pick lists now open on mouse press, so you can drag to a choice and release.** A second press closes them. Touch and keys still open them with a tap or Enter.
   - **Settings in a game shows Backup & Restore, which exits to the main menu before it opens.** The rows on the Data tab now appear wherever Settings opens.
   - **User Profile, Feedback and Login now open in a game without leaving it.** Help's links reach them from a game, and the game stays as it was behind them. A listing link inside them still asks before you leave the game.
+  - **Daily Check-In now sends your device language and AI Language choice.** The AI Language goes as a listed language or "other," never your typed words. Turning the switch off stops the whole send.
+  - **Bug reports now name your browser's version.** Samsung Internet and in-app browsers on Android show as themselves, not as Chrome.
 - **🛠️ Developer tooling**
-  - **A dev route previews the stat breakdown, trait sources, Body line, Effects tab and callout on fixture data.** `#dev?modal=modifierDisplay&tab=<state>` shows the player and an entity side by side, before the panels read real Modifiers.
+  - **A dev route previews the stat breakdown, trait sources, Body line, Effects tab and callout on fixture data.** `#dev?modal=modifierDisplay&tab=<state>` shows the player and an entity side by side.
   - **`narration-layout-probe.mjs` measures whether moving the changing scene blocks after history costs narration quality.** It replays captured requests in three layouts and reports the shared prefix between turns, reply metrics, and blind pairs for judging.
   - **`memory-story-probe.cli.ts` measures what choosing memories costs a 50-turn story.** It compares keeping every memory with the shipped memory selection, one turn or four at a time, on facts recalled, dialogue and tokens. The milestone selection probe also compares batch sizes and prompts, on a second story set.
   - **A new prompt probe measures whether the story AI mentions a timed item boost, such as a potion, later on.** It compares the Effects line against a run without it and against a named Effect, and counts any hours or amounts that leak.
@@ -103,24 +112,6 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 #### 🔧 Fixed
 
 - **👤 User-facing**
-  - **Library:**
-    - **A SillyTavern card's lorebook that fails to import is now named in the import message.** The entity still imports. A card's lorebook also lists the card's creator as its author.
-    - **SillyTavern lorebooks keep their Secondary Keywords and entry settings when you import them.** Keywords match as SillyTavern matches them, and entries go to Background or Foreground Lore as SillyTavern places them. A warning names the settings Formamorph can't apply.
-    - **The main menu announces updated default worlds once per launch, not after every game.** Default worlds update when you start Formamorph.
-  - **World Editor:**
-    - **Undo and redo of an item or item group change now open the Items tab.** The item or group is selected.
-    - **Stat amount fields on items, traits, Effects and Options now accept a minus sign or an empty field while typing.** The saved amount changes once the field holds a number.
-    - **Typing in World Editor fields is faster on large worlds.** The main menu behind the editor no longer redraws on each keystroke.
-    - **The World Editor opens and closes without a pause on worlds with many Layered Images.** The Test Bench now reads image sizes in the background, so the main menu responds at once after you close the editor.
-    - **A Community Creations link opened from the World Editor asks about unsaved changes before the editor closes.** The age check comes first, so declining it keeps the editor open.
-    - **A checked Custom Prompt with no text now reads Default in the World Editor.** Its row said Custom, though the game uses the player's own prompt there.
-    - **The import dialog in the World Editor no longer shifts when you check Link through my library.** It moved on narrow screens, where the line under the checkbox wraps.
-  - **Avatars:**
-    - **Character Customization now shows pop-up messages.** If an Avatar can't be saved, you see the error and its details.
-    - **Avatar Customization zooms open and closed over the main menu, as the World Editor does.** Opened from Help's **Take Me There**, **Finalize Avatar** now sets your Default Avatar and returns you to the menu instead of starting a game.
-  - **Community Creations:**
-    - **Open Listing in an entity or dictionary import now asks Adult Content Ahead first.** Every way into Community Creations asks it before anything opens.
-    - **Community Creations keeps its cards in place while its window zooms closed.** While the catalog loads or refreshes, a full page of full-size placeholder cards shows instead of four. The page buttons and each card's tags no longer shift the cards as they appear.
   - **In Game:**
     - **Regenerate Choices now runs a turn's After the AI World Tool calls again.** A script that reads a Tool's write edits the new choices as it edited the old ones.
     - **Regenerate Stats and Regenerate Choices now match a turn whose After the AI script advanced the clock.** Scripts read the same hours, and regen lands in the same order. Extra time from such a script now applies regen and starvation to the same stats every time.
@@ -130,27 +121,47 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **A stat re-roll now gives later scripts the choices an earlier script set.** Before, they read the AI's own choices. A re-roll now matches the first roll.
     - **Regenerate Stats now matches a turn that switched a stat on or off or changed Hunger.** It applies the regen, starvation Health loss and payments the turn had, and asks the AI about the same stats. Scripts that run on Regenerate Choices see the same.
     - **Regenerate Stats now makes the memories of a turn's scripts again.** Pins, diary lines and `meet()`, `edit()`, `remove()` and `forget()` calls follow the new stats. A memory you changed stays as you left it. Turns saved earlier keep theirs.
-    - **Regenerate Stats now keeps what During AI Output scripts and On Call World Tools changed in the turn.** Before, an output script's stat, trait, placeholder and item changes disappeared, and so did an Effect or Body that either one set. Scripts on Regenerate Choices read them. Older saves re-roll as before.
+    - **Regenerate Stats now keeps what During AI Output scripts and On Call World Tools changed in the turn.** Before, an output script's stat, trait, placeholder and item changes disappeared, and so did a Body that either one set. Scripts on Regenerate Choices read them. Older saves re-roll as before.
     - **Regenerate Stats keeps the turn's value for a World Option that a script switches each turn.** Regenerate Stats and Regenerate Choices give scripts the World Options the turn had. An Option you changed after the turn goes back when you regenerate the stats.
     - **A stat or choices re-roll shows scripts the location and entity positions that the turn showed them.** Before, a re-roll read where everyone stood when you re-rolled. A script that relied on that now reads the places from the turn itself.
-  - **Community Creations downloads now show their progress.** The progress bar fills as a world, entity or dictionary arrives.
+  - **World Editor:**
+    - **Undo and redo of an item or item group change now open the Items tab.** The item or group is selected.
+    - **Stat amount fields on items, traits, Effects and Options now accept a minus sign or an empty field while typing.** The saved amount changes once the field holds a number.
+    - **Typing in World Editor fields is faster on large worlds.** The main menu behind the editor no longer redraws on each keystroke.
+    - **The World Editor opens and closes without a pause on worlds with many Layered Images.** The Test Bench now reads image sizes in the background, so the main menu responds at once after you close the editor.
+    - **A Community Creations link opened from the World Editor asks about unsaved changes before the editor closes.** The age check comes first, so declining it keeps the editor open.
+    - **A checked Custom Prompt with no text now reads Default in the World Editor.** Its row said Custom, though the game uses the player's own prompt there.
+    - **The import dialog in the World Editor no longer shifts when you check Link through my library.** It moved on narrow screens, where the line under the checkbox wraps.
+    - **The weather preview in the Weather Mask brush editor now stops at the mask's edges.** It also stays inside them while a stroke paints.
+    - **The Test Bench no longer crashes on a world whose stat has a descriptor with no description.** The AI reads no status for that stat while its value sits in that descriptor's range.
+  - **Community Creations:**
+    - **Open Listing in an entity or dictionary import now asks Adult Content Ahead first.** Every way into Community Creations asks it before anything opens.
+    - **Community Creations keeps its cards in place while its window zooms closed.** While the catalog loads or refreshes, a full page of full-size placeholder cards shows instead of four. The page buttons and each card's tags no longer shift the cards as they appear.
+    - **Community Creations downloads now show their progress.** The progress bar fills as a world, entity or dictionary arrives.
+    - **Community downloads no longer stop while Formamorph is in the background.** A download that gets no data for 30 seconds now says so, in place of "The user aborted a request."
+  - **Library:**
+    - **A SillyTavern card's lorebook that fails to import is now named in the import message.** The entity still imports. A card's lorebook also lists the card's creator as its author.
+    - **SillyTavern lorebooks keep their Secondary Keywords and entry settings when you import them.** Keywords match as SillyTavern matches them, and entries go to Background or Foreground Lore as SillyTavern places them. A warning names the settings Formamorph can't apply.
+    - **The main menu announces updated default worlds once per launch, not after every game.** Default worlds update when you start Formamorph.
+    - **The main menu no longer crashes on a world whose library card has no usable cover.** The card shows its placeholder art until the world is saved again.
+  - **Avatars:**
+    - **Character Customization now shows pop-up messages.** If an Avatar can't be saved, you see the error and its details.
+    - **Avatar Customization zooms open and closed over the main menu, as the World Editor does.** Opened from Help's **Take Me There**, **Finalize Avatar** now sets your Default Avatar and returns you to the menu instead of starting a game.
+    - **Leaving a screen while its Avatar is still loading no longer shows an error.** An Avatar that was loading when the graphics driver reset no longer stays blank.
+  - **Desktop App:**
+    - **macOS no longer says the Mac desktop app is damaged.** On first launch, open it from Privacy & Security in System Settings with Open Anyway.
+    - **The built-in engine is back on the llama.cpp build of 3.8.0, which avoids a Vulkan bug on AMD cards.** A CUDA engine you installed is replaced to match.
+    - **The CUDA engine now installs on drives formatted as FAT32 or exFAT.** A File Explorer window open in the engine folders no longer stops the install either.
   - **The desktop, Android and web builds of Formamorph are smaller.** 3.9.0 carried about 130 MB of bundled world art that the game never loads.
-  - **macOS no longer says the Mac desktop app is damaged.** On first launch, open it from Privacy & Security in System Settings with Open Anyway.
-  - **The main menu no longer crashes on a world whose library card has no usable cover.** The card shows its placeholder art until the world is saved again.
-  - **The weather preview in the Weather Mask brush editor now stops at the mask's edges.** It also stays inside them while a stroke paints.
   - **A world save that fails because the disk is full or blocked now offers Export World.** The message says the disk may be full, or security software blocked the file. Autosaves, world downloads and imports name the same causes.
   - **Copy Error Details on the crash screen now works in the itch.io web build.** When the copy still fails, the details show below the message, ready to select and copy.
   - **A save moved to another device now loads with its world there.** Import or download the world, then import the save. Saves already imported this way find their world the next time Load Game opens. When two of your worlds share the name, the save still asks for its world.
-  - **Leaving a screen while its Avatar is still loading no longer shows an error.** An Avatar that was loading when the graphics driver reset no longer stays blank.
-  - **The Test Bench no longer crashes on a world whose stat has a descriptor with no description.** The AI reads no status for that stat while its value sits in that descriptor's range.
   - **A dropped connection in the web build no longer shows an error or crashes the game screen.** Code then shows without colors and code fields edit as plain text. Text to Speech and the date picker say they couldn't load.
-  - **The CUDA engine now installs on drives formatted as FAT32 or exFAT.** A File Explorer window open in the engine folders no longer stops the install either.
-  - **Community downloads no longer stop while Formamorph is in the background.** A download that gets no data for 30 seconds now says so, in place of "The user aborted a request."
   - **The unread messages notice no longer repeats each time you return from a game.** It shows once per launch or sign-in. A new message that arrives during a game shows its notice when you're back on the main menu.
 - **🛠️ Developer tooling**
   - **The release smoke browser tests pass again and ignore a developer's `.env.local` AI defaults.** The test servers blank every `VITE_DEFAULT_*`, so a personal endpoint no longer hides the Demo AI or reaches a run.
 
----
+</details>
 
 <details>
 <summary><strong>✅ 3.9.0 — Released 2026-11-25</strong> — Weather with Weather Masks — Requirement Sentences — Layered Images — Opening names and times — character diaries in Memories (click to expand)</summary>

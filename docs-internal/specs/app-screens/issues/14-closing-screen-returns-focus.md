@@ -1,6 +1,6 @@
 # 14: A Closing Screen Returns Focus
 
-Status: ready-for-human
+Status: done
 Source: backlog line 2026-12-01 (Q3), picked as a hold on release 3.10.0 on 2026-12-03.
 Blocks: release 3.10.0
 Blocked by: none

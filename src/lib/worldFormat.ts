@@ -183,7 +183,7 @@ export const WORLD_FORMATS: readonly WorldFormatEntry[] = [
   },
   {
     format: 15,
-    release: '3.9.1',
+    release: '3.10.0',
     signals: [
       { name: 'Effects', test: (s) => someObject(s, (o, key) => key === '' && nonEmpty(o.effects)) },
       { name: 'Item Modifier Rows', test: (s) => someObject(s, (o, key) => key === 'items' && nonEmpty(o.modifiers)) },
