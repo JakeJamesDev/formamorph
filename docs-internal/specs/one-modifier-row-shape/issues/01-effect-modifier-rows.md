@@ -1,6 +1,6 @@
 # 01: Effect Modifier Rows
 
-Status: ready-for-human
+Status: done
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
@@ -32,7 +32,7 @@ The spec's "Effects" and "Effect panel" sections hold the details. Check the edi
 - [x] World-Editor-Effects, WorldFormat, help topics, the help code map and GLOSSARY.md follow; the wiki pages are re-embedded or named in Landed. (pages, `surfaceMap.ts` and GLOSSARY.md updated; no help topic named the tab. Vectors re-embedded with `npm run build:help-vectors`)
 - [x] Frames of the Modifiers tab, `.scratch/frames/effect-modifiers.png` and `effect-modifiers-empty.png`, dark theme, one desktop width and 390px. (stored, with `-390` beside each)
 - [x] New guards proved to bite. (17 mutations, each red on its own test)
-- [ ] A changelog fragment folds into the unreleased entries on Effects, including the one that names an Effect's Changes tab.
+- [x] A changelog fragment folds into the unreleased entries on Effects, including the one that names an Effect's Changes tab. (folded by the spec session on main, 24dc0f513 and 26af18e9b)
 - [x] The final message states the world export-shape change. (stated)
 
 For you: open an Effect with stat, trait and Body rows and check that the tab feels like the item and trait tabs.

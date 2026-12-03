@@ -1,6 +1,7 @@
 # Spec: One Modifier Row Shape
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-02. Tickets 01–02 done; last landing abd122b768. Review: spec text corrected. 7 gaps deferred to the backlog (6 are surviving mutants). Full lint green; the full test run was red under load (22 tests in 15 files) and all 15 files passed alone on 2026-12-02.
 Spec session: one-modifier-row-shape — spec
 
 Follows Modifier Sentences (`docs-internal/specs/modifier-sentences/`, done), which put the Effect panel's Changes tab and the stored shape of Option stat changes out of scope. Its sentence, token and Add menu rulings hold here.
@@ -116,3 +117,4 @@ UI checks use the dev-router Effect panel at the Modifiers tab, with and without
 - **Expected tickets:** 01 Effects (shape, panel, docs), then 02 Options (shape, migration, docs). 02 is blocked by 01: both edit the world format record, the migration and WorldFormat.
 - **Rulings, 2026-12-02 (user):** Q1, unify the Effect rows with Modifiers: yes. Q2, keep three stored lists behind an adapter or store one list: one list, a clean backend over time saved. Q3, include Option values: yes. Q4, dev-build worlds: check and convert directly, since none was edited by hand. Q5, test seams: confirmed.
 - **Changelog (ticket 01, 2026-12-02).** A ticket branch can't edit existing entries, so ticket 01 lands a fragment as a new entry under Effects. After it lands, the spec session folds that entry into the unreleased Effects entries on main and fixes the one that names an Effect's Changes tab.
+- **Learned in building.** Search has no Effect row targets, before or after. An Option row's old untyped sentence and its `interval` write-back left the Option editor tests with the shape. The Option Modifier rows signal is world-only. Saves hold no rows of either shape. No played outcome changed.
