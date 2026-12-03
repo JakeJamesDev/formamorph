@@ -7,6 +7,7 @@ import {
   HIDDEN_ITEM, anyCopyName, copyStatRows, copyTraitIds, effectIdOf, effectOfCopy, effectTraitHolds, isHeldCopy, isTraitHeldCopy, type ModifierLookup,
 } from '@/lib/modifierSettle';
 import { traitChain, withoutTraitHeld } from '@/lib/traitChain';
+import { effectBodyRow, effectTraitRows } from '@/lib/effects';
 import { traitStatRows } from '@/lib/traitRows';
 import type { TraitRuntimeState, TraitWorld } from '@/lib/traitRuntime';
 import type { Body, BodySourceOn, Effect, Item, ItemInstance, ModifierCopy, ModifierLedger, PlayerStat, Trait } from '@/types';
@@ -132,14 +133,13 @@ export function effectRows(
       const statName = names.stat(holderId, statId);
       if (statName !== undefined && amount !== 0) changes.push({ key: `stat:${rowKey}`, kind: 'stat', statName, facet, amount });
     }
-    for (const traitId of new Set(effect.traitRows.map((row) => row.traitId).filter(Boolean))) {
+    for (const traitId of new Set(effectTraitRows(effect).map((row) => row.traitId))) {
       const traitName = names.trait(holderId, traitId);
       if (traitName !== undefined) changes.push({ key: `trait:${traitId}`, kind: 'trait', traitName });
     }
-    for (const row of effect.bodyRows ?? []) {
-      const bodyName = row.pick?.kind === 'body' ? names.body(row.pick.id) : undefined;
-      if (bodyName !== undefined) changes.push({ key: `body:${row.id}`, kind: 'body', bodyName });
-    }
+    const body = effectBodyRow(effect);
+    const bodyName = body?.pick?.kind === 'body' ? names.body(body.pick.id) : undefined;
+    if (body && bodyName !== undefined) changes.push({ key: `body:${body.id}`, kind: 'body', bodyName });
     const description = names.text(effect.description).trim();
     return { key, name: names.text(name), ...(description && { description }), changes, time, copies };
   }).sort((a, b) => byTime(a.time, b.time));

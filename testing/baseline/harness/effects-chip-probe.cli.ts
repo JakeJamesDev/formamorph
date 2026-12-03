@@ -48,7 +48,7 @@ const fixture = JSON.parse(readFileSync(path.join(BASELINE, 'effects-chip-cases.
   ledger: Record<string, string[]>;
   cases: Case[];
 };
-const effects: Effect[] = fixture.effects.map((effect) => ({ ...effect, duration: { kind: 'time', hours: 4 }, statRows: [], traitRows: [] }));
+const effects: Effect[] = fixture.effects.map((effect) => ({ ...effect, duration: { kind: 'time', hours: 4 }, modifiers: [] }));
 const ledger: EffectLedger = Object.fromEntries(Object.entries(fixture.ledger).map(([holder, ids]) => [
   holder, ids.map((effectId, i) => ({ copyId: `${holder}-${i}`, effectId, startedAt: 0, endsAt: 4, values: {} })),
 ]));

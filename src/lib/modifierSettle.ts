@@ -9,7 +9,7 @@
 import { deriveEffectiveStats, movement, negated, settleValues } from '@/lib/traitRuntime';
 import { formatStatDelta } from '@/lib/statBar';
 import { clamp } from '@/lib/utils';
-import { hasTag } from '@/lib/effects';
+import { effectStatRows, effectTraitRows, hasTag } from '@/lib/effects';
 import { FACET_LABEL } from '@/lib/inventory/effects';
 import type { SlotOwner } from '@/lib/bodies';
 import { faceName, storedSighting, type StoredSighting } from '@/lib/items';
@@ -221,7 +221,7 @@ type StatRowLike = Pick<StatModifierRow, 'id' | 'statId' | 'facet' | 'amount'>;
  *  copy none: its trait's bounds derive from the traits in force. */
 export function copyStatRows(copy: Pick<ModifierCopy, 'origin' | 'power'>, lookup: ModifierLookup): { rows: readonly StatRowLike[]; scale: number } {
   const { origin } = copy;
-  if (origin.kind === 'effect') return { rows: lookup.effects.get(origin.effectId)?.statRows ?? [], scale: powerOf(copy) };
+  if (origin.kind === 'effect') return { rows: effectStatRows(lookup.effects.get(origin.effectId)), scale: powerOf(copy) };
   if (origin.kind === 'trait') return { rows: [], scale: 1 };
   const rows = lookup.items.get(origin.itemId)?.modifiers ?? [];
   const stat = (row: (typeof rows)[number]): row is StatModifierRow & { when: typeof row.when } => row.kind === 'stat';
@@ -232,7 +232,7 @@ export function copyStatRows(copy: Pick<ModifierCopy, 'origin' | 'power'>, looku
 /** The trait ids a copy holds on its holder. A held stat copy holds none: its source's trait rows are grants. */
 export function copyTraitIds(copy: ModifierCopy, lookup: ModifierLookup): string[] {
   const { origin } = copy;
-  if (origin.kind === 'effect') return (lookup.effects.get(origin.effectId)?.traitRows ?? []).map((row) => row.traitId).filter(Boolean);
+  if (origin.kind === 'effect') return effectTraitRows(lookup.effects.get(origin.effectId)).map((row) => row.traitId);
   if (origin.kind !== 'row') return [];
   const row = lookup.items.get(origin.itemId)?.modifiers.find((one) => one.id === origin.rowId);
   return row?.kind === 'trait' && row.traitId ? [row.traitId] : [];
@@ -445,7 +445,7 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
       if (!effect) return;
       const { holderId } = want;
       const power = powerOf(want);
-      const rows = effect.statRows.filter((row) => {
+      const rows = effectStatRows(effect).filter((row) => {
         if (has(holderId, row.statId)) return true;
         report(`Effect ${effect.name}: holder ${holderId} has no stat ${row.statId}`, effect);
         return false;
@@ -495,12 +495,12 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
     const face = { effectName: copyName(effect, source, world.items), ...(effect.hidden && { hidden: true as const }) };
     if (duration.kind === 'instant') {
       // Acts once and keeps no copy: bounds move the stats' bases, values move, traits are granted for good.
-      const rows = rowsHeld(effect.statRows, true);
+      const rows = rowsHeld(effectStatRows(effect), true);
       const bounds = rows.filter((row) => row.facet !== 'value');
       const moved = settleHolder(holderId, valueDeltas(rows, power), true, (stats) => rebased(stats, bounds, power));
       logMoves(face, holderId, moved, bounds, power);
-      for (const row of effect.traitRows) {
-        if (row.traitId) instantTraits.push({ holderId, traitId: row.traitId, sourceLabel: `Effect ${effect.name}`, ...(effect.hidden && { hidden: true as const }) });
+      for (const row of effectTraitRows(effect)) {
+        instantTraits.push({ holderId, traitId: row.traitId, sourceLabel: `Effect ${effect.name}`, ...(effect.hidden && { hidden: true as const }) });
       }
       return;
     }
@@ -532,7 +532,7 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
       ledger[holderId] = copies.map((copy) => (copy === held ? next : copy));
       if (power > heldPower) {
         // The stronger copy moves the difference and records what actually moved, so its end reverses exactly that.
-        const rows = rowsHeld(effect.statRows, false);
+        const rows = rowsHeld(effectStatRows(effect), false);
         const moved = settleHolder(holderId, valueDeltas(rows, power - heldPower), true);
         const values = { ...next.values };
         for (const [statId, amount] of Object.entries(moved)) values[statId] = (values[statId] ?? 0) + amount;
@@ -548,7 +548,7 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
       // Ledger order is the order copies started in.
       for (const oldest of own.slice(0, Math.max(0, own.length - effect.maxCopies + 1))) endCopy(holderId, oldest);
     }
-    const rows = rowsHeld(effect.statRows, true);
+    const rows = rowsHeld(effectStatRows(effect), true);
     const copy = startCopy(holderId, {
       copyId, origin: { kind: 'effect', effectId: effect.id }, startedAt: state.now,
       ...(endsAt !== undefined && { endsAt }), ...(power !== 1 && { power }), ...(application.from !== undefined && { from: application.from }), values: {},

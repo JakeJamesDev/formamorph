@@ -2026,7 +2026,7 @@ Open `#dev?modal=designSystem&tab=routine-sentences` for a Stay, a locked row, a
 - 🔗 **Tokens.** Each part is a Sentence Token whose popover holds that part's field control. The stat token edits the stat and its part (Min, Max, Regen), since it shows both; the amount token edits only the number. An unset part reads as its noun: *a stat*, *a trait*, *an Effect*, *a Body*.
 - 🧭 **When lead.** On an item, a When token starts the sentence and lowercases the verb. Picking another When moves the row to the end of that When. A row moved to a When that acts all the time loses its duration. A Body row can't move to a When that already has one; that When reads *Has a Body*.
 - 🗂️ **Groups.** Rows sort by When (**While Equipped**, **While Owned**, **On First Obtain**, **After Use**), with space between groups and no header or divider. An empty list reads *No modifiers yet*.
-- ➕ **Add a modifier….** A muted token ends the list. On an item it opens the Whens with their hints, then the kinds behind a Back row. **Add Effect** waits for an Effect and says *No Effects yet*, with a link to the Effects tab. **Add Body** shows only in a world with a Body and says *Has a Body* once that When has one. Without Whens the kinds open directly.
+- ➕ **Add a modifier….** A muted token ends the list. On an item it opens the Whens with their hints, then the kinds behind a Back row. **Add Effect** waits for an Effect and says *No Effects yet*, with a link to the Effects tab. **Add Body** shows only in a world with a Body and says *Has a Body* once that When has one. Without Whens the kinds open directly. An Effect offers no **Add Effect**.
 - 🗑️ **Delete.** A Quiet Trash Button ends each sentence.
 - 🎚️ **One kind.** An Option value's Stat Changes hold stat rows only, so **Add a modifier…** adds one on a click, with no menu. Its stat token names an entity's stat with the owner (*Wolf: Health*), and **Starting Value** is the unnamed part, as Value is on an item.
 
@@ -2035,7 +2035,7 @@ Open `#dev?modal=designSystem&tab=routine-sentences` for a Stay, a locked row, a
 | One row as a sentence | `ModifierSentence` in [`ModifierSentence.tsx`](../src/managers/ModifierSentence.tsx) |
 | Add a modifier… and its menu | `AddModifierMenu` in [`AddModifierMenu.tsx`](../src/managers/AddModifierMenu.tsx) |
 | An item's list | `ItemModifiersField` in [`ItemModifiersField.tsx`](../src/managers/ItemModifiersField.tsx) |
-| A trait's list | `TraitModifiersField` in [`TraitModifiersField.tsx`](../src/managers/TraitModifiersField.tsx) |
+| A trait's or an Effect's list | `ModifiersField` in [`ModifiersField.tsx`](../src/managers/ModifiersField.tsx) |
 | A fixed world for a host with none | `ModifierWorldContext` in [`modifierWorld.tsx`](../src/managers/modifierWorld.tsx) |
 | Isolated reference | [`ModifierSentencesReference.tsx`](../src/components/design-system/ModifierSentencesReference.tsx) |
 

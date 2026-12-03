@@ -9,7 +9,7 @@ import { buildEffectsContext, buildPlayerEffectLines, type EffectsScene } from '
 import type { Effect, ModifierCopy, ModifierLedger } from '@/types';
 
 const effect = (id: string, name: string, description: string, over: Partial<Effect> = {}): Effect => ({
-  id, name, description, duration: { kind: 'time', hours: 1 }, statRows: [], traitRows: [], ...over,
+  id, name, description, duration: { kind: 'time', hours: 1 }, modifiers: [], ...over,
 });
 const copy = (copyId: string, effectId: string, endsAt?: number): ModifierCopy =>
   ({ copyId, origin: { kind: 'effect' as const, effectId }, startedAt: 0, ...(endsAt !== undefined && { endsAt }), values: {} });

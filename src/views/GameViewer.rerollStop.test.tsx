@@ -68,11 +68,10 @@ const ash: Entity = { id: 'ash', name: 'Ash', persona: true, personaOnly: true, 
 const lore: Dictionary = { id: 'lore', name: 'Lore', entries: [{ id: 'sealed', name: 'Sealed', key: ['vault'], value: 'SEALED', enabled: false }] };
 const lit: WorldOption = { id: 'o-lit', name: 'Lit', type: 'boolean', shownToPlayer: true, midGame: true, default: false };
 const poison: Effect = {
-  id: 'poison', name: 'Poison', description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [],
-  scripts: [{ id: 'tick', timing: 'eachTurn', code: 'owner.stats.Nerve.value -= 1; player.tell("It burns.");' }],
+  id: 'poison', name: 'Poison', description: '', duration: { kind: 'permanent' }, modifiers: [], scripts: [{ id: 'tick', timing: 'eachTurn', code: 'owner.stats.Nerve.value -= 1; player.tell("It burns.");' }],
 };
 const dread: Effect = {
-  id: 'dread', name: 'Dread', description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [{ id: 'b', traitId: 'bold' }],
+  id: 'dread', name: 'Dread', description: '', duration: { kind: 'permanent' }, modifiers: [{ id: 'b', kind: 'trait', traitId: 'bold' }],
 };
 /** Writes one of everything a re-roll replays, with the second turn moving what the first left and the re-roll's numbers moving the option and the choices: both kinds of stat, a trait, a pin, lore, an option, an item, an Effect and a tell. */
 const AFTER = [

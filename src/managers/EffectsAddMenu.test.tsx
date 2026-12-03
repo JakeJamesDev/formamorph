@@ -70,7 +70,7 @@ describe('the Effects + menu', () => {
     // Exactly a blank Effect's fields plus the row and duration: no preset type is stored.
     expect(made).toStrictEqual({
       ...blankEffect(preset), id: made.id, order: 0, duration,
-      statRows: [{ id: expect.any(String), statId: 'fury', facet, amount }],
+      modifiers: [{ id: expect.any(String), kind: 'stat', statId: 'fury', facet, amount }],
     });
     expect(screen.getByLabelText('Name')).toHaveValue(preset);
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -90,10 +90,14 @@ describe('the Effects + menu', () => {
     openMenu();
     click('Instant Heal');
     click('Nerve');
-    openEffectFieldsTab('Changes');
+    openEffectFieldsTab('Modifiers');
+    expect(screen.getByText(/^Modify/)).toHaveTextContent('Modify Nerve by +5.');
+    fireEvent.click(screen.getByRole('button', { name: /^Amount:/ }));
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Amount' }), { target: { value: '12' } });
+    fireEvent.keyDown(screen.getByRole('spinbutton', { name: 'Amount' }), { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: /^Stat:/ }));
     act(() => { fireEvent.keyDown(screen.getByRole('combobox', { name: 'Facet' }), { key: 'Enter' }); });
     fireEvent.keyDown(screen.getByRole('option', { name: 'Regen' }), { key: 'Enter' });
-    expect(ctx().effects[0].statRows[0]).toMatchObject({ statId: 'nerve', facet: 'regen', amount: 12 });
+    expect(ctx().effects[0].modifiers[0]).toMatchObject({ statId: 'nerve', facet: 'regen', amount: 12 });
   });
 });

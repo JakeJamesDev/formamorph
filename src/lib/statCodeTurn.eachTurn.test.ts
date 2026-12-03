@@ -33,8 +33,7 @@ const owners = (): StatCodeOwners => {
 };
 
 const poison = (code: string): Effect => ({
-  id: 'poison', name: 'Poison', description: 'It burns.', tags: ['venom'], duration: { kind: 'permanent' }, statRows: [], traitRows: [],
-  scripts: [{ id: 's', timing: 'eachTurn', code }],
+  id: 'poison', name: 'Poison', description: 'It burns.', tags: ['venom'], duration: { kind: 'permanent' }, modifiers: [], scripts: [{ id: 's', timing: 'eachTurn', code }],
 });
 
 const turnOf = (effect: Effect, over: Partial<FlatStatCodeTurn> = {}): StatCodeTurn => statCodeTurnOf({

@@ -22,7 +22,7 @@ const brave: Trait = { id: 'brave', name: 'Brave', modifiers: [] };
 const ash: Entity = { id: 'ash', name: 'Ash', persona: true, personaOnly: true, traits: [brave], stats: [stat('nerve', 'Nerve')] };
 const steady: Effect = {
   id: 'steady', name: 'Steady', description: '', duration: { kind: 'time', hours: 2 },
-  statRows: [{ id: 'n', statId: 'nerve', facet: 'value', amount: 5 }], traitRows: [{ id: 'b', traitId: 'brave' }],
+  modifiers: [{ id: 'n', kind: 'stat', statId: 'nerve', facet: 'value', amount: 5 }, { id: 'b', kind: 'trait', traitId: 'brave' }],
 };
 const tonic: Item = { id: 'tonic', name: 'Tonic', uses: 1, equipRequires: [], modifiers: [{ id: 'a', kind: 'effect', effectId: 'steady', when: 'used' }], };
 const placements: Placement[] = [{ id: 'p-tonic', where: { kind: 'you' }, quantity: 2, source: { kind: 'item', itemId: 'tonic' } }];
@@ -137,8 +137,8 @@ describe('an Effect at the end of a turn', () => {
   });
 });
 
-const hex: Effect = { id: 'hex', name: 'Whisper Hex', description: 'A secret.', hidden: true, duration: { kind: 'time', hours: 2 }, statRows: [{ id: 'h', statId: 'grit', facet: 'max', amount: 4 }], traitRows: [] };
-const sharp: Effect = { id: 'sharp', name: 'Sharp', description: '', duration: { kind: 'time', hours: 2 }, statRows: [{ id: 'g', statId: 'grit', facet: 'value', amount: 3 }], traitRows: [] };
+const hex: Effect = { id: 'hex', name: 'Whisper Hex', description: 'A secret.', hidden: true, duration: { kind: 'time', hours: 2 }, modifiers: [{ id: 'h', kind: 'stat', statId: 'grit', facet: 'max', amount: 4 }] };
+const sharp: Effect = { id: 'sharp', name: 'Sharp', description: '', duration: { kind: 'time', hours: 2 }, modifiers: [{ id: 'g', kind: 'stat', statId: 'grit', facet: 'value', amount: 3 }] };
 /** In the Harbor with Ash. */
 const bo: Entity = { id: 'bo', name: 'Bo', locations: ['harbor'], stats: [stat('grit', 'Grit')] };
 /** In no location, so never in the scene. */

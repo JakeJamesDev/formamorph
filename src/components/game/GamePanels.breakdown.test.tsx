@@ -13,7 +13,7 @@ vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 
 const effect = (id: string, name: string, statId: string, amount: number, over: Partial<Effect> = {}): Effect => ({
-  id, name, description: '', duration: { kind: 'time', hours: 3 }, statRows: [{ id: `${id}:r`, statId, facet: 'value', amount }], traitRows: [], ...over,
+  id, name, description: '', duration: { kind: 'time', hours: 3 }, modifiers: [{ id: `${id}:r`, kind: 'stat', statId, facet: 'value', amount }], ...over,
 });
 const blessed = effect('blessed', 'Blessed', 'vigor', 5);
 const curse = effect('curse', 'Curse', 'trust', -4, { hidden: true, duration: { kind: 'permanent' } });
@@ -84,7 +84,7 @@ describe('RightPanel — stat breakdowns', () => {
 
 describe('EntityBodySource', () => {
   const wolfForm = bodyFixture({ id: 'wolf', name: 'Wolf Form', entries: [] });
-  const moonCurse: Effect = { ...effect('moonCurse', 'Moonlit Curse', 'trust', 0), statRows: [], bodyRows: [{ id: 'b', pick: { kind: 'body', id: 'wolf' } }] };
+  const moonCurse: Effect = { ...effect('moonCurse', 'Moonlit Curse', 'trust', 0), modifiers: [{ id: 'b', kind: 'body', pick: { kind: 'body', id: 'wolf' } }] };
   const mira = { id: 'mira', name: 'Mira', persona: true };
   const cursed = settleModifiers(
     { ledger: undefined, now: 0, entityStats: {}, applications: [{ holderId: 'bram', effectId: 'moonCurse' }, { holderId: 'mira', effectId: 'moonCurse' }] },
@@ -109,7 +109,7 @@ describe('EntityBodySource', () => {
 describe('RightPanel — trait sources', () => {
   const trait = (id: string, name: string, grants?: string): Trait =>
     ({ id, name, playerToggle: true, modifiers: grants ? [{ id: `${id}:g`, kind: 'trait', traitId: grants }] : [] });
-  const moonlit: Effect = { id: 'moon', name: 'Moonlit', description: '', duration: { kind: 'time', hours: 4 }, statRows: [], traitRows: [{ id: 'm', traitId: 'scent' }] };
+  const moonlit: Effect = { id: 'moon', name: 'Moonlit', description: '', duration: { kind: 'time', hours: 4 }, modifiers: [{ id: 'm', kind: 'trait', traitId: 'scent' }] };
   const mira = { id: 'mira', name: 'Mira', persona: true, traits: [trait('scent', 'Keen Scent')] };
   const wolf = { ...bram, traits: [trait('alpha', 'Alpha', 'beta'), trait('beta', 'Pack Bond')] };
   const ledger = settleModifiers({ ledger: undefined, now: 0, entityStats: { mira: [] }, applications: [{ holderId: 'mira', effectId: 'moon' }] }, { effects: [moonlit] }, () => []).ledger;

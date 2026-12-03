@@ -148,12 +148,10 @@ const charm: Item = {
 // Its switch script records its reads in a Code Pin: the run ends beside the landing, so its stat writes can interleave.
 const glowingGolem: Entity = { ...golem, traits: [{ ...glow, scripts: [script('sw', 'switch', 'placeholders.Mark.pin(placeholders.Tone.value + options.Lit);')] }] };
 const gleam: Effect = {
-  id: 'gleam', name: 'Gleam', description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [],
-  scripts: [script('tick', 'eachTurn', CALM)],
+  id: 'gleam', name: 'Gleam', description: '', duration: { kind: 'permanent' }, modifiers: [], scripts: [script('tick', 'eachTurn', CALM)],
 };
 const sting: Effect = {
-  id: 'sting', name: 'Sting', description: '', duration: { kind: 'time', hours: 0.5 }, traitRows: [],
-  statRows: [{ id: 'm', statId: 'cracks', facet: 'max', amount: -20 }, { id: 'v', statId: 'cracks', facet: 'value', amount: -5 }],
+  id: 'sting', name: 'Sting', description: '', duration: { kind: 'time', hours: 0.5 }, modifiers: [{ id: 'm', kind: 'stat', statId: 'cracks', facet: 'max', amount: -20 }, { id: 'v', kind: 'stat', statId: 'cracks', facet: 'value', amount: -5 }],
 };
 interface Row { name: string; scripts: Script[]; over?: Partial<World>; tool?: string; pass?: string; to?: string }
 const cases: Row[] = [

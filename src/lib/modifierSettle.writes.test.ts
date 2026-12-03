@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { seedStatBases } from '@/lib/traitRuntime';
 import { effectLog, effectsById, heldEffectRows, settleModifiers, type ModifierSettleState, type EffectWrite, effectIdOf } from './modifierSettle';
-import type { Effect, EffectStatRow, EntityStatValues, PlayerStat } from '@/types';
+import type { Effect, EntityStatValues, PlayerStat, StatModifierRow } from '@/types';
 
 const stat = (id: string, value: number): PlayerStat =>
   ({ id, name: id[0].toUpperCase() + id.slice(1), value, min: 0, max: 20 } as PlayerStat);
 let r = 0;
-const row = (statId: string, amount: number): EffectStatRow => ({ id: `r${r++}`, statId, facet: 'value', amount });
+const row = (statId: string, amount: number): StatModifierRow => ({ id: `r${r++}`, kind: 'stat', statId, facet: 'value', amount });
 const effect = (id: string, over: Partial<Effect> = {}): Effect =>
-  ({ id, name: id[0].toUpperCase() + id.slice(1), description: '', duration: { kind: 'time', hours: 2 }, statRows: [], traitRows: [], ...over });
+  ({ id, name: id[0].toUpperCase() + id.slice(1), description: '', duration: { kind: 'time', hours: 2 }, modifiers: [], ...over });
 
-const poison = effect('poison', { tags: ['Poison'], statRows: [row('health', -3)] });
-const venom = effect('venom', { tags: ['poison', 'spider'], statRows: [row('health', -2)] });
-const blessed = effect('blessed', { tags: ['holy'], statRows: [row('strength', 2)] });
+const poison = effect('poison', { tags: ['Poison'], modifiers: [row('health', -3)] });
+const venom = effect('venom', { tags: ['poison', 'spider'], modifiers: [row('health', -2)] });
+const blessed = effect('blessed', { tags: ['holy'], modifiers: [row('strength', 2)] });
 const world = { effects: [poison, venom, blessed] };
 const health = (holder: string, stats: EntityStatValues) => stats[holder].find((s) => s.id === 'health')!.value;
 const stats: EntityStatValues = {

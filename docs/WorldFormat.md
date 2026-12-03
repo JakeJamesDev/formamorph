@@ -792,14 +792,29 @@ Each item row:
 Under `"equipped"` and `"owned"`, every row holds while the item does. A timed row applied again runs as a second copy.
 
 ## Effects
-<!-- keywords: effect object, effect groups array, effectGroups, effect groupId, effect order -->
+<!-- keywords: effect object, effect modifiers, effect groups array, effectGroups, effect groupId, effect order -->
 
-An Effect is a named condition that changes stats or gives traits. See [World Editor: Effects](World-Editor-Effects) for its other fields as the editor shows them. These two fields set its place on the **Effects** tab:
+An Effect is a named condition that changes stats or gives traits. See [World Editor: Effects](World-Editor-Effects) for its other fields as the editor shows them. These fields hold what it changes and set its place on the **Effects** tab:
 
 | Field | Req. | Type | Meaning |
 |---|---|---|---|
+| `modifiers` | ✓ | Object[] | What the Effect changes, as [Effect rows](#effect-rows) in the author's order |
 | `groupId` | | String \| `null` | Editor-only. The [Effect group's](#effect-groups) `id`. Absent or `null` = the top level |
 | `order` | | Number | Editor-only. The order among the Effects and groups in the same place. With no `order`, Effects keep their order in the file |
+
+### Effect Rows
+
+Each row in an Effect's `modifiers` holds while the Effect does, so it has no `when` and no `duration`. An Instant Effect's rows stay for good. The app drops a `"stat"` or `"trait"` row that lacks one of its kind's fields.
+
+| Field | Req. | Type | Meaning |
+|---|---|---|---|
+| `id` | ✓ | String | Unique id |
+| `kind` | ✓ | `"stat"` \| `"trait"` \| `"body"` | What the row changes. The app drops a row of any other kind |
+| `statId` | | String | `"stat"` only: the holder's stat with this `id` |
+| `facet` | | `"value"` \| `"min"` \| `"max"` \| `"regen"` | `"stat"` only: the part of the stat it changes |
+| `amount` | | Number | `"stat"` only: the amount to add. Negative subtracts |
+| `traitId` | | String | `"trait"` only: the holder's trait with this `id` |
+| `pick` | | Object | `"body"` only: `{ "kind": "body", "id": "…" }` or `{ "kind": "none" }`. Absent = the row sets no Body. The app keeps only the first Body row |
 
 ### Effect Groups
 

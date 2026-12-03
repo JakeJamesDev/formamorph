@@ -81,8 +81,8 @@ const tonic: Item = {
 };
 const NOW = 10;
 const timed = (hours: number): Effect['duration'] => ({ kind: 'time', hours });
-const tonicEffect: Effect = { id: 'emberroot', name: tonic.name, description: tonic.aiSummary ?? '', duration: timed(8), statRows: [], traitRows: [] };
-const rawThroat: Effect = { id: 'raw-throat', name: 'Raw Throat', description: 'Her voice has worn down to a scraping rasp, and every word costs her.', duration: timed(12), statRows: [], traitRows: [] };
+const tonicEffect: Effect = { id: 'emberroot', name: tonic.name, description: tonic.aiSummary ?? '', duration: timed(8), modifiers: [] };
+const rawThroat: Effect = { id: 'raw-throat', name: 'Raw Throat', description: 'Her voice has worn down to a scraping rasp, and every word costs her.', duration: timed(12), modifiers: [] };
 const ledger = (arm: Arm): ModifierLedger => {
   if (arm === 'none') return {};
   const odette = [{ copyId: 'throat-1', origin: { kind: 'effect' as const, effectId: rawThroat.id }, startedAt: 4, endsAt: NOW + 6, values: {} }];

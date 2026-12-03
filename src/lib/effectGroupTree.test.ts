@@ -66,15 +66,16 @@ describe('applyEffectDrop', () => {
 
 describe('duplicateEffectNode', () => {
   const rowed = (id: string, groupId: string | null, order: number) => effect(id, groupId, order, {
-    statRows: [{ id: `${id}-stat`, statId: 's', facet: 'value', amount: 1 }], traitRows: [{ id: `${id}-trait`, traitId: 't' }],
+    modifiers: [{ id: `${id}-stat`, kind: 'stat', statId: 's', facet: 'value', amount: 1 }, { id: `${id}-trait`, kind: 'trait', traitId: 't' }],
   });
 
   it('copies an Effect next to its source in the tree and in the list, with fresh row ids', () => {
     const res = duplicateEffectNode(GROUPS, [rowed('venom', 'poisons', 0), rowed('calm', null, 0)], 'venom');
     expect(res.effects.map((e) => e.name)).toEqual(['venom', 'venom (Copy)', 'calm']);
     expect(rows(res.groups, res.effects)).toEqual(['calm', 'Debuffs', '-Poisons', '--venom', '--venom (Copy)']);
-    expect(res.effects[1].statRows[0].id).not.toBe('venom-stat');
-    expect(res.effects[1].traitRows[0].id).not.toBe('venom-trait');
+    expect(res.effects[1].modifiers.map((row) => row.kind)).toEqual(['stat', 'trait']);
+    expect(res.effects[1].modifiers[0].id).not.toBe('venom-stat');
+    expect(res.effects[1].modifiers[1].id).not.toBe('venom-trait');
   });
 
   it('copies a group with its nested groups and Effects, and names only the copied group', () => {
@@ -83,7 +84,7 @@ describe('duplicateEffectNode', () => {
       .toEqual(['Debuffs', '-Poisons', '--venom', 'Debuffs (Copy)', '-Poisons', '--venom']);
     const copy = res.effects.find((e) => e.id !== 'venom')!;
     expect(copy.groupId).not.toBe('poisons');
-    expect(copy.statRows[0].id).not.toBe('venom-stat');
+    expect(copy.modifiers[0].id).not.toBe('venom-stat');
   });
 });
 

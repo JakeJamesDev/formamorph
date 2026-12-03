@@ -43,8 +43,7 @@ const INK = script('ink', 'output', [
   'if (narration.index === 0) { traits.Brave.enabled = true; placeholders.Tone.pin("bright"); items.Gem.give(persona); persona.stats.Nerve.value -= 4; }',
 ].join('\n'));
 const bleed: Effect = {
-  id: 'bleed', name: 'Bleed', description: '', duration: { kind: 'time', hours: 6 }, traitRows: [],
-  statRows: [{ id: 'n', statId: 'nerve', facet: 'value', amount: -5 }],
+  id: 'bleed', name: 'Bleed', description: '', duration: { kind: 'time', hours: 6 }, modifiers: [{ id: 'n', kind: 'stat', statId: 'nerve', facet: 'value', amount: -5 }],
 };
 const worldOf = (...scripts: Script[]): World => ({
   ...harborWorld({ stats: [stat('vigor', 'Vigor'), stat('luck', 'Luck')], entities: [ash] }),

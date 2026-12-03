@@ -11,9 +11,9 @@ const trait = (id: string, over: Partial<Trait> = {}): Trait => ({ id, name: id[
 
 const might: Effect = {
   id: 'might', name: 'Might', description: '', duration: { kind: 'time', hours: 2 },
-  statRows: [{ id: 'm1', statId: 'strength', facet: 'value', amount: 2 }], traitRows: [{ id: 'm2', traitId: 'emboldened' }],
+  modifiers: [{ id: 'm1', kind: 'stat', statId: 'strength', facet: 'value', amount: 2 }, { id: 'm2', kind: 'trait', traitId: 'emboldened' }],
 };
-const omen: Effect = { id: 'omen', name: 'Omen', description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [{ id: 'o1', traitId: 'fated' }] };
+const omen: Effect = { id: 'omen', name: 'Omen', description: '', duration: { kind: 'permanent' }, modifiers: [{ id: 'o1', kind: 'trait', traitId: 'fated' }] };
 const tonic: Item = { id: 'tonic', name: 'Tonic', modifiers: [{ id: 'a', kind: 'effect', effectId: 'might', when: 'used' }], equipRequires: [] };
 const draught: Item = {
   id: 'draught', name: 'Draught', modifiers: [{ id: 'b', kind: 'effect', effectId: 'might', duration: { kind: 'time', hours: 6 }, when: 'used' }], equipRequires: [],

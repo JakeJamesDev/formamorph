@@ -179,7 +179,7 @@ describe('a stat re-roll of a turn that switched a stat gate', () => {
     await playTurn({
       ...world,
       entities: world.entities.map((golem) => ({ ...golem, traits: [{ id: 'brave', name: 'Brave', modifiers: [] }] })),
-      effects: [{ id: 'ward', name: 'Ward', description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [{ id: 'b', traitId: 'brave' }] }],
+      effects: [{ id: 'ward', name: 'Ward', description: '', duration: { kind: 'permanent' }, modifiers: [{ id: 'b', kind: 'trait', traitId: 'brave' }] }],
     });
     const turn = landed();
     expect(turn[1]).toBe(103);

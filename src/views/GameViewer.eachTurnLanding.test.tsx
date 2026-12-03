@@ -26,8 +26,7 @@ const script = (id: string, timing: Script['timing'], code: string): Script => (
 /** A world whose Before the AI script gives Ash `copies` of a Poison on the first turn, which ticks with `tick`. */
 const worldOf = (tick: string, { copies = 1, after = '' }: { copies?: number; after?: string } = {}): World => {
   const poison: Effect = {
-    id: 'poison', name: 'Poison', description: '', duration: { kind: 'permanent' }, stackMode: 'stack', statRows: [], traitRows: [],
-    scripts: [{ id: 'tick', timing: 'eachTurn', code: tick }],
+    id: 'poison', name: 'Poison', description: '', duration: { kind: 'permanent' }, stackMode: 'stack', modifiers: [], scripts: [{ id: 'tick', timing: 'eachTurn', code: tick }],
   };
   // The world's older optional arrays have no place here, so the literal is cast.
   return {

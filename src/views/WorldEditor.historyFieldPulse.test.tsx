@@ -386,6 +386,33 @@ describe('the field pulse on controls and chips', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  it("opens an Effect's Modifiers tab and pulses the edited row's token", async () => {
+    const { ctx } = renderWorldEditorBench({
+      ...CONTROL_WORLD,
+      effects: [{
+        id: 'venom', name: 'Venom', description: '', duration: { kind: 'permanent' },
+        modifiers: [{ id: 'give', kind: 'trait', traitId: 't-calm' }, { id: 'move', kind: 'stat', statId: 's-mood', facet: 'value', amount: 5 }],
+      }],
+    }, 'advanced');
+    openEditorTab(/Effects/);
+    fireEvent.click(screen.getByText('Venom', { exact: true }));
+    const strip = () => within(screen.getByRole('tablist', { name: 'Effect Fields' }));
+    fireEvent.mouseDown(strip().getByRole('tab', { name: 'Modifiers' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Stat:/ }));
+    await pickOption(screen.getByRole('combobox', { name: 'Facet' }), 'Max');
+    expect(ctx().effects[0].modifiers[1]).toMatchObject({ facet: 'max' });
+    await frames(5);
+    fireEvent.mouseDown(strip().getByRole('tab', { name: 'Profile' }));
+    await leaveFor(/Stats/);
+
+    await undo();
+    expect(ctx().effects[0].modifiers[1]).toMatchObject({ facet: 'value' });
+    expect(shownEditorTab()).toMatch(/Effects/);
+    expect(strip().getByRole('tab', { selected: true })).toHaveTextContent('Modifiers');
+    expect(ringed()).toContainElement(screen.getByRole('button', { name: /^Stat:/ }));
+    expect(ringed()).not.toContainElement(screen.getByRole('button', { name: /^Trait:/ }));
+  });
+
   it('pulses a segmented choice', async () => {
     const { ctx } = renderWorldEditorBench(CONTROL_WORLD, 'advanced');
     openWick();

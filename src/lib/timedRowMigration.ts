@@ -68,8 +68,10 @@ function migrateItem(item: Raw, taken: Set<string>): { item: Raw; effects: Raw[]
     taken.add(id);
     effects.push({
       id, name: groups.size > 1 ? `${name} (${durationText(hours)})` : name, description: '', duration: { kind: 'time', hours },
-      statRows: group.stat.map((row) => ({ id: row.id, statId: row.statId, facet: row.facet, amount: row.amount })),
-      traitRows: group.trait.map((row) => ({ id: row.id, traitId: row.traitId })),
+      modifiers: [
+        ...group.stat.map((row) => ({ id: row.id, kind: 'stat', statId: row.statId, facet: row.facet, amount: row.amount })),
+        ...group.trait.map((row) => ({ id: row.id, kind: 'trait', traitId: row.traitId })),
+      ],
     });
     applies.push({ id: `${id}-apply`, effectId: id });
   }

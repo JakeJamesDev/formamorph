@@ -5,8 +5,7 @@ import type { Effect, ModifierLedger, EntityStatValues, PlayerStat } from '@/typ
 
 const strength = { id: 'strength', name: 'Strength', value: 5, min: 0, max: 50 } as PlayerStat;
 const effect = (id: string, over: Partial<Effect> = {}): Effect => ({
-  id, name: id, description: '', duration: { kind: 'time', hours: 3 }, traitRows: [],
-  statRows: [{ id: `${id}-row`, statId: 'strength', facet: 'value', amount: 1 }], ...over,
+  id, name: id, description: '', duration: { kind: 'time', hours: 3 }, modifiers: [{ id: `${id}-row`, kind: 'stat', statId: 'strength', facet: 'value', amount: 1 }], ...over,
 });
 const effects = [effect('refresh'), effect('extend', { stackMode: 'extend' }), effect('stack', { stackMode: 'stack' }), effect('other')];
 const entityStats = (): EntityStatValues => ({ hero: seedStatBases([strength]) });

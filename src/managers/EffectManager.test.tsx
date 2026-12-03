@@ -4,6 +4,7 @@ import { renderEffectsTab, openEffectFieldsTab, effectTreeRow, effectTreeRows, s
 import { renderItemsTab } from '@/test/itemsTabBench';
 import { panelWorld } from '@/test/panelBench';
 import { blankItem } from '@/lib/items';
+import { effectTabForField } from '@/views/effectPanelTabs';
 import { effectsInTabOrder } from '@/lib/effectGroupTree';
 import type { DragEndEvent } from '@dnd-kit/core';
 import type { Effect, EffectModifierRow, Entity, Item, World } from '@/types';
@@ -37,9 +38,9 @@ const hero: Entity = {
 } as Entity;
 const steady: Effect = {
   id: 'steady', name: 'Steady', description: 'Calm hands.', duration: { kind: 'time', hours: 2 },
-  statRows: [{ id: 'r', statId: 'nerve', facet: 'value', amount: 5 }], traitRows: [{ id: 't', traitId: 'brave' }],
+  modifiers: [{ id: 'r', kind: 'stat', statId: 'nerve', facet: 'value', amount: 5 }, { id: 't', kind: 'trait', traitId: 'brave' }],
 };
-const venom: Effect = { id: 'venom', name: 'Venom', description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [] };
+const venom: Effect = { id: 'venom', name: 'Venom', description: '', duration: { kind: 'permanent' }, modifiers: [] };
 const world = (over: Partial<World> = {}): World => panelWorld({ entities: [hero], items: [blankItem('tonic', 'Tonic')], ...over } as Partial<World>);
 
 const listedNames = () => screen.queryAllByRole('button', { name: /^Select / }).map((row) => row.getAttribute('aria-label')!.slice('Select '.length));
@@ -48,6 +49,11 @@ const openSelect = (label: string, scope: HTMLElement = document.body) =>
 const pickOption = (label: string, option: string, scope?: HTMLElement) => {
   openSelect(label, scope);
   fireEvent.keyDown(screen.getByRole('option', { name: option }), { key: 'Enter' });
+};
+const openAddMenu = () => fireEvent.click(screen.getByRole('button', { name: 'Add a modifier…' }));
+const addModifier = (kind: string) => {
+  openAddMenu();
+  fireEvent.click(screen.getByRole('button', { name: `Add ${kind}` }));
 };
 const panelTabs = () => within(screen.getByRole('tablist', { name: 'Effect Fields' })).getAllByRole('tab').map((t) => t.textContent);
 
@@ -80,9 +86,9 @@ describe('the Effects list', () => {
     expect(ctx().effects.map((e) => e.name)).toEqual(['Steady', 'Steady (Copy)', 'Venom']);
     const copy = ctx().effects[1];
     expect(copy.id).not.toBe('steady');
-    expect(copy.statRows[0]).toMatchObject({ statId: 'nerve', amount: 5 });
-    expect(copy.statRows[0].id).not.toBe('r');
-    expect(copy.traitRows[0].id).not.toBe('t');
+    expect(copy.modifiers[0]).toMatchObject({ statId: 'nerve', amount: 5 });
+    expect(copy.modifiers[0].id).not.toBe('r');
+    expect(copy.modifiers[1].id).not.toBe('t');
     expect(screen.getByLabelText('Name')).toHaveValue('Steady (Copy)');
   });
 
@@ -112,30 +118,29 @@ describe('the Effects list', () => {
 });
 
 describe('the Effect panel', () => {
-  it('splits the fields into Profile, Changes and Scripts, with Scripts in Advanced only', () => {
+  it('splits the fields into Profile, Modifiers and Scripts, with Scripts in Advanced only', () => {
     renderEffectsTab(world({ effects: [steady] }), 'advanced');
     selectEffect('Steady');
-    expect(panelTabs()).toEqual(['Profile', 'Changes', 'Scripts']);
+    expect(panelTabs()).toEqual(['Profile', 'Modifiers', 'Scripts']);
     for (const label of ['Name', 'Description', 'Max Copies']) expect(screen.getByLabelText(label)).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: 'Hidden' })).toBeTruthy();
     expect(screen.getByRole('radiogroup', { name: 'When Applied Again' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Add Stat' })).toBeNull();
-    openEffectFieldsTab('Changes');
-    expect(screen.getByRole('button', { name: 'Add Stat' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Add Trait' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add a modifier…' })).toBeNull();
+    openEffectFieldsTab('Modifiers');
+    expect(screen.getByRole('button', { name: 'Add a modifier…' })).toBeTruthy();
     expect(screen.queryByLabelText('Name')).toBeNull();
     cleanup();
     renderEffectsTab(world({ effects: [steady] }), 'simple');
     selectEffect('Steady');
-    expect(panelTabs()).toEqual(['Profile', 'Changes']);
+    expect(panelTabs()).toEqual(['Profile', 'Modifiers']);
   });
 
   it('keeps the chosen tab when another Effect is selected', () => {
     renderEffectsTab(world({ effects: [steady, venom] }), 'simple');
     selectEffect('Steady');
-    openEffectFieldsTab('Changes');
+    openEffectFieldsTab('Modifiers');
     selectEffect('Venom');
-    expect(within(screen.getByRole('tablist', { name: 'Effect Fields' })).getByRole('tab', { selected: true })).toHaveTextContent('Changes');
+    expect(within(screen.getByRole('tablist', { name: 'Effect Fields' })).getByRole('tab', { selected: true })).toHaveTextContent('Modifiers');
   });
 });
 
@@ -201,12 +206,15 @@ describe('an Effect\'s fields', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add Effect' }));
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Steady' } });
     pickOption('Duration', 'Until Removed');
-    openEffectFieldsTab('Changes');
-    fireEvent.click(screen.getByRole('button', { name: 'Add Stat' }));
+    openEffectFieldsTab('Modifiers');
+    addModifier('Stat');
+    fireEvent.click(screen.getByRole('button', { name: /^Stat:/ }));
     pickOption('Stat', 'Nerve');
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Stat' }), { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: /^Amount:/ }));
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Amount' }), { target: { value: '5' } });
     expect(ctx().effects[0]).toMatchObject({
-      name: 'Steady', duration: { kind: 'permanent' }, statRows: [{ statId: 'nerve', facet: 'value', amount: 5 }],
+      name: 'Steady', duration: { kind: 'permanent' }, modifiers: [{ kind: 'stat', statId: 'nerve', facet: 'value', amount: 5 }],
     });
   });
 
@@ -263,6 +271,67 @@ describe('an Effect\'s fields', () => {
   it('drops an Effect record without an id on load', () => {
     const { ctx } = renderEffectsTab(world({ effects: [steady, { name: 'Broken' } as Effect] }), 'advanced');
     expect(ctx().effects).toEqual([steady]);
+  });
+});
+
+describe("an Effect's Modifiers tab", () => {
+  const wolf = bodyFixture({ id: 'wolf', name: 'Wolf', entries: [] });
+  const openModifiers = (effect: Effect, over: Partial<World> = {}) => {
+    const { ctx } = renderEffectsTab(world({ effects: [effect], ...over }), 'simple');
+    selectEffect(effect.name);
+    openEffectFieldsTab('Modifiers');
+    return () => ctx().effects[0].modifiers;
+  };
+  const sentences = () => screen.queryAllByRole('paragraph').map((p) => p.textContent).filter((text) => text?.endsWith('.'));
+  const mixed: Effect = {
+    ...venom,
+    modifiers: [
+      { id: 'b', kind: 'body', pick: { kind: 'body', id: 'wolf' } },
+      { id: 't', kind: 'trait', traitId: 'brave' },
+      { id: 's', kind: 'stat', statId: 'nerve', facet: 'value', amount: 5 },
+    ],
+  };
+  const traits = { entities: [{ ...hero, traits: [{ id: 'brave', name: 'Brave', modifiers: [] }] }], bodies: [wolf] } as Partial<World>;
+
+  it('reads each kind as a sentence in the stored order, with no When and no duration', () => {
+    openModifiers(mixed, traits);
+    expect(sentences()).toEqual(['Set the Body to Wolf.', 'Give Brave.', 'Modify Nerve by +5.']);
+    expect(screen.queryByRole('button', { name: /^When:/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Duration:/ })).toBeNull();
+  });
+
+  it('keeps rows of mixed kinds in the order they were added in, through the world file', () => {
+    const { ctx } = renderEffectsTab(world({ effects: [venom], ...traits }), 'simple');
+    selectEffect('Venom');
+    openEffectFieldsTab('Modifiers');
+    for (const kind of ['Trait', 'Stat', 'Body', 'Trait']) addModifier(kind);
+    const kinds = ['trait', 'stat', 'body', 'trait'];
+    expect(ctx().effects[0].modifiers.map((row) => row.kind)).toEqual(kinds);
+    expect(ctx().getWorldData().effects![0].modifiers.map((row) => row.kind)).toEqual(kinds);
+  });
+
+  it('offers Stat, Trait and Body, and never Effect', () => {
+    openModifiers(venom, traits);
+    openAddMenu();
+    expect(screen.getAllByRole('button', { name: /^Add (Stat|Trait|Body|Effect)$/ }).map((b) => b.textContent)).toEqual(['Add Stat', 'Add Trait', 'Add Body']);
+    expect(screen.queryByText(/No Effects yet/)).toBeNull();
+  });
+
+  it('shows "No modifiers yet" on an empty list, and the label\'s More info', () => {
+    openModifiers(venom);
+    expect(screen.getByText('No modifiers yet')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'More info' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('until it ends');
+  });
+
+  it('removes one row and keeps the rest', () => {
+    const rows = openModifiers(mixed, traits);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Trait' }));
+    expect(rows()).toEqual([mixed.modifiers[0], mixed.modifiers[2]]);
+  });
+
+  it('holds the modifiers search field', () => {
+    expect(effectTabForField('modifiers')).toBe('changes');
   });
 });
 
@@ -353,11 +422,15 @@ describe('Body rows on items and Effects', () => {
   it('adds one Body row to an Effect, keeps it through the world file, and removes it', () => {
     const { ctx } = renderEffectsTab(world({ effects: [venom], bodies }), 'simple');
     selectEffect('Venom');
-    openEffectFieldsTab('Changes');
-    fireEvent.click(screen.getByRole('button', { name: 'Add Body' }));
-    expect(screen.queryByRole('button', { name: 'Add Body' })).toBeNull();
+    openEffectFieldsTab('Modifiers');
+    addModifier('Body');
+    openAddMenu();
+    expect(screen.getByRole('button', { name: /^Add Body/ })).toBeDisabled();
+    fireEvent.keyDown(screen.getByRole('button', { name: /^Add Body/ }), { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: /^Body:/ }));
     pickOption('Body', 'None');
-    expect(ctx().getWorldData().effects).toEqual([{ ...venom, bodyRows: [{ id: expect.any(String), pick: { kind: 'none' } }] }]);
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Body' }), { key: 'Escape' });
+    expect(ctx().getWorldData().effects).toEqual([{ ...venom, modifiers: [{ id: expect.any(String), kind: 'body', pick: { kind: 'none' } }] }]);
     fireEvent.click(screen.getByRole('button', { name: 'Remove Body' }));
     expect(ctx().getWorldData().effects).toStrictEqual([venom]);
   });
@@ -365,7 +438,9 @@ describe('Body rows on items and Effects', () => {
   it('offers no Body row in a world without Bodies', () => {
     renderEffectsTab(world({ effects: [venom] }), 'simple');
     selectEffect('Venom');
-    openEffectFieldsTab('Changes');
-    expect(screen.queryByRole('button', { name: 'Add Body' })).toBeNull();
+    openEffectFieldsTab('Modifiers');
+    openAddMenu();
+    expect(screen.getByRole('button', { name: 'Add Trait' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Add Body/ })).toBeNull();
   });
 });

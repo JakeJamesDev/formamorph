@@ -10,8 +10,8 @@ const stat = (id: string): PlayerStat => ({ id, name: id, value: 10, min: 0, max
 const grants = (traitId: string): TraitRow => ({ id: `g-${traitId}`, kind: 'trait', traitId });
 const trait = (id: string, modifiers: TraitRow[] = []): Trait => ({ id, name: id[0].toUpperCase() + id.slice(1), modifiers, playerToggle: true });
 
-const moonlit: Effect = { id: 'moon', name: 'Moonlit', description: '', duration: { kind: 'time', hours: 4 }, statRows: [], traitRows: [{ id: 'm', traitId: 'scent' }] };
-const veiled: Effect = { ...moonlit, id: 'veil', name: 'Veiled', hidden: true, traitRows: [{ id: 'v', traitId: 'warm' }] };
+const moonlit: Effect = { id: 'moon', name: 'Moonlit', description: '', duration: { kind: 'time', hours: 4 }, modifiers: [{ id: 'm', kind: 'trait', traitId: 'scent' }] };
+const veiled: Effect = { ...moonlit, id: 'veil', name: 'Veiled', hidden: true, modifiers: [{ id: 'v', kind: 'trait', traitId: 'warm' }] };
 const effects = [moonlit, veiled];
 const fang: Item = { id: 'fang', name: 'Wolf Fang', unidentifiedName: 'Old Tooth', equipRequires: [], modifiers: [{ id: 'f', kind: 'trait', traitId: 'howl', when: 'owned' }] };
 const charm: Item = { id: 'charm', name: 'Charm', equipRequires: [], modifiers: [{ id: 'c', kind: 'trait', traitId: 'lucky', when: 'firstObtain' }] };

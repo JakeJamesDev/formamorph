@@ -14,7 +14,7 @@ vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 
 const effect = (id: string, name: string, statId: string, amount: number, over: Partial<Effect> = {}): Effect => ({
-  id, name, description: '', duration: { kind: 'time', hours: 3 }, statRows: [{ id: `${id}:r`, statId, facet: 'value', amount }], traitRows: [], ...over,
+  id, name, description: '', duration: { kind: 'time', hours: 3 }, modifiers: [{ id: `${id}:r`, kind: 'stat', statId, facet: 'value', amount }], ...over,
 });
 const blessed = effect('blessed', 'Blessed', 'vigor', 5, { description: 'A warm light.' });
 const poisoned = effect('poisoned', 'Poisoned', 'trust', -2, { stackMode: 'stack' });

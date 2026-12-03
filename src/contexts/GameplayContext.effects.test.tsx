@@ -43,7 +43,7 @@ const bram: Entity = { id: 'bram', name: 'Bram', locations: ['cellar'] };
 const cellar = { id: 'cellar', name: 'Cellar', description: '' } as GameLocation;
 const might: Effect = {
   id: 'might', name: 'Might', description: '', duration: { kind: 'time', hours: 2 },
-  statRows: [{ id: 'r', statId: 'vigor', facet: 'value', amount: 2 }], traitRows: [],
+  modifiers: [{ id: 'r', kind: 'stat', statId: 'vigor', facet: 'value', amount: 2 }],
 };
 const ledger: ModifierLedger = {
   bram: [

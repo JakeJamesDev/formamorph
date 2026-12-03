@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { bodyFixture } from '@/test/bodyFixture';
 import type { Effect, Trait, TraitRow } from '@/types';
-import type { StatTokenOverride } from './ModifierSentence';
+import { MODIFIER_KINDS, type StatTokenOverride } from './ModifierSentence';
 import { ModifierWorldContext, type ModifierWorld } from './modifierWorld';
-import { TraitModifiersField } from './TraitModifiersField';
+import { ModifiersField } from './ModifiersField';
 
 const brave = { id: 'brave', name: 'Brave' } as Trait;
 const howl = { id: 'howl', name: 'Howl' } as Trait;
@@ -36,8 +36,8 @@ const renderField = (list: TraitRow[], traitOwnerId?: string, world = WORLD, onO
   const onChange = vi.fn();
   render(
     <ModifierWorldContext.Provider value={world}>
-      <TraitModifiersField
-        rows={list} onChange={onChange} statToken={statToken} traitOwnerId={traitOwnerId} onOpenEffects={onOpenEffects}
+      <ModifiersField
+        rows={list} kinds={MODIFIER_KINDS} onChange={onChange} statToken={statToken} traitOwnerId={traitOwnerId} onOpenEffects={onOpenEffects}
       />
     </ModifierWorldContext.Provider>,
   );

@@ -17,11 +17,11 @@ beforeEach(() => { vi.mocked(turnEffectsAt).mockClear(); });
 
 const blessed: Effect = {
   id: 'blessed', name: 'Blessed', description: '', duration: { kind: 'time', hours: 2 },
-  statRows: [{ id: 'r', statId: 'strength', facet: 'value', amount: 2 }], traitRows: [],
+  modifiers: [{ id: 'r', kind: 'stat', statId: 'strength', facet: 'value', amount: 2 }],
 };
 const tick = (code = 'owner.stats.Strength.value -= 1;') => [{ id: 's', timing: 'eachTurn' as const, code }];
-const poison: Effect = { ...blessed, id: 'poison', name: 'Poison', duration: { kind: 'permanent' }, statRows: [], scripts: tick() };
-const bleed: Effect = { ...blessed, id: 'bleed', name: 'Bleed', stackMode: 'stack', statRows: [], scripts: tick() };
+const poison: Effect = { ...blessed, id: 'poison', name: 'Poison', duration: { kind: 'permanent' }, modifiers: [], scripts: tick() };
+const bleed: Effect = { ...blessed, id: 'bleed', name: 'Bleed', stackMode: 'stack', modifiers: [], scripts: tick() };
 const copy = (copyId: string, effectId: string, startedAt: number, endsAt?: number) =>
   ({ copyId, origin: { kind: 'effect' as const, effectId }, startedAt, ...(endsAt !== undefined && { endsAt }), values: {} });
 

@@ -45,7 +45,7 @@ import { parseWorldTools } from '@/lib/tools/worldTools';
 import {
   parseItems, parsePlacements, parseSlots, withoutItemPlacements, withoutPlacementsAt, withoutSlotRefs,
 } from '@/lib/items';
-import { parseBodies, withoutBodyRows, withoutEffectBodyRows, withoutEntityBodyRefs, withoutSlotEntries } from '@/lib/bodies';
+import { parseBodies, withoutBodyRows, withoutEntityBodyRefs, withoutSlotEntries } from '@/lib/bodies';
 import { parseCurrencies } from '@/lib/currency/parse';
 import { parseEffects, withoutEffectApplies, withoutEntityEffectApplies, withoutTraitEffectApplies } from '@/lib/effects';
 import { removeEffectGroupNode } from '@/lib/effectGroupTree';
@@ -516,7 +516,7 @@ function useProvideGameData() {
     setEntities(prev => withoutEntityBodyRefs(prev, bodyId));
     setTraits(prev => withoutBodyRows(prev, bodyId));
     setItems(prev => withoutBodyRows(prev, bodyId));
-    setEffects(prev => withoutEffectBodyRows(prev, bodyId));
+    setEffects(prev => withoutBodyRows(prev, bodyId));
   }, []);
 
   const loadWorldMetadata = useCallback(async () => {

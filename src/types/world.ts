@@ -840,25 +840,11 @@ export type TraitStatRow = StatModifierRow & { target?: StatRowTarget };
 /** One row of an item, under the When it acts at. */
 export type ItemModifierRow = ModifierRow & { when: ItemTiming };
 
-/** One stat row of an Effect: it moves a facet of the holder's own stat of `statId` while a copy holds. */
-export interface EffectStatRow {
-  id: string;
-  statId: string;
-  facet: ItemStatFacet;
-  amount: number;
-}
+/** A row with no duration of its own: it lasts as long as its source. */
+export type UntimedRow<R extends ModifierRow> = Omit<R, 'duration'>;
 
-/** One trait row of an Effect: the holder holds the trait from its own list while a copy holds. */
-export interface EffectTraitRow {
-  id: string;
-  traitId: string;
-}
-
-/** The Body row of an Effect: the holder takes the Body while a copy holds. Absent `pick` = blank. */
-export interface EffectBodyRow {
-  id: string;
-  pick?: BodyPick;
-}
+/** One row of an Effect, in force while a copy holds. */
+export type EffectRow = UntimedRow<StatModifierRow> | UntimedRow<TraitModifierRow> | UntimedRow<BodyModifierRow>;
 
 /** What a second application of a held Effect does: restart its time, add to its time, or start another copy. */
 export type EffectStackMode = 'refresh' | 'extend' | 'stack';
@@ -876,10 +862,8 @@ export interface Effect {
   maxCopies?: number;
   /** Keeps one copy chain per source, each under the stack mode and the power rule. Absent = one chain. */
   perSource?: true;
-  statRows: EffectStatRow[];
-  traitRows: EffectTraitRow[];
-  /** At most one. Absent = none. */
-  bodyRows?: EffectBodyRow[];
+  /** In the author's order. At most one is a Body row. */
+  modifiers: EffectRow[];
   /** No panel, log line or tooltip names it; its rows still act. Absent = visible. */
   hidden?: boolean;
   /** The author's group names, which a script removes by. Absent = none. */

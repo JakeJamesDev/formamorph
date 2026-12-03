@@ -1,5 +1,6 @@
 // The traits and Effect Copies that traits hold through their trait and Apply Effect rows. Pure.
 
+import { effectTraitRows } from '@/lib/effects';
 import { effectTraitOwnerOf, grantKey } from '@/lib/inventory/grants';
 import { statOwnerOf } from '@/lib/inventory/effects';
 import type { HeldEffectWant } from '@/lib/modifierSettle';
@@ -138,8 +139,7 @@ function follow(
         ...(row.power !== undefined && { power: row.power }),
       };
       wants.set(`${holderId}\u0000${ownerId ?? ''}\u0000${trait.id}\u0000${row.id}`, want);
-      for (const effectRow of effect.traitRows) {
-        if (!effectRow.traitId) continue;
+      for (const effectRow of effectTraitRows(effect)) {
         const target = effectTraitOwnerOf(holderId, effectRow.traitId, { owners, persona, entities: world.entities ?? tw.entities });
         grant(target, effectRow.traitId, source, `Effect ${effect.name}`, !!effect.hidden);
       }
@@ -153,7 +153,7 @@ export function grantingTrait(ownerId: string, traitId: string, world: TraitChai
   const tw = world.traits;
   const effects = new Map((world.effects ?? []).map((effect) => [effect.id, effect]));
   const grantsIt = (trait: Trait) => traitGrantRows(trait).some((row) => row.traitId === traitId)
-    || traitEffectRows(trait).some((row) => !!effects.get(row.effectId)?.traitRows.some((effectRow) => effectRow.traitId === traitId));
+    || traitEffectRows(trait).some((row) => effectTraitRows(effects.get(row.effectId)).some((effectRow) => effectRow.traitId === traitId));
   const own = tw.owners?.find((o) => o.id === ownerId)?.traits.find(grantsIt);
   if (own) return { ownerId, trait: own };
   const played = tw.persona ? playedEntityIds(tw.persona, world.entities ?? tw.entities) : [];

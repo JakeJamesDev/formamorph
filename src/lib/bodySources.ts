@@ -4,6 +4,7 @@
  * traits share the order, since their pins resolve by switch-on too. Pure.
  */
 import type { BodyPicks } from '@/lib/bodies';
+import { effectBodyRow } from '@/lib/effects';
 import { GLOBAL_STATS_HOLDER } from '@/lib/traitCopies';
 import type {
   BodyModifierRow, BodyPick, BodySourceOn, BodyTraitOn, Effect, HeldItemSource, Item, ItemInstance, ModifierCopy, ModifierLedger, Trait, TraitRow,
@@ -28,7 +29,7 @@ export const traitBodyPick = (trait: { modifiers?: readonly TraitRow[] } | undef
   (trait?.modifiers ?? []).find(isBodyRow)?.pick;
 
 /** The Body an Effect's Body row sets. */
-export const effectBodyPick = (effect: Pick<Effect, 'bodyRows'> | undefined): BodyPick | undefined => effect?.bodyRows?.[0]?.pick;
+export const effectBodyPick = (effect: Pick<Effect, 'modifiers'> | undefined): BodyPick | undefined => effectBodyRow(effect)?.pick;
 
 /** Whether a trait's switch-on order matters: it sets a Body or holds an Avatar slider or color. */
 const ordered = (trait: Trait): boolean => !!traitBodyPick(trait) || !!trait.morphPins?.length || !!trait.colorPins?.length;

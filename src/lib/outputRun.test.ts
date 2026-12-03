@@ -423,7 +423,7 @@ describe('replayOutputRun', () => {
 
   it('saves and lays on an Effect write, as an On Call run does', async () => {
     const mira = { id: 'mira', name: 'Mira', traits: [], stats: [] };
-    const bleed = { id: 'bleed', name: 'Bleed', description: '', duration: { kind: 'permanent' as const }, statRows: [], traitRows: [] };
+    const bleed = { id: 'bleed', name: 'Bleed', description: '', duration: { kind: 'permanent' as const }, modifiers: [] };
     const opened = start({
       worldScripts: [script('effects.Bleed.apply(entities.Mira);')], effects: { authored: [bleed], ledger: {}, now: 0 },
       ownerTraits: { ...holding(calm), entities: [mira] } as never,

@@ -269,7 +269,7 @@ describe('Re-Roll Choices in a world that scripts them', () => {
   });
 
   it('reruns a script that reads an Effect at the time left it read in the turn', async () => {
-    const ward: Effect = { id: 'ward', name: 'Ward', description: '', duration: { kind: 'time', hours: 6 }, statRows: [], traitRows: [] };
+    const ward: Effect = { id: 'ward', name: 'Ward', description: '', duration: { kind: 'time', hours: 6 }, modifiers: [] };
     const ash: Entity = { id: 'ash', name: 'Ash', persona: true, personaOnly: true, traits: [], stats: [] };
     const scripts = [
       ...boxScripts({ before: 'effects.Ward.apply(persona);' }),

@@ -5,17 +5,17 @@ import { seedStatBases } from '@/lib/traitRuntime';
 import { recordKey } from '@/lib/ownedTraitState';
 import { GLOBAL_STATS_HOLDER, withTraitCopies } from '@/lib/traitCopies';
 import { bodySourceChain, statBreakdowns, type BodyBreakdownWorld, type TraitSourceOf } from './modifierBreakdown';
-import type { BodySourceOn, Effect, EffectStatRow, EntityStatValues, Item, ItemInstance, ModifierLedger, PlayerStat, Trait } from '@/types';
+import type { BodySourceOn, Effect, EntityStatValues, Item, ItemInstance, ModifierLedger, PlayerStat, Trait, StatModifierRow } from '@/types';
 
 const stat = (id: string, value: number, max = 20): PlayerStat => ({ id, name: id, value, min: 0, max } as PlayerStat);
 let r = 0;
-const row = (statId: string, amount: number, facet: EffectStatRow['facet'] = 'value'): EffectStatRow => ({ id: `r${r++}`, statId, facet, amount });
+const row = (statId: string, amount: number, facet: StatModifierRow['facet'] = 'value'): StatModifierRow => ({ id: `r${r++}`, kind: 'stat', statId, facet, amount });
 const effect = (id: string, name: string, over: Partial<Effect> = {}): Effect =>
-  ({ id, name, description: '', duration: { kind: 'time', hours: 2 }, statRows: [], traitRows: [], ...over });
+  ({ id, name, description: '', duration: { kind: 'time', hours: 2 }, modifiers: [], ...over });
 
-const blessed = effect('blessed', 'Blessed', { statRows: [row('strength', 2)] });
-const curse = effect('curse', 'Curse', { hidden: true, duration: { kind: 'permanent' }, statRows: [row('strength', -1)] });
-const tonic = effect('tonic', 'Tonic', { statRows: [row('health', 3, 'regen')] });
+const blessed = effect('blessed', 'Blessed', { modifiers: [row('strength', 2)] });
+const curse = effect('curse', 'Curse', { hidden: true, duration: { kind: 'permanent' }, modifiers: [row('strength', -1)] });
+const tonic = effect('tonic', 'Tonic', { modifiers: [row('health', 3, 'regen')] });
 const ring: Item = {
   id: 'ring', name: 'Ring', unidentifiedName: 'Odd Ring', stackable: false, equipRequires: [],
   modifiers: [
@@ -98,7 +98,7 @@ describe('statBreakdowns', () => {
 describe('bodySourceChain', () => {
   const bodies = [bodyFixture({ id: 'wolf', name: 'Wolf Form', entries: [] }), bodyFixture({ id: 'cat', name: 'Cat Form', entries: [] })];
   const wolfTrait: Trait = { id: 'wolfTrait', name: 'Lycan', playerToggle: true, modifiers: [{ id: 'b', kind: 'body', pick: { kind: 'body', id: 'wolf' } }] };
-  const moon = effect('moon', 'Moonlit Curse', { duration: { kind: 'time', hours: 6 }, bodyRows: [{ id: 'mb', pick: { kind: 'body', id: 'cat' } }] });
+  const moon = effect('moon', 'Moonlit Curse', { duration: { kind: 'time', hours: 6 }, modifiers: [{ id: 'mb', kind: 'body', pick: { kind: 'body', id: 'cat' } }] });
   const hiddenMoon = { ...moon, id: 'hiddenMoon', hidden: true };
   const bodyWorld = (ledger: ModifierLedger, instances: ItemInstance[] = []): BodyBreakdownWorld => ({
     bodies, ledger, instances, now: 2, traitName: (_owner, id) => ({ name: id === 'wolfTrait' ? 'Lycan' : null }),

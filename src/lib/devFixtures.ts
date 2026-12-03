@@ -197,11 +197,10 @@ const devItems = (valueStatId: string | undefined): Item[] => [
 /** The `items` fixture's Effects: the Healing Tonic raises Vigor for two hours, the Sunfire Elixir raises it for three. */
 const DEV_EFFECTS: Effect[] = [{
   id: 'dev-effect-tonic', name: 'Healing Tonic', description: '', duration: { kind: 'time', hours: 2 }, groupId: 'dev-effect-group-remedies', order: 1,
-  statRows: [{ id: 'dev-effect-tonic-value', statId: 'dev-vigor', facet: 'value', amount: 2 }], traitRows: [],
+  modifiers: [{ id: 'dev-effect-tonic-value', kind: 'stat', statId: 'dev-vigor', facet: 'value', amount: 2 }],
 }, {
   id: 'dev-effect-sunfire', name: 'Sunfire', description: 'Warmth spreads through the limbs.', duration: { kind: 'time', hours: 3 }, groupId: 'dev-effect-group-elixirs',
-  statRows: [{ id: 'dev-effect-sunfire-max', statId: 'dev-vigor', facet: 'max', amount: 3 }, { id: 'dev-effect-sunfire-value', statId: 'dev-vigor', facet: 'value', amount: 1 }],
-  traitRows: [],
+  modifiers: [{ id: 'dev-effect-sunfire-max', kind: 'stat', statId: 'dev-vigor', facet: 'max', amount: 3 }, { id: 'dev-effect-sunfire-value', kind: 'stat', statId: 'dev-vigor', facet: 'value', amount: 1 }],
 }];
 /** The `items` fixture's Effect groups, one nested in the other. */
 const DEV_EFFECT_GROUPS: EffectGroup[] = [
@@ -833,19 +832,19 @@ export async function loadDevFixture(name: string): Promise<DevFixture | null> {
       const saved = save.default as unknown as SaveObject;
       // `devStat` lists only the fields play reads, hence the cast.
       const courierStats = [devStat('Stamina', 8, { max: 10 })] as unknown as PlayerStat[];
-      const stamina = (id: string, amount: number) => ({ id: `${id}-row`, statId: 'dev-stamina', facet: 'value' as const, amount });
+      const stamina = (id: string, amount: number) => ({ id: `${id}-row`, kind: 'stat' as const, statId: 'dev-stamina', facet: 'value' as const, amount });
       const effects: Effect[] = [
         ...DEV_EFFECTS,
-        { id: 'dev-effect-winded', name: 'Winded', description: 'Short of breath from the stairs.', duration: { kind: 'time', hours: 2 }, statRows: [stamina('dev-effect-winded', -2)], traitRows: [] },
-        { id: 'dev-effect-oath', name: "Courier's Oath", description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [] },
-        { id: 'dev-effect-tracked', name: 'Tracked', description: '', duration: { kind: 'time', hours: 4 }, statRows: [], traitRows: [], hidden: true },
+        { id: 'dev-effect-winded', name: 'Winded', description: 'Short of breath from the stairs.', duration: { kind: 'time', hours: 2 }, modifiers: [stamina('dev-effect-winded', -2)] },
+        { id: 'dev-effect-oath', name: "Courier's Oath", description: '', duration: { kind: 'permanent' }, modifiers: [] },
+        { id: 'dev-effect-tracked', name: 'Tracked', description: '', duration: { kind: 'time', hours: 4 }, modifiers: [], hidden: true },
         {
-          id: 'dev-effect-steeled', name: 'Steeled', description: 'Nerves of iron, for now.', duration: { kind: 'time', hours: 3 }, traitRows: [],
-          statRows: [{ id: 'dev-steeled-value', statId: 'stat-resolve', facet: 'value', amount: 3 }, { id: 'dev-steeled-regen', statId: 'stat-warmth', facet: 'regen', amount: 1 }],
+          id: 'dev-effect-steeled', name: 'Steeled', description: 'Nerves of iron, for now.', duration: { kind: 'time', hours: 3 },
+          modifiers: [{ id: 'dev-steeled-value', kind: 'stat', statId: 'stat-resolve', facet: 'value', amount: 3 }, { id: 'dev-steeled-regen', kind: 'stat', statId: 'stat-warmth', facet: 'regen', amount: 1 }],
         },
         {
-          id: 'dev-effect-marked', name: 'Marked', description: '', duration: { kind: 'permanent' }, traitRows: [], hidden: true,
-          statRows: [{ id: 'dev-marked-value', statId: 'stat-resolve', facet: 'value', amount: -1 }],
+          id: 'dev-effect-marked', name: 'Marked', description: '', duration: { kind: 'permanent' }, hidden: true,
+          modifiers: [{ id: 'dev-marked-value', kind: 'stat', statId: 'stat-resolve', facet: 'value', amount: -1 }],
         },
       ];
       // The last turn names the Courier, which puts it In Scene.

@@ -1,6 +1,8 @@
 /** Authored Effects: parsing a world file's list, a new Effect, and the item rows that name one. */
 import { randomUUID } from '@/lib/uuid';
-import type { Effect, EffectBodyRow, EffectStatRow, EffectTraitRow, Item, ItemEffectDuration, Script, Trait, TraitRow } from '@/types';
+import type {
+  BodyModifierRow, Effect, EffectRow, Item, ItemEffectDuration, Script, StatModifierRow, Trait, TraitModifierRow, TraitRow, UntimedRow,
+} from '@/types';
 
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
 const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
@@ -14,19 +16,27 @@ export function parseDuration(raw: unknown, fallback: ItemEffectDuration): ItemE
   return raw.kind === 'time' && typeof raw.hours === 'number' && raw.hours > 0 ? { kind: 'time', hours: raw.hours } : fallback;
 }
 
-const parseStatRow = (raw: unknown): EffectStatRow[] =>
-  (isRecord(raw) && typeof raw.id === 'string' && typeof raw.statId === 'string' && FACETS.has(raw.facet as string) && typeof raw.amount === 'number'
-    ? [{ id: raw.id, statId: raw.statId, facet: raw.facet as EffectStatRow['facet'], amount: raw.amount }] : []);
-
-const parseTraitRow = (raw: unknown): EffectTraitRow[] =>
-  (isRecord(raw) && typeof raw.id === 'string' && typeof raw.traitId === 'string' ? [{ id: raw.id, traitId: raw.traitId }] : []);
-
-/** An Effect's Body row; a pick that is neither None nor a Body id leaves it blank. */
-const parseBodyRow = (raw: unknown): EffectBodyRow[] => {
+/** One Effect row by kind; a kind an Effect can't hold is dropped. A Body pick that is neither None nor a Body id
+ *  leaves the row blank. */
+const parseRow = (raw: unknown): EffectRow[] => {
   if (!isRecord(raw) || typeof raw.id !== 'string') return [];
+  const { id } = raw;
+  if (raw.kind === 'stat') {
+    return typeof raw.statId === 'string' && FACETS.has(raw.facet as string) && typeof raw.amount === 'number'
+      ? [{ id, kind: 'stat', statId: raw.statId, facet: raw.facet as StatModifierRow['facet'], amount: raw.amount }] : [];
+  }
+  if (raw.kind === 'trait') return typeof raw.traitId === 'string' ? [{ id, kind: 'trait', traitId: raw.traitId }] : [];
+  if (raw.kind !== 'body') return [];
   const pick = isRecord(raw.pick) && (raw.pick.kind === 'none' ? { kind: 'none' as const }
     : raw.pick.kind === 'body' && typeof raw.pick.id === 'string' ? { kind: 'body' as const, id: raw.pick.id } : undefined);
-  return [{ id: raw.id, ...(pick && { pick }) }];
+  return [{ id, kind: 'body', ...(pick && { pick }) }];
+};
+
+/** An Effect's rows, in order, with only the first Body row. */
+const parseRows = (raw: unknown): EffectRow[] => {
+  const rows = listOf(raw).flatMap(parseRow);
+  const body = rows.find((row) => row.kind === 'body');
+  return rows.filter((row) => row.kind !== 'body' || row === body);
 };
 
 /** An Effect's Each Turn script from untrusted input; anything else is dropped. */
@@ -54,9 +64,7 @@ export const parseEffects = (raw: unknown): Effect[] => listOf(raw).flatMap((val
     name: typeof value.name === 'string' ? value.name : '',
     description: typeof value.description === 'string' ? value.description : '',
     duration: parseDuration(value.duration, NEW_EFFECT_DURATION),
-    statRows: listOf(value.statRows).flatMap(parseStatRow),
-    traitRows: listOf(value.traitRows).flatMap(parseTraitRow),
-    ...bodyRowsField(listOf(value.bodyRows).flatMap(parseBodyRow).slice(0, 1)),
+    modifiers: parseRows(value.modifiers),
     ...stackFields(value.stackMode, value.maxCopies),
     ...(value.perSource === true && { perSource: true as const }),
     ...(value.hidden === true && { hidden: true }),
@@ -69,7 +77,20 @@ export const parseEffects = (raw: unknown): Effect[] => listOf(raw).flatMap((val
 });
 
 const scriptsField = (scripts: Script[]): Pick<Effect, 'scripts'> => (scripts.length ? { scripts } : {});
-const bodyRowsField = (bodyRows: EffectBodyRow[]): Pick<Effect, 'bodyRows'> => (bodyRows.length ? { bodyRows } : {});
+
+type EffectRows = Pick<Effect, 'modifiers'> | undefined;
+
+/** An Effect's stat rows. */
+export const effectStatRows = (effect: EffectRows): UntimedRow<StatModifierRow>[] =>
+  (effect?.modifiers ?? []).filter((row): row is UntimedRow<StatModifierRow> => row.kind === 'stat');
+
+/** An Effect's trait rows that name a trait. */
+export const effectTraitRows = (effect: EffectRows): UntimedRow<TraitModifierRow>[] =>
+  (effect?.modifiers ?? []).filter((row): row is UntimedRow<TraitModifierRow> => row.kind === 'trait' && !!row.traitId);
+
+/** An Effect's Body row. */
+export const effectBodyRow = (effect: EffectRows): UntimedRow<BodyModifierRow> | undefined =>
+  effect?.modifiers.find((row): row is UntimedRow<BodyModifierRow> => row.kind === 'body');
 
 /** `{ tags }` with each tag trimmed, blanks and repeats dropped; empty when none is left. */
 export function withTags(tags: readonly string[]): { tags?: string[] } {
@@ -89,15 +110,11 @@ export function hasTag(effect: Pick<Effect, 'tags'>, tag: string): boolean {
 
 /** A new, empty Effect. */
 export const blankEffect = (name = 'New Effect'): Effect =>
-  ({ id: randomUUID(), name, description: '', duration: NEW_EFFECT_DURATION, statRows: [], traitRows: [] });
+  ({ id: randomUUID(), name, description: '', duration: NEW_EFFECT_DURATION, modifiers: [] });
 
 /** An Effect copy with fresh row ids, so its rows never share an id with its source's. */
-export function remintEffectCopy(effect: Effect): Effect {
-  const fresh = <T extends { id: string }>(rows: T[]) => rows.map((row) => ({ ...row, id: randomUUID() }));
-  return {
-    ...effect, statRows: fresh(effect.statRows), traitRows: fresh(effect.traitRows), ...(effect.bodyRows && { bodyRows: fresh(effect.bodyRows) }),
-  };
-}
+export const remintEffectCopy = (effect: Effect): Effect =>
+  ({ ...effect, modifiers: effect.modifiers.map((row) => ({ ...row, id: randomUUID() })) });
 
 /** `traits`, and each entity's own traits, without the Apply Effect rows that apply `effectId`; the same array when none did. */
 export function withoutTraitEffectApplies<T extends { modifiers: readonly TraitRow[] }>(traits: T[], effectId: string): T[] {

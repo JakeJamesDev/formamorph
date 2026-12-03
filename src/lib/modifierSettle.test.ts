@@ -2,18 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { seedStatBases } from '@/lib/traitRuntime';
 import { effectLog, effectTraitHolds, settleModifiers, type ModifierSettleState } from './modifierSettle';
 import { heldEffects } from '@/test/heldEffects';
-import type { Effect, EffectStatRow, EntityStatValues, PlayerStat } from '@/types';
+import type { Effect, EntityStatValues, PlayerStat, StatModifierRow } from '@/types';
 
 const stat = (id: string, value: number, max = 10, min = 0): PlayerStat =>
   ({ id, name: id[0].toUpperCase() + id.slice(1), value, min, max } as PlayerStat);
 let r = 0;
-const row = (statId: string, amount: number, facet: EffectStatRow['facet'] = 'value'): EffectStatRow => ({ id: `r${r++}`, statId, facet, amount });
+const row = (statId: string, amount: number, facet: StatModifierRow['facet'] = 'value'): StatModifierRow => ({ id: `r${r++}`, kind: 'stat', statId, facet, amount });
 const effect = (id: string, over: Partial<Effect> = {}): Effect =>
-  ({ id, name: id[0].toUpperCase() + id.slice(1), description: '', duration: { kind: 'time', hours: 2 }, statRows: [], traitRows: [], ...over });
+  ({ id, name: id[0].toUpperCase() + id.slice(1), description: '', duration: { kind: 'time', hours: 2 }, modifiers: [], ...over });
 
-const blessed = effect('blessed', { statRows: [row('strength', 2)] });
-const vigor = effect('vigor', { statRows: [row('health', 5, 'max'), row('health', 1, 'regen')] });
-const oath = effect('oath', { duration: { kind: 'permanent' }, statRows: [row('strength', 1)] });
+const blessed = effect('blessed', { modifiers: [row('strength', 2)] });
+const vigor = effect('vigor', { modifiers: [row('health', 5, 'max'), row('health', 1, 'regen')] });
+const oath = effect('oath', { duration: { kind: 'permanent' }, modifiers: [row('strength', 1)] });
 const world = { effects: [blessed, vigor, oath] };
 const noTraits = () => [];
 const statsOf = (...stats: PlayerStat[]): EntityStatValues => ({ hero: seedStatBases(stats) });
@@ -102,7 +102,7 @@ describe('settleModifiers', () => {
   });
 
   it('reports a row naming a stat its holder lacks, and applies the rest', () => {
-    const mixed = effect('mixed', { statRows: [row('strength', 1), row('mana', 3)] });
+    const mixed = effect('mixed', { modifiers: [row('strength', 1), row('mana', 3)] });
     const result = settleModifiers({ ledger: undefined, entityStats: statsOf(stat('strength', 5)), now: 0, applications: [{ holderId: 'hero', effectId: 'mixed' }] }, { effects: [mixed] }, noTraits);
     expect(result.diagnostics).toEqual(['Effect Mixed: holder hero has no stat mana']);
     expect(heroStat(result.entityStats, 'strength').value).toBe(6);
@@ -118,7 +118,7 @@ describe('settleModifiers', () => {
   it.each([['refresh', 4], ['extend', 4]] as const)(
     'keeps a named copy that a %s application at the turn\'s end moved, as one copy ending at %s',
     (mode, endsAt) => {
-      const once = effect('once', { statRows: [row('strength', 2)], ...(mode === 'extend' && { stackMode: 'extend' as const }) });
+      const once = effect('once', { modifiers: [row('strength', 2)], ...(mode === 'extend' && { stackMode: 'extend' as const }) });
       const one = { effects: [once] };
       const started = settleModifiers({ ledger: undefined, entityStats: statsOf(stat('strength', 5)), now: 0, applications: [{ holderId: 'hero', effectId: 'once' }] }, one, noTraits);
       // The turn ends at 2, where the copy is due; the application there ends it, then starts a fresh copy.
@@ -140,7 +140,7 @@ describe('settleModifiers', () => {
   });
 
   it('ends a Stack Effect\'s due copies before a new copy starts, so they leave the cap', () => {
-    const bleed = effect('bleed', { stackMode: 'stack', maxCopies: 2, statRows: [row('strength', -1)] });
+    const bleed = effect('bleed', { stackMode: 'stack', maxCopies: 2, modifiers: [row('strength', -1)] });
     const one = { effects: [bleed] };
     const at = (now: number, hours: number, ledger?: ModifierSettleState['ledger'], entityStats = statsOf(stat('strength', 5))) =>
       settleModifiers({ ledger, entityStats, now, applications: [{ holderId: 'hero', effectId: 'bleed', duration: { kind: 'time', hours } }] }, one, noTraits);
@@ -153,7 +153,7 @@ describe('settleModifiers', () => {
   });
 
   it('holds trait rows while a copy holds', () => {
-    const cursed = effect('cursed', { traitRows: [{ id: 't', traitId: 'curse' }] });
+    const cursed = effect('cursed', { modifiers: [{ id: 't', kind: 'trait', traitId: 'curse' }] });
     expect(effectTraitHolds({ hero: [{ copyId: 'c', origin: { kind: 'effect' as const, effectId: 'cursed' }, startedAt: 0, values: {} }] }, { effects: [cursed] }))
       .toEqual([{ holderId: 'hero', traitId: 'curse', sourceLabel: 'Effect Cursed' }]);
   });
@@ -172,7 +172,7 @@ describe('stack modes', () => {
   const rows = [row('strength', 2), row('health', 5, 'max')];
   const timed = { kind: 'time', hours: 1 } as const;
   const forever = { kind: 'permanent' } as const;
-  const modal = (stackMode?: Effect['stackMode'], maxCopies?: number) => effect('bleed', { statRows: rows, ...(stackMode && { stackMode }), ...(maxCopies && { maxCopies }) });
+  const modal = (stackMode?: Effect['stackMode'], maxCopies?: number) => effect('bleed', { modifiers: rows, ...(stackMode && { stackMode }), ...(maxCopies && { maxCopies }) });
   const start = () => statsOf(stat('strength', 5, 100), stat('health', 10));
   type Play = Pick<ReturnType<typeof settleModifiers>, 'entityStats' | 'ledger'>;
   /** Applies `bleed` at each time in turn, each with its own duration override. */
@@ -269,7 +269,7 @@ describe('stack modes', () => {
   });
 
   it('lists each shown face as its own row, with the trait rows once', () => {
-    const bleed = { ...modal('stack'), traitRows: [{ id: 't', traitId: 'limping' }] };
+    const bleed = { ...modal('stack'), modifiers: [...rows, { id: 't', kind: 'trait' as const, traitId: 'limping' }] };
     const copy = (copyId: string, over: object = {}) => ({ copyId, origin: { kind: 'effect' as const, effectId: 'bleed' }, startedAt: 0, values: {}, ...over });
     const ledger = { hero: [copy('a'), copy('b'), copy('c', { hidden: true }), copy('d', { hidden: true })] };
     const views = heldEffects(ledger, [bleed], ['hero'], 0);
@@ -287,7 +287,7 @@ describe('stack modes', () => {
 });
 
 describe('a Hidden Effect', () => {
-  const curse = effect('curse', { hidden: true, statRows: [row('strength', -2), row('mana', 1)], traitRows: [{ id: 'ct', traitId: 'marked' }] });
+  const curse = effect('curse', { hidden: true, modifiers: [row('strength', -2), row('mana', 1), { id: 'ct', kind: 'trait', traitId: 'marked' }] });
   const mixed = { effects: [curse, blessed] };
   const run = (state: Partial<ModifierSettleState> & Pick<ModifierSettleState, 'entityStats' | 'now'>) =>
     settleModifiers({ ledger: undefined, ...state }, mixed, noTraits);
@@ -321,7 +321,7 @@ describe('a Hidden Effect', () => {
   });
 
   it('marks its trait hold, and a visible Effect on the same trait wins', () => {
-    const open = effect('open', { traitRows: [{ id: 'ot', traitId: 'marked' }] });
+    const open = effect('open', { modifiers: [{ id: 'ot', kind: 'trait', traitId: 'marked' }] });
     const copy = (effectId: string) => ({ copyId: effectId, origin: { kind: 'effect' as const, effectId }, startedAt: 0, values: {} });
     expect(effectTraitHolds({ hero: [copy('curse')] }, { effects: [curse, open] })).toEqual([{ holderId: 'hero', traitId: 'marked', sourceLabel: 'Effect Curse', hidden: true }]);
     for (const order of [['curse', 'open'], ['open', 'curse']]) {

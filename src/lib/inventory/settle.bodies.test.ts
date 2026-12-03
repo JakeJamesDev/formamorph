@@ -371,8 +371,7 @@ describe('Body Modifiers from items and Effects', () => {
   const catDraught = item('catDraught', 'Cat Draught', { modifiers: [bodyRow('d1', 'used', cat, 2)] });
   const wolfElixir = item('wolfElixir', 'Wolf Elixir', { modifiers: [bodyRow('w1', 'used', sets('wolf').pick)] });
   const shrinkHex: Effect = {
-    id: 'shrinkHex', name: 'Shrink Hex', description: '', duration: { kind: 'time', hours: 2 }, statRows: [], traitRows: [],
-    bodyRows: [{ id: 'x1', pick: sets('tiny').pick }],
+    id: 'shrinkHex', name: 'Shrink Hex', description: '', duration: { kind: 'time', hours: 2 }, modifiers: [{ id: 'x1', kind: 'body', pick: sets('tiny').pick }],
   };
   const moreItems = [...items, catHood, catCharm, catDraught, wolfElixir];
   const world = (): InventorySettleWorld => ({ ...settleWorld(), items: moreItems, effects: [shrinkHex] });

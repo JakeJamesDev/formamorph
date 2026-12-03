@@ -86,7 +86,7 @@ const WORLD: World = benchEditorWorld({
 } as Partial<World>);
 
 const effect = (id: string, name: string, extra: Partial<Effect> = {}): Effect =>
-  ({ id, name, description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [], ...extra });
+  ({ id, name, description: '', duration: { kind: 'permanent' }, modifiers: [], ...extra });
 // Venom sits above Calm on the Effects tab, though the world stores it second.
 const HOMES_WORLD: World = benchEditorWorld({
   ...WORLD,

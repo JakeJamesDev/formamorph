@@ -1,13 +1,13 @@
 /** The Effect panel's tabs, in order. `EffectManager` renders from these, and the dev-router ledger
  *  (`DEV_MODAL_TABS.worldEditorEffect`) is guarded against them in `devRouter.test.ts`. */
-import { Code, SlidersHorizontal } from 'lucide-react';
+import { Code, TrendingUpDown } from 'lucide-react';
 
 import { ELEMENT_ICONS } from '@/lib/elementIcons';
 import { tabForField } from './findFocus';
 
 export const EFFECT_PANEL_TABS = [
   { value: 'profile', label: 'Profile', icon: ELEMENT_ICONS.effect },
-  { value: 'changes', label: 'Changes', icon: SlidersHorizontal },
+  { value: 'changes', label: 'Modifiers', icon: TrendingUpDown },
   { value: 'scripts', label: 'Scripts', icon: Code, advancedOnly: true },
 ] as const;
 
@@ -23,6 +23,7 @@ const TAB_BY_FIELD: Record<string, EffectPanelTab> = {
   name: 'profile',
   description: 'profile',
   'tags[]': 'profile',
+  modifiers: 'changes',
   'scripts[].name': 'scripts',
   'scripts[].code': 'scripts',
 };

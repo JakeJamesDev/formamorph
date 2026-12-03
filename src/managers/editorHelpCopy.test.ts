@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { sentenceShapeViolation } from '@/test/copyShape';
 import { ACTIVATION_INFO, KEYWORDS_INFO } from './DictionaryManager';
+import { EFFECT_MODIFIERS_INFO } from './EffectManager';
 import { STARTING_INFO } from './LocationManager';
 import { KIND_INFO } from './PlaceholderManager';
 import { AVAILABILITY_INFO } from './StatManager';
@@ -18,6 +19,7 @@ const TIPS: Record<string, string> = {
   'Trigger Keywords': KEYWORDS_INFO,
   Activation: ACTIVATION_INFO,
   'Starting Location': STARTING_INFO,
+  Modifiers: EFFECT_MODIFIERS_INFO,
   Kind: KIND_INFO,
   Availability: AVAILABILITY_INFO,
   'Publish Size': PUBLISH_SIZE_INFO,

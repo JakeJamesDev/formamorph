@@ -16,10 +16,10 @@ const trait = (id: string, modifiers: TraitRow[] = [], more: Partial<Trait> = {}
 
 const regeneration: Effect = {
   id: 'regen', name: 'Regeneration', description: '', duration: { kind: 'time', hours: 2 },
-  statRows: [{ id: 'rr', statId: 'health', facet: 'regen', amount: 2 }], traitRows: [],
+  modifiers: [{ id: 'rr', kind: 'stat', statId: 'health', facet: 'regen', amount: 2 }],
 };
 /** An Effect whose trait row grants back the trait that holds it. */
-const echo: Effect = { id: 'echo', name: 'Echo', description: '', duration: { kind: 'time', hours: 2 }, statRows: [], traitRows: [{ id: 'er', traitId: 'caller' }] };
+const echo: Effect = { id: 'echo', name: 'Echo', description: '', duration: { kind: 'time', hours: 2 }, modifiers: [{ id: 'er', kind: 'trait', traitId: 'caller' }] };
 const effects = [regeneration, echo];
 const fang: Item = { id: 'fang', name: 'Wolf Fang', equipRequires: [], modifiers: [{ id: 'f', kind: 'trait', traitId: 'howl', when: 'owned' }] };
 const items = [fang];

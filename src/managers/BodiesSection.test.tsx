@@ -371,7 +371,7 @@ describe('the Bodies section', () => {
     const world = panelWorld({
       items: [...ITEMS, { id: 'pelt', name: 'Imp Pelt', modifiers: [{ ...bodyRow('p1', imp), when: 'equipped' }], equipRequires: [] }],
       slots: SLOTS, bodies: BODIES, placements: PLACEMENTS,
-      effects: [{ id: 'hex', name: 'Hex', description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [], bodyRows: [{ id: 'h1', pick: imp }] }],
+      effects: [{ id: 'hex', name: 'Hex', description: '', duration: { kind: 'permanent' }, modifiers: [{ id: 'h1', kind: 'body', pick: imp }] }],
       traits: [{ id: 'curse', name: 'Imp Curse', modifiers: [bodyRow('c1', imp)] }, { id: 'calm', name: 'Calm', modifiers: [bodyRow('c2', { kind: 'body', id: 'humanoid' })] }],
       entities: [{ ...ENTITIES[0], body: undefined, traits: [{ id: 'own', name: 'Own Form', modifiers: [bodyRow('o1', imp)] }] }],
     } as Partial<World>);
@@ -383,7 +383,7 @@ describe('the Bodies section', () => {
     expect(ctx().traits.map((t) => t.modifiers)).toEqual([[{ id: 'c1', kind: 'body' }], [bodyRow('c2', { kind: 'body', id: 'humanoid' })]]);
     expect(ctx().entities[0].traits?.[0].modifiers).toEqual([{ id: 'o1', kind: 'body' }]);
     expect(ctx().items.find((i) => i.id === 'pelt')?.modifiers).toEqual([{ id: 'p1', kind: 'body', when: 'equipped' }]);
-    expect(ctx().effects[0].bodyRows).toEqual([{ id: 'h1' }]);
+    expect(ctx().effects[0].modifiers).toEqual([{ id: 'h1', kind: 'body' }]);
   });
 
   it('deletes a Body no entity picks at once', () => {

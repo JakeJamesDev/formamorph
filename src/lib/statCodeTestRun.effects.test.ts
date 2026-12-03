@@ -10,7 +10,7 @@ import type { Effect, Entity, GameLocation } from '@/types';
 
 const entity = (id: string, name: string): Entity => ({ id, name, description: '', locations: [], stats: [], traits: [] }) as Entity;
 const effect = (id: string, name: string, tags: string[] = []): Effect =>
-  ({ id, name, description: '', duration: { kind: 'time', hours: 1 }, statRows: [], traitRows: [], tags });
+  ({ id, name, description: '', duration: { kind: 'time', hours: 1 }, modifiers: [], tags });
 
 const world: OpeningFoldWorld = {
   entities: [entity('guard', 'Guard')],

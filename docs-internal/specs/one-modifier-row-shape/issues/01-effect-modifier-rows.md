@@ -1,6 +1,6 @@
 # 01: Effect Modifier Rows
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
@@ -19,20 +19,30 @@ The spec's "Effects" and "Effect panel" sections hold the details. Check the edi
 
 ## Acceptance criteria
 
-- [ ] Each kind reads as a sentence with no When and no duration; rows of mixed kinds keep the order they were added in.
-- [ ] "Add a modifier…" offers Stat, Trait and Body, never Effect; Add Body is absent with no Body and disabled once the Effect has one; an empty list shows "No modifiers yet".
-- [ ] The tab reads Modifiers with the icon; dev-route, deep link, search and undo open and frame the right row.
-- [ ] `parseEffects` drops unknown kinds, Apply Effect rows, row durations and every Body row after the first.
-- [ ] Runtime suites pass with fixtures moved and no expected outcome changed; any changed expectation is listed in Landed with its reason.
-- [ ] A 3.9.0 world's timed item rows become Effects with the new rows, idempotently, and an old save's running rows still find their Effect.
-- [ ] No save field names the removed lists, shown by a search of the save types and envelope.
-- [ ] Deleting a Body blanks the Effect rows that pick it; a duplicated Effect gets fresh row ids; presets write the new shape.
-- [ ] Emberwatch's three Effects hold the new rows, and no world file in the repo holds the old ones.
-- [ ] The world type decision record covers the change under format 15; Effects stays its signal.
-- [ ] World-Editor-Effects, WorldFormat, help topics, the help code map and GLOSSARY.md follow; the wiki pages are re-embedded or named in Landed.
-- [ ] Frames of the Modifiers tab, `.scratch/frames/effect-modifiers.png` and `effect-modifiers-empty.png`, dark theme, one desktop width and 390px.
-- [ ] New guards proved to bite.
+- [x] Each kind reads as a sentence with no When and no duration; rows of mixed kinds keep the order they were added in. (`EffectManager.test.tsx` "reads each kind as a sentence" and "keeps rows of mixed kinds in the order")
+- [x] "Add a modifier…" offers Stat, Trait and Body, never Effect; Add Body is absent with no Body and disabled once the Effect has one; an empty list shows "No modifiers yet". (`EffectManager.test.tsx`, and the menu read at 1440 and 390px)
+- [x] The tab reads Modifiers with the icon; dev-route, deep link, search and undo open and frame the right row. (`WorldEditor.historyFieldPulse.test.tsx` "opens an Effect's Modifiers tab", `devRouter.test.ts`, the tab map test; frames. Search has no Effect row targets, before or after)
+- [x] `parseEffects` drops unknown kinds, Apply Effect rows, row durations and every Body row after the first. (`effects.test.ts`)
+- [x] Runtime suites pass with fixtures moved and no expected outcome changed; any changed expectation is listed in Landed with its reason. (affected suites green in prepare. Changed expectations are the stored shape, the tab name and the new Add and token controls in the panel tests; no played outcome changed)
+- [x] A 3.9.0 world's timed item rows become Effects with the new rows, idempotently, and an old save's running rows still find their Effect. (`effectMigration.test.ts`, idempotence and `convertTimedRows` included)
+- [x] No save field names the removed lists, shown by a search of the save types and envelope. (search of `src/types/gameplay.ts`, `saveFormat.ts` and `save.types.txt`: no hit. The `row: 'stat' \| 'trait'` ledger is the 3.9.0 read form)
+- [x] Deleting a Body blanks the Effect rows that pick it; a duplicated Effect gets fresh row ids; presets write the new shape. (`BodiesSection.test.tsx`, `EffectManager.test.tsx`, `effectGroupTree.test.ts`, `EffectsAddMenu.test.tsx`)
+- [x] Emberwatch's three Effects hold the new rows, and no world file in the repo holds the old ones. (`bundledEffects.test.ts` "stores its Effects in the shape the app reads", over every bundled world)
+- [x] The world type decision record covers the change under format 15; Effects stays its signal. (`worldTypeSnapshot.test.ts`)
+- [x] World-Editor-Effects, WorldFormat, help topics, the help code map and GLOSSARY.md follow; the wiki pages are re-embedded or named in Landed. (pages, `surfaceMap.ts` and GLOSSARY.md updated; no help topic named the tab. Vectors re-embedded with `npm run build:help-vectors`)
+- [x] Frames of the Modifiers tab, `.scratch/frames/effect-modifiers.png` and `effect-modifiers-empty.png`, dark theme, one desktop width and 390px. (stored, with `-390` beside each)
+- [x] New guards proved to bite. (17 mutations, each red on its own test)
 - [ ] A changelog fragment folds into the unreleased entries on Effects, including the one that names an Effect's Changes tab.
-- [ ] The final message states the world export-shape change.
+- [x] The final message states the world export-shape change. (stated)
 
 For you: open an Effect with stat, trait and Body rows and check that the tab feels like the item and trait tabs.
+
+## Landed
+
+**Not verified**
+
+- The changelog fold: a fragment always lands as its own entry and prepare refuses a direct edit. Ruled: the spec session folds it and fixes the "Changes tab" words on main.
+
+**For you**
+
+- Open an Effect with stat, trait and Body rows and check that the tab feels like the item and trait tabs. Frames: `.scratch/one-modifier-row-shape-01/frames/effect-modifiers.png`, `.scratch/one-modifier-row-shape-01/frames/effect-modifiers-empty.png`.

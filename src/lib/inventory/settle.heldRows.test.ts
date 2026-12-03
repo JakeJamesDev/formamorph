@@ -9,7 +9,7 @@ import type { Body, Effect, Item, ItemInstance, ItemEffectLedger, ModifierLedger
 
 const stat = (id: string, value: number, max = 20): PlayerStat => ({ id, name: id[0].toUpperCase() + id.slice(1), value, min: 0, max } as PlayerStat);
 const regeneration: Effect = {
-  id: 'regen', name: 'Regeneration', description: '', duration: { kind: 'time', hours: 2 }, statRows: [{ id: 'rr', statId: 'health', facet: 'regen', amount: 2 }], traitRows: [],
+  id: 'regen', name: 'Regeneration', description: '', duration: { kind: 'time', hours: 2 }, modifiers: [{ id: 'rr', kind: 'stat', statId: 'health', facet: 'regen', amount: 2 }],
 };
 const ring: Item = {
   id: 'ring', name: 'Troll Ring', stackable: false, slotRule: { mode: 'either', slotIds: ['finger'] }, equipRequires: [],

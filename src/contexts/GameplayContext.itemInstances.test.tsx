@@ -206,7 +206,7 @@ describe('Item Instances in a save', () => {
       id: 'tonic', name: 'Haste Tonic', uses: 1, modifiers: [{ id: 'tonic-effect-2h-apply', kind: 'effect', effectId: 'tonic-effect-2h', when: 'used' }], equipRequires: [],
     };
     const haste: Effect = {
-      id: 'tonic-effect-2h', name: 'Haste Tonic', description: '', duration: { kind: 'time', hours: 2 }, statRows: [], traitRows: [{ id: 'grant', traitId: 'hasted' }],
+      id: 'tonic-effect-2h', name: 'Haste Tonic', description: '', duration: { kind: 'time', hours: 2 }, modifiers: [{ id: 'grant', kind: 'trait', traitId: 'hasted' }],
     };
     const running = (ownerId: string) => ({ row: 'trait', ownerId, itemId: 'tonic', rowId: 'grant', endsAt: 14 });
     const state = {

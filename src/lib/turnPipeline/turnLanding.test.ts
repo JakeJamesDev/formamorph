@@ -676,8 +676,7 @@ describe('landTurn — scripted choices reach the later scripts (Q16)', () => {
 
 describe('the Each Turn step of a landing', () => {
   const POISON: Effect = {
-    id: 'fx-0', name: 'Poison', description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [],
-    scripts: [{ id: 'tick', timing: 'eachTurn', code: 'stats.Vigor.value -= 1;' }],
+    id: 'fx-0', name: 'Poison', description: '', duration: { kind: 'permanent' }, modifiers: [], scripts: [{ id: 'tick', timing: 'eachTurn', code: 'stats.Vigor.value -= 1;' }],
   };
   const COPY: ModifierLedger = { player: [{ copyId: 'copy-0', origin: { kind: 'effect', effectId: 'fx-0' }, startedAt: 8, values: {} }] };
   const HELD_POISON: FakePortOptions = { copies: COPY, effects: { authored: [POISON], entityStats: {}, traitsOf: () => [] } };

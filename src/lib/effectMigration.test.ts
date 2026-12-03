@@ -42,11 +42,10 @@ describe('migrateWorld moves timed After Use rows into Effects', () => {
     expect(world.effects).toEqual([
       {
         id: POTION, name: 'Potion', description: '', duration: time(1),
-        statRows: [{ id: 'p1', statId: 'health', facet: 'max', amount: 5 }, { id: 'p2', statId: 'health', facet: 'value', amount: 4 }],
-        traitRows: [{ id: 'p5', traitId: 'hasted' }],
+        modifiers: [{ id: 'p1', kind: 'stat', statId: 'health', facet: 'max', amount: 5 }, { id: 'p2', kind: 'stat', statId: 'health', facet: 'value', amount: 4 }, { id: 'p5', kind: 'trait', traitId: 'hasted' }],
       },
-      { id: TEA_SHORT, name: 'Ember Tea (30 minutes)', description: '', duration: time(0.5), statRows: [{ id: 't2', statId: 'faith', facet: 'value', amount: 1 }], traitRows: [] },
-      { id: TEA_LONG, name: 'Ember Tea (8 hours)', description: '', duration: time(8), statRows: [{ id: 't1', statId: 'faith', facet: 'regen', amount: 3 }], traitRows: [] },
+      { id: TEA_SHORT, name: 'Ember Tea (30 minutes)', description: '', duration: time(0.5), modifiers: [{ id: 't2', kind: 'stat', statId: 'faith', facet: 'value', amount: 1 }] },
+      { id: TEA_LONG, name: 'Ember Tea (8 hours)', description: '', duration: time(8), modifiers: [{ id: 't1', kind: 'stat', statId: 'faith', facet: 'regen', amount: 3 }] },
     ]);
   });
 
@@ -70,7 +69,7 @@ describe('migrateWorld moves timed After Use rows into Effects', () => {
 
   it('keeps an apply row the item already had, and an Effect the world already had', () => {
     const raw = shipped();
-    const authored = { id: 'might', name: 'Might', description: '', duration: time(2), statRows: [], traitRows: [] };
+    const authored = { id: 'might', name: 'Might', description: '', duration: time(2), modifiers: [] };
     Object.assign(raw.items[0], { effectApplies: [{ id: 'own', effectId: 'might' }] });
     const migrated = migrateWorld({ ...raw, effects: [authored] });
     expect(migrated.effects?.[0]).toEqual(authored);

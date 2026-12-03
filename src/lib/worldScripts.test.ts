@@ -305,7 +305,7 @@ describe('editScripts', () => {
     const sword = { ...blankItem('sword', 'Sword'), scripts: [s('swing', 'used'), s('ready', 'equipped')] };
     const tonic = { ...blankItem('tonic', 'Tonic'), scripts: [s('sip', 'used')] };
     const venom: Effect = {
-      id: 'venom', name: 'Venom', description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [], scripts: [s('tick', 'eachTurn')],
+      id: 'venom', name: 'Venom', description: '', duration: { kind: 'permanent' }, modifiers: [], scripts: [s('tick', 'eachTurn')],
     };
     const surf: Tool = {
       id: 'surf', name: 'surf', description: '', params: [], emptyResult: '{}', offeredTo: ['narration'],

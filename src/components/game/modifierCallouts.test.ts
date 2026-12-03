@@ -2,16 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { settleInstants, settleModifiers, type EffectApplication, type InstantWrite } from '@/lib/modifierSettle';
 import { seedStatBases } from '@/lib/traitRuntime';
 import { calloutRowKey, calloutsOf } from './modifierCallouts';
-import type { Effect, EffectStatRow, Item, PlayerStat } from '@/types';
+import type { Effect, Item, PlayerStat, StatModifierRow } from '@/types';
 
 const stat = (id: string, name: string, value: number, max = 100): PlayerStat => ({ id, name, value, min: 0, max } as PlayerStat);
-const row = (statId: string, amount: number, facet: EffectStatRow['facet'] = 'value'): EffectStatRow => ({ id: `${statId}:${facet}`, statId, facet, amount });
+const row = (statId: string, amount: number, facet: StatModifierRow['facet'] = 'value'): StatModifierRow => ({ id: `${statId}:${facet}`, kind: 'stat', statId, facet, amount });
 const effect = (id: string, name: string, over: Partial<Effect> = {}): Effect =>
-  ({ id, name, description: '', duration: { kind: 'time', hours: 2 }, statRows: [], traitRows: [], ...over });
+  ({ id, name, description: '', duration: { kind: 'time', hours: 2 }, modifiers: [], ...over });
 
-const tonicEffect = effect('tonic', 'Healing Tonic', { stackMode: 'stack', statRows: [row('health', 12)] });
-const vigor = effect('vigor', 'Vigor', { statRows: [row('health', 10, 'max'), row('health', 10), row('health', 1, 'regen')] });
-const curse = effect('curse', '{{Curse}}', { hidden: true, statRows: [row('health', -4)] });
+const tonicEffect = effect('tonic', 'Healing Tonic', { stackMode: 'stack', modifiers: [row('health', 12)] });
+const vigor = effect('vigor', 'Vigor', { modifiers: [row('health', 10, 'max'), row('health', 10), row('health', 1, 'regen')] });
+const curse = effect('curse', '{{Curse}}', { hidden: true, modifiers: [row('health', -4)] });
 const ring: Item = {
   id: 'ring', name: 'Iron Ring', stackable: false, equipRequires: [],
   modifiers: [{ id: 'ring:hp', kind: 'stat', statId: 'health', facet: 'value', when: 'equipped', amount: 5 }],

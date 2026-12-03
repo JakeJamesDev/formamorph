@@ -4619,15 +4619,15 @@
         "kind": "time",
         "hours": 8
       },
-      "statRows": [
+      "modifiers": [
         {
           "id": "b5248ba2-8760-4ef3-83b0-b173f629ff93",
+          "kind": "stat",
           "statId": "faith",
           "facet": "regen",
           "amount": 3
         }
-      ],
-      "traitRows": []
+      ]
     },
     {
       "id": "effect-75218b7198410983",
@@ -4637,15 +4637,15 @@
         "kind": "time",
         "hours": 24
       },
-      "statRows": [
+      "modifiers": [
         {
           "id": "765a73f1-eae3-4011-aa6a-c77376d41c3b",
+          "kind": "stat",
           "statId": "health",
           "facet": "regen",
           "amount": 2
         }
-      ],
-      "traitRows": []
+      ]
     },
     {
       "id": "effect-3630707b638e7ff9",
@@ -4655,10 +4655,10 @@
         "kind": "time",
         "hours": 8
       },
-      "statRows": [],
-      "traitRows": [
+      "modifiers": [
         {
           "id": "b244c0f1-86e5-47de-8159-35d90bb54b1b",
+          "kind": "trait",
           "traitId": "b9a0e391-0b61-5a06-bff1-79949753d8a8"
         }
       ]

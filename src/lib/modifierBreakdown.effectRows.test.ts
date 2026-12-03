@@ -2,17 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { lookupOf, settleModifiers, type EffectApplication } from '@/lib/modifierSettle';
 import { seedStatBases } from '@/lib/traitRuntime';
 import { effectRows, type EffectRowNames } from './modifierBreakdown';
-import type { Effect, EffectStatRow, Item, PlayerStat, StatModifierRow } from '@/types';
+import type { Effect, Item, PlayerStat, StatModifierRow } from '@/types';
 
 const stat = (id: string, value: number): PlayerStat => ({ id, name: id, value, min: 0, max: 100 } as PlayerStat);
-const row = (statId: string, amount: number, facet: EffectStatRow['facet'] = 'value'): EffectStatRow => ({ id: `${statId}:${facet}`, statId, facet, amount });
+const row = (statId: string, amount: number, facet: StatModifierRow['facet'] = 'value'): StatModifierRow => ({ id: `${statId}:${facet}`, kind: 'stat', statId, facet, amount });
 const effect = (id: string, name: string, over: Partial<Effect> = {}): Effect =>
-  ({ id, name, description: '', duration: { kind: 'time', hours: 4 }, statRows: [], traitRows: [], ...over });
+  ({ id, name, description: '', duration: { kind: 'time', hours: 4 }, modifiers: [], ...over });
 
-const poison = effect('poison', 'Poison', { description: 'Venom in {{the}} blood.', stackMode: 'stack', statRows: [row('health', -1, 'regen'), row('strength', -2)] });
-const warded = effect('warded', 'Warded', { duration: { kind: 'permanent' }, traitRows: [{ id: 't', traitId: 'ward' }, { id: 't2', traitId: 'ward' }] });
-const curse = effect('curse', 'Moon Curse', { hidden: true, statRows: [row('strength', -5)] });
-const wolfish = effect('wolfish', 'Wolfish', { duration: { kind: 'time', hours: 1 }, bodyRows: [{ id: 'b', pick: { kind: 'body', id: 'wolf' } }] });
+const poison = effect('poison', 'Poison', { description: 'Venom in {{the}} blood.', stackMode: 'stack', modifiers: [row('health', -1, 'regen'), row('strength', -2)] });
+const warded = effect('warded', 'Warded', { duration: { kind: 'permanent' }, modifiers: [{ id: 't', kind: 'trait', traitId: 'ward' }, { id: 't2', kind: 'trait', traitId: 'ward' }] });
+const curse = effect('curse', 'Moon Curse', { hidden: true, modifiers: [row('strength', -5)] });
+const wolfish = effect('wolfish', 'Wolfish', { duration: { kind: 'time', hours: 1 }, modifiers: [{ id: 'b', kind: 'body', pick: { kind: 'body', id: 'wolf' } }] });
 const tonicRow: StatModifierRow & { when: 'used' } = {
   id: 'tonic:str', kind: 'stat', statId: 'strength', facet: 'value', when: 'used', amount: 3, duration: { kind: 'time', hours: 2 },
 };
@@ -69,7 +69,7 @@ describe('effectRows', () => {
   });
 
   it('leaves out a change on a stat the player cannot see, and a holder not asked for', () => {
-    const secretive = effect('secretive', 'Secretive', { statRows: [row('secret', 4)] });
+    const secretive = effect('secretive', 'Secretive', { modifiers: [row('secret', 4)] });
     const ledger = settleModifiers({
       ledger: undefined, now: 0, entityStats: { hero: seedStatBases([stat('secret', 1)]), ally: [] },
       applications: [{ holderId: 'hero', effectId: 'secretive' }, { holderId: 'ally', effectId: 'secretive' }],

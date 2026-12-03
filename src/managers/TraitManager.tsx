@@ -31,8 +31,8 @@ import type {
   ColorPin, Entity, FocusFieldHint, MorphPin, Placeholder, PlaceholderPin, Stat, StatGroup, Trait, TraitLinkFields, TraitRequirement, TraitRequirementRow, TraitRow,
 } from '@/types';
 import { StatRowSelect, type StatChoices } from '@/components/editor/StatRowsEditor';
-import { TraitModifiersField } from './TraitModifiersField';
-import type { StatTokenOverride } from './ModifierSentence';
+import { ModifiersField } from './ModifiersField';
+import { MODIFIER_KINDS, type StatTokenOverride } from './ModifierSentence';
 import { SliderNumberRow } from '@/components/editor/SliderNumberRow';
 import { ColorRowsField } from '@/components/editor/ColorRowsField';
 import { MultiSelect } from '@/components/ui/multi-select';
@@ -337,8 +337,9 @@ const TraitManager = ({
         <Label>Modifiers</Label>
         <HelpButton topicId="worldEditor.statChanges" className="h-6 w-6" />
       </LabelRow>
-      <TraitModifiersField
+      <ModifiersField
         rows={editingTrait.modifiers}
+        kinds={MODIFIER_KINDS}
         onChange={(next) => apply({ modifiers: next })}
         statToken={statToken}
         traitOwnerId={traitOwner?.id}

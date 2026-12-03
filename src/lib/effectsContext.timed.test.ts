@@ -6,7 +6,7 @@ import { buildNarrationPrompt } from './turnPipeline/narrationPrompt';
 import { buildEffectsContext, timeLeftText, type EffectsScene } from './effectsContext';
 import type { Effect, Item, ModifierCopy } from '@/types';
 
-const poisoned: Effect = { id: 'poisoned', name: 'Poisoned', description: 'Venom works through the blood.', duration: { kind: 'time', hours: 1 }, statRows: [], traitRows: [] };
+const poisoned: Effect = { id: 'poisoned', name: 'Poisoned', description: 'Venom works through the blood.', duration: { kind: 'time', hours: 1 }, modifiers: [] };
 const tonic: Item = { id: 'tonic', name: 'Fire Tonic', aiSummary: 'Warms the blood.', aiDescription: 'A long brew note.', modifiers: [], equipRequires: [] };
 const salve: Item = { id: 'salve', name: 'Bone Salve', aiDescription: 'Knits cracked bone.', modifiers: [], equipRequires: [] };
 

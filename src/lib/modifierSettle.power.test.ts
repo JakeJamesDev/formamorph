@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { seedStatBases } from '@/lib/traitRuntime';
 import { effectLog, effectTraitHolds, settleModifiers, type EffectApplication, type ModifierSettleState } from './modifierSettle';
 import { heldEffects } from '@/test/heldEffects';
-import type { Effect, EffectStatRow, EntityStatValues, PlayerStat } from '@/types';
+import type { Effect, EntityStatValues, PlayerStat, StatModifierRow } from '@/types';
 
 const stat = (id: string, value: number, max = 10, min = 0): PlayerStat =>
   ({ id, name: id[0].toUpperCase() + id.slice(1), value, min, max } as PlayerStat);
 let r = 0;
-const row = (statId: string, amount: number, facet: EffectStatRow['facet'] = 'value'): EffectStatRow => ({ id: `r${r++}`, statId, facet, amount });
+const row = (statId: string, amount: number, facet: StatModifierRow['facet'] = 'value'): StatModifierRow => ({ id: `r${r++}`, kind: 'stat', statId, facet, amount });
 const effect = (id: string, over: Partial<Effect> = {}): Effect =>
-  ({ id, name: id[0].toUpperCase() + id.slice(1), description: '', duration: { kind: 'time', hours: 2 }, statRows: [], traitRows: [], ...over });
+  ({ id, name: id[0].toUpperCase() + id.slice(1), description: '', duration: { kind: 'time', hours: 2 }, modifiers: [], ...over });
 const noTraits = () => [];
 const statsOf = (...stats: PlayerStat[]): EntityStatValues => ({ hero: seedStatBases(stats) });
 const heroStat = (stats: EntityStatValues, id: string) => stats.hero.find((s) => s.id === id)!;
@@ -29,7 +29,7 @@ const run = (effects: Effect[], start: EntityStatValues, ...uses: [now: number, 
 };
 
 describe('power', () => {
-  const might = effect('might', { statRows: [row('strength', 2), row('health', 5, 'max'), row('health', 1, 'regen')], traitRows: [{ id: 't', traitId: 'brave' }] });
+  const might = effect('might', { modifiers: [row('strength', 2), row('health', 5, 'max'), row('health', 1, 'regen'), { id: 't', kind: 'trait', traitId: 'brave' }] });
 
   it('multiplies every stat amount, and the end reverses what it moved', () => {
     const play = run([might], statsOf(stat('strength', 5, 100), stat('health', 10)), [0, { effectId: 'might', power: 3 }]);
@@ -61,7 +61,7 @@ describe('power', () => {
   });
 
   it('totals each copy at its own power in the Effects list', () => {
-    const stacked = effect('bleed', { stackMode: 'stack', statRows: [row('strength', -1)] });
+    const stacked = effect('bleed', { stackMode: 'stack', modifiers: [row('strength', -1)] });
     const play = run([stacked], statsOf(stat('strength', 50, 100)), [0, { effectId: 'bleed', power: 2 }], [0, { effectId: 'bleed' }]);
     expect(heldEffects(play.ledger, [stacked], ['hero'], 0).map((view) => [view.name, view.copies, view.changes])).toEqual([['Bleed', 2, ['strength -3']]]);
   });
@@ -69,7 +69,7 @@ describe('power', () => {
 
 describe('Instant', () => {
   const strike = effect('strike', {
-    duration: { kind: 'instant' }, statRows: [row('health', -3), row('health', 4, 'max')], traitRows: [{ id: 't', traitId: 'scarred' }],
+    duration: { kind: 'instant' }, modifiers: [row('health', -3), row('health', 4, 'max'), { id: 't', kind: 'trait', traitId: 'scarred' }],
   });
 
   it('acts once at its power, keeps no copy, and moves bounds into the base for good', () => {
@@ -90,7 +90,7 @@ describe('Instant', () => {
   });
 
   it('comes from an application duration too, and never touches a held copy of the same Effect', () => {
-    const blessed = effect('blessed', { statRows: [row('strength', 2)] });
+    const blessed = effect('blessed', { modifiers: [row('strength', 2)] });
     const play = run([blessed], statsOf(stat('strength', 5)), [0, { effectId: 'blessed' }], [1, { effectId: 'blessed', duration: { kind: 'instant' }, power: 5 }]);
     expect(play.ledger.hero).toHaveLength(1);
     expect(play.ledger.hero[0]).toMatchObject({ endsAt: 2, values: { strength: 2 } });
@@ -105,7 +105,7 @@ describe('the strength rule', () => {
   const modes = [['Refresh', undefined], ['Extend', 'extend' as const]] as const;
 
   it.each(modes)('refuses a weaker application under %s: nothing changes and nothing is logged', (_label, stackMode) => {
-    const curse = effect('curse', { statRows: rows, ...(stackMode && { stackMode }) });
+    const curse = effect('curse', { modifiers: rows, ...(stackMode && { stackMode }) });
     const play = run([curse], start(), [0, { effectId: 'curse', power: 2 }], [1, { effectId: 'curse', power: 1 }]);
     const [first, second] = play.results;
     expect(second.ledger).toEqual(first.ledger);
@@ -114,7 +114,7 @@ describe('the strength rule', () => {
   });
 
   it.each(modes)('takes an equal application\'s time under %s without moving values', (label, stackMode) => {
-    const curse = effect('curse', { statRows: rows, ...(stackMode && { stackMode }) });
+    const curse = effect('curse', { modifiers: rows, ...(stackMode && { stackMode }) });
     const play = run([curse], start(), [0, { effectId: 'curse', power: 2 }], [1, { effectId: 'curse', power: 2 }]);
     expect(play.ledger.hero[0].endsAt).toBe(label === 'Refresh' ? 3 : 4);
     expect(heroStat(play.entityStats, 'strength').value).toBe(9);
@@ -122,7 +122,7 @@ describe('the strength rule', () => {
   });
 
   it.each(modes)('upgrades the copy under %s: the new power and time, the value moved by the difference', (label, stackMode) => {
-    const curse = effect('curse', { statRows: rows, ...(stackMode && { stackMode }) });
+    const curse = effect('curse', { modifiers: rows, ...(stackMode && { stackMode }) });
     const play = run([curse], start(), [0, { effectId: 'curse' }], [1, { effectId: 'curse', power: 3 }]);
     expect(play.ledger.hero).toHaveLength(1);
     expect(play.ledger.hero[0]).toMatchObject({ power: 3, endsAt: label === 'Refresh' ? 3 : 4, values: { strength: 6 } });
@@ -135,7 +135,7 @@ describe('the strength rule', () => {
   });
 
   it('records only what an upgrade actually moved, so the end reverses exactly that', () => {
-    const curse = effect('curse', { statRows: [row('strength', 2)] });
+    const curse = effect('curse', { modifiers: [row('strength', 2)] });
     // Strength 7 of 10: power 1 moves 2, the upgrade to 3 moves only 1 more.
     const play = run([curse], statsOf(stat('strength', 7)), [0, { effectId: 'curse' }], [1, { effectId: 'curse', power: 3 }]);
     expect(play.ledger.hero[0].values).toEqual({ strength: 3 });
@@ -144,7 +144,7 @@ describe('the strength rule', () => {
   });
 
   it('upgrades a Permanent copy\'s power and keeps it Permanent', () => {
-    const oath = effect('oath', { duration: { kind: 'permanent' }, statRows: [row('strength', 1)] });
+    const oath = effect('oath', { duration: { kind: 'permanent' }, modifiers: [row('strength', 1)] });
     const play = run([oath], start(), [0, { effectId: 'oath' }], [1, { effectId: 'oath', power: 2, duration: { kind: 'time', hours: 1 } }]);
     expect(play.ledger.hero[0]).toMatchObject({ power: 2 });
     expect(play.ledger.hero[0]).not.toHaveProperty('endsAt');
@@ -152,7 +152,7 @@ describe('the strength rule', () => {
   });
 
   it('leaves Stack alone: each application is its own copy at its own power', () => {
-    const bleed = effect('bleed', { stackMode: 'stack', statRows: [row('strength', 1)] });
+    const bleed = effect('bleed', { stackMode: 'stack', modifiers: [row('strength', 1)] });
     const play = run([bleed], start(), [0, { effectId: 'bleed', power: 3 }], [1, { effectId: 'bleed', power: 1 }]);
     expect(play.ledger.hero.map((copy) => copy.power ?? 1)).toEqual([3, 1]);
     expect(heroStat(play.entityStats, 'strength').value).toBe(9);
@@ -160,7 +160,7 @@ describe('the strength rule', () => {
 });
 
 describe('the per-source switch', () => {
-  const venom = (over: Partial<Effect> = {}) => effect('venom', { perSource: true, statRows: [row('strength', -1)], ...over });
+  const venom = (over: Partial<Effect> = {}) => effect('venom', { perSource: true, modifiers: [row('strength', -1)], ...over });
   const start = () => statsOf(stat('strength', 50, 100));
 
   it('keeps one chain per source, and the same source refreshes its own', () => {

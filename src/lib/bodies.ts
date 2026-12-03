@@ -5,7 +5,7 @@
 import { boxLabel, parseAspect, parseBackdrop, parseEntryLayout, type BoxRef } from '@/lib/bodyLayout';
 import { itemsInSlot, occupiedSlots, ruleGaps, ruleKeeps } from '@/lib/items';
 import { usedByText } from '@/lib/usedByText';
-import type { Body, BodyEntry, BodyPick, Effect, EffectBodyRow, Item, ItemInstance, ItemInstanceWhere, PersonaRef, Slot, SlotRule, Trait } from '@/types';
+import type { Body, BodyEntry, BodyPick, Item, ItemInstance, ItemInstanceWhere, PersonaRef, Slot, SlotRule, Trait } from '@/types';
 
 /** The authored slice the resolver reads. An absent slice reads as empty. */
 export interface BodyWorld {
@@ -160,10 +160,9 @@ const bodyRowsIn = (source: BodyRowSource, bodyId: string): number => (source.mo
 /** The Body rows that pick the Body: on the world's traits, items and Effects, and on the traits entities own. */
 export const bodyRowCount = (
   traits: readonly BodyRowSource[], entities: readonly BodyPicker[], bodyId: string, items: readonly BodyRowSource[] = [],
-  effects: readonly Pick<Effect, 'bodyRows'>[] = [],
+  effects: readonly BodyRowSource[] = [],
 ): number =>
-  [...traits, ...entities.flatMap((e) => e.traits ?? []), ...items].reduce((n, source) => n + bodyRowsIn(source, bodyId), 0)
-  + effects.reduce((n, effect) => n + (effect.bodyRows ?? []).filter((row) => picksBodyId(row.pick, bodyId)).length, 0);
+  [...traits, ...entities.flatMap((e) => e.traits ?? []), ...items, ...effects].reduce((n, source) => n + bodyRowsIn(source, bodyId), 0);
 
 /** `sources` with their Body rows for the Body blanked. */
 export function withoutBodyRows<T extends { modifiers: readonly { kind: string; pick?: BodyPick }[] }>(sources: T[], bodyId: string): T[] {
@@ -171,15 +170,6 @@ export function withoutBodyRows<T extends { modifiers: readonly { kind: string; 
   return sources.map((source) => (bodyRowsIn(source, bodyId)
     ? { ...source, modifiers: source.modifiers.map((row) => (rowPicksBody(row, bodyId) ? (({ pick: _gone, ...rest }) => rest)(row) : row)) }
     : source));
-}
-
-/** `effects` with their Body rows for the Body blanked. */
-export function withoutEffectBodyRows<T extends Pick<Effect, 'bodyRows'>>(effects: T[], bodyId: string): T[] {
-  const picks = (row: EffectBodyRow) => picksBodyId(row.pick, bodyId);
-  if (!effects.some((effect) => effect.bodyRows?.some(picks))) return effects;
-  return effects.map((effect) => (effect.bodyRows?.some(picks)
-    ? { ...effect, bodyRows: effect.bodyRows.map((row) => (picks(row) ? { id: row.id } : row)) }
-    : effect));
 }
 
 /** `entities` with their picks of the Body back to Default and their own traits' rows for it blanked. */
@@ -191,7 +181,7 @@ export function withoutEntityBodyRefs<E extends { body?: BodyPick; traits?: Trai
 
 /** The confirm line for deleting a Body: the picks that go back to Default and the Body rows it blanks. */
 export const bodyUsedBy = (
-  entities: readonly BodyPicker[], traits: readonly BodyRowSource[], bodyId: string, items: readonly BodyRowSource[] = [], effects: readonly Pick<Effect, 'bodyRows'>[] = [],
+  entities: readonly BodyPicker[], traits: readonly BodyRowSource[], bodyId: string, items: readonly BodyRowSource[] = [], effects: readonly BodyRowSource[] = [],
 ): string | null => usedByText([
   { count: entities.filter((e) => picksBody(e, bodyId)).length, one: 'pick', many: 'picks', clause: (n) => `resets ${n} to Default` },
   { count: bodyRowCount(traits, entities, bodyId, items, effects), one: 'Body row', many: 'Body rows', clause: (n) => `clears ${n}` },

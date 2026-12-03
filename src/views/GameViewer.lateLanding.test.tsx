@@ -57,11 +57,10 @@ vi.mock('react-toastify', () => ({
 const vigor: PlayerStat = { id: 'vigor', name: 'Vigor', type: 'number', description: '', min: 0, max: 100, value: 50, regen: 1, descriptors: [] };
 const bold: Trait = { id: 'bold', name: 'Bold', modifiers: [] };
 const poison: Effect = {
-  id: 'poison', name: 'Poison', description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [],
-  scripts: [{ id: 'tick', timing: 'eachTurn', code: 'stats.Vigor.value -= 1;' }],
+  id: 'poison', name: 'Poison', description: '', duration: { kind: 'permanent' }, modifiers: [], scripts: [{ id: 'tick', timing: 'eachTurn', code: 'stats.Vigor.value -= 1;' }],
 };
 const dread: Effect = {
-  id: 'dread', name: 'Dread', description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [{ id: 'b', traitId: 'bold' }],
+  id: 'dread', name: 'Dread', description: '', duration: { kind: 'permanent' }, modifiers: [{ id: 'b', kind: 'trait', traitId: 'bold' }],
 };
 const ash: Entity = { id: 'ash', name: 'Ash', persona: true, personaOnly: true, traits: [bold] };
 const script = (id: string, timing: Script['timing'], code: string): Script => ({ id, timing, code });

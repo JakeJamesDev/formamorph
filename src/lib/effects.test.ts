@@ -38,6 +38,47 @@ describe('parseEffects', () => {
     expect(effect.scripts).toEqual([{ id: 'a', timing: 'eachTurn', code: 'owner.stats.Health.value -= 1;', name: 'Burn', order: 2 }]);
   });
 
+  it('reads one list of rows by kind, in order', () => {
+    const modifiers = [
+      { id: 't', kind: 'trait', traitId: 'brave' },
+      { id: 'b', kind: 'body', pick: { kind: 'body', id: 'wolf' } },
+      { id: 's', kind: 'stat', statId: 'health', facet: 'regen', amount: -1 },
+    ];
+    expect(parseEffects([{ ...base, modifiers }])[0].modifiers).toEqual(modifiers);
+    expect(parseEffects([base])[0].modifiers).toEqual([]);
+  });
+
+  it('drops unknown kinds, Apply Effect rows and unusable rows', () => {
+    expect(parseEffects([{
+      ...base,
+      modifiers: [
+        'junk', { kind: 'trait', traitId: 'no-id' }, { id: 'a', kind: 'effect', effectId: 'poison' }, { id: 'b', kind: 'wings' }, { id: 'c', statId: 'health', facet: 'value', amount: 1 },
+        { id: 'd', kind: 'stat', statId: 'health', facet: 'speed', amount: 1 }, { id: 'e', kind: 'stat', statId: 'health', facet: 'value', amount: '1' },
+        { id: 'f', kind: 'trait' }, { id: 'kept', kind: 'trait', traitId: 'brave' },
+      ],
+    }])[0].modifiers).toEqual([{ id: 'kept', kind: 'trait', traitId: 'brave' }]);
+  });
+
+  it('drops a row duration', () => {
+    const duration = { kind: 'time', hours: 2 };
+    expect(parseEffects([{
+      ...base,
+      modifiers: [
+        { id: 's', kind: 'stat', statId: 'health', facet: 'value', amount: 1, duration }, { id: 't', kind: 'trait', traitId: 'brave', duration },
+        { id: 'b', kind: 'body', pick: { kind: 'none' }, duration },
+      ],
+    }])[0].modifiers).toEqual([
+      { id: 's', kind: 'stat', statId: 'health', facet: 'value', amount: 1 }, { id: 't', kind: 'trait', traitId: 'brave' },
+      { id: 'b', kind: 'body', pick: { kind: 'none' } },
+    ]);
+  });
+
+  it('keeps only the first Body row, blank where its pick is unusable', () => {
+    expect(parseEffects([{
+      ...base, modifiers: [{ id: 'b1', kind: 'body', pick: { kind: 'wings' } }, { id: 't', kind: 'trait', traitId: 'brave' }, { id: 'b2', kind: 'body', pick: { kind: 'none' } }],
+    }])[0].modifiers).toEqual([{ id: 'b1', kind: 'body' }, { id: 't', kind: 'trait', traitId: 'brave' }]);
+  });
+
   it('reads an Instant duration and the per-source switch', () => {
     const [effect] = parseEffects([{ ...base, duration: { kind: 'instant' }, perSource: true }]);
     expect(effect).toMatchObject({ duration: { kind: 'instant' }, perSource: true });

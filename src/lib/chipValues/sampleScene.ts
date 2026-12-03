@@ -119,7 +119,7 @@ const STAT_GROUPS: StatGroup[] = [{ id: 'body', name: 'Body', aiDescription: 'Wh
 const TRAIT_GROUPS: TraitGroup[] = [{ id: 'habits', name: 'Habits', aiDescription: 'Ways the traveler cannot help.', parentId: null }];
 
 const effect = (id: string, name: string, description: string, over: Partial<Effect> = {}): Effect => ({
-  id, name, description, duration: { kind: 'time', hours: 2 }, statRows: [], traitRows: [], ...over,
+  id, name, description, duration: { kind: 'time', hours: 2 }, modifiers: [], ...over,
 });
 // Wren holds two copies and a Hidden Effect, so the Effects chip shows its count and its mark.
 const EFFECTS: Effect[] = [

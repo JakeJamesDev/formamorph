@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { effectStatRows, effectTraitRows, parseEffects } from './effects';
 import { migrateTimedRows } from './timedRowMigration';
 import { migrateItemRows } from './itemRowMigration';
 import { settleModifiers } from './modifierSettle';
@@ -9,6 +10,10 @@ import type { PlayerStat, World } from '@/types';
 const worlds = bundledWorldIds().map((id) => [id, JSON.parse(bundledWorldText(id)) as World] as const);
 
 describe.each(worlds)('the bundled %s world', (_id, world) => {
+  it('stores its Effects in the shape the app reads', () => {
+    expect(world.effects ?? []).toEqual(parseEffects(world.effects));
+  });
+
   it('stores its items in the migrated shape, and migration changes nothing', () => {
     expect((world.items ?? []).filter((item) => !Array.isArray(item.modifiers))).toEqual([]);
     // The timed-row and item-row steps are the only ones that touch items and Effects; the full migrateWorld reads the images too.
@@ -25,9 +30,9 @@ describe.each(worlds)('the bundled %s world', (_id, world) => {
     expect(applied.filter((id) => !effectIds.has(id))).toEqual([]);
     const statIds = new Set((world.stats ?? []).map((stat) => stat.id));
     for (const effect of world.effects ?? []) {
-      expect(effect.statRows.filter((row) => !statIds.has(row.statId))).toEqual([]);
+      expect(effectStatRows(effect).filter((row) => !statIds.has(row.statId))).toEqual([]);
       // A trait lives in the world's, an entity's or a Blueprint's list, so any record with its id will do.
-      for (const row of effect.traitRows) expect(text).toMatch(new RegExp(`"id":"${row.traitId}"`));
+      for (const row of effectTraitRows(effect)) expect(text).toMatch(new RegExp(`"id":"${row.traitId}"`));
     }
   });
 });
@@ -53,6 +58,6 @@ describe('the emberwatch items that applied timed rows', () => {
 
   it("still grants Maelis's Ward Scroll trait for eight hours", () => {
     const [ward] = world.effects!.filter((effect) => effect.id === applied("Maelis's Ward Scroll"));
-    expect(ward).toMatchObject({ duration: { kind: 'time', hours: 8 }, traitRows: [{ traitId: 'b9a0e391-0b61-5a06-bff1-79949753d8a8' }] });
+    expect(ward).toMatchObject({ duration: { kind: 'time', hours: 8 }, modifiers: [{ kind: 'trait', traitId: 'b9a0e391-0b61-5a06-bff1-79949753d8a8' }] });
   });
 });

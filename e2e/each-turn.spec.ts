@@ -16,8 +16,7 @@ async function poisonedRoom(page: Page, after: string) {
     if (kind === 'World') {
       fixture.traits.push({ id: 'brave', name: 'Brave', modifiers: [] });
       fixture.effects = [{
-        id: 'poison', name: 'Poison', description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [],
-        scripts: [{ id: 'tick', timing: 'eachTurn', code: 'player.tell("tick read " + stats.Coin.value + " " + traits.Brave.enabled); stats.Coin.value -= 1;' }],
+        id: 'poison', name: 'Poison', description: '', duration: { kind: 'permanent' }, modifiers: [], scripts: [{ id: 'tick', timing: 'eachTurn', code: 'player.tell("tick read " + stats.Coin.value + " " + traits.Brave.enabled); stats.Coin.value -= 1;' }],
       }];
       fixture.scripts = [
         { id: 'give', timing: 'before', code: 'player.tell("turn starts at " + stats.Coin.value + " " + traits.Brave.enabled); effects.Poison.apply(Object.values(entities)[0]);' },

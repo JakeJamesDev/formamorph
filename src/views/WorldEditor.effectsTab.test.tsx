@@ -27,7 +27,7 @@ vi.mock('@/components/prompt/CodeArea', () => ({
 }));
 
 const effect = (id: string, name: string, extra: Partial<Effect> = {}): Effect =>
-  ({ id, name, description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [], ...extra });
+  ({ id, name, description: '', duration: { kind: 'permanent' }, modifiers: [], ...extra });
 const WORLD: World = benchEditorWorld({
   items: [blankItem('tonic', 'Tonic')],
   effects: [
@@ -134,7 +134,7 @@ describe('a path to an Effect', () => {
     renderWorldEditorBench(WORLD, 'advanced');
     openSection('Effects');
     selectEffectRow('Calm');
-    fireEvent.mouseDown(effectFields().getByRole('tab', { name: 'Changes' }));
+    fireEvent.mouseDown(effectFields().getByRole('tab', { name: 'Modifiers' }));
     openSection('Overview');
     fireEvent.change(searchWorldField(), { target: { value: 'Burning veins' } });
     await waitFor(() => expect(selectedSection()).toBe('Effects'));

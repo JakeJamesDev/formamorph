@@ -30,8 +30,7 @@ const ash: Entity = { id: 'ash', name: 'Ash', persona: true, personaOnly: true, 
 /** A turn with no clock write takes one hour, so a two-hour Effect outlasts it. */
 const steady: Effect = {
   id: 'steady', name: 'Steady', description: '', duration: { kind: 'time', hours: 2 },
-  statRows: [{ id: 'n', statId: 'nerve', facet: 'value', amount: 5 }], traitRows: [{ id: 'b', traitId: 'brave' }],
-  scripts: [script('tick', 'eachTurn', 'stats.Luck.value += 1;')],
+  modifiers: [{ id: 'n', kind: 'stat', statId: 'nerve', facet: 'value', amount: 5 }, { id: 'b', kind: 'trait', traitId: 'brave' }], scripts: [script('tick', 'eachTurn', 'stats.Luck.value += 1;')],
 };
 const GEM: Item = { id: 'gem', name: 'Gem', equipRequires: [], modifiers: [] };
 const worldOf = (code: string, scripts: Script[] = []): World => ({

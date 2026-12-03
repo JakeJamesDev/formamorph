@@ -23,7 +23,7 @@ export interface TimedConversionWorld {
  *  Effect has, so its copy still ends on time. */
 function effectOf(entry: TimedItemEffect, items: ReadonlyMap<string, Item>, effects: ReadonlyMap<string, Effect>): string {
   const found = (items.get(entry.itemId)?.modifiers ?? []).flatMap((row) => (row.kind === 'effect' ? [effects.get(row.effectId)] : []))
-    .find((effect) => effect && (entry.row === 'stat' ? effect.statRows : effect.traitRows).some((row) => row.id === entry.rowId));
+    .find((effect) => effect && effect.modifiers.some((row) => row.kind === entry.row && row.id === entry.rowId));
   return found?.id ?? `${entry.itemId}:gone`;
 }
 

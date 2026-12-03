@@ -19,7 +19,7 @@ An item's *After use, modify…* sentence changes a stat permanently. An Effect 
 2. Type the Effect's name in the **Filter Effects** box.
 3. Select the **Add to Effects** icon button (+), then **Add Effect**.
 4. The new Effect opens in the panel. Set its **Duration** on the **Profile** tab.
-5. On the **Changes** tab, add the stats it changes and the traits it gives.
+5. On the **Modifiers** tab, select **Add a modifier…** to add the stats it changes and the traits it gives.
 6. Select **Save**.
 
 - With the box empty, the new Effect is named "New Effect".
@@ -79,7 +79,7 @@ A preset makes an Effect with one stat row and a **Duration** already filled in.
 | **Name** | The name the player and the AI see. Scripts read the Effect by this name. |
 | **Description** | What the Effect is. The AI reads it while **Tell the AI** is on. |
 | **Tags** | Lets a script end every Effect with a tag at once |
-| **Hidden** | Hides it from the player. Its changes still apply. |
+| **Hidden** | Hides it from the player. Its modifiers still apply. |
 | **Tell the AI** | Sends its name and description to the AI that writes the narration. On by default. |
 | **Duration** | **Instant**, **Until Removed**, or an amount of story time. An item can set its own. |
 | **When Applied Again** | What a second dose does: **Refresh** restarts its time, **Extend** adds the new time, **Stack** adds another copy |
@@ -88,7 +88,7 @@ A preset makes an Effect with one stat row and a **Duration** already filled in.
 
 - ✏️ Renaming an Effect offers to update the scripts that name it.
 - 🙈 A Hidden Effect shows in no panel, tooltip or log line.
-- ⚡ An **Instant** Effect acts once and keeps nothing to give back. Its **Min**, **Max** and **Regen** rows and its traits stay for good.
+- ⚡ An **Instant** Effect acts once and keeps nothing to give back. Its **Min**, **Max** and **Regen** rows, its traits and its Body stay for good.
 - 🔒 An **Until Removed** Effect stays until a script ends it, or until **Max Copies** pushes it out.
 
 ### Power
@@ -100,16 +100,21 @@ Each dose has a power, 1 unless an item or a script sets another. Power multipli
 - 🚫 A lower power is refused and changes nothing, so a weak dose never cuts a strong one short.
 - 📚 Under **Stack**, each copy keeps its own power.
 
-## Changes
-<!-- keywords: effect stats, effect traits, stat rows, trait rows, value, min, max, regen, body row, curse body, transform -->
+## Modifiers
+<!-- keywords: effect modifiers, effect changes, effect stats, effect traits, stat rows, trait rows, value, min, max, regen, body row, curse body, transform -->
 <!-- route: worldEditorEffect.changes -->
 
-| Section | What it holds |
-|---|---|
-| **Stats** | Rows that change a stat's **Value**, **Min**, **Max** or **Regen** by an amount |
-| **Traits** | Rows that give a trait from the holder's own list |
-| **Body** | One row that sets the holder's Body. It shows when the world has a Body. |
+The **Modifiers** tab lists what the Effect does as sentences, in the order you add them. Select an underlined part to change it.
 
+To add a row, select **Add a modifier…**, then pick **Add Stat**, **Add Trait** or **Add Body**. An Effect has one Body row. **Add Body** shows when the world has a Body.
+
+| Row | Reads | What it does |
+|---|---|---|
+| 📈 **Stat** | *Modify Vigor by +5* | Changes a stat's **Value**, **Min**, **Max** or **Regen** by an amount |
+| 🧬 **Trait** | *Give Brave* | Gives a trait from the holder's own list |
+| 🐺 **Body** | *Set the Body to Wolf* | Sets the holder's Body |
+
+- ⏱️ A row has no time of its own. It lasts as long as the Effect, and an **Instant** Effect's rows stay for good.
 - ⏳ When the Effect ends, each row gives back exactly what it gave. A Body row hands the Body back to the one before it.
 - 🐺 A Body row ignores **Power**. When traits, items and Effects each set a Body, the newest one wins. Applying the Effect again makes it the newest. See [Body](World-Editor-Traits#body) on the Traits page.
 

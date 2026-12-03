@@ -97,7 +97,7 @@ afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe('an Effect\'s Each Turn script', () => {
   const poison: Effect = {
-    id: 'poison', name: 'Poison', description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [],
+    id: 'poison', name: 'Poison', description: '', duration: { kind: 'permanent' }, modifiers: [],
     // A one-hour tick costs 1; a single 180-minute tick costs 7, so three hourly ticks cannot pass for it.
     scripts: eachTurn('owner.stats.Nerve.value -= args.minutes === 180 ? 7 : 1;'),
   };
@@ -134,8 +134,7 @@ describe('an Effect\'s Each Turn script', () => {
 describe('a stat re-roll\'s Effect step', () => {
   // Bleed starts at hour 0 from the Tonic and ends at 2; the turn takes four hours.
   const bleed = (over: Partial<Effect> = {}): Effect => ({
-    id: 'bleed', name: 'Bleed', description: '', duration: { kind: 'time', hours: 2 }, traitRows: [],
-    statRows: [{ id: 'n', statId: 'nerve', facet: 'value', amount: -5 }], ...over,
+    id: 'bleed', name: 'Bleed', description: '', duration: { kind: 'time', hours: 2 }, modifiers: [{ id: 'n', kind: 'stat', statId: 'nerve', facet: 'value', amount: -5 }], ...over,
   });
   const fourHours = script('rest', 'before', 'clock.advance(240);');
 
@@ -151,8 +150,7 @@ describe('a stat re-roll\'s Effect step', () => {
 
   it('runs the Each Turn scripts once more over the pre-turn state, as the live turn did', async () => {
     const poison: Effect = {
-      id: 'bleed', name: 'Bleed', description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [],
-      scripts: eachTurn('owner.stats.Nerve.value -= args.minutes / 60;'),
+      id: 'bleed', name: 'Bleed', description: '', duration: { kind: 'permanent' }, modifiers: [], scripts: eachTurn('owner.stats.Nerve.value -= args.minutes / 60;'),
     };
     const { calls } = await useThenPlay(worldOf(poison, { scripts: [fourHours] }));
     await waitFor(() => expect(nerve()).toBe(46));
@@ -163,8 +161,7 @@ describe('a stat re-roll\'s Effect step', () => {
 
   it('runs the Each Turn script of a copy the replayed Before the AI script applies, as the live turn did', async () => {
     const poison: Effect = {
-      id: 'bleed', name: 'Bleed', description: '', duration: { kind: 'permanent' }, statRows: [], traitRows: [],
-      scripts: eachTurn('owner.stats.Nerve.value -= args.minutes / 60;'),
+      id: 'bleed', name: 'Bleed', description: '', duration: { kind: 'permanent' }, modifiers: [], scripts: eachTurn('owner.stats.Nerve.value -= args.minutes / 60;'),
     };
     const world = worldOf(poison, { scripts: [script('rest', 'before', 'effects.Bleed.apply(persona); clock.advance(240);')] });
     const { calls } = await useThenPlay(world, 0);
