@@ -27,7 +27,6 @@ One line per gap, newest last:
 - 2026-12-02 · turn-landing · src/lib/outputRun.ts:113 · an ArrowFunction mutant survives.
 - 2026-12-02 · turn-landing · src/lib/sandboxSnapshot.ts:78 · ConditionalExpression and StringLiteral mutants survive.
 - 2026-12-02 · turn-landing · src/lib/scriptPrompts.ts:194 · an ArrowFunction mutant survives.
-- 2026-12-02 · one-modifier-row-shape · spec story 16 · Search and Find All Uses have no row targets for Effect rows, so the field-to-tab map's `modifiers` entry is unused; undo lands on the row.
 - 2026-12-02 · one-modifier-row-shape · src/lib/effects.ts:25 · a ConditionalExpression mutant survives the statId type check (true in place of it).
 - 2026-12-02 · one-modifier-row-shape · src/lib/modifierBreakdown.ts:141-142 · OptionalChaining, LogicalOperator and ConditionalExpression mutants survive the Body row's checks.
 - 2026-12-02 · one-modifier-row-shape · src/lib/modifierSettle.ts:224,235,498,503,535 · ConditionalExpression and BooleanLiteral mutants survive the Effect row reads (true or false in place of each flag or check).

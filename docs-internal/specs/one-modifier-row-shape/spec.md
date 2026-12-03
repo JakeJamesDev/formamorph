@@ -33,7 +33,7 @@ An Effect's tab is named Modifiers and lists its rows as sentences, in the autho
 13. As an author, I want the facts the old section hints gave (rows last until the Effect ends, and a trait comes from the holder's own list) to stay reachable, so that I don't have to guess.
 14. As an author, I want a preset Effect to open with its stat sentence, so that presets still work.
 15. As an author, I want a duplicated Effect to get its own row ids, so that editing the copy never touches the source.
-16. As an author, I want undo, Reveal Origin, search and Find All Uses to land on the right sentence, so that the rewrite loses nothing.
+16. As an author, I want undo and Reveal Origin to land on the right sentence, so that the rewrite loses nothing.
 17. As an author, I want the Appearance Preview, Test Bench and code help to read Effect rows as they do today, so that other tools stay correct.
 18. As an author, I want deleting a Body to blank the Effect rows that pick it, and deleting a stat or trait to act as it does today, so that deletes stay safe.
 19. As an author, I want an Option value's stat sentences to look and behave as they do today, so that the storage change is invisible.
@@ -73,7 +73,7 @@ An Effect's tab is named Modifiers and lists its rows as sentences, in the autho
 ### Options
 
 - The Option editor passes its stored rows to the sentence row directly. The mapping to and from stat changes, the stored field name overrides, and the row-index keys go away. Rows are keyed by their id.
-- History frames, search and Find All Uses follow the new field paths. The facet override (Starting Value label) and the owner-aware stat token stay.
+- History frames follow the new field paths. Search has no row targets on any owner, and Find All Uses lists script lines only (ticket 03). The facet override (Starting Value label) and the owner-aware stat token stay.
 - The runtime that turns an Option value's rows into a stat source takes the rows as they are, with the owner dropped.
 - **Migration** (in `migrateWorld`, idempotent, at the import boundaries and on load): each old stat change becomes a stat row. `starting` becomes `value`; `min`, `max` and `regen` keep their names; `value` becomes `amount`; the owner stays; `interval` and `target` drop. A change with no type moved nothing at runtime, so it drops, as a trait's does. Row ids are stable, made from the Option, its value or state, and the row's place.
 - The player's list of rows read an untyped change as Starting though it never acted. That case ends with the migration.
