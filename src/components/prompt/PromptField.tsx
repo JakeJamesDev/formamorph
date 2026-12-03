@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import {
   COMMAND_PRIORITY_LOW, SELECTION_CHANGE_COMMAND,
   UNDO_COMMAND, REDO_COMMAND, CAN_UNDO_COMMAND, CAN_REDO_COMMAND, FORMAT_TEXT_COMMAND,
@@ -25,6 +25,7 @@ import { Hint, Meta } from '@/components/ui/typography';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { FullscreenShell, FULLSCREEN_CORNER_CLEAR } from '@/components/FullscreenShell';
 import { useMorphFullscreen } from '@/lib/useMorphFullscreen';
+import { useSettledDisabled } from './useSettledDisabled';
 import { ReadOnlyNotice } from './ReadOnlyNotice';
 import { CHIP_BASE } from '@/components/Chip';
 import { MarkdownRenderer } from '@/components/game/MarkdownRenderer';
@@ -367,6 +368,10 @@ const EDITOR_CLASS =
   'h-full min-h-[160px] w-full overflow-auto rounded-md border border-input bg-background px-3 py-2 ' +
   'text-label outline-none whitespace-pre-wrap';
 
+const DISABLED_EDITOR_CLASS = 'cursor-default bg-muted text-muted-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+
+const EMPTY_CLASS = 'pointer-events-none absolute left-3 top-2 text-helper text-muted-foreground';
+
 /** The substituted prompt, with each variable's value lightly tinted its accent color (matching the
  *  chip and the Insert key) so it's obvious which text came from which variable. */
 function PreviewPane({ value, previewValues, vocab, scrollRef, onScroll }: {
@@ -441,7 +446,7 @@ function MarkdownPreviewPane({ value, previewValues, vocab, renderer: Renderer, 
  * With `markdown`, it also gains a formatting toolbar and its Preview renders markdown instead of tinting
  * chips — for author-facing prose fields (world description, readme) that the player reads as markdown.
  */
-const PromptField = ({ value, onChange, variables = [], vocabulary, previewValues, chipReads, openValues, onReroll, insertOwnerId, markdown = false, markdownPreview, resizable = false, placeholder, className, readOnly = false, ariaLabel, sampleData = false, onRequestEdit, readOnlyReason, onRequestFullscreen, fullscreen: fullscreenProp, insertTrigger, label, info, labelAside, leading, hint, tourAnchor, historyField, children }: {
+const PromptField = ({ value, onChange, variables = [], vocabulary, previewValues, chipReads, openValues, onReroll, insertOwnerId, markdown = false, markdownPreview, resizable = false, placeholder, className, readOnly: readOnlyProp = false, disabledReason, ariaLabel, sampleData = false, onRequestEdit, readOnlyReason, onRequestFullscreen, fullscreen: fullscreenProp, insertTrigger, label, info, labelAside, leading, hint, tourAnchor, historyField, children }: {
   value: string;
   onChange: (v: string) => void;
   /** Prompt-variable palette (used when no explicit `vocabulary` is given — the default prompt family). */
@@ -484,6 +489,9 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
   placeholder?: string;
   className?: string;
   readOnly?: boolean;
+  /** Why a blank field can't be used yet. Given one, the field is muted and read-only with this as its placeholder
+   *  and description. A field in use keeps taking input until focus leaves it. */
+  disabledReason?: string;
   /** Badge the Preview when some of it is stand-in content. `true` uses the default wording; a string names
    *  what is real and what isn't, for a pane that mixes the two. */
   sampleData?: boolean | string;
@@ -546,10 +554,10 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
   const [askedChip, setAskedChip] = useState<NodeKey | null>(null);
   const settleEditValue = useCallback(() => setAskedChip(null), []);
   const editValue = useMemo<EditValueRelay>(() => ({
-    ask: valuesEnabled && !valuesOpen && !readOnly ? (chip) => { setTab('values'); setAskedChip(chip); } : null,
+    ask: valuesEnabled && !valuesOpen && !readOnlyProp ? (chip) => { setTab('values'); setAskedChip(chip); } : null,
     asked: askedChip,
     settle: settleEditValue,
-  }), [valuesEnabled, valuesOpen, readOnly, askedChip, settleEditValue]);
+  }), [valuesEnabled, valuesOpen, readOnlyProp, askedChip, settleEditValue]);
   useEffect(() => { if (!valuesOpen) setAskedChip(null); }, [valuesOpen]);
 
   // Which open value shows its active header: the one whose header was pressed last, until a caret decides
@@ -575,6 +583,9 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
   // `contentInOverlay`, not `mounted`: closing is the overlay fading out in place, so the body has to be
   // back in its docked slot — under the fading panel — from the first frame of the close.
   const fullscreen = hostedFullscreen ? !!fullscreenProp : morph.contentInOverlay;
+  const disabled = useSettledDisabled(disabledReason !== undefined, fullscreen || morph.mounted, bodyRef);
+  const readOnly = readOnlyProp || disabled;
+  const reasonId = useId();
   // The field's height, held open while its body is away in the overlay. Without it the panel this sits in
   // gets shorter by exactly one editor, and the browser clamps its scroll to the new bottom — so opening
   // full screen jumped the page behind it, and closing jumped it back.
@@ -714,24 +725,24 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
       // opens the full screen instead. Deliberately a tap and not a focus event: focus also arrives when a
       // closing dialog hands it back, and reacting to that re-opened the full screen the player had just
       // left — with the keyboard, over and over. A restored focus never comes with a click.
-      onClick={isMobile && !fullscreen ? toggleFullscreen : undefined}
+      onClick={isMobile && !fullscreen && !disabled ? toggleFullscreen : undefined}
     >
       <PlainTextPlugin
         contentEditable={
           <ContentEditable
             ref={editScrollRef}
             onScroll={handleScroll}
-            className={EDITOR_CLASS}
+            className={cn(EDITOR_CLASS, disabled && DISABLED_EDITOR_CLASS)}
             aria-label={ariaLabel}
+            aria-describedby={disabled ? reasonId : undefined}
+            tabIndex={disabled ? 0 : undefined}
           />
         }
-        placeholder={
-          <div className="pointer-events-none absolute left-3 top-2 text-helper text-muted-foreground">
-            {placeholder ?? 'Empty prompt'}
-          </div>
-        }
+        placeholder={disabled ? null : <div className={EMPTY_CLASS}>{placeholder ?? 'Empty prompt'}</div>}
         ErrorBoundary={LexicalErrorBoundary}
       />
+      {/* Outside Lexical's placeholder, which whitespace hides. */}
+      {disabled && <div id={reasonId} className={EMPTY_CLASS}>{disabledReason}</div>}
     </div>
   );
 
@@ -771,7 +782,8 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
   } : {};
 
   // Nothing to type into: read-only, or the preview pane is the one showing.
-  const editingDisabled = readOnly || (!split && showTabs && tab === 'preview');
+  const previewOnly = !split && showTabs && tab === 'preview';
+  const editingDisabled = readOnly || previewOnly;
 
   const caption = info
     ? <span className="flex items-center gap-1.5"><Label className="leading-none">{label}</Label>{info}</span>
@@ -819,7 +831,8 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
             <span className="mx-0.5 w-hairline self-stretch bg-border" />
           </>
         )}
-        <HistoryButtons disabled={editingDisabled} />
+        {/* A disabled field can still take back the clear that disabled it. */}
+        <HistoryButtons disabled={readOnlyProp || previewOnly} />
         {(canSplit || !fullscreen) && <span className="mx-0.5 w-hairline self-stretch bg-border" />}
         {canSplit && (
           <Tip tip={split ? 'Show one pane at a time' : 'Show edit and preview side by side'}>
@@ -838,8 +851,9 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
           <Tip tip="Edit full screen">
             <button
               type="button"
+              disabled={disabled}
               onClick={toggleFullscreen}
-              className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+              className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
             >
               <Maximize2 className="h-4 w-4" />
             </button>
@@ -963,7 +977,7 @@ const PromptField = ({ value, onChange, variables = [], vocabulary, previewValue
             <FullscreenShell
               morph={morph}
               title={ariaLabel ?? 'Prompt editor'}
-              returnFocus={() => bodyRef.current?.querySelector<HTMLElement>('button[aria-label="Edit full screen"]')}
+              returnFocus={() => bodyRef.current?.querySelector<HTMLElement>('button[aria-label="Edit full screen"]:not(:disabled)') ?? editScrollRef.current}
             >
               {fullscreen ? body : null}
             </FullscreenShell>

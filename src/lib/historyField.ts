@@ -32,6 +32,11 @@ export const HISTORY_OVERLAY_ATTRIBUTE = 'data-history-overlay';
 // A popover or option list renders in a portal, outside the frame of the field that opened it.
 const OVERLAY = `[data-radix-popper-content-wrapper], [role="listbox"], [role="menu"], [${HISTORY_OVERLAY_ATTRIBUTE}]`;
 
+/** Whether a node is in a popup that a field opens. */
+export function inFieldOverlay(node: Element | null): boolean {
+  return !!node?.closest(OVERLAY);
+}
+
 /** The frame of a field. Of several, the one on screen wins: a layout can draw a field twice and hide one. */
 export function findHistoryField(root: ParentNode, field: string): HTMLElement | null {
   const frames = Array.from(root.querySelectorAll<HTMLElement>(`[${HISTORY_FIELD_ATTRIBUTE}]`))

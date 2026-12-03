@@ -38,7 +38,7 @@ const stepIndex = (index: number, direction: StepDirection, count: number): numb
  * text is tinted the chip's own color, like the prompt previews. A Values tab opens each chip in place on
  * the value its Preview drew.
  */
-const PlaceholderField = ({ value, onChange, placeholders, ownerId, ownerName, ownerPreview, trait, promptChips, markdown = false, resizable = false, placeholder, className, readOnly = false, label, info, labelAside, leading, hint, ariaLabel, tourAnchor, historyField }: {
+const PlaceholderField = ({ value, onChange, placeholders, ownerId, ownerName, ownerPreview, trait, promptChips, markdown = false, resizable = false, placeholder, className, readOnly = false, disabledReason, label, info, labelAside, leading, hint, ariaLabel, tourAnchor, historyField }: {
   value: string;
   onChange: (v: string) => void;
   placeholders: Placeholder[];
@@ -73,6 +73,8 @@ const PlaceholderField = ({ value, onChange, placeholders, ownerId, ownerName, o
   placeholder?: string;
   className?: string;
   readOnly?: boolean;
+  /** Why the field can't be used yet (see `PromptField`). */
+  disabledReason?: string;
   /** Names the editor for assistive tech, for a field whose caption is not its own `label`. */
   ariaLabel?: string;
   /** The Authoring Tour anchor (see `PromptField`). */
@@ -219,6 +221,7 @@ const PlaceholderField = ({ value, onChange, placeholders, ownerId, ownerName, o
       placeholder={placeholder}
       className={className}
       readOnly={readOnly}
+      disabledReason={disabledReason}
       ariaLabel={ariaLabel}
       tourAnchor={tourAnchor}
       historyField={historyField}

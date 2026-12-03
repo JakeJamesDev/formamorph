@@ -972,6 +972,8 @@ The [Writing Guide's help-line test](Writing-Guide) sets a line's wording and it
 
 A field with a line reads top to bottom as label, `Hint`, control. The `HintInfo` goes beside the label, never under the control. A control never has a `Hint` after it, so a tall control never pushes its own explanation out of view. A line that varies by choice shows for every choice, at one height, or for none.
 
+A text field that waits for another control stays in place, disabled. `disabledReason` on `PlaceholderField` mutes the box and shows one line inside it that names the control to use first. The line is also the box's description. The box keeps its size, stays reachable by Tab, and never disables while focus is in the field: the box, its toolbar, its popups or its full screen window. Its Undo and Redo keep working.
+
 Two placements sit beside a control instead of above it:
 
 - A checkbox row puts its caption after the box and its `Hint`, if it has one, inline after the caption, as the trait panel's Enabled by Default does.

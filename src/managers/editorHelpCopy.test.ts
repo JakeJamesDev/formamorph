@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { sentenceShapeViolation } from '@/test/copyShape';
 import { ACTIVATION_INFO, KEYWORDS_INFO } from './DictionaryManager';
 import { EFFECT_MODIFIERS_INFO } from './EffectManager';
-import { STARTING_INFO } from './LocationManager';
+import { LOCKED_TEXT_INFO, STARTING_INFO } from './LocationManager';
 import { KIND_INFO } from './PlaceholderManager';
 import { AVAILABILITY_INFO } from './StatManager';
 import { PUBLISH_SIZE_INFO } from '@/components/editor/IssuesInstrument';
@@ -26,6 +26,7 @@ const TIPS: Record<string, string> = {
   'Entity Enabled': ENTITY_ENABLED_INFO,
   'Location Enabled': LOCATION_ENABLED_INFO,
   'Location Unlocked': LOCATION_UNLOCKED_INFO,
+  'Locked Text': LOCKED_TEXT_INFO,
   'Visibility Rule': VISIBILITY_RULE_INFO,
   'Routine Requires': ROUTINE_REQUIRES_INFO,
   'Equip Requirements': EQUIP_REQUIREMENTS_INFO,

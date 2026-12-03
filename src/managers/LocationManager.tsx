@@ -51,6 +51,15 @@ export const STARTING_INFO = `**Starting Location** marks where a new game can b
 
 export const SHELTERED_INFO = 'Hides the weather from the player while they are here. The weather keeps running outside. Child locations are not Sheltered unless you mark them.';
 
+/** The ⓘ body beside a location's Locked Text. */
+export const LOCKED_TEXT_INFO = `Shows on the player’s **List** and **Map** while this location is locked
+
+- Leave it blank to show the nearest lock’s text, or what unlocks it
+- The nearest lock is on this location, or on the closest location above whose own requirements lock it`;
+
+/** Why Locked Text is disabled. */
+const LOCKED_TEXT_NEEDS_LOCK = 'Add a requirement to "Unlocked" to write this';
+
 const LocationManager = ({ location, tab, onTabChange, focusField, connectionOpen, onConnectionOpened, onOpenEntityRoutine, entityPick }: {
   location: GameLocation;
   tab: LocationPanelTab;
@@ -101,6 +110,9 @@ const LocationManager = ({ location, tab, onTabChange, focusField, connectionOpe
   }, [focusField, onTabChange]);
 
   if (!editingLocation) return null;
+
+  const lockFollows = followed(hasLockGate);
+  const lockedTextWaits = !editingLocation.lockedText?.trim() && !hasLockGate(editingLocation) && !lockFollows;
 
   const tabs = locationPanelTabsFor(advanced);
 
@@ -206,13 +218,15 @@ const LocationManager = ({ location, tab, onTabChange, focusField, connectionOpe
         />
         <LocationLockField
           rows={editingLocation.unlockedWhen ?? []}
-          follows={followed(hasLockGate)}
+          follows={lockFollows}
           onChange={(rows) => apply({ unlockedWhen: rows.length ? rows : undefined })}
         />
         <PlaceholderField
           label="Locked Text"
           historyField="lockedText"
-          hint="Replaces what unlocks this location on the player’s List and Map while it’s locked. Leave it blank to show what unlocks it."
+          info={<HintInfo field="Locked Text">{LOCKED_TEXT_INFO}</HintInfo>}
+          ariaLabel="Locked Text"
+          disabledReason={lockedTextWaits ? LOCKED_TEXT_NEEDS_LOCK : undefined}
           value={editingLocation.lockedText || ''}
           onChange={(v) => handleChange('lockedText', v)}
           placeholders={placeholders}
