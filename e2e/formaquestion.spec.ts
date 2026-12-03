@@ -254,19 +254,23 @@ test.describe('Formaquestion on a desktop screen', () => {
     await expect(askField(page)).toHaveValue('kept across AI Context');
   });
 
-  test('Escape from the window closes the dialog, keeps the window and its search text, and leaves focus in the window', async ({ page }) => {
+  test('Escape from the window leaves the dialog open, keeps the window and its search text, and leaves focus in the window', async ({ page }) => {
     await openHelpOverSettings(page);
+    await moveWindowClearOf(page, settings(page));
     await searchField(page).click();
     await page.keyboard.type('draft');
     await page.keyboard.press('Escape');
-    await expect(settings(page)).toHaveCount(0);
+    // A closing dialog leaves the DOM once its exit animation ends.
+    await page.waitForTimeout(400);
+    await expect(settings(page)).toBeVisible();
     await expect(helpWindow(page)).toBeVisible();
     await expect(searchField(page)).toHaveValue('draft');
-    // The dialog library returns focus to its opener one task after the dialog leaves the DOM.
-    await page.waitForTimeout(250);
     expect(await focusOwner(page)).toBe('window');
 
     // With no dialog open, Escape does nothing to the window.
+    await settings(page).getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(settings(page)).toHaveCount(0);
+    await searchField(page).click();
     await page.keyboard.press('Escape');
     await expect(helpWindow(page)).toBeVisible();
     await expect(searchField(page)).toHaveValue('draft');
@@ -285,8 +289,15 @@ test.describe('Formaquestion on a desktop screen', () => {
     await expect(alert).toBeVisible();
 
     await page.keyboard.press('Escape');
+    // A closing alert leaves the DOM once its exit animation ends.
+    await page.waitForTimeout(400);
+    await expect(alert).toBeVisible();
+
+    // A scripted click closes the alert and leaves focus in the window.
+    await alert.getByRole('button', { name: 'Cancel', exact: true }).evaluate((button: HTMLElement) => button.click());
     await expect(alert).toHaveCount(0);
     await expect(settings(page)).toBeVisible();
+    // The dialog library returns focus to its opener one task after the alert leaves the DOM.
     await page.waitForTimeout(250);
     expect(await focusOwner(page)).toBe('window');
   });

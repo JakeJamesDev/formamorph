@@ -1,6 +1,6 @@
 # 13: Escape in Help Stays in Help
 
-Status: ready-for-agent
+Status: ready-for-human
 Source: backlog line 2026-12-01 (T09-1), picked as a hold on release 3.10.0 on 2026-12-03.
 Blocks: release 3.10.0
 Blocked by: none
@@ -17,7 +17,31 @@ Confirmed in code 2026-12-03: `ScreenShell`'s `document` keydown listener checks
 
 ## Acceptance criteria
 
-- [ ] Escape typed in Help over the World Editor, Community Creations and Character Customization leaves the screen where it was. App-shell tests, red before the fix.
-- [ ] Escape on a screen with Help open but focus in the screen still follows T09-1. Existing tests stay green.
-- [ ] What Escape does in Help with no screen behind it does not change.
-- [ ] No changelog entry: the shell is not in 3.9.0.
+- [x] Escape typed in Help over the World Editor, Community Creations and Character Customization leaves the screen where it was. App-shell tests, red before the fix. — `App.helpEscape.shell.test.tsx`, "leaves the screen and Help where they were" x3; all three red with the guard off.
+- [x] Escape on a screen with Help open but focus in the screen still follows T09-1. Existing tests stay green. — same file, "runs the back step when focus is in the screen" x3; the existing shell tests run in the prepare gates.
+- [x] What Escape does in Help with no screen behind it does not change. — only an open shell holds the listener; the e2e "Escape from the window" ends with no dialog open and the window unchanged.
+- [x] No changelog entry: the shell is not in 3.9.0. — no fragment.
+
+## Landed
+
+`ScreenShell` ignores an Escape from the shielded layer. The check also covers the toasts host, as `ignoreLayerDismiss` did for the 3.9.0 dialogs.
+
+The dialog rule (9256420a6) is that Escape in Help leaves dialogs open. Two tests in `e2e/formaquestion.spec.ts` still expected the older rule and were red at that assertion before the fix:
+
+- "Escape from the window closes the dialog" now expects Settings to stay open, and is renamed to say so.
+- "a closing alert dialog does not take focus from the window" (release session ruling) now expects the alert to stay open on Escape. A scripted Cancel click then closes it with focus in Help. It is red at the focus assertion with `keepLayerFocus` off.
+
+Both pass with a 45 s expect timeout, run once on desktop. At the default 5 s they time out in setup here, because a cold dev server is still loading the guide. The timeout is unchanged (ruling).
+
+**Not verified**
+
+- The rest of `e2e/formaquestion.spec.ts`: not run.
+- The two e2e tests green at the default timeout: the cold start ends them in setup.
+
+**For you**
+
+- Open Help over the World Editor, type in its search field and press Escape: the editor stays.
+
+**Left alone**
+
+- `src/managers/LocationCanvas.tsx`: Escape in Help still ends map picking, and from a non-editable Help control clears the map selection. Both are older than this ticket.

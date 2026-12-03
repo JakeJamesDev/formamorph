@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { dialogCenteredAnimation } from '@/components/ui/dialog';
+import { inShieldedLayer } from '@/components/ui/shielded-layer';
 import { SurfaceLayer, type SurfaceIdName } from '@/components/ui/surface';
 import type { ScreenPhase } from '@/contexts/ScreensContext';
 
@@ -37,6 +38,8 @@ export function ScreenShell({ id, label, phase, onZoomEnd, onBack, children }: {
     if (phase !== 'open') return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+      // A press in the help window or a toast is not the screen's.
+      if (inShieldedLayer(event.target)) return;
       event.preventDefault();
       back.current();
     };
