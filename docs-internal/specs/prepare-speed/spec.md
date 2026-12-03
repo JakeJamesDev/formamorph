@@ -53,6 +53,16 @@ Settled with the user on 2026-12-03.
 | Q10 | The view test measurement holds the gate lock for each run and releases it between files, so no gate starts in the middle of a timed run. (Ticket 04 question) |
 | Q11 | The three measured files are `GameViewer.rerollOptions`, `GameViewer.lateLanding` and `WorldEditor.scriptsTab`. A second reroll file would repeat the first. (Ticket 04 question) |
 | Q12 | The measurement reports an "other" remainder beside the four shares, and adds one CPU profile run per file to name the code behind the largest share. (Ticket 04 question) |
+| Q13 | A run of one vitest project, as in the review gates, neither reads nor writes the record. It is not a complete run. (Ticket 02 question) |
+| Q14 | A run that breaks, is interrupted or has an unhandled error still writes a record on a clean tree: the earlier passes the fix could not reach, and no new ones. As a first run it records no passes, so its rerun runs everything. (Ticket 02 question) |
+| Q15 | A run on a dirty tree takes the full selection and replaces the record with a dirty mark, so the next run is full too. The tree also counts as dirty when it changed while the tests ran. (Ticket 02 question) |
+| Q16 | The record holds a hash of the inputs git does not track: the installed packages' lock file and the root environment files. A different hash means the full selection. The record never holds their content. (Ticket 02 question) |
+| Q17 | A timeout rerun that is green but cannot write the rerun log leaves its files with their first, failed verdict in the record. (Ticket 02 question) |
+| Q18 | A rerun runs what a full run on the current tree would select, minus the recorded passes the fix cannot reach. It never runs a file outside today's selection. (Ticket 02 question) |
+| Q19 | A failed selection listing, a run list too long for one command line, and a recorded tree that git no longer has each take the full selection and print the reason. (Ticket 02 question) |
+| Q20 | A never-skip list holds the tests whose inputs no reach rule sees: today the two worker bundle tests, which build entries named through a URL. They run on every rerun that selects them. The list sits beside the always-run list in the same shape, and the test that guards those lists guards it. First-run selection does not change. (Ticket 02 review) |
+| Q21 | The hash of untracked inputs (Q16) also covers the package patch files. (Ticket 02 review) |
+| Q22 | A narrowed run that exits green without a report for a file it planned to run is red. The gate has a read-only plan option that prints the plan line and the files that would run; it is the listing seam of Q1. (Ticket 02 review) |
 
 ## User Stories
 
@@ -147,6 +157,11 @@ A good test here checks what a session or a landing can observe: printed lines, 
 **How the numbers were made.** A script read every prepare and gate command from the session transcripts: start time, end time, and the output where the session kept it. Per-gate times come from the 112 prepares since 2026-11-30, all of which kept their output. An earlier sample of 155 runs leaned toward failures and gave a 394 s median, which was too high. Test time per file comes from the slow-test timing cache and agrees with the durations in 34 kept gate logs. An independent review checked each number.
 
 **Two repositories.** The failure summary and the narrowed rerun change this repo's scripts. The conflict check changes the prepare command in the global hooks folder, which is its own repository with its own tests. The ticket breakdown must say where each ticket's code lives.
+
+**Findings for triage.** Seen during the tickets and not fixed here.
+
+- First-run selection misses the two worker bundle tests when a ticket changes worker code. They have no import edge, no path trigger and no always-run entry. (Ticket 02)
+- The landing mutation list in the global hooks folder stops at an entry whose text is no longer in the landing code, so the entries after it do not run. (Ticket 03)
 
 **Limits of the evidence.**
 
