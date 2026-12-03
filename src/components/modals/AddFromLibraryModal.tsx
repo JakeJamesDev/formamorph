@@ -5,12 +5,15 @@ import { Button } from '@/components/ui/button';
 import { SearchField } from '@/components/ui/search-field';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Hint, Meta } from '@/components/ui/typography';
+import { LinkExplanation } from '@/components/modals/LinkExplanation';
 import { BlockedActionTip } from '@/components/BlockedActionTip';
 import { cn } from '@/lib/utils';
 import { useLibraryAddBlock } from '@/lib/useSupporterCopyBlock';
-import { libraryItemData, libraryItems, LINK_EXPLANATIONS, type LibraryItemSummary, type LibraryKind } from '@/lib/librarySources';
+import { libraryItemData, libraryItems, type LibraryItemSummary, type LibraryKind } from '@/lib/librarySources';
 import type { LinkableContent } from '@/lib/linkedContent';
 import type { SurfaceIdName } from '@/components/ui/surface';
+
+const LINK_CHOICES = ['own', 'other', 'independent'] as const;
 
 /** One picked library item with the content behind it. */
 export interface LibraryPick {
@@ -96,8 +99,8 @@ function AddFromLibraryModal({
   const picked = useMemo(() => list.filter((item) => selectedIds.includes(item.id)), [list, selectedIds]);
   const linking = !!alwaysLink || link;
   const explanation = !linking
-    ? LINK_EXPLANATIONS.independent
-    : picked.some((item) => !item.owned) ? LINK_EXPLANATIONS.other : LINK_EXPLANATIONS.own;
+    ? 'independent'
+    : picked.some((item) => !item.owned) ? 'other' : 'own';
 
   const handleConfirm = async () => {
     if (!selectedIds.length) return;
@@ -169,12 +172,7 @@ function AddFromLibraryModal({
                   <span>Link to Library</span>
                 </label>
               )}
-              {/* Holds the space of the longest, so a pick never moves the rows. */}
-              <div className="grid">
-                {Object.values(LINK_EXPLANATIONS).map((text) => (
-                  <Meta as="p" key={text} className={cn('col-start-1 row-start-1', text !== explanation && 'invisible')}>{text}</Meta>
-                ))}
-              </div>
+              <LinkExplanation value={explanation} choices={LINK_CHOICES} />
             </div>
           </>
         )}

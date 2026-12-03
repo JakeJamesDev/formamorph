@@ -20,7 +20,7 @@ import { Hint } from "@/components/ui/typography";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { HintInfo } from "@/components/SettingsRows";
 import {
-  clearWorldPromptOverride, setWorldPromptOverride, storedWorldPrompt, worldPromptEnabled,
+  clearWorldPromptOverride, hasWorldPrompt, setWorldPromptOverride, storedWorldPrompt, worldPromptEnabled,
   WORLD_PROMPT_KINDS, WORLD_PROMPT_KIND_LABELS, type WorldPromptKind,
 } from "@/lib/worldPrompt";
 import type { OverviewPanelTab, OverviewPlace } from '@/views/overviewPanelTabs';
@@ -141,7 +141,8 @@ const CustomPromptsSection = ({ kind, onKindChange }: {
           const rowName = WORLD_PROMPT_KIND_LABELS[k];
           const rowEnabled = worldPromptEnabled(worldOverview, k);
           const selected = k === kind;
-          const status = rowEnabled ? 'Custom' : 'Default';
+          const custom = hasWorldPrompt(worldOverview, k);
+          const status = custom ? 'Custom' : 'Default';
           return (
             <li key={k} className={cn('flex items-center', selected ? 'bg-accent' : 'hover:bg-accent/60')}>
               <span className="flex items-center pl-3" {...fieldFrame('prompts', k, 'enabled')}>
@@ -163,7 +164,7 @@ const CustomPromptsSection = ({ kind, onKindChange }: {
                 )}
               >
                 <span className="flex-1 truncate">{rowName}</span>
-                <span className={cn('text-meta', rowEnabled ? 'text-foreground' : 'text-muted-foreground')}>{status}</span>
+                <span className={cn('text-meta', custom ? 'text-foreground' : 'text-muted-foreground')}>{status}</span>
                 <ChevronRight aria-hidden className={cn('h-4 w-4 shrink-0', !selected && 'invisible')} />
               </button>
             </li>

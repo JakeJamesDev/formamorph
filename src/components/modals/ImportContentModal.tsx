@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import { Meta } from '@/components/ui/typography';
-import { LINK_EXPLANATIONS, type LibraryKind } from '@/lib/librarySources';
+import { LinkExplanation } from '@/components/modals/LinkExplanation';
+import type { LibraryKind } from '@/lib/librarySources';
 
 const COPY = {
   entity: { title: 'Import Entity', confirm: 'Add Entity' },
   dictionary: { title: 'Import Dictionary', confirm: 'Add Dictionary' },
 } as const;
+
+const LINK_CHOICES = ['own', 'independent'] as const;
 
 /**
  * Review a file about to become world content: what it is called, and whether it arrives through the
@@ -43,7 +45,7 @@ const ImportContentModal = ({ kind, name, onCancel, onConfirm }: {
             <Checkbox checked={link} onCheckedChange={(v) => setLink(v === true)} className="shrink-0" />
             <span>Link through my library</span>
           </label>
-          <Meta as="p">{link ? LINK_EXPLANATIONS.own : LINK_EXPLANATIONS.independent}</Meta>
+          <LinkExplanation value={link ? 'own' : 'independent'} choices={LINK_CHOICES} />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onCancel}>Cancel</Button>

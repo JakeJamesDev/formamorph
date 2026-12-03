@@ -181,19 +181,21 @@ describe('the custom prompts tab', () => {
     expect(screen.getByTestId('World narration prompt')).toBeInTheDocument();
   });
 
-  it('shows every kind’s state in its row at once: Custom when on, Default when off', () => {
+  it('shows every kind’s state in its row at once: Custom when its own text is on, Default otherwise', () => {
     world.overview.promptOverrides = {
       systemPrompt: 'authored', systemPromptEnabled: true,
       choicesPrompt: 'authored but off', choicesPromptEnabled: false,
+      statUpdatesPrompt: '  ', statUpdatesPromptEnabled: true,
     };
     renderManager();
 
     expect(checkbox('narration')).toBeChecked();
     expect(checkbox('choices')).not.toBeChecked();
-    expect(checkbox('stats')).not.toBeChecked();
+    expect(checkbox('stats')).toBeChecked();
     expect(kindRow('Narration')).toHaveAccessibleName('Narration, Custom');
     // Kept text does not make an off prompt Custom.
     expect(kindRow('Choices')).toHaveAccessibleName('Choices, Default');
+    // Checked with only blanks is not Custom either.
     expect(kindRow('Stats')).toHaveAccessibleName('Stats, Default');
   });
 
@@ -203,7 +205,8 @@ describe('the custom prompts tab', () => {
     await user.click(checkbox('stats'));
 
     expect(world.overview.promptOverrides?.statUpdatesPromptEnabled).toBe(true);
-    expect(kindRow('Stats')).toHaveAccessibleName('Stats, Custom');
+    // Checked, but with no text of its own the world sends nothing.
+    expect(kindRow('Stats')).toHaveAccessibleName('Stats, Default');
     expect(openKind()).toEqual(['Narration']);
     expect(screen.getByTestId('World narration prompt')).toBeInTheDocument();
   });

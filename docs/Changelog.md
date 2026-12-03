@@ -113,6 +113,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Typing in World Editor fields is faster on large worlds.** The main menu behind the editor no longer redraws on each keystroke.
     - **The World Editor opens and closes without a pause on worlds with many Layered Images.** The Test Bench now reads image sizes in the background, so the main menu responds at once after you close the editor.
     - **A Community Creations link opened from the World Editor asks about unsaved changes before the editor closes.** The age check comes first, so declining it keeps the editor open.
+    - **A checked Custom Prompt with no text now reads Default in the World Editor.** Its row said Custom, though the game uses the player's own prompt there.
+    - **The import dialog in the World Editor no longer shifts when you check Link through my library.** It moved on narrow screens, where the line under the checkbox wraps.
   - **Avatars:**
     - **Character Customization now shows pop-up messages.** If an Avatar can't be saved, you see the error and its details.
     - **Avatar Customization zooms open and closed over the main menu, as the World Editor does.** Opened from Help's **Take Me There**, **Finalize Avatar** now sets your Default Avatar and returns you to the menu instead of starting a game.
