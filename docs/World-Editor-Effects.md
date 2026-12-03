@@ -125,6 +125,7 @@ To add a row, select **Add a modifier…**, then pick **Add Stat**, **Add Trait*
 The **Scripts** tab runs code **Each Turn**, once for each copy of the Effect, like poison that hurts over time. It shows in Advanced mode.
 
 - 🧑 `owner` is whoever holds the Effect. `self` is the Effect.
+- ⏱️ `args.minutes` holds the story minutes the turn took.
 - 📜 The World Editor's **Scripts** tab lists every Effect's scripts in its **Each Turn** view, and edits them there too. See [How to Review Every Script in One Place](ScriptsGuide#how-to-review-every-script-in-one-place).
 - 🔀 To make poison run before regeneration, drag Poison's script above Regeneration's in the **Each Turn** view. Each entity runs its Effects in that order.
 

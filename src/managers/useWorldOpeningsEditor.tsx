@@ -6,6 +6,7 @@ import type { ListEditorParts } from '@/components/listEditorHooks';
 import type { ListSearch } from '@/components/listToolbarHooks';
 import { TreeCollapseAllButton } from '@/components/CollapseAllButton';
 import { revealKeys, type TreeCollapse } from '@/components/treeCollapse';
+import { HintInfo } from '@/components/SettingsRows';
 import { Button } from '@/components/ui/button';
 import { ListDetailBack } from '@/components/ui/list-detail';
 import { Tip } from '@/components/ui/tooltip';
@@ -16,7 +17,7 @@ import { EntityIcon, GroupIcon, LocationIcon, WorldIcon } from '@/lib/elementIco
 import { matchesListSearch, type ListSearchNames } from '@/lib/listSearch';
 import { weatherKindsOf } from '@/lib/weather';
 import {
-  addOpening, hasAuthoredOpenings, openingsEditorView, type EditorOpeningRow, type OpeningOwner,
+  addOpening, openingsEditorView, type EditorOpeningRow, type OpeningOwner,
 } from '@/lib/openings';
 import {
   entityOwnerKey, entityPickChoices, foldKey, locationOwnerKey, locationPicker, openingsTabOwners, openingsTabRows,
@@ -25,7 +26,7 @@ import {
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { cn } from '@/lib/utils';
 import {
-  DefaultOpeningNote, DefaultTimeField, EntityOpeningsHint, LocationOpeningsHint, OpeningsList, WorldOpeningsHint,
+  DefaultOpeningNote, DefaultTimeField, ENTITY_OPENINGS_INFO, LOCATION_OPENINGS_INFO, OpeningsList, WORLD_OPENINGS_INFO,
 } from './OpeningsPanel';
 import { OpeningsAddMenu } from './OpeningsAddMenu';
 
@@ -44,6 +45,10 @@ function groupsAbove(rows: ReturnType<typeof openingsTabRows>, ownerKey: string)
   }
   return out;
 }
+
+const OPENINGS_INFO: Record<OwnerKind, string> = {
+  world: WORLD_OPENINGS_INFO, location: LOCATION_OPENINGS_INFO, entity: ENTITY_OPENINGS_INFO,
+};
 
 const KIND_ICON = { world: WorldIcon, location: LocationIcon, entity: EntityIcon } as const;
 
@@ -222,7 +227,6 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
   const ownerOf = (owner: OpeningsTabOwner): OpeningOwner =>
     owner.kind === 'world' ? worldOverview : owner.group.location ?? owner.group.entity ?? {};
 
-  const ownersOfOpenings = [...entities, ...locations];
   const detail = held ? (
     <OwnerPane
       owner={held}
@@ -256,11 +260,6 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
         weatherKinds={weatherKinds}
         empty={held.kind === 'world' && view.defaultOpening ? null : <Hint>No openings yet</Hint>}
       />
-      {held.kind === 'world'
-        ? <WorldOpeningsHint anyOpenings={[worldOverview, ...ownersOfOpenings].some(hasAuthoredOpenings)} />
-        : held.group.location
-          ? <LocationOpeningsHint />
-          : held.group.entity && <EntityOpeningsHint worldOwner={held.group.entity} showSelf={held.group.showSelf} />}
     </OwnerPane>
   ) : null;
 
@@ -310,7 +309,7 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
   };
 }
 
-/** The selected owner's header (icon, name, Add Opening), its notes, and its openings. */
+/** The selected owner's header (icon, name, ⓘ, Add Opening), its notes, and its openings. */
 function OwnerPane({ owner, name, onOpen, onAdd, noStart, children }: {
   owner: OpeningsTabOwner;
   name: string;
@@ -327,7 +326,7 @@ function OwnerPane({ owner, name, onOpen, onAdd, noStart, children }: {
       <div className="flex items-center gap-2">
         <ListDetailBack />
         <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-        <h2 className="min-w-0 flex-1 truncate text-body font-semibold">
+        <h2 className="min-w-0 truncate text-body font-semibold">
           {owner.kind === 'world' ? name : (
             <Tip tip={owner.kind === 'location' ? "Open this location's Openings tab" : "Open this entity's Openings tab"} labelsChild={false}>
               <Button type="button" variant="link" className="h-auto max-w-full p-0 text-body font-semibold" onClick={onOpen}>
@@ -336,7 +335,8 @@ function OwnerPane({ owner, name, onOpen, onAdd, noStart, children }: {
             </Tip>
           )}
         </h2>
-        <Button type="button" size="sm" variant="outline" className="shrink-0" onClick={onAdd}>
+        <HintInfo field="Openings">{OPENINGS_INFO[owner.kind]}</HintInfo>
+        <Button type="button" size="sm" variant="outline" className="ml-auto shrink-0" onClick={onAdd}>
           <Plus className="mr-1 h-4 w-4" aria-hidden /> Add Opening
         </Button>
       </div>

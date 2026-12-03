@@ -17,7 +17,7 @@ import { useCodeUseReveal } from '@/lib/codeUseReveal';
 import { registerScriptInsert, reportScriptInsert } from '@/lib/formaquestion/scriptInsert';
 import { newScript } from '@/lib/scriptRows';
 import {
-  isItemTiming, ITEM_SCRIPT_TIMINGS, patchScript, SCRIPT_TIMING_DESCRIPTION, SCRIPT_TIMING_LABEL, SCRIPT_TIMINGS, type ScriptPatch,
+  isItemTiming, ITEM_SCRIPT_TIMINGS, patchScript, SCRIPT_TIMING_LABEL, SCRIPT_TIMINGS, type ScriptPatch,
 } from '@/lib/scripts';
 import { usePersistentState, type Codec } from '@/lib/usePersistentState';
 import {
@@ -532,34 +532,10 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
       return <WorldScriptDetail key={entry.key} entry={entry} home={home} onWrite={write} autoFocus={focusKey === entry.key} />;
     }
     const timing = id ? groupTiming(id) ?? itemGroupTiming(id) : null;
-    if (timing) {
-      return (
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="font-medium">{SCRIPT_TIMING_LABEL[timing]}</span>
-            <HelpButton topicId="worldEditor.scriptBox" className="h-6 w-6" />
-          </div>
-          <Hint>{SCRIPT_TIMING_DESCRIPTION[timing]}</Hint>
-        </div>
-      );
-    }
     return (
-      <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <span className="font-medium">Scripts</span>
-          <HelpButton topicId="worldEditor.scriptBox" className="h-6 w-6" />
-        </div>
-        <Hint>
-          Lists every script in the world. The <strong>Turn</strong> view shows each timing with its scripts in the
-          order they run. Drag a script to change its order within its timing.
-        </Hint>
-        <Hint>
-          The <strong>Each Turn</strong> view shows Effects&apos; Each Turn scripts, and the <strong>Items</strong> view
-          shows items&apos; scripts by timing and item. The <strong>Owners</strong> view groups scripts by what holds them.
-        </Hint>
-        <Hint>In <strong>Items</strong>, drag an item&apos;s script to change its order within that item.</Hint>
-        <Hint>In <strong>Each Turn</strong>, drag a script to change which Effect runs first.</Hint>
-        <Hint>During a game, entities&apos; scripts run in the order the entities are listed in the world.</Hint>
+      <div className="flex items-center gap-2">
+        <span className="font-medium">{timing ? SCRIPT_TIMING_LABEL[timing] : 'Scripts'}</span>
+        <HelpButton topicId="worldEditor.scriptBox" className="h-6 w-6" />
       </div>
     );
   };

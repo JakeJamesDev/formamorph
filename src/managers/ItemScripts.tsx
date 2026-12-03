@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { Label } from "@/components/ui/label";
-import { Hint } from "@/components/ui/typography";
 import { HelpButton } from "@/components/HelpButton";
 import { ITEM_SCRIPT_TIMINGS } from "@/lib/scripts";
 import type { CodeUseReveal } from "@/lib/codeUseReveal";
@@ -26,12 +25,9 @@ export function ItemScripts({ item, ownerName, reveal, onChange }: {
 
   return (
     <div className="space-y-4">
-      <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <Label>Scripts</Label>
-          <HelpButton topicId="worldEditor.scriptBox" className="h-6 w-6" />
-        </div>
-        <Hint>Runs code when one of this item’s Item Instances is gained, lost, equipped, unequipped or used. Code can give or take items, set a stat, or switch a trait.</Hint>
+      <div className="flex items-center gap-2">
+        <Label>Scripts</Label>
+        <HelpButton topicId="worldEditor.scriptBox" className="h-6 w-6" />
       </div>
       <ScriptsSection
         scripts={item.scripts ?? []}

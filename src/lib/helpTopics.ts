@@ -50,13 +50,11 @@ const SCRIPTS_TOPIC: HelpTopic = {
   tabs: [
     {
       label: 'Overview',
-      body: `A script is one box of JavaScript with a timing. A stat, a trait, an item or the world holds any number of them.
+      body: `A script is one box of JavaScript with a timing. A stat, a trait, an item, an Effect or the world holds any number of them. A World Tool holds one.
 
-\`return <number>\` sets the stat's value, clamped to its range. A script with no return can still set \`self\`, write another stat, pin a placeholder or switch a trait. An empty script changes nothing.
+\`return <number>\` sets the stat's value, clamped to its range. A script with no return can still set \`self\`, write another stat, pin a placeholder, switch a trait, or give or take items. An empty script is skipped.
 
-**The home of a script.** A stat's script runs with the stat as \`self\`. A trait's script runs only while the trait is active, with the trait as \`self\`, read-only. An item's script runs on the events of its Item Instances, with the item as \`self\`, read-only. A world script has an empty \`self\`.
-
-The world's **Scripts** tab lists every script by timing, in run order. Drag a row to set its order within its timing.
+**The home of a script.** A stat's script runs with the stat as \`self\`. A trait's script runs only while the trait is active, with the trait as \`self\`, read-only. An item's script runs on the events of its Item Instances, with the item as \`self\`, read-only. An Effect's script runs each turn, with the Effect as \`self\`, read-only. A world script has an empty \`self\`.
 
 **Test Code** under each box runs that box alone. The editor's underlines check the code without running it. **Templates** inserts common code for the box's timing.
 
@@ -68,15 +66,36 @@ A script that throws or times out changes nothing.`,
 
 | Timing | When it runs |
 |---|---|
-| **Before the AI** | At the start of a turn, before the prompt is built. The prompt holds its writes. |
-| **After the AI** | After the AI's changes and Regen apply. It reads what the AI asked for. |
-| **During AI Output** | Once for each narration sentence, when it completes. It can rewrite the sentence. |
-| **At Game Start** | Once, on the opening turn of a new game, before the Before the AI scripts. |
-| **When a Trait Switches** | Each time a trait turns on or off during a game. |
+| **Before the AI** | At the start of a turn, before the prompt is built. The prompt holds its writes, so use it to set values the AI reads this turn. |
+| **After the AI** | After the AI's changes and Regen apply. It reads what the AI asked for, so use it to cap a value or switch a trait. |
+| **During AI Output** | Once for each narration sentence, when it completes. It can rewrite or filter the sentence. |
+| **At Game Start** | Once, on the opening turn of a new game, before the Before the AI scripts. Use it to roll starting values or pin placeholders. |
+| **When a Trait Switches** | Each time a trait turns on or off during a game. Use it to apply or undo what the trait changes. |
 
 Turn order: At Game Start, Before the AI, the AI's stat changes, Regen, After the AI. **During AI Output** runs while the narration streams.
 
-An item's scripts use five timings of their own: **When Gained**, **When Lost**, **When Equipped**, **When Unequipped** and **When Used**.`,
+An item's scripts use five timings of their own, one for each event of its Item Instances:
+
+| Timing | When it runs |
+|---|---|
+| **When Gained** | An owner or a location gains one. |
+| **When Lost** | An owner or a location loses one. Use it to undo what the item started. |
+| **When Equipped** | One is equipped. Use it for what the effect rows can't do. |
+| **When Unequipped** | One is unequipped, swapped out included. Use it to undo what equipping did. |
+| **When Used** | One is used. The last use counts as used, not as lost. |
+
+An Effect's scripts use **Each Turn**: once each turn while an entity has the Effect, once for each copy. \`args.minutes\` holds the story minutes the turn took.`,
+    },
+    {
+      label: 'Scripts Tab',
+      body: `The world's **Scripts** tab lists every script in the world, in four views:
+
+- **Turn** shows each turn timing with its scripts, in the order they run. Drag a script to change its order within its timing. A World Tool's script is pinned at the top.
+- **Each Turn** shows Effects' Each Turn scripts. Drag a script to change which Effect runs first, or the order of one Effect's scripts.
+- **Items** shows items' scripts by timing and item. Drag a script to change its order within its item and timing.
+- **Owners** groups scripts by what holds them. You can't drag rows in this view.
+
+Entities' scripts with no set order run in the order the world lists the entities.`,
     },
     {
       label: 'Variables',

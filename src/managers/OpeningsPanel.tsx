@@ -6,6 +6,7 @@ import { Ban, ChevronDown, GripVertical, Plus, Trash2 } from 'lucide-react';
 import { CollapseAllButton } from '@/components/CollapseAllButton';
 import { useCardCollapse } from '@/lib/cardCollapse';
 import { EditorDndContext, StableSortableContext } from '@/components/dnd/EditorDndContext';
+import { HintInfo } from '@/components/SettingsRows';
 import PlaceholderField from '@/components/prompt/PlaceholderField';
 import { Badge, badgeVariants } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -16,7 +17,7 @@ import { ListSearchToolbar } from '@/components/ListToolbar';
 import { useListSearch } from '@/components/listToolbarHooks';
 import {
   addOpening, DEFAULT_OPENING, moveOpening, openingLabel, openingNameTaken, ownerOpeningRows, removeOpening,
-  setOpeningKind, setOpeningName, setOpeningSelf, setOpeningText, setOpeningTime, setOpeningWeather, setOpeningWeight, canOwnSelfOpenings, othersNeverDraw, type EditorOpeningRow, type OpeningOwner,
+  setOpeningKind, setOpeningName, setOpeningSelf, setOpeningText, setOpeningTime, setOpeningWeather, setOpeningWeight, canOwnSelfOpenings, type EditorOpeningRow, type OpeningOwner,
   type OpeningsEditorView,
 } from '@/lib/openings';
 import { matchesListSearch, type ListSearchNames } from '@/lib/listSearch';
@@ -33,6 +34,31 @@ import { fieldFrame, fieldPath } from '@/lib/historyField';
 import type { OpeningOwnerRef } from '@/lib/openingNameCode';
 import { useRenameField } from '@/lib/useCodeRename';
 
+/** The ⓘ beside Default Time. */
+export const DEFAULT_TIME_INFO = `Sets the time of day the story starts at
+
+- An opening with its own **Time** starts at that time instead
+- With **Not Set**, the AI reads the time from page one. With the AI Clock off, the story starts at 8 in the morning.`;
+
+/** The ⓘ for how the world's openings draw. */
+export const WORLD_OPENINGS_INFO = `Draws one opening by weight when a player starts this world
+
+- **Player Action** fills the player's input box with text to edit and send
+- **Narration** shows as the first page, as written
+- Locations and entities can have openings too. With none anywhere, players start on the default opening.`;
+
+/** The ⓘ for how an entity's openings draw. It holds for every Persona choice, and in the library. */
+export const ENTITY_OPENINGS_INFO = `Adds ways a game can start with this entity
+
+- **Others** openings join the world's draw when a game starts at one of this entity's locations. When the player adds this entity from the library, they replace the world's draw. In a world, those of the **Custom Persona** or a **Persona-Only** entity never draw.
+- **Self** openings are for an entity the player can play. While the player plays it, only they draw. The **Custom Persona** entity's also draw for a library persona without any.`;
+
+/** The ⓘ for how a location's openings draw. */
+export const LOCATION_OPENINGS_INFO = `Adds openings to the world's draw when a game starts at this location
+
+- A game that starts at a location inside this one doesn't draw them
+- A persona with **Self** openings draws only those`;
+
 const OR = new Intl.ListFormat('en', { type: 'disjunction' });
 
 /** An outline badge with a tip. A span, not Badge: the tip's trigger needs a ref, and Badge forwards none. */
@@ -48,8 +74,8 @@ export function DefaultOpeningNote({ view, label }: { view: OpeningsEditorView; 
     <div className="space-y-1">
       <Hint>
         {view.defaultStarts.length
-          ? `No opening can come up at ${OR.format(view.defaultStarts.map((l) => label(l.name)))}, so a game there starts on the text below`
-          : 'No opening can come up, so every game starts on the text below'}
+          ? `No opening comes up at ${OR.format(view.defaultStarts.map((l) => label(l.name)))}. Games there start on this text.`
+          : 'No opening can come up, so every game starts on this text'}
       </Hint>
       <div
         role="note"
@@ -65,9 +91,10 @@ export function DefaultOpeningNote({ view, label }: { view: OpeningsEditorView; 
 /** The time of day a game starts at when its opening sets none. */
 export function DefaultTimeField({ value, onChange }: { value: Daypart | undefined; onChange: (time: Daypart | undefined) => void }) {
   return (
-    <div className="space-y-1" {...fieldFrame('worldOverview', 'defaultTime')}>
+    <div {...fieldFrame('worldOverview', 'defaultTime')}>
       <div className="flex items-center gap-2">
         <span className="text-label font-medium">Default Time</span>
+        <HintInfo field="Default Time">{DEFAULT_TIME_INFO}</HintInfo>
         <DaypartSelect
           value={value}
           onChange={(time) => onChange(time ?? undefined)}
@@ -75,42 +102,7 @@ export function DefaultTimeField({ value, onChange }: { value: Daypart | undefin
           ariaLabel="Default Time"
         />
       </div>
-      <Hint>Openings with no Time start at this time of day. Not set, the AI reads the time from page one.</Hint>
     </div>
-  );
-}
-
-/** How the world's openings draw, closing the world's list. */
-export function WorldOpeningsHint({ anyOpenings }: { anyOpenings: boolean }) {
-  return (
-    <Hint>
-      {anyOpenings
-        ? "Draws one opening by weight when a player starts this world. A Player Action fills the player's input box to edit and send. Narration shows as the first page, as written."
-        : 'Players start on the default opening until you write an opening here, on a location, or on an entity.'}
-    </Hint>
-  );
-}
-
-/** When an entity's openings draw, closing its list. `worldOwner` carries the marks as the world reads them. */
-export function EntityOpeningsHint({ worldOwner, showSelf }: { worldOwner: Entity; showSelf: boolean }) {
-  return (
-    <Hint>
-      {worldOwner.customPersona
-        ? <><strong>Self</strong> openings draw when played, or for a library persona without any.</>
-        : othersNeverDraw(worldOwner)
-          ? <><strong>Self</strong> openings draw when the player picks this entity.</>
-          : "Joins the world's openings when a game starts at one of this entity's locations."}
-      {showSelf && !othersNeverDraw(worldOwner) && ' Mark one Self to make it the only opening for a player who plays this entity.'}
-    </Hint>
-  );
-}
-
-/** When a location's openings draw, closing its list. */
-export function LocationOpeningsHint() {
-  return (
-    <Hint>
-      {"Joins the world's openings when a game starts at this location, not at a location inside it."}
-    </Hint>
   );
 }
 
@@ -135,6 +127,7 @@ export function EntityOpenings({ entity, library = false, onChange, placeholders
       <ListSearchToolbar
         search={search}
         add={{ label: 'Add Opening', onAdd: () => onChange(addOpening(entity)) }}
+        after={<HintInfo field="Openings">{ENTITY_OPENINGS_INFO}</HintInfo>}
         placeholder="Search openings"
       />
       <OpeningsList
@@ -152,7 +145,6 @@ export function EntityOpenings({ entity, library = false, onChange, placeholders
         weatherKinds={weatherKinds}
         empty={<Hint>No openings yet</Hint>}
       />
-      <EntityOpeningsHint worldOwner={worldOwner} showSelf={showSelf} />
     </div>
   );
 }
@@ -172,6 +164,7 @@ export function LocationOpenings({ location, onChange, placeholders, names = { p
       <ListSearchToolbar
         search={search}
         add={{ label: 'Add Opening', onAdd: () => onChange(addOpening(location)) }}
+        after={<HintInfo field="Openings">{LOCATION_OPENINGS_INFO}</HintInfo>}
         placeholder="Search openings"
       />
       <OpeningsList
@@ -187,7 +180,6 @@ export function LocationOpenings({ location, onChange, placeholders, names = { p
         addButton={false}
         empty={<Hint>No openings yet</Hint>}
       />
-      <LocationOpeningsHint />
     </div>
   );
 }

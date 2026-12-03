@@ -104,7 +104,7 @@ describe("This World's openings", () => {
 
   it('shows the default opening text read-only at a lone start where nothing can come up', () => {
     open();
-    expect(screen.getByText('No opening can come up at The Jetty, so a game there starts on the text below')).toBeInTheDocument();
+    expect(screen.getByText('No opening comes up at The Jetty. Games there start on this text.')).toBeInTheDocument();
     expect(screen.getByRole('note', { name: 'Default Opening' })).toHaveTextContent(OPENING_SCENE_CUE);
     expect(screen.queryByTestId('Opening 1')).not.toBeInTheDocument();
   });
@@ -112,7 +112,7 @@ describe("This World's openings", () => {
   it('shows the default opening unnamed in a world with no locations', () => {
     world.locations = [];
     open();
-    expect(screen.getByText('No opening can come up, so every game starts on the text below')).toBeInTheDocument();
+    expect(screen.getByText('No opening can come up, so every game starts on this text')).toBeInTheDocument();
     expect(screen.getByRole('note', { name: 'Default Opening' })).toHaveTextContent(OPENING_SCENE_CUE);
   });
 
@@ -169,11 +169,11 @@ describe("This World's openings", () => {
     expect(world.overview.openingWeights).toEqual({ o1: 2 });
   });
 
-  it('says how the openings draw for a world that stores them off', () => {
+  it('shows the openings of a world that stores them off', () => {
     world.overview = { ...world.overview, openings: ROWS, openingsEnabled: false } as typeof world.overview;
     open();
     expect(detail().getAllByTestId('opening-row')).toHaveLength(2);
-    expect(screen.getByText(/Draws one opening by weight when a player starts this world/)).toBeInTheDocument();
+    expect(chance('Opening 1')).toBe('50%');
     expect(screen.queryByText(/are off/)).toBeNull();
   });
 
@@ -467,21 +467,21 @@ describe("a location's or entity's openings", () => {
       world.entities = [];
       open();
       expect(defaultCard()).toBeInTheDocument();
-      expect(screen.getByText('No opening can come up at The Dock or The Market, so a game there starts on the text below'))
+      expect(screen.getByText('No opening comes up at The Dock or The Market. Games there start on this text.'))
         .toBeInTheDocument();
 
       act(() => {
         world.entities = [guide];
         world.rerender();
       });
-      expect(screen.getByText(/^No opening can come up at The Market,/)).toBeInTheDocument();
+      expect(screen.getByText(/^No opening comes up at The Market\./)).toBeInTheDocument();
 
       act(() => {
         world.overview = { ...world.overview, openings: [ROWS[0]] };
         world.rerender();
       });
       expect(defaultCard()).not.toBeInTheDocument();
-      expect(screen.queryByText(/No opening can come up/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/No opening (can come|comes) up/)).not.toBeInTheDocument();
     });
   });
 

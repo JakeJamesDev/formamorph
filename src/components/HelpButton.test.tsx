@@ -74,11 +74,15 @@ describe('the Scripts help topic', () => {
 
   it('names the five timings on its Timings tab and the name each one adds on its Variables tab', () => {
     const tabs = HELP_TOPICS['worldEditor.scriptBox'].tabs ?? [];
-    expect(tabs.map((t) => t.label)).toEqual(['Overview', 'Timings', 'Variables', 'Stat Writes']);
+    expect(tabs.map((t) => t.label)).toEqual(['Overview', 'Timings', 'Scripts Tab', 'Variables', 'Stat Writes']);
     const tab = (label: string) => tabs.find((t) => t.label === label)?.body ?? '';
     for (const timing of ['Before the AI', 'After the AI', 'During AI Output', 'At Game Start', 'When a Trait Switches']) {
       expect(tab('Timings')).toContain(`**${timing}**`);
     }
+    for (const timing of ['When Gained', 'When Lost', 'When Equipped', 'When Unequipped', 'When Used', 'Each Turn']) {
+      expect(tab('Timings')).toContain(`**${timing}**`);
+    }
+    for (const view of ['Turn', 'Each Turn', 'Items', 'Owners']) expect(tab('Scripts Tab')).toContain(`**${view}**`);
     for (const name of ['narration', 'trait', 'player']) expect(tab('Variables')).toContain(`\`${name}\``);
   });
 });

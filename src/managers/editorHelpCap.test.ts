@@ -53,15 +53,8 @@ const EXEMPTIONS: HelpExemption[] = [
 const PENDING: string[] = [
   'src/components/modals/ImportComponentModal.tsx',
   'src/components/modals/StatCodeTemplateDialog.tsx',
-  'src/managers/ItemScripts.tsx',
-  'src/managers/OpeningsPanel.tsx',
-  'src/managers/StatManager.tsx',
-  'src/managers/TraitScripts.tsx',
   'src/managers/WorldOverviewManager.tsx',
   'src/managers/WorldWeatherFields.tsx',
-  'src/managers/useWorldOptionsAdapter.tsx',
-  'src/managers/useWorldScriptsAdapter.tsx',
-  'src/managers/useWorldToolsAdapter.tsx',
 ];
 
 const root = process.cwd();

@@ -26,6 +26,9 @@ import { DISTANCE_INFO } from '@/components/editor/ConnectionFields';
 import { VISIBILITY_RULE_INFO } from '@/components/editor/ImageRuleCog';
 import { EQUIP_REQUIREMENTS_INFO } from './ItemRequirementsField';
 import { CAN_ALSO_GO_INFO, PLACEMENT_INFO, ROUTINE_REQUIRES_INFO, START_LOCATIONS_INFO } from './routine/RoutineTab';
+import { DEFAULT_TIME_INFO, ENTITY_OPENINGS_INFO, LOCATION_OPENINGS_INFO, WORLD_OPENINGS_INFO } from './OpeningsPanel';
+import { OPTIONS_INFO, OTHER_CHOICES_INFO } from './useWorldOptionsAdapter';
+import { TOOLS_INFO } from './useWorldToolsAdapter';
 import { START_PERSONA_HINT } from './WorldOverviewManager';
 import { AI_DESCRIPTION_INFO, PLAYER_DESCRIPTION_INFO } from './WorldDetailsManager';
 
@@ -79,6 +82,13 @@ const TIPS: Record<string, string> = {
   'Equip Requirements': EQUIP_REQUIREMENTS_INFO,
   'Player-Facing Description': PLAYER_DESCRIPTION_INFO,
   'AI-Facing Description': AI_DESCRIPTION_INFO,
+  Tools: TOOLS_INFO,
+  Options: OPTIONS_INFO,
+  'Other Choices': OTHER_CHOICES_INFO,
+  'Default Time': DEFAULT_TIME_INFO,
+  'World Openings': WORLD_OPENINGS_INFO,
+  'Location Openings': LOCATION_OPENINGS_INFO,
+  'Entity Openings': ENTITY_OPENINGS_INFO,
 };
 
 /** The lines a reader takes one at a time: each paragraph and each bullet, with the bullet mark dropped. */

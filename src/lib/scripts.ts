@@ -41,21 +41,6 @@ export const SCRIPT_TIMING_LABEL: Record<ScriptTiming, string> = {
   eachTurn: 'Each Turn',
 };
 
-/** When a timing runs and what it is for, shown when an author selects the timing. */
-export const SCRIPT_TIMING_DESCRIPTION: Record<ScriptTiming, string> = {
-  before: 'Runs at the start of each turn, before the prompt is built. Use it to set values the AI reads this turn.',
-  after: "Runs after the AI's stat changes and Regen apply. Use it to react to what the AI asked for, such as capping a value or switching a trait.",
-  output: 'Runs once for each narration sentence as it completes. Use it to rewrite or filter the narration.',
-  start: 'Runs once on the opening turn of a new game, before Before the AI. Use it to roll starting values or pin placeholders.',
-  switch: 'Runs each time a trait turns on or off in play. Use it to apply or undo what the trait changes.',
-  gained: 'Runs when an owner or a location gains one of its Item Instances. Use it to react to a pickup or a gift.',
-  lost: 'Runs when an owner or a location loses one of its Item Instances. Use it to undo what the item started.',
-  equipped: 'Runs when one of its Item Instances is equipped. Use it for effects the effect rows can’t express.',
-  unequipped: 'Runs when one of its Item Instances is unequipped, swapped out included. Use it to undo what equipping did.',
-  used: 'Runs when one of its Item Instances is used. Use it for what the use does.',
-  eachTurn: 'Runs once each turn while an entity has this Effect, once for each copy, such as poison that hurts over time. args.minutes holds the story minutes the turn took.',
-};
-
 /** Anything that holds scripts: a stat, a trait, the world, an item. */
 export interface ScriptHome {
   scripts?: readonly Script[];

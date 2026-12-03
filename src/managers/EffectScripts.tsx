@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { Label } from "@/components/ui/label";
-import { Hint } from "@/components/ui/typography";
 import { HelpButton } from "@/components/HelpButton";
 import { EFFECT_SCRIPT_TIMINGS } from "@/lib/scripts";
 import type { CodeUseReveal } from "@/lib/codeUseReveal";
@@ -27,7 +26,6 @@ export function EffectScripts({ effect, ownerName, reveal, onChange }: {
         <Label>Scripts</Label>
         <HelpButton topicId="worldEditor.scriptBox" className="h-6 w-6" />
       </div>
-      <Hint>Runs each turn, once per copy, like poison that hurts over time.</Hint>
       <ScriptsSection
         scripts={effect.scripts ?? []}
         onChange={onChange}

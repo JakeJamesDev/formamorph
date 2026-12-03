@@ -57,22 +57,34 @@ beforeEach(() => {
   localStorage.clear();
 });
 
-describe("This World's footer hint", () => {
-  const hint = () => within(pane()).getByText(/Draws one opening|Players start on the default opening/).textContent;
+describe("This World's Default Opening note", () => {
+  const note = () => within(pane()).queryByRole('note', { name: 'Default Opening' });
 
-  it('keeps the default-opening state when the only text is on Custom Persona Others rows', async () => {
+  it('shows when the only text is on Custom Persona Others rows', async () => {
     await openOpeningsTab([{ ...custom, openings: [others] } as Entity]);
-    expect(hint()).toMatch(/^Players start on the default opening/);
+    expect(note()).toBeInTheDocument();
   });
 
-  it('says one opening draws when a Custom Persona Self row has text', async () => {
+  it('stays with a Custom Persona Self row, which no other player draws', async () => {
     await openOpeningsTab([{ ...custom, openings: [others, self] } as Entity]);
-    expect(hint()).toMatch(/^Draws one opening/);
+    expect(note()).toBeInTheDocument();
   });
 
-  it('says one opening draws when another entity has a drawable row', async () => {
+  it('leaves when another entity has a drawable row at the start', async () => {
     await openOpeningsTab([{ ...custom, openings: [others] } as Entity, { ...keeper, openings: [others] } as Entity]);
-    expect(hint()).toMatch(/^Draws one opening/);
+    expect(note()).toBeNull();
+  });
+});
+
+describe('the ⓘ beside the owner', () => {
+  it.each([
+    ['This World', /Draws one opening by weight/],
+    ['Keeper', /Adds ways a game can start with this entity/],
+  ])("holds %s's own rule", async (name, rule) => {
+    await openOpeningsTab([{ ...keeper, openings: [others] } as Entity]);
+    selectOwner(name);
+    fireEvent.click(within(pane()).getByRole('button', { name: 'More about Openings' }));
+    expect(await screen.findByText(rule)).toBeInTheDocument();
   });
 });
 

@@ -3,6 +3,7 @@ import { Pencil, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Hint, Meta } from '@/components/ui/typography';
 import type { ListEditorAdapter } from '@/components/listEditorHooks';
+import { HintInfo } from '@/components/SettingsRows';
 import { AvailabilityFields } from '@/components/modals/ToolsTab';
 import { ToolEditor, type WorldToolCode } from '@/components/modals/ToolEditor';
 import { ToolTryIt, type TryItWorld } from '@/components/modals/ToolTryIt';
@@ -18,6 +19,13 @@ import type { ToolSnapshot } from '@/lib/tools/toolSnapshot';
 import { reorderTools, worldToolClash, type WorldToolClash } from '@/lib/tools/worldTools';
 import { randomUUID } from '@/lib/uuid';
 import type { Tool } from '@/types';
+
+/** The ⓘ beside the Tools heading. */
+export const TOOLS_INFO = `Lists the Tools the AI can call in this world
+
+- An **On Call** Tool runs when the AI calls it
+- The other Tools the AI called run at their timing, from the top of the list down. They run before the world's scripts of that timing.
+- Drag a Tool to change its place`;
 
 /** The line that names the Tool a World Tool replaces in its world. */
 export function clashNote(clash: WorldToolClash | null): string | null {
@@ -148,12 +156,9 @@ export function useWorldToolsAdapter({ selectedId, onSelect, snapshot }: {
     const tool = id ? byId.get(id) : undefined;
     if (tool) return <WorldToolDetail key={tool.id} tool={tool} clash={clashFor(tool)} world={world} onChange={write} />;
     return (
-      <div className="space-y-2">
+      <div className="flex items-center gap-2">
         <span className="font-medium">Tools</span>
-        <Hint>
-          Lists the Tools the AI can call in this world, in the order they run. Drag a Tool to change its order
-          within its timing.
-        </Hint>
+        <HintInfo field="Tools">{TOOLS_INFO}</HintInfo>
       </div>
     );
   };
@@ -191,7 +196,7 @@ export function useWorldToolsAdapter({ selectedId, onSelect, snapshot }: {
     holds: (id) => byId.has(id) || draft?.tool.id === id,
     isEmpty: worldTools.length === 0 && !openDraft,
     emptyHint: (
-      <Hint className="p-3">Add a Tool the AI can call in every playthrough of this world</Hint>
+      <Hint className="p-3">Add a Tool the AI can call in this world</Hint>
     ),
   };
 }

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Label } from "@/components/ui/label";
-import { Hint } from "@/components/ui/typography";
 import { HelpButton } from "@/components/HelpButton";
 import { LabelRow } from "@/components/editor/BlueprintReset";
 import { registerScriptInsert, reportScriptInsert } from "@/lib/formaquestion/scriptInsert";
@@ -52,15 +51,12 @@ export function TraitScripts({ trait, home, offWorld, ownerName, onChange, reset
 
   return (
     <div className="space-y-4">
-      <div className="space-y-2">
-        <LabelRow reset={reset}>
-          <div className="flex items-center gap-2">
-            <Label>Scripts</Label>
-            <HelpButton topicId="worldEditor.scriptBox" className="h-6 w-6" />
-          </div>
-        </LabelRow>
-        <Hint>Runs code at the timing you select, while this trait is on. Code can set a stat, pin a placeholder, or switch a trait.</Hint>
-      </div>
+      <LabelRow reset={reset}>
+        <div className="flex items-center gap-2">
+          <Label>Scripts</Label>
+          <HelpButton topicId="worldEditor.scriptBox" className="h-6 w-6" />
+        </div>
+      </LabelRow>
       <ScriptsSection
         scripts={trait.scripts ?? []}
         onChange={onChange}

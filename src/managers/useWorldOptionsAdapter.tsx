@@ -5,7 +5,7 @@ import { PlaceholderPinRows } from '@/components/editor/PlaceholderPinRows';
 import { OptionStatRowsField } from '@/components/editor/OptionStatRowsField';
 import { OptionItemsField } from '@/managers/OptionItemsField';
 import PlaceholderText, { PlaceholderVocabularyProvider } from '@/components/prompt/PlaceholderText';
-import { OptionSwitcher } from '@/components/SettingsRows';
+import { HintInfo, OptionSwitcher } from '@/components/SettingsRows';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -37,6 +37,18 @@ import type {
 const TYPE_LABELS: Record<WorldOptionType, string> = { choice: 'Choice', boolean: 'On or Off', number: 'Number', preset: 'Preset' };
 
 const MODES = [{ value: 'snapshot', label: 'Reset to Defaults' }, { value: 'overlay', label: 'Keep as Set' }] as const;
+
+/** The ⓘ beside the Options heading. */
+export const OPTIONS_INFO = `Lists this world's Options
+
+- The player sees the shown ones in this order when a new game starts
+- Drag an Option to move it`;
+
+/** The ⓘ beside a Preset's Other Choices. */
+export const OTHER_CHOICES_INFO = `Sets what picking a value does to everything the value doesn't set
+
+- **Reset to Defaults** resets every other Option and trait to its default. The persona and the Starting Location stay.
+- **Keep as Set** leaves the rest as the player set it`;
 
 /** A whole-number box that keeps what is typed until it reads as a number, then writes it. */
 function WholeNumberField({ id, value, onChange }: { id: string; value: number; onChange: (n: number) => void }) {
@@ -321,13 +333,11 @@ function PresetFields({ option, world, placeholders, onChange }: {
     <PresetPlaceholders.Provider value={placeholders}>
       <PlaceholderVocabularyProvider placeholders={placeholders}>
           <div className="space-y-2" {...fieldFrame('mode')}>
-            <Label>Other Choices</Label>
+            <div className="flex items-center gap-2">
+              <Label>Other Choices</Label>
+              <HintInfo field="Other Choices">{OTHER_CHOICES_INFO}</HintInfo>
+            </div>
             <OptionSwitcher ariaLabel="Other Choices" value={option.mode} options={MODES} onChange={(mode) => onChange({ ...option, mode })} />
-            <Hint>
-              {option.mode === 'snapshot'
-                ? 'Resets every Option and trait this value doesn\u2019t set to its default'
-                : 'Changes only what this value sets'}
-            </Hint>
           </div>
           <div className="space-y-3">
             <Label>Values</Label>
@@ -517,28 +527,21 @@ function OptionDetail({ option, onChange }: { option: WorldOption; onChange: (ne
           id={field('playerDescription')} value={option.playerDescription ?? ''}
           onChange={(e) => onChange({ ...option, playerDescription: e.target.value || undefined })}
         />
-        <Hint>Shows to the player under the Option at new game</Hint>
       </div>
       {option.type !== 'preset' && <div className="space-y-3">
-        <div className="flex items-start gap-2" {...fieldFrame('shownToPlayer')}>
+        <div className="flex items-center gap-2" {...fieldFrame('shownToPlayer')}>
           <Checkbox
-            id={field('shown')} checked={option.shownToPlayer} className="mt-0.5"
+            id={field('shown')} checked={option.shownToPlayer}
             onCheckedChange={(c) => onChange({ ...option, shownToPlayer: c === true })}
           />
-          <div>
-            <Label htmlFor={field('shown')}>Shown to Player</Label>
-            <Hint>Shows this Option to the player at new game</Hint>
-          </div>
+          <Label htmlFor={field('shown')}>Shown to Player</Label>
         </div>
-        <div className="flex items-start gap-2" {...fieldFrame('midGame')}>
+        <div className="flex items-center gap-2" {...fieldFrame('midGame')}>
           <Checkbox
-            id={field('midGame')} checked={option.midGame} className="mt-0.5"
+            id={field('midGame')} checked={option.midGame}
             onCheckedChange={(c) => onChange({ ...option, midGame: c === true })}
           />
-          <div>
-            <Label htmlFor={field('midGame')}>Changeable During Play</Label>
-            <Hint>Lets the player change this Option after the game starts</Hint>
-          </div>
+          <Label htmlFor={field('midGame')}>Changeable During Play</Label>
         </div>
       </div>}
       {typeFields()}
@@ -578,12 +581,9 @@ export function useWorldOptionsAdapter({ selectedId, onSelect }: {
       const option = id ? byId.get(id) : undefined;
       if (option) return <OptionDetail key={option.id} option={option} onChange={updateOption} />;
       return (
-        <div className="space-y-2">
+        <div className="flex items-center gap-2">
           <span className="font-medium">Options</span>
-          <Hint>
-            Lists the Options the player sets when a new game starts, in the order the player sees them. Drag an
-            Option to move it.
-          </Hint>
+          <HintInfo field="Options">{OPTIONS_INFO}</HintInfo>
         </div>
       );
     },

@@ -618,16 +618,12 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
 
   const code = (
     <div className="space-y-4">
-      <div className="space-y-2">
-        <LabelRow reset={resetControl('scripts', 'Scripts')}>
-          <div className="flex items-center gap-2">
-            <Label>Scripts</Label>
-            <HelpButton topicId="worldEditor.scriptBox" className="h-6 w-6" />
-          </div>
-        </LabelRow>
-        <Hint>Runs code at the timing you select. Code can set this stat&apos;s value, Min, Max, or Regen, pin a placeholder, or switch a trait.</Hint>
-        <Hint>Turn order: Before the AI, AI stat changes, Regen, After the AI. An empty script is skipped.</Hint>
-      </div>
+      <LabelRow reset={resetControl('scripts', 'Scripts')}>
+        <div className="flex items-center gap-2">
+          <Label>Scripts</Label>
+          <HelpButton topicId="worldEditor.scriptBox" className="h-6 w-6" />
+        </div>
+      </LabelRow>
       <ScriptsSection
         scripts={editingStat.scripts ?? []}
         onChange={(scripts) => apply({ scripts })}
