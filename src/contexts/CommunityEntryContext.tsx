@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { focusedElement } from '@/components/screenFocus';
 import { useAgeGate } from '@/contexts/AgeGateContext';
 import { useLibraryStore } from '@/contexts/LibraryStoreContext';
 import { useScreenLeaveRef, useScreens } from '@/contexts/ScreensContext';
@@ -26,6 +27,8 @@ export interface CommunityEntry {
   openListing: (listing: ListingRef, options?: { before?: () => void }) => void;
   /** An imported component's associated world. */
   findAssociatedWorld: (listingId: string) => void;
+  /** The control focused as the browser was asked for, read when its screen opens. */
+  openedFrom: HTMLElement | null;
   /** The browser's own close; it re-reads the libraries a download wrote to. */
   close: () => void;
 }
@@ -40,13 +43,17 @@ export function CommunityEntryProvider({ held, children }: { held: boolean; chil
   const [tab, setTab] = useState<BrowseTab | undefined>(undefined);
   const [requestKey, setRequestKey] = useState(0);
   const [pendingListing, setPendingListing] = useState<ListingRef | null>(null);
+  const [openedFrom, setOpenedFrom] = useState<HTMLElement | null>(null);
   /** Open the browser once the age gate is answered: on `listing` when given, and on `tab` unless `keepTab`. */
   const openOn = useCallback((request: {
     listing?: ListingRef; tab?: BrowseTab; keepTab?: boolean; before?: () => void; onDecline?: () => void;
   }) => {
+    // Read before the gate, whose own control is gone by the time the screen closes.
+    const asked = focusedElement();
     requireAttestation({
       // Another screen's leave step runs after the gate. An open browser closes and opens in one commit, so it stays.
       onAccept: () => leaveScreen(() => {
+        setOpenedFrom(asked);
         request.before?.();
         if (!request.keepTab) setTab(request.tab);
         if (request.listing) setPendingListing(request.listing);
@@ -111,8 +118,8 @@ export function CommunityEntryProvider({ held, children }: { held: boolean; chil
   }, [requestedListing, held, openOn]);
 
   const value = useMemo<CommunityEntry>(() => ({
-    tab, requestKey, pendingListing, listingOpened, openCommunity, openListing, findAssociatedWorld, close,
-  }), [tab, requestKey, pendingListing, listingOpened, openCommunity, openListing, findAssociatedWorld, close]);
+    tab, requestKey, pendingListing, listingOpened, openCommunity, openListing, findAssociatedWorld, openedFrom, close,
+  }), [tab, requestKey, pendingListing, listingOpened, openCommunity, openListing, findAssociatedWorld, openedFrom, close]);
 
   return <CommunityEntryContext.Provider value={value}>{children}</CommunityEntryContext.Provider>;
 }

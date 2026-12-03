@@ -82,7 +82,7 @@ function CommunityScreen() {
       open={phase !== undefined}
       onOpenChange={onOpenChange}
       presentation={devPage ? 'page' : 'screen'}
-      screen={phase ? { phase, onZoomEnd, onBack } : undefined}
+      screen={phase ? { phase, onZoomEnd, onBack, openedFrom: community.openedFrom } : undefined}
       initialTab={community.tab ?? (devRoute?.modal === 'community' ? asBrowseTab(devRoute.tab) : undefined)}
       requestKey={String(community.requestKey)}
       openListing={community.pendingListing}

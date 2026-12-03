@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { dialogCenteredAnimation } from '@/components/ui/dialog';
 import { inShieldedLayer } from '@/components/ui/shielded-layer';
+import { belongsToMenu, firstControl, focusedElement, openDialogs, recoverScreenFocus, returnScreenFocus } from '@/components/screenFocus';
 import { SurfaceLayer, type SurfaceIdName } from '@/components/ui/surface';
 import type { ScreenPhase } from '@/contexts/ScreensContext';
 
@@ -13,19 +14,19 @@ const BOX = `fixed left-0 top-0 z-50 flex h-dvh w-screen flex-col gap-0 border b
 /** How often a zoom whose end event got lost is checked for. */
 const ZOOM_END_POLL_MS = 600;
 
-const FIRST_CONTROL = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
 /**
  * A full-window screen over the main menu. It reports itself as a screen and calls `onZoomEnd` when its
  * open or close zoom ends; the owner unmounts it after the close zoom.
  */
-export function ScreenShell({ id, label, phase, onZoomEnd, onBack, children }: {
+export function ScreenShell({ id, label, phase, onZoomEnd, onBack, openedFrom, children }: {
   id: SurfaceIdName;
   label: string;
   phase: ScreenPhase;
   onZoomEnd: () => void;
   /** The screen's back step, which Escape runs when no layer sits above the screen. */
   onBack: () => void;
+  /** The control that asked for the screen, when a dialog took focus before the screen opened. */
+  openedFrom?: HTMLElement | null;
   children: ReactNode;
 }) {
   const box = useRef<HTMLElement>(null);
@@ -61,12 +62,36 @@ export function ScreenShell({ id, label, phase, onZoomEnd, onBack, children }: {
     return () => clearInterval(timer);
   }, [phase, onZoomEnd]);
 
+  // Read as the screen first renders, before its controls can take focus.
+  const [atOpen] = useState(() => ({ opener: openedFrom ?? focusedElement(), dialogs: openDialogs() }));
+  const opener = useRef(atOpen.opener);
+
+  // A closing menu or popup that led here hands focus back to the control that opened it.
+  useEffect(() => {
+    if (phase !== 'opening') return;
+    const onFocusIn = ({ target }: FocusEvent) => {
+      if (target instanceof HTMLElement && belongsToMenu(target, atOpen.dialogs)) opener.current = target;
+    };
+    document.addEventListener('focusin', onFocusIn);
+    return () => document.removeEventListener('focusin', onFocusIn);
+  }, [phase, atOpen]);
+
   // Focus goes to the first control on open, and again once the menu's dialogs let go of it.
   useEffect(() => {
     const element = box.current;
     if (!element || phase === 'closing' || element.contains(document.activeElement)) return;
-    (element.querySelector<HTMLElement>(FIRST_CONTROL) ?? element).focus({ preventScroll: true });
+    // A closing screen opened again goes back to the control that opened it again.
+    const held = focusedElement();
+    if (phase === 'open' && held && belongsToMenu(held, atOpen.dialogs)) opener.current = held;
+    firstControl(element).focus({ preventScroll: true });
+  }, [phase, atOpen]);
+
+  // The menu shows from the start of the close zoom, so focus returns to it then.
+  useEffect(() => {
+    if (phase === 'closing') returnScreenFocus(opener.current);
   }, [phase]);
+  // A prompt over the screen can hand focus back to it during the zoom, and the removal then drops it.
+  useEffect(() => () => recoverScreenFocus(opener.current), []);
 
   return createPortal(
     <SurfaceLayer id={id} screen>
@@ -75,6 +100,7 @@ export function ScreenShell({ id, label, phase, onZoomEnd, onBack, children }: {
         ref={box}
         aria-label={label}
         tabIndex={-1}
+        data-screen-box=""
         data-state={state}
         className={BOX}
         onAnimationEnd={(event) => { if (event.target === event.currentTarget) onZoomEnd(); }}

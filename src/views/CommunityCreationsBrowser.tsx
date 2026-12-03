@@ -144,6 +144,8 @@ export interface BrowserScreen {
   phase: ScreenPhase;
   onZoomEnd: () => void;
   onBack: () => void;
+  /** The control that asked for the browser. */
+  openedFrom?: HTMLElement | null;
 }
 
 /** A published creation controlled by an external caller such as the website router. */
@@ -186,7 +188,7 @@ const BrowserShell = ({ presentation, open, onOpenChange, screen, children }: {
   if (presentation === 'screen') {
     if (!screen) return null;
     return (
-      <ScreenShell id="community" label="Community Creations" phase={screen.phase} onZoomEnd={screen.onZoomEnd} onBack={screen.onBack}>
+      <ScreenShell id="community" label="Community Creations" phase={screen.phase} onZoomEnd={screen.onZoomEnd} onBack={screen.onBack} openedFrom={screen.openedFrom}>
         {children}
       </ScreenShell>
     );
