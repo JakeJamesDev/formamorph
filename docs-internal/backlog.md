@@ -34,3 +34,5 @@ One line per gap, newest last:
 - 2026-12-02 · one-modifier-row-shape · src/lib/optionRowMigration.ts:11,15,19,25,35 · ConditionalExpression and LogicalOperator mutants survive the malformed-input guards.
 - 2026-12-02 · one-modifier-row-shape · src/lib/traitRowMigration.ts:31,35 · ConditionalExpression and StringLiteral mutants survive the key rename and the `target` read.
 - 2026-12-02 · one-modifier-row-shape · src/lib/worldFormat.ts:191-192 · ConditionalExpression, LogicalOperator, MethodExpression and StringLiteral mutants survive the Option Modifier Rows signal.
+- 2026-12-03 · editor-field-help · src/lib/historyField.ts:8 · a StringLiteral mutant survives: "".
+- 2026-12-03 · editor-field-help · src/lib/onMap.ts:4-7 · ArrayDeclaration, ObjectLiteral and StringLiteral mutants survive the On Map choice names and lines ([], {}, "").

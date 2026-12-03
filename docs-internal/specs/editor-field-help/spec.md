@@ -1,6 +1,7 @@
 # Editor Field Help
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-03, tickets 01-07, last landing 70646e0d9. Review: spec text corrected. 2 gaps deferred to the backlog. Gates green on 2026-12-03.
 Spec session: editor-field-help — spec
 
 ## Problem Statement
@@ -108,3 +109,12 @@ Fields have no help line by default. A short line stays only where the label and
 
 - The sweep's count is from source only and misses some constants, such as the routine Requires, avatar and persona hints. Each panel's ticket re-reads its own files.
 - Largest offenders: Scripts (five lines), the shared placeholder row note, the Openings intro, placeholder groups, the placeholder owner note, dictionary scan depth, script boxes.
+
+## Learned While Building
+
+- A varying line kept at one height uses one cell that holds every arm, as the Persona, trait Mode, Slot Mode, Custom Prompt status and link lines do.
+- A dropped or shortened line may not state something false for another owner: both Blueprints lines lost what the player never has, which is false for a persona that links one.
+- A status line reads the condition play reads. A checked Custom Prompt with no text is not used, so its row says Default.
+- Follow-up commits outside the tickets: `99cae871c` (two load races in the gate tests) and `019669d80` (the Custom Prompt row and the import dialog's link line).
+- Accepted: Known In sits below Placement and Can Also Go, so it moves when either adds or drops a whole list. Neither control moves its own choices.
+- The pending list and the pending mark were scaffolding. Ticket 07 removed both with their support code.
