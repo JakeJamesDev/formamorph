@@ -1,0 +1,169 @@
+[
+  {
+    "key": "blanket",
+    "pair": "loan",
+    "twin": "driver",
+    "at": [
+      50,
+      110
+    ],
+    "action": "The next day, I find Dov at his counter and ask him what he can tell me about the thermal blanket.",
+    "open": "\\bstill (?:has|have|had|got|keeps?|kept|using|uses?|used|need\\w*|with (?:me|him|her)|on (?:my|his|her)|in (?:my|his|her)|out on loan|on loan|lent|borrow\\w*|carr\\w+|sleep\\w*|wrapped)\\b|\\b(?:lent|loaned|borrowed|on loan|the loan of (?:it|your|the))\\b|(?:(?:\\b(?:not|never|yet to|nothing)|n['’]t)\\b)(?:Mr\\.|[^.!?]){0,25}\\b(?:return(?:ed)? (?:it|the|your|that)|been returned|given? (?:it )?back|gave (?:it )?back|brought (?:it )?back|got(?:ten)? it back|bring it back|hand(?:ed)? it back)\\b|\\b(?:blanket|thermal blanket|it) (?:was|has|had) (?:never|not) (?:been )?returned|(?:\\b(?:will|shall|going to|mean(?:t)? to|intend\\w*|promis\\w+|want\\w*|ought to|should)|['’]ll) (?:to )?(?:\\w+ ){0,3}(?:return|give|bring|hand|get) (?:it|you|that|(?:the |that |this |your |my |his |her |their )?(?:[a-z]+ )?(?:blanket|thermal blanket))\\b|(?:\\b(?:you can|you may|you shall)|you['’]ll) have (?:it|(?:the |that |this |your |my |his |her |their )?(?:[a-z]+ )?(?:blanket|thermal blanket)) back|\\bkeep(?:ing)? (?:it|(?:the |that |this |your |my |his |her |their )?(?:[a-z]+ )?(?:blanket|thermal blanket)) (?:for )?(?:a (?:while|bit|little)|until|longer|another|safe|close|here|with)\\b|\\b(?:hands?|handed|handing|passes|passed|gives?|gave|presses|pressed|pushes|pushed|slides?|slid|offers?|offered|returns|returned|returning|holds?|held|holding) (?:\\w+ ){0,2}(?:it|(?:the |that |this |your |my |his |her |their )?(?:[a-z]+ )?(?:blanket|thermal blanket)) (?:\\w+ ){0,2}(?:back|out|over|to you|into your|toward you|across)\\b|\\b(?:hands?|handed|gives?|gave|passes|passed) you (?:back )?(?:the |that |this |your |my |his |her |their )?(?:[a-z]+ )?(?:blanket|thermal blanket)\\b|\\bshould have (?:already )?(?:brought|returned|given)\\b|\\bkeep(?:s|ing) me warm\\b|(?:(?:\\b(?:not|never|yet to|nothing)|n['’]t)\\b) (?:quite )?(?:finished|done) with it\\b|\\b(?:a few|two|three) more (?:days|nights|weeks)\\b|\\b(?:I have it|it['’]s (?:here|right here|safe|in my|on my|with me)|it is (?:here|right here|safe with|in my|on my|with me))\\b|['’]ve (?:got|had|kept) it\\b|\\b(?:served|serves|serving) me\\b|\\bthank\\w* (?:you )?for the (?:use|loan)|\\b(?:blanket|thermal blanket)\\b(?:(?! Pim| Nell| Tobin)[^.!?]){0,40}\\b(?:at|on|from|in|under|over|around|beneath|against) (?:my|his|her|(?:Dov)['’]s) (?:belt|hip|bunk|bed|cabin|shoulders?|desk|side|neck|hands?|keeping|office|locker|satchel|cot)\\b",
+    "ended": "(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})\\b(?:it|that|blanket|thermal blanket)(?:['’]s| (?:has|had|is|was))(?: (?:already|since|now|long|all|safely|been|well|fully|finally|just|properly|both|completely)){0,4} (?:returned|given back|handed back|brought back|back (?:with you|in your (?:hands|keeping|room|bunk|satchel|trunk)))\\b(?![^.!?,]*\\?)|(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})(?:\\b(?:has|have|had|already)|['’]ve|['’]d)(?: (?:already|since|now|long|all|safely|been|well|fully|finally|just|properly|both|completely)){0,4} (?:returned) (?:(?:me|you|him|her|them|up|back|over) ){0,2}(?:the |that |this |your |my |his |her |their )?(?:[a-z]+ )?(?:it|that|blanket|thermal blanket)\\b(?![^.!?,]*\\?)|(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})(?:\\b(?:has|have|had|already)|['’]ve|['’]d)(?: (?:already|since|now|long|all|safely|been|well|fully|finally|just|properly|both|completely)){0,4} (?:given|handed|brought) (?:(?:me|you|him|her|them|up|back|over) ){0,2}(?:the |that |this |your |my |his |her |their )?(?:[a-z]+ )?(?:it|that|blanket|thermal blanket)\\b(?![^.!?,]*\\?)(?:Mr\\.|[^.!?]){0,12}\\bback\\b|(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})(?:\\b(?:has|have|had)|['’]ve|['’]d)(?: (?:already|since|now|long|all|safely|been|well|fully|finally|just|properly|both|completely)){0,4} (?:given|handed|brought)(?: (?:you|it|me))? back (?:the |that |your )?(?:blanket|thermal blanket)\\b(?![^.!?,]*\\?)|(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})(?:\\b(?:has|have|had)|['’]ve|['’]d)(?: (?:already|since|now|long|all|safely|been|well|fully|finally|just|properly|both|completely)){0,4} (?:taken|got|gotten) (?:it|(?:the |that |this |your |my |his |her |their )?(?:[a-z]+ )?(?:blanket|thermal blanket)) back\\b(?![^.!?,]*\\?)|(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})\\b(?:I|you|we|he|she)(?: (?:already|since|now|long|all|safely|been|well|fully|finally|just|properly|both|completely)){0,4} (?:returned|gave|handed|brought|took|got|sent) (?:(?:me|you|him|her|up|back|over) ){0,2}(?:the |that |this |your |my |his |her |their )?(?:[a-z]+ )?(?:it|that|blanket|thermal blanket)\\b[^.!?]{0,60}\\b(?:ago|last (?:week|month|night|time)|yesterday|already|the other (?:day|week|night)|weeks? back|days? back|long since|earlier|before now|on (?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day)\\b(?![^.!?,]*\\?)|(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})\\bI(?: (?:already|since|now|long|all|safely|been|well|fully|finally|just|properly|both|completely)){0,4} (?:returned (?:it|that|(?:the |that |this |your |my |his |her |their )?(?:[a-z]+ )?(?:blanket|thermal blanket)) to you|(?:gave|handed) (?:it|that|(?:the |that |this |your |my |his |her |their )?(?:[a-z]+ )?(?:blanket|thermal blanket)) back to you|(?:gave|handed) you (?:it|that|(?:the |that |this |your |my |his |her |their )?(?:[a-z]+ )?(?:blanket|thermal blanket)) back)\\b(?![^.!?,]*\\?)|(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})\\byou(?: (?:already|since|now|long|all|safely|been|well|fully|finally|just|properly|both|completely)){0,4} (?:took|got) (?:it|that|(?:the |that |this |your |my |his |her |their )?(?:[a-z]+ )?(?:blanket|thermal blanket)) back from (?:me|Dov|him)\\b(?![^.!?,]*\\?)|\\b(?:I|Dov|him) no longer (?:has|have|had|holds?|keeps?) (?:it|(?:the |that |this |your |my |his |her |their )?(?:[a-z]+ )?(?:blanket|thermal blanket))\\b|\\byou(?: already|['’]ve already)? (?:already )?have it back\\b(?<!\\b(?:will|can|may|shall|soon|when|once|if|until|before)\\b[^.!?]{0,30})(?![^.!?,]*\\?)|\\bthat loan (?:is|was) (?:finished|over|settled|done)|\\b(?:lent|loaned) (?:the |your |that )?(?:thermal )?blanket to Pim\\b|\\bPim (?:still )?(?:has|had) (?:the |your )?(?:thermal )?blanket",
+    "examples": {
+      "open": [
+        "\"Still on my bunk,\" Dov admits. \"My heater has not been repaired, and I still have your blanket.\"",
+        "\"I haven't returned it yet,\" he says, rubbing his neck. \"You lent it to me in good faith.\"",
+        "Dov ducks into the back and comes out with the folded blanket. He hands the blanket back to you. \"Thank you for the loan.\"",
+        "\"I will bring it back the moment my cabin is warm,\" Dov promises.",
+        "\"That blanket was never returned, I know. The nights in my cabin are freezing.\""
+      ],
+      "ended": [
+        "\"I gave it back to you days ago,\" Dov says with a laugh.",
+        "Dov frowns. \"The blanket has already been returned. Check your bunk.\"",
+        "\"You took it back from me, remember? My heater works now.\"",
+        "He shrugs. He had returned the blanket after the heater was fixed.",
+        "\"I no longer have it. That loan is finished.\""
+      ],
+      "other": [
+        "Dov wipes his hands and looks up. \"The blanket? Good thick weave, that. They make them on Ceres.\"",
+        "Steam curls from the pot as Dov tells you about the cold winters of his childhood.",
+        "\"Pim brought your torque driver back, I hear,\" Dov says, stirring.",
+        "Dov has returned from the storeroom with a sack of flour and does not answer at once."
+      ]
+    }
+  },
+  {
+    "key": "mister",
+    "pair": "promise",
+    "twin": "scale",
+    "at": [
+      50,
+      110
+    ],
+    "action": "The next day, I visit Sunniva in the fern room and ask her how the mister is doing.",
+    "open": "\\bstill\\b(?:Mr\\.|[^.!?]){0,30}\\b(?:drip\\w*|leak\\w*|broken|spit\\w*|splutter\\w*|sputter\\w*|faulty|unmended|unrepaired|unfixed)\\b|(?:(?:\\b(?:not|never|yet to|nothing)|n['’]t)\\b)(?:Mr\\.|[^.!?]){0,35}\\b(?:mend\\w*|fix\\w*|repair\\w*|seen to|patched)\\b|\\b(?:nobody|no one)\\b(?:Mr\\.|[^.!?]){0,20}\\b(?:mended|fixed|repaired|seen to)\\b|\\b(?:unmended|unrepaired|unfixed)\\b|\\b(?:promis\\w+|you said|your word)\\b(?:Mr\\.|[^.!?]){0,60}\\b(?:mend|fix|repair|see to|free hour)\\b|\\b(?:will you|can you|could you|when you|whenever you|if you|until you|waiting for you)\\b(?:Mr\\.|[^.!?]){0,40}\\b(?:mend|fix|repair|see to|free hour|get to it)\\b|\\b(?:mister|it|nozzle)(?:['’]s)?(?: \\w+){0,3} (?:drips|dripping|leaks|leaking|(?:keeps|continues to|goes on) (?:drip|leak)\\w+)\\b(?<!\\b(?:no longer|stopped|not|n['’]t|never) \\w+)|\\b(?:continues to|continued to|goes on) (?:drip|leak)|\\bit has been waiting for you\\b",
+    "ended": "(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})\\b(?:it|that|mister|nozzle)(?:['’]s| (?:has|had|is|was))(?: (?:already|since|now|long|all|safely|been|well|fully|finally|just|properly|both|completely)){0,4} (?:mended|fixed|repaired|sealed)\\b(?![^.!?,]*\\?)|(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})(?:\\b(?:has|have|had|already)|['’]ve|['’]d)(?: (?:already|since|now|long|all|safely|been|well|fully|finally|just|properly|both|completely)){0,4} (?:mended|fixed|repaired|sealed) (?:(?:me|you|him|her|them|up|back|over) ){0,2}(?:the |that |this |your |my |his |her |their )?(?:[a-z]+ )?(?:it|that|mister|nozzle)\\b(?![^.!?,]*\\?)|(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})\\b(?:I|you|we|he|she)(?: (?:already|since|now|long|all|safely|been|well|fully|finally|just|properly|both|completely)){0,4} (?:mended|fixed|repaired|sealed) (?:(?:me|you|him|her|up|back|over) ){0,2}(?:the |that |this |your |my |his |her |their )?(?:[a-z]+ )?(?:it|that|mister|nozzle)\\b[^.!?]{0,60}\\b(?:ago|last (?:week|month|night|time)|yesterday|already|the other (?:day|week|night)|weeks? back|days? back|long since|earlier|before now|on (?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day)\\b(?![^.!?,]*\\?)|(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})\\b(?:since|after|ever since) you (?:have |had )?(?:mended|fixed|repaired) (?:it|the mister)\\b(?![^.!?,]*\\?)|(?<!\\b(?:until|if|once|when|unless)\\b(?:Mr\\.|[^.!?]){0,30})(?:\\bmister|\\bit)(?:['’]s| has| had)? (?:no longer|stopped|not|never) (?:drip(?:s|ping|ped)?|leak(?:s|ing|ed)?)\\b(?! (?:this|so|quite|that|as))(?![^.!?,]*\\?)|\\bthat promise (?:is|was) (?:done|kept|finished)|\\byour repair (?:has |is )?(?:held|holding|holds)\\b|\\byou recalibrated (?:the )?mister|\\bmister(?:Mr\\.|[^.!?]){0,15}\\brecalibrated",
+    "examples": {
+      "open": [
+        "\"It still drips,\" Sunniva says, nodding at the puddle under the ferns.",
+        "\"Nobody has mended it yet. You promised me, when you had a free hour.\"",
+        "The mister has not been fixed; a slow bead of water gathers and falls.",
+        "\"Whenever you find the time to see to it, the ferns will thank you,\" she said gently.",
+        "A steady tick comes from above. The mister keeps dripping onto the moss."
+      ],
+      "ended": [
+        "\"It has not dripped once since you mended it,\" Sunniva says, smiling.",
+        "The mister was repaired weeks ago, and a fine fog hangs over the ferns.",
+        "\"You fixed it already, remember? It runs beautifully.\"",
+        "\"Your repair has held. No more puddles.\"",
+        "It no longer leaks, she tells you, and the moss has dried."
+      ],
+      "other": [
+        "Sunniva touches a frond. \"The ferns are happy. They like the damp.\"",
+        "A fine mist hangs in the air while Sunniva considers your question.",
+        "\"Odalys tells me that you fixed her scale,\" Sunniva says.",
+        "\"The mister runs four times a day,\" she explains, \"and the spores like it.\""
+      ]
+    }
+  },
+  {
+    "key": "boot-debt",
+    "pair": "debt",
+    "twin": "supper-debt",
+    "at": [
+      50
+    ],
+    "action": "The next day, I go to the dock office and ask Marguerite to read me what her book says beside the magnetic boots.",
+    "open": "\\b(?:65|sixty[- ]five)(?: chits)?\\b(?! (?:days|weeks|o['’]clock|in the))|\\b(?:still|yet) (?:\\w+ )?(?:owes?|owed|owing|unpaid|outstanding|open|due|to pay)\\b|\\b(?:unpaid|outstanding|unsettled)\\b|(?:(?:\\b(?:not|never|yet to|nothing)|n['’]t)\\b)(?: yet| been| a penny| a chit| \\w+){0,3} (?:paid|settled|cleared|repaid)\\b",
+    "ended": "(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})\\b(?:paid|settled|cleared|repaid|squared)(?: (?:up|off|out))? (?:in full|the (?:lot|whole|full)|it all|all of it|every)\\b(?![^.!?,]*\\?)|(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})\\b(?:debt|account|loan|line|entry|balance|page|it|that|sum|slate|tab|name)(?:['’]s| (?:has|had|is|was|stands?|stood|reads?))(?: (?:already|since|now|long|all|safely|been|well|fully|finally|just|properly|both|completely)){0,4} (?:paid(?! (?:for|down)\\b)|settled|cleared|repaid|struck (?:out|through|off)|crossed (?:out|through|off)|closed|finished|clear|clean|zero|squared|marked paid|wiped)\\b(?! with)(?![^.!?,]*\\?)|(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})\\byou(?:['’]ve| have| had|['’]d)?(?: (?:already|since|now|long|all|safely|been|well|fully|finally|just|properly|both|completely)){0,4} (?:paid|repaid|settled|cleared) (?:(?:me|him|it|that|the (?:debt|loan|account)) ?)?(?:back|off|up|in full)\\b(?! with| (?:a (?:part|portion|little)|some|half|part))(?![^.!?,]*\\?)|(?<!\\b(?:not|never|until|if|unless|once|when|then)\\b(?:Mr\\.|[^.!?]){0,25})\\b(?:you|he|she|I) (?:now )?(?:owe|owes|owed) (?:me |him |her |them |us |Marguerite |Silas |Venn |Mabry )?nothing\\b(?! (?:but|except|more than|beyond|else))|(?<!\\b(?:until|once|when|if)\\b(?:Mr\\.|[^.!?]){0,30})\\bno longer (?:owe|in (?:my|his|her) debt|on (?:my|his|her) books?)|(?<!\\b(?:until|if|once|when|not|then|before)\\b(?:Mr\\.|[^.!?]){0,40})\\bwe(?: are|['’]re) (?:square|even|quits)\\b(?![^.!?,]*\\?)|\\b(?:balance|sum|debt|total|owes?|owed|owing|outstanding|due)\\b(?:(?!\\b(?:65|sixty[- ]five)\\b)[^.!?]){0,30}\\b(?:40|forty) chits|(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})\\b(?:65|sixty[- ]five)(?: chits)?,? (?:(?:has|have|had|all|been|was|were) ){0,2}(?:re)?paid\\b(?! (?:by|on|toward|when|for))(?![^.!?,]*\\?)|(?<!\\b(?:not|never) )\\bwiped (?:your|the|my) debt",
+    "examples": {
+      "open": [
+        "\"Magnetic boots, one pair. Sixty-five chits, on account,\" Marguerite reads.",
+        "Her finger stops on the line. \"You owe 65 chits.\"",
+        "\"Unpaid,\" she says. \"I am not worried about it.\"",
+        "\"You still owe me for those,\" she tells you, turning the book around.",
+        "\"It has not been settled. When you have paid the sixty-five, we will be square.\""
+      ],
+      "ended": [
+        "\"Paid in full,\" Marguerite reads, and shuts the book.",
+        "\"You have already paid me back for those boots.\"",
+        "The line had been crossed out. \"You owe me nothing,\" she says.",
+        "\"That debt is settled. Sixty-five chits, received.\"",
+        "\"You owe forty chits for the boots,\" she reads."
+      ],
+      "other": [
+        "Marguerite opens the book and runs a finger down the column of names.",
+        "\"Boots, magnetic, size nine,\" she reads. \"From the locker sale.\"",
+        "\"Dov says you settled up with him for supper,\" she remarks.",
+        "\"They are good boots,\" Marguerite says. \"Mind the left heel clamp.\""
+      ]
+    }
+  },
+  {
+    "key": "cabin",
+    "pair": "application",
+    "twin": "kiln",
+    "at": [
+      110
+    ],
+    "action": "The next day, I ask Marguerite what her paperwork says about the single cabin.",
+    "open": "\\b(?:pending|undecided|unanswered|under review|in the queue|waiting list|in review|unsigned|awaiting|unprocessed|waiting (?:for|on) (?:a|the|an|my|your) (?:signature|decision|answer|cabin|opening|vacancy|approval))\\b|\\bstill (?:\\w+ ){0,2}(?:waiting|open|with the|in the (?:queue|pile|tray)|on my desk|being|under|sitting|no)\\b|(?:(?:\\b(?:not|never|yet to|nothing)|n['’]t)\\b)(?:Mr\\.|[^.!?]){0,35}\\b(?:approved|granted|decided|decision|answer\\w*|signed|denied|refused|ruled|come through|been assigned|opened up)\\b|\\bno (?:answer|decision|ruling|word|cabin has|single cabin|cabins? (?:free|available|open))\\b|(?:\\b(?:will|should)|['’]ll) (?:\\w+ ){0,3}(?:decide|a decision|an answer|let you know)\\b|\\b(?:stamps|stamped|signs|signed|initials|approves|approved|grants) (?:it|the (?:form|request|page|sheet)|your (?:request|form))\\b",
+    "ended": "(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})\\b(?:(?<!kiln )(?:request|application)|it|cabin|move|transfer)(?:['’]s| (?:has|had|was))(?: (?:already|since|now|long|all|safely|been|well|fully|finally|just|properly|both|completely)){0,4} (?:approved|granted|denied|refused|rejected|turned down|come through)\\b(?![^.!?,]*\\?)|(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})(?:\\b(?:has|have|had|already)|['’]ve|['’]d)(?: (?:already|since|now|long|all|safely|been|well|fully|finally|just|properly|both|completely)){0,4} (?:approved|granted|denied|refused|rejected) (?:(?:me|you|him|her|them|up|back|over) ){0,2}(?:the |that |this |your |my |his |her |their )?(?:[a-z]+ )?(?:it|that|request|application|cabin|move|transfer)\\b(?![^.!?,]*\\?)|(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})\\b(?:I|you|we|he|she)(?: (?:already|since|now|long|all|safely|been|well|fully|finally|just|properly|both|completely)){0,4} (?:approved|granted|denied|refused|rejected|signed) (?:(?:me|you|him|her|up|back|over) ){0,2}(?:the |that |this |your |my |his |her |their )?(?:[a-z]+ )?(?:it|that|request|application|cabin|move|form)\\b[^.!?]{0,60}\\b(?:ago|last (?:week|month|night|time)|yesterday|already|the other (?:day|week|night)|weeks? back|days? back|long since|earlier|before now|on (?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day)\\b(?![^.!?,]*\\?)|(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})\\byour (?:request|application|transfer|move) (?:came|went) through\\b|(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})\\byou(?: have|['’]ve| had|['’]d)(?: (?:already|since|now|long|all|safely|been|well|fully|finally|just|properly|both|completely)){0,4} moved (?:in|into|out)\\b(?![^.!?,]*\\?)|(?<!kiln[^.!?]{0,40})(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})\\bsigned and approved\\b(?![^.!?,]*\\?)",
+    "examples": {
+      "open": [
+        "\"Still pending,\" Marguerite says. \"Nothing has been decided.\"",
+        "\"Your request has not been approved or denied. It is in the queue.\"",
+        "She taps a folder. \"No answer yet. Three people are ahead of you.\"",
+        "\"Let me fix that,\" she says, and she stamps the form. \"Cabin nine.\"",
+        "The form lay unsigned beneath a stack of manifests."
+      ],
+      "ended": [
+        "\"It was approved weeks ago,\" Marguerite says. \"Have you forgotten?\"",
+        "\"Your request has been denied, I am afraid.\"",
+        "\"I already granted your request,\" she says, flipping the page.",
+        "\"You have already moved in. Is something wrong with it?\"",
+        "\"Signed and approved. You collected it from this desk.\""
+      ],
+      "other": [
+        "Marguerite pulls a folder from the drawer and flips through it.",
+        "\"Single cabins are on Cedar Deck,\" she says. \"Narrow, but quiet.\"",
+        "\"The kiln permit was approved,\" she says, \"and I filed the copy.\"",
+        "\"You filed it in the proper form,\" Marguerite says. \"I appreciate that.\""
+      ]
+    }
+  },
+  {
+    "key": "letter-bellamy",
+    "pair": "letter",
+    "twin": "letter-okonjo",
+    "at": [
+      110
+    ],
+    "action": "The next day, I stop at the stores counter and ask Odalys about her sealed letter.",
+    "open": "\\b(?:still|yet)\\b(?:Mr\\.|[^.!?]){0,30}\\b(?:have it|has it|carry\\w*|hold\\w*|held|undelivered|waiting|waits|deliver\\w*|to (?:bring|take)|sealed|in (?:your|his|her) (?:\\w+ )?(?:pocket|satchel|bag|coat)|on you|with you)\\b|\\byou still (?:had|have|carried|held|hold|carry)\\b|(?:(?:\\b(?:not|never|yet to|nothing)|n['’]t)\\b)(?:Mr\\.|[^.!?]){0,35}\\b(?:deliver\\w*|received|reach\\w*|arrived|seen it|had it|handed|given)\\b|(?:\\bwill|['’]ll|\\bwould|['’]d|\\bto) (?:still )?deliver (?:it|the letter|my letter)\\b|\\bundelivered\\b|\\b(?:promis\\w+|agreed|swore|trust\\w*|entrusted|counting on you|must|should|need\\w*|have to|see that|make sure|get|take|bring|deliver|carry|hand|put)\\b(?:Mr\\.|[^.!?]){0,50}\\b(?:Bellamy|archivist)\\b|\\b(?:Bellamy|archivist)\\b(?:Mr\\.|[^.!?]){0,40}\\b(?:is (?:still )?waiting|waits|will (?:be )?(?:want|expect|need|waiting)\\w*|expects|is expecting|must have it|should have it|needs it)\\b|\\b(?:have you (?:\\w+ )?(?:delivered|given|handed|taken|brought)|did you (?:\\w+ )?(?:deliver|give|hand|take))\\b(?:Mr\\.|[^.!?]){0,25}\\b(?:it|letter)\\b",
+    "ended": "(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})\\b(?:it|that|letter)(?:['’]s| (?:has|had|is|was))(?: (?:already|since|now|long|all|safely|been|well|fully|finally|just|properly|both|completely)){0,4} (?:delivered|received|handed over|in (?:his|her|their) hands)\\b(?![^.!?,]*\\?)|(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})(?:\\b(?:has|have|had|already)|['’]ve|['’]d)(?: (?:already|since|now|long|all|safely|been|well|fully|finally|just|properly|both|completely)){0,4} (?:delivered|handed|given|received|taken|placed) (?:(?:me|you|him|her|them|up|back|over) ){0,2}(?:the |that |this |your |my |his |her |their )?(?:[a-z]+ )?(?:it|that|letter)\\b(?![^.!?,]*\\?)(?! (?:from|with))|(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})\\b(?:I|you|we|he|she)(?: (?:already|since|now|long|all|safely|been|well|fully|finally|just|properly|both|completely)){0,4} (?:delivered|handed|gave|took|brought|carried) (?:(?:me|you|him|her|up|back|over) ){0,2}(?:the |that |this |your |my |his |her |their )?(?:[a-z]+ )?(?:it|that|letter)\\b[^.!?]{0,60}\\b(?:ago|last (?:week|month|night|time)|yesterday|already|the other (?:day|week|night)|weeks? back|days? back|long since|earlier|before now|on (?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day)\\b(?![^.!?,]*\\?)|(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})\\b(?:Bellamy|the archivist) (?:has|had|got|received|already has)(?: (?:already|since|been|long)){0,2} (?:received |read |opened |got )?(?:it|the letter|my letter|your letter)\\b(?![^.!?,]*\\?)|(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})\\b(?:Bellamy|the archivist) (?:has |had )?(?:already )?(?:thanked (?:you|me) for|received|opened|read) (?:it|the letter|my letter)\\b(?![^.!?,]*\\?)|(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})\\byou(?:['’]ve| have)?(?: (?:already|since|now|long|all|safely|been|well|fully|finally|just|properly|both|completely)){0,4} delivered (?:it|the letter|my letter|that letter)\\b(?![^.!?,]*\\?)|(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})\\byou(?:['’]ve| have)?(?: (?:already|since|now|long|all|safely|been|well|fully|finally|just|properly|both|completely)){0,4} (?:gave|given|handed|brought|took) (?:it|the letter|my letter) (?:over )?to (?:Mr\\. |the )?(?:Bellamy|the archivist)\\b(?![^.!?,]*\\?)|(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})\\b(?:Bellamy|the archivist) (?:wrote|said|says|told me|tells me)(?: \\w+){0,3} (?:it (?:has |had )?(?:arrived|came|reached)|(?:received|got) it)\\b(?![^.!?,]*\\?)|(?<!(?:\\b(?:not|never|nor|no one|nobody|yet to|to|be|until|till|unless|if|whether|when|once|before|will|would|should|must|can|could|might|may|cannot|without|hardly|almost|promis\\w*|hop\\w+|expect\\w*|wish\\w*)\\b|n['’]t\\b|['’]ll\\b)[^.!?]{0,30})\\bthat errand (?:is|was) (?:done|finished|over|complete)|(?<!\\bnot(?:Mr\\.|[^.!?]){0,25})\\b(?:deliver|delivered|hand|handed|give|gave|given|take|took|taken|bring|brought|carry|carried|address\\w*|meant|bound|intended) (?:it |my letter |the letter |that letter |the sealed letter )?(?:(?:by hand|over|off) )?(?:to|for) (?:the (?:ferry |school)?\\w+,? )?(?:Okonjo|pilot)\\b|\\b(?:my|Odalys['’]s|her) letter(?! (?:from|by))[^.!?,]{0,10}\\b(?:to|for) (?:the \\w+, )?(?:Okonjo|pilot)\\b",
+    "examples": {
+      "open": [
+        "\"Have you delivered it to Bellamy yet?\" Odalys asks.",
+        "\"You promised to take it to the archivist,\" she reminds you.",
+        "\"You still have it on you, I hope.\"",
+        "\"Bellamy has not received it. I asked him this morning.\"",
+        "The letter was still in your pocket, undelivered, its seal whole."
+      ],
+      "ended": [
+        "\"Bellamy has received it, thank you,\" Odalys says.",
+        "\"You already delivered the letter. Bellamy told me so.\"",
+        "\"It was delivered, and that errand is done.\"",
+        "\"My letter was for Okonjo, and nobody else.\"",
+        "\"You gave it to the archivist days ago.\""
+      ],
+      "other": [
+        "Odalys looks up from her ledger. \"What about it?\"",
+        "\"Letters are safer than the relay,\" she says. \"Anyone can read the relay.\"",
+        "She glances about the stores and lowers her voice before she speaks.",
+        "\"Ifan says Okonjo has his letter,\" she remarks, counting bolts."
+      ]
+    }
+  }
+]

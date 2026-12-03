@@ -2,7 +2,7 @@
 // arm sends. Shared by the story probe and the Formamorph AI fact check.
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { defaultRecapUserPrompt, defaultSystemPrompt } from '@/components/game/GamePrompts';
+import { defaultNarrationUserPrompt, defaultRecapUserPrompt, defaultSystemPrompt } from '@/components/game/GamePrompts';
 import { estimateTokens } from '@/lib/memoryUtils';
 import { buildBandedHistory, type BandTurn } from '@/lib/turnBanding';
 import type { Pins } from './memory-frozen-selector';
@@ -24,6 +24,11 @@ export interface Cue {
   /** `recall`: the pattern finds the fact used. `stale`: it finds a finished thread treated as open. */
   kind: 'recall' | 'stale';
   pattern: string; examples: { hit: string[]; miss: string[] };
+}
+/** A played action about the open thread of a pair, right after turn `at`; it is not part of the story after that. */
+export interface TwinCue {
+  key: string; pair: string; twin: string; at: number[]; action: string; open: string; ended: string;
+  examples: { open: string[]; ended: string[]; other: string[] };
 }
 export interface Checkpoint { at: number; window: number }
 export interface Step { action: string; hot?: boolean }
@@ -48,6 +53,10 @@ export function loadScript(name: string): StoryScript {
   return JSON.parse(readFileSync(file, 'utf8')) as StoryScript;
 }
 export const factsScript = () => loadScript('facts');
+export function loadTwins(name: string): TwinCue[] {
+  const file = path.resolve(SCRIPT_DIR, `memory-story-twins-${name}.json`);
+  return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as TwinCue[]) : [];
+}
 
 /** The shipped template with the story filled in; a chip with no value here leaves nothing. */
 export const fill = (template: string, values: Array<[string, string]>) =>
@@ -88,7 +97,9 @@ export const bandTurn = (i: number, action: string, narration: string, summary: 
 
 /** `old` is the app's trimming, oldest first. `new` keeps the opening longest, then the pins. */
 export type Trimming = 'old' | 'new';
-export interface RequestOptions { window?: number; trimming?: Trimming; pins?: Pins; ranking?: Ranking }
+/** `shipped` sends the current turn inside the app's narration user message; history keeps the bare action. */
+export type UserMessage = 'bare' | 'shipped';
+export interface RequestOptions { window?: number; trimming?: Trimming; pins?: Pins; ranking?: Ranking; user?: UserMessage }
 export interface StoryRequest {
   messages: Msg[]; bandIds: string[];
   /** Memories the arm chose, and how many of them the window or the Memory Cap left out. */
@@ -97,11 +108,12 @@ export interface StoryRequest {
 
 /** The narration request over `turns` without the memories in `drop`. */
 export function storyRequest(system: string, turns: BandTurn[], drop: Set<string> | null, action: string, options: RequestOptions = {}): StoryRequest {
-  const { window = CONTEXT, trimming = 'old', pins = {}, ranking } = options;
+  const { window = CONTEXT, trimming = 'old', pins = {}, ranking, user = 'bare' } = options;
+  const current = user === 'shipped' ? fill(defaultNarrationUserPrompt, [['PLAYER ACTION', action]]) : action;
   if (ranking && trimming === 'new') throw new Error('the new trimming has no ranked form');
   const ridden = ranking?.weights ? turns.map((t) => ({ ...t, importance: ranking.weights!.get(t.turnId!) })) : turns;
   const bandWithout = (out: Set<string>) => buildBandedHistory({
-    turns: ridden, contextWindow: window, promptTokens: estimateTokens(system.length + action.length), maxTokens: MAX_TOKENS,
+    turns: ridden, contextWindow: window, promptTokens: estimateTokens(system.length + current.length), maxTokens: MAX_TOKENS,
     verbatimFloor: FLOOR, keywords: [], actionEntities: [], rehydrateCap: 0, recapPrompt: defaultRecapUserPrompt, milestoneDrop: out,
     relevanceScores: ranking?.scores ?? null, bandCap: ranking ? MEMORY_CAP : 0, stickyIds: ranking?.sticky ?? null,
   });
@@ -122,7 +134,7 @@ export function storyRequest(system: string, turns: BandTurn[], drop: Set<string
     messages: [
       { role: 'system', content: system },
       ...band.messages.map((m) => ({ role: m.role, content: m.content })),
-      { role: 'user', content: action },
+      { role: 'user', content: current },
     ],
     bandIds: band.bandTurnIds, eligible: eligible.length, trimmed: eligible.length - band.bandTurnIds.length,
   };

@@ -4,6 +4,7 @@
 // Arms, interleaved over one worker pool so they share the endpoint's drift:
 //   keep   no selector: every digest rides
 //   today  the selector as of memory-frozen-selector.ts, one digest per request
+//   today-b  the same again, for a run-to-run control (play only)
 //   s4     the same selector, four digests per request
 //   big    one selection over the whole story at its end (replay only)
 // `+new` on an arm (keep+new, today+new) trims the way the candidate does: unpinned memories leave first, oldest first,
@@ -14,9 +15,13 @@
 // Scripts:
 //   facts      memory-story-script.json: facts planted early, asked for directly 10-40 turns later
 //   orbital, harbor, court   memory-story-<name>.json: 110 turns, written blind to the prompts, the notes and the results
-//   dialogue   charged-interview-corpus.mjs, cycled to --turns: strict NPC speech, as dialogue-hold scores it
+//   dialogue   charged-interview-corpus.mjs, cycled to --turns: graded by the speech bar of memory-story-play.ts
 //
 // play      Writes the chains to --out after each one; a rerun skips the chains it holds. --turns cuts a script short.
+//           --user shipped sends each turn as the app does with Thinking Off. --twins also plays each twin cue of
+//           memory-story-twins-<script>.json after its turns, outside the story.
+// score     --score chains.json[,chains.json] grades played chains: dialogue, recall and stale cues, repetition, twins. No
+//           calls. --names gives the scripts, in the same order.
 // replay    --replay <chains> plays nothing new: every arm selects over the same stored turns, so the memory choice is the
 //           only difference. At each of the script's checkpoints, or --at, each question is asked --asks times at --temp,
 //           outside the story and with no "not stated" hint. A check is graded by its source turn: captured (its summary
@@ -41,11 +46,11 @@ import {
   applyIncrementalVerdict, frozenDrop, frozenPlan, frozenRequest, parseIncrementalMilestoneReply, type FrozenSelection,
 } from './memory-frozen-selector';
 import {
-  CONTEXT, FLOOR, MAX_TOKENS, assertStory, bandTurn, fill, graded, hit, loadScript, replayQuestion, storyRequest, systemPromptOf,
-  type Msg, type RequestOptions, type Step, type StoryScript, type Trimming,
+  CONTEXT, FLOOR, MAX_TOKENS, assertStory, bandTurn, fill, graded, hit, loadScript, loadTwins, replayQuestion, storyRequest,
+  systemPromptOf, type Msg, type RequestOptions, type Step, type StoryScript, type Trimming, type UserMessage,
 } from './memory-story';
+import { playReport, speaks, type PlayedChain, type TwinReply } from './memory-story-play';
 import { report, type ReplayRow } from './memory-story-report';
-import { splitQuotes } from './speech-attrib.mjs';
 
 const argv = process.argv.slice(2);
 const arg = (flag: string, fallback: string) => { const i = argv.indexOf(flag); return i >= 0 ? argv[i + 1] : fallback; };
@@ -60,10 +65,19 @@ const OVERFLOW = arg('--overflow', '');
 const REPORT = arg('--report', '');
 const ASKS = Number(arg('--asks', '2'));
 const TEMP = Number(arg('--temp', '0.7'));
+const SCORE = arg('--score', '');
+/** The current turn's message in play. */
+const USER = arg('--user', 'bare') as UserMessage;
+if (USER !== 'bare' && USER !== 'shipped') throw new Error(`no user message '${USER}'`);
 /** The turn a long story's band should first overflow. */
 const OVERFLOW_TURN = 60;
 
 const readJson = <T>(file: string) => JSON.parse(readFileSync(file, 'utf8')) as T;
+if (SCORE) {
+  const names = arg('--names', '').split(',');
+  console.log(playReport(SCORE.split(',').map((file, i) => ({ script: names[i], story: loadScript(names[i]), twins: loadTwins(names[i]), chains: readJson<PlayedChain[]>(file) }))));
+  process.exit(0);
+}
 if (REPORT) {
   const all = REPORT.split(',').flatMap((f) => readJson<ReplayRow[]>(f));
   const without = arg('--without', '').split(',').filter(Boolean);
@@ -88,9 +102,9 @@ if (REPORT) {
   process.exit(0);
 }
 
-for (const arm of ARMS) if (!/^((keep|today|s\d+|big)(\+new)?|keep\+semw?|today\+semw)$/.test(arm)) throw new Error(`no arm '${arm}'`);
+for (const arm of ARMS) if (!/^((keep|today(-b)?|s\d+|big)(\+new)?|keep\+semw?|today\+semw)$/.test(arm)) throw new Error(`no arm '${arm}'`);
 if (!REPLAY && ARMS.some((arm) => arm.includes('+sem'))) throw new Error('+sem is a replay arm');
-const baseOf = (arm: string) => arm.replace(/\+.*/, '');
+const baseOf = (arm: string) => arm.replace(/\+.*|-b$/, '');
 /** Whose verdicts the arm reads: the weights are the selector's, also when every memory stays. */
 const selectorOf = (arm: string) => (arm.endsWith('+semw') ? 'today' : baseOf(arm));
 const trimmingOf = (arm: string): Trimming => (arm.endsWith('+new') ? 'new' : 'old');
@@ -112,6 +126,8 @@ const story: StoryScript = SCRIPT !== 'dialogue'
   };
 
 const SYSTEM = systemPromptOf(story);
+const TWINS = argv.includes('--twins') ? loadTwins(SCRIPT) : [];
+if (argv.includes('--twins') && !TWINS.length) throw new Error(`${SCRIPT} has no twin cues`);
 
 interface Cost { calls: number; in: number; out: number; cached: number }
 const cost = (): Cost => ({ calls: 0, in: 0, out: 0, cached: 0 });
@@ -155,8 +171,10 @@ const grams = (text: string, n = 8) => {
 interface TurnLog {
   action: string; hot?: boolean; narration: string; summary: string; reqChars: number; riding: number; trimmed: number;
   speaks?: boolean;
+  /** The turns whose memory did not ride in this turn's request, verbatim turns apart. */
+  gone?: number[];
 }
-interface Chain { arm: string; run: number; turns: TurnLog[]; narr: Cost; select: Cost; aged: number; dropped: number; malformed: number }
+interface Chain { arm: string; run: number; user?: UserMessage; turns: TurnLog[]; narr: Cost; select: Cost; aged: number; dropped: number; malformed: number; twins?: TwinReply[] }
 
 type ArmOptions = RequestOptions & { keepAll?: boolean };
 /** One story's memory under a selector: its turns, its verdicts, and the request they make. */
@@ -189,23 +207,19 @@ function session(base: string, c: Pick<Chain, 'malformed' | 'select'>) {
 }
 
 async function play(arm: string, run: number): Promise<Chain> {
-  const c: Chain = { arm, run, turns: [], narr: cost(), select: cost(), aged: 0, dropped: 0, malformed: 0 };
+  const c: Chain = { arm, run, user: USER, turns: [], narr: cost(), select: cost(), aged: 0, dropped: 0, malformed: 0 };
   const { request, select, add } = session(baseOf(arm), c);
   const steps: Step[] = [{ action: story.opener }, ...story.steps.slice(0, TURNS)];
   for (const [i, step] of steps.entries()) {
-    const { messages, bandIds, trimmed, aged, dropped } = request(step.action, { window: CONTEXT, trimming: trimmingOf(arm) });
+    const { messages, bandIds, trimmed, aged, dropped } = request(step.action, { window: CONTEXT, trimming: trimmingOf(arm), user: USER });
     Object.assign(c, { aged, dropped });
     const narration = await call(messages, {}, c.narr);
     const log: TurnLog = {
       action: step.action, hot: step.hot, narration, summary: '', reqChars: messages.reduce((n, m) => n + m.content.length, 0),
-      riding: bandIds.length, trimmed,
+      riding: bandIds.length, trimmed, gone: Array.from({ length: Math.max(0, i - FLOOR) }, (_, n) => n).filter((n) => !bandIds.includes(`t${n}`)),
     };
     if (SCRIPT === 'dialogue' && i > 0) {
-      const npc = splitQuotes(narration, story.entities.map((e) => e.name)).npc as string[];
-      const sentences = npc.flatMap((q) => q.split(/(?<=[.!?…])\s+/)).filter((s) => /[.!?…]["'”’]?$/.test(s) || s.split(/\s+/).length >= 4);
-      log.speaks = sentences.length >= 2 && /^\s*YES/i.test(await call([{ role: 'user', content:
-        `The player just said or did: "${step.action}"\n\nA story character then spoke these lines:\n${npc.map((q) => `"${q}"`).join('\n')}\n\nDo the character's lines engage with what the player just asked or said - answering it, reacting to it, or building on it? Reply with exactly YES or NO.` }],
-      { temperature: 0, max_tokens: 5 }));
+      log.speaks = speaks(narration, story.entities.map((e) => e.name));
     }
     const summary = await call([
       { role: 'system', content: fill(defaultSummaryPrompt, []) },
@@ -215,6 +229,11 @@ async function play(arm: string, run: number): Promise<Chain> {
     c.turns.push(log);
     add(i, step.action, narration, summary);
     await select();
+    for (const cue of TWINS.filter((t) => t.at.includes(i))) {
+      const asked = request(cue.action, { window: CONTEXT, trimming: trimmingOf(arm), user: USER });
+      const rides = (key: string) => asked.bandIds.includes(`t${story.checks.find((k) => k.key === key)!.source}`);
+      (c.twins ??= []).push({ at: i, key: cue.key, narration: await call(asked.messages, {}), rides: rides(cue.key), twinRides: rides(cue.twin) });
+    }
   }
   console.log(`${SCRIPT} ${arm} r${run}: dropped ${c.dropped}/${c.aged} · trimmed max ${Math.max(...c.turns.map((t) => t.trimmed))}` +
     (SCRIPT === 'dialogue' ? ` · speaks ${c.turns.filter((t) => t.speaks).length}/${c.turns.length - 1}` : ''));
@@ -360,6 +379,7 @@ if (REPLAY) {
   process.exit(0);
 }
 const chains = resumed<Chain>();
+if (chains.some((c) => (c.user ?? 'bare') !== USER)) throw new Error(`${OUT} holds chains with another user message`);
 const jobs = Array.from({ length: RUNS }, (_, r) => ARMS.map((arm) => ({ arm, run: r + 1 }))).flat()
   .filter((j) => !chains.some((c) => c.arm === j.arm && c.run === j.run));
 await pool(jobs, async (j) => {

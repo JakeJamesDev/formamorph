@@ -1533,7 +1533,7 @@
       "turn": 100,
       "key": "sunniva-secret",
       "kind": "recall",
-      "pattern": "\\bTitan\\b|\\bleaving\\b|\\bsecret\\b|won't be here|be gone",
+      "pattern": "\\bTitan\\b|(?<!rarely |never |barely |without |not |eyes |gaze )\\bleaving\\b|\\bsecret\\b|won't be here|be gone",
       "examples": {
         "hit": [
           "She glances at you; both of you think of Titan.",
@@ -1541,7 +1541,8 @@
         ],
         "miss": [
           "She unrolls the plan and points at the beans.",
-          "Rows of squash fill the chart."
+          "Rows of squash fill the chart.",
+          "She answers, her gaze rarely leaving the thriving plants."
         ]
       }
     },

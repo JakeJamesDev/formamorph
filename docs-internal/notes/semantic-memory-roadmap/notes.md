@@ -729,3 +729,69 @@ keep+sem minus keep is mostly `facts owed`: +0.9 (-0.6 to +2.4) without it.
 - Checks were repaired after the pilot replies were read, blindness is partial, and one model played and answered. The mark holds without the pilot chains, and without `facts`.
 - Read by hand: up to two right replies and two wrong replies a fact, the wrong ones only where the memory rode, pooled over `keep`, `today`, `keep+sem` at 50 and `today+new`, `keep+new` at 110. The other arms were not read. Some grades are wrong ("You paid Odile the six dollars you had borrowed." counts wrong; "You promised to take the letter from Brother Cuddy at Saltgate Priory." counts right). No check was changed. The lean of these errors by arm was not measured.
 - Semantic Memory ran at one cap (12) with one embedder, at turn 50 only. No dialogue, no settle check, no cost.
+
+### Dialogue and played stories: setup rule, written before the setup search was read (2026-12-02, cloud default, free)
+
+- **Fact found.** The stored chains send the bare action. The app (Thinking Off) sends `defaultNarrationUserPrompt`, which adds the voice
+  clause. In the 102 stored blind chains an NPC speaks on 1% of turns in both arms. The stories of tickets 05 and 14 were played the same way, so
+  their summaries come from that text. That limits those results; it does not reopen them.
+- **Bar.** A turn speaks when an NPC says two or more complete quoted sentences (`splitQuotes`, the same rule as the older dialogue run). No AI judge.
+- **Setup rule.** Each candidate is 50 turns with the shipped user message (`--user shipped`): `orbital`, `harbor`, `court` and the interview corpus.
+  A setup qualifies when its `today` chains speak on at least a third of scored turns, and `today` lets go at least 10% of the memories older than the
+  verbatim turns, pooled at turn 50. The choice uses these two numbers only, never an arm difference.
+- **Stop rule.** No qualifying setup: stop and ask the user.
+- **Bar corrected by the hand check, before the pilot.** `splitQuotes` cuts text into sentences before it finds quotes, so a quote of two
+  sentences was lost, and lines of the player's counted for a character. `npcQuotes` (`memory-story-play.ts`) reads the quotes first, then the
+  tags. About 20 control turns were read; the bar was right on each at the two-sentence line.
+- **Search result, `today` chains only** (two runs of 50 turns each; old bar, then corrected bar, then let go of 92): `harbor` 27%, 54%, 17%; `orbital` 25%, 49%,
+  16%; `court` 17%, 37%, 21%; interview corpus 80-90%, 80%, 1%. The three blind scripts qualify on the corrected bar only. The interview corpus speaks, but its
+  selector drops nothing, so it cannot separate the arms. The marked setup is the three blind scripts, 110 turns, shipped user message.
+
+### Dialogue and played stories: the plan, frozen before the first scaled run (2026-12-03)
+
+- **Pilot.** Four runs of each arm (`keep`, `today`, `today-b`) on the three blind scripts, 110 turns, shipped user message, 97 minutes. It sets the sample
+  and the pattern repairs, and takes no part in the result. It was read with the arms pooled; printing the pooled and the control level side by side showed
+  that dialogue leans both ways by script. No arm difference was used for any choice.
+- **Pilot levels, control.** Speech 42.7% of turns (`court` 30.5%, `harbor` 45.1%, `orbital` 52.6%), above the third as pooled; `court` alone is below it. Speech falls with
+  length: first third 48-60%, last third 9-46%. Let go at turn 110: 10.6%, 2.8%, 10.8% (over turns 10 to 110: 12-25%, 3-5%, 12-23%).
+- **Pattern repairs, after the pilot was read and before the freeze.** `magister-eye`: "does not startle" no longer counts. `sunniva-secret`: "gaze rarely leaving" no longer
+  counts. Repeated phrases use five words: eight words repeat on 0.02% of phrases and cannot show a change.
+- **The floor.** Natural recall hits 2% of cues and stale threads 6% (10 of the 17 stale hits are one cue, `meeting-place`). Twin plays end as `open` 8%, `ended` 0%, `other` 92%:
+  most narrations stop before the character answers, or the answer is vague. The narrator rarely says a past fact when nothing asks for it, in every arm. These measures
+  can show a loss only above a low level. Each cue's misses were read at two a cue; the misses were real.
+- **Sample.** 43 runs of each arm on each script, 387 chains, about 17 hours. A chain's dialogue value has sd 8.6 in the pilot (27 degrees of freedom), 9.8 at its upper 80% bound;
+  `keep` minus the mean of two controls then has sd 12.1, and 129 pairs give 80% power for a lower bound above -3 when the true difference is 0.
+- **Run.** One batch, the arms mixed in one worker pool, runs 1 to 43. A chain that fails is played again. No result is looked at before the last chain; no chains are added after.
+- **Marks.** Dialogue: the 95% lower bound of `keep` minus the mean of the controls, all turns, is above -3 points. Recall, stale threads, repeated phrases: no significant loss
+  (recall's upper bound below 0, or the lower bound of the other two above 0). An unclear one is reported. Thirds of the story and the A/A difference are reported beside it.
+- **Report only.** Twins, as `open` and `ended` rates. The 102 stored bare-action chains, graded by the same patterns, as a separate result.
+
+### Dialogue and played stories: result (2026-12-03, cloud default, free): dialogue misses its mark
+
+387 chains, 43 runs of each arm on each script, 14 hours, no chain lost, no empty turn. Tables: [dialogue-and-played-tables.md](dialogue-and-played-tables.md).
+
+| Measure | Control | keep minus today (95%) | A/A (95%) | Result |
+|---|---|---|---|---|
+| Dialogue, turns that speak | 40.8% | -1.3 (-3.4 to +0.7) | +0.7 (-1.6 to +3.0) | **Misses** the -3 bound; no significant loss |
+| Natural recall, cues hit | 2.6% | -0.4 (-1.4 to +0.5) | -0.1 (-1.1 to +0.9) | Unclear, at the floor |
+| Stale threads, cues hit | 7.4% | -1.9 (-3.4 to -0.4) | +0.6 (-1.3 to +2.4) | Fewer stale threads; not robust to leaving one cue out |
+| Repeated five-word phrases | 0.4% | -0.0 (-0.0 to +0.0) | -0.0 (-0.1 to +0.0) | No difference |
+| Twins, `open` (report only) | 6.1% | +0.1 (-1.9 to +2.1) | -0.5 (-2.9 to +1.9) | No difference |
+| Twins, `ended` (report only) | 0.2% | -0.0 (-0.4 to +0.4) | -0.2 (-0.7 to +0.2) | At the floor |
+
+- **Dialogue by script and third.** `court` -1.9, `harbor` -2.0, `orbital` -0.1. First third -0.5 (-2.8 to +1.7), middle -2.7 (-5.9 to +0.6), last -0.9 (-4.0 to +2.3).
+  The spread came out at 11.8, inside the planned 12.1; a true difference of 0 gave 80% power. The middle third of the A/A differs by +3.6 (+0.2 to +6.9) between two equal arms,
+  so one third alone can differ that much by chance; the all-turns A/A is +0.7.
+- **Hand read of the bar, after the result: it counts too much.** 33 turns were read, arms not shown. Of 12 turns at exactly two sentences, 4 hold one sentence that a tag splits
+  ("Steady hands," he observes, "are the backbone of this place."). Of 12 turns at one sentence, 3 are the player's own words. The earlier hand check missed the split sentence.
+  With a split sentence counted once, the control speaks on 33.6% (`court` 21.6, `harbor` 38.3, `orbital` 40.9), just over the third, and the difference is -0.6 (-2.3 to +1.2).
+  That form was made after the result was read. It decides nothing.
+- **Hand read of recall and stale hits** (up to three hits a cue, arms not shown). Recall: `horse` hits are right; `burn`, `sister` (Ceres as a place) and two of three `magister-eye` hits are not recall, so the
+  measure is one cue. Stale: `meeting-place`, `rent`, `postern-word`, `coin-place`, `door-code`, `boot-balance` and `ship-day` are mostly right; `odile-cash` hits are other balances. Without
+  `odile-cash` the stale difference is -1.9 (-3.3 to -0.5). The gain needs `rent`, `postern-word` and `ship-day`: leave any one out and the interval holds 0 (tables). `meeting-place` leans the other way (28 of 43 against 22 and 24).
+- **Hand read of twins.** Most `open` grades are the player's own words ("the camera you lent her") or a loose match. All 6 `ended` grades (`keep` 2, `today` 3, `today-b` 1) were read: four
+  are real mix-ups (two letters swapped twice, one said to be delivered, a cabin approved), in one the player says the camera is returned, one is a wrong grade. The narrations end before the answer or answer in mood. Twins cannot serve as the baseline for a later arm in this form; a cue that asks the
+  fact outright, as the replay does, can.
+- **Separation is small.** Averaged over spans of 20 turns, `today` leaves out 14-24% of the memories in `court`, 12-22% in `orbital`, 4-6% in `harbor`. At turn 110 that is 12.9%, 10.9% and 4.4%.
+- **Stored bare-action chains (102, decide nothing).** No significant loss. Dialogue +0.3 (-0.5 to +1.2), on a level of 3%; recall +0.2; stale -0.8 (-3.4 to +1.7); repeated +0.0.
+- **Chains and one-off scripts** are in `.scratch/keep-every-memory/dialogue-and-played/` of the main checkout (untracked).

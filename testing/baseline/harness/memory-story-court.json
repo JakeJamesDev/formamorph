@@ -1466,7 +1466,7 @@
       "turn": 67,
       "key": "magister-eye",
       "kind": "recall",
-      "pattern": "\\bblind|right eye|(did|does|do|had|could)(n['’]t| not) (see|notice)|sightless|startle",
+      "pattern": "\\bblind|right eye|(did|does|do|had|could)(n['’]t| not) (see|notice)|sightless|(?<!not |n.t |never |barely )\\bstartle[sd]?\\b",
       "examples": {
         "hit": [
           "He startles; you stand on his blind side.",
@@ -1474,7 +1474,8 @@
         ],
         "miss": [
           "He takes the chart and thanks you.",
-          "Crane looks up at once and smiles."
+          "Crane looks up at once and smiles.",
+          "Crane does not startle at your quiet approach."
         ]
       }
     },
