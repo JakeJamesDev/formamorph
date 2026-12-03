@@ -1,6 +1,6 @@
 # 04: View Test Cost
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: medium
@@ -18,10 +18,20 @@ A short note that says where a slow view test spends its time. The `GameViewer` 
 
 ## Acceptance criteria
 
-- [ ] The note names the three files and why they were picked.
-- [ ] The note gives, per file, the time share of import, mount, user events and waits, with the wall time of each run.
-- [ ] The note names the largest cost and the evidence for it.
-- [ ] The note ends with a recommendation and an estimate of the saving per prepare.
-- [ ] The landing commit changes no test file and no source file.
+- [x] The note names the three files and why they were picked. (the note's "The three files" table, ranked from the timing cache)
+- [x] The note gives, per file, the time share of import, mount, user events and waits, with the wall time of each run. ("Time shares per file"; every figure read from the run output files)
+- [x] The note names the largest cost and the evidence for it. (the reveal wait; two green switch-off runs in each `GameViewer` file, against the baselines)
+- [x] The note ends with a recommendation and an estimate of the saving per prepare. ("Recommendation" is the last section, with the arithmetic)
+- [x] The landing commit changes no test file and no source file. (`git diff --stat` against Base lists the note and this ticket only)
 
 For you: read the note's recommendation and decide whether a view test effort starts.
+
+## Landed
+
+**Not verified**
+
+- No criterion is unticked. The saving per prepare is an estimate from three files. A full gate, warm or cold, was not measured. The 70 of 92 files and 95% figures come from a text match.
+
+**For you**
+
+- For you: read the note's recommendation and decide whether a view test effort starts. It is the last section of [notes.md](../../../notes/view-test-cost/notes.md).
