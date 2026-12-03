@@ -61,6 +61,12 @@ export const ALWAYS_RUN = {
   'src/test/corefGold.ts': 'reads the private coref gold sets beside the checkout, which no change here alters',
 };
 
+/** Tests whose sources no reach rule sees. A narrowed rerun (scripts/narrowedRerun.mjs) runs them whenever they are selected. */
+export const NEVER_SKIP = {
+  'src/lib/entityMatch.workerBundle.test.ts': 'bundles src/lib/entityMatch.ts from a path',
+  'src/lib/workerBundles.test.ts': 'bundles the worker entries from their paths',
+};
+
 /** Tests, and modules that tests import, that read from disk, but only what the module graph already covers. */
 export const GRAPH_COVERED = {
   'electron/modelDownload.test.mjs': 'reads only its own temp folder',
@@ -97,6 +103,8 @@ export const GRAPH_COVERED = {
   'scripts/copySweep.mjs': 'reads files only in its command-line sweep, which no test calls',
   'scripts/moveReach.mjs': 'reads only the probe file its caller passes; the compiler walks the files the probe names',
   'scripts/testSelection.mjs': 'runs git and reads the tree only in the helpers the gate scripts call',
+  'scripts/narrowedRerun.mjs': 'reads the record and the untracked inputs, and runs git, only in helpers the gate scripts call; a test runs them in its own temp repo',
+  'scripts/narrowedRerun.test.mjs': 'reads only its own temp folders',
   'scripts/runTests.mjs': 'reads only its own temp reports and runs vitest and git in the folder its caller passes',
   'scripts/runTests.test.mjs': 'reads only its own temp folder',
   'scripts/runOutcomeReporter.mjs': 'writes only the file its runner names; a test of it runs real vitest',
@@ -189,6 +197,8 @@ export const PATH_TRIGGERS = {
   'vite.config.js': ['scripts/espeakCheck.test.mjs', 'scripts/bundledWorldImportCheck.test.mjs'],
   // The runner test loads this reporter by path through real vitest.
   'scripts/runOutcomeReporter.mjs': ['scripts/runTests.test.mjs'],
+  // The rerun test starts the gate, its listing and its runner as child processes.
+  'scripts/{affectedTests,rerunListing,runOutcomeReporter,runTests,slowTestReporter,testResults,testRetry}.mjs': ['scripts/narrowedRerun.test.mjs'],
   // The replay test loads this reporter by path through real vitest.
   'scripts/selectedTestsReporter.mjs': ['scripts/selectionReplay.test.mjs'],
 };
@@ -282,12 +292,19 @@ export function relatedFiles(changed, requirers) {
   return [...out].sort();
 }
 
+/** `relatedFiles` for changed paths, with the importers of the deleted ones and the CommonJS requirers read from the working tree. */
+export function relatedOnDisk(changed) {
+  const cjs = Object.fromEntries(gitFiles('ls-files', '--', '*.cjs').filter((file) => existsSync(file)).map((file) => [file, readFileSync(file, 'utf8')]));
+  return relatedFiles([...changed, ...importersOfGoneOnDisk(changed)], requirersOf(cjs));
+}
+
 /** The gate's options after `<base>`, or null when they do not parse; a project run passes when it has no related file. */
 export function gateOptions(args) {
   const [flag, name, ...extra] = args;
   if (extra.length) return null;
-  if (flag === undefined) return { list: false, vitest: [] };
-  if (flag === '--list' && name === undefined) return { list: true, vitest: [] };
-  if (flag === '--project' && name && !name.startsWith('-')) return { list: false, vitest: ['--project', name, '--passWithNoTests'] };
+  if (flag === undefined) return { list: false, plan: false, vitest: [] };
+  if (flag === '--list' && name === undefined) return { list: true, plan: false, vitest: [] };
+  if (flag === '--plan' && name === undefined) return { list: false, plan: true, vitest: [] };
+  if (flag === '--project' && name && !name.startsWith('-')) return { list: false, plan: false, vitest: ['--project', name, '--passWithNoTests'] };
   return null;
 }

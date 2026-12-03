@@ -8,8 +8,9 @@ const UNHANDLED_SUITE = 'vitest unhandled errors';
 const finished = (outcome) => outcome?.reason === 'passed' || outcome?.reason === 'failed';
 
 /**
- * The verdict of a run, as `{ failed, passedFiles, unhandled, finished }`. `first` and `rerun` are each
+ * The verdict of a run, as `{ failed, passedFiles, reported, unhandled, finished }`. `first` and `rerun` are each
  * `{ junit, outcome }`; `rerun` also names the `files` it retried, and its verdict replaces the first for them.
+ * A rerun whose `logged` is false left no trace, so its files did not pass. `reported` holds each file in a report.
  * `failed` holds `{ test, file, name, message }`. A file passed only when its suite carries no failure or error
  * and at least one test ran. An unhandled error or an unfinished run leaves `passedFiles` empty.
  */
@@ -40,5 +41,8 @@ export function readResults(first, rerun) {
     }
   }
   const trusted = complete && unhandled === 0;
-  return { failed, passedFiles: trusted ? [...ran].filter((file) => !unclean.has(file)) : [], unhandled, finished: complete };
+  const untraced = rerun?.logged === false ? rerun.files : [];
+  const passedFiles = trusted ? [...ran].filter((file) => !unclean.has(file) && !untraced.includes(file)) : [];
+  const reported = [...new Set(runs.flatMap(({ junit }) => suites(junit).map(({ file }) => file)))].filter((file) => file !== UNHANDLED_SUITE);
+  return { failed, passedFiles, reported, unhandled, finished: complete };
 }

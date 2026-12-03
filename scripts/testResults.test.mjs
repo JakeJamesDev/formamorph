@@ -51,6 +51,18 @@ describe('readResults', () => {
     expect(passedFiles.sort()).toEqual(['a.test.ts', 'b.test.ts']);
   });
 
+  it('does not count the retried files of a rerun that left no trace', () => {
+    const first = run([suite('starved.test.ts', ['fail']), suite('other.test.ts', ['pass'])]);
+    const rerun = { ...run([suite('starved.test.ts', ['pass'])]), files: ['starved.test.ts'] };
+    expect(readResults(first, { ...rerun, logged: false }).passedFiles).toEqual(['other.test.ts']);
+    expect(readResults(first, { ...rerun, logged: true }).passedFiles.sort()).toEqual(['other.test.ts', 'starved.test.ts']);
+  });
+
+  it('names every file in a report, whatever its verdict, and not the unhandled errors', () => {
+    const { reported } = readResults(run([suite('green.test.ts', ['pass']), suite('skipped.test.ts', ['skip']), suite('red.test.ts', ['fail']), suite('vitest unhandled errors', ['fail'])]));
+    expect(reported).toEqual(['green.test.ts', 'skipped.test.ts', 'red.test.ts']);
+  });
+
   it('returns no passed files after an unhandled error', () => {
     const results = readResults(run([suite('green.test.ts', ['pass'])], { unhandled: 1 }));
     expect(results).toMatchObject({ passedFiles: [], unhandled: 1, finished: true });

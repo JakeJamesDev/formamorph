@@ -20,7 +20,7 @@ const reporters = ['--reporter=default', `--reporter=${reporterPath('slowTestRep
 /** Failed tests the final block names; with its other lines it stays inside the 40 lines prepare prints. */
 const FAILED_CAP = 20;
 
-/** Runs vitest, reruns timeout-only files alone once, records the rerun, and returns the exit status. A rerun it cannot record is red. */
+/** Runs vitest, reruns timeout-only files alone once, records the rerun, and returns the exit `status` and the `results` of `readResults`. A rerun it cannot record is red. */
 export function runTests(args, { cwd = process.cwd(), env = process.env } = {}) {
   const reportDir = mkdtempSync(path.join(os.tmpdir(), 'run-tests-'));
   const outcomeFile = path.join(reportDir, 'outcome.json');
@@ -48,7 +48,8 @@ export function runTests(args, { cwd = process.cwd(), env = process.env } = {}) 
       status = rerun.status;
       console.log(status === 0 ? '⚠ Green alone: the first run was starved, not red.' : 'Still red alone.');
       const records = rerunRecords(first.junit, rerun.junit, status === 0, files, runContext(args, cwd, env));
-      if (!appendRecords(records, cwd, env)) {
+      rerun.logged = appendRecords(records, cwd, env);
+      if (!rerun.logged) {
         status = 1;
         lostLog = rerunLogPath(cwd, env);
       }
@@ -57,8 +58,9 @@ export function runTests(args, { cwd = process.cwd(), env = process.env } = {}) 
   // CI uploads the log after every shard: an empty one means no rerun, and a missing one means a lost record.
   if (env.TEST_RERUN_LOG) appendRecords([], cwd, env);
   rmSync(reportDir, { recursive: true, force: true });
-  if (status !== 0) console.log(failureBlock(readResults(first, rerun), status, lostLog));
-  return status;
+  const results = readResults(first, rerun);
+  if (status !== 0) console.log(failureBlock(results, status, lostLog));
+  return { status, results };
 }
 
 /** The last lines of a red run: a count and one line per failed test, or one line that names why none failed. */
@@ -132,5 +134,5 @@ function appendRecords(records, cwd, env) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  process.exit(runTests(process.argv.slice(2)));
+  process.exit(runTests(process.argv.slice(2)).status);
 }

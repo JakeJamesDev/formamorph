@@ -23,6 +23,8 @@ docs-api
 # Local GGUF models the desktop engine loads (dev drops them beside the project root).
 models
 *.local
+# A ticket worktree's record of which test files passed (scripts/narrowedRerun.mjs).
+.test-record.json
 
 pnpm-lock.yaml
 

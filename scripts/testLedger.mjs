@@ -56,7 +56,7 @@ function timedRun(dir, files, tree) {
   const runFile = path.join(dir, 'runs', `${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
   mkdirSync(path.dirname(runFile), { recursive: true });
   const started = Date.now();
-  const status = runTests(['run', ...files, `--reporter=${REPORTER}`], { env: { ...process.env, TEST_LEDGER_RUN_FILE: runFile } });
+  const { status } = runTests(['run', ...files, `--reporter=${REPORTER}`], { env: { ...process.env, TEST_LEDGER_RUN_FILE: runFile } });
   const wallMs = Date.now() - started;
   if (!existsSync(runFile)) throw new Error(`Vitest exited ${status} before it wrote a run report, so this run is not recorded.`);
   const report = JSON.parse(readFileSync(runFile, 'utf8'));

@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ALWAYS_RUN, GRAPH_COVERED, PATH_TRIGGERS, changedSince, cjsRequires, gateOptions, gitFiles, importersOfGone, relatedFiles, requirersOf, touchedSince } from './testSelection.mjs';
+import { ALWAYS_RUN, GRAPH_COVERED, NEVER_SKIP, PATH_TRIGGERS, changedSince, cjsRequires, gateOptions, gitFiles, importersOfGone, relatedFiles, requirersOf, touchedSince } from './testSelection.mjs';
 
 // Tracked and new files; a tracked file deleted in the working tree is gone.
 const FILES = gitFiles('ls-files', '--cached', '--others', '--exclude-standard').filter((file) => existsSync(file));
@@ -80,6 +80,19 @@ describe('the test selection lists', () => {
     }
     for (const file of Object.keys(ALWAYS_RUN)) if (file in GRAPH_COVERED) problems.push(`${file} is on both lists`);
     expect(problems).toEqual([]);
+  });
+
+  it('list as never skipped only existing tests, each with a reason, and every test that runs a Vite build without a trigger', () => {
+    const problems = Object.entries(NEVER_SKIP).flatMap(([file, reason]) => [
+      ...(TESTS.includes(file) ? [] : [`${file} is no existing test`]),
+      ...(reason.trim() ? [] : [`${file} has no reason`]),
+      ...(file in ALWAYS_RUN ? [`${file} is on ALWAYS_RUN too`] : []),
+    ]);
+    const VITE_BUILD = /import \{[^}]*\bbuild\b[^}]*\} from 'vite'/;
+    const builders = TESTS.filter((file) => VITE_BUILD.test(read(file)));
+    expect(builders).toEqual(expect.arrayContaining(Object.keys(NEVER_SKIP)));
+    const unlisted = builders.filter((file) => !(file in NEVER_SKIP || file in ALWAYS_RUN || triggerTargets.has(file)));
+    expect([...problems, ...unlisted]).toEqual([]);
   });
 
   it('give every ?query import a path trigger', () => {
@@ -331,10 +344,11 @@ describe('cjsRequires', () => {
 });
 
 describe('gateOptions', () => {
-  it('reads no option, --list, or --project with a name', () => {
-    expect(gateOptions([])).toEqual({ list: false, vitest: [] });
-    expect(gateOptions(['--list'])).toEqual({ list: true, vitest: [] });
-    expect(gateOptions(['--project', 'node'])).toEqual({ list: false, vitest: ['--project', 'node', '--passWithNoTests'] });
+  it('reads no option, --list, --plan, or --project with a name', () => {
+    expect(gateOptions([])).toEqual({ list: false, plan: false, vitest: [] });
+    expect(gateOptions(['--list'])).toEqual({ list: true, plan: false, vitest: [] });
+    expect(gateOptions(['--plan'])).toEqual({ list: false, plan: true, vitest: [] });
+    expect(gateOptions(['--project', 'node'])).toEqual({ list: false, plan: false, vitest: ['--project', 'node', '--passWithNoTests'] });
   });
 
   it('refuses a project without a name, a stray word, or extra options', () => {

@@ -36,11 +36,12 @@ function project(cases, configExtra) {
 
 function run(cases, { args = ['run'], env = {}, configExtra } = {}) {
   const cwd = project(cases, configExtra);
-  const status = runTests(args, { cwd, env: { ...LOCAL_ENV, TEST_RERUN_LOG: 'reruns.jsonl', ...env } });
+  const { status, results } = runTests(args, { cwd, env: { ...LOCAL_ENV, TEST_RERUN_LOG: 'reruns.jsonl', ...env } });
   const log = path.join(cwd, 'reruns.jsonl');
   const runs = path.join(cwd, 'runs.log');
   return {
     status,
+    passedFiles: results.passedFiles,
     logWritten: existsSync(log),
     records: existsSync(log) && statSync(log).isFile() ? readFileSync(log, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line)) : [],
     runCount: existsSync(runs) ? readFileSync(runs, 'utf8').length : 0,
@@ -133,9 +134,10 @@ describe('the failure block', () => {
 
 describe('runTests', () => {
   it('reruns a forced timeout alone, passes on green, and records the test, the file and the result', () => {
-    const { status, records, runCount } = run({ 'a.case.mjs': STARVED_ONCE });
+    const { status, records, runCount, passedFiles } = run({ 'a.case.mjs': STARVED_ONCE });
     expect(status).toBe(0);
     expect(runCount).toBe(2);
+    expect(passedFiles).toEqual(['a.case.mjs']);
     expect(records).toEqual([expect.objectContaining({
       test: 'a.case.mjs > group > starved',
       file: 'a.case.mjs',
@@ -166,9 +168,10 @@ describe('runTests', () => {
 
   it('stays red on a green rerun it cannot record', () => {
     // The log path is a folder, so the append fails.
-    const { status, runCount } = run({ 'a.case.mjs': STARVED_ONCE }, { env: { TEST_RERUN_LOG: '.' } });
+    const { status, runCount, passedFiles } = run({ 'a.case.mjs': STARVED_ONCE, 'b.case.mjs': "it('is green', () => {});\n" }, { env: { TEST_RERUN_LOG: '.' } });
     expect(status).toBe(1);
     expect(runCount).toBe(2);
+    expect(passedFiles).toEqual(['b.case.mjs']);
   }, 120_000);
 
   it('stays red on a timeout plus a crashed worker', () => {
