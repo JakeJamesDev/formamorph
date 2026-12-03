@@ -1,5 +1,6 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useSyncExternalStore } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { createSurfaceRequester } from '@/test/surfaceRequest';
@@ -20,10 +21,24 @@ vi.mock('react-toastify', () => ({
   ToastContainer: () => null,
 }));
 
-const device = vi.hoisted(() => ({ mobile: false }));
+/** The device's layout. `cross` moves a mounted view over the breakpoint, as a resize does. */
+const device = vi.hoisted(() => {
+  const listeners = new Set<() => void>();
+  return {
+    mobile: false,
+    listeners,
+    cross(mobile: boolean) {
+      this.mobile = mobile;
+      listeners.forEach((listener) => listener());
+    },
+  };
+});
 vi.mock('@/lib/useIsMobile', async (original) => ({
   ...(await original<typeof import('@/lib/useIsMobile')>()),
-  useIsMobile: () => device.mobile,
+  useIsMobile: () => useSyncExternalStore(
+    (listener) => { device.listeners.add(listener); return () => { device.listeners.delete(listener); }; },
+    () => device.mobile,
+  ),
 }));
 
 const vigor: PlayerStat = { id: 'vigor', name: 'Vigor', type: 'number', description: '', min: 0, max: 100, value: 5, regen: 0, descriptors: [] } as PlayerStat;
@@ -292,12 +307,12 @@ describe('the drawer', () => {
     await collapse('left');
     fireEvent.click(icon('Story', 'Notes'));
 
-    // A tab change from the rail re-renders the view in the mobile layout, and a mobile tab back again.
-    device.mobile = true;
     await user.click(icon('Story', 'Memory'));
-    const gameTab = await screen.findByRole('tab', { name: 'Game' });
-    device.mobile = false;
-    fireEvent.mouseDown(gameTab);
+    expect(openDrawer()).toHaveAccessibleName(/^Memory/);
+
+    act(() => device.cross(true));
+    expect(await screen.findByRole('tab', { name: 'Game' })).toBeInTheDocument();
+    act(() => device.cross(false));
 
     expect(await strip('left', 'Dock Panel')).toBeInTheDocument();
     expect(openDrawer()).toBeNull();

@@ -3,6 +3,7 @@ import { renderAppShell } from '@/test/appShell';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { SURFACE_IDS, type SurfaceId } from '@/lib/docs/surfaceMap';
+import { TUTORIALS } from '@/lib/tutorials';
 import { opensInHelpWindow, resolveSurface } from '@/lib/surface/surfaceRoute';
 import type { StoredWorldRecord } from '@/services/WorldStorageService';
 import reference from '@/test/surfaceRouteReference.json';
@@ -62,8 +63,16 @@ async function outcome(shell: Shell): Promise<Outcome> {
   return { screen: shown, dialog, tabs, leavePrompt: leavePrompt() !== null, titles };
 }
 
+const TUTORIAL_TITLES = new Set(TUTORIALS.map(({ title }) => title));
+/** The button that retires an open tutorial note. On the tour offer it is the one that starts no tour. */
+const tutorialNoteButton = () => [...document.querySelectorAll<HTMLElement>('[role="dialog"][data-state="open"][aria-label]')]
+  .filter((note) => TUTORIAL_TITLES.has(note.getAttribute('aria-label')!))
+  .flatMap((note) => [...note.querySelectorAll('button')])
+  .find((button) => /^(No Thanks|Next|Got It)$/.test(button.textContent ?? '')) ?? null;
+
 /**
- * Closes what the last request opened, the way a player does: Cancel on a leave prompt, Escape on the rest.
+ * Closes what the last request opened, the way a player does: Cancel on a leave prompt, a tutorial note's
+ * own button, Escape on the rest. A note shows 600 ms after its screen opens, and takes Escape while it shows.
  * It reads the registry, not the DOM, where a closed dialog can linger: a restart that depends on timing
  * would change what the next rows carry over.
  */
@@ -73,6 +82,10 @@ async function closeAll(shell: Shell, home: string): Promise<boolean> {
     if (prompt) fireEvent.click(within(prompt).getByRole('button', { name: 'Cancel' }));
     const { screen: shown, dialog } = shell.surfaces();
     if (!prompt && shown === home && dialog === null) return true;
+    for (let button = tutorialNoteButton(); button; button = tutorialNoteButton()) {
+      fireEvent.click(button);
+      await shell.settle();
+    }
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
     await shell.settle();
   }
