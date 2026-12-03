@@ -637,6 +637,11 @@ const GameViewer = ({
 }: GameViewerProps) => {
   // AbortController reference for canceling AI requests
   const abortControllerRef = useRef<AbortController | null>(null);
+  // The live turn whose landing runs. A Stop leaves it running and the game busy until it ends.
+  const landingControllerRef = useRef<AbortController | null>(null);
+  // Aborts when a loaded save replaces the play. A run captures `playSignal()` at its start and lands nothing after that.
+  const playControllerRef = useRef<AbortController | null>(null);
+  const playSignal = useCallback(() => (playControllerRef.current ??= new AbortController()).signal, []);
   // Names are read through `useResolvedWorld()` below — that is what keeps one name from resolving
   // differently per use site. The two `authored*` collections are the exception, and only for *seeding
   // state*: a resolved name stored in state stops being resolvable, so it would freeze the pins that
@@ -1494,10 +1499,10 @@ const GameViewer = ({
   // The running choices re-roll. It moves no state a script run depends on, so unlike `rerollRef` its Stop drops no run.
   const choicesRerollRef = useRef<{ abandon: () => void; restore: () => void } | null>(null);
   // The prompt host of one run: its tells keep the run's timing (Q54), a toast shows at once, asks go to the line.
-  const playPrompts = useCallback((timing: RunTiming | 'call'): ScriptPromptHost => stoppableHost(rerollRef.current?.signal, tellHost(scriptPrompts, timing, (tell) => {
+  const playPrompts = useCallback((timing: RunTiming | 'call'): ScriptPromptHost => stoppableHost(playSignal(), stoppableHost(rerollRef.current?.signal, tellHost(scriptPrompts, timing, (tell) => {
     const turnId = tellTurnRef.current ?? latestTurnId(fullMessageHistoryRef.current);
     if (turnId) setScriptTells((prev) => addTell(prev, turnId, tell));
-  }, (text) => { toast.info(text); })), [setScriptTells]);
+  }, (text) => { toast.info(text); }))), [setScriptTells, playSignal]);
   // This turn's dictionary activation, computed at narration-assembly time and consumed by the narration
   // request's AI-context capture (reset per turn so a turn without one never reuses a stale report).
   const pendingDictionaryDebugRef = useRef<DictionaryDebug | null>(null);
@@ -2309,6 +2314,14 @@ const GameViewer = ({
   };
 
   /** The scripts read the live place, cast and scene again. */
+  /** Clears what the running turn's scripts read. */
+  const clearTurnReads = () => {
+    effectTimeRef.current = null;
+    clearScriptView();
+    turnClockRef.current = null;
+    turnMemoriesRef.current = null;
+    turnReadRef.current = null;
+  };
   const clearScriptView = () => {
     scriptLocationRef.current = null;
     scriptBookRef.current = null;
@@ -3722,6 +3735,7 @@ const GameViewer = ({
       /** The After the AI batch's `latestOptions` over a base. */
       latestOptions?: (base: TurnCodeState | null) => WorldOptionValues | undefined;
     } = {},
+    play = playSignal(),
   ): TurnLandingPort<TurnCodeState> => ({
     setEffectTime: (at) => { effectTimeRef.current = at; },
     readEffects: () => ({
@@ -3814,14 +3828,14 @@ const GameViewer = ({
     landEffectExpiry,
     awaitLandedWrites,
     runEffectTicks,
-    settle: (gateStats, totals) => settleTurn(gateStats, totals, signal),
+    settle: (gateStats, totals) => settleTurn(gateStats, totals, signal ?? play),
     runItemEvents,
     armSnapshot: armTurnSnapshot,
     clearBeforeBoxUndo: () => {
       beforeBoxUndoRef.current = null;
       turnStartItemsRef.current = null;
     },
-    hasLeft: () => !mounted.current,
+    hasLeft: () => !mounted.current || play.aborted,
   });
 
   /**
@@ -3871,10 +3885,12 @@ const GameViewer = ({
     // Stop pressed while the reveal was still draining — bail before committing choices/stats/snapshot.
     // abortGeneration already kept the narration.
     if (signal.aborted) return;
+    landingControllerRef.current = abortControllerRef.current;
     const landed = await landTurn({
       mode: 'live', commit, signal, location: turn.location, thresholdStats: globalStats, context: turn.context, entityMove: turn.entityMove,
       prose: turn.prose, told: turn.told, onCallWorld: turn.onCallWorld, entities, allEntities, locations,
     }, turnLandingPort(() => toolCalls?.armed("after") ?? [], runtimeItems));
+    if (landingControllerRef.current?.signal === signal) landingControllerRef.current = null;
     if (!landed) return;
     const { final, location } = landed;
     cardTurns.countTurn({
@@ -3981,6 +3997,7 @@ const GameViewer = ({
     const controller = new AbortController();
     abortControllerRef.current = controller;
     const { signal } = controller;
+    const play = playSignal();
     setIsWaitingForAI(true);
     // Not revealing yet — the narration stream flips this on. Until then the reveal view shows the
     // committed narration, never the stale last-turn text (which would otherwise animate all at once
@@ -4108,6 +4125,8 @@ const GameViewer = ({
       const { written: beforeBox, world: beforeWorld } = await runBeforeAI(
         rawGlobalStatsRef.current, { deltaHours: 0, elapsedHours: gameTime, calendar }, undefined, isOpeningTurn && newPlaythroughRef.current,
       );
+      // A loaded save took the turn's place.
+      if (play.aborted) return;
       turnWorldWrites = beforeWorld;
       // A move before the AI lands before routing, so the narration is written where code put the turn.
       const beforeTarget = beforeWorld?.location === undefined ? undefined : locations.find((loc) => loc.id === beforeWorld.location);
@@ -4341,6 +4360,7 @@ const GameViewer = ({
           // Its tells keep the On Call timing, so a re-roll, which lays its writes on with no run, keeps them (Q33).
           turn: { ...prepared.turn, prompts: playPrompts('call') },
           land: (result) => {
+            if (play.aborted) return;
             const { written, world } = prepared.finish(result);
             outputRunRef.current?.run.onCallLanded(result);
             // Scene writes join the before box's (Q44): a move sets where later prompts and Tool calls stand.
@@ -4645,19 +4665,19 @@ const GameViewer = ({
     } catch (error) {
       // The pipeline's own failures come back as a typed result above; what lands here is a derivation
       // throwing — context assembly, the read-aloud pass, or applying the commit.
-      reportFailure(error);
+      if (!play.aborted) reportFailure(error);
     } finally {
-      effectTimeRef.current = null;
-      setIsWaitingForAI(false);
-      setIsRevealingNarration(false);
-      // A turn that ended without landing (stopped, failed) still opens its row and lets choices through.
-      setNarrationSettled(true);
-      releaseChoices();
-      setAiRequestType(null);
-      clearScriptView();
-      turnClockRef.current = null;
-      turnMemoriesRef.current = null;
-      turnReadRef.current = null;
+      if (landingControllerRef.current === controller) landingControllerRef.current = null;
+      // A turn the player stopped or loaded over ends late, and a newer turn can hold these by then.
+      if (abortControllerRef.current === null || abortControllerRef.current === controller) {
+        clearTurnReads();
+        setIsWaitingForAI(false);
+        setIsRevealingNarration(false);
+        // A turn that ended without landing (stopped, failed) still opens its row and lets choices through.
+        setNarrationSettled(true);
+        releaseChoices();
+        setAiRequestType(null);
+      }
       // Release the turn's controller (unless a newer turn already replaced it).
       if (abortControllerRef.current === controller) {
         abortControllerRef.current = null;
@@ -5106,15 +5126,16 @@ const GameViewer = ({
     async (before, afterAsks, asks, clock, preTurn, timing, reads) => {
       const prepared = prepareStatCode(before, afterAsks, asks, clock, preTurn, timing, reads);
       if (!prepared) return null;
+      const play = playSignal();
       try {
         const result = await runStatCodeTurn(prepared.turn);
-        return !mounted.current || reads?.signal?.aborted ? null : prepared.finish(result);
+        return !mounted.current || play.aborted || reads?.signal?.aborted ? null : prepared.finish(result);
       } catch (error) {
         console.error("Error processing stat code:", error);
         return null;
       }
     },
-    [prepareStatCode, mounted],
+    [prepareStatCode, mounted, playSignal],
   );
 
   // A run outside a turn lands its memory and diary lines on the latest turn, and its pins anchored after it (Q6).
@@ -5198,18 +5219,19 @@ const GameViewer = ({
       }, 'switch', { traitWorld: world });
       if (!prepared) return;
       const reroll = rerollRef.current;
+      const play = playSignal();
       try {
         // No action caused a player's switch, so it reads none, even while a turn runs.
         const read = { ...currentTurnRead(), action: "" };
         const played = { ...prepared.turn, state: { ...prepared.turn.state, turn: read } };
         const turn = fromWorld === world ? played : { ...played, switchedFrom: fromWorld };
         const result = await runSwitchScripts(turn, events, totals);
-        if (result && mounted.current && !reroll?.signal.aborted) landBetweenTurns(prepared.finish(result, totals).world, reroll);
+        if (result && mounted.current && !play.aborted && !reroll?.signal.aborted) landBetweenTurns(prepared.finish(result, totals).world, reroll);
       } catch (error) {
         console.error("Error processing stat code:", error);
       }
     },
-    [prepareStatCode, gameTime, calendar, mounted, landBetweenTurns],
+    [prepareStatCode, gameTime, calendar, mounted, landBetweenTurns, playSignal],
   );
 
   // The runs before the AI, over a turn's starting stats: on an opening that runs the start scripts, the start
@@ -5354,17 +5376,24 @@ const GameViewer = ({
 
   // Function to abort ongoing AI generation
   const abortGeneration = () => {
-    if (!abortControllerRef.current) return;
-    abortControllerRef.current.abort();
+    const controller = abortControllerRef.current;
+    if (!controller) return;
+    const stopped = controller.signal.aborted;
+    controller.abort();
     // A script waiting on the player fails as canceled, so the stopped turn's run ends.
     cancelOpenPrompts(scriptPrompts);
+    // A second press cancels only the questions the landing asked since the first.
+    if (stopped) return;
     tellTurnRef.current = null;
     setLiveTurnId(undefined);
-    abortControllerRef.current = null;
     // A scene-image click queued behind this turn dies with it — Stop means stop, not "draw later".
     pendingSceneImageRef.current = null;
 
-    setIsWaitingForAI(false);
+    // A landing that started still lands whole (Q30), so the next turn waits for it.
+    if (landingControllerRef.current !== controller) {
+      abortControllerRef.current = null;
+      setIsWaitingForAI(false);
+    }
     setAiRequestType(null);
     setChoicesReady(false);
 
@@ -5652,10 +5681,11 @@ const GameViewer = ({
     const turnId = currentTurnIdRef.current;
     if (shows.length) setScriptTells((prev) => shows.reduce((map, show) => addTell(map, turnId, show), prev));
     setLiveShows(NO_SHOWS);
+    const play = playSignal();
     const result = await held?.run.landing();
     // The On Call runs landed after the run opened, so the run's writes go on over theirs.
     const onCalled = onCallStateRef.current;
-    if (!held || !result || !mounted.current) return { written: onCalled };
+    if (!held || !result || !mounted.current || play.aborted) return { written: onCalled };
     const landing = onCalled ? prepareTurnStartCode(onCalled, 'output') : held.prepared;
     if (!landing) return { written: onCalled };
     const { written, world } = landing.finish(result);
@@ -6447,11 +6477,12 @@ const GameViewer = ({
       announceCallouts(result.items?.changes ?? []);
       const events = result.items?.events ?? [];
       const reroll = rerollRef.current?.signal;
+      const play = playSignal();
       // The settle waits for these runs, so the turn's snapshot holds their writes.
       return fireSwitchScripts(traitState, result.state, gatedWorld(), totals)
-        .then(() => (events.length && !reroll?.aborted ? runItemEventsRef.current?.(events, totals) : undefined));
+        .then(() => (events.length && !play.aborted && !reroll?.aborted ? runItemEventsRef.current?.(events, totals) : undefined));
     },
-    [commitTraitState, commitSettledItems, addLogEntry, fireSwitchScripts, traitState, gatedWorld, announceCallouts],
+    [commitTraitState, commitSettledItems, addLogEntry, fireSwitchScripts, traitState, gatedWorld, announceCallouts, playSignal],
   );
   // After the stat pass and stat code, so a lost requirement unequips this turn (Q123).
   const settleTurn = useTurnSettle(traitState, gatedWorld, traitName, commitTurnSettle, settleWithItems);
@@ -6631,9 +6662,10 @@ const GameViewer = ({
       const start = turn.state.itemInstances ?? [];
       const generation = itemRunGenerationRef.current;
       const reroll = rerollRef.current;
+      const play = playSignal();
       const ran = await runItemScripts(turn, events, turn.inventory, { depth, totals });
       // A discarded turn takes the runs it started with it, and so does a stopped re-roll.
-      if (!mounted.current || generation !== itemRunGenerationRef.current || reroll?.signal.aborted) return;
+      if (!mounted.current || play.aborted || generation !== itemRunGenerationRef.current || reroll?.signal.aborted) return;
       // Body writes apply with the runs' inventory writes, which the chain checked under them.
       const moved = ran.instances !== start;
       const baseWrites = moved ? baseWritesOf(ran.result?.worldWrites) : undefined;
@@ -6650,7 +6682,7 @@ const GameViewer = ({
     } catch (error) {
       console.error("Error running item scripts:", error);
     }
-  }, [worldItems, prepareStatCode, gameTime, calendar, currentTurnRead, applyScriptOps, mounted, landBetweenTurns, commitItemInstances, addLogEntry]);
+  }, [worldItems, prepareStatCode, gameTime, calendar, currentTurnRead, applyScriptOps, mounted, landBetweenTurns, commitItemInstances, addLogEntry, playSignal]);
 
   /**
    * The Each Turn scripts of `ticks`, in order, over the committed state, at `now`, the turn's end, after a turn of
@@ -6661,7 +6693,8 @@ const GameViewer = ({
     const playedIds = new Set(personaRef ? playedEntityIds(personaRef, traitEntities) : []);
     const generation = itemRunGenerationRef.current;
     const reroll = rerollRef.current;
-    const dropped = () => !mounted.current || generation !== itemRunGenerationRef.current || !!reroll?.signal.aborted;
+    const play = playSignal();
+    const dropped = () => !mounted.current || play.aborted || generation !== itemRunGenerationRef.current || !!reroll?.signal.aborted;
     for (const [index, tick] of ticks.entries()) {
       if (index > 0) await awaitLandedWrites();
       // A discarded turn takes the ticks it started with it, and so does a stopped re-roll.
@@ -7666,6 +7699,28 @@ const GameViewer = ({
     saveGame(name, worldOverview.name, worldId ? String(worldId) : undefined, opts?.overwriteId, {
       includeSceneImages: opts?.includeSceneImages,
     });
+  /** Ends everything still running from the play a loaded save replaced: nothing of it lands or goes back. */
+  const abandonPlay = () => {
+    playControllerRef.current?.abort();
+    playControllerRef.current = null;
+    rerollRef.current?.abandon();
+    choicesRerollRef.current?.abandon();
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    cancelOpenPrompts(scriptPrompts);
+    heldWritesRef.current = undefined;
+    heldChangesRef.current = undefined;
+    beforeBoxUndoRef.current = null;
+    turnStartItemsRef.current = null;
+    tellTurnRef.current = null;
+    pendingSceneImageRef.current = null;
+    clearTurnReads();
+    setLiveTurnId(undefined);
+    setLiveShows(NO_SHOWS);
+    setIsWaitingForAI(false);
+    setIsRevealingNarration(false);
+    setAiRequestType(null);
+  };
   const handleMenuLoad = async (id: string, targetWorldId?: string) => {
     clearWeatherChange();
     // A render or a background pass from the outgoing session must not finish into the loaded one.
@@ -7692,7 +7747,10 @@ const GameViewer = ({
           Array.isArray(migrated.items) ? migrated.items : [], undefined, Array.isArray(migrated.connections) ? migrated.connections : [],
           undefined, migrated.effects ?? [],
         );
-        if (loaded && mounted.current) rebaseRightDots();
+        if (loaded && mounted.current) {
+          abandonPlay();
+          rebaseRightDots();
+        }
         return loaded;
       } catch (error) {
         console.error('Cross-world load failed:', error);
@@ -7702,7 +7760,10 @@ const GameViewer = ({
     }
     const loaded = await loadGame(id, authoredLocations, stats, authoredEntities, worldOverview.vrmStore, worldItems, savedOwnerTraits, authoredConnections, inPlay.isEntityOn, worldEffects ?? []);
     // A loaded game starts with no dots, from its own state.
-    if (loaded && mounted.current) rebaseRightDots();
+    if (loaded && mounted.current) {
+      abandonPlay();
+      rebaseRightDots();
+    }
     return loaded;
   };
   const menuModal = (directActions: boolean) => (
