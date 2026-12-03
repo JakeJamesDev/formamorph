@@ -55,7 +55,7 @@ const durationWords = (duration: ItemEffectDuration | undefined, effect: boolean
  * "set the Body to Wolf". `lead` starts it and lowercases the verb; `once` adds how long it lasts.
  */
 export function ModifierSentence<T extends ModifierRow>({
-  row, onChange, onRemove, once, lead, statToken, traitOwnerId, list = 'modifiers', facets, fields,
+  row, onChange, onRemove, once, lead, statToken, traitOwnerId, list = 'modifiers', facets,
 }: {
   row: T;
   onChange: (row: T) => void;
@@ -69,12 +69,9 @@ export function ModifierSentence<T extends ModifierRow>({
   list?: string;
   /** The facets the stat token offers, in place of the item facets. */
   facets?: FacetSet;
-  /** A host's stored name for a row field, so its history frames keep the host's path. */
-  fields?: Readonly<Partial<Record<'statId' | 'facet' | 'amount', string>>>;
 }) {
   const world = useModifierWorld();
-  const path = (field: string) => fields?.[field as keyof typeof fields] ?? field;
-  const frame = (field: string) => fieldFrame(list, row.id, path(field));
+  const frame = (field: string) => fieldFrame(list, row.id, field);
   const verb = (word: string) => (lead ? word.toLowerCase() : word);
   const set = (patch: Partial<ModifierRow>) => onChange({ ...row, ...patch } as T);
 
@@ -124,7 +121,7 @@ export function ModifierSentence<T extends ModifierRow>({
     sentence = (
       <>
         {verb('Modify')}{' '}
-        {framed(list, row.id, path('statId'), framed(list, row.id, path('facet'), (
+        {framed(list, row.id, 'statId', framed(list, row.id, 'facet', (
           <SentenceToken fit label={`Stat: ${name}${FACET_WORD[stat.facet]}`} editor={(
             <div className="flex items-center gap-2">
               {statToken
@@ -135,7 +132,7 @@ export function ModifierSentence<T extends ModifierRow>({
           )}>{name}{FACET_WORD[stat.facet]}</SentenceToken>
         )))}
         {' by '}
-        {framed(list, row.id, path('amount'), (
+        {framed(list, row.id, 'amount', (
           <SentenceToken fit label={`Amount: ${amount}`} editor={(
             <AmountInput amount={stat.amount} frame={frame('amount')} onChange={(next) => set({ amount: next })} />
           )}>{amount}</SentenceToken>

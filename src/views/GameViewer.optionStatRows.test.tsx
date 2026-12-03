@@ -4,6 +4,7 @@ import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { useGameplay } from '@/contexts/GameplayContext';
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
+import { optionRows } from '@/test/traitRows';
 import type { ChatMessage, ChoiceWorldOption, Entity, PlayerStat, Stat, World, WorldOptionValue } from '@/types';
 
 /** Option stat rows in play: the start, a switch on the in-play tab, and nothing in the AI request (Q5). */
@@ -18,9 +19,9 @@ vi.mock('react-toastify', () => ({
 const gold: PlayerStat = { id: 'gold', name: 'Gold', type: 'number', description: '', min: 0, max: 100, value: 10, regen: 1, descriptors: [] };
 const easy: WorldOptionValue = {
   id: 'easy', name: 'Easy',
-  statChanges: [{ statId: 'gold', type: 'starting', value: 50 }, { statId: 'gold', type: 'max', value: 100 }, { statId: 'gold', type: 'regen', value: 2 }],
+  modifiers: optionRows([{ statId: 'gold', type: 'starting', value: 50 }, { statId: 'gold', type: 'max', value: 100 }, { statId: 'gold', type: 'regen', value: 2 }]),
 };
-const hard: WorldOptionValue = { id: 'hard', name: 'Hard', statChanges: [{ statId: 'gold', type: 'max', value: -50 }] };
+const hard: WorldOptionValue = { id: 'hard', name: 'Hard', modifiers: optionRows([{ statId: 'gold', type: 'max', value: -50 }]) };
 const difficulty = (values: WorldOptionValue[]): ChoiceWorldOption => ({
   id: 'diff', name: 'Difficulty', type: 'choice', shownToPlayer: true, midGame: true, default: 'easy', values,
 });
@@ -114,7 +115,7 @@ describe('Option stat rows in play', () => {
     // Regen rows, and an Enabled gate on the Option that keeps the stat on, reach no prompt, so the two requests must match.
     const quiet: WorldOptionValue = {
       id: 'easy', name: 'Easy',
-      statChanges: [{ statId: 'gold', type: 'regen', value: 2 }, { statId: 'cracks', type: 'regen', value: 2, ownerId: 'golem' }],
+      modifiers: optionRows([{ statId: 'gold', type: 'regen', value: 2 }, { statId: 'cracks', type: 'regen', value: 2, ownerId: 'golem' }]),
     };
     const withRows = await turnRequests(golemWorld([quiet], true, { gold: onAt('easy'), cracks: onAt('easy') }), true);
     cleanup();

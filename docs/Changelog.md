@@ -88,6 +88,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **`memory-story-probe.cli.ts` measures what choosing memories costs a 50-turn story.** It compares keeping every memory with the shipped memory selection, one turn or four at a time, on facts recalled, dialogue and tokens. The milestone selection probe also compares batch sizes and prompts, on a second story set.
   - **A new prompt probe measures whether the story AI mentions a timed item boost, such as a potion, later on.** It compares the Effects line against a run without it and against a named Effect, and counts any hours or amounts that leak.
   - **An App-shell test harness renders the whole app on the main menu.** Tests move between screens, send surface requests and the back button, count main-menu renders, and read service call records.
+  - **World files store an Option value's stat changes as Modifier rows, like those of items, traits and Effects.** A world from 3.9.0 or earlier converts when you open or import it, and plays the same.
 
 #### ➖ Removed
 

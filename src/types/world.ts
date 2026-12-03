@@ -193,7 +193,7 @@ export interface StatLinkFields {
 
 export type StatLinkOverrides = BlueprintOverrides<StatLinkFields>;
 
-/** How a trait or stat-update modifies a stat. */
+/** A trait's or Option's stat row as 3.9.0 and earlier store it. The migrations read it, and a trait row keeps its `target`. */
 export interface StatChange {
   statId: string;
   value: number;
@@ -1411,12 +1411,13 @@ interface WorldOptionBase extends WorldOptionCore {
   midGame: boolean;
 }
 
-/** An Option value's stat change. No `ownerId` = the global stat; else that entity's own stat. */
-export type OptionStatChange = StatChange & { ownerId?: string };
+/** An Option value's stat row. No `ownerId` = the global stat; else that entity's own stat. Its `value` facet is
+ *  the Starting Value, which acts at new game only. */
+export type OptionModifierRow = UntimedRow<StatModifierRow> & { ownerId?: string };
 
 /** The stat rows one Option value carries. They act on stats like a trait's and never reach the prompt. */
 export interface OptionStatRows {
-  statChanges?: OptionStatChange[];
+  modifiers?: OptionModifierRow[];
 }
 
 /** One named value of a choice Option. */
@@ -1441,8 +1442,8 @@ export interface BooleanWorldOption extends WorldOptionBase {
   default: boolean;
   onPins?: PlaceholderPin[];
   offPins?: PlaceholderPin[];
-  onStatChanges?: OptionStatChange[];
-  offStatChanges?: OptionStatChange[];
+  onModifiers?: OptionModifierRow[];
+  offModifiers?: OptionModifierRow[];
   /** Starting Item Instances each state adds at new game. */
   onPlacements?: Placement[];
   offPlacements?: Placement[];

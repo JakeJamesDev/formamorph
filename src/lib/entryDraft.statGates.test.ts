@@ -3,7 +3,7 @@ import { applyPreset, emptyEntryDraft, entryGateInput, withLibraryDefaults, with
 import { startLocationIdsOpen } from './inPlayWorld';
 import { gateOf, gateStates, settle, switchTrait } from './traitGates';
 import { scoped, type OwnerId } from './scope';
-import { traitRows } from '@/test/traitRows';
+import { optionRows, traitRows } from '@/test/traitRows';
 import type {
   ChoiceWorldOption, Entity, GameLocation, PresetWorldOption, Stat, StatChange, StatRequirement, Trait, WorldOptionValues,
 } from '@/types';
@@ -42,7 +42,7 @@ describe('trait gates at setup', () => {
   it("count an Option value's starting row", () => {
     const might: ChoiceWorldOption = {
       id: 'might', name: 'Might', type: 'choice', shownToPlayer: true, midGame: false, default: 'weak',
-      values: [{ id: 'weak', name: 'Weak' }, { id: 'strong', name: 'Strong', statChanges: [gives(3)] }],
+      values: [{ id: 'weak', name: 'Weak' }, { id: 'strong', name: 'Strong', modifiers: optionRows([gives(3)]) }],
     };
     const world = worldOf([carry], { options: [might] });
     const at = (optionValues: WorldOptionValues) => unlocked(world, draftOf([], { optionValues }), 'carry');
@@ -137,7 +137,7 @@ describe('library entity defaults at setup', () => {
   it("settle under the picked Option value's rows (Q35)", () => {
     const might: ChoiceWorldOption = {
       id: 'might', name: 'Might', type: 'choice', shownToPlayer: true, midGame: false, default: 'weak',
-      values: [{ id: 'weak', name: 'Weak' }, { id: 'strong', name: 'Strong', statChanges: [gives(3)] }],
+      values: [{ id: 'weak', name: 'Weak' }, { id: 'strong', name: 'Strong', modifiers: optionRows([gives(3)]) }],
     };
     const lib: Entity = {
       id: 'lib', name: 'Lib',

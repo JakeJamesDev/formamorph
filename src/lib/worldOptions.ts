@@ -1,7 +1,6 @@
 // World Options: setup switches that act through placeholder pins and stat rows, and never add text to the AI.
 
 import type { ActionRef } from './actionList';
-import { statChangeRows } from './traitRowMigration';
 import type {
   BooleanWorldOption, OptionStatRows, Placement, PlaceholderPin, PresetWorldOption, Trait, ValuedWorldOption, WorldOption, WorldOptionType, WorldOptionValueOf, WorldOptionValues,
 } from '@/types';
@@ -148,8 +147,8 @@ export function optionStatRowLists(options: readonly WorldOption[] | undefined, 
       rows = booleanRows(option, value === true);
       valueId = value ? BOOLEAN_ON : BOOLEAN_OFF;
     }
-    const statChanges = rows?.statChanges ?? [];
-    if (statChanges.length) out.push({ optionId: option.id, valueId, statChanges });
+    const modifiers = rows?.modifiers ?? [];
+    if (modifiers.length) out.push({ optionId: option.id, valueId, modifiers });
   }
   return out;
 }
@@ -173,23 +172,21 @@ const ownerOptionRows = <R extends { ownerId?: string }>(rows: readonly R[], own
 /** Each current Option value's stat rows on one scope as one stat source, in Options-tab order: the global stats,
  *  or with `ownerId` that entity's own stats. Only the stat sets read it, never a trait list. */
 export function optionStatTraits(world: OptionStatWorld, ownerId?: string): Trait[] {
-  return optionStatRowLists(world.options, world.optionValues).flatMap(({ optionId, valueId, statChanges }) => {
-    const changes = ownerOptionRows(statChanges, ownerId);
-    if (!changes.length) return [];
-    const id = `${OPTION_SOURCE}${optionId}:${valueId}`;
-    return [{ id, name: '', modifiers: statChangeRows(changes, (index) => `${id}:${index}`) }];
+  return optionStatRowLists(world.options, world.optionValues).flatMap(({ optionId, valueId, modifiers }) => {
+    const rows = ownerOptionRows(modifiers, ownerId);
+    return rows.length ? [{ id: `${OPTION_SOURCE}${optionId}:${valueId}`, name: '', modifiers: rows }] : [];
   });
 }
 
 /** A boolean Option's rows for one state, as the Options panel edits them. */
 export const booleanRows = (option: BooleanWorldOption, on: boolean): OptionStatRows => (on
-  ? { statChanges: option.onStatChanges }
-  : { statChanges: option.offStatChanges });
+  ? { modifiers: option.onModifiers }
+  : { modifiers: option.offModifiers });
 
 /** `option` with one state's rows replaced. */
 export const withBooleanRows = (option: BooleanWorldOption, on: boolean, rows: OptionStatRows): BooleanWorldOption => (on
-  ? { ...option, onStatChanges: rows.statChanges }
-  : { ...option, offStatChanges: rows.statChanges });
+  ? { ...option, onModifiers: rows.modifiers }
+  : { ...option, offModifiers: rows.modifiers });
 
 /** The Options the player sees at new game. A Preset always shows there. */
 export const shownOptions = (options: readonly WorldOption[] | undefined): WorldOption[] =>

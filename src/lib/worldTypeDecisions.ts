@@ -24,4 +24,5 @@ export const WORLD_TYPE_DECISIONS: readonly WorldTypeDecision[] = [
   { hash: '72be59e184ddeb46', decision: 'format', format: 15, note: 'Stat Enabled gate: a stat gains the optional `enabledWhen` Requirement Rows, which an older reader would ignore and leave the stat on.' },
   { hash: '1091442ec6afe7d6', decision: 'format', format: 15, note: 'Stat availability moves onto the stat: a stat drops `enabled`, traits and Option values drop their stat toggles, and a stat Link override `enabled` becomes `enabledWhen`. The old fields migrate into `enabledWhen` rows on load.' },
   { hash: '1342ac5a74e04a39', decision: 'format', format: 15, note: 'Effect rows: an Effect\'s `statRows`, `traitRows` and `bodyRows` become one `modifiers` list. The Effects signal covers it; no release stored the three lists.' },
+  { hash: '174e8450f9d668a9', decision: 'format', format: 15, note: 'Option rows: an Option value\'s `statChanges` becomes `modifiers`, and a Boolean Option\'s `onStatChanges` and `offStatChanges` become `onModifiers` and `offModifiers`.' },
 ];

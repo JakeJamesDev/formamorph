@@ -13,6 +13,7 @@ import { toastTexts } from '@/test/toastText';
 import { readWorldPersona, rememberWorldPersona, setDefaultPersona } from '@/lib/personaPick';
 import { saveWorldAdditionDefaults } from '@/lib/worldAdditionDefaults';
 import { buildInitialSelection } from '@/lib/dictionarySelection';
+import { optionRows } from '@/test/traitRows';
 import type { Dictionary, GameLocation, PersonaRef, WorldOption, WorldOverview } from '@/types';
 import { oneRoutine } from '@/test/routines';
 import { phValues } from '@/test/placeholderValues';
@@ -1090,8 +1091,8 @@ describe("Option stat rows on an entity's stat at world entry (Q15, Q27, Q28)", 
     const options: WorldOption[] = [{
       id: 'diff', name: 'Difficulty', type: 'choice', shownToPlayer: true, midGame: false, default: 'normal', values: [
         { id: 'normal', name: 'Normal' },
-        { id: 'easy', name: 'Easy', statChanges: [raise] },
-        { id: 'hard', name: 'Hard', statChanges: [raise] },
+        { id: 'easy', name: 'Easy', modifiers: optionRows([raise]) },
+        { id: 'hard', name: 'Hard', modifiers: optionRows([raise]) },
       ],
     }];
     const health = {

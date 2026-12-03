@@ -425,7 +425,7 @@ function OptionDetail({ option, onChange }: { option: WorldOption; onChange: (ne
             return (
               <OptionStatRowsField
                 key={state} when={`When ${state}`} name={state} rows={booleanRows(option, on)} world={world}
-                valueId={on ? BOOLEAN_ON : BOOLEAN_OFF} onChange={(rows) => onChange(withBooleanRows(option, on, rows))}
+                list={on ? 'onModifiers' : 'offModifiers'} onChange={(rows) => onChange(withBooleanRows(option, on, rows))}
               />
             );
           })}
@@ -473,7 +473,7 @@ function OptionDetail({ option, onChange }: { option: WorldOption; onChange: (ne
                 onChange={(pins) => setValues(option.values.map((v) => (v.id === value.id ? { ...v, placeholderPins: withPins(pins) } : v)))}
               />
               <OptionStatRowsField
-                name={value.name || `Value ${index + 1}`} rows={value} world={world} valueId={value.id}
+                name={value.name || `Value ${index + 1}`} rows={value} world={world} list={`values/${value.id}/modifiers`}
                 onChange={(rows) => setValues(option.values.map((v) => (v.id === value.id ? { ...v, ...rows } : v)))}
               />
               <OptionItemsField

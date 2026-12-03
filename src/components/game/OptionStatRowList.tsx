@@ -1,7 +1,7 @@
 import { optionItemLines, optionRowLines, type OptionRowLinesWorld } from '@/lib/optionStatRowLines';
 import { cn } from '@/lib/utils';
 import { ChangeList } from './modifiers/ChangeList';
-import type { OptionStatChange, PersonaRef, Placement } from '@/types';
+import type { OptionModifierRow, PersonaRef, Placement } from '@/types';
 
 /** The Option context a list needs: the world's stats and entities, and whether this is the in-play tab. */
 export interface OptionRowsView {
@@ -15,7 +15,7 @@ export interface OptionRowsView {
 /** One Option value's stat rows under its name, in the change style ("Gold +100"), then its Starting Items
  *  outside the in-play tab. Draws nothing when no row is readable. `lead` names a Boolean's state ("When On"). */
 export function OptionStatRowList({ rows, items, view, resolveText, lead, className }: {
-  rows: readonly OptionStatChange[] | undefined;
+  rows: readonly OptionModifierRow[] | undefined;
   items?: readonly Placement[];
   view: OptionRowsView | undefined;
   resolveText: (text: string) => string;
@@ -32,7 +32,7 @@ export function OptionStatRowList({ rows, items, view, resolveText, lead, classN
       <div className={cn('mt-1', className)} data-testid="option-stat-rows">
         <ChangeList
           label="Changes"
-          changes={lines.map((line, index) => ({ key: String(index), kind: 'stat' as const, statName: line.label, ...(line.owner && { owner: line.owner }), facet: line.type ?? 'value', amount: line.value }))}
+          changes={lines.map((line, index) => ({ key: String(index), kind: 'stat' as const, statName: line.label, ...(line.owner && { owner: line.owner }), facet: line.facet, amount: line.amount }))}
         />
         {itemLines.length > 0 && (
           <ul className="list-inside list-disc text-helper text-muted-foreground">

@@ -8,6 +8,7 @@ import { openingStateOf } from './openingState';
 import { buildLens } from './testBench/lens';
 import { settledOpeningStats } from './testBench/opening';
 import { newBlankWorld } from './blankWorld';
+import { optionRows } from '@/test/traitRows';
 import type { BooleanWorldOption, ChoiceWorldOption, Entity, PlayerStat, Stat, Trait, World, WorldOptionValues } from '@/types';
 
 /** Option stat rows: starting rows at game start, live bounds, regen and toggles after (Q1–Q5, Q7). */
@@ -21,11 +22,11 @@ const difficulty = (over: Partial<ChoiceWorldOption> = {}): ChoiceWorldOption =>
   values: [
     {
       id: 'easy', name: 'Easy',
-      statChanges: [{ statId: 'gold', type: 'starting', value: 50 }, { statId: 'gold', type: 'max', value: 100 }, { statId: 'gold', type: 'regen', value: 2 }],
+      modifiers: optionRows([{ statId: 'gold', type: 'starting', value: 50 }, { statId: 'gold', type: 'max', value: 100 }, { statId: 'gold', type: 'regen', value: 2 }]),
     },
     {
       id: 'hard', name: 'Hard',
-      statChanges: [{ statId: 'gold', type: 'max', value: -50 }, { statId: 'gold', type: 'regen', value: -1 }],
+      modifiers: optionRows([{ statId: 'gold', type: 'max', value: -50 }, { statId: 'gold', type: 'regen', value: -1 }]),
     },
   ],
   ...over,
@@ -58,7 +59,7 @@ describe('Option starting rows at game start', () => {
   it('keeps the Option’s raised max while an entity’s global row applies, so the start is not clamped', () => {
     const boast: Trait = { id: 'boast', name: 'Boast', modifiers: [{ id: 'r0', kind: 'stat', statId: 'gold', facet: 'value', amount: 1 }], playerToggle: true };
     const bram = { id: 'bram', name: 'Bram', description: '', locations: [], stats: [{ ...hunger, id: 'vigor', name: 'Vigor' }], traits: [boast] } as Entity;
-    const rich = difficulty({ values: [{ id: 'easy', name: 'Easy', statChanges: [{ statId: 'gold', type: 'max', value: 100 }, { statId: 'gold', type: 'starting', value: 80 }] }] });
+    const rich = difficulty({ values: [{ id: 'easy', name: 'Easy', modifiers: optionRows([{ statId: 'gold', type: 'max', value: 100 }, { statId: 'gold', type: 'starting', value: 80 }]) }] });
     const world = { stats: [{ ...gold, value: 50 }], entities: [bram], options: [rich] } satisfies Partial<World>;
     expect(goldOf(openingStateOf(world, { traits: [], owned: { bram: ['boast'] }, options: { diff: 'easy' } }).stats)).toMatchObject({ value: 131, max: 200 });
   });
@@ -94,7 +95,7 @@ describe('Option rows on bounds and regen', () => {
   it('follow a boolean Option’s On and Off lists', () => {
     const hardcore: BooleanWorldOption = {
       id: 'hc', name: 'Hardcore', type: 'boolean', shownToPlayer: true, midGame: true, default: false,
-      onStatChanges: [{ statId: 'gold', type: 'regen', value: -1 }], offStatChanges: [{ statId: 'gold', type: 'max', value: 20 }],
+      onModifiers: optionRows([{ statId: 'gold', type: 'regen', value: -1 }]), offModifiers: optionRows([{ statId: 'gold', type: 'max', value: 20 }]),
     };
     const state = stateOf([playerStat(gold)]);
     const regenUnder = (on: boolean) => deriveEffectiveStats(state.stats, statTraitsInForce(state, worldOf([hardcore], { hc: on })))[0];
@@ -103,13 +104,13 @@ describe('Option rows on bounds and regen', () => {
   });
 
   it('leave the global stat alone for a row that names an owner', () => {
-    const owned = difficulty({ values: [{ id: 'easy', name: 'Easy', statChanges: [{ statId: 'gold', type: 'max', value: 5, ownerId: 'wolf' }] }] });
+    const owned = difficulty({ values: [{ id: 'easy', name: 'Easy', modifiers: optionRows([{ statId: 'gold', type: 'max', value: 5, ownerId: 'wolf' }]) }] });
     const state = stateOf([playerStat(gold)]);
     expect(deriveEffectiveStats(state.stats, statTraitsInForce(state, worldOf([owned])))[0].max).toBe(100);
   });
 
   it('ignore a row whose stat no longer exists', () => {
-    const lost = difficulty({ values: [{ id: 'easy', name: 'Easy', statChanges: [{ statId: 'gone', type: 'max', value: 5 }] }] });
+    const lost = difficulty({ values: [{ id: 'easy', name: 'Easy', modifiers: optionRows([{ statId: 'gone', type: 'max', value: 5 }]) }] });
     const state = stateOf([playerStat(gold)]);
     expect(() => deriveEffectiveStats(state.stats, statTraitsInForce(state, worldOf([lost])))).not.toThrow();
     expect(deriveEffectiveStats(state.stats, statTraitsInForce(state, worldOf([lost])))[0]).toBe(state.stats[0]);

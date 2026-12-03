@@ -40,6 +40,9 @@
     { "format": 15, "signal": "Effects", "world": { "worldOverview": { "name": "W" }, "effects": [{ "id": "e", "name": "E" }] } },
     { "format": 15, "signal": "Item Modifier Rows", "world": { "worldOverview": { "name": "W" }, "items": [{ "id": "i", "name": "I", "modifiers": [{ "id": "a", "when": "owned", "kind": "stat", "statId": "s", "facet": "value", "amount": 1 }] }] } },
     { "format": 15, "signal": "Trait Modifier Rows", "world": { "worldOverview": { "name": "W" }, "entities": [{ "id": "e", "name": "E", "traits": [{ "id": "t", "name": "T", "modifiers": [{ "id": "a", "kind": "stat", "statId": "s", "facet": "max", "amount": 1 }] }] }] } },
+    { "format": 15, "signal": "Option Modifier Rows", "world": { "worldOverview": { "name": "W" }, "options": [{ "id": "o", "name": "O", "type": "choice", "default": "v", "values": [{ "id": "v", "name": "V", "modifiers": [{ "id": "a", "kind": "stat", "statId": "s", "facet": "max", "amount": 1 }] }] }] } },
+    { "format": 15, "signal": "Option Modifier Rows", "world": { "worldOverview": { "name": "W" }, "options": [{ "id": "o", "name": "O", "type": "boolean", "default": false, "onModifiers": [{ "id": "a", "kind": "stat", "statId": "s", "facet": "max", "amount": 1 }] }] } },
+    { "format": 15, "signal": "Option Modifier Rows", "world": { "worldOverview": { "name": "W" }, "options": [{ "id": "o", "name": "O", "type": "boolean", "default": false, "offModifiers": [{ "id": "a", "kind": "stat", "statId": "s", "facet": "max", "amount": 1 }] }] } },
     { "format": 15, "signal": "stat Enabled gate", "world": { "worldOverview": { "name": "W" }, "stats": [{ "id": "s", "name": "S", "enabledWhen": [{ "all": [{ "kind": "time", "dayparts": ["night"] }] }] }] } }
   ]
 }

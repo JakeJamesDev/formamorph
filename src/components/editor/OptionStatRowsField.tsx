@@ -5,10 +5,11 @@ import { MUTED_SENTENCE_TOKEN_CLASS } from '@/components/ui/sentence-token';
 import { Meta } from '@/components/ui/typography';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { cn } from '@/lib/utils';
+import { randomUUID } from '@/lib/uuid';
 import { globalStatsOf, resolvedEntityStats } from '@/lib/statLinks';
 import type { FacetSet } from '@/managers/ItemEffectsFields';
 import { ModifierSentence, type StatTokenOverride } from '@/managers/ModifierSentence';
-import type { OptionStatChange, OptionStatRows, StatModifierRow, World } from '@/types';
+import type { OptionModifierRow, OptionStatRows, World } from '@/types';
 
 type RowsWorld = Pick<World, 'stats' | 'statGroups' | 'placeholders' | 'entities'>;
 
@@ -18,10 +19,7 @@ interface StatTarget {
   ownerId?: string;
 }
 
-/** A stat change read as a stat sentence's row. Its place in the list is its id, since a stat change has none. */
-type OptionSentenceRow = StatModifierRow & { ownerId?: string };
-
-/** An Option's facets: Starting takes the unnamed base facet, as Value does on an item. */
+/** An Option's facets: Starting Value takes the unnamed base facet, as Value does on an item. */
 const OPTION_FACETS: FacetSet = {
   choices: [
     { value: 'value', label: 'Starting Value' },
@@ -31,23 +29,6 @@ const OPTION_FACETS: FacetSet = {
   ],
   width: 'w-36',
 };
-
-/** The stored names of the sentence's fields, so history frames keep the stat change's paths. */
-const STORED_FIELDS = { amount: 'value', facet: 'type' } as const;
-
-const toRow = (change: OptionStatChange, index: number): OptionSentenceRow => ({
-  id: String(index), kind: 'stat', statId: change.statId, amount: change.value,
-  facet: !change.type || change.type === 'starting' ? 'value' : change.type,
-  ...(change.ownerId ? { ownerId: change.ownerId } : {}),
-});
-
-/** `was` with the row's edits written back; an unset Starting facet stays unset. */
-function fromRow(row: OptionSentenceRow, was: OptionStatChange): OptionStatChange {
-  const { ownerId: _owner, type: _type, ...rest } = was;
-  // A row stored with no type keeps none while it stays on Starting.
-  const type = row.facet === 'value' ? (was.type && 'starting') : row.facet;
-  return { ...rest, statId: row.statId, value: row.amount, ...(type ? { type } : {}), ...(row.ownerId ? { ownerId: row.ownerId } : {}) };
-}
 
 /** One key per stat target, so a row and the picker row naming its stat compare by it. */
 const targetKey = ({ statId, ownerId }: StatTarget) => JSON.stringify([ownerId ?? '', statId]);
@@ -76,25 +57,26 @@ function statTree(world: RowsWorld): { tree: BreadcrumbPickerNode<string>[]; tar
   return { tree, targets, names };
 }
 
-/** One Option value's stat changes under its heading, each read as a stat sentence. The stat token offers the
+/** One Option value's stat rows under its heading, each read as a stat sentence. The stat token offers the
  *  global stats and each entity's own, and names an entity's stat with its owner. */
-export function OptionStatRowsField({ when, name, rows, onChange, valueId, world }: {
+export function OptionStatRowsField({ when, name, rows, onChange, list, world }: {
   /** The heading's tail, such as "When On". Absent for a choice value. */
   when?: string;
   /** What the list is named after. */
   name: string;
   rows: OptionStatRows;
   onChange: (rows: OptionStatRows) => void;
-  valueId: string;
+  /** The record field the rows' history frames sit under. */
+  list: string;
   world: RowsWorld;
 }) {
   const { placeholders } = world;
   const { tree, targets, names } = useMemo(() => statTree(world), [world]);
-  const changes = rows.statChanges ?? [];
-  const setChanges = (next: OptionStatChange[]) => onChange({ ...rows, statChanges: next.length ? next : undefined });
+  const modifiers = rows.modifiers ?? [];
+  const setModifiers = (next: OptionModifierRow[]) => onChange({ ...rows, modifiers: next.length ? next : undefined });
   const heading = when ? `Stat Changes ${when}` : 'Stat Changes';
 
-  const statToken: StatTokenOverride<OptionSentenceRow> = {
+  const statToken: StatTokenOverride<OptionModifierRow> = {
     text: (row) => {
       const found = names.get(targetKey(row));
       return found ? labelPlaceholders(found, placeholders) : 'a stat';
@@ -127,21 +109,19 @@ export function OptionStatRowsField({ when, name, rows, onChange, valueId, world
   return (
     <section aria-label={`${name} ${heading}`} className="space-y-1">
       <Meta as="p" className="font-medium">{heading}</Meta>
-      {changes.map((change, index) => (
+      {modifiers.map((row) => (
         <ModifierSentence
-          // A stat change has no id, and two can name one stat, so its place in the list names it.
-          key={index}
-          row={toRow(change, index)}
+          key={row.id}
+          row={row}
           once={false}
           statToken={statToken}
           facets={OPTION_FACETS}
-          fields={STORED_FIELDS}
-          list={`statRows/${valueId}/statChanges`}
-          onChange={(row) => setChanges(changes.map((c, i) => (i === index ? fromRow(row, c) : c)))}
-          onRemove={() => setChanges(changes.filter((_, i) => i !== index))}
+          list={list}
+          onChange={(next) => setModifiers(modifiers.map((m) => (m.id === row.id ? next : m)))}
+          onRemove={() => setModifiers(modifiers.filter((m) => m.id !== row.id))}
         />
       ))}
-      <button type="button" className={cn(MUTED_SENTENCE_TOKEN_CLASS, 'text-label')} onClick={() => setChanges([...changes, { statId: '', value: 0, type: 'starting' }])}>
+      <button type="button" className={cn(MUTED_SENTENCE_TOKEN_CLASS, 'text-label')} onClick={() => setModifiers([...modifiers, { id: randomUUID(), kind: 'stat', statId: '', facet: 'value', amount: 0 }])}>
         Add a modifier…
       </button>
     </section>

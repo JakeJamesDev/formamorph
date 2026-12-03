@@ -138,6 +138,7 @@ Import runs every world through a migration. The migration changes an older shap
 | A script that uses `stats.find(…)` | The same code with the stat map |
 | A root `customPlayerVRM` | An Avatar in `worldOverview.vrmStore`. See [Avatar Picks](#avatar-picks) |
 | An entity `startingLocationId` | Removed. A persona's Starts are where it can start |
+| An Option value's `statChanges`, and a Boolean Option's `onStatChanges` and `offStatChanges` (3.9.0 and older) | `modifiers`, `onModifiers` and `offModifiers` [rows](#option-rows). A change with no `type` did nothing, so it's dropped |
 | An entity `starts` and `traversable` (3.7.0 and older) | One Routine with no gate, named "Routine 1", that holds them |
 | A stat with `type: "list"` | A `number` stat at its `min`. The items are dropped |
 | A Stomach, Fatness or Breastsize stat with no `morphBindings` | The matching body morphs |
@@ -915,7 +916,7 @@ A trait's `body` row overrides this while the trait is active. A world trait set
 | `source` | ✓ | Object | `{ "kind": "item", "itemId": "<item id>" }` |
 
 ## World Options
-<!-- keywords: options key, world option json, choice boolean number, values, default, onPins offPins, shownToPlayer, midGame -->
+<!-- keywords: options key, world option json, choice boolean number, values, default, onPins offPins, onModifiers offModifiers, option rows, shownToPlayer, midGame -->
 
 `options` lists the world's [Options](World-Editor-Options).
 
@@ -928,12 +929,26 @@ A trait's `body` row overrides this while the trait is active. A world trait set
 | `shownToPlayer` | ✓ | Boolean | `false` keeps the Option off every player screen |
 | `midGame` | ✓ | Boolean | `true` lets the player change it during play |
 | `playerDescription` | | String | Shows under the Option at new game. Never sent to the AI |
-| `values` | choice | Value[] | The named values: `id`, `name`, optional `placeholderPins` |
+| `values` | choice | Value[] | The named values: `id`, `name`, optional `placeholderPins`, optional `modifiers` ([Option rows](#option-rows)) |
 | `onPins`, `offPins` | | Pin[] | A boolean's [placeholder pins](#placeholder-pins) for each state |
+| `onModifiers`, `offModifiers` | | Object[] | A boolean's [Option rows](#option-rows) for each state. Absent = none |
 | `min`, `max` | number | Number | The whole-number range |
 | `step` | | Number | The slider's step. Absent = 1 |
 
 A save holds the values under `worldOptionValues`, by Option `id`. A missing value, or one the Option no longer accepts, reads the `default`.
+
+### Option Rows
+
+Each row changes one stat while its value is picked.
+
+| Field | Req. | Type | Meaning |
+|---|---|---|---|
+| `id` | ✓ | String | Unique within the list |
+| `kind` | ✓ | `"stat"` | What the row changes |
+| `statId` | ✓ | String | The stat's `id` |
+| `facet` | ✓ | `"value"` \| `"min"` \| `"max"` \| `"regen"` | The part of the stat it changes. A `"value"` row is a **Starting Value**: it applies once, when a new game starts |
+| `amount` | ✓ | Number | The amount to add. Negative subtracts |
+| `ownerId` | | String | The `id` of the entity whose own stat it changes. Absent = the global stat |
 
 ## World Tools
 <!-- keywords: tools key, world tool json, function object, params array, handler object, lookup, template, script handler, offered to, call limit -->

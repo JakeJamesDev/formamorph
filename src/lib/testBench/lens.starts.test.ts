@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { phValues } from '@/test/placeholderValues';
+import { optionRows } from '@/test/traitRows';
 import type { ChoiceWorldOption, Entity, Placeholder, Stat, Trait } from '@/types';
 import { buildLens, lensStartingStats, type LensWorld } from './lens';
 
@@ -14,9 +15,9 @@ const health: Stat = {
   descriptors: [{ id: 'd-low', threshold: 30, description: 'Hurt', placeholderPins: [{ placeholderId: 'ph-hair', value: 'ash' }] }],
 };
 
-const easy = (statChanges: ChoiceWorldOption['values'][number]['statChanges']): ChoiceWorldOption => ({
+const easy = (modifiers: ChoiceWorldOption['values'][number]['modifiers']): ChoiceWorldOption => ({
   id: 'diff', name: 'Difficulty', type: 'choice', shownToPlayer: true, midGame: true, default: 'easy',
-  values: [{ id: 'easy', name: 'Easy', statChanges }],
+  values: [{ id: 'easy', name: 'Easy', modifiers }],
 });
 
 const dragon = (over: Partial<Entity> = {}): Entity => ({ id: 'dragon', name: 'Dragon', stats: [health], ...over } as Entity);
@@ -30,7 +31,7 @@ const lensOf = (w: LensWorld) => buildLens(w, { personaId: null, pickedTraitId: 
 describe('the lens opening starts', () => {
   it('pins a stat band from the value the picked Option row raises (Q29)', () => {
     // 15 is in the ≤ 30 band; Easy's "Health starting +20" lifts it to 35, out of the band.
-    const options = [easy([{ statId: 'health', ownerId: 'dragon', type: 'starting', value: 20 }])];
+    const options = [easy(optionRows([{ statId: 'health', ownerId: 'dragon', type: 'starting', value: 20 }]))];
     expect(lensOf(worldOf({ entities: [dragon()], options: [easy([])] })).pins).toEqual({ 'ph-hair': 'ash' });
     expect(lensOf(worldOf({ entities: [dragon()], options })).pins).toEqual({});
   });
@@ -39,8 +40,8 @@ describe('the lens opening starts', () => {
     const options: ChoiceWorldOption[] = [{
       ...easy([]), default: 'easy',
       values: [
-        { id: 'easy', name: 'Easy', statChanges: [] },
-        { id: 'boost', name: 'Boost', statChanges: [{ statId: 'health', ownerId: 'dragon', type: 'starting', value: 20 }] },
+        { id: 'easy', name: 'Easy', modifiers: [] },
+        { id: 'boost', name: 'Boost', modifiers: optionRows([{ statId: 'health', ownerId: 'dragon', type: 'starting', value: 20 }]) },
       ],
     }];
     const w = worldOf({ entities: [dragon()], options });

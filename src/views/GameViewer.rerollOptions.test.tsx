@@ -9,6 +9,7 @@ import { closedTurns } from '@/lib/memoryView';
 import { encodePlaceholderToken } from '@/lib/placeholders';
 import { phValues } from '@/test/placeholderValues';
 import { parseTurnContent } from '@/lib/turnDigest';
+import { optionRows } from '@/test/traitRows';
 import type { BooleanWorldOption, Effect, Entity, Item, PlayerStat, Script, Trait, World, WorldOption } from '@/types';
 
 /** A re-roll reads the World Option values the turn read (Q40, Q44). */
@@ -110,7 +111,7 @@ const FLIP = 'options.Lit = !options.Lit;';
 const lit = (on: boolean): BooleanWorldOption => ({
   id: 'lit', name: 'Lit', type: 'boolean', shownToPlayer: true, midGame: true, default: on,
   onPins: [{ placeholderId: 'tone', value: 'bright' }], offPins: [{ placeholderId: 'tone', value: 'dark' }],
-  onStatChanges: [{ statId: 'mood', type: 'max', value: -950 }, { statId: 'cracks', type: 'max', value: -950, ownerId: 'golem' }],
+  onModifiers: optionRows([{ statId: 'mood', type: 'max', value: -950 }, { statId: 'cracks', type: 'max', value: -950, ownerId: 'golem' }]),
 });
 /** A trait in force only while Lit is on. */
 const glow: Trait = { id: 'glow', name: 'Glow', modifiers: [], requires: [{ all: [{ kind: 'option', id: 'lit' }] }] };
@@ -294,7 +295,7 @@ describe('a stat re-roll of a turn that wrote a World Option', () => {
 describe('a stat re-roll of a turn that renamed Hunger through an Option', () => {
   it('starves as the turn did', async () => {
     const need = { id: 'tone', name: 'Tone', values: phValues(['dark', 'bright', 'Hunger']) };
-    const option: WorldOption = { ...lit(true), onPins: [{ placeholderId: 'tone', value: 'Hunger' }], onStatChanges: undefined };
+    const option: WorldOption = { ...lit(true), onPins: [{ placeholderId: 'tone', value: 'Hunger' }], onModifiers: undefined };
     await playTurn({
       ...worldOf([script('w', 'after', FLIP)], true, { placeholders: [need], options: [option] }),
       stats: [number('health', 'Health', 500), number('hunger', TONE, 10)],

@@ -4,8 +4,8 @@ import { activeStatEnabled, statsOffFor } from './traitEffects';
 import { offStatsOf, statGateHolders } from './inPlayGates';
 import { openingFold, type OpeningFoldWorld } from './openingState';
 import { backfillEntityStats } from './entityStats';
-import type { ChoiceWorldOption, Entity, OptionStatChange, PlayerStat, Stat, StatChange, StatGroup, StatLink, Trait } from '@/types';
-import { traitRows } from '@/test/traitRows';
+import type { ChoiceWorldOption, Entity, PlayerStat, Stat, StatChange, StatGroup, StatLink, Trait } from '@/types';
+import { optionRows, traitRows, type OptionChange } from '@/test/traitRows';
 
 /** Option rows with an owner move that one entity's own stats (Q6, Q10, Q19–Q20). */
 
@@ -23,9 +23,9 @@ const howlLink = (id: string): StatLink => ({ id, originalId: 'howl', kind: 'sta
 const dragon = { id: 'dragon', name: 'Dragon', description: '', locations: [], stats: [stat('health')], statLinks: [howlLink('d-howl')] } as Entity;
 const wolf = { id: 'wolf', name: 'Wolf', description: '', locations: [], stats: [stat('health')], statLinks: [howlLink('w-howl')] } as Entity;
 
-const difficulty = (easy: OptionStatChange[], hard: OptionStatChange[] = []): ChoiceWorldOption => ({
+const difficulty = (easy: OptionChange[], hard: OptionChange[] = []): ChoiceWorldOption => ({
   id: 'diff', name: 'Difficulty', type: 'choice', shownToPlayer: true, midGame: true, default: 'easy',
-  values: [{ id: 'easy', name: 'Easy', statChanges: easy }, { id: 'hard', name: 'Hard', statChanges: hard }],
+  values: [{ id: 'easy', name: 'Easy', modifiers: optionRows(easy) }, { id: 'hard', name: 'Hard', modifiers: optionRows(hard) }],
 });
 
 const foldWorld = (option: ChoiceWorldOption, entities: Entity[] = [dragon, wolf]): OpeningFoldWorld => ({

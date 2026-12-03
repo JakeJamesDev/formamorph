@@ -13,6 +13,7 @@ import { scoped } from '@/lib/scope';
 import { cascadeOffInput } from '@/lib/traitRuntime';
 import type { TraitCascade } from '@/components/game/SetupTraitList';
 import { offeredStartLocations, personaStartLocation, withoutPersona } from '@/lib/personaPick';
+import { optionRows } from '@/test/traitRows';
 import type { Entity, EntityMetadata, GameLocation, Item, PersonaRef, Placement, Stat, Trait, WorldOption } from '@/types';
 
 const identity = (text: string) => text;
@@ -1585,12 +1586,12 @@ describe('EnterWorldWorkspace World Options', () => {
     const rowed: WorldOption[] = [{
       id: 'o-diff', name: 'Difficulty', type: 'choice', shownToPlayer: true, midGame: false, default: 'v-easy',
       values: [
-        { id: 'v-easy', name: 'Easy', statChanges: [{ statId: 'gold', type: 'starting', value: 100 }, { statId: 'luck', type: 'starting', value: 5 }] },
-        { id: 'v-hard', name: 'Hard', statChanges: [{ statId: 'gold', type: 'regen', value: -1 }, { statId: 'gone', type: 'max', value: 1 }] },
+        { id: 'v-easy', name: 'Easy', modifiers: optionRows([{ statId: 'gold', type: 'starting', value: 100 }, { statId: 'luck', type: 'starting', value: 5 }]) },
+        { id: 'v-hard', name: 'Hard', modifiers: optionRows([{ statId: 'gold', type: 'regen', value: -1 }, { statId: 'gone', type: 'max', value: 1 }]) },
       ],
     }, {
       id: 'o-mode', name: 'Hardcore', type: 'boolean', shownToPlayer: true, midGame: false, default: false,
-      onStatChanges: [{ statId: 'hp', type: 'regen', value: -2, ownerId: 'wolf' }, { statId: 'hp', type: 'max', value: 9, ownerId: 'ghost' }],
+      onModifiers: optionRows([{ statId: 'hp', type: 'regen', value: -2, ownerId: 'wolf' }, { statId: 'hp', type: 'max', value: 9, ownerId: 'ghost' }]),
     }];
     const wolf = { id: 'wolf', name: 'Wolf', stats: [stat('hp', 'Health')] } as unknown as Entity;
     render(<Harness options={rowed} stats={[stat('gold', 'Gold'), stat('luck', 'Luck', true)]} traitEntities={[wolf]} onOptionChange={vi.fn()} />);
@@ -1609,7 +1610,7 @@ describe('EnterWorldWorkspace World Options', () => {
     const kit: WorldOption[] = [{
       id: 'o-kit', name: 'Kit', type: 'choice', shownToPlayer: true, midGame: false, default: 'v-full',
       values: [{
-        id: 'v-full', name: 'Full', statChanges: [{ statId: 'gold', type: 'starting', value: 5 }],
+        id: 'v-full', name: 'Full', modifiers: optionRows([{ statId: 'gold', type: 'starting', value: 5 }]),
         placements: [
           give('potion', 3), give('rope', 1, { kind: 'entity', id: 'wolf' }), give('rope', 2, { kind: 'location', id: 'den' }),
           give('orb', 1), give('potion', 9, { kind: 'you' }, true), give('gone', 1), give('rope', 1, { kind: 'entity', id: 'ghost' }),

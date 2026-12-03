@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, within } from '@testing-library/react';
 import { benchEditorWorld, openEditorTab, renderWorldEditorBench } from '@/test/worldEditorBench';
 import { HISTORY_FIELD_ATTRIBUTE } from '@/lib/historyField';
-import type { Entity, OptionStatChange, Stat, StatGroup, World, WorldOption } from '@/types';
+import { optionRows, type OptionChange } from '@/test/traitRows';
+import type { Entity, Stat, StatGroup, World, WorldOption } from '@/types';
 
 vi.mock('../services/WorldStorageService', () => ({
   default: {
@@ -26,15 +27,15 @@ const stats: Stat[] = [
   { id: 'hunger', name: 'Hunger', type: 'number', description: '', min: 0, max: 100, value: 0, regen: 0, descriptors: [] },
 ];
 const wolf = { id: 'wolf', name: 'Wolf', stats: [{ ...stats[0], id: 'health', name: 'Health' }] } as Entity;
-const optionsWith = (hard: OptionStatChange[] = []): WorldOption[] => [
+const optionsWith = (hard: OptionChange[] = []): WorldOption[] => [
   {
     id: 'diff', name: 'Difficulty', type: 'choice', shownToPlayer: true, midGame: true, default: 'easy',
-    values: [{ id: 'easy', name: 'Easy' }, { id: 'hard', name: 'Hard', ...(hard.length ? { statChanges: hard } : {}) }],
+    values: [{ id: 'easy', name: 'Easy' }, { id: 'hard', name: 'Hard', ...(hard.length ? { modifiers: optionRows(hard) } : {}) }],
   },
   { id: 'hc', name: 'Hardcore', type: 'boolean', shownToPlayer: true, midGame: true, default: false },
   { id: 'size', name: 'Size', type: 'number', shownToPlayer: true, midGame: false, min: 0, max: 5, default: 0 },
 ];
-const worldWith = (hard: OptionStatChange[] = []): World => benchEditorWorld({ options: optionsWith(hard), stats, entities: [wolf] } as Partial<World>);
+const worldWith = (hard: OptionChange[] = []): World => benchEditorWorld({ options: optionsWith(hard), stats, entities: [wolf] } as Partial<World>);
 
 /** Pick a Select's option by keyboard: a click needs pointer capture, which jsdom lacks. */
 const pickOption = (trigger: HTMLElement, name: string) => {
@@ -92,7 +93,6 @@ describe('stat rows on the Options tab', () => {
   it('reads each stat change as a sentence naming the owner, the stat and a non-Starting facet', () => {
     renderWorldEditorBench(worldWith([
       { statId: 'gold', value: 100, type: 'starting' },
-      { statId: 'gold', value: 5 },
       { statId: 'health', ownerId: 'wolf', value: -2, type: 'regen' },
       { statId: 'gold', value: 20, type: 'max' },
       { statId: 'gone', value: 1, type: 'min' },
@@ -100,7 +100,6 @@ describe('stat rows on the Options tab', () => {
     openDifficulty();
     expect(sentences(list('Hard Stat Changes'))).toEqual([
       'Modify Gold by +100.',
-      'Modify Gold by +5.',
       'Modify Wolf: Health Regen by -2.',
       'Modify Gold Max by +20.',
       'Modify a stat Min by +1.',
@@ -113,42 +112,41 @@ describe('stat rows on the Options tab', () => {
     openDifficulty();
     const hard = list('Hard Stat Changes');
     add(hard);
-    expect(hardOf(bench)?.statChanges).toEqual([{ statId: '', value: 0, type: 'starting' }]);
+    expect(hardOf(bench)?.modifiers).toEqual([{ id: expect.any(String), kind: 'stat', statId: '', facet: 'value', amount: 0 }]);
     expect(sentences(hard)).toEqual(['Modify a stat by +0.']);
 
     pickStat(hard, 'World', 'Gold');
     setAmount(hard, 'Regen', '-50');
     expect(screen.queryByRole('button', { name: 'Add Stat Availability' })).toBeNull();
-    expect(hardOf(bench)).toEqual({ id: 'hard', name: 'Hard', statChanges: [{ statId: 'gold', value: -50, type: 'regen' }] });
+    expect(hardOf(bench)).toEqual({ id: 'hard', name: 'Hard', modifiers: [{ id: expect.any(String), kind: 'stat', statId: 'gold', facet: 'regen', amount: -50 }] });
     expect(sentences(hard)).toEqual(['Modify Gold Regen by -50.']);
   });
 
-  it('offers Starting Value in place of Value, and writes it as starting', () => {
+  it('offers Starting Value in place of Value, and writes it as the value facet', () => {
     const bench = renderWorldEditorBench(worldWith([{ statId: 'gold', value: 3, type: 'min' }]), 'advanced');
     openDifficulty();
     fireEvent.click(token(list('Hard Stat Changes'), /^Stat:/));
     fireEvent.keyDown(screen.getByRole('combobox', { name: 'Facet' }), { key: 'Enter' });
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Starting Value', 'Min', 'Max', 'Regen']);
     fireEvent.keyDown(screen.getByRole('option', { name: 'Starting Value' }), { key: 'Enter' });
-    expect(hardOf(bench)?.statChanges).toEqual([{ statId: 'gold', value: 3, type: 'starting' }]);
+    expect(hardOf(bench)?.modifiers).toEqual(optionRows([{ statId: 'gold', value: 3, type: 'starting' }]));
   });
 
-  it('keeps each row\'s stored shape and owner on write-back', () => {
-    const interval: OptionStatChange = { statId: 'hunger', value: 1, type: 'regen', interval: 'hour' };
+  it('keeps each row\'s id and owner on write-back', () => {
     const bench = renderWorldEditorBench(worldWith([
       { statId: 'health', ownerId: 'wolf', value: 4, type: 'max' },
-      { statId: 'gold', value: 7 },
-      interval,
+      { statId: 'gold', value: 7, type: 'starting' },
+      { statId: 'hunger', value: 1, type: 'regen' },
     ]), 'advanced');
     openDifficulty();
     const hard = list('Hard Stat Changes');
     setAmount(hard, null, '9', 0);
     setAmount(hard, null, '8', 1);
     setAmount(hard, 'Max', null, 2);
-    expect(hardOf(bench)?.statChanges).toEqual([
-      { statId: 'health', ownerId: 'wolf', value: 9, type: 'max' },
-      { statId: 'gold', value: 8 },
-      { ...interval, type: 'max' },
+    expect(hardOf(bench)?.modifiers).toEqual([
+      { id: 'r0', kind: 'stat', statId: 'health', ownerId: 'wolf', facet: 'max', amount: 9 },
+      { id: 'r1', kind: 'stat', statId: 'gold', facet: 'value', amount: 8 },
+      { id: 'r2', kind: 'stat', statId: 'hunger', facet: 'max', amount: 1 },
     ]);
   });
 
@@ -168,12 +166,12 @@ describe('stat rows on the Options tab', () => {
     fireEvent.click(screen.getByRole('option', { name: /^Wolf,/ }));
     expect(screen.getAllByRole('option').map(rowName)).toEqual(['Wolf: Health', 'Wolf: Howl']);
     fireEvent.click(screen.getAllByRole('option').find((o) => rowName(o) === 'Wolf: Howl')!);
-    expect(hardOf(bench)?.statChanges).toEqual([{ statId: 'howl', ownerId: 'wolf', value: 2, type: 'min' }]);
+    expect(hardOf(bench)?.modifiers).toEqual(optionRows([{ statId: 'howl', ownerId: 'wolf', value: 2, type: 'min' }]));
     expect(sentences(hard)).toEqual(['Modify Wolf: Howl Min by +2.']);
 
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
     pickStat(hard, 'World', 'Stat 3');
-    expect(hardOf(bench)?.statChanges).toEqual([{ statId: 's3', value: 2, type: 'min' }]);
+    expect(hardOf(bench)?.modifiers).toEqual(optionRows([{ statId: 's3', value: 2, type: 'min' }]));
   });
 
   it('removes one row, and the list when it empties', () => {
@@ -181,18 +179,18 @@ describe('stat rows on the Options tab', () => {
     openDifficulty();
     const hard = list('Hard Stat Changes');
     fireEvent.click(within(hard).getAllByRole('button', { name: 'Remove Stat' })[0]);
-    expect(hardOf(bench)?.statChanges).toEqual([{ statId: 'gold', value: 2, type: 'max' }]);
+    expect(hardOf(bench)?.modifiers).toEqual([{ id: 'r1', kind: 'stat', statId: 'gold', facet: 'max', amount: 2 }]);
     fireEvent.click(within(hard).getByRole('button', { name: 'Remove Stat' }));
     expect(hardOf(bench)).toEqual({ id: 'hard', name: 'Hard' });
   });
 
-  it('keeps the stat change history paths on each token', () => {
+  it('frames each token under its row\'s data path', () => {
     renderWorldEditorBench(worldWith([{ statId: 'gold', value: 1, type: 'min' }, { statId: 'gold', value: 2, type: 'max' }]), 'advanced');
     openDifficulty();
     const fields = [...list('Hard Stat Changes').querySelectorAll(`[${HISTORY_FIELD_ATTRIBUTE}]`)].map((n) => n.getAttribute(HISTORY_FIELD_ATTRIBUTE));
     expect(fields).toEqual([
-      'statRows/hard/statChanges/0/statId', 'statRows/hard/statChanges/0/type', 'statRows/hard/statChanges/0/value',
-      'statRows/hard/statChanges/1/statId', 'statRows/hard/statChanges/1/type', 'statRows/hard/statChanges/1/value',
+      'values/hard/modifiers/r0/statId', 'values/hard/modifiers/r0/facet', 'values/hard/modifiers/r0/amount',
+      'values/hard/modifiers/r1/statId', 'values/hard/modifiers/r1/facet', 'values/hard/modifiers/r1/amount',
     ]);
   });
 
@@ -207,9 +205,14 @@ describe('stat rows on the Options tab', () => {
     setAmount(off, null, '100');
 
     expect(bench.ctx().options.find((o) => o.id === 'hc')).toMatchObject({
-      offStatChanges: [{ statId: 'gold', value: 100, type: 'starting' }],
+      offModifiers: [{ id: expect.any(String), kind: 'stat', statId: 'gold', facet: 'value', amount: 100 }],
     });
-    expect(bench.ctx().options.find((o) => o.id === 'hc')).not.toHaveProperty('onStatChanges', expect.anything());
+    expect(bench.ctx().options.find((o) => o.id === 'hc')).not.toHaveProperty('onModifiers', expect.anything());
+    const framesIn = (scope: HTMLElement) => [...scope.querySelectorAll(`[${HISTORY_FIELD_ATTRIBUTE}]`)].map((n) => n.getAttribute(HISTORY_FIELD_ATTRIBUTE)?.split('/')[0]);
+    expect(new Set(framesIn(off))).toEqual(new Set(['offModifiers']));
+    const on = list('On Stat Changes When On');
+    add(on);
+    expect(new Set(framesIn(on))).toEqual(new Set(['onModifiers']));
   });
 
   it('offers no stat rows on a number Option, and no toggles outside Advanced', () => {

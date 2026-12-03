@@ -4,6 +4,7 @@ import { authoredChipScene, type AuthoredWorld } from './authoredScene';
 import { chipValues } from './chipValues';
 import { labelsInPlay } from '../presence';
 import { NONE_PLACEHOLDER } from '../promptFallbacks';
+import { optionRows } from '@/test/traitRows';
 import type { Entity, GameLocation, Stat, Trait, TraitGroup, TraitLink, WorldOption, WorldOverview } from '@/types';
 import { phValueId, phValues } from '@/test/placeholderValues';
 
@@ -128,9 +129,9 @@ describe('authoredChipScene and entity stats', () => {
     const steady: Trait = { id: 'steady', name: 'Steady', isDefault: true, modifiers: [{ id: 'r0', kind: 'stat', statId: 'trust', facet: 'value', amount: 5 }] };
     const mood: WorldOption = {
       id: 'mood', name: 'Mood', type: 'choice', shownToPlayer: true, midGame: false, default: 'kind', values: [
-        { id: 'kind', name: 'Kind', statChanges: [
+        { id: 'kind', name: 'Kind', modifiers: optionRows([
           { statId: 'trust', ownerId: 'wren', type: 'starting', value: 20 }, { statId: 'warmth', type: 'starting', value: 10 },
-        ] },
+        ]) },
         { id: 'cold', name: 'Cold' },
       ],
     };

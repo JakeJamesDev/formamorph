@@ -46,8 +46,8 @@ const DEV_OPTIONS: WorldOption[] = [
     id: 'dev-opt-difficulty', name: 'Difficulty', type: 'choice', shownToPlayer: true, midGame: true, default: 'dev-diff-easy',
     playerDescription: 'How hard the room is on you',
     values: [
-      { id: 'dev-diff-easy', name: 'Easy', statChanges: [{ statId: 'stat-coin', type: 'starting', value: 50 }, { statId: 'stat-warmth', type: 'regen', value: 2 }] },
-      { id: 'dev-diff-hard', name: 'Hard', statChanges: [{ statId: 'stat-warmth', type: 'regen', value: -1 }, { statId: 'stat-coin', type: 'max', value: -20 }] },
+      { id: 'dev-diff-easy', name: 'Easy', modifiers: [{ id: 'dev-diff-easy-0', kind: 'stat', statId: 'stat-coin', facet: 'value', amount: 50 }, { id: 'dev-diff-easy-1', kind: 'stat', statId: 'stat-warmth', facet: 'regen', amount: 2 }] },
+      { id: 'dev-diff-hard', name: 'Hard', modifiers: [{ id: 'dev-diff-hard-0', kind: 'stat', statId: 'stat-warmth', facet: 'regen', amount: -1 }, { id: 'dev-diff-hard-1', kind: 'stat', statId: 'stat-coin', facet: 'max', amount: -20 }] },
     ],
   },
   { id: 'dev-opt-gore', name: 'Graphic Violence', type: 'boolean', shownToPlayer: true, midGame: true, default: false },
@@ -62,9 +62,9 @@ const EMBERWATCH_OPTIONS: WorldOption[] = [
     id: 'dev-ember-difficulty', name: 'Difficulty', type: 'choice', shownToPlayer: true, midGame: true, default: 'dev-ember-steady',
     playerDescription: 'How hard the frontier is on you',
     values: [
-      { id: 'dev-ember-gentle', name: 'Gentle', statChanges: [{ statId: 'health', type: 'max', value: 20 }] },
+      { id: 'dev-ember-gentle', name: 'Gentle', modifiers: [{ id: 'dev-ember-gentle-0', kind: 'stat', statId: 'health', facet: 'max', amount: 20 }] },
       { id: 'dev-ember-steady', name: 'Steady' },
-      { id: 'dev-ember-grim', name: 'Grim', statChanges: [{ statId: 'health', type: 'max', value: -20 }, { statId: 'renown', type: 'starting', value: -5 }] },
+      { id: 'dev-ember-grim', name: 'Grim', modifiers: [{ id: 'dev-ember-grim-0', kind: 'stat', statId: 'health', facet: 'max', amount: -20 }, { id: 'dev-ember-grim-1', kind: 'stat', statId: 'renown', facet: 'value', amount: -5 }] },
     ],
   },
   { id: 'dev-ember-gore', name: 'Graphic Violence', type: 'boolean', shownToPlayer: true, midGame: true, default: false },

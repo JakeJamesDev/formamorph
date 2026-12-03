@@ -386,6 +386,36 @@ describe('the field pulse on controls and chips', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  it("pulses the edited Option row's token, not its neighbor's", async () => {
+    const { ctx } = renderWorldEditorBench({
+      ...CONTROL_WORLD,
+      options: [{
+        id: 'diff', name: 'Difficulty', type: 'choice', shownToPlayer: true, midGame: true, default: 'easy',
+        values: [{ id: 'easy', name: 'Easy', modifiers: [
+          { id: 'first', kind: 'stat', statId: 's-mood', facet: 'min', amount: 1 }, { id: 'second', kind: 'stat', statId: 's-mood', facet: 'min', amount: 2 },
+        ] }],
+      }],
+    }, 'advanced');
+    const facets = () => {
+      const option = ctx().options[0];
+      return option.type === 'choice' ? option.values[0].modifiers?.map((row) => row.facet) : undefined;
+    };
+    openEditorTab(/Options/);
+    fireEvent.click(screen.getByRole('button', { name: 'Select Difficulty' }));
+    fireEvent.click(screen.getAllByRole('button', { name: /^Stat:/ })[1]);
+    await pickOption(screen.getByRole('combobox', { name: 'Facet' }), 'Max');
+    expect(facets()).toEqual(['min', 'max']);
+    await frames(5);
+    await leaveFor(/Stats/);
+
+    await undo();
+    expect(facets()).toEqual(['min', 'min']);
+    expect(shownEditorTab()).toMatch(/Options/);
+    const [first, second] = screen.getAllByRole('button', { name: /^Stat:/ });
+    expect(ringed()).toContainElement(second);
+    expect(ringed()).not.toContainElement(first);
+  });
+
   it("opens an Effect's Modifiers tab and pulses the edited row's token", async () => {
     const { ctx } = renderWorldEditorBench({
       ...CONTROL_WORLD,

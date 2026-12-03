@@ -4,6 +4,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { overlayStatCodeResult, runStatCodeTurn, type StatCodeTurn } from './statCodeTurn';
+import { optionRows } from '@/test/traitRows';
 import type { ChoiceWorldOption, PlayerStat, Script, ScriptTiming } from '@/types';
 import { statCodeTurnOf, type FlatStatCodeTurn } from '@/test/statCodeTurnFixture';
 
@@ -18,8 +19,8 @@ const gold = (over: Partial<PlayerStat> = {}): PlayerStat => ({
 const DIFF: ChoiceWorldOption = {
   id: 'diff', name: 'Difficulty', type: 'choice', shownToPlayer: false, midGame: true, default: 'easy',
   values: [
-    { id: 'easy', name: 'Easy', statChanges: [{ statId: 'gold', type: 'max', value: 100 }, { statId: 'gold', type: 'regen', value: 2 }] },
-    { id: 'hard', name: 'Hard', statChanges: [{ statId: 'gold', type: 'max', value: -50 }, { statId: 'gold', type: 'regen', value: -1 }] },
+    { id: 'easy', name: 'Easy', modifiers: optionRows([{ statId: 'gold', type: 'max', value: 100 }, { statId: 'gold', type: 'regen', value: 2 }]) },
+    { id: 'hard', name: 'Hard', modifiers: optionRows([{ statId: 'gold', type: 'max', value: -50 }, { statId: 'gold', type: 'regen', value: -1 }]) },
   ],
 };
 

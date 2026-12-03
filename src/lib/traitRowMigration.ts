@@ -4,37 +4,35 @@
  * go. A trait's Body row becomes a Body row last. Raw JSON. Idempotent. A row's id is its trait's id and its place,
  * so a Link's override and the blueprint side it was made against agree on ids.
  */
-import type { ItemStatFacet, StatChange, TraitRow } from '@/types';
+import type { ItemStatFacet, StatChange } from '@/types';
 
 type Raw = Record<string, unknown>;
 
 const isRecord = (value: unknown): value is Raw => !!value && typeof value === 'object' && !Array.isArray(value);
 
 /** The facet each Stat Change type moves. */
-export const STAT_CHANGE_FACET = { starting: 'value', min: 'min', max: 'max', regen: 'regen' } as const satisfies Record<NonNullable<StatChange['type']>, ItemStatFacet>;
+const STAT_CHANGE_FACET = { starting: 'value', min: 'min', max: 'max', regen: 'regen' } as const satisfies Record<NonNullable<StatChange['type']>, ItemStatFacet>;
 
-/** Stat Changes as trait rows, `idOf` naming each by its place. A change with no type moves nothing. */
-export const statChangeRows = (changes: readonly StatChange[], idOf: (index: number) => string): TraitRow[] =>
-  changes.flatMap((change, index) => (change.type ? [{
-    id: idOf(index), kind: 'stat' as const, statId: change.statId, facet: STAT_CHANGE_FACET[change.type], amount: change.value,
-    ...(change.target && { target: change.target }),
-  }] : []));
+/** Old Stat Changes as stat rows, each with what `extra` keeps of its change. A row's id is `idPrefix` and its place. A
+ *  change with no type moved nothing, so it has no row. */
+export function statChangeRows(changes: unknown, idPrefix: string, extra: (change: Raw) => Raw): Raw[] {
+  if (!Array.isArray(changes)) return [];
+  return changes.flatMap((change, index) => {
+    if (!isRecord(change) || typeof change.type !== 'string' || !Object.hasOwn(STAT_CHANGE_FACET, change.type)) return [];
+    return [{
+      id: `${idPrefix}:${index}`, kind: 'stat', statId: change.statId, facet: STAT_CHANGE_FACET[change.type as keyof typeof STAT_CHANGE_FACET], amount: change.value,
+      ...extra(change),
+    }];
+  });
+}
 
 /** `raw` with its `from` key replaced, in place in the key order, by `to` holding `value`. */
 const renamed = (raw: Raw, from: string, to: string, value: unknown): Raw =>
   Object.fromEntries(Object.entries(raw).flatMap(([key, old]) => (key === from ? [[to, value]] : key === to ? [] : [[key, old]])));
 
 /** Old Stat Changes as Modifier rows of the trait `traitId`. */
-function rowsOf(changes: unknown, traitId: string): Raw[] {
-  if (!Array.isArray(changes)) return [];
-  return changes.flatMap((change, index) => {
-    if (!isRecord(change) || typeof change.type !== 'string' || !Object.hasOwn(STAT_CHANGE_FACET, change.type)) return [];
-    return [{
-      id: `${traitId}:${index}`, kind: 'stat', statId: change.statId, facet: STAT_CHANGE_FACET[change.type as keyof typeof STAT_CHANGE_FACET], amount: change.value,
-      ...((change.target === 'global' || change.target === 'player') && { target: 'global' }),
-    }];
-  });
-}
+const rowsOf = (changes: unknown, traitId: string): Raw[] => statChangeRows(changes, traitId,
+  ({ target }) => (target === 'global' || target === 'player' ? { target: 'global' } : {}));
 
 /** One raw trait with its Stat Changes moved into `modifiers`; the same trait when it has none. */
 function migrateStatChanges(trait: Raw): Raw {
