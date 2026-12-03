@@ -330,7 +330,7 @@ describe('owned traits and the Entities tab', () => {
       openTab(/Entities/);
       fireEvent.click(screen.getAllByText('Odd Wick')[0]);
       fireEvent.mouseDown(entityFieldsTab('Traits'));
-      expect(screen.getByText(/Add a trait to give this entity a node on the/)).toBeInTheDocument();
+      expect(screen.getByText('Add a trait to describe this entity to the AI')).toBeInTheDocument();
 
       openEntityAddMenu('Odd Wick');
       fireEvent.click(screen.getByRole('button', { name: 'Add Trait to Odd Wick' }));
@@ -402,7 +402,10 @@ describe('owned traits and the Entities tab', () => {
       openTab(/Traits/);
       fireEvent.click(treeRow('Tamed')!);
       expect(screen.getByText(/^Owned by/)).toHaveTextContent('Owned by Ash');
+      const info = screen.getByRole('button', { name: 'More about Owned By' });
+      fireEvent.click(info);
       expect(screen.getByText("Describes this entity to the AI, and joins the player's traits when they play as it")).toBeInTheDocument();
+      fireEvent.click(info);
       const strip = screen.getByRole('tablist', { name: 'Trait Fields' });
       expect(within(strip).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Details', 'Availability', 'Modifiers', 'Appearance', 'Pins', 'Scripts']);
       // Tamed names no player stat, so the persona note stays away.

@@ -153,8 +153,12 @@ describe('the editor hints beside the panel', () => {
     const user = userEvent.setup();
     renderWorldEditorBench(WORLD, 'advanced');
     await selectTwinAtTavern();
+    await chooseMode('Known In');
+    // The row keeps its space until Picked Locations shows it.
+    const row = () => editor().getByText('Pick its locations in full screen').parentElement;
+    expect(row()).toHaveClass('invisible');
     await pickPickedLocations(user);
-    expect(editor().getByText('Pick its locations in full screen')).toBeInTheDocument();
+    expect(row()).not.toHaveClass('invisible');
     expect(editor().queryByText(/^Click a location/)).toBeNull();
 
     // From the list view: the button puts the canvas on screen and opens it full screen.
@@ -162,7 +166,7 @@ describe('the editor hints beside the panel', () => {
     const card = within(screen.getByTestId('entity-pick-card'));
     expect(card.getByRole('combobox', { name: 'Entity' }).textContent).toBe('Twin');
     expect(card.getByRole('radio', { name: 'Known In' }).getAttribute('aria-checked')).toBe('true');
-    expect(card.getByText('Click a location to pick it. A pick covers every location inside it.')).toBeInTheDocument();
+    expect(card.getByText('Click a location to pick it and every location inside it')).toBeInTheDocument();
     expect(card.queryByText('Pick its locations in full screen')).toBeNull();
   });
 

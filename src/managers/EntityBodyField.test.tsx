@@ -78,10 +78,11 @@ describe('the entity Body select', () => {
     expect(ctx().entities.find((e) => e.id === 'resident')).not.toHaveProperty('body');
   });
 
-  it("says on the Custom Persona entity that its pick also sets the player's Body", () => {
+  it("says on the Custom Persona entity that its pick also sets the player's Body", async () => {
     renderEntitiesTab(WORLD, 'simple');
     openEntityItems('Custom Persona');
-    expect(section('Body').textContent).toContain("Also sets the player's Body under None or a library persona");
+    fireEvent.click(screen.getByRole('button', { name: 'More about Body' }));
+    expect(await screen.findByText(/also the player's Body when they pick None or a library persona/)).toBeInTheDocument();
     expect(bodySelect()).toBeTruthy();
   });
 

@@ -31,7 +31,7 @@ describe('ConnectionInspector', () => {
     expect(screen.getByRole('radiogroup', { name: 'Travel between Cave and Ledge' })).toBeInTheDocument();
     expect(screen.getByText('Distance')).toBeInTheDocument();
     expect(screen.getByRole('radiogroup', { name: 'Distance between Cave and Ledge' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'More info' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'More about Distance' })).toBeInTheDocument();
     expect(screen.getByLabelText('Travel Hint to Ledge')).toBeInTheDocument();
     expect(screen.getByLabelText('Travel Hint to Cave')).toBeInTheDocument();
   });

@@ -123,7 +123,6 @@ const EntityManager = ({
           <PlacementsSection
             where={{ kind: 'entity', id: entity.id }}
             label="Starting Items"
-            hint="Gives this entity items when a game starts"
           />
         </PanelTabContent>
 

@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Coffee, LockOpen, Plus, Trash2, TriangleAlert, X } 
 import { LocationIcon } from '@/lib/elementIcons';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { InfoLabel } from '@/components/editor/InfoLabel';
 import { Label } from '@/components/ui/label';
 import { MultiSelect } from '@/components/ui/multi-select';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -53,16 +54,22 @@ const KIND_OPTIONS = [
   { value: 'generic', label: 'Generic' },
 ] as const;
 
-const KIND_HINTS: Record<EntityKind, string> = {
-  unique: 'Places one character at one of the starts below',
-  generic: 'Places one of this type of character at every start below',
-};
+/** The ⓘ body beside Placement. */
+export const PLACEMENT_INFO = `Sets how many of this entity are in the world
 
-/** What several Starts mean, by kind. */
-const STARTS_HINTS: Record<EntityKind, string> = {
-  unique: 'Picks one start at random in each new game',
-  generic: 'Runs every start at the same time, each on its own routine',
-};
+- **Unique:** One, at one of its starts. With several starts, each new game picks one at random.
+- **Generic:** One at every start at the same time, each on its own routine`;
+
+/** The ⓘ body beside a persona's Start Locations. */
+export const START_LOCATIONS_INFO = `Adds places the player can start at as this persona
+
+Leave it empty to use only the world's starting locations`;
+
+/** The ⓘ body beside Can Also Go. */
+export const CAN_ALSO_GO_INFO = `Sets where it can follow the player or be called over
+
+- **Anywhere:** Any location
+- **Only Listed Locations:** Its routine's locations and the ones you list`;
 
 /** The fields a kind edits. A Generic entity keeps weight, Strict and Traversable in its data but hides them. */
 type KindFields = { chance: boolean; locks: boolean; canAlsoGo: boolean };
@@ -134,12 +141,11 @@ export function RoutineTab({ entity, onChange, hereMark }: {
   return (
     <div className="space-y-4" data-tour-anchor="entity-locations">
       <div className="space-y-1.5" {...fieldFrame('kind')}>
-        <Label>Placement</Label>
+        <InfoLabel field="Placement" info={PLACEMENT_INFO} />
         <OptionSwitcher
           ariaLabel="Placement" value={kind} options={KIND_OPTIONS}
           onChange={(next) => commit('Change Placement', withKind(entity, next, randomUUID))}
         />
-        <Hint>{KIND_HINTS[kind]}</Hint>
       </div>
       <OnMapField entity={entity} commit={commit} />
       <EntityRoutine
@@ -157,8 +163,7 @@ function PlaceList({ entity, book, selected, onChange }: {
   const options = book.rowsOf(book.all).map((r) => ({ label: r.name, value: r.value, depth: r.breadcrumb?.length ?? 0 }));
   return (
     <div className="space-y-1.5" {...fieldFrame('locations')}>
-      <Label>Start Locations</Label>
-      <Hint>Adds places the player can start at as this persona</Hint>
+      <InfoLabel field="Start Locations" info={START_LOCATIONS_INFO} />
       <MultiSelect
         key={entity.id} options={options} defaultValue={selected.filter((id) => book.all.includes(id))}
         placeholder="Select locations" onValueChange={onChange}
@@ -225,7 +230,6 @@ function EntityRoutine({ entity, kind, book, locations, connections, commit, onC
           ))}
           <LocationPicker book={book} places={book.all} playerStart onPick={addStart} trigger={addTrigger(starts.length ? '' : 'Add Start')} />
         </div>
-        {starts.length > 1 && <Hint>{STARTS_HINTS[kind]}</Hint>}
         {entity.persona === true && <Hint>Lets the player start at any start location as this entity</Hint>}
         {!start && <Hint>Pick the location it starts at</Hint>}
       </div>
@@ -476,7 +480,6 @@ function StartRoutine({ entity, kind, start, many, weights, book, connected, com
             />
             <Label htmlFor={`follows-${start.id}`}>Follows the Player</Label>
           </div>
-          <Hint>Travels with the player from the first turn</Hint>
         </div>
       )}
 
@@ -549,7 +552,7 @@ function TraversableField({ value, book, onChange, hereMark }: {
   const list = anywhere ? [] : value;
   return (
     <div className="space-y-1.5 border-t pt-3" {...fieldFrame('traversable')}>
-      <Label>Can Also Go</Label>
+      <InfoLabel field="Can Also Go" info={CAN_ALSO_GO_INFO} />
       <Select value={anywhere ? 'anywhere' : 'listed'} onValueChange={(v) => onChange(v === 'anywhere' ? 'anywhere' : [])}>
         <SelectTrigger className="h-9 w-56" aria-label="Can Also Go"><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -574,11 +577,6 @@ function TraversableField({ value, book, onChange, hereMark }: {
           />
         </div>
       )}
-      <Hint>
-        {anywhere
-          ? 'Can follow the player or be called over to any location'
-          : 'Follows or comes over only to its routine and listed locations'}
-      </Hint>
     </div>
   );
 }

@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { HelpButton } from "@/components/HelpButton";
-import { HintInfo } from "@/components/SettingsRows";
+import { InfoLabel } from '@/components/editor/InfoLabel';
 import { statCodeName } from "@/lib/statCodeNames";
 import { useRenameField } from "@/lib/useCodeRename";
 import { ScriptsSection } from "./ScriptsSection";
@@ -50,6 +50,13 @@ import { statLookRows, statRowsFromLook } from '@/lib/appearancePreview';
 import { StatEnabledField } from '@/components/editor/HostGateField';
 import type { StatHolder } from '@/lib/inPlayGates';
 
+/** The ⓘ body beside Sliders. */
+export const STAT_SLIDERS_INFO = 'Moves each slider as the stat rises, by its **Change By** at Max';
+
+/** The ⓘ body beside Colors. */
+export const STAT_COLORS_INFO = 'Shifts each color toward its **Target Color** as the stat nears Max';
+
+/** The ⓘ body beside Availability. */
 export const AVAILABILITY_INFO = `**Enabled** keeps the stat active while any of its requirements is met. With no requirements, it's always active. An inactive stat isn't shown to the player or sent to the AI, and its Regen and scripts don't run.
 
 **Hidden** hides the stat from the player. It's still sent to the AI, and its Regen and scripts run. Use it for dice rolls, cooldowns, and other bookkeeping.`;
@@ -181,9 +188,10 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
     ? <FieldReset field={label} stale={link.stale.includes(field)} onReset={() => link.reset(field)} />
     : undefined);
   /** A field's label, ending in its Reset while a link overrides it. */
-  const fieldLabel = (field: keyof StatLinkFields, label: string) => {
+  const fieldLabel = (field: keyof StatLinkFields, label: string, info?: string) => {
     const reset = resetControl(field, label);
-    return reset ? <LabelRow reset={reset}><Label>{label}</Label></LabelRow> : <Label>{label}</Label>;
+    const named = info ? <InfoLabel field={label} info={info} /> : <Label>{label}</Label>;
+    return reset ? <LabelRow reset={reset}>{named}</LabelRow> : named;
   };
 
   const handleChange = (field: string, value: unknown) => {
@@ -442,12 +450,7 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
       )}
       {advanced && (
         <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <Label>Availability</Label>
-            <HintInfo>{AVAILABILITY_INFO}</HintInfo>
-          </div>
-          {/* The line decides; the ⓘ defines. Two paragraphs here cost the panel a screen. */}
-          <Hint>Enabled decides when the stat is active. Hidden hides it from the player only.</Hint>
+          <InfoLabel field="Availability" info={AVAILABILITY_INFO} />
           <div className="grid grid-cols-2 gap-2">
             <LabelRow reset={resetControl('hidden', "Hidden")}>
               <label className="flex items-center space-x-2 cursor-pointer" {...fieldFrame('hidden')}>
@@ -472,7 +475,6 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
       {advanced && (
         <div className="space-y-2">
           <Label>Prevent AI Changes</Label>
-          <Hint>Stops the AI from changing this stat in one direction</Hint>
           <div className="grid grid-cols-2 gap-2">
             <LabelRow reset={resetControl('noIncrease', "Don't Increase")}>
               <label className="flex items-center space-x-2 cursor-pointer" {...fieldFrame('noIncrease')}>
@@ -541,8 +543,7 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
         />
       )}
       <div className="space-y-2" {...fieldFrame('morphBindings')}>
-        {fieldLabel('morphBindings', 'Sliders')}
-        <Hint>Moves each slider as the stat rises, by its Change By at Max</Hint>
+        {fieldLabel('morphBindings', 'Sliders', STAT_SLIDERS_INFO)}
         <MultiSelect
           key={stat.id}
           options={sliders.groups}
@@ -573,8 +574,7 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
       <div {...fieldFrame('colorBindings')}>
         <ColorRowsField
           id={stat.id}
-          label={fieldLabel('colorBindings', 'Colors')}
-          hint={<Hint>Shifts each color toward its target as the stat nears Max</Hint>}
+          label={fieldLabel('colorBindings', 'Colors', STAT_COLORS_INFO)}
           rows={colorBindings}
           column="Target Color"
           lacksChannel={sliders.lacksChannel}

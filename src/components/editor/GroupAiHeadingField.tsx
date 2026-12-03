@@ -12,7 +12,7 @@ export function GroupAiHeadingField({ group, members, onChange, disabled = false
   disabled?: boolean;
 }) {
   return (
-    <div className="space-y-2">
+    <div className="flex flex-wrap items-center gap-x-2">
       <label className="flex items-center space-x-2 cursor-pointer" {...fieldFrame('aiVisible')}>
         <Checkbox
           checked={headingReachesAi(group)}

@@ -1,7 +1,7 @@
 import { Label } from '@/components/ui/label';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tip } from '@/components/ui/tooltip';
-import { HintInfo } from '@/components/SettingsRows';
+import { InfoLabel } from '@/components/editor/InfoLabel';
 import { DistanceMark } from '@/components/editor/DistanceMark';
 import { TravelHintPair, type TravelHintFocus, type TravelHintLeg } from '@/components/editor/TravelHintPair';
 import { TRAVEL_ICONS, type TravelChoiceLabel } from '@/components/editor/connectionTravel';
@@ -13,13 +13,14 @@ import type { Connection, LegKey, Placeholder } from '@/types';
 const DIRECTIONS: ConnectionDirection[] = ['two-way', 'outgoing', 'incoming'];
 const DISTANCES: ConnectionDistance[] = ['nearby', 'far'];
 
-const DISTANCE_INFO = [
-  'Sets what the AI knows about the entities at the other end.',
+/** The ⓘ body beside Distance. */
+export const DISTANCE_INFO = [
+  'Sets what the AI knows about the entities at the other end',
   '',
   '- **Nearby:** The AI knows which entities are there. When the narration names a Unique entity there, it can come over to the player.',
-  '- **Far:** The AI knows nothing about the entities there, and no entity there comes over.',
+  '- **Far:** The AI knows nothing about the entities there, and no entity there comes over',
   '',
-  'Travel works the same at both distances.',
+  'Travel works the same at both distances',
 ].join('\n');
 
 /**
@@ -75,7 +76,7 @@ export function ConnectionFields({ connection, viewpoint, travelLabels, groupNam
         </ToggleGroup>
       </div>
       <div className="space-y-1">
-        <Label className="flex items-center gap-1">Distance <HintInfo>{DISTANCE_INFO}</HintInfo></Label>
+        <InfoLabel field="Distance" info={DISTANCE_INFO} />
         <ToggleGroup
           type="single"
           // The width of two Travel choices plus the group's padding, so the choices sit under the first two.

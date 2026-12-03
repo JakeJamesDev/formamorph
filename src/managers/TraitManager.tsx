@@ -20,6 +20,7 @@ import { colorPinOverlaps, morphPinOverlaps, type TraitName } from '@/lib/traitE
 import { updateOwnedTrait } from '@/lib/ownedTraits';
 import { statRowSide, type StatRow } from '@/lib/traitTree';
 import { useEditorMode } from '@/lib/editorMode';
+import { HintInfo } from '@/components/SettingsRows';
 import { HelpButton } from '@/components/HelpButton';
 import { Hint, Meta } from '@/components/ui/typography';
 import { traitPanelTabsFor, traitTabForField, type TraitPanelTab } from '@/views/traitPanelTabs';
@@ -72,6 +73,9 @@ const SliderOverlapNote = ({ others, placeholders, onOpen }: {
     </Meta>
   );
 };
+
+/** The ⓘ body beside an owned trait's owner. */
+export const OWNED_BY_INFO = "Describes this entity to the AI, and joins the player's traits when they play as it";
 
 const NO_MORPH_PINS: readonly MorphPin[] = [];
 const NO_COLOR_PINS: readonly ColorPin[] = [];
@@ -260,7 +264,7 @@ const TraitManager = ({
       {owner && ownerLine && (
         <div className="flex items-start gap-2 rounded-md border border-dashed p-2">
           <EntityIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-          <div className="min-w-0 space-y-0.5">
+          <div className="flex min-w-0 items-center gap-2">
             <p className="text-label">
               Owned by{' '}
               <button
@@ -271,7 +275,7 @@ const TraitManager = ({
                 <PlaceholderText text={owner.name} placeholders={placeholders} />
               </button>
             </p>
-            <Hint>Describes this entity to the AI, and joins the player&apos;s traits when they play as it</Hint>
+            <HintInfo field="Owned By">{OWNED_BY_INFO}</HintInfo>
           </div>
         </div>
       )}

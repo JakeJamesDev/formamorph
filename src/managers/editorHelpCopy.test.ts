@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
+import { KNOWN_IN_INFO } from '@/lib/entityPresenceCopy';
+import { ON_MAP_INFO } from '@/lib/onMap';
 import { sentenceShapeViolation } from '@/test/copyShape';
 import { BODIES_INFO } from './BodiesSection';
 import { CURRENCIES_INFO } from './CurrenciesEditor';
@@ -8,15 +10,22 @@ import { DICTIONARY_COVER_INFO } from './DictionaryOverviewManager';
 import { EFFECT_DURATION_INFO, EFFECT_MAX_COPIES_INFO, EFFECT_MODIFIERS_INFO, EFFECT_PER_SOURCE_INFO, EFFECT_TAGS_INFO, EFFECT_TELL_AI_INFO } from './EffectManager';
 import { ITEM_ICON_INFO } from './ItemIconField';
 import { ITEM_BOUND_INFO, ITEM_STATE_INFO } from './ItemManager';
-import { LOCKED_TEXT_INFO, STARTING_INFO } from './LocationManager';
+import { BODY_INFO, CUSTOM_PERSONA_BODY_INFO } from './EntityBodyField';
+import { AI_SUMMARY_INFO } from './EntityFields';
+import { PICK_COUNT_INFO } from './GroupManager';
+import { AUTOMATIC_LINKS_INFO } from './LocationConnections';
+import { KNOWN_HERE_INFO } from './LocationKnownHere';
+import { LOCKED_TEXT_INFO, SHELTERED_INFO, STARTING_INFO } from './LocationManager';
 import { KIND_INFO, SHARED_ROW_INFO } from './PlaceholderManager';
 import { OWNER_PLACEHOLDERS_INFO } from './PlaceholderOwnerPanel';
-import { AVAILABILITY_INFO } from './StatManager';
+import { AVAILABILITY_INFO, STAT_COLORS_INFO, STAT_SLIDERS_INFO } from './StatManager';
+import { OWNED_BY_INFO } from './TraitManager';
 import { PUBLISH_SIZE_INFO } from '@/components/editor/IssuesInstrument';
 import { ENTITY_ENABLED_INFO, LOCATION_ENABLED_INFO, LOCATION_UNLOCKED_INFO } from '@/components/editor/HostGateField';
+import { DISTANCE_INFO } from '@/components/editor/ConnectionFields';
 import { VISIBILITY_RULE_INFO } from '@/components/editor/ImageRuleCog';
 import { EQUIP_REQUIREMENTS_INFO } from './ItemRequirementsField';
-import { ROUTINE_REQUIRES_INFO } from './routine/RoutineTab';
+import { CAN_ALSO_GO_INFO, PLACEMENT_INFO, ROUTINE_REQUIRES_INFO, START_LOCATIONS_INFO } from './routine/RoutineTab';
 import { START_PERSONA_HINT } from './WorldOverviewManager';
 import { AI_DESCRIPTION_INFO, PLAYER_DESCRIPTION_INFO } from './WorldDetailsManager';
 
@@ -44,6 +53,22 @@ const TIPS: Record<string, string> = {
   'Shared Row': SHARED_ROW_INFO,
   'Owner Placeholders': OWNER_PLACEHOLDERS_INFO,
   Availability: AVAILABILITY_INFO,
+  'Stat Sliders': STAT_SLIDERS_INFO,
+  'Stat Colors': STAT_COLORS_INFO,
+  'Owned By': OWNED_BY_INFO,
+  'Pick Count': PICK_COUNT_INFO,
+  'AI-Facing Summary': AI_SUMMARY_INFO,
+  Body: BODY_INFO,
+  'Custom Persona Body': CUSTOM_PERSONA_BODY_INFO,
+  Placement: PLACEMENT_INFO,
+  'On Map': ON_MAP_INFO,
+  'Known In': KNOWN_IN_INFO,
+  'Can Also Go': CAN_ALSO_GO_INFO,
+  'Start Locations': START_LOCATIONS_INFO,
+  'Known Here': KNOWN_HERE_INFO,
+  Sheltered: SHELTERED_INFO,
+  Distance: DISTANCE_INFO,
+  'Automatic Links': AUTOMATIC_LINKS_INFO,
   'Publish Size': PUBLISH_SIZE_INFO,
   'Entity Enabled': ENTITY_ENABLED_INFO,
   'Location Enabled': LOCATION_ENABLED_INFO,

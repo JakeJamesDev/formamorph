@@ -29,7 +29,7 @@ describe('StatGroupManager', () => {
   it('shows the Blueprints group as a locked name and a hint, since the AI never reads it', () => {
     render(<StatGroupManager group={{ ...group, name: 'Blueprints', system: 'blueprints' }} write={() => {}} />);
     expect(screen.getByLabelText('Group Name')).toHaveAttribute('readonly');
-    expect(screen.getByText(/^Holds blueprints\./)).toBeInTheDocument();
+    expect(screen.getByText('Holds stats that entities link to')).toBeInTheDocument();
     expect(screen.queryByLabelText('AI-Facing Description')).toBeNull();
     expect(screen.queryByRole('checkbox')).toBeNull();
   });

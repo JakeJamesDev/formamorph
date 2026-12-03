@@ -8,13 +8,13 @@ export const ON_MAP_OPTIONS: readonly { value: OnMap; label: string }[] = [
   { value: 'never', label: 'Never' },
 ];
 
-/** The help line under the control, by value. */
-export const ON_MAP_HELP: Record<OnMap, string> = {
-  always: 'Shows it on the player’s map wherever it stands',
-  onceMet: 'Keeps it off the player’s map until the player meets it. Needs a Stranger Name.',
-  whenNearby: 'Shows it only in the player’s location and Nearby locations',
-  never: 'Keeps it off the player’s map',
-};
+/** The ⓘ body beside the control. */
+export const ON_MAP_INFO = `Sets when the player’s map shows this entity
+
+- **Always:** Wherever it is
+- **Once Met:** Only after the player meets it
+- **When Nearby:** Only in the player’s location and Nearby locations
+- **Never:** Nowhere`;
 
 /** `raw` as an On Map value. */
 export const readOnMap = (raw: unknown): OnMap | undefined =>

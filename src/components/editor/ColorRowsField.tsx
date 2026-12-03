@@ -17,11 +17,10 @@ interface ColorRow {
  * A picked channel keeps its color; a new one starts at `seedColor`. A row whose channel the known model lacks
  * reads "Not on this model".
  */
-export function ColorRowsField<R extends ColorRow>({ id, label, hint, rows, column, lacksChannel, seedColor, note, disabled, onOpen, onChange }: {
+export function ColorRowsField<R extends ColorRow>({ id, label, rows, column, lacksChannel, seedColor, note, disabled, onOpen, onChange }: {
   /** Remounts the uncontrolled multi-select when the edited record changes. */
   id: string;
   label: ReactNode;
-  hint?: ReactNode;
   rows: readonly R[];
   /** The color column's heading, also each picker's label. */
   column: string;
@@ -39,7 +38,6 @@ export function ColorRowsField<R extends ColorRow>({ id, label, hint, rows, colu
   return (
     <div className="space-y-2">
       {label}
-      {hint}
       <MultiSelect
         key={id}
         options={CHANNEL_OPTIONS}

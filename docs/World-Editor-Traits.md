@@ -85,7 +85,7 @@ In the World Editor's **Traits** tab, an entity's own trait opens its **Details*
 <!-- keywords: automatic, always on, curse, cursed item, passive, forced on, secret bonus, preselected, switch mid game, innate, cant turn off -->
 <!-- route: worldEditorTrait.availability -->
 
-The **Availability** tab sets who controls the trait and when it can be active. It opens with three rows, **Mode**, **Starts** and **In Game**. One sentence under them states the rule they make together.
+The **Availability** tab sets who controls the trait and when it can be active. It opens with three rows, **Mode**, **Starts** and **In Game**. One sentence under them says what the **Mode** does.
 
 ### Mode
 

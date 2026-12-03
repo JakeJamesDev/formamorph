@@ -23,7 +23,8 @@ const FIRST_FREE = 'first-free';
 interface PlacementsSectionProps {
   where: PlacementWhere;
   label: string;
-  hint: string;
+  /** A line under the label, where the label would mislead. */
+  hint?: string;
 }
 
 /** Why a row's starting equip will start carried, in the author's words. */
@@ -186,7 +187,8 @@ const PlacementsSection = ({ where, label, hint }: PlacementsSectionProps) => {
   return (
     <div className="space-y-2" {...fieldFrame('placements')}>
       <Label id={labelId}>{label}</Label>
-      <Hint>{items.length ? hint : 'Add items on the Items tab first'}</Hint>
+      {items.length > 0 && hint && <Hint>{hint}</Hint>}
+      {items.length === 0 && <Hint>Add items on the Items tab first</Hint>}
       <PlacementRows rows={rows} onRowsChange={onRowsChange} where={where} labelledBy={labelId} />
     </div>
   );

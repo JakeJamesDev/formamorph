@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronDown, Plus, Trash2 } from 'lucide-react';
 import { useGameData } from '@/contexts/GameDataContext';
 import { Button } from '@/components/ui/button';
-import { Hint } from '@/components/ui/typography';
+import { HintInfo } from '@/components/SettingsRows';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SelectOptions } from '@/components/SelectOptions';
 import { CollapseAllButton } from '@/components/CollapseAllButton';
@@ -26,6 +26,9 @@ import { Tip } from '@/components/ui/tooltip';
 import { ConnectionFields } from '@/components/editor/ConnectionFields';
 import { DistanceMark } from '@/components/editor/DistanceMark';
 import { PANEL_TRAVEL_LABELS, TRAVEL_ICONS, travelLabelText } from '@/components/editor/connectionTravel';
+
+/** The ⓘ body beside Automatic Links. */
+export const AUTOMATIC_LINKS_INFO = 'Lists the locations you can travel to and from with no Connection. Each is Nearby.';
 
 /** A request to open one Connection's row. A new object opens it again. */
 export interface ConnectionOpen {
@@ -65,19 +68,21 @@ function FreeLinksGroup({ links, nameOf, open, onToggle, onConnect }: {
   const Icon = TRAVEL_ICONS['two-way'];
   return (
     <div className="rounded-md border bg-card" data-testid="free-links">
-      <button
-        type="button"
-        className="flex w-full items-center gap-1.5 px-2 py-1.5 text-left"
-        aria-expanded={open}
-        onClick={onToggle}
-      >
-        <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform', !open && '-rotate-90')} />
-        <span className="text-label">Automatic Links</span>
-        <span className="text-meta text-muted-foreground">{links.length}</span>
-      </button>
+      <div className="flex items-center pr-2">
+        <button
+          type="button"
+          className="flex min-w-0 flex-1 items-center gap-1.5 px-2 py-1.5 text-left"
+          aria-expanded={open}
+          onClick={onToggle}
+        >
+          <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform', !open && '-rotate-90')} />
+          <span className="text-label">Automatic Links</span>
+          <span className="text-meta text-muted-foreground">{links.length}</span>
+        </button>
+        <HintInfo field="Automatic Links">{AUTOMATIC_LINKS_INFO}</HintInfo>
+      </div>
       {open && (
         <div className="space-y-1 border-t p-2">
-          <Hint>Travel works both ways between these with no Connection. Each is Nearby.</Hint>
           {links.map(({ partnerId, relation }) => {
             const name = nameOf(partnerId);
             return (
@@ -242,10 +247,11 @@ const LocationConnections = ({ location, focusField, openRequest, onOpened }: {
 
   return (
     <div data-tour-anchor="location-connections" className="space-y-2">
-      <div className="flex items-start justify-between gap-2">
-        <Hint>Sets the travel rule for a pair of locations.</Hint>
-        {views.length > 1 && <CollapseAllButton anyOpen={anyOpen} noun="connections" onClick={toggleAll} />}
-      </div>
+      {views.length > 1 && (
+        <div className="flex justify-end">
+          <CollapseAllButton anyOpen={anyOpen} noun="connections" onClick={toggleAll} />
+        </div>
+      )}
       {views.length > 0 && (
         <div className="flex flex-col gap-2">
           {views.map((view) => (

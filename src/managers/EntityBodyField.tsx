@@ -1,10 +1,19 @@
 import { useGameData } from '@/contexts/GameDataContext';
+import { InfoLabel } from '@/components/editor/InfoLabel';
 import { Label } from '@/components/ui/label';
 import { Hint } from '@/components/ui/typography';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { fieldFrame } from '@/lib/historyField';
 import { bodyLabel } from '@/lib/bodies';
 import type { Body, BodyPick, Entity } from '@/types';
+
+/** The ⓘ body beside Body. */
+export const BODY_INFO = 'Sets which slots this entity can equip items into';
+
+/** The ⓘ body beside the Custom Persona entity's Body. */
+export const CUSTOM_PERSONA_BODY_INFO = `${BODY_INFO}
+
+It's also the player's Body when they pick None or a library persona`;
 
 const DEFAULT = 'default';
 const NONE = 'none';
@@ -23,9 +32,9 @@ const EntityBodyField = ({ entity }: { entity: Entity }) => {
 
   return (
     <div className="space-y-2" {...fieldFrame('entities', entity.id, 'body')}>
-      <Label id="entity-body-label">Body</Label>
       {bodies[0] ? (
         <>
+          <InfoLabel id="entity-body-label" field="Body" info={entity.customPersona ? CUSTOM_PERSONA_BODY_INFO : BODY_INFO} />
           <Select value={pickValue(entity.body, bodies)} onValueChange={write}>
             <SelectTrigger aria-labelledby="entity-body-label">
               <SelectValue />
@@ -36,12 +45,12 @@ const EntityBodyField = ({ entity }: { entity: Entity }) => {
               {bodies.map((b) => <SelectItem key={b.id} value={b.id}>{bodyLabel(b)}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Hint>
-            {entity.customPersona ? "Also sets the player's Body under None or a library persona" : 'Sets which slots this entity can equip items into'}
-          </Hint>
         </>
       ) : (
-        <Hint>Add a Body in <b>Equipment Settings</b> to give this entity slots</Hint>
+        <>
+          <Label id="entity-body-label">Body</Label>
+          <Hint>Add a Body in <b>Equipment Settings</b> to give this entity slots</Hint>
+        </>
       )}
     </div>
   );

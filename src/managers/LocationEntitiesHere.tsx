@@ -90,7 +90,6 @@ export default function LocationEntitiesHere({ locationId, entities, locations, 
   return (
     <div className="space-y-2" data-testid="entities-here">
       <Label className="block">Entities Here</Label>
-      <Hint>Lists each entity that can be here, and why</Hint>
       {lines.length === 0 && <Hint>No entity can be here</Hint>}
       {lines.length > 0 && (
         <ul aria-label="Entities Here" className="divide-y divide-border overflow-hidden rounded-md border border-border">

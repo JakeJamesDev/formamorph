@@ -2,7 +2,6 @@ import { useMemo, type ReactNode } from 'react';
 import { Link2 } from 'lucide-react';
 import { originalsOf, useTraitStore } from '@/contexts/TraitStoreContext';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Hint } from '@/components/ui/typography';
 import { Section } from '@/components/SettingsRows';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
 import { BlueprintFooter, EditBlueprintButton, FieldReset, LabelRow } from '@/components/editor/BlueprintReset';
@@ -34,10 +33,6 @@ export function LinkNotice({ children }: { children: ReactNode }) {
     </div>
   );
 }
-
-/** The hint under a linked group's Enabled by Default list: the Custom Persona entity's links are the player's. */
-const defaultHintFor = (owner: Entity) =>
-  (owner.customPersona ? 'Selected when a new game starts' : 'Selected for this entity when a new game starts');
 
 /**
  * The trait panel for one trait a link brings, as that link reads it. Edits write the link's overrides on the
@@ -92,10 +87,7 @@ export function ThisLinkSection({ entity, link, originalId }: { entity: Entity; 
     <Section title="This Link">
       {rows.length > 0 && (
         <div className="space-y-2">
-          <div>
-            <p className="text-label">Enabled by Default</p>
-            <Hint>{defaultHintFor(entity)}</Hint>
-          </div>
+          <p className="text-label">Enabled by Default</p>
           <ul className="space-y-1" aria-label="Enabled by Default">
             {rows.map((t) => {
               const state = stateOf(t.id);

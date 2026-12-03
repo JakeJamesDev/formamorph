@@ -236,9 +236,4 @@ describe('ThisLinkSection', () => {
     expect(within(list).getByRole('checkbox', { name: 'Wizard' })).not.toBeChecked();
     expect(within(list).queryByRole('button', { name: /^Reset/ })).toBeNull();
   });
-
-  it("says the Custom Persona entity's links are selected when a new game starts", () => {
-    renderSection({ id: 'you', name: 'Wanderer', customPersona: true, traitLinks: [link('l1', 'classes', 'group')] }, 'classes');
-    expect(screen.getByText('Selected when a new game starts')).toBeInTheDocument();
-  });
 });

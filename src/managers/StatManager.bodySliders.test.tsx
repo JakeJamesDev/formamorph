@@ -83,7 +83,7 @@ const renderManager = (store?: StatEditorStore, stat: Stat = wounds) => render(
 
 /** Opens the Body Sliders picker and returns the slider names it offers, with the group heading each sits under. */
 const offeredByGroup = async () => {
-  const field = screen.getByText('Sliders').parentElement!;
+  const field = screen.getByText('Sliders').closest<HTMLElement>('[data-history-field]')!;
   await userEvent.click(within(field).getByRole('combobox'));
   const list = await screen.findByRole('listbox', { name: 'Available options' });
   // Let the lazy load settle before reading the list.
@@ -410,7 +410,7 @@ describe('the Change By rows', () => {
   it('adds a row at 1 for a picked slider and drops it when the slider goes', async () => {
     worldParts.entities = [{ id: 'p1', name: 'P', persona: true, locations: [], vrmPick: { kind: 'library', id: 'm1' } }];
     const written = editing(wounds);
-    await userEvent.click(within(screen.getByText('Sliders').parentElement!).getByRole('combobox'));
+    await userEvent.click(within(screen.getByText('Sliders').closest<HTMLElement>('[data-history-field]')!).getByRole('combobox'));
     await userEvent.click(await screen.findByRole('option', { name: /^Fat, not selected$/ }));
     expect(written.at(-1)?.morphBindings).toEqual([{ name: 'Fat' }]);
     expect(screen.getByRole('spinbutton', { name: 'Change By for Fat' })).toHaveValue(1);
@@ -501,7 +501,7 @@ describe('the Colors rows', () => {
     worldParts.entities = [{ id: 'you', name: 'You', customPersona: true, locations: [], vrmPick: { kind: 'world', id: 'aki' } }];
   };
   const openColors = async () => {
-    await userEvent.click(within(screen.getByText('Colors').parentElement!).getByRole('combobox'));
+    await userEvent.click(within(screen.getByText('Colors').closest<HTMLElement>('[data-history-field]')!).getByRole('combobox'));
     // Let the known model load once the list opens.
     await new Promise((resolve) => setTimeout(resolve, 0));
   };

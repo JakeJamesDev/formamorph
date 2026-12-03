@@ -4,6 +4,7 @@ import { Label } from "@/components/ui/label";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Hint } from "@/components/ui/typography";
 import { KeywordChips } from "@/components/KeywordChips";
+import { HintInfo } from '@/components/SettingsRows';
 import { HelpButton } from "@/components/HelpButton";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import PlaceholderText from "@/components/prompt/PlaceholderText";
@@ -41,8 +42,8 @@ import { useMountedRef } from '@/lib/useMountedRef';
 import ModelStorageService from '@/services/ModelStorageService';
 
 /** The fields an entity shares with an item, which the description and image editors read. */
-/** The AI-Facing Summary hint, shared by every record with a summary. */
-export const AI_SUMMARY_HINT = "Sends the AI this short version where a full description doesn't fit. Keep it brief.";
+/** The ⓘ body beside AI-Facing Summary, shared by every record with a summary. */
+export const AI_SUMMARY_INFO = "Sends the AI this short version where a full description doesn't fit. Leave it blank to send the full description.";
 
 export type DescribedRecord = Pick<Entity, 'id' | 'name' | 'playerDescription' | 'aiDescription' | 'aiSummary' | 'images' | 'imageTags'>;
 
@@ -114,7 +115,6 @@ export const EntityIdentityFields = ({ value, onChange, placeholders = [], owner
       )}
       <div data-tour-anchor="entity-pronouns" className="space-y-2" {...fieldFrame('pronouns')}>
         <Label>Pronouns</Label>
-        <Hint>Tells the AI how to refer to this entity</Hint>
         <PlaceholderNameField
           value={value.pronouns || ''}
           onChange={(v) => onChange('pronouns', v)}
@@ -146,7 +146,6 @@ const QUOTE_COLOR_OPTIONS = QUOTE_SWATCHES.map((key) => ({ key, label: key[0].to
 const EntityQuoteColorField = ({ value, onChange }: Pick<EntityFieldGroupProps, 'value' | 'onChange'>) => (
   <div className="space-y-2" {...fieldFrame('quoteColor')}>
     <Label htmlFor="entity-quote-color">Quote Color</Label>
-    <Hint>Colors this entity’s quotes in the narration. Auto picks one.</Hint>
     <Select
       value={isQuoteSwatch(value.quoteColor) ? value.quoteColor : AUTO_QUOTE_COLOR}
       onValueChange={(v) => onChange('quoteColor', v === AUTO_QUOTE_COLOR ? undefined : v)}
@@ -190,7 +189,7 @@ export type EntityHome = 'world' | 'library';
 const PERSONA_ROLES: Record<EntityHome, { value: PersonaRole; label: string; hint: string }[]> = {
   world: [
     { value: 'cast', label: 'Cast', hint: 'Appears in the world as a regular entity' },
-    { value: 'playable', label: 'Playable', hint: 'Lets the player play as this entity, or meet it in the world' },
+    { value: 'playable', label: 'Playable', hint: 'Lets the player play as this entity, or meet it' },
     { value: 'only', label: 'Persona-Only', hint: 'Appears only when the player picks it as their persona' },
     { value: 'custom', label: 'Custom Persona', hint: 'Becomes the persona the player creates' },
   ],
@@ -342,7 +341,7 @@ export const EntityDescriptionFields = ({ value, onChange, placeholders = [], ow
               onChange={(s) => onChange('aiSummary', s)}
             />
           )}
-          hint={AI_SUMMARY_HINT}
+          info={<HintInfo field="AI-Facing Summary">{AI_SUMMARY_INFO}</HintInfo>}
           value={value.aiSummary || ''}
           onChange={(v) => onChange('aiSummary', v)}
           placeholders={placeholders}
@@ -471,9 +470,10 @@ export const EntityModelField = ({ value, onChange }: EntityFieldGroupProps) => 
 
 /** The Avatar dropdown both entity editors share. None and User's Default lead, `named` follows, and a stored
  *  pick that matches no option reads as None. */
-const AvatarPickField = ({ entityId, hint, named, stored, onPick }: {
+const AvatarPickField = ({ entityId, addHint, named, stored, onPick }: {
   entityId: string;
-  hint: string;
+  /** Where to add an Avatar, while the editor has none. */
+  addHint?: ReactNode;
   /** The editor's own Avatars, as option values from `vrmPickValue`. */
   named: { value: string; label: string; blockedReason?: string | null }[];
   stored: string;
@@ -489,7 +489,7 @@ const AvatarPickField = ({ entityId, hint, named, stored, onPick }: {
   return (
     <div className="space-y-2" {...fieldFrame('vrmPick')}>
       <Label htmlFor={`entity-vrm-${entityId}`}>Avatar</Label>
-      <Hint>{hint}</Hint>
+      {addHint}
       <Select value={selected} onValueChange={(v) => onPick(vrmPickFromValue(v))}>
         <SelectTrigger id={`entity-vrm-${entityId}`} className="w-64 max-w-full">
           <SelectValue />
@@ -502,8 +502,6 @@ const AvatarPickField = ({ entityId, hint, named, stored, onPick }: {
   );
 };
 
-export const ENTITY_VRM_HINT = 'Picks the Avatar this entity shows. Add Avatars on the Media tab.';
-
 /** The entity's Avatar: none, the player's default, or one of the world's. World Editor, Simple and Advanced. */
 export const EntityVrmPickField = ({ value, onChange }: EntityFieldGroupProps) => {
   const spendFallback = useSpendFallback();
@@ -511,10 +509,8 @@ export const EntityVrmPickField = ({ value, onChange }: EntityFieldGroupProps) =
   const pick = (next: VrmPick | undefined) =>
     spendFallback('Set Avatar', !!next && !!value.customPersona, () => onChange('vrmPick', next));
   const named = Object.entries(store ?? {}).map(([id, vrm]) => ({ value: vrmPickValue({ kind: 'world', id }), label: vrm.name || 'Unnamed' }));
-  return <AvatarPickField entityId={value.id} hint={ENTITY_VRM_HINT} named={named} stored={vrmPickValue(value.vrmPick)} onPick={pick} />;
+  return <AvatarPickField entityId={value.id} addHint={named.length === 0 && <Hint>Add Avatars on the <b>Media</b> tab</Hint>} named={named} stored={vrmPickValue(value.vrmPick)} onPick={pick} />;
 };
-
-export const LIBRARY_ENTITY_VRM_HINT = 'Picks the Avatar this entity shows. Add Avatars on the Avatars tab.';
 
 /** A library entity's Avatar: none, the player's default, or one from the player's Avatar library. */
 export const LibraryEntityVrmPickField = ({ value, onChange }: EntityFieldGroupProps) => {
@@ -535,7 +531,7 @@ export const LibraryEntityVrmPickField = ({ value, onChange }: EntityFieldGroupP
   if (library && value.vrmPick?.kind === 'library' && !named.some((o) => o.value === stored)) {
     named.push({ value: stored, label: pickLabel(value.vrmPick, { world: new Map(), library: new Map() }) });
   }
-  return <AvatarPickField entityId={value.id} hint={LIBRARY_ENTITY_VRM_HINT} named={named} stored={stored} onPick={(next) => onChange('vrmPick', next)} />;
+  return <AvatarPickField entityId={value.id} addHint={library?.length === 0 && <Hint>Add Avatars on the <b>Avatars</b> tab</Hint>} named={named} stored={stored} onPick={(next) => onChange('vrmPick', next)} />;
 };
 
 /**

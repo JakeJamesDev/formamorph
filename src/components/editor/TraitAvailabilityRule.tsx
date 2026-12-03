@@ -3,6 +3,7 @@ import { Label } from '@/components/ui/label';
 import { Hint } from '@/components/ui/typography';
 import { OptionSwitcher } from '@/components/SettingsRows';
 import { fieldFrame } from '@/lib/historyField';
+import { cn } from '@/lib/utils';
 import { isAlwaysOn } from '@/lib/traitEffects';
 import type { Trait, TraitLinkFields } from '@/types';
 
@@ -22,21 +23,15 @@ const IN_GAME_OPTIONS = [
   { value: 'toggleable', label: 'Toggleable' },
 ] as const;
 
-/** The sentence the three rows make together. */
-function ruleSentence(trait: Trait): string {
-  switch (trait.mode ?? 'optional') {
-    case 'alwaysOn': return "On while it meets its requirements. The player can't switch it.";
-    case 'hidden': return 'On while it meets its requirements. Only the AI sees it.';
-    default: return [
-      'Lets the player pick it at game start.',
-      trait.isDefault ? 'Starts on.' : 'Starts off.',
-      trait.playerToggle ? 'The player can switch it during the game.' : "The player can't switch it during the game.",
-    ].join(' ');
-  }
-}
+/** What each Mode means. */
+const MODE_LINES: Record<(typeof MODE_OPTIONS)[number]['value'], string> = {
+  optional: 'The player chooses this trait',
+  alwaysOn: "On while it meets its requirements. The player can't switch it.",
+  hidden: 'On while it meets its requirements. Only the AI sees it.',
+};
 
 /**
- * The top of the Availability tab: Mode, Starts and In Game as three rows, then the rule they make. Starts and
+ * The top of the Availability tab: Mode, Starts and In Game as three rows, then what the Mode means. Starts and
  * In Game stay in place and disable under Automatic and Hidden, which ignore them. Each row ends in the Reset
  * `reset` returns for its field, so a link shows one on an overridden field.
  */
@@ -46,6 +41,7 @@ export function TraitAvailabilityRule({ trait, onChange, reset }: {
   reset: (field: keyof TraitLinkFields, label: string) => ReactNode;
 }) {
   const automatic = isAlwaysOn(trait);
+  const mode = trait.mode ?? 'optional';
   const row = (label: string, field: keyof TraitLinkFields, control: ReactNode) => (
     <div className="grid items-center gap-x-3 gap-y-1 sm:grid-cols-[4.5rem_minmax(0,1fr)_auto]" {...fieldFrame(field)}>
       <Label>{label}</Label>
@@ -57,7 +53,7 @@ export function TraitAvailabilityRule({ trait, onChange, reset }: {
     <div className="space-y-2">
       {row('Mode', 'mode', (
         <OptionSwitcher
-          value={trait.mode ?? 'optional'}
+          value={mode}
           onChange={(v) => onChange({ mode: v === 'optional' ? undefined : v })}
           options={MODE_OPTIONS}
           ariaLabel="Mode"
@@ -83,7 +79,12 @@ export function TraitAvailabilityRule({ trait, onChange, reset }: {
           disabled={automatic}
         />
       ))}
-      <Hint>{ruleSentence(trait)}</Hint>
+      {/* The lines share one cell, so a Mode choice moves nothing below. */}
+      <div className="grid">
+        {MODE_OPTIONS.map(({ value }) => (
+          <Hint key={value} className={cn('col-start-1 row-start-1', value !== mode && 'invisible')}>{MODE_LINES[value]}</Hint>
+        ))}
+      </div>
     </div>
   );
 }

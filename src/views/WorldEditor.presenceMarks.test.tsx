@@ -98,7 +98,7 @@ describe('the Presence tab: marks for this location', () => {
     await selectRow(/^Courier/);
     expect(startButton(1).getAttribute('aria-pressed')).toBe('true');
     expect(marksIn(startButton(1))).toHaveLength(0);
-    const field = screen.getByText('Can Also Go', { selector: 'label' }).parentElement!;
+    const field = screen.getByText('Can Also Go', { selector: 'label' }).closest<HTMLElement>('[data-history-field]')!;
     const chips = within(field).getAllByRole('button', { name: /^Remove / }).map((b) => b.parentElement!);
     expect(chips.map((c) => [c.textContent, marksIn(c).length])).toEqual([['Tavern', 1], ['Cellar', 0]]);
   });

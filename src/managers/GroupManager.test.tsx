@@ -38,7 +38,7 @@ describe('GroupManager', () => {
   it('shows the Blueprints group as a locked name and a hint, since the player never picks it', () => {
     render(<GroupManager group={{ ...group, name: 'Blueprints', system: 'blueprints', minPicks: 1, maxPicks: 1 }} />);
     expect(screen.getByLabelText('Group Name')).toHaveAttribute('contenteditable', 'false');
-    expect(screen.getByText(/^Holds blueprints\./)).toBeInTheDocument();
+    expect(screen.getByText('Holds traits that entities link to')).toBeInTheDocument();
     for (const field of ['Player-Facing Description', 'AI-Facing Description', 'Pick Count']) {
       expect(screen.queryByText(field)).toBeNull();
     }

@@ -156,7 +156,7 @@ describe('LocationConnections', () => {
     expect(screen.getByRole('radiogroup', { name: 'Travel between here and Cave' })).toBeInTheDocument();
     expect(screen.getByText('Distance')).toBeInTheDocument();
     expect(screen.getByRole('radiogroup', { name: 'Distance to Cave' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'More info' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'More about Distance' })).toBeInTheDocument();
     expect(screen.getByLabelText('Travel Hint to Cave')).toBeInTheDocument();
   });
 

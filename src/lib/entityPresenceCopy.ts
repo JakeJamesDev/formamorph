@@ -11,17 +11,18 @@ export const KNOWN_IN_LABEL: Record<KnownInChoice, string> = {
   picked: 'Picked Locations',
 };
 
-export const KNOWN_IN_HELP: Record<KnownInChoice, string> = {
-  nearby: 'Sends its summary to the AI at locations Nearby to where it is',
-  nowhere: 'Sends it to the AI only at its own location',
-  picked: 'Sends its summary to the AI anywhere inside the picked locations',
-};
+/** The ⓘ body beside Known In. */
+export const KNOWN_IN_INFO = `Sets where the AI gets this entity’s summary while it’s somewhere else
+
+- **Nearby:** At locations Nearby to where it is
+- **Nowhere:** At no other location
+- **Picked Locations:** Anywhere inside the locations you pick`;
 
 export const PICK_MODE_HELP: Record<PickMode, string> = {
   locations: 'Click a location to add it or remove it',
-  knownIn: 'Click a location to pick it. A pick covers every location inside it.',
+  knownIn: 'Click a location to pick it and every location inside it',
 };
 
 export const PICKED_IN_FULL_SCREEN_HELP = 'Pick its locations in full screen';
 
-export const ROUTINE_MAP_HELP = 'Shows this routine on the map. Select a row to see only its locations.';
+export const ROUTINE_MAP_HELP = 'Select a row to see only its locations';

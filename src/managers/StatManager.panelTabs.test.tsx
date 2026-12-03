@@ -114,14 +114,12 @@ describe('the World Editor stat panel tabs', () => {
     ]);
   });
 
-  it('carries both meanings of Availability on one short line, with the definitions behind the info control', async () => {
+  it('keeps both meanings of Availability behind its info control, with no line in the panel', async () => {
     renderStatsTab(WORLD, 'advanced');
     selectStat('Warmth');
-    const help = screen.getByText(/Enabled decides when the stat is active/);
-    expect(help.textContent).toMatch(/Hidden hides it from the player only/);
-    // The pair had a paragraph each before; a second line under Availability is the regression.
-    expect(screen.queryByText(/Regen and scripts/)).toBeNull();
-    await userEvent.click(within(help.parentElement!).getByRole('button', { name: 'More info' }));
+    expect(screen.queryByText(/Regen and scripts|hides the stat|is active/)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'More about Availability' }));
+    expect(await screen.findByText(/keeps the stat active/)).toBeInTheDocument();
     expect(await screen.findByText(/its Regen and scripts run/)).toBeInTheDocument();
   });
 

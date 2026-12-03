@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import EntityEditorModal from './EntityEditorModal';
 import { SettingsProvider } from '@/contexts/SettingsContext';
 import EntityStorageService from '@/services/EntityStorageService';
+import ModelStorageService from '@/services/ModelStorageService';
 import { pickLabel } from '@/lib/vrmPickMatch';
 import type { Entity } from '@/types';
 
@@ -15,10 +16,10 @@ vi.mock('@/services/EntityStorageService', () => ({
 
 vi.mock('@/services/ModelStorageService', () => ({
   default: {
-    getModelMetadata: () => Promise.resolve([
+    getModelMetadata: vi.fn(() => Promise.resolve([
       { id: 'heron', name: 'Grey Heron', type: 'model/vrm', size: 1 },
       { id: 'crane', name: 'Crane', type: 'model/vrm', size: 1 },
-    ]),
+    ])),
   },
 }));
 
@@ -98,6 +99,20 @@ describe('library entity Avatar', () => {
 
     await waitFor(() => expect(EntityStorageService.storeEntity).toHaveBeenCalled());
     expect(vi.mocked(EntityStorageService.storeEntity).mock.calls[0][0].data.vrmPick).toEqual(expected);
+  });
+
+  const addLine = () => screen.queryByText((_text, el) => el?.tagName === 'P' && el.textContent === 'Add Avatars on the Avatars tab');
+
+  it('says where to add an Avatar only while the library has none', async () => {
+    open({ id: 'e1', name: 'Wren' } as Entity);
+    await screen.findByRole('combobox', { name: 'Avatar' });
+    await act(async () => {});
+    expect(addLine()).toBeNull();
+    cleanup();
+
+    vi.mocked(ModelStorageService.getModelMetadata).mockResolvedValueOnce([]);
+    open({ id: 'e1', name: 'Wren' } as Entity);
+    await waitFor(() => expect(addLine()).toBeInTheDocument());
   });
 
   it('saves None as no pick', async () => {

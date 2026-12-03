@@ -196,21 +196,26 @@ describe('the availability rule', () => {
     }
   });
 
-  it('states the rule the rows make under each Mode', async () => {
+  it('states what each Mode means, and Starts and In Game leave the line', async () => {
     const user = userEvent.setup();
     renderManager('availability');
-    const optional = (start: string, switching: string) =>
-      `Lets the player pick it at game start. Starts ${start}. The player ${switching} switch it during the game.`;
-    expect(screen.getByText(optional('off', "can't"))).toBeInTheDocument();
+    // The three lines stack in one cell; all but the chosen Mode's are invisible.
+    const lines = [
+      'The player chooses this trait',
+      "On while it meets its requirements. The player can't switch it.",
+      'On while it meets its requirements. Only the AI sees it.',
+    ];
+    const shown = () => lines.filter((line) => !screen.getByText(line).classList.contains('invisible'));
+    expect(shown()).toEqual([lines[0]]);
     await user.click(choice('Starts', 'On'));
-    expect(screen.getByText(optional('on', "can't"))).toBeInTheDocument();
+    expect(shown()).toEqual([lines[0]]);
     await user.click(choice('In Game', 'Toggleable'));
-    expect(screen.getByText(optional('on', 'can'))).toBeInTheDocument();
+    expect(shown()).toEqual([lines[0]]);
 
     await user.click(choice('Mode', 'Automatic'));
-    expect(screen.getByText("On while it meets its requirements. The player can't switch it.")).toBeInTheDocument();
+    expect(shown()).toEqual([lines[1]]);
     await user.click(choice('Mode', 'Hidden'));
-    expect(screen.getByText('On while it meets its requirements. Only the AI sees it.')).toBeInTheDocument();
+    expect(shown()).toEqual([lines[2]]);
   });
 });
 

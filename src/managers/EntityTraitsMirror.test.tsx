@@ -137,7 +137,7 @@ describe('the entity Traits tab as a mirror', () => {
     selectEntity('Odd Wick');
     expect(entityFieldsTab('Traits')).toHaveAttribute('aria-selected', 'true');
     expect(detailsOpen()).toBe(false);
-    expect(screen.getByText(/Add a trait to give this entity a node on the/)).toBeInTheDocument();
+    expect(screen.getByText('Add a trait to describe this entity to the AI')).toBeInTheDocument();
     selectEntity('Ash');
     expect(detailsOpen()).toBe(false);
     expect(mirrorRows().map((r) => r.textContent)).toEqual(['Bond', 'Tamed', 'Wild3', 'Beast Tamer', 'Pack Sense']);

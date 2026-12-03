@@ -2,12 +2,11 @@ import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { CHIP_BASE } from '@/components/Chip';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import { InfoLabel } from '@/components/editor/InfoLabel';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Hint } from '@/components/ui/typography';
 import { useWorldHistoryStep } from '@/contexts/worldRecorder';
 import { knownInOf, withKnownIn } from '@/lib/entityPresence';
-import { KNOWN_IN_HELP, KNOWN_IN_LABEL, type KnownInChoice } from '@/lib/entityPresenceCopy';
+import { KNOWN_IN_INFO, KNOWN_IN_LABEL, type KnownInChoice } from '@/lib/entityPresenceCopy';
 import { fieldFrame } from '@/lib/historyField';
 import { cn } from '@/lib/utils';
 import { LocationPicker } from '@/managers/routine/RoutineFields';
@@ -71,7 +70,7 @@ export function KnownInField({ entity, onChange, list, pickedPending: heldPendin
 
   return (
     <div className={cn('space-y-1.5', list && 'border-t pt-3')} {...fieldFrame('entities', entity.id, 'knownIn')}>
-      <Label>Known In</Label>
+      <InfoLabel field="Known In" info={KNOWN_IN_INFO} />
       <Select value={choice} onValueChange={(v) => choose(v as KnownInChoice)}>
         <SelectTrigger className={list ? 'h-9 w-56' : undefined} aria-label="Known In"><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -79,7 +78,6 @@ export function KnownInField({ entity, onChange, list, pickedPending: heldPendin
         </SelectContent>
       </Select>
       {list && choice === 'picked' && <PickedList picks={picks} onChange={writePicks} />}
-      <Hint>{KNOWN_IN_HELP[choice]}</Hint>
     </div>
   );
 }

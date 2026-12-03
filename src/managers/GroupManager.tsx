@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useEditingDraft } from '@/lib/useEditingDraft';
 import { useTraitStore } from '@/contexts/TraitStoreContext';
+import { InfoLabel } from '@/components/editor/InfoLabel';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import PlaceholderField, { PlaceholderNameField } from '@/components/prompt/PlaceholderField';
@@ -11,6 +12,9 @@ import { Hint } from '@/components/ui/typography';
 import { WorldInput } from '@/components/editor/WorldField';
 import { fieldFrame } from '@/lib/historyField';
 import { GroupAiHeadingField } from '@/components/editor/GroupAiHeadingField';
+
+/** The ⓘ body beside Pick Count. */
+export const PICK_COUNT_INFO = 'Sets how many traits the player picks from this group. Only traits placed directly in it count.';
 
 type PickPreset = 'any' | 'exactlyOne' | 'upToOne' | 'custom';
 
@@ -76,7 +80,7 @@ const GroupManager = ({ group, ownerId, readOnly = false, detailsHeader, details
     return (
       <div className="space-y-4">
         <ListDetailFirstRow>{nameField}</ListDetailFirstRow>
-        <Hint>Holds blueprints. The player never picks these traits. Each entity gets one through a link, which you can change for that entity alone.</Hint>
+        <Hint>Holds traits that entities link to</Hint>
       </div>
     );
   }
@@ -97,7 +101,6 @@ const GroupManager = ({ group, ownerId, readOnly = false, detailsHeader, details
         onChange={(v) => handleChange('playerDescription', v)}
         placeholders={placeholders}
         markdown
-        hint="Shows the player this text above the group's choices in World Setup"
         readOnly={readOnly}
         resizable
       />
@@ -118,7 +121,7 @@ const GroupManager = ({ group, ownerId, readOnly = false, detailsHeader, details
         disabled={readOnly}
       />
       <div className="space-y-2">
-        <Label htmlFor={`pick-count-${editingGroup.id}`}>Pick Count</Label>
+        <InfoLabel htmlFor={`pick-count-${editingGroup.id}`} field="Pick Count" info={PICK_COUNT_INFO} />
         <Select
           disabled={readOnly}
           value={preset}
@@ -168,7 +171,6 @@ const GroupManager = ({ group, ownerId, readOnly = false, detailsHeader, details
             </div>
           </div>
         )}
-        <Hint>Counts only the traits placed directly in this group</Hint>
       </div>
       {detailsFooter}
     </div>

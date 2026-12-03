@@ -38,7 +38,7 @@ const StatGroupManager = ({ group, write }: { group: StatGroup; write: (group: S
     return (
       <div className="space-y-4">
         {nameRow}
-        <Hint>Holds blueprints. The player never has these stats. Each entity gets one through a link, which you can change for that entity alone.</Hint>
+        <Hint>Holds stats that entities link to</Hint>
       </div>
     );
   }

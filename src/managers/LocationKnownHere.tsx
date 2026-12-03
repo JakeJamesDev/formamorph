@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Trash2 } from 'lucide-react';
 import { DESTRUCTIVE_ROW_ACTION_HOVER } from '@/components/EditorRow';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import { InfoLabel } from '@/components/editor/InfoLabel';
 import { Hint } from '@/components/ui/typography';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SelectOptions } from '@/components/SelectOptions';
@@ -11,6 +11,9 @@ import { knownHere, toggleKnownInPick } from '@/lib/entityPresence';
 import { fieldFrame } from '@/lib/historyField';
 import { cn } from '@/lib/utils';
 import type { Entity, GameLocation } from '@/types';
+
+/** The ⓘ body beside Known Here. */
+export const KNOWN_HERE_INFO = 'Sends these entities’ summaries to the AI anywhere inside this location, where they aren’t present';
 
 /** The Known Here section of a location's Presence tab: each entity known at this location through its Known In
  *  picks, with a remove button on this location's own picks, and a select that adds this location to another one's. */
@@ -31,8 +34,7 @@ export default function LocationKnownHere({ location, locations, entities, label
 
   return (
     <div className="space-y-2">
-      <Label className="block">Known Here</Label>
-      <Hint>Sends these entities’ summaries to the AI anywhere inside this location, where they aren’t present</Hint>
+      <InfoLabel field="Known Here" info={KNOWN_HERE_INFO} />
       {rows.map(({ entity, via }) => {
         const label = labelOf(entity);
         return (

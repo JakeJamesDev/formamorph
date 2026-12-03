@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tip } from '@/components/ui/tooltip';
 import { Hint } from '@/components/ui/typography';
+import { cn } from '@/lib/utils';
 import { knownInOf } from '@/lib/entityPresence';
 import { isGeneric } from '@/lib/entityKind';
 import type { PickMode } from '@/lib/entityPicking';
@@ -85,13 +86,21 @@ function ModeHint({ entity, mode, pickedPending, besidePanel, onEditFullScreen }
   onEditFullScreen?: () => void;
 }) {
   if (mode === 'locations') {
-    const clicks = (isGeneric(entity) || holdsStartList(entity)) && !besidePanel;
-    return <Hint>{clicks ? PICK_MODE_HELP.locations : ROUTINE_MAP_HELP}</Hint>;
+    if (besidePanel) return <Hint>{ROUTINE_MAP_HELP}</Hint>;
+    const clicks = isGeneric(entity) || holdsStartList(entity);
+    // Both lines share one cell, so a Placement choice moves nothing.
+    return (
+      <div className="grid">
+        <Hint className={cn('col-start-1 row-start-1', !clicks && 'invisible')}>{PICK_MODE_HELP.locations}</Hint>
+        <Hint className={cn('col-start-1 row-start-1', clicks && 'invisible')}>{ROUTINE_MAP_HELP}</Hint>
+      </div>
+    );
   }
   if (!besidePanel) return <Hint>{PICK_MODE_HELP.knownIn}</Hint>;
-  if (knownInChoiceOf(entity, pickedPending) !== 'picked') return null;
+  // Outside Picked Locations the row keeps its space, so a Known In choice moves nothing.
+  const picked = knownInChoiceOf(entity, pickedPending) === 'picked';
   return (
-    <div className="flex items-center gap-2">
+    <div className={cn('flex items-center gap-2', !picked && 'invisible')}>
       <Hint className="min-w-0 flex-1">{PICKED_IN_FULL_SCREEN_HELP}</Hint>
       {onEditFullScreen && (
         <Button variant="secondary" size="xs" className="shrink-0 gap-1.5" onClick={onEditFullScreen}>
