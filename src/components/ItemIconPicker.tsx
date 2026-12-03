@@ -89,12 +89,11 @@ function ItemIconGrid({ choice, derivedId, onPick }: { choice: string | undefine
  * A form control that picks an item's icon from a searchable grid of the catalog. `value` is `Item.icon`;
  * `derivedId` is the icon Auto shows now. `onPick` gets an icon id, `'none'`, or `undefined` for Auto.
  */
-export function ItemIconPicker({ value, derivedId, onPick, labelId, describedBy }: {
+export function ItemIconPicker({ value, derivedId, onPick, labelId }: {
   value: string | undefined;
   derivedId: string;
   onPick: (icon: string | undefined) => void;
   labelId?: string;
-  describedBy?: string;
 }) {
   const [open, setOpen] = useState(false);
   const specific = value ? itemIconById(value) : undefined;
@@ -110,7 +109,6 @@ export function ItemIconPicker({ value, derivedId, onPick, labelId, describedBy 
         <button
           type="button"
           aria-labelledby={labelId}
-          aria-describedby={describedBy}
           className={selectTriggerVariants()}
         >
           <span className="!flex min-w-0 items-center gap-2">

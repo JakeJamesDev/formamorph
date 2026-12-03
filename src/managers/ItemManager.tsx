@@ -3,6 +3,8 @@ import { useGameData } from '@/contexts/GameDataContext';
 import { PanelTabContent, PanelTabs } from '@/components/ui/panel-tabs';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { InfoLabel } from '@/components/editor/InfoLabel';
+import { HintInfo } from '@/components/SettingsRows';
 import { Hint } from '@/components/ui/typography';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import PlaceholderField, { PlaceholderNameField } from '@/components/prompt/PlaceholderField';
@@ -22,6 +24,7 @@ import { useCodeUseReveal } from '@/lib/codeUseReveal';
 import { useEditingDraft } from '@/lib/useEditingDraft';
 import { useEditorMode } from '@/lib/editorMode';
 import { fieldFrame } from '@/lib/historyField';
+import { cn } from '@/lib/utils';
 import { WHEN_EMPTY_LABEL, itemStackable, whenEmptyOf, wholeCount } from '@/lib/items';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { itemFields, currencyOf } from '@/lib/currency';
@@ -33,24 +36,36 @@ import type { FocusFieldHint, Item, ItemWhenEmpty } from '@/types';
 const WHEN_EMPTY_KINDS = ['stays', 'gone', 'becomes', 'changesState'] as const satisfies readonly ItemWhenEmpty['kind'][];
 const isWhenEmptyKind = (value: string): value is ItemWhenEmpty['kind'] => (WHEN_EMPTY_KINDS as readonly string[]).includes(value);
 
+/** The ⓘ body beside State. */
+export const ITEM_STATE_INFO = `Sets the word each instance of this item starts with, such as sealed
+
+- It shows beside the item's name, to the player and the AI
+- The story and scripts can change it
+- Instances with different States never stack`;
+
+/** The ⓘ body beside Bound. */
+export const ITEM_BOUND_INFO = "Keeps the player from dropping the item or giving it away";
+
 const NO_CURRENCY = 'none';
 
-/** One switch with its label and help line. */
-const CheckRow = ({ id, field, label, hint, checked, disabled, onChange }: {
+/** One switch with its label, and an optional ⓘ, and an optional help line inline after it. */
+const CheckRow = ({ id, field, label, info, checked, disabled, onChange, children }: {
   id: string;
   field: string;
   label: string;
-  hint: ReactNode;
+  info?: string;
   checked: boolean;
   disabled?: boolean;
   onChange: (checked: boolean) => void;
+  children?: ReactNode;
 }) => (
   <div className="space-y-1" {...fieldFrame(field)}>
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-x-2">
       <Checkbox id={id} checked={checked} disabled={disabled} onCheckedChange={(c) => onChange(!!c)} />
       <Label htmlFor={id}>{label}</Label>
+      {info && <HintInfo field={label}>{info}</HintInfo>}
+      {children}
     </div>
-    <Hint>{hint}</Hint>
   </div>
 );
 
@@ -75,7 +90,7 @@ const ItemPropertiesFields = ({ item, apply }: { item: Item; apply: (patch: Part
     <div className="space-y-5">
       <div className="space-y-2" {...fieldFrame('value')}>
         <Label htmlFor={id('value')}>Value</Label>
-        <Hint>Sets what the item is worth. Add currencies in <b>Currencies</b>.</Hint>
+        {!currencies.length && <Hint>Add currencies in <b>Currencies</b></Hint>}
         <div className="flex flex-wrap items-center gap-2">
           {itemSplit ? (
             <ItemValueFields key={itemSplit.map((row) => `${row.itemId}:${row.worth}`).join()} id={id('value')} fields={itemSplit} hasValue={item.value !== undefined} label={label} onChange={(value) => apply({ value })} />
@@ -111,19 +126,24 @@ const ItemPropertiesFields = ({ item, apply }: { item: Item; apply: (patch: Part
         id={id('stackable')}
         field="stackable"
         label="Stackable"
-        hint={multiUse ? 'Set Uses to 1 or blank to turn this on' : 'Groups Item Instances into one row with a quantity'}
         checked={itemStackable(item)}
         disabled={multiUse}
         onChange={(stackable) => apply({ stackable })}
-      />
+      >
+        {/* Both lines share one cell, so the fields below keep their place. */}
+        <div className="grid">
+          <Hint className={cn('col-start-1 row-start-1', multiUse && 'invisible')}>Groups Item Instances into one row with a quantity</Hint>
+          <Hint className={cn('col-start-1 row-start-1', !multiUse && 'invisible')}>Set Uses to 1 or blank to turn this on</Hint>
+        </div>
+      </CheckRow>
       <div className="space-y-2" {...fieldFrame('uses')}>
         <Label htmlFor={id('uses')}>Uses</Label>
-        <Hint>Sets how many times each instance of this item can be used. Leave it blank for unlimited uses.</Hint>
         <WorldInput
           id={id('uses')}
           type="number"
           min={1}
           className="w-32"
+          placeholder="Unlimited"
           value={item.uses ?? ''}
           onChange={(e) => {
             const typed = wholeCount(e.target.value);
@@ -135,8 +155,7 @@ const ItemPropertiesFields = ({ item, apply }: { item: Item; apply: (patch: Part
         />
       </div>
       <div className="space-y-2" {...fieldFrame('state')}>
-        <Label htmlFor={id('state')}>State</Label>
-        <Hint>Sets the state each instance of this item starts in, such as sealed</Hint>
+        <InfoLabel htmlFor={id('state')} field="State" info={ITEM_STATE_INFO} />
         <WorldInput
           id={id('state')}
           className="w-48"
@@ -147,7 +166,6 @@ const ItemPropertiesFields = ({ item, apply }: { item: Item; apply: (patch: Part
       {empty && (
         <div className="space-y-2" {...fieldFrame('whenEmpty')}>
           <Label id={id('when-empty-label')}>When Empty</Label>
-          <Hint>Picks what happens to an instance of this item after its last use</Hint>
           <div className="flex flex-wrap items-center gap-2">
             <Select value={empty.kind} onValueChange={(kind) => { if (isWhenEmptyKind(kind)) pickEmpty(kind); }}>
               <SelectTrigger className="w-48" aria-labelledby={id('when-empty-label')}>
@@ -186,7 +204,7 @@ const ItemPropertiesFields = ({ item, apply }: { item: Item; apply: (patch: Part
         id={id('bound')}
         field="bound"
         label="Bound"
-        hint="Keeps the player from dropping it or giving it away"
+        info={ITEM_BOUND_INFO}
         checked={!!item.bound}
         onChange={(bound) => apply({ bound: bound || undefined })}
       />

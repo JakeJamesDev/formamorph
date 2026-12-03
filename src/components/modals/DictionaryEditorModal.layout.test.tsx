@@ -174,8 +174,8 @@ describe('the library dictionary editor’s Overview', () => {
 
   it('shows none of the World Editor book panel', async () => {
     await openOverview();
-    expect(screen.queryByText(/Add one with the \+ on this dictionary/)).toBeNull();
-    expect(screen.queryByText(/These placeholders belong to this dictionary/)).toBeNull();
+    expect(screen.queryByText(/^\d+ (entry|entries)$|Add one with the \+ on this dictionary/)).toBeNull();
+    expect(screen.queryByText(/Elsewhere in the world, these read as/)).toBeNull();
   });
 
   it('renames the book, raises no offer, and changes no stat of the world', async () => {

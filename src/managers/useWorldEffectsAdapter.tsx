@@ -87,7 +87,7 @@ export function useWorldEffectsAdapter({ selectedId, onSelect, collapse, tab, on
     return (
       <div className="space-y-2">
         <span className="font-medium">Effects</span>
-        <Hint>Lists conditions that change stats or give traits for a while</Hint>
+        <Hint>Select an Effect to edit it, or add one</Hint>
       </div>
     );
   };

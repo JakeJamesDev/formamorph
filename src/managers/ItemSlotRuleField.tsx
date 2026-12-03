@@ -12,6 +12,7 @@ import { EditorDndContext, StableSortableContext } from '@/components/dnd/Editor
 import { fieldFrame } from '@/lib/historyField';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { dragStyle, droppedMove } from '@/lib/sortableDrag';
+import { cn } from '@/lib/utils';
 import type { Item, SlotRule } from '@/types';
 
 const LIST_MODIFIERS = [restrictToVerticalAxis, restrictToParentElement];
@@ -36,7 +37,7 @@ export function ItemSlotRuleField({ item, apply }: { item: Item; apply: (patch: 
   return (
     <div className="space-y-2" {...fieldFrame('slotRule')}>
       <Label id={labelId}>Slots</Label>
-      <Hint>Picks the slots it equips into. Add slots in <b>Equipment Settings</b>.</Hint>
+      {!slots.length && <Hint>Add slots in <b>Equipment Settings</b></Hint>}
       {slotIds.length > 1 && (
         <div className="flex flex-wrap items-center gap-2">
           <Select value={rule?.mode ?? 'either'} onValueChange={(mode) => write(slotIds, mode === 'all' ? 'all' : 'either')}>
@@ -48,7 +49,11 @@ export function ItemSlotRuleField({ item, apply }: { item: Item; apply: (patch: 
               <SelectItem value="all">All of</SelectItem>
             </SelectContent>
           </Select>
-          <Hint>{rule?.mode === 'all' ? 'Takes every slot below at once' : 'Takes the first free slot below'}</Hint>
+          {/* Both lines share one cell, so the slots below keep their place. */}
+          <div className="grid">
+            <Hint className={cn('col-start-1 row-start-1', rule?.mode === 'all' && 'invisible')}>Takes the first free slot below</Hint>
+            <Hint className={cn('col-start-1 row-start-1', rule?.mode !== 'all' && 'invisible')}>Takes every slot below at once</Hint>
+          </div>
         </div>
       )}
       {slotIds.length > 0 && (

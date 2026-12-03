@@ -123,7 +123,7 @@ export function useWorldItemsAdapter({
     return (
       <div className="space-y-2">
         <span className="font-medium">Items</span>
-        <Hint>Lists the objects the player and entities can own</Hint>
+        <Hint>Select an item to edit it, or add one</Hint>
       </div>
     );
   };

@@ -112,8 +112,8 @@ describe('the World Editor dictionary entry panel tabs', () => {
     expect(panelSwitches()).toEqual([
       'Always Inject', 'Regex', 'Recursive', 'Require All', 'Exclude',
     ]);
-    // The gate's line reads off the entry's own modes, as it did before the split.
-    expect(screen.getByText('Activates when a Trigger Keyword matches and at least one Secondary Keyword matches')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'More about Secondary Keywords' }));
+    expect(screen.getByText('Adds a second check after the Trigger Keywords')).toBeInTheDocument();
   });
 
   it('leaves Simple mode one tab, so no strip and no matching rules at all', () => {

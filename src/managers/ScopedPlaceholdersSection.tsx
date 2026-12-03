@@ -79,7 +79,7 @@ const ScopedPlaceholdersSection = ({ kind, ownerId, ...selection }: ScopedSelect
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <Hint>
-        These placeholders belong to this {kind}. Elsewhere in the world they read as {'{'}Name{OWNER_NAME_SEPARATOR}Placeholder{'}'}.
+        Elsewhere in the world, these read as {'{'}Name{OWNER_NAME_SEPARATOR}Placeholder{'}'}
       </Hint>
       <PlaceholderStoreProvider value={scoped}>
         <ScopedPlaceholdersEditor home={home} {...selection} />

@@ -23,7 +23,7 @@ const ItemGroupManager = ({ group, onDelete, onDuplicate }: { group: ItemGroup }
           <WorldInput value={editingGroup.name || ''} onChange={(e) => setField('name', e.target.value)} />
         </div>
       </ListDetailFirstRow>
-      <Hint>Organizes items in the editor only. The AI and the player never see groups.</Hint>
+      <Hint>Organizes items in the editor only</Hint>
       <GroupFooterActions onDelete={onDelete} onDuplicate={onDuplicate} />
     </div>
   );

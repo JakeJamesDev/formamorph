@@ -351,6 +351,19 @@ describe('the item panel', () => {
     expect(ctx().items[0].slotRule).toEqual({ mode: 'all', slotIds: ['ring', 'hand'] });
   });
 
+  it('says where to add slots and currencies only while the world has none', () => {
+    const shown = () => screen.queryAllByText((_, el) => el?.tagName === 'P' && /^Add (slots|currencies) in /.test(el.textContent ?? '')).map((el) => el.textContent);
+    const bare = renderItemsTab(panelWorld({ items: ITEMS.slice(0, 1) } as Partial<World>), 'advanced');
+    openItem('Lamp');
+    itemFieldsTab('Properties');
+    expect(shown()).toEqual(['Add currencies in Currencies', 'Add slots in Equipment Settings']);
+    bare.unmount();
+    renderItemsTab({ ...WORLD, currencies: CURRENCIES }, 'advanced');
+    openItem('Lamp');
+    itemFieldsTab('Properties');
+    expect(shown()).toEqual([]);
+  });
+
   it('clears the rule with its last slot, so the item is not equippable', () => {
     const { ctx } = renderItemsTab(WORLD, 'advanced');
     openItem('Greatsword');
@@ -505,7 +518,7 @@ describe('Items Currencies', () => {
     const { ctx } = renderItemsTab(itemWorld(start), 'advanced');
     openCurrencies();
     commitWorth(2, '10');
-    expect(screen.getByRole('alert')).toHaveTextContent('Use a whole number no other item has.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Use a whole number no other item has');
     expect(itemsOf(ctx)).toEqual(start);
     commitWorth(1, '1');
     expect(itemsOf(ctx)).toEqual(start);

@@ -59,7 +59,7 @@ A user who steps through choices clicks again where the last choice was. If a se
 | Checkbox plus description | `CheckRow` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx) |
 | Segmented desktop / select mobile | `OptionSwitcher` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx) |
 | Slider plus current value | `ValueSlider` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx) |
-| Optional detail | `HintInfo` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx) |
+| Optional detail | `HintInfo` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx); in an editor panel, `InfoLabel` in [`InfoLabel.tsx`](../src/components/editor/InfoLabel.tsx) sets it beside the field's label |
 | Inputs and choices | `Input`, `Checkbox`, `Slider`, `Select`, and `ToggleGroup` in [`src/components/ui`](../src/components/ui) |
 | Color | `ColorPicker` in [`color-picker.tsx`](../src/components/ui/color-picker.tsx); see [Pattern: Color Picker](#pattern-color-picker) |
 | Display tab body | `DisplaySettingsSection` in [`DisplaySettingsSection.tsx`](../src/components/modals/DisplaySettingsSection.tsx) |

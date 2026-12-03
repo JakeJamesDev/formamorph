@@ -42,8 +42,9 @@ const DictionaryBookManager = ({
     <>
       <DictionaryBookFields book={book} />
       <Hint>
-        {book.entries.length} {book.entries.length === 1 ? 'entry' : 'entries'}. Add one with the + on this
-        dictionary, then select it to edit.
+        {book.entries.length
+          ? `${book.entries.length} ${book.entries.length === 1 ? 'entry' : 'entries'}`
+          : 'No entries yet. Add one with the + on this dictionary.'}
       </Hint>
     </>
   );

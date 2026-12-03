@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { KeywordChips } from '@/components/KeywordChips';
+import { InfoLabel } from '@/components/editor/InfoLabel';
 import { HintInfo } from '@/components/SettingsRows';
 import PlaceholderField from '@/components/prompt/PlaceholderField';
 import { usePlaceholderStore } from '@/contexts/PlaceholderStoreContext';
@@ -57,6 +58,13 @@ export const KIND_INFO = `**Wildcard** randomizes. One of its values is picked, 
 - When a Variable's one value holds Wildcard chips, it works as a template. It rolls those chips, and picks World or Unique like a Wildcard.
 - A chip that can roll chooses **World** (one pick shared everywhere) or **Unique** (its own)
 - A value that is exactly one chip nests that placeholder under this one, addressable as \`Owner › Name\``;
+
+/** The ⓘ body beside the Shared Row notice. */
+export const SHARED_ROW_INFO = `This row shows a placeholder that the one above it uses as a value
+
+- The name, the kind and the values come from the original
+- A Wildcard's draw weights are this row's own. A change here changes nothing anywhere else.
+- An Object applies every value and never draws, so it has no draw weights`;
 
 /** One multiline box: its text as typed, under an id of its own so a box survives being emptied, renamed,
  *  or collapsed — none of which the value string it holds could key. */
@@ -188,7 +196,7 @@ const PlaceholderManager = ({ placeholder, rowId, share, tab, onTabChange }: {
     count === 0
       ? 'No values yet, so this resolves to nothing'
       : rollingVariable
-        ? 'A template Variable. It rolls its chips, and picks World or Unique like a Wildcard.'
+        ? 'A template Variable, so it rolls its chips'
         : count === 1
           ? 'A Variable, so it always resolves to its one value'
           : kind === 'wildcard'
@@ -335,7 +343,7 @@ const PlaceholderManager = ({ placeholder, rowId, share, tab, onTabChange }: {
           <Meta as="p">
             {(chances[byText.get(openValue)?.id ?? ''] ?? 0) === 0
               ? 'Weight 0, so it never rolls but stays in the list'
-              : `Rolls ${pct(openValue)} of the time. Weights are relative: 2 is twice as likely as 1.`}
+              : `Rolls ${pct(openValue)} of the time. Weight 2 rolls twice as often as 1.`}
           </Meta>
         </>
       )}
@@ -368,12 +376,10 @@ const PlaceholderManager = ({ placeholder, rowId, share, tab, onTabChange }: {
       <PanelTabContent value="details">
         {locked && (
           <ListDetailFirstRow align="center">
-            <Hint className="rounded-md border border-dashed px-2 py-1.5">
-              Shared row. The name, the kind and the values come from the original.{' '}
-              {kind === 'object'
-                ? 'An Object applies every value and never draws, so it has no draw weights.'
-                : 'Its draw weights are this row’s own. A change here changes nothing anywhere else.'}
-            </Hint>
+            <div className="flex items-center gap-2 rounded-md border border-dashed px-2 py-1.5">
+              <Hint>{weighable ? 'Shared row. Only its draw weights change here.' : 'Shared row. Its values come from the original.'}</Hint>
+              <HintInfo field="Shared Row">{SHARED_ROW_INFO}</HintInfo>
+            </div>
           </ListDetailFirstRow>
         )}
         <div className="space-y-2">
@@ -386,10 +392,7 @@ const PlaceholderManager = ({ placeholder, rowId, share, tab, onTabChange }: {
           )}
         </div>
         <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <Label>Kind</Label>
-            <HintInfo>{KIND_INFO}</HintInfo>
-          </div>
+          <InfoLabel field="Kind" info={KIND_INFO} />
           <ToggleGroup
             type="single"
             value={kind}

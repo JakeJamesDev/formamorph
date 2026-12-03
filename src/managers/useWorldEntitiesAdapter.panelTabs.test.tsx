@@ -108,7 +108,7 @@ describe('the World Editor entity panel tabs', () => {
     selectEntity('Wren');
     openPanelTab('Placeholders');
     expect(panelLabels()).toEqual([]);
-    expect(screen.getByText(/These placeholders belong to this entity/)).toBeInTheDocument();
+    expect(screen.getByText(/Elsewhere in the world, these read as/)).toBeInTheDocument();
   });
 
   it('drops the Advanced-only fields from both tabs in Simple mode, keeping Generate with AI', () => {

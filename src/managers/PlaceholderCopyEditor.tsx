@@ -99,8 +99,7 @@ export function PlaceholderCopyEditor({ copy, blueprint, ownerName }: { copy: Pl
     <div className="space-y-4">
       <ListDetailFirstRow align="center">
         <Hint className="rounded-md border border-dashed px-2 py-1.5">
-          Copy of the blueprint <strong>{blueprint.name}</strong>. Values follow the blueprint until you change them
-          here.
+          Copy of the blueprint <strong>{blueprint.name}</strong>. Values follow it until you change them.
         </Hint>
       </ListDetailFirstRow>
       <div className="space-y-2">

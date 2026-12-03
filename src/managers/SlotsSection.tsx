@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button';
 import { EditorRow, EditorRowList } from '@/components/EditorRow';
 import { EditorDndContext, StableSortableContext } from '@/components/dnd/EditorDndContext';
 import { Label } from '@/components/ui/label';
-import { Hint } from '@/components/ui/typography';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { WorldInput } from '@/components/editor/WorldField';
 import { fieldFrame } from '@/lib/historyField';
@@ -36,7 +35,6 @@ const SlotsSection = () => {
   return (
     <div className="space-y-2" {...fieldFrame('slots')}>
       <Label id="world-slots-label">Slots</Label>
-      <Hint>Lists where items equip, such as Hand</Hint>
       {slots.length > 0 && (
         <EditorDndContext onDragEnd={onDragEnd}>
           <StableSortableContext items={slots} strategy={verticalListSortingStrategy}>

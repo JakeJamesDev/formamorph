@@ -183,7 +183,7 @@ const detailsShown = () => ({
   name: screen.queryByRole('textbox', { name: 'Name' }) !== null,
   description: screen.queryByRole('textbox', { name: 'Description' }) !== null,
   enabled: screen.queryByText('Enabled') !== null,
-  count: screen.queryByText(/^\d+ (entry|entries)\./) !== null,
+  count: screen.queryByText(/^(\d+ (entry|entries)$|No entries yet\.)/) !== null,
 });
 
 const ALL_DETAILS = { name: true, description: true, enabled: true, count: true };

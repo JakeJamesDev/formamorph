@@ -56,7 +56,7 @@ describe('DictionaryManager — name is independent of keywords', () => {
 
   it('editing the name leaves the keywords alone', () => {
     renderPanel(entry({ name: 'Old' }));
-    fireEvent.change(screen.getByPlaceholderText('e.g. Hostile Forces'), { target: { value: 'Dragons' } });
+    fireEvent.change(screen.getByPlaceholderText('First Trigger Keyword'), { target: { value: 'Dragons' } });
 
     const patch = lastPatch();
     expect(patch.name).toBe('Dragons');
@@ -65,6 +65,6 @@ describe('DictionaryManager — name is independent of keywords', () => {
 
   it('shows a blank name field rather than inventing one from the keywords', () => {
     renderPanel(entry({ name: '' }));
-    expect(screen.getByPlaceholderText('e.g. Hostile Forces')).toHaveValue('');
+    expect(screen.getByPlaceholderText('First Trigger Keyword')).toHaveValue('');
   });
 });

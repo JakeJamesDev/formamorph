@@ -57,13 +57,13 @@ const detailsShown = () => ({
   name: screen.queryByRole('textbox', { name: 'Name' }) !== null,
   description: screen.queryByRole('textbox', { name: 'Description' }) !== null,
   enabled: screen.queryByText('Enabled') !== null,
-  count: screen.queryByText(/^\d+ (entry|entries)\./) !== null,
+  count: screen.queryByText(/^(\d+ (entry|entries)$|No entries yet\.)/) !== null,
 });
 
 const ALL_DETAILS = { name: true, description: true, enabled: true, count: true };
 const NO_DETAILS = { name: false, description: false, enabled: false, count: false };
 
-const placeholderEditorShown = () => screen.queryByText(/These placeholders belong to this dictionary/) !== null;
+const placeholderEditorShown = () => screen.queryByText(/Elsewhere in the world, these read as/) !== null;
 
 beforeEach(() => { localStorage.clear(); });
 
@@ -75,6 +75,14 @@ describe('the World Editor dictionary book panel tabs', () => {
     expect(panelTab('Details')).toHaveAttribute('aria-selected', 'true');
     expect(detailsShown()).toEqual(ALL_DETAILS);
     expect(placeholderEditorShown()).toBe(false);
+  });
+
+  it('counts the entries, and says how to add one to an empty dictionary', () => {
+    renderDictionaryTab(WORLD, 'advanced');
+    selectBook('Fen Lore');
+    expect(screen.getByText('1 entry')).toBeInTheDocument();
+    selectBook('Harbor Lore');
+    expect(screen.getByText('No entries yet. Add one with the + on this dictionary.')).toBeInTheDocument();
   });
 
   it('puts the scoped placeholder editor on Placeholders, and nothing from Details', () => {

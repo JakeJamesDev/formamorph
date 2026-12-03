@@ -23,7 +23,7 @@ const EffectGroupManager = ({ group, onDelete, onDuplicate }: { group: EffectGro
           <WorldInput value={editingGroup.name || ''} onChange={(e) => setField('name', e.target.value)} />
         </div>
       </ListDetailFirstRow>
-      <Hint>Organizes Effects in the editor only. The AI and the player never see groups.</Hint>
+      <Hint>Organizes Effects in the editor only</Hint>
       <GroupFooterActions onDelete={onDelete} onDuplicate={onDuplicate} />
     </div>
   );

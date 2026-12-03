@@ -1,13 +1,11 @@
 import { useEffect, type ReactNode } from 'react';
 import { useDictionaryStore } from '@/contexts/DictionaryStoreContext';
 import { useEditingDraft } from '@/lib/useEditingDraft';
-import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PanelTabContent, PanelTabs } from "@/components/ui/panel-tabs";
 import type { SurfaceLedgerName } from "@/components/ui/surface";
 import { KeywordChips } from "@/components/KeywordChips";
-import { Hint } from "@/components/ui/typography";
-import { HintInfo } from "@/components/SettingsRows";
+import { InfoLabel } from "@/components/editor/InfoLabel";
 import PlaceholderField, { PlaceholderNameField } from "@/components/prompt/PlaceholderField";
 import { useEditorMode } from '@/lib/editorMode';
 import {
@@ -17,8 +15,7 @@ import type { DictionaryEntry, FocusFieldHint, Placeholder } from '@/types';
 import { WorldInput } from '@/components/editor/WorldField';
 import { fieldFrame } from '@/lib/historyField';
 
-/** The long form behind the Trigger Keywords ⓘ: the chip editor's own controls, which the field does not
- *  label. The line under the chips carries only what the keywords do. */
+/** The ⓘ body beside Trigger Keywords: what they do, then the chip editor's own controls. */
 export const KEYWORDS_INFO = `**Trigger Keywords** activate this entry. When a message contains one, the Value is injected into the prompt.
 
 - Press Enter after each keyword
@@ -31,6 +28,20 @@ export const ACTIVATION_INFO = `**Always Inject** injects the Value into every p
 **Regex** matches each keyword as a regular expression
 
 **Recursive** lets a Value injected by another entry activate this one`;
+
+/** The ⓘ body beside an entry's Name. */
+export const ENTRY_NAME_INFO = 'Names the entry in the list, and goes before its Value in the prompt';
+
+/** The ⓘ body beside Scan Depth. */
+export const SCAN_DEPTH_INFO = 'Sets how many earlier messages to scan for keywords. Enter 0 to scan only the current scene.';
+
+/** The ⓘ body beside Secondary Keywords: what each pair of the two switches does. */
+export const SECONDARY_KEYWORDS_INFO = `Adds a second check after the Trigger Keywords
+
+- With both switches off, one of these must match too
+- **Require All** needs every one of them to match
+- **Exclude** stops the entry when one of them matches
+- **Require All** with **Exclude** stops the entry only when every one of them matches`;
 
 /** A compact labeled checkbox for the entry panel's switch rows. */
 function CheckRow({ field, label, checked, onChange }: { field: string; label: string; checked: boolean; onChange: (v: boolean) => void }) {
@@ -98,37 +109,21 @@ const DictionaryManager = ({ entry, placeholders = [], ownerId, tab, onTabChange
   const secondaryKeywords = editingEntry.secondaryKeys ?? [];
   const handleSecondaryChange = (arr: string[]) => handleChange('secondaryKeys', arr.length ? arr : undefined);
 
-  // One line for the secondary-keyword gate, per any/all × require/exclude mode, in the register's verbs.
-  const secondaryHint = secondaryKeywords.length === 0
-    ? "Limits the entry to messages where these match too, or with Exclude, where they don't"
-    : editingEntry.secondaryExclude
-      ? (editingEntry.secondaryAll
-        ? 'Activates when a Trigger Keyword matches and not every Secondary Keyword matches'
-        : 'Activates when a Trigger Keyword matches and no Secondary Keyword matches')
-      : (editingEntry.secondaryAll
-        ? 'Activates when a Trigger Keyword matches and every Secondary Keyword matches'
-        : 'Activates when a Trigger Keyword matches and at least one Secondary Keyword matches');
-
   const detailsPanel = (
     <>
       <div className="space-y-2" data-tour-anchor="dictionary-name" {...fieldFrame('name')}>
-        <Label>Name</Label>
-        <Hint>Names the entry in the list and prefixes its Value in the prompt. Leave it blank to use the first Trigger Keyword.</Hint>
+        <InfoLabel field="Name" info={ENTRY_NAME_INFO} />
         <PlaceholderNameField
           value={editingEntry.name ?? ''}
           onChange={(v) => handleChange('name', v)}
           placeholders={placeholders}
           ownerId={ownerId}
-          placeholder="e.g. Hostile Forces"
+          placeholder="First Trigger Keyword"
           ariaLabel="Name"
         />
       </div>
       <div className="space-y-2" {...fieldFrame('key')}>
-        <div className="flex items-center gap-2">
-          <Label>Trigger Keywords</Label>
-          <HintInfo>{KEYWORDS_INFO}</HintInfo>
-        </div>
-        <Hint>Activates the entry when a message contains one. Press Enter after each keyword.</Hint>
+        <InfoLabel field="Trigger Keywords" info={KEYWORDS_INFO} />
         <KeywordChips keywords={keywords} onChange={(key) => handleChange('key', key)} placeholders={chipPlaceholders} ownerId={ownerId} offerCommaSplit={!editingEntry.useRegex} />
         {/* The two switches that modify these keywords, kept beside them: they are also the only matching
             switches Simple mode shows. */}
@@ -153,11 +148,7 @@ const DictionaryManager = ({ entry, placeholders = [], ownerId, tab, onTabChange
   const matchingPanel = (
     <>
       <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <Label>Activation</Label>
-          <HintInfo>{ACTIVATION_INFO}</HintInfo>
-        </div>
-        <Hint>Controls when this entry activates and how its keywords match</Hint>
+        <InfoLabel field="Activation" info={ACTIVATION_INFO} />
         <div className="flex flex-wrap gap-x-4 gap-y-2">
           <CheckRow field="constant" label="Always Inject" checked={!!editingEntry.constant} onChange={(v) => handleChange('constant', v)} />
           <CheckRow field="useRegex" label="Regex" checked={!!editingEntry.useRegex} onChange={(v) => handleChange('useRegex', v)} />
@@ -165,13 +156,11 @@ const DictionaryManager = ({ entry, placeholders = [], ownerId, tab, onTabChange
         </div>
       </div>
       <div className="space-y-2" {...fieldFrame('scanDepth')}>
-        <Label>Scan Depth</Label>
-        <Hint>Sets how many earlier messages to scan for keywords. Leave it blank to scan all of them, or enter 0 to scan only the current turn.</Hint>
+        <InfoLabel field="Scan Depth" info={SCAN_DEPTH_INFO} />
         <WorldInput type="number" min={0} value={editingEntry.scanDepth ?? ''} onChange={(e) => handleNumber('scanDepth', e.target.value)} placeholder="All history" />
       </div>
       <div className="space-y-2" {...fieldFrame('secondaryKeys')}>
-        <Label>Secondary Keywords</Label>
-        <Hint>{secondaryHint}</Hint>
+        <InfoLabel field="Secondary Keywords" info={SECONDARY_KEYWORDS_INFO} />
         <KeywordChips keywords={secondaryKeywords} onChange={handleSecondaryChange} placeholders={chipPlaceholders} ownerId={ownerId} placeholder="e.g. red" offerCommaSplit={!editingEntry.useRegex} />
         <div className="flex flex-wrap gap-x-4 gap-y-2">
           <CheckRow field="secondaryAll" label="Require All" checked={!!editingEntry.secondaryAll} onChange={(v) => handleChange('secondaryAll', v)} />

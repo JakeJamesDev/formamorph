@@ -7,7 +7,7 @@ import { itemsInTabOrder } from '@/lib/itemGroupTree';
 import { Button } from '@/components/ui/button';
 import { EditorRow, EditorRowList } from '@/components/EditorRow';
 import { EditorDndContext, StableSortableContext } from '@/components/dnd/EditorDndContext';
-import { Hint } from '@/components/ui/typography';
+import { HintInfo } from '@/components/SettingsRows';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { WorldInput } from '@/components/editor/WorldField';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -20,6 +20,9 @@ import { dragStyle, droppedMove } from '@/lib/sortableDrag';
 import { randomUUID } from '@/lib/uuid';
 import type { Currency, CurrencyBacking, Item } from '@/types';
 import ItemRows from './ItemRows';
+
+/** The ⓘ body beside Currencies. */
+export const CURRENCIES_INFO = 'Lists the money in your world. New items take the first one.';
 
 const GROUP_HEADING = { global: 'Global Stats', linked: 'Linked to Personas' };
 
@@ -48,9 +51,9 @@ const CurrenciesEditor = () => {
 
   return (
     <div className="space-y-6" data-testid="currencies-editor">
-      <div className="space-y-2">
+      <div className="flex items-center gap-2">
         <h2 id="world-currencies-label" className="font-medium">Currencies</h2>
-        <Hint>Lists the money in your world. New items take the first one.</Hint>
+        <HintInfo field="Currencies">{CURRENCIES_INFO}</HintInfo>
       </div>
       <div className="space-y-2" {...fieldFrame('currencies')}>
         {currencies.length > 0 && (

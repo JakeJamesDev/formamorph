@@ -320,7 +320,7 @@ describe("an Effect's Modifiers tab", () => {
   it('shows "No modifiers yet" on an empty list, and the label\'s More info', () => {
     openModifiers(venom);
     expect(screen.getByText('No modifiers yet')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'More info' }));
+    fireEvent.click(screen.getByRole('button', { name: 'More about Modifiers' }));
     expect(screen.getByRole('dialog')).toHaveTextContent('until it ends');
   });
 

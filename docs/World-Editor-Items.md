@@ -24,6 +24,7 @@ Without items, a sword exists only in the prose, and the narrator forgets it a f
 
 - With the box empty, the new item is named "New Item".
 - Drag an item by its grip to change the order of the list.
+- 🗂️ In Advanced mode, the **+** button's menu also has **Add Group**. Groups are for the editor only. The AI and the player never see them.
 - Use the row's buttons to duplicate or delete an item. Deleting an item also removes it from every **Starting Items** list.
 
 ## The panel
@@ -304,6 +305,7 @@ An expanded Body shows a figure with one box for each unit of each slot. Hand wi
 | Resize a box | Select it, then drag a corner |
 | Change the figure's height | Drag its bottom edge. Boxes stretch with it |
 | Change the figure | Pick from **Backdrop**: **Humanoid**, **Quadruped**, **Plain** or **Custom Image** |
+| Change the figure's shape | Pick **Custom Image** and add an image. The figure takes the image's shape |
 | Fade a Custom Image | Move the **Opacity** slider under the image. It runs from 0 to 100% and starts at 100%. It fades the image in the editor and on the **Inventory** tab's figure |
 | Line boxes up | Turn on **Snap to Others**. Hold Alt to skip it for one drag |
 | Move or resize by keyboard | Select the box, then use the arrow keys, or Shift + arrow keys to resize |

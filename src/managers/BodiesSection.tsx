@@ -5,6 +5,7 @@ import { arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/so
 import { Copy, Plus, TriangleAlert, X } from 'lucide-react';
 import { useGameData } from '@/contexts/GameDataContext';
 import { Button } from '@/components/ui/button';
+import { InfoLabel } from '@/components/editor/InfoLabel';
 import { Label } from '@/components/ui/label';
 import { Hint } from '@/components/ui/typography';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -24,6 +25,11 @@ import { wholeCount } from '@/lib/items';
 import { BodyLayoutEditor } from '@/managers/BodyLayoutEditor';
 import { randomUUID } from '@/lib/uuid';
 import type { Body, BodyEntry, Slot } from '@/types';
+
+/** The ⓘ body beside Bodies. */
+export const BODIES_INFO = `Sets which slots an entity has, and how many of each
+
+The first Body is the Default, for entities set to Default and entities the AI adds`;
 
 const sameName = (a: string, b: string) => a.trim() !== '' && a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -53,17 +59,10 @@ const BodiesSection = () => {
   return (
     <div className="space-y-2" {...fieldFrame('bodies')}>
       <div className="flex items-center justify-between gap-2">
-        <Label id="world-bodies-label">Bodies</Label>
+        <InfoLabel id="world-bodies-label" field="Bodies" info={BODIES_INFO} />
         {bodies.length > 1 && <CollapseAllButton anyOpen={collapse.anyOpen} noun="Bodies" onClick={collapse.toggleAll} />}
       </div>
-      <Hint>Sets which slots an entity has, and how many of each</Hint>
-      {bodies[0] ? (
-        <Hint>
-          <b>{bodies[0].name || 'The first Body'}</b> is the Default, for entities set to Default and entities the AI adds
-        </Hint>
-      ) : (
-        <Hint>Without a Body, an entity has no slots</Hint>
-      )}
+      {!bodies.length && <Hint>Without a Body, an entity has no slots</Hint>}
       {bodies.length > 0 && (
         <EditorDndContext onDragEnd={onDragEnd}>
           <StableSortableContext items={bodies} strategy={verticalListSortingStrategy}>

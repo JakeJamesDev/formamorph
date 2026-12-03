@@ -33,7 +33,7 @@ function WorthInput({ worth, onCommit }: { worth: number; onCommit: (worth: numb
           setDraft(null);
         }}
       />
-      {refused && <Hint role="alert">Use a whole number no other item has. Only one item is worth 1.</Hint>}
+      {refused && <Hint role="alert">Use a whole number no other item has</Hint>}
     </>
   );
 }

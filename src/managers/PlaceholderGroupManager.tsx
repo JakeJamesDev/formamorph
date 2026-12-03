@@ -33,8 +33,8 @@ const PlaceholderGroupManager = ({ group, onDelete }: { group: PlaceholderGroup 
       </ListDetailFirstRow>
       <Hint>
         {blueprints
-          ? 'Holds blueprints. Each entity reads a blueprint through its own copy, which you can change for that entity alone.'
-          : 'Organizes shared placeholders in the editor only. The AI never sees groups, and a placeholder that belongs to an entity or dictionary stays under it.'}
+          ? 'Holds blueprints. Each entity reads its own copy.'
+          : 'Organizes shared placeholders in the editor only'}
       </Hint>
       {!blueprints && <GroupFooterActions onDelete={onDelete} />}
     </div>

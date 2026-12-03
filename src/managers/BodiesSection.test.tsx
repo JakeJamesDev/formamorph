@@ -70,7 +70,8 @@ describe('the Bodies section', () => {
   it('names the first Body as the Default and marks only its card', () => {
     renderBodiesSection(WORLD, 'simple');
     const bodies = section('Bodies');
-    expect(bodies.textContent).toContain('Humanoid is the Default, for entities set to Default');
+    fireEvent.click(screen.getByRole('button', { name: 'More about Bodies' }));
+    expect(screen.getByText('The first Body is the Default, for entities set to Default and entities the AI adds')).toBeInTheDocument();
     expect(within(bodies).getAllByText(/^Default · /).map((meta) => meta.textContent)).toEqual(['Default · Hand ×2, Ring']);  });
 
   it('adds a Body with no entries, renames it, and adds a slot to it with a capacity', () => {

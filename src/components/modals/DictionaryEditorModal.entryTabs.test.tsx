@@ -118,7 +118,7 @@ describe('the library dictionary editor’s entry panel', () => {
   it('keeps the book’s placeholders on the Placeholders tab alone', () => {
     // The book panel's own section edits a world's list, and a library book has no world behind it.
     open();
-    expect(screen.queryByText(/These placeholders belong to this dictionary/)).toBeNull();
+    expect(screen.queryByText(/Elsewhere in the world, these read as/)).toBeNull();
   });
 });
 

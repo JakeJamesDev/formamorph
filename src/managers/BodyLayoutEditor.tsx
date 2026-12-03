@@ -299,7 +299,6 @@ export function BodyLayoutEditor({ body, onChange, labelOf, selected, onSelect, 
             cap={IMAGE_CAPS.entity}
             onChange={(link, data) => void setImage(link, data)}
           />
-          <Hint>The image sets the shape of the Backdrop</Hint>
         </div>
       )}
       {body.backdrop.kind === 'image' && (

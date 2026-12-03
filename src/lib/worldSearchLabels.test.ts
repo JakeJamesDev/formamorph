@@ -39,6 +39,7 @@ const captions = () => {
     const source = readFileSync(join(MANAGERS, file), 'utf8');
     for (const m of source.matchAll(/\blabel="([^"]+)"/g)) found.add(m[1]);
     for (const m of source.matchAll(/<Label[^>]*>([^<{]+)<\/Label>/g)) found.add(m[1].trim());
+    for (const m of source.matchAll(/<InfoLabel[^>]*\bfield="([^"]+)"/g)) found.add(m[1]);
   }
   return [...found];
 };

@@ -58,7 +58,6 @@ const DictionaryBookFields = ({ book, showEnabled = true }: { book: Dictionary; 
             onCheckedChange={(v) => updateDictionary({ ...book, enabled: v === true })}
           />
           Enabled
-          <Hint as="span">Lets every entry in this dictionary activate</Hint>
         </label>
       )}
     </div>
