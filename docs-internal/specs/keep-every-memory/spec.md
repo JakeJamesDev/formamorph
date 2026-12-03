@@ -55,6 +55,8 @@ If a probe shows it works, the summary request also names the memory that its tu
 - **Q28.** A significant loss on any Q27 measure stops the effort. An unclear result is reported.
 - **Q29.** One replay arm covers Semantic Memory with and without the selector's weights.
 - **Q30.** New evidence from ticket 03 (the hosted selector drops 70% on arrival, keeps the planted facts and settles the repaid loans, in one story). A Formamorph AI fact check over all stored stories runs before ticket 04. This changes Q19 and Q24 for that check only: it is paid, small, and inside the $2 cap. A proven gain for removal continues the effort. A significant loss stops it. Anything else comes back to the user before ticket 04 starts. Result (ticket 14): continue. Keep-all answered 238 of 240 and today 229 (+3.8 points, 95% bound +1.0 to +6.5). The 24 stories are one script, and without `owed` the result reads ask. The questions ran at temperature 0; the grader repair ran before the first paid call and corrected two published free-replay totals. Q23 is not affected.
+- **Q31.** If the played dialogue sample for Q22's bound is not reachable on the free endpoint, the session stops and asks the user. No weaker design passes the mark unasked.
+- **Q32.** New evidence from ticket 05 (an open thread with an ended twin: -5.7 points). Ticket 06 adds a cue for each open twin and reports the result. It cannot stop the effort; it is the baseline for "settles". The played chains that decide use the shipped user message; stored bare-action chains are reported apart.
 
 ## User Stories
 
