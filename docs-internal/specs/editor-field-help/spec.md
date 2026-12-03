@@ -18,8 +18,8 @@ Fields have no help line by default. A short line stays only where the label and
 - **Q3. Help rule.** No help line by default. At most one line of 12 words, only where the label and control would mislead an author. Everything else goes behind an ⓘ or is deleted.
 - **Q4. Test seam.** One source scan of the World Editor enforces the cap. Help copy does not move to a central table.
 - **Q5. Scope.** The whole World Editor in one effort, not only locations.
-- **Q6. Nested label.** A location with no rows under a location that has rows for the same gate shows "Follows" and the name of the nearest such location. Otherwise it shows Q2's words.
-- **Q7. Routine label.** A routine with no starts shows its "never applies" warning without "Always applies".
+- **Q6. Nested label.** A location with no rows under a location that has rows for the same gate shows "Follows" and the name of the nearest such location. Otherwise it shows Q2's words. The text is "Follows Harbor", the same for both gates, with the name resolved like other location names. It wraps and is not a link.
+- **Q7. Routine label.** A routine with no starts shows its "never applies" warning without "Always applies". The label and the warning share one condition, so they swap exactly.
 
 ## User Stories
 
@@ -60,14 +60,14 @@ Fields have no help line by default. A short line stays only where the label and
 - **The ⓘ** is the existing `HintInfo`, beside the label. No new visual pattern for help. It gains an optional field name for its accessible name ("More about Unlocked"); it keeps its `data-hint-info` marker. Tests that query "More info" are updated where a panel gains a second one.
 - **ⓘ bodies** are named constants registered in the existing editor help copy test, so its period and em-dash checks apply. Each opens with a lead line, then bullets or short paragraphs.
 - **Requirement fields:** the shared requirement rows component takes an ⓘ slot and an empty-state label. The ⓘ renders outside the label element that names the group, before any label-side control such as a link's Reset. The shared gate's hint becomes optional. The shared gate and image-rule fields pass both, and the routine, trait and item callers follow. The empty-state label renders muted after the add control, which keeps its horizontal position when the label leaves. The label describes the add control to a screen reader. It shows only when the list is empty.
-- **Empty-state words:** entity "Always on", stat "Always active", image "Always shows", routine "Always applies", item "Always equippable", trait "Always available", and "Always on" for an Automatic or Hidden trait. A fact already shown beside the field is not shown twice.
+- **Empty-state words:** entity "Always on", stat "Always active", image "Always shows", routine "Always applies", item "Always equippable", trait "Always available", and "Always on" for an Automatic or Hidden trait. An ⓘ does not repeat a fact already shown beside the field. That does not remove an empty-state label, so a routine's field shows it even though the list row reads the same. A trait's Requires has no ⓘ; its Mode sentence covers it.
 - **Existing ⓘ text is reused:** a stat's Availability ⓘ already defines Enabled, so the stat gate does not add a second one that repeats it.
 - **Draft location copy,** to pass the help-line test.
 
 | Field | Empty state | ⓘ |
 | --- | --- | --- |
 | Enabled | Always on, or Follows *name* | Keeps this location and those inside it on while any requirement is met. A location above can still turn it off. |
-| Unlocked | Never locked, or Follows *name* | Lets the player travel here and to the locations inside while any requirement is met. A location above can still lock it. / A player already inside moves freely. A script can still move the player in. |
+| Unlocked | Never locked, or Follows *name* | Lets the player travel here and to the locations inside while any requirement is met. A location above can still lock it. / A player already inside can move around and leave, except into a location with its own lock. A script can still move the player in. |
 | Locked Text | | Shows on the player's List and Map while this location is locked, and on locked locations inside it with no text of their own. / Leave it blank to show the lock around it, or what unlocks it. |
 
 - **Locked Text disabled:** the shared text field has a read-only mode and no disabled one, and it exposes no accessible state for it. One ticket adds muted styling, `aria-readonly` and a description of why to the shared field. It does not use the existing read-only notice above the field, which would shift the layout. The label row and its buttons keep their space. Whitespace-only text counts as none. The field never becomes read-only while it has focus; the state settles on blur. The value is never cleared by the change.
@@ -82,10 +82,13 @@ Fields have no help line by default. A short line stays only where the label and
 - A good test reads what an author sees: the control, its state and its accessible name. It does not assert class names.
 - **The cap:** one test beside the existing editor help copy test parses a fixed file set: the managers and editor component folders, plus a named list of shared dialogs and fields. An import walk from the editor is not used; it reaches the whole app.
   - It checks `Hint` children and JSX `hint=` and `emptyHint=` props. It does not check object `hint:` keys, which are choice hints.
-  - It resolves imported constants, constant record lookups and both arms of a conditional, and skips a component's pass-through of its own `hint` parameter. It counts 12 words, ignoring markup, with each interpolation as one word.
+  - It resolves imported constants, constant record lookups and both arms of a conditional, and skips a component's pass-through of its own `hint` parameter. It counts 12 words, ignoring markup, with each interpolation as one word unless it resolves to a constant, which counts its real words. A slot whose only text is unreadable fails.
   - What it can't resolve fails unless a named exemption covers it, with a reason. Expect 20 to 30 at the start. An exemption that no longer matches fails.
   - Help written as raw text in a helper-styled element is not covered. Review covers it.
   - Prove that it bites by restoring one of the old paragraphs.
+- A pending file excuses only its over-cap lines. An unreadable slot needs an exemption even there. An exemption for help text that a sweep must still decide is marked pending, and the close needs none of those either.
+- A hint drawn beside every option is a choice hint and exempt. A hint drawn under a control for the selected option only is a varying help line, and its text counts.
+- The test runs with every affected-test selection, because the import graph never reaches it.
 - The test is added with the rule, carrying the panels not yet swept in a shrinking pending list. The effort closes with that list empty.
 - **Requirement fields:** existing component tests gain the empty-state label, its removal at the first row, the ⓘ content, the nested location's "Follows" label, and the routine with no starts.
 - **Locked Text:** disabled with no rows and no text, editable with a row, editable with text and no rows, editable with no rows inside a location that has one, and still editable when an author clears the box and types again.

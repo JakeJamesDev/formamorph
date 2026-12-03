@@ -15,7 +15,8 @@ Read every help line in these panels, constants and conditional arms included, a
 ## Acceptance criteria
 
 - [ ] Every help line in scope has a decided fate, listed in the Landed section as kept, moved to ⓘ, or deleted, with the reason for each kept line.
-- [ ] The pending list and its support code are gone; the cap test passes on the whole file set with exemptions only.
+- [ ] The pending list, the pending exemption mark and their support code are gone; the cap test passes on the whole file set with exemptions only.
+- [ ] The bundled docs vectors match every page this effort changed, ticket 02's Design System and Writing Guide edits included, or the Landed section says why they were not re-embedded.
 - [ ] Each ⓘ is named for its field and its body is registered in the editor help copy test.
 - [ ] No choice moves when a selection changes a varying line: positions measured across every selection, by DOM read.
 - [ ] Before and after frames per panel, `.scratch/frames/<panel>-before.png` and `-after.png`, dark theme, one desktop width and 390px.
