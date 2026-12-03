@@ -18,6 +18,7 @@ import { importPackFile } from '@/lib/importFiles';
 import { useResetOnOpen } from '@/lib/useResetOnOpen';
 import { useIsMobile } from '@/lib/useIsMobile';
 import { cn } from '@/lib/utils';
+import { HintInfo } from '@/components/SettingsRows';
 import { CodeArea } from '@/components/prompt/CodeArea';
 import { HighlightedCode } from '@/components/prompt/HighlightedCode';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -370,7 +371,7 @@ function TemplateForm({ code, kind, names, values, onChange }: {
           ))}
         </div>
       ) : (
-        <Hint>This template has no fields to fill. <strong>Insert Code</strong> adds it as written.</Hint>
+        <Hint>No fields to fill. <strong>Insert Code</strong> adds it as written.</Hint>
       )}
 
       <div className="flex flex-col gap-1 min-h-0">
@@ -383,6 +384,14 @@ function TemplateForm({ code, kind, names, values, onChange }: {
     </div>
   );
 }
+
+const slotsInfo = (quoted: string) => `Holds the code this template inserts. Write a slot as \`{{name:type=default}}\` to ask for a value first.
+
+- ${quoted} slots insert a quoted string
+- Number, choice and text slots insert their value without quotes. Add quotes for a string.`;
+/** The ⓘ behind a template's Code, for a script box and for a World Tool. */
+export const SCRIPT_SLOTS_INFO = slotsInfo('Stat, placeholder, trait, entity, location and daypart');
+export const TOOL_SLOTS_INFO = slotsInfo('Stat, placeholder, trait, entity, location, daypart and parameter');
 
 /** The box a dialog fills: a stat script's by default, a world or item script's, or a World Tool's with its Parameters. */
 type BoxProps =
@@ -657,6 +666,7 @@ export function StatCodeTemplateDialog({
                 value={draft.code}
                 onChange={(code) => setDraft({ ...draft, code })}
                 label="Code"
+                info={<HintInfo field="Code">{kind === 'worldTool' ? TOOL_SLOTS_INFO : SCRIPT_SLOTS_INFO}</HintInfo>}
                 ariaLabel="Template code"
                 surface={draftSurface}
                 statNames={statNames}
@@ -668,12 +678,6 @@ export function StatCodeTemplateDialog({
                   <TemplateForm code={draft.code} kind={kind} names={slotNames} values={draftValues} onChange={setDraftValues} />
                 )}
               />
-              <Hint>
-                Write a slot as <code>{'{{name:type=default}}'}</code>. {kind === 'worldTool'
-                  ? <>Stat, placeholder, trait, entity, location, <code>daypart</code> and parameter</>
-                  : <>Stat, placeholder, trait, entity, location and <code>daypart</code></>} slots insert a quoted string. Number, choice
-                and text slots insert their value without quotes. Add quotes for a string.
-              </Hint>
             </div>
 
             <DialogFooter className="flex-row justify-end">

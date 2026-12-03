@@ -297,7 +297,7 @@ test.describe('Formaquestion on a desktop screen', () => {
     // Focus starts in the window, so the popover opens from a dialog that does not hold focus.
     await searchField(page).click();
 
-    await settings(page).getByRole('button', { name: 'More info' }).first().click();
+    await settings(page).locator('[data-hint-info]').first().click();
     const popover = page.locator('[data-radix-popper-content-wrapper] [role="dialog"]');
     await expect(popover).toBeVisible();
     const box = (await popover.boundingBox())!;

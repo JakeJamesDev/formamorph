@@ -337,8 +337,7 @@ describe('Layered Image editor', () => {
     renderMediaTab(world(RIG), 'simple');
     selectCard('Scout Rig');
     fireEvent.click(screen.getByRole('button', { name: 'Edit Layers' }));
-    const label = within(dialog()).getByText('Blend Mode', { selector: 'label' });
-    fireEvent.click(within(label).getByRole('button', { name: 'More info' }));
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'More about Blend Mode' }));
     const info = await screen.findByText(/darkens the Layers below it/);
     for (const mode of ['Normal', 'Multiply', 'Screen', 'Add']) expect(within(info.closest('[data-radix-popper-content-wrapper]') as HTMLElement).getByText(mode)).toBeTruthy();
   });

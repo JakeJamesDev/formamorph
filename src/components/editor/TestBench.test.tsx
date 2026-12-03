@@ -183,7 +183,8 @@ describe('TestBench panel', () => {
     renderBench(defective, { tab: 'aiContext', lens: { lens }, aiContext: buildAiContext(defective, lens) });
     expect(screen.getByText(/A turn from here ≈ ~\d/)).toBeInTheDocument();
     expect(screen.getByText('Entities Here')).toBeInTheDocument();
-    expect(screen.getByText(/can’t be reached from this one/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'More about Destinations' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'More about Turn Tokens' })).toBeInTheDocument();
   });
 
   it('asks the AI Context instrument for a location when the lens stands nowhere', () => {
@@ -504,7 +505,7 @@ describe('TestBench publish size', () => {
 
   it('explains what is measured behind its tip', async () => {
     renderBench(world([]), { issues: { publishBytes: MB } });
-    await userEvent.click(screen.getByRole('button', { name: 'More info' }));
+    await userEvent.click(screen.getByRole('button', { name: 'More about Publish Size' }));
     expect(await screen.findByText(/linked image/i)).toBeInTheDocument();
     expect(screen.getByText(/Export World/)).toBeInTheDocument();
   });

@@ -67,7 +67,7 @@ const PublishSizeBar = ({ bytes }: { bytes: number }) => {
     <div className="mb-2 space-y-1">
       <div className="flex items-center gap-1.5">
         <span id={labelId} className="text-meta font-medium">Publish Size</span>
-        <HintInfo>{PUBLISH_SIZE_INFO}</HintInfo>
+        <HintInfo field="Publish Size">{PUBLISH_SIZE_INFO}</HintInfo>
         <Meta className="ml-auto tabular-nums">{readout}</Meta>
       </div>
       <div

@@ -26,7 +26,7 @@ import type { Picture } from '@/lib/layeredImages';
 /** What the link choice means for the content picked, by who owns it. */
 export const LINK_EXPLANATIONS = {
   own: 'Edits to the library item apply to every linked copy.',
-  other: 'Source updates apply to this copy. Edits to this copy apply to this world only.',
+  other: 'Source updates apply to this copy. Edits here stay in this world.',
   independent: 'Add an independent copy.',
 } as const;
 

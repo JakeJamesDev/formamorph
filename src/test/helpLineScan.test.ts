@@ -134,25 +134,19 @@ describe('the cap', () => {
   const exemption = { file: 'A.tsx', source: 'S', reason: 'status' };
 
   it('passes 12 words and names the file, line and count past it', () => {
-    expect(helpCapFailures([line({ words: 12 })], [], [], 12)).toEqual([]);
-    expect(helpCapFailures([line({})], [], [], 12)).toEqual(['A.tsx:7 has 13 words: T']);
+    expect(helpCapFailures([line({ words: 12 })], [], 12)).toEqual([]);
+    expect(helpCapFailures([line({})], [], 12)).toEqual(['A.tsx:7 has 13 words: T']);
   });
 
-  it('excuses an over-cap line by exemption or pending file, and an unreadable one by exemption only', () => {
-    expect(helpCapFailures([line({})], [exemption], [], 12)).toEqual([]);
-    expect(helpCapFailures([line({})], [], ['A.tsx'], 12)).toEqual([]);
-    expect(helpCapFailures([line({ words: null })], [exemption], [], 12)).toEqual([]);
-    expect(helpCapFailures([line({}), line({ words: null, source: 'U' })], [], ['A.tsx'], 12)).toEqual(["A.tsx:7 can't be read: U"]);
+  it('excuses an over-cap line and an unreadable one by exemption only', () => {
+    expect(helpCapFailures([line({})], [exemption], 12)).toEqual([]);
+    expect(helpCapFailures([line({ words: null })], [exemption], 12)).toEqual([]);
+    expect(helpCapFailures([line({ words: null, source: 'U' })], [exemption], 12)).toContain("A.tsx:7 can't be read: U");
   });
 
   it('fails an exemption whose line is gone, short or copied', () => {
-    expect(helpCapFailures([], [exemption], [], 12)).toEqual(['A.tsx exemption matches 0 lines: S']);
-    expect(helpCapFailures([line({ words: 5 })], [exemption], [], 12)).toEqual(['A.tsx exemption matches 0 lines: S']);
-    expect(helpCapFailures([line({}), line({})], [exemption], [], 12)).toEqual(['A.tsx exemption matches 2 lines: S']);
-  });
-
-  it('fails a pending file with no line left, or only exempt ones', () => {
-    expect(helpCapFailures([line({ words: 5 })], [], ['A.tsx'], 12)).toEqual(['A.tsx is pending with no line over the cap']);
-    expect(helpCapFailures([line({})], [exemption], ['A.tsx'], 12)).toEqual(['A.tsx is pending with no line over the cap']);
+    expect(helpCapFailures([], [exemption], 12)).toEqual(['A.tsx exemption matches 0 lines: S']);
+    expect(helpCapFailures([line({ words: 5 })], [exemption], 12)).toEqual(['A.tsx exemption matches 0 lines: S']);
+    expect(helpCapFailures([line({}), line({})], [exemption], 12)).toEqual(['A.tsx exemption matches 2 lines: S']);
   });
 });

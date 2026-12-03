@@ -7,7 +7,7 @@ export function WidgetLabel({ htmlFor, copy }: { htmlFor?: string; copy: { label
   return (
     <span className="flex min-w-0 items-center gap-1.5">
       {htmlFor ? <label htmlFor={htmlFor} className="truncate text-label">{copy.label}</label> : <span className="truncate text-label">{copy.label}</span>}
-      <HintInfo>{copy.hint}</HintInfo>
+      <HintInfo field={copy.label}>{copy.hint}</HintInfo>
     </span>
   );
 }

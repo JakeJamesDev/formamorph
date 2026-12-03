@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { useGameData } from '@/contexts/GameDataContext';
 import { useSettings } from '@/contexts/SettingsContext';
-import { Label } from "@/components/ui/label";
+import { InfoLabel } from '@/components/editor/InfoLabel';
 import { Checkbox } from "@/components/ui/checkbox";
 import { ChevronRight } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -33,10 +33,25 @@ const PROMPT_KIND_VARIABLE_KEY = {
   narration: 'narration', choices: 'choices', statUpdates: 'statupdates',
 } as const;
 
-/** The note-and-Reset row under whichever panel is open. Reset appears only for text the author stored. */
-const PanelFooter = ({ note, onReset }: { note: ReactNode; onReset?: () => void }) => (
-  <div className="flex items-start justify-between gap-2">
-    <Hint>{note}</Hint>
+/** Whether the shown prompt reaches the player, and what stops it. */
+const PROMPT_STATUS = {
+  used: 'Used in this world',
+  unchecked: 'Not used until you check it above',
+  blank: 'Not used until you check it above and edit the text',
+  unwritten: 'Not used until you edit the text',
+} as const;
+type PromptStatus = keyof typeof PROMPT_STATUS;
+
+/** The ⓘ behind the shown prompt. */
+export const WORLD_PROMPT_INFO = `Replaces the player's own prompt while they play this world
+
+- Players can decline all of this world's prompts from its details window
+- Until you edit it, the box shows your own current prompt and follows its changes`;
+
+/** The status-and-Reset row under whichever panel is open. Reset appears only for text the author stored. */
+const PanelFooter = ({ status, onReset }: { status: PromptStatus; onReset?: () => void }) => (
+  <div className="flex min-h-9 items-start justify-between gap-2">
+    <Hint>{PROMPT_STATUS[status]}</Hint>
     {onReset && (
       <Button variant="ghost" size="sm" className="shrink-0" onClick={onReset}>
         Reset
@@ -155,7 +170,10 @@ const CustomPromptsSection = ({ kind, onKindChange }: {
           );
         })}
       </ul>
-      <p className="pt-1 text-helper font-medium text-muted-foreground">{kindName} Prompt</p>
+      <div className="flex items-center gap-2 pt-1">
+        <p className="text-helper font-medium text-muted-foreground">{kindName} Prompt</p>
+        <HintInfo field={`${kindName} Prompt`}>{WORLD_PROMPT_INFO}</HintInfo>
+      </div>
       <PlaceholderField
         key={kind}
         historyField={fieldPath('prompts', kind)}
@@ -180,14 +198,7 @@ const CustomPromptsSection = ({ kind, onKindChange }: {
         resizable
       />
       <PanelFooter
-        note={(
-          <>
-            {enabled
-              ? `Replaces the player's ${label} prompt while they play this world. They can decline it from the world's details window.`
-              : `Not applied until you check ${kindName} above. Players use their own ${label} prompt.`}
-            {stored === undefined && ` Shows your current ${label} prompt and follows it until you edit it here.`}
-          </>
-        )}
+        status={stored?.trim() ? (enabled ? 'used' : 'unchecked') : (enabled ? 'unwritten' : 'blank')}
         onReset={stored === undefined ? undefined : () => setResetKind(kind)}
       />
 
@@ -204,6 +215,12 @@ const CustomPromptsSection = ({ kind, onKindChange }: {
 
 /** The readme tab that shows each readme field, by its find-bar field key and its field identity alike. */
 const README_TABS: Partial<Record<string, 'introduction' | 'gameplay'>> = { introReadme: 'introduction', readme: 'gameplay' };
+
+/** The ⓘ behind the Readme. */
+export const README_INFO = `Holds text the player reads, one tab for each time it shows
+
+- **Introduction** shows before the player makes any setup choices
+- **Gameplay** shows when the player enters the world`;
 
 /**
  * The world's two readmes, one tab each. The player never sees them together: the Introduction opens over
@@ -236,16 +253,14 @@ const ReadmeSection = ({ focusField, fieldReveal }: {
   return (
     <Tabs value={tab} onValueChange={setTab} className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <Label className="leading-none">Readme</Label>
+        <InfoLabel className="leading-none" field="Readme" info={README_INFO} />
         <TabsList>
           <TabsTrigger value="introduction">Introduction</TabsTrigger>
           <TabsTrigger value="gameplay">Gameplay</TabsTrigger>
         </TabsList>
       </div>
-      {/* Both are shown once a playthrough's rolls exist, so placeholders resolve in either. Each tab's
-          guidance is a hint above its field, where a resizable field cannot push it out of view. */}
+      {/* Both are shown once a playthrough's rolls exist, so placeholders resolve in either. */}
       <TabsContent value="introduction" className="space-y-2">
-        <Hint>Shown before the player makes any setup choices</Hint>
         <PlaceholderField
           historyField="introReadme"
           value={worldOverview.introReadme ?? ''}
@@ -257,7 +272,6 @@ const ReadmeSection = ({ focusField, fieldReveal }: {
         />
       </TabsContent>
       <TabsContent value="gameplay" className="space-y-2">
-        <Hint>Shown when the player enters the world</Hint>
         <PlaceholderField
           historyField="readme"
           value={worldOverview.readme ?? ''}
@@ -304,7 +318,7 @@ const WorldDetailsManager = ({ focusField, fieldReveal, place, onPlaceChange, ta
         <PromptField
           label="Player-Facing Description"
           historyField="description"
-          info={<HintInfo>{PLAYER_DESCRIPTION_INFO}</HintInfo>}
+          info={<HintInfo field="Player-Facing Description">{PLAYER_DESCRIPTION_INFO}</HintInfo>}
           value={worldOverview.description}
           onChange={(description) => updateWorldOverview({ description })}
           vocabulary={plainVocab}
@@ -317,7 +331,7 @@ const WorldDetailsManager = ({ focusField, fieldReveal, place, onPlaceChange, ta
         <PlaceholderField
           label="AI-Facing Description"
           historyField="systemPrompt"
-          info={<HintInfo>{AI_DESCRIPTION_INFO}</HintInfo>}
+          info={<HintInfo field="AI-Facing Description">{AI_DESCRIPTION_INFO}</HintInfo>}
           value={worldOverview.systemPrompt || ''}
           onChange={(systemPrompt) => updateWorldOverview({ systemPrompt })}
           placeholders={placeholders}

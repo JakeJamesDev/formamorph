@@ -10,13 +10,13 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, ChevronDown, ChevronRight, ClipboardPaste } from 'lucide-react';
-import { EntitiesIcon } from '@/lib/elementIcons';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Textarea } from '@/components/ui/textarea';
 import { Tip } from '@/components/ui/tooltip';
 import { Meta } from '@/components/ui/typography';
+import { InstrumentHeading } from './InstrumentHeading';
 import { cn } from '@/lib/utils';
 import { isRuleFixable, type Finding } from '@/lib/testBench/rules';
 import { describeSemantic } from '@/lib/testBench/semantic';
@@ -58,12 +58,8 @@ const Badge = ({ children, tone = 'muted' }: { children: React.ReactNode; tone?:
   </span>
 );
 
-const SectionHeading = ({ label, note }: { label: string; note?: string }) => (
-  <div className="flex items-baseline gap-2 pt-1">
-    <p className="text-meta font-medium">{label}</p>
-    {note && <Meta as="p" className="min-w-0 truncate">{note}</Meta>}
-  </div>
-);
+/** The ⓘ behind Entities Present. */
+export const ENTITIES_PRESENT_INFO = 'Lists the entities this text names. A name only inside quotation marks counts as a mention, and that entity isn’t present.';
 
 /** A foldaway section: its heading always states what is inside, so the fold costs no information.
  *  Deliberately not `CollapsibleSection` — that one is sized for editor forms (a `text-label` title and a
@@ -456,8 +452,9 @@ export function TriggersInstrument({
             </div>
           )}
 
-          <SectionHeading
+          <InstrumentHeading
             label="Entities Present"
+            info={ENTITIES_PRESENT_INFO}
             note={empty ? undefined : `${report.entities.length} detected`}
           />
           {empty ? (
@@ -479,7 +476,7 @@ export function TriggersInstrument({
             </div>
           )}
 
-          <SectionHeading
+          <InstrumentHeading
             label="Dictionary"
             note={report.checked === 0 ? undefined : `${report.fired} of ${report.checked} activated`}
           />
@@ -531,12 +528,6 @@ export function TriggersInstrument({
           )}
         </div>
       </ScrollArea>
-      {!empty && (
-        <Meta as="p" className="flex shrink-0 items-center gap-1">
-          <EntitiesIcon className="h-3 w-3 shrink-0" aria-hidden />
-          A name only inside quotation marks counts as a mention. That entity isn’t present.
-        </Meta>
-      )}
     </div>
   );
 }

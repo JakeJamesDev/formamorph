@@ -26,7 +26,7 @@ const SHARED = [
   'src/views/WorldEditor.tsx',
 ];
 
-/** Lines the cap doesn't judge. A `pending` one is help its ticket still has to decide. */
+/** Lines the cap doesn't judge. */
 const EXEMPTIONS: HelpExemption[] = [
   { file: 'src/managers/LayeredImageEditor.tsx', source: '{layerNames(rig.entry)}', reason: "status: the image's Layer names" },
   {
@@ -46,15 +46,6 @@ const EXEMPTIONS: HelpExemption[] = [
   { file: 'src/components/ui/multi-select.tsx', source: '{placeholder}', reason: "box placeholder: the caller's words" },
   { file: 'src/managers/StatManager.tsx', source: '{previewHint}', reason: 'status: why there is no preview' },
   { file: 'src/managers/TraitManager.tsx', source: '{previewHint}', reason: 'status: why there is no preview' },
-  { file: 'src/managers/WorldDetailsManager.tsx', source: '{note}', reason: "help from the panel's caller", pending: '07' },
-];
-
-/** Files not swept yet. Remove a file's line once no help line in it passes the cap. */
-const PENDING: string[] = [
-  'src/components/modals/ImportComponentModal.tsx',
-  'src/components/modals/StatCodeTemplateDialog.tsx',
-  'src/managers/WorldOverviewManager.tsx',
-  'src/managers/WorldWeatherFields.tsx',
 ];
 
 const root = process.cwd();
@@ -75,6 +66,6 @@ const files = [
 
 describe('World Editor help lines', () => {
   it(`stay within ${MAX_WORDS} words`, () => {
-    expect(helpCapFailures(files.flatMap(scan), EXEMPTIONS, PENDING, MAX_WORDS)).toEqual([]);
+    expect(helpCapFailures(files.flatMap(scan), EXEMPTIONS, MAX_WORDS)).toEqual([]);
   });
 });

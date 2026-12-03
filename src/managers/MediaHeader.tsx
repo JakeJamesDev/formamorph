@@ -22,7 +22,7 @@ export function MediaPublishMeter({ bytes }: { bytes: number | null }) {
     <div className="min-w-0 flex-1">
       <div className="flex items-center gap-1">
         <span id={labelId} className="truncate text-meta font-medium max-[480px]:sr-only">Publish Size</span>
-        <HintInfo>{PUBLISH_SIZE_INFO}</HintInfo>
+        <HintInfo field="Publish Size">{PUBLISH_SIZE_INFO}</HintInfo>
         <Meta className="ml-auto shrink-0 tabular-nums">{readout}</Meta>
       </div>
       <div

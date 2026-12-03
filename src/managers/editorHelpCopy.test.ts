@@ -29,8 +29,15 @@ import { CAN_ALSO_GO_INFO, PLACEMENT_INFO, ROUTINE_REQUIRES_INFO, START_LOCATION
 import { DEFAULT_TIME_INFO, ENTITY_OPENINGS_INFO, LOCATION_OPENINGS_INFO, WORLD_OPENINGS_INFO } from './OpeningsPanel';
 import { OPTIONS_INFO, OTHER_CHOICES_INFO } from './useWorldOptionsAdapter';
 import { TOOLS_INFO } from './useWorldToolsAdapter';
-import { START_PERSONA_HINT } from './WorldOverviewManager';
-import { AI_DESCRIPTION_INFO, PLAYER_DESCRIPTION_INFO } from './WorldDetailsManager';
+import { START_PERSONA_INFO } from './WorldOverviewManager';
+import { DEFAULT_WEATHER_INFO, WEATHER_INFO } from './WorldWeatherFields';
+import { BLEND_INFO, LAYER_TRANSITION_COPY } from './LayeredImageParts';
+import { STAT_PREVIEW_INFO } from '@/components/editor/AppearancePreviewDialog';
+import { DESTINATIONS_INFO, TURN_TOKENS_INFO } from '@/components/editor/AiContextInstrument';
+import { ENTITIES_PRESENT_INFO } from '@/components/editor/TriggersInstrument';
+import { FIRST_PROMPT_INFO } from '@/components/editor/OpeningInstrument';
+import { SCRIPT_SLOTS_INFO, TOOL_SLOTS_INFO } from '@/components/modals/StatCodeTemplateDialog';
+import { AI_DESCRIPTION_INFO, PLAYER_DESCRIPTION_INFO, README_INFO, WORLD_PROMPT_INFO } from './WorldDetailsManager';
 
 /** Every World Editor ⓘ body that lives as a constant, by the field it sits beside. */
 const TIPS: Record<string, string> = {
@@ -82,6 +89,25 @@ const TIPS: Record<string, string> = {
   'Equip Requirements': EQUIP_REQUIREMENTS_INFO,
   'Player-Facing Description': PLAYER_DESCRIPTION_INFO,
   'AI-Facing Description': AI_DESCRIPTION_INFO,
+  Readme: README_INFO,
+  'World Prompt': WORLD_PROMPT_INFO,
+  'Starting Persona': START_PERSONA_INFO,
+  Weather: WEATHER_INFO,
+  'Default Weather': DEFAULT_WEATHER_INFO,
+  'Blend Mode': BLEND_INFO,
+  Transition: LAYER_TRANSITION_COPY.mode.hint,
+  'Dissolve Duration': LAYER_TRANSITION_COPY.dissolveDuration.hint,
+  'Jelly Duration': LAYER_TRANSITION_COPY.jelly.durationMs.hint,
+  Squash: LAYER_TRANSITION_COPY.jelly.squash.hint,
+  Overshoot: LAYER_TRANSITION_COPY.jelly.overshoot.hint,
+  'Settle Count': LAYER_TRANSITION_COPY.jelly.settle.hint,
+  'Stat Preview': STAT_PREVIEW_INFO,
+  'Turn Tokens': TURN_TOKENS_INFO,
+  Destinations: DESTINATIONS_INFO,
+  'Entities Present': ENTITIES_PRESENT_INFO,
+  'First Prompt': FIRST_PROMPT_INFO,
+  'Script Template Slots': SCRIPT_SLOTS_INFO,
+  'Tool Template Slots': TOOL_SLOTS_INFO,
   Tools: TOOLS_INFO,
   Options: OPTIONS_INFO,
   'Other Choices': OTHER_CHOICES_INFO,
@@ -105,12 +131,5 @@ describe('World Editor ⓘ tips', () => {
 
   it.each(Object.entries(TIPS))('%s has no em-dash aside', (_field, body) => {
     expect(body).not.toContain('—');
-  });
-});
-
-describe('World Editor help lines', () => {
-  const LINES = [START_PERSONA_HINT];
-  it.each(LINES)('"%s" follows the help-line period rule', (line) => {
-    expect(sentenceShapeViolation(line)).toBeNull();
   });
 });

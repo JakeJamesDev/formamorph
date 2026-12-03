@@ -178,7 +178,6 @@ function DesktopRigEditor({ rig }: { rig: Rig }) {
                 />
               )
               : <NoLayers rig={rig} />}
-            {rig.entry.layers.length > 1 && <Hint className="px-1 pt-2">The top of the list draws on top</Hint>}
             </div>
           </ScrollArea>
           {layer && (

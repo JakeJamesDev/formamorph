@@ -240,6 +240,32 @@ describe('the custom prompts tab', () => {
     expect(field('World choices prompt').value).toBe('authored');
   });
 
+  it('says a checked kind is not used until its text is edited', async () => {
+    const user = userEvent.setup();
+    world.overview.promptOverrides = { choicesPromptEnabled: true };
+    renderManager();
+    await user.click(picker('Choices'));
+
+    expect(screen.getByText('Not used until you edit the text')).toBeInTheDocument();
+  });
+
+  it('says an unchecked kind with no text needs both', async () => {
+    const user = userEvent.setup();
+    renderManager();
+    await user.click(picker('Choices'));
+
+    expect(screen.getByText('Not used until you check it above and edit the text')).toBeInTheDocument();
+  });
+
+  it('says a checked and written kind replaces the player’s prompt', async () => {
+    const user = userEvent.setup();
+    world.overview.promptOverrides = { choicesPrompt: 'authored', choicesPromptEnabled: true };
+    renderManager();
+    await user.click(picker('Choices'));
+
+    expect(screen.getByText("Used in this world")).toBeInTheDocument();
+  });
+
   it('writes nothing when the author only browses the kinds', async () => {
     const user = userEvent.setup();
     const before = world.overview;
@@ -258,7 +284,7 @@ describe('the custom prompts tab', () => {
     await user.click(picker('Choices'));
 
     expect(field('World choices prompt').value).toBe('drafted');
-    expect(screen.getByText(/Not applied until you check Choices above/)).toBeInTheDocument();
+    expect(screen.getByText('Not used until you check it above')).toBeInTheDocument();
   });
 });
 
@@ -269,7 +295,8 @@ describe('the live template and the freeze', () => {
     await user.click(picker('Choices'));
 
     expect(field('World choices prompt').value).toBe(PRESET_CHOICES);
-    expect(screen.getByText(/Shows your current choices prompt/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'More about Choices Prompt' }));
+    expect(await screen.findByText(/follows its changes/)).toBeInTheDocument();
     expect(world.overview.promptOverrides?.choicesPrompt).toBeUndefined();
   });
 

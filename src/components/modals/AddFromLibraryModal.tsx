@@ -169,7 +169,12 @@ function AddFromLibraryModal({
                   <span>Link to Library</span>
                 </label>
               )}
-              <Meta as="p">{explanation}</Meta>
+              {/* Holds the space of the longest, so a pick never moves the rows. */}
+              <div className="grid">
+                {Object.values(LINK_EXPLANATIONS).map((text) => (
+                  <Meta as="p" key={text} className={cn('col-start-1 row-start-1', text !== explanation && 'invisible')}>{text}</Meta>
+                ))}
+              </div>
             </div>
           </>
         )}

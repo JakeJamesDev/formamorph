@@ -3,7 +3,6 @@ import { useGameData } from '@/contexts/GameDataContext';
 import { Label } from "@/components/ui/label";
 import { TokenAutocomplete } from "@/components/TokenAutocomplete";
 import { useDanbooruTags } from "@/lib/useDanbooruTags";
-import { Hint } from "@/components/ui/typography";
 import { LinkedImageUpload, useSinglePlacement } from './MediaPicker';
 import { COVER_SUBJECT, storedCover } from '@/lib/mediaImages';
 import { MediaSoundSlot } from './MediaSoundSlot';
@@ -16,11 +15,13 @@ import { worldStartPersona } from '@/lib/personaPick';
 import { customPersonaEntity } from '@/lib/blueprints';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import PlaceholderText from '@/components/prompt/PlaceholderText';
+import { InfoLabel } from '@/components/editor/InfoLabel';
 import { WorldInput } from '@/components/editor/WorldField';
 import { fieldFrame } from '@/lib/historyField';
 import { WorldWeatherFields } from './WorldWeatherFields';
 
-export const START_PERSONA_HINT = 'New players start on this persona and can pick another. Returning players start on their last pick.';
+/** The ⓘ behind Starting Persona. */
+export const START_PERSONA_INFO = 'Starts new players on this persona, and they can pick another. Returning players start on their last pick.';
 
 const PLAYER_DEFAULT = 'default';
 const NONE = 'none';
@@ -46,8 +47,7 @@ const StartPersonaField = () => {
 
   return (
     <div className="space-y-2" {...fieldFrame('startPersona')}>
-      <Label htmlFor="start-persona">Starting Persona</Label>
-      <Hint>{START_PERSONA_HINT}</Hint>
+      <InfoLabel htmlFor="start-persona" field="Starting Persona" info={START_PERSONA_INFO} />
       <Select value={selected} onValueChange={writeStart}>
         <SelectTrigger id="start-persona" className="w-64 max-w-full">
           <SelectValue />

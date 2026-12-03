@@ -12,7 +12,7 @@ import { Eye, EyeOff, GripVertical, Maximize, Plus, Trash2, TriangleAlert, Uploa
 import { EditorDndContext, StableSortableContext } from '@/components/dnd/EditorDndContext';
 import { ImageRuleCog, ImageRuleSummary } from '@/components/editor/ImageRuleCog';
 import { PictureImg } from '@/components/PictureImg';
-import { HintInfo } from '@/components/SettingsRows';
+import { InfoLabel } from '@/components/editor/InfoLabel';
 import { TransitionControls, type TransitionCopy } from '@/components/TransitionControls';
 import { Button } from '@/components/ui/button';
 import { ColorPicker } from '@/components/ui/color-picker';
@@ -596,19 +596,22 @@ export function TintField({ rig, layer }: { rig: Rig; layer: MediaLayer }) {
 
 const BLEND_LABELS: Record<LayerBlend, string> = { normal: 'Normal', multiply: 'Multiply', screen: 'Screen', add: 'Add' };
 
-const BLEND_INFO = `- **Normal** draws the Layer over the Layers below it.
+/** The ⓘ behind Blend Mode. */
+export const BLEND_INFO = `Sets how this Layer's colors mix with the Layers below it
+
+- **Normal** draws the Layer over the Layers below it
 - **Multiply** darkens the Layers below it. White leaves them as they are, and black makes them black. Use it for shadows and shading.
 - **Screen** lightens the Layers below it. Black leaves them as they are, and white makes them white. Use it for soft light and haze.
 - **Add** adds its colors to the Layers below it, so it brightens the most. Black leaves them as they are. Use it for glows, sparks and light.
 
-A mode acts on the Layers below it inside this picture only, never on the page behind it.`;
+A mode acts on the Layers below it inside this picture only, never on the page behind it`;
 
 /** The Layer's blend mode over the Layers below it. */
 export function BlendField({ rig, layer }: { rig: Rig; layer: MediaLayer }) {
   const value = layer.blend ?? 'normal';
   return (
     <div className="space-y-1.5">
-      <Label className="flex items-center gap-1">Blend Mode <HintInfo>{BLEND_INFO}</HintInfo></Label>
+      <InfoLabel field="Blend Mode" info={BLEND_INFO} />
       <Select value={value} onValueChange={(next) => rig.write(`Set Blend Mode: ${layer.name}`, setLayerBlend(rig.entry, layer.id, next as LayerBlend))}>
         <SelectTrigger className="h-8" aria-label="Blend Mode"><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -628,7 +631,8 @@ export function DeleteLayerButton({ rig, layer }: { rig: Rig; layer: MediaLayer 
   );
 }
 
-const LAYER_TRANSITION_COPY = {
+/** Each "hint" is the ⓘ beside its label; Play's is its tooltip. */
+export const LAYER_TRANSITION_COPY = {
   mode: { label: 'Transition', hint: 'Sets how this Layer changes when it shows another Variant' },
   modes: { none: 'None', dissolve: 'Dissolve', jelly: 'Jelly' },
   reducedMotion: "Jelly plays as Dissolve while your system's reduced-motion setting is on",

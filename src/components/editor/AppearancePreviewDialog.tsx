@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Hint, Meta } from '@/components/ui/typography';
-import { Label } from '@/components/ui/label';
+import { InfoLabel } from '@/components/editor/InfoLabel';
 import { Slider } from '@/components/ui/slider';
 import VRMViewer, { type VRMCapabilities } from '@/views/VRMViewer';
 import type { ColorPlan } from '@/lib/avatarLook';
@@ -57,7 +57,8 @@ export interface PreviewStatRange {
   max: number;
 }
 
-const STAT_NOTE = "Adds these changes to the player's own slider values during the game";
+/** The ⓘ behind a stat's name in its Preview. */
+export const STAT_PREVIEW_INFO = "Previews the sliders and colors at this stat value. In a game, slider changes add to the player's own slider values.";
 
 const formatStat = (value: number) => String(Math.round(value * 100) / 100);
 
@@ -194,7 +195,7 @@ export function AppearancePreviewDialog({ name, avatars, rows, stat, onSave, onC
     <>
       {stat && (
         <div className="space-y-2">
-          <Label>{name}</Label>
+          <InfoLabel field={name} info={STAT_PREVIEW_INFO} />
           <Slider
             aria-label={name}
             min={stat.min}
@@ -204,7 +205,6 @@ export function AppearancePreviewDialog({ name, avatars, rows, stat, onSave, onC
             onValueChange={([v]) => setProgress((v - stat.min) / statSpan)}
           />
           <Meta>{formatStat(statValue)}</Meta>
-          <Hint>{STAT_NOTE}</Hint>
         </div>
       )}
       {draft.model.head.length > 0 && (

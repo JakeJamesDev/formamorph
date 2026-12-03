@@ -242,13 +242,11 @@ export interface HelpExemption {
   file: string;
   source: string;
   reason: string;
-  /** The ticket that still has to decide the line. */
-  pending?: string;
 }
 
-/** Every line that breaks the cap, and every exemption and pending file that no longer excuses anything. */
+/** Every line that breaks the cap, and every exemption that no longer excuses anything. */
 export function helpCapFailures(
-  lines: readonly HelpLine[], exemptions: readonly HelpExemption[], pending: readonly string[], maxWords: number,
+  lines: readonly HelpLine[], exemptions: readonly HelpExemption[], maxWords: number,
 ): string[] {
   const offending = lines.filter((l) => l.words === null || l.words > maxWords);
   const matched = exemptions.map((exemption) => ({
@@ -256,14 +254,12 @@ export function helpCapFailures(
   }));
   const exempt = new Set(matched.flatMap(({ hits }) => hits));
   const open = offending.filter((l) => !exempt.has(l));
-  const overCap = open.filter((l) => l.words !== null);
   return [
     ...open.filter((l) => l.words === null).map((l) => `${l.file}:${l.line} can't be read: ${l.source}`),
-    ...overCap.filter((l) => !pending.includes(l.file)).map((l) => `${l.file}:${l.line} has ${l.words} words: ${l.text}`),
+    ...open.filter((l) => l.words !== null).map((l) => `${l.file}:${l.line} has ${l.words} words: ${l.text}`),
     // One exemption per line, so a copy of an exempt slot can't slip in behind it.
     ...matched.filter(({ hits }) => hits.length !== 1)
       .map(({ exemption, hits }) => `${exemption.file} exemption matches ${hits.length} lines: ${exemption.source}`),
-    ...pending.filter((file) => !overCap.some((l) => l.file === file)).map((file) => `${file} is pending with no line over the cap`),
   ];
 }
 

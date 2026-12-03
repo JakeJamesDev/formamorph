@@ -168,7 +168,7 @@ describe('the World Editor Overview columns', () => {
       ['AI-Facing Description', /Players never see it/],
     ] as const) {
       const row = within(pane).getByText(caption).parentElement!;
-      const info = within(row).getByRole('button', { name: 'More info' });
+      const info = within(row).getByRole('button', { name: `More about ${caption}` });
       fireEvent.click(info);
       expect(await screen.findByText(reader)).toBeTruthy();
       fireEvent.click(info);

@@ -1,7 +1,6 @@
 import { Label } from '@/components/ui/label';
 import { TokenAutocomplete } from '@/components/TokenAutocomplete';
 import { useDanbooruTags } from '@/lib/useDanbooruTags';
-import { Hint } from '@/components/ui/typography';
 
 /**
  * Listing tags, as the World Editor's Overview edits them.
@@ -20,7 +19,6 @@ export function TagsField({ values, onChange, label = 'Tags' }: {
   return (
     <div className="space-y-2">
       <Label>{label}</Label>
-      <Hint>Shows on your Community Creations listing, where players filter by tags</Hint>
       <TokenAutocomplete
         values={values || []}
         onChange={onChange}

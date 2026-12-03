@@ -7,10 +7,12 @@
  * desktop split and the mobile sheet. The only state it owns is which blocks the author has opened.
  */
 import { useState } from 'react';
-import { ChevronDown, ChevronRight, Compass, Route } from 'lucide-react';
+import { ChevronDown, ChevronRight, Route } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
+import { HintInfo } from '@/components/SettingsRows';
 import { Meta } from '@/components/ui/typography';
+import { InstrumentHeading } from './InstrumentHeading';
 import type {
   AiContextData, ContextBlock, DestinationRow, RosterGroup, RosterEntity,
 } from '@/lib/testBench/aiContext';
@@ -18,12 +20,10 @@ import type {
 /** Estimates are always `~`-prefixed: worlds run against arbitrary endpoints, so no count here is exact. */
 const tokenLabel = (tokens: number) => `~${tokens.toLocaleString()}`;
 
-const SectionHeading = ({ label, note }: { label: string; note?: string }) => (
-  <div className="flex items-baseline gap-2 pt-1">
-    <p className="text-meta font-medium">{label}</p>
-    {note && <Meta as="p" className="min-w-0 truncate">{note}</Meta>}
-  </div>
-);
+/** The ⓘ behind the token estimate. */
+export const TURN_TOKENS_INFO = 'Adds up every block a prompt can use at this location. Each prompt uses only some of them.';
+/** The ⓘ behind Destinations. */
+export const DESTINATIONS_INFO = 'Lists the locations the player can reach from here in one turn. The AI decides whether an action counts as travel.';
 
 /** What one entity's description arrives as, in the scope it is listed under. */
 const DELIVERY_LABEL: Record<RosterEntity['delivery'], string> = {
@@ -135,20 +135,20 @@ export function AiContextInstrument({ data }: AiContextInstrumentProps) {
     <ScrollArea className="h-full">
       <div className="space-y-2 pr-2">
         <div className="rounded-md border bg-muted/30 p-2">
-          <p className="text-label font-medium">A turn from here ≈ {tokenLabel(data.totalTokens)} tokens</p>
-          <Meta as="p">
-            Every block a prompt can use at {data.locationName}. Each prompt uses only some of them.
-          </Meta>
+          <div className="flex items-center gap-2">
+            <p className="text-label font-medium">A turn from here ≈ {tokenLabel(data.totalTokens)} tokens</p>
+            <HintInfo field="Turn Tokens">{TURN_TOKENS_INFO}</HintInfo>
+          </div>
         </div>
 
-        <SectionHeading label="Context Blocks" note={`${served} of ${data.blocks.length} have text`} />
+        <InstrumentHeading label="Context Blocks" note={`${served} of ${data.blocks.length} have text`} />
         <div className="space-y-1">
           {data.blocks.map((block) => (
             <BlockRow key={block.id} block={block} open={open.has(block.id)} onToggle={() => toggle(block.id)} />
           ))}
         </div>
 
-        <SectionHeading label="Destinations" note={`${data.destinations.length} offered`} />
+        <InstrumentHeading label="Destinations" info={DESTINATIONS_INFO} note={`${data.destinations.length} offered`} />
         {data.destinations.length === 0 ? (
           <Meta as="p">
             No destinations, so a player here can never leave. Give this location a parent location, a
@@ -161,13 +161,8 @@ export function AiContextInstrument({ data }: AiContextInstrumentProps) {
             ))}
           </div>
         )}
-        <Meta as="p" className="flex items-start gap-1 leading-snug">
-          <Compass className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
-          A location not listed here can’t be reached from this one in one turn. The AI decides whether an action
-          counts as travel.
-        </Meta>
 
-        <SectionHeading label="Entities the AI Is Told About" />
+        <InstrumentHeading label="Entities the AI Is Told About" />
         <div className="space-y-2">
           {data.rosters.map((group) => <RosterSection key={group.scope} group={group} />)}
         </div>

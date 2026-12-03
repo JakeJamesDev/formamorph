@@ -8,12 +8,13 @@
  * reaches the world.
  */
 import { useState } from 'react';
-import { AlertTriangle, ChevronDown, ChevronRight, Dices, Pin, Sparkles } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronRight, Dices, Pin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Slider } from '@/components/ui/slider';
 import { cn } from '@/lib/utils';
 import { Meta } from '@/components/ui/typography';
+import { InstrumentHeading } from './InstrumentHeading';
 import { placeholderAccent } from '@/lib/highlightUtils';
 import { estimateTokens } from '@/lib/memoryUtils';
 import { activeDescriptor, statValueLabel } from '@/lib/statContext';
@@ -26,12 +27,8 @@ import type {
 
 const tokenLabel = (tokens: number) => `~${tokens.toLocaleString()}`;
 
-const SectionHeading = ({ label, note }: { label: string; note?: string }) => (
-  <div className="flex items-baseline gap-2 pt-1">
-    <p className="text-meta font-medium">{label}</p>
-    {note && <Meta as="p" className="min-w-0 truncate">{note}</Meta>}
-  </div>
-);
+/** The ⓘ behind First Prompt. */
+export const FIRST_PROMPT_INFO = 'Shows turn one as the default prompts and settings build it. Custom prompt presets and this world’s **Custom Prompts** aren’t read here.';
 
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
@@ -262,7 +259,7 @@ export function OpeningInstrument({ data, onReroll, onStartChange, onOpeningChan
           )}
         </div>
 
-        <SectionHeading label="Opening Pool" note={`what a new game at ${data.locationName} draws from`} />
+        <InstrumentHeading label="Opening Pool" note={`what a new game at ${data.locationName} draws from`} />
         {data.pool.length === 0 ? (
           <Meta as="p">No opening here can be drawn, so the game starts with the default opening</Meta>
         ) : (
@@ -278,19 +275,19 @@ export function OpeningInstrument({ data, onReroll, onStartChange, onOpeningChan
           </div>
         )}
 
-        <SectionHeading
+        <InstrumentHeading
           label="Stats at Game Start"
           note="drag a slider to test the bands without editing the world"
         />
         <StatList stats={data.stats} disabled={data.disabledStats} />
         {data.entityStats.map((entity) => (
           <div key={entity.id} className="space-y-1">
-            <SectionHeading label={entity.name} note="its own stats at game start" />
+            <InstrumentHeading label={entity.name} note="its own stats at game start" />
             <StatList stats={entity.stats} disabled={entity.disabledStats} />
           </div>
         ))}
 
-        <SectionHeading label="Active Traits" note="the defaults" />
+        <InstrumentHeading label="Active Traits" note="the defaults" />
         {data.traits.length === 0 ? (
           <Meta as="p">No traits are active at game start</Meta>
         ) : (
@@ -322,7 +319,7 @@ export function OpeningInstrument({ data, onReroll, onStartChange, onOpeningChan
 
         {narrated ? (
           <>
-            <SectionHeading label="Page One" note="shown as written" />
+            <InstrumentHeading label="Page One" note="shown as written" />
             <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md border bg-muted/30 p-2 text-meta leading-relaxed">
               {data.opening.text}
             </pre>
@@ -330,7 +327,7 @@ export function OpeningInstrument({ data, onReroll, onStartChange, onOpeningChan
           </>
         ) : (
           <>
-            <SectionHeading label="First Prompt" note="what the model receives on turn one" />
+            <InstrumentHeading label="First Prompt" info={FIRST_PROMPT_INFO} />
             <div className="space-y-1">
               <PromptBlock
                 label="System Prompt"
@@ -345,10 +342,6 @@ export function OpeningInstrument({ data, onReroll, onStartChange, onOpeningChan
                 onToggle={() => toggle('user')}
               />
             </div>
-            <Meta as="p" className="flex items-start gap-1 leading-snug">
-              <Sparkles className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
-              Built from the default prompts and settings. Custom prompt presets aren’t read here.
-            </Meta>
           </>
         )}
       </div>

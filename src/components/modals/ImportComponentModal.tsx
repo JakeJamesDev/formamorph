@@ -64,7 +64,7 @@ export function ImportComponentModal({
             {installed.length > 0 && (
               <div className="space-y-2">
                 <p className="text-label font-medium">Add to Your Worlds</p>
-                <Hint>Adds a linked copy of the library item to each world you select</Hint>
+                <Hint>Adds a linked copy to each world you select</Hint>
                 {installed.map((row) => (
                   <label key={row.listingId} className="flex cursor-pointer items-center gap-2">
                     <Checkbox
@@ -84,7 +84,7 @@ export function ImportComponentModal({
                 <Hint>
                   {offline
                     ? "Can't connect to Community Creations. Try again when you're online."
-                    : 'Open Listing shows the world on Community Creations, where you can download it.'}
+                    : 'Download a world from its Community Creations listing'}
                 </Hint>
                 {online.map((row) => (
                   <div key={row.listingId} className="flex items-center justify-between gap-2">
