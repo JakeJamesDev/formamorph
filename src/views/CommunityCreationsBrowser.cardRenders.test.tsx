@@ -25,7 +25,6 @@ vi.mock('@/services/AuthService', () => ({
 const server = vi.hoisted(() => ({ resolve: null as null | ((result: unknown) => void) }));
 vi.mock('@/services/WorldStorageService', () => ({
   default: {
-    API_URL: 'https://example.test/api',
     fetchCatalog: () => new Promise((res) => { server.resolve = res; }),
   },
 }));

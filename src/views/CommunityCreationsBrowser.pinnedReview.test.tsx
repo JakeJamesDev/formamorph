@@ -22,7 +22,6 @@ const audit = vi.hoisted(() => ({
 
 vi.mock('@/services/WorldStorageService', () => ({
   default: {
-    API_URL: 'https://example.test/api',
     fetchLikers: vi.fn(async () => ({ total: 0, rows: [], anonymous: 0 })),
     ...audit,
   },

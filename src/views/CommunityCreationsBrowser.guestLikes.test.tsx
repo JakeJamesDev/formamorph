@@ -30,7 +30,6 @@ vi.mock('@/services/WorldStorageService', async (importOriginal) => {
   return {
     ...actual,
     default: {
-      API_URL: 'https://example.test/api',
       setRemoteWorldLiked: vi.fn(async () => ({ liked: true, likes: 9 })),
       setAnonymousWorldLiked: vi.fn(async () => ({ liked: true, likes: 4 })),
     },

@@ -31,7 +31,7 @@ import { LikesMarker } from "@/components/community/LikesMarker";
 import { likesMarkerOf } from "@/lib/likesMarker";
 import { pendingFaceOf } from "@/lib/listingModeration";
 import { usePendingThumbnail } from "@/lib/usePendingThumbnail";
-import WorldStorageService from "@/services/WorldStorageService";
+import { API_BASE_URL } from "@/lib/apiBase";
 import { useListingPrefetch } from "@/lib/useListingPrefetch";
 import { UserAvatar } from "@/components/UserAvatar";
 import { RoleBadge } from "@/components/RoleBadge";
@@ -282,7 +282,7 @@ export const RemoteWorldCard = memo(function RemoteWorldCard({
       ) : world.thumbnail_file ? (
         <CachedThumbnail
           file={world.thumbnail_file}
-          url={`${WorldStorageService.API_URL}/thumbnails/${world.thumbnail_file}`}
+          url={`${API_BASE_URL}/thumbnails/${world.thumbnail_file}`}
           updatedAt={world.updated_at}
           alt={world.name}
           className={thumbClass}

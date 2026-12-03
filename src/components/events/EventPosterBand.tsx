@@ -1,6 +1,6 @@
 import { Calendar, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import WorldStorageService from '@/services/WorldStorageService';
+import { API_BASE_URL } from '@/lib/apiBase';
 import { serverAssetSrc } from '@/lib/serverAssets';
 import { formatServerDate } from '@/lib/serverDate';
 import { placeArtwork, posterBand, type PosterStyleSource } from '@/lib/posterStyle';
@@ -36,7 +36,7 @@ interface EventPosterBandProps {
  * rather than a color computed here.
  */
 export function EventPosterBand({ event, icon: Icon, eyebrow, title, className }: EventPosterBandProps) {
-  const band = posterBand(event, (path) => serverAssetSrc(path, WorldStorageService.API_URL));
+  const band = posterBand(event, (path) => serverAssetSrc(path, API_BASE_URL));
   const starts = formatServerDate(event.startsAt);
   const ends = formatServerDate(event.endsAt);
 

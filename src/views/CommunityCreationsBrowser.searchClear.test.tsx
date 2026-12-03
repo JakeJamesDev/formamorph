@@ -14,7 +14,6 @@ vi.mock('@/services/AuthService', () => ({
 
 vi.mock('@/services/WorldStorageService', () => ({
   default: {
-    API_URL: 'https://example.test/api',
     readListingDetails: vi.fn(async () => ({ status: 'unreachable' })),
     fetchComments: vi.fn(async () => ({ data: [], total: 0, pagination: {} })),
   },

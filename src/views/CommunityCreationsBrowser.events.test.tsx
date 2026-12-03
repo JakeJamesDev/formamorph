@@ -29,7 +29,6 @@ vi.mock('@/services/AuthService', () => ({
 vi.mock('@/services/WorldStorageService', () => ({
   // A card the pointer rests on prefetches its listing through these two.
   default: {
-    API_URL: 'https://example.test/api',
     readListingDetails: vi.fn(async () => ({ status: 'unreachable' })),
     fetchComments: vi.fn(async () => ({ data: [], total: 0, pagination: {} })),
   },

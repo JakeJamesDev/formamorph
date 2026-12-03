@@ -19,7 +19,6 @@ vi.mock('@/services/AuthService', () => ({
 
 vi.mock('@/services/WorldStorageService', () => ({
   default: {
-    API_URL: 'https://example.test/api',
     setRemoteWorldLiked: vi.fn(async () => ({ liked: true, likes: 1 })),
   },
 }));

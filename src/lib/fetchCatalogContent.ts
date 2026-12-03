@@ -1,4 +1,4 @@
-import WorldStorageService from '@/services/WorldStorageService';
+import { API_BASE_URL } from '@/lib/apiBase';
 import AuthService from '@/services/AuthService';
 import { responseError } from '@/services/responseError';
 
@@ -64,7 +64,7 @@ export async function fetchCatalogContent(
   doc?.addEventListener('visibilitychange', onShown);
   doc?.addEventListener('resume', onShown);
   try {
-    const response = await fetch(`${WorldStorageService.API_URL}/worlds/${listingId}/content`, {
+    const response = await fetch(`${API_BASE_URL}/worlds/${listingId}/content`, {
       headers: AuthService.isAuthenticated() ? { 'Authorization': `Bearer ${AuthService.token}` } : {},
       signal: controller.signal,
     });

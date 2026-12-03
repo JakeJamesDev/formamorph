@@ -12,7 +12,7 @@ vi.mock('@/services/AuthService', () => ({
 
 const setSupporterOnly = vi.hoisted(() => vi.fn(async (_id: string, value: boolean) => value));
 vi.mock('@/services/WorldStorageService', () => ({
-  default: { API_URL: 'https://example.test/api', setRemoteWorldSupporterOnly: setSupporterOnly },
+  default: { setRemoteWorldSupporterOnly: setSupporterOnly },
 }));
 
 const catalog = vi.hoisted(() => ({ items: [] as Record<string, unknown>[] }));

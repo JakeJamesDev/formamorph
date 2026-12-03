@@ -13,7 +13,7 @@ vi.mock('@/services/AuthService', () => ({
 }));
 
 vi.mock('@/services/WorldStorageService', () => ({
-  default: { API_URL: 'https://example.test/api' },
+  default: {},
 }));
 
 // The catalog list is the fixture; the real hook fetches and caches through IndexedDB.

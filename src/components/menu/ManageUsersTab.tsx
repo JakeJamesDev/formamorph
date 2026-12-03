@@ -20,7 +20,7 @@ import { MessageComposerDialog, type ComposerTarget } from "@/components/menu/Me
 import { SentMessagesDialog } from "@/components/menu/SentMessagesDialog";
 import { MailHistoryDialog } from "@/components/menu/MailHistoryDialog";
 import PolicyService from "@/services/PolicyService";
-import WorldStorageService from "@/services/WorldStorageService";
+import { API_BASE_URL } from "@/lib/apiBase";
 import AuthService from "@/services/AuthService";
 import { responseError } from "@/services/responseError";
 import MessageService from "@/services/MessageService";
@@ -211,7 +211,7 @@ export function ManageUsersTab({ active }: ManageUsersTabProps) {
         query.set('sort', sort);
         query.set('order', sortOrder);
       }
-      const response = await fetch(`${WorldStorageService.API_URL}/users?${query}`, {
+      const response = await fetch(`${API_BASE_URL}/users?${query}`, {
         headers: {
           'Authorization': `Bearer ${AuthService.token}`
         }
@@ -258,7 +258,7 @@ export function ManageUsersTab({ active }: ManageUsersTabProps) {
   ): Promise<boolean> => {
     try {
       // Call API to update user status - use the same endpoint for both actions
-      const endpoint = `${WorldStorageService.API_URL}/users/${userId}/status`;
+      const endpoint = `${API_BASE_URL}/users/${userId}/status`;
 
       const response = await fetch(endpoint, {
         method: 'PUT',
@@ -358,7 +358,7 @@ export function ManageUsersTab({ active }: ManageUsersTabProps) {
     if (accountType === previous) return;
 
     try {
-      const response = await fetch(`${WorldStorageService.API_URL}/users/${userIdOf(user)}/status`, {
+      const response = await fetch(`${API_BASE_URL}/users/${userIdOf(user)}/status`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

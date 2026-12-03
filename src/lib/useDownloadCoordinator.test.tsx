@@ -43,7 +43,6 @@ vi.mock('@/services/WorldStorageService', () => ({
     fetchDependencies: (id: string) => fetchDependencies(id),
     fetchDependencyContent: (w: string, id: string) => fetchDependencyContent(w, id),
     fetchAddons: (id: string) => fetchAddons(id),
-    API_URL: 'http://x',
   },
 }));
 vi.mock('@/lib/fetchCatalogContent', () => ({ fetchCatalogContent: (...a: unknown[]) => fetchCatalogContent(...a) }));

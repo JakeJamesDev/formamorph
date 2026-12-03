@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { COMMUNITY_ENABLED } from '@/lib/featureFlags';
 import { isRecord } from '@/lib/tools/toolValidation';
 import { useMountedRef } from '@/lib/useMountedRef';
+import { API_BASE_URL } from '@/lib/apiBase';
 import WorldStorageService from '@/services/WorldStorageService';
 
 /** A Supporter-only Mascot listing, as the Mascot tab's locked entry shows it. */
@@ -34,7 +35,7 @@ export function useSupporterMascotListings(): readonly SupporterMascotListing[] 
   useEffect(() => {
     if (!COMMUNITY_ENABLED) return;
     void WorldStorageService.fetchRemoteWorlds(1, CATALOG_PAGE, '', false, false, '', 'desc', 'mascot').then((result) => {
-      if (mounted.current && result.success) setListings(supporterMascotListingsOf(result.data, WorldStorageService.API_URL));
+      if (mounted.current && result.success) setListings(supporterMascotListingsOf(result.data, API_BASE_URL));
     });
   }, [mounted]);
   return listings;

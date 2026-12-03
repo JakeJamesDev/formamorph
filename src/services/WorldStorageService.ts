@@ -212,7 +212,7 @@ export interface DefaultWorldSyncResult {
 class WorldStorageService {
   db: IDBDatabase | null;
   private opening: Promise<void> | null = null;
-  API_URL: string;
+  private readonly API_URL: string;
 
   constructor() {
     this.db = null;

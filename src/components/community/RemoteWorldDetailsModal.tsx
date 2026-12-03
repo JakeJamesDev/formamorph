@@ -39,6 +39,7 @@ import { CHIP_BASE } from "@/components/Chip";
 import { componentKind } from "@/lib/worldDependencies";
 import { associationGroups } from "@/lib/listingAssociations";
 import { ListingCompatibleWorlds } from "@/components/community/ListingCompatibleWorlds";
+import { API_BASE_URL } from "@/lib/apiBase";
 import WorldStorageService, { type ListingDetails } from "@/services/WorldStorageService";
 import { COMMENTS_PAGE, loadListingDetails, takePrefetchedComments, type CommentsPage } from "@/lib/listingDetailsLoader";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -429,7 +430,7 @@ export function RemoteWorldDetailsModal({
   const flagged = world ? showsMorphArt(world) : false;
   const thumbFile = hasArt && !flagged ? world?.thumbnail_file : undefined;
   const thumbUrl = thumbFile
-    ? `${WorldStorageService.API_URL}/thumbnails/${thumbFile}`
+    ? `${API_BASE_URL}/thumbnails/${thumbFile}`
     : (hasArt && !flagged && world?.thumbnail) || '';
   // An entity or Avatar with no picture at all draws it too, as its card does.
   const showMorphArt = flagged || (world ? kindHasMorphArt(kindOf(world)) && !thumbUrl : false);

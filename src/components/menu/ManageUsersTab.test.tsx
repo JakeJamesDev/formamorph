@@ -44,7 +44,7 @@ const reviewMeta = vi.hoisted(() => ({ supported: false, enabled: false }));
 vi.mock('@/lib/useListingReviewMeta', () => ({ useListingReviewMeta: () => reviewMeta }));
 
 vi.mock('@/services/WorldStorageService', () => ({
-  default: { API_URL: 'https://example.test/api' },
+  default: {},
 }));
 
 // The All Messages count is its own fetch; each test that cares stubs the total it wants.

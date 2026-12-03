@@ -13,8 +13,9 @@ vi.mock('@/services/AuthService', () => ({
   default: { token: 'secret-bearer-token', getCurrentUser: () => ({ username: 'root-admin' }) },
 }));
 
+vi.mock('@/lib/apiBase', () => ({ API_BASE_URL: 'https://example.test/api' }));
 vi.mock('@/services/WorldStorageService', () => ({
-  default: { API_URL: 'https://example.test/api' },
+  default: {},
 }));
 
 // The catalog list is the fixture; the real hook fetches and caches through IndexedDB.

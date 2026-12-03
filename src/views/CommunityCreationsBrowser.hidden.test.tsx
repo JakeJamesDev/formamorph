@@ -11,7 +11,7 @@ vi.mock('@/services/AuthService', () => ({
 }));
 
 vi.mock('@/services/WorldStorageService', () => ({
-  default: { API_URL: 'https://example.test/api' },
+  default: {},
 }));
 
 const catalog = vi.hoisted(() => ({ items: [] as Record<string, unknown>[] }));

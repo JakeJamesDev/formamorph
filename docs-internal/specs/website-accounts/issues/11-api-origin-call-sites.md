@@ -1,6 +1,6 @@
 # 11: Read the API Origin from apiBase
 
-Status: ready-for-agent
+Status: ready-for-human
 Source: backlog line 2026-12-01 (inventory.md, Adjacent findings), picked as a hold on release 3.10.0 on 2026-12-03.
 Blocks: release 3.10.0
 Blocked by: none
@@ -15,7 +15,17 @@ Reasoning effort: low
 
 ## Acceptance criteria
 
-- [ ] No source file outside the service reads `WorldStorageService.API_URL`. A grep shows zero.
-- [ ] The service's `API_URL` field is gone, or stays only for its own calls.
-- [ ] Every request URL is unchanged. Existing tests stay green.
-- [ ] No changelog entry: players see no change.
+- [x] No source file outside the service reads `WorldStorageService.API_URL`. A grep shows zero. Verified: grep over src, site, e2e, testing and electron finds none.
+- [x] The service's `API_URL` field is gone, or stays only for its own calls. Verified: the field is `private readonly`; typecheck is green.
+- [x] Every request URL is unchanged. Existing tests stay green. Verified: `API_URL` was set from `API_BASE_URL`, so the value is the same; the prepare gates run the affected tests.
+- [x] No changelog entry: players see no change. Verified: no fragment in the branch.
+
+## Landed
+
+**Not verified**
+
+- None.
+
+**For you**
+
+- None.

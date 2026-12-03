@@ -98,6 +98,7 @@ import { useIsMobile } from "@/lib/useIsMobile";
 import { useBackStop } from "@/hooks/useBackStop";
 import { SurfaceLayer } from "@/components/ui/surface";
 import { APP_COMMUNITY_CAPABILITIES, type CommunityBrowserCapabilities } from '@/lib/communityBrowserCapabilities';
+import { API_BASE_URL } from '@/lib/apiBase';
 import WorldStorageService, { AnonymousLikeRefused } from '../services/WorldStorageService';
 import { ADDRESS_CAP_REACHED, readerKey, refusalAnswer, setShellOffersGuestLikes } from '@/lib/anonymousLikes';
 import AuthService from '../services/AuthService';
@@ -700,7 +701,7 @@ const CommunityCreationsBrowser = ({
     const record = remoteWorlds.find((w) => (w._id || w.id) === worldId) ?? {};
     const noun = KIND_LABELS[kindOf(record)].one;
     try {
-      const response = await fetch(`${WorldStorageService.API_URL}/worlds/${worldId}`, {
+      const response = await fetch(`${API_BASE_URL}/worlds/${worldId}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${AuthService.token}`

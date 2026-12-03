@@ -3,6 +3,7 @@ import { toast } from "react-toastify";
 import { toastError } from "@/lib/linkToast";
 import { toastDownloadFailure } from "@/lib/saveFailureToast";
 import { withImportedWorldTools } from "@/lib/tools/worldTools";
+import { API_BASE_URL } from "@/lib/apiBase";
 import WorldStorageService from "@/services/WorldStorageService";
 import { migrateWorld } from "@/lib/version";
 import { assertReadable } from "@/lib/contentFormat";
@@ -223,7 +224,7 @@ export function useDownloadCoordinator(
     if (embeddedCover) {
       thumbnailUrl = embeddedCover;
     } else if (world.thumbnail_file) {
-      thumbnailUrl = `${WorldStorageService.API_URL}/thumbnails/${world.thumbnail_file}`;
+      thumbnailUrl = `${API_BASE_URL}/thumbnails/${world.thumbnail_file}`;
     } else if (world.thumbnail) {
       thumbnailUrl = world.thumbnail;
     }

@@ -30,6 +30,7 @@ import { BROADCAST_PLACE_LABELS, PLACE_COLORS, PLACE_LABELS, PLACE_PLATES } from
 import { isQuarantined } from "@/lib/quarantine";
 import AuthService from "@/services/AuthService";
 import EventService from "@/services/EventService";
+import { API_BASE_URL } from "@/lib/apiBase";
 import WorldStorageService from "@/services/WorldStorageService";
 import type { WorldRecord } from "@/components/WorldDetails";
 import type { ServerEvent } from "@/types";
@@ -357,7 +358,7 @@ export function PodiumDialog({ open, onOpenChange, contest, onSaved }: PodiumDia
                         {entry.thumbnailFile ? (
                           <CachedThumbnail
                             file={entry.thumbnailFile}
-                            url={`${WorldStorageService.API_URL}/thumbnails/${entry.thumbnailFile}`}
+                            url={`${API_BASE_URL}/thumbnails/${entry.thumbnailFile}`}
                             updatedAt={entry.updatedAt}
                             alt=""
                             className={cn('h-full w-full', thumbFit('landscape'))}
