@@ -128,6 +128,8 @@ describe('a choices re-roll of a turn whose before box moved Hunger across the s
       ],
     });
     await waitFor(() => expect(live().choices).toEqual(['Wait', 'Go', 'Rest']));
+    // The button shows with the last choice row, which streams in after the turn ends.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Regenerate Choices' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Regenerate Choices' }));
     await waitFor(() => expect(choiceCalls).toBe(2));
     await rerollReady();

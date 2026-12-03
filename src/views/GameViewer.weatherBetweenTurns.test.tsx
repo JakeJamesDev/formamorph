@@ -10,6 +10,33 @@ import type { PlayerStat, Script, Trait, World } from '@/types';
 /** A weather set from a script that runs between turns lands on the latest turn. */
 
 vi.hoisted(() => { vi.stubEnv('VITE_DEFAULT_ENDPOINT', ''); });
+/** Holds a switch script's run open, as a slow script would, until the test lets it end. */
+const gate = vi.hoisted(() => {
+  const state: { held: boolean; started: number; open: () => void; opened: Promise<void> } = { held: false, started: 0, open: () => {}, opened: Promise.resolve() };
+  return Object.assign(state, {
+    hold() {
+      state.held = true;
+      state.started = 0;
+      state.opened = new Promise<void>((resolve) => { state.open = () => { state.held = false; resolve(); }; });
+    },
+    async pass() {
+      if (!state.held) return;
+      state.started += 1;
+      await state.opened;
+    },
+  });
+});
+vi.mock('@/lib/statCodeTurn', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/statCodeTurn')>();
+  return {
+    ...actual,
+    runSwitchScripts: async (...args: Parameters<typeof actual.runSwitchScripts>) => {
+      const result = await actual.runSwitchScripts(...args);
+      await gate.pass();
+      return result;
+    },
+  };
+});
 vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
 vi.mock('react-toastify', () => ({
   toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn(), dismiss: vi.fn(), isActive: vi.fn() }),
@@ -18,18 +45,16 @@ vi.mock('react-toastify', () => ({
 
 const vigor: PlayerStat = { id: 'vigor', name: 'Vigor', type: 'number', description: '', min: 0, max: 100, value: 50, regen: 0, descriptors: [] };
 const lever: Trait = { id: 'lever', name: 'Lever', modifiers: [], playerToggle: true };
-/** `spin` loops that many times first (about 17 ms per million), so the run is still going when a turn starts. */
-const setting = (kind: string, spin = 0): Script => ({
-  id: 'set', timing: 'switch', code: `for (let i = 0; i < ${spin}; i += 1) {}
-if (trait.enabled) world.weather = ${JSON.stringify(kind)};`,
+const setting = (kind: string): Script => ({
+  id: 'set', timing: 'switch', code: `if (trait.enabled) world.weather = ${JSON.stringify(kind)};`,
 });
 
-const world = (kind: string, defaultTime?: 'night' | 'morning', spin = 0): World => {
+const world = (kind: string, defaultTime?: 'night' | 'morning'): World => {
   const base = harborWorld({ stats: [vigor] });
   return {
     ...base,
     worldOverview: { ...base.worldOverview, weather: { allowed: ['clear', 'rain', 'storm', 'brightSun'], defaultWeather: 'rain' }, ...(defaultTime && { defaultTime }) },
-    traits: [lever], scripts: [setting(kind, spin)],
+    traits: [lever], scripts: [setting(kind)],
   } as World;
 };
 
@@ -83,6 +108,7 @@ async function clickLever() {
 }
 
 beforeEach(async () => {
+  gate.open();
   play = null;
   for (const { id } of await getAllSaveRecords()) await deleteSaveRecord(id);
   localStorage.clear();
@@ -113,17 +139,21 @@ describe('a between-turn weather set', () => {
   });
 
   it('is held while a turn runs and lands once the turn commits', async () => {
-    renderGameViewer(world('storm', 'morning', 2e7), { inGameplay: <Probe /> });
+    renderGameViewer(world('storm', 'morning'), { inGameplay: <Probe /> });
     await playTurn();
     const box = await leverBox();
     let release = () => {};
-    // The switch run is async and the panel locks its toggles once a turn runs, so the click and the send go together.
     stubEndpoint(new Promise<void>((resolve) => { release = resolve; }));
     fireEvent.change(await screen.findByPlaceholderText(/Type your action/), { target: { value: 'I wait.' } });
     const send = screen.getByRole('button', { name: 'Send' });
+    gate.hold();
+    // The panel locks its toggles once a turn runs, so the switch comes first.
     fireEvent.click(box);
+    await waitFor(() => expect(gate.started).toBe(1));
     fireEvent.click(send);
-    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 1200)); });
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Send' })).toBeNull());
+    gate.open();
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 100)); });
     expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
     expect(live().weather).toBe('rain');
     release();

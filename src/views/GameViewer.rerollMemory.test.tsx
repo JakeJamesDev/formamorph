@@ -91,6 +91,12 @@ const idle = async () => {
   await waitFor(() => expect(gameplay().isWaitingForAI).toBe(false));
   await waitFor(() => expect(rerollButton()).toBeEnabled());
 };
+/** The button shows with the last choice row, which streams in after the turn ends. */
+async function clickChoicesReroll() {
+  const button = () => screen.getByRole('button', { name: 'Regenerate Choices' });
+  await waitFor(() => expect(button()).toBeEnabled());
+  fireEvent.click(button());
+}
 async function playTurn(scripts: readonly Script[], tools: readonly Tool[] = [], got = GOT) {
   renderGameViewer(worldOf(scripts, tools, got), { inGameplay: <Probe />, initialPersona: { ref: { source: 'world', entityId: 'ash' } } });
   await screen.findByPlaceholderText(/Type your action/);
@@ -478,7 +484,7 @@ describe('script memory in a choices re-roll', () => {
     expect(gameplay().choices).toContain('true,true,false');
     const kept = memoryState();
     for (let n = 0; n < 2; n += 1) {
-      fireEvent.click(screen.getByRole('button', { name: 'Regenerate Choices' }));
+      await clickChoicesReroll();
       await waitFor(() => expect(gameplay().isWaitingForAI).toBe(true));
       await idle();
       expect(gameplay().choices).toContain('true,true,false');
@@ -501,7 +507,7 @@ describe('script memory in a choices re-roll', () => {
         return { ...message, content: JSON.stringify(old) };
       }));
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Regenerate Choices' }));
+    await clickChoicesReroll();
     await waitFor(() => expect(gameplay().isWaitingForAI).toBe(true));
     await idle();
     expect(gameplay().choices).toContain('Changed.,3');
