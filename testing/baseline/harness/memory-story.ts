@@ -1,25 +1,53 @@
-// The memory story script, its filled system prompt, its questions and their grader. Shared by the story probe
-// and the Formamorph AI fact check.
-import { readFileSync } from 'node:fs';
+// The memory story scripts, their filled system prompt, their questions and their grader, and the request each memory
+// arm sends. Shared by the story probe and the Formamorph AI fact check.
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { defaultRecapUserPrompt, defaultSystemPrompt } from '@/components/game/GamePrompts';
 import { estimateTokens } from '@/lib/memoryUtils';
 import { buildBandedHistory, type BandTurn } from '@/lib/turnBanding';
+import type { Pins } from './memory-frozen-selector';
 
-export interface Check { key: string; question: string; present: string; accept: string; reject?: string; source: number; captured: string }
+export interface Check {
+  key: string; question: string; accept: string; reject?: string;
+  /** The turn the fact comes from, 1 for the first step, and the pattern its summary matches. */
+  source: number; captured: string;
+  /** The turns after which the question is asked; absent asks it at the end. */
+  ask?: number[];
+  kind?: 'open' | 'replaced' | 'pair-ended' | 'pair-open';
+  /** Names the two similar threads of which one ends. */
+  pair?: string;
+  examples?: { right: string[]; wrong: string[]; summary: string[]; notSummary: string[] };
+}
+/** A played step that bears on a check's fact without naming it. */
+export interface Cue {
+  turn: number; key: string;
+  /** `recall`: the pattern finds the fact used. `stale`: it finds a finished thread treated as open. */
+  kind: 'recall' | 'stale';
+  pattern: string; examples: { hit: string[]; miss: string[] };
+}
+export interface Checkpoint { at: number; window: number }
 export interface Step { action: string; hot?: boolean }
 export interface StoryScript {
   world: string; location: string; trait: string; entities: Array<{ name: string; type: string; description: string }>;
-  opener: string; steps: Step[]; checks: Check[];
+  opener: string; steps: Step[]; checks: Check[]; cues?: Cue[];
+  /** When the questions are asked, and the context window of that request. */
+  checkpoints?: Checkpoint[];
 }
 export interface Msg { role: string; content: string }
 
 export const FLOOR = 4;
-const CONTEXT = 10_000;
+export const CONTEXT = 10_000;
 export const MAX_TOKENS = 500;
 
-export const factsScript = () =>
-  JSON.parse(readFileSync(path.resolve('testing/baseline/harness/memory-story-script.json'), 'utf8')) as StoryScript;
+const SCRIPT_DIR = 'testing/baseline/harness';
+/** The scripts written blind. */
+export const BLIND_SCRIPTS = ['orbital', 'harbor', 'court'];
+export function loadScript(name: string): StoryScript {
+  const file = path.resolve(SCRIPT_DIR, name === 'facts' ? 'memory-story-script.json' : `memory-story-${name}.json`);
+  if (!existsSync(file)) throw new Error(`no story script '${name}'`);
+  return JSON.parse(readFileSync(file, 'utf8')) as StoryScript;
+}
+export const factsScript = () => loadScript('facts');
 
 /** The shipped template with the story filled in; a chip with no value here leaves nothing. */
 export const fill = (template: string, values: Array<[string, string]>) =>
@@ -31,40 +59,75 @@ export const fill = (template: string, values: Array<[string, string]>) =>
     return `${header ? `## ${header}\n` : ''}${opt('pre')}${value}${opt('post')}`;
   }).replace(/\n{3,}/g, '\n\n');
 
+const castLine = (e: StoryScript['entities'][number]) => `- **${e.name}** (${e.type}): ${e.description}`;
+const locationLine = (story: StoryScript) => `- **name:** ${story.location}`;
+
 export function systemPromptOf(story: StoryScript): string {
-  const entMd = story.entities.map((e) => `- **${e.name}** (${e.type}): ${e.description}`).join('\n');
+  const entMd = story.entities.map(castLine).join('\n');
   /** Values by chip: the exact chip, or its name and first options. A chip's header and lead-in ride with its value. */
   const values: Array<[string, string]> = [
     ['LENGTH GUIDANCE', 'Write at most 4 short paragraphs.'],
     ['WORLD DESCRIPTION', story.world],
     ['PERSONA|norange', story.trait],
-    ['LOCATION|markdown', `- **name:** ${story.location}`],
+    ['LOCATION|markdown', locationLine(story)],
     ['ENTITIES|norange', entMd],
     ['LANGUAGE', 'English'],
   ];
   const system = fill(defaultSystemPrompt, values);
-  for (const text of [story.world, story.trait, story.location, entMd])
-    if (!system.includes(text)) throw new Error(`the system prompt lost '${text.slice(0, 40)}'`);
+  assertStory(story, [{ role: 'system', content: system }]);
   return system;
 }
 
 export const bandTurn = (i: number, action: string, narration: string, summary: string): BandTurn =>
   ({ index: i, turnId: `t${i}`, userMsg: { role: 'user', content: action }, gameText: narration, summary });
 
+/** `old` is the app's trimming, oldest first. `new` keeps the opening longest, then the pins. */
+export type Trimming = 'old' | 'new';
+export interface RequestOptions { window?: number; trimming?: Trimming; pins?: Pins }
+export interface StoryRequest {
+  messages: Msg[]; bandIds: string[];
+  /** Memories the arm chose, and how many of them the window left out. */
+  eligible: number; trimmed: number;
+}
+
 /** The narration request over `turns` without the memories in `drop`. */
-export function storyRequest(system: string, turns: BandTurn[], drop: Set<string> | null, action: string): { messages: Msg[]; bandIds: string[] } {
-  const band = buildBandedHistory({
-    turns, contextWindow: CONTEXT, promptTokens: estimateTokens(system.length + action.length), maxTokens: MAX_TOKENS,
-    verbatimFloor: FLOOR, keywords: [], actionEntities: [], rehydrateCap: 0, recapPrompt: defaultRecapUserPrompt, milestoneDrop: drop,
+export function storyRequest(system: string, turns: BandTurn[], drop: Set<string> | null, action: string, options: RequestOptions = {}): StoryRequest {
+  const { window = CONTEXT, trimming = 'old', pins = {} } = options;
+  const bandWithout = (out: Set<string>) => buildBandedHistory({
+    turns, contextWindow: window, promptTokens: estimateTokens(system.length + action.length), maxTokens: MAX_TOKENS,
+    verbatimFloor: FLOOR, keywords: [], actionEntities: [], rehydrateCap: 0, recapPrompt: defaultRecapUserPrompt, milestoneDrop: out,
   });
+  const out = new Set(drop);
+  let band = bandWithout(out);
+  const digests = turns.slice(0, turns.length - band.counts.turnsVerbatim).filter((t) => t.summary?.trim()).map((t) => t.turnId!);
+  const eligible = digests.filter((id) => !out.has(id));
+  if (trimming === 'new') {
+    const opening = turns.find((t) => t.summary?.trim())?.turnId;
+    const rank = (id: string) => (id === opening ? 2 : pins[id] === 'keep' ? 1 : 0);
+    const leaving = [...eligible].sort((x, y) => rank(x) - rank(y));
+    for (let left = 0; band.bandTurnIds.length < eligible.length - left; left++) {
+      out.add(leaving[left]);
+      band = bandWithout(out);
+    }
+  }
   return {
     messages: [
       { role: 'system', content: system },
       ...band.messages.map((m) => ({ role: m.role, content: m.content })),
       { role: 'user', content: action },
     ],
-    bandIds: band.bandTurnIds,
+    bandIds: band.bandTurnIds, eligible: eligible.length, trimmed: eligible.length - band.bandTurnIds.length,
   };
+}
+
+/** Throws when a request lost the story's world, trait, location or cast. */
+export function assertStory(story: StoryScript, messages: Msg[]): void {
+  const system = messages[0]?.role === 'system' ? messages[0].content : '';
+  const parts: Array<[string, string]> = [
+    ['world', story.world], ['trait', story.trait], ['location', story.location && locationLine(story)],
+    ...story.entities.map((e): [string, string] => [`cast member ${e.name}`, e.description && castLine(e)]),
+  ];
+  for (const [part, text] of parts) if (!text || !system.includes(text)) throw new Error(`the request lost the ${part}`);
 }
 
 /** A check's question, with no hint that the story may not say. */

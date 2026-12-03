@@ -157,6 +157,7 @@ export const PATH_TRIGGERS = {
   'testing/parity/turn-pipeline-parity.json': ['src/lib/turnPipeline/parityFixture.test.ts', 'src/lib/turnPipeline/parityTestInputs.ts'],
   'testing/baseline/help-baseline-cases.json': ['testing/baseline/harness/help-baseline-cases.ts'],
   'testing/baseline/help-recall-blind-cases.json': ['testing/baseline/harness/help-recall-cases.ts'],
+  'testing/baseline/harness/memory-story-*.json': ['testing/baseline/harness/memory-story.ts'],
   'testing/baseline/help-intent-cases.json': ['testing/baseline/harness/help-intent-score.ts'],
   'src/lib/coref/__fixtures__/*': ['src/lib/coref/corefHost.test.ts', 'src/lib/coref/wordTokenizer.test.ts'],
   // The seed editor server serves this page, and its test fetches it.

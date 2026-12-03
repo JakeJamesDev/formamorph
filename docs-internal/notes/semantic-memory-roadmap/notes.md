@@ -580,3 +580,65 @@ once, each arm. The opening is not judged and always rides in both arms.
 | plain facts | keep | 166/168 | 166 | 166 | 2 | 0 | 0 |
 | all | today | 229/240 | 238 | 229 | 2 | 9 | 0 |
 | all | keep | 238/240 | 238 | 238 | 2 | 0 | 0 |
+
+### Blind story scripts and probe arms: pilot (2026-12-02, cloud default, free)
+
+Three scripts of 110 turns: `orbital` (science fiction), `harbor` (1920s mystery), `court` (high fantasy). One agent each, with a
+brief that forbade reading anything but the brief. Their context still held CLAUDE.md and the memory index, and the validator
+printed a few assertion lines. Facts per script: 16-17 asked at turn 50, 27 at turn 110, with 2-3 and 4-5 whole pairs.
+
+`memory-story-probe.cli.ts`: arms `keep`, `today` (frozen copy of the selector in `memory-frozen-selector.ts`), and `+new` on either
+(the candidate trimming). The `facts` script keeps its 24 stored chains.
+
+    ... --script orbital --arms keep,today --runs 1 --out chains-orbital.json
+    ... --script orbital --replay chains-orbital.json --arms keep,today,keep+new,today+new --out rows-orbital.json
+    ... --report rows-orbital.json,rows-harbor.json,rows-court.json [--answers]
+
+- **Chains.** One chain played under each selector, 10,000-token window, never trimmed in play. Each question is asked twice at
+  temperature 0.7, and no question offers "not stated". Arms with byte-equal requests share replies.
+- **Long window.** Set from the pilot's own text, not the arm, so keep-all first overflows near turn 60: `orbital` 3,950 (turns 65
+  and 67), `harbor` 3,900 (71 and 54), `court` 3,800 (65 and 48). At turn 110 keep-all holds 58-68 of 107 memories. Summaries average
+  95-103 characters, so the windows are small. Real exports average about 290.
+- **Fault found and fixed.** Seven questions asked how an unfinished thread stands, so a reply that held no fact could pass.
+  The authors rewrote them blind to the results. The test now feeds every check 14 no-answer replies. Every pilot reply in each
+  first run was read by hand. The tables use only the rerun, whose answers to the changed checks were read again.
+  A review then found that `orbital` and `court` graded "the tenth or the sixteenth" right. The authors fixed it blind; the stored
+  replies were graded again, which changed four wordings, all in `court`.
+- **Grading by source turn holds here:** right answers with the source memory not riding are 2 of 236 asks at turn 50 and at most 1 of 324 at
+  turn 110. The report lists them. A few cue steps fall in the last four turns before turn 50, where the narration could repeat a fact; these counts bound that.
+- **The free selector drops little here:** 28% at turn 50 in `court`, 11-13% in the others, and 8-15% at turn 110.
+
+Pilot, two chains a script. Right of asks, at the windows above:
+
+| Turn 50 | keep | today | Wrong, keep: absent / misread | Wrong, today: absent / misread |
+|---|---|---|---|---|
+| facts (2 of the 24) | 33/40 | 25/40 | 0 / 5 | 6 / 7 |
+| orbital | 46/64 | 46/64 | 0 / 18 | 6 / 12 |
+| harbor | 47/68 | 43/68 | 0 / 21 | 4 / 21 |
+| court | 43/64 | 43/64 | 0 / 21 | 10 / 11 |
+| all | 169/236 | 157/236 | 0 / 65 | 26 / 51 |
+
+| Turn 110 | keep | keep+new | today | today+new |
+|---|---|---|---|---|
+| orbital | 40/108 | 43/108 | 49/108 | 47/108 |
+| harbor | 35/108 | 41/108 | 38/108 | 33/108 |
+| court | 36/108 | 35/108 | 40/108 | 39/108 |
+| absent / misread, all | 158 / 51 | 158 / 43 | 152 / 42 | 156 / 45 |
+
+Paired by story, each script weighted the same, 95% t interval over pooled within-script variance:
+
+| Comparison | Difference | sd of a pair | Chains for Q22 at 80% power, true difference 0 |
+|---|---|---|---|
+| keep minus today, turn 50 (8 stories) | +6.5 (+0.6 to +12.4) | 6.0 (df 4) | 32 |
+| keep+new minus today+new, turn 110 (6) | +0.0 (-8.0 to +8.0) | 6.2 (df 3) | 34 |
+| keep minus today, turn 110, not a mark (6) | -4.9 (-10.3 to +0.4) | 4.1 (df 3) | 15 |
+| today+new minus today, turn 110 (6) | -2.5 (-6.1 to +1.2) | 2.8 (df 3) | 7 |
+
+- **Two chains a script decide nothing.** The differences above are only for variance. The +6.5 rests on `facts` (+20.0); without it +2.0 (-5.3 to +9.2).
+- **The small pilot underestimates the spread at random,** so the sample uses each sd's upper 80% bound: 9.3 and 10.7 points.
+  The first replay's own sd, 9.5, agrees. **Chosen sample: 80 chains for facts (20 for each of 4 scripts) and 102 for long sessions
+  (34 for each of 3).** The pilot chains count in it. They are kept although the checks were repaired after their replies were read, so ticket 05 also reports without them. The sample rules out a 3-point loss with 80% power when the true difference is zero. A true gain
+  of 4 needs 14 and 19 chains.
+- **By kind, the weakness shows:** replaced threads -11.8 for keep-all at turn 50 (-30.5 to +6.9) and pair-ended +16.7 (-1.9 to +35.3), both too wide to read.
+- **At turn 110 the window, not the selector, costs the most:** about half of all asks are absent in every arm.
+- The native-reasoning selector stays untested on this endpoint.

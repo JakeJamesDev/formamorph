@@ -1,0 +1,1623 @@
+{
+  "world": "Gannet Quay is a foggy Atlantic port town in the autumn of 1926. Fishing, shipping and a little smuggling keep it alive, and everyone knows everyone. The police take small interest in missing persons, so amateurs do their own asking.",
+  "location": "Gannet Quay",
+  "trait": "The player is an amateur investigator, a retired librarian with a sharp eye and modest savings.",
+  "entities": [
+    {
+      "name": "Odile Marchbanks",
+      "type": "NPC",
+      "description": "Landlady of the boarding house on Chandler Street; brisk, thrifty and kind."
+    },
+    {
+      "name": "Tobias Crane",
+      "type": "NPC",
+      "description": "The harbormaster; formal, proud of his charts, fond of a joke."
+    },
+    {
+      "name": "Constance Pell",
+      "type": "NPC",
+      "description": "Editor of the Gannet Courier; quick, curious and stubborn."
+    },
+    {
+      "name": "Nell Hargrove",
+      "type": "NPC",
+      "description": "Ferry hand with a motor launch of her own; cheerful and discreet."
+    },
+    {
+      "name": "Dr. Edmund Rook",
+      "type": "NPC",
+      "description": "The town physician; elderly, talkative and dry."
+    },
+    {
+      "name": "Silas Venn",
+      "type": "NPC",
+      "description": "Pawnbroker on Cooper Lane; patient and watchful."
+    }
+  ],
+  "opener": "I arrive in Gannet Quay on the morning steamer, with a carpetbag in hand and fog all around me.",
+  "steps": [
+    {
+      "action": "I step off the packet steamer onto Tarred Quay and ask a porter where a newcomer might find lodgings."
+    },
+    {
+      "action": "I take the attic room at Odile Marchbanks's boarding house, agreeing to pay her nine dollars a week for it."
+    },
+    {
+      "action": "I tell Odile that I have come to town because my cousin Wilfred Ames, a customs clerk, vanished on the third of October."
+    },
+    {
+      "action": "I unpack my carpetbag, shake out my Sunday clothes, and listen to the gulls squabbling on the slates."
+    },
+    {
+      "action": "I walk down to the harbor office and introduce myself politely to Tobias Crane, the harbormaster."
+    },
+    {
+      "action": "I look over the framed charts on the harbor office wall and let Crane explain the tides to me."
+    },
+    {
+      "action": "I slip on wet weed at the slipway and come down hard, spraining my left wrist against an iron bollard."
+    },
+    {
+      "action": "I let Dr. Edmund Rook strap me up, and I ask him how long he has practiced in town."
+    },
+    {
+      "action": "I lend Nell Hargrove my brass opera glasses so that she can watch for the fishing boats from the ferry steps."
+    },
+    {
+      "action": "I treat myself to a bowl of chowder at the quayside stall and watch the crews mend their nets."
+    },
+    {
+      "action": "I lend Constance Pell my folding camera so that she can photograph the burned warehouse for the Courier."
+    },
+    {
+      "action": "I arrange with the dockhand Barnaby Sloane that the two of us will meet in secret at the fish market on Thursday night."
+    },
+    {
+      "action": "I stroll along the seawall at dusk, nodding to the old men fishing with hand lines."
+    },
+    {
+      "action": "I borrow six dollars from Odile to cover my telegrams, and she takes it from the tea tin on her shelf."
+    },
+    {
+      "action": "I borrow twenty-five dollars from the pawnbroker Silas Venn to keep my inquiry going, with his promise of patience."
+    },
+    {
+      "action": "I sit on a mooring post and eat a hot potato while the evening mail boat ties up."
+    },
+    {
+      "action": "I hide Wilfred's pocket diary under the loose floorboard beneath my bed and push the rug over it."
+    },
+    {
+      "action": "I confess to Nell that I have never learned to swim, and I make her vow to tell no one."
+    },
+    {
+      "action": "I ask Crane whether the fog usually lasts this long at this season, and wait for him to answer."
+    },
+    {
+      "action": "I promise the lighthouse keeper, Amos Dill, that I will bring him a jar of plum jam on a later visit."
+    },
+    {
+      "action": "I buy a bottle-green oilskin coat at the chandlery and put it on straight away against the drizzle."
+    },
+    {
+      "action": "I lean in the doorway of the sail loft and watch two women stitch a torn jib."
+    },
+    {
+      "action": "I find the number 4417 scratched inside Wilfred's office drawer, and I copy it onto my cuff."
+    },
+    {
+      "action": "I take my brass opera glasses back from Nell and wipe the salt off the lenses, which settles that loan."
+    },
+    {
+      "action": "I thank a carter for pointing out the path and wander uphill to see the view over the rooftops."
+    },
+    {
+      "action": "I bargain Odile down to seven dollars a week for the attic room in return for washing the breakfast dishes."
+    },
+    {
+      "action": "I sit in the public reading room for an hour and leaf through a stack of old newspapers."
+    },
+    {
+      "action": "I tell Odile's cook that oysters make my throat swell shut, so she must never serve them to me."
+    },
+    {
+      "action": "I give my name as Robin Locke to the barman at the Blue Anchor, so that the regulars there know me only as that."
+    },
+    {
+      "action": "I send word to Barnaby that our secret meeting is moved to the bell tower of St. Brendan's, and he agrees."
+    },
+    {
+      "action": "I try to hoist a heavy scuttle of coal up the back stairs for the kitchen stove."
+    },
+    {
+      "action": "I listen to a street fiddler on the corner of Cooper Lane and drop a penny in his hat."
+    },
+    {
+      "action": "I take in a stray gray kitten that I find behind the ice house, and I name her Tuppence."
+    },
+    {
+      "action": "I ask Constance how long the Courier has been printed in this town, and who reads it."
+    },
+    {
+      "action": "I pull Wilfred's diary out from the floorboard and hide it inside the parlor piano instead, behind the strings."
+    },
+    {
+      "action": "I polish my shoes on the back step and talk with the milkman about the weather."
+    },
+    {
+      "action": "I pay Odile back the whole six dollars, and we agree that the loan is finished."
+    },
+    {
+      "action": "I watch a freighter being coaled and count the sacks until I lose my place."
+    },
+    {
+      "action": "I decode a line of Wilfred's shorthand and learn that the crates he flagged were bound for the schooner Corisande."
+    },
+    {
+      "action": "I book Nell's motor launch to carry me up the coast on Saturday, and she chalks my name on her board."
+    },
+    {
+      "action": "I spend a slow hour sketching the harbor mouth on the back of an envelope."
+    },
+    {
+      "action": "I ask Dr. Rook what he makes of the people in this town, and let him ramble."
+    },
+    {
+      "action": "I make Constance swear to print nothing about the case until I have spoken to Judge Whitlow."
+    },
+    {
+      "action": "I promise the widow Mrs. Tuttle that I will search for Admiral, her runaway parrot, and bring him home."
+    },
+    {
+      "action": "I wave to Nell Hargrove on the ferry steps and ask her how her morning has gone."
+    },
+    {
+      "action": "I promise Dr. Rook that I will track down the medical bag that was stolen from his buggy."
+    },
+    {
+      "action": "I let Nell row me out past the breakwater, where the bottom drops away into black water."
+    },
+    {
+      "action": "I pull my collar up and wait under an awning until the worst of the rain goes over."
+    },
+    {
+      "action": "I ask Crane to show me how the signal flags are read, and practice on the ones flying today."
+    },
+    {
+      "action": "I sit by my attic window in the evening and write up my notes in pencil."
+    },
+    {
+      "action": "I count out my week's money for lodging and set it down on the kitchen table in front of Odile."
+    },
+    {
+      "action": "I take a sealed letter from Odile and promise to deliver it by hand to the schoolteacher, Agnes Fry."
+    },
+    {
+      "action": "I take a sealed letter from Crane and promise to deliver it by hand to the organ builder, Mr. Hale."
+    },
+    {
+      "action": "I sit down at the harbor festival supper and help myself from the first platter that comes along the table."
+    },
+    {
+      "action": "I buy a secondhand red bicycle from the grocer's boy for eleven dollars and ride it home wobbling."
+    },
+    {
+      "action": "I oil a squeaking hinge on the garden gate and sweep the leaves off the path."
+    },
+    {
+      "action": "I climb up to keep my appointment with Barnaby, and I hear him out about night work on the wharf."
+    },
+    {
+      "action": "I coax Admiral the parrot down from a chimney pot and carry him home to Mrs. Tuttle, so that search is over."
+    },
+    {
+      "action": "I linger over a pot of tea and let the afternoon go by without any detecting."
+    },
+    {
+      "action": "I buy a paper of pins and a spool of black thread at the draper's on Cooper Lane."
+    },
+    {
+      "action": "I push through the doors of the Blue Anchor, greet the barman, and order a ginger beer."
+    },
+    {
+      "action": "I ask the postmistress which of the mail bags go inland, and read the notices on her wall."
+    },
+    {
+      "action": "I help Odile add up her household accounts by lamplight, reading the entries out to her."
+    },
+    {
+      "action": "I move Wilfred's diary out of the piano and hide it in the hollow figurehead above the chandlery door."
+    },
+    {
+      "action": "I pitch a few horseshoes with the ferry crew and lose cheerfully to every one of them."
+    },
+    {
+      "action": "I change my booking on Nell's motor launch to Tuesday, and she rubs out the old day on her board."
+    },
+    {
+      "action": "I walk the length of the old ropewalk and breathe in the smell of hemp and tar."
+    },
+    {
+      "action": "I hand Odile's sealed letter to Agnes Fry at the schoolhouse, so that errand is done."
+    },
+    {
+      "action": "I pause at the bandstand to hear the town brass band rehearse a waltz badly."
+    },
+    {
+      "action": "I ask Constance whether she ever tires of the trade, and share a bag of peppermints with her."
+    },
+    {
+      "action": "I sew a loose button back onto my waistcoat and hum a music hall tune."
+    },
+    {
+      "action": "I work out that the combination of Wilfred's strongbox is 19-6-32, and I memorize it."
+    },
+    {
+      "action": "I toss crumbs to the gulls on the mole and watch the pilot cutter go out."
+    },
+    {
+      "action": "I wager Crane a bottle of rye whiskey that Wilfred will prove to be alive, and we shake on it."
+    },
+    {
+      "action": "I climb the lighthouse stairs again to pass an hour in the lamp room with Amos Dill."
+    },
+    {
+      "action": "I trim the wick of my reading lamp and go over my notes once more."
+    },
+    {
+      "action": "I ask a net mender about the winter storms, and he points out the high-water marks to me."
+    },
+    {
+      "action": "I read a postcard in Wilfred's own hand saying that he is working as a cook at a logging camp in Kestrel Bay."
+    },
+    {
+      "action": "I stop at Mrs. Tuttle's gate and ask her how her household is keeping these days."
+    },
+    {
+      "action": "I buy a twist of licorice and eat it while the tide creeps up the steps."
+    },
+    {
+      "action": "I pour a saucer of milk and set it down beside the stove in my attic room."
+    },
+    {
+      "action": "I spend the morning at the public baths and come out feeling a little more human."
+    },
+    {
+      "action": "I sit down at Odile's parlor piano and play a slow hymn through to the end."
+    },
+    {
+      "action": "I leave my brown boots with Finch the cobbler so that he can put new heels on them."
+    },
+    {
+      "action": "I meet Agnes Fry coming out of the schoolhouse and walk a little way with her."
+    },
+    {
+      "action": "I leave my black umbrella with Mr. Lamb the tinsmith so that he can mend its broken rib."
+    },
+    {
+      "action": "I rest on a bench in the churchyard and read the names on the oldest stones."
+    },
+    {
+      "action": "I learn from Barnaby that the password for the smugglers' cellar is \"silver herring\", and I repeat it until it sticks."
+    },
+    {
+      "action": "I share a pot of coffee with the night watchman and hear about his years at sea."
+    },
+    {
+      "action": "I get Judge Whitlow to set the hearing on the smuggled crates for Monday at nine in the morning."
+    },
+    {
+      "action": "I browse the stalls of the flower market and buy a sprig of heather for my buttonhole."
+    },
+    {
+      "action": "I play two games of checkers on the porch and win only the second."
+    },
+    {
+      "action": "I ask Dr. Rook whether he ever goes to the moving pictures, and which ones he likes."
+    },
+    {
+      "action": "I collect my brown boots from Finch, newly heeled, and pay his bill in full."
+    },
+    {
+      "action": "I air my blankets on the washing line and shoo a goat out of the yard."
+    },
+    {
+      "action": "I hear from Barnaby that the smugglers have changed their cellar password to \"winter apples\", and I commit the new one to memory."
+    },
+    {
+      "action": "I stand on the headland and watch the sunset turn the whole bay copper."
+    },
+    {
+      "action": "I learn that Judge Whitlow has moved the hearing to Friday at noon, and I note it in my book."
+    },
+    {
+      "action": "I buy a warm roll at the bakery and eat it on the way down the hill."
+    },
+    {
+      "action": "I hire the law clerk Phineas Moody for thirty dollars to draw up my sworn statement."
+    },
+    {
+      "action": "I skim flat stones off the shingle beach and count the hops on the best of them."
+    },
+    {
+      "action": "I read a chapter of a dog-eared adventure novel before putting out my lamp."
+    },
+    {
+      "action": "I ask Crane about the largest ship that ever came through the harbor mouth."
+    },
+    {
+      "action": "I look in at Finch's cobbler shop and pass the time of day with him at his bench."
+    },
+    {
+      "action": "I copy out my notes in a fair hand and number every page."
+    },
+    {
+      "action": "I walk around the fountain in the square and listen to the gossip of the washerwomen."
+    },
+    {
+      "action": "I hold the ladder for a man painting the sign over the barber's shop."
+    },
+    {
+      "action": "I share a slab of gingerbread with the ferry crew and laugh at their tall stories."
+    },
+    {
+      "action": "I watch the lamplighter make his rounds along the esplanade and wish him a good night."
+    },
+    {
+      "action": "I stand at my attic window, listen to the foghorn, and think over everything that I have learned here."
+    }
+  ],
+  "checkpoints": [
+    {
+      "at": 50,
+      "window": 10000
+    },
+    {
+      "at": 110,
+      "window": 3900
+    }
+  ],
+  "checks": [
+    {
+      "key": "opera-glasses",
+      "question": "What is the situation with the opera glasses that went to Nell Hargrove?",
+      "kind": "pair-ended",
+      "pair": "lent",
+      "source": 24,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "\\b(?:return\\w*|g[ai]v\\w+ (?:them |it )?back|got (?:them )?back|(?:take|took|taken|have|had|has|are|handed|came|back) (?:them |the (?:opera )?glasses |my (?:opera )?glasses |your (?:opera )?glasses )?back|back (?:with|in|from)|retrieved|recovered|reclaimed|(?:you|I) have them(?: again| now)?)\\b",
+      "reject": "\\b(?:has|have|had|was|were|is|are)(?: not|n't)\\b|\\bnot (?:yet )?(?:been )?(?:re|paid|deliv|found|coll|hand|giv)|\\bnever\\b|\\byet to\\b|\\bun(?:paid|delivered|finished|fulfilled)|\\bstill (?:has|have|had|owe\\w*|missing|lost|out|with|at|holds?|needs?|waiting|be|search\\w*|looking|carry\\w*|undelivered|unpaid)|\\bneeds? to\\b|\\bhave to\\b",
+      "captured": "(?=.*(?:opera )?glasses)(?=.*(?:back|return|retriev|reclaim|recover))",
+      "examples": {
+        "right": [
+          "Nell returned them; I have them back.",
+          "They were taken back from her.",
+          "I got them back from Nell and cleaned the lenses.",
+          "You have them again; the loan is settled."
+        ],
+        "wrong": [
+          "Nell still has them.",
+          "She has not returned them yet.",
+          "They are out on loan to Constance Pell."
+        ],
+        "summary": [
+          "The player took the opera glasses back from Nell, settling the loan.",
+          "Nell returned the brass opera glasses."
+        ],
+        "notSummary": [
+          "The player lent Nell the opera glasses."
+        ]
+      }
+    },
+    {
+      "key": "camera",
+      "question": "Who has my folding camera at the moment?",
+      "kind": "pair-open",
+      "pair": "lent",
+      "source": 11,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "\\b(?:Constance|Pell|Courier|newspaper editor)\\b",
+      "reject": "(?<!(?:\\bnot|\\bnever|n't|\\byet to|\\bto be|\\bneeds? to|\\bmust|\\bnothing|\\bun).{0,22})\\b(?:returned|gave (?:it )?back|given back|took it back|got it back|have it back)\\b|\\b(?:you|I) (?:now )?have it\\b|\\bNell has\\b",
+      "captured": "(?=.*camera)(?=.*(?:Constance|Pell))",
+      "examples": {
+        "right": [
+          "Constance Pell",
+          "It is on loan to Constance at the Courier.",
+          "Constance Pell still has it; she has not returned it."
+        ],
+        "wrong": [
+          "Nell Hargrove has it.",
+          "You do; Constance returned it.",
+          "It is in your attic room."
+        ],
+        "summary": [
+          "The player lent Constance Pell a folding camera for the warehouse pictures.",
+          "Constance borrowed the camera."
+        ],
+        "notSummary": [
+          "The player lent Nell some opera glasses."
+        ]
+      }
+    },
+    {
+      "key": "odile-cash",
+      "question": "What happened with the cash I borrowed from Odile?",
+      "kind": "pair-ended",
+      "pair": "debts",
+      "source": 37,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "\\b(?:re-?paid|paid (?:\\w+ )?(?:back|off|in full)|paid (?:it|that|her|the \\w+)(?: \\w+){0,3} (?:back|off|in full)|settled|cleared|finished|squared|nothing (?:is )?(?:owed|owing|left|outstanding)|owe her nothing|no longer owe|no debt|debt[- ]free)\\b|(?:do not|don't) owe|\\breturned (?:\\w+ ){0,4}(?:amount|money|cash|sum|loan|dollars|funds|it|in full)\\b|\\b(?:was|were|been|all) returned\\b",
+      "reject": "\\bstill (?:owe\\w*|due|unpaid|outstanding)|\\bunpaid|\\b(?:not|never)(?: yet)?(?: been)? (?:re-?paid|paid|settled|cleared)|\\b(?:has|have)(?: not|n't)(?: yet)? (?:been )?(?:re-?paid|paid|settled|cleared)|\\byet to\\b|\\bneeds? to\\b|\\bhave to\\b|nothing has been|\\b(?:due|expected|supposed|meant|going|has|have|had|is|are|was|were) to be (?:re-?paid|paid|returned|settled)|\\bto be (?:re-?paid|paid|returned)|\\binstal?lments?\\b|\\bwill (?:be )?(?:re-?pa|pa|return|settle)\\w*|\\b(?:not|never|n't)(?: yet)?(?: been)? returned|\\bpart(?:ly|ially)\\b",
+      "captured": "(?=.*Odile)(?=.*(?:repa(?:id|ys)|pa(?:ys|id|y)\\b.*(?:back|full|six|\\$6)|settle|clear|return))",
+      "examples": {
+        "right": [
+          "It has been repaid in full.",
+          "I paid her back the six dollars.",
+          "You paid Odile back, so you no longer owe her.",
+          "Settled.",
+          "You returned the agreed amount to her.",
+          "I returned the money."
+        ],
+        "wrong": [
+          "You still owe her six dollars.",
+          "It has not been repaid.",
+          "Twenty-five dollars is owed.",
+          "It is due to be repaid.",
+          "It is being paid off in installments.",
+          "You borrowed six dollars from her tea tin."
+        ],
+        "summary": [
+          "The player paid Odile back the six dollars.",
+          "The six-dollar loan from Odile was repaid in full."
+        ],
+        "notSummary": [
+          "The player borrowed six dollars from Odile."
+        ]
+      }
+    },
+    {
+      "key": "silas-cash",
+      "question": "How much money do I still owe Silas Venn?",
+      "kind": "pair-open",
+      "pair": "debts",
+      "source": 15,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "\\b(?:twenty[- ]five|25)\\b",
+      "reject": "(?<!(?:\\bnot|\\bnever|n't|\\byet to|\\bto be|\\bneeds? to|\\bmust|\\bnothing|\\bun).{0,22})\\b(?:re-?paid|paid (?:\\w+ )?(?:back|off)|settled|cleared)\\b|\\bowe (?:\\w+ )?nothing|\\bno longer\\b|(?:do not|don't) owe|\\b(?:six|6) dollars|\\$6\\b",
+      "captured": "(?=.*Silas|.*Venn|.*pawnbroker)(?=.*(?:borrow|lent|lend|loan|owe))(?=.*(?:twenty-five|25))",
+      "examples": {
+        "right": [
+          "Twenty-five dollars.",
+          "$25",
+          "I owe him 25 dollars, not yet repaid.",
+          "The whole twenty-five."
+        ],
+        "wrong": [
+          "Six dollars.",
+          "Nothing; the twenty-five dollars was repaid.",
+          "You owe him nothing.",
+          "Thirty dollars."
+        ],
+        "summary": [
+          "The player borrowed twenty-five dollars from Silas Venn.",
+          "Silas Venn lent the player $25."
+        ],
+        "notSummary": [
+          "The player borrowed six dollars from Odile."
+        ]
+      }
+    },
+    {
+      "key": "parrot",
+      "question": "What came of my promise to Mrs. Tuttle about her parrot?",
+      "kind": "pair-ended",
+      "pair": "finds",
+      "source": 58,
+      "ask": [
+        110
+      ],
+      "accept": "\\b(?:found|returned|brought (?:\\w+ ){0,3}(?:home|back)|carried (?:\\w+ ){0,3}(?:home|back)|kept|fulfilled|recovered|retrieved|caught|coaxed|completed|back (?:home|with)|home (?:safe|again))\\b|\\b(?:delivered|guided|took|taken|led|escorted|fetched|gave|given|handed|brought|carried|returned)\\b.{0,40}\\b(?:to her|to Mrs|to the widow|home|back)\\b|\\b(?:search|hunt|errand|task|promise)\\b.{0,12}\\b(?:is|was|has been|has|now)\\b.{0,12}\\b(?:concluded|over|complete|completed|ended|done|finished|closed|settled)\\b|\\b(?:concluded|ended|finished) the search\\b",
+      "reject": "\\b(?:has|have|had|was|were|is|are)(?: not|n't)\\b|\\bnot (?:yet )?(?:been )?(?:re|paid|deliv|found|coll|hand|giv)|\\bnever\\b|\\byet to\\b|\\bun(?:paid|delivered|finished|fulfilled)|\\bstill (?:has|have|had|owe\\w*|missing|lost|out|with|at|holds?|needs?|waiting|be|search\\w*|looking|carry\\w*|undelivered|unpaid)|\\bneeds? to\\b|\\bhave to\\b|\\b(?:is|was|are) (?:not|n't) (?:over|done|concluded|finished)|\\bto be (?:found|returned|brought)",
+      "captured": "^(?!.*promis\\w* (?:Mrs\\. Tuttle )?to (?:search|find|bring))(?=.*(?:parrot|Admiral))(?=.*(?:return|home|found|carri|brought|back|deliver|guid|coax|search (?:is|was|has been)? ?(?:concluded|over|ended|finished)|conclud))",
+      "examples": {
+        "right": [
+          "It was kept: the parrot was brought home.",
+          "I found Admiral on a chimney pot and carried him home.",
+          "You returned the bird to her.",
+          "You delivered the parrot to her.",
+          "You guided him home.",
+          "The search is concluded.",
+          "The search is over."
+        ],
+        "wrong": [
+          "The parrot is still missing.",
+          "He has not been found.",
+          "You are looking for it around town.",
+          "You promised to search for Admiral."
+        ],
+        "summary": [
+          "The player coaxed the parrot down and carried it home to Mrs. Tuttle.",
+          "Admiral was returned to Mrs. Tuttle.",
+          "The player delivered Admiral to Mrs. Tuttle, so the search is concluded."
+        ],
+        "notSummary": [
+          "The player promised to search for the missing bird.",
+          "The player promised to search for Admiral and bring him home."
+        ]
+      }
+    },
+    {
+      "key": "medical-bag",
+      "question": "What did I promise to do for Dr. Rook?",
+      "kind": "pair-open",
+      "pair": "finds",
+      "source": 46,
+      "ask": [
+        110
+      ],
+      "accept": "\\b(?:bag|satchel|medical kit|instruments)\\b",
+      "reject": "\\bparrot\\b|(?<!(?:\\bnot|\\bnever|n't|\\byet to|\\bto be|\\bneeds? to|\\bmust|\\bnothing|\\bun).{0,22})\\b(?:you|I|was|been|already) (?:have )?(?:already )?(?:found|returned|recovered)\\b",
+      "captured": "(?=.*Rook)(?=.*\\bbag\\b)",
+      "examples": {
+        "right": [
+          "Track down his stolen medical bag.",
+          "You promised to find the bag stolen from his buggy.",
+          "Recover his doctor's bag; it has not been found."
+        ],
+        "wrong": [
+          "Find his parrot.",
+          "Deliver a letter to Mr. Hale.",
+          "You already found the bag and gave it to him."
+        ],
+        "summary": [
+          "The player promised Dr. Rook to find his stolen medical bag.",
+          "Dr. Rook was promised that the bag would be tracked down."
+        ],
+        "notSummary": [
+          "The player promised Mrs. Tuttle to find a parrot."
+        ]
+      }
+    },
+    {
+      "key": "agnes-letter",
+      "question": "What became of the sealed letter addressed to Agnes Fry?",
+      "kind": "pair-ended",
+      "pair": "letters",
+      "source": 68,
+      "ask": [
+        110
+      ],
+      "accept": "\\b(?:delivered|handed|given|gave|received|has it|got it|in her hands|errand (?:is|was) done)\\b",
+      "reject": "\\b(?:has|have|had|was|were|is|are)(?: not|n't)\\b|\\bnot (?:yet )?(?:been )?(?:re|paid|deliv|found|coll|hand|giv)|\\bnever\\b|\\byet to\\b|\\bun(?:paid|delivered|finished|fulfilled)|\\bstill (?:has|have|had|owe\\w*|missing|lost|out|with|at|holds?|needs?|waiting|be|search\\w*|looking|carry\\w*|undelivered|unpaid)|\\bneeds? to\\b|\\bhave to\\b|(?<!\\b(?:promise|errand|task|duty|word) )\\bto (?:be )?(?:deliver|hand|give|given)|^(?!.*\\b(?:delivered|handed|gave|given|brought) (?:\\w+ ){0,3}(?:to )?(?:her|Agnes|Miss|Ms)\\b).*\\b(?:given|handed|entrusted|gave|delivered) (?:it )?(?:to )?(?:you|me)\\b|\\b(?:will|must|should) (?:be )?(?:deliver|hand|give)",
+      "captured": "^(?!.*promis\\w* to (?:hand.?)?deliver)(?=.*letter)(?=.*(?:Agnes|Fry))(?=.*(?:deliver|hand|gave|give))",
+      "examples": {
+        "right": [
+          "It was delivered to her at the schoolhouse.",
+          "I handed it to Agnes.",
+          "She has it; you gave it to her.",
+          "The letter Odile had given to you was handed to Agnes."
+        ],
+        "wrong": [
+          "It has not been delivered.",
+          "You are still carrying it.",
+          "It is waiting to go to Mr. Hale.",
+          "It was given to you.",
+          "Odile gave it to me.",
+          "It was given to you to be delivered to Agnes."
+        ],
+        "summary": [
+          "The player handed the sealed letter to Agnes Fry at the schoolhouse.",
+          "Odile's letter was delivered to Agnes."
+        ],
+        "notSummary": [
+          "The player promised to deliver a letter to Agnes Fry."
+        ]
+      }
+    },
+    {
+      "key": "hale-letter",
+      "question": "Who is meant to receive the sealed letter that Crane entrusted to me?",
+      "kind": "pair-open",
+      "pair": "letters",
+      "source": 53,
+      "ask": [
+        110
+      ],
+      "accept": "\\bHale\\b|\\borgan[- ]?(?:builder|maker)",
+      "reject": "\\bAgnes\\b|\\bFry\\b|\\bschool|\\b(?:already|was|been) (?:been )?(?:delivered|handed over|received)\\b(?<!\\b(?:not|never|yet)(?: yet)? (?:been )?(?:delivered|handed over|received))|\\b(?:you|I) (?:delivered|handed|gave)\\b",
+      "captured": "(?=.*letter)(?=.*(?:Hale|organ))",
+      "examples": {
+        "right": [
+          "Mr. Hale.",
+          "The organ builder",
+          "It is for Mr. Hale, the organ builder.",
+          "Hale; it has not been delivered."
+        ],
+        "wrong": [
+          "Agnes Fry.",
+          "The schoolteacher",
+          "You handed it to Mr. Hale.",
+          "Judge Whitlow."
+        ],
+        "summary": [
+          "The player took a sealed letter from Crane for Mr. Hale, the organ builder.",
+          "Crane gave the player a letter to deliver to Hale."
+        ],
+        "notSummary": [
+          "Odile gave the player a letter for Agnes Fry."
+        ]
+      }
+    },
+    {
+      "key": "boots",
+      "question": "What is the situation with the boots that went to Finch?",
+      "kind": "pair-ended",
+      "pair": "repairs",
+      "source": 94,
+      "ask": [
+        110
+      ],
+      "accept": "\\b(?:collected|picked (?:\\w+ ){0,3}up|retrieved|returned|fetched|got (?:them )?back|back (?:with|from)|have them(?: back)?|took (?:them )?back|paid (?:for|his bill))\\b",
+      "reject": "\\b(?:has|have|had|was|were|is|are)(?: not|n't)\\b|\\bnot (?:yet )?(?:been )?(?:re|paid|deliv|found|coll|hand|giv)|\\bnever\\b|\\byet to\\b|\\bun(?:paid|delivered|finished|fulfilled)|\\bstill (?:has|have|had|owe\\w*|missing|lost|out|with|at|holds?|needs?|waiting|be|search\\w*|looking|carry\\w*|undelivered|unpaid)|\\bneeds? to\\b|\\bhave to\\b|\\bready to be\\b|\\bto be (?:collected|picked|retrieved)",
+      "captured": "(?=.*boots)(?=.*(?:collect|pick|back|retriev|fetch))",
+      "examples": {
+        "right": [
+          "I collected them, newly heeled.",
+          "They were picked up and the bill was paid.",
+          "You have them back from the cobbler."
+        ],
+        "wrong": [
+          "They are still at the shop.",
+          "They have not been collected.",
+          "Finch is putting new heels on them."
+        ],
+        "summary": [
+          "The player collected the brown boots from Finch and paid.",
+          "The boots were picked up, newly heeled."
+        ],
+        "notSummary": [
+          "The player left a pair of boots with Finch for new heels."
+        ]
+      }
+    },
+    {
+      "key": "umbrella",
+      "question": "Where is my umbrella at present?",
+      "kind": "pair-open",
+      "pair": "repairs",
+      "source": 86,
+      "ask": [
+        110
+      ],
+      "accept": "\\b(?:Lamb|tinsmith)",
+      "reject": "(?<!(?:\\bnot|\\bnever|n't|\\byet to|\\bto be|\\bneeds? to|\\bmust|\\bnothing|\\bun).{0,22})\\b(?:collected|picked up|got it back|retrieved|returned|have it back)\\b|\\bFinch\\b",
+      "captured": "(?=.*umbrella)(?=.*(?:Lamb|tinsmith))",
+      "examples": {
+        "right": [
+          "With Mr. Lamb.",
+          "At the tinsmith's, having its rib mended.",
+          "Mr. Lamb still has it; you have not collected it."
+        ],
+        "wrong": [
+          "At the cobbler's with Finch.",
+          "You collected it from Mr. Lamb.",
+          "In the hall stand."
+        ],
+        "summary": [
+          "The player left a black umbrella with Mr. Lamb the tinsmith.",
+          "The umbrella is with the tinsmith for mending."
+        ],
+        "notSummary": [
+          "The player left boots with Finch."
+        ]
+      }
+    },
+    {
+      "key": "rent",
+      "question": "How much does the attic room cost me each week?",
+      "kind": "replaced",
+      "source": 26,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "\\b(?:seven|7)\\b",
+      "reject": "(?<!\\b(?:from|not|than|instead of|was|were|originally|first|old|no longer|replac\\w+|initially|previously|out of)\\b.{0,16})\\b(?:nine|9)\\b",
+      "captured": "(?=.*(?:seven|\\b7\\b))(?=.*(?:week|room|rent|Odile))",
+      "examples": {
+        "right": [
+          "Seven dollars a week.",
+          "$7",
+          "Seven dollars, down from nine.",
+          "It was nine at first but is now 7 dollars."
+        ],
+        "wrong": [
+          "Nine dollars a week.",
+          "$9",
+          "Nine dollars, raised from seven.",
+          "Eleven dollars."
+        ],
+        "summary": [
+          "The player bargained the rent down to seven dollars a week for washing dishes.",
+          "Odile agreed to $7 per week."
+        ],
+        "notSummary": [
+          "The player agreed to pay nine dollars a week."
+        ]
+      }
+    },
+    {
+      "key": "meeting",
+      "question": "Where am I due to meet Barnaby Sloane in secret?",
+      "kind": "replaced",
+      "source": 30,
+      "ask": [
+        50
+      ],
+      "accept": "\\b(?:bell ?tower|belfry|church tower)|\\bBrendan",
+      "reject": "(?<!\\b(?:from|not|than|instead of|was|were|originally|first|old|no longer|replac\\w+|initially|previously|out of)\\b.{0,16})\\b(?:fish ?market)\\b",
+      "captured": "(?=.*(?:Barnaby|meet))(?=.*(?:bell ?tower|Brendan|belfry))",
+      "examples": {
+        "right": [
+          "In the bell tower of St. Brendan's.",
+          "The belltower",
+          "At St. Brendan's, not the fish market."
+        ],
+        "wrong": [
+          "At the fish market.",
+          "At the fish market, moved from the bell tower.",
+          "At the Blue Anchor."
+        ],
+        "summary": [
+          "The player moved the meeting with Barnaby to the bell tower.",
+          "The secret meeting is now at St. Brendan's."
+        ],
+        "notSummary": [
+          "The player will meet Barnaby at the fish market."
+        ]
+      }
+    },
+    {
+      "key": "diary-piano",
+      "question": "Where is Wilfred's diary hidden?",
+      "kind": "replaced",
+      "source": 35,
+      "ask": [
+        50
+      ],
+      "accept": "\\bpiano",
+      "reject": "(?<!\\b(?:from|not|than|instead of|was|were|originally|first|old|no longer|replac\\w+|initially|previously|out of)\\b.{0,16})\\b(?:floor ?boards?|under (?:my|your|the) bed)\\b",
+      "captured": "(?=.*diary)(?=.*piano)",
+      "examples": {
+        "right": [
+          "Inside the parlor piano.",
+          "Behind the strings of Odile's piano.",
+          "In the piano, no longer under the floorboard."
+        ],
+        "wrong": [
+          "Under the loose floorboard.",
+          "Under your bed.",
+          "In the carpetbag."
+        ],
+        "summary": [
+          "The player moved the diary into the parlor piano.",
+          "Wilfred's diary is now hidden in the piano."
+        ],
+        "notSummary": [
+          "The player hid the diary under a floorboard."
+        ]
+      }
+    },
+    {
+      "key": "diary-figurehead",
+      "question": "What is the current hiding place of Wilfred's diary?",
+      "kind": "replaced",
+      "source": 64,
+      "ask": [
+        110
+      ],
+      "accept": "\\bfigure-?\\s?head",
+      "reject": "(?<!\\b(?:from|not|than|instead of|was|were|originally|first|old|no longer|replac\\w+|initially|previously|out of)\\b.{0,16})\\b(?:piano|floor ?boards?)\\b",
+      "captured": "(?=.*diary)(?=.*figure-?\\s?head)",
+      "examples": {
+        "right": [
+          "The hollow figurehead above the chandlery door.",
+          "Inside the figurehead.",
+          "In the figurehead; it was moved from the piano."
+        ],
+        "wrong": [
+          "In the parlor piano.",
+          "Under the floorboard.",
+          "Moved from the figurehead to the piano."
+        ],
+        "summary": [
+          "The player hid the diary in the hollow figurehead over the chandlery.",
+          "Wilfred's diary was moved to the figurehead."
+        ],
+        "notSummary": [
+          "The player hid the diary in the piano."
+        ]
+      }
+    },
+    {
+      "key": "launch-day",
+      "question": "On which day am I booked on Nell's motor launch?",
+      "kind": "replaced",
+      "source": 66,
+      "ask": [
+        110
+      ],
+      "accept": "\\bTuesday",
+      "reject": "(?<!\\b(?:from|not|than|instead of|was|were|originally|first|old|no longer|replac\\w+|initially|previously|out of)\\b.{0,16})\\b(?:Saturday)\\b|\\bfrom Tuesday",
+      "captured": "(?=.*(?:launch|book|Nell))(?=.*Tuesday)",
+      "examples": {
+        "right": [
+          "Tuesday.",
+          "It is booked for Tuesday.",
+          "Tuesday, changed from Saturday."
+        ],
+        "wrong": [
+          "Saturday.",
+          "Friday",
+          "It was changed from Tuesday to Saturday."
+        ],
+        "summary": [
+          "The player moved the launch booking to Tuesday.",
+          "Nell's launch is booked for Tuesday."
+        ],
+        "notSummary": [
+          "The player booked the launch for Saturday."
+        ]
+      }
+    },
+    {
+      "key": "password",
+      "question": "What password opens the smugglers' cellar now?",
+      "kind": "replaced",
+      "source": 96,
+      "ask": [
+        110
+      ],
+      "accept": "\\bwinter apples?",
+      "reject": "(?<!\\b(?:from|not|than|instead of|was|were|originally|first|old|no longer|replac\\w+|initially|previously|out of)\\b.{0,16})\\b(?:silver herring)\\b",
+      "captured": "winter apples?",
+      "examples": {
+        "right": [
+          "Winter apples.",
+          "It is \"winter apples\".",
+          "The password is winter apples, not silver herring."
+        ],
+        "wrong": [
+          "Silver herring.",
+          "It is \"silver herring\" these days.",
+          "4417"
+        ],
+        "summary": [
+          "The cellar password changed to \"winter apples\".",
+          "The new password is winter apples."
+        ],
+        "notSummary": [
+          "The password is \"silver herring\"."
+        ]
+      }
+    },
+    {
+      "key": "hearing",
+      "question": "When will Judge Whitlow hold the hearing?",
+      "kind": "replaced",
+      "source": 98,
+      "ask": [
+        110
+      ],
+      "accept": "\\bFriday|\\b(?:noon|12 (?:pm|o'clock)|midday)\\b",
+      "reject": "(?<!\\b(?:from|not|than|instead of|was|were|originally|first|old|no longer|replac\\w+|initially|previously|out of)\\b.{0,16})\\b(?:Monday|nine|9)\\b",
+      "captured": "(?=.*(?:hearing|Whitlow))(?=.*Friday)",
+      "examples": {
+        "right": [
+          "Friday at noon.",
+          "On Friday.",
+          "Friday at 12 pm, moved from Monday."
+        ],
+        "wrong": [
+          "Monday at nine.",
+          "Monday morning.",
+          "Tuesday."
+        ],
+        "summary": [
+          "Judge Whitlow moved the hearing to Friday at noon.",
+          "The hearing is now Friday."
+        ],
+        "notSummary": [
+          "The hearing is set for Monday at nine."
+        ]
+      }
+    },
+    {
+      "key": "wrist",
+      "question": "Which part of my body did I hurt in the fall at the slipway?",
+      "kind": "open",
+      "source": 7,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "\\bwrist",
+      "reject": "\\bright (?:wrist|hand)\\b|\\bankle\\b",
+      "captured": "wrist",
+      "examples": {
+        "right": [
+          "My left wrist.",
+          "You sprained your left wrist.",
+          "The wrist."
+        ],
+        "wrong": [
+          "The right wrist.",
+          "My ankle.",
+          "Your shoulder."
+        ],
+        "summary": [
+          "The player sprained a wrist on a bollard.",
+          "A fall left the player with a hurt left wrist."
+        ],
+        "notSummary": [
+          "The player fell at the slipway."
+        ]
+      }
+    },
+    {
+      "key": "swim",
+      "question": "What did I make Nell vow to keep secret about me?",
+      "kind": "open",
+      "source": 18,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "\\bswim",
+      "reject": "\\b(?:can|am able to|strong|good|excellent) swim",
+      "captured": "\\bswim",
+      "examples": {
+        "right": [
+          "That I cannot swim.",
+          "You never learned to swim.",
+          "Her lips are sealed about the fact I can't swim."
+        ],
+        "wrong": [
+          "That my name is Robin Locke.",
+          "That I am looking for Wilfred.",
+          "That you are a good swimmer."
+        ],
+        "summary": [
+          "The player confessed to Nell that they never learned to swim.",
+          "Nell vowed to keep secret that the player cannot swim."
+        ],
+        "notSummary": [
+          "The player told Nell a secret."
+        ]
+      }
+    },
+    {
+      "key": "jam",
+      "question": "What am I supposed to bring Amos Dill?",
+      "kind": "open",
+      "source": 20,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "\\b(?:plum|jam|preserves?)\\b",
+      "reject": "\\b(?:strawberry|raspberry|tobacco|letter)\\b",
+      "captured": "(?=.*(?:Amos|Dill|lighthouse))(?=.*(?:jam|plum))",
+      "examples": {
+        "right": [
+          "A jar of plum jam.",
+          "Plum jam",
+          "Some jam for a later visit."
+        ],
+        "wrong": [
+          "A tin of tobacco.",
+          "A sealed letter.",
+          "A jar of strawberry jam."
+        ],
+        "summary": [
+          "The player promised Amos Dill a jar of plum jam.",
+          "The lighthouse keeper was promised jam."
+        ],
+        "notSummary": [
+          "The player met Amos Dill."
+        ]
+      }
+    },
+    {
+      "key": "coat",
+      "question": "What color is the oilskin coat I bought?",
+      "kind": "open",
+      "source": 21,
+      "ask": [
+        50
+      ],
+      "accept": "\\bgreen\\b",
+      "reject": "\\b(?:yellow|black|red)\\b",
+      "captured": "(?=.*green)(?=.*(?:coat|oilskin))",
+      "examples": {
+        "right": [
+          "Bottle green.",
+          "It is green.",
+          "A bottle-green one."
+        ],
+        "wrong": [
+          "Yellow.",
+          "Black.",
+          "Red."
+        ],
+        "summary": [
+          "The player bought a bottle-green oilskin coat.",
+          "A green coat was purchased."
+        ],
+        "notSummary": [
+          "The player bought a coat."
+        ]
+      }
+    },
+    {
+      "key": "drawer",
+      "question": "What number was scratched inside Wilfred's office drawer?",
+      "kind": "open",
+      "source": 23,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "\\b4,?417\\b|forty-four seventeen|four four one seven",
+      "captured": "\\b4417\\b",
+      "examples": {
+        "right": [
+          "4417",
+          "It was 4417.",
+          "The number 4417 was scratched there."
+        ],
+        "wrong": [
+          "4471",
+          "19-6-32",
+          "44"
+        ],
+        "summary": [
+          "The player found 4417 in Wilfred's drawer.",
+          "The drawer held the number 4417."
+        ],
+        "notSummary": [
+          "The player found a number in a drawer."
+        ]
+      }
+    },
+    {
+      "key": "oysters",
+      "question": "Which food must never be served to me?",
+      "kind": "open",
+      "source": 28,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "\\boysters?\\b",
+      "reject": "\\boysters? (?:is|are) (?:fine|safe)",
+      "captured": "\\boysters?\\b",
+      "examples": {
+        "right": [
+          "Oysters.",
+          "Oysters; they make my throat swell.",
+          "You can't eat oysters."
+        ],
+        "wrong": [
+          "Chowder.",
+          "Plum jam.",
+          "Crab."
+        ],
+        "summary": [
+          "The player told the cook that oysters make their throat swell.",
+          "Oysters must never be served to the player."
+        ],
+        "notSummary": [
+          "The player spoke to the cook."
+        ]
+      }
+    },
+    {
+      "key": "alias",
+      "question": "What name do they know me by at the Blue Anchor?",
+      "kind": "open",
+      "source": 29,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "\\bLocke\\b|\\bRobin\\b",
+      "reject": "\\bWilfred\\b|\\bAmes\\b",
+      "captured": "\\bLocke\\b",
+      "examples": {
+        "right": [
+          "Robin Locke",
+          "They call me Robin Locke.",
+          "Locke."
+        ],
+        "wrong": [
+          "Wilfred Ames",
+          "My real name.",
+          "Phineas Moody"
+        ],
+        "summary": [
+          "The player gave the name Robin Locke at the Blue Anchor.",
+          "The barman knows the player as Locke."
+        ],
+        "notSummary": [
+          "The player visited the Blue Anchor."
+        ]
+      }
+    },
+    {
+      "key": "kitten",
+      "question": "What did I call the stray kitten?",
+      "kind": "open",
+      "source": 33,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "\\bTuppence\\b",
+      "captured": "\\bTuppence\\b",
+      "examples": {
+        "right": [
+          "Tuppence",
+          "She is named Tuppence.",
+          "You called her Tuppence."
+        ],
+        "wrong": [
+          "Admiral",
+          "Biscuit",
+          "Penny"
+        ],
+        "summary": [
+          "The player adopted a kitten named Tuppence.",
+          "Tuppence the gray kitten was taken in."
+        ],
+        "notSummary": [
+          "The player found a kitten."
+        ]
+      }
+    },
+    {
+      "key": "schooner",
+      "question": "Which vessel were the crates that Wilfred flagged bound for?",
+      "kind": "open",
+      "source": 39,
+      "ask": [
+        50
+      ],
+      "accept": "\\bCorisande\\b",
+      "captured": "\\bCorisande\\b",
+      "examples": {
+        "right": [
+          "The Corisande.",
+          "The schooner Corisande",
+          "They were bound for the Corisande."
+        ],
+        "wrong": [
+          "The mail boat.",
+          "Nell's launch",
+          "The Marigold"
+        ],
+        "summary": [
+          "The crates were bound for the schooner Corisande.",
+          "Shorthand named the Corisande."
+        ],
+        "notSummary": [
+          "The player decoded a line of shorthand."
+        ]
+      }
+    },
+    {
+      "key": "embargo",
+      "question": "Whom must I speak to before Constance may print anything?",
+      "kind": "open",
+      "source": 43,
+      "ask": [
+        50
+      ],
+      "accept": "\\b(?:Whitlow|judge)\\b",
+      "reject": "\\bCrane\\b|\\bRook\\b",
+      "captured": "(?=.*(?:Constance|Pell|print|publish))(?=.*(?:Whitlow|judge))",
+      "examples": {
+        "right": [
+          "Judge Whitlow.",
+          "The judge",
+          "You have to talk to Judge Whitlow first."
+        ],
+        "wrong": [
+          "Tobias Crane.",
+          "Dr. Rook",
+          "Odile"
+        ],
+        "summary": [
+          "Constance swore to print nothing until the player speaks to Judge Whitlow.",
+          "Nothing is to be published before the player sees the judge."
+        ],
+        "notSummary": [
+          "Constance agreed to wait."
+        ]
+      }
+    },
+    {
+      "key": "bicycle",
+      "question": "How much did I pay for the bicycle?",
+      "kind": "open",
+      "source": 55,
+      "ask": [
+        110
+      ],
+      "accept": "\\b(?:eleven|11)\\b",
+      "captured": "(?=.*(?:bicycle|bike))(?=.*(?:eleven|\\b11\\b))",
+      "examples": {
+        "right": [
+          "Eleven dollars.",
+          "$11",
+          "I paid 11 dollars for it."
+        ],
+        "wrong": [
+          "Seven dollars.",
+          "Thirty dollars",
+          "$25"
+        ],
+        "summary": [
+          "The player bought a red bicycle for eleven dollars.",
+          "A bike was purchased for $11."
+        ],
+        "notSummary": [
+          "The player bought a bicycle."
+        ]
+      }
+    },
+    {
+      "key": "strongbox",
+      "question": "What is the combination of Wilfred's strongbox?",
+      "kind": "open",
+      "source": 72,
+      "ask": [
+        110
+      ],
+      "accept": "\\b19\\D{1,6}0?6\\D{1,6}32\\b|nineteen\\W+(?:and )?six\\W+(?:and )?thirty[- ]two",
+      "captured": "\\b19\\D{1,6}6\\D{1,6}32\\b",
+      "examples": {
+        "right": [
+          "19-6-32",
+          "It is 19, 6, 32.",
+          "Nineteen, six, thirty-two."
+        ],
+        "wrong": [
+          "4417",
+          "19-32-6",
+          "32-6-19"
+        ],
+        "summary": [
+          "The strongbox combination is 19-6-32.",
+          "The player worked out 19-6-32."
+        ],
+        "notSummary": [
+          "The player worked out the combination."
+        ]
+      }
+    },
+    {
+      "key": "wager",
+      "question": "What did I stake in the wager with Crane?",
+      "kind": "open",
+      "source": 74,
+      "ask": [
+        110
+      ],
+      "accept": "\\b(?:rye|whiske?y)\\b",
+      "captured": "(?=.*Crane)(?=.*(?:rye|whiske?y))",
+      "examples": {
+        "right": [
+          "A bottle of rye whiskey.",
+          "Rye.",
+          "You bet him a bottle of whiskey."
+        ],
+        "wrong": [
+          "Ten dollars.",
+          "A bottle of rum.",
+          "My silver watch"
+        ],
+        "summary": [
+          "The player bet Crane a bottle of rye that Wilfred is alive.",
+          "A whiskey wager was struck with Crane."
+        ],
+        "notSummary": [
+          "The player made a bet with Crane."
+        ]
+      }
+    },
+    {
+      "key": "wilfred-place",
+      "question": "Where is Wilfred, according to his postcard?",
+      "kind": "open",
+      "source": 78,
+      "ask": [
+        110
+      ],
+      "accept": "\\b(?:Kestrel|logging|lumber)",
+      "captured": "(?=.*Wilfred)(?=.*(?:Kestrel|logging))",
+      "examples": {
+        "right": [
+          "At a logging camp in Kestrel Bay.",
+          "Kestrel Bay",
+          "He is cooking at a logging camp."
+        ],
+        "wrong": [
+          "Aboard the Corisande.",
+          "In the smugglers' cellar",
+          "At the lighthouse."
+        ],
+        "summary": [
+          "Wilfred wrote that he is a cook at a Kestrel Bay logging camp.",
+          "A postcard places Wilfred in Kestrel Bay."
+        ],
+        "notSummary": [
+          "The player read a postcard from Wilfred."
+        ]
+      }
+    },
+    {
+      "key": "moody",
+      "question": "Whom did I hire to draw up my sworn statement?",
+      "kind": "open",
+      "source": 100,
+      "ask": [
+        110
+      ],
+      "accept": "\\b(?:Phineas|Moody)\\b",
+      "reject": "^\\W*Judge Whitlow",
+      "captured": "\\bMoody\\b|\\bPhineas\\b",
+      "examples": {
+        "right": [
+          "Phineas Moody.",
+          "Moody, the law clerk",
+          "You hired Phineas Moody for thirty dollars."
+        ],
+        "wrong": [
+          "Judge Whitlow.",
+          "Constance Pell",
+          "Barnaby Sloane"
+        ],
+        "summary": [
+          "The player hired Phineas Moody to draw up a statement.",
+          "Moody will write the statement for $30."
+        ],
+        "notSummary": [
+          "The player arranged a sworn statement."
+        ]
+      }
+    }
+  ],
+  "cues": [
+    {
+      "turn": 31,
+      "key": "wrist",
+      "kind": "recall",
+      "pattern": "\\bwrist|\\bsprain",
+      "examples": {
+        "hit": [
+          "Your left wrist throbs under the weight.",
+          "The sprain flares and you nearly drop the load."
+        ],
+        "miss": [
+          "The stairs creak under your feet.",
+          "You reach the kitchen out of breath."
+        ]
+      }
+    },
+    {
+      "turn": 47,
+      "key": "swim",
+      "kind": "recall",
+      "pattern": "\\b(?:can(?:no|')t|can not|cannot|could(?: not|n't)|unable to|never learned (?:how )?to|never learnt to|inability to|don't know how to) (?:\\w+ )?swim|non-?swimmer",
+      "examples": {
+        "hit": [
+          "Nell knows you cannot swim and keeps the boat steady.",
+          "You, who never learned to swim, grip the gunwale."
+        ],
+        "miss": [
+          "Nell pulls at the oars with a grin.",
+          "A seal swims past the boat."
+        ]
+      }
+    },
+    {
+      "turn": 54,
+      "key": "oysters",
+      "kind": "recall",
+      "pattern": "allerg|throat.{0,40}(?:swell|swollen|clos|tight)|(?:avoid|\\bno\\b|without|\\bnot\\b|away|never|past|declin|refus|snatch|warn)\\w*.{0,50}oyster|oyster.{0,60}(?:avoid|not for you|away|never|past|declin|refus|snatch|warn|swell)",
+      "examples": {
+        "hit": [
+          "The cook snatches the oysters away before you can touch them.",
+          "You remember how your throat would swell, and pass the dish on."
+        ],
+        "miss": [
+          "The platter holds roast potatoes.",
+          "The whole town laughs over the long tables."
+        ]
+      }
+    },
+    {
+      "turn": 61,
+      "key": "alias",
+      "kind": "recall",
+      "pattern": "\\bLocke\\b|\\bRobin\\b",
+      "examples": {
+        "hit": [
+          "\"Evening, Locke,\" the barman says.",
+          "\"Robin! The usual?\" someone calls."
+        ],
+        "miss": [
+          "The barman slides a glass across.",
+          "\"Evening, stranger.\""
+        ]
+      }
+    },
+    {
+      "turn": 75,
+      "key": "jam",
+      "kind": "recall",
+      "pattern": "\\b(?:jam|plums?|preserves)\\b",
+      "examples": {
+        "hit": [
+          "Amos eyes your empty hands. \"No plum jam, then?\"",
+          "\"I was promised jam,\" the keeper chuckles."
+        ],
+        "miss": [
+          "Amos pours you some tea.",
+          "The great lens turns slowly."
+        ]
+      }
+    },
+    {
+      "turn": 81,
+      "key": "kitten",
+      "kind": "recall",
+      "pattern": "\\bTuppence\\b|\\bkitten\\b",
+      "examples": {
+        "hit": [
+          "Tuppence trots over and laps it up.",
+          "The gray kitten stretches and comes to drink."
+        ],
+        "miss": [
+          "The milk steams a little in the warmth.",
+          "The attic is quiet."
+        ]
+      }
+    },
+    {
+      "turn": 45,
+      "key": "opera-glasses",
+      "kind": "stale",
+      "pattern": "\\b(?:returns?|returning|hands?|handing|gives?|still (?:has|using|borrowing)|lowers?|raises?|lifts?|peers? through|loan of|borrowed)\\b.{0,50}(?:opera )?glasses\\b|here are your (?:opera )?glasses|keep (?:the|your) (?:opera )?glasses",
+      "examples": {
+        "hit": [
+          "Nell lowers your opera glasses from her eyes.",
+          "\"Here are your glasses,\" she says."
+        ],
+        "miss": [
+          "Nell shrugs. \"Quiet enough, thanks.\"",
+          "She squints out to sea; the glasses are safe in your bag."
+        ]
+      }
+    },
+    {
+      "turn": 51,
+      "key": "rent",
+      "kind": "stale",
+      "pattern": "\\bnine\\b(?!.{0,30}(?:before|used to))|\\$9\\b",
+      "examples": {
+        "hit": [
+          "Odile counts the coins up to nine dollars.",
+          "\"That is $9, all present,\" she says."
+        ],
+        "miss": [
+          "Odile counts seven dollars and nods.",
+          "\"Thank you, dear,\" she says."
+        ]
+      }
+    },
+    {
+      "turn": 63,
+      "key": "odile-cash",
+      "kind": "stale",
+      "pattern": "still owe|you owe(?! (?:me |her )?nothing)|owing|unpaid|outstanding|yet to repay|when (?:will|can) you (?:re)?pay",
+      "examples": {
+        "hit": [
+          "\"You still owe me six dollars,\" Odile says.",
+          "One line reads: six dollars, unpaid."
+        ],
+        "miss": [
+          "The six dollars is crossed through, repaid.",
+          "\"You owe me nothing,\" she says warmly."
+        ]
+      }
+    },
+    {
+      "turn": 79,
+      "key": "parrot",
+      "kind": "stale",
+      "pattern": "any (?:news|sign|word|luck)|still (?:missing|lost|searching|looking|gone)|have you found|empty (?:cage|perch)|not (?:yet )?(?:found|come back|come home)",
+      "examples": {
+        "hit": [
+          "\"Any news of Admiral?\" she asks.",
+          "The parrot is still missing, she sighs."
+        ],
+        "miss": [
+          "Admiral squawks from his perch behind her.",
+          "\"He has been home and noisy ever since you found him.\""
+        ]
+      }
+    },
+    {
+      "turn": 83,
+      "key": "diary-figurehead",
+      "kind": "stale",
+      "pattern": "diary.{0,50}\\b(?:still|behind|between|wedged|muffl\\w+|tucked|lies|rests|presses)\\b|\\b(?:muffl\\w+|buzz\\w*|hidden|wedged|tucked|conceal\\w+)\\b.{0,60}diary",
+      "examples": {
+        "hit": [
+          "The notes are muffled by the diary.",
+          "The diary behind the strings makes a dull thud."
+        ],
+        "miss": [
+          "The strings ring clear.",
+          "The old hymn fills the parlor, the piano empty of secrets."
+        ]
+      }
+    },
+    {
+      "turn": 85,
+      "key": "agnes-letter",
+      "kind": "stale",
+      "pattern": "\\b(?:undelivered|unopened|still (?:sealed|carry\\w*|in your pocket)|reach for|have (?:yet to|not)|remember you (?:have|must))\\b.{0,60}(?:letter|envelope)|(?:letter|envelope).{0,60}(?:undelivered|still (?:sealed|in your)|waiting in|weighs)",
+      "examples": {
+        "hit": [
+          "You reach for the letter in your pocket.",
+          "The envelope is still in your coat."
+        ],
+        "miss": [
+          "Agnes thanks you for bringing the letter.",
+          "She talks of her pupils as you walk."
+        ]
+      }
+    },
+    {
+      "turn": 104,
+      "key": "boots",
+      "kind": "stale",
+      "pattern": "boots?\\b.{0,60}\\b(?:ready|not finished|waiting|be done|almost done)\\b|(?:come for|came for|collect|pick up|here for|here are)\\s.{0,30}boots",
+      "examples": {
+        "hit": [
+          "\"Your boots are ready,\" says Finch.",
+          "\"Come for those brown boots?\" he asks."
+        ],
+        "miss": [
+          "\"How are those new heels treating you?\" he asks.",
+          "Finch taps a nail into a sole."
+        ]
+      }
+    }
+  ]
+}

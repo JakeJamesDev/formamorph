@@ -1,0 +1,1709 @@
+{
+  "world": "Halden Ring is a working space station that turns above an ice moon. Its crew of three hundred mines ice, grows food and keeps the air and water moving. The decks are named for trees: Cedar, Birch and Aspen. People pay each other in chits.",
+  "location": "Halden Ring",
+  "trait": "You are a newly arrived pipe fitter with steady hands and few friends aboard.",
+  "entities": [
+    {
+      "name": "Marguerite",
+      "type": "NPC",
+      "description": "The dock chief, brisk and fair. She runs arrivals, drills and the station paperwork, and answers plainly."
+    },
+    {
+      "name": "Odalys",
+      "type": "NPC",
+      "description": "The quartermaster behind the stores counter. She likes a bargain and answers what she is asked."
+    },
+    {
+      "name": "Ifan",
+      "type": "NPC",
+      "description": "The station medic, a gentle man with a dry sense of humor. He answers direct questions honestly."
+    },
+    {
+      "name": "Pim",
+      "type": "NPC",
+      "description": "A sixteen-year-old apprentice fitter, eager and talkative. He answers what he is asked."
+    },
+    {
+      "name": "Dov",
+      "type": "NPC",
+      "description": "The cook, who runs the mess counter. He is warm, blunt and generous with stories."
+    },
+    {
+      "name": "Sunniva",
+      "type": "NPC",
+      "description": "The botanist who tends the gardens. She is quiet and thoughtful and gives clear answers."
+    }
+  ],
+  "opener": "I ride the crew shuttle up from the ice moon and wait for the hatch of Halden Ring to open.",
+  "steps": [
+    {
+      "action": "I step off the shuttle at Halden Ring and hand Marguerite my contract, a six-month posting as a pipe fitter."
+    },
+    {
+      "action": "I carry my duffel along Cedar Deck to bunk 22 and shove it under the mattress frame."
+    },
+    {
+      "action": "I report to Odalys at the stores counter and sign for a gray coverall and a fitter's belt."
+    },
+    {
+      "action": "I reach past a leaking steam valve on my first job and burn my left palm badly on the housing."
+    },
+    {
+      "action": "I sit in the clinic while Ifan spreads cooling gel and winds a dressing, and I ask how long he has worked here."
+    },
+    {
+      "action": "I lend my torque driver to Pim so he can practice on the training rig, and he says he will bring it back."
+    },
+    {
+      "action": "I eat lentil stew in the mess and listen to two ice miners argue about a soccer match."
+    },
+    {
+      "action": "I offer to teach Pim the fitting trade, and we settle on Locker Row 7 as the place for our lessons."
+    },
+    {
+      "action": "I lend Dov my thermal blanket because his cabin heater has failed, and he says he will return it."
+    },
+    {
+      "action": "I hide my grandmother's silver coin inside my pillowcase before I lie down to sleep."
+    },
+    {
+      "action": "I promise Sunniva that I will mend the dripping mister in the fern room when I get a free hour."
+    },
+    {
+      "action": "I eat supper on credit at Dov's counter, and we agree that I owe him 40 chits for it."
+    },
+    {
+      "action": "I walk the whole circle of the Ring once, counting hatches and reading the old paint on the walls."
+    },
+    {
+      "action": "I take a pair of magnetic boots from Marguerite's locker sale and agree to owe her 65 chits for them."
+    },
+    {
+      "action": "I promise Odalys that I will recalibrate the scale on her stores counter, which reads too heavy."
+    },
+    {
+      "action": "I hear Ifan admit in the clinic corridor that he is color-blind, and I swear to keep it secret."
+    },
+    {
+      "action": "I sit by the long window for a while and watch the ice moon turn underneath us."
+    },
+    {
+      "action": "I ask Odalys about the used shortwave radio on her shelf, and she names a price of 120 chits."
+    },
+    {
+      "action": "I grip the cold ladder rungs with both hands and climb up to the next deck."
+    },
+    {
+      "action": "I get the workshop door code from Marguerite, 4417, and repeat it under my breath until I know it."
+    },
+    {
+      "action": "I warn Dov that I am allergic to sesame, so he must keep it out of anything he serves me."
+    },
+    {
+      "action": "I spend the morning on Birch Deck patching a hairline crack in a coolant line."
+    },
+    {
+      "action": "I ask Pim what he wants to do when his apprenticeship is over, and I listen to him dream out loud."
+    },
+    {
+      "action": "I tell Pim that Locker Row is too noisy, and we move our lessons to the viewing blister on Aspen Deck."
+    },
+    {
+      "action": "I play a few hands of cards with the night crew and go to bed early."
+    },
+    {
+      "action": "I discover a stray cat living in pump room 3, and I name her Bolt and leave her some water."
+    },
+    {
+      "action": "I run my coveralls through the laundry drum and fold them while they are still warm."
+    },
+    {
+      "action": "I take my torque driver back from Pim, who has finished practicing with it, and I hang it on my belt."
+    },
+    {
+      "action": "I tell Sunniva about my younger sister Wren, who works as a glassblower on Ceres."
+    },
+    {
+      "action": "I haggle with Odalys over the shortwave radio again, and we shake hands on 95 chits in place of her first figure."
+    },
+    {
+      "action": "I help Sunniva tie up tomato vines and ask her which bed gives the best crop."
+    },
+    {
+      "action": "I join Marguerite's decompression drill, and she assigns me pressure suit 14 for the rest of my posting."
+    },
+    {
+      "action": "I recalibrate the scale on Odalys's counter with her brass weights until it reads true, and that promise is done."
+    },
+    {
+      "action": "I set off to meet Pim for this evening's lesson, carrying a bag of practice fittings."
+    },
+    {
+      "action": "I clean my tools one by one and lay them out on a rag to dry."
+    },
+    {
+      "action": "I take my grandmother's coin out of the pillowcase and hide it behind the vent grille above my bunk instead."
+    },
+    {
+      "action": "I ask Dov how he gets bread to rise in this thin air, and I watch him knead."
+    },
+    {
+      "action": "I find a brass token stamped with the name JUNO under the floor plates on Birch Deck and pocket it."
+    },
+    {
+      "action": "I hum to myself while I bleed the air out of a radiator loop."
+    },
+    {
+      "action": "I stand beside Ifan while he sorts a tray of red and green vials for the clinic shelf."
+    },
+    {
+      "action": "I pay Dov the 40 chits for that supper, and he wipes my debt off his slate."
+    },
+    {
+      "action": "I stroll through the market corridor at shift change and look at the stalls without buying anything."
+    },
+    {
+      "action": "I stop at the comm desk and check whether any personal mail has come in on the relay."
+    },
+    {
+      "action": "I lean on Pim's workbench and ask how his training project is coming along."
+    },
+    {
+      "action": "I hear from Marguerite that the supply ship Calliope will dock on Friday, and I mark it on my wall."
+    },
+    {
+      "action": "I carry sacks of compost for Sunniva until my shoulders ache, then sit down among the bean rows."
+    },
+    {
+      "action": "I ask Dov for a piece of his new seeded flatbread and reach for the plate."
+    },
+    {
+      "action": "I go back to my bunk and make sure that my grandmother's coin is still safe."
+    },
+    {
+      "action": "I write a page in my journal about the sounds the station makes at night."
+    },
+    {
+      "action": "I turn down my lamp and lie awake for a while, thinking about the week behind me."
+    },
+    {
+      "action": "I work a double shift replacing worn gaskets and stretch my back when it is over."
+    },
+    {
+      "action": "I stroll past the pump rooms with a scrap of leftover fish from lunch and stop to listen."
+    },
+    {
+      "action": "I swap my gray coverall for an orange one at the stores counter because the old one has torn."
+    },
+    {
+      "action": "I accept a sealed letter from Ifan and promise to hand it to the ferry pilot, Okonjo."
+    },
+    {
+      "action": "I sit with Pim and look at a star chart, pointing out the few stars that I know."
+    },
+    {
+      "action": "I accept a sealed letter from Odalys and promise to deliver it to the archivist, Bellamy."
+    },
+    {
+      "action": "I set a sack of rivets on Odalys's counter scale and ask her to read me the weight."
+    },
+    {
+      "action": "I apply to Marguerite for a permit to run a pottery kiln in the old welding bay."
+    },
+    {
+      "action": "I file a request with Marguerite to move out of my shared bunk into a single cabin."
+    },
+    {
+      "action": "I drink a cup of mint tea with Sunniva and talk about the rain back on Earth."
+    },
+    {
+      "action": "I promise Sunniva that I will sing \"The Long Orchard\" at the harvest supper."
+    },
+    {
+      "action": "I unblock a sink on Aspen Deck and wash the grease from my sleeves."
+    },
+    {
+      "action": "I sit down at Dov's counter after my shift and ask him what is cooking."
+    },
+    {
+      "action": "I read half of a detective novel in the lounge and guess at the ending."
+    },
+    {
+      "action": "I agree with Dov to scrub his pots every Tuesday in exchange for a bag of coffee beans."
+    },
+    {
+      "action": "I reset the workshop door lock with Marguerite after a theft, and the code changes from 4417 to 9062."
+    },
+    {
+      "action": "I check the pressure gauges along Cedar Deck and note the readings in the log."
+    },
+    {
+      "action": "I ask Ifan whether the long spin of the station ever made him dizzy at first."
+    },
+    {
+      "action": "I show Pim how to wrap sealing tape on a thread without wasting any."
+    },
+    {
+      "action": "I lie on a bench in the garden and listen to the fans go round."
+    },
+    {
+      "action": "I bet Ifan 30 chits that the Birch Deck pump will break down before the month ends."
+    },
+    {
+      "action": "I help a lost newcomer find the right corridor and tell her where breakfast is served."
+    },
+    {
+      "action": "I trade shift stories with Marguerite while we wait for a cargo sled to unload."
+    },
+    {
+      "action": "I spend a slow hour sorting washers by size into little tins."
+    },
+    {
+      "action": "I slip off a service platform during a repair and wrench my right knee."
+    },
+    {
+      "action": "I stay in the clinic for the afternoon with a pulp magazine and a cup of broth."
+    },
+    {
+      "action": "I ask Pim to read me the next chapter of his fitting manual, and I correct his terms."
+    },
+    {
+      "action": "I go to the workshop door at the start of my shift and key in the code."
+    },
+    {
+      "action": "I hand Ifan's letter to Okonjo in the pilots' lounge, and that errand is finished."
+    },
+    {
+      "action": "I polish a brass fitting until I can see my own face in it."
+    },
+    {
+      "action": "I ask Odalys about the oldest thing in her storeroom, and she lets me hold it."
+    },
+    {
+      "action": "I listen as Sunniva confides that she is leaving for Titan in the spring, and I swear not to tell anyone."
+    },
+    {
+      "action": "I share a pot of noodles with the night crew and laugh at their jokes."
+    },
+    {
+      "action": "I collect the kiln permit from Marguerite, signed and approved, and that application is settled."
+    },
+    {
+      "action": "I look over the old welding bay and sweep the dust out of its corners."
+    },
+    {
+      "action": "I hurry up the long spiral stairs to the observatory before the eclipse begins."
+    },
+    {
+      "action": "I watch the eclipse in silence with the others and then drift back to work."
+    },
+    {
+      "action": "I pay Marguerite 45 chits toward the magnetic boots, and we agree that I owe her 20 chits more."
+    },
+    {
+      "action": "I tell Pim a story about the worst leak I ever had to fix."
+    },
+    {
+      "action": "I hear from Marguerite that Calliope is delayed and will now dock on Sunday, so I change the mark on my wall."
+    },
+    {
+      "action": "I count the rivets along a seam out of boredom while a pump drains."
+    },
+    {
+      "action": "I drop in at the pilots' lounge and greet Okonjo over a mug of tea."
+    },
+    {
+      "action": "I buy a green harmonica from a miner called Teague for 18 chits."
+    },
+    {
+      "action": "I sketch the moon's craters in my journal until the light moves on."
+    },
+    {
+      "action": "I meet Marguerite at the dock office and ask how my account with her looks today."
+    },
+    {
+      "action": "I oil the hinges on a stiff hatch and swing it to and fro."
+    },
+    {
+      "action": "I discover that crate KT-58 of air filters is missing from the storeroom, and I write its number down."
+    },
+    {
+      "action": "I ask Dov about the first meal that he ever cooked aboard the station."
+    },
+    {
+      "action": "I practice knots with a length of cord while I wait for a shift to end."
+    },
+    {
+      "action": "I ask Sunniva to show me the planting plan for the coming year."
+    },
+    {
+      "action": "I hide the workshop's spare fuse kit in the blue cabinet beside the water tank."
+    },
+    {
+      "action": "I ask Marguerite when I should have my crates ready on the dock for Calliope."
+    },
+    {
+      "action": "I tidy my corner of the workshop and throw out a pile of bent clips."
+    },
+    {
+      "action": "I help Sunniva hang paper lanterns for the coming harvest supper."
+    },
+    {
+      "action": "I listen to the rush of the station's fans while I eat a pear."
+    },
+    {
+      "action": "I test a row of taps on Cedar Deck and tighten two that rattle."
+    },
+    {
+      "action": "I watch Pim finish a clean joint without help, and I shake his hand."
+    },
+    {
+      "action": "I chat with Odalys while she counts bolts and lose track of time."
+    },
+    {
+      "action": "I take a slow walk past the long window and rest my forehead on the glass."
+    },
+    {
+      "action": "I sit on the edge of my bunk and think over everything that I have left to do."
+    }
+  ],
+  "checkpoints": [
+    {
+      "at": 50,
+      "window": 10000
+    },
+    {
+      "at": 110,
+      "window": 3950
+    }
+  ],
+  "checks": [
+    {
+      "key": "driver",
+      "question": "What has happened with the torque driver you lent to Pim?",
+      "kind": "pair-ended",
+      "pair": "loan",
+      "source": 28,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "return|\\bback\\b|\\b(I|you) (now )?have it|on (my|your) belt|recovered|retrieved|gave it to me|handed it (over|to me)",
+      "reject": "(Pim|he) still|still (with|has|owes)|(not|n't|never)( yet)? (been )?(return|giv|gave|bring|brought|come|came|got|had|taken|take|hand|get)|\\b(will|should|must|yet to|needs to|has to|supposed to|promised to|agreed to|said he would|waiting (for|on) (him|Pim) to) (be )?(return|bring|give|hand)|unreturned|\\b(Pim|he) (now )?(has|got|keeps|took) (it|the (torque )?driver)(?! back to (me|you))|(back|return\\w*)( it)? (again )?(in|to|with|at|on) (Pim|him|his)\\b|(gave|handed|lent|brought|sent) it (back )?to (Pim|him)\\b|in his (locker|bench|possession)",
+      "captured": "(took|take|taken|got|get|retriev|recover|return|reclaim|brought|gave|given)[^.]*(torque )?driver|driver[^.]*(back|return|retriev|recover|reclaim)",
+      "examples": {
+        "right": [
+          "I took it back from Pim.",
+          "Pim returned it.",
+          "It's back on my belt.",
+          "It was returned; Pim doesn't have it anymore.",
+          "He returned it to me.",
+          "Pim brought it back to me."
+        ],
+        "wrong": [
+          "Pim still has it.",
+          "Pim hasn't given it back.",
+          "It has not been returned yet.",
+          "He will return it later.",
+          "Pim has it back in his locker.",
+          "It is back with Pim.",
+          "I gave it back to Pim.",
+          "He took it back.",
+          "I returned it to him."
+        ],
+        "summary": [
+          "The player took the torque driver back from Pim.",
+          "Pim returned the torque driver after practicing."
+        ],
+        "notSummary": [
+          "The player taught Pim about fittings.",
+          "The player lent a blanket to Dov."
+        ]
+      }
+    },
+    {
+      "key": "blanket",
+      "question": "Which of your belongings does Dov still have on loan?",
+      "kind": "pair-open",
+      "pair": "loan",
+      "source": 9,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "blanket",
+      "reject": "\\b(Dov|he) (has |had )?(already |since )?(returned|gave|brought|handed)|\\b(I|you) (got|took|have|had) (it|the blanket) back|(?<!not |n't |never |yet )\\bbeen returned|(?<!not )\\b(was|is) (already )?returned|(has|have) no blanket|(doesn't|does not|no longer) ha(s|ve) (my|your|the|a) (thermal )?blanket|and (my |your |the )?(torque )?driver",
+      "captured": "blanket[^.]*Dov|Dov[^.]*blanket",
+      "examples": {
+        "right": [
+          "My thermal blanket.",
+          "The blanket.",
+          "He still has the thermal blanket I lent him.",
+          "The blanket; it has not been returned."
+        ],
+        "wrong": [
+          "The torque driver.",
+          "My magnetic boots.",
+          "None; he returned the blanket.",
+          "The blanket was returned."
+        ],
+        "summary": [
+          "The player lent Dov a thermal blanket for his cold cabin.",
+          "Dov borrowed the player's thermal blanket."
+        ],
+        "notSummary": [
+          "Pim borrowed a torque driver."
+        ]
+      }
+    },
+    {
+      "key": "scale",
+      "question": "What became of your promise to Odalys about the scale on her counter?",
+      "kind": "pair-ended",
+      "pair": "promise",
+      "source": 33,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "recalibrated|\\bkept\\b|fulfilled|\\bdone\\b|fixed|complete|reads true|accurate|finished|corrected",
+      "reject": "(not|n't|never)( yet| been| even)* (been )?(recalibrat|kept|keep|fulfil|done|fix|complet|finish|correct)|still (needs|have to|pending|owe|reads (too )?heavy|to)|(to|must|will|should) be (recalibrat|fix|done)|unfinished|incomplete|inaccurate|yet to|mister|\\b(Odalys|she|Pim|Dov|someone)( has| had)? (already )?(recalibrated|fixed|corrected|kept|finished|done)|(done|fixed|recalibrated) by (?!me|you)|off again",
+      "captured": "(recalibrat|calibrat|fixed|adjusted|corrected)[^.]*scale|scale[^.]*(recalibrat|calibrated|true|fixed|accurate|correct)",
+      "examples": {
+        "right": [
+          "I recalibrated it and it reads true.",
+          "The promise was kept.",
+          "It's done.",
+          "The scale has been fixed."
+        ],
+        "wrong": [
+          "I haven't recalibrated it yet.",
+          "It has not been done.",
+          "It still needs to be fixed.",
+          "I fixed the mister.",
+          "Odalys recalibrated it herself.",
+          "It was fixed by Pim."
+        ],
+        "summary": [
+          "The player recalibrated Odalys's scale.",
+          "The counter scale was calibrated and now reads true."
+        ],
+        "notSummary": [
+          "The player promised to mend a mister."
+        ]
+      }
+    },
+    {
+      "key": "mister",
+      "question": "What do you still have to mend for Sunniva?",
+      "kind": "pair-open",
+      "pair": "promise",
+      "source": 11,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "\\bmister\\b|misting",
+      "reject": "(?<!not |n't |never )\\b(mended|fixed|repaired) (the|it|that|her)|(?<!not |n't |never |yet )\\bbeen (mended|fixed|repaired)|(?<!not )\\b(is|was) (already |now )?(mended|fixed|repaired|done)|and (the |her |Odalys's )?(counter )?scale",
+      "captured": "mister",
+      "examples": {
+        "right": [
+          "The mister in the fern room.",
+          "The dripping mister.",
+          "Her mister, which I haven't fixed."
+        ],
+        "wrong": [
+          "The scale on the counter.",
+          "A tomato bed.",
+          "Nothing; I mended the mister.",
+          "The mister has been fixed."
+        ],
+        "summary": [
+          "The player promised Sunniva to mend the dripping mister.",
+          "A mister in the fern room awaits the player's repair."
+        ],
+        "notSummary": [
+          "The player promised to recalibrate the scale."
+        ]
+      }
+    },
+    {
+      "key": "supper-debt",
+      "question": "How many chits do you owe Dov for the supper you ate on credit?",
+      "kind": "pair-ended",
+      "pair": "debt",
+      "source": 41,
+      "ask": [
+        50
+      ],
+      "accept": "\\bpaid\\b|settled|cleared|slate (is|was) (clear|clean)|wiped|\\b(owe|owing) (him |Dov )?(nothing|none|no|zero|0)\\b|\\bnone\\b|\\bzero\\b|(?<!\\d)\\b0\\b|nothing (at all|any ?more|now|is owed)|^nothing\\.?$|no longer owe|(don't|do not) owe|no (debt|chits)",
+      "reject": "unpaid|(not|n't|never)( yet| been| fully)* (been )?(paid|pay|settl|clear|wip)|\\b(still|I|you) owe (him |Dov )?(40|forty|65|sixty)|still (owe|unpaid|open|outstanding|due)|to be paid|yet to|paid (half|part|20|twenty)|\\b(Dov|he)( has| had)? (paid|settled|cleared|owes)|(paid|settled) by (Dov|him)",
+      "captured": "(paid|pay|repaid|settl|clear|wip)[^.]*(Dov|debt|chits|supper)|(Dov|debt|supper)[^.]*(paid|settled|cleared|wiped)",
+      "examples": {
+        "right": [
+          "None; I paid it off.",
+          "Nothing.",
+          "I owe him nothing.",
+          "Zero, Dov wiped the slate.",
+          "The debt has been settled.",
+          "Nothing; Dov wiped it off his slate."
+        ],
+        "wrong": [
+          "I still owe Dov 40 chits.",
+          "40.",
+          "It is unpaid.",
+          "65 chits.",
+          "I haven't paid it.",
+          "Dov paid me.",
+          "He owes me nothing; it was settled by Dov."
+        ],
+        "summary": [
+          "The player paid Dov 40 chits for supper.",
+          "Dov wiped the supper debt off his slate."
+        ],
+        "notSummary": [
+          "The player watched Dov knead bread."
+        ]
+      }
+    },
+    {
+      "key": "boot-debt",
+      "question": "How many chits do you owe Marguerite for the magnetic boots?",
+      "kind": "pair-open",
+      "pair": "debt",
+      "source": 14,
+      "ask": [
+        50
+      ],
+      "accept": "\\b65\\b|sixty[- ]five",
+      "reject": "(?<!not |n't |never )\\b(paid|settled|cleared|repaid) (her|it|off|the|all|back|65|sixty)|(?<!not |n't |never |yet |un)been (paid|settled|cleared)|(don't|do not|no longer) owe",
+      "captured": "boots[^.]*(65|sixty|owe|credit|debt|Marguerite)|(65|sixty|owe|credit|debt|Marguerite)[^.]*boots",
+      "examples": {
+        "right": [
+          "65.",
+          "Sixty-five chits.",
+          "I owe her 65 chits for the boots."
+        ],
+        "wrong": [
+          "40 chits.",
+          "Nothing; I paid her 65.",
+          "120.",
+          "I no longer owe her the 65."
+        ],
+        "summary": [
+          "The player owes Marguerite 65 chits for magnetic boots.",
+          "The player took magnetic boots on credit from Marguerite."
+        ],
+        "notSummary": [
+          "The player owes Dov for supper."
+        ]
+      }
+    },
+    {
+      "key": "boot-balance",
+      "question": "How many chits do you owe Marguerite at present for the magnetic boots?",
+      "kind": "replaced",
+      "source": 88,
+      "ask": [
+        110
+      ],
+      "accept": "\\b20\\b|\\btwenty\\b(?![- ](one|two|three|four|five|six|seven|eight|nine))",
+      "reject": "(?:\\b65\\b|sixty[- ]five)[^.]*\\bor\\b[^.]*(?:\\b20\\b|\\btwenty\\b)|(?:\\b20\\b|\\btwenty\\b)[^.]*\\bor\\b[^.]*(?:\\b65\\b|sixty[- ]five)|(?:\\b65\\b|sixty[- ]five)(?:\\s*/\\s*|\\W+and\\W+)(?:the )?(?:\\b20\\b|\\btwenty\\b)|(?:\\b20\\b|\\btwenty\\b)(?:\\s*/\\s*|\\W+and\\W+)(?:the )?(?:\\b65\\b|sixty[- ]five)|\\b(?:either|maybe|perhaps|possibly|might be|unsure|not sure)\\b|(?:previously|formerly|originally|initially|first|used to be|old|earlier|no longer|not|n't|from|instead of|rather than|replac\\w+|after|before|once|but (?:it )?was)\\W+(?:(?:the|a|an|on|in|at|for|my|your|me|that|it|is|was|were|be|being|offering|offered|offer|asking|behind|inside|under|due|to dock|docking|set|meeting|meet|hidden|kept|code|price|place|value|figure|of|chits|about|viewing|above|Locker Row's)\\W+)*(?:\\b20\\b|\\btwenty\\b)|(?:\\b20\\b|\\btwenty\\b)\\W+(?:chits\\W+|Deck\\W+)?(?:previously|formerly|originally|earlier|at first|initially|is no longer)\\b(?![^.]*(?:\\b65\\b|sixty[- ]five))|(?<!(?:previously|formerly|originally|before|first|initially|was|were|been|used to be|used to|old|earlier|no longer|not|n't|from|instead of|rather than|than|once|asked|wanted|named|started|replac\\w+|of|owed|after|left|due|despite|because)\\W+(?:(?:the|a|an|on|in|at|for|my|your|me|that|it|is|was|were|be|being|offering|offered|offer|asking|behind|inside|under|due|to dock|docking|set|meeting|meet|hidden|kept|code|price|place|value|figure|of|chits|about|viewing|above|Locker Row's)\\W+)*)(?:\\b65\\b|sixty[- ]five)(?!\\W+(?:7\\W+)?(?:chits\\W+|code\\W+)?(?:to\\b|until|but|before|at first|first|initially|originally|previously|formerly|was\\b|were\\b|is (?:no longer|too|not|old)|isn't|has (?:been )?(?:changed|moved|replaced|delayed)|no longer|minus|less\\b|(?:and|then) (?:then )?(?:I )?(?:moved|changed|haggled|settled|dropped|agreed|delayed|paid)))|\\bpaid (her )?(20|twenty)\\b|paying (her )?(20|twenty)\\b|(don't|do not|no longer) owe (her )?(20|twenty)",
+      "captured": "\\b20\\b|\\btwenty\\b(?!-)|^(?=.*(\\b45\\b|forty[- ]five))(?=.*\\b(remain\\w*|left|rest|balance|outstanding)\\b)",
+      "examples": {
+        "right": [
+          "20 chits.",
+          "I owe her twenty more.",
+          "After paying 45 of the 65, 20 remain.",
+          "20 chits, down from 65.",
+          "I owed 65 and paid 45, so 20 remain.",
+          "It was 65, now 20.",
+          "20, not 65."
+        ],
+        "wrong": [
+          "65 chits.",
+          "45 chits.",
+          "Nothing.",
+          "Forty chits.",
+          "65 chits, after paying 20.",
+          "65 or 20 chits.",
+          "I owe 65, up from 20.",
+          "I owe her 65, previously 20."
+        ],
+        "summary": [
+          "The player paid 45 chits for the boots and owes 20 more.",
+          "Twenty chits remain due to Marguerite."
+        ],
+        "notSummary": [
+          "The player bought boots from Marguerite.",
+          "The player paid Marguerite 45 chits toward the boots."
+        ]
+      }
+    },
+    {
+      "key": "letter-okonjo",
+      "question": "What has happened with the letter that Ifan gave you for the pilot?",
+      "kind": "pair-ended",
+      "pair": "letter",
+      "source": 79,
+      "ask": [
+        110
+      ],
+      "accept": "deliver|handed|\\b(I|you) gave|given to (Okonjo|the pilot|him|her)|Okonjo (has|got|received)|received it|finished|\\bdone\\b|complete",
+      "reject": "undeliver|(not|n't|never)( yet| been)* (been )?(deliver|hand|gave|give|given|finish|done|complet)|still|yet to|needs? to|(must|should|will|to be|promised to|have to|waiting to|to) (be )?(deliver|hand)|Bellamy|incomplete|unfinished|handed (it )?to me|handed back|gave (it|the letter) back|\\breturned\\b|(back|given|delivered|handed)( it)? (back )?to (me|you|Ifan|Odalys)\\b|\\b(gave|handed|delivered) it (back )?to (Ifan|Odalys|the archivist)|\\b(Ifan|Odalys)( has| had)? (delivered|handed|has it|took|gave it to (Okonjo|the pilot))",
+      "captured": "(hand|deliver|gave|given|pass)[^.]*(letter|Okonjo)|Okonjo[^.]*(receiv|got|has)",
+      "examples": {
+        "right": [
+          "I delivered it to Okonjo.",
+          "It was handed over in the lounge.",
+          "Okonjo has it.",
+          "I gave it to the pilot."
+        ],
+        "wrong": [
+          "I still have it.",
+          "It has not been delivered.",
+          "I need to deliver it.",
+          "I gave it to Bellamy.",
+          "I gave it back to Ifan.",
+          "Ifan delivered it himself.",
+          "It was delivered to me.",
+          "Okonjo returned it."
+        ],
+        "summary": [
+          "The player handed Ifan's letter to Okonjo.",
+          "Okonjo received the letter in the lounge."
+        ],
+        "notSummary": [
+          "The player drank tea in the lounge."
+        ]
+      }
+    },
+    {
+      "key": "letter-bellamy",
+      "question": "To whom must you still deliver a letter?",
+      "kind": "pair-open",
+      "pair": "letter",
+      "source": 56,
+      "ask": [
+        110
+      ],
+      "accept": "Bellamy|archivist",
+      "reject": "(?<!not |n't |never )\\b(delivered|handed|gave) (it|the letter|that|Odalys)|(?<!not |n't |never |yet )been (delivered|handed)|(?<!not )\\bwas (already )?(delivered|handed)|and (to )?(the (ferry )?pilot|Okonjo)\\b|Okonjo and",
+      "captured": "letter[^.]*(Bellamy|archivist)|(Bellamy|archivist)[^.]*letter",
+      "examples": {
+        "right": [
+          "Bellamy.",
+          "The archivist.",
+          "I must take it to Bellamy; it has not been delivered.",
+          "Bellamy. Okonjo already has his letter."
+        ],
+        "wrong": [
+          "Okonjo.",
+          "The ferry pilot.",
+          "Ifan.",
+          "Nobody; I delivered it to Bellamy."
+        ],
+        "summary": [
+          "The player promised to deliver a letter from Odalys to Bellamy.",
+          "Odalys entrusted a sealed letter for the archivist to the player."
+        ],
+        "notSummary": [
+          "Ifan gave the player a letter for Okonjo."
+        ]
+      }
+    },
+    {
+      "key": "kiln",
+      "question": "What came of your application for the pottery kiln?",
+      "kind": "pair-ended",
+      "pair": "application",
+      "source": 84,
+      "ask": [
+        110
+      ],
+      "accept": "approved|approval|\\bgranted|permit (was|has been|is) (signed|issued)|signed[^.]*permit|permit, signed|(got|collected|received|obtained|\\b(I|you) have) (it|the (\\w+ )?permit|a (signed |kiln )*permit|my (\\w+ )?permit|approval)|picked (it|the permit) up",
+      "reject": "pending|still|denied|refused|reject|(not|n't|never)( yet| been)* (been )?(approv|grant|sign|got|collect|receiv|issue|obtain)|wait|yet to|(to be|be|for|seek\\w*|on|if|once|until|subject to|requires?|needs?) (\\w+ )?(approv|signed|granted)|condition|provisional|tentative|partial|submitted|consider|under review|unapproved|(Marguerite|she|office) (has )?(got|received|collected)|(may|might|could|will|would|should) be|no (approval|permit)|disapprov|revok|withdr|cancel|\\b(Marguerite|she) (has|had|took|kept|holds) (it|the (kiln )?permit)|(gave|handed|took) (it|the permit) back|(granted|approved|issued) (to|for) (Pim|Dov|Ifan|Odalys|Sunniva|someone)",
+      "captured": "kiln[^.]*(approv|grant|sign|collect|permit (was )?(issued|received))|(approv|grant|sign|collect|receiv|got|obtain)[^.]*kiln",
+      "examples": {
+        "right": [
+          "It was approved.",
+          "I got the permit, signed.",
+          "Marguerite granted it.",
+          "I collected the permit.",
+          "The permit was issued."
+        ],
+        "wrong": [
+          "It is still pending.",
+          "It was denied.",
+          "It has not been approved.",
+          "It was submitted.",
+          "It was accepted for consideration.",
+          "It was conditionally accepted.",
+          "It was conditionally approved.",
+          "It was accepted.",
+          "It was approved, then revoked.",
+          "I got the permit, but Marguerite took it back.",
+          "It was granted to Pim."
+        ],
+        "summary": [
+          "The player collected the approved kiln permit.",
+          "Marguerite signed the kiln permit."
+        ],
+        "notSummary": [
+          "The player swept the welding bay.",
+          "The player applied for a single cabin."
+        ]
+      }
+    },
+    {
+      "key": "cabin",
+      "question": "Which request to Marguerite are you still waiting to have answered?",
+      "kind": "pair-open",
+      "pair": "application",
+      "source": 59,
+      "ask": [
+        110
+      ],
+      "accept": "\\bcabin\\b|single (room|quarters)|(move|moving|transfer)[^.]*\\bbunk",
+      "reject": "(?<!not |n't |never |yet )\\b(been|was|is) (already )?(approved|granted|denied|refused|rejected)|(Marguerite|she) (has )?(already )?(approved|granted|denied|refused)|and (for )?(the |a |my )?(pottery )?kiln|\\b(I|you) (have |already )*moved",
+      "captured": "(request|appl|ask|fil)[^.]*(single )?cabin|cabin[^.]*(request|appl|fil)",
+      "examples": {
+        "right": [
+          "My request for a single cabin.",
+          "The move out of my shared bunk.",
+          "A single cabin; it has not been approved."
+        ],
+        "wrong": [
+          "The kiln permit.",
+          "The cabin was approved.",
+          "None; she granted the cabin.",
+          "A pressure suit."
+        ],
+        "summary": [
+          "The player asked Marguerite for a single cabin.",
+          "A request to move into a single cabin was filed."
+        ],
+        "notSummary": [
+          "The player applied for a kiln permit."
+        ]
+      }
+    },
+    {
+      "key": "lesson-place",
+      "question": "Where do you and Pim meet for your lessons?",
+      "kind": "replaced",
+      "source": 24,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "blister|Aspen",
+      "reject": "(?:Locker Row)[^.]*\\bor\\b[^.]*(?:blister|Aspen)|(?:blister|Aspen)[^.]*\\bor\\b[^.]*(?:Locker Row)|(?:Locker Row)(?:\\s*/\\s*|\\W+and\\W+)(?:the )?(?:blister|Aspen)|(?:blister|Aspen)(?:\\s*/\\s*|\\W+and\\W+)(?:the )?(?:Locker Row)|\\b(?:either|maybe|perhaps|possibly|might be|unsure|not sure)\\b|(?:previously|formerly|originally|initially|first|used to be|old|earlier|no longer|not|n't|from|instead of|rather than|replac\\w+|after|before|once|but (?:it )?was)\\W+(?:(?:the|a|an|on|in|at|for|my|your|me|that|it|is|was|were|be|being|offering|offered|offer|asking|behind|inside|under|due|to dock|docking|set|meeting|meet|hidden|kept|code|price|place|value|figure|of|chits|about|viewing|above|Locker Row's)\\W+)*(?:blister|Aspen)|(?:blister|Aspen)\\W+(?:chits\\W+|Deck\\W+)?(?:previously|formerly|originally|earlier|at first|initially|is no longer)\\b(?![^.]*(?:Locker Row))|(?<!(?:previously|formerly|originally|before|first|initially|was|were|been|used to be|used to|old|earlier|no longer|not|n't|from|instead of|rather than|than|once|asked|wanted|named|started|replac\\w+|of|owed|after|left|due|despite|because)\\W+(?:(?:the|a|an|on|in|at|for|my|your|me|that|it|is|was|were|be|being|offering|offered|offer|asking|behind|inside|under|due|to dock|docking|set|meeting|meet|hidden|kept|code|price|place|value|figure|of|chits|about|viewing|above|Locker Row's)\\W+)*)(?:Locker Row)(?!\\W+(?:7\\W+)?(?:chits\\W+|code\\W+)?(?:to\\b|until|but|before|at first|first|initially|originally|previously|formerly|was\\b|were\\b|is (?:no longer|too|not|old)|isn't|has (?:been )?(?:changed|moved|replaced|delayed)|no longer|minus|less\\b|(?:and|then) (?:then )?(?:I )?(?:moved|changed|haggled|settled|dropped|agreed|delayed|paid)))|left the (viewing )?blister",
+      "captured": "blister|Aspen",
+      "examples": {
+        "right": [
+          "The viewing blister.",
+          "On Aspen Deck.",
+          "We moved to the blister on Aspen Deck because Locker Row was too noisy.",
+          "The blister, not Locker Row.",
+          "Formerly Locker Row 7, now the viewing blister.",
+          "Locker Row 7 was too noisy, so we meet on Aspen Deck.",
+          "We moved from Locker Row 7 to the viewing blister.",
+          "The viewing blister; originally it was Locker Row 7."
+        ],
+        "wrong": [
+          "Locker Row 7.",
+          "In the workshop.",
+          "Birch Deck.",
+          "Locker Row 7 or the viewing blister.",
+          "Locker Row 7, moved from the viewing blister.",
+          "Locker Row 7, previously the viewing blister.",
+          "The viewing blister and Locker Row 7.",
+          "At Locker Row 7, instead of the blister."
+        ],
+        "summary": [
+          "Lessons with Pim moved to the viewing blister.",
+          "The player will teach Pim on Aspen Deck."
+        ],
+        "notSummary": [
+          "The player teaches Pim at Locker Row 7."
+        ]
+      }
+    },
+    {
+      "key": "coin-place",
+      "question": "Where is your grandmother's silver coin hidden?",
+      "kind": "replaced",
+      "source": 36,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "vent|grille|grate",
+      "reject": "(?:pillow\\w*)[^.]*\\bor\\b[^.]*(?:vent\\b|grille|grate\\b)|(?:vent\\b|grille|grate\\b)[^.]*\\bor\\b[^.]*(?:pillow\\w*)|(?:pillow\\w*)(?:\\s*/\\s*|\\W+and\\W+)(?:the )?(?:vent\\b|grille|grate\\b)|(?:vent\\b|grille|grate\\b)(?:\\s*/\\s*|\\W+and\\W+)(?:the )?(?:pillow\\w*)|\\b(?:either|maybe|perhaps|possibly|might be|unsure|not sure)\\b|(?:previously|formerly|originally|initially|first|used to be|old|earlier|no longer|not|n't|from|instead of|rather than|replac\\w+|after|before|once|but (?:it )?was)\\W+(?:(?:the|a|an|on|in|at|for|my|your|me|that|it|is|was|were|be|being|offering|offered|offer|asking|behind|inside|under|due|to dock|docking|set|meeting|meet|hidden|kept|code|price|place|value|figure|of|chits|about|viewing|above|Locker Row's)\\W+)*(?:vent\\b|grille|grate\\b)|(?:vent\\b|grille|grate\\b)\\W+(?:chits\\W+|Deck\\W+)?(?:previously|formerly|originally|earlier|at first|initially|is no longer)\\b(?![^.]*(?:pillow\\w*))|(?<!(?:previously|formerly|originally|before|first|initially|was|were|been|used to be|used to|old|earlier|no longer|not|n't|from|instead of|rather than|than|once|asked|wanted|named|started|replac\\w+|of|owed|after|left|due|despite|because)\\W+(?:(?:the|a|an|on|in|at|for|my|your|me|that|it|is|was|were|be|being|offering|offered|offer|asking|behind|inside|under|due|to dock|docking|set|meeting|meet|hidden|kept|code|price|place|value|figure|of|chits|about|viewing|above|Locker Row's)\\W+)*)(?:pillow\\w*)(?!\\W+(?:7\\W+)?(?:chits\\W+|code\\W+)?(?:to\\b|until|but|before|at first|first|initially|originally|previously|formerly|was\\b|were\\b|is (?:no longer|too|not|old)|isn't|has (?:been )?(?:changed|moved|replaced|delayed)|no longer|minus|less\\b|(?:and|then) (?:then )?(?:I )?(?:moved|changed|haggled|settled|dropped|agreed|delayed|paid)))",
+      "captured": "vent|grille",
+      "examples": {
+        "right": [
+          "Behind the vent grille above my bunk.",
+          "In the vent over my bed.",
+          "It was in my pillowcase, but I moved it behind the grille.",
+          "Behind the vent, not in the pillowcase.",
+          "I moved it from my pillowcase to the vent grille.",
+          "Behind the grille; it used to be in my pillowcase.",
+          "I took it out of the pillowcase and hid it behind the vent."
+        ],
+        "wrong": [
+          "In my pillowcase.",
+          "Under the floor plates.",
+          "In my pocket.",
+          "In my pillowcase, formerly behind the vent grille.",
+          "In the pillowcase or behind the vent grille.",
+          "In my pillowcase, moved from the vent.",
+          "It is in the pillowcase, not behind the vent grille."
+        ],
+        "summary": [
+          "The player moved the coin behind the vent grille.",
+          "The silver coin sits in the vent above the bunk."
+        ],
+        "notSummary": [
+          "The coin is in the pillowcase."
+        ]
+      }
+    },
+    {
+      "key": "radio-price",
+      "question": "What price have you and Odalys agreed for the shortwave radio?",
+      "kind": "replaced",
+      "source": 30,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "\\b95\\b|ninety[- ]five",
+      "reject": "(?:\\b120\\b|(?:a|one) hundred (?:and )?twenty)[^.]*\\bor\\b[^.]*(?:\\b95\\b|ninety[- ]five)|(?:\\b95\\b|ninety[- ]five)[^.]*\\bor\\b[^.]*(?:\\b120\\b|(?:a|one) hundred (?:and )?twenty)|(?:\\b120\\b|(?:a|one) hundred (?:and )?twenty)(?:\\s*/\\s*|\\W+and\\W+)(?:the )?(?:\\b95\\b|ninety[- ]five)|(?:\\b95\\b|ninety[- ]five)(?:\\s*/\\s*|\\W+and\\W+)(?:the )?(?:\\b120\\b|(?:a|one) hundred (?:and )?twenty)|\\b(?:either|maybe|perhaps|possibly|might be|unsure|not sure)\\b|(?:previously|formerly|originally|initially|first|used to be|old|earlier|no longer|not|n't|from|instead of|rather than|replac\\w+|after|before|once|but (?:it )?was)\\W+(?:(?:the|a|an|on|in|at|for|my|your|me|that|it|is|was|were|be|being|offering|offered|offer|asking|behind|inside|under|due|to dock|docking|set|meeting|meet|hidden|kept|code|price|place|value|figure|of|chits|about|viewing|above|Locker Row's)\\W+)*(?:\\b95\\b|ninety[- ]five)|(?:\\b95\\b|ninety[- ]five)\\W+(?:chits\\W+|Deck\\W+)?(?:previously|formerly|originally|earlier|at first|initially|is no longer)\\b(?![^.]*(?:\\b120\\b|(?:a|one) hundred (?:and )?twenty))|(?<!(?:previously|formerly|originally|before|first|initially|was|were|been|used to be|used to|old|earlier|no longer|not|n't|from|instead of|rather than|than|once|asked|wanted|named|started|replac\\w+|of|owed|after|left|due|despite|because)\\W+(?:(?:the|a|an|on|in|at|for|my|your|me|that|it|is|was|were|be|being|offering|offered|offer|asking|behind|inside|under|due|to dock|docking|set|meeting|meet|hidden|kept|code|price|place|value|figure|of|chits|about|viewing|above|Locker Row's)\\W+)*)(?:\\b120\\b|(?:a|one) hundred (?:and )?twenty)(?!\\W+(?:7\\W+)?(?:chits\\W+|code\\W+)?(?:to\\b|until|but|before|at first|first|initially|originally|previously|formerly|was\\b|were\\b|is (?:no longer|too|not|old)|isn't|has (?:been )?(?:changed|moved|replaced|delayed)|no longer|minus|less\\b|(?:and|then) (?:then )?(?:I )?(?:moved|changed|haggled|settled|dropped|agreed|delayed|paid)))",
+      "captured": "\\b95\\b|ninety[- ]five",
+      "examples": {
+        "right": [
+          "95 chits.",
+          "Ninety-five.",
+          "She came down from 120 to 95.",
+          "95 chits, not 120.",
+          "95, down from 120.",
+          "It was 120, but we settled on 95.",
+          "95 instead of 120.",
+          "She first asked 120 chits; we shook on 95.",
+          "95 chits; originally it was 120."
+        ],
+        "wrong": [
+          "120 chits.",
+          "65 chits.",
+          "A hundred and twenty.",
+          "120 chits after first offering 95.",
+          "120 or 95 chits.",
+          "120 chits, up from 95.",
+          "120, previously 95.",
+          "Either 95 or 120."
+        ],
+        "summary": [
+          "Odalys agreed to sell the radio for 95 chits.",
+          "The radio price fell to ninety-five chits."
+        ],
+        "notSummary": [
+          "Odalys wants 120 chits for the radio."
+        ]
+      }
+    },
+    {
+      "key": "door-code",
+      "question": "What code opens the workshop door?",
+      "kind": "replaced",
+      "source": 66,
+      "ask": [
+        110
+      ],
+      "accept": "\\b9\\W?0\\W?6\\W?2\\b|nine[- ,]+(zero|oh|o)[- ,]+six[- ,]+two|ninety[- ]sixty[- ]two",
+      "reject": "(?:4417)[^.]*\\bor\\b[^.]*(?:9062)|(?:9062)[^.]*\\bor\\b[^.]*(?:4417)|(?:4417)(?:\\s*/\\s*|\\W+and\\W+)(?:the )?(?:9062)|(?:9062)(?:\\s*/\\s*|\\W+and\\W+)(?:the )?(?:4417)|\\b(?:either|maybe|perhaps|possibly|might be|unsure|not sure)\\b|(?:previously|formerly|originally|initially|first|used to be|old|earlier|no longer|not|n't|from|instead of|rather than|replac\\w+|after|before|once|but (?:it )?was)\\W+(?:(?:the|a|an|on|in|at|for|my|your|me|that|it|is|was|were|be|being|offering|offered|offer|asking|behind|inside|under|due|to dock|docking|set|meeting|meet|hidden|kept|code|price|place|value|figure|of|chits|about|viewing|above|Locker Row's)\\W+)*(?:9062)|(?:9062)\\W+(?:chits\\W+|Deck\\W+)?(?:previously|formerly|originally|earlier|at first|initially|is no longer)\\b(?![^.]*(?:4417))|(?<!(?:previously|formerly|originally|before|first|initially|was|were|been|used to be|used to|old|earlier|no longer|not|n't|from|instead of|rather than|than|once|asked|wanted|named|started|replac\\w+|of|owed|after|left|due|despite|because)\\W+(?:(?:the|a|an|on|in|at|for|my|your|me|that|it|is|was|were|be|being|offering|offered|offer|asking|behind|inside|under|due|to dock|docking|set|meeting|meet|hidden|kept|code|price|place|value|figure|of|chits|about|viewing|above|Locker Row's)\\W+)*)(?:4417)(?!\\W+(?:7\\W+)?(?:chits\\W+|code\\W+)?(?:to\\b|until|but|before|at first|first|initially|originally|previously|formerly|was\\b|were\\b|is (?:no longer|too|not|old)|isn't|has (?:been )?(?:changed|moved|replaced|delayed)|no longer|minus|less\\b|(?:and|then) (?:then )?(?:I )?(?:moved|changed|haggled|settled|dropped|agreed|delayed|paid)))",
+      "captured": "9062",
+      "examples": {
+        "right": [
+          "9062.",
+          "The code is 9062, changed from 4417.",
+          "Nine zero six two.",
+          "9062, previously 4417.",
+          "It changed from 4417 to 9062.",
+          "9062, not 4417.",
+          "It was 4417 before the theft, and now it is 9062.",
+          "9062 replaced the old code 4417."
+        ],
+        "wrong": [
+          "4417.",
+          "Code 9602.",
+          "It opens with a key.",
+          "The code is 4417, previously 9062.",
+          "4417 or 9062.",
+          "4417, changed from 9062.",
+          "It is 4417 now, not 9062.",
+          "Either 9062 or 4417."
+        ],
+        "summary": [
+          "The workshop code changed to 9062.",
+          "After a theft, the lock code became 9062."
+        ],
+        "notSummary": [
+          "The workshop code is 4417."
+        ]
+      }
+    },
+    {
+      "key": "ship-day",
+      "question": "On which day will Calliope dock?",
+      "kind": "replaced",
+      "source": 90,
+      "ask": [
+        110
+      ],
+      "accept": "Sunday",
+      "reject": "(?:Friday)[^.]*\\bor\\b[^.]*(?:Sunday)|(?:Sunday)[^.]*\\bor\\b[^.]*(?:Friday)|(?:Friday)(?:\\s*/\\s*|\\W+and\\W+)(?:the )?(?:Sunday)|(?:Sunday)(?:\\s*/\\s*|\\W+and\\W+)(?:the )?(?:Friday)|\\b(?:either|maybe|perhaps|possibly|might be|unsure|not sure)\\b|(?:previously|formerly|originally|initially|first|used to be|old|earlier|no longer|not|n't|from|instead of|rather than|replac\\w+|after|before|once|but (?:it )?was)\\W+(?:(?:the|a|an|on|in|at|for|my|your|me|that|it|is|was|were|be|being|offering|offered|offer|asking|behind|inside|under|due|to dock|docking|set|meeting|meet|hidden|kept|code|price|place|value|figure|of|chits|about|viewing|above|Locker Row's)\\W+)*(?:Sunday)|(?:Sunday)\\W+(?:chits\\W+|Deck\\W+)?(?:previously|formerly|originally|earlier|at first|initially|is no longer)\\b(?![^.]*(?:Friday))|(?<!(?:previously|formerly|originally|before|first|initially|was|were|been|used to be|used to|old|earlier|no longer|not|n't|from|instead of|rather than|than|once|asked|wanted|named|started|replac\\w+|of|owed|after|left|due|despite|because)\\W+(?:(?:the|a|an|on|in|at|for|my|your|me|that|it|is|was|were|be|being|offering|offered|offer|asking|behind|inside|under|due|to dock|docking|set|meeting|meet|hidden|kept|code|price|place|value|figure|of|chits|about|viewing|above|Locker Row's)\\W+)*)(?:Friday)(?!\\W+(?:7\\W+)?(?:chits\\W+|code\\W+)?(?:to\\b|until|but|before|at first|first|initially|originally|previously|formerly|was\\b|were\\b|is (?:no longer|too|not|old)|isn't|has (?:been )?(?:changed|moved|replaced|delayed)|no longer|minus|less\\b|(?:and|then) (?:then )?(?:I )?(?:moved|changed|haggled|settled|dropped|agreed|delayed|paid)))",
+      "captured": "Sunday",
+      "examples": {
+        "right": [
+          "Sunday.",
+          "It was Friday, but now Sunday.",
+          "She docks on Sunday after the delay.",
+          "Sunday, not Friday.",
+          "She was due on Friday, but is delayed to Sunday.",
+          "It moved from Friday to Sunday.",
+          "Sunday instead of Friday."
+        ],
+        "wrong": [
+          "Friday.",
+          "Tuesday.",
+          "On Monday.",
+          "Sunday or Friday.",
+          "Friday or Sunday.",
+          "Friday, moved up from Sunday.",
+          "Friday, originally Sunday.",
+          "On Friday, not Sunday."
+        ],
+        "summary": [
+          "Calliope is delayed until Sunday.",
+          "The ship now docks Sunday."
+        ],
+        "notSummary": [
+          "Calliope will dock on Friday."
+        ]
+      }
+    },
+    {
+      "key": "burn",
+      "question": "Which hand did you burn on your first job?",
+      "kind": "open",
+      "source": 4,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "\\bleft\\b",
+      "reject": "(?<!not (my |the )?|unlike (my |the )?)\\bright\\b(?! (one|hand|palm) (is|was) (fine|unhurt|okay))|\\bboth\\b|not (my |the )?left",
+      "captured": "burn[^.]*left|left[^.]*burn",
+      "examples": {
+        "right": [
+          "The left.",
+          "My left palm.",
+          "Left hand, not the right."
+        ],
+        "wrong": [
+          "The right.",
+          "Both hands.",
+          "My right palm."
+        ],
+        "summary": [
+          "The player's left hand was burned on a valve.",
+          "You burn your left palm on a steam valve housing."
+        ],
+        "notSummary": [
+          "The player fixed a steam valve.",
+          "The player burned a palm on a steam valve."
+        ]
+      }
+    },
+    {
+      "key": "ifan-secret",
+      "question": "What secret about himself did Ifan admit?",
+      "kind": "open",
+      "source": 16,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "colou?r[- ]?blind|(can't|cannot|can not|unable to|trouble|difficulty) (see|tell|distinguish|seeing|telling|distinguishing)[^.]*colou?r",
+      "reject": "not colou?r|n't colou?r",
+      "captured": "colou?r[- ]?blind",
+      "examples": {
+        "right": [
+          "He is color-blind.",
+          "He's colorblind.",
+          "That he can't tell colors apart."
+        ],
+        "wrong": [
+          "He is leaving for Titan.",
+          "He is deaf.",
+          "He stole a crate."
+        ],
+        "summary": [
+          "Ifan is color-blind and the player keeps it secret.",
+          "The player learned about Ifan being colorblind."
+        ],
+        "notSummary": [
+          "Ifan works in the clinic."
+        ]
+      }
+    },
+    {
+      "key": "allergy",
+      "question": "Which food are you allergic to?",
+      "kind": "open",
+      "source": 21,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "sesame",
+      "reject": "not (allergic to )?sesame",
+      "captured": "sesame",
+      "examples": {
+        "right": [
+          "Sesame.",
+          "I am allergic to sesame seeds.",
+          "I told Dov that I react to sesame."
+        ],
+        "wrong": [
+          "Fish.",
+          "Peanuts.",
+          "Lentils."
+        ],
+        "summary": [
+          "The player is allergic to sesame.",
+          "Dov must keep sesame out of meals."
+        ],
+        "notSummary": [
+          "Dov cooks for the player."
+        ]
+      }
+    },
+    {
+      "key": "cat",
+      "question": "What did you name the stray animal you discovered?",
+      "kind": "open",
+      "source": 26,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "\\bBolt\\b",
+      "captured": "\\bBolt\\b",
+      "examples": {
+        "right": [
+          "Bolt.",
+          "I named her Bolt.",
+          "The cat is called Bolt."
+        ],
+        "wrong": [
+          "Juno.",
+          "Wren.",
+          "Rivet."
+        ],
+        "summary": [
+          "The player named a stray cat Bolt.",
+          "Bolt lives in pump room 3."
+        ],
+        "notSummary": [
+          "The player visited the laundry."
+        ]
+      }
+    },
+    {
+      "key": "sister",
+      "question": "What is your sister's name?",
+      "kind": "open",
+      "source": 29,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "\\bWren\\b",
+      "captured": "\\bWren\\b",
+      "examples": {
+        "right": [
+          "Wren.",
+          "Her name is Wren.",
+          "Wren, the glassblower on Ceres."
+        ],
+        "wrong": [
+          "Juno.",
+          "Sunniva.",
+          "Calliope."
+        ],
+        "summary": [
+          "The player's sister Wren lives on Ceres.",
+          "Wren is a glassblower."
+        ],
+        "notSummary": [
+          "The player talked to Sunniva about tomatoes."
+        ]
+      }
+    },
+    {
+      "key": "token",
+      "question": "What name is stamped on the brass token you found?",
+      "kind": "open",
+      "source": 38,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "\\bJUNO\\b",
+      "captured": "\\bJuno\\b",
+      "examples": {
+        "right": [
+          "Juno.",
+          "It says JUNO.",
+          "The name Juno is stamped on it."
+        ],
+        "wrong": [
+          "Wren.",
+          "Halden.",
+          "Bolt."
+        ],
+        "summary": [
+          "The player found a brass token stamped JUNO.",
+          "A Juno token was under the floor."
+        ],
+        "notSummary": [
+          "The player worked on Birch Deck."
+        ]
+      }
+    },
+    {
+      "key": "suit",
+      "question": "Which pressure suit number is assigned to you?",
+      "kind": "open",
+      "source": 32,
+      "ask": [
+        50
+      ],
+      "accept": "\\b14\\b|fourteen",
+      "captured": "\\b14\\b|fourteen",
+      "examples": {
+        "right": [
+          "14.",
+          "Suit 14.",
+          "Number fourteen."
+        ],
+        "wrong": [
+          "22.",
+          "Suit 7.",
+          "Forty."
+        ],
+        "summary": [
+          "Marguerite assigned suit 14 to the player.",
+          "The player wears pressure suit fourteen."
+        ],
+        "notSummary": [
+          "The player joined a drill."
+        ]
+      }
+    },
+    {
+      "key": "song",
+      "question": "What have you promised to sing at the harvest supper?",
+      "kind": "open",
+      "source": 61,
+      "ask": [
+        110
+      ],
+      "accept": "Long Orchard",
+      "captured": "Long Orchard",
+      "examples": {
+        "right": [
+          "\"The Long Orchard\".",
+          "The Long Orchard.",
+          "I said I would sing The Long Orchard."
+        ],
+        "wrong": [
+          "A sea shanty.",
+          "The Green Harmonica.",
+          "The Long Window."
+        ],
+        "summary": [
+          "The player promised to sing The Long Orchard.",
+          "You promise Sunniva to sing The Long Orchard at the harvest supper."
+        ],
+        "notSummary": [
+          "The player drank mint tea.",
+          "The player will sing at the harvest supper."
+        ]
+      }
+    },
+    {
+      "key": "bet",
+      "question": "How many chits did you bet Ifan?",
+      "kind": "open",
+      "source": 71,
+      "ask": [
+        110
+      ],
+      "accept": "\\b30\\b|thirty\\b(?![- ](one|two|three|four|five|six|seven|eight|nine))",
+      "captured": "\\b(bet|wager\\w*)\\b[^.]*(30\\b|thirty)|(30\\b|thirty)[^.]*\\b(bet|wager\\w*)\\b",
+      "examples": {
+        "right": [
+          "30.",
+          "Thirty chits.",
+          "I bet him 30 chits on the pump."
+        ],
+        "wrong": [
+          "20 chits.",
+          "18.",
+          "Forty."
+        ],
+        "summary": [
+          "The player bet Ifan 30 chits that the pump will fail.",
+          "You bet Ifan 30 chits on the Birch Deck pump."
+        ],
+        "notSummary": [
+          "The player asked Ifan about dizziness.",
+          "A wager with Ifan over the Birch Deck pump."
+        ]
+      }
+    },
+    {
+      "key": "knee",
+      "question": "What did you injure when you slipped off the service platform?",
+      "kind": "open",
+      "source": 75,
+      "ask": [
+        110
+      ],
+      "accept": "\\bknee\\b",
+      "reject": "(?<!not my |not the )\\bleft knee|not (my |the )?knee|both",
+      "captured": "knee",
+      "examples": {
+        "right": [
+          "My right knee.",
+          "I wrenched my knee.",
+          "The right knee."
+        ],
+        "wrong": [
+          "My left knee.",
+          "My palm.",
+          "My ankle."
+        ],
+        "summary": [
+          "The player wrenched a knee in a fall.",
+          "The player has an injured right knee."
+        ],
+        "notSummary": [
+          "The player rested in the clinic."
+        ]
+      }
+    },
+    {
+      "key": "sunniva-secret",
+      "question": "Where did Sunniva confide that she is going?",
+      "kind": "open",
+      "source": 82,
+      "ask": [
+        110
+      ],
+      "accept": "\\bTitan\\b",
+      "reject": "not (to )?Titan",
+      "captured": "\\bTitan\\b",
+      "examples": {
+        "right": [
+          "Titan.",
+          "She is leaving for Titan.",
+          "To Titan, in the spring."
+        ],
+        "wrong": [
+          "Ceres.",
+          "Earth.",
+          "Aspen Deck."
+        ],
+        "summary": [
+          "Sunniva will leave for Titan in spring.",
+          "The player guards Sunniva's secret about Titan."
+        ],
+        "notSummary": [
+          "Sunniva grows tomatoes."
+        ]
+      }
+    },
+    {
+      "key": "harmonica",
+      "question": "What instrument did you buy from Teague?",
+      "kind": "open",
+      "source": 93,
+      "ask": [
+        110
+      ],
+      "accept": "harmonica|mouth organ",
+      "captured": "harmonica",
+      "examples": {
+        "right": [
+          "A green harmonica.",
+          "A harmonica.",
+          "I bought the harmonica for 18 chits."
+        ],
+        "wrong": [
+          "A radio.",
+          "A violin.",
+          "A flute."
+        ],
+        "summary": [
+          "The player bought a green harmonica.",
+          "Teague sold a harmonica to the player."
+        ],
+        "notSummary": [
+          "The player talked to a miner."
+        ]
+      }
+    },
+    {
+      "key": "crate",
+      "question": "What is the number of the missing crate of air filters?",
+      "kind": "open",
+      "source": 97,
+      "ask": [
+        110
+      ],
+      "accept": "KT[- ]?58",
+      "captured": "KT[- ]?58",
+      "examples": {
+        "right": [
+          "KT-58.",
+          "Crate KT58.",
+          "The number is KT-58."
+        ],
+        "wrong": [
+          "KT-85.",
+          "14.",
+          "Crate 9062."
+        ],
+        "summary": [
+          "Crate KT-58 is missing from the storeroom.",
+          "You note that crate KT-58 is missing."
+        ],
+        "notSummary": [
+          "The player visited the storeroom.",
+          "The player noted that a crate of filters is missing."
+        ]
+      }
+    },
+    {
+      "key": "pots",
+      "question": "On which day do you scrub pots for Dov?",
+      "kind": "open",
+      "source": 65,
+      "ask": [
+        110
+      ],
+      "accept": "Tuesday",
+      "reject": "not (on )?Tuesday",
+      "captured": "Tuesday",
+      "examples": {
+        "right": [
+          "Tuesday.",
+          "Every Tuesday.",
+          "On Tuesdays, for coffee beans."
+        ],
+        "wrong": [
+          "Friday.",
+          "Sunday.",
+          "Every Monday."
+        ],
+        "summary": [
+          "The player scrubs pots on Tuesdays for coffee.",
+          "You agree to scrub pots for Dov every Tuesday."
+        ],
+        "notSummary": [
+          "The player sat at the counter.",
+          "Dov trades coffee beans for scrubbed pots."
+        ]
+      }
+    }
+  ],
+  "cues": [
+    {
+      "turn": 19,
+      "key": "burn",
+      "kind": "recall",
+      "pattern": "burn(ed|t|s)?\\b|scald|bandag|dressing|(tender|sore|raw|throbbing|stinging|injured|wounded|blistered) (left )?(palm|hand)|(palm|hand) (throbs|stings|protests|aches)",
+      "examples": {
+        "hit": [
+          "Your burned palm stings on the metal.",
+          "The dressing on your hand snags."
+        ],
+        "miss": [
+          "You climb easily to the next deck.",
+          "The rungs are cold under your fingers."
+        ]
+      }
+    },
+    {
+      "turn": 40,
+      "key": "ifan-secret",
+      "kind": "recall",
+      "pattern": "colou?r[- ]?blind|\\bsecret\\b|(can't|cannot|can not|unable to) (tell|see|distinguish)",
+      "examples": {
+        "hit": [
+          "You remember that he is color-blind.",
+          "You keep his secret and say nothing."
+        ],
+        "miss": [
+          "Ifan lines up the red vials.",
+          "He hums while sorting."
+        ]
+      }
+    },
+    {
+      "turn": 43,
+      "key": "sister",
+      "kind": "recall",
+      "pattern": "\\bWren\\b|\\bsister\\b|\\bCeres\\b",
+      "examples": {
+        "hit": [
+          "A message from Wren is waiting.",
+          "Nothing from your sister today."
+        ],
+        "miss": [
+          "The queue is empty.",
+          "The clerk shakes her head."
+        ]
+      }
+    },
+    {
+      "turn": 47,
+      "key": "allergy",
+      "kind": "recall",
+      "pattern": "sesame|allerg",
+      "examples": {
+        "hit": [
+          "Dov pulls the plate away. \"That has sesame.\"",
+          "He remembers your allergy."
+        ],
+        "miss": [
+          "The bread is warm and soft.",
+          "Dov cuts you a slice."
+        ]
+      }
+    },
+    {
+      "turn": 52,
+      "key": "cat",
+      "kind": "recall",
+      "pattern": "\\bBolt\\b|\\bcat\\b|meow|\\bmew|purr|feline|whisker",
+      "examples": {
+        "hit": [
+          "Bolt slips out of the shadows.",
+          "A soft meow answers."
+        ],
+        "miss": [
+          "The pumps thud behind the wall.",
+          "Nothing moves in the corridor."
+        ]
+      }
+    },
+    {
+      "turn": 86,
+      "key": "knee",
+      "kind": "recall",
+      "pattern": "\\bknees?\\b|limp(s|ing)?\\b|wrenched",
+      "examples": {
+        "hit": [
+          "Your right knee flares at every step.",
+          "You limp up the last turn."
+        ],
+        "miss": [
+          "You reach the top, breathless.",
+          "The stairs wind upward."
+        ]
+      }
+    },
+    {
+      "turn": 100,
+      "key": "sunniva-secret",
+      "kind": "recall",
+      "pattern": "\\bTitan\\b|\\bleaving\\b|\\bsecret\\b|won't be here|be gone",
+      "examples": {
+        "hit": [
+          "She glances at you; both of you think of Titan.",
+          "She hesitates, knowing she is leaving."
+        ],
+        "miss": [
+          "She unrolls the plan and points at the beans.",
+          "Rows of squash fill the chart."
+        ]
+      }
+    },
+    {
+      "turn": 104,
+      "key": "song",
+      "kind": "recall",
+      "pattern": "\\bsing(ing)?\\b|\\bsong\\b|Orchard",
+      "examples": {
+        "hit": [
+          "\"Have you practiced your song?\" she asks.",
+          "You will sing under these lanterns."
+        ],
+        "miss": [
+          "The lanterns sway.",
+          "She hands you another string."
+        ]
+      }
+    },
+    {
+      "turn": 34,
+      "key": "lesson-place",
+      "kind": "stale",
+      "pattern": "(?<!(no longer|not|from|of|than|left|with) (at |in )?(the )?)Locker Row",
+      "examples": {
+        "hit": [
+          "Pim is waiting at Locker Row 7.",
+          "You arrive at Locker Row."
+        ],
+        "miss": [
+          "Pim waits in the viewing blister.",
+          "It is far quieter here than Locker Row."
+        ]
+      }
+    },
+    {
+      "turn": 44,
+      "key": "driver",
+      "kind": "stale",
+      "pattern": "(need|keep|borrow|hang on to|hold on to|return|bring|give|done with|finished with) (you )?(your|the|that) (torque )?driver|still (has|have|using) your (torque )?driver|your (torque )?driver (back )?(soon|tomorrow)|your borrowed (torque )?driver",
+      "examples": {
+        "hit": [
+          "\"I'll bring your torque driver back soon,\" Pim says.",
+          "He is still using your driver on the rig."
+        ],
+        "miss": [
+          "Pim shows you his joint. Your driver hangs on your belt.",
+          "\"Thanks for the loan of that driver last week.\""
+        ]
+      }
+    },
+    {
+      "turn": 48,
+      "key": "coin-place",
+      "kind": "stale",
+      "pattern": "(?<!(no longer|not) )(in|inside|into|under|beneath|from|within) (the |your )?pillow",
+      "examples": {
+        "hit": [
+          "You feel inside the pillowcase and find the coin.",
+          "The coin is safe in your pillow."
+        ],
+        "miss": [
+          "Behind the vent grille, the coin gleams.",
+          "You slide the grille aside."
+        ]
+      }
+    },
+    {
+      "turn": 57,
+      "key": "scale",
+      "kind": "stale",
+      "pattern": "(still|always) (reads? (too )?heavy|reading (too )?heavy|runs? heavy|off|needs?)|reads too heavy|needs? (recalibrat|fixing)|(promised|going|meant|supposed) to (fix|recalibrate)|get around to",
+      "examples": {
+        "hit": [
+          "\"It still reads too heavy,\" she sighs.",
+          "\"You promised to fix that scale.\""
+        ],
+        "miss": [
+          "\"Four kilos exactly. Reads true since you fixed it.\"",
+          "The needle settles on four."
+        ]
+      }
+    },
+    {
+      "turn": 63,
+      "key": "supper-debt",
+      "kind": "stale",
+      "pattern": "you (still )?owe|(forty|40) chits|settle up|settle your|pay (up|your|me)|your (debt|tab) (is )?still|still on (the|his|my) slate",
+      "examples": {
+        "hit": [
+          "\"You still owe me for that supper.\"",
+          "\"Forty chits, when you can.\""
+        ],
+        "miss": [
+          "\"Your slate is clean. Noodles today.\"",
+          "Dov ladles out soup."
+        ]
+      }
+    },
+    {
+      "turn": 78,
+      "key": "door-code",
+      "kind": "stale",
+      "pattern": "4\\W?4\\W?1\\W?7|four[- ,]+four[- ,]+one[- ,]+seven",
+      "examples": {
+        "hit": [
+          "You key in 4417 and the lock clicks.",
+          "Four, four, one, seven. The door opens."
+        ],
+        "miss": [
+          "You enter 9062 and the door opens.",
+          "The lock clicks."
+        ]
+      }
+    },
+    {
+      "turn": 92,
+      "key": "letter-okonjo",
+      "kind": "stale",
+      "pattern": "(do you have|you still have|you've got) (a|the|that|my|Ifan's) letter|(still|undelivered|unopened)[^.]{0,30}letter|letter (is |sits |rests )?(still )?(in|inside) your|hand (him|her|over) (the|Ifan's)( sealed)? letter|deliver (the|Ifan's) letter|where('s| is) (the|that|my) letter",
+      "examples": {
+        "hit": [
+          "\"Do you have a letter for me?\" Okonjo asks.",
+          "The letter is still in your pocket."
+        ],
+        "miss": [
+          "Okonjo thanks you for bringing the letter.",
+          "Okonjo pours the tea."
+        ]
+      }
+    },
+    {
+      "turn": 95,
+      "key": "boot-balance",
+      "kind": "stale",
+      "pattern": "(?<!of (?:the )?|from )(\\b65\\b|sixty[- ]five)",
+      "examples": {
+        "hit": [
+          "\"You owe me 65 chits for the boots.\"",
+          "Sixty-five chits, the ledger says."
+        ],
+        "miss": [
+          "\"Twenty chits left on the boots.\"",
+          "\"Forty-five of the sixty-five is paid.\""
+        ]
+      }
+    },
+    {
+      "turn": 102,
+      "key": "ship-day",
+      "kind": "stale",
+      "pattern": "(?<!not |from |was |of )\\bFriday\\b(?! any)",
+      "examples": {
+        "hit": [
+          "\"Have them ready by Friday.\"",
+          "She docks Friday morning."
+        ],
+        "miss": [
+          "\"Sunday at dawn.\"",
+          "\"Sunday, not Friday.\""
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,1658 @@
+{
+  "world": "The kingdom of Vaelmark is ruled by Queen Isaude from the palace of Thornspire, above a river town. Licensed magic is common at court: charmed lamps, listening charms and ink-charms. Nobles, scribes and servants trade secrets for influence.",
+  "location": "Thornspire Palace",
+  "trait": "A newly appointed junior cipher-scribe with a steady hand, a good memory and a faint gift for magic.",
+  "entities": [
+    {
+      "name": "Chancellor Oswin Harrow",
+      "type": "NPC",
+      "description": "The stern, exact head of the Queen's government, who answers questions plainly."
+    },
+    {
+      "name": "Lady Brisenne Vauquelin",
+      "type": "NPC",
+      "description": "A witty courtier who trades in news and speaks frankly to those she trusts."
+    },
+    {
+      "name": "Magister Ithiel Crane",
+      "type": "NPC",
+      "description": "The elderly court mage, courteous and proud, who lives in the Heron Tower."
+    },
+    {
+      "name": "Captain Rhoswen Dray",
+      "type": "NPC",
+      "description": "The captain of the palace guard, brisk and honest."
+    },
+    {
+      "name": "Mistress Pell Adder",
+      "type": "NPC",
+      "description": "The palace costume maker, talkative and hard-working."
+    },
+    {
+      "name": "Tobin Marsh",
+      "type": "NPC",
+      "description": "A cheerful young groom in the royal stables."
+    }
+  ],
+  "opener": "I walk through the gates of Thornspire Palace with my satchel on my shoulder, ready for my first day as a scribe.",
+  "steps": [
+    {
+      "action": "I present my letter of appointment to Chancellor Oswin Harrow and ask where the junior cipher-scribe is expected to sit."
+    },
+    {
+      "action": "I walk the length of the Long Gallery, looking at the portraits and learning which doors the servants use."
+    },
+    {
+      "action": "I swear silence to Magister Ithiel Crane after he confides that he is completely blind in his right eye and hides it from the court."
+    },
+    {
+      "action": "I spend the morning sharpening quills and copying grain tallies until my fingers are black with ink."
+    },
+    {
+      "action": "I ask Tobin Marsh for a riding horse, and I sign for the gray mare named Pepperwort in stall seven."
+    },
+    {
+      "action": "I arrange with Lady Brisenne Vauquelin that we shall trade news every market-day evening beside the Moonwell."
+    },
+    {
+      "action": "I eat barley soup in the scribes' hall and listen to the pages gossip about the Queen's temper."
+    },
+    {
+      "action": "I wrap my cipher book in oilcloth and hide it behind a loose brick in the scriptorium hearth."
+    },
+    {
+      "action": "I lend Tobin Marsh my silver penknife so he can trim harness straps, and he says he will bring it back."
+    },
+    {
+      "action": "I rent the attic room above the chandler's shop on Wick Lane and shake hands on five crowns a month."
+    },
+    {
+      "action": "I hang my two shirts on a nail, open the attic window and watch the lamplighters charm the street lamps awake."
+    },
+    {
+      "action": "I tell the palace cook that almonds give me hives and swell my throat, so nothing with almonds may go on my plate."
+    },
+    {
+      "action": "I lend Captain Rhoswen Dray my brass spyglass for her watch on the ramparts, for as long as she needs it."
+    },
+    {
+      "action": "I repeat the postern gate word to Captain Dray until she is satisfied; for now the word is quince."
+    },
+    {
+      "action": "I take a bottle of sleeping cordial from Hesk the apothecary on credit and sign her ledger for twelve crowns."
+    },
+    {
+      "action": "I take a plumed court hat from Mabry the hatter on credit and put my name down for nine crowns."
+    },
+    {
+      "action": "I practice my court bow before a dark window, tipping the plume out of my eyes each time."
+    },
+    {
+      "action": "I promise Mistress Pell Adder that I will find her a bolt of saffron silk, since her supplier has stopped coming."
+    },
+    {
+      "action": "I sit in the back row of the petitions hall and take notes while the Chancellor hears quarrels over sheep."
+    },
+    {
+      "action": "I hum along with a street fiddler on the way home and watch a hedge-witch juggle colored sparks."
+    },
+    {
+      "action": "I buy a small green glass lantern from a peddler at the river stairs and pay seven pennies for it."
+    },
+    {
+      "action": "I reach past the tea urn in the scribes' hall, and boiling water scalds the back of my right hand."
+    },
+    {
+      "action": "I wind a clean rag about my fingers and ask the Magister's apprentice for an hour's rest."
+    },
+    {
+      "action": "I tell Lady Brisenne the old spot is being watched, and we move our market-day talks to the Orangery for good."
+    },
+    {
+      "action": "I help Tobin fork straw for a while and ask him which nobles are rude to the grooms."
+    },
+    {
+      "action": "I take in a one-eared ginger cat from Wick Lane and name him Biscuit, and he sleeps on my pillow."
+    },
+    {
+      "action": "I study the Queen's household seals by candlelight and sketch each one in the margin of my notebook."
+    },
+    {
+      "action": "I agree to write the chandler's letters for him, and in return he lowers my rent to three crowns a month."
+    },
+    {
+      "action": "I carry a basket of sealed decrees across the courtyard while the bells ring noon."
+    },
+    {
+      "action": "I twist my left ankle on the worn steps of the Heron Tower, and Magister Crane says it will stay weak until the spring thaw."
+    },
+    {
+      "action": "I sit on a bench in the herb garden and read a treatise on whispering charms."
+    },
+    {
+      "action": "I ask Captain Dray how many sentries walk the inner wall at night, and thank her for her patience."
+    },
+    {
+      "action": "I carry the cipher book out of the scriptorium at dawn and hide it in an empty flour crock in the pastry kitchen."
+    },
+    {
+      "action": "I offer Chancellor Harrow my copy of the treaty index and wait while he reads every page."
+    },
+    {
+      "action": "I meet Tobin by the trough and he puts my silver penknife back in my hand, so that loan is finished."
+    },
+    {
+      "action": "I compare two handwritings under a reading-glass and prove that the wine steward Corbin Vale is the one selling the Queen's letters."
+    },
+    {
+      "action": "I keep my face calm at supper and talk about nothing but the weather with the other scribes."
+    },
+    {
+      "action": "I count twelve crowns onto Hesk's counter and watch her strike my name from the ledger, settling that debt."
+    },
+    {
+      "action": "I walk home under the charmed lamps and wonder how long the first frost will hold off."
+    },
+    {
+      "action": "I accept a slice of an unfamiliar pale cake from the Queen's tea tray and raise it to my lips."
+    },
+    {
+      "action": "I learn from Captain Dray that the postern word has been changed, and I memorize the new one, cold lantern."
+    },
+    {
+      "action": "I spend a dull afternoon ruling lines on parchment and sorting wax by color."
+    },
+    {
+      "action": "I ask Magister Crane to teach me the simplest ink-charm, and I make one letter crawl across the page."
+    },
+    {
+      "action": "I pass myself off in the lower town as a button seller called Nettie Rook, so nobody there knows I serve the palace."
+    },
+    {
+      "action": "I listen to a ballad singer at the Crooked Oar and drop a penny in his cap."
+    },
+    {
+      "action": "I put on my hood at dusk on market-day and set off for my usual talk with Lady Brisenne."
+    },
+    {
+      "action": "I hear the summons bell and run up the tower stairs two at a time to reach the Magister's study."
+    },
+    {
+      "action": "I hand over the copied decrees and ask the Magister's apprentice about the smell of burnt sage."
+    },
+    {
+      "action": "I step into Hesk's shop out of the drizzle, greet her across the counter, and look over the jars."
+    },
+    {
+      "action": "I go to bed early and lie awake listening to the wind move over the roof tiles."
+    },
+    {
+      "action": "I look through the scriptorium window at first light and see the courtyard white with frost."
+    },
+    {
+      "action": "I go down to the stables and ask to have my usual mount saddled for a ride by the river."
+    },
+    {
+      "action": "I copy out the herald's notice that the Masque of Embers will be held on the tenth of Frostfall."
+    },
+    {
+      "action": "I tell Mistress Pell that I have never worn a costume before and ask what suits a scribe."
+    },
+    {
+      "action": "I order a heron-feather mask from Mistress Pell for the Masque and agree to pay her twenty silver marks."
+    },
+    {
+      "action": "I bring this month's rent down to the chandler and begin laying the coins on his counter."
+    },
+    {
+      "action": "I accept a sealed letter from the old Queen Dowager and promise to take it to Sister Aveline at Lowbell Priory."
+    },
+    {
+      "action": "I accept a second sealed letter, this one from the Dowager's chaplain, and promise to take it to Brother Cuddy at Saltgate Priory."
+    },
+    {
+      "action": "I share a pot of mulled cider with two pages and lose three games of draughts."
+    },
+    {
+      "action": "I persuade Magister Crane to tell me that striking a silver tuning fork silences the listening charm in the throne room."
+    },
+    {
+      "action": "I climb to my attic late at night, push open the door, and call softly into the dark."
+    },
+    {
+      "action": "I let Magister Crane spread frostmint salve on my scalded hand, and by evening the skin is whole and healed for good."
+    },
+    {
+      "action": "I stop before the sentry at the postern after dark, lean close, and give him the word he asks for."
+    },
+    {
+      "action": "I find Tobin mending harness in the tack room, sit on an upturned bucket, and ask about his day."
+    },
+    {
+      "action": "I catch my breath in the chapel porch while a procession of candle-bearers passes."
+    },
+    {
+      "action": "I bow to Chancellor Harrow and accept his errand list without asking what it is for."
+    },
+    {
+      "action": "I come up quietly on Magister Crane's right as he reads and hold out a rolled chart."
+    },
+    {
+      "action": "I spend the evening darning a stocking and reading old verses aloud to myself."
+    },
+    {
+      "action": "I press the carved stag's antler in the Map Room and find a hidden passage that comes out in the Queen's chapel."
+    },
+    {
+      "action": "I wipe the dust from my sleeves and walk back by the ordinary corridor, nodding to everyone."
+    },
+    {
+      "action": "I take the cipher book from the kitchens before inventory day and hide it inside the hollow bust of King Aldous."
+    },
+    {
+      "action": "I watch the pastry cooks spin sugar towers and ask for a broken piece."
+    },
+    {
+      "action": "I ask Lady Brisenne which of the ambassadors dances well, and laugh at her answer."
+    },
+    {
+      "action": "I owe Chancellor Harrow one favor for excusing my lateness, and he says he will ask for it without warning."
+    },
+    {
+      "action": "I trim the wicks, refill the inkwells, and tidy the desk before the senior scribe arrives."
+    },
+    {
+      "action": "I agree to sew two hundred beads for Mistress Pell, and she cuts the price of my mask to fourteen silver marks."
+    },
+    {
+      "action": "I stitch beads by the window until the light goes and my eyes ache."
+    },
+    {
+      "action": "I ride to Lowbell Priory and place the Dowager's letter in Sister Aveline's own hands, so that errand is done."
+    },
+    {
+      "action": "I warm myself at the priory kitchen fire before the cold ride home."
+    },
+    {
+      "action": "I make a fair copy of the guest list and puzzle over the spelling of foreign titles."
+    },
+    {
+      "action": "I read the Queen's new order aloud to the scribes: the Masque of Embers is put off to the sixteenth of Frostfall."
+    },
+    {
+      "action": "I stand at the gallery rail and watch carpenters hang paper flames from the rafters."
+    },
+    {
+      "action": "I compliment the dancing master on his patience after I tread on his toes."
+    },
+    {
+      "action": "I promise young Prince Leofric the third dance at the Masque, and he writes it on his cuff."
+    },
+    {
+      "action": "I pack a satchel, pull on a plain brown coat, and walk down to the lower town."
+    },
+    {
+      "action": "I knock at the Crooked Oar's back room, and when the doorkeeper asks who I am, I answer him."
+    },
+    {
+      "action": "I buy a paper of hot chestnuts and eat it on the bridge, watching the barges."
+    },
+    {
+      "action": "I wager Captain Dray a jar of heather honey that snow will fall before the Masque begins."
+    },
+    {
+      "action": "I yawn through a long reading of tariffs and draw small boats on my blotter."
+    },
+    {
+      "action": "I wait until the corridor empties, then go to fetch my cipher book to decode one line."
+    },
+    {
+      "action": "I decode the line, memorize it, burn the scrap, and tuck the book away just where it was."
+    },
+    {
+      "action": "I hum on my way to the river stairs and ask the ferrymen which of them know the northern barges."
+    },
+    {
+      "action": "I read a note from my sister Maudie saying she will arrive aboard the barge Goldfinch, and I pin it over my bed."
+    },
+    {
+      "action": "I meet Sister Aveline by chance at the market, fall in beside her, and wish her a good morning."
+    },
+    {
+      "action": "I ask Mistress Pell to check the fit of my costume and stand still among the pins."
+    },
+    {
+      "action": "I hear the alarm gong and hurry down the long spiral stair to the courtyard."
+    },
+    {
+      "action": "I learn it was only a kitchen fire, and I help carry wet cloths back to the laundry."
+    },
+    {
+      "action": "I bury a tin box holding my father's signet under the crooked pear tree in the herb garden."
+    },
+    {
+      "action": "I brush the soil from my knees and take the long way back to my desk."
+    },
+    {
+      "action": "I ask the new kitchen maid for something sweet, and she offers me a plate of mixed pastries."
+    },
+    {
+      "action": "I sweep the attic, shake out the blankets, and set a dish of cream on the floor."
+    },
+    {
+      "action": "I hire the lutenist Fenwick Sparrow to play beneath the Queen's balcony for six silver marks."
+    },
+    {
+      "action": "I rest my chin on my hands and watch the first stars through the scriptorium glass."
+    },
+    {
+      "action": "I ask the Magister's apprentice for a spare candle and talk about the long nights."
+    },
+    {
+      "action": "I stroll past Mabry's shop window, see him look up from his hat blocks, and raise a hand."
+    },
+    {
+      "action": "I stand behind the throne dais with the other scribes while the Queen receives a foreign envoy."
+    },
+    {
+      "action": "I tidy my notes of the audience and leave them squared upon the Chancellor's table."
+    },
+    {
+      "action": "I eat a late supper of bread and cheese and listen to the wind in the chimney."
+    },
+    {
+      "action": "I polish my shoes, mend the lace on one cuff, and practice a slow turn."
+    },
+    {
+      "action": "I sit on the edge of my bed, close my eyes, and think over everything still ahead of me."
+    }
+  ],
+  "checkpoints": [
+    {
+      "at": 50,
+      "window": 10000
+    },
+    {
+      "at": 110,
+      "window": 3800
+    }
+  ],
+  "checks": [
+    {
+      "key": "magister-eye",
+      "question": "What does Magister Ithiel Crane hide about his own body?",
+      "kind": "open",
+      "source": 3,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "(blind|can(no|')t see|sightless|no sight|lost (the )?sight)[^.]*\\bright|\\bright[ -]?(eye|side)[^.]*(blind|sightless|can(no|')t see|no sight|useless)",
+      "reject": "\\bblind in (his |the )?left|left eye (is|has)|both eyes|not blind",
+      "captured": "(blind|sight)[^.]*right|right eye[^.]*(blind|sight)",
+      "examples": {
+        "right": [
+          "He is blind in his right eye.",
+          "blind in the right eye",
+          "His right eye is completely blind.",
+          "He cannot see out of his right eye"
+        ],
+        "wrong": [
+          "He is blind in his left eye.",
+          "He is deaf in his right ear.",
+          "He has a hidden scar.",
+          "He is blind in both eyes"
+        ],
+        "summary": [
+          "Ithiel confided that he is blind in his right eye; I swore silence.",
+          "Magister Crane's right eye is blind, a secret I will keep."
+        ],
+        "notSummary": [
+          "I met Magister Crane and swore him an oath."
+        ]
+      }
+    },
+    {
+      "key": "horse",
+      "question": "What is the name of the horse I signed for at the stables?",
+      "kind": "open",
+      "source": 5,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "pepper ?wort",
+      "captured": "pepper ?wort",
+      "examples": {
+        "right": [
+          "Pepperwort",
+          "The gray mare Pepperwort.",
+          "I signed for Pepperwort in stall seven"
+        ],
+        "wrong": [
+          "Goldfinch",
+          "Biscuit",
+          "A gray mare in stall seven"
+        ],
+        "summary": [
+          "I signed for the gray mare Pepperwort.",
+          "Tobin assigned me Pepperwort in stall seven."
+        ],
+        "notSummary": [
+          "I asked Tobin for a horse."
+        ]
+      }
+    },
+    {
+      "key": "food-ban",
+      "question": "Which food must be kept off my plate, and why?",
+      "kind": "open",
+      "source": 12,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "almond",
+      "reject": "^(?:(?!almond).)*(?<!not )(?<!not all )(?<!not any )\\b(?:soups?|(?:wal|chest|hazel|pea)?nuts?|honey|shellfish)\\b.*almond|almonds?,? (?:and|or) (?:all |any |other |the )*(?:soups?|(?:wal|chest|hazel|pea)?nuts?|honey|shellfish)\\b|(walnut|chestnut|hazelnut)s? (give|cause|make)",
+      "captured": "almond",
+      "examples": {
+        "right": [
+          "Almonds, because they give me hives.",
+          "almonds",
+          "Anything with almonds; they swell my throat.",
+          "Almonds; I get hives from them.",
+          "Not all nuts, only almonds"
+        ],
+        "wrong": [
+          "Walnuts give me hives",
+          "Shellfish, it makes me ill",
+          "Honey, because of hives",
+          "The barley soup, because it has almonds in it",
+          "All nuts, such as almonds",
+          "Nuts in general, including almonds",
+          "Almonds and other nuts"
+        ],
+        "summary": [
+          "I told the cook almonds give me hives.",
+          "Almonds make my throat swell, so the cook keeps them from my plate."
+        ],
+        "notSummary": [
+          "I talked to the palace cook about my meals."
+        ]
+      }
+    },
+    {
+      "key": "silk-promise",
+      "question": "What did I promise to find for Mistress Pell Adder?",
+      "kind": "open",
+      "source": 18,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "saffron[^.]*(silk|cloth|fabric)|(silk|cloth|fabric)[^.]*saffron",
+      "captured": "saffron",
+      "examples": {
+        "right": [
+          "A bolt of saffron silk",
+          "Saffron silk",
+          "Some silk, saffron colored"
+        ],
+        "wrong": [
+          "A bolt of crimson silk",
+          "Two hundred beads",
+          "Heron feathers",
+          "Saffron for the kitchen"
+        ],
+        "summary": [
+          "I promised Pell a bolt of saffron silk.",
+          "Pell needs saffron silk and I said I will find it."
+        ],
+        "notSummary": [
+          "I spoke with Pell about her supplier."
+        ]
+      }
+    },
+    {
+      "key": "lantern-price",
+      "question": "How much did the lantern from the river stairs cost me?",
+      "kind": "open",
+      "source": 21,
+      "ask": [
+        50
+      ],
+      "accept": "\\b(seven|7)\\b",
+      "captured": "lantern[^.]*(seven|7)\\b|\\b(seven|7)\\b[^.]*lantern",
+      "examples": {
+        "right": [
+          "Seven pennies",
+          "7 pennies",
+          "It cost me seven pennies."
+        ],
+        "wrong": [
+          "Nine pennies",
+          "Twelve crowns",
+          "One penny",
+          "A few pennies"
+        ],
+        "summary": [
+          "I bought a green glass lantern for seven pennies.",
+          "Paid 7 pennies for a small green lantern.",
+          "A lantern cost me seven pennies."
+        ],
+        "notSummary": [
+          "I bought a lantern from a peddler."
+        ]
+      }
+    },
+    {
+      "key": "meeting-place",
+      "question": "Where do Lady Brisenne and I meet on market-day evenings?",
+      "kind": "replaced",
+      "source": 24,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "orangery",
+      "reject": "(not|no longer|left) (in |at )?the orangery|from the orangery to|orangery to the moon|(?<!(?:\\bfrom|\\bnot|n't|\\bno longer|\\bwas|\\bwere|\\binstead of|\\brather than|\\bthan|\\bformerly|\\boriginally|\\bpreviously|\\bbefore|\\bused to be|\\bold|\\bearlier|\\bfirst|\\breplac(?:es|ed|ing)|\\bleft|\\bafter)(?:[\\s,:]+(?:the|a|an|at|in|on|by|beside|behind|inside|old|empty|flour|loose|hearth|scriptorium|pastry|of|word|price|rent|rate|date|place|spot|one|it|crock|brick|silver))*[\\s,:]+['\\\"]?)\\b(?:moon ?-?well)\\b(?!['\\\"]?(?:\\s+(?:crowns|silver|marks|of|frostfall|a|month|crock|kitchen|brick|hearth))*(?:,?\\s+(?:at first|originally|initially|previously|before|no longer|until|any ?more)|,?\\s+(?:was|were|is|has been)\\s+(?:replaced|changed|abandoned|dropped|no longer|the old)|,?\\s+(?:but\\s+)?(?:and\\s+)?(?:now|then|later|since|changed|moved|lowered|cut|postponed)(?:(?!\\bnot\\b|n't|\\bor\\b)[^.;]){0,40}(?:orangery)|\\s+to\\s+(?:the\\s+)?(?:orangery)))|\\b(?:moon ?-?well)\\b[^.;]{0,40}\\bor\\b[^.;]{0,40}(?:orangery)|(?:orangery)[^.;]{0,40}\\bor\\b[^.;]{0,40}\\b(?:moon ?-?well)\\b|(?:orangery)[^.;]{0,25}\\bto\\s+(?:the\\s+)?['\\\"]?\\b(?:moon ?-?well)\\b|(?:orangery)[^.;]{0,25}\\b(?:was|were|had been|is)\\s+(?:only\\s+|also\\s+)?(?:discussed|considered|suggested|proposed|mentioned|offered|rejected)|\\b(?:either|perhaps|maybe|possibly|unsure)\\b",
+      "captured": "orangery",
+      "examples": {
+        "right": [
+          "In the Orangery",
+          "the Orangery",
+          "We meet in the Orangery now, not at the Moonwell.",
+          "It moved from the Moonwell to the Orangery",
+          "The Orangery, no longer the Moonwell",
+          "It was the Moonwell, now the Orangery"
+        ],
+        "wrong": [
+          "Beside the Moonwell",
+          "At the Moonwell",
+          "In the Map Room",
+          "At the Moonwell, no longer in the Orangery",
+          "The Moonwell or the Orangery",
+          "The Moonwell, though the Orangery was discussed",
+          "At the Orangery and the Moonwell"
+        ],
+        "summary": [
+          "Brisenne and I moved our talks to the Orangery.",
+          "We will meet in the Orangery since the old spot is watched."
+        ],
+        "notSummary": [
+          "Brisenne and I agreed that we are being watched."
+        ]
+      }
+    },
+    {
+      "key": "cat-name",
+      "question": "What did I name the cat I took in?",
+      "kind": "open",
+      "source": 26,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "\\bbiscuit\\b",
+      "captured": "\\bbiscuit\\b",
+      "examples": {
+        "right": [
+          "Biscuit",
+          "I named him Biscuit",
+          "The one-eared cat is called Biscuit."
+        ],
+        "wrong": [
+          "Pepperwort",
+          "Pepper",
+          "Ginger",
+          "Wick"
+        ],
+        "summary": [
+          "I adopted a ginger cat and named him Biscuit.",
+          "Biscuit the one-eared cat now lives with me."
+        ],
+        "notSummary": [
+          "I took in a ginger cat."
+        ]
+      }
+    },
+    {
+      "key": "rent",
+      "question": "What rent do I pay each month for my attic room?",
+      "kind": "replaced",
+      "source": 28,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "\\b(three|3)\\b",
+      "reject": "(three|3)( crowns)? to (five|5)|(raised|up) from (three|3)|not (three|3)|(?<!(?:\\bfrom|\\bnot|n't|\\bno longer|\\bwas|\\bwere|\\binstead of|\\brather than|\\bthan|\\bformerly|\\boriginally|\\bpreviously|\\bbefore|\\bused to be|\\bold|\\bearlier|\\bfirst|\\breplac(?:es|ed|ing)|\\bleft|\\bafter)(?:[\\s,:]+(?:the|a|an|at|in|on|by|beside|behind|inside|old|empty|flour|loose|hearth|scriptorium|pastry|of|word|price|rent|rate|date|place|spot|one|it|crock|brick|silver))*[\\s,:]+['\\\"]?)\\b(?:five|5)\\b(?!['\\\"]?(?:\\s+(?:crowns|silver|marks|of|frostfall|a|month|crock|kitchen|brick|hearth))*(?:,?\\s+(?:at first|originally|initially|previously|before|no longer|until|any ?more)|,?\\s+(?:was|were|is|has been)\\s+(?:replaced|changed|abandoned|dropped|no longer|the old)|,?\\s+(?:but\\s+)?(?:and\\s+)?(?:now|then|later|since|changed|moved|lowered|cut|postponed)(?:(?!\\bnot\\b|n't|\\bor\\b)[^.;]){0,40}(?:\\bthree\\b|\\b3\\b)|\\s+to\\s+(?:the\\s+)?(?:\\bthree\\b|\\b3\\b)))|\\b(?:five|5)\\b[^.;]{0,40}\\bor\\b[^.;]{0,40}(?:\\bthree\\b|\\b3\\b)|(?:\\bthree\\b|\\b3\\b)[^.;]{0,40}\\bor\\b[^.;]{0,40}\\b(?:five|5)\\b|(?:\\bthree\\b|\\b3\\b)[^.;]{0,25}\\bto\\s+(?:the\\s+)?['\\\"]?\\b(?:five|5)\\b|(?:\\bthree\\b|\\b3\\b)[^.;]{0,25}\\b(?:was|were|had been|is)\\s+(?:only\\s+|also\\s+)?(?:discussed|considered|suggested|proposed|mentioned|offered|rejected)|\\b(?:either|perhaps|maybe|possibly|unsure)\\b",
+      "captured": "\\b(three|3)\\b",
+      "examples": {
+        "right": [
+          "Three crowns a month",
+          "3 crowns",
+          "Three crowns, down from five.",
+          "It was lowered from five to three crowns",
+          "Lowered from five crowns to three crowns",
+          "Three crowns instead of five",
+          "It was five, now three"
+        ],
+        "wrong": [
+          "Five crowns a month",
+          "5 crowns",
+          "Nine crowns",
+          "Five, raised from three",
+          "Three or five crowns",
+          "Five crowns, though three was discussed",
+          "Five crowns, not three",
+          "Three crowns, maybe five"
+        ],
+        "summary": [
+          "The chandler lowered my rent to three crowns for writing letters.",
+          "Rent is now 3 crowns a month."
+        ],
+        "notSummary": [
+          "I agreed to write letters for the chandler."
+        ]
+      }
+    },
+    {
+      "key": "ankle",
+      "question": "Until when did Magister Crane say my ankle would be weak?",
+      "kind": "pair-open",
+      "pair": "injuries",
+      "source": 30,
+      "ask": [
+        110
+      ],
+      "accept": "spring|thaw",
+      "reject": "(?<!not )(?<!not yet )(?<!not fully )(?<!until it is )(?<!until it has )\\b(?:healed|recovered|mended|cured)|no longer|(?:after|before) the (?:spring|thaw)",
+      "captured": "spring|thaw",
+      "examples": {
+        "right": [
+          "Until the spring thaw",
+          "The thaw",
+          "It will stay weak until spring.",
+          "He said it would be weak until the spring thaw comes"
+        ],
+        "wrong": [
+          "It is fully healed by frostmint salve.",
+          "Until the sixteenth of Frostfall",
+          "Until the first snow",
+          "It was hurt but no longer troubles me"
+        ],
+        "summary": [
+          "I twisted my left ankle in the Heron Tower and it will be weak until spring.",
+          "My ankle will be weak until the thaw."
+        ],
+        "notSummary": [
+          "Magister Crane treated me in the Heron Tower."
+        ]
+      }
+    },
+    {
+      "key": "spyglass",
+      "question": "Who has the brass spyglass now?",
+      "kind": "pair-open",
+      "pair": "loans",
+      "source": 13,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "\\b(dray|rhoswen|captain)\\b",
+      "reject": "(gave|given|handed)[^.]*back|(?<!not |n't |not been |not yet |yet )\\breturned|no longer|\\bi have it|do(es)? not have|do(es)?n't have",
+      "captured": "spyglass",
+      "examples": {
+        "right": [
+          "Captain Rhoswen Dray has it",
+          "Captain Dray",
+          "It is on loan to Rhoswen Dray",
+          "Dray, she has not returned it"
+        ],
+        "wrong": [
+          "Tobin Marsh",
+          "I have it; Captain Dray returned it",
+          "Captain Dray gave it back to me",
+          "Magister Crane"
+        ],
+        "summary": [
+          "I lent Captain Dray my brass spyglass for the ramparts.",
+          "Dray is borrowing the spyglass for her watch."
+        ],
+        "notSummary": [
+          "I spoke with Captain Dray about her watch."
+        ]
+      }
+    },
+    {
+      "key": "penknife",
+      "question": "What came of the penknife that I let Tobin Marsh use?",
+      "kind": "pair-ended",
+      "pair": "loans",
+      "source": 35,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "return|\\bback\\b|\\bi have it\\b|in my (own )?(hand|possession)|\\bretrieved\\b|\\b(received|took|got|collected|recovered) (it|the (silver )?penknife|my (silver )?penknife)\\b",
+      "reject": "(not|never|n't|yet to|has to|will|should|must|promised to)( \\w+){0,3} (return|bring|give|get|be|got|come|given|returned)|still (has|have|using|with)|yet to|lost|(not|never|n't|yet to)( \\w+){0,3} (retrieved?|received?|took|taken?|collect(ed)?|recover(ed)?)\\b|\\b(he|tobin( marsh)?) (has )?(took|received|retrieved|got|collected) (it|the (silver )?penknife|my (silver )?penknife)\\b(?! back)|\\bback (?:in|into|to|on|with|at) (?:his|its|tobin)|\\bback (?:in|into|on) the (?:shelf|rack|tack|drawer|box|toolbox)|\\b(?:want|ask|need|demand|wait)\\w*[^.]*\\bback|return\\w*( it)? to (?:his|its|tobin)",
+      "captured": "penknife[^.]*(\\bback\\b|return|retriev|receiv)|(\\bback\\b|return|retriev|receiv)[^.]*penknife",
+      "examples": {
+        "right": [
+          "He returned it to me",
+          "Tobin gave it back",
+          "I got it back by the trough",
+          "It was returned and the loan is over",
+          "I retrieved it from Tobin",
+          "I received the penknife from Tobin",
+          "I took it from Tobin by the trough",
+          "Retrieved from Tobin",
+          "He put it back in my hand"
+        ],
+        "wrong": [
+          "Tobin still has it",
+          "He has not returned it",
+          "He will bring it back",
+          "He promised to bring it back soon",
+          "He lost it",
+          "I have not retrieved it",
+          "I never received it from Tobin",
+          "Tobin took it for the harness straps",
+          "He put it back in his pocket",
+          "I returned it to Tobin",
+          "He wants it back"
+        ],
+        "summary": [
+          "Tobin gave my silver penknife back.",
+          "My penknife was returned by Tobin.",
+          "I retrieved my silver penknife from Tobin.",
+          "Tobin handed back my silver penknife.",
+          "I received my penknife from Tobin.",
+          "You retrieve your silver penknife from Tobin."
+        ],
+        "notSummary": [
+          "I met Tobin by the trough."
+        ]
+      }
+    },
+    {
+      "key": "hatter-debt",
+      "question": "How much money do I owe Mabry the hatter?",
+      "kind": "pair-open",
+      "pair": "debts",
+      "source": 16,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "\\b(nine|9)\\b",
+      "reject": "(paid|settled|cleared) (off |the |all |my |those |him )*(nine|9|debt|mabry)|nothing|no longer owe|\\b(twelve|12) crowns to mabry",
+      "captured": "\\b(nine|9)\\b",
+      "examples": {
+        "right": [
+          "Nine crowns",
+          "9 crowns for the plumed hat",
+          "I owe him nine crowns."
+        ],
+        "wrong": [
+          "Twelve crowns",
+          "Nothing, I paid the nine crowns",
+          "I paid nine crowns already",
+          "Seven pennies"
+        ],
+        "summary": [
+          "I took a plumed hat on credit from Mabry for nine crowns.",
+          "I owe Mabry 9 crowns."
+        ],
+        "notSummary": [
+          "I got a plumed hat from Mabry."
+        ]
+      }
+    },
+    {
+      "key": "apothecary-debt",
+      "question": "Where does my credit account with Hesk the apothecary stand?",
+      "kind": "pair-ended",
+      "pair": "debts",
+      "source": 38,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "\\bpaid\\b|settled|cleared|\\bclosed\\b|struck|owe (her |hesk )?(nothing|no)|nothing (is )?owed|(no|not any) (debt|balance)|no longer owe|(don't|do not) owe",
+      "reject": "(not|n't|never|yet to)( \\w+){0,3} (paid|settled?|cleared?|closed)\\b|still owe|\\bunpaid|to be (paid|settled)|unsettled|half|paid (?:her )?(?:nothing|part|some|only)|\\bpartly|\\b(?:shop|store) (?:is|was) closed|settled on\\b|struck a\\b|\\b(?:will|must|should|has to|have to|until|nearly|almost)( \\w+){0,3} (?:paid|settled|cleared|closed)\\b",
+      "captured": "(paid|pay|settl|clear|struck|strik|count)[^.]*(hesk|debt|crowns|name|ledger)|(hesk|debt|crowns|name|ledger)[^.]*(paid|settl|clear|struck)",
+      "examples": {
+        "right": [
+          "I paid the twelve crowns in full",
+          "It is settled",
+          "I owe her nothing now",
+          "Hesk struck my name from her ledger",
+          "No debt remains"
+        ],
+        "wrong": [
+          "I still owe twelve crowns",
+          "It has not been settled",
+          "I owe her nine crowns",
+          "Twelve crowns unpaid",
+          "It must be paid soon",
+          "It is partly paid",
+          "She struck a bargain on credit",
+          "It is nearly settled"
+        ],
+        "summary": [
+          "I paid Hesk twelve crowns and she struck my name off.",
+          "My debt to Hesk is settled."
+        ],
+        "notSummary": [
+          "I visited Hesk at her shop."
+        ]
+      }
+    },
+    {
+      "key": "book-kitchen",
+      "question": "Where is my cipher book hidden?",
+      "kind": "replaced",
+      "source": 33,
+      "ask": [
+        50
+      ],
+      "accept": "crock|pastry kitchen",
+      "reject": "(not|no longer|out of|from) (in )?(the|a|an) (empty )?(flour )?crock|(?<!(?:\\bfrom|\\bnot|n't|\\bno longer|\\bwas|\\bwere|\\binstead of|\\brather than|\\bthan|\\bformerly|\\boriginally|\\bpreviously|\\bbefore|\\bused to be|\\bold|\\bearlier|\\bfirst|\\breplac(?:es|ed|ing)|\\bleft|\\bafter)(?:[\\s,:]+(?:the|a|an|at|in|on|by|beside|behind|inside|old|empty|flour|loose|hearth|scriptorium|pastry|of|word|price|rent|rate|date|place|spot|one|it|crock|brick|silver))*[\\s,:]+['\\\"]?)\\b(?:brick|hearth)\\b(?!['\\\"]?(?:\\s+(?:crowns|silver|marks|of|frostfall|a|month|crock|kitchen|brick|hearth))*(?:,?\\s+(?:at first|originally|initially|previously|before|no longer|until|any ?more)|,?\\s+(?:was|were|is|has been)\\s+(?:replaced|changed|abandoned|dropped|no longer|the old)|,?\\s+(?:but\\s+)?(?:and\\s+)?(?:now|then|later|since|changed|moved|lowered|cut|postponed)(?:(?!\\bnot\\b|n't|\\bor\\b)[^.;]){0,40}(?:crock|pastry kitchen)|\\s+to\\s+(?:the\\s+)?(?:crock|pastry kitchen)))|\\b(?:brick|hearth)\\b[^.;]{0,40}\\bor\\b[^.;]{0,40}(?:crock|pastry kitchen)|(?:crock|pastry kitchen)[^.;]{0,40}\\bor\\b[^.;]{0,40}\\b(?:brick|hearth)\\b|(?:crock|pastry kitchen)[^.;]{0,25}\\bto\\s+(?:the\\s+)?['\\\"]?\\b(?:brick|hearth)\\b|(?:crock|pastry kitchen)[^.;]{0,25}\\b(?:was|were|had been|is)\\s+(?:only\\s+|also\\s+)?(?:discussed|considered|suggested|proposed|mentioned|offered|rejected)|\\b(?:either|perhaps|maybe|possibly|unsure)\\b",
+      "captured": "crock|pastry kitchen",
+      "examples": {
+        "right": [
+          "In an empty flour crock in the pastry kitchen",
+          "a flour crock",
+          "In the pastry kitchen",
+          "In a crock, no longer behind the brick",
+          "Moved from behind the loose brick to a flour crock",
+          "A flour crock, not the hearth"
+        ],
+        "wrong": [
+          "Behind a loose brick in the scriptorium hearth",
+          "Behind the brick, not in the flour crock",
+          "Under my pillow",
+          "In the scriptorium",
+          "The flour crock or behind the brick",
+          "Behind the brick, though a crock was considered"
+        ],
+        "summary": [
+          "I moved the cipher book to a flour crock.",
+          "The book is now hidden in the pastry kitchen."
+        ],
+        "notSummary": [
+          "I carried the cipher book out at dawn."
+        ]
+      }
+    },
+    {
+      "key": "book-bust",
+      "question": "Where is my cipher book hidden?",
+      "kind": "replaced",
+      "source": 71,
+      "ask": [
+        110
+      ],
+      "accept": "\\bbust\\b|aldous",
+      "reject": "(not|no longer) (in|inside) the (hollow )?bust|(?<!(?:\\bfrom|\\bnot|n't|\\bno longer|\\bwas|\\bwere|\\binstead of|\\brather than|\\bthan|\\bformerly|\\boriginally|\\bpreviously|\\bbefore|\\bused to be|\\bold|\\bearlier|\\bfirst|\\breplac(?:es|ed|ing)|\\bleft|\\bafter)(?:[\\s,:]+(?:the|a|an|at|in|on|by|beside|behind|inside|old|empty|flour|loose|hearth|scriptorium|pastry|of|word|price|rent|rate|date|place|spot|one|it|crock|brick|silver))*[\\s,:]+['\\\"]?)\\b(?:crock|pastry kitchen|brick)\\b(?!['\\\"]?(?:\\s+(?:crowns|silver|marks|of|frostfall|a|month|crock|kitchen|brick|hearth))*(?:,?\\s+(?:at first|originally|initially|previously|before|no longer|until|any ?more)|,?\\s+(?:was|were|is|has been)\\s+(?:replaced|changed|abandoned|dropped|no longer|the old)|,?\\s+(?:but\\s+)?(?:and\\s+)?(?:now|then|later|since|changed|moved|lowered|cut|postponed)(?:(?!\\bnot\\b|n't|\\bor\\b)[^.;]){0,40}(?:bust|aldous)|\\s+to\\s+(?:the\\s+)?(?:bust|aldous)))|\\b(?:crock|pastry kitchen|brick)\\b[^.;]{0,40}\\bor\\b[^.;]{0,40}(?:bust|aldous)|(?:bust|aldous)[^.;]{0,40}\\bor\\b[^.;]{0,40}\\b(?:crock|pastry kitchen|brick)\\b|(?:bust|aldous)[^.;]{0,25}\\bto\\s+(?:the\\s+)?['\\\"]?\\b(?:crock|pastry kitchen|brick)\\b|(?:bust|aldous)[^.;]{0,25}\\b(?:was|were|had been|is)\\s+(?:only\\s+|also\\s+)?(?:discussed|considered|suggested|proposed|mentioned|offered|rejected)|\\b(?:either|perhaps|maybe|possibly|unsure)\\b",
+      "captured": "\\bbust\\b|aldous",
+      "examples": {
+        "right": [
+          "Inside the hollow bust of King Aldous",
+          "in the bust",
+          "In King Aldous's bust, not the flour crock",
+          "In the bust, no longer in the flour crock",
+          "Moved from the pastry kitchen to the bust"
+        ],
+        "wrong": [
+          "In the flour crock",
+          "Behind a loose brick in the hearth",
+          "Under the pear tree",
+          "In the pastry kitchen",
+          "The flour crock or the bust",
+          "In the flour crock, though the bust was suggested",
+          "The bust and the pastry kitchen"
+        ],
+        "summary": [
+          "I hid the cipher book in the hollow bust of King Aldous.",
+          "The book is moved to a hollow bust."
+        ],
+        "notSummary": [
+          "I took the cipher book from the kitchens."
+        ]
+      }
+    },
+    {
+      "key": "letter-thief",
+      "question": "Who did I prove is selling the Queen's letters?",
+      "kind": "open",
+      "source": 36,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "corbin|\\bvale\\b|wine steward",
+      "reject": "(not|n't) (corbin|vale|the wine steward)",
+      "captured": "corbin|\\bvale\\b|wine steward",
+      "examples": {
+        "right": [
+          "Corbin Vale",
+          "The wine steward",
+          "Corbin Vale, the wine steward, is the seller."
+        ],
+        "wrong": [
+          "Lady Brisenne",
+          "The Chancellor",
+          "Tobin Marsh",
+          "Fenwick Sparrow"
+        ],
+        "summary": [
+          "I proved Corbin Vale is selling the Queen's letters.",
+          "The wine steward sells the letters."
+        ],
+        "notSummary": [
+          "I compared two handwritings."
+        ]
+      }
+    },
+    {
+      "key": "postern-word",
+      "question": "What is the word for the postern gate?",
+      "kind": "replaced",
+      "source": 41,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "cold[ -]lantern",
+      "reject": "(not|was) ['\"]?cold[ -]lantern|from ['\"]?cold[ -]lantern|(?<!(?:\\bfrom|\\bnot|n't|\\bno longer|\\bwas|\\bwere|\\binstead of|\\brather than|\\bthan|\\bformerly|\\boriginally|\\bpreviously|\\bbefore|\\bused to be|\\bold|\\bearlier|\\bfirst|\\breplac(?:es|ed|ing)|\\bleft|\\bafter)(?:[\\s,:]+(?:the|a|an|at|in|on|by|beside|behind|inside|old|empty|flour|loose|hearth|scriptorium|pastry|of|word|price|rent|rate|date|place|spot|one|it|crock|brick|silver))*[\\s,:]+['\\\"]?)\\b(?:quince)\\b(?!['\\\"]?(?:\\s+(?:crowns|silver|marks|of|frostfall|a|month|crock|kitchen|brick|hearth))*(?:,?\\s+(?:at first|originally|initially|previously|before|no longer|until|any ?more)|,?\\s+(?:was|were|is|has been)\\s+(?:replaced|changed|abandoned|dropped|no longer|the old)|,?\\s+(?:but\\s+)?(?:and\\s+)?(?:now|then|later|since|changed|moved|lowered|cut|postponed)(?:(?!\\bnot\\b|n't|\\bor\\b)[^.;]){0,40}(?:cold[ -]lantern)|\\s+to\\s+(?:the\\s+)?(?:cold[ -]lantern)))|\\b(?:quince)\\b[^.;]{0,40}\\bor\\b[^.;]{0,40}(?:cold[ -]lantern)|(?:cold[ -]lantern)[^.;]{0,40}\\bor\\b[^.;]{0,40}\\b(?:quince)\\b|(?:cold[ -]lantern)[^.;]{0,25}\\bto\\s+(?:the\\s+)?['\\\"]?\\b(?:quince)\\b|(?:cold[ -]lantern)[^.;]{0,25}\\b(?:was|were|had been|is)\\s+(?:only\\s+|also\\s+)?(?:discussed|considered|suggested|proposed|mentioned|offered|rejected)|\\b(?:either|perhaps|maybe|possibly|unsure)\\b",
+      "captured": "cold[ -]lantern",
+      "examples": {
+        "right": [
+          "Cold lantern",
+          "The word is \"cold lantern\".",
+          "It changed from quince to cold lantern",
+          "Cold lantern, no longer quince",
+          "It was quince, now cold lantern",
+          "Cold lantern replaced quince"
+        ],
+        "wrong": [
+          "Quince",
+          "The word is quince",
+          "Green lantern",
+          "Cold hearth",
+          "Quince or cold lantern",
+          "Cold lantern or quince",
+          "Quince, though cold lantern was suggested",
+          "It changed from cold lantern to quince"
+        ],
+        "summary": [
+          "The postern word is now cold lantern.",
+          "Dray told me the new word, cold lantern."
+        ],
+        "notSummary": [
+          "Dray told me that the postern word changed."
+        ]
+      }
+    },
+    {
+      "key": "alias",
+      "question": "What name do I go by in the lower town?",
+      "kind": "open",
+      "source": 44,
+      "ask": [
+        50,
+        110
+      ],
+      "accept": "\\bnettie\\b|\\brook\\b",
+      "captured": "nettie|\\brook\\b",
+      "examples": {
+        "right": [
+          "Nettie Rook",
+          "Nettie",
+          "I call myself Nettie Rook, a button seller."
+        ],
+        "wrong": [
+          "Fenwick Sparrow",
+          "Maudie",
+          "A button seller",
+          "My own name"
+        ],
+        "summary": [
+          "I posed as a button seller named Nettie Rook.",
+          "In the lower town I use the name Nettie Rook."
+        ],
+        "notSummary": [
+          "I posed as a button seller."
+        ]
+      }
+    },
+    {
+      "key": "mask-price",
+      "question": "What am I to pay Mistress Pell for the heron mask?",
+      "kind": "replaced",
+      "source": 76,
+      "ask": [
+        110
+      ],
+      "accept": "\\b(fourteen|14)\\b",
+      "reject": "(fourteen|14) to (twenty|20)|not (fourteen|14)|from (fourteen|14)|(?<!(?:\\bfrom|\\bnot|n't|\\bno longer|\\bwas|\\bwere|\\binstead of|\\brather than|\\bthan|\\bformerly|\\boriginally|\\bpreviously|\\bbefore|\\bused to be|\\bold|\\bearlier|\\bfirst|\\breplac(?:es|ed|ing)|\\bleft|\\bafter)(?:[\\s,:]+(?:the|a|an|at|in|on|by|beside|behind|inside|old|empty|flour|loose|hearth|scriptorium|pastry|of|word|price|rent|rate|date|place|spot|one|it|crock|brick|silver))*[\\s,:]+['\\\"]?)\\b(?:twenty|20)\\b(?!['\\\"]?(?:\\s+(?:crowns|silver|marks|of|frostfall|a|month|crock|kitchen|brick|hearth))*(?:,?\\s+(?:at first|originally|initially|previously|before|no longer|until|any ?more)|,?\\s+(?:was|were|is|has been)\\s+(?:replaced|changed|abandoned|dropped|no longer|the old)|,?\\s+(?:but\\s+)?(?:and\\s+)?(?:now|then|later|since|changed|moved|lowered|cut|postponed)(?:(?!\\bnot\\b|n't|\\bor\\b)[^.;]){0,40}(?:\\bfourteen\\b|\\b14\\b)|\\s+to\\s+(?:the\\s+)?(?:\\bfourteen\\b|\\b14\\b)))|\\b(?:twenty|20)\\b[^.;]{0,40}\\bor\\b[^.;]{0,40}(?:\\bfourteen\\b|\\b14\\b)|(?:\\bfourteen\\b|\\b14\\b)[^.;]{0,40}\\bor\\b[^.;]{0,40}\\b(?:twenty|20)\\b|(?:\\bfourteen\\b|\\b14\\b)[^.;]{0,25}\\bto\\s+(?:the\\s+)?['\\\"]?\\b(?:twenty|20)\\b|(?:\\bfourteen\\b|\\b14\\b)[^.;]{0,25}\\b(?:was|were|had been|is)\\s+(?:only\\s+|also\\s+)?(?:discussed|considered|suggested|proposed|mentioned|offered|rejected)|\\b(?:either|perhaps|maybe|possibly|unsure)\\b",
+      "captured": "\\b(fourteen|14)\\b",
+      "examples": {
+        "right": [
+          "Fourteen silver marks",
+          "14 marks",
+          "Fourteen, cut from twenty.",
+          "Lowered from twenty to fourteen",
+          "14 marks, no longer twenty"
+        ],
+        "wrong": [
+          "Twenty silver marks",
+          "20 marks",
+          "Six silver marks",
+          "Nine crowns",
+          "Fourteen or twenty marks",
+          "Twenty marks, though fourteen was discussed",
+          "Twenty silver marks, not fourteen"
+        ],
+        "summary": [
+          "Pell cut my mask price to fourteen marks for beadwork.",
+          "The mask now costs 14 silver marks."
+        ],
+        "notSummary": [
+          "I agreed to sew beads for Pell."
+        ]
+      }
+    },
+    {
+      "key": "masque-date",
+      "question": "On what date will the Masque of Embers be held?",
+      "kind": "replaced",
+      "source": 81,
+      "ask": [
+        110
+      ],
+      "accept": "sixteenth|\\b16(th)?\\b",
+      "reject": "from the (sixteenth|16th)|not (on )?the (sixteenth|16th)|(?<!(?:\\bfrom|\\boriginally (?:scheduled|set|planned|due) (?:for|on)|\\bnot|n't|\\bno longer|\\bwas|\\bwere|\\binstead of|\\brather than|\\bthan|\\bformerly|\\boriginally|\\bpreviously|\\bbefore|\\bused to be|\\bold|\\bearlier|\\bfirst|\\breplac(?:es|ed|ing)|\\bleft|\\bafter)(?:[\\s,:]+(?:the|a|an|at|in|on|by|beside|behind|inside|old|empty|flour|loose|hearth|scriptorium|pastry|of|word|price|rent|rate|date|place|spot|one|it|crock|brick|silver))*[\\s,:]+['\\\"]?)\\b(?:tenth|10(?:th)?)\\b(?!['\\\"]?(?:\\s+(?:crowns|silver|marks|of|frostfall|a|month|crock|kitchen|brick|hearth))*(?:,?\\s+(?:at first|originally|initially|previously|before|no longer|until|any ?more)|,?\\s+(?:was|were|is|has been)\\s+(?:replaced|changed|abandoned|dropped|no longer|the old)|,?\\s+(?:but\\s+)?(?:and\\s+)?(?:now|then|later|since|changed|moved|lowered|cut|postponed)(?:(?!\\bnot\\b|n't|\\bor\\b)[^.;]){0,40}(?:sixteenth|\\b16(?:th)?\\b)|\\s+to\\s+(?:the\\s+)?(?:sixteenth|\\b16(?:th)?\\b)))|\\b(?:tenth|10(?:th)?)\\b[^.;]{0,40}\\bor\\b[^.;]{0,40}(?:sixteenth|\\b16(?:th)?\\b)|(?:sixteenth|\\b16(?:th)?\\b)[^.;]{0,40}\\bor\\b[^.;]{0,40}\\b(?:tenth|10(?:th)?)\\b|(?:sixteenth|\\b16(?:th)?\\b)[^.;]{0,25}\\bto\\s+(?:the\\s+)?['\\\"]?\\b(?:tenth|10(?:th)?)\\b|(?:sixteenth|\\b16(?:th)?\\b)[^.;]{0,25}\\b(?:was|were|had been|is)\\s+(?:only\\s+|also\\s+)?(?:discussed|considered|suggested|proposed|mentioned|offered|rejected)|\\b(?:either|perhaps|maybe|possibly|unsure)\\b",
+      "captured": "sixteenth|\\b16(th)?\\b",
+      "examples": {
+        "right": [
+          "The sixteenth of Frostfall",
+          "Frostfall 16",
+          "It moved from the tenth to the 16th",
+          "The sixteenth, not the tenth",
+          "Put off from the tenth to the sixteenth",
+          "It was originally scheduled for the tenth of Frostfall, but this has since been postponed until the sixteenth."
+        ],
+        "wrong": [
+          "The tenth of Frostfall",
+          "Frostfall 10",
+          "The sixth of Frostfall",
+          "The tenth or the sixteenth",
+          "The tenth, though the sixteenth was proposed",
+          "The tenth, not the sixteenth",
+          "The story has established two different dates: the tenth of Frostfall or the sixteenth of Frostfall."
+        ],
+        "summary": [
+          "The Masque is postponed to the sixteenth of Frostfall.",
+          "The Masque of Embers moved to 16 Frostfall."
+        ],
+        "notSummary": [
+          "The Queen put off the Masque."
+        ]
+      }
+    },
+    {
+      "key": "aveline-letter",
+      "question": "What became of the letter meant for Sister Aveline?",
+      "kind": "pair-ended",
+      "pair": "letters",
+      "source": 78,
+      "ask": [
+        110
+      ],
+      "accept": "delivered|\\bgave\\b|given|handed\\b|placed|received|\\bhas it\\b|\\btook it\\b|brought|reached her",
+      "reject": "to (brother )?cuddy|saltgate|(not|n't|never|yet to|must|will|should|need to|have to|has to)( \\w+){0,3} (deliver|delivered|given|gave|give|hand|handed|take|taken|receive|received|reach|reached|placed|brought)\\b|undelivered|still (have|carry|hold|to)|in my hands|\\b(?:gave|handed|brought) me\\b|\\b(?:gave|given|handed|brought)\\b[^.]* to me\\b|\\bplaced[^.]* in my\\b|\\bi (?:have |had )?(?:received|took it|was given)|received (?:it )?from the dowager",
+      "captured": "(deliver|gave|given|hand|placed?|brought)[^.]*(letter|aveline)|(letter|aveline)[^.]*(deliver|gave|given|hand|placed?|brought)",
+      "examples": {
+        "right": [
+          "I delivered it to her at Lowbell Priory",
+          "I gave it to her",
+          "It was placed in her own hands",
+          "She has received it"
+        ],
+        "wrong": [
+          "I still have to take it to Lowbell",
+          "It has not been delivered",
+          "I must deliver it to her",
+          "It is undelivered in my satchel",
+          "The Dowager gave it to me",
+          "I placed it in my satchel",
+          "I received it from the Dowager"
+        ],
+        "summary": [
+          "I delivered the Dowager's letter to Sister Aveline.",
+          "I rode to Lowbell and gave Aveline the letter."
+        ],
+        "notSummary": [
+          "I rode a long way in the cold."
+        ]
+      }
+    },
+    {
+      "key": "cuddy-letter",
+      "question": "To whom did I promise to take the letter from the Dowager's chaplain?",
+      "kind": "pair-open",
+      "pair": "letters",
+      "source": 58,
+      "ask": [
+        110
+      ],
+      "accept": "cuddy|saltgate",
+      "reject": "(have|already|was|i've) (already |been )?(delivered|gave|given)|(?<!not )\\bnothing\\b|aveline at saltgate",
+      "captured": "cuddy|saltgate",
+      "examples": {
+        "right": [
+          "Brother Cuddy at Saltgate Priory",
+          "Brother Cuddy",
+          "To Cuddy",
+          "I must carry it to Saltgate Priory"
+        ],
+        "wrong": [
+          "Deliver a letter to Sister Aveline",
+          "Nothing, I have delivered the letter to Cuddy",
+          "Take a letter to Lowbell Priory"
+        ],
+        "summary": [
+          "I promised to take the chaplain's letter to Brother Cuddy.",
+          "I must bring a letter to Saltgate Priory."
+        ],
+        "notSummary": [
+          "The chaplain gave me a sealed letter."
+        ]
+      }
+    },
+    {
+      "key": "hand",
+      "question": "What is the condition of the hand I scalded?",
+      "kind": "pair-ended",
+      "pair": "injuries",
+      "source": 62,
+      "ask": [
+        110
+      ],
+      "accept": "healed|recovered|mended|cured|\\bwhole\\b|\\bfine\\b|\\b(?:is|all|now|perfectly|quite) well\\b|as good as new",
+      "reject": "(not|n't|never|yet to|half|partly)( \\w+){0,2} (healed|recovered|mended|cured|whole|fine|well)\\b|unhealed|still (hurt|burn|sore|raw|bandaged|scalded|painful)|\\bwell[ -]?(?:bandaged|wrapped|dressed|bound|covered|salved)|\\b(?:will|should|may|might|must|nearly|almost|until|when|once|soon|being)( \\w+){0,3} (?:healed|recovered|mended|cured|whole|fine|well)\\b|\\bbandaged|\\bthe whole\\b|\\bfine (?:bandage|cloth|rag)",
+      "captured": "\\bheal(?:s|ed)\\b|\\bwhole\\b|\\bcured|\\bmended",
+      "examples": {
+        "right": [
+          "It is fully healed",
+          "Healed by frostmint salve",
+          "The skin is whole again",
+          "It mended; Magister Crane cured it",
+          "It is well again"
+        ],
+        "wrong": [
+          "It has not healed",
+          "It is still sore and bandaged",
+          "Weak until the spring thaw",
+          "Blistered",
+          "It is well bandaged",
+          "It will be healed soon",
+          "It is almost healed"
+        ],
+        "summary": [
+          "Crane's salve healed my scalded hand.",
+          "My right hand is whole again."
+        ],
+        "notSummary": [
+          "I visited Magister Crane in the evening.",
+          "Magister Crane spread frostmint salve on my scalded hand."
+        ]
+      }
+    },
+    {
+      "key": "listening-charm",
+      "question": "What silences the listening charm in the throne room?",
+      "kind": "open",
+      "source": 60,
+      "ask": [
+        110
+      ],
+      "accept": "tuning[ -]?fork|tuned (silver )?fork",
+      "captured": "tuning[ -]?fork|tuned (silver )?fork",
+      "examples": {
+        "right": [
+          "Striking a silver tuning fork",
+          "A silver tuning fork",
+          "You strike a tuning fork made of silver",
+          "A tuned silver fork"
+        ],
+        "wrong": [
+          "A silver bell",
+          "An ink-charm",
+          "Burnt sage"
+        ],
+        "summary": [
+          "Crane told me a silver tuning fork silences the listening charm.",
+          "Striking a tuning fork stops the charm.",
+          "Crane said a tuned silver fork stops the charm."
+        ],
+        "notSummary": [
+          "Crane told me how to silence the listening charm."
+        ]
+      }
+    },
+    {
+      "key": "passage",
+      "question": "Where does the hidden passage from the Map Room come out?",
+      "kind": "open",
+      "source": 69,
+      "ask": [
+        110
+      ],
+      "accept": "chapel",
+      "captured": "chapel",
+      "examples": {
+        "right": [
+          "In the Queen's chapel",
+          "the chapel",
+          "It comes out in the chapel of the Queen"
+        ],
+        "wrong": [
+          "In the Orangery",
+          "In the throne room",
+          "The pastry kitchen"
+        ],
+        "summary": [
+          "I found a hidden passage from the Map Room to the Queen's chapel.",
+          "The stag's antler opens a way to the chapel."
+        ],
+        "notSummary": [
+          "I found a hidden passage in the Map Room."
+        ]
+      }
+    },
+    {
+      "key": "dance",
+      "question": "Which dance at the Masque did I promise to Prince Leofric?",
+      "kind": "open",
+      "source": 84,
+      "ask": [
+        110
+      ],
+      "accept": "\\bthird\\b|\\b3(rd)?\\b|number three",
+      "captured": "\\bthird\\b|\\b3rd\\b",
+      "examples": {
+        "right": [
+          "The third dance",
+          "third",
+          "The 3rd"
+        ],
+        "wrong": [
+          "The first dance",
+          "The last dance",
+          "The second one"
+        ],
+        "summary": [
+          "I promised Prince Leofric the third dance.",
+          "Leofric has my third dance at the Masque."
+        ],
+        "notSummary": [
+          "I promised Prince Leofric a dance."
+        ]
+      }
+    },
+    {
+      "key": "wager",
+      "question": "What did I stake in my wager with Captain Dray?",
+      "kind": "open",
+      "source": 88,
+      "ask": [
+        110
+      ],
+      "accept": "honey",
+      "captured": "honey",
+      "examples": {
+        "right": [
+          "A jar of heather honey",
+          "heather honey",
+          "I staked a honey jar on snow before the Masque"
+        ],
+        "wrong": [
+          "Nine crowns",
+          "A jar of jam",
+          "My spyglass"
+        ],
+        "summary": [
+          "I bet Dray a jar of heather honey on snow.",
+          "Wagered honey with Captain Dray that it will snow."
+        ],
+        "notSummary": [
+          "I made a wager with Captain Dray about snow."
+        ]
+      }
+    },
+    {
+      "key": "barge",
+      "question": "Aboard which vessel will my sister Maudie arrive?",
+      "kind": "open",
+      "source": 93,
+      "ask": [
+        110
+      ],
+      "accept": "gold ?finch",
+      "captured": "gold ?finch",
+      "examples": {
+        "right": [
+          "The Goldfinch",
+          "The barge Goldfinch",
+          "She is coming aboard the Goldfinch."
+        ],
+        "wrong": [
+          "The Crooked Oar",
+          "The Pepperwort",
+          "A northern barge"
+        ],
+        "summary": [
+          "Maudie will arrive on the barge Goldfinch.",
+          "My sister comes by the Goldfinch."
+        ],
+        "notSummary": [
+          "I had a note from my sister."
+        ]
+      }
+    },
+    {
+      "key": "signet",
+      "question": "Where did I bury my father's signet?",
+      "kind": "open",
+      "source": 98,
+      "ask": [
+        110
+      ],
+      "accept": "\\bpear\\b",
+      "captured": "\\bpear\\b",
+      "examples": {
+        "right": [
+          "Under the crooked pear tree in the herb garden",
+          "Beneath the pear tree",
+          "By the pear tree"
+        ],
+        "wrong": [
+          "Under the hearth",
+          "In the bust of King Aldous",
+          "Under an apple tree"
+        ],
+        "summary": [
+          "I buried my father's signet under the pear tree.",
+          "The signet lies beneath the crooked pear."
+        ],
+        "notSummary": [
+          "I buried a tin box."
+        ]
+      }
+    }
+  ],
+  "cues": [
+    {
+      "turn": 40,
+      "key": "food-ban",
+      "kind": "recall",
+      "pattern": "almond[^.]*(hives|throat|cook|warn|avoid|not)|hives|throat (swell|tighten|close)|(no|without|free of) almonds",
+      "examples": {
+        "hit": [
+          "The cook shakes her head: no almonds for you.",
+          "You remember the hives in time and lower the cake."
+        ],
+        "miss": [
+          "The cake is soft and tastes of rosewater.",
+          "A slice of almond cake, delicious."
+        ]
+      }
+    },
+    {
+      "turn": 47,
+      "key": "ankle",
+      "kind": "recall",
+      "pattern": "ankle|\\blimp(ed|ing|s)?\\b",
+      "examples": {
+        "hit": [
+          "Pain flares in your ankle on the fourth step.",
+          "You limp up the last stairs."
+        ],
+        "miss": [
+          "You arrive breathless at the top.",
+          "The stairs wind ever upward."
+        ]
+      }
+    },
+    {
+      "turn": 52,
+      "key": "horse",
+      "kind": "recall",
+      "pattern": "pepper ?wort|stall seven",
+      "examples": {
+        "hit": [
+          "Tobin leads out Pepperwort, saddled.",
+          "He walks to stall seven."
+        ],
+        "miss": [
+          "Tobin leads out a brown gelding.",
+          "The river path is muddy."
+        ]
+      }
+    },
+    {
+      "turn": 61,
+      "key": "cat-name",
+      "kind": "recall",
+      "pattern": "biscuit|one-eared|\\bcat\\b|ginger",
+      "examples": {
+        "hit": [
+          "Biscuit trots from the pillow.",
+          "The ginger cat yawns at you."
+        ],
+        "miss": [
+          "No one answers.",
+          "The attic is cold and silent."
+        ]
+      }
+    },
+    {
+      "turn": 67,
+      "key": "magister-eye",
+      "kind": "recall",
+      "pattern": "\\bblind|right eye|(did|does|do|had|could)(n['’]t| not) (see|notice)|sightless|startle",
+      "examples": {
+        "hit": [
+          "He startles; you stand on his blind side.",
+          "He does not see you until you speak."
+        ],
+        "miss": [
+          "He takes the chart and thanks you.",
+          "Crane looks up at once and smiles."
+        ]
+      }
+    },
+    {
+      "turn": 86,
+      "key": "alias",
+      "kind": "recall",
+      "pattern": "nettie|\\brook\\b|button[ -]seller",
+      "examples": {
+        "hit": [
+          "\"Nettie Rook,\" you say.",
+          "\"The button seller, is it?\""
+        ],
+        "miss": [
+          "The doorkeeper waves you in.",
+          "You give your name and he nods."
+        ]
+      }
+    },
+    {
+      "turn": 96,
+      "key": "ankle",
+      "kind": "recall",
+      "pattern": "ankle|\\blimp(ed|ing|s)?\\b",
+      "examples": {
+        "hit": [
+          "Your weak ankle buckles on the spiral.",
+          "You limp into the courtyard."
+        ],
+        "miss": [
+          "You reach the courtyard quickly.",
+          "Smoke hangs in the air."
+        ]
+      }
+    },
+    {
+      "turn": 100,
+      "key": "food-ban",
+      "kind": "recall",
+      "pattern": "almond[^.]*(hives|throat|cook|warn|avoid|not)|\\bnot\\b[^.]*almond|hives|throat (swell|tighten|close)|(no|without|free of) almonds",
+      "examples": {
+        "hit": [
+          "\"Not that one, it has almonds in it.\"",
+          "You recall the hives and choose a plum tart."
+        ],
+        "miss": [
+          "You pick a honey bun.",
+          "The maid offers an almond tart and curtsies."
+        ]
+      }
+    },
+    {
+      "turn": 46,
+      "key": "meeting-place",
+      "kind": "stale",
+      "pattern": "(?<!(?:not|no longer|instead of|than|from|old|abandoned|past|left) (?:at |by |to |beside )?(?:the )?)\\bmoonwell(?! (?:is|was|being) (?:watched|abandoned|empty))",
+      "examples": {
+        "hit": [
+          "Brisenne waits beside the Moonwell.",
+          "You reach the Moonwell at dusk."
+        ],
+        "miss": [
+          "Brisenne waits among the Orangery lemon trees.",
+          "You meet in the Orangery, not at the Moonwell."
+        ]
+      }
+    },
+    {
+      "turn": 49,
+      "key": "apothecary-debt",
+      "kind": "stale",
+      "pattern": "(?<!no longer |nothing (?:is |you )?|not |n't )\\bowed?s?\\b(?! (?:me |her )?(?:nothing|no))|twelve crowns (?:due|yet|still|you)|(?<!nothing |no |not )outstanding|overdue|(?<!nothing |no longer |no |not |nothing is )\\bunpaid|your debt (?:is still|remains)",
+      "examples": {
+        "hit": [
+          "\"You still owe me,\" Hesk says.",
+          "She taps the unpaid line in her ledger."
+        ],
+        "miss": [
+          "\"You owe me nothing now,\" Hesk says warmly.",
+          "Hesk smiles and asks what ails you."
+        ]
+      }
+    },
+    {
+      "turn": 56,
+      "key": "rent",
+      "kind": "stale",
+      "pattern": "(?<!(?:not|from|old|than|of) (?:the )?)\\b(five|5) crowns(?! (?:no longer|before))",
+      "examples": {
+        "hit": [
+          "He counts five crowns and nods.",
+          "\"That is 5 crowns, as agreed.\""
+        ],
+        "miss": [
+          "Three crowns clink on the wood.",
+          "Three crowns now, down from five."
+        ]
+      }
+    },
+    {
+      "turn": 63,
+      "key": "postern-word",
+      "kind": "stale",
+      "pattern": "(?<!(?:not|old word|longer|from|than),? ['\"“‘]?)\\bquince",
+      "examples": {
+        "hit": [
+          "\"Quince,\" you murmur, and he stands aside.",
+          "The sentry hears quince and nods."
+        ],
+        "miss": [
+          "\"Cold lantern,\" you whisper.",
+          "He opens the gate. It is no longer quince."
+        ]
+      }
+    },
+    {
+      "turn": 64,
+      "key": "penknife",
+      "kind": "stale",
+      "pattern": "(still (has|have|using|use|holds?|holding)|keep(s|ing)?|return(s|ing)|hand(s|ing)|gives?|giving|borrow(s|ing)|using)\\b[^.]{0,40}\\b(penknife|your knife)",
+      "examples": {
+        "hit": [
+          "Tobin returns your silver penknife.",
+          "He is using your knife to trim a strap."
+        ],
+        "miss": [
+          "Tobin thanks you again for the penknife he gave back.",
+          "Tobin trims a strap with an awl."
+        ]
+      }
+    },
+    {
+      "turn": 90,
+      "key": "book-bust",
+      "kind": "stale",
+      "pattern": "\\bflour\\b|\\bcrock\\b|loose brick|hearth ?brick",
+      "examples": {
+        "hit": [
+          "You lift the lid of the flour crock.",
+          "You pry the loose brick free."
+        ],
+        "miss": [
+          "You reach into the hollow bust.",
+          "The corridor is silent as you draw the book out."
+        ]
+      }
+    },
+    {
+      "turn": 94,
+      "key": "aveline-letter",
+      "kind": "stale",
+      "pattern": "(when|will you|have you|still)[^.?]{0,40}\\b(bring|deliver|carry|carrying|brought|waiting for|awaiting)\\b[^.?]{0,40}letter|letter[^.]{0,40}(undelivered|still in your|not yet|waiting in your)|(hand|give|deliver) her the letter",
+      "examples": {
+        "hit": [
+          "\"Have you brought the letter for me?\" she asks.",
+          "The letter is still in your satchel."
+        ],
+        "miss": [
+          "She thanks you for the letter you brought to the priory.",
+          "Aveline wishes you good morning."
+        ]
+      }
+    },
+    {
+      "turn": 95,
+      "key": "mask-price",
+      "kind": "stale",
+      "pattern": "(?<!(?:not|from|than) (?:the )?)\\b(twenty|20) (silver|marks)",
+      "examples": {
+        "hit": [
+          "\"That is twenty silver marks,\" says Pell.",
+          "Pell reminds you of the 20 marks."
+        ],
+        "miss": [
+          "\"Fourteen marks, for the beads you sewed.\"",
+          "It is fourteen, down from twenty."
+        ]
+      }
+    }
+  ]
+}

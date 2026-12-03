@@ -20,6 +20,7 @@ import { agedMilestoneCandidates, applyIncrementalVerdict, parseIncrementalMiles
 import type { BandTurn } from '@/lib/turnBanding';
 import { passBody, readRows, sendPaid, type Listed, type Row } from './memory-paid-run';
 import { FLOOR, bandTurn, factsScript, graded, hit, replayQuestion, storyRequest, systemPromptOf, type Check } from './memory-story';
+import { signFlip } from './memory-story-report';
 import { ARMS, DATA, arg, argv, chains, loadWorld, mean, medianWorld, selectorTurn, sum, type Arm, type World } from './memory-turn-model';
 
 const MODE = argv.find((a) => a === 'live' || a === 'report' || a === 'regrade');
@@ -40,18 +41,6 @@ const points = (x: number) => `${x >= 0 ? '+' : ''}${x.toFixed(1)}`;
 const T23 = 2.0687;
 
 interface Paired { mean: number; low: number; high: number; p: number }
-
-/** Two-sided exact sign-flip p of whole-number differences. */
-function signFlip(diffs: number[]): number {
-  let ways = new Map([[0, 1]]);
-  for (const d of diffs) {
-    const next = new Map<number, number>();
-    for (const [total, n] of ways) for (const s of [d, -d]) next.set(total + s, (next.get(total + s) ?? 0) + n / 2);
-    ways = next;
-  }
-  const seen = Math.abs(sum(diffs));
-  return sum([...ways].filter(([total]) => Math.abs(total) >= seen).map(([, n]) => n));
-}
 
 /** Differences in whole answers of `of` questions, as points of 100. */
 function paired(diffs: number[], of: number): Paired {
