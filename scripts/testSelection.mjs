@@ -56,6 +56,7 @@ export const ALWAYS_RUN = {
   'src/lib/useResolvedWorld.playerName.test.tsx': 'pins how src/views/GameViewer.tsx calls resolveOpening',
   'src/lib/viewportSizing.test.ts': 'reads view sources and src/index.css',
   'src/lib/worldSearchLabels.test.ts': 'scans src/managers sources',
+  'src/managers/editorHelpCap.test.ts': 'scans the World Editor sources for help lines',
   'src/test/tokenCorpus.ts': 'scans every src file and bundled world for prompt tokens; selects promptTokenGrammar.test.ts',
   'src/test/corefGold.ts': 'reads the private coref gold sets beside the checkout, which no change here alters',
 };

@@ -1,0 +1,158 @@
+import { describe, expect, it } from 'vitest';
+import { createHelpLineScan, helpCapFailures, type HelpLine } from './helpLineScan';
+
+const words = (n: number) => Array.from({ length: n }, (_, i) => `w${i}`).join(' ');
+
+/** The slots of a panel, beside the modules it imports. */
+const scan = (panel: string, modules: Record<string, string> = {}) => {
+  const files: Record<string, string> = { 'Panel.tsx': panel, ...modules };
+  return createHelpLineScan({
+    read: (file) => files[file] ?? null,
+    resolve: (_from, specifier) => [`${specifier.slice(2)}.ts`, `${specifier.slice(2)}.tsx`].find((file) => file in files) ?? null,
+  })('Panel.tsx');
+};
+const counts = (panel: string, modules?: Record<string, string>) => scan(panel, modules).map((l) => l.words);
+
+describe('the slots the scan reads', () => {
+  it('reads Hint children, hint= and emptyHint=', () => {
+    expect(counts(`const P = () => <><Hint>a b</Hint><F hint="a b c" /><F hint={'a'} /><L emptyHint="a b c d" /></>;`)).toEqual([2, 3, 1, 4]);
+  });
+
+  it('counts a Hint inside a hint prop once', () => {
+    expect(counts('const P = () => <L emptyHint={<Hint className="p-2">a b</Hint>} />;')).toEqual([2]);
+  });
+
+  it('skips object hint keys', () => {
+    expect(counts(`const OPTIONS = [{ value: 'a', hint: '${words(20)}' }]; const P = () => <S options={OPTIONS} />;`)).toEqual([]);
+  });
+
+  it.each([
+    ['destructured', 'const F = ({ hint }: P) => hint && <Hint>{hint}</Hint>;'],
+    ['renamed', 'function F({ hint: text, emptyHint }: P) { return <L emptyHint={emptyHint} />; }'],
+    ['from props', 'const F = (props: P) => <G hint={props.hint} />;'],
+    ['in one arm', 'const F = ({ hint }: P) => <Hint>{n ? hint : "a b"}</Hint>;'],
+  ])('passes over a component’s own hint, %s', (_form, panel) => {
+    expect(counts(panel)).not.toContain(null);
+  });
+
+  it('does not take a callback parameter, a local or another object’s hint for the component’s own', () => {
+    expect(counts('const F = ({ rows }: P) => rows.map((row) => <Hint>{row.hint}</Hint>);')).toEqual([null]);
+    expect(counts('const F = ({ rows }: P) => rows.map(({ hint }) => <Hint>{hint}</Hint>);')).toEqual([null]);
+    expect(counts('const F = memo(({ hint }: P) => <Hint>{hint}</Hint>);')).toEqual([0]);
+    expect(counts('const F = () => { const hint = useHint(); return <Hint>{hint}</Hint>; };')).toEqual([null]);
+  });
+
+  it('reads the default of a component’s own hint', () => {
+    expect(counts(`const F = ({ hint = 'a b c' }: P) => <Hint>{hint}</Hint>;`)).toEqual([3]);
+  });
+
+  it('names the file, the line and the text', () => {
+    expect(scan('const P = () => (\n  <Hint>\n    See <b>Slots</b>\n  </Hint>\n);')).toEqual([
+      { file: 'Panel.tsx', line: 2, source: 'See <b>Slots</b>', words: 2, text: 'See Slots' },
+    ]);
+  });
+});
+
+describe('what the scan resolves', () => {
+  it('reads a constant, its own or imported, renamed or re-exported', () => {
+    expect(counts(`const A = 'a b'; const P = () => <Hint>{A}</Hint>;`)).toEqual([2]);
+    expect(counts(
+      `import { COPY as TEXT } from '@/barrel'; const P = () => <Hint>{TEXT}</Hint>;`,
+      { 'barrel.ts': `export { INNER as COPY } from '@/copy';`, 'copy.ts': `export const INNER = 'a b c' as const;` },
+    )).toEqual([3]);
+  });
+
+  it('reads a record’s key, and every value of a computed key', () => {
+    const copy = `const COPY = { one: { text: 'a' }, two: { text: 'a b c' } };`;
+    expect(counts(`${copy} const P = () => <Hint>{COPY.one.text}</Hint>;`)).toEqual([1]);
+    expect(counts(`${copy} const P = ({ k }) => <Hint>{COPY[k].text}</Hint>;`)).toEqual([3]);
+  });
+
+  it('reads every item of an indexed list', () => {
+    expect(counts(`const LINES = ['a', 'a b c']; const P = ({ i }) => <Hint>{LINES[i]}</Hint>;`)).toEqual([3]);
+  });
+
+  it('reads the option a list draws its lines from', () => {
+    expect(counts(`const MODES = [{ hint: 'a b' }, { hint: 'a b c d' }]; const P = () => MODES.map((m) => <Hint>{m.hint}</Hint>);`)).toEqual([4]);
+  });
+
+  it.each([
+    ['conditional, first', `on ? 'a b c' : 'a'`],
+    ['conditional, second', `on ? 'a' : 'a b c'`],
+    ['nested conditional', `on ? 'a' : off ? 'a b c' : undefined`],
+    ['and', `on && 'a b c'`],
+    ['nullish', `A ?? 'a b c'`],
+    ['or', `'a b c' || 'a'`],
+    ['sum', `'a b ' + 'c'`],
+  ])('takes the longest arm: %s', (_form, expression) => {
+    expect(counts(`const A = 'a'; const P = ({ on, off }) => <Hint>{${expression}}</Hint>;`)).toEqual([3]);
+  });
+
+  it('ignores markup and hidden icons, and decodes entities', () => {
+    expect(counts('const P = () => <Hint><Icon aria-hidden /> Pick&nbsp;one <b>bold</b>.<br />It&apos;s set</Hint>;')).toEqual([5]);
+  });
+
+  it('keeps the words of two blocks apart', () => {
+    expect(counts('const P = ({ n }) => <Hint><p>Needs {n}</p><p>Or {n}</p></Hint>;')).toEqual([4]);
+  });
+
+  it('reads a case’s own constant over an outer one', () => {
+    expect(counts(`const A = 'a'; function P({ k }) { switch (k) { case 1: const A = 'a b c'; return <Hint>{A}</Hint>; } }`)).toEqual([3]);
+  });
+
+  it('keeps the longest arm and an unreadable one past the arm limit', () => {
+    const arms = (last: string) => Array.from({ length: 10 }, () => `{on ? 'a b ' : ${last}}`).join('');
+    expect(counts(`const P = ({ on }) => <Hint>${arms(`'c '`)}</Hint>;`)).toEqual([20]);
+    expect(counts(`const P = ({ on }) => <Hint>${arms('f(x)')}</Hint>;`)).toEqual([null]);
+  });
+
+  it('counts an unreadable interpolation as one word, and a readable one by its words', () => {
+    expect(counts('const P = ({ n }) => <><Hint>{n} items</Hint><Hint>{`Has ${n}s now`}</Hint></>;')).toEqual([2, 3]);
+    expect(counts(`const LONG = 'a b c d'; const P = ({ on }) => <Hint>Has {on ? LONG : name()}</Hint>;`)).toEqual([5]);
+  });
+});
+
+describe('what the scan can’t read', () => {
+  it.each([
+    ['a call', 'f(x)'],
+    ['a parameter', 'text'],
+    ['a let', 'later'],
+    ['one arm', `on ? 'a b' : f(x)`],
+    ['an unknown key', 'COPY.missing'],
+    ['a spread', 'SPREAD.a'],
+    ['itself', 'LOOP'],
+    ['a component', '<Other />'],
+    ['a bare template', '`${f(x)}`'],
+  ])('reports %s', (_form, expression) => {
+    expect(counts(`let later = 'a'; const COPY = { a: 'a' }; const SPREAD = { a: 'a', ...COPY }; const LOOP = LOOP;
+      const P = ({ text, on }) => <Hint>{${expression}}</Hint>;`)).toEqual([null]);
+  });
+});
+
+describe('the cap', () => {
+  const line = (over: Partial<HelpLine>): HelpLine => ({ file: 'A.tsx', line: 7, source: 'S', words: 13, text: 'T', ...over });
+  const exemption = { file: 'A.tsx', source: 'S', reason: 'status' };
+
+  it('passes 12 words and names the file, line and count past it', () => {
+    expect(helpCapFailures([line({ words: 12 })], [], [], 12)).toEqual([]);
+    expect(helpCapFailures([line({})], [], [], 12)).toEqual(['A.tsx:7 has 13 words: T']);
+  });
+
+  it('excuses an over-cap line by exemption or pending file, and an unreadable one by exemption only', () => {
+    expect(helpCapFailures([line({})], [exemption], [], 12)).toEqual([]);
+    expect(helpCapFailures([line({})], [], ['A.tsx'], 12)).toEqual([]);
+    expect(helpCapFailures([line({ words: null })], [exemption], [], 12)).toEqual([]);
+    expect(helpCapFailures([line({}), line({ words: null, source: 'U' })], [], ['A.tsx'], 12)).toEqual(["A.tsx:7 can't be read: U"]);
+  });
+
+  it('fails an exemption whose line is gone, short or copied', () => {
+    expect(helpCapFailures([], [exemption], [], 12)).toEqual(['A.tsx exemption matches 0 lines: S']);
+    expect(helpCapFailures([line({ words: 5 })], [exemption], [], 12)).toEqual(['A.tsx exemption matches 0 lines: S']);
+    expect(helpCapFailures([line({}), line({})], [exemption], [], 12)).toEqual(['A.tsx exemption matches 2 lines: S']);
+  });
+
+  it('fails a pending file with no line left, or only exempt ones', () => {
+    expect(helpCapFailures([line({ words: 5 })], [], ['A.tsx'], 12)).toEqual(['A.tsx is pending with no line over the cap']);
+    expect(helpCapFailures([line({})], [exemption], ['A.tsx'], 12)).toEqual(['A.tsx is pending with no line over the cap']);
+  });
+});

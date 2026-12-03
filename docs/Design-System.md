@@ -959,11 +959,22 @@ The wording of every label, hint, tooltip, and ⓘ follows the [Writing Guide](W
 
 ### Field help order
 
-A field reads top to bottom as label, help, control. The label names the field. The `Hint` sits directly under the label and says what the field does, in one line, as the [Writing Guide's help-line test](Writing-Guide) sets out. The control comes last. A `HintInfo` goes beside the label, never under the control. A control never has a `Hint` after it, so a reader always knows what a field is before reaching it, and a tall control never pushes its own explanation out of view.
+This section covers fields in editor panels. A Settings row keeps its description, as the [Aligned Settings Stack](#pattern-aligned-settings-stack) shows.
+
+A field has no help line by default: the label names it, and the control follows. Decide each help text in this order:
+
+1. It restates the label or the visible controls: leave it out.
+2. An author who reads only the label and control would build something that breaks: keep one `Hint` line.
+3. It explains how something works, a condition, or what blank does: put it in a `HintInfo` beside the label. What blank does may be the box's placeholder text instead.
+4. Otherwise leave it out. A `HintInfo` that only restates its label is not added.
+
+The [Writing Guide's help-line test](Writing-Guide) sets a line's wording and its 12-word cap. Warnings, refusals, errors, status and count lines, conditions an action requires, empty states and their calls to action, and choice hints inside menus and segmented options are not help lines; they stay in view.
+
+A field with a line reads top to bottom as label, `Hint`, control. The `HintInfo` goes beside the label, never under the control. A control never has a `Hint` after it, so a tall control never pushes its own explanation out of view. A line that varies by choice shows for every choice, at one height, or for none.
 
 Two placements sit beside a control instead of above it:
 
-- A checkbox row puts its caption after the box and its `Hint` inline after the caption, as the trait panel's Enabled by Default does.
+- A checkbox row puts its caption after the box and its `Hint`, if it has one, inline after the caption, as the trait panel's Enabled by Default does.
 - A status line under a list, such as an entry count or a band's covered range, is not help. It stays after what it reports on.
 
 Apply that guide by role to all approved patterns: settings labels and information, markdown toolbar names and instructions, card action names and status messages, Find controls and status text, Code Template fields, validation and actions, and context-menu instructions, action labels and local status. Accessible text receives the same review as visible text. World introductions, creation titles, descriptions, tags, and sample Group names are authored content; these samples retain their own voice. Existing production copy is not certified by reuse in the showcase.
