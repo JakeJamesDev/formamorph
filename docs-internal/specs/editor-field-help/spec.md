@@ -20,6 +20,7 @@ Fields have no help line by default. A short line stays only where the label and
 - **Q5. Scope.** The whole World Editor in one effort, not only locations.
 - **Q6. Nested label.** A location with no rows under a location that has rows for the same gate shows "Follows" and the name of the nearest such location. Otherwise it shows Q2's words. The text is "Follows Harbor", the same for both gates, with the name resolved like other location names. It wraps and is not a link.
 - **Q7. Routine label.** A routine with no starts shows its "never applies" warning without "Always applies". The label and the warning share one condition, so they swap exactly.
+- **Q8. Script headings** keep their "?" and gain no ⓘ. A fact that help lacks moves into the help topic or the wiki, the Scripts tab's views and each timing included. This replaces the ⓘ in stories 10 and 11 for scripts.
 
 ## User Stories
 
@@ -68,9 +69,9 @@ Fields have no help line by default. A short line stays only where the label and
 | --- | --- | --- |
 | Enabled | Always on, or Follows *name* | Keeps this location and those inside it on while any requirement is met. A location above can still turn it off. |
 | Unlocked | Never locked, or Follows *name* | Lets the player travel here and to the locations inside while any requirement is met. A location above can still lock it. / A player already inside can move around and leave, except into a location with its own lock. A script can still move the player in. |
-| Locked Text | | Shows on the player's List and Map while this location is locked, and on locked locations inside it with no text of their own. / Leave it blank to show the lock around it, or what unlocks it. |
+| Locked Text | | Shows on the player's **List** and **Map** while this location is locked / Leave it blank to show the nearest lock's text, or what unlocks it / The nearest lock is on this location, or on the closest location above whose own requirements lock it |
 
-- **Locked Text disabled:** the shared text field has a read-only mode and no disabled one, and it exposes no accessible state for it. One ticket adds muted styling, `aria-readonly` and a description of why to the shared field. It does not use the existing read-only notice above the field, which would shift the layout. The label row and its buttons keep their space. Whitespace-only text counts as none. The field never becomes read-only while it has focus; the state settles on blur. The value is never cleared by the change.
+- **Locked Text disabled:** the shared text field has a read-only mode and no disabled one, and it exposes no accessible state for it. One ticket adds muted styling, `aria-readonly` and a description of why to the shared field. It does not use the existing read-only notice above the field, which would shift the layout. The label row and its buttons keep their space. Whitespace-only text counts as none. The field never becomes read-only while it has focus; the state settles on blur. Focus covers the box, its toolbar, its chip options and its full screen window. The reason shows as the box's placeholder while disabled. The box stays in the tab order. Its Edit full screen button is disabled; Undo and Redo stay usable while they have a step, so an author can take back a clear. The value is never cleared by the change.
 - **Order and owners:** the shared requirement rows, the ⓘ and the text field change first, under one owner each, before the panel sweeps.
 - **Help text that disappears from the panel** but is the only record of a fact moves to the ⓘ or the matching wiki page first.
 - **Design System:** replace the Field help order rule with Q3, and keep the placement rules for a line that stays, the checkbox row included. Show the requirement rows' empty state and ⓘ in the showcase. **Writing Guide:** its help-line test stays the source for wording and the cap. Add one sentence to its two-layer rule for an ⓘ that stands without a line.
