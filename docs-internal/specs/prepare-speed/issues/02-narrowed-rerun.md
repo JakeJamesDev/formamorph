@@ -10,7 +10,7 @@ Model rationale: It changes which tests the gate runs. A wrong skip lands a red 
 
 After a red prepare, the next test gate in the same worktree runs only what the fix can change. Today it runs every selected test again, about 300 s, even after a one-file fix. Rulings Q3 and Q5 in the spec bound this ticket.
 
-**Record.** After a complete test run in a ticket worktree with a clean tree, the test gate writes a record: the base commit it measured against, the tree it tested, and the test files that passed. Use ticket 01's results reader for the passed files. The record is a file in the worktree that git ignores. A timeout rerun that goes green counts as a pass. A run in the main checkout writes no record.
+**Record.** After a complete test run in a ticket worktree with a clean tree, the test gate writes a record: the base commit it measured against, the tree it tested, and the test files that passed. Use ticket 01's results reader, `readResults`, for the passed files (ruling Q9). The test runner returns only an exit status today, so this ticket also makes it hand the run's results to the gate. The record is a file in the worktree that git ignores. A timeout rerun that goes green counts as a pass. A run in the main checkout writes no record.
 
 **Skip rule.** A selected test file is skipped only when all of these hold:
 

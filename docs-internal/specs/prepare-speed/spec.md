@@ -46,6 +46,13 @@ Settled with the user on 2026-12-03.
 | Q3 | When main moved between two prepares, the rerun uses the full selection. A narrowed rerun needs the same main commit. |
 | Q4 | The model and effort guidance for ticket recommendations is a separate change, outside this spec. |
 | Q5 | The Test Sweep rulings stand: the right tests run first and time comes second, and the gate adopts no selection narrowing. A narrowed rerun is not a narrowing of selection. It skips a file only when a recorded pass on the same inputs already covers it. |
+| Q6 | Each of the slow-test reporter's two lists, the slow tests and the new tests over budget, has its own cap of 10 and its own count line. Nothing prints after the failure block. (Ticket 01 question) |
+| Q7 | A rerun that goes green but cannot write the rerun log is a third cause of a red run with no failed test. Its line names the log. (Ticket 01 question) |
+| Q8 | When failed tests come with an unhandled error or a broken run, the count line says so and the failed tests list as usual. (Ticket 01 question) |
+| Q9 | The results reader decides what "passed" means, and ticket 02 takes its answer. A file passed only when its suite is in the report with no failure or error and at least one test ran. A timeout rerun's verdict replaces the first for the retried files. A run with an unhandled error, or a broken or interrupted run, has no passed files. (Ticket 01 question) |
+| Q10 | The view test measurement holds the gate lock for each run and releases it between files, so no gate starts in the middle of a timed run. (Ticket 04 question) |
+| Q11 | The three measured files are `GameViewer.rerollOptions`, `GameViewer.lateLanding` and `WorldEditor.scriptsTab`. A second reroll file would repeat the first. (Ticket 04 question) |
+| Q12 | The measurement reports an "other" remainder beside the four shares, and adds one CPU profile run per file to name the code behind the largest share. (Ticket 04 question) |
 
 ## User Stories
 
