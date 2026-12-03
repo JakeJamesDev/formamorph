@@ -111,7 +111,8 @@ describe('the new-test budget warning', () => {
     for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true });
   });
 
-  it('names each slow new test and leaves the run green', () => {
+  /** A temp git repo with a vitest config, and git run in it without the user's hooks. */
+  function repo(settings = '') {
     const cwd = mkdtempSync(path.join(os.tmpdir(), 'slow-new-test-'));
     folders.push(cwd);
     const hooks = path.join(cwd, '.no-hooks');
@@ -119,7 +120,48 @@ describe('the new-test budget warning', () => {
     const git = (...args) => spawnSync('git', ['-c', `core.hooksPath=${hooks}`, '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd, encoding: 'utf8' });
     git('init', '-q', '-b', 'main');
     writeFileSync(path.join(cwd, '.gitignore'), '.no-hooks\nnode_modules\n');
-    writeFileSync(path.join(cwd, 'vitest.config.mjs'), "export default { test: { globals: true, environment: 'node', include: ['*.case.mjs'] } };\n");
+    writeFileSync(path.join(cwd, 'vitest.config.mjs'), `export default { test: { globals: true, environment: 'node', include: ['*.case.mjs'], ${settings} } };\n`);
+    return { cwd, git };
+  }
+
+  /** A temp repo with one base commit and an uncommitted file of 16 slow tests. */
+  function manySlow() {
+    const { cwd, git } = repo('slowTestThreshold: 500, maxConcurrency: 20');
+    git('add', '.');
+    git('commit', '-q', '-m', 'base');
+    writeFileSync(path.join(cwd, 'many.case.mjs'), Array.from({ length: 16 }, (_, i) => SLOW(`slow ${i}`)).join(''));
+    return cwd;
+  }
+
+  const report = (cwd) => spawnSync(process.execPath, [vitest, 'run', '--reporter=default', `--reporter=${reporter}`], { cwd, encoding: 'utf8' });
+  const linesOf = (run) => run.stdout.replace(/\r/g, '').split('\n');
+
+  it('prints 10 lines of the slow list, across both kinds, and counts the rest', () => {
+    const cwd = manySlow();
+    // A tiny idle reference reads as heavy load: the 8 tests with a history regressed, the other 8 are slow from load.
+    const history = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`many.case.mjs > slow ${i}`, [0.000001]]));
+    mkdirSync(path.join(cwd, 'node_modules/.cache'), { recursive: true });
+    writeFileSync(path.join(cwd, 'node_modules/.cache/formamorph-slow-tests.json'), JSON.stringify({ calibrationMs: 0.0001, tests: history }));
+
+    const lines = linesOf(report(cwd));
+    const start = lines.findIndex((line) => line.startsWith('Slow tests: 16 over'));
+    expect(lines[start]).toContain('8 slower than their recent runs, 8 slow from load');
+    const list = lines.slice(start + 1).filter((line) => /^ {2}[⚠·…] /.test(line));
+    expect(list).toHaveLength(11);
+    expect(list.filter((line) => line.startsWith('  ⚠ '))).toHaveLength(8);
+    expect(list.at(-1)).toBe('  … and 6 more');
+  }, 60_000);
+
+  it('prints 10 lines of the new-test list and counts the rest', () => {
+    const lines = linesOf(report(manySlow()));
+    const head = lines.indexOf('⚠ New tests over budget: 16');
+    expect(head).toBeGreaterThan(-1);
+    expect(lines.slice(head + 1, head + 12).filter((line) => line.includes('unit budget'))).toHaveLength(10);
+    expect(lines[head + 11]).toBe('  … and 6 more');
+  }, 60_000);
+
+  it('names each slow new test and leaves the run green', () => {
+    const { cwd, git } = repo();
     writeFileSync(path.join(cwd, 'old.case.mjs'), SLOW('old slow'));
     writeFileSync(path.join(cwd, 'before.case.mjs'), SLOW('moved slow'));
     git('add', '.');

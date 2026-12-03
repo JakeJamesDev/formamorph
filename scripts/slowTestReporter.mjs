@@ -15,6 +15,8 @@ export const BUDGET_MS = { unit: 250, script: 2000, scan: 2000, component: 1200,
 
 const SAMPLE_EVERY_MS = 250;
 const HISTORY_RUNS = 5;
+/** Per-test lines each list prints before it counts the rest, so a failure verdict stays in view. */
+const LINE_CAP = 10;
 /** Idle cost past this multiple of the test's own recent median is a regression, not load. */
 export const REGRESSION = 2;
 const CACHE_FILE = path.resolve('node_modules/.cache/formamorph-slow-tests.json');
@@ -153,6 +155,11 @@ function writeCache(cache) {
 
 const seconds = (ms) => `${(ms / 1000).toFixed(1)} s`;
 
+function printCapped(lines) {
+  for (const line of lines.slice(0, LINE_CAP)) console.log(line);
+  if (lines.length > LINE_CAP) console.log(`  … and ${lines.length - LINE_CAP} more`);
+}
+
 export default class SlowTestReporter {
   samples = [];
   tests = [];
@@ -181,7 +188,7 @@ export default class SlowTestReporter {
     const named = baseText ? newTests(over, baseText) : [];
     if (!named.length) return;
     console.log(`\n⚠ New tests over budget: ${named.length}`);
-    for (const t of named) console.log(`  ⚠ ${seconds(t.idle)} idle, ${t.level} budget ${seconds(t.budget)}  ${t.key}`);
+    printCapped(named.map((t) => `  ⚠ ${seconds(t.idle)} idle, ${t.level} budget ${seconds(t.budget)}  ${t.key}`));
   }
 
   onTestRunEnd() {
@@ -198,11 +205,9 @@ export default class SlowTestReporter {
     const runLoad = loadFactor(this.samples, -Infinity, Infinity, reference);
     console.log(`\nSlow tests: ${total} over ${seconds(this.threshold)} at load ${runLoad.toFixed(1)}×. ` +
       `${regressed.length} slower than their recent runs, ${loaded.length} slow from load, ${heavy} as usual.`);
-    for (const t of regressed) {
-      console.log(`  ⚠ ${seconds(t.idle)} idle vs ${seconds(t.usual)} usual (${(t.idle / t.usual).toFixed(1)}×)  ${t.key}`);
-    }
-    for (const t of loaded) {
-      console.log(`  · ${seconds(t.duration)} at load ${t.load.toFixed(1)}× (${seconds(t.idle)} idle)  ${t.key}`);
-    }
+    printCapped([
+      ...regressed.map((t) => `  ⚠ ${seconds(t.idle)} idle vs ${seconds(t.usual)} usual (${(t.idle / t.usual).toFixed(1)}×)  ${t.key}`),
+      ...loaded.map((t) => `  · ${seconds(t.duration)} at load ${t.load.toFixed(1)}× (${seconds(t.idle)} idle)  ${t.key}`),
+    ]);
   }
 }

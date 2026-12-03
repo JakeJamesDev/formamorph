@@ -12,6 +12,13 @@ Each release groups changes as **Major** / **Minor**, then **Added** / **Removed
 
 _Unreleased — new work accumulates here until it earns a version bump. The next batch will pin its own version; `package.json` reads **3.10.0** (just released below)._
 
+### Minor Changes
+
+#### ➕ Added
+
+- **🛠️ Developer tooling**
+  - **A red test run now ends by naming each failed test and its first error line.** The list stops at 20 tests. Each slow-test list stops at 10 lines.
+
 ---
 
 <details>

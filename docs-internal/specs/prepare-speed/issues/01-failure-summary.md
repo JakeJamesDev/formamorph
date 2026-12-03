@@ -1,6 +1,6 @@
 # 01: Failure Summary
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: medium
@@ -21,11 +21,25 @@ A green run prints nothing new.
 
 ## Acceptance criteria
 
-- [ ] A red run on a temp project ends with a block that names each failed test and the first line of its message.
-- [ ] With more failed tests than the cap, the block lists the cap and one line with the count of the rest, and the block is at most 25 lines.
-- [ ] A run that is red from an unhandled error, with every test green, ends with one line that says so.
-- [ ] A run whose timeouts went green in the rerun lists no failed test and exits green.
-- [ ] A run whose rerun stayed red lists only the tests that are still red.
-- [ ] With more slow tests than the cap, the slow-test reporter prints the cap and one count line.
-- [ ] The results reader returns the passed test files of a run, proved by a test of its own.
-- [ ] Each new rule is proved by a test that goes red when the rule is removed.
+- [x] A red run on a temp project ends with a block that names each failed test and the first line of its message. (`runTests.test.mjs`, "ends a red run with each failed test")
+- [x] With more failed tests than the cap, the block lists the cap and one line with the count of the rest, and the block is at most 25 lines. ("lists 20 failed tests and counts the rest")
+- [x] A run that is red from an unhandled error, with every test green, ends with one line that says so. ("ends a run that is red from an unhandled error")
+- [x] A run whose timeouts went green in the rerun lists no failed test and exits green. ("prints nothing when the timeouts went green alone")
+- [x] A run whose rerun stayed red lists only the tests that are still red. ("lists only the tests still red after the rerun")
+- [x] With more slow tests than the cap, the slow-test reporter prints the cap and one count line. (`slowTestReporter.test.mjs`, one test per list, Q6)
+- [x] The results reader returns the passed test files of a run, proved by a test of its own. (`testResults.test.mjs`, one test per Q9 clause)
+- [x] Each new rule is proved by a test that goes red when the rule is removed. (each rule removed once by a mutation script; its test went red)
+
+## Landed
+
+The reader is `readResults` in `scripts/testResults.mjs`. It takes `{ junit, outcome }` for the first run, and for a rerun the same plus its `files`. `runTests` still returns only the exit status, so ticket 02 must pass the results out itself.
+
+Vitest 5 adds a `vitest unhandled errors` suite to the JUnit report. The reader skips it. The rerun filters file names by substring, so a red verdict for a file it ran beside the retried ones also counts.
+
+**Not verified**
+
+- None. The CI run of the new tests happens after the push.
+
+**For you**
+
+- Nothing for a player to judge. The next red test gate in a prepare shows the block as its last lines.

@@ -1,7 +1,9 @@
 // @vitest-environment node
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { runTests } from './runTests.mjs';
 
@@ -23,11 +25,17 @@ const CRASHES_ITS_WORKER = "it('crashes', () => { process.kill(process.pid, 'SIG
 const folders = [];
 const LOCAL_ENV = Object.fromEntries(Object.entries(process.env).filter(([key]) => !['CI', 'GITHUB_RUN_ID', 'GITHUB_SHA', 'GITHUB_ACTIONS'].includes(key)));
 
-function run(cases, { args = ['run'], env = {}, configExtra } = {}) {
+/** A temp folder with a vitest config and the given case files. */
+function project(cases, configExtra) {
   const cwd = mkdtempSync(path.join(os.tmpdir(), 'run-tests-case-'));
   folders.push(cwd);
   writeFileSync(path.join(cwd, 'vitest.config.mjs'), config(configExtra));
   for (const [name, source] of Object.entries(cases)) writeFileSync(path.join(cwd, name), source);
+  return cwd;
+}
+
+function run(cases, { args = ['run'], env = {}, configExtra } = {}) {
+  const cwd = project(cases, configExtra);
   const status = runTests(args, { cwd, env: { ...LOCAL_ENV, TEST_RERUN_LOG: 'reruns.jsonl', ...env } });
   const log = path.join(cwd, 'reruns.jsonl');
   const runs = path.join(cwd, 'runs.log');
@@ -41,6 +49,86 @@ function run(cases, { args = ['run'], env = {}, configExtra } = {}) {
 
 afterEach(() => {
   for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true });
+});
+
+/** The runner as the gate starts it, so the output holds vitest's lines and the runner's in printed order. */
+function printed(cases, { args = ['run'], log = 'reruns.jsonl', configExtra } = {}) {
+  const cwd = project(cases, configExtra);
+  const script = fileURLToPath(new URL('./runTests.mjs', import.meta.url));
+  const child = spawnSync(process.execPath, [script, ...args], { cwd, env: { ...LOCAL_ENV, TEST_RERUN_LOG: log, NO_COLOR: '1' }, encoding: 'utf8' });
+  const lines = child.stdout.replace(/\r/g, '').trimEnd().split('\n');
+  const start = lines.findLastIndex((line) => /^(?:Failed tests:|Red with no failed test:)/.test(line));
+  return { status: child.status, output: child.stdout, block: start < 0 ? [] : lines.slice(start) };
+}
+
+describe('the failure block', () => {
+  it('ends a red run with each failed test and the first line of its message', () => {
+    const { status, block } = printed({
+      'a.case.mjs': "describe('group', () => { it('is\\nred', () => { throw new Error('first line\\nsecond line'); }); it('is green', () => {}); });\n",
+      'b.case.mjs': "import './missing.mjs';\nit('never loads', () => {});\n",
+    });
+    expect(status).toBe(1);
+    expect(block[0]).toBe('Failed tests: 2');
+    expect(block.slice(1).sort()).toEqual([
+      '  ✗ a.case.mjs > group > is red: first line',
+      expect.stringMatching(/^ {2}✗ b\.case\.mjs: Cannot find module '\.\/missing\.mjs'/),
+    ]);
+  }, 120_000);
+
+  it('lists 20 failed tests and counts the rest', () => {
+    const { block } = printed({ 'a.case.mjs': "for (let i = 0; i < 23; i++) it(`red ${i}`, () => { throw new Error(`boom ${i}`); });\n" });
+    expect(block[0]).toBe('Failed tests: 23');
+    expect(block.filter((line) => line.startsWith('  ✗ '))).toHaveLength(20);
+    expect(block.at(-1)).toBe('  … and 3 more');
+    expect(block.length).toBeLessThanOrEqual(25);
+  }, 120_000);
+
+  it('ends a run that is red from an unhandled error, with every test green, with one line that says so', () => {
+    const { status, block } = printed({ 'a.case.mjs': LEAKS_AN_ERROR });
+    expect(status).toBe(1);
+    expect(block).toEqual(['Red with no failed test: 1 unhandled error, printed above.']);
+  }, 120_000);
+
+  it('says an unhandled error came with the failed tests', () => {
+    const { block } = printed({ 'a.case.mjs': LEAKS_AN_ERROR, 'b.case.mjs': REAL_FAILURE });
+    expect(block[0]).toBe('Failed tests: 1, with 1 unhandled error');
+    expect(block).toHaveLength(2);
+  }, 120_000);
+
+  it('says the run broke when vitest exits red before any test', () => {
+    const { block } = printed({ 'a.case.mjs': REAL_FAILURE }, { args: ['run', 'no-such-file'] });
+    expect(block).toEqual(['Red with no failed test: the run broke before it reported (exit 1).']);
+  }, 120_000);
+
+  it('prints nothing when the timeouts went green alone', () => {
+    const { status, block, output } = printed({ 'a.case.mjs': STARVED_ONCE });
+    expect(status).toBe(0);
+    expect(output).toContain('Green alone');
+    expect(block).toEqual([]);
+  }, 120_000);
+
+  it('lists only the tests still red after the rerun', () => {
+    const { status, block } = printed({ 'a.case.mjs': STARVED_ONCE, 'b.case.mjs': ALWAYS_TIMES_OUT });
+    expect(status).toBe(1);
+    expect(block).toEqual(['Failed tests: 1', '  ✗ b.case.mjs > hangs: Test timed out in 500ms.']);
+  }, 120_000);
+
+  it('says the run did not finish when the rerun dies before it reports', () => {
+    // The first run times out; the rerun kills vitest's main process, so no rerun report or outcome exists.
+    const diesAlone = `${IMPORTS}it('starved', async () => {
+      if (existsSync('seen')) process.kill(process.ppid, 'SIGKILL');
+      writeFileSync('seen', '');
+      await new Promise(() => {});
+    });\n`;
+    const { block } = printed({ 'a.case.mjs': diesAlone }, { configExtra: ", pool: 'forks'" });
+    expect(block).toEqual(['Failed tests: 1, and the run did not finish', '  ✗ a.case.mjs > starved: Test timed out in 500ms.']);
+  }, 120_000);
+
+  it('names the rerun log when a green rerun cannot write it', () => {
+    const { status, block } = printed({ 'a.case.mjs': STARVED_ONCE }, { log: '.' });
+    expect(status).toBe(1);
+    expect(block).toEqual([expect.stringMatching(/^Red with no failed test: could not write the rerun log .+\.$/)]);
+  }, 120_000);
 });
 
 describe('runTests', () => {
