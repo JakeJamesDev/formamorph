@@ -115,3 +115,4 @@ UI checks use the dev-router Effect panel at the Modifiers tab, with and without
 
 - **Expected tickets:** 01 Effects (shape, panel, docs), then 02 Options (shape, migration, docs). 02 is blocked by 01: both edit the world format record, the migration and WorldFormat.
 - **Rulings, 2026-12-02 (user):** Q1, unify the Effect rows with Modifiers: yes. Q2, keep three stored lists behind an adapter or store one list: one list, a clean backend over time saved. Q3, include Option values: yes. Q4, dev-build worlds: check and convert directly, since none was edited by hand. Q5, test seams: confirmed.
+- **Changelog (ticket 01, 2026-12-02).** A ticket branch can't edit existing entries, so ticket 01 lands a fragment as a new entry under Effects. After it lands, the spec session folds that entry into the unreleased Effects entries on main and fixes the one that names an Effect's Changes tab.
