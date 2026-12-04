@@ -7,7 +7,7 @@ vi.mock('react-toastify', () => ({ toast, ToastContainer: () => null }));
 
 const fromPretrained = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/tts/kokoroClient', () => ({
-  KokoroClient: { from_pretrained: fromPretrained },
+  KokoroClient: { load: fromPretrained },
   KOKORO_VOICES: ['af_heart'],
 }));
 

@@ -430,10 +430,7 @@ const TTSModal = forwardRef<TTSModalHandle, {
                   try {
                     setFreeBeforeLoad(minFreeMB);
                     setIsLoading(true);
-                    const model = await KokoroClient.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", {
-                      dtype: "fp32",
-                      device: "webgpu"
-                    });
+                    const model = await KokoroClient.load({ dtype: "fp32", device: "webgpu" });
                     if (!mountedRef.current) return;
                     setTTS(model);
                     setIsLoading(false);
