@@ -115,7 +115,10 @@ Existing English text does not move, except on the landing page and in the proof
 - **Matching** tries the exact tag, then the language without its region, then the next entry in the device list.
 - **The platform value is a slot.** It is empty in this effort. Steam's game language fills it later (Q10).
 - **No detector plugin.** The pick is our own function, because the platform slot and the Electron shell need the same rule.
-- **The saved choice is a per-device setting** in local storage. On formamorph.ai the landing page, the account site and the web app share one origin, so they share the choice.
+- **The pick has one source file,** with no dependencies, that the app, the site, the landing generator and the Electron main process all load. There is never a second copy.
+- **A saved choice that is not shipped stays stored.** The pick ignores it until a release ships that language.
+- **In dev builds the test-only language is loadable,** and a dev-only route sets the saved choice and shows a readout of the pick. A production build has neither.
+- **The saved choice is a per-device setting** in local storage, as one plain key outside the settings context and outside every export. On formamorph.ai the landing page, the account site and the web app share one origin, so they share the choice.
 - **The setting has no control yet** (Q8). A dev-only route can set it for tests and checks.
 - **The page carries the language and its direction** as attributes on the root element (Q13).
 - **A language change applies without a restart.**
@@ -149,6 +152,11 @@ Existing English text does not move, except on the landing page and in the proof
 ### Landing page
 
 - **A generator builds the landing page** from one template and the landing namespace. It runs in the deploy step and in the site's dev preview.
+- **All page text moves:** the body, the inline page script, the fallback header, and the text in the head and in attributes (title, description, social-card tags, alt text, labels).
+- **A sentence with inline markup is one key with named tags.** The template maps a tag name to its element and holds every attribute.
+- **Product and proper names stay in the template:** Formamorph, GitHub, Patreon, the platform names, the copyright line.
+- **The catalog holds plain characters,** with no HTML entities and no hard wraps. The English output may therefore differ from the hand-written page in entity spelling and in whitespace inside text, and in nothing a visitor can see.
+- **The deploy regenerates the page every time.** A failed generation fails the deploy; an old output is never used.
 - **The text in the tour and hero scripts comes from the catalog** too.
 - **English stays at the root** (Q23). Another language gets a path prefix.
 - **On a landing page the header follows the page's language,** not the device's pick.
