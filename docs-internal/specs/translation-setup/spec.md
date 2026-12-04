@@ -136,8 +136,10 @@ Existing English text does not move, except on the landing page and in the proof
 
 - **The response keeps its current shape and gains two fields.** The English sentence stays in the `error` field, which released clients read. A `code` and a `params` object travel beside it.
 - **Codes are `UPPER_SNAKE`.** The lowercase hosted-AI codes stay, because released clients read them.
-- **One server helper sends a coded error.** New errors use it. The proof case is one existing error that has a dynamic value.
-- **Validation errors carry a code and values per item,** beside the existing message.
+- **One server helper sends a coded error.** New errors use it. It refuses a missing code and a code that is not `UPPER_SNAKE`, and it always sends `params`, empty when the sentence has no value.
+- **`params` is flat:** strings and numbers only. The one number that drives plural wording is named `count`. Every other value gets a descriptive name. A value comes from the same constant as the sentence, never a second literal.
+- **The proof cases** are the change-password length error (`NEW_PASSWORD_TOO_SHORT`) and the register password rule (`PASSWORD_TOO_SHORT`). Both send `count`.
+- **Validation errors carry a code and values per item,** beside the existing message. The response envelope stays as it is, with no code at the top level.
 - **The client translates at its existing response-error module.** A known code gives the catalog sentence with the values filled in. An unknown code, or no code, gives the server's English sentence as today.
 - **The client never parses the English sentence.**
 - The older `message` response field keeps working. New code does not use it.
@@ -186,7 +188,11 @@ A good test here states what a player or a client receives, never how the librar
 
 - **A test-only second language proves each switch.** It never ships.
 - **Existing English assertions stay unchanged.** The shared test setup starts i18n with the real English catalog.
-- **A catalog edit must not select every test file.** The ticket that wires the test setup picks the mechanism and proves it with the affected-test selector.
+- **A catalog edit selects tests per changed key.** The selector compares the edited catalog with the base, finds the sources that name each changed key, and runs the tests those sources reach. A test that asserts a moved string's English text is therefore selected.
+- **The search covers every root that can name a key:** the game app, the account site, the Electron shell and the landing generator. The roots are one list.
+- **A changed key with no source found selects nothing extra.** Keys are never built at runtime, because the selector cannot see them. The developer guide says so.
+- **A change that cannot be compared per key** (a renamed or deleted catalog file, a new namespace) selects every test the namespace's sources reach, and the output says why.
+- **The outside-React proof case is a second real string** in a plain module, with its module-level constant turned into a function.
 - **Each guard is proven to bite.** For example: a removed key fails typecheck, and a hardcoded string in a listed area fails the check.
 - **Test time is measured** before and after the setup change, on the same batch.
 
