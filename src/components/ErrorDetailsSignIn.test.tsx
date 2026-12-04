@@ -86,7 +86,7 @@ const titleValue = () => (document.getElementById('feedbackTitle') as HTMLInputE
 const bodyValue = () => (document.getElementById('feedbackBody') as HTMLTextAreaElement).value;
 
 const submitLogin = () => {
-  fireEvent.change(screen.getByPlaceholderText('Enter your username'), { target: { value: 'alice' } });
+  fireEvent.change(screen.getByPlaceholderText('Enter your username or email'), { target: { value: 'alice' } });
   fireEvent.change(screen.getByPlaceholderText('Enter your password'), { target: { value: 'hunter22' } });
   fireEvent.click(screen.getByRole('button', { name: 'Login' }));
 };

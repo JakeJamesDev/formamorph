@@ -51,8 +51,8 @@ afterEach(() => {
 });
 
 describe('the username box', () => {
-  const expectTypedAsIs = () => {
-    const box = screen.getByLabelText('Username');
+  const expectTypedAsIs = (label: string) => {
+    const box = screen.getByLabelText(label);
     expect(box.getAttribute('autocapitalize')).toBe('off');
     expect(box.getAttribute('autocorrect')).toBe('off');
     expect(box.getAttribute('spellcheck')).toBe('false');
@@ -61,11 +61,11 @@ describe('the username box', () => {
 
   it('keeps a keyboard from changing the name in both modes', () => {
     renderAuth();
-    expectTypedAsIs();
+    expectTypedAsIs('Username or Email');
 
     fireEvent.click(screen.getByRole('button', { name: 'Create Account' }));
 
-    expectTypedAsIs();
+    expectTypedAsIs('Username');
   });
 
   it('sends the name at sign-in exactly as typed', async () => {
@@ -76,7 +76,7 @@ describe('the username box', () => {
     vi.stubGlobal('fetch', fetchMock);
     renderAuth();
 
-    fireEvent.change(screen.getByLabelText('Username'), { target: { value: ' Ann  Lee ' } });
+    fireEvent.change(screen.getByLabelText('Username or Email'), { target: { value: ' Ann  Lee ' } });
     fireEvent.change(screen.getByPlaceholderText('Enter your password'), { target: { value: 'hunter2!' } });
     fireEvent.click(screen.getByRole('button', { name: 'Login' }));
 

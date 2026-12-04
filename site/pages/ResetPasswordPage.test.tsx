@@ -13,7 +13,7 @@ afterEach(() => {
 
 const requestFor = async (account: string) => {
   const user = userEvent.setup();
-  await user.type(screen.getByLabelText('Email or Username'), account);
+  await user.type(screen.getByLabelText('Username or Email'), account);
   await user.click(screen.getByRole('button', { name: 'Send Reset Link' }));
   return screen.findByRole('status');
 };
@@ -24,7 +24,7 @@ describe('requesting a password reset', () => {
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Send Reset Link' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Email or username is required');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Username or email is required');
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -39,7 +39,7 @@ describe('requesting a password reset', () => {
       expect(confirmation.textContent).toBe(
         'If that account has a verified email, a password reset link is on its way.',
       );
-      expect(screen.queryByLabelText('Email or Username')).toBeNull();
+      expect(screen.queryByLabelText('Username or Email')).toBeNull();
       const [, init] = vi.mocked(fetch).mock.calls[0];
       expect(JSON.parse(String((init as RequestInit).body))).toEqual({ account });
     },
@@ -52,12 +52,12 @@ describe('requesting a password reset', () => {
     render(<ResetPasswordPage />);
 
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText('Email or Username'), 'wren_hallow');
+    await user.type(screen.getByLabelText('Username or Email'), 'wren_hallow');
     await user.click(screen.getByRole('button', { name: 'Send Reset Link' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Too many reset requests');
     expect(screen.queryByText(/a password reset link is on its way/)).toBeNull();
-    expect(screen.getByLabelText('Email or Username')).toBeInTheDocument();
+    expect(screen.getByLabelText('Username or Email')).toBeInTheDocument();
   });
 });
 

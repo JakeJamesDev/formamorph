@@ -158,7 +158,7 @@ export async function openEditorSection(page: Page, name: string): Promise<void>
  */
 export async function signIn(page: Page, username: string, password: string): Promise<void> {
   await page.getByRole('button', { name: 'Login' }).click();
-  const dialog = page.getByRole('dialog').filter({ has: page.getByText('Log in with your username and password') });
+  const dialog = page.getByRole('dialog').filter({ has: page.getByText('Log in with your username or email') });
   await dialog.getByLabel('Username').fill(username);
   await dialog.getByLabel('Password', { exact: true }).fill(password);
   await dialog.getByRole('button', { name: 'Login', exact: true }).click();

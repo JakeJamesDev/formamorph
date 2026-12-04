@@ -74,7 +74,7 @@ function LoginForm() {
     setError('');
 
     if (!username || !password) {
-      setError('Enter your username and password');
+      setError('Enter your username or email, and your password');
       return;
     }
 
@@ -121,7 +121,7 @@ function LoginForm() {
       >
         <Field
           id="username"
-          label="Username"
+          label="Username or Email"
           autoComplete="username"
           inputProps={USERNAME_INPUT_PROPS}
           autoFocus

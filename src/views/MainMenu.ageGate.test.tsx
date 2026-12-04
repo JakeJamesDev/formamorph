@@ -150,7 +150,7 @@ const gate = () => screen.queryByRole('dialog', { name: /Adult Content Ahead/ })
 const browser = () => screen.queryByRole('region', { name: 'Community Creations' });
 
 const submitLogin = () => {
-  fireEvent.change(screen.getByPlaceholderText('Enter your username'), { target: { value: 'alice' } });
+  fireEvent.change(screen.getByPlaceholderText('Enter your username or email'), { target: { value: 'alice' } });
   fireEvent.change(screen.getByPlaceholderText('Enter your password'), { target: { value: 'hunter22' } });
   fireEvent.click(screen.getByRole('button', { name: 'Login' }));
 };

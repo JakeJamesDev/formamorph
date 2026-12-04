@@ -25,7 +25,7 @@ export function ResetPasswordPage() {
   const submit = async () => {
     setError('');
     if (!account.trim()) {
-      setError('Email or username is required');
+      setError('Username or email is required');
       return;
     }
 
@@ -104,7 +104,7 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <SiteLayout title="Reset Password" subtitle="Enter the email or username on your account.">
+    <SiteLayout title="Reset Password" subtitle="Enter the username or email on your account.">
       {outcome.name === 'requestAccepted' ? (
         <>
           <p role="status" className="text-body text-muted-foreground">{CONFIRMATION}</p>
@@ -123,7 +123,7 @@ export function ResetPasswordPage() {
         >
           <Field
             id="account"
-            label="Email or Username"
+            label="Username or Email"
             autoComplete="username"
             autoFocus
             value={account}

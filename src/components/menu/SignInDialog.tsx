@@ -72,7 +72,7 @@ export function SignInDialog({ open, onOpenChange, onAuthenticated }: SignInDial
     setAuthError('');
 
     if (!username || !password) {
-      setAuthError('Enter your username and password');
+      setAuthError('Enter your username or email, and your password');
       return;
     }
 
@@ -230,7 +230,7 @@ export function SignInDialog({ open, onOpenChange, onAuthenticated }: SignInDial
             <DialogTitle>{authMode === 'login' ? 'Login' : 'Register'}</DialogTitle>
             <DialogDescription>
               {authMode === 'login'
-                ? 'Log in with your username and password'
+                ? 'Log in with your username or email'
                 : 'Create an account for Community Creations and Formamorph AI'}
             </DialogDescription>
           </DialogHeader>
@@ -243,7 +243,7 @@ export function SignInDialog({ open, onOpenChange, onAuthenticated }: SignInDial
             )}
 
             <div className="space-y-2">
-              <label htmlFor="username" className="text-label font-medium">Username</label>
+              <label htmlFor="username" className="text-label font-medium">{authMode === 'login' ? 'Username or Email' : 'Username'}</label>
               {authMode === 'register' && (
                 <Hint>{USERNAME_RULE_HELP}</Hint>
               )}
@@ -253,7 +253,7 @@ export function SignInDialog({ open, onOpenChange, onAuthenticated }: SignInDial
                 {...USERNAME_INPUT_PROPS}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="Enter your username"
+                placeholder={authMode === 'login' ? 'Enter your username or email' : 'Enter your username'}
               />
             </div>
 

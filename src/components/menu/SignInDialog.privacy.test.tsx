@@ -216,7 +216,7 @@ describe('the Privacy Policy at sign-in', () => {
       .mockResolvedValue({ ...NOTHING, privacyPolicy: { ...POLICY, tags: [], accepted: false } });
 
     renderAuth();
-    fireEvent.change(screen.getByPlaceholderText('Enter your username'), { target: { value: 'regular' } });
+    fireEvent.change(screen.getByPlaceholderText('Enter your username or email'), { target: { value: 'regular' } });
     fireEvent.change(screen.getByPlaceholderText('Enter your password'), { target: { value: 'hunter2!' } });
     fireEvent.click(screen.getByRole('button', { name: 'Login' }));
 
@@ -236,7 +236,7 @@ describe('a deletion the sign-in called off', () => {
     vi.spyOn(PolicyService, 'fetchPolicies').mockResolvedValue(NOTHING);
 
     renderAuth();
-    fireEvent.change(screen.getByPlaceholderText('Enter your username'), { target: { value: 'regular' } });
+    fireEvent.change(screen.getByPlaceholderText('Enter your username or email'), { target: { value: 'regular' } });
     fireEvent.change(screen.getByPlaceholderText('Enter your password'), { target: { value: 'hunter2!' } });
     fireEvent.click(screen.getByRole('button', { name: 'Login' }));
   };

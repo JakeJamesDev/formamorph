@@ -39,7 +39,7 @@ Select the round button at the bottom left of the main menu to open **Login**. T
 
 | Dialog | Fields |
 |---|---|
-| **Login** | **Username** and **Password**. **Forgot password?** opens the reset page on formamorph.ai. |
+| **Login** | **Username or Email** and **Password**. Enter your username or the email on your account. **Forgot password?** opens the reset page on formamorph.ai. |
 | **Register** | **Username**, **Password**, **Confirm Password** and **Email**, which is optional. The email lets you reset your password. |
 
 The **Register** fields have these rules:
