@@ -9,6 +9,7 @@ import { blankEffect } from '@/lib/effects';
 import { duplicateEffectNode, effectRootCount, flattenEffectTree } from '@/lib/effectGroupTree';
 import { useEditorMode } from '@/lib/editorMode';
 import { formatTimeLeft } from '@/lib/gameClock';
+import { regenUnitOf } from '@/lib/regenUnits';
 import { randomUUID } from '@/lib/uuid';
 import type { EffectPanelTab } from '@/views/effectPanelTabs';
 import { focusFieldForItem } from '@/views/findFocus';
@@ -17,6 +18,7 @@ import EffectManager from './EffectManager';
 import EffectGroupManager from './EffectGroupManager';
 import EffectTree from './EffectTree';
 import { EffectsAddMenu } from './EffectsAddMenu';
+import { useStatOwners } from './ItemEffectsFields';
 
 const durationOf = (effect: Effect) =>
   (effect.duration.kind === 'time' ? formatTimeLeft(effect.duration.hours) : effect.duration.kind === 'instant' ? 'Instant' : 'Until Removed');
@@ -41,7 +43,8 @@ export function useWorldEffectsAdapter({ selectedId, onSelect, collapse, tab, on
     effects, effectGroups, setEffects, setEffectGroups, addEffectGroup, removeEffectGroup, removeEffect, placeholders, placementLetters, placeholderOwners,
   } = useGameData();
   const { advanced } = useEditorMode();
-  const byId = useMemo(() => new Map(effects.map((effect) => [effect.id, effect])), [effects]);
+  const { known: knownStats } = useStatOwners();
+  const byId =useMemo(() => new Map(effects.map((effect) => [effect.id, effect])), [effects]);
   const groupById = useMemo(() => new Map(effectGroups.map((group) => [group.id, group])), [effectGroups]);
   const tree = useMemo(() => flattenEffectTree(effectGroups, effects), [effectGroups, effects]);
   const parents = useMemo(() => treeParentIds(tree), [tree]);
@@ -118,7 +121,7 @@ export function useWorldEffectsAdapter({ selectedId, onSelect, collapse, tab, on
         <EffectsAddMenu
           onAddGroup={advanced ? addGroup : undefined}
           onAddEffect={(typed) => append(blankEffect(typed || undefined))}
-          onAddPreset={(preset, statId, typed) => append(presetEffect(preset, statId, typed))}
+          onAddPreset={(preset, statId, typed) => append(presetEffect(preset, statId, typed, regenUnitOf(knownStats.get(statId) ?? {})))}
         />
       ),
     },

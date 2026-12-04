@@ -244,12 +244,16 @@ const TraitManager = ({
     { label: statLabel(traitOwner.name), stats: resolvedEntityStats(statWorld, traitOwner) },
     ...(globalStats.length ? [{ label: 'Global', stats: globalStats, global: true }] : []),
   ];
+  const rowStat = (row: { statId: string; target?: 'global' }) => {
+    const global = rowSide(row) === 'global';
+    return statChoices.find((choice) => !!choice.global === global)?.stats.find((s) => s.id === row.statId);
+  };
   const statToken: StatTokenOverride<TraitRow> = {
     text: (row) => {
-      const global = rowSide(row) === 'global';
-      const stat = statChoices.find((choice) => !!choice.global === global)?.stats.find((s) => s.id === row.statId);
+      const stat = rowStat(row);
       return stat ? statLabel(stat.name) : 'a stat';
     },
+    stat: rowStat,
     editor: (row, onPick, frame) => (
       <div className="w-44">
         <StatRowSelect row={row} onPick={onPick} choices={statChoices} label={statLabel} side={rowSide(row)} frame={frame} ariaLabel="Stat" />

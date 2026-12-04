@@ -553,6 +553,15 @@ describe('a character card’s owned traits', () => {
     expect(parsed.traitGroups).toEqual([{ id: 'g', name: 'G', parentId: null }]);
   });
 
+  it("keeps a Regen row's unit, and drops a unit that is unknown or on another facet", () => {
+    const row = (id: string, facet: string, regenUnit?: string) => ({ id, kind: 'stat', statId: 's', facet, amount: -300, ...(regenUnit && { regenUnit }) });
+    const parsed = parseEntityCardData({
+      formamorphKind: 'entity', name: 'X',
+      traits: [{ id: 'a', name: 'A', modifiers: [row('r0', 'regen', 'minutes'), row('r1', 'regen', 'fortnights'), row('r2', 'max', 'days')] }],
+    });
+    expect(parsed.traits![0].modifiers).toEqual([row('r0', 'regen', 'minutes'), row('r1', 'regen'), row('r2', 'max')]);
+  });
+
   it('reads trait and Apply Effect rows and drops their junk', () => {
     const parsed = parseEntityCardData({
       formamorphKind: 'entity', name: 'X',

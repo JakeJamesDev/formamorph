@@ -3,10 +3,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { QuietTrashButton } from '@/components/ui/quiet-trash-button';
 import { SentenceToken } from '@/components/ui/sentence-token';
 import { fieldFrame } from '@/lib/historyField';
+import { regenUnitOf, rowAmountShown, rowPerText, rowShowing } from '@/lib/regenUnits';
 import { durationText } from '@/lib/timedRowMigration';
 import { randomUUID } from '@/lib/uuid';
-import type { BodyPick, ItemEffectDuration, ItemStatFacet, ModifierRow, StatModifierRow } from '@/types';
-import { AmountInput, BodySelect, DurationField, FacetSelect, PowerInput, StatSelect, TraitSelect, type FacetSet } from './ItemEffectsFields';
+import type { BodyPick, ItemEffectDuration, ItemStatFacet, ModifierRow, Stat, StatModifierRow } from '@/types';
+import { AmountInput, BodySelect, DurationField, FacetSelect, PowerInput, RegenUnitSelect, StatSelect, TraitSelect, type FacetSet } from './ItemEffectsFields';
 import { useModifierWorld } from './modifierWorld';
 
 /** Each kind's name in its Add and Remove labels. */
@@ -35,6 +36,8 @@ export const withDuration = <R extends ModifierRow>(row: R, duration: ItemEffect
 /** A host's own stat token, such as a trait's stat with its side. */
 export interface StatTokenOverride<T> {
   text: (row: T & StatModifierRow) => string;
+  /** The stat the row names, whose Regen unit a row takes when it turns to Regen. */
+  stat?: (row: T & StatModifierRow) => Stat | undefined;
   editor: (row: T & StatModifierRow, onPick: (row: T & StatModifierRow) => void, frame: ReturnType<typeof fieldFrame>) => ReactNode;
 }
 
@@ -75,8 +78,9 @@ export function ModifierSentence<T extends ModifierRow>({
   const verb = (word: string) => (lead ? word.toLowerCase() : word);
   const set = (patch: Partial<ModifierRow>) => onChange({ ...row, ...patch } as T);
 
+  const ownStat = (id: string) => world.statOwners.flatMap((o) => o.stats).find((s) => s.id === id);
   const statName = (id: string) => {
-    const stat = world.statOwners.flatMap((o) => o.stats).find((s) => s.id === id);
+    const stat = ownStat(id);
     return stat ? world.label(stat.name) : 'a stat';
   };
   const traitName = (id: string) => {
@@ -117,7 +121,15 @@ export function ModifierSentence<T extends ModifierRow>({
   if (row.kind === 'stat') {
     const stat = row as T & StatModifierRow;
     const name = statToken ? statToken.text(stat) : statName(stat.statId);
-    const amount = stat.amount >= 0 ? `+${stat.amount}` : String(stat.amount);
+    const shown = rowAmountShown(stat);
+    const regen = stat.facet === 'regen';
+    const unit = regenUnitOf(stat);
+    const amount = `${shown >= 0 ? `+${shown}` : shown}${rowPerText(stat)}`;
+    // A row that turns to Regen reads per its stat's unit; the number shown stays.
+    const setFacet = (facet: ItemStatFacet) => {
+      const named = statToken?.stat ? statToken.stat(stat) : ownStat(stat.statId);
+      onChange(rowShowing(stat, shown, facet, facet === 'regen' && !regen && named ? regenUnitOf(named) : unit));
+    };
     sentence = (
       <>
         {verb('Modify')}{' '}
@@ -127,14 +139,22 @@ export function ModifierSentence<T extends ModifierRow>({
               {statToken
                 ? statToken.editor(stat, onChange, frame('statId'))
                 : <StatSelect statId={stat.statId} frame={frame('statId')} onChange={(statId) => set({ statId })} />}
-              <FacetSelect facet={stat.facet} facets={facets} frame={frame('facet')} onChange={(facet) => set({ facet })} />
+              <FacetSelect facet={stat.facet} facets={facets} frame={frame('facet')} onChange={setFacet} />
             </div>
           )}>{name}{FACET_WORD[stat.facet]}</SentenceToken>
         )))}
         {' by '}
         {framed(list, row.id, 'amount', (
           <SentenceToken fit label={`Amount: ${amount}`} editor={(
-            <AmountInput amount={stat.amount} frame={frame('amount')} onChange={(next) => set({ amount: next })} />
+            <div className="flex items-center gap-2">
+              <AmountInput amount={shown} frame={frame('amount')} onChange={(next) => onChange(rowShowing(stat, next))} />
+              {regen && (
+                <>
+                  <span className="shrink-0 text-meta text-muted-foreground" aria-hidden="true">per</span>
+                  <RegenUnitSelect unit={unit} frame={frame('regenUnit')} onChange={(next) => onChange(rowShowing(stat, shown, 'regen', next))} />
+                </>
+              )}
+            </div>
           )}>{amount}</SentenceToken>
         ))}
         {duration(false)}

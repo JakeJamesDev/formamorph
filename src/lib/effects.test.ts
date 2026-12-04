@@ -38,6 +38,12 @@ describe('parseEffects', () => {
     expect(effect.scripts).toEqual([{ id: 'a', timing: 'eachTurn', code: 'owner.stats.Health.value -= 1;', name: 'Burn', order: 2 }]);
   });
 
+  it("keeps a Regen row's unit, and drops a unit that is unknown or on another facet", () => {
+    const row = (id: string, facet: string, regenUnit?: string) => ({ id, kind: 'stat', statId: 'health', facet, amount: -300, ...(regenUnit && { regenUnit }) });
+    const modifiers = [row('a', 'regen', 'minutes'), row('b', 'regen', 'fortnights'), row('c', 'max', 'days')];
+    expect(parseEffects([{ ...base, modifiers }])[0].modifiers).toEqual([row('a', 'regen', 'minutes'), row('b', 'regen'), row('c', 'max')]);
+  });
+
   it('reads one list of rows by kind, in order', () => {
     const modifiers = [
       { id: 't', kind: 'trait', traitId: 'brave' },

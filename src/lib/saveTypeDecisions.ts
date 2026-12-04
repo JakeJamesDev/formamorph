@@ -20,4 +20,5 @@ export const SAVE_TYPE_DECISIONS: readonly SaveTypeDecision[] = [
   { hash: '3780856412c35d18', decision: 'additive', note: 'Trait, Effect and Body rows on traits: trait rows may grant, apply an Effect or set a Body, and a trait-held Effect Copy names its trait as `held`. Still format 15.' },
   { hash: 'a2c188df64ed47e7', decision: 'additive', note: 'Stat Enabled gate: a saved stat copy may carry its world stat\'s `enabledWhen`, which play never reads; the gate reads the world\'s.' },
   { hash: '4ffff452da20c483', decision: 'additive', note: 'Stat availability moves onto the stat: saved stat and trait copies drop `enabled` and `statToggles`, which play never reads; the gates read the world\'s `enabledWhen`.' },
+  { hash: 'dfb302db02f78f19', decision: 'additive', note: 'Regen row units: a saved stat row copy may carry `regenUnit`, which play never reads; the amount stays per hour.' },
 ];

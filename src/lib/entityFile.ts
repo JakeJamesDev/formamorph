@@ -5,6 +5,7 @@ import type {
   TraitLink, TraitLinkOverrides, TraitRequirement, TraitRequirementRow,
 } from '@/types';
 import { readLibraryDetails } from './contentAuthor';
+import { rowRegenUnit } from './regenUnits';
 import { remintOpeningIds } from './openings';
 import { readOpeningKey } from './drawnOpening';
 import { migrateEntityScriptText } from './scriptTextMigration';
@@ -382,7 +383,7 @@ const cardTraitRows = (raw: unknown): TraitRow[] => (Array.isArray(raw) ? raw : 
     return [{ id: c.id, kind: 'effect', effectId: c.effectId, ...(typeof c.power === 'number' && c.power > 0 && { power: c.power }) }];
   }
   return c.kind === 'stat' && typeof c.statId === 'string' && typeof c.amount === 'number' && ROW_FACETS.includes(c.facet)
-    ? [{ id: c.id, kind: 'stat', statId: c.statId, facet: c.facet as ItemStatFacet, amount: c.amount, ...rowTarget(c) }]
+    ? [{ id: c.id, kind: 'stat', statId: c.statId, facet: c.facet as ItemStatFacet, amount: c.amount, ...rowRegenUnit(c), ...rowTarget(c) }]
     : [];
 });
 

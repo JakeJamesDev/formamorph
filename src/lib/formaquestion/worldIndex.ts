@@ -10,6 +10,7 @@ import { presenceOf, type PlacesWorld } from '@/lib/entityPlaces';
 import { PANEL_TRAVEL_LABELS, travelLabelText } from '@/components/editor/connectionTravel';
 import { isGeneric, isUnique, traversableOf, startsOf } from '@/lib/entityKind';
 import { ITEM_WHEN_LABEL, WHEN_EMPTY_LABEL, stateWord, whenEmptyOf } from '@/lib/items';
+import { rowAmountShown, rowPerText } from '@/lib/regenUnits';
 import { durationText } from '@/lib/timedRowMigration';
 import { isFar, isTwoWay } from '@/lib/locationGraph';
 import { presenceLines, timeText } from '@/lib/locationPresenceReasons';
@@ -127,10 +128,12 @@ export function buildWorldIndex(world: WorldIndexInput): WorldIndex {
   const statName = (id: string, own: readonly Stat[] = []) => [...own, ...world.stats].find((stat) => stat.id === id)?.name ?? id;
   const effectName = (id: string) => world.effects?.find((effect) => effect.id === id)?.name ?? id;
   const bodyName = (pick: BodyPick | undefined) => (!pick ? 'not set' : pick.kind === 'none' ? 'None' : world.bodies?.find((body) => body.id === pick.id)?.name ?? pick.id);
+  /** A stat row's amount as a page lists it: "+30", "-5 per minute". */
+  const signed = (row: Parameters<typeof rowAmountShown>[0]) => `${rowAmountShown(row) > 0 ? '+' : ''}${rowAmountShown(row)}${rowPerText(row)}`;
   /** One item row as the page lists it: "Health (value) +30 for 8 hours", "Trait Warded", "Effect Poison". */
   const rowText = (row: Item['modifiers'][number]): string => {
     const span = row.kind !== 'effect' && row.duration && (row.when === 'used' || row.when === 'firstObtain') ? ` for ${durationText(row.duration.hours)}` : '';
-    if (row.kind === 'stat') return `${statName(row.statId)} (${row.facet}) ${row.amount > 0 ? '+' : ''}${row.amount}${span}`;
+    if (row.kind === 'stat') return `${statName(row.statId)} (${row.facet}) ${signed(row)}${span}`;
     if (row.kind === 'trait') return `Trait ${traitName(row.traitId)}${span}`;
     if (row.kind === 'body') return `Body ${bodyName(row.pick)}${span}`;
     return `Effect ${effectName(row.effectId)}${row.power !== undefined ? ` at power ${row.power}` : ''}`;
@@ -169,7 +172,7 @@ export function buildWorldIndex(world: WorldIndexInput): WorldIndex {
     facts(owner && `Trait of ${owner}`, trait.isDefault && 'On by default', trait.playerToggle && 'Player can switch it', trait.mode === 'alwaysOn' && 'Always on', trait.mode === 'hidden' && 'Hidden'),
     field('Player Description', text(trait.playerDescription)),
     field('AI Description', text(trait.aiDescription)),
-    traitStatRows(trait).length > 0 && `**Modifiers:**\n${traitStatRows(trait).map((row) => `- ${FACET_LABEL[row.facet](statName(row.statId, own))}: ${row.amount > 0 ? '+' : ''}${row.amount}`).join('\n')}`,
+    traitStatRows(trait).length > 0 && `**Modifiers:**\n${traitStatRows(trait).map((row) => `- ${FACET_LABEL[row.facet](statName(row.statId, own))}: ${signed(row)}`).join('\n')}`,
     scriptsBlock(trait.scripts, text),
   ));
 

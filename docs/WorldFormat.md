@@ -265,7 +265,8 @@ A trait changes its holder's stats with a list of these. Every row holds while t
 | `kind` | ✓ | `"stat"` | What the row changes |
 | `statId` | ✓ | String | The stat's `id` |
 | `facet` | ✓ | `"value"` \| `"min"` \| `"max"` \| `"regen"` | The part of the stat it changes. A `"value"` row moves the value when the trait goes on, and moves it back when the trait goes off |
-| `amount` | ✓ | Number | The amount to add. Negative subtracts |
+| `amount` | ✓ | Number | The amount to add. Negative subtracts. A `"regen"` row's amount is per story hour |
+| `regenUnit` | | `"minutes"` \| `"hours"` \| `"days"` \| `"weeks"` | `"regen"` rows only: the span the editor shows the amount per. `amount` stays per hour. Absent = `"hours"` |
 | `target` | | `"global"` | On an entity's trait, `"global"` moves the global stat with this `id`, even when the entity has its own stat with the same `id`. Absent = the entity's own stat first, else the global stat |
 
 > 🔁 Files from Formamorph 3.7 and earlier write a trait's rows as `statChanges`, each with `value` and `type` (`"starting"` for `"value"`). The app reads them as trait rows. A row with no `type` changed nothing, so it's dropped.
@@ -784,7 +785,8 @@ Each item row:
 | `kind` | ✓ | `"stat"` \| `"trait"` \| `"effect"` | What the row changes |
 | `statId` | | String | `"stat"` only: the owner's stat with this `id` |
 | `facet` | | `"value"` \| `"min"` \| `"max"` \| `"regen"` | `"stat"` only: the part of the stat it changes |
-| `amount` | | Number | `"stat"` only: the amount to add. Negative subtracts |
+| `amount` | | Number | `"stat"` only: the amount to add. Negative subtracts. A `"regen"` row's amount is per story hour |
+| `regenUnit` | | `"minutes"` \| `"hours"` \| `"days"` \| `"weeks"` | `"regen"` rows only: the span the editor shows the amount per. `amount` stays per hour. Absent = `"hours"` |
 | `traitId` | | String | `"trait"` only: the owner's trait with this `id` |
 | `effectId` | | String | `"effect"` only: the [Effect](#effects) it applies |
 | `power` | | Number | `"effect"` only: multiplies the Effect's stat amounts. Absent = 1 |
@@ -813,7 +815,8 @@ Each row in an Effect's `modifiers` holds while the Effect does, so it has no `w
 | `kind` | ✓ | `"stat"` \| `"trait"` \| `"body"` | What the row changes. The app drops a row of any other kind |
 | `statId` | | String | `"stat"` only: the holder's stat with this `id` |
 | `facet` | | `"value"` \| `"min"` \| `"max"` \| `"regen"` | `"stat"` only: the part of the stat it changes |
-| `amount` | | Number | `"stat"` only: the amount to add. Negative subtracts |
+| `amount` | | Number | `"stat"` only: the amount to add. Negative subtracts. A `"regen"` row's amount is per story hour |
+| `regenUnit` | | `"minutes"` \| `"hours"` \| `"days"` \| `"weeks"` | `"regen"` rows only: the span the editor shows the amount per. `amount` stays per hour. Absent = `"hours"` |
 | `traitId` | | String | `"trait"` only: the holder's trait with this `id` |
 | `pick` | | Object | `"body"` only: `{ "kind": "body", "id": "…" }` or `{ "kind": "none" }`. Absent = the row sets no Body. The app keeps only the first Body row |
 
@@ -947,7 +950,8 @@ Each row changes one stat while its value is picked.
 | `kind` | ✓ | `"stat"` | What the row changes |
 | `statId` | ✓ | String | The stat's `id` |
 | `facet` | ✓ | `"value"` \| `"min"` \| `"max"` \| `"regen"` | The part of the stat it changes. A `"value"` row is a **Starting Value**: it applies once, when a new game starts |
-| `amount` | ✓ | Number | The amount to add. Negative subtracts |
+| `amount` | ✓ | Number | The amount to add. Negative subtracts. A `"regen"` row's amount is per story hour |
+| `regenUnit` | | `"minutes"` \| `"hours"` \| `"days"` \| `"weeks"` | `"regen"` rows only: the span the editor shows the amount per. `amount` stays per hour. Absent = `"hours"` |
 | `ownerId` | | String | The `id` of the entity whose own stat it changes. Absent = the global stat |
 
 ## World Tools

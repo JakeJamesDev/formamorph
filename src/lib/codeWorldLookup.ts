@@ -10,6 +10,7 @@ import type {
 import { idsAt, samplePlacement, type PlacesOf } from './entityPlaces';
 import { startRoutinePick } from './inPlayWorld';
 import { FACET_LABEL } from './inventory/effects';
+import { rowAmountShown, rowPerText } from './regenUnits';
 import { positionedCast } from './entityPresence';
 import { sampleStart } from './startingLocation';
 import { effectiveCopy } from './blueprints';
@@ -254,7 +255,7 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
   const changesOf = (trait: Trait): string[] => [
     ...traitStatRows(trait).map((row) => {
       const unit = stats.get(row.statId)?.type === 'percentage' ? '%' : '';
-      return `${FACET_LABEL[row.facet](statName(row.statId))} ${signedAmount(row.amount, unit)}`;
+      return `${FACET_LABEL[row.facet](statName(row.statId))} ${signedAmount(rowAmountShown(row), unit)}${rowPerText(row)}`;
     }),
   ];
   const nameOf = (entityId: string) => named.get(entityId)?.name || UNNAMED;

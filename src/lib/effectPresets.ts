@@ -1,7 +1,8 @@
 /** The Effects tab's presets: each fills one stat row and a duration into a blank Effect. No type is stored. */
 import { blankEffect, NEW_EFFECT_DURATION } from '@/lib/effects';
+import { rowShowing } from '@/lib/regenUnits';
 import { randomUUID } from '@/lib/uuid';
-import type { Effect, ItemEffectDuration, StatModifierRow } from '@/types';
+import type { Effect, ItemEffectDuration, RegenUnit, StatModifierRow } from '@/types';
 
 const INSTANT: ItemEffectDuration = { kind: 'instant' };
 
@@ -16,9 +17,9 @@ export const EFFECT_PRESETS = [
 
 export type EffectPreset = (typeof EFFECT_PRESETS)[number];
 
-/** A new Effect from `preset`, acting on `statId`. A blank `name` takes the preset's. */
-export const presetEffect = (preset: EffectPreset, statId: string, name = ''): Effect => ({
+/** A new Effect from `preset`, acting on `statId`. A blank `name` takes the preset's; a Regen row reads per `unit`. */
+export const presetEffect = (preset: EffectPreset, statId: string, name = '', unit: RegenUnit = 'hours'): Effect => ({
   ...blankEffect(name || preset.name),
   duration: { ...preset.duration },
-  modifiers: [{ id: randomUUID(), kind: 'stat', statId, facet: preset.facet, amount: preset.amount }],
+  modifiers: [rowShowing({ id: randomUUID(), kind: 'stat' as const, statId, facet: preset.facet, amount: 0 }, preset.amount, preset.facet, unit)],
 });

@@ -77,6 +77,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **The World Editor's Scripts tab now lists and edits item, Effect and World Tool scripts.** Items shows each item timing by item, Each Turn lists Effects' scripts, and a World Tool's script is pinned at the top of its timing.
     - **Drag an Effect's script in the Scripts tab's Each Turn view to change which Effect runs first.** Each entity then runs its Effects in that order, so poison can hurt before regeneration heals. An Effect's scripts move together.
     - **Drag an item's scripts in the Scripts tab's Items view to change their order within one timing.** The scripts run in that order. A drag stays within its item. Worlds without a set order run as before.
+    - **A Regen row in the World Editor's Modifiers lists now sets its amount per minute, hour, day or week.** Click the amount to pick the unit. A row you turn to Regen starts on its stat's unit, and rows you already made stay per hour.
     - **Add Script on the World Editor's Scripts tab now adds stat, trait, item and Effect scripts.** Pick the kind, the owner, then the timing. An entity's own stats and traits are one level down.
   - **Lists:**
     - **World Editor groups and owner headers that only sort lists now show as short divider rows.** Sorting groups show counts; select one to delete or duplicate it from its panel. Placeholder groups only delete. Owner headers keep their icons and clicks. Stat groups, trait groups and Blueprints keep their full-size rows.

@@ -103,7 +103,7 @@ describe('trait cards', () => {
     expect(card?.rows).toEqual([
       { label: 'Mode', value: 'Optional' },
       { label: 'Requires', value: 'Courage is at least 50 and Shy is not active\nor the player is Tom' },
-      { label: 'Changes', value: 'Max Stamina +10, Fatigue Regen −1%' },
+      { label: 'Changes', value: 'Max Stamina +10, Fatigue Regen −1% per hour' },
     ]);
     expect(card?.signature.scope).toBe('global');
     expect(card?.description).toBe('Faces danger without flinching.');

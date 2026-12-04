@@ -100,7 +100,7 @@ describe('stat rows on the Options tab', () => {
     openDifficulty();
     expect(sentences(list('Hard Stat Changes'))).toEqual([
       'Modify Gold by +100.',
-      'Modify Wolf: Health Regen by -2.',
+      'Modify Wolf: Health Regen by -2 per hour.',
       'Modify Gold Max by +20.',
       'Modify a stat Min by +1.',
     ]);
@@ -119,7 +119,7 @@ describe('stat rows on the Options tab', () => {
     setAmount(hard, 'Regen', '-50');
     expect(screen.queryByRole('button', { name: 'Add Stat Availability' })).toBeNull();
     expect(hardOf(bench)).toEqual({ id: 'hard', name: 'Hard', modifiers: [{ id: expect.any(String), kind: 'stat', statId: 'gold', facet: 'regen', amount: -50 }] });
-    expect(sentences(hard)).toEqual(['Modify Gold Regen by -50.']);
+    expect(sentences(hard)).toEqual(['Modify Gold Regen by -50 per hour.']);
   });
 
   it('offers Starting Value in place of Value, and writes it as the value facet', () => {

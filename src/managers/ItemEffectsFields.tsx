@@ -5,7 +5,8 @@ import { fieldFrame } from '@/lib/historyField';
 import { itemTraitOptions } from '@/lib/items';
 import { TURN_TIME_UNITS, joinTurnHours, splitTurnHours, type TurnTimeUnit } from '@/lib/gameClock';
 import { useModifierWorld } from './modifierWorld';
-import type { BodyPick, ItemEffectDuration, ItemStatFacet, Stat, Trait } from '@/types';
+import { REGEN_UNIT_LABELS, REGEN_UNITS } from '@/lib/regenUnits';
+import type { BodyPick, ItemEffectDuration, ItemStatFacet, RegenUnit, Stat, Trait } from '@/types';
 
 /** The facets a stat row can move, as its Select names them, and a trigger width that fits the longest. */
 export interface FacetSet {
@@ -148,6 +149,20 @@ export function AmountInput({ amount, onChange, frame }: { amount: number; onCha
       }}
       {...frame}
     />
+  );
+}
+
+/** The span a Regen row's amount reads per. */
+export function RegenUnitSelect({ unit, onChange, frame }: { unit: RegenUnit; onChange: (unit: RegenUnit) => void; frame: ReturnType<typeof fieldFrame> }) {
+  return (
+    <Select value={unit} onValueChange={(v) => onChange(v as RegenUnit)}>
+      <SelectTrigger className="w-28" aria-label="Regen Unit" {...frame}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {REGEN_UNITS.map((u) => <SelectItem key={u} value={u}>{REGEN_UNIT_LABELS[u]}</SelectItem>)}
+      </SelectContent>
+    </Select>
   );
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { bodyFixture } from '@/test/bodyFixture';
-import type { Effect, Trait, TraitRow } from '@/types';
+import type { Effect, Stat, Trait, TraitRow } from '@/types';
 import { MODIFIER_KINDS, type StatTokenOverride } from './ModifierSentence';
 import { ModifierWorldContext, type ModifierWorld } from './modifierWorld';
 import { ModifiersField } from './ModifiersField';
@@ -107,6 +107,50 @@ describe("a trait's Modifiers field", () => {
   it('lists every owner in the trait token on a world trait', () => {
     renderField([{ id: 't', kind: 'trait', traitId: '' }]);
     expect(traitOptions()).toEqual(['Brave', 'Howl']);
+  });
+
+  describe('a Regen row', () => {
+    const regen: TraitRow = { id: 's', kind: 'stat', statId: 'vigor', facet: 'regen', amount: -300, regenUnit: 'minutes' };
+    const pick = (box: string, option: string) => {
+      fireEvent.keyDown(screen.getByRole('combobox', { name: box }), { key: 'Enter' });
+      fireEvent.keyDown(screen.getByRole('option', { name: option }), { key: 'Enter' });
+    };
+
+    it('reads its amount per its own unit, and per hour with no unit', () => {
+      renderField([regen, { id: 'h', kind: 'stat', statId: 'vigor', facet: 'regen', amount: -50 }]);
+      expect(sentences()).toEqual(['Modify Vigor Regen by -5 per minute.', 'Modify Vigor Regen by -50 per hour.']);
+    });
+
+    it('stores a typed amount per hour', () => {
+      const onChange = renderField([regen]);
+      fireEvent.click(screen.getByRole('button', { name: 'Amount: -5 per minute' }));
+      fireEvent.change(screen.getByRole('spinbutton', { name: 'Amount' }), { target: { value: '-2' } });
+      expect(onChange).toHaveBeenLastCalledWith([{ ...regen, amount: -120 }]);
+    });
+
+    it('keeps the number shown when the unit changes', () => {
+      const onChange = renderField([regen]);
+      fireEvent.click(screen.getByRole('button', { name: 'Amount: -5 per minute' }));
+      pick('Regen Unit', 'Day');
+      expect(onChange).toHaveBeenLastCalledWith([{ ...regen, amount: -5 / 24, regenUnit: 'days' }]);
+    });
+
+    it("takes its stat's unit when a row turns to Regen, and offers no unit on another facet", () => {
+      const perMinute = { ...statToken, stat: () => ({ regenUnit: 'minutes' }) as Stat };
+      const onChange = vi.fn();
+      const max: TraitRow = { id: 's', kind: 'stat', statId: 'vigor', facet: 'max', amount: 5 };
+      render(
+        <ModifierWorldContext.Provider value={WORLD}>
+          <ModifiersField<TraitRow> rows={[max]} kinds={MODIFIER_KINDS} onChange={onChange} statToken={perMinute} />
+        </ModifierWorldContext.Provider>,
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Amount: +5' }));
+      expect(screen.queryByRole('combobox', { name: 'Regen Unit' })).toBeNull();
+      fireEvent.keyDown(screen.getByRole('spinbutton', { name: 'Amount' }), { key: 'Escape' });
+      fireEvent.click(screen.getByRole('button', { name: 'Stat: Vigor Max' }));
+      pick('Facet', 'Regen');
+      expect(onChange).toHaveBeenLastCalledWith([{ ...max, facet: 'regen', amount: 300, regenUnit: 'minutes' }]);
+    });
   });
 
   it('removes one row and keeps the rest', () => {

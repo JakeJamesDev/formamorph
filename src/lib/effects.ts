@@ -1,4 +1,5 @@
 /** Authored Effects: parsing a world file's list, a new Effect, and the item rows that name one. */
+import { rowRegenUnit } from '@/lib/regenUnits';
 import { randomUUID } from '@/lib/uuid';
 import type {
   BodyModifierRow, Effect, EffectRow, Item, ItemEffectDuration, Script, StatModifierRow, Trait, TraitModifierRow, TraitRow, UntimedRow,
@@ -23,7 +24,7 @@ const parseRow = (raw: unknown): EffectRow[] => {
   const { id } = raw;
   if (raw.kind === 'stat') {
     return typeof raw.statId === 'string' && FACETS.has(raw.facet as string) && typeof raw.amount === 'number'
-      ? [{ id, kind: 'stat', statId: raw.statId, facet: raw.facet as StatModifierRow['facet'], amount: raw.amount }] : [];
+      ? [{ id, kind: 'stat', statId: raw.statId, facet: raw.facet as StatModifierRow['facet'], amount: raw.amount, ...rowRegenUnit(raw) }] : [];
   }
   if (raw.kind === 'trait') return typeof raw.traitId === 'string' ? [{ id, kind: 'trait', traitId: raw.traitId }] : [];
   if (raw.kind !== 'body') return [];

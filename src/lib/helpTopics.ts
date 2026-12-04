@@ -432,7 +432,7 @@ The field takes placeholders and rolls.`,
 - **Value** adds to the value when the trait goes on, and takes back what it added when the trait goes off.
 - **Min** raises the Min. A value below the new Min rises with it. A negative number only cancels another trait's raise, and it never goes below the Min you wrote on the stat.
 - **Max** raises or lowers the Max. A value above the new Max drops with it.
-- **Regen** adds to the stat's Regen. A negative number drains.
+- **Regen** adds to the stat's Regen. A negative number drains. Select the amount to pick what it counts per: minute, hour, day or week.
 
 On an entity's trait, the rows change that entity's own stats.
 

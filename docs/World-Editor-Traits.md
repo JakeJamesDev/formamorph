@@ -139,7 +139,7 @@ The AI never reads Modifiers. It reads that you're *Sickly*, not that the trait 
 | **Value** | Adds to the value when the trait goes on, and takes back what it added when the trait goes off |
 | **Min** | Raises the Min. A value below the new Min rises with it. A negative number only cancels another trait's raise. It **never goes below the Min you wrote on the stat**. |
 | **Max** | Raises or lowers the Max. A value above the new Max drops with it. |
-| **Regen** | Adds to the stat's Regen. A negative number drains. |
+| **Regen** | Adds to the stat's Regen. A negative number drains. Select the amount to pick what it counts per: **Minute**, **Hour**, **Day** or **Week**. |
 
 Min and Max follow different rules on purpose. A trait can put the Max anywhere. A trait can never put a stat below the range you designed.
 

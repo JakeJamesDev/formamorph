@@ -792,7 +792,10 @@ export interface StatModifierRow {
   kind: 'stat';
   statId: string;
   facet: ItemStatFacet;
+  /** A Regen row's amount is per story hour. */
   amount: number;
+  /** The span the editor shows a Regen row's `amount` per. Absent = hours. */
+  regenUnit?: RegenUnit;
   /** Read only where a row acts once. Absent = Instant. */
   duration?: PlainRowDuration;
 }

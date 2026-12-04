@@ -9,7 +9,7 @@ import { randomUUID } from '@/lib/uuid';
 import { globalStatsOf, resolvedEntityStats } from '@/lib/statLinks';
 import type { FacetSet } from '@/managers/ItemEffectsFields';
 import { ModifierSentence, type StatTokenOverride } from '@/managers/ModifierSentence';
-import type { OptionModifierRow, OptionStatRows, World } from '@/types';
+import type { OptionModifierRow, OptionStatRows, Stat, World } from '@/types';
 
 type RowsWorld = Pick<World, 'stats' | 'statGroups' | 'placeholders' | 'entities'>;
 
@@ -35,26 +35,28 @@ const targetKey = ({ statId, ownerId }: StatTarget) => JSON.stringify([ownerId ?
 
 /** The stats a row can name: a World page of global stats, then a page per entity holding its own and Blueprint
  *  stats, each named in the owner form ("Wolf: Health"). */
-function statTree(world: RowsWorld): { tree: BreadcrumbPickerNode<string>[]; targets: Map<string, StatTarget>; names: Map<string, string> } {
+function statTree(world: RowsWorld): { tree: BreadcrumbPickerNode<string>[]; targets: Map<string, StatTarget>; names: Map<string, string>; stats: Map<string, Stat> } {
   const targets = new Map<string, StatTarget>();
   const names = new Map<string, string>();
-  const row = (target: StatTarget, name: string, place: string): BreadcrumbPickerRow<string> => {
+  const stats = new Map<string, Stat>();
+  const row = (target: StatTarget, stat: Stat, name: string, place: string): BreadcrumbPickerRow<string> => {
     const key = targetKey(target);
     targets.set(key, target);
     names.set(key, name);
+    stats.set(key, stat);
     return { key, value: key, name, breadcrumb: [place] };
   };
   const statWorld = { stats: world.stats, statGroups: world.statGroups ?? [] };
-  const globals = globalStatsOf(world.stats, statWorld.statGroups).map((s) => row({ statId: s.id }, s.name, 'World'));
+  const globals = globalStatsOf(world.stats, statWorld.statGroups).map((s) => row({ statId: s.id }, s, s.name, 'World'));
   const entityPages = (world.entities ?? []).flatMap((entity): BreadcrumbPickerNode<string>[] => {
-    const rows = resolvedEntityStats(statWorld, entity).map((s) => row({ statId: s.id, ownerId: entity.id }, `${entity.name}: ${s.name}`, entity.name));
+    const rows = resolvedEntityStats(statWorld, entity).map((s) => row({ statId: s.id, ownerId: entity.id }, s, `${entity.name}: ${s.name}`, entity.name));
     return rows.length ? [{ kind: 'page', key: `entity:${entity.id}`, heading: entity.name, children: [{ kind: 'section', rows }] }] : [];
   });
   const tree: BreadcrumbPickerNode<string>[] = [
     ...(globals.length ? [{ kind: 'page' as const, key: 'world', heading: 'World', children: [{ kind: 'section' as const, rows: globals }] }] : []),
     ...entityPages,
   ];
-  return { tree, targets, names };
+  return { tree, targets, names, stats };
 }
 
 /** One Option value's stat rows under its heading, each read as a stat sentence. The stat token offers the
@@ -71,7 +73,7 @@ export function OptionStatRowsField({ when, name, rows, onChange, list, world }:
   world: RowsWorld;
 }) {
   const { placeholders } = world;
-  const { tree, targets, names } = useMemo(() => statTree(world), [world]);
+  const { tree, targets, names, stats } = useMemo(() => statTree(world), [world]);
   const modifiers = rows.modifiers ?? [];
   const setModifiers = (next: OptionModifierRow[]) => onChange({ ...rows, modifiers: next.length ? next : undefined });
   const heading = when ? `Stat Changes ${when}` : 'Stat Changes';
@@ -81,6 +83,7 @@ export function OptionStatRowsField({ when, name, rows, onChange, list, world }:
       const found = names.get(targetKey(row));
       return found ? labelPlaceholders(found, placeholders) : 'a stat';
     },
+    stat: (row) => stats.get(targetKey(row)),
     editor: (row, onPick, frame) => {
       const key = targetKey(row);
       return (
