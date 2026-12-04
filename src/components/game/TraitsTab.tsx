@@ -31,9 +31,10 @@ import { TraitSourceList } from './modifiers/SourceLines';
 import { ChangeList } from './modifiers/ChangeList';
 import type { TraitSourceView } from './modifiers/types';
 import { traitStatRows } from '@/lib/traitRows';
+import { readoutUnit } from '@/lib/regenUnits';
 
 /** What a trait's stat-change list needs of a stat: its name, and whether the player may see it at all. */
-export type TraitTabStat = Pick<Stat, 'id' | 'name'> & Pick<Partial<Stat>, 'hidden'>;
+export type TraitTabStat = Pick<Stat, 'id' | 'name'> & Pick<Partial<Stat>, 'hidden' | 'regenUnit'>;
 
 export interface TraitsTabProps {
   /** Every trait the panel lists, in authored order: those held plus those still takeable. A trait under two
@@ -261,7 +262,7 @@ export const TraitsTab = ({
               changes={changes.map(({ change, stat }, i) => ({
                 key: String(i), kind: 'stat' as const, statName: resolveTraitText(trait, stat.name, ownerId),
                 facet: change.facet,
-                amount: change.amount,
+                amount: change.amount, ...readoutUnit(change.facet, stat),
               }))}
             />
           )}

@@ -17,6 +17,7 @@ import { AvatarChangeIcon } from './AvatarChangeIcon';
 import { ChangeList } from './modifiers/ChangeList';
 import type { Stat, Trait, TraitGroup, TraitStatRow } from '@/types';
 import { traitStatRows } from '@/lib/traitRows';
+import { readoutUnit } from '@/lib/regenUnits';
 
 /** What the last selection change turned off, by name, and the pick that caused it; or, after a Preset click,
  *  the value applied, the traits it turned on and off, and the rows it could not apply or set. */
@@ -181,7 +182,7 @@ export function SetupTraitList({
             label={`${trait.name} changes`}
             className="mt-1"
             changes={changes.map(({ change, stat }, index) => ({
-              key: String(index), kind: 'stat' as const, statName: resolveTraitText(trait, stat.name), facet: change.facet, amount: change.amount,
+              key: String(index), kind: 'stat' as const, statName: resolveTraitText(trait, stat.name), facet: change.facet, amount: change.amount, ...readoutUnit(change.facet, stat),
             }))}
           />
         </span>

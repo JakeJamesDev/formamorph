@@ -235,8 +235,9 @@ import { planTurn, planHasPass } from "../lib/turnPipeline/planTurn";
 import { runTurn, type TurnAdvance, type TurnRequestAdapter } from "../lib/turnPipeline/turnRunner";
 import { createPendingRequests } from "../lib/turnPipeline/pendingRequests";
 import { effectLog, settleModifiers } from "@/lib/modifierSettle";
+import { regenUnitOf } from "@/lib/regenUnits";
 import { ModifierCalloutsProvider, useModifierCalloutHost } from "@/components/game/modifierCallouts";
-import { withoutTraitCopies } from "@/lib/traitCopies";
+import { GLOBAL_STATS_HOLDER, withoutTraitCopies } from "@/lib/traitCopies";
 import {
   computeTurnCommit, entityMovesOf, withCodeLines, type TurnCommit, type TurnCommitContext,
 } from "../lib/turnPipeline/computeTurnCommit";
@@ -1046,7 +1047,9 @@ const GameViewer = ({
     resolveTraitFor, resolveEntityText, resolveEntityFor, entitiesFor, playerNames, persona, traitEntities, traitLibrary, codeEntities,
     presentEntitiesUnder, worldPersonas, customPersona: resolvedCustomPersona, pinBlueprints, inPlay,
   } = useResolvedWorld();
-  const { announce: announceCallouts, lookup: calloutLookup } = useModifierCalloutHost(resolvePH);
+  // The refs are set further down; a callout reads them only after a commit.
+  const { announce: announceCallouts, lookup: calloutLookup } = useModifierCalloutHost(resolvePH, (holderId, statId) =>
+    regenUnitOf((holderId === GLOBAL_STATS_HOLDER ? globalStatsRef.current : entityStatsRef.current[holderId])?.find((stat) => stat.id === statId) ?? {}));
   const liveGate = useLiveGateInput();
   usePersonaNotice();
   // The authored slice inventory operations read, with every entity whose Body pick play reads.

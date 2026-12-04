@@ -1,4 +1,6 @@
 import { formatTimeLeft } from '@/lib/gameClock';
+import { REGEN_UNIT_SHORT, regenPer } from '@/lib/regenUnits';
+import type { RegenUnit } from '@/types';
 import type { ModifierSource, ModifierTime, StatFacet } from './types';
 
 /** The reserved name of a Hidden Effect's line. */
@@ -19,11 +21,19 @@ export function numberText(value: number): string {
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
 }
 
-/** A signed amount; regen reads per hour. */
-export function amountText(amount: number, facet: StatFacet): string {
-  const body = numberText(Math.abs(amount));
-  const sign = Math.round(amount * 10) < 0 ? '-' : '+';
-  return `${sign}${body}${facet === 'regen' ? ' / h' : ''}`;
+/** A signed amount to a tenth. */
+const signedText = (amount: number): string => `${Math.round(amount * 10) < 0 ? '-' : '+'}${numberText(Math.abs(amount))}`;
+
+/** A per-hour Regen amount, signed, per `per`. One a tenth would show as zero keeps its first digit. */
+export function regenAmountText(perHour: number, per: RegenUnit = 'hours'): string {
+  const shown = regenPer(perHour, per);
+  if (shown === 0 || Math.round(shown * 10) !== 0) return signedText(shown);
+  return `${shown < 0 ? '-' : '+'}${Number(Math.abs(shown).toPrecision(1))}`;
+}
+
+/** A signed amount; a Regen amount is per hour and reads per `per`, as in "-2 / h". */
+export function amountText(amount: number, facet: StatFacet, per: RegenUnit = 'hours'): string {
+  return facet === 'regen' ? `${regenAmountText(amount, per)} / ${REGEN_UNIT_SHORT[per]}` : signedText(amount);
 }
 
 /** The gain or loss color of an amount; none at zero. */

@@ -76,6 +76,7 @@ export function useModifierBreakdowns() {
         const stat = stats?.find((one) => one.id === statId);
         return stat && !stat.hidden ? resolve(stat.name) : undefined;
       },
+      regenUnit: (holderId, statId) => (holderId === GLOBAL_STATS_HOLDER ? viewStats : viewEntityStats[holderId])?.find((one) => one.id === statId)?.regenUnit,
       trait: (holderId, traitId) => {
         const { name, hidden } = traitName(effectTraitOwnerOf(holderId, traitId, grantWorld), traitId);
         return hidden || !name ? undefined : name;

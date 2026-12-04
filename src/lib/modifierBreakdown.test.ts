@@ -77,6 +77,14 @@ describe('statBreakdowns', () => {
     expect(views.strength.facets.value?.some((line) => line.source.name === 'Strong')).toBe(false);
   });
 
+  it("carries a stat's Regen unit off hours, and none on an hourly stat", () => {
+    const played = play();
+    const stats = played.entityStats.hero.map((one) => (one.id === 'health' ? { ...one, regenUnit: 'minutes' as const } : one));
+    const views = statBreakdowns({ stats, copies: played.ledger.hero, statTraits: [], now: 0.5 }, lookup, traitName);
+    expect(views.health.regenUnit).toBe('minutes');
+    expect(views.strength).not.toHaveProperty('regenUnit');
+  });
+
   it('names a hidden item as the log does, and an unidentified one by its face', () => {
     const name = (sighting: { hidden?: boolean; unidentified?: boolean }) => {
       const played = play(sighting);

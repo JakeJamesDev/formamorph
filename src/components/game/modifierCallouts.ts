@@ -2,7 +2,9 @@ import React from 'react';
 import type { EffectEvent } from '@/lib/modifierSettle';
 import { useMountedRef } from '@/lib/useMountedRef';
 import { CALLOUT_MS } from './modifiers/ModifierCallout';
-import { amountText } from './modifiers/modifierText';
+import { REGEN_UNIT_SHORT } from '@/lib/regenUnits';
+import type { RegenUnit } from '@/types';
+import { amountText, regenAmountText } from './modifiers/modifierText';
 import type { ModifierCalloutView, ModifierSource, StatFacet } from './modifiers/types';
 
 /** The stat row a callout lands on: the holder's ledger key and the stat id. */
@@ -22,10 +24,15 @@ const HIDDEN_CAUSE = '\u0000hidden';
 /** Whether an amount shows at the tenth every change line rounds to. */
 const shows = (amount: number): boolean => Math.round(amount * 10) !== 0;
 
-/** "+10 Max Health", "+12 Health", "-2 Health / h". */
-function changeText(facet: StatFacet, amount: number, statName: string): string {
+/** A stat's Regen unit, by the holder's ledger key and the stat id. */
+export type CalloutUnitOf = (holderId: string, statId: string) => RegenUnit;
+
+const HOURS: CalloutUnitOf = () => 'hours';
+
+/** "+10 Max Health", "+12 Health", "-2 Health / h". A Regen change reads per `per`. */
+function changeText(facet: StatFacet, amount: number, statName: string, per: RegenUnit): string {
+  if (facet === 'regen') return `${regenAmountText(amount, per)} ${statName} / ${REGEN_UNIT_SHORT[per]}`;
   const amounts = amountText(amount, 'value');
-  if (facet === 'regen') return `${amounts} ${statName} / h`;
   return facet === 'value' ? `${amounts} ${statName}` : `${amounts} ${facet === 'max' ? 'Max' : 'Min'} ${statName}`;
 }
 
@@ -34,9 +41,9 @@ function changeText(facet: StatFacet, amount: number, statName: string): string 
  * cause applied last, with that cause's changes summed; `keyOf` gives each view a fresh key.
  */
 export function calloutsOf(
-  events: readonly EffectEvent[], resolve: (text: string) => string, keyOf: () => string,
+  events: readonly EffectEvent[], resolve: (text: string) => string, keyOf: () => string, unitOf: CalloutUnitOf = HOURS,
 ): Map<string, ModifierCalloutView> {
-  interface Cause { source: ModifierSource; statName: string; amounts: Map<StatFacet, number> }
+  interface Cause { source: ModifierSource; statName: string; per: RegenUnit; amounts: Map<StatFacet, number> }
   const rows = new Map<string, Map<string, Cause>>();
   for (const event of events) {
     if (!callsOut(event)) continue;
@@ -46,6 +53,7 @@ export function calloutsOf(
     const cause = causes.get(id) ?? {
       source: event.hidden ? { name: null, hidden: true } : { name: event.effectName ? resolve(event.effectName) : null },
       statName: resolve(event.statName),
+      per: unitOf(event.holderId, event.statId),
       amounts: new Map<StatFacet, number>(),
     };
     cause.amounts.set(event.facet, (cause.amounts.get(event.facet) ?? 0) + event.amount);
@@ -60,7 +68,7 @@ export function calloutsOf(
     if (!last) continue;
     const change = FACET_ORDER.flatMap((facet) => {
       const amount = last.amounts.get(facet) ?? 0;
-      return shows(amount) ? [changeText(facet, amount, last.statName)] : [];
+      return shows(amount) ? [changeText(facet, amount, last.statName, last.per)] : [];
     }).join(', ');
     out.set(row, { key: keyOf(), source: last.source, change });
   }
@@ -82,7 +90,9 @@ export const useStatCallouts = (): CalloutLookup => React.useContext(ModifierCal
  * The live game's callouts. `announce` takes a commit's settle events; the announcements of one synchronous run are
  * one commit. A callout stays for its fade, so a row that mounts within it still shows it.
  */
-export function useModifierCalloutHost(resolve: (text: string) => string) {
+export function useModifierCalloutHost(resolve: (text: string) => string, unitOf: CalloutUnitOf = HOURS) {
+  const unit = React.useRef(unitOf);
+  unit.current = unitOf;
   const [shown, setShown] = React.useState<ReadonlyMap<string, ModifierCalloutView>>(new Map());
   const counter = React.useRef(0);
   const timers = React.useRef(new Set<ReturnType<typeof setTimeout>>());
@@ -99,7 +109,7 @@ export function useModifierCalloutHost(resolve: (text: string) => string) {
     const events = batch.current ?? [];
     batch.current = null;
     if (!mounted.current) return;
-    const next = calloutsOf(events, resolve, () => `callout-${(counter.current += 1)}`);
+    const next = calloutsOf(events, resolve, () => `callout-${(counter.current += 1)}`, (holderId, statId) => unit.current(holderId, statId));
     if (!next.size) return;
     setShown((now) => new Map([...now, ...next]));
     const timer = setTimeout(() => {

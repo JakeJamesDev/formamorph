@@ -76,13 +76,13 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Items and traits now share one list of stat, trait and Effect rows.** An item's Modifiers tab groups them by When, and timed rows run beside earlier uses. A trait's Modifiers tab holds the same rows while the trait is active. Worlds and saves convert on load.
     - **Items and Effects can set a Body, as traits do, and the newest Body wins.** Add a Body row on an item's or an Effect's Modifiers tab. A trait's Body row moves to its Modifiers tab. Worlds and saves convert on load.
     - **Hover or tap a stat in the Stats tab to see what changes it, with each amount and time left.** Expanding a trait shows what gives it, and the Inventory tab names what set your Body. Before a game, Option lists show each change once, with its characters.
-    - **An expanded trait in the Traits tab lists its stat changes as "Max Strength +2", in green or red.** Regen changes read per hour, such as "Health -2 / h".
+    - **An expanded trait in the Traits tab lists its stat changes as "Max Strength +2", in green or red.** Regen changes read in the stat's Regen unit, such as "Health -2 / h" or "Heat -5 / min".
+    - **A Regen row in the World Editor's Modifiers lists now sets its amount per minute, hour, day or week.** Click the amount to pick the unit. A row you turn to Regen starts on its stat's unit, and rows you already made stay per hour.
   - **Scripts Tab:**
     - **The World Editor's Scripts tab switches between Turn, Each Turn, Items and Owners views.** Owners groups scripts by what holds them: the world, a stat, trait, entity, Blueprint, item, Effect or Tool. The tab opens on the view you picked last.
     - **The World Editor's Scripts tab now lists and edits item, Effect and World Tool scripts.** Items shows each item timing by item, Each Turn lists Effects' scripts, and a World Tool's script is pinned at the top of its timing.
     - **Drag an Effect's script in the Scripts tab's Each Turn view to change which Effect runs first.** Each entity then runs its Effects in that order, so poison can hurt before regeneration heals. An Effect's scripts move together.
     - **Drag an item's scripts in the Scripts tab's Items view to change their order within one timing.** The scripts run in that order. A drag stays within its item. Worlds without a set order run as before.
-    - **A Regen row in the World Editor's Modifiers lists now sets its amount per minute, hour, day or week.** Click the amount to pick the unit. A row you turn to Regen starts on its stat's unit, and rows you already made stay per hour.
     - **Add Script on the World Editor's Scripts tab now adds stat, trait, item and Effect scripts.** Pick the kind, the owner, then the timing. An entity's own stats and traits are one level down.
   - **Lists:**
     - **World Editor groups and owner headers that only sort lists now show as short divider rows.** Sorting groups show counts; select one to delete or duplicate it from its panel. Placeholder groups only delete. Owner headers keep their icons and clicks. Stat groups, trait groups and Blueprints keep their full-size rows.

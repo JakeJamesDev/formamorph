@@ -2929,7 +2929,7 @@ Open `#dev?modal=designSystem&tab=inventory-tab`, or `#dev?view=gameViewer&fixtu
 
 ### Composition
 
-- 🧾 **Change line.** One style in every tab: meta text, the name in the foreground color, and the amount in `text-success` or `text-destructive`. Stats read "Max Health +10" or "Health -2 / h". Traits read "Trait: Warded" and Bodies "Body: Wolf Form".
+- 🧾 **Change line.** One style in every tab: meta text, the name in the foreground color, and the amount in `text-success` or `text-destructive`. Stats read "Max Health +10" or "Health -2 / h". A Regen amount reads in the stat's Regen unit: `/ min`, `/ h`, `/ day` or `/ wk`. Traits read "Trait: Warded" and Bodies "Body: Wolf Form".
 - 👥 **Grouped owners.** The same change on several characters is one line, with their names after a middle dot in authored order: "Affection +70 · Roxanne, Coco, Clementine". One character still reads "Health -2 / h · Wolf". Past six names, a **+N more** button shows the rest in place.
 - 📊 **Stat breakdown.** A popover under the stat row: the stat and its value, a **Base** line, then one line per source with its time left and amount. **Max**, **Min** and **Regen** groups follow, each only when it has a line. The name, the readout and the bar all open it; on an editable row only the name does.
 - 🖱️ **Hover and pin.** A mouse opens it on hover. While unpinned it lets the pointer through, so moving down the list opens each row's breakdown in turn, at once. A click or a tap pins it; a second click or a click outside closes it.

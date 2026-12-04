@@ -68,6 +68,15 @@ describe('effectRows', () => {
     expect(effectRows(ledger, ['hero'], lookupOf({ effects: [bare] }), 0, names).map((one) => [one.name, one.changes])).toEqual([['Omen', []]]);
   });
 
+  it("names a Regen change's stat unit, and none on another facet or an hourly stat", () => {
+    const perMinute: EffectRowNames = { ...names, regenUnit: (_holder, statId) => (statId === 'health' ? 'minutes' : 'hours') };
+    const poisoned = effectRows(held(), ['hero'], lookup, 0, perMinute).find((one) => one.name === 'Poison')!;
+    expect(poisoned.changes).toEqual([
+      { key: 'stat:health:regen', kind: 'stat', statName: 'Health', facet: 'regen', amount: -3, per: 'minutes' },
+      { key: 'stat:strength:value', kind: 'stat', statName: 'Strength', facet: 'value', amount: -6 },
+    ]);
+  });
+
   it('leaves out a change on a stat the player cannot see, and a holder not asked for', () => {
     const secretive = effect('secretive', 'Secretive', { modifiers: [row('secret', 4)] });
     const ledger = settleModifiers({

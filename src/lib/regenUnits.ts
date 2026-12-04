@@ -10,6 +10,9 @@ export const REGEN_UNIT_LABELS: Record<RegenUnit, string> = {
   weeks: 'Week',
 };
 
+/** The span a readout names after a Regen amount, as in "-2 / h". */
+export const REGEN_UNIT_SHORT: Record<RegenUnit, string> = { minutes: 'min', hours: 'h', days: 'day', weeks: 'wk' };
+
 export const regenUnitOf = (stat: Pick<Stat, 'regenUnit'>): RegenUnit =>
   stat.regenUnit && stat.regenUnit in TURN_TIME_UNIT_HOURS ? stat.regenUnit : 'hours';
 
@@ -27,6 +30,10 @@ export const rowRegenUnit = (raw: Record<string, unknown>): { regenUnit?: RegenU
   const unit = raw.facet === 'regen' ? REGEN_UNITS.find((one) => one === raw.regenUnit) : undefined;
   return unit && unit !== 'hours' ? { regenUnit: unit } : {};
 };
+
+/** The unit a readout of `facet` on `stat` reads in: a Regen change off hours names its stat's unit. */
+export const readoutUnit = (facet: StatModifierRow['facet'], stat: Pick<Stat, 'regenUnit'>): { per?: RegenUnit } =>
+  (facet === 'regen' && regenUnitOf(stat) !== 'hours' ? { per: regenUnitOf(stat) } : {});
 
 type AmountRow = Pick<StatModifierRow, 'facet' | 'amount' | 'regenUnit'>;
 

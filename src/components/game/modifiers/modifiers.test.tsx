@@ -43,6 +43,12 @@ describe('StatBreakdownList', () => {
     ]);
   });
 
+  it("reads Regen lines per the stat's unit, and keeps the first digit of one a tenth would hide", () => {
+    const line = (key: string, amount: number) => ({ key, source: { name: key }, amount, time: { kind: 'held' as const } });
+    render(<StatBreakdownList statName="Heat" value={50} view={{ base: 50, regenUnit: 'minutes', facets: { regen: [line('Frigid', -300), line('Fur', 1)], max: [line('Coat', 60)] } }} />);
+    expect(lines(screen.getByRole('group', { name: 'Heat breakdown' }))).toEqual(['Base50', 'Coat+60', 'Frigid-5 / min', 'Fur+0.02 / min']);
+  });
+
   it('names a Hidden Effect "Unknown source" and never its own name', () => {
     render(<StatBreakdownList statName="Strength" value={13} view={VIEW} />);
     expect(screen.queryByText('Hex')).toBeNull();
@@ -226,6 +232,12 @@ describe('EffectRows', () => {
 describe('ChangeList', () => {
   const affection = (owner: string, amount = 70) => ({ key: owner, kind: 'stat' as const, statName: 'Affection', facet: 'value' as const, amount, owner });
   const names = ['Roxanne', 'Coco', 'Clementine', 'Mira', 'Sol', 'Dawn', 'Ivy', 'Fern'];
+
+  it("reads a Regen change per its stat's unit, and keeps owners on different units apart", () => {
+    const regen = (owner: string, per?: 'minutes') => ({ key: owner, kind: 'stat' as const, statName: 'Heat', facet: 'regen' as const, amount: -300, owner, ...(per && { per }) });
+    render(<ChangeList label="Frigid changes" changes={[regen('Wolf', 'minutes'), regen('Bear', 'minutes'), regen('Owl')]} />);
+    expect(lines(screen.getByRole('list', { name: 'Frigid changes' }))).toEqual(['Heat -5 / min · Wolf, Bear', 'Heat -300 / h · Owl']);
+  });
 
   it('folds identical changes into one line naming their owners in list order', () => {
     render(<ChangeList label="Pokémon Master changes" changes={[

@@ -4,6 +4,7 @@ import { Meta } from '@/components/ui/typography';
 import { cn } from '@/lib/utils';
 import { Amount } from './ChangeList';
 import { FACET_LABELS, numberText, sourceName, timeText } from './modifierText';
+import type { RegenUnit } from '@/types';
 import type { ModifierLineView, StatBreakdownView, StatFacet } from './types';
 
 const HOVER_OPEN_MS = 200;
@@ -21,9 +22,9 @@ function Line({ name, time, children }: { name: string; time?: string | null; ch
   );
 }
 
-const modifierLine = (line: ModifierLineView, facet: StatFacet) => (
+const modifierLine = (line: ModifierLineView, facet: StatFacet, per?: RegenUnit) => (
   <Line key={line.key} name={sourceName(line.source) ?? ''} time={timeText(line.time)}>
-    <Amount amount={line.amount} facet={facet} />
+    <Amount amount={line.amount} facet={facet} per={per} />
   </Line>
 );
 
@@ -45,7 +46,7 @@ export function StatBreakdownList({ statName, value, view }: { statName: string;
         return (
           <div key={facet} className="mt-1.5">
             <Meta as="p" className="font-medium">{FACET_LABELS[facet]}</Meta>
-            <ul>{lines.map((line) => modifierLine(line, facet))}</ul>
+            <ul>{lines.map((line) => modifierLine(line, facet, view.regenUnit))}</ul>
           </div>
         );
       })}

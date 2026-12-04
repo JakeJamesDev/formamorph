@@ -8,9 +8,10 @@ import {
 } from '@/lib/modifierSettle';
 import { traitChain, withoutTraitHeld } from '@/lib/traitChain';
 import { effectBodyRow, effectTraitRows } from '@/lib/effects';
+import { readoutUnit } from '@/lib/regenUnits';
 import { traitStatRows } from '@/lib/traitRows';
 import type { TraitRuntimeState, TraitWorld } from '@/lib/traitRuntime';
-import type { Body, BodySourceOn, Effect, Item, ItemInstance, ModifierCopy, ModifierLedger, PlayerStat, Trait } from '@/types';
+import type { Body, BodySourceOn, Effect, Item, ItemInstance, ModifierCopy, ModifierLedger, PlayerStat, RegenUnit, Trait } from '@/types';
 import type {
   BodySourceView, ChangeView, EffectRowView, ModifierLineView, ModifierSource, ModifierTime, StatBreakdownView, StatFacet, TraitSourceView,
 } from '@/components/game/modifiers/types';
@@ -80,7 +81,8 @@ export function statBreakdowns(input: StatBreakdownInput, lookup: ModifierLookup
         if (amount !== 0) push(facet, { key: `trait:${ownerId ?? ''}:${trait.id}:${facet}`, source: traitName(ownerId, trait.id), amount, time: HELD });
       }
     }
-    out[stat.id] = { base: stat.value - moved, facets };
+    const { per } = readoutUnit('regen', stat);
+    out[stat.id] = { base: stat.value - moved, facets, ...(per && { regenUnit: per }) };
   }
   return out;
 }
@@ -88,6 +90,8 @@ export function statBreakdowns(input: StatBreakdownInput, lookup: ModifierLookup
 /** How an Effects tab row names what an Effect changes on one holder. */
 export interface EffectRowNames {
   stat: (holderId: string, statId: string) => string | undefined;
+  /** The Regen unit of a holder's stat. Absent reads every stat as hours. */
+  regenUnit?: (holderId: string, statId: string) => RegenUnit | undefined;
   trait: (holderId: string, traitId: string) => string | undefined;
   body: (bodyId: string) => string | undefined;
   /** Placeholder text as the player reads it. */
@@ -131,7 +135,7 @@ export function effectRows(
     const changes: ChangeView[] = [];
     for (const [rowKey, { statId, facet, amount }] of stats) {
       const statName = names.stat(holderId, statId);
-      if (statName !== undefined && amount !== 0) changes.push({ key: `stat:${rowKey}`, kind: 'stat', statName, facet, amount });
+      if (statName !== undefined && amount !== 0) changes.push({ key: `stat:${rowKey}`, kind: 'stat', statName, facet, amount, ...readoutUnit(facet, { regenUnit: names.regenUnit?.(holderId, statId) }) });
     }
     for (const traitId of new Set(effectTraitRows(effect).map((row) => row.traitId))) {
       const traitName = names.trait(holderId, traitId);

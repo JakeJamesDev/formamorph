@@ -2,8 +2,9 @@
 
 import { placementRecipient } from './inventory';
 import { faceName, itemHasUnidentifiedFace } from './items';
+import { readoutUnit } from './regenUnits';
 import { resolvedEntityStatTree, type StatLinkWorld } from './statLinks';
-import type { Entity, GameLocation, Item, ItemStatFacet, OptionModifierRow, PersonaRef, Placement, Stat } from '@/types';
+import type { Entity, GameLocation, Item, ItemStatFacet, OptionModifierRow, PersonaRef, Placement, RegenUnit, Stat } from '@/types';
 
 /** One listed row: the stat's name, its owner's for an entity stat, the change and the facet. */
 export interface OptionRowLine {
@@ -12,6 +13,8 @@ export interface OptionRowLine {
   amount: number;
   /** A `value` row is a Starting Value, which the list shows bare. */
   facet: ItemStatFacet;
+  /** The stat's unit a Regen amount reads in. Absent = hours. */
+  per?: RegenUnit;
 }
 
 export interface OptionRowLinesWorld extends StatLinkWorld {
@@ -46,7 +49,7 @@ export function optionRowLines(
     const stat = row.ownerId ? owner?.stats.get(row.statId) : globals.get(row.statId);
     if (!stat || stat.hidden === true) continue;
     out.push({
-      label: resolveText(stat.name), ...(owner && { owner: resolveText(owner.name) }), facet: row.facet, amount: row.amount,
+      label: resolveText(stat.name), ...(owner && { owner: resolveText(owner.name) }), facet: row.facet, amount: row.amount, ...readoutUnit(row.facet, stat),
     });
   }
   return out;

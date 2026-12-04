@@ -1,3 +1,5 @@
+import type { RegenUnit } from '@/types';
+
 /** How long a Modifier keeps acting: while its source holds it, for a time, or until removed. */
 export type ModifierTime =
   | { kind: 'held' }
@@ -28,6 +30,8 @@ export interface StatBreakdownView {
   base: number;
   /** Per facet, the Modifiers in force. An absent or empty facet draws no group. */
   facets: Partial<Record<StatFacet, readonly ModifierLineView[]>>;
+  /** The stat's Regen unit, which its Regen lines read in. Absent = hours. */
+  regenUnit?: RegenUnit;
 }
 
 /** One source that grants a trait. */
@@ -46,7 +50,7 @@ export interface BodySourceView {
 
 /** One thing a trait or a held Effect changes; an Effect's amounts are summed over its copies. */
 export type ChangeView =
-  | { key: string; kind: 'stat'; statName: string; facet: StatFacet; amount: number; /** The entity whose stat it is, when not the reader's own. */ owner?: string }
+  | { key: string; kind: 'stat'; statName: string; facet: StatFacet; amount: number; /** The entity whose stat it is, when not the reader's own. */ owner?: string; /** The stat's unit a Regen amount reads in. Absent = hours. */ per?: RegenUnit }
   | { key: string; kind: 'trait'; traitName: string }
   | { key: string; kind: 'body'; bodyName: string };
 

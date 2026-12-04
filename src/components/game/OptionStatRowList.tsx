@@ -32,7 +32,7 @@ export function OptionStatRowList({ rows, items, view, resolveText, lead, classN
       <div className={cn('mt-1', className)} data-testid="option-stat-rows">
         <ChangeList
           label="Changes"
-          changes={lines.map((line, index) => ({ key: String(index), kind: 'stat' as const, statName: line.label, ...(line.owner && { owner: line.owner }), facet: line.facet, amount: line.amount }))}
+          changes={lines.map((line, index) => ({ key: String(index), kind: 'stat' as const, statName: line.label, ...(line.owner && { owner: line.owner }), facet: line.facet, amount: line.amount, ...(line.per && { per: line.per }) }))}
         />
         {itemLines.length > 0 && (
           <ul className="list-inside list-disc text-helper text-muted-foreground">

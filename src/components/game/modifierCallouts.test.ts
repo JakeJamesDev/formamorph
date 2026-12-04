@@ -37,6 +37,13 @@ describe('calloutsOf', () => {
     });
   });
 
+  it("reads a Regen change per the touched stat's unit", () => {
+    const applied = apply({ holderId: 'hero', effectId: 'tonic' }, { holderId: 'ally', effectId: 'vigor' });
+    const perMinute = calloutsOf(applied.events, resolve, nextKey, (holderId) => (holderId === 'ally' ? 'minutes' : 'hours'));
+    expect(perMinute.get(calloutRowKey('ally', 'health'))?.change).toBe('+10 Max Health, +10 Health, +0.02 Health / min');
+    expect(perMinute.get(hero)?.change).toBe('+12 Vital');
+  });
+
   it('reads a Hidden Effect as an unknown source', () => {
     expect(views(apply({ holderId: 'hero', effectId: 'curse' }).events)).toEqual({ [hero]: [{ name: null, hidden: true }, '-4 Vital'] });
   });

@@ -1,16 +1,17 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
 import { amountText, FACET_LABELS, toneClass } from './modifierText';
+import type { RegenUnit } from '@/types';
 import type { ChangeView, StatFacet } from './types';
 
 /** How many owners a grouped change names before "+N more". */
 export const OWNER_CAP = 6;
 
 /** A signed amount in the gain or loss color. */
-export function Amount({ amount, facet, className }: { amount: number; facet: StatFacet; className?: string }) {
+export function Amount({ amount, facet, per, className }: { amount: number; facet: StatFacet; per?: RegenUnit; className?: string }) {
   return (
     <span className={cn('tabular-nums', toneClass(amount), className)}>
-      {amountText(amount, facet)}
+      {amountText(amount, facet, per)}
     </span>
   );
 }
@@ -26,7 +27,7 @@ function grouped(changes: readonly ChangeView[]): ChangeGroup[] {
   const groups = new Map<string, ChangeGroup>();
   for (const change of changes) {
     const key = change.kind === 'stat' && change.owner
-      ? JSON.stringify([change.statName, change.facet, Math.round(change.amount * 10)])
+      ? JSON.stringify([change.statName, change.facet, Math.round(change.amount * 10), change.per])
       : `own:${change.key}`;
     const group = groups.get(key);
     if (!group) groups.set(key, { change, owners: change.kind === 'stat' && change.owner ? [change.owner] : [] });
@@ -40,7 +41,7 @@ function changeText(change: ChangeView) {
   if (change.kind === 'trait') return <>Trait: {change.traitName}</>;
   if (change.kind === 'body') return <>Body: {change.bodyName}</>;
   const name = change.facet === 'max' || change.facet === 'min' ? `${FACET_LABELS[change.facet]} ${change.statName}` : change.statName;
-  return <>{name} <Amount amount={change.amount} facet={change.facet} /></>;
+  return <>{name} <Amount amount={change.amount} facet={change.facet} per={change.per} /></>;
 }
 
 /** The owners a change applies to, the first {@link OWNER_CAP} shown until "+N more" opens the rest in place. */
