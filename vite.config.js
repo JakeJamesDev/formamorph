@@ -21,6 +21,13 @@ import { stashSourceMaps } from './scripts/stashSourceMaps.mjs'
 const pkg = JSON.parse(readFileSync(path.resolve(import.meta.dirname, 'package.json'), 'utf-8'))
 // The ONNX runtime's dist folder, which its package exports do not expose (src/lib/embeddingWorker.ts).
 const ortDist = path.dirname(createRequire(import.meta.url).resolve('onnxruntime-web'))
+// Test builds: FORMAMORPH_ORT=native swaps the runtime's JSEP WebGPU build for its native one, entry and files.
+const nativeOrtAliases = process.env.FORMAMORPH_ORT === 'native'
+  ? [
+      { find: /^onnxruntime-web-dist\/ort-wasm-simd-threaded\.jsep\.(mjs|wasm)\?url$/, replacement: `${ortDist.replace(/\\/g, '/')}/ort-wasm-simd-threaded.asyncify.$1?url` },
+      { find: /^onnxruntime-web$/, replacement: path.join(ortDist, 'ort.webgpu.bundle.min.mjs') },
+    ]
+  : []
 const syncAppOrigin = process.env.E2E_SYNC_APP_ORIGIN
 // Worktrees link node_modules to the main checkout, so each checkout and port gets its own dep cache.
 const portArg = process.argv.findIndex((arg) => arg === '--port' || arg.startsWith('--port='))
@@ -177,10 +184,11 @@ export default defineConfig({
   resolve: {
     // Modal menus and dialogs must share the body pointer-lock registry.
     dedupe: ['@radix-ui/react-dismissable-layer'],
-    alias: {
-      '@': path.resolve(import.meta.dirname, './src'),
-      'onnxruntime-web-dist': ortDist,
-    },
+    alias: [
+      ...nativeOrtAliases,
+      { find: '@', replacement: path.resolve(import.meta.dirname, './src') },
+      { find: 'onnxruntime-web-dist', replacement: ortDist },
+    ],
   },
   optimizeDeps: {
     // The scanner can't follow `new Worker(new URL(...))`; scanning workers keeps their deps out of mid-session rebuilds.
