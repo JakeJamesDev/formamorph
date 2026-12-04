@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import AuthService from '@/services/AuthService';
+import { USERNAME_INPUT_PROPS } from '@/lib/usernameRule';
 import { AccountForm, Field } from '../components/AccountForm';
 import { SiteLayout } from '../components/SiteLayout';
 import { leaveTo } from '../leaveSite';
@@ -122,6 +123,7 @@ function LoginForm() {
           id="username"
           label="Username"
           autoComplete="username"
+          inputProps={USERNAME_INPUT_PROPS}
           autoFocus
           value={username}
           onChange={setUsername}

@@ -18,7 +18,7 @@ import { useAccountDeletion } from "@/contexts/AccountDeletionContext";
 import PolicyService from "@/services/PolicyService";
 import AuthService from "@/services/AuthService";
 import { useResetOnOpen } from "@/lib/useResetOnOpen";
-import { USERNAME_RULE_HELP, checkUsername } from "@/lib/usernameRule";
+import { USERNAME_INPUT_PROPS, USERNAME_RULE_HELP, checkUsername } from "@/lib/usernameRule";
 import type { PublicPrivacyPolicy } from "@/types";
 
 interface SignInDialogProps {
@@ -249,6 +249,8 @@ export function SignInDialog({ open, onOpenChange, onAuthenticated }: SignInDial
               )}
               <Input
                 id="username"
+                autoComplete="username"
+                {...USERNAME_INPUT_PROPS}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Enter your username"

@@ -24,6 +24,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 
 - **👤 User-facing**
   - **Downloading or saving a dictionary, entity or Avatar no longer fails after the browser closes the library's storage.** Before, each try showed an error such as "Failed to download dictionary" until you reloaded the page. Safari was the browser that reported it.
+  - **Signing in no longer depends on capitals or stray spaces in your username.** Mobile keyboards also stop capitalizing and correcting names on the sign-in and register forms.
 
 ---
 

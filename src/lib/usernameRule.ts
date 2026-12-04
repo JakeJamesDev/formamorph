@@ -1,3 +1,10 @@
+/** Attributes for a username box, so a mobile keyboard leaves the name as typed. */
+export const USERNAME_INPUT_PROPS = {
+  autoCapitalize: 'off',
+  autoCorrect: 'off',
+  spellCheck: false,
+} as const;
+
 /** Help line under the Username field. Doubles as the error text for every rule failure. */
 export const USERNAME_RULE_HELP = '3–20 letters, numbers, spaces, _ or -';
 

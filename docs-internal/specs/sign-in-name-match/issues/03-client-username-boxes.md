@@ -1,6 +1,6 @@
 # 03: Client Username Boxes
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: medium
@@ -17,9 +17,20 @@ The changelog gains one Fixed entry for the player: signing in no longer depends
 
 ## Acceptance criteria
 
-- [ ] The username box in the game's sign-in dialog renders with auto-capitalize off, autocorrect off, spell check off and the username autocomplete hint, in sign-in mode and in register mode.
-- [ ] The username box on the site's sign-in page and on the site's register page renders with auto-capitalize off, autocorrect off and spell check off.
-- [ ] A sign-in from the game's dialog with a name that has a space at the end sends that name unchanged in the request.
-- [ ] A sign-in from the site's sign-in page with a name that has a space at the end sends that name unchanged in the request.
-- [ ] Switching the dialog between sign-in and register mode does not move or resize the username box.
-- [ ] A changelog fragment holds the Fixed entry.
+- [x] The username box in the game's sign-in dialog renders with auto-capitalize off, autocorrect off, spell check off and the username autocomplete hint, in sign-in mode and in register mode. (`SignInDialog.username.test.tsx` "keeps a keyboard from changing the name in both modes"; DOM read)
+- [x] The username box on the site's sign-in page and on the site's register page renders with auto-capitalize off, autocorrect off and spell check off. ("keeps a keyboard from changing the username" in `LoginPage.test.tsx` and `RegisterPage.test.tsx`)
+- [x] A sign-in from the game's dialog with a name that has a space at the end sends that name unchanged in the request. ("sends the name at sign-in exactly as typed")
+- [x] A sign-in from the site's sign-in page with a name that has a space at the end sends that name unchanged in the request. (`LoginPage.test.tsx` "sends the username exactly as typed")
+- [x] Switching the dialog between sign-in and register mode does not move or resize the username box. (Read per Q11, no change from the new attributes: box rects measured in each mode before and after at 1280×900 and 375×812 are identical)
+- [x] A changelog fragment holds the Fixed entry. (`docs-internal/changelog.d/sign-in-name-match-03.md`)
+
+## Landed
+
+**Not verified**
+
+- The keyboard behavior on a real mobile device. The tests and DOM reads check only the attributes.
+
+**For you**
+
+- Existing behavior, not changed here (Q11): switching to register mode moves the username box. In the game's sign-in dialog it moves up 92 px, because the dialog grows and recenters and the help line sits above the box.
+- On a mobile device, type a username in the three boxes and confirm that the keyboard leaves it as typed.

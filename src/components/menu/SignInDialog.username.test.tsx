@@ -50,6 +50,43 @@ afterEach(() => {
   AuthService.token = null;
 });
 
+describe('the username box', () => {
+  const expectTypedAsIs = () => {
+    const box = screen.getByLabelText('Username');
+    expect(box.getAttribute('autocapitalize')).toBe('off');
+    expect(box.getAttribute('autocorrect')).toBe('off');
+    expect(box.getAttribute('spellcheck')).toBe('false');
+    expect(box.getAttribute('autocomplete')).toBe('username');
+  };
+
+  it('keeps a keyboard from changing the name in both modes', () => {
+    renderAuth();
+    expectTypedAsIs();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create Account' }));
+
+    expectTypedAsIs();
+  });
+
+  it('sends the name at sign-in exactly as typed', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(
+      JSON.stringify({ message: 'Invalid credentials' }),
+      { status: 401, headers: { 'Content-Type': 'application/json' } },
+    ));
+    vi.stubGlobal('fetch', fetchMock);
+    renderAuth();
+
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: ' Ann  Lee ' } });
+    fireEvent.change(screen.getByPlaceholderText('Enter your password'), { target: { value: 'hunter2!' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Login' }));
+
+    expect(await screen.findByText('Invalid credentials')).toBeTruthy();
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toMatch(/\/auth\/login$/);
+    expect(JSON.parse(String(init?.body)).username).toBe(' Ann  Lee ');
+  });
+});
+
 describe('the username rule at signup', () => {
   it('shows the help line in register mode only', () => {
     renderAuth();

@@ -1,4 +1,4 @@
-import type { FormEvent, ReactNode } from 'react';
+import type { FormEvent, InputHTMLAttributes, ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -48,6 +48,8 @@ interface FieldProps {
   type?: 'text' | 'password' | 'email';
   autoComplete: string;
   autoFocus?: boolean;
+  /** Extra attributes for a box whose text a keyboard must not change. */
+  inputProps?: Pick<InputHTMLAttributes<HTMLInputElement>, 'autoCapitalize' | 'autoCorrect' | 'spellCheck'>;
   /** One line under the box, stating the rule before the reader can break it. */
   hint?: string;
   /** A suspended account is refused every write, so its boxes are shown but inert. */
@@ -58,12 +60,13 @@ interface FieldProps {
 
 /** One labelled box, with its rule under it. */
 export function Field({
-  id, label, type = 'text', autoComplete, autoFocus, hint, disabled, value, onChange,
+  id, label, type = 'text', autoComplete, autoFocus, inputProps, hint, disabled, value, onChange,
 }: FieldProps) {
   return (
     <div className="space-y-2">
       <Label htmlFor={id}>{label}</Label>
       <Input
+        {...inputProps}
         id={id}
         name={id}
         type={type}

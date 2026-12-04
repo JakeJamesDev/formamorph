@@ -434,6 +434,16 @@ describe('RegisterPage', () => {
     expect(screen.getByText(USERNAME_RULE_HELP)).toBeInTheDocument();
   });
 
+  it('keeps a keyboard from changing the username', () => {
+    render(<RegisterPage />);
+
+    const box = screen.getByLabelText('Username');
+    expect(box).toHaveAttribute('autocapitalize', 'off');
+    expect(box).toHaveAttribute('autocorrect', 'off');
+    expect(box).toHaveAttribute('spellcheck', 'false');
+    expect(box).toHaveAttribute('autocomplete', 'username');
+  });
+
   it.each(['ab', 'ann\tlee', 'ann.lee', 'Zoë_1'])(
     'refuses the username %j with the rule text before loading the policy',
     async (name) => {

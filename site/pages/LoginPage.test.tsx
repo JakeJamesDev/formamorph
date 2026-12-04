@@ -316,6 +316,28 @@ describe('LoginPage', () => {
     expect(leaveTo).not.toHaveBeenCalled();
   });
 
+  it('keeps a keyboard from changing the username', () => {
+    render(<LoginPage />);
+
+    const box = screen.getByLabelText('Username');
+    expect(box).toHaveAttribute('autocapitalize', 'off');
+    expect(box).toHaveAttribute('autocorrect', 'off');
+    expect(box).toHaveAttribute('spellcheck', 'false');
+    expect(box).toHaveAttribute('autocomplete', 'username');
+  });
+
+  it('sends the username exactly as typed', async () => {
+    vi.mocked(fetch).mockResolvedValue(res({ token: 'tok', user: { username: 'alice' } }));
+    render(<LoginPage />);
+
+    await signIn(' Ann  Lee ');
+
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    const [url, init] = vi.mocked(fetch).mock.calls[0];
+    expect(String(url)).toMatch(/\/auth\/login$/);
+    expect(JSON.parse(String(init?.body)).username).toBe(' Ann  Lee ');
+  });
+
   it('refuses an empty form without asking the server', async () => {
     render(<LoginPage />);
 
