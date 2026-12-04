@@ -1,0 +1,120 @@
+import { readFileSync } from 'node:fs';
+import { render, screen } from '@testing-library/react';
+import { setI18n } from 'react-i18next';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ENGLISH, i18n } from '@/i18n/instance';
+import qaaSite from '@/i18n/testLocales/qaa/site.json';
+import { applyRootLanguage, SAVED_UI_LANGUAGE_KEY } from '@/i18n/uiLanguage';
+import { TEST_LANGUAGE } from '@/test/testLanguage';
+import { readLandingCatalogs, renderLanding, TEMPLATE_FILE } from '../landing/generate.mjs';
+import { SiteHeader } from './components/SiteHeader';
+import { landingRootOf } from './landingRoot';
+import { safeNextPath } from './nextPath';
+
+const englishSite = readLandingCatalogs().site as { header: Record<string, string> };
+
+/** A page that hosts the header entry, as the landing and privacy pages do. */
+function hostPage(lang: string, path: string) {
+  document.documentElement.lang = lang;
+  window.history.replaceState(null, '', path);
+  const host = document.createElement('div');
+  host.setAttribute('data-site-header', '');
+  document.body.append(host);
+  return host;
+}
+
+beforeEach(() => localStorage.clear());
+
+afterEach(() => {
+  document.querySelectorAll('[data-site-header]').forEach((host) => host.remove());
+  localStorage.clear();
+  window.history.replaceState(null, '', '/');
+  // A fresh start registers its own instance with react-i18next; give the other tests theirs back.
+  setI18n(i18n);
+  applyRootLanguage(ENGLISH);
+});
+
+describe('the header text', () => {
+  it('comes from one key for the fallback header and the loaded header', () => {
+    const changed = structuredClone(englishSite);
+    changed.header.community = 'Gathering Place';
+    const fallback = renderLanding(readFileSync(TEMPLATE_FILE, 'utf8'), { ...readLandingCatalogs(), site: changed });
+    expect(fallback).toContain('<a href="/community">Gathering Place</a>');
+
+    i18n.addResourceBundle(ENGLISH, 'site', changed, true, true);
+    try {
+      render(<SiteHeader />);
+      expect(screen.getByRole('link', { name: 'Gathering Place' })).toBeTruthy();
+    } finally {
+      i18n.addResourceBundle(ENGLISH, 'site', englishSite, true, true);
+    }
+  });
+});
+
+describe('the header on a landing page', () => {
+  it('shows the page language while the saved choice names another', async () => {
+    localStorage.setItem(SAVED_UI_LANGUAGE_KEY, ENGLISH);
+    const host = hostPage(TEST_LANGUAGE, `/${TEST_LANGUAGE}/`);
+    host.textContent = 'static fallback';
+    const shown: string[] = [];
+    new MutationObserver(() => shown.push(host.textContent ?? '')).observe(host, { childList: true, subtree: true, characterData: true });
+    vi.resetModules();
+    await import('./header');
+
+    await vi.waitFor(() => expect(host.textContent).toContain(qaaSite.header.community));
+    // The fallback gives way straight to the page language, never to an English header first.
+    expect(shown.filter((text) => text.includes(englishSite.header.community))).toEqual([]);
+    expect(host.textContent).toContain(qaaSite.header.signIn);
+    expect(host.querySelector('.fm-brand')?.getAttribute('href')).toBe(`/${TEST_LANGUAGE}/`);
+    expect(host.querySelector('.fm-sign-in')?.getAttribute('href')).toBe(`/login?next=/${TEST_LANGUAGE}/`);
+    expect(document.documentElement.lang).toBe(TEST_LANGUAGE);
+  });
+
+  it('stays English on an English page while the saved choice names another language', async () => {
+    localStorage.setItem(SAVED_UI_LANGUAGE_KEY, TEST_LANGUAGE);
+    const host = hostPage(ENGLISH, '/');
+    vi.resetModules();
+    const { i18n: started } = await import('@/i18n/instance');
+    await import('./header');
+
+    await vi.waitFor(() => expect(host.textContent).toContain(englishSite.header.community));
+    expect(started.language).toBe(ENGLISH);
+    expect(host.querySelector('.fm-sign-in')?.getAttribute('href')).toBe('/login?next=/');
+  });
+});
+
+describe('the header on an account page', () => {
+  it('follows the saved choice', async () => {
+    localStorage.setItem(SAVED_UI_LANGUAGE_KEY, TEST_LANGUAGE);
+    window.history.replaceState(null, '', '/account');
+    vi.resetModules();
+    const { i18n: started } = await import('@/i18n/instance');
+    await import('@/i18n/site');
+    await vi.waitFor(() => expect(started.language).toBe(TEST_LANGUAGE));
+    const { SiteHeader: FreshHeader } = await import('./components/SiteHeader');
+
+    render(<FreshHeader />);
+    expect(screen.getByRole('link', { name: qaaSite.header.community })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Formamorph' }).getAttribute('href')).toBe('/');
+  });
+});
+
+describe('landingRootOf', () => {
+  const shipped = [ENGLISH, TEST_LANGUAGE];
+
+  it('names the English root and the root of a shipped language, in the dev preview too', () => {
+    expect(['/', '/landing/', `/${TEST_LANGUAGE}/`, `/landing/${TEST_LANGUAGE}/`].map((path) => landingRootOf(path, shipped)))
+      .toEqual(['/', '/', `/${TEST_LANGUAGE}/`, `/${TEST_LANGUAGE}/`]);
+  });
+
+  it('refuses an unknown prefix, English as a prefix, and every other page', () => {
+    expect(['/zz/', '/en/', '/account', `/${TEST_LANGUAGE}`, `/${TEST_LANGUAGE}/x`, '/community/'].map((path) => landingRootOf(path, shipped)))
+      .toEqual([null, null, null, null, null, null]);
+  });
+
+  it('gives a return address the sign-in guard keeps, while the guard still refuses an outside address', () => {
+    expect(safeNextPath(landingRootOf(`/${TEST_LANGUAGE}/`, shipped))).toBe(`/${TEST_LANGUAGE}/`);
+    expect(safeNextPath('//evil.test/')).toBe('/');
+    expect(safeNextPath('https://evil.test/')).toBe('/');
+  });
+});

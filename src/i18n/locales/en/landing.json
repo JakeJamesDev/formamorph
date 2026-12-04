@@ -1,14 +1,8 @@
 {
   "meta": {
-    "title": "an AI text RPG that brings your world to life",
+    "title": "{{name}} — an AI text RPG that brings your world to life",
     "description": "An AI text RPG that brings your world to life. Create your own characters and locations, or play any of the hundreds the community has published. Runs in your browser or fully offline on your desktop, with any AI model you choose.",
     "socialDescription": "Create your own characters and locations, or play any of the hundreds the community has published. Runs in your browser or fully offline on your desktop, with any AI model you choose."
-  },
-  "header": {
-    "mainNavigation": "Main navigation",
-    "community": "Community",
-    "feedback": "Feedback",
-    "signIn": "Sign In"
   },
   "deletionNotice": {
     "title": "Account deletion canceled",

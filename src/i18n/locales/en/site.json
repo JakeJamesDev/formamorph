@@ -1,5 +1,21 @@
 {
   "notFound": {
     "title": "Page Not Found"
+  },
+  "header": {
+    "mainNavigation": "Main navigation",
+    "community": "Community",
+    "feedback": "Feedback",
+    "signIn": "Sign In",
+    "accountMenu": "Account menu",
+    "account": "Account",
+    "profile": "Profile",
+    "accountSettings": "Account Settings",
+    "appearance": "Appearance",
+    "colorTheme": "Color theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "signOut": "Sign Out"
   }
 }

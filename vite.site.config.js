@@ -6,7 +6,7 @@ import autoprefixer from 'autoprefixer'
 import path from 'path'
 import { readFileSync } from 'fs'
 import { shipNotices } from './scripts/shipNotices.mjs'
-import { renderEnglishLanding } from './landing/generate.mjs'
+import { ENGLISH, renderLandingPage } from './landing/generate.mjs'
 import { sharedCjs } from './scripts/sharedCjs.mjs'
 
 const pkg = JSON.parse(readFileSync(path.resolve(import.meta.dirname, 'package.json'), 'utf-8'))
@@ -24,14 +24,17 @@ const landingPreview = {
     })
     server.middlewares.use(async (request, response, next) => {
       const pathname = request.url?.split('?')[0]
-      const page = pathname === '/landing/' ? () => renderEnglishLanding()
+      // `/landing/` is the English page, `/landing/<tag>/` another language's.
+      const landing = /^\/landing\/(?:([^/]+)\/)?$/.exec(pathname ?? '')
+      const page = landing && landing[1] !== ENGLISH ? () => renderLandingPage(landing[1] ?? ENGLISH)
         : pathname === '/privacy' || pathname === '/privacy/' ? readPrivacyPage : null
       if (!page) return next()
       try {
         // Built on each request, so a template or catalog edit shows on the next reload.
-        const html = await server.transformIndexHtml(request.url, page())
+        const html = page()
+        if (html === undefined) return next()
         response.setHeader('Content-Type', 'text/html; charset=utf-8')
-        response.end(html)
+        response.end(await server.transformIndexHtml(request.url, html))
       } catch (error) { next(error) }
     })
   },

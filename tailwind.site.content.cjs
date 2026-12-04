@@ -93,6 +93,8 @@ const FILES = [
   'src/components/menu/ProfileAvatarEditor.tsx',
   'src/i18n/instance.ts',
   'src/i18n/site.ts',
+  'src/i18n/siteHeader.ts',
+  'src/i18n/siteStart.ts',
   'src/lib/ageGate.ts',
   'src/lib/ageGateAuthentication.ts',
   'src/lib/apiBase.ts',

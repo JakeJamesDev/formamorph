@@ -1,5 +1,21 @@
 {
   "notFound": {
     "title": "Þáĝé Ñöţ Ƒöûñð"
+  },
+  "header": {
+    "mainNavigation": "Ḿáíñ ñáṽíĝáţíöñ",
+    "community": "Çöḿḿûñíţý",
+    "feedback": "Ƒééðƀáçķ",
+    "signIn": "Šíĝñ Íñ",
+    "accountMenu": "Áççöûñţ ḿéñû",
+    "account": "Áççöûñţ",
+    "profile": "Þŕöƒíļé",
+    "accountSettings": "Áççöûñţ Šéţţíñĝš",
+    "appearance": "Áþþéáŕáñçé",
+    "colorTheme": "Çöļöŕ ţĥéḿé",
+    "light": "Ļíĝĥţ",
+    "dark": "Ðáŕķ",
+    "system": "Šýšţéḿ",
+    "signOut": "Šíĝñ Öûţ"
   }
 }

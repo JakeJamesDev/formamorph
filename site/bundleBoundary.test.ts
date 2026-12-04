@@ -223,7 +223,8 @@ describe('the site entry stays out of the game bundle', () => {
     // 84: `i18n/site`, the site's catalog start; it reads its own siblings by relative path.
     // 85: `formatLocale`, the one way dates and numbers are formatted; it reads only the shared i18n instance.
     // 86: `i18n/instance`, which `responseError` reads to show a coded error's catalog sentence; it imports no catalog.
-    expect(reachableFromSite().size).toBeLessThanOrEqual(86);
+    // 88: `i18n/siteStart`, the catalog start both entries share, and `i18n/siteHeader`, the header entry's page-language start.
+    expect(reachableFromSite().size).toBeLessThanOrEqual(88);
   });
 
   it('reaches the gesture group helper through the slider and color picker, and nothing behind it', () => {
@@ -462,7 +463,7 @@ describe('the site bundles only its own catalog namespaces', () => {
 
   it('keeps the site start to the i18n folder and the pick, which the `@/` walk above cannot see into', () => {
     // `site.ts` reads its siblings by relative path, so a context or a view behind them would pass that walk.
-    const strays = [...reachAll([resolve(I18N, 'site.ts')])]
+    const strays = [...reachAll([resolve(I18N, 'site.ts'), resolve(I18N, 'siteHeader.ts')])]
       .filter(([file]) => !repoPath(file).startsWith('src/i18n/') && repoPath(file) !== 'electron/uiLanguage.cjs')
       .map(([, via]) => via);
 

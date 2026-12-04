@@ -155,9 +155,9 @@ export const PATH_TRIGGERS = {
   'src/index.css': ['src/lib/landingPulse.test.ts', 'electron/windowChrome.test.mjs'],
   'THIRD-PARTY-NOTICES.md': ['src/lib/itemIcons.test.ts', 'scripts/shipNotices.test.ts', 'src/lib/noticesFormat.test.ts', 'src/components/modals/LicensesPanel.test.tsx'],
   'index.html': ['src/components/themeBootstrap.test.ts'],
-  // The generator reads its template and the English landing catalog by path, and the page's tests its scripts.
-  'landing/template.html': ['landing/generate.mjs', 'landing/generate.test.ts', 'landing/pageScripts.test.ts'],
-  'src/i18n/locales/en/landing.json': ['landing/generate.mjs', 'landing/generate.test.ts', 'landing/pageScripts.test.ts'],
+  // The generator reads its template and each language's landing and site catalogs by path, and the page's tests its scripts.
+  'landing/template.html': ['landing/generate.mjs', 'landing/generate.test.ts', 'landing/pageScripts.test.ts', 'site/headerLanguage.test.tsx'],
+  'src/i18n/locales/*/{landing,site}.json': ['landing/generate.mjs', 'landing/generate.test.ts', 'landing/pageScripts.test.ts', 'site/headerLanguage.test.tsx'],
   // The shell reads its catalogs by path; its tests read main.cjs and the preload as text.
   'src/i18n/{locales,testLocales}/*/shell.json': ['electron/shellLanguage.cjs'],
   'electron/main.cjs': ['electron/shellLanguage.test.mjs'],

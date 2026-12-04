@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { heroTurn } from '../scripts/lib/heroTurn.mjs';
-import { ENGLISH_CATALOG_FILE, TEMPLATE_FILE, renderEnglishLanding, renderLanding } from './generate.mjs';
+import { TEMPLATE_FILE, readLandingCatalogs, renderEnglishLanding, renderLanding } from './generate.mjs';
 import { TEST_MARK, markedCatalog, runLandingScripts, type Catalog } from './testHelpers';
 
-const english = JSON.parse(readFileSync(ENGLISH_CATALOG_FILE, 'utf8')) as Catalog;
+const english = readLandingCatalogs() as Catalog;
 const marked = markedCatalog(english);
 
 const group = (node: Catalog, key: string) => node[key] as Catalog;
@@ -42,8 +42,9 @@ describe.each([
   ['the test-only language', marked],
 ])('the generated page scripts with %s', (_, catalog) => {
   const page = drawn(renderLanding(readFileSync(TEMPLATE_FILE, 'utf8'), catalog));
-  const tour = group(catalog, 'tour');
-  const turn = group(group(catalog, 'hero'), 'turn');
+  const landing = group(catalog, 'landing');
+  const tour = group(landing, 'tour');
+  const turn = group(group(landing, 'hero'), 'turn');
 
   it('draws each tour step and its hotspot notes from the catalog', () => {
     expect(page.steps).toEqual(STEPS.map((id) => {

@@ -1,26 +1,26 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{page.lang}}"{{page.dir}}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <script src="/theme.js"></script>
-<title>Formamorph — {{$.landing.meta.title}}</title>
+<title>{{$.landing.meta.title name=Formamorph}}</title>
 <meta name="description" content="{{$.landing.meta.description}}">
-<link rel="canonical" href="https://formamorph.ai/">
+<link rel="canonical" href="{{page.url}}">{{page.alternates}}
 <link rel="icon" href="/site/icon.png" type="image/png">
 <link rel="apple-touch-icon" href="/site/icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Formamorph">
-<meta property="og:url" content="https://formamorph.ai/">
-<meta property="og:title" content="Formamorph — {{$.landing.meta.title}}">
+<meta property="og:url" content="{{page.url}}">
+<meta property="og:title" content="{{$.landing.meta.title name=Formamorph}}">
 <meta property="og:description" content="{{$.landing.meta.socialDescription}}">
 <meta property="og:image" content="https://formamorph.ai/site/og.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Formamorph — {{$.landing.meta.title}}">
+<meta name="twitter:title" content="{{$.landing.meta.title name=Formamorph}}">
 <meta name="twitter:description" content="{{$.landing.meta.socialDescription}}">
 <meta name="twitter:image" content="https://formamorph.ai/site/og.jpg">
 <style>
@@ -170,9 +170,9 @@
   <header class="fm-site-header">
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="fm-goo"><feGaussianBlur in="SourceGraphic" stdDeviation="2.4" result="b" /><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 26 -11" result="g" /><feComposite in="SourceGraphic" in2="g" operator="atop" /></filter><filter id="fm-goo-sm"><feGaussianBlur in="SourceGraphic" stdDeviation="0.7" result="b" /><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 26 -11" result="g" /><feComposite in="SourceGraphic" in2="g" operator="atop" /></filter></svg>
     <div class="fm-header-inner">
-    <a class="fm-brand" href="/" aria-label="Formamorph"><img src="/site/icon.png" width="32" height="32" alt=""><span class="fm-wordmark" aria-hidden="true">Forma<i><b>m</b><b>o</b><b>r</b><b>p</b><b>h</b></i></span></a>
-    <nav class="fm-primary-nav" aria-label="{{$.landing.header.mainNavigation}}"><a href="/community">{{$.landing.header.community}}</a><a href="/feedback">{{$.landing.header.feedback}}</a></nav>
-    <div class="fm-account"><a class="fm-sign-in" href="/login?next=/">{{$.landing.header.signIn}}</a></div>
+    <a class="fm-brand" href="{{page.root}}" aria-label="Formamorph"><img src="/site/icon.png" width="32" height="32" alt=""><span class="fm-wordmark" aria-hidden="true">Forma<i><b>m</b><b>o</b><b>r</b><b>p</b><b>h</b></i></span></a>
+    <nav class="fm-primary-nav" aria-label="{{$.site.header.mainNavigation}}"><a href="/community">{{$.site.header.community}}</a><a href="/feedback">{{$.site.header.feedback}}</a></nav>
+    <div class="fm-account"><a class="fm-sign-in" href="/login?next={{page.root}}">{{$.site.header.signIn}}</a></div>
   </div></header>
 </div>
 

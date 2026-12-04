@@ -27,7 +27,7 @@ Each surface has its own namespace, so a bundle loads only its own text:
 
 ### The account site loads three namespaces
 
-The account site under `site/` may load **`shared`, `site` and `errors` only**. Its start, [`site.ts`](./site.ts), names those three in its imports and globs.
+The account site under `site/` may load **`shared`, `site` and `errors` only**. Its catalog start, [`siteStart.ts`](./siteStart.ts), names those three in its imports and globs. The account pages and the header entry share it.
 
 - 🚫 Never import `game`, `landing` or `shell` from a module the site reaches, and never glob them with a `*` namespace.
 - 🛡️ [`site/bundleBoundary.test.ts`](../../site/bundleBoundary.test.ts) follows every import and glob from the site's files, relative ones included, and fails on any other namespace.
@@ -185,8 +185,25 @@ The formamorph.ai landing page is built from [`landing/template.html`](../../lan
 - 📝 Write the catalog text as plain characters: `—`, not `&mdash;`, and no line breaks. The generator escapes it.
 - 🏷️ A sentence with a link or a styled word stays one key. Mark the part with a named tag (`<guide>how to install it</guide>`); every attribute stays in the template.
 - 🔢 A value the page's script fills in is a named placeholder, as in the app: `{{tag}}` in `downloads.versionNote`.
-- 🚫 Product and proper names (Formamorph, GitHub, Patreon, the platform names) stay in the template.
-- 💥 A key the template names that the catalog lacks fails the build and the test in `landing/generate.test.ts`.
+- 🚫 Product and proper names (Formamorph, GitHub, Patreon, the platform names) stay in the template. When a sentence holds one, the template gives it as a named value: `{{$.landing.meta.title name=Formamorph}}` fills `{{name}}`, so a language can place the name.
+- 🧭 The header's text lives in the `site` namespace (`site.header.*`). The React header and the page's static fallback header both read it, as `{{$.site.header.signIn}}` in the template.
+- 💥 A key the template names that the English catalog lacks fails the build and the test in `landing/generate.test.ts`.
+
+### A page per language
+
+The generator writes one page for each language that has both a `landing.json` and a `site.json` under `locales/<language>/`.
+
+| Language | Address | File in `landing-dist/` |
+|---|---|---|
+| 🇬🇧 English | `/` | `index.html` |
+| 🌍 Another language | `/<language>/` | `<language>/index.html` |
+
+**Give a new language its landing page:** add `locales/<language>/landing.json` and `locales/<language>/site.json`. Nothing else changes: the deploy copies the whole folder, and a key the language lacks falls back to English.
+
+- 🔗 With more than one language, every page lists every version in `<link rel="alternate" hreflang>` tags, with `x-default` on the English root. With English only, none is written.
+- 📄 The template's page values fill in per language: `{{page.lang}}`, `{{page.dir}}`, `{{page.url}}` (canonical address), `{{page.root}}` (that page's path) and `{{page.alternates}}`.
+- 🏠 The root stays English for everyone. Nothing redirects by browser language.
+- 🗣️ The header on a landing page or the privacy page follows the page's `<html lang>`, not the saved choice: [`siteHeader.ts`](./siteHeader.ts) starts it. The account pages keep one address and follow the saved choice through [`site.ts`](./site.ts).
 
 ### Script text
 
@@ -199,7 +216,7 @@ The tour and hero scripts under `hosting/site/` hold no sentences. The template'
 - ⚠️ **Known limit:** the hero colors dialogue only between straight double quotes (`"…"`). A language with other quote marks shows its dialogue in the narration color.
 - 🧱 The narration is one key per paragraph. The hero places each paragraph where the English capture measured it.
 
-**See it:** `npm run dev:site`, then open `/landing/`. The page builds on each request. `npm run build:landing` writes `landing-dist/index.html`, which the deploy lays over the hosting folder.
+**See it:** `npm run dev:site`, then open `/landing/`, or `/landing/<language>/` for another language. The page builds on each request. `npm run build:landing` writes every page to `landing-dist/`, which the deploy lays over the hosting folder.
 
 ## Which language shows
 
