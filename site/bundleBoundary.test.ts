@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, matchesGlob, relative, resolve } from 'node:path';
 import { DIRECTORIES, FILES } from '../tailwind.site.content.cjs';
 
 /**
@@ -41,6 +41,7 @@ const FEEDBACK_REVIEWED_CONTEXTS = [
 
 /** What `site/` may reach for inside `src/`. Everything here is a leaf the game does not drag along. */
 const ALLOWED = [
+  '@/i18n/site',
   '@/services/AuthService',
   '@/services/AgeGateService',
   '@/services/HostedStateService',
@@ -100,9 +101,12 @@ const FORBIDDEN_DOWNSTREAM = [
  */
 const LAZY = ['@/lib/communityCaches'];
 
-/** Every `@/...` specifier in a file, import and dynamic `import()` alike. */
-const appImports = (source: string): string[] =>
-  [...source.matchAll(/(?:from|import)\s*\(?\s*['"](@\/[^'"]+)['"]/g)].map((hit) => hit[1]);
+/** Every specifier a module names: static, side-effect and dynamic imports alike. */
+const allImports = (source: string): string[] =>
+  [...source.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].map((hit) => hit[1]);
+
+/** Every `@/...` specifier in a file. */
+const appImports = (source: string): string[] => allImports(source).filter((specifier) => specifier.startsWith('@/'));
 
 const sourceFiles = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
@@ -114,17 +118,23 @@ const sourceFiles = (dir: string): string[] =>
 /** The community and feedback pages are lazy by design; this boundary protects the account entry chunk, not their route chunks. */
 const accountSourceFiles = () => sourceFiles(SITE).filter((path) => path !== COMMUNITY_PAGE && path !== FEEDBACK_PAGE);
 
-/** Where an `@/...` specifier's file actually is, or null when it resolves to nothing readable. */
-const resolveApp = (specifier: string): string | null => {
-  const base = resolve(SITE, '..', 'src', specifier.slice('@/'.length));
-  for (const candidate of [`${base}.ts`, `${base}.tsx`, join(base, 'index.ts'), join(base, 'index.tsx')]) {
+/** A relative or `@/` specifier's file, or null for a package or nothing readable. */
+const resolveSpecifier = (specifier: string, from: string): string | null => {
+  const base = specifier.startsWith('@/') ? resolve(SITE, '..', 'src', specifier.slice(2))
+    : specifier.startsWith('.') ? resolve(dirname(from), specifier)
+      : null;
+  if (!base) return null;
+  for (const candidate of [base, `${base}.ts`, `${base}.tsx`, join(base, 'index.ts'), join(base, 'index.tsx')]) {
     try {
       if (statSync(candidate).isFile()) return candidate;
-    } catch { /* the next extension */ }
+    } catch { /* the next candidate */ }
   }
 
   return null;
 };
+
+/** Where an `@/...` specifier's file actually is, or null when it resolves to nothing readable. */
+const resolveApp = (specifier: string): string | null => resolveSpecifier(specifier, SITE);
 
 /** Every `@/...` specifier reachable from the site files, following each one into the next. */
 const reachableFrom = (roots = accountSourceFiles()): Map<string, string> => {
@@ -209,7 +219,8 @@ describe('the site entry stays out of the game bundle', () => {
     // 78: `EmailMarkerNotice`, the marked-address notice the game and the site share, and `devEmailMarkerStub`, its DEV-only fixture; both read only `AuthService`.
     // 79: `useEmailRecheck`, the account re-read both email sections run after a send; it reads only `AuthService`.
     // 83: `clientIdentity`, the request headers the whole site sends, with `appVersion`, `buildInfo` and `contentFormat`, the formats they name. All pure.
-    expect(reachableFromSite().size).toBeLessThanOrEqual(83);
+    // 84: `i18n/site`, the site's catalog start; it reads its own siblings by relative path.
+    expect(reachableFromSite().size).toBeLessThanOrEqual(84);
   });
 
   it('reaches the gesture group helper through the slider and color picker, and nothing behind it', () => {
@@ -361,5 +372,104 @@ describe('the site entry stays out of the game bundle', () => {
 
     expect(app).toContain("import('./pages/CommunityPage')");
     expect(app).not.toMatch(/from ['"]\.\/pages\/CommunityPage['"]/);
+  });
+});
+
+/** The catalog namespaces the site may bundle. */
+const SITE_NAMESPACES = ['shared', 'site', 'errors'];
+
+/** Files outside `src/` and `site/` the site may bundle, repo-relative: shared CommonJS that `scripts/sharedCjs.mjs` wraps. */
+const OUTSIDE_ALLOWED = [
+  // The UI Language pick, read by the site start.
+  'electron/uiLanguage.cjs',
+  // The lazy community route reaches it through the settings context.
+  'electron/engineDevice.cjs',
+];
+
+const REPO = resolve(SITE, '..');
+const I18N = resolve(REPO, 'src', 'i18n');
+const posix = (path: string) => path.replace(/\\/g, '/');
+const repoPath = (file: string) => posix(relative(REPO, file));
+
+/** Every pattern an `import.meta.glob(...)` call names, negations included. */
+const globPatterns = (source: string): string[] =>
+  [...source.matchAll(/import\.meta\.glob(?:<[^>]*>)?\s*\(\s*(\[[^\]]*\]|['"`][^'"`]+['"`])/g)]
+    .flatMap((hit) => [...hit[1].matchAll(/['"`]([^'"`]+)['"`]/g)].map((pattern) => pattern[1]));
+
+/** The namespace a catalog file holds, or null when the file is no catalog. */
+const catalogNamespace = (file: string): string | null =>
+  /^(?:locales|testLocales)\/[^/]+\/([^/]+)\.json$/.exec(posix(relative(I18N, file)))?.[1] ?? null;
+
+/** Catalog paths a glob may match: every catalog on disk, plus each namespace in a language not shipped yet. */
+const catalogCandidates = (): string[] => {
+  const onDisk = ['locales', 'testLocales'].flatMap((folder) =>
+    readdirSync(join(I18N, folder)).flatMap((language) =>
+      readdirSync(join(I18N, folder, language)).map((name) => join(I18N, folder, language, name))));
+  const namespaces = readdirSync(join(I18N, 'locales', 'en')).map((name) => name.replace(/\.json$/, ''));
+  return [...onDisk, ...namespaces.map((namespace) => join(I18N, 'locales', 'zz', `${namespace}.json`))];
+};
+
+/** Every file the roots reach through any import or catalog glob, each with the route that first reached it. */
+const reachAll = (roots: string[]): Map<string, string> => {
+  const candidates = catalogCandidates();
+  const reached = new Map<string, string>();
+  const queue = roots.map((file) => ({ file, via: repoPath(file) }));
+
+  while (queue.length > 0) {
+    const { file, via } = queue.shift()!;
+    if (reached.has(file)) continue;
+    reached.set(file, via);
+    if (catalogNamespace(file) !== null || !/\.(?:tsx?|m?js|cjs)$/.test(file)) continue;
+
+    const source = readFileSync(file, 'utf-8');
+    const patterns = globPatterns(source);
+    const absolute = (pattern: string) => posix(resolve(dirname(file), pattern));
+    const included = patterns.filter((p) => !p.startsWith('!')).map(absolute);
+    const excluded = patterns.filter((p) => p.startsWith('!')).map((p) => absolute(p.slice(1)));
+    for (const candidate of candidates) {
+      const target = posix(candidate);
+      if (included.some((glob) => matchesGlob(target, glob)) && !excluded.some((glob) => matchesGlob(target, glob))) {
+        queue.push({ file: candidate, via: `${via} → glob ${repoPath(candidate)}` });
+      }
+    }
+
+    for (const specifier of allImports(source)) {
+      const next = resolveSpecifier(specifier, file);
+      if (next) queue.push({ file: next, via: `${via} → ${specifier}` });
+    }
+  }
+
+  return reached;
+};
+
+/** Each route by which the roots reach a catalog of another namespace, or a file outside the allowed roots. */
+const catalogStrays = (roots: string[]): string[] =>
+  [...reachAll(roots)].filter(([file]) => {
+    const path = repoPath(file);
+    const namespace = catalogNamespace(file);
+    const outside = !path.startsWith('src/') && !path.startsWith('site/') && !OUTSIDE_ALLOWED.includes(path);
+    return outside || (namespace !== null && !SITE_NAMESPACES.includes(namespace));
+  }).map(([, via]) => via);
+
+describe('the site bundles only its own catalog namespaces', () => {
+  it('reaches no game, landing or shell catalog through any route, lazy ones included, by any import path', () => {
+    expect(catalogStrays(sourceFiles(SITE))).toEqual([]);
+  });
+
+  it('keeps the site start to the i18n folder and the pick, which the `@/` walk above cannot see into', () => {
+    // `site.ts` reads its siblings by relative path, so a context or a view behind them would pass that walk.
+    const strays = [...reachAll([resolve(I18N, 'site.ts')])]
+      .filter(([file]) => !repoPath(file).startsWith('src/i18n/') && repoPath(file) !== 'electron/uiLanguage.cjs')
+      .map(([, via]) => via);
+
+    expect(strays).toEqual([]);
+  });
+
+  it('really does follow relative imports and globs into the catalogs', () => {
+    // Without this, a walk that stopped at `@/` specifiers or skipped globs would pass whatever `site.ts` loaded.
+    const strays = catalogStrays([resolve(I18N, 'app.ts')]);
+    expect(strays).toContain('src/i18n/app.ts → ./locales/en/game.json');
+    expect(strays).toContain('src/i18n/app.ts → glob src/i18n/testLocales/qaa/game.json');
+    expect(strays).toContain('src/i18n/app.ts → glob src/i18n/locales/zz/game.json');
   });
 });

@@ -10,6 +10,7 @@ Formamorph shows text through [i18next](https://www.i18next.com/). Code names a 
 | 🌍 Other languages | `locales/<language>/<namespace>.json`, loaded when a player picks the language |
 | 🔧 The shared instance | [`instance.ts`](./instance.ts) |
 | 🚀 The app's start | [`app.ts`](./app.ts), imported first by `src/main.tsx` |
+| 🌐 The account site's start | [`site.ts`](./site.ts), imported first by `site/main.tsx` |
 | 🔑 Key types | [`i18next.d.ts`](./i18next.d.ts) |
 | 🧪 Test-only language `qaa` | [`testLocales/qaa/`](./testLocales/qaa/game.json), loaded by tests and dev builds only |
 
@@ -23,6 +24,14 @@ Each surface has its own namespace, so a bundle loads only its own text:
 | `landing` | The landing page |
 | `shell` | The Electron shell's native dialogs |
 | `errors` | Sentences for the server's error codes |
+
+### The account site loads three namespaces
+
+The account site under `site/` may load **`shared`, `site` and `errors` only**. Its start, [`site.ts`](./site.ts), names those three in its imports and globs.
+
+- 🚫 Never import `game`, `landing` or `shell` from a module the site reaches, and never glob them with a `*` namespace.
+- 🛡️ [`site/bundleBoundary.test.ts`](../../site/bundleBoundary.test.ts) follows every import and glob from the site's files, relative ones included, and fails on any other namespace.
+- 🔁 The site and the web app share one origin on formamorph.ai, so they read the same saved choice.
 
 ## Add a string
 
@@ -162,7 +171,7 @@ Each device picks its **UI Language** at start. The rule is [`pickUiLanguage`](.
 - 🧭 The UI Language and the AI Language never set each other.
 - 🙈 Settings has no control for it while English is the only language. Exports never carry it.
 
-> ⚠️ `uiLanguage.cjs` is CommonJS because the Electron main process loads it without a bundler. Keep it free of imports. The Vite dev server wraps it through the `SHARED_CJS` list in `vite.config.js`. Another Vite config that imports it needs the same wrapper.
+> ⚠️ `uiLanguage.cjs` is CommonJS because the Electron main process loads it without a bundler. Keep it free of imports. The Vite dev server wraps it through the `SHARED_CJS` list in [`scripts/sharedCjs.mjs`](../../scripts/sharedCjs.mjs). The app's and the site's Vite configs both use that plugin; a new Vite config that imports it needs it too.
 
 ### Set it in development
 

@@ -1,3 +1,5 @@
+// First, so the catalog and the UI Language are ready before any page renders.
+import '@/i18n/site';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TooltipProvider } from '@/components/ui/tooltip';

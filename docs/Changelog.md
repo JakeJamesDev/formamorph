@@ -23,6 +23,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The formamorph.ai landing page's tour and hero text now comes from the landing catalog.** Visitors see the same English. `src/i18n/README.md` says how to add a line to those scripts.
   - **The desktop app's dialogs now take their text from the shell catalog, in the app's UI Language.** The unsaved-changes prompt is the first. `src/i18n/README.md` says how shell text differs from app text.
   - **`npm run lint` and the ticket gates now name hardcoded strings in areas whose text moved to the catalog.** No area is listed yet. `src/i18n/README.md` says how to add one and what the check cannot see.
+  - **The formamorph.ai account pages now take text from the site catalog, in the same UI Language as the app.** They load only the shared, site and error namespaces. `src/i18n/README.md` names them.
 
 #### 🔧 Fixed
 

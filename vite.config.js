@@ -18,6 +18,7 @@ import { espeakCheck } from './scripts/espeakCheck.mjs'
 import { corefDevManifest } from './scripts/corefDevManifest.mjs'
 import { remoteOrtRuntime } from './scripts/remoteOrtRuntime.mjs'
 import { stashSourceMaps } from './scripts/stashSourceMaps.mjs'
+import { sharedCjs } from './scripts/sharedCjs.mjs'
 
 const pkg = JSON.parse(readFileSync(path.resolve(import.meta.dirname, 'package.json'), 'utf-8'))
 // The ONNX runtime's dist folder, which its package exports do not expose (src/lib/embeddingWorker.ts).
@@ -139,23 +140,6 @@ const whatsNewRecent = {
   },
 }
 
-// Pure CommonJS files that main and the renderer both load. Dev serves a .cjs raw, so wrap each as an ES
-// module with the names from its `module.exports = { ... }` statement.
-const SHARED_CJS = ['/electron/cacheTypes.cjs', '/electron/engineDevice.cjs', '/electron/uiLanguage.cjs']
-const sharedCjs = {
-  name: 'shared-cjs',
-  apply: 'serve',
-  enforce: 'pre',
-  transform(code, id) {
-    const file = SHARED_CJS.find((f) => id.split('?')[0].endsWith(f))
-    if (!file) return null
-    const names = /module\.exports\s*=\s*\{([^}]*)\}/.exec(code)?.[1].split(',').map((n) => n.trim()).filter(Boolean) ?? []
-    if (names.length === 0) this.error(`${file} must end in \`module.exports = { a, b }\``)
-    const exports = names.map((n) => `export const ${n} = shared.${n};`).join('\n')
-    return { moduleType: 'js', code: `const shared = (() => {\nconst module = { exports: {} };\n${code}\nreturn module.exports;\n})();\nexport default shared;\n${exports}\n` }
-  },
-}
-
 const shippedWorlds = shipBundledWorlds(import.meta.dirname)
 const notices = shipNotices(import.meta.dirname)
 
@@ -254,6 +238,7 @@ export default defineConfig({
       'scripts/corefDevManifest.mjs',
       'scripts/remoteOrtRuntime.mjs',
       'scripts/stashSourceMaps.mjs',
+      'scripts/sharedCjs.mjs',
       'scripts/shipBundledWorlds.mjs',
       'scripts/stripSeededWorlds.mjs',
       'scripts/shipNotices.mjs',

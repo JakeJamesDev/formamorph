@@ -12,6 +12,19 @@ export const ENGLISH = 'en';
 /** Loads one namespace of one non-English language, when that pair exists. */
 export type CatalogLoader = (language: string, namespace: string) => Promise<ResourceKey | undefined> | undefined;
 
+/** One lazy catalog import, as `import.meta.glob` gives it. */
+export type CatalogImport = () => Promise<ResourceKey>;
+
+/** Catalog imports keyed by `language/namespace`, from `import.meta.glob` records keyed by file path. */
+export function catalogsByKey(...globs: Record<string, CatalogImport>[]): Map<string, CatalogImport> {
+  return new Map(globs.flatMap((glob) => Object.entries(glob)).map(([path, load]) => [path.split('/').slice(-2).join('/').replace(/\.json$/, ''), load]));
+}
+
+/** The languages these catalogs cover, English first. */
+export function shippedLanguages(catalogs: Map<string, CatalogImport>): readonly string[] {
+  return [...new Set([ENGLISH, ...[...catalogs.keys()].map((key) => key.split('/')[0])])];
+}
+
 /** The one i18next instance, for react-i18next and plain modules. It imports no catalog file. */
 export const i18n = i18next.createInstance();
 
