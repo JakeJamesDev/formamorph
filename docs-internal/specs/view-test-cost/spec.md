@@ -1,6 +1,7 @@
 # Spec: View Test Cost
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-12-04. Tickets 01 to 04, last landing df0005f77. Review: one comment fixed in 592af228c; 5 gaps deferred to the backlog. Closed red: electron/llmEngine.test.mjs, eslint.rules.test.ts, scripts/runTests.test.mjs, scripts/shipBundledWorlds.test.ts, src/components/ui/date-time-field.lazy.test.tsx, src/components/whatsNew/WhatsNewHost.test.tsx.
 Spec session: view-test-cost — spec
 
 ## Problem Statement
@@ -135,6 +136,16 @@ The reveal ticket and the stack trace ticket both change the shared test setup a
 - Fake timers across the view tests.
 - A change to any app default, to the reveal itself, or to test selection.
 - A build for computed style. This effort measures it only.
+
+## What the tickets built and found
+
+- **Reveal wait (02).** The helper turns the reveal effects off and sets the action row's open time to zero through a setter in the row's timing module. The game view reads the time through that module. `realRevealTiming` on a render call gives the real timing back; five files use it. Measured saving: 26.6% of `GameViewer` test time (two kept pairs). A stub that counted turn requests now leaves out the model capability check, which the wait used to hide.
+- **The crawl.** A wait for narration text on screen does not wait for the crawl once the turn has ended. A read of the live text store does.
+- **Stack traces (03).** The setup replaces React's element stack counter, so no stack is recorded. `FORMAMORPH_ELEMENT_STACKS=1` turns the recording on for a run. Measured: 21.7% less `WorldEditor` test time (three kept pairs); no saving measured on `GameViewer` under load. Warnings read the same; only `captureOwnerStack()` returns empty.
+- **Computed style (04).** The per-element cache broke no test and has an estimated saving of about 10 s per median green test gate, within noise under load. Two option and file group arms have one kept pair, not two. The user decided not to build it now; it is in the backlog.
+- **Gate outcome log (01).** The file is `gate-runs.jsonl` beside the gate lock. Ctrl+C is the one stop the runner catches.
+- **Measurement.** Most pairs were discarded: other sessions run tests outside the gate lock, so the lock does not make an arm quiet. Ticket 03 recorded peer CPU per arm to show it.
+- **Found, not fixed (02).** For a player with every reveal effect off, the turn snapshot can store a cut-off live narration, because the turn end does not wait for the crawl. Only the TTS default text and the Test Bench fallback read it. It is in the backlog.
 
 ## Further Notes
 
