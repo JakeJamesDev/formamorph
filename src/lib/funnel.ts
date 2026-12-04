@@ -1,6 +1,7 @@
 import { API_BASE_URL } from '@/lib/apiBase';
 import { isFunnelStepSent, markFunnelStepSent } from '@/lib/firstTimeFlowStore';
 import { HOSTED_AI_AVAILABLE } from '@/lib/hostedAi/hostedUrls';
+import { reportsUsage } from '@/lib/usageReports';
 
 /** Every entry point that opens The Road, in report order. */
 export const FUNNEL_SOURCES = ['setup', 'demo', 'engine', 'notice', 'locked'] as const;
@@ -31,7 +32,7 @@ export const FUNNEL_STEPS: readonly FunnelStep[] = FUNNEL_SOURCES.flatMap((sourc
  * A failed send is dropped and never retried.
  */
 export function sendFunnelStep(step: FunnelStep): void {
-  if (!HOSTED_AI_AVAILABLE || !API_BASE_URL || isFunnelStepSent(step)) return;
+  if (!reportsUsage() || !HOSTED_AI_AVAILABLE || !API_BASE_URL || isFunnelStepSent(step)) return;
   markFunnelStepSent(step);
   try {
     fetch(`${API_BASE_URL}/funnel/${step}`, { method: 'POST', credentials: 'omit', keepalive: true })

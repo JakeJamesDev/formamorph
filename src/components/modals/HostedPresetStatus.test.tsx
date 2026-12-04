@@ -9,6 +9,9 @@ import type { HostedPresetState } from '@/lib/hostedAi/refusals';
 import { funnelPosts } from '@/test/funnelPosts';
 import { HostedPresetStatus } from './HostedPresetStatus';
 
+// Funnel steps post only from a production build.
+vi.hoisted(() => { vi.stubEnv('PROD', true); });
+
 const settings = vi.hoisted(() => ({
   hostedAi: { presetState: 'locked', hosted: null } as { presetState: string; hosted: unknown },
   refreshHostedState: vi.fn(),

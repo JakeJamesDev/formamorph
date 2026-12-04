@@ -42,11 +42,13 @@ describe('DailyInstallSender', () => {
     localStorage.clear();
     if (install) localStorage.setItem('FORMAMORPH_installId', install);
     gate.attested = true;
+    vi.stubEnv('PROD', true);
     fetchMock.mockReset().mockImplementation(async () => new Response(null, { status: 204 }));
     vi.stubGlobal('fetch', fetchMock);
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
   });
   afterEach(() => {
+    vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });

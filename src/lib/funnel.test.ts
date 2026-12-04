@@ -16,10 +16,14 @@ describe('sendFunnelStep', () => {
   beforeEach(() => {
     localStorage.clear();
     flags.available = true;
+    vi.stubEnv('PROD', true);
     fetchMock.mockReset().mockResolvedValue(new Response(null, { status: 204 }));
     vi.stubGlobal('fetch', fetchMock);
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
 
   it('posts the step name alone', () => {
     sendFunnelStep('setup_see_levels');
@@ -52,6 +56,12 @@ describe('sendFunnelStep', () => {
   it('sends nothing in a build without hosted AI', () => {
     flags.available = false;
     sendFunnelStep('engine_see_levels');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing outside a production build', () => {
+    vi.stubEnv('PROD', false);
+    sendFunnelStep('setup_see_levels');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

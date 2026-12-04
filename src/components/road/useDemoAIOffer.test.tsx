@@ -20,6 +20,8 @@ import {
 
 // The hosted build: the Default preset is the Demo AI.
 vi.hoisted(() => { vi.stubEnv('VITE_DEFAULT_ENDPOINT', ''); });
+// Funnel steps post only from a production build.
+vi.hoisted(() => { vi.stubEnv('PROD', true); });
 
 // The desktop shell's VRAM answer for the built-in engine's device.
 const vram = vi.hoisted(() => ({ vramClass: 'low' as VramClass }));

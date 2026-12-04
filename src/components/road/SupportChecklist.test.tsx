@@ -10,6 +10,9 @@ import { funnelPosts } from '@/test/funnelPosts';
 import { RoadSceneHost } from './RoadSceneHost';
 import { closeRoadScene, openRoadScene } from './roadSceneStore';
 
+// Funnel steps post only from a production build.
+vi.hoisted(() => { vi.stubEnv('PROD', true); });
+
 const world = vi.hoisted(() => ({
   signedIn: false,
   attested: false,

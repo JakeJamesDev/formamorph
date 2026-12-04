@@ -33,6 +33,7 @@ describe('createDailySender', () => {
     vi.resetModules();
     localStorage.clear();
     flags.available = true;
+    vi.stubEnv('PROD', true);
     clock = DAY_ONE;
     state = { enabled: true, attested: true, aiLanguage: 'English' };
     fetchMock.mockReset().mockResolvedValue(new Response(null, { status: 204 }));
@@ -45,6 +46,7 @@ describe('createDailySender', () => {
   });
   afterEach(() => {
     restoreFetch();
+    vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -158,6 +160,13 @@ describe('createDailySender', () => {
     await sender()();
     expect(sends()).toHaveLength(0);
     expect(lib.dailySendAvailable()).toBe(false);
+  });
+
+  it('sends nothing outside a production build, and makes no Install id', async () => {
+    vi.stubEnv('PROD', false);
+    await sender()();
+    expect(sends()).toHaveLength(0);
+    expect(localStorage.getItem(likes.INSTALL_STORAGE_KEY)).toBeNull();
   });
 
   it('sends nothing where guest likes are off', async () => {

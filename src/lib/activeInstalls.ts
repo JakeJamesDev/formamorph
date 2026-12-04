@@ -2,6 +2,7 @@ import { API_BASE_URL } from '@/lib/apiBase';
 import { INSTALL_HEADER_NAME, keptReaderInstallId } from '@/lib/anonymousLikes';
 import { HOSTED_AI_AVAILABLE } from '@/lib/hostedAi/hostedUrls';
 import { aiLanguageCode, deviceLanguageCode } from '@/lib/languages';
+import { reportsUsage } from '@/lib/usageReports';
 
 /** The one UTC day this install last counted on. Only the latest day is kept. */
 export const DAILY_SEND_DAY_KEY = 'FORMAMORPH_dailySendDay';
@@ -55,7 +56,7 @@ export function createDailySender(
 
   return () => {
     if (inFlight) return inFlight;
-    if (!dailySendAvailable()) return Promise.resolve();
+    if (!reportsUsage() || !dailySendAvailable()) return Promise.resolve();
     const { enabled, attested, aiLanguage } = read();
     if (!enabled || !attested) return Promise.resolve();
     const day = utcDay(now());
