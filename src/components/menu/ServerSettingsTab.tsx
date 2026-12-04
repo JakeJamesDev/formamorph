@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FocusEvent } from "react";
 import { toastError } from "@/lib/linkToast";
 import { Section, CheckRow, Row, RowLabel, HintInfo } from "@/components/SettingsRows";
 import { Input } from "@/components/ui/input";
@@ -12,7 +12,7 @@ import { HostedAiPanel } from "@/components/menu/HostedAiPanel";
 import HostedAiAdminService, { type HostedAiAdminApi } from "@/services/HostedAiAdminService";
 import ServerSettingsService, {
   ACTIVE_INSTALLS, ANONYMOUS_LIKES, LISTING_REVIEW, NETWORK_KIND, LIKES_MARKER_MIN_FLAGGED, LIKES_MARKER_SHARE, BURST_SIZE,
-  BURST_WINDOW_MINUTES, type ServerSettingKey, type ServerNumberKey,
+  BURST_WINDOW_MINUTES, REFUSAL_ALERT_LEVEL, type ServerSettingKey, type ServerNumberKey, type RefusalAlertLevel,
 } from "@/services/ServerSettingsService";
 
 /** One on/off setting with a control here. A second setting is another entry, not another component. */
@@ -109,6 +109,18 @@ const NUMBER_SETTINGS: readonly ServerNumberSetting[] = [
 /** A stored number as the row shows it, free of float noise from the percent scale. */
 const toShown = (stored: number, scale: number) => Number((stored * scale).toFixed(4));
 
+/** A row whose setting has no value to show: still being read, or never answered. */
+function UnreadRow({ label, info, unreadable }: { label: string; info: string; unreadable: boolean }) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] items-start gap-4">
+      <RowLabel info={<HintInfo>{info}</HintInfo>}>{label}</RowLabel>
+      {unreadable
+        ? <Meta>This server didn’t answer for this setting</Meta>
+        : <Skeleton className="h-4 w-48" />}
+    </div>
+  );
+}
+
 /** One number: read when the tab opens, written on Enter or when the field loses focus, and never ahead of the server. */
 function NumberSettingRow({ setting, active }: { setting: ServerNumberSetting; active: boolean }) {
   const scale = setting.scale ?? 1;
@@ -170,16 +182,7 @@ function NumberSettingRow({ setting, active }: { setting: ServerNumberSetting; a
 
   const rowId = `server-setting-${setting.key}`;
 
-  if (stored === null) {
-    return (
-      <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] items-start gap-4">
-        <RowLabel info={<HintInfo>{setting.info}</HintInfo>}>{setting.label}</RowLabel>
-        {unreadable
-          ? <Meta>This server didn’t answer for this setting</Meta>
-          : <Skeleton className="h-4 w-48" />}
-      </div>
-    );
-  }
+  if (stored === null) return <UnreadRow label={setting.label} info={setting.info} unreadable={unreadable} />;
 
   return (
     <Row label={setting.label} htmlFor={rowId} hint={setting.hint} info={<HintInfo>{setting.info}</HintInfo>}>
@@ -244,16 +247,7 @@ function SettingRow({ setting, active }: { setting: ServerSetting; active: boole
   const rowId = `server-setting-${setting.key}`;
 
   // Neither state can show a box: an empty one is indistinguishable from a setting that is off.
-  if (value === null) {
-    return (
-      <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] items-start gap-4">
-        <RowLabel info={<HintInfo>{setting.info}</HintInfo>}>{setting.label}</RowLabel>
-        {unreadable
-          ? <Meta>This server didn’t answer for this setting</Meta>
-          : <Skeleton className="h-4 w-48" />}
-      </div>
-    );
-  }
+  if (value === null) return <UnreadRow label={setting.label} info={setting.info} unreadable={unreadable} />;
 
   return (
     <CheckRow
@@ -265,6 +259,126 @@ function SettingRow({ setting, active }: { setting: ServerSetting; active: boole
       hint={setting.hint}
       info={<HintInfo>{setting.info}</HintInfo>}
     />
+  );
+}
+
+/** The two rows of the one alert level setting, keyed by the member each edits. */
+const ALERT_ROWS = [
+  {
+    member: 'count',
+    label: 'Refusal Alert Level',
+    hint: 'Sets how many refused requests from one network raise an alert',
+    info: 'A network raises an alert when it passes this number inside the window below. Admins get an urgent message, and the staff address gets a mail when one is set. Leave both fields empty to turn the alert off.',
+  },
+  {
+    member: 'windowMinutes',
+    label: 'Refusal Alert Window',
+    hint: 'Sets how many minutes the count may span',
+    info: 'The longest window is 1,440 minutes, which is one day.',
+  },
+] as const;
+
+type AlertText = Record<keyof RefusalAlertLevel, string>;
+
+const toAlertText = (level: RefusalAlertLevel | null): AlertText => ({
+  count: level ? String(level.count) : '',
+  windowMinutes: level ? String(level.windowMinutes) : '',
+});
+
+/**
+ * The alert level: two fields, one setting. Written on Enter or when focus leaves both rows. A refusal
+ * keeps the typed values.
+ */
+function RefusalAlertRows({ active }: { active: boolean }) {
+  // Undefined until the server answers; null is a stored off.
+  const [stored, setStored] = useState<RefusalAlertLevel | null | undefined>(undefined);
+  const [text, setText] = useState<AlertText>(() => toAlertText(null));
+  const [unreadable, setUnreadable] = useState(false);
+  const [writing, setWriting] = useState(false);
+  const mounted = useMountedRef();
+
+  useEffect(() => {
+    if (!active) return;
+    let current = true;
+    ServerSettingsService.fetchRefusalAlertLevel()
+      .then((level) => {
+        if (!current || !mounted.current) return;
+        setStored(level);
+        setText(toAlertText(level));
+      })
+      .catch((error: unknown) => {
+        if (!current || !mounted.current) return;
+        setUnreadable(true);
+        toastError(error, 'Failed to read Refusal Alert Level');
+      });
+    return () => { current = false; };
+  }, [active, mounted]);
+
+  const commit = (pair: HTMLElement) => {
+    if (stored === undefined || writing) return;
+    const count = text.count.trim();
+    const minutes = text.windowMinutes.trim();
+    // A number field reports text it can't read as empty, which would turn the alert off.
+    const unread = [...pair.querySelectorAll('input')].some((input) => input.validity.badInput);
+    if (unread || (count === '') !== (minutes === '')) {
+      toastError(new Error('Fill in both the level and the window, or clear both'), 'Failed to write Refusal Alert Level');
+      return;
+    }
+    const next = count === '' ? null : { count: Number(count), windowMinutes: Number(minutes) };
+    if (next?.count === stored?.count && next?.windowMinutes === stored?.windowMinutes) {
+      setText(toAlertText(stored));
+      return;
+    }
+
+    setWriting(true);
+    void ServerSettingsService.saveRefusalAlertLevel(next)
+      .then((level) => {
+        if (!mounted.current) return;
+        setStored(level);
+        setText(toAlertText(level));
+      })
+      .catch((error: unknown) => {
+        if (mounted.current) toastError(error, 'Failed to write Refusal Alert Level');
+      })
+      .finally(() => { if (mounted.current) setWriting(false); });
+  };
+
+  const leftPair = (event: FocusEvent<HTMLDivElement>) => {
+    const pair = event.currentTarget;
+    const next = event.relatedTarget;
+    // A row's information popover is portaled: focus inside it has not left the pair.
+    if (next && (pair.contains(next) || next.closest('[data-radix-popper-content-wrapper]'))) return;
+    // A window switch blurs the field but leaves it the active element.
+    if (!next && pair.contains(document.activeElement)) return;
+    commit(pair);
+  };
+
+  if (stored === undefined) {
+    return ALERT_ROWS.map((row) => <UnreadRow key={row.member} label={row.label} info={row.info} unreadable={unreadable} />);
+  }
+
+  return (
+    // Focusable, so a press on a label, a hint or a gap keeps focus in the pair.
+    <div className="grid gap-4 outline-none" tabIndex={-1} onBlur={leftPair}>
+      {ALERT_ROWS.map((row) => {
+        const rowId = `server-setting-${REFUSAL_ALERT_LEVEL}-${row.member}`;
+        return (
+          <Row key={row.member} label={row.label} htmlFor={rowId} hint={row.hint} info={<HintInfo>{row.info}</HintInfo>}>
+            <Input
+              id={rowId}
+              type="number"
+              inputMode="numeric"
+              step={1}
+              className="w-32"
+              value={text[row.member]}
+              disabled={writing}
+              onChange={(event) => setText((previous) => ({ ...previous, [row.member]: event.target.value }))}
+              onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }}
+            />
+          </Row>
+        );
+      })}
+    </div>
   );
 }
 
@@ -294,6 +408,7 @@ export function ServerSettingsTab({ active }: { active: boolean }) {
         {NUMBER_SETTINGS.map((setting) => (
           <NumberSettingRow key={setting.key} setting={setting} active={active} />
         ))}
+        <RefusalAlertRows active={active} />
       </Section>
       {hostedApi && <HostedAiPanel active={active} api={hostedApi} />}
     </div>

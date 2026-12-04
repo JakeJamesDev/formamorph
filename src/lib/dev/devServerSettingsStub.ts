@@ -1,6 +1,6 @@
 /** DEV only: serves the Server tab's settings from memory while the route has `fixture=serverSettings`. */
 import { getDevRoute } from '@/lib/devRouter';
-import ServerSettingsService, { type ServerNumberKey, type ServerSettingKey } from '@/services/ServerSettingsService';
+import ServerSettingsService, { type RefusalAlertLevel, type ServerNumberKey, type ServerSettingKey } from '@/services/ServerSettingsService';
 
 export const DEV_SERVER_SETTINGS_FIXTURE = 'serverSettings';
 
@@ -9,7 +9,11 @@ const numbers: Record<ServerNumberKey, number> = {
   likes_marker_min_flagged: 5, likes_marker_share: 0.5, burst_size: 8, burst_window_minutes: 15,
 };
 
-const STUBBED = ['fetchSetting', 'saveSetting', 'fetchNumber', 'saveNumber'] as const;
+let alertLevel: RefusalAlertLevel | null = null;
+
+const STUBBED = [
+  'fetchSetting', 'saveSetting', 'fetchNumber', 'saveNumber', 'fetchRefusalAlertLevel', 'saveRefusalAlertLevel',
+] as const;
 let stubbed = false;
 
 /** Shadows the service methods with the stub while the route asks for it; deleting the shadows restores them. */
@@ -26,6 +30,13 @@ function sync(): void {
         if (key === 'burst_size' && value < 2) throw new Error('The Burst size must be a whole number of at least 2');
         numbers[key] = value;
         return value;
+      },
+      fetchRefusalAlertLevel: async () => alertLevel,
+      // A window over a day is refused, so a refusal that keeps the typed values can be checked.
+      saveRefusalAlertLevel: async (level: RefusalAlertLevel | null) => {
+        if (level && level.windowMinutes > 1440) throw new Error('The refusal alert window must be a whole number of minutes from 1 to 1440');
+        alertLevel = level;
+        return level;
       },
     });
   } else {

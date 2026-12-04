@@ -1,4 +1,4 @@
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ServerSettingsTab } from './ServerSettingsTab';
 import { catalogStale, resetCatalogStale } from '@/lib/catalogStale';
@@ -41,13 +41,13 @@ const never = () => new Promise<Response>(() => {});
 
 let fetchMock: ReturnType<typeof vi.fn>;
 
-/** Answers each read by key (switches off, numbers 1 unless given); a PUT takes the next prepared answer. */
+/** Answers each read by key (switches off, numbers 1, no alert level unless given); a PUT takes the next prepared answer. */
 const answerKeyed = (stored: Record<string, unknown> = {}, writes: Response[] = []) =>
   fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
     if (init?.method === 'PUT') return writes.shift() as Response;
     const key = url.split('/').pop() as string;
     const isSwitch = ['anonymous_likes', 'listing_review', 'network_kind', 'active_installs'].includes(key);
-    return settingBody(key in stored ? stored[key] : (isSwitch ? false : 1));
+    return settingBody(key in stored ? stored[key] : key === 'refusal_alert_level' ? null : (isSwitch ? false : 1));
   });
 
 beforeEach(() => {
@@ -93,8 +93,8 @@ describe('reading the setting', () => {
 
     await waitFor(() => expect(toastTexts(toastErrorMock)).toContain('Not staffView Details →'));
     expect(screen.queryByRole('checkbox')).toBeNull();
-    // One notice per row that went unanswered: the three switches and the four numbers.
-    expect(screen.getAllByText('This server didn’t answer for this setting')).toHaveLength(7);
+    // One notice per row that went unanswered: three switches, four numbers and the two alert rows.
+    expect(screen.getAllByText('This server didn’t answer for this setting')).toHaveLength(9);
   });
 
   it('asks for nothing while the tab is not the one on screen', () => {
@@ -374,6 +374,193 @@ describe('the threshold rows', () => {
 
     expect(writes()).toHaveLength(0);
     expect(field('Burst Size').value).toBe('8');
+  });
+});
+
+describe('the Refusal Alert rows', () => {
+  const level = () => screen.getByRole('spinbutton', { name: 'Refusal Alert Level' }) as HTMLInputElement;
+  const span = () => screen.getByRole('spinbutton', { name: 'Refusal Alert Window' }) as HTMLInputElement;
+  const writes = () => fetchMock.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'PUT') as [string, RequestInit][];
+
+  const shown = async (stored: unknown, answers: Response[] = []) => {
+    answerKeyed({ refusal_alert_level: stored }, answers);
+    render(<ServerSettingsTab active />);
+    await waitFor(() => expect(level()).toBeTruthy());
+  };
+
+  /** Focus a field, type into it, and leave focus there. */
+  const type = (input: HTMLInputElement, value: string) => {
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value } });
+  };
+
+  /** Move focus off the pair, to another row's field. */
+  const leave = () => act(() => screen.getByRole('spinbutton', { name: 'Burst Window' }).focus());
+
+  it('shows each hint beside its row', async () => {
+    await shown(null);
+
+    expect(screen.getByText('Sets how many refused requests from one network raise an alert')).toBeTruthy();
+    expect(screen.getByText('Sets how many minutes the count may span')).toBeTruthy();
+  });
+
+  it('loads the stored level', async () => {
+    await shown({ count: 200, windowMinutes: 10 });
+
+    expect(level().value).toBe('200');
+    expect(span().value).toBe('10');
+  });
+
+  it('shows both fields empty while the level is null', async () => {
+    await shown(null);
+
+    expect(level().value).toBe('');
+    expect(span().value).toBe('');
+  });
+
+  it('writes one setting when focus leaves the pair, and nothing on the move between the fields', async () => {
+    await shown(null, [settingBody({ count: 200, windowMinutes: 10 })]);
+
+    type(level(), '200');
+    type(span(), '10');
+    expect(writes()).toHaveLength(0);
+    leave();
+
+    await waitFor(() => expect(level().disabled).toBe(false));
+    expect(writes()).toHaveLength(1);
+    expect(writes()[0][0]).toBe('https://server.test/api/settings/refusal_alert_level');
+    expect(writes()[0][1].body).toBe(JSON.stringify({ value: { count: 200, windowMinutes: 10 } }));
+    expect(toastErrorMock).not.toHaveBeenCalled();
+  });
+
+  it('writes on Enter', async () => {
+    await shown({ count: 200, windowMinutes: 10 }, [settingBody({ count: 300, windowMinutes: 10 })]);
+
+    type(level(), '300');
+    fireEvent.keyDown(level(), { key: 'Enter' });
+
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0][1].body).toBe(JSON.stringify({ value: { count: 300, windowMinutes: 10 } }));
+    await waitFor(() => expect(level().value).toBe('300'));
+  });
+
+  it('writes null when both fields are emptied', async () => {
+    await shown({ count: 200, windowMinutes: 10 }, [settingBody(null)]);
+
+    type(level(), '');
+    type(span(), '');
+    leave();
+
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0][1].body).toBe(JSON.stringify({ value: null }));
+    await waitFor(() => expect(level().disabled).toBe(false));
+    expect(level().value).toBe('');
+  });
+
+  it('writes nothing for an unchanged pair, stored or null', async () => {
+    await shown({ count: 200, windowMinutes: 10 });
+    type(level(), '200');
+    leave();
+    expect(writes()).toHaveLength(0);
+
+    cleanup();
+    await shown(null);
+    type(level(), '');
+    leave();
+    expect(writes()).toHaveLength(0);
+    expect(toastErrorMock).not.toHaveBeenCalled();
+  });
+
+  it.each([['level', '200', ''], ['window', '', '10']])(
+    'refuses the %s alone on the screen, sends nothing, and keeps what was typed',
+    async (_filled, count, minutes) => {
+      await shown(null);
+
+      type(level(), count);
+      type(span(), minutes);
+      leave();
+
+      await waitFor(() => expect(toastTexts(toastErrorMock)).toContain('Fill in both the level and the window, or clear bothView Details →'));
+      expect(writes()).toHaveLength(0);
+      expect(level().value).toBe(count);
+      expect(span().value).toBe(minutes);
+    },
+  );
+
+  it('refuses text the field cannot read, rather than writing the pair as empty', async () => {
+    await shown({ count: 200, windowMinutes: 10 });
+
+    // jsdom has no bad-input state; a browser reports it with an empty value.
+    type(level(), '');
+    Object.defineProperty(level(), 'validity', { configurable: true, value: { badInput: true } });
+    type(span(), '');
+    leave();
+
+    await waitFor(() => expect(toastErrorMock).toHaveBeenCalled());
+    expect(writes()).toHaveLength(0);
+  });
+
+  it('shows the server’s refusal and keeps the typed values', async () => {
+    const reason = 'The refusal alert window must be a whole number of minutes from 1 to 1440';
+    await shown({ count: 200, windowMinutes: 10 }, [refusal(reason)]);
+
+    type(span(), '2000');
+    leave();
+
+    await waitFor(() => expect(toastTexts(toastErrorMock)).toContain(reason + 'View Details →'));
+    await waitFor(() => expect(span().disabled).toBe(false));
+    expect(level().value).toBe('200');
+    expect(span().value).toBe('2000');
+  });
+
+  it('does not write while focus goes to a row’s information control and into its popover', async () => {
+    await shown(null);
+    type(level(), '200');
+    const info = screen.getAllByRole('button', { name: 'More info' });
+    const windowInfo = info[info.length - 1];
+
+    act(() => windowInfo.focus());
+    fireEvent.click(windowInfo);
+    await waitFor(() => expect(screen.getByText(/The longest window is 1,440 minutes, which is one day/)).toBeTruthy());
+    await waitFor(() => expect(document.activeElement?.closest('[data-radix-popper-content-wrapper]')).toBeTruthy());
+
+    expect(writes()).toHaveLength(0);
+    expect(toastErrorMock).not.toHaveBeenCalled();
+  });
+
+  it('does not write when the window loses focus with the field still active', async () => {
+    await shown(null);
+    type(level(), '200');
+
+    // What a browser sends on a switch to another window: a blur with no new target, focus unmoved.
+    fireEvent.focusOut(level());
+
+    expect(document.activeElement).toBe(level());
+    expect(writes()).toHaveLength(0);
+    expect(toastErrorMock).not.toHaveBeenCalled();
+  });
+
+  it('writes once focus leaves from the popover to outside the pair', async () => {
+    await shown(null);
+    type(level(), '200');
+    const info = screen.getAllByRole('button', { name: 'More info' });
+    const windowInfo = info[info.length - 1];
+    act(() => windowInfo.focus());
+    fireEvent.click(windowInfo);
+    await waitFor(() => expect(document.activeElement?.closest('[data-radix-popper-content-wrapper]')).toBeTruthy());
+
+    leave();
+
+    await waitFor(() => expect(toastTexts(toastErrorMock)).toContain('Fill in both the level and the window, or clear bothView Details →'));
+  });
+
+  it('takes no value from an answer that is not a level', async () => {
+    answerKeyed({ refusal_alert_level: 5 });
+
+    render(<ServerSettingsTab active />);
+
+    await waitFor(() => expect(toastTexts(toastErrorMock)).toContain('The server sent no alert level for this settingView Details →'));
+    expect(screen.queryByRole('spinbutton', { name: 'Refusal Alert Level' })).toBeNull();
   });
 });
 

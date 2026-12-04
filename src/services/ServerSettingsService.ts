@@ -25,6 +25,15 @@ export const BURST_SIZE = 'burst_size';
 /** How many minutes a Burst may span. */
 export const BURST_WINDOW_MINUTES = 'burst_window_minutes';
 
+/** When a run of refused requests from one network raises an alert. Null is off. */
+export const REFUSAL_ALERT_LEVEL = 'refusal_alert_level';
+
+/** More than `count` refused requests within `windowMinutes`. */
+export interface RefusalAlertLevel {
+  count: number;
+  windowMinutes: number;
+}
+
 /** The on/off settings this client reads and writes. The server declares more and refuses any other key. */
 export type ServerSettingKey = typeof ANONYMOUS_LIKES | typeof LISTING_REVIEW | typeof NETWORK_KIND
   | typeof ACTIVE_INSTALLS;
@@ -37,6 +46,16 @@ export type ServerNumberKey = typeof LIKES_MARKER_MIN_FLAGGED | typeof LIKES_MAR
 function numberOf(body: { data: unknown }): number {
   if (typeof body.data !== 'number') throw new Error('The server sent no number for this setting');
   return body.data;
+}
+
+/** The alert level a settings response carries, or null for off. Anything else is an error, never off. */
+function levelOf(body: { data: unknown }): RefusalAlertLevel | null {
+  if (body.data === null) return null;
+  const { count, windowMinutes } = (body.data ?? {}) as Partial<Record<keyof RefusalAlertLevel, unknown>>;
+  if (typeof count !== 'number' || typeof windowMinutes !== 'number') {
+    throw new Error('The server sent no alert level for this setting');
+  }
+  return { count, windowMinutes };
 }
 
 /**
@@ -72,12 +91,21 @@ class ServerSettingsService {
     return numberOf(await this.write(key, value));
   }
 
+  async fetchRefusalAlertLevel(): Promise<RefusalAlertLevel | null> {
+    return levelOf(await this.read(REFUSAL_ALERT_LEVEL));
+  }
+
+  /** Write the alert level; null turns the alert off. Returns the level the server stored. */
+  async saveRefusalAlertLevel(level: RefusalAlertLevel | null): Promise<RefusalAlertLevel | null> {
+    return levelOf(await this.write(REFUSAL_ALERT_LEVEL, level));
+  }
+
   private async read(key: string) {
     const response = await fetch(`${this.apiUrl}/settings/${key}`, { headers: authHeaders() });
     return unwrap<{ data: unknown }>(response, 'Failed to read the setting');
   }
 
-  private async write(key: string, value: boolean | number) {
+  private async write(key: string, value: boolean | number | RefusalAlertLevel | null) {
     const response = await fetch(`${this.apiUrl}/settings/${key}`, {
       method: 'PUT',
       headers: authHeaders(true),
