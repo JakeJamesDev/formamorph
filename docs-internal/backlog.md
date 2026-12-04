@@ -33,3 +33,5 @@ One line per gap, newest last:
 - 2026-12-03 · editor-field-help · src/lib/historyField.ts:8 · a StringLiteral mutant survives: "".
 - 2026-12-03 · editor-field-help · src/lib/onMap.ts:4-7 · ArrayDeclaration, ObjectLiteral and StringLiteral mutants survive the On Map choice names and lines ([], {}, "").
 - 2026-12-03 · app-screens · ticket 14, Found, not fixed · A menu dialog that a screen covered records the closing screen's control as its return target, so closing that dialog drops focus on the page body.
+- 2026-12-03 · prepare-speed · spec, Findings for triage · A first test gate run does not select the two worker bundle tests when worker code changes; only a narrowed rerun always runs them.
+- 2026-12-03 · prepare-speed · ticket 03, Seen, not fixed · The hooks mutation list `verify_landing.py` stops at its entry `inert needs main ahead of the marker`, whose text is no longer in `ticket_landing.py`, so the later entries do not run.

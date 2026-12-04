@@ -1,6 +1,7 @@
 # Spec: Prepare Speed
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-12-03. Tickets 01 to 04, last landing 677cc0bc0. Review: three gate defects fixed in 2ae70bf2e; 2 findings deferred to the backlog. Closed red: src/lib/saveTypeSnapshot.test.ts, src/views/GameViewer.stoppedTurnList.test.tsx.
 Spec session: prepare-speed — spec
 
 ## Problem Statement
