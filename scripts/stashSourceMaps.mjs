@@ -1,5 +1,5 @@
 // Moves the build's source maps out of the output, so no shipped bundle carries them; scripts/mapStack.mjs reads them.
-import { mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
 /**
@@ -7,6 +7,17 @@ import path from 'node:path';
  *
  * @returns The moved paths, relative to `outDir`
  */
+/** Move one file. A rename cannot cross drives, so that case copies and then removes the original. */
+function moveFile(from, to) {
+  try {
+    renameSync(from, to);
+  } catch (error) {
+    if (error?.code !== 'EXDEV') throw error;
+    copyFileSync(from, to);
+    rmSync(from);
+  }
+}
+
 export function stashMaps(outDir, stashDir) {
   rmSync(stashDir, { recursive: true, force: true });
   const moved = [];
@@ -16,7 +27,7 @@ export function stashMaps(outDir, stashDir) {
     const relative = path.relative(outDir, from);
     const to = path.join(stashDir, relative);
     mkdirSync(path.dirname(to), { recursive: true });
-    renameSync(from, to);
+    moveFile(from, to);
     moved.push(relative.split(path.sep).join('/'));
   }
   return moved;
