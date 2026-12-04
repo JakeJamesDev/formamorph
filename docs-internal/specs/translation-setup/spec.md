@@ -152,6 +152,8 @@ Existing English text does not move, except on the landing page and in the proof
 - **Validation errors carry a code and values per item,** beside the existing message. The response envelope stays as it is, with no code at the top level.
 - **The client translates at its existing response-error module.** A known code gives the catalog sentence with the values filled in. An unknown code, or no code, gives the server's English sentence as today.
 - **The client never parses the English sentence.**
+- **A server-error key is the server's code, verbatim.** It is the one exception to camelCase keys. The client holds one table with an entry per known code: its key and the values it needs. No error key is looked up by a runtime string.
+- **The English catalog sentence equals the server's sentence,** so an English player sees no change. A missing or wrongly typed value shows the server's sentence.
 - The older `message` response field keeps working. New code does not use it.
 
 ### Landing page
@@ -168,7 +170,11 @@ Existing English text does not move, except on the landing page and in the proof
 - **Landing tests build the test language in memory** from the English catalog. No test-language file exists for the landing namespace.
 - **English stays at the root** (Q23). Another language gets a path prefix.
 - **On a landing page the header follows the page's language,** not the device's pick.
-- **Links between language versions** are written only when more than one language exists.
+- **The header's text has one source,** in the site namespace. The React header and the template's fallback header both read it. Every string the header can show on a landing page moves, the signed-in state included.
+- **The header follows the root language of the page it is on.** The privacy page is English, so its header stays English.
+- **Links between language versions** are written only when more than one language exists. They are links in the page head, with no visible switcher. Every version carries the same full set, each language plus a default that points to the English root.
+- **On a prefixed page, the brand link and the sign-in return address point to that page's root.** The return-address guard refuses what it refuses today.
+- **A language gets a landing page when its landing and site catalogs both exist.**
 - **The conversion ticket proves the English output equal to the hand-written page,** then removes the hand-written page. The template is the source from then on.
 - Screenshots and the legal pages stay English (Q22, Q24).
 
