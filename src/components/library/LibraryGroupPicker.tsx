@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { FolderPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CompactSelectionRow } from '@/components/ui/compact-selection-row';
@@ -7,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { SearchField } from '@/components/ui/search-field';
 import { FieldError, Meta } from '@/components/ui/typography';
-import { GROUP_NAME_TAKEN_MESSAGE, isGroupNameTaken, type LibraryGroup } from '@/lib/libraryOrganization';
+import { groupNameTakenMessage, isGroupNameTaken, type LibraryGroup } from '@/lib/libraryOrganization';
 
 /** The tile menu's chooser and named creation flow share one focus scope. */
 export function LibraryGroupPicker({ name, groups, currentGroupId, initialPanel = 'picker', onSelect, onCreate, onClose, restoreFocus }: {
@@ -20,6 +21,7 @@ export function LibraryGroupPicker({ name, groups, currentGroupId, initialPanel 
   onClose: () => void;
   restoreFocus: () => void;
 }) {
+  const { t } = useTranslation('game');
   const [panel, setPanel] = useState(initialPanel);
   const [query, setQuery] = useState('');
   const [groupName, setGroupName] = useState('');
@@ -28,7 +30,7 @@ export function LibraryGroupPicker({ name, groups, currentGroupId, initialPanel 
   const errorId = useId();
   const trimmedName = groupName.trim();
   const duplicate = isGroupNameTaken(groups, trimmedName);
-  const error = duplicate ? GROUP_NAME_TAKEN_MESSAGE : submitted && !trimmedName ? 'Enter a group name.' : undefined;
+  const error = duplicate ? groupNameTakenMessage() : submitted && !trimmedName ? t(($) => $.game.library.enterGroupName) : undefined;
   const matches = groups.filter((group) => group.name.toLowerCase().includes(query.trim().toLowerCase()));
 
   return (

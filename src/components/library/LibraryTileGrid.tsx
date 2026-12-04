@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { FieldError } from '@/components/ui/typography';
 import {
   DragOverlay,
@@ -27,7 +28,7 @@ import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   filteredPlacements,
-  GROUP_NAME_TAKEN_MESSAGE,
+  groupNameTakenMessage,
   isGroupNameTaken,
   readGesture,
   resolvePlacements,
@@ -201,6 +202,8 @@ function FolderHeader({ name, settings, onBack, onRename, isNameTaken }: {
   onRename?: (name: string) => void;
   isNameTaken: (name: string) => boolean;
 }) {
+  // Re-renders the catalog text below on a language change.
+  useTranslation();
   const [draft, setDraft] = useState(name);
   const [taken, setTaken] = useState(false);
   const errorId = useId();
@@ -231,7 +234,7 @@ function FolderHeader({ name, settings, onBack, onRename, isNameTaken }: {
         className="h-8 w-56 font-semibold"
       /> : <span className="font-semibold">{name}</span>}
       {settings}
-      {taken && <FieldError id={errorId} role="alert" className="basis-full">{GROUP_NAME_TAKEN_MESSAGE}</FieldError>}
+      {taken && <FieldError id={errorId} role="alert" className="basis-full">{groupNameTakenMessage()}</FieldError>}
     </div>
   );
 }

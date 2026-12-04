@@ -12,6 +12,13 @@ Each release groups changes as **Major** / **Minor**, then **Added** / **Removed
 
 _Unreleased — new work accumulates here until it earns a version bump. The next batch will pin its own version; `package.json` reads **3.10.1** (just released below)._
 
+### Minor Changes
+
+#### ➕ Added
+
+- **🛠️ Developer tooling**
+  - **App text can now come from an English catalog with typed keys, in `src/i18n/`.** A misspelled key fails typecheck, and a catalog edit runs only the tests of the code that names a changed key. `src/i18n/README.md` shows how to add a string, a value and a plural.
+
 ---
 
 <details>

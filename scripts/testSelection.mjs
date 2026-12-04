@@ -9,9 +9,12 @@ export const MAX_ARGS_LENGTH = 30000;
 /** Whether these paths fit on one command line. */
 export const fitsCommandLine = (paths) => paths.join(' ').length <= MAX_ARGS_LENGTH;
 
+/** Room for git's output on a large tree. */
+const GIT_BUFFER = 64 * 1024 * 1024;
+
 /** A git command's NUL-separated file list. */
 export const gitFiles = (command, ...args) =>
-  execFileSync('git', [command, '-z', ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean);
+  execFileSync('git', [command, '-z', ...args], { encoding: 'utf8', maxBuffer: GIT_BUFFER }).split('\0').filter(Boolean);
 
 /** The paths in a `@<path>` change source: a file of newline-separated repo paths, in place of a git base. */
 const listedFiles = (source) => readFileSync(source.slice(1), 'utf8').split('\n').map((line) => line.trim()).filter(Boolean);
@@ -292,10 +295,108 @@ export function relatedFiles(changed, requirers) {
   return [...out].sort();
 }
 
-/** `relatedFiles` for changed paths, with the importers of the deleted ones and the CommonJS requirers read from the working tree. */
-export function relatedOnDisk(changed) {
+/** Folders of catalog files, `<folder>/<language>/<namespace>.json`. No source imports one, so vitest never walks to it. */
+export const CATALOG_DIRS = ['src/i18n/locales', 'src/test/locales'];
+
+/** Folders whose sources can name a catalog key. A surface that reads the catalog adds its folder here. */
+export const KEY_SOURCE_ROOTS = ['src', 'site', 'electron'];
+
+/** The language and namespace of a catalog file, or null for any other path. */
+export function catalogFile(file) {
+  const dir = CATALOG_DIRS.find((root) => file.startsWith(`${root}/`));
+  const match = dir && file.slice(dir.length + 1).match(/^([^/]+)\/([^/]+)\.json$/);
+  return match ? { language: match[1], namespace: match[2] } : null;
+}
+
+const PLURAL_SUFFIX = /(?:_ordinal)?_(?:zero|one|two|few|many|other)$/;
+
+/** Each leaf of a catalog as its dotted key, mapped to its text. */
+const leaves = (node, prefix = '', out = new Map()) => {
+  if (node === null || typeof node !== 'object' || Array.isArray(node)) return out.set(prefix, JSON.stringify(node));
+  for (const [key, value] of Object.entries(node)) leaves(value, prefix ? `${prefix}.${key}` : key, out);
+  return out;
+};
+
+/** The keys a call names whose text differs between two versions of a catalog, plural forms folded into their key. */
+export function changedCatalogKeys(before, after) {
+  const [old, now] = [leaves(before), leaves(after)];
+  const changed = [...new Set([...old.keys(), ...now.keys()])].filter((key) => old.get(key) !== now.get(key));
+  return [...new Set(changed.map((key) => key.replace(PLURAL_SUFFIX, '')))].sort();
+}
+
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Selector segments, with any spacing or line break around each dot.
+const selectorPath = (segments) => segments.map(escapeRegExp).join('\\s*\\.\\s*');
+
+/** Selector paths that read the key: the key, a key under it, or a parent key read whole (`$.game.library`). */
+const keyPatterns = (namespace, key) => {
+  const segments = [namespace, ...key.split('.')];
+  const parents = segments.slice(2).map((_, index) => segments.slice(0, index + 2));
+  return [
+    new RegExp(`\\.\\s*${selectorPath(segments)}(?![\\w$])`),
+    ...parents.map((parent) => new RegExp(`\\.\\s*${selectorPath(parent)}(?![\\w$]|\\s*\\.)`)),
+  ];
+};
+
+/** A selector that starts in the namespace, whatever its argument is called (`(p) => p.game`). */
+const namespacePattern = (namespace) => new RegExp(`=>\\s*[\\w$]+\\s*\\.\\s*${escapeRegExp(namespace)}(?![\\w$])`);
+
+/** The sources that name a changed key; `keys: null` stands for every key of the namespace. */
+export function catalogReach(changes, sources) {
+  const patterns = changes.flatMap(({ namespace, keys }) => (keys ? keys.flatMap((key) => keyPatterns(namespace, key)) : [namespacePattern(namespace)]));
+  return Object.entries(sources).filter(([, text]) => patterns.some((pattern) => pattern.test(text))).map(([file]) => file).sort();
+}
+
+const parsed = (text) => {
+  try {
+    return { json: JSON.parse(text) };
+  } catch {
+    return null;
+  }
+};
+
+/** The base's version of a file, or null when the base has none. */
+const atBase = (base, file) => {
+  try {
+    return execFileSync('git', ['show', `${base}:${file}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: GIT_BUFFER });
+  } catch {
+    return null;
+  }
+};
+
+/** The catalog changes among the touched paths, each with its changed keys or the reason they cannot be read. */
+export function catalogChangesOnDisk(touched, base) {
+  return touched.flatMap((file) => {
+    const catalog = catalogFile(file);
+    if (!catalog) return [];
+    const whole = (reason) => [{ file, namespace: catalog.namespace, keys: null, reason }];
+    if (!existsSync(file)) return whole('it was deleted or renamed');
+    if (base.startsWith('@')) return whole('a listed change has no base to compare');
+    const before = atBase(base, file);
+    if (before === null) return whole('it is new');
+    const [old, now] = [parsed(before), parsed(readFileSync(file, 'utf8'))];
+    if (!old || !now) return whole('it is not valid JSON');
+    return [{ file, namespace: catalog.namespace, keys: changedCatalogKeys(old.json, now.json) }];
+  });
+}
+
+/** The sources a catalog change reaches, read from the working tree; each whole-namespace change says why on stderr. */
+function catalogReachOnDisk(touched, base) {
+  const changes = catalogChangesOnDisk(touched, base);
+  if (!changes.length) return [];
+  for (const { file, namespace, reason } of changes) {
+    if (reason) console.error(`${file}: every source of the "${namespace}" namespace is related, because ${reason}.`);
+  }
+  const files = gitFiles('ls-files', '--cached', '--others', '--exclude-standard', '--', ...KEY_SOURCE_ROOTS)
+    .filter((file) => CODE_SOURCE.test(file) && existsSync(file));
+  return catalogReach(changes, Object.fromEntries(files.map((file) => [file, readFileSync(file, 'utf8')])));
+}
+
+/** `relatedFiles` plus deleted files' importers, changed catalog keys' sources since `base`, and CommonJS requirers. */
+export function relatedOnDisk(changed, base) {
   const cjs = Object.fromEntries(gitFiles('ls-files', '--', '*.cjs').filter((file) => existsSync(file)).map((file) => [file, readFileSync(file, 'utf8')]));
-  return relatedFiles([...changed, ...importersOfGoneOnDisk(changed)], requirersOf(cjs));
+  return relatedFiles([...changed, ...importersOfGoneOnDisk(changed), ...catalogReachOnDisk(changed, base)], requirersOf(cjs));
 }
 
 /** The gate's options after `<base>`, or null when they do not parse; a project run passes when it has no related file. */

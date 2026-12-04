@@ -1,5 +1,7 @@
 // First import: it must evaluate before any dependency that iterates a ReadableStream at module load.
 import './lib/polyfills/readableStreamAsyncIterator'
+// Starts the catalog before any app module evaluates.
+import './i18n/app'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import './fonts'

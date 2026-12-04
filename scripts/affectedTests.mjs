@@ -16,7 +16,7 @@ if (!base || !options) {
 
 // Deleted files count: removing a doc or a world fires its path triggers, and vitest ignores a path that is gone.
 const changed = touchedSince(base);
-const related = relatedOnDisk(changed);
+const related = relatedOnDisk(changed, base);
 
 if (options.list) {
   console.log(related.join('\n'));
@@ -27,7 +27,7 @@ const tooLong = !fitsCommandLine(related);
 const selection = tooLong ? null : related;
 // A project's share is not a complete run, and a listed source has no base commit, so neither touches the record.
 const before = !options.vitest.length && !base.startsWith('@') && inTicketWorktree() ? treeState(base) : null;
-const plan = before && planRun(before, readRecord(), (record) => listTests(selection, relatedOnDisk(touchedSince(record.tree))));
+const plan = before && planRun(before, readRecord(), (record) => listTests(selection, relatedOnDisk(touchedSince(record.tree), record.tree)));
 if (plan) console.log(describePlan(plan));
 
 if (options.plan) {

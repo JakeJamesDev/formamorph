@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { i18n } from '@/i18n/instance';
+import { TEST_LANGUAGE } from '@/test/testLanguage';
 import { emptyTabOrganization, loadTabOrganization, saveTabOrganization } from '@/lib/libraryOrganization';
 import { useLibraryTiles } from '@/lib/useLibraryTiles';
 import { entityLibraryPredicate } from '@/lib/entityLibraryFilter';
@@ -160,5 +162,19 @@ describe('a folder face in a filtered view', () => {
 
     await userEvent.click(screen.getByText('Mixed Folder'));
     expect(cells('[data-tile-id]', 'data-tile-id')).toEqual(face);
+  });
+});
+
+describe('the folder header text', () => {
+  it('names a taken folder name in the picked language', async () => {
+    const user = userEvent.setup();
+    render(<Grid personas={false} />);
+    await user.click(screen.getAllByRole('button').find((b) => b.textContent?.includes('Mixed Folder'))!);
+    const field = screen.getByRole('textbox', { name: 'Group name' });
+    await user.clear(field);
+    await user.type(field, ' plain folder {Enter}');
+    expect(screen.getByRole('alert')).toHaveTextContent('A group already has this name.');
+    await act(() => i18n.changeLanguage(TEST_LANGUAGE));
+    expect(screen.getByRole('alert')).toHaveTextContent('Á ĝŕöûþ áļŕéáðý ĥáš ţĥíš ñáḿé.');
   });
 });

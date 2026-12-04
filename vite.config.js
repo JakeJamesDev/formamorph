@@ -264,6 +264,8 @@ export default defineConfig({
       'scripts/stripWorldImages.mjs',
       'tsconfig*.json',
       '.env*',
+      // The shared setup loads it through a path the walk cannot follow.
+      'src/test/i18nSetup.ts',
     ].map((file) => path.resolve(import.meta.dirname, file).replace(/\\/g, '/')),
     css: false,
     // Vitest clears this folder when the lockfile hash differs, and its keys include the root, so checkouts can't share it.

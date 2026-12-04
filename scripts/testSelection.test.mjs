@@ -1,11 +1,11 @@
 // @vitest-environment node
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ALWAYS_RUN, GRAPH_COVERED, NEVER_SKIP, PATH_TRIGGERS, changedSince, cjsRequires, gateOptions, gitFiles, importersOfGone, relatedFiles, requirersOf, touchedSince } from './testSelection.mjs';
+import { ALWAYS_RUN, GRAPH_COVERED, NEVER_SKIP, PATH_TRIGGERS, catalogReach, changedCatalogKeys, changedSince, cjsRequires, gateOptions, gitFiles, importersOfGone, relatedFiles, requirersOf, touchedSince } from './testSelection.mjs';
 
 // Tracked and new files; a tracked file deleted in the working tree is gone.
 const FILES = gitFiles('ls-files', '--cached', '--others', '--exclude-standard').filter((file) => existsSync(file));
@@ -222,10 +222,13 @@ describe('the affected-test listing', () => {
     'src/lib/g2p.ts': "import vocab from './vocab.json';",
     'src/worlds/forest.json': '{}',
     'src/lib/worlds.test.ts': "const worlds = import.meta.glob('../worlds/*.json');",
+    'src/i18n/locales/en/game.json': JSON.stringify({ menu: { open: 'Open', items_one: '{{count}} item', items_other: '{{count}} items' }, map: { title: 'Map' } }),
+    'src/components/Menu.tsx': 'export const Menu = ({ t }) => t(($) => $.game.menu.open) + t(($) => $.game.menu.items, { count: 2 });',
+    'src/components/MapTitle.tsx': 'export const MapTitle = ({ t }) => t(($) => $.game.map.title);',
   };
 
-  /** The listing of a real git repo holding FIXTURE, after `change` runs in it. */
-  const listing = (change, base = 'HEAD') => {
+  /** The listing and the stderr notes of a real git repo holding FIXTURE, after `change` runs in it. */
+  const listed = (change, base = 'HEAD') => {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'gate-listing-'));
     const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: dir, stdio: 'ignore' });
     try {
@@ -237,11 +240,14 @@ describe('the affected-test listing', () => {
       git('add', '.');
       git('commit', '-m', 'start');
       change({ dir, git });
-      return execFileSync(process.execPath, [SCRIPT, base, '--list'], { cwd: dir, encoding: 'utf8' }).split(/\r?\n/);
+      const result = spawnSync(process.execPath, [SCRIPT, base, '--list'], { cwd: dir, encoding: 'utf8' });
+      if (result.status !== 0) throw new Error(result.stderr);
+      return { paths: result.stdout.split(/\r?\n/), notes: result.stderr };
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
   };
+  const listing = (change, base) => listed(change, base).paths;
   const gone = (file) => ({ dir }) => rmSync(path.join(dir, file));
 
   it('fires the path triggers of a doc deleted in the working tree', () => {
@@ -293,6 +299,76 @@ describe('the affected-test listing', () => {
     const onlyTriggered = PATH_TRIGGERS['docs/*.md'].filter((file) => !(file in ALWAYS_RUN));
     expect(onlyTriggered.length).toBeGreaterThan(0);
     expect(listing(() => {}).filter((file) => onlyTriggered.includes(file))).toEqual([]);
+  });
+
+  describe('for a catalog edit', () => {
+    const CATALOG = 'src/i18n/locales/en/game.json';
+    const edit = (catalog) => ({ dir }) => writeFileSync(path.join(dir, CATALOG), typeof catalog === 'string' ? catalog : JSON.stringify(catalog));
+
+    it('lists the source that names the changed key, and not the source of an unchanged one', () => {
+      const related = listing(edit({ menu: { open: 'Open Now', items_one: '{{count}} item', items_other: '{{count}} items' }, map: { title: 'Map' } }));
+      expect(related).toContain('src/components/Menu.tsx');
+      expect(related).not.toContain('src/components/MapTitle.tsx');
+    });
+
+    it('lists the source of a plural key when one of its forms changes', () => {
+      const related = listing(edit({ menu: { open: 'Open', items_one: '{{count}} entry', items_other: '{{count}} items' }, map: { title: 'Map' } }));
+      expect(related).toContain('src/components/Menu.tsx');
+      expect(related).not.toContain('src/components/MapTitle.tsx');
+    });
+
+    it('lists no extra source for a new key nothing names yet', () => {
+      const related = listing(edit({ menu: { open: 'Open', items_one: '{{count}} item', items_other: '{{count}} items', close: 'Close' }, map: { title: 'Map' } }));
+      expect(related).not.toContain('src/components/Menu.tsx');
+      expect(related).not.toContain('src/components/MapTitle.tsx');
+    });
+
+    it.each([
+      ['deleted', gone(CATALOG), 'it was deleted or renamed'],
+      ['not valid JSON', edit('{ "menu": '), 'it is not valid JSON'],
+    ])('lists every source of the namespace when the file is %s, and says why', (_case, change, reason) => {
+      const { paths, notes } = listed(change);
+      expect(paths).toEqual(expect.arrayContaining(['src/components/Menu.tsx', 'src/components/MapTitle.tsx']));
+      expect(notes).toContain(`every source of the "game" namespace is related, because ${reason}.`);
+    });
+  });
+});
+
+describe('changedCatalogKeys', () => {
+  it('names the changed, added and removed keys, plural forms folded into their key', () => {
+    const before = { a: { b: 'B', gone: 'G' }, n_one: 'one', n_other: 'many', same: 'S' };
+    const after = { a: { b: 'B2', added: 'A' }, n_one: 'one', n_other: 'lots', same: 'S' };
+    expect(changedCatalogKeys(before, after)).toEqual(['a.added', 'a.b', 'a.gone', 'n']);
+  });
+});
+
+describe('catalogReach', () => {
+  const sources = {
+    'a.tsx': 't(($) => $.game.library.title)',
+    'b.tsx': 't(($) => $.game.library.titleShort)',
+    'c.tsx': 't(($) => $.shared.library.title)',
+  };
+
+  it('matches the whole key in its namespace only', () => {
+    expect(catalogReach([{ namespace: 'game', keys: ['library.title'] }], sources)).toEqual(['a.tsx']);
+  });
+
+  it('matches every key under a changed key', () => {
+    expect(catalogReach([{ namespace: 'game', keys: ['library'] }], sources)).toEqual(['a.tsx', 'b.tsx']);
+  });
+
+  it('matches the whole namespace when the keys are unknown', () => {
+    expect(catalogReach([{ namespace: 'shared', keys: null }], sources)).toEqual(['c.tsx']);
+  });
+
+  it('matches any selector argument name and a path split across lines', () => {
+    const split = { 'd.tsx': 't((p) => p.game\n  .library\n  .title)' };
+    expect(catalogReach([{ namespace: 'game', keys: ['library.title'] }], split)).toEqual(['d.tsx']);
+  });
+
+  it('matches a parent key read whole', () => {
+    const whole = { 'e.tsx': 't(($) => $.game.library, { returnObjects: true })' };
+    expect(catalogReach([{ namespace: 'game', keys: ['library.title'] }], whole)).toEqual(['e.tsx']);
   });
 });
 

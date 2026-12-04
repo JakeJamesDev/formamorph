@@ -19,6 +19,14 @@ In the app, a turn holds its choices until the narration's reveal has played and
 
 No game view test file sets the reveal settings or the open time itself. The helper puts both back after each test. [`GameViewer.turnEndTiming.test.tsx`](../views/GameViewer.turnEndTiming.test.tsx) shows when the choices release in each case.
 
+## Catalog text
+
+[The shared setup](./setup.ts) starts the real English catalog, so a test asserts on the English a player sees.
+
+- 🌍 `TEST_LANGUAGE` from [`testLanguage.ts`](./testLanguage.ts) is a second language that never ships. Switch to it with `i18n.changeLanguage` to prove text follows a language change.
+- 🔁 The setup goes back to English after each test.
+- 📖 [`src/i18n/README.md`](../i18n/README.md) covers adding a string.
+
 ## Element stacks
 
 React's development build records a stack for each element it creates, and the recording costs mount and render time. [The shared setup](./setup.ts) turns the recording off.
