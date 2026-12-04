@@ -137,7 +137,8 @@ Existing English text does not move, except on the landing page and in the proof
 ### Formats
 
 - **One module gives the format locale** from the UI Language and the device region (Q14). It builds the combined tag and lets the platform resolve it.
-- **Every date, number and list call uses that module.** The calls fixed to US English and the calls with no locale both move to it.
+- **Every date, number and list call that a person reads uses that module.** The calls fixed to US English and the calls with no locale both move to it. Staff-only screens are included.
+- **Output that leaves the screen keeps its fixed form:** text a model reads, and anything written to a save, a world file or the server. The UI Language never changes a request body. Each such call is a listed exception.
 - **This changes what some players see.** A player with an English UI on a device with another region gets that region's date and number patterns. The changelog names it.
 - Sorting calls keep their current behavior in this effort.
 
@@ -173,9 +174,11 @@ Existing English text does not move, except on the landing page and in the proof
 
 ### Hardcoded-string check
 
-- The library's own lint command runs as a new gate step. It is not an ESLint rule.
+- The library's own lint command runs as a step inside the project's lint, full and changed-file. It is not an ESLint rule and not a new gate command.
+- **It sees text in JSX and JSX attributes only.** It does not see text in plain modules: toasts, module constants and plain scripts. Ticket 11 confirmed this on the tool's current version. A test pins the limit.
+- It names hardcoded strings only. The tool's other checks are off.
 - A config lists the areas that have moved. The check is an error inside them and does not run outside them (Q12).
-- The proof cases are too small to be an area. The list starts with the landing page.
+- The proof cases are too small to be an area, and the landing page's scripts are plain files the check cannot read. The list starts empty, and a fixture proves the check.
 
 ### Defined now, built with the first language
 
