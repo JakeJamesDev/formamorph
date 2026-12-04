@@ -11,7 +11,7 @@ Formamorph shows text through [i18next](https://www.i18next.com/). Code names a 
 | 🔧 The shared instance | [`instance.ts`](./instance.ts) |
 | 🚀 The app's start | [`app.ts`](./app.ts), imported first by `src/main.tsx` |
 | 🔑 Key types | [`i18next.d.ts`](./i18next.d.ts) |
-| 🧪 Test-only language `qaa` | [`src/test/locales/qaa/`](../test/locales/qaa/game.json) |
+| 🧪 Test-only language `qaa` | [`testLocales/qaa/`](./testLocales/qaa/game.json), loaded by tests and dev builds only |
 
 Each surface has its own namespace, so a bundle loads only its own text:
 
@@ -105,6 +105,38 @@ The formamorph.ai landing page is built from [`landing/template.html`](../../lan
 - 💥 A key the template names that the catalog lacks fails the build and the test in `landing/generate.test.ts`.
 
 **See it:** `npm run dev:site`, then open `/landing/`. The page builds on each request. `npm run build:landing` writes `landing-dist/index.html`, which the deploy lays over the hosting folder.
+
+## Which language shows
+
+Each device picks its **UI Language** at start. The rule is [`pickUiLanguage`](../../electron/uiLanguage.cjs), one pure function with no imports, so the Electron main process can load it as well as the web bundles. [`uiLanguage.ts`](./uiLanguage.ts) re-exports it for the web bundles.
+
+| Order | Source |
+|---|---|
+| 1️⃣ | The saved choice on this device (`FORMAMORPH_uiLanguage` in local storage) |
+| 2️⃣ | The platform value: an empty slot for now, for Steam's game language later |
+| 3️⃣ | Each entry of the device's language list, in order |
+| 4️⃣ | English |
+
+- 🔍 Each source matches its exact tag first, then the language without its region: `fr-CA` gets `fr`.
+- 🚫 A source that names no shipped language is skipped. A saved choice that is not shipped stays stored for a later release.
+- 🔁 A change applies at once and loads that language's catalog on demand: call `setUiLanguage(tag, SHIPPED_UI_LANGUAGES)`.
+- 🌐 The root element gets the language's `lang` and `dir`. Layouts do not mirror yet.
+- 🧭 The UI Language and the AI Language never set each other.
+- 🙈 Settings has no control for it while English is the only language. Exports never carry it.
+
+> ⚠️ `uiLanguage.cjs` is CommonJS because the Electron main process loads it without a bundler. Keep it free of imports. The Vite dev server wraps it through the `SHARED_CJS` list in `vite.config.js`. Another Vite config that imports it needs the same wrapper.
+
+### Set it in development
+
+A dev build also ships the test-only language `qaa`.
+
+| Route | Does |
+|---|---|
+| `#dev?uiLanguage=qaa` | Saves `qaa` as the choice and switches to it. The choice holds across reloads. |
+| `#dev?uiLanguage=none` | Clears the saved choice. |
+| `#dev?probe=uiLanguage` | Pins a readout: the picked language, the root `lang`/`dir`, the saved choice, the device list and the shipped list. |
+
+From the console: `window.__fmDev.goto(undefined, { uiLanguage: 'qaa', probe: 'uiLanguage' })`.
 
 ## Tests
 

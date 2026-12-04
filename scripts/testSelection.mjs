@@ -299,7 +299,7 @@ export function relatedFiles(changed, requirers) {
 }
 
 /** Folders of catalog files, `<folder>/<language>/<namespace>.json`. No source imports one, so vitest never walks to it. */
-export const CATALOG_DIRS = ['src/i18n/locales', 'src/test/locales'];
+export const CATALOG_DIRS = ['src/i18n/locales', 'src/i18n/testLocales'];
 
 /** Folders whose sources can name a catalog key. A surface that reads the catalog adds its folder here. */
 export const KEY_SOURCE_ROOTS = ['src', 'site', 'electron', 'landing'];

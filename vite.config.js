@@ -141,7 +141,7 @@ const whatsNewRecent = {
 
 // Pure CommonJS files that main and the renderer both load. Dev serves a .cjs raw, so wrap each as an ES
 // module with the names from its `module.exports = { ... }` statement.
-const SHARED_CJS = ['/electron/cacheTypes.cjs', '/electron/engineDevice.cjs']
+const SHARED_CJS = ['/electron/cacheTypes.cjs', '/electron/engineDevice.cjs', '/electron/uiLanguage.cjs']
 const sharedCjs = {
   name: 'shared-cjs',
   apply: 'serve',

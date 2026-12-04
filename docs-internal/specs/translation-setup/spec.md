@@ -158,6 +158,9 @@ Existing English text does not move, except on the landing page and in the proof
 - **The catalog holds plain characters,** with no HTML entities and no hard wraps. The English output may therefore differ from the hand-written page in entity spelling and in whitespace inside text, and in nothing a visitor can see.
 - **The deploy regenerates the page every time.** A failed generation fails the deploy; an old output is never used.
 - **The text in the tour and hero scripts comes from the catalog** too.
+- **The hero's world content stays English:** stat names, stat changes, the item name and the descriptor words. They belong to a bundled world and match the screenshots (Q15, Q22). The action, the narration and the choices move.
+- **The hero colors dialogue by straight double quotes.** A language with other quote marks needs a change there; that belongs to the first-language effort.
+- **Landing tests build the test language in memory** from the English catalog. No test-language file exists for the landing namespace.
 - **English stays at the root** (Q23). Another language gets a path prefix.
 - **On a landing page the header follows the page's language,** not the device's pick.
 - **Links between language versions** are written only when more than one language exists.

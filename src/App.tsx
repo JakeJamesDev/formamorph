@@ -17,6 +17,7 @@ import { surfaceRegistry } from './lib/surface/surfaceRegistry';
 import { SurfaceLayer, SurfaceReporterContext } from './components/ui/surface';
 import { DevFixtureLoader } from './components/DevFixtureLoader';
 import { ViewportReadout } from './components/ViewportReadout';
+import { UiLanguageDevRoute } from './components/UiLanguageDevRoute';
 import { RootErrorBoundary } from './components/RootErrorBoundary';
 import { GameDataProvider } from './contexts/GameDataContext';
 import { UserProfileProvider } from './contexts/UserProfileContext';
@@ -231,6 +232,7 @@ function AppViews() {
         />
       )}
       {import.meta.env.DEV && devRoute?.probe === 'viewport' && <ViewportReadout />}
+      {import.meta.env.DEV && <UiLanguageDevRoute route={devRoute} />}
       {DevPaneRoutes && devRoute?.modal && <Suspense fallback={null}><DevPaneRoutes /></Suspense>}
       {/* One help window for every view, so it stays open with its state across a view swap. The welcome
           animation covers the screen and takes no input, so help stands down while it plays. */}

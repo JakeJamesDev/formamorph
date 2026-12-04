@@ -9,12 +9,12 @@ import shell from '@/i18n/locales/en/shell.json';
 import site from '@/i18n/locales/en/site.json';
 
 // Only test languages load on demand here; the shipped ones are not needed while English is the only one.
-const testCatalogs = import.meta.glob<ResourceKey>('./locales/*/*.json', { import: 'default' });
+const testCatalogs = import.meta.glob<ResourceKey>('../i18n/testLocales/*/*.json', { import: 'default' });
 
 startI18n({
   english: { shared, game, site, landing, shell, errors },
   namespaces: NAMESPACES,
-  load: (language, namespace) => testCatalogs[`./locales/${language}/${namespace}.json`]?.(),
+  load: (language, namespace) => testCatalogs[`../i18n/testLocales/${language}/${namespace}.json`]?.(),
 });
 
 afterEach(async () => {
