@@ -51,6 +51,8 @@ Four changes. Each stands alone.
 - **Q14. The total is wall seconds from start to end,** with the lock wait and, for prepare, the landing.
 - **Q15. A self-run and a prepare name their branch. A main-checkout run gives a file count,** no names.
 - **Q16. A stopped run may have no line.** A run that can catch its stop writes the gates so far. A hard kill writes nothing, so the red rate misses a run that a session killed. The workflow doc says so.
+- **Q17. The stack trace ticket has no saving threshold.** Q4 belongs to the reveal ticket only. The ticket lands with its kept pairs and its discarded pairs, and states a result within noise as no saving measured.
+- **Q18. The three computed style options.** Without the wrapper: jsdom's plain read, one snapshot per call. Cache per render: the wrapper stays live, and a DOM change clears a snapshot per element. Narrower read: role queries skip the hidden check, which is the upper limit; a read of display and visibility only is its variant. What an option breaks comes from the red tests of its arm.
 - The file is one per repository, beside the gate lock. Times are UTC.
 
 ## User Stories
