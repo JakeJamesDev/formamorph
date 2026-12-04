@@ -38,12 +38,12 @@ Settled in the grill on 2026-11-19. The prototype is on branch `prototype/whats-
 - **Q8 Web**: the web build follows the same once-per-version rule.
 - **Q9 Skipped versions**: after a jump of several versions, What's New shows only the installed version. Recent Changes covers the rest.
 - **Q10 Several updates pending**: the preview shows only the newest version, which is the one Download installs.
-- **Q11 Every release**: every release, patches included, ships a summary and opens What's New once.
+- **Q11 Every release**: every release, patches included, ships a summary and opens What's New once. Replaced for patches by Q1 of the `patch-releases` spec.
 - **Q12 Validation**: the release workflow fails when the version's summary is missing or malformed.
 - **Q13 Unknown emoji**: the app shows a default icon. It never crashes and never shows the raw emoji as the icon.
 - **Q14 Discord**: the release skill writes the summary once. The Discord post is that summary plus the usual footer links.
 - **Q15 GitHub body**: the summary plus a Full changelog link, and nothing else.
-- **Q16 Pre-releases**: same rule as stable releases. Each pre-release needs a summary and opens What's New once.
+- **Q16 Pre-releases**: same rule as stable releases. Each pre-release needs a summary and opens What's New once. A pre-release of a patch follows Q10 of the `patch-releases` spec.
 - **Q18 End of summary** (ticket 01): the summary ends at the first thematic break (`---`) or at the end of the file. `## Fixes` holds every paragraph up to that point. The workflow appends `---` and then a Full changelog link to the wiki changelog, the same URL the app uses.
 - **Q19 Required parts** (ticket 01): no section is required on its own. A summary with no Major items, no New items and no Fixes text is an error. Missing intro paragraphs are a warning.
 - **Q20 Title** (ticket 01): the title must be `# Formamorph v<version>`, pre-release suffix included. The validator errors when that version differs from the file name or the tag.
