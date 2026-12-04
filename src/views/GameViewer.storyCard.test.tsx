@@ -12,9 +12,11 @@ import type { PlayerStat } from '@/types';
 /** The Demo AI turn count, its entry line and the Formamorph AI card on a mounted game, through the real commit path. */
 
 // The hosted build: the Default preset is the Demo AI. Pinned so a developer's `.env.local` cannot change it.
-vi.hoisted(() => { vi.stubEnv('VITE_DEFAULT_ENDPOINT', ''); });
 // Funnel steps post only from a production build.
-vi.hoisted(() => { vi.stubEnv('PROD', true); });
+vi.hoisted(() => {
+  vi.stubEnv('VITE_DEFAULT_ENDPOINT', '');
+  vi.stubEnv('PROD', true);
+});
 
 vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
 vi.mock('react-toastify', () => ({

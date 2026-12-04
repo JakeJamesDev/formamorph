@@ -1,16 +1,10 @@
 import { API_BASE_URL } from '@/lib/apiBase';
 import { INSTALL_HEADER_NAME, keptReaderInstallId } from '@/lib/anonymousLikes';
-import { HOSTED_AI_AVAILABLE } from '@/lib/hostedAi/hostedUrls';
 import { aiLanguageCode, deviceLanguageCode } from '@/lib/languages';
 import { reportsUsage } from '@/lib/usageReports';
 
 /** The one UTC day this install last counted on. Only the latest day is kept. */
 export const DAILY_SEND_DAY_KEY = 'FORMAMORPH_dailySendDay';
-
-/** Whether this build has a community server to count it: Formamorph AI's test. A Steam build has none. */
-export function dailySendAvailable(): boolean {
-  return HOSTED_AI_AVAILABLE && API_BASE_URL !== '';
-}
 
 /** What the sender reads at each attempt, so a change takes effect at the next one. */
 export interface DailySendState {
@@ -56,7 +50,7 @@ export function createDailySender(
 
   return () => {
     if (inFlight) return inFlight;
-    if (!reportsUsage() || !dailySendAvailable()) return Promise.resolve();
+    if (!reportsUsage()) return Promise.resolve();
     const { enabled, attested, aiLanguage } = read();
     if (!enabled || !attested) return Promise.resolve();
     const day = utcDay(now());

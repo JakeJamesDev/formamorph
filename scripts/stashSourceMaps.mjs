@@ -2,11 +2,6 @@
 import { copyFileSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
-/**
- * Move every `.map` under `outDir` to the same relative path under `stashDir`, emptying `stashDir` first.
- *
- * @returns The moved paths, relative to `outDir`
- */
 /** Move one file. A rename cannot cross drives, so that case copies and then removes the original. */
 function moveFile(from, to) {
   try {
@@ -18,6 +13,11 @@ function moveFile(from, to) {
   }
 }
 
+/**
+ * Move every `.map` under `outDir` to the same relative path under `stashDir`, emptying `stashDir` first.
+ *
+ * @returns The moved paths, relative to `outDir`
+ */
 export function stashMaps(outDir, stashDir) {
   rmSync(stashDir, { recursive: true, force: true });
   const moved = [];

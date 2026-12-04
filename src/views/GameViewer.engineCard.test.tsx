@@ -7,9 +7,11 @@ import { closeRoadScene, roadSceneSource } from '@/components/road/roadSceneStor
 
 /** The built-in engine card's See Levels in the game view. When it shows is `useDemoAIOffer.test.tsx`'s concern. */
 
-vi.hoisted(() => { vi.stubEnv('VITE_DEFAULT_ENDPOINT', ''); });
 // Funnel steps post only from a production build.
-vi.hoisted(() => { vi.stubEnv('PROD', true); });
+vi.hoisted(() => {
+  vi.stubEnv('VITE_DEFAULT_ENDPOINT', '');
+  vi.stubEnv('PROD', true);
+});
 
 vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
 vi.mock('react-toastify', () => ({

@@ -19,7 +19,6 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 - **🛠️ Developer tooling**
   - **A red test run now ends by naming each failed test and its first error line.** The list stops at 20 tests. Each slow-test list stops at 10 lines.
   - **A repeated test gate in a ticket worktree skips the test files that passed and that the fix cannot reach.** The output counts the skipped files and names the tree they passed on.
-  - **Dev servers, debug builds and Playwright runs no longer add to the live Active Installs and funnel totals.** Only production builds send the daily check-in and the funnel steps.
   - **`renderGameViewer` tests now play a turn without waiting for the narration reveal or the action row.** `realRevealTiming` brings back the app's own timing for a test about the reveal or the turn end.
 
 #### 🔧 Fixed
@@ -27,6 +26,9 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 - **👤 User-facing**
   - **Downloading or saving a dictionary, entity or Avatar no longer fails after the browser closes the library's storage.** Before, each try showed an error such as "Failed to download dictionary" until you reloaded the page. Safari was the browser that reported it.
   - **Signing in no longer depends on capitals or stray spaces in your username.** Mobile keyboards also stop capitalizing and correcting names on the sign-in and register forms.
+- **🛠️ Developer tooling**
+  - **Dev servers, debug builds and Playwright runs no longer add to the live Active Installs and funnel totals.** Only production builds send the Daily Check-In and the funnel steps.
+  - **A build whose output folder is on another drive now keeps its source maps.** Before, it emptied `sourcemaps/` and then failed on the first map.
 
 ---
 

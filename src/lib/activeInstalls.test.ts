@@ -159,7 +159,7 @@ describe('createDailySender', () => {
     flags.available = false;
     await sender()();
     expect(sends()).toHaveLength(0);
-    expect(lib.dailySendAvailable()).toBe(false);
+    expect((await import('@/lib/usageReports')).usageServerAvailable()).toBe(false);
   });
 
   it('sends nothing outside a production build, and makes no Install id', async () => {

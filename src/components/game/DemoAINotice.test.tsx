@@ -7,6 +7,8 @@ import userEvent from '@testing-library/user-event';
 
 const rig = vi.hoisted(() => {
   vi.stubEnv('VITE_DEFAULT_ENDPOINT', '');
+  // Funnel steps post only from a production build.
+  vi.stubEnv('PROD', true);
   return { nativeApp: false };
 });
 
@@ -23,9 +25,6 @@ import { closeRoadScene, isRoadSceneOpen, roadSceneSource } from '@/components/r
 import { registerDocsOpener } from '@/lib/formaquestion/docsOpener';
 import { DEMO_AI_SEEN_KEY, useDemoAIEntryLine } from './demoAISeen';
 import { funnelPosts } from '@/test/funnelPosts';
-
-// Funnel steps post only from a production build.
-vi.hoisted(() => { vi.stubEnv('PROD', true); });
 
 const UA = {
   windowsChrome: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36',
