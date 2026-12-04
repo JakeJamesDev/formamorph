@@ -1,0 +1,220 @@
+# Spec: Translation Setup
+
+Status: ready-for-agent
+Spec session: translation-setup — spec
+
+## Problem Statement
+
+Formamorph shows English only, and nothing in the code can show another language.
+
+- No translation library exists in the app, the account site, the landing page, the Electron shell or the server.
+- About 470 of 840 app components hold English text inline. About 1,650 test files assert on English text.
+- The server sends about 345 English error sentences. Fewer than 40 distinct codes exist, in two styles. The client shows the server's sentence as it arrives, from three different response fields.
+- Dates, numbers and lists use a mix: some calls are fixed to US English, and some follow the device.
+- The landing page is hand-written HTML. Its text is spread across the page, two script files and a React header.
+
+A first translated language cannot start until each surface has a place for translated text and a rule for which language to show.
+
+## Solution
+
+This effort builds the mechanism on every surface and translates nothing.
+
+1. **A UI Language on each device.** The app picks it from a saved choice, then the platform, then the device's language list, then English. The setting stays hidden while English is the only language.
+2. **An English catalog.** Text is looked up by key. English is one catalog like any later language. One proof string per surface goes through it.
+3. **One format rule.** Dates, numbers and lists take their words from the UI Language and their patterns from the device region where the pair is standard.
+4. **Server errors that a client can translate.** An error carries a stable code, its dynamic values and an English message. The client catalog holds the sentence.
+5. **A generated landing page.** One template and a catalog give one page per language, each at its own URL. The English page equals the page of today.
+6. **A check for hardcoded strings,** off at first, turned on per area when that area's text moves.
+
+Existing English text does not move, except on the landing page and in the proof cases.
+
+## Rulings
+
+- **Q1. The library is i18next** with its React binding and its command-line tool. Code uses keys; English lives in a JSON catalog.
+- **Q2. Later, translations are AI drafts corrected by community submissions.** English goes through the same path as every other language, with no exemption.
+- **Q3. Four surfaces are in this effort:** the game app, the account site, the landing page and the Electron shell.
+- **Q4. Setup only.** Existing English strings do not move to the catalog. Q22 and the proof cases are the exceptions.
+- **Q5. The submission system is a separate effort.** This effort keeps the catalog shape ready for it.
+- **Q6. Catalogs ship in the build.** A correction reaches players in the next release.
+- **Q7. UI Language and AI Language stay separate.** Neither sets the other.
+- **Q8. The UI Language setting is hidden** while English is the only language.
+- **Q9. The landing page gets one URL per language. The account pages keep one URL** and follow the UI Language.
+- **Q10. Steam's game language gets a slot in the pick order only.** No Steamworks binding is added.
+- **Q11. The server is in scope.**
+- **Q12. The hardcoded-string check turns on per moved area,** as an error. It is off elsewhere.
+- **Q13. The page direction follows the language. Layouts are not mirrored.** No right-to-left language turns on before a mirroring effort.
+- **Q14. Formats use the UI Language plus the device region.** When that pair is a standard locale, the region's patterns apply. Otherwise the language's own patterns apply. No custom formatter.
+- **Q15. These stay English-only:** the bundled guide and help topics, the changelog and What's New, the bundled worlds, and the AI prompts.
+- **Q16. A server error carries a stable code, its dynamic values and an English message.** The client catalog holds the translated sentence. A client that does not know the code shows the English message.
+- **Q17. The server stores a language tag on each account, set by the client.** Mail and notices use the stored value, then the request language, then English.
+- **Q18. The server gets the mechanism and one proof case.** The existing error strings convert in later efforts.
+- **Q19. Staff-written text stays as written:** event titles, event bodies and admin messages.
+- **Q20. The device controls its UI Language.** The client reports it to the account. The account value serves mail and notices only.
+- **Q21. The account language field ships with the first translated language,** with its privacy policy line. This spec defines it and does not build it.
+- **Q22. The landing page generator is built in this effort.** It covers the page and the script text. Screenshots stay English.
+- **Q23. The site root stays English for everyone.** No redirect by browser language.
+- **Q24. The Privacy Policy and Terms stay English-only.**
+
+## User Stories
+
+1. As a player, I want the app to start in my device's language when a translation exists, so that I do not search for a setting first.
+2. As a player, I want a language I chose to win over the detected one, so that my choice holds on every start.
+3. As a player, I want English when my language has no translation, so that I never see a missing text or a key.
+4. As a player with a regional language tag, I want the plain language to match when my exact region has no translation, so that I still get my language.
+5. As a player, I want the next language in my device's list tried before English, so that my second language is used when my first has no translation.
+6. As a player, I want no language control in Settings while English is the only language, so that Settings holds no dead control.
+7. As a player, I want my narration language to stay as I set it when the UI Language changes, so that the two settings do not surprise me.
+8. As a player, I want dates and numbers in the patterns of my region, so that a date is not ambiguous to me.
+9. As a player, I want month names and list words in the language of the screen, so that one screen never mixes two languages.
+10. As a player on desktop, I want the app's native dialogs in the same language as the app, so that the app reads as one product.
+11. As a player on desktop, I want a dialog that opens before the window exists to follow my saved choice, so that the launcher prompt does not differ from the app.
+12. As a player on Android, I want the app to follow my system language, so that it behaves like my other apps.
+13. As a player on an old app version, I want server errors to keep their English sentence, so that an update on the server does not blank my error messages.
+14. As a player, I want a server error in my language when my app knows its code, so that I understand what went wrong.
+15. As a player, I want a server error my app does not know to show in English, so that I always get a readable message.
+16. As a player, I want a validation error on a form field translated like any other error, so that sign-up does not fall back to English.
+17. As a visitor, I want the landing page at the same address as today in English, so that links and bookmarks keep working.
+18. As a visitor, I want each language of the landing page at its own address, so that I can share a page in my language.
+19. As a visitor on a translated landing page, I want the header in that page's language, so that the page does not mix languages.
+20. As a visitor, I want no automatic redirect by browser language, so that a link always opens what it names.
+21. As a search engine, I want each language version linked to the others, so that I index each one for the right readers.
+22. As an account site user, I want the account pages to follow the language my device uses in the app, so that the site and the app agree.
+23. As a developer, I want a wrong translation key to fail typecheck, so that a missing text never reaches a player.
+24. As a developer, I want one helper for dates, numbers and lists, so that I never pick a locale by hand.
+25. As a developer, I want a check that names hardcoded strings in an area that has moved, so that new English does not leak back in.
+26. As a developer, I want that check silent in areas that have not moved, so that my gate output stays readable.
+27. As a developer, I want text in plain modules, toasts and workers to reach the catalog without a React hook, so that every kind of string has a path.
+28. As a test author, I want existing English assertions to pass unchanged, so that the setup does not cost a test rewrite.
+29. As a ticket session, I want a catalog edit to select only the tests it can affect, so that one string change does not run the whole suite.
+30. As a developer on the account site, I want the login page to load only its own strings, so that the game catalog stays out of the site bundle.
+31. As a server developer, I want one helper to send a coded error, so that the code, the values and the English message always travel together.
+32. As a server developer, I want one code style, so that I do not choose between two.
+33. As a later translator, I want each dynamic value passed as a named value, so that I can move it within the sentence.
+34. As a later translator, I want plural forms handled by the catalog, so that my language's plural rules work.
+35. As the submission system's builder, I want English stored like every other language, so that an English correction uses the same path.
+36. As the user, I want the English landing page proven equal to the hand-written one, so that the conversion changes nothing a visitor sees.
+37. As the user, I want every deferred part named in the spec, so that the first-language effort starts from a known list.
+
+## Implementation Decisions
+
+### Catalogs
+
+- **English is a catalog and loads at startup,** in the main bundle. Typed keys, the fallback and tests need it present before first paint. Other languages load on demand, one chunk per language and namespace.
+- **Namespaces follow the bundle boundaries:** shared components, game, account site, landing page, Electron shell, and server error codes. The account site loads the shared, site and error namespaces only. The existing site bundle boundary test guards this.
+- **Format is i18next JSON v4.** Interpolation uses named values. Plurals use the built-in suffixes, which follow the platform's plural rules.
+- **The catalog holds text only.** Translator notes, source hashes and review state belong to the submission system's own store (Q5).
+- **Keys are typed through the selector API,** so that typecheck stays fast when the catalog grows to thousands of keys. The first ticket confirms this on the project's TypeScript version before other tickets build on it.
+- **Text outside React** (plain modules, toasts, workers) uses the shared i18n instance directly. A module-level constant that holds text becomes a function, so that the text follows a language change.
+
+### UI Language
+
+- **One pure function picks the language.** Inputs: the saved choice, a platform value, the device's language list, and the list of shipped languages. Order: saved choice, platform value, device list, English.
+- **Matching** tries the exact tag, then the language without its region, then the next entry in the device list.
+- **The platform value is a slot.** It is empty in this effort. Steam's game language fills it later (Q10).
+- **No detector plugin.** The pick is our own function, because the platform slot and the Electron shell need the same rule.
+- **The saved choice is a per-device setting** in local storage. On formamorph.ai the landing page, the account site and the web app share one origin, so they share the choice.
+- **The setting has no control yet** (Q8). A dev-only route can set it for tests and checks.
+- **The page carries the language and its direction** as attributes on the root element (Q13).
+- **A language change applies without a restart.**
+
+### Electron shell
+
+- The main process picks its language with the same function. Its device list comes from the operating system's preferred languages.
+- The main process keeps its own copy of the saved choice, sent by the app when the choice changes. A dialog that opens before any window exists reads that copy.
+- The shell has its own small namespace. The proof case is one native dialog.
+- Menu items that Chromium labels itself follow the operating system. They stay as they are.
+
+### Formats
+
+- **One module gives the format locale** from the UI Language and the device region (Q14). It builds the combined tag and lets the platform resolve it.
+- **Every date, number and list call uses that module.** The calls fixed to US English and the calls with no locale both move to it.
+- **This changes what some players see.** A player with an English UI on a device with another region gets that region's date and number patterns. The changelog names it.
+- Sorting calls keep their current behavior in this effort.
+
+### Server errors
+
+- **The response keeps its current shape and gains two fields.** The English sentence stays in the `error` field, which released clients read. A `code` and a `params` object travel beside it.
+- **Codes are `UPPER_SNAKE`.** The lowercase hosted-AI codes stay, because released clients read them.
+- **One server helper sends a coded error.** New errors use it. The proof case is one existing error that has a dynamic value.
+- **Validation errors carry a code and values per item,** beside the existing message.
+- **The client translates at its existing response-error module.** A known code gives the catalog sentence with the values filled in. An unknown code, or no code, gives the server's English sentence as today.
+- **The client never parses the English sentence.**
+- The older `message` response field keeps working. New code does not use it.
+
+### Landing page
+
+- **A generator builds the landing page** from one template and the landing namespace. It runs in the deploy step and in the site's dev preview.
+- **The text in the tour and hero scripts comes from the catalog** too.
+- **English stays at the root** (Q23). Another language gets a path prefix.
+- **On a landing page the header follows the page's language,** not the device's pick.
+- **Links between language versions** are written only when more than one language exists.
+- **The conversion ticket proves the English output equal to the hand-written page,** then removes the hand-written page. The template is the source from then on.
+- Screenshots and the legal pages stay English (Q22, Q24).
+
+### Hardcoded-string check
+
+- The library's own lint command runs as a new gate step. It is not an ESLint rule.
+- A config lists the areas that have moved. The check is an error inside them and does not run outside them (Q12).
+- The proof cases are too small to be an area. The list starts with the landing page.
+
+### Defined now, built with the first language
+
+- **Account language (Q17, Q20, Q21).** One language tag per account. The client reports its UI Language at sign-in and when the choice changes. The last report wins. The server uses it for mail and inbox notices. It needs a privacy policy line and a glossary name that differs from the existing anonymous device-language value.
+- **The language control** in Settings and on the website.
+- **Android's per-app language entry** in system settings.
+
+### Shapes and contracts
+
+- **No world or save export shape changes.**
+- **The API change is additive:** two optional fields on error responses.
+- **No app version change** in this effort.
+
+## Testing Decisions
+
+A good test here states what a player or a client receives, never how the library is wired.
+
+| Seam | What the test states | Prior art |
+|---|---|---|
+| Language pick | Given a saved choice, a platform value and a device list, the result is this language. Covers region fallback, the second list entry and the English default. | Pure-function tests such as the trait gate tests |
+| Format locale | Given a UI Language and a region, real `Intl` output has the region's patterns for a standard pair and the language's patterns otherwise. | The date-time field tests |
+| Proof string | The string renders in English through the normal test render, and in a test-only second language after a switch. | View tests through the shared render helper |
+| Client error translation | A body with a known code gives the catalog sentence with values. An unknown code gives the English sentence. A validation item is translated per item. | The response-error module's tests |
+| Server error | The proof route answers with the code, the values and the English sentence. | The server's HTTP tests |
+| Landing generator | The English output equals the hand-written page. A test language gives a prefixed page with links between versions. | The site bundle boundary test |
+| Electron dialog | The dialog text follows the picked language, and the saved copy wins over the operating system. | The Electron shell's unit tests |
+
+- **A test-only second language proves each switch.** It never ships.
+- **Existing English assertions stay unchanged.** The shared test setup starts i18n with the real English catalog.
+- **A catalog edit must not select every test file.** The ticket that wires the test setup picks the mechanism and proves it with the affected-test selector.
+- **Each guard is proven to bite.** For example: a removed key fails typecheck, and a hardcoded string in a listed area fails the check.
+- **Test time is measured** before and after the setup change, on the same batch.
+
+## Out of Scope
+
+- Any translated text, and any second shipped language.
+- Moving existing app, site, shell or server strings to the catalog, beyond the landing page and the proof cases.
+- The community submission system, its review rules and its storage.
+- A Steamworks binding.
+- Layout mirroring for right-to-left languages.
+- The account language field, translated mail and translated inbox notices.
+- Server-side catalogs.
+- Translation of the guide, help topics, changelog, What's New, bundled worlds, AI prompts, legal pages, staff-written text and screenshots.
+- The launcher program.
+
+## Further Notes
+
+**Open checks.** Each is unverified today, and the ticket that depends on it checks it first.
+
+- Whether Android's per-app language changes what the web view reports.
+- Whether the lint command flags strings in plain modules, not only in components.
+- Whether either Steamworks binding supports the Electron version in use. This matters only when Q10's slot is filled.
+- Whether the launcher program shows any text to players.
+- The search-engine guidance behind Q9 and Q23 was stated from memory.
+
+**Costs to carry into later efforts.**
+
+- An English correction changes text that tests assert on, so it breaks those tests until they follow (Q2, Q6).
+- About 800 layout classes use fixed left and right. They do not flip with the page direction (Q13).
+- The server holds error codes in two styles. Only new codes follow the one style (Q16).
+
+**Order.** The catalog and typed keys come first. The language pick, the formats, the server convention and the landing generator can then run in parallel. The Electron shell depends on the language pick.
