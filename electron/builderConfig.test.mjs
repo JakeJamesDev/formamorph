@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { PIN_PATHS } from './enginePin.cjs';
+import { CATALOG_DIR } from './shellLanguage.cjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PIN_TO = 'llama-server/llamaServerPin.json';
@@ -54,5 +55,17 @@ describe('electron-builder packaging', () => {
     // A packaged main runs from resources/app.asar/electron, so resources is two folders up.
     const resources = path.join(HERE, '..', '..');
     expect(path.relative(resources, PIN_PATHS[0]).split(path.sep).join('/')).toBe(PIN_TO);
+  });
+});
+
+describe('the shell catalog in the packaged app', () => {
+  const yml = readFileSync(path.join(HERE, '..', 'electron-builder.yml'), 'utf8');
+  const files = /^files:\r?\n((?:\s+- .*\r?\n|\s+#.*\r?\n)+)/m.exec(yml)?.[1].split(/\r?\n/).map((line) => line.trim().replace(/^- /, '').replace(/^'|'$/g, '')) ?? [];
+
+  it("ships every language's shell catalog at the path the main process reads", () => {
+    expect(files).toContain('src/i18n/locales/*/shell.json');
+    // A later exclusion would drop the catalog again.
+    expect(files.filter((entry) => /^!(src|\*\*)\//.test(entry))).toEqual([]);
+    expect(path.relative(path.join(HERE, '..'), CATALOG_DIR).split(path.sep).join('/')).toBe('src/i18n/locales');
   });
 });

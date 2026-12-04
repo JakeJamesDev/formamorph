@@ -86,6 +86,33 @@ A component that shows such text calls `useTranslation()`, so it renders again w
 
 > ⚠️ A worker has its own copy of every module, and nothing starts the instance there yet. Pass the text in from the page.
 
+## The desktop shell
+
+The Electron main process shows its own native dialogs. Their text is in the `shell` namespace, but it reaches the screen another way than app text.
+
+| | App text | Shell text |
+|---|---|---|
+| Runs in | The page, through Vite | The main process, plain CommonJS with no bundler |
+| Instance | The shared `i18n` | Its own i18next instance from [`shellLanguage.cjs`](../../electron/shellLanguage.cjs), `shell` namespace only |
+| Device list | `navigator.languages` | The operating system's preferred languages |
+| Saved choice | `FORMAMORPH_uiLanguage` in local storage | A copy in `ui-language.json` in the profile folder |
+| Key types | Checked by typecheck | Not checked: the `.cjs` files have no types, so check the key against `shell.json` |
+
+- 🔁 The app sends its saved choice to the shell at each start and at each change. The shell picks again at once with the same rule.
+- 🚪 The shell reads the copy on disk before the first dialog can open, so a dialog with no window follows it. The launcher handoff notice still has its own English text.
+- 📦 The packaged app ships `src/i18n/locales/*/shell.json` through the `files` list in `electron-builder.yml`, at the same relative path, inside `app.asar`. Only those files ship from `src/`.
+- 🧪 Unpackaged starts also read the test-only language from `testLocales/`.
+- 🌍 The shell passes the operating system's regional-format locale to the app as `window.formamorphDesktop.regionLocale`, empty when unknown.
+- 🚫 Menu items that Chromium labels itself, such as Cut, Copy and Paste in the right-click menu, follow the operating system. They are not in the catalog.
+
+```js
+const { leavePromptOptions } = require('./leavePrompt.cjs');
+
+// A dialog reads its text from the shell instance main.cjs creates at start.
+dialog.showMessageBoxSync(win, leavePromptOptions(shellText));
+// leavePrompt.cjs: title: text.t(($) => $.shell.leavePrompt.title)
+```
+
 ## The landing page
 
 The formamorph.ai landing page is built from [`landing/template.html`](../../landing/template.html) and the `landing` namespace by [`landing/generate.mjs`](../../landing/generate.mjs). There is no hand-written `hosting/index.html`. The privacy page stays hand-written.

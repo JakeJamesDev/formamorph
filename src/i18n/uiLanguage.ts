@@ -15,6 +15,16 @@ export function readSavedUiLanguage(): string | null {
   }
 }
 
+type ShellBridge = { setUiLanguage?: (tag: string | null) => Promise<boolean> };
+
+/** Sends the saved choice to the desktop shell, which keeps its own copy for its dialogs. A no-op outside the desktop app. */
+export function sendSavedUiLanguageToShell(tag: string | null = readSavedUiLanguage()): void {
+  const shell = typeof window === 'undefined' ? undefined : (window as { formamorphDesktop?: ShellBridge }).formamorphDesktop;
+  shell?.setUiLanguage?.(tag).catch(() => {
+    // The shell keeps its last copy.
+  });
+}
+
 function writeSavedUiLanguage(tag: string | null): void {
   try {
     if (tag) localStorage.setItem(SAVED_UI_LANGUAGE_KEY, tag);
@@ -54,5 +64,6 @@ export async function applyUiLanguage(shipped: readonly string[]): Promise<strin
 /** Saves a choice, or clears it with null, and applies the result without a restart. */
 export function setUiLanguage(tag: string | null, shipped: readonly string[]): Promise<string> {
   writeSavedUiLanguage(tag);
+  sendSavedUiLanguageToShell(tag);
   return applyUiLanguage(shipped);
 }

@@ -127,7 +127,11 @@ Existing English text does not move, except on the landing page and in the proof
 
 - The main process picks its language with the same function. Its device list comes from the operating system's preferred languages.
 - The main process keeps its own copy of the saved choice, sent by the app when the choice changes. A dialog that opens before any window exists reads that copy.
-- The shell has its own small namespace. The proof case is one native dialog.
+- The shell has its own small namespace. The proof case is the unsaved-changes prompt on window close.
+- The shell catalog ships through the packaging file list and is read by the same path in development and in the packaged app. A test guards that list entry.
+- The main process runs its own i18next instance with the shell namespace only.
+- The saved copy is one small file in the app's user data folder. The app sends the choice at start and on each change. The main process accepts only a well-formed language tag or a clear, and a corrupt file reads as no saved copy.
+- The main process gives the app the operating system's regional-format locale through the desktop bridge. The format module reads it.
 - Menu items that Chromium labels itself follow the operating system. They stay as they are.
 
 ### Formats

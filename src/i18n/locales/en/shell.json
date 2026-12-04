@@ -1,1 +1,9 @@
-{}
+{
+  "leavePrompt": {
+    "title": "Unsaved Changes",
+    "message": "Leave without saving?",
+    "detail": "Your world has changes that are not saved. If you leave, you lose them.",
+    "leave": "Leave",
+    "stay": "Stay"
+  }
+}

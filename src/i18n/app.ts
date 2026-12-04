@@ -3,7 +3,7 @@ import errors from './locales/en/errors.json';
 import game from './locales/en/game.json';
 import shared from './locales/en/shared.json';
 import { ENGLISH, startI18n } from './instance';
-import { applyUiLanguage } from './uiLanguage';
+import { applyUiLanguage, sendSavedUiLanguageToShell } from './uiLanguage';
 
 type Loader = () => Promise<ResourceKey>;
 
@@ -29,3 +29,5 @@ startI18n({
 });
 
 void applyUiLanguage(SHIPPED_UI_LANGUAGES);
+// The shell's copy can lag a choice saved before it listened, or be lost: resend it at each start.
+sendSavedUiLanguageToShell();

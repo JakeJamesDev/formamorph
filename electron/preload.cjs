@@ -7,6 +7,10 @@ contextBridge.exposeInMainWorld('formamorphDesktop', {
   fetch: (req) => ipcRenderer.invoke('net-fetch', req),
   // Main passes this argument only where it hides the title bar. See windowChrome.cjs.
   windowOverlay: process.argv.includes('--formamorph-window-overlay'),
+  // The operating system's regional-format locale, empty when unknown. REGION_LOCALE_ARG in shellLanguage.cjs.
+  regionLocale: process.argv.find((arg) => arg.startsWith('--formamorph-region-locale='))?.slice('--formamorph-region-locale='.length) ?? '',
+  // The app's saved UI Language choice, or null when cleared, for the shell's own dialogs. UI_LANGUAGE_CHANNEL in shellLanguage.cjs.
+  setUiLanguage: (tag) => ipcRenderer.invoke('ui-language-saved', tag),
   setWindowSymbolColor: (color) => ipcRenderer.invoke('window-symbol-color', color),
   isFullScreen: () => ipcRenderer.sendSync('window-is-full-screen'),
   onFullScreen: (cb) => {

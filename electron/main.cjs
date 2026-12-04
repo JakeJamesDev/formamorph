@@ -38,6 +38,7 @@ const { windowChromeOptions, setWindowSymbolColor, watchFullScreen, isFullScreen
 const updater = require('./updater.cjs');
 const perfMeter = require('./perfMeter.cjs');
 const { launcherToRestartThrough, handOff, taskbarDetails } = require('./launcherHandoff.cjs');
+const { startShellText, regionLocaleArg, listenForUiLanguage } = require('./shellLanguage.cjs');
 const { spawn } = require('node:child_process');
 
 const APP_ID = 'dev.jakejames.formamorph';
@@ -50,6 +51,8 @@ const handoffLauncher = launcherToRestartThrough({
   execPath: process.execPath,
   exists: fs.existsSync,
 });
+// Read before the first dialog can open; the launcher handoff notice below keeps its own text.
+const shellText = startShellText({ app, env: process.env, handoffLauncher });
 if (handoffLauncher) {
   try {
     handOff({
@@ -309,6 +312,7 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       ...chromePreferences,
+      additionalArguments: [...(chromePreferences?.additionalArguments ?? []), regionLocaleArg(app.getSystemLocale())],
     },
   });
   mainWindow = win;
@@ -348,7 +352,7 @@ function createWindow() {
   win.on('closed', () => { void closeMergeReader(); });
 
   // Closing the window with unsaved world edits: the page cancels the unload, so ask. See leavePrompt.cjs.
-  win.webContents.on('will-prevent-unload', confirmLeave(win, dialog));
+  win.webContents.on('will-prevent-unload', confirmLeave(win, dialog, shellText));
 
   // Dev: load the Vite dev server when its URL is provided; otherwise the packaged build.
   const devURL = process.env.VITE_DEV_SERVER_URL;
@@ -369,6 +373,7 @@ function createWindow() {
   }
 }
 
+listenForUiLanguage(ipcMain, shellText);
 ipcMain.handle('window-symbol-color', (event, color) => {
   setWindowSymbolColor(BrowserWindow.fromWebContents(event.sender), color, process.platform);
 });

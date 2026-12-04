@@ -1,12 +1,18 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, it, expect, vi } from 'vitest';
 import leavePrompt from './leavePrompt.cjs';
+import shellLanguage from './shellLanguage.cjs';
 
 const { confirmLeave } = leavePrompt;
+// English: no saved copy and an empty operating system list.
+const text = shellLanguage.createShellText({ profileDir: fs.mkdtempSync(path.join(os.tmpdir(), 'fm-leave-prompt-')), device: [] });
 
 const run = (choice) => {
   const dialog = { showMessageBoxSync: vi.fn(() => choice) };
   const event = { preventDefault: vi.fn() };
-  confirmLeave({}, dialog)(event);
+  confirmLeave({}, dialog, text)(event);
   return { dialog, event };
 };
 
@@ -31,7 +37,7 @@ describe('the window leave prompt', () => {
   it('asks on the window that is closing', () => {
     const win = {};
     const dialog = { showMessageBoxSync: vi.fn(() => 1) };
-    confirmLeave(win, dialog)({ preventDefault: vi.fn() });
+    confirmLeave(win, dialog, text)({ preventDefault: vi.fn() });
     expect(dialog.showMessageBoxSync).toHaveBeenCalledWith(win, expect.objectContaining({ buttons: ['Leave', 'Stay'] }));
   });
 });

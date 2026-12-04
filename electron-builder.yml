@@ -12,6 +12,8 @@ publish:
 files:
   - dist/**/*
   - electron/**/*
+  # The shell's catalogs, read by electron/shellLanguage.cjs at the same relative path.
+  - src/i18n/locales/*/shell.json
   # The fake llama-server and its recorded runs are test-only.
   - '!electron/fixtures/**'
   - '!electron/fakeLlamaServer.mjs'

@@ -83,6 +83,11 @@ export const GRAPH_COVERED = {
   'scripts/slowTestReporter.test.mjs': 'reads only its own temp folder',
   'scripts/slowTestReporter.mjs': 'reads its timing cache in node_modules/.cache and git history, which no source change alters',
   'scripts/versionSiteImages.test.mjs': 'reads only its own temp folder',
+  'electron/shellLanguage.cjs': 'reads the shell catalogs, which a path trigger covers, and the saved copy in the folder its caller passes',
+  'electron/portableProfile.cjs': 'reads only the paths its caller passes',
+  'electron/shellLanguage.test.mjs': 'reads its own temp folder and electron/main.cjs, which a path trigger covers',
+  'electron/shellLanguage.bridge.test.mjs': 'reads its own temp folder and electron/preload.cjs, which a path trigger covers',
+  'electron/leavePrompt.test.mjs': 'reads only its own temp folder',
   'scripts/moveReach.test.mjs':'reads its own temp folder and walks src/lib/uuid.ts, whose closure it never asserts',
   'testing/baseline/harness/planning-parser-probe.test.ts': 'reads files only under PARSER_PROBE=1',
   'testing/coref/manifest.test.ts': 'reads only its own temp folder',
@@ -153,6 +158,10 @@ export const PATH_TRIGGERS = {
   // The generator reads its template and the English landing catalog by path, and the page's tests its scripts.
   'landing/template.html': ['landing/generate.mjs', 'landing/generate.test.ts', 'landing/pageScripts.test.ts'],
   'src/i18n/locales/en/landing.json': ['landing/generate.mjs', 'landing/generate.test.ts', 'landing/pageScripts.test.ts'],
+  // The shell reads its catalogs by path; its tests read main.cjs and the preload as text.
+  'src/i18n/{locales,testLocales}/*/shell.json': ['electron/shellLanguage.cjs'],
+  'electron/main.cjs': ['electron/shellLanguage.test.mjs'],
+  'electron/preload.cjs': ['electron/shellLanguage.bridge.test.mjs'],
   'hosting/site/{hero-turn,hero,tour}.js': ['scripts/lib/heroTurn.mjs', 'landing/pageScripts.test.ts'],
   'hosting/site/shots/hero/layout.js': ['landing/pageScripts.test.ts'],
   'src/lib/tts/g2p/cmudict.dict': ['src/lib/tts/phonemeStep.ts', 'src/lib/tts/arpabet.test.ts', 'src/lib/tts/textToPhonemes.test.ts', 'src/lib/tts/homographs.test.ts', 'src/lib/tts/homographs.wordTable.test.ts'],
