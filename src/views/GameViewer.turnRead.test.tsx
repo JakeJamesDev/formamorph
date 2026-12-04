@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
-import { sseResponse, sseReply } from '@/test/aiTextFixtures';
+import { capabilityCheckReply, isCapabilityCheck, sseResponse, sseReply } from '@/test/aiTextFixtures';
 import { useGameplay } from '@/contexts/GameplayContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
@@ -78,7 +78,9 @@ function stubEndpoint() {
   vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
     if (!init?.body) return new Response(JSON.stringify({ data: [{ id: 'm' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     if (held) await held;
-    const { messages } = JSON.parse(init.body as string) as { messages: { role: string; content: string }[] };
+    const body = JSON.parse(init.body as string) as { messages?: { role: string; content: string }[] };
+    if (isCapabilityCheck(body)) return capabilityCheckReply();
+    const messages = body.messages ?? [];
     const system = messages.find((m) => m.role === 'system')?.content ?? '';
     if (system.includes('player choice writer')) return sseResponse(sseReply('1. Ring the bell\n2. Wait at the dock'));
     if (system.includes('stat tracker')) {

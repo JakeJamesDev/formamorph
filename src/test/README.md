@@ -9,6 +9,16 @@ These harnesses render real app views under the real providers. Pick the smalles
 | [`renderMiddlePanel`, `renderLeftPanel`, `renderInGame`](./gamePanels.tsx) | The three gameplay panels on a loaded world | Panel behavior without the whole game view |
 | [`renderAppShell`](./appShell.tsx) | The whole App, opened on the main menu | Moves between screens, shared dialogs, surface requests, the back button, and menu render counts |
 
+## The game view's turn end
+
+In the app, a turn holds its choices until the narration's reveal has played and the action row has opened. Both take real time, and a test would wait for them on every turn.
+
+- ⚡ **By default** `renderGameViewer` turns the narration reveal effects off, as a player can in Settings, and sets the action row's open time to zero. The choices show as soon as the model's answers are in, or once the After the AI scripts that change them have run.
+- 🎞️ **`realRevealTiming: true`** brings back the app's own timing: the default effects and the full open time. Ask for it when the test is about the reveal, its pacing, or the order of the turn end.
+- 📝 **Narration text** then shows through the character crawl. The turn end does not wait for the crawl, and the finished turn shows its stored text in full. Wait for the text on screen. The live text store (`getGameplayText`) can still be behind when a turn ends, so wait for it too.
+
+No game view test file sets the reveal settings or the open time itself. The helper puts both back after each test. [`GameViewer.turnEndTiming.test.tsx`](../views/GameViewer.turnEndTiming.test.tsx) shows when the choices release in each case.
+
 ## The App shell
 
 `renderAppShell` starts past the intro, the age gate and the first-run step, with the library read from storage.

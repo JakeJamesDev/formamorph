@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { stubChatLayout } from '@/test/gamePanels';
-import { sseReply, sseResponse } from '@/test/aiTextFixtures';
+import { capabilityCheckReply, isCapabilityCheck, sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { bodyFixture } from '@/test/bodyFixture';
 import { useGameplay } from '@/contexts/GameplayContext';
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
@@ -46,7 +46,9 @@ const NARRATION = 'The tide turns under the pier.';
 function stubEndpoint() {
   vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
     if (!init?.body) return new Response(JSON.stringify({ data: [{ id: 'm' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-    const { messages = [] } = JSON.parse(init.body as string) as { messages?: { role: string; content: unknown }[] };
+    const body = JSON.parse(init.body as string) as { messages?: { role: string; content: unknown }[] };
+    if (isCapabilityCheck(body)) return capabilityCheckReply();
+    const { messages = [] } = body;
     requests.push(messages);
     const system = text(messages.find((m) => m.role === 'system')?.content);
     if (system.includes('player choice writer')) return sseResponse(sseReply('1. Ring the bell\n2. Wait at the dock'));

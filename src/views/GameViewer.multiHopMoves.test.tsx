@@ -72,8 +72,8 @@ beforeEach(resetMoveTurnStorage);
 const playTurn = (action: string) => playOneTurn(() => play, action);
 
 /** Mounts the world and plays the opening turn in the barn. */
-async function openInBarn(world = worldWith()) {
-  renderGameViewer(world, { inGameplay: <Probe /> });
+async function openInBarn(world = worldWith(), options: { realRevealTiming?: boolean } = {}) {
+  renderGameViewer(world, { inGameplay: <Probe />, ...options });
   await screen.findByPlaceholderText(/Type your action/);
   stubEndpoint('The barn smells of hay.', { narrated: 'Barn' });
   await playTurn('Begin.');
@@ -179,7 +179,8 @@ describe('a move of more than one step in Suggest mode', () => {
 
   it('brings the character who agreed to come along when Go is clicked before the turn finishes', async () => {
     localStorage.setItem('FORMAMORPH_locationAutoApply', 'false');
-    await openInBarn();
+    // The offer shows while the narration still reveals.
+    await openInBarn(worldWith(), { realRevealTiming: true });
     stubEndpoint('You walk down the lane into town and step into the store, Maela at your side.', {
       narrated: 'Store', entities: { Maela: 'Come along' },
     });

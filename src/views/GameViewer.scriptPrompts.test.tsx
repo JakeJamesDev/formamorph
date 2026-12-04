@@ -243,7 +243,8 @@ describe('script images in play', () => {
 
     it('keeps none of a stopped reply’s images (Q4)', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
-      renderGameViewer(outputWorld(), { inGameplay: <Probe /> });
+      // The image shows once the reveal has released its sentence; the crawl waits for the next one.
+      renderGameViewer(outputWorld(), { inGameplay: <Probe />, realRevealTiming: true });
       const reply = openSseReply([sseFrame({ content: 'The harbor is quiet. A gull lands. Rain' })]);
       stubNarration(reply.respond);
 

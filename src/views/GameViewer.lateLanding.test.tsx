@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
-import { sseReply, sseResponse } from '@/test/aiTextFixtures';
+import { capabilityCheckReply, isCapabilityCheck, sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { useGameplay } from '@/contexts/GameplayContext';
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { scriptPrompts } from '@/lib/scriptPrompts';
@@ -91,7 +91,9 @@ let holdNarration = false;
 let finishNarration = () => {};
 const endpoint = async (_url: string, init?: RequestInit) => {
   if (!init?.body) return new Response(JSON.stringify({ data: [{ id: 'm' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-  const { messages } = JSON.parse(init.body as string) as { messages: { role: string; content: string }[] };
+  const body = JSON.parse(init.body as string) as { messages?: { role: string; content: string }[] };
+  if (isCapabilityCheck(body)) return capabilityCheckReply();
+  const messages = body.messages ?? [];
   const system = messages.find((m) => m.role === 'system')?.content ?? '';
   if (system.includes('stat tracker')) return sseResponse(sseReply(JSON.stringify({ 'Global Stats': { Vigor: -9 } })));
   if (system.includes('inventory keeper')) return sseResponse(sseReply(JSON.stringify({ operations: [{ op: 'gain', item: 'Gem', quantity: 1, owner: '', to: 'you' }] })));

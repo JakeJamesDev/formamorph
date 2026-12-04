@@ -47,6 +47,16 @@ export const sseReply = (content: string, finishReason = 'stop'): string[] =>
 export const sseTokens = (tokens: string[], finishReason = 'stop'): string[] =>
   [...tokens.map((content) => sseFrame({ content })), sseFrame({}, finishReason)];
 
+/**
+ * The app's check of what the model can do: Ollama's show request, or a one-token completion of `.`. It runs on
+ * its own timer, apart from any turn, so a stub that counts a turn's requests leaves it out.
+ */
+export const isCapabilityCheck = (body: { messages?: readonly { role: string; content: unknown }[] }): boolean =>
+  !body.messages || (body.messages.length === 1 && body.messages[0].role === 'user' && body.messages[0].content === '.');
+
+/** The stub's answer to a capability check: a plain reply, never held. */
+export const capabilityCheckReply = (): Response => sseResponse(sseReply('.'));
+
 export function sseResponse(chunks: string[]): Response {
   const encoder = new TextEncoder();
   return new Response(new ReadableStream<Uint8Array>({

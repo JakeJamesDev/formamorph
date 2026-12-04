@@ -79,7 +79,7 @@ describe('During AI Output in play', () => {
   it('shows the rewrite in the reveal and the saved turn, and sends it as the next request\'s last story', async () => {
     // Strip Links And Images off, so the link marks the rewrite in the request.
     localStorage.setItem('FORMAMORPH_stripLinksAndImages', 'false');
-    renderGameViewer(world([outputScript]), { inGameplay: <Probe /> });
+    renderGameViewer(world([outputScript]), { inGameplay: <Probe />, realRevealTiming: true });
     const narrationBodies = stubEndpoint(NARRATION);
 
     await playTurn('I wait.');
@@ -119,7 +119,8 @@ describe('During AI Output in play', () => {
     stubEndpoint(NARRATION);
 
     await playTurn('I wait.');
-    expect(getGameplayText()).toBe(NARRATION);
+    // The crawl can still run when the turn ends.
+    await waitFor(() => expect(getGameplayText()).toBe(NARRATION));
     expect(savedNarration()).toBe(NARRATION);
     expect(valueOf('health')).toBe(10);
     expect(valueOf('mirror')).toBe(20);

@@ -273,7 +273,7 @@ import { useSmoothedReveal } from "../lib/useSmoothedReveal";
 import { revealActive } from "../lib/narrationRevealConfig";
 import { CHOICES_TEST_ACTION, CHOICES_TEST_CHOICES, CHOICES_TEST_NARRATION, REVEAL_TEST_NARRATION, REVEAL_TEST_PROFILES, TURN_TEST_ACTION, TURN_TEST_CHOICES, TURN_TEST_NARRATION, type RevealArrivalEvent } from "../lib/revealTestScripts";
 import { scriptedFetch } from "../lib/scriptedFetch";
-import { TURN_CHROME_ENTER_MS } from "../lib/turnChrome";
+import { turnChromeEnterMs } from "../lib/turnChrome";
 import { MARKDOWN_SAMPLE } from "../lib/markdownSample";
 import { parseSlashCommand } from "../lib/slashCommands";
 import { appliedStatDeltas, applyRegen, sumDeltas } from "../lib/statChanges";
@@ -5542,7 +5542,7 @@ const GameViewer = ({
       return new Promise<void>((resolve) => setTimeout(() => {
         if (turnSeqRef.current === turn && !choicesScriptedRef.current) releaseChoices();
         resolve();
-      }, TURN_CHROME_ENTER_MS));
+      }, turnChromeEnterMs()));
     });
     landingRef.current = { turn, landed };
     return landed;

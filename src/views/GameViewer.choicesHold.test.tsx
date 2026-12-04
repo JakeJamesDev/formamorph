@@ -48,7 +48,8 @@ afterEach(() => observer?.disconnect());
 const box = () => screen.getByPlaceholderText(/Type your action/) as HTMLTextAreaElement;
 
 async function enter(world: World) {
-  renderGameViewer(world, { inGameplay: <Probe /> });
+  // The order of the turn end is the subject.
+  renderGameViewer(world, { inGameplay: <Probe />, realRevealTiming: true });
   await screen.findByPlaceholderText(/Type your action/);
   vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
     if (!init?.body) return new Response(JSON.stringify({ data: [{ id: 'm' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });

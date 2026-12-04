@@ -1,6 +1,6 @@
 import type React from 'react';
 import type { BubbleAction } from '@/lib/bubbleActions';
-import { TURN_CHROME_ENTER_MS } from '@/lib/turnChrome';
+import { turnChromeEnterMs } from '@/lib/turnChrome';
 import { BubbleActionRow } from './BubbleActionRow';
 import { BubbleMenu } from './BubbleMenu';
 
@@ -17,6 +17,7 @@ export function TurnCard({ actions, turnNumber, live, style, children }: {
   children: React.ReactNode;
 }) {
   const open = !live;
+  const enterMs = turnChromeEnterMs();
   return (
     <BubbleMenu actions={open ? actions : []}>
       <div className="rounded-lg border border-border bg-card px-3.5 py-2.5" style={style}>
@@ -31,7 +32,7 @@ export function TurnCard({ actions, turnNumber, live, style, children }: {
               gridTemplateRows: open ? '1fr' : '0fr',
               opacity: open ? 1 : 0,
               visibility: open ? 'visible' : 'hidden',
-              transition: `grid-template-rows ${TURN_CHROME_ENTER_MS}ms ease-out, opacity ${TURN_CHROME_ENTER_MS}ms ease-out, visibility ${TURN_CHROME_ENTER_MS}ms`,
+              transition: `grid-template-rows ${enterMs}ms ease-out, opacity ${enterMs}ms ease-out, visibility ${enterMs}ms`,
             }}
           >
             <div className="min-h-0 overflow-hidden">

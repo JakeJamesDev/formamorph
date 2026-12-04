@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { act, render } from '@testing-library/react';
 import { onTestFinished, vi } from 'vitest';
 import { stubReachableEndpoint } from '@/test/endpointProbe';
+import { TURN_CHROME_ENTER_MS, setTurnChromeEnterMsForTests } from '@/lib/turnChrome';
 import { ThemeProvider } from '@/components/theme-provider';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { SurfaceLayer, SurfaceReporterContext, type SurfaceReporter } from '@/components/ui/surface';
@@ -25,6 +26,17 @@ import { ScreensProvider } from '@/contexts/ScreensContext';
 import GameViewer from '@/views/GameViewer';
 import type { PersonaPick } from '@/lib/persona';
 import type { Dictionary, Entity, PlayerStat, World } from '@/types';
+
+/** The stored settings of the narration reveal's effects. With every one off, a turn end waits for no reveal. */
+const REVEAL_EFFECT_KEYS = ['revealFade', 'revealMove', 'revealScaleOn', 'revealBlur'].map((key) => `FORMAMORPH_${key}`);
+
+function setTurnEndTiming(real: boolean) {
+  for (const key of REVEAL_EFFECT_KEYS) {
+    if (real) localStorage.removeItem(key);
+    else localStorage.setItem(key, 'false');
+  }
+  setTurnChromeEnterMsForTests(real ? TURN_CHROME_ENTER_MS : 0);
+}
 
 /** A one-location world, for tests that play a turn. `entities` and `stats` fill what the test reads. */
 export function harborWorld({ stats = [], entities = [] }: { stats?: PlayerStat[]; entities?: Entity[] } = {}): World {
@@ -62,10 +74,11 @@ function ViewGate({ gate, children }: { gate: { hide: () => void }; children: Re
  * Render the real game view under the real app providers, in `App.tsx`'s order, on a loaded world.
  * The calling file mocks what jsdom cannot run: `@/views/VRMViewer` and the toast module.
  * The AI probe gets a reachable answer, so no test reaches a real server.
+ * A turn end waits on no clock unless `realRevealTiming` asks for it.
  */
 export function renderGameViewer(
   world: World,
-  { onExitToMenu = () => {}, registry = null, children, inGameplay, initialSaveId, initialTraits, initialPersona, initialOwnedTraits, initialDictionaries }: {
+  { onExitToMenu = () => {}, registry = null, children, inGameplay, initialSaveId, initialTraits, initialPersona, initialOwnedTraits, initialDictionaries, realRevealTiming = false }: {
     onExitToMenu?: () => void;
     /** A save record's id to enter on, as the main menu's Load does. */
     initialSaveId?: string;
@@ -77,6 +90,8 @@ export function renderGameViewer(
     initialOwnedTraits?: Record<string, string[]>;
     /** The books the player left on at setup, as Enter World's selection hands them over. */
     initialDictionaries?: Dictionary[];
+    /** The app's own turn end: the narration reveals with its default effects, and the action row takes its time. */
+    realRevealTiming?: boolean;
     registry?: SurfaceReporter | null;
     children?: ReactNode;
     /** Rendered beside the game view, inside its Gameplay provider, so a probe can read play state. It stays
@@ -85,7 +100,11 @@ export function renderGameViewer(
   } = {},
 ) {
   stubReachableEndpoint();
-  onTestFinished(() => { vi.unstubAllGlobals(); });
+  setTurnEndTiming(realRevealTiming);
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+    setTurnEndTiming(true);
+  });
   const gate = { hide: () => {} };
   const rendered = render(
     <ThemeProvider>

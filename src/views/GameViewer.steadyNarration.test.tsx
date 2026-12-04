@@ -69,8 +69,8 @@ const quoteColor = (text: string) => {
 };
 
 /** Plays one turn and gives it a reading: the first quote is Mira's, the second Wren's. */
-async function playReadTurn() {
-  renderGameViewer(world, { inGameplay: <Probe /> });
+async function playReadTurn(options: { realRevealTiming?: boolean } = {}) {
+  renderGameViewer(world, { inGameplay: <Probe />, ...options });
   await screen.findByPlaceholderText(/Type your action/);
   stubMoveEndpoint(NARRATION, {}, 'NONE');
   await playTurn(gameplay, 'Look around');
@@ -205,7 +205,7 @@ describe('steady narration with Character Mentions on', () => {
       vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(800);
       Element.prototype.scrollTo = () => {};
     }
-    const turnId = await playReadTurn();
+    const turnId = await playReadTurn({ realRevealTiming: true });
     const earlier = narrationNode();
     await whileRevealing(() => {
       const node = liveNode();
@@ -224,7 +224,7 @@ describe('steady narration with Character Mentions on', () => {
   it('keeps one speaker-color identity with the backstop out of the path', async () => {
     backstop.off = true;
     localStorage.setItem('FORMAMORPH_narrationLayout', 'pages');
-    const turnId = await playReadTurn();
+    const turnId = await playReadTurn({ realRevealTiming: true });
     await whileRevealing(() => {
       const node = liveNode();
       const chain = liveChain();
