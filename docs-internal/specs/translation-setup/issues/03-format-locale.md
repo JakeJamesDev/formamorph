@@ -11,7 +11,7 @@ Model rationale: Clear scope that tests can check on real `Intl` output. It is l
 Dates, numbers and lists follow one rule (Q14): words from the UI Language, patterns from the device region where that pair is a standard locale.
 
 - One module gives the format locale. It builds the tag from the UI Language and the device region and lets the platform resolve it.
-- The device region comes from the device's first language tag. On desktop the shell's regional-format locale may supply it, if ticket 05 has landed; do not wait for it.
+- The device region comes from the device's first language tag. On desktop it comes from the shell's regional-format locale, `window.formamorphDesktop.regionLocale`, which ticket 05 landed: a tag string, empty when unknown. An empty value falls back to the first language tag.
 - Every date, number and list call in the game app and the account site uses the module. That covers the calls fixed to US English and the calls that pass no locale.
 - Sorting calls stay as they are.
 - This changes what some players see today: an English UI on a device with another region gets that region's date and number patterns.
