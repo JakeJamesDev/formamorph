@@ -7,7 +7,8 @@ import { phonemize, releasePhonemeStep, type Accent } from "./phonemeStep";
 const STYLE_DIM = 256;
 const SAMPLE_RATE = 24000;
 const MAX_STYLE_TOKENS = 509;
-const VOICE_BASE_URL = "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/voices";
+const OFFICIAL_MODEL_ID = "onnx-community/Kokoro-82M-v1.0-ONNX";
+const VOICE_BASE_URL = `https://huggingface.co/${OFFICIAL_MODEL_ID}/resolve/main/voices`;
 const VOICE_CACHE_NAME = "kokoro-voices";
 
 /** The official fp32 export with one vocoder layer rewritten, which some graphics drivers compute wrong (scripts/patchKokoroModel.mjs). */
@@ -15,10 +16,10 @@ export const KOKORO_MODEL_ID = modelPin.repo;
 /** The exact upload, so the file a build loads cannot change after release. */
 export const KOKORO_MODEL_REVISION = modelPin.revision;
 
-// The library's browser cache, and the keys it stored the official export's model files under.
+// The library's browser cache, and the keys it stores the official export's model files under.
 const MODEL_CACHE_NAME = "transformers-cache";
-const SUPERSEDED_MODEL_FILES = ["config.json", "tokenizer.json", "tokenizer_config.json", "onnx/model.onnx"]
-  .map((file) => `https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/${file}`);
+const OFFICIAL_MODEL_FILES = ["config.json", "tokenizer.json", "tokenizer_config.json", "onnx/model.onnx"]
+  .map((file) => `https://huggingface.co/${OFFICIAL_MODEL_ID}/resolve/main/${file}`);
 
 /** Voice ids in picker order; the first letter is the accent (`a` American, `b` British). */
 export const KOKORO_VOICES = [
@@ -87,14 +88,26 @@ async function loadVoiceData(voice: string): Promise<Float32Array> {
   return data;
 }
 
-/** Frees the browser cache of the model files a build before the hosted model downloaded. */
-async function dropSupersededModelFiles(): Promise<void> {
+/** Frees the browser cache of the official model files a build before the hosted model downloaded. */
+async function dropOfficialModelFiles(): Promise<void> {
   if (typeof caches === "undefined") return;
   try {
     const cache = await caches.open(MODEL_CACHE_NAME);
-    await Promise.all(SUPERSEDED_MODEL_FILES.map((url) => cache.delete(url)));
+    await Promise.all(OFFICIAL_MODEL_FILES.map((url) => cache.delete(url)));
   } catch (error) {
-    console.warn("Unable to clear the superseded model files", error);
+    console.warn("Unable to clear the official model files", error);
+  }
+}
+
+/** Whether every official model file is in the browser cache, so loading it downloads nothing. */
+async function isOfficialModelCached(): Promise<boolean> {
+  // A missing or blocked cache throws here and reads as not cached.
+  try {
+    const cache = await caches.open(MODEL_CACHE_NAME);
+    const hits = await Promise.all(OFFICIAL_MODEL_FILES.map((url) => cache.match(url)));
+    return hits.every((hit) => hit !== undefined);
+  } catch {
+    return false;
   }
 }
 
@@ -125,10 +138,21 @@ export class KokoroClient {
     return new KokoroClient(model as unknown as KokoroModel, tokenizer as unknown as Tokenizer);
   }
 
-  /** Loads the hosted model at its pinned revision. */
+  /**
+   * Loads the hosted model at its pinned revision. When that fails and an earlier build left the official
+   * model in the browser cache, loads that one, so a player who is offline keeps Text to Speech.
+   */
   static async load(options: Omit<KokoroLoadOptions, "revision"> = {}): Promise<KokoroClient> {
-    const client = await KokoroClient.from_pretrained(KOKORO_MODEL_ID, { ...options, revision: KOKORO_MODEL_REVISION });
-    await dropSupersededModelFiles();
+    let client: KokoroClient;
+    try {
+      client = await KokoroClient.from_pretrained(KOKORO_MODEL_ID, { ...options, revision: KOKORO_MODEL_REVISION });
+    } catch (hostedError) {
+      if (!(await isOfficialModelCached())) throw hostedError;
+      console.warn("The hosted voice model did not load; using the cached official one", hostedError);
+      // The first failure is the one worth reporting when the cached model fails the same way.
+      return KokoroClient.from_pretrained(OFFICIAL_MODEL_ID, options).catch(() => { throw hostedError; });
+    }
+    await dropOfficialModelFiles();
     return client;
   }
 

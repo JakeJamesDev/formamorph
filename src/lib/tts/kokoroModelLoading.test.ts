@@ -15,6 +15,7 @@ const OFFICIAL_MODEL_FILES = ['config.json', 'tokenizer.json', 'tokenizer_config
 const HOSTED_MODEL = `https://huggingface.co/${KOKORO_MODEL_ID}/resolve/${KOKORO_MODEL_REVISION}/onnx/model.onnx`;
 const EMBEDDING_FILE = 'https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/main/onnx/model_quantized.onnx';
 const VOICE = official('voices/af_heart.bin');
+const OFFICIAL_MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 
 /** Browser caches by name, each a set of stored URLs. */
 function stubCaches(stores: Record<string, Set<string>>) {
@@ -23,7 +24,10 @@ function stubCaches(stores: Record<string, Set<string>>) {
     open: async (name: string) => {
       opened.push(name);
       const store = (stores[name] ??= new Set());
-      return { delete: async (url: string) => store.delete(url) };
+      return {
+        delete: async (url: string) => store.delete(url),
+        match: async (url: string) => (store.has(url) ? new Response('cached') : undefined),
+      };
     },
   });
   return opened;
@@ -59,14 +63,53 @@ describe('KokoroClient.load', () => {
     expect([...stores['kokoro-voices']]).toEqual([VOICE]);
   });
 
-  it('keeps the earlier files when the hosted model does not load', async () => {
+  it('loads the cached official model when the hosted one does not load, and keeps its files', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const stores = { 'transformers-cache': new Set(OFFICIAL_MODEL_FILES) };
+    stubCaches(stores);
+    const officialModel = Object.assign(vi.fn(), { dispose: vi.fn() });
+    loadModel.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(officialModel);
+
+    const client = await KokoroClient.load({ dtype: 'fp32', device: 'webgpu' });
+
+    expect(client.model).toBe(officialModel);
+    expect(loadModel).toHaveBeenLastCalledWith(OFFICIAL_MODEL_ID, { dtype: 'fp32', device: 'webgpu', revision: undefined });
+    expect(loadTokenizer).toHaveBeenLastCalledWith(OFFICIAL_MODEL_ID, { revision: undefined });
+    expect([...stores['transformers-cache']]).toEqual(OFFICIAL_MODEL_FILES);
+    warn.mockRestore();
+  });
+
+  it('fails with the hosted error when an official file is missing from the cache, without a second load', async () => {
+    const stores = { 'transformers-cache': new Set(OFFICIAL_MODEL_FILES.slice(0, 3)) };
     stubCaches(stores);
     loadModel.mockRejectedValue(new Error('offline'));
 
     await expect(KokoroClient.load()).rejects.toThrow('offline');
 
+    expect(loadModel).toHaveBeenCalledTimes(1);
+    expect(loadModel).toHaveBeenCalledWith(KOKORO_MODEL_ID, expect.anything());
+  });
+
+  it('fails with the hosted error when the cached official model fails as well, and keeps its files', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const stores = { 'transformers-cache': new Set(OFFICIAL_MODEL_FILES) };
+    stubCaches(stores);
+    loadModel.mockRejectedValueOnce(new Error('device lost')).mockRejectedValueOnce(new Error('second failure'));
+
+    await expect(KokoroClient.load()).rejects.toThrow('device lost');
+
+    expect(loadModel).toHaveBeenCalledTimes(2);
     expect([...stores['transformers-cache']]).toEqual(OFFICIAL_MODEL_FILES);
+    warn.mockRestore();
+  });
+
+  it('fails with the hosted error where there is no browser cache', async () => {
+    vi.stubGlobal('caches', undefined);
+    loadModel.mockRejectedValue(new Error('offline'));
+
+    await expect(KokoroClient.load()).rejects.toThrow('offline');
+
+    expect(loadModel).toHaveBeenCalledTimes(1);
   });
 
   it('still loads when the browser cache cannot be opened', async () => {
