@@ -50,7 +50,8 @@ Existing English text does not move, except on the landing page and in the proof
 - **Q18. The server gets the mechanism and one proof case.** The existing error strings convert in later efforts.
 - **Q19. Staff-written text stays as written:** event titles, event bodies and admin messages.
 - **Q20. The device controls its UI Language.** The client reports it to the account. The account value serves mail and notices only.
-- **Q21. The account language field ships with the first translated language,** with its privacy policy line. This spec defines it and does not build it.
+- **Q21. The account language field ships with the first translated language.** This spec defines it and does not build it. Its privacy policy paragraph is written now, in conditional wording, so that it goes out with the next policy publish and needs no second re-accept.
+- **Q25. Staff can read the language of an account.** Other people never see it.
 - **Q22. The landing page generator is built in this effort.** It covers the page and the script text. Screenshots stay English.
 - **Q23. The site root stays English for everyone.** No redirect by browser language.
 - **Q24. The Privacy Policy and Terms stay English-only.**
@@ -159,7 +160,7 @@ Existing English text does not move, except on the landing page and in the proof
 
 ### Defined now, built with the first language
 
-- **Account language (Q17, Q20, Q21).** One language tag per account. The client reports its UI Language at sign-in and when the choice changes. The last report wins. The server uses it for mail and inbox notices. It needs a privacy policy line and a glossary name that differs from the existing anonymous device-language value.
+- **Account language (Q17, Q20, Q21).** One language tag per account. The client reports its UI Language at sign-in and when the choice changes. The last report wins. The server uses it for mail and inbox notices. When no value is stored, the request's language is used for that one request and is not stored. Staff can read the value (Q25). The privacy policy already states all of this. It needs a glossary name that differs from the existing anonymous device-language value.
 - **The language control** in Settings and on the website.
 - **Android's per-app language entry** in system settings.
 
