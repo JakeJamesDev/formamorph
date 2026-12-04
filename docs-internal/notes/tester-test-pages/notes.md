@@ -40,7 +40,7 @@ First used 2026-12-03 and 2026-12-04 for garbled Text to Speech audio on an AMD 
 | Round | Page | What came back |
 |---|---|---|
 | 1 | Runs the model on the processor and on the graphics card, compares every step | Stopped on the 2 GB limit in Firefox. It still showed the fault reproduces on the page. |
-| 2 | The same, with memory bounded | Step 2,145 of 2,474 is wrong. Its input is correct, and all earlier steps match a healthy card. |
+| 2 | The same, with memory bounded | Output 2,158 of the 2,474 compared is wrong. Its input is correct, and all earlier outputs match a healthy card. |
 | 3 | Replaces that one step in the browser and plays the result | The player confirmed clean audio. |
 
 Each round took the player a few minutes.
