@@ -1,6 +1,6 @@
 // Adapted from kokoro-js (https://github.com/hexgrad/kokoro, Apache-2.0, copyright hexgrad and contributors):
 // src/kokoro.js and src/voices.js. Holds the calls Text to Speech uses: load, generate, and dispose.
-import { StyleTextToSpeech2Model, AutoTokenizer, Tensor, RawAudio } from "@huggingface/transformers";
+import { StyleTextToSpeech2Model, AutoTokenizer, Tensor, RawAudio, type ProgressInfo } from "@huggingface/transformers";
 import modelPin from "./kokoroModelPin.json";
 import { phonemize, releasePhonemeStep, type Accent } from "./phonemeStep";
 
@@ -36,10 +36,41 @@ export interface GenerateOptions {
   speed?: number;
 }
 
+/** Bytes of the model files read so far; `total` grows as each file announces its size. */
+export interface KokoroLoadProgress {
+  loaded: number;
+  total: number;
+}
+
 export interface KokoroLoadOptions {
   dtype?: "fp32" | "fp16" | "q8" | "q4" | "q4f16";
   device?: "wasm" | "webgpu" | "cpu";
   revision?: string;
+  onProgress?: (progress: KokoroLoadProgress) => void;
+}
+
+// The share of the total a load advances between two progress reports.
+const PROGRESS_STEP = 0.005;
+
+/** The library's per-file progress events, summed across the files of one load. */
+function progressSum(onProgress: (progress: KokoroLoadProgress) => void) {
+  const files = new Map<string, KokoroLoadProgress>();
+  let reported: KokoroLoadProgress = { loaded: 0, total: 0 };
+  return (info: ProgressInfo) => {
+    if (info.status !== "progress") return;
+    files.set(info.file, { loaded: info.loaded, total: info.total });
+    let loaded = 0;
+    let total = 0;
+    for (const file of files.values()) {
+      loaded += file.loaded;
+      total += file.total;
+    }
+    // The library reports every network chunk, thousands per file; a listener that redraws needs far fewer.
+    const step = total * PROGRESS_STEP;
+    if (loaded < total && loaded - reported.loaded < step) return;
+    reported = { loaded, total };
+    onProgress(reported);
+  };
 }
 
 /** The model call the client needs; `StyleTextToSpeech2Model` satisfies it. */
@@ -128,11 +159,12 @@ export class KokoroClient {
   /** Loads the model and its tokenizer. */
   static async from_pretrained(
     modelId: string,
-    { dtype = "fp32", device, revision }: KokoroLoadOptions = {},
+    { dtype = "fp32", device, revision, onProgress }: KokoroLoadOptions = {},
   ): Promise<KokoroClient> {
+    const progress_callback = onProgress && progressSum(onProgress);
     const [model, tokenizer] = await Promise.all([
-      StyleTextToSpeech2Model.from_pretrained(modelId, { dtype, device, revision }),
-      AutoTokenizer.from_pretrained(modelId, { revision }),
+      StyleTextToSpeech2Model.from_pretrained(modelId, { dtype, device, revision, progress_callback }),
+      AutoTokenizer.from_pretrained(modelId, { revision, progress_callback }),
     ]);
     // The library's types are wider than the calls this client makes.
     return new KokoroClient(model as unknown as KokoroModel, tokenizer as unknown as Tokenizer);

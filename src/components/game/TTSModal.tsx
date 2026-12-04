@@ -1,4 +1,4 @@
-import { KokoroClient, KOKORO_VOICES } from "@/lib/tts/kokoroClient";
+import { KokoroClient, KOKORO_VOICES, type KokoroLoadProgress } from "@/lib/tts/kokoroClient";
 import { useState, useEffect, useRef, useCallback, forwardRef, useImperativeHandle } from "react";
 import { getGameplayText } from "@/lib/gameplayTextStore";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import IndeterminateProgress from "@/components/ui/indeterminate-progress";
+import { ModelDownloadBar } from "@/components/formaquestion/ModelDownloadBar";
 import { Progress } from "@/components/ui/progress";
 import { Slider } from "@/components/ui/slider";
 import { Input } from "@/components/ui/input";
@@ -61,6 +62,7 @@ const TTSModal = forwardRef<TTSModalHandle, {
   onLoadedChange?: (loaded: boolean) => void;
 }>(function TTSModal({ isOpen, onOpenChange, onLoadedChange }, ref) {
   const [isLoading, setIsLoading] = useState(false);
+  const [loadProgress, setLoadProgress] = useState<KokoroLoadProgress | null>(null);
   const [tts, setTTS] = useState<KokoroClient | null>(null);
   const [voices, setVoices] = useState<string[]>([]);
   const [selectedVoice, setSelectedVoice] = useState("");
@@ -297,8 +299,11 @@ const TTSModal = forwardRef<TTSModalHandle, {
           </DialogDescription>
         </DialogHeader>
         {isLoading ? (
-          <div className="py-4">
-            <IndeterminateProgress />
+          // One fixed height for both bars, so the window keeps its size when the download ends.
+          <div className="py-4 h-14 flex flex-col justify-center">
+            {loadProgress && loadProgress.loaded < loadProgress.total
+              ? <ModelDownloadBar progress={loadProgress} />
+              : <IndeterminateProgress />}
           </div>
         ) : tts ? (
           <div className="py-4 space-y-4">
@@ -430,7 +435,12 @@ const TTSModal = forwardRef<TTSModalHandle, {
                   try {
                     setFreeBeforeLoad(minFreeMB);
                     setIsLoading(true);
-                    const model = await KokoroClient.load({ dtype: "fp32", device: "webgpu" });
+                    setLoadProgress(null);
+                    const model = await KokoroClient.load({
+                      dtype: "fp32",
+                      device: "webgpu",
+                      onProgress: (progress) => { if (mountedRef.current) setLoadProgress(progress); },
+                    });
                     if (!mountedRef.current) return;
                     setTTS(model);
                     setIsLoading(false);

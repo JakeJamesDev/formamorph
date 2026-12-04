@@ -18,6 +18,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 
 - **👤 User-facing**
   - **You can now sign in with your email or your username.** The Login dialog and the Sign In page on formamorph.ai take either one in the same field.
+  - **Text to Speech now shows how much of its voice model has downloaded.** The first load shows the megabytes so far in place of a bar with no amount.
 - **🛠️ Developer tooling**
   - **A red test run now ends by naming each failed test and its first error line.** The list stops at 20 tests. Each slow-test list stops at 10 lines.
   - **A repeated test gate in a ticket worktree skips the test files that passed and that the fix cannot reach.** The output counts the skipped files and names the tree they passed on.
