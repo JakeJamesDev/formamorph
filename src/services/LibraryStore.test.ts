@@ -4,7 +4,8 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { LibraryRecordNotFoundError, LibraryStore, type StoredRecord } from './LibraryStore';
 import { failWritesOnQuota } from '@/test/quotaAbort';
 import { refuseReads } from '@/test/idbRefusal';
-import { transactionDone } from '@/lib/idb';
+import { forceCloseDatabase } from 'fake-indexeddb';
+import { promisifyRequest, transactionDone } from '@/lib/idb';
 import { bindCopyViewer } from '@/lib/supporterCopyVisibility';
 
 interface Payload {
@@ -36,8 +37,50 @@ const record = (over: Partial<StoredRecord<Payload>> = {}): StoredRecord<Payload
   ...over,
 });
 
+/** The stored record with its wrapper, which the metadata projection drops. */
+const rawRecord = (store: LibraryStore<Payload, Meta>, id: string) =>
+  store.withDb((db) => promisifyRequest<StoredRecord<Payload>>(db.transaction(['things'], 'readonly').objectStore('things').get(id)));
+
+const handleOf = (store: LibraryStore<Payload, Meta>) => store.withDb((db) => Promise.resolve(db));
+
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe('a connection the browser closed', () => {
+  it('reopens for the next write after a close event', async () => {
+    const store = makeStore();
+    await store.store(record({ id: 'a1', name: 'Alpha' }));
+    // fake-indexeddb types the argument as the class; the function takes a connection.
+    forceCloseDatabase(await handleOf(store) as unknown as Parameters<typeof forceCloseDatabase>[0]);
+
+    await store.store(record({ id: 'b2', name: 'Beta' }));
+
+    expect((await store.getMetadata()).map((meta) => meta.id).sort()).toEqual(['a1', 'b2']);
+  });
+
+  it('reopens for a write that meets the closed handle before any close event', async () => {
+    const store = makeStore();
+    await store.store(record({ id: 'a1', name: 'Alpha' }));
+    // A plain close sends no event, as WebKit's handle is between the loss and its queued event.
+    (await handleOf(store)).close();
+
+    await store.store(record({ id: 'b2', name: 'Beta' }));
+
+    await expect(store.count()).resolves.toBe(2);
+    await expect(store.getData('b2')).resolves.toEqual({ entries: ['x'] });
+  });
+
+  it('reopens for a delete and a listing', async () => {
+    const store = makeStore();
+    await store.store(record({ id: 'a1', name: 'Alpha' }));
+    await store.store(record({ id: 'b2', name: 'Beta' }));
+    (await handleOf(store)).close();
+    await store.delete('a1');
+    (await handleOf(store)).close();
+
+    expect((await store.getMetadata()).map((meta) => meta.id)).toEqual(['b2']);
+  });
 });
 
 describe('an unreadable record', () => {
@@ -160,10 +203,7 @@ describe('timestamps', () => {
     const all = await store.getMetadata();
     expect(all).toHaveLength(1);
     // Read the raw record to assert the stamps the metadata projection drops.
-    const raw = await new Promise<StoredRecord<Payload>>((resolve) => {
-      const req = store.db!.transaction(['things'], 'readonly').objectStore('things').get('a1');
-      req.onsuccess = () => resolve(req.result);
-    });
+    const raw = await rawRecord(store, 'a1');
     expect(raw.createdAt).toBe('2026-01-01T00:00:00.000Z');
     expect(raw.lastAccessed).toBe('2026-06-01T00:00:00.000Z');
     expect(raw.name).toBe('Alpha renamed');
@@ -173,10 +213,7 @@ describe('timestamps', () => {
     const store = makeStore();
     await store.store(record({ createdAt: '2020-05-05T00:00:00.000Z' }));
     await store.store(record({ createdAt: '2099-01-01T00:00:00.000Z' }));
-    const raw = await new Promise<StoredRecord<Payload>>((resolve) => {
-      const req = store.db!.transaction(['things'], 'readonly').objectStore('things').get('a1');
-      req.onsuccess = () => resolve(req.result);
-    });
+    const raw = await rawRecord(store, 'a1');
     expect(raw.createdAt).toBe('2020-05-05T00:00:00.000Z');
   });
 });

@@ -1,4 +1,4 @@
-import { getAllReadable, openDatabase, promisifyRequest, transactionDone, writeAfterRead } from '@/lib/idb';
+import { cachedConnection, getAllReadable, promisifyRequest, transactionDone, withLiveConnection, writeAfterRead, type CachedConnection } from '@/lib/idb';
 import { isHiddenCopy } from '@/lib/supporterCopyVisibility';
 import type { CommunityLink, LibraryDetails, LibrarySupporterCopyMarker } from '@/types';
 
@@ -75,7 +75,7 @@ export interface LibraryStoreOptions<T, M> {
 export class LibraryStore<T, M> {
   readonly dbName: string;
   readonly storeName: string;
-  db: IDBDatabase | null = null;
+  private readonly connect: CachedConnection;
   private readonly noun: string;
   private readonly lowerNoun: string;
   private readonly toMetadata: (record: StoredRecord<T>) => M;
@@ -90,24 +90,33 @@ export class LibraryStore<T, M> {
     this.toMetadata = options.toMetadata;
     this.isValid = options.isValid ?? (() => true);
     this.stamp = options.stamp ?? ((data) => data);
+    this.connect = cachedConnection(this.dbName, 1, [{ name: this.storeName, keyPath: 'id' }]);
     // Warm the connection on construction so the first read isn't waiting on the open; every operation
-    // still awaits `ensureInitialized`, so this is an optimization rather than a precondition.
-    void this.initialize().catch(() => { /* retried by ensureInitialized */ });
+    // opens it on demand, so this is an optimization rather than a precondition.
+    void this.initialize().catch(() => { /* retried by the next operation */ });
   }
 
-  /** Open the IndexedDB connection (idempotent — no-op once `db` is set). */
+  /** Open the IndexedDB connection (idempotent). */
   async initialize() {
-    if (this.db) return;
-    this.db = await openDatabase(this.dbName, 1, [{ name: this.storeName, keyPath: 'id' }]);
+    await this.connect();
   }
 
-  /** Lazily open the DB if not yet connected; awaited at the top of every operation. */
-  async ensureInitialized() {
-    if (!this.db) await this.initialize();
+  /** Open the connection if it is not open. */
+  ensureInitialized() {
+    return this.initialize();
   }
 
-  private objectStore(mode: IDBTransactionMode): IDBObjectStore {
-    return this.db!.transaction([this.storeName], mode).objectStore(this.storeName);
+  /**
+   * Run `run` on the open connection, reopening once when the browser closed it.
+   *
+   * `run` can run twice, so it holds nothing from a first attempt.
+   */
+  withDb<R>(run: (db: IDBDatabase) => Promise<R>): Promise<R> {
+    return withLiveConnection(this.connect, run);
+  }
+
+  private withStore<R>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => Promise<R>): Promise<R> {
+    return this.withDb((db) => run(db.transaction([this.storeName], mode).objectStore(this.storeName)));
   }
 
   /**
@@ -116,22 +125,20 @@ export class LibraryStore<T, M> {
    * @param options.includeHidden - Also list copies marked for another account; only the Supporter Copy sync asks
    */
   async getMetadata({ includeHidden = false }: { includeHidden?: boolean } = {}): Promise<M[]> {
-    await this.ensureInitialized();
-    const records = await getAllReadable<StoredRecord<T>>(this.db!, this.storeName);
+    const records = await this.withDb((db) => getAllReadable<StoredRecord<T>>(db, this.storeName));
     return records.filter((record) => includeHidden || !isHiddenCopy(record.supporterCopy)).map((record) => this.toMetadata(record));
   }
 
   /** How many records are stored, without reading them. */
   async count(): Promise<number> {
-    await this.ensureInitialized();
-    return promisifyRequest<number>(this.objectStore('readonly').count());
+    return this.withStore('readonly', (store) => promisifyRequest<number>(store.count()));
   }
 
   /** Load one record's full payload; rejects if missing or malformed. */
   async getData(id: string): Promise<T> {
     await this.ensureInitialized();
     if (!id) return Promise.reject(`${this.noun} ID is required`);
-    const record = await promisifyRequest<StoredRecord<T> | undefined>(this.objectStore('readonly').get(id));
+    const record = await this.withStore('readonly', (store) => promisifyRequest<StoredRecord<T> | undefined>(store.get(id)));
     if (!record?.data) throw new LibraryRecordNotFoundError(this.noun);
     if (!this.isValid(record.data)) throw new Error(`Invalid ${this.lowerNoun}: malformed data`);
     return record.data;
@@ -143,27 +150,28 @@ export class LibraryStore<T, M> {
     if (!record.name || !record.data || !this.isValid(record.data)) {
       throw new Error(`Invalid ${this.lowerNoun}: missing required fields`);
     }
-    const store = this.objectStore('readwrite');
-    const read = store.get(record.id) as IDBRequest<StoredRecord<T> | undefined>;
-    return writeAfterRead(store.transaction, read, (existing) => {
-      store.put({
-        id: record.id,
-        name: record.name,
-        data: this.stamp(record.data),
-        libraryDetails: record.libraryDetails ?? existing?.libraryDetails,
-        // Read-merged and never cleared, so an editor save or a plain re-save can't unmark the item.
-        supporterCopy: existing?.supporterCopy ?? record.supporterCopy,
-        createdAt: existing?.createdAt ?? record.createdAt ?? new Date().toISOString(),
-        lastAccessed: new Date().toISOString(),
-        // Community link (publish/download): read-merged so an editor save that passes only id/name/data
-        // keeps it. `??`, not `||`: a download's `dirty: false` must win over an existing `true`.
-        sourceId: record.sourceId ?? existing?.sourceId,
-        dirty: record.dirty ?? existing?.dirty,
-        editedAt: record.editedAt ?? existing?.editedAt,
-        downloadedAt: record.downloadedAt ?? existing?.downloadedAt,
-        sourceUpdatedAt: record.sourceUpdatedAt ?? existing?.sourceUpdatedAt,
-        sourceAuthorId: record.sourceAuthorId ?? existing?.sourceAuthorId,
-        sourceAuthorName: record.sourceAuthorName ?? existing?.sourceAuthorName,
+    return this.withStore('readwrite', (store) => {
+      const read = store.get(record.id) as IDBRequest<StoredRecord<T> | undefined>;
+      return writeAfterRead(store.transaction, read, (existing) => {
+        store.put({
+          id: record.id,
+          name: record.name,
+          data: this.stamp(record.data),
+          libraryDetails: record.libraryDetails ?? existing?.libraryDetails,
+          // Read-merged and never cleared, so an editor save or a plain re-save can't unmark the item.
+          supporterCopy: existing?.supporterCopy ?? record.supporterCopy,
+          createdAt: existing?.createdAt ?? record.createdAt ?? new Date().toISOString(),
+          lastAccessed: new Date().toISOString(),
+          // Community link (publish/download): read-merged so an editor save that passes only id/name/data
+          // keeps it. `??`, not `||`: a download's `dirty: false` must win over an existing `true`.
+          sourceId: record.sourceId ?? existing?.sourceId,
+          dirty: record.dirty ?? existing?.dirty,
+          editedAt: record.editedAt ?? existing?.editedAt,
+          downloadedAt: record.downloadedAt ?? existing?.downloadedAt,
+          sourceUpdatedAt: record.sourceUpdatedAt ?? existing?.sourceUpdatedAt,
+          sourceAuthorId: record.sourceAuthorId ?? existing?.sourceAuthorId,
+          sourceAuthorName: record.sourceAuthorName ?? existing?.sourceAuthorName,
+        });
       });
     });
   }
@@ -172,8 +180,9 @@ export class LibraryStore<T, M> {
   async delete(id: string): Promise<void> {
     await this.ensureInitialized();
     if (!id) throw new Error(`${this.noun} ID is required`);
-    const store = this.objectStore('readwrite');
-    store.delete(id);
-    await transactionDone(store.transaction);
+    await this.withStore('readwrite', (store) => {
+      store.delete(id);
+      return transactionDone(store.transaction);
+    });
   }
 }

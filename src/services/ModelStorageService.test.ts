@@ -204,6 +204,30 @@ describe('deleteModel', () => {
   });
 });
 
+describe('a connection the browser closed', () => {
+  const store = (ModelStorageService as unknown as { store: { withDb: <R>(run: (db: IDBDatabase) => Promise<R>) => Promise<R> } }).store;
+
+  it('reopens for a delete', async () => {
+    const gone = await ModelStorageService.addModel(new File([blob('a')], 'gone.vrm', { type: 'model/vrm' }));
+    const kept = await ModelStorageService.addModel(new File([blob('b')], 'kept.vrm', { type: 'model/vrm' }));
+    (await store.withDb((db) => Promise.resolve(db))).close();
+
+    await ModelStorageService.deleteModel(gone.id);
+
+    expect((await ModelStorageService.getModelMetadata()).map((meta) => meta.id)).toEqual([kept.id]);
+  });
+
+  it('runs the migration again after a pass that failed', async () => {
+    await putRaw({ id: 'legacy-1', name: 'Old Avatar', blob: blob(), type: 'model/vrm', size: 9, addedAt: '2024-01-01T00:00:00.000Z' });
+    const lost = vi.spyOn(store, 'withDb').mockRejectedValueOnce(new Error('connection lost'));
+
+    await expect(ModelStorageService.getModelMetadata()).rejects.toThrow('connection lost');
+    lost.mockRestore();
+
+    expect((await ModelStorageService.getModelMetadata()).map((meta) => meta.id)).toEqual(['legacy-1']);
+  });
+});
+
 describe('seedBundledAvatars', () => {
   const serve = (blob: Blob) => vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, blob: async () => blob }));
 

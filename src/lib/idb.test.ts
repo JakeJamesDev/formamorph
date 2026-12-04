@@ -53,6 +53,18 @@ describe('cachedConnection', () => {
     expect(() => second.transaction(['rows'], 'readonly')).not.toThrow();
   });
 
+  it('reopens after a dropped handle, and keeps a newer one', async () => {
+    const connect = cachedConnection('dropped-db', 1, STORES);
+    const first = await connect();
+    first.close();
+    connect.drop(first);
+    const second = await connect();
+    expect(second).not.toBe(first);
+
+    connect.drop(first);
+    expect(await connect()).toBe(second);
+  });
+
   it('keeps separate connections for separate helpers', async () => {
     const a = await cachedConnection('db-a', 1, STORES)();
     const b = await cachedConnection('db-b', 1, STORES)();
