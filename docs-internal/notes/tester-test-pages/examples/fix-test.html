@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formamorph Text to Speech Fix Test</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 32px 20px 48px; background: #17181c; color: #e6e6ea; font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  h2 { font-size: 16px; margin: 28px 0 4px; }
+  p { margin: 0 0 12px; color: #b9bac4; }
+  .sentence { color: #e6e6ea; font-style: italic; }
+  button { font: inherit; padding: 9px 18px; border-radius: 8px; border: 1px solid #4a4c5a; background: #2b2d38; color: #fff; cursor: pointer; }
+  button.primary { background: #5b63d6; border-color: #5b63d6; }
+  button:disabled { opacity: .5; cursor: default; }
+  .bar { display: flex; gap: 10px; align-items: center; height: 44px; margin: 18px 0; }
+  #overall { color: #b9bac4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  th, td { text-align: left; padding: 10px 8px; border-top: 1px solid #2f313c; vertical-align: middle; height: 64px; box-sizing: border-box; }
+  th { height: auto; color: #8f91a0; font-weight: 600; font-size: 13px; border-top: 0; }
+  col.c-name { width: 34%; } col.c-status { width: 26%; } col.c-audio { width: 40%; }
+  td.status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #b9bac4; }
+  td .sub { display: block; font-size: 12.5px; color: #8f91a0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  audio { width: 100%; height: 36px; display: block; }
+  textarea { width: 100%; height: 190px; box-sizing: border-box; margin-top: 8px; background: #101116; color: #c9cad4; border: 1px solid #2f313c; border-radius: 8px; padding: 10px; font: 12.5px/1.45 ui-monospace, Consolas, monospace; resize: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Formamorph Text to Speech Fix Test</h1>
+  <p>This page speaks one sentence three ways, to check a fix for garbled audio on your graphics card.</p>
+  <p class="sentence" id="sentence"></p>
+  <p>It downloads about 310 MB and takes a minute or two. Keep this tab open and in front until every row is done.</p>
+
+  <div class="bar">
+    <button class="primary" id="run">Run Test</button>
+    <span id="overall">Not started.</span>
+  </div>
+
+  <table>
+    <colgroup><col class="c-name"><col class="c-status"><col class="c-audio"></colgroup>
+    <thead><tr><th>Test</th><th>Status</th><th>Listen</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+
+  <h2>Results</h2>
+  <p>When every row is done, listen to each one, then copy this text and send it back with a note on which rows sound clean.</p>
+  <div class="bar" style="margin: 8px 0 0;"><button id="copy" disabled>Copy Results</button><span id="copied" style="color:#8f91a0"></span></div>
+  <textarea id="report" readonly></textarea>
+</main>
+
+<script type="module">
+const ORT_BASE = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
+const STOCK = "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/onnx/model.onnx";
+// The layer that gives wrong output on some graphics cards.
+const LAYER = "/decoder/decoder/generator/ups.1/ConvTranspose_output_0";
+const INPUTS = {"text":"You step into the tavern, and the smell of woodsmoke and spilled ale rolls over you.","inputs":{"input_ids":{"type":"int64","dims":[1,87],"data":[0,52,156,63,16,61,62,156,86,58,16,156,102,56,62,63,16,81,83,16,62,156,72,64,83,123,56,3,16,83,56,46,16,81,83,16,61,55,156,86,54,16,83,64,16,65,156,135,46,61,55,157,31,53,16,83,56,46,16,61,58,156,102,54,46,16,156,24,54,16,123,156,31,54,68,16,156,31,64,83,123,16,52,156,63,4,0]},"style":{"type":"float32","dims":[1,256],"data":[-0.21840639412403107,0.1476818472146988,-0.018327580764889717,-0.12557564675807953,-0.2939012944698334,0.04270721599459648,-0.04625187814235687,-0.1468827873468399,-0.2558092772960663,-0.13704654574394226,0.020158087834715843,-0.1041414737701416,0.29159653186798096,0.1868288516998291,0.27335336804389954,-0.28463485836982727,-0.1217586100101471,-0.06148027256131172,0.08548623323440552,-0.2245861142873764,-0.1883651167154312,-0.18758898973464966,0.01440624613314867,0.07997287064790726,-0.017994888126850128,0.11342999339103699,-0.22807399928569794,0.16173873841762543,0.043502043932676315,0.01998867653310299,0.11008866876363754,-0.07600343972444534,0.018154779449105263,-0.027893735095858574,-0.14566852152347565,0.18948392570018768,-0.16550453007221222,-0.2213628739118576,0.14573055505752563,0.15405362844467163,-0.04512275382876396,0.05755915865302086,-0.05184784531593323,0.1330428123474121,-0.10844230651855469,-0.10533255338668823,0.052319545298814774,0.08930756896734238,-0.05423915386199951,0.07931983470916748,0.12495177239179611,0.059823572635650635,0.18787886202335358,0.29446813464164734,-0.015427437610924244,0.24084752798080444,0.22272133827209473,-0.0746050551533699,-0.02402562089264393,-0.0467972457408905,0.2591194212436676,-0.15276379883289337,-0.19336695969104767,0.025786129757761955,0.08404865115880966,0.13956262171268463,0.016497043892741203,0.03997713327407837,0.0846133828163147,-0.06776817888021469,0.10908865928649902,0.07814966887235641,0.2278706431388855,-0.12740474939346313,-0.07419043779373169,-0.1893206387758255,-0.2241746336221695,0.21689778566360474,0.22636234760284424,-0.07050569355487823,0.10227512568235397,0.03575200214982033,-0.13535930216312408,0.19647639989852905,0.14728330075740814,0.04287193343043327,-0.01767387054860592,-0.17024116218090057,-0.27671799063682556,-0.17936867475509644,0.19194884598255157,-0.0674818679690361,-0.06200813129544258,0.04482110217213631,-0.19897472858428955,-0.15615008771419525,0.033754512667655945,-0.06256448477506638,-0.14309000968933105,-0.04154450446367264,-0.0516127347946167,-0.10339938849210739,0.11840703338384628,-0.09755989909172058,0.01764979399740696,0.2214459925889969,-0.004417141433805227,0.22764520347118378,0.15365278720855713,-0.20612378418445587,-0.028284942731261253,0.05243479833006859,0.08292816579341888,-0.1126205250620842,0.05437355116009712,-0.029454583302140236,-0.16742724180221558,-0.07156763225793839,-0.018858635798096657,-0.1024155542254448,-0.04234150052070618,0.026407331228256226,-0.17078624665737152,0.0010614804923534393,-0.05645095184445381,-0.034631937742233276,-0.051660243421792984,-0.2270466536283493,-0.051515836268663406,0.17211829125881195,0.2120922952890396,0.06229280307888985,-0.10512962937355042,0.25510144233703613,0.09104901552200317,0.02694675326347351,-0.17010240256786346,-0.16280727088451385,-0.1661207526922226,-0.05907989665865898,0.08536633849143982,-0.019733363762497902,-0.15193410217761993,-0.16716301441192627,0.03775893151760101,0.06738805025815964,-0.02768310159444809,-0.12645220756530762,0.13717620074748993,0.03007684089243412,0.1261940896511078,0.058357566595077515,-0.07013358175754547,0.06196418032050133,0.0017710799584165215,0.06243240833282471,-0.09075379371643066,0.33516964316368103,0.004331459756940603,0.03349071368575096,0.10293754190206528,0.18475313484668732,-0.11713889986276627,0.2529018819332123,0.21819907426834106,0.12690529227256775,0.18745125830173492,0.09403494745492935,0.14152440428733826,-0.14606530964374542,-0.02861293964087963,0.19331566989421844,-0.23972328007221222,0.1932574361562729,0.020420977845788002,-0.21541452407836914,0.0006671994924545288,0.1933480054140091,0.1300515979528427,-0.11848463863134384,0.11405953019857407,0.06366308778524399,0.190542533993721,-0.006391842383891344,0.2682434618473053,-0.22203682363033295,-0.1342187374830246,-0.029292134568095207,0.002987906336784363,-0.15311509370803833,0.035632845014333725,0.1712019443511963,0.2390509843826294,0.1480351686477661,0.05801444128155708,0.0772981271147728,-0.08458715677261353,0.030689537525177002,-0.13935793936252594,-0.05323902890086174,0.03998498246073723,-0.2672629952430725,-0.3190430700778961,-0.11281458288431168,0.11181110143661499,0.05627809092402458,0.07356885820627213,-0.04007044807076454,0.03978240117430687,-0.09756511449813843,0.10276845097541809,0.04493844136595726,0.008968035690486431,0.030636101961135864,0.057288315147161484,-0.04673673212528229,-0.07646773010492325,-0.15294930338859558,-0.30791783332824707,0.1490369737148285,0.09350099414587021,0.1042170524597168,-0.2962072491645813,-0.058225128799676895,0.03391345962882042,-0.10126984864473343,-0.09913116693496704,-0.153839573264122,-0.06922150403261185,0.22424276173114777,0.2962818443775177,-0.07180191576480865,-0.18695278465747833,0.3288401663303375,-0.04126327857375145,-0.2115921527147293,-0.06581221520900726,-0.20929910242557526,0.14260615408420563,0.0288448017090559,-0.10270953178405762,0.15074683725833893,0.1476263403892517,0.18230728805065155,-0.22840441763401031,-0.10769366472959518,0.047559142112731934,0.3572896420955658,-0.13528138399124146,-0.05031687393784523,-0.19542895257472992,0.17421077191829681,-0.2609884738922119,-0.2600107491016388,-0.021638521924614906,0.11773904412984848]},"speed":{"type":"float32","dims":[1],"data":[1]}}};
+const SAMPLE_RATE = 24000;
+const params = new URLSearchParams(location.search);
+
+const TESTS = [
+  { id: "cpu", name: "Reference on the Processor", sub: "The correct sound", ep: "wasm", patched: false },
+  { id: "stock", name: "Normal Model on the Graphics Card", sub: "What Formamorph does today", ep: "webgpu", patched: false },
+  { id: "fixed", name: "Fixed Model on the Graphics Card", sub: "One layer replaced", ep: "webgpu", patched: true },
+];
+if (params.has("diag")) TESTS.push({ id: "fixedcpu", name: "Fixed Model on the Processor", sub: "diag", ep: "wasm", patched: true });
+
+const $ = (id) => document.getElementById(id);
+$("sentence").textContent = `"${INPUTS.text}"`;
+const rows = {};
+for (const t of TESTS) {
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td>${t.name}<span class="sub">${t.sub}</span></td><td class="status">Waiting</td><td><audio controls preload="none"></audio></td>`;
+  $("rows").append(tr);
+  rows[t.id] = { status: tr.children[1], audio: tr.querySelector("audio") };
+}
+
+// --- Minimal protobuf read and write over the ONNX file. ---
+function varint(buf, pos) {
+  let value = 0, scale = 1, byte;
+  do { byte = buf[pos++]; value += (byte & 0x7f) * scale; scale *= 128; } while (byte & 0x80);
+  return [value, pos];
+}
+function* fields(buf, start, end) {
+  let pos = start;
+  while (pos < end) {
+    const fieldStart = pos;
+    let key; [key, pos] = varint(buf, pos);
+    const field = Math.floor(key / 8), wire = key % 8;
+    let from = pos, value;
+    if (wire === 0) [value, pos] = varint(buf, pos);
+    else if (wire === 2) { let len; [len, pos] = varint(buf, pos); from = pos; pos += len; }
+    else if (wire === 5) pos += 4;
+    else if (wire === 1) pos += 8;
+    else throw new Error(`Unreadable model file (wire type ${wire})`);
+    yield { field, wire, fieldStart, from, to: pos, value };
+  }
+}
+const utf8 = new TextDecoder(), toBytes = new TextEncoder();
+const text = (buf, f) => utf8.decode(buf.subarray(f.from, f.to));
+function encodeVarint(value) {
+  const out = [];
+  while (value >= 128) { out.push((value % 128) | 0x80); value = Math.floor(value / 128); }
+  out.push(value);
+  return out;
+}
+const tag = (field, wire) => encodeVarint(field * 8 + wire);
+const delimited = (field, bytes) => [...tag(field, 2), ...encodeVarint(bytes.length), ...bytes];
+const string = (field, s) => delimited(field, toBytes.encode(s));
+const number = (field, v) => [...tag(field, 0), ...encodeVarint(v)];
+const intsAttr = (name, ints) => [...string(1, name), ...ints.flatMap((v) => number(8, v)), ...number(20, 7)];
+const intAttr = (name, v) => [...string(1, name), ...number(3, v), ...number(20, 2)];
+const node = (op, name, inputs, outputs, attrs = []) => delimited(1, [
+  ...inputs.flatMap((s) => string(1, s)), ...outputs.flatMap((s) => string(2, s)),
+  ...string(3, name), ...string(4, op), ...attrs.flatMap((a) => delimited(5, a)),
+]);
+const int64Tensor = (name, values) => delimited(5, [
+  ...number(1, values.length), ...number(2, 7), ...string(8, name),
+  ...delimited(9, new Uint8Array(BigInt64Array.from(values, BigInt).buffer)),
+]);
+const graphOutput = (name) => delimited(12, string(1, name));
+
+function parseModel(buf) {
+  let graph = null, opset = 0;
+  for (const f of fields(buf, 0, buf.length)) {
+    if (f.field === 7 && f.wire === 2) graph = f;
+    if (f.field === 8 && f.wire === 2) {
+      let domain = "", version = 0;
+      for (const o of fields(buf, f.from, f.to)) { if (o.field === 1) domain = text(buf, o); if (o.field === 2) version = o.value; }
+      if (domain === "" || domain === "ai.onnx") opset = version;
+    }
+  }
+  if (!graph) throw new Error("No graph in the model file");
+  let layer = null;
+  for (const f of fields(buf, graph.from, graph.to)) {
+    if (f.field !== 1 || f.wire !== 2) continue;
+    const n = { span: f, inputs: [], outputs: [], op: "", attrs: {} };
+    for (const p of fields(buf, f.from, f.to)) {
+      if (p.field === 1) n.inputs.push(text(buf, p));
+      else if (p.field === 2) n.outputs.push(text(buf, p));
+      else if (p.field === 4) n.op = text(buf, p);
+      else if (p.field === 5) {
+        let name = "", ints = [], single = null;
+        for (const a of fields(buf, p.from, p.to)) {
+          if (a.field === 1) name = text(buf, a);
+          else if (a.field === 3) single = a.value;
+          else if (a.field === 8 && a.wire === 0) ints.push(a.value);
+          else if (a.field === 8 && a.wire === 2) { let pos = a.from, v; while (pos < a.to) { [v, pos] = varint(buf, pos); ints.push(v); } }
+        }
+        n.attrs[name] = ints.length ? ints : single;
+      }
+    }
+    if (n.outputs[0] === LAYER) { layer = n; break; }
+  }
+  return { graph, opset, layer };
+}
+
+/** The model rebuilt from its graph bytes minus `cut`, plus `extra` graph fields. */
+function rebuild(buf, graph, cut, extra) {
+  const parts = cut ? [buf.subarray(graph.from, cut.fieldStart), buf.subarray(cut.to, graph.to)] : [buf.subarray(graph.from, graph.to)];
+  const extraBytes = Uint8Array.from(extra);
+  const length = parts.reduce((n, p) => n + p.length, 0) + extraBytes.length;
+  const head = Uint8Array.from([...tag(7, 2), ...encodeVarint(length)]);
+  const all = [buf.subarray(0, graph.fieldStart), head, ...parts, extraBytes, buf.subarray(graph.to)];
+  const out = new Uint8Array(all.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of all) { out.set(p, at); at += p.length; }
+  return out;
+}
+
+/** Graph fields that compute the layer as zero insertion plus a plain convolution. */
+function replacement(layer, opset) {
+  if (layer.op !== "ConvTranspose") throw new Error(`Expected ConvTranspose, found ${layer.op}`);
+  if (opset < 13) throw new Error(`Model opset ${opset} is too old for this test`);
+  const a = layer.attrs;
+  const k = a.kernel_shape?.[0], s = a.strides?.[0] ?? 1;
+  const [padLeft, padRight] = a.pads ?? [0, 0];
+  const outPad = a.output_padding?.[0] ?? 0;
+  if (!k || (a.dilations?.[0] ?? 1) !== 1 || (a.group ?? 1) !== 1) throw new Error("Unsupported layer settings");
+  const [x, w, b] = layer.inputs;
+  const p = "fm_fix/";
+  const convPads = [k - 1 - padLeft, k - 1 - padRight - (s - 1) + outPad];
+  if (convPads.some((v) => v < 0)) throw new Error("Unsupported layer padding");
+  return {
+    info: { opset, kernel: k, stride: s, pads: [padLeft, padRight], outPad, convPads },
+    bytes: [
+      ...int64Tensor(p + "axes3", [3]),
+      ...int64Tensor(p + "pads", [0, 0, 0, 0, 0, 0, 0, s - 1]),
+      ...int64Tensor(p + "shape", [0, 0, -1]),
+      ...int64Tensor(p + "starts", [-1]),
+      ...int64Tensor(p + "ends", [-(2n ** 62n)]),
+      ...int64Tensor(p + "axes2", [2]),
+      ...int64Tensor(p + "steps", [-1]),
+      // Zero insertion: each input sample, then stride-1 zeros.
+      ...node("Unsqueeze", p + "unsqueeze", [x, p + "axes3"], [p + "x4"]),
+      ...node("Pad", p + "pad", [p + "x4", p + "pads"], [p + "x4z"]),
+      ...node("Reshape", p + "reshape", [p + "x4z", p + "shape"], [p + "xz"]),
+      // The transposed layer's kernel as a convolution kernel: channels swapped, taps reversed.
+      ...node("Transpose", p + "transpose", [w], [p + "wt"], [intsAttr("perm", [1, 0, 2])]),
+      ...node("Slice", p + "flip", [p + "wt", p + "starts", p + "ends", p + "axes2", p + "steps"], [p + "wf"]),
+      ...node("Conv", p + "conv", b ? [p + "xz", p + "wf", b] : [p + "xz", p + "wf"], [LAYER], [
+        intsAttr("kernel_shape", [k]), intsAttr("strides", [1]), intsAttr("pads", convPads), intsAttr("dilations", [1]), intAttr("group", 1),
+      ]),
+    ],
+  };
+}
+
+function compare(cpu, gpu) {
+  if (cpu.dims.join() !== gpu.dims.join()) return { shape: `${gpu.dims.join("x")} vs ${cpu.dims.join("x")}` };
+  let diff = 0, ref = 0, bad = 0;
+  for (let i = 0; i < cpu.data.length; i++) {
+    const x = cpu.data[i], y = gpu.data[i];
+    if (!Number.isFinite(y) || !Number.isFinite(x)) { bad++; continue; }
+    diff += (y - x) * (y - x); ref += x * x;
+  }
+  return { rel: Math.sqrt(diff / (ref + 1e-20)), bad };
+}
+const show = (c) => (!c ? "n/a" : c.shape ? `shape ${c.shape}` : `${c.rel.toFixed(4)}${c.bad ? `, ${c.bad} bad samples` : ""}`);
+
+async function download(url, setStatus) {
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) throw new Error(`Download failed (${res.status})`);
+  const total = Number(res.headers.get("content-length")) || 0;
+  const reader = res.body.getReader();
+  const chunks = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value); got += value.length;
+    setStatus(`Downloading ${Math.round(got / 1048576)}${total ? " / " + Math.round(total / 1048576) : ""} MB`);
+  }
+  const out = new Uint8Array(got);
+  let at = 0;
+  for (const c of chunks) { out.set(c, at); at += c.length; }
+  return out;
+}
+
+function wavUrl(data) {
+  const buf = new ArrayBuffer(44 + data.length * 2);
+  const v = new DataView(buf);
+  const put = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  put(0, "RIFF"); v.setUint32(4, 36 + data.length * 2, true); put(8, "WAVEfmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, SAMPLE_RATE, true); v.setUint32(28, SAMPLE_RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  put(36, "data"); v.setUint32(40, data.length * 2, true);
+  for (let i = 0; i < data.length; i++) {
+    const s = Number.isFinite(data[i]) ? Math.max(-1, Math.min(1, data[i])) : 0;
+    v.setInt16(44 + i * 2, s * 32767, true);
+  }
+  return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+
+const result = { version: 1, tests: {} };
+function report() {
+  const lines = ["Formamorph Text to Speech fix test", `Graphics card: ${result.adapter ?? "not read"}`, `Browser: ${navigator.userAgent}`];
+  if (result.patch) lines.push(`Layer: ${JSON.stringify(result.patch)}`);
+  lines.push("");
+  for (const t of TESTS) {
+    const r = result.tests[t.id];
+    if (!r) lines.push(`${t.name}: not run`);
+    else if (r.error) lines.push(`${t.name}: ERROR ${r.error}`);
+    else lines.push(`${t.name}: made in ${r.seconds.toFixed(1)} s, audio error ${show(r.audio)}, layer error ${show(r.layer)}`);
+  }
+  $("report").value = lines.join("\n");
+}
+
+async function main() {
+  $("run").disabled = true;
+  const setOverall = (s) => { $("overall").textContent = s; };
+  try {
+    setOverall("Starting…");
+    const ort = await import(ORT_BASE + "ort.min.mjs");
+    ort.env.wasm.wasmPaths = ORT_BASE;
+    const adapter = await navigator.gpu?.requestAdapter();
+    if (!adapter) { setOverall("This browser has no WebGPU. Open this file in Chrome, Edge, or Firefox."); $("run").disabled = false; return; }
+    const info = adapter.info;
+    result.adapter = [info?.vendor, info?.architecture, info?.device, info?.description].filter(Boolean).join(" / ") || "found, no details";
+    report();
+
+    const model = await download(STOCK, setOverall);
+    setOverall("Preparing the models…");
+    const parsed = parseModel(model);
+    if (!parsed.layer) throw new Error("The layer was not found in the model file");
+    const fix = replacement(parsed.layer, parsed.opset);
+    result.patch = fix.info;
+    // Both models expose the layer's output, so each run can be compared at the layer and at the final audio.
+    const models = {
+      false: rebuild(model, parsed.graph, null, graphOutput(LAYER)),
+      true: rebuild(model, parsed.graph, parsed.layer.span, [...fix.bytes, ...graphOutput(LAYER)]),
+    };
+    const feeds = () => Object.fromEntries(Object.entries(INPUTS.inputs).map(([k, t]) => [k, t.type === "int64"
+      ? new ort.Tensor("int64", BigInt64Array.from(t.data, BigInt), t.dims)
+      : new ort.Tensor("float32", Float32Array.from(t.data), t.dims)]));
+
+    let reference = null;
+    for (const [i, t] of TESTS.entries()) {
+      const row = rows[t.id];
+      setOverall(`Test ${i + 1} of ${TESTS.length} is running…`);
+      try {
+        row.status.textContent = "Loading";
+        const session = await ort.InferenceSession.create(models[t.patched], { executionProviders: [t.ep] });
+        let out, seconds;
+        try {
+          row.status.textContent = "Speaking";
+          await new Promise((r) => setTimeout(r, 30));
+          const start = performance.now();
+          out = await session.run(feeds(), ["waveform", LAYER]);
+          seconds = (performance.now() - start) / 1000;
+        } finally { await session.release().catch(() => {}); }
+        const mine = { waveform: { dims: out.waveform.dims, data: Float32Array.from(out.waveform.data) }, layer: { dims: out[LAYER].dims, data: Float32Array.from(out[LAYER].data) } };
+        if (t.id === "cpu") reference = mine;
+        result.tests[t.id] = { seconds, audio: reference && compare(reference.waveform, mine.waveform), layer: reference && compare(reference.layer, mine.layer) };
+        row.audio.src = wavUrl(mine.waveform.data);
+        row.status.textContent = "Done";
+      } catch (error) {
+        result.tests[t.id] = { error: String(error?.message ?? error).slice(0, 400) };
+        row.status.textContent = "Failed";
+        row.status.title = result.tests[t.id].error;
+      }
+      report();
+    }
+    setOverall("Done. Listen to each row, then copy the results.");
+  } catch (error) {
+    result.error = String(error?.message ?? error).slice(0, 400);
+    setOverall(`The test stopped early: ${result.error}`);
+  }
+  report();
+  window.__result = result;
+  $("copy").disabled = false;
+  $("run").disabled = false;
+  document.body.dataset.done = "1";
+}
+
+$("run").addEventListener("click", main);
+$("copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("report").value); } catch { $("report").select(); document.execCommand("copy"); }
+  $("copied").textContent = "Copied.";
+});
+report();
+if (params.has("auto")) main();
+</script>
+</body>
+</html>
