@@ -72,7 +72,7 @@ export function readRecord() {
   if (![record?.base, record?.tree, record?.inputs].every(isName)) return unreadable;
   if (!Array.isArray(record.passed) || !record.passed.every(isName)) return unreadable;
   // A tree that git dropped leaves nothing to measure the fix against.
-  return git('cat-file', '-t', record.tree) === 'tree' ? { record } : unreadable;
+  return git('cat-file', '-t', record.tree) === 'tree' ? { record } : { reason: 'git no longer has the recorded tree' };
 }
 
 /** Splits the selection: a file is skipped only when the record shows it passed and the fix cannot reach it. NEVER_SKIP counts as reached. */

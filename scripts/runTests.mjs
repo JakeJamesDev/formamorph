@@ -20,6 +20,9 @@ const reporters = ['--reporter=default', `--reporter=${reporterPath('slowTestRep
 /** Failed tests the final block names; with its other lines it stays inside the 40 lines prepare prints. */
 const FAILED_CAP = 20;
 
+/** The first lines of a list, then a count of the rest. */
+export const capLines = (lines, cap = FAILED_CAP) => (lines.length > cap ? [...lines.slice(0, cap), `  … and ${lines.length - cap} more`] : lines);
+
 /** Runs vitest, reruns timeout-only files alone once, records the rerun, and returns the exit `status` and the `results` of `readResults`. A rerun it cannot record is red. */
 export function runTests(args, { cwd = process.cwd(), env = process.env } = {}) {
   const reportDir = mkdtempSync(path.join(os.tmpdir(), 'run-tests-'));
@@ -72,13 +75,12 @@ function failureBlock({ failed, unhandled, finished }, status, lostLog) {
     return `\nRed with no failed test: the run broke before it reported (exit ${status}).`;
   }
   const notes = [unhandled ? `, with ${errors}` : '', finished ? '' : ', and the run did not finish'].join('');
-  const lines = failed.slice(0, FAILED_CAP).map(({ test, file, name, message }) => {
+  const lines = failed.map(({ test, file, name, message }) => {
     const title = name === file ? file : test;
     const head = message.trim();
     return `  ✗ ${title.replace(/\s+/g, ' ')}${head ? `: ${head}` : ''}`;
   });
-  if (failed.length > FAILED_CAP) lines.push(`  … and ${failed.length - FAILED_CAP} more`);
-  return [`\nFailed tests: ${failed.length}${notes}`, ...lines].join('\n');
+  return [`\nFailed tests: ${failed.length}${notes}`, ...capLines(lines)].join('\n');
 }
 
 function readText(file) {

@@ -4,7 +4,7 @@
 // passed, and the next one skips the recorded passes its fix cannot reach. `--plan` prints the files that would run.
 // Usage: node scripts/affectedTests.mjs <base> [--list | --plan | --project <name>]
 import { describePlan, inTicketWorktree, listTests, nextRecord, planRun, readRecord, treeState, unreported, writeRecord } from './narrowedRerun.mjs';
-import { runTests } from './runTests.mjs';
+import { capLines, runTests } from './runTests.mjs';
 import { fitsCommandLine, gateOptions, relatedOnDisk, touchedSince } from './testSelection.mjs';
 
 const [base, ...rest] = process.argv.slice(2);
@@ -31,7 +31,12 @@ const plan = before && planRun(before, readRecord(), (record) => listTests(selec
 if (plan) console.log(describePlan(plan));
 
 if (options.plan) {
-  console.log((plan?.run ?? listTests(selection, []).selected).join('\n'));
+  try {
+    console.log((plan?.run ?? listTests(selection, []).selected).join('\n'));
+  } catch (error) {
+    console.error(`The files that would run could not be listed: ${error instanceof Error ? error.message.split('\n')[0] : error}`);
+    process.exit(1);
+  }
   process.exit(0);
 }
 
@@ -44,5 +49,5 @@ const full = tooLong ? ['run', ...options.vitest] : ['related', '--run', ...opti
 const { status, results } = runTests(plan?.run ? ['related', '--run', ...plan.run] : full);
 if (plan) writeRecord(nextRecord(before, treeState(base), plan, results));
 const missing = unreported(plan, results);
-if (status === 0 && missing.length) console.log(['\nRed: planned test files that never ran:', ...missing].join('\n  '));
+if (status === 0 && missing.length) console.log(['\nRed: planned test files that never ran:', ...capLines(missing.map((file) => `  ${file}`))].join('\n'));
 process.exit(status || (missing.length ? 1 : 0));

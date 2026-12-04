@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { RECORD, describePlan, nextRecord, planRun, splitSelection, unreported } from './narrowedRerun.mjs';
+import { capLines } from './runTests.mjs';
 import { seededRandom } from './selectionReplayRules.mjs';
 import { ALWAYS_RUN, MAX_ARGS_LENGTH, NEVER_SKIP, PATH_TRIGGERS } from './testSelection.mjs';
 
@@ -56,11 +57,11 @@ describe('the gate in a ticket worktree', () => {
   const git = (...args) => gitIn(tree, ...args);
 
   const gate = (args, { cwd = tree, from = base } = {}) => {
-    const { status, stdout } = spawnSync(process.execPath, [GATE, from, ...args], { cwd, encoding: 'utf8', env: { ...CHILD_ENV, NO_COLOR: '1', TEST_RERUN_LOG: path.join(root, 'reruns.jsonl') } });
+    const { status, stdout, stderr } = spawnSync(process.execPath, [GATE, from, ...args], { cwd, encoding: 'utf8', env: { ...CHILD_ENV, NO_COLOR: '1', TEST_RERUN_LOG: path.join(root, 'reruns.jsonl') } });
     const log = path.join(cwd, 'runs.log');
     const ran = existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(Boolean).sort() : [];
     rmSync(log, { force: true });
-    return { status, stdout, ran };
+    return { status, stdout, stderr, ran };
   };
   /** The gate's plan: its line, and the files that would run. */
   const plan = (options) => {
@@ -173,7 +174,7 @@ describe('the gate in a ticket worktree', () => {
     ['there is no record', () => rmSync(path.join(tree, RECORD)), 'no record of an earlier run'],
     ['the record is not JSON', () => writeFileSync(path.join(tree, RECORD), '{"base":'), 'the record is unreadable'],
     ['the record has no file list', () => writeFileSync(path.join(tree, RECORD), JSON.stringify({ ...record(), passed: undefined })), 'the record is unreadable'],
-    ['git dropped the recorded tree', () => writeFileSync(path.join(tree, RECORD), JSON.stringify({ ...record(), tree: '0123456789'.repeat(4) })), 'the record is unreadable'],
+    ['git dropped the recorded tree', () => writeFileSync(path.join(tree, RECORD), JSON.stringify({ ...record(), tree: '0123456789'.repeat(4) })), 'git no longer has the recorded tree'],
     ['the tree was dirty when the record was made', () => writeFileSync(path.join(tree, RECORD), JSON.stringify(nextRecord({ clean: false }, {}, {}, { failed: [], passedFiles: [] }))), 'the tree was dirty when the record was made'],
     ['the tree is dirty now', () => write(tree, 'stray.txt', 'x'), 'the tree is dirty'],
     ['a git-ignored env file changed', () => write(tree, '.env.local', 'KEY=1'), 'the installed packages, their patches or the .env files changed since the recorded run'],
@@ -186,6 +187,21 @@ describe('the gate in a ticket worktree', () => {
     expect(line).toBe(`Full selection: ${reason}.`);
     expect(files).toEqual(expect.arrayContaining(SELECTED));
   }, 30_000);
+
+  it('names a listing that failed under the plan line, without a crash of its own', () => {
+    write(tree, 'vitest.config.mjs', 'export default {\n');
+    const { status, stdout, stderr } = gate(['--plan']);
+    expect(stdout.trim()).toBe('Full selection: the tree is dirty.');
+    expect(stderr).toMatch(/^The files that would run could not be listed: /m);
+    expect(stderr).not.toContain('at listTests');
+    expect(status).toBe(1);
+  }, 30_000);
+
+  it('caps a long list of planned files that never ran', () => {
+    const lines = capLines(Array.from({ length: 25 }, (_, i) => `  f${i}`));
+    expect(lines).toHaveLength(21);
+    expect(lines.at(-1)).toBe('  … and 5 more');
+  });
 
   it('runs the full selection and says why when the base differs', () => {
     expect(plan({ from: olderBase })).toEqual({ line: 'Full selection: the recorded run had a different base.', files: [...SELECTED, 'src/outside.test.ts'].sort() });
