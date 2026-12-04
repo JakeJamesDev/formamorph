@@ -104,6 +104,17 @@ The formamorph.ai landing page is built from [`landing/template.html`](../../lan
 - 🚫 Product and proper names (Formamorph, GitHub, Patreon, the platform names) stay in the template.
 - 💥 A key the template names that the catalog lacks fails the build and the test in `landing/generate.test.ts`.
 
+### Script text
+
+The tour and hero scripts under `hosting/site/` hold no sentences. The template's `<script data-landing-text>` block hands them their text as `window.FM_LANDING_TEXT`, one `{{json …}}` marker per key.
+
+- ➕ **Add a line:** write the catalog key, add its marker to the block, then read it in the script.
+- 📍 Ids, hotspot positions, swatch colors and stat changes stay in the scripts.
+- 🌍 Stat names and the new item in [`hero-turn.js`](../../hosting/site/hero-turn.js), and the stat descriptors in the captured `shots/hero/layout.js`, stay English. They come from the bundled world and match the screenshots.
+- 📸 The screenshot capture reads the hero story from the English page through [`scripts/lib/heroTurn.mjs`](../../scripts/lib/heroTurn.mjs). Recapture the hero after you change that text.
+- ⚠️ **Known limit:** the hero colors dialogue only between straight double quotes (`"…"`). A language with other quote marks shows its dialogue in the narration color.
+- 🧱 The narration is one key per paragraph. The hero places each paragraph where the English capture measured it.
+
 **See it:** `npm run dev:site`, then open `/landing/`. The page builds on each request. `npm run build:landing` writes `landing-dist/index.html`, which the deploy lays over the hosting folder.
 
 ## Which language shows

@@ -1,41 +1,31 @@
 // The landing feature tour: steps scroll past one pinned screenshot with hotspots and a theme wipe.
 (() => {
   const tour = document.querySelector('[data-tour]');
-  if (!tour) return;
+  const TEXT = window.FM_LANDING_TEXT?.tour;
+  if (!tour || !TEXT) return;
 
   const PALETTES = [
-    { id: 'graphite', name: 'Graphite', swatch: '#6b7280' },
-    { id: 'purple', name: 'Purple', swatch: '#a78bfa' },
-    { id: 'forest', name: 'Forest', swatch: '#4f9a57' },
-    { id: 'rose', name: 'Rose', swatch: '#e86a8a' },
-    { id: 'monochrome', name: 'Monochrome', swatch: '#d4d4d4' },
+    { id: 'graphite', swatch: '#6b7280' },
+    { id: 'purple', swatch: '#a78bfa' },
+    { id: 'forest', swatch: '#4f9a57' },
+    { id: 'rose', swatch: '#e86a8a' },
+    { id: 'monochrome', swatch: '#d4d4d4' },
   ];
-  // Hotspots are [x %, y %, note] on the 1600x900 capture. A step with `frame` has one palette.
+  // Hotspots are [x %, y %, note name] on the 1600x900 capture. A step with `frame` has one palette.
   const STEPS = [
-    { id: '02-game', kick: 'Play', title: 'A Narrator That Follows Your Lead',
-      body: 'Type what you do, or pick a suggested action. The narrator answers in full prose, and your stats change with the story.',
-      hots: [[49, 24, 'The story appears as the AI writes it'], [49, 68, 'Pick a suggested action or type your own'],
-        [86, 36, 'Stats rise and fall with your choices'], [13, 72, 'See who is in the scene']] },
-    { id: 'inventory', kick: 'Inventory', title: 'Pick It Up, Use It, Give It Away',
-      body: 'Items land in your inventory when the story hands them to you. Equip gear, use a potion, drop what you don’t need, or give it to someone in the scene.',
+    { id: '02-game', text: TEXT.play,
+      hots: [[49, 24, 'story'], [49, 68, 'actions'], [86, 36, 'stats'], [13, 72, 'scene']] },
+    { id: 'inventory', text: TEXT.inventory,
       frame: (mode) => `/site/shots/hero/${mode}/inv-full.webp`,
-      hots: [[84, 74.5, 'New items arrive as the story gives them'], [79, 40, 'Equip gear on your character'],
-        [85, 59, 'The money you carry'], [96, 74.5, 'Use, drop or give an item']] },
-    { id: '01-library', kick: 'Library', title: 'Hundreds of Worlds to Explore',
-      body: 'Start with the worlds that come with the game, then download more from the community. A built-in guide answers your questions as you play.',
-      hots: [[40, 4.5, 'Browse and download community worlds'], [62, 4.5, 'Import a world someone shared with you'],
-        [70, 55, 'Ask the built-in guide anything']] },
-    { id: '03-world-details', kick: 'Create', title: 'Build Your Own World',
-      body: 'Write entities, locations, items, stats and scripts in the world editor. Share your world as one file, or publish it to the community.',
-      hots: [[32, 61, 'Open any world in the editor'], [32, 71, 'Share it as one file'],
-        [67, 26, 'Your description, tags and art']] },
-    { id: '04-settings', kick: 'Your Setup', title: 'Any AI Model, Any Look',
-      body: 'Connect any OpenAI-compatible AI service, or run a model on your own computer. Pick a color theme, a font and how the story appears.',
-      hots: [[57, 15, 'Connect your own AI service'], [43, 35, 'Color themes in light and dark'],
-        [40, 73, 'Make an image of each scene']] },
-    { id: '05-avatar', kick: 'Avatars', title: 'A 3D Character of Your Own',
-      body: 'Load any VRM model and shape its body, face and colors to fit your character.',
-      hots: [[34, 60, 'Load any VRM model'], [78, 52, 'Shape the body and colors']] },
+      hots: [[84, 74.5, 'newItems'], [79, 40, 'equip'], [85, 59, 'money'], [96, 74.5, 'itemActions']] },
+    { id: '01-library', text: TEXT.library,
+      hots: [[40, 4.5, 'community'], [62, 4.5, 'import'], [70, 55, 'guide']] },
+    { id: '03-world-details', text: TEXT.create,
+      hots: [[32, 61, 'editor'], [32, 71, 'share'], [67, 26, 'details']] },
+    { id: '04-settings', text: TEXT.setup,
+      hots: [[57, 15, 'service'], [43, 35, 'themes'], [40, 73, 'sceneImages']] },
+    { id: '05-avatar', text: TEXT.avatars,
+      hots: [[34, 60, 'load'], [78, 52, 'shape']] },
   ];
   const SWEEP_EVERY_MS = 4200;
   const SWEEP_MS = 1400;
@@ -68,9 +58,9 @@
   const stepNodes = STEPS.map((s, i) => {
     const n = make('div', 'step', stepsHost);
     n.dataset.step = s.id;
-    make('span', 'kick grad-text', n).textContent = s.kick;
-    make('h3', '', n).textContent = s.title;
-    make('p', '', n).textContent = s.body;
+    make('span', 'kick grad-text', n).textContent = s.text.kicker;
+    make('h3', '', n).textContent = s.text.title;
+    make('p', '', n).textContent = s.text.body;
     n.dataset.i = String(i);
     return n;
   });
@@ -85,7 +75,7 @@
     const b = make('button', '');
     b.type = 'button';
     b.style.background = p.swatch;
-    b.setAttribute('aria-label', `${p.name} theme`);
+    b.setAttribute('aria-label', TEXT.themeButton.replaceAll('{{name}}', () => TEXT.palettes[p.id]));
     b.addEventListener('click', () => pick(i));
     swatches.insertBefore(b, palName);
     return b;
@@ -100,7 +90,7 @@
     frame.dataset.step = s.id;
     swatches.classList.toggle('off', fixed());
     swatchButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === pal)));
-    palName.textContent = PALETTES[pal].name;
+    palName.textContent = TEXT.palettes[PALETTES[pal].id];
     // Frames stay unrequested until the tour nears the viewport.
     if (!near) return;
     base.src = src(pal, s);
@@ -119,7 +109,8 @@
     const hadFocus = document.activeElement?.classList.contains('hot');
     frame.querySelectorAll('.hot, .tip').forEach((n) => n.remove());
     const tips = [];
-    STEPS[step].hots.forEach(([x, y, note]) => {
+    STEPS[step].hots.forEach(([x, y, noteKey]) => {
+      const note = STEPS[step].text.notes[noteKey];
       const b = make('button', 'hot', frame);
       b.type = 'button';
       b.setAttribute('aria-label', note);

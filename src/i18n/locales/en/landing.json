@@ -18,12 +18,94 @@
     "tagline": "An AI text RPG that brings your world to life. Create your own characters and locations or download any of the hundreds created by the community to explore. Runs directly in your browser or fully offline on your desktop, with any AI model you choose.",
     "play": "Play in your browser",
     "download": "Download for desktop",
-    "exampleTurn": "An example turn: the player acts, the narrator replies, two stats change, and a map lands in the inventory"
+    "exampleTurn": "An example turn: the player acts, the narrator replies, two stats change, and a map lands in the inventory",
+    "turn": {
+      "action": "I check under the adventurers' back table.",
+      "narration": {
+        "search": "You crouch beside the back table, where the boards are sticky with old beer. Wedged between two planks is a torn page, folded small and stained dark at the edges.",
+        "barkeep": "Wenna Tallow leans over the bar, ladle in hand. \"That'll be the map those three left before they went up to the barrow,\" she says. \"Didn't come back for it. Didn't come back at all.\"",
+        "map": "You smooth the page flat. In charcoal and spilled beer, someone has drawn the mound's mouth, a hall of shields, and a long stair ending at a door marked with a cross."
+      },
+      "choices": {
+        "askWenna": "I ask Wenna who the three adventurers were.",
+        "studyMap": "I buy a drink and study the map by the fire.",
+        "goToBarrow": "I head for the barrow before dark."
+      }
+    }
   },
   "tour": {
     "label": "Feature tour",
     "heading": "Everything a Story Needs, <accent>in One Place</accent>",
-    "compareHint": "Drag across the screenshot to compare themes"
+    "compareHint": "Drag across the screenshot to compare themes",
+    "themeButton": "{{name}} theme",
+    "palettes": {
+      "graphite": "Graphite",
+      "purple": "Purple",
+      "forest": "Forest",
+      "rose": "Rose",
+      "monochrome": "Monochrome"
+    },
+    "play": {
+      "kicker": "Play",
+      "title": "A Narrator That Follows Your Lead",
+      "body": "Type what you do, or pick a suggested action. The narrator answers in full prose, and your stats change with the story.",
+      "notes": {
+        "story": "The story appears as the AI writes it",
+        "actions": "Pick a suggested action or type your own",
+        "stats": "Stats rise and fall with your choices",
+        "scene": "See who is in the scene"
+      }
+    },
+    "inventory": {
+      "kicker": "Inventory",
+      "title": "Pick It Up, Use It, Give It Away",
+      "body": "Items land in your inventory when the story hands them to you. Equip gear, use a potion, drop what you don’t need, or give it to someone in the scene.",
+      "notes": {
+        "newItems": "New items arrive as the story gives them",
+        "equip": "Equip gear on your character",
+        "money": "The money you carry",
+        "itemActions": "Use, drop or give an item"
+      }
+    },
+    "library": {
+      "kicker": "Library",
+      "title": "Hundreds of Worlds to Explore",
+      "body": "Start with the worlds that come with the game, then download more from the community. A built-in guide answers your questions as you play.",
+      "notes": {
+        "community": "Browse and download community worlds",
+        "import": "Import a world someone shared with you",
+        "guide": "Ask the built-in guide anything"
+      }
+    },
+    "create": {
+      "kicker": "Create",
+      "title": "Build Your Own World",
+      "body": "Write entities, locations, items, stats and scripts in the world editor. Share your world as one file, or publish it to the community.",
+      "notes": {
+        "editor": "Open any world in the editor",
+        "share": "Share it as one file",
+        "details": "Your description, tags and art"
+      }
+    },
+    "setup": {
+      "kicker": "Your Setup",
+      "title": "Any AI Model, Any Look",
+      "body": "Connect any OpenAI-compatible AI service, or run a model on your own computer. Pick a color theme, a font and how the story appears.",
+      "notes": {
+        "service": "Connect your own AI service",
+        "themes": "Color themes in light and dark",
+        "sceneImages": "Make an image of each scene"
+      }
+    },
+    "avatars": {
+      "kicker": "Avatars",
+      "title": "A 3D Character of Your Own",
+      "body": "Load any VRM model and shape its body, face and colors to fit your character.",
+      "notes": {
+        "load": "Load any VRM model",
+        "shape": "Shape the body and colors"
+      }
+    }
   },
   "platforms": {
     "label": "Ways to play",

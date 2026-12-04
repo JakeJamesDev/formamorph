@@ -1,9 +1,10 @@
 // The landing hero's live turn: overlay text, stat bars and the Inventory switch over the captured game screen.
 (() => {
   const TURN = window.FM_HERO_TURN;
+  const TEXT = window.FM_LANDING_TEXT?.hero;
   const layout = window.FM_HERO_LAYOUT;
   const live = document.querySelector('[data-live]');
-  if (!TURN || !layout || !live) return;
+  if (!TURN || !TEXT || !layout || !live) return;
 
   const FRAMES = '/site/shots/hero';
   const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
@@ -71,7 +72,7 @@
   font(narr, layout.narration.font);
   const paras = layout.narration.paragraphs;
   const words = [];
-  TURN.narration.split(/\n\n+/).forEach((para, i) => {
+  TEXT.narration.forEach((para, i) => {
     const p = make('p', '', narr);
     p.style.marginTop = i ? `${paras[i].y - paras[i - 1].y - paras[i - 1].h}px` : '0';
     for (const part of para.split(/("[^"]*")/)) {
@@ -89,7 +90,7 @@
     const n = make('div', 'overlay choice', stage);
     place(n, { x: c.box.x, y: c.box.y, w: c.row.x + c.row.w - c.box.x });
     font(n, c.font);
-    n.textContent = TURN.choices[i];
+    n.textContent = TEXT.choices[i];
     return n;
   });
 
@@ -177,7 +178,7 @@
 
   function showFinished() {
     live.classList.add('still');
-    action.textContent = TURN.action;
+    action.textContent = TEXT.action;
     toggle(words, true);
     toggle(choices, true);
     for (const s of stats) showChange(s, false);
@@ -201,7 +202,7 @@
       for (;;) {
         reset();
         await wait(900);
-        for (const ch of TURN.action) { action.textContent += ch; await wait(24); }
+        for (const ch of TEXT.action) { action.textContent += ch; await wait(24); }
         await wait(700);
         for (const w of words) { w.classList.add('on'); await wait(35 + Math.random() * 55); }
         await wait(300);

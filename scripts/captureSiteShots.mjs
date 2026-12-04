@@ -13,7 +13,7 @@
 //
 //   node scripts/captureSiteShots.mjs --only hero --base http://localhost:5181
 //
-// `hero` is the landing hero's Emberwatch turn from hosting/site/hero-turn.js, always 1600x900, graphite, light
+// `hero` is the landing hero's Emberwatch turn, read as the English page draws it, always 1600x900, graphite, light
 // and dark, into hosting/site/shots/hero/<theme>/: stats (turn and stat readouts hidden), inv-before and
 // inv-after (Inventory tab without and with the new item, turn hidden), inv-full (nothing hidden, for the tour).
 // shots/hero/layout.js sets `window.FM_HERO_LAYOUT`: the boxes the page draws over, stat ranges, theme colors.
@@ -25,8 +25,8 @@
 import { chromium } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { runInNewContext } from 'node:vm';
 import { assertUnclipped, prepareGame, verifyGame } from './lib/demoGame.mjs';
+import { heroTurn } from './lib/heroTurn.mjs';
 
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -57,11 +57,6 @@ const HERO_VIEWPORT = { width: 1600, height: 900 };
 // The new item lands between the gear and the coin.
 const HERO_GEAR = [['Healing Draught', 1], ['Hooded Lantern', 1]];
 const HERO_COIN = [['Silver', 3], ['Copper', 12]];
-const heroTurn = () => {
-  const sandbox = { window: {} };
-  runInNewContext(readFileSync('hosting/site/hero-turn.js', 'utf8'), sandbox);
-  return sandbox.window.FM_HERO_TURN;
-};
 
 const AVATAR_ALT = 'build-assets/alternate-avatar.vrm';
 

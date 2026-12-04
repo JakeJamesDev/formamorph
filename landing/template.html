@@ -230,6 +230,95 @@
   <a href="/privacy">{{$.landing.footer.privacy}}</a> &middot; &copy; 2026 Jake James
 </footer>
 
+<!-- The text the tour and hero scripts draw. The screenshot capture reads the hero's from here too. -->
+<script data-landing-text>
+window.FM_LANDING_TEXT = {
+  hero: {
+    action: {{json $.landing.hero.turn.action}},
+    narration: [
+      {{json $.landing.hero.turn.narration.search}},
+      {{json $.landing.hero.turn.narration.barkeep}},
+      {{json $.landing.hero.turn.narration.map}},
+    ],
+    choices: [
+      {{json $.landing.hero.turn.choices.askWenna}},
+      {{json $.landing.hero.turn.choices.studyMap}},
+      {{json $.landing.hero.turn.choices.goToBarrow}},
+    ],
+  },
+  tour: {
+    themeButton: {{json $.landing.tour.themeButton}},
+    palettes: {
+      graphite: {{json $.landing.tour.palettes.graphite}},
+      purple: {{json $.landing.tour.palettes.purple}},
+      forest: {{json $.landing.tour.palettes.forest}},
+      rose: {{json $.landing.tour.palettes.rose}},
+      monochrome: {{json $.landing.tour.palettes.monochrome}},
+    },
+    play: {
+      kicker: {{json $.landing.tour.play.kicker}},
+      title: {{json $.landing.tour.play.title}},
+      body: {{json $.landing.tour.play.body}},
+      notes: {
+        story: {{json $.landing.tour.play.notes.story}},
+        actions: {{json $.landing.tour.play.notes.actions}},
+        stats: {{json $.landing.tour.play.notes.stats}},
+        scene: {{json $.landing.tour.play.notes.scene}},
+      },
+    },
+    inventory: {
+      kicker: {{json $.landing.tour.inventory.kicker}},
+      title: {{json $.landing.tour.inventory.title}},
+      body: {{json $.landing.tour.inventory.body}},
+      notes: {
+        newItems: {{json $.landing.tour.inventory.notes.newItems}},
+        equip: {{json $.landing.tour.inventory.notes.equip}},
+        money: {{json $.landing.tour.inventory.notes.money}},
+        itemActions: {{json $.landing.tour.inventory.notes.itemActions}},
+      },
+    },
+    library: {
+      kicker: {{json $.landing.tour.library.kicker}},
+      title: {{json $.landing.tour.library.title}},
+      body: {{json $.landing.tour.library.body}},
+      notes: {
+        community: {{json $.landing.tour.library.notes.community}},
+        import: {{json $.landing.tour.library.notes.import}},
+        guide: {{json $.landing.tour.library.notes.guide}},
+      },
+    },
+    create: {
+      kicker: {{json $.landing.tour.create.kicker}},
+      title: {{json $.landing.tour.create.title}},
+      body: {{json $.landing.tour.create.body}},
+      notes: {
+        editor: {{json $.landing.tour.create.notes.editor}},
+        share: {{json $.landing.tour.create.notes.share}},
+        details: {{json $.landing.tour.create.notes.details}},
+      },
+    },
+    setup: {
+      kicker: {{json $.landing.tour.setup.kicker}},
+      title: {{json $.landing.tour.setup.title}},
+      body: {{json $.landing.tour.setup.body}},
+      notes: {
+        service: {{json $.landing.tour.setup.notes.service}},
+        themes: {{json $.landing.tour.setup.notes.themes}},
+        sceneImages: {{json $.landing.tour.setup.notes.sceneImages}},
+      },
+    },
+    avatars: {
+      kicker: {{json $.landing.tour.avatars.kicker}},
+      title: {{json $.landing.tour.avatars.title}},
+      body: {{json $.landing.tour.avatars.body}},
+      notes: {
+        load: {{json $.landing.tour.avatars.notes.load}},
+        shape: {{json $.landing.tour.avatars.notes.shape}},
+      },
+    },
+  },
+};
+</script>
 <script src="/site/hero-turn.js"></script>
 <script src="/site/shots/hero/layout.js"></script>
 <script src="/site/hero.js"></script>

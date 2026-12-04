@@ -137,6 +137,7 @@ export const GRAPH_COVERED = {
   'scripts/stripWorldImages.mjs': 'reads files only in its command-line run, which no test calls; a change to it runs the full suite',
   'src/lib/shippedWorld.ts': 'reads its own import graph and its cache in node_modules/.cache',
   'scripts/bundledRevisions.ts': 'reads src/defaultworlds and its git history, which change only with a world file; the world trigger runs its test',
+  'landing/testHelpers.ts': 'reads only the hosting scripts a landing page names; the hosting triggers run its test',
 };
 
 /**
@@ -149,9 +150,11 @@ export const PATH_TRIGGERS = {
   'src/index.css': ['src/lib/landingPulse.test.ts', 'electron/windowChrome.test.mjs'],
   'THIRD-PARTY-NOTICES.md': ['src/lib/itemIcons.test.ts', 'scripts/shipNotices.test.ts', 'src/lib/noticesFormat.test.ts', 'src/components/modals/LicensesPanel.test.tsx'],
   'index.html': ['src/components/themeBootstrap.test.ts'],
-  // The generator reads its template and the English landing catalog by path.
-  'landing/template.html': ['landing/generate.mjs', 'landing/generate.test.ts'],
-  'src/i18n/locales/en/landing.json': ['landing/generate.mjs', 'landing/generate.test.ts'],
+  // The generator reads its template and the English landing catalog by path, and the page's tests its scripts.
+  'landing/template.html': ['landing/generate.mjs', 'landing/generate.test.ts', 'landing/pageScripts.test.ts'],
+  'src/i18n/locales/en/landing.json': ['landing/generate.mjs', 'landing/generate.test.ts', 'landing/pageScripts.test.ts'],
+  'hosting/site/{hero-turn,hero,tour}.js': ['scripts/lib/heroTurn.mjs', 'landing/pageScripts.test.ts'],
+  'hosting/site/shots/hero/layout.js': ['landing/pageScripts.test.ts'],
   'src/lib/tts/g2p/cmudict.dict': ['src/lib/tts/phonemeStep.ts', 'src/lib/tts/arpabet.test.ts', 'src/lib/tts/textToPhonemes.test.ts', 'src/lib/tts/homographs.test.ts', 'src/lib/tts/homographs.wordTable.test.ts'],
   'src/lib/tts/g2p/*.onnx': ['src/lib/tts/phonemeStep.ts', 'src/lib/tts/g2pModel.test.ts'],
   'testing/g2p/pins.json': ['src/lib/tts/arpabet.test.ts'],
