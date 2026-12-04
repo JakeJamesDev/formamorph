@@ -2,7 +2,7 @@
 
 All notable changes to Formamorph. This fork's first line is **2.0.0** — a full TypeScript rebuild of the upstream JavaScript app ([FieryLionite's Formamorph](https://fierylion.itch.io/formamorph), ~v1.2) — with feature parity as the baseline plus new features on top.
 
-> ✅ **3.0.0 – 3.10.0 are released** (collapsed below). Releases 2.0.0 – 2.19.x are in [Changelog-v2](Changelog-v2). New work lands under **🚧 In Progress** — an unnumbered section, so changes accumulate without pinning a version. When a batch earns a release its section is marked **Released** and collapsed, and a fresh In Progress opens. `package.json` reads **3.10.0** — the latest released version.
+> ✅ **3.0.0 – 3.10.1 are released** (collapsed below). Releases 2.0.0 – 2.19.x are in [Changelog-v2](Changelog-v2). New work lands under **🚧 In Progress** — an unnumbered section, so changes accumulate without pinning a version. When a batch earns a release its section is marked **Released** and collapsed, and a fresh In Progress opens. `package.json` reads **3.10.1** — the latest released version.
 
 Each release groups changes as **Major** / **Minor**, then **Added** / **Removed** / **Fixed**, and within those by audience: 👤 user-facing · 🛠️ developer tooling · ⚙️ backend. Where two or more additions touch the same feature, they sit together under that feature's name. Fixes sit under the part of the app they touch, such as **In Game** or **World Editor**.
 
@@ -10,7 +10,12 @@ Each release groups changes as **Major** / **Minor**, then **Added** / **Removed
 
 ## 🚧 In Progress
 
-_Unreleased — new work accumulates here until it earns a version bump. The next batch will pin its own version; `package.json` reads **3.10.0** (just released below)._
+_Unreleased — new work accumulates here until it earns a version bump. The next batch will pin its own version; `package.json` reads **3.10.1** (just released below)._
+
+---
+
+<details>
+<summary><strong>✅ 3.10.1 — Released 2026-12-04</strong> — sign in with your email or username — Text to Speech fixed on some AMD graphics cards — library downloads and saves recover in Safari (click to expand)</summary>
 
 ### Minor Changes
 
@@ -39,7 +44,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Dev servers, debug builds and Playwright runs no longer add to the live Active Installs and funnel totals.** Only production builds send the Daily Check-In and the funnel steps.
   - **A build whose output folder is on another drive now keeps its source maps.** Before, it emptied `sourcemaps/` and then failed on the first map.
 
----
+</details>
 
 <details>
 <summary><strong>✅ 3.10.0 — Released 2026-12-03</strong> — timed Effects on items and scripts — Modifiers read as sentences — newer content names the version it needs — a Scripts tab with four views — help behind an ⓘ in the World Editor (click to expand)</summary>
