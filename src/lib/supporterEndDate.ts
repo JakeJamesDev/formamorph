@@ -1,3 +1,5 @@
+import { formatDate } from '@/i18n/formatLocale';
+
 /** The longest duration the server accepts, in days. */
 export const MAX_SUPPORTER_DAYS = 3650;
 
@@ -12,8 +14,8 @@ export function supporterUntilOf(
   return Number.isNaN(time) || time <= now ? null : new Date(time);
 }
 
-/** A date as the reader's locale writes it. */
-export const formatSupporterDate = (date: Date): string => date.toLocaleDateString(undefined, { dateStyle: 'medium' });
+/** A date in the format locale. */
+export const formatSupporterDate = (date: Date): string => formatDate(date, { dateStyle: 'medium' });
 
 /** The line a card and a details window show for a timed listing; null for any other. */
 export function supporterEndLabel(

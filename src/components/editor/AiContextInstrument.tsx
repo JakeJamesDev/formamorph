@@ -16,9 +16,10 @@ import { InstrumentHeading } from './InstrumentHeading';
 import type {
   AiContextData, ContextBlock, DestinationRow, RosterGroup, RosterEntity,
 } from '@/lib/testBench/aiContext';
+import { formatNumber } from '@/i18n/formatLocale';
 
 /** Estimates are always `~`-prefixed: worlds run against arbitrary endpoints, so no count here is exact. */
-const tokenLabel = (tokens: number) => `~${tokens.toLocaleString()}`;
+const tokenLabel = (tokens: number) => `~${formatNumber(tokens)}`;
 
 /** The ⓘ behind the token estimate. */
 export const TURN_TOKENS_INFO = 'Adds up every block a prompt can use at this location. Each prompt uses only some of them.';

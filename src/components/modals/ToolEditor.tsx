@@ -41,6 +41,7 @@ import { armsTrigger, toolNameProblemText } from '@/lib/tools/toolValidation';
 import { TOOL_EDIT_TABS, type ToolEditTab } from './toolsView';
 import { ToolTryIt, type TryItWorld } from './ToolTryIt';
 import { useTryItPlacement } from './useTryItPlacement';
+import { formatList } from '@/i18n/formatLocale';
 
 type Change = (next: Tool) => void;
 
@@ -516,8 +517,6 @@ function HandlerTab({ draft, onChange, onKindChange, problems, chipReads, codeNa
   );
 }
 
-const LIST = new Intl.ListFormat('en', { type: 'conjunction' });
-
 const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
 const TAB_LABEL = Object.fromEntries(TOOL_EDIT_TABS.map((t) => [t.value, t.label])) as Record<ToolEditTab, string>;
@@ -534,7 +533,7 @@ function fixesToSave(draft: Tool, problems: DraftProblems): string | null {
   ];
   if (fixes.length === 0) return null;
   const [first, ...rest] = fixes;
-  return `${LIST.format([first, ...rest.map(lowerFirst)])} to save`;
+  return `${formatList([first, ...rest.map(lowerFirst)])} to save`;
 }
 
 /**

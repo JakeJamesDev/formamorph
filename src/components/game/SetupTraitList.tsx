@@ -18,6 +18,7 @@ import { ChangeList } from './modifiers/ChangeList';
 import type { Stat, Trait, TraitGroup, TraitStatRow } from '@/types';
 import { traitStatRows } from '@/lib/traitRows';
 import { readoutUnit } from '@/lib/regenUnits';
+import { formatList } from '@/i18n/formatLocale';
 
 /** What the last selection change turned off, by name, and the pick that caused it; or, after a Preset click,
  *  the value applied, the traits it turned on and off, and the rows it could not apply or set. */
@@ -30,13 +31,12 @@ export type TraitCascade =
     traitsNotApplied: string[]; notSet: string[];
   };
 
-const LIST = new Intl.ListFormat('en', { type: 'conjunction' });
 const LISTED_NAMES = 6;
 
 /** Names joined as a list, the rest counted after the first six (Q30). */
 const listedNames = (names: readonly string[]) => (names.length > LISTED_NAMES
-  ? LIST.format([...names.slice(0, LISTED_NAMES), `${names.length - LISTED_NAMES} more`])
-  : LIST.format(names));
+  ? formatList([...names.slice(0, LISTED_NAMES), `${names.length - LISTED_NAMES} more`])
+  : formatList(names));
 
 function PresetLines({ cascade }: { cascade: Extract<TraitCascade, { kind: 'preset' }> }) {
   const line = (lead: string, names: readonly string[]) => (names.length ? <> {lead} <strong>{listedNames(names)}</strong>.</> : null);
@@ -61,7 +61,7 @@ export function TraitCascadeNotice({ cascade, onDismiss }: { cascade: TraitCasca
       <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
       <span className="flex-1">
         {cascade.kind === 'preset' ? <PresetLines cascade={cascade} />
-          : <>Turned off <strong>{LIST.format(cascade.off)}</strong>, because of {cascade.because}.</>}
+          : <>Turned off <strong>{formatList(cascade.off)}</strong>, because of {cascade.because}.</>}
       </span>
       <Button type="button" variant="ghost" size="sm" className="-my-1 h-7" onClick={onDismiss}>Dismiss</Button>
     </div>

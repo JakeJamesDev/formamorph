@@ -1,6 +1,7 @@
 import { FUNNEL_SOURCES, FUNNEL_SOURCE_STAGES, FUNNEL_STAGES, type FunnelSource, type FunnelStage } from '@/lib/funnel';
 import { REQUEST_LABELS } from '@/lib/promptGroups';
 import type { HostedPromptTypeUsage, HostedUsageDay } from '@/services/HostedAiAdminService';
+import { formatDate, formatNumber } from '@/i18n/formatLocale';
 
 /** Shown where a figure has no value. */
 export const NO_VALUE = '—';
@@ -12,7 +13,7 @@ export function money(micros: number | null): string {
   return `$${dollars.toFixed(dollars > 0 && dollars < 1 ? 4 : 2)}`;
 }
 
-export const whole = (value: number | null): string => (value === null ? NO_VALUE : Math.round(value).toLocaleString('en-US'));
+export const whole = (value: number | null): string => (value === null ? NO_VALUE : formatNumber(Math.round(value)));
 
 /** A whole percent. A small share never rounds down to a false zero. */
 export function percent(share: number | null): string {
@@ -24,12 +25,12 @@ export const seconds = (ms: number | null): string => (ms === null ? NO_VALUE : 
 
 /** `2026-11-03` as `Nov 3`, in UTC so the day cannot shift with the reader's zone. */
 export function dayLabel(day: string): string {
-  return new Date(`${day}T00:00:00.000Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  return formatDate(new Date(`${day}T00:00:00.000Z`), { month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
 
 /** An instant as `Nov 3, 18:44`, in UTC. */
 export function instantLabel(iso: string): string {
-  return `${dayLabel(iso.slice(0, 10))}, ${iso.slice(11, 16)}`;
+  return formatDate(new Date(iso), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' });
 }
 
 /** The prompt's own name where the app has one, else its id spaced out. A null type has none recorded. */
@@ -143,7 +144,7 @@ export function bytes(value: number | null): string {
     scaled /= 1000;
     unit += 1;
   }
-  return `${scaled.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${BYTE_UNITS[unit]}`;
+  return `${formatNumber(scaled, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${BYTE_UNITS[unit]}`;
 }
 
 /** The next round axis top at or above a value: 1, 2 or 5 times a power of ten. Zero data still gets an axis. */

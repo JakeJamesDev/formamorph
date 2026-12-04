@@ -1,5 +1,6 @@
 import { traitRows } from '@/test/traitRows';
 import { describe, expect, it } from 'vitest';
+import { setDeviceRegionForTests } from '@/i18n/formatLocale';
 import { bodyFixture } from '@/test/bodyFixture';
 import { applyInventoryOps, equipRequirement, settleInventory, type InventoryOp, type InventorySettleWorld } from '.';
 import { groupPickStates } from '@/lib/traitGates';
@@ -52,7 +53,11 @@ const oathblade = item('oath', 'Oathblade', {
   slotRule: { mode: 'either', slotIds: ['hand'] },
   equipRequires: [{ all: [stat2('strength', 5), stat2('luck', 3)] }, { all: [stat2('luck', 9)] }],
 });
-const items = [ring, idol, charm, halo, relic, fate, strongSword, weakSword, gauntlet, band, signet, veil, oathblade];
+const trident = item('trident', 'Trident', {
+  slotRule: { mode: 'either', slotIds: ['hand'] },
+  equipRequires: [{ all: [stat2('strength', 5)] }, { all: [stat2('luck', 9)] }, { all: [stat2('strength', 9)] }],
+});
+const items = [ring, idol, charm, halo, relic, fate, strongSword, weakSword, gauntlet, band, signet, veil, oathblade, trident];
 
 const hero = { kind: 'entity', id: 'hero' } as const;
 const you = { kind: 'you' } as const;
@@ -239,6 +244,13 @@ describe('equip requirements', () => {
     let play = act(start([stat('strength', 1), stat('luck', 0)]), [gain('oath')]);
     play = act(play, [equip(play, 'oath')]);
     expect(play.skipped).toEqual(['Inventory (script) skipped equip: Oathblade requires that your Strength is at least 5 and your Luck is at least 3, or your Luck is at least 9']);
+  });
+
+  it('joins the refusal in the fixed locale on a device whose region drops the serial comma', () => {
+    setDeviceRegionForTests('en-GB');
+    let play = act(start([stat('strength', 1), stat('luck', 0)]), [gain('trident')]);
+    play = act(play, [equip(play, 'trident')]);
+    expect(play.skipped).toEqual(['Inventory (script) skipped equip: Trident requires that your Strength is at least 5, your Luck is at least 9, or your Strength is at least 9']);
   });
 
   it('reads the requirement after the swap-out, so an item leaving the slot never counts', () => {

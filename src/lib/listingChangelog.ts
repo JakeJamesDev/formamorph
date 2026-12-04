@@ -9,6 +9,7 @@
  */
 
 import type { DownloadState } from "@/lib/downloadState";
+import { formatDate } from '@/i18n/formatLocale';
 
 /** One Changelog Entry, as the server stores and serves it. */
 export interface ChangelogEntry {
@@ -90,7 +91,7 @@ export function formatChangelogDate(value: string): string {
 
   const [year, month, day] = value.split('-').map(Number);
 
-  return new Date(year, month - 1, day).toLocaleDateString(undefined, { dateStyle: 'medium' });
+  return formatDate(new Date(year, month - 1, day), { dateStyle: 'medium' });
 }
 
 /**

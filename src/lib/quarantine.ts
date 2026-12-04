@@ -1,5 +1,6 @@
 import { KIND_LABELS, kindOf, type CatalogKind } from '@/lib/catalogKinds';
 import { parseServerDate } from '@/lib/serverDate';
+import { formatDate } from '@/i18n/formatLocale';
 
 /** What the length dropdown offers. Seven is the default, and where the copy's promises are written. */
 export const QUARANTINE_DAY_OPTIONS = [3, 7, 14, 30] as const;
@@ -30,7 +31,8 @@ export const isQuarantined = (listing: ListingLike): boolean => Boolean(listing.
 export function quarantineDeadline(listing: ListingLike): string | null {
   if (typeof listing.quarantine_expires_at !== 'string') return null;
 
-  return parseServerDate(listing.quarantine_expires_at)?.toLocaleDateString() ?? null;
+  const deadline = parseServerDate(listing.quarantine_expires_at);
+  return deadline ? formatDate(deadline) : null;
 }
 
 /**

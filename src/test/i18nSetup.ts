@@ -1,6 +1,7 @@
 import type { ResourceKey } from 'i18next';
 import { afterEach } from 'vitest';
 import { ENGLISH, i18n, NAMESPACES, startI18n } from '@/i18n/instance';
+import { setDeviceRegionForTests } from '@/i18n/formatLocale';
 import errors from '@/i18n/locales/en/errors.json';
 import game from '@/i18n/locales/en/game.json';
 import landing from '@/i18n/locales/en/landing.json';
@@ -17,6 +18,11 @@ startI18n({
   load: (language, namespace) => testCatalogs[`../i18n/testLocales/${language}/${namespace}.json`]?.(),
 });
 
+// Formatted text follows this region, never the machine's; a test that sets another gets this one back after it.
+const TEST_REGION = 'en-US';
+setDeviceRegionForTests(TEST_REGION);
+
 afterEach(async () => {
   if (i18n.language !== ENGLISH) await i18n.changeLanguage(ENGLISH);
+  setDeviceRegionForTests(TEST_REGION);
 });

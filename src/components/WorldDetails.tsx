@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { CHIP_BASE } from "@/components/Chip";
 import { MarkdownRenderer } from "@/components/game/MarkdownRenderer";
 import { Tip } from "@/components/ui/tooltip";
+import { formatDate, TIME_WITH_SECONDS } from '@/i18n/formatLocale';
 
 /** Loose shape for server/catalog world payloads, whose fields vary by endpoint and save version.
  *  Shared by the main menu and the Community Creations browser; the one sanctioned dynamic-JSON bag. */
@@ -22,8 +23,8 @@ export function DateTimeText({ value }: { value?: string }) {
   if (!d) return <>-</>;
   return (
     <>
-      {d.toLocaleDateString()}{' '}
-      <span className="text-muted-foreground/60">{d.toLocaleTimeString()}</span>
+      {formatDate(d)}{' '}
+      <span className="text-muted-foreground/60">{formatDate(d, TIME_WITH_SECONDS)}</span>
     </>
   );
 }

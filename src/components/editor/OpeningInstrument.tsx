@@ -24,8 +24,9 @@ import { targetAttribute } from '@/lib/surface/surfaceTargets';
 import type {
   OpeningData, OpeningPoolRow, OpeningRollGroup, OpeningStat, OpeningTrait,
 } from '@/lib/testBench/opening';
+import { formatNumber } from '@/i18n/formatLocale';
 
-const tokenLabel = (tokens: number) => `~${tokens.toLocaleString()}`;
+const tokenLabel = (tokens: number) => `~${formatNumber(tokens)}`;
 
 /** The ⓘ behind First Prompt. */
 export const FIRST_PROMPT_INFO = 'Shows turn one as the default prompts and settings build it. Custom prompt presets and this world’s **Custom Prompts** aren’t read here.';

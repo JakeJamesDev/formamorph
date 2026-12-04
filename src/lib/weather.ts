@@ -1,5 +1,6 @@
 import type { AllowedWeatherKind, GameLocation, Opening, WeatherKind, WorldOverview, WorldWeather } from '@/types';
 import { daypartAt, type WorldCalendar } from '@/lib/gameClock';
+import { formatList } from '@/i18n/formatLocale';
 
 /** True after `elapsed` story hours in any daypart but night: when Bright Sun can show. */
 export const isDaylight = (elapsed: number, calendar?: WorldCalendar): boolean => daypartAt(elapsed, calendar) !== 'night';
@@ -23,11 +24,9 @@ export const ALL_WEATHER_KINDS: readonly WeatherKind[] = ['clear', ...ALLOWED_KI
 /** `kinds` once each, in list order. */
 export const weatherKindSet = (kinds: readonly WeatherKind[]): WeatherKind[] => ALL_WEATHER_KINDS.filter((kind) => kinds.includes(kind));
 
-const KINDS_OR = new Intl.ListFormat('en', { type: 'disjunction' });
-
 /** Weather kinds in words, in list order: "Rain or Storm". */
-export const weatherKindsText = (kinds: readonly WeatherKind[]): string =>
-  KINDS_OR.format(weatherKindSet(kinds).map((kind) => WEATHER_LABELS[kind]));
+export const weatherKindsText = (kinds: readonly WeatherKind[], locale?: string): string =>
+  formatList(weatherKindSet(kinds).map((kind) => WEATHER_LABELS[kind]), 'disjunction', locale);
 
 /** The kinds the world allows, in list order. Empty or absent = Clear alone. */
 export const allowedWeatherKinds = (weather: WorldWeather | null | undefined): WeatherKind[] => {

@@ -14,6 +14,7 @@ import { SiteAgeGate } from '../components/SiteAgeGate';
 import { SiteLayout } from '../components/SiteLayout';
 import { communityListingPath } from '../communityListing';
 import { NotFoundPage } from './NotFoundPage';
+import { formatDate } from '@/i18n/formatLocale';
 
 /** What the page is doing while it is not yet showing somebody. */
 type State =
@@ -72,7 +73,8 @@ function ProfileBody({ username }: { username: string }) {
 
   const profile = state.status === 'found' ? state.profile : null;
   const tier = flairTier(profile?.supporter);
-  const memberSince = profile ? parseServerDate(profile.createdAt)?.toLocaleDateString() : null;
+  const joined = profile ? parseServerDate(profile.createdAt) : null;
+  const memberSince = joined ? formatDate(joined) : null;
 
   return (
     <SiteLayout width="wide">

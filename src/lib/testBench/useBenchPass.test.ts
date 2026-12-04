@@ -3,6 +3,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { Component, type ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import type { Entity, WorldOverview } from '@/types';
+import { setDeviceRegionForTests } from '@/i18n/formatLocale';
 import { measurePublishBytes } from '@/lib/publishLimits';
 import { worldPublishPayload } from '@/lib/publishPayload';
 import { createBenchReplier } from './benchPass';
@@ -36,6 +37,7 @@ class FakeWorker {
   static hold = false;
   static failLoad = false;
   patches: WorldPatch[] = [];
+  formatLocales: string[] = [];
   terminated = false;
   private held: (() => void)[] = [];
   private listeners = new Map<string, ((event: unknown) => void)[]>();
@@ -48,8 +50,9 @@ class FakeWorker {
     this.listeners.set(type, [...(this.listeners.get(type) ?? []), fn]);
   }
 
-  postMessage({ id, patch }: { id: string; patch: WorldPatch }) {
+  postMessage({ id, patch, formatLocale }: { id: string; patch: WorldPatch; formatLocale: string }) {
     this.patches.push(patch);
+    this.formatLocales.push(formatLocale);
     const emit = (type: string, event: unknown) => this.listeners.get(type)?.forEach((fn) => fn(event));
     if (FakeWorker.failLoad) { queueMicrotask(() => emit('error', { message: 'Worker failed to load' })); return; }
     const result = this.reply(this.mirror.apply(patch));
@@ -121,6 +124,13 @@ describe('useBenchPass', () => {
     await settle();
     expect(result.current.findings).toHaveLength(1);
     expect(FakeWorker.all[0].patches).toHaveLength(2);
+  });
+
+  it("sends the worker the page's format locale, which a worker cannot read for itself", async () => {
+    setDeviceRegionForTests('de-DE');
+    withWorker();
+    renderHook(() => useBenchPass(clean));
+    await vi.waitFor(() => expect(FakeWorker.all[0]?.formatLocales).toEqual(['en-DE']), { timeout: 10_000 });
   });
 
   it('sends the worker only the records an edit replaced', async () => {

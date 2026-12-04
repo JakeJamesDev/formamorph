@@ -1,5 +1,6 @@
 import { tokensPerSecond, type AiRequestStats } from '@/lib/aiContext/requestStats';
 import type { DebugEndpointInfo } from '@/lib/promptEndpoints';
+import { formatNumber } from '@/i18n/formatLocale';
 
 /** One value on the request line: the short `value` it shows, and the `tip` that spells it out. */
 export interface RequestLineText {
@@ -14,7 +15,7 @@ export function reasoningText({ reasoningFields }: DebugEndpointInfo): RequestLi
   if (!reasoningFields.length) return null;
   const shown = ({ value }: DebugEndpointInfo['reasoningFields'][number]) => {
     if (typeof value === 'boolean') return value ? 'On' : 'Off';
-    return typeof value === 'number' ? value.toLocaleString() : capitalize(value);
+    return typeof value === 'number' ? formatNumber(value) : capitalize(value);
   };
   return {
     value: reasoningFields.map(shown).join(' · '),

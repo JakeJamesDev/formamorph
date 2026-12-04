@@ -33,6 +33,7 @@ import { WorldInput } from '@/components/editor/WorldField';
 import { fieldFrame, fieldPath } from '@/lib/historyField';
 import type { OpeningOwnerRef } from '@/lib/openingNameCode';
 import { useRenameField } from '@/lib/useCodeRename';
+import { formatList } from '@/i18n/formatLocale';
 
 /** The ⓘ beside Default Time. */
 export const DEFAULT_TIME_INFO = `Sets the time of day the story starts at
@@ -59,8 +60,6 @@ export const LOCATION_OPENINGS_INFO = `Adds openings to the world's draw when a 
 - A game that starts at a location inside this one doesn't draw them
 - A persona with **Self** openings draws only those`;
 
-const OR = new Intl.ListFormat('en', { type: 'disjunction' });
-
 /** An outline badge with a tip. A span, not Badge: the tip's trigger needs a ref, and Badge forwards none. */
 const TipBadge = ({ tip, children }: { tip: string; children: ReactNode }) => (
   <Tip tip={tip} labelsChild={false}>
@@ -74,7 +73,7 @@ export function DefaultOpeningNote({ view, label }: { view: OpeningsEditorView; 
     <div className="space-y-1">
       <Hint>
         {view.defaultStarts.length
-          ? `No opening comes up at ${OR.format(view.defaultStarts.map((l) => label(l.name)))}. Games there start on this text.`
+          ? `No opening comes up at ${formatList(view.defaultStarts.map((l) => label(l.name)), 'disjunction')}. Games there start on this text.`
           : 'No opening can come up, so every game starts on this text'}
       </Hint>
       <div

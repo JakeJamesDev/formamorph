@@ -16,6 +16,7 @@ import {
 } from '@/lib/traitRuntime';
 import type { RowState } from '@/lib/traitGates';
 import { ruleText } from '@/lib/traitGateLine';
+import { FIXED_FORMAT_LOCALE } from '@/i18n/formatLocale';
 import {
   effectLog, effectTraitHolds, plainHours, settleModifiers, type EffectApplication, type EffectCodeWrite, type EffectTraitHold, type EffectWrite,
   type EffectEvent, type RowApplication,
@@ -305,15 +306,15 @@ function reader(world: InventorySettleWorld) {
     if (!item?.equipRequires.length) return null;
     const own = (c: ItemInstance) => c.item.kind === 'item' && c.item.itemId === item.id && sameWhere(c.where, instance.where);
     const without = pass(state, instances.filter((c) => !own(c)), instances);
-    // The requirement reads the stats as they stand without the item, never a commit's snapshot.
-    return itemRuleStates(traitGateInput(without.traits, { ...traitWorld(instances), gateStats: undefined }), instance, item.equipRequires);
+    // The stats as they stand without the item, never a commit's snapshot; the model reads the clauses.
+    return itemRuleStates(traitGateInput(without.traits, { ...traitWorld(instances), gateStats: undefined }), instance, item.equipRequires, FIXED_FORMAT_LOCALE);
   };
 
   return { pass, requirementStates, remember, instanceName: instanceName, chainMoved };
 }
 
-/** The rows' text, as a refused equip names it: the lock line's joining, "A and B, or C". */
-const rowsText = (rows: readonly RowState[]): string => ruleText(rows.map((row) => row.conditions.map((c) => c.clause)));
+/** The rows' text, as a refused equip names it: the lock line's joining, "A and B, or C", in the fixed locale. */
+const rowsText = (rows: readonly RowState[]): string => ruleText(rows.map((row) => row.conditions.map((c) => c.clause)), FIXED_FORMAT_LOCALE);
 
 /** Every trait an entry can name, active or not: the acquired ones, the world's and each owner's tree. */
 function traitLookup(world: TraitWorld, acquired: readonly Trait[]): (on: BodyTraitOn) => Trait | undefined {

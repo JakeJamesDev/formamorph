@@ -114,6 +114,7 @@ import { badgeVariants } from "@/components/ui/badge";
 import { useTutorial } from "@/lib/tutorials";
 import { likeStateOf, optimisticLikeState, type LikeState } from "@/lib/likeCount";
 import type { LikesMarkerReason } from "@/types";
+import { formatDate, DATE_AND_TIME } from '@/i18n/formatLocale';
 
 // Persisted preference to force the single-column (portrait) layout of the details modal at any width.
 // Key string kept as-is so an existing user's saved preference survives the rename.
@@ -1756,7 +1757,7 @@ const CommunityCreationsBrowser = ({
             <RadioGroup value={overwriteSelectedId ?? undefined} onValueChange={setOverwriteSelectedId}>
               {(shownAction ? overwriteCopiesForWorld(shownAction.world) : []).map((copy) => {
                 const radioId = `overwrite-${copy.id}`;
-                const edited = copy.lastAccessed ? new Date(copy.lastAccessed).toLocaleString() : 'Unknown';
+                const edited = copy.lastAccessed ? formatDate(copy.lastAccessed, DATE_AND_TIME) : 'Unknown';
                 // In the update flow only, flag copies that already hold the current source version
                 // (not out of date vs the server). Irrelevant when re-downloading a current world.
                 const upToDate = shownAction?.mode === 'update'

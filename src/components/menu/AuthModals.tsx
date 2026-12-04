@@ -29,6 +29,7 @@ import { formatServerDate, parseServerDate } from "@/lib/serverDate";
 import { type WorldRecord } from "@/components/WorldDetails";
 import type { PublicProfile } from "@/types";
 import { ProfileStats } from "@/components/community/ProfileStats";
+import { formatDate } from '@/i18n/formatLocale';
 
 interface AuthModalsProps {
   showProfileDialog: boolean;
@@ -126,9 +127,8 @@ export function AuthModals({
   // `createdAt` is a server timestamp (UTC, no zone marker). It rides the profile fetch, not the login
   // reply, so it's absent until that resolves — and the login-cached user never carries it at all.
   // Absent renders nothing: a date that silently defaults reads as a real join date.
-  const memberSince = parseServerDate(
-    String(profileStats?.createdAt ?? currentUser?.createdAt ?? ''),
-  )?.toLocaleDateString();
+  const joined = parseServerDate(String(profileStats?.createdAt ?? currentUser?.createdAt ?? ''));
+  const memberSince = joined ? formatDate(joined) : undefined;
   const [passwordError, setPasswordError] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');

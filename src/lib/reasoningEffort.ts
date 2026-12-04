@@ -11,6 +11,7 @@ import {
   type ReasoningDialect,
 } from '@/lib/reasoningDialect';
 import { reasoningIdentityAnswer } from '@/lib/reasoningIdentity';
+import { formatNumber } from '@/i18n/formatLocale';
 
 /** The `reasoning_effort` values a chat-completions endpoint may accept as a passthrough hint. `auto` is
  *  deliberately absent — it isn't a wire value; the UI's "Default" maps to sending nothing. */
@@ -454,7 +455,7 @@ export function thinkingRoomFor(strength: ReasoningLevel, floor = 0): ThinkingRo
 
 /** The room readout beside a strength, such as "Low · 1,024 tok". */
 export function roomReadout(room: ThinkingRoom): string {
-  return `${reasoningLevelLabel(room.strength)} · ${room.tokens.toLocaleString('en-US')} tok`;
+  return `${reasoningLevelLabel(room.strength)} · ${formatNumber(room.tokens)} tok`;
 }
 
 /** The budget slider's floor. Off is the prompt's switch, not a 0% position, so the slider never reads as off. */

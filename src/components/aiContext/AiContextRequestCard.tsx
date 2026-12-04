@@ -16,6 +16,7 @@ import type { AIRequestType } from '@/types';
 import { Hint } from '@/components/ui/typography';
 import { RequestStat } from './RequestStat';
 import { reasoningText, samplersText, secondsText, speedText } from './requestLineText';
+import { formatNumber } from '@/i18n/formatLocale';
 
 /** The collapsibles of one card. `group` is the whole card. */
 export type AiContextCardSection = 'group' | 'input' | 'tools' | 'reasoning' | 'output';
@@ -73,7 +74,7 @@ function SentStats({ endpoint }: { endpoint: DebugEndpointInfo }) {
       </Tip>
       {reasoning && <RequestStat icon={Brain} name="Reasoning" value={reasoning.value} tip={reasoning.tip} />}
       {endpoint.maxTokens !== undefined && (
-        <RequestStat icon={ArrowUpToLine} name="Max Output" value={endpoint.maxTokens.toLocaleString()} tip={`Max Output · max_tokens: ${endpoint.maxTokens}`} />
+        <RequestStat icon={ArrowUpToLine} name="Max Output" value={formatNumber(endpoint.maxTokens)} tip={`Max Output · max_tokens: ${endpoint.maxTokens}`} />
       )}
       {samplers && <RequestStat icon={SlidersHorizontal} name="Samplers" value={samplers.value} tip={samplers.tip} />}
     </>

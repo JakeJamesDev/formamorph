@@ -13,8 +13,7 @@ import { COMMUNITY_ENABLED } from '@/lib/featureFlags';
 import { isDesktop } from '@/lib/imageGen/desktop';
 import { ITEM_ICON_AUTHORS } from '@/lib/itemIcons';
 import { LicensesPanel, useNotices } from './LicensesPanel';
-
-const AUTHORS = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' }).format(ITEM_ICON_AUTHORS);
+import { formatList } from '@/i18n/formatLocale';
 
 const TABS = [
   { value: 'credits', label: 'Credits', icon: Award },
@@ -81,7 +80,7 @@ function CreditsTabs() {
               </Hint>
             </li>
             <li>
-              <div className={NAME}>{AUTHORS}</div>
+              <div className={NAME}>{formatList(ITEM_ICON_AUTHORS)}</div>
               <Hint>
                 Item icons, from <ExternalLink href="https://game-icons.net">game-icons.net</ExternalLink>. Licensed under CC BY 3.0:{' '}
                 <ExternalLink href="https://creativecommons.org/licenses/by/3.0/">creativecommons.org/licenses/by/3.0</ExternalLink>.

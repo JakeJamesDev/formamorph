@@ -4,8 +4,9 @@
  * the raw records + stored order and renders the result.
  */
 import { reorderVisible } from './sortableOrder';
+import { formatDate, DATE_AND_TIME } from '@/i18n/formatLocale';
 
-export const formatSaveTimestamp = (ms: number) => (ms ? new Date(ms).toLocaleString() : '');
+export const formatSaveTimestamp = (ms: number) => (ms ? formatDate(ms, DATE_AND_TIME) : '');
 
 /** Preserve saves excluded from a filtered list while reordering the rows that remain visible. */
 export const mergeVisibleSaveOrder = <T extends { id: string }>(allRows: T[], visibleRows: T[]) => (

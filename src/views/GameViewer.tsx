@@ -355,6 +355,7 @@ import { useLikePrompt } from "../components/game/useLikePrompt";
 import { useNarrationRescan } from "../components/game/useNarrationRescan";
 import { nextEntryDialog } from "@/lib/entryDialogOrder";
 import { useLoopingAudio } from "@/hooks/useLoopingAudio";
+import { formatNumber } from '@/i18n/formatLocale';
 
 interface GameViewerProps {
   initialTraits?: string[];
@@ -7288,7 +7289,7 @@ const GameViewer = ({
           ? "bg-warning"
           : "bg-success";
     const row = (label: string, tokens: number) => (
-      <div className="flex justify-between"><span>{label}:</span><span>{tokens.toLocaleString()} tok ({pct(tokens).toFixed(0)}%)</span></div>
+      <div className="flex justify-between"><span>{label}:</span><span>{formatNumber(tokens)} tok ({pct(tokens).toFixed(0)}%)</span></div>
     );
     return (
       <div className="flex items-center gap-2 mb-1">
@@ -7301,7 +7302,7 @@ const GameViewer = ({
             </PopoverTrigger>
           </Tip>
           <PopoverContent align="start" className="w-64 text-meta space-y-1">
-            <div className="font-semibold">Context window: {windowTokens.toLocaleString()} tok</div>
+            <div className="font-semibold">Context window: {formatNumber(windowTokens)} tok</div>
             {row("Prompt", promptTokens)}
             {row("History", historyTokens)}
             {bandCounts && (
@@ -7313,7 +7314,7 @@ const GameViewer = ({
               </div>
             )}
             {row("Reserved output", outputTokens)}
-            <div className="flex justify-between font-medium"><span>Available:</span><span>{availableTokens.toLocaleString()} tok ({Math.max(0, 100 - usedPct).toFixed(0)}%)</span></div>
+            <div className="flex justify-between font-medium"><span>Available:</span><span>{formatNumber(availableTokens)} tok ({Math.max(0, 100 - usedPct).toFixed(0)}%)</span></div>
             {bandCounts ? (
               // Banding keeps every turn — verbatim or folded into the digest band — so frame it as
               // "full vs digested", not "kept vs lost". Dropped only shows if a turn truly fell off.

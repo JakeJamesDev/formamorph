@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { LoadFailureBoundary } from '@/components/LoadFailureBoundary';
+import { dateFormat, formatDate } from '@/i18n/formatLocale';
 
 // react-day-picker loads all of date-fns, so the calendar loads when a pointer or focus nears its button.
 let loadedCalendar: typeof import('./date-calendar') | undefined;
@@ -44,11 +45,11 @@ function dateToDay(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** How a chosen day reads on the button, in the reader's own locale. */
+/** How a chosen day reads on the button, in the format locale. */
 function formatDay(day: string): string {
   const date = dayToDate(day);
   if (!date) return '';
-  return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  return formatDate(date, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 /** An event scheduled for a day nobody named an hour for opens at midnight. */
@@ -59,9 +60,9 @@ function parseTime(time: string): { hour: number; minute: number } {
   return { hour, minute };
 }
 
-/** Whether this reader's locale writes hours on a 12-hour clock, and so needs a meridiem beside them. */
+/** Whether the format locale writes hours on a 12-hour clock, and so needs a meridiem beside them. */
 function usesTwelveHourClock(): boolean {
-  return new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 ?? false;
+  return dateFormat({ hour: 'numeric' }).resolvedOptions().hour12 ?? false;
 }
 
 /** Typing keeps every minute; the column offers the ones anyone schedules by. */

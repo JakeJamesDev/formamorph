@@ -25,6 +25,7 @@ import { LocalModelModal } from './LocalModelModal';
 import { CudaEngineRow, useCudaStatus } from './CudaEngineRow';
 import { showErrorDetails } from '@/lib/errorDetails';
 import { effectiveVCacheType } from '../../../electron/cacheTypes.cjs';
+import { formatNumber } from '@/i18n/formatLocale';
 
 const CUDA_FALLBACK_TEXT = 'CUDA couldn’t load your model, so it runs on Vulkan.';
 
@@ -225,7 +226,7 @@ export function LocalModelPanel() {
       <Section title="Engine" hint="Sampler settings and “Context Overflow” apply on the next turn. The rest need a reload.">
       {/* Simple rows — always visible */}
       <Row htmlFor="localContextSize" {...rowCopy('localContextSize')}>
-        <ValueSlider id="localContextSize" value={Math.min(localContextSize, contextMax)} min={2048} max={contextMax} step={1024} onChange={setLocalContextSize} format={(v) => `${v.toLocaleString()} tok`} />
+        <ValueSlider id="localContextSize" value={Math.min(localContextSize, contextMax)} min={2048} max={contextMax} step={1024} onChange={setLocalContextSize} format={(v) => `${formatNumber(v)} tok`} />
       </Row>
 
       {/* GPU: a simple on/off checkbox (on = Auto), or (in Advanced) an Auto/Max/Custom mode with a count slider. */}
@@ -350,7 +351,7 @@ export function LocalModelPanel() {
             max={LOCAL_PARALLEL_REQUESTS_MAX}
             step={1}
             onChange={setLocalParallelRequests}
-            format={(v) => (v === 1 ? '1 (off)' : localUnifiedKvCache ? `${v} · share ${localContextSize.toLocaleString()} tok` : `${v} · ${localContextSize.toLocaleString()} tok each`)}
+            format={(v) => (v === 1 ? '1 (off)' : localUnifiedKvCache ? `${v} · share ${formatNumber(localContextSize)} tok` : `${v} · ${formatNumber(localContextSize)} tok each`)}
           />
         </Row>
       )}
@@ -400,7 +401,7 @@ export function LocalModelPanel() {
       </Row>
 
       <Row htmlFor="maxTokens" {...rowCopy('localMaxTokens')}>
-        <ValueSlider id="maxTokens" value={localMaxTokens} min={128} max={8192} step={128} onChange={setLocalMaxTokens} format={(v) => `${v.toLocaleString()} tok`} />
+        <ValueSlider id="maxTokens" value={localMaxTokens} min={128} max={8192} step={128} onChange={setLocalMaxTokens} format={(v) => `${formatNumber(v)} tok`} />
       </Row>
 
       {advancedMode && (

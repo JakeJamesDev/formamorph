@@ -23,6 +23,7 @@ import UserService from "@/services/UserService";
 import AuthService from "@/services/AuthService";
 import type { PublicProfile } from "@/types";
 import { FieldError, Hint } from "@/components/ui/typography";
+import { formatDate } from '@/i18n/formatLocale';
 
 interface UserProfileDialogProps {
   /** Whose profile to show. Null closes it. */
@@ -74,7 +75,8 @@ export function UserProfileDialog({ userId, onOpenChange, fallbackUsername, onOp
     return () => { cancelled = true; };
   }, [userId]);
 
-  const memberSince = profile ? parseServerDate(profile.createdAt)?.toLocaleDateString() : null;
+  const joined = profile ? parseServerDate(profile.createdAt) : null;
+  const memberSince = joined ? formatDate(joined) : null;
   // Offered only to somebody who could act on it: following needs an account, and following yourself
   // would put your own work in your own news.
   const tier = flairTier(profile?.supporter);

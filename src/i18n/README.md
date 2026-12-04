@@ -81,6 +81,33 @@ Write one key per plural form with the `_one` and `_other` suffixes. Pass `count
 t(($) => $.game.library.worldCount, { count: worlds.length })
 ```
 
+## Format a date, a number or a list
+
+[`formatLocale.ts`](./formatLocale.ts) is the only way to format a date, a number or a list. Never call `toLocaleString`, `toLocaleDateString`, `toLocaleTimeString` or a `new Intl.*Format` yourself, with a locale or without one.
+
+```ts
+import { formatDate, formatList, formatNumber } from '@/i18n/formatLocale';
+
+// An English UI on a device set to Germany:
+formatDate(joined, { dateStyle: 'medium' });   // 4 Dec 2026
+formatNumber(tokens);                          // 1.234
+formatList(names, 'disjunction');              // a, b or c
+```
+
+The **format locale** takes its words from the UI Language and its patterns from the device region:
+
+| UI Language | Device region | Format locale | Why |
+|---|---|---|---|
+| `en` | Germany | `en-DE` | The pair is a standard locale: English month names, German date order and separators |
+| `fr` | Japan | `fr` | No standard pair, so French patterns |
+| `qaa` | any | `en` | The platform does not know the language |
+
+- 🌍 The device region comes from the desktop shell's `regionLocale`, else the device's first language tag.
+- 🔒 **Text a model, a save, a world file or the server reads keeps a fixed form.** Pass `FIXED_FORMAT_LOCALE` as the last argument. The equip refusal in `src/lib/inventory/settle.ts` is the example: a list builder that serves both the screen and such a reader takes a `locale` argument.
+- 👷 A worker sees neither the UI Language nor the desktop region. Send `formatLocale()` with each message and call `pinFormatLocale` in the worker, as the Test Bench worker does.
+- 🔤 Sorting (`localeCompare`, `Intl.Collator`) is not a format. It keeps its own rules.
+- 🧪 Tests run with the device region `en-US`, set by the shared setup. A test that needs another region calls `setDeviceRegionForTests('de-DE')`; the setup sets `en-US` again after it.
+
 ## Text outside React
 
 A plain module or a toast reads the shared instance. A module-level constant becomes a function, so the text follows a language change:

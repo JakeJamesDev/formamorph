@@ -73,6 +73,7 @@ const ALLOWED = [
   '@/lib/hostedAi/unconfirmedCopy',
   '@/lib/refusalWatch',
   '@/lib/serverDate',
+  '@/i18n/formatLocale',
   '@/lib/useEmailRecheck',
   '@/lib/useMountedRef',
   '@/lib/useRenameSubmit',
@@ -220,7 +221,8 @@ describe('the site entry stays out of the game bundle', () => {
     // 79: `useEmailRecheck`, the account re-read both email sections run after a send; it reads only `AuthService`.
     // 83: `clientIdentity`, the request headers the whole site sends, with `appVersion`, `buildInfo` and `contentFormat`, the formats they name. All pure.
     // 84: `i18n/site`, the site's catalog start; it reads its own siblings by relative path.
-    expect(reachableFromSite().size).toBeLessThanOrEqual(84);
+    // 85: `formatLocale`, the one way dates and numbers are formatted; it reads only the shared i18n instance.
+    expect(reachableFromSite().size).toBeLessThanOrEqual(85);
   });
 
   it('reaches the gesture group helper through the slider and color picker, and nothing behind it', () => {
@@ -318,7 +320,8 @@ describe('the site entry stays out of the game bundle', () => {
     // 103: `FeedbackPreview`, the comment boxes' Preview.
     // 105: the staff Copy button's thread text and the clipboard helper.
     // 106: `pressOpen`, the popovers' open-on-press and pick-on-release.
-    expect(reachableFrom([FEEDBACK_PAGE]).size).toBeLessThanOrEqual(106);
+    // 107: `formatLocale`, which the server dates read.
+    expect(reachableFrom([FEEDBACK_PAGE]).size).toBeLessThanOrEqual(107);
   });
 
   it('scans every shared component the lazy feedback route reaches', () => {

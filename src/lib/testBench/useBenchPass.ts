@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { formatLocale } from '@/i18n/formatLocale';
 import { createWorkerClient } from '@/lib/createWorkerClient';
 import { useMountedRef } from '@/lib/useMountedRef';
 import { createBenchPass, type BenchPassResult, type BenchReply } from './benchPass';
@@ -34,7 +35,7 @@ function createBenchRunner(): BenchRunner {
     async run(world) {
       if (failed) return runLocal(world);
       try {
-        const reply = await client.run({ patch: patcher.patch(world) }) as BenchReply;
+        const reply = await client.run({ patch: patcher.patch(world), formatLocale: formatLocale() }) as BenchReply;
         if (reply.findings && reply.keys) {
           reply.findings.forEach((finding, i) => rememberFindingKeys(finding, reply.keys![i]));
           last = { findings: reply.findings, keys: reply.keys };

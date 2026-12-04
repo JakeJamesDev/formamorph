@@ -19,6 +19,7 @@ import { conditionsOf, rowsHold } from './requirementRows';
 import { optionDefault, optionValue, valuedOptions } from './worldOptions';
 import { faceName, isUnidentified, itemHasUnidentifiedFace, stateKey, stateTextKey } from './items';
 import { partOf, playedEntityIds, scoped, scopedEntries, scopeKey, withPart, type OwnerId, type Scoped } from './scope';
+import { formatList } from '@/i18n/formatLocale';
 
 /** The breadcrumb of a world trait or group with no group above it. */
 export const WORLD_BREADCRUMB: readonly string[] = ['World'];
@@ -531,14 +532,12 @@ function resolves(req: Switched, idx: Index): boolean {
 /** A stat Condition's number, with `%` under percent. */
 const statValue = (req: StatRequirement): string => `${req.value}${req.unit === 'percent' ? '%' : ''}`;
 
-const DAYPARTS_OR = new Intl.ListFormat('en', { type: 'disjunction' });
-
 /** A time Condition's dayparts joined by "or", starting after a daypart it leaves out, so a stretch across
  *  midnight reads in order: "evening or night". */
-function daypartsInOrder(req: TimeRequirement): string {
+function daypartsInOrder(req: TimeRequirement, locale?: string): string {
   const on = (i: number) => req.dayparts.includes(DAYPARTS[(i + DAYPARTS.length) % DAYPARTS.length]);
   const start = Math.max(0, DAYPARTS.findIndex((_, i) => on(i) && !on(i - 1)));
-  return DAYPARTS_OR.format([...DAYPARTS.slice(start), ...DAYPARTS.slice(0, start)].filter((d) => req.dayparts.includes(d)));
+  return formatList([...DAYPARTS.slice(start), ...DAYPARTS.slice(0, start)].filter((d) => req.dayparts.includes(d)), 'disjunction', locale);
 }
 
 /** Whether a Condition names something the world lacks, or leaves a part unpicked. */
@@ -584,6 +583,8 @@ export interface ClauseView {
   host?: ClauseHost;
   /** The clause opens a sentence: its first fixed word takes a capital, names keep their case. */
   sentenceStart?: boolean;
+  /** The locale its lists join in. Default: the format locale. */
+  locale?: string;
 }
 
 /** The six comparison words, in the order a list offers them. */
@@ -678,16 +679,16 @@ function buildClauseReader(idx: Index): ClauseReader {
     return possessive ? [owner, { role: 'word', text: "'s", attach: true }] : [owner];
   };
 
-  const build = (req: TraitRequirement, host: ClauseHost): Built => {
+  const build = (req: TraitRequirement, host: ClauseHost, locale?: string): Built => {
     switch (req.kind) {
       case 'time':
-        return { fixedStart: true, parts: [word('it'), isVerb(req.not), req.dayparts.length ? part('set', daypartsInOrder(req)) : part('set', 'pick a time', true)] };
+        return { fixedStart: true, parts: [word('it'), isVerb(req.not), req.dayparts.length ? part('set', daypartsInOrder(req, locale)) : part('set', 'pick a time', true)] };
       case 'weather':
-        return { fixedStart: true, parts: [word('the weather'), isVerb(req.not), req.kinds.length ? part('set', weatherKindsText(req.kinds)) : part('set', 'pick the weather', true)] };
+        return { fixedStart: true, parts: [word('the weather'), isVerb(req.not), req.kinds.length ? part('set', weatherKindsText(req.kinds, locale)) : part('set', 'pick the weather', true)] };
       case 'opening': {
         const labels = idx.openingLabels;
         const set = !req.openings.length ? part('set', 'pick an opening', true)
-          : labels ? part('set', openingNames(req, labels), req.openings.some((key) => !labels.has(openingKeyId(key))))
+          : labels ? part('set', openingNames(req, labels, locale), req.openings.some((key) => !labels.has(openingKeyId(key))))
             : part('set', req.openings.length > 1 ? `one of ${req.openings.length} openings` : 'an opening');
         return { fixedStart: true, parts: [word('the opening'), isVerb(req.not), set] };
       }
@@ -754,7 +755,7 @@ function buildClauseReader(idx: Index): ClauseReader {
   };
 
   return (req, view = {}) => {
-    const { parts, fixedStart } = build(req, view.host ?? { kind: 'entity' });
+    const { parts, fixedStart } = build(req, view.host ?? { kind: 'entity' }, view.locale);
     if (!view.sentenceStart || !fixedStart) return parts;
     const [first, ...rest] = parts;
     return [{ ...first, text: first.text.charAt(0).toUpperCase() + first.text.slice(1) }, ...rest];
@@ -826,7 +827,7 @@ export function gateStates(input: GateInput): GateStates {
 /** Each row's state for `rows` read from `host`: a stat resolves against the owner set of `host`, which the
  *  text alone does not read. */
 function rowStatesOf(
-  rows: readonly TraitRequirementRow[], host: Located<{ id: string }>, activeIn: ActiveIn, idx: Index, read?: GateStats,
+  rows: readonly TraitRequirementRow[], host: Located<{ id: string }>, activeIn: ActiveIn, idx: Index, read?: GateStats, locale?: string,
 ): RowState[] {
   return rows.map((row): RowState => {
     const conditions = row.all.map((req): ConditionState => {
@@ -839,7 +840,7 @@ function rowStatesOf(
             // An Opening names a story route, so the player's line never shows it (Q23).
             : req.kind === 'opening' ? true
             : !!stat && (!!stat.hidden || !!stat.inert);
-      const clause = clauseText(clausesOf(idx)(req, { host: hostOf(host.owner) }));
+      const clause = clauseText(clausesOf(idx)(req, { host: hostOf(host.owner), locale }));
       return { clause, unresolved, hidden, holds: !unresolved && requirementHolds(req, host, activeIn, idx, read) };
     });
     return { holds: conditions.every((c) => c.holds), conditions };
@@ -848,13 +849,14 @@ function rowStatesOf(
 
 /**
  * The state of loose Requirement Rows, such as an image's Visibility rule, read from `ownerId`: that owner when
- * the input holds it, else an owner with no traits (an entity that only has stats and images).
+ * the input holds it, else an owner with no traits (an entity that only has stats and images). `locale` joins the
+ * clauses' lists; default: the format locale.
  */
-export function ruleStates(input: GateInput, ownerId: OwnerId, rows: readonly TraitRequirementRow[]): RowState[] {
+export function ruleStates(input: GateInput, ownerId: OwnerId, rows: readonly TraitRequirementRow[], locale?: string): RowState[] {
   const idx = index(input);
   const owner = idx.owners.get(ownerId)?.owner
     ?? { id: ownerId, name: (ownerId !== null && idx.entities.get(ownerId)?.name) || '', traits: [], groups: [] };
-  return rowStatesOf(rows, { owner, item: { id: `rule:${scopeKey(ownerId)}` } }, activeSets(input), idx);
+  return rowStatesOf(rows, { owner, item: { id: `rule:${scopeKey(ownerId)}` } }, activeSets(input), idx, undefined, locale);
 }
 
 /** Each scope's trait id lists. */

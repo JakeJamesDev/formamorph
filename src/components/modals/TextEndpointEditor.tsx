@@ -28,6 +28,7 @@ import { HostedPresetStatus } from './HostedPresetStatus';
 import type { HostedPresetState } from '@/lib/hostedAi/refusals';
 import { SamplerControl, type SamplerControlProps } from './SamplerControl';
 import type { TextEndpointEditorModel } from './textEndpointEditorModel';
+import { formatNumber } from '@/i18n/formatLocale';
 
 const ADD_PRESET_SENTINEL = '__add_text_preset__';
 
@@ -132,13 +133,13 @@ export function TextEndpointEditor({ model, advanced, onOpenConnectionGuide, pre
           : 'Add or pick a preset to set or detect the context window',
       }
     : contextOverLimit
-    ? { red: true, text: `Above the detected limit of ${detectedContextWindow?.toLocaleString()} tok. The server may truncate requests.` }
+    ? { red: true, text: `Above the detected limit of ${detectedContextWindow === undefined ? '' : formatNumber(detectedContextWindow)} tok. The server may truncate requests.` }
     : detectStatus === 'error'
       ? { red: true, text: "Couldn't detect the context length from this endpoint" }
       : detectStatus === 'detecting'
         ? { red: false, text: 'Detecting context length…' }
         : detectStatus === 'success'
-          ? { red: false, text: `Detected ${(detectedContextWindow ?? contextWindow).toLocaleString()} tok from the endpoint` }
+          ? { red: false, text: `Detected ${formatNumber(detectedContextWindow ?? contextWindow)} tok from the endpoint` }
           : { red: false, text: 'Auto-detected from your endpoint. Lower it if the context is often full.' };
 
   const samplerControls: SamplerControlProps[] = ENDPOINT_SAMPLERS.map(({ id, key, min, max, step }) => {
@@ -233,7 +234,7 @@ export function TextEndpointEditor({ model, advanced, onOpenConnectionGuide, pre
                     value={Math.min(maxTokens, hostedCap)}
                     onChange={(e) => setMaxTokens(Math.min(hostedCap, numInput(e.target.value, 1)))}
                   />
-                  <Hint>Up to {hostedCap.toLocaleString()} tokens</Hint>
+                  <Hint>Up to {formatNumber(hostedCap)} tokens</Hint>
                 </div>
               </Row>
               {samplingSection}

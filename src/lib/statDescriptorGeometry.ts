@@ -1,5 +1,6 @@
 import type { Stat, StatDescriptor, ThresholdUnit } from '@/types';
 import { clamp } from '@/lib/utils';
+import { formatNumber } from '@/i18n/formatLocale';
 
 /**
  * Descriptor geometry: where each band actually starts and stops on a stat's min→max scale, what the
@@ -103,14 +104,13 @@ export const atStartValues = <T extends BandedStat>(stats: readonly T[]): T[] =>
 
 /** Five digits is where an exact ceiling starts crowding out the value beside it. */
 const COMPACT_TAG_FLOOR = 10000;
-const compactNumber = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 
 /** The tag every threshold input wears: `%` for percent thresholds, `of <max>` for raw ones — compacted
  *  (`of 101k`) once the ceiling reaches five digits; the exact number stays in the row's covers caption. */
 export function thresholdUnitTag(stat: BandedStat): string {
   if (thresholdUnitOf(stat) === 'percent') return '%';
   const max = round2(statMax(stat));
-  return `of ${max >= COMPACT_TAG_FLOOR ? compactNumber.format(max).toLowerCase() : max}`;
+  return `of ${max >= COMPACT_TAG_FLOOR ? formatNumber(max, { notation: 'compact', maximumFractionDigits: 1 }).toLowerCase() : max}`;
 }
 
 /** The right inset that keeps a typed value clear of its tag, in rem. */

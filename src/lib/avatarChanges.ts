@@ -1,5 +1,6 @@
 import type { ColorChannel, Stat, Trait } from '@/types';
 import { cleanLabel } from '@/lib/morphLabel';
+import { formatList } from '@/i18n/formatLocale';
 
 const COLOR_NAMES: Record<ColorChannel, string> = { skin: 'Skin Color', eye: 'Eye Color', hair: 'Hair Color' };
 const COLOR_ORDER: readonly ColorChannel[] = ['skin', 'eye', 'hair'];
@@ -31,12 +32,10 @@ export const traitAvatarChanges = (trait: Pick<Trait, 'morphPins' | 'colorPins'>
 export const statAvatarChanges = (stat: Pick<Stat, 'morphBindings' | 'colorBindings'>): string[] =>
   avatarChangeNames({ sliders: stat.morphBindings, colors: stat.colorBindings });
 
-const LIST = new Intl.ListFormat('en', { type: 'conjunction' });
-
 /** The icon's hover text: one line that says the Avatar changes, then the names, past four as a count. Never a value. */
 export function avatarChangeTip(names: readonly string[]): string {
   const shown = names.slice(0, MAX_CHANGE_NAMES);
   const rest = names.length - shown.length;
-  const list = LIST.format(rest > 0 ? [...shown, `${rest} more`] : shown);
+  const list = formatList(rest > 0 ? [...shown, `${rest} more`] : shown);
   return `Changes the Avatar's appearance.\n${list}.`;
 }

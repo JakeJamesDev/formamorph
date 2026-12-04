@@ -125,6 +125,7 @@ const FILES = [
   'src/lib/supporterFlair.ts',
   'src/lib/tierNames.ts',
   'src/lib/resetTime.ts',
+  'src/i18n/formatLocale.ts',
   'src/lib/thumbAspect.ts',
   'src/lib/useCachedThumbnail.tsx',
   'src/lib/useEmailRecheck.ts',
