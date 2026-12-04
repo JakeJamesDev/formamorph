@@ -122,6 +122,27 @@ A component that shows such text calls `useTranslation()`, so it renders again w
 
 > ⚠️ A worker has its own copy of every module, and nothing starts the instance there yet. Pass the text in from the page.
 
+## Server error codes
+
+A server error can carry a stable `code` and flat `params` beside its English sentence. The response-error module, [`responseError.ts`](../services/responseError.ts), shows the `errors` sentence for a code it knows, in the game app and on the account site alike.
+
+| The body has | The player sees |
+|---|---|
+| A known `code` with every value it needs | The catalog sentence, values filled in |
+| An unknown `code`, or none | The server's English sentence, as sent |
+| A known `code` with a value missing or of the wrong type | The server's English sentence |
+| A validation `errors[]` item with a code | Its own catalog sentence; an item without one keeps its `msg` |
+
+**Add a code:**
+
+1. Write the sentence in [`locales/en/errors.json`](./locales/en/errors.json). The key is the server's code, verbatim. This is the one exception to camelCase: the code is the wire contract. Copy the server's English sentence word for word, so an English player sees no change.
+2. Name each value as the server's `params` names it. A plural sentence takes `count` and the `_one` and `_other` suffixes.
+3. Add one entry to `KNOWN_CODES` in the module: the code, the values it needs, and a written-out selector such as `$.errors.NEW_PASSWORD_TOO_SHORT`. Never look the key up from the code at runtime.
+4. Add the sentence to the test-only catalog [`testLocales/qaa/errors.json`](./testLocales/qaa/errors.json), and test both languages in [`responseError.test.ts`](../services/responseError.test.ts).
+
+- 🔢 `count` must be a finite number. Any other value may be a string or a finite number.
+- 🚫 Never parse the server's English sentence for values. They come from `params` only.
+
 ## The desktop shell
 
 The Electron main process shows its own native dialogs. Their text is in the `shell` namespace, but it reaches the screen another way than app text.

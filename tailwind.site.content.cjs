@@ -91,6 +91,7 @@ const FILES = [
   'src/components/menu/AvatarCropDialog.tsx',
   'src/components/menu/DeleteAccountDialog.tsx',
   'src/components/menu/ProfileAvatarEditor.tsx',
+  'src/i18n/instance.ts',
   'src/i18n/site.ts',
   'src/lib/ageGate.ts',
   'src/lib/ageGateAuthentication.ts',

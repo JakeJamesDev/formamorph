@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { i18n } from '@/i18n/instance';
 import AuthService from '@/services/AuthService';
+import { TEST_LANGUAGE } from '@/test/testLanguage';
 import { AccountPage } from './AccountPage';
 import { leaveTo } from '../leaveSite';
 import { res, resetAccountPage, signIn } from '../test/support';
@@ -133,6 +135,18 @@ describe('changing the password', () => {
     changePassword();
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Current password is incorrect');
+  });
+
+  it('shows a coded refusal in the UI Language', async () => {
+    await act(() => i18n.changeLanguage(TEST_LANGUAGE));
+    routeFetch({ '/auth/change-password': res({
+      error: 'New password must be at least 6 characters long', code: 'NEW_PASSWORD_TOO_SHORT', params: { count: 6 },
+    }, false, 400) });
+    render(<AccountPage />);
+
+    changePassword();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ñéŵ þáššŵöŕð ḿûšţ ƀé áţ ļéášţ 6 çĥáŕáçţéŕš ļöñĝ');
   });
 
   it('sends nothing when a box is empty, rather than asking the server to say so', async () => {

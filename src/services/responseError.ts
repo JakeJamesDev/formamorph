@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { DetailedError } from '@/lib/errorDetails';
 import { redactUrl } from '@/lib/redactUrl';
 import { describeResponseBody } from '@/lib/responseBody';
@@ -7,7 +8,50 @@ export interface ErrorBody {
   error?: string;
   message?: string;
   code?: unknown;
+  params?: unknown;
   errors?: unknown;
+}
+
+/** The values a coded error's sentence reads, checked against the code's entry. */
+type ErrorValues = Readonly<Record<string, string | number>>;
+
+/** A server code the catalog holds a sentence for. */
+interface KnownCode {
+  /** The values the sentence needs, each checked by {@link isValue}. */
+  needs: readonly string[];
+  sentence: (values: ErrorValues) => string;
+}
+
+/** An entry whose sentence needs `count` only. */
+const counted = (sentence: (count: number) => string): KnownCode => ({
+  needs: ['count'],
+  // `needs` guarantees a finite number before the sentence runs.
+  sentence: (values) => sentence(values.count as number),
+});
+
+// One static selector per code: the test selector finds a key's sources by its written name.
+const KNOWN_CODES = new Map<string, KnownCode>([
+  ['NEW_PASSWORD_TOO_SHORT', counted((count) => i18n.t(($) => $.errors.NEW_PASSWORD_TOO_SHORT, { count }))],
+  ['PASSWORD_TOO_SHORT', counted((count) => i18n.t(($) => $.errors.PASSWORD_TOO_SHORT, { count }))],
+]);
+
+const isValue = (name: string, value: unknown): value is string | number =>
+  name === 'count'
+    ? typeof value === 'number' && Number.isFinite(value)
+    : typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value));
+
+/** The catalog sentence for a known code whose `params` hold every value it needs, else undefined. */
+function translatedReason(code: unknown, params: unknown): string | undefined {
+  const known = typeof code === 'string' ? KNOWN_CODES.get(code) : undefined;
+  // A worker has no started instance; the server's sentence stands there.
+  if (!known || !i18n.isInitialized || typeof params !== 'object' || params === null) return undefined;
+  const values: Record<string, string | number> = {};
+  for (const name of known.needs) {
+    const value: unknown = (params as Record<string, unknown>)[name];
+    if (!isValue(name, value)) return undefined;
+    values[name] = value;
+  }
+  return known.sentence(values);
 }
 
 /** The body fields a call site reads its message from, in order. */
@@ -50,20 +94,27 @@ function responseDetails(response: Response, text: string): string {
   ].join('\n');
 }
 
-/** The validation reasons of an `errors` array of `{ msg }`, joined onto one line. */
+/** The reason of one validation item: its code's sentence when known, else its `msg`. */
+function itemReason(entry: unknown): unknown {
+  if (typeof entry !== 'object' || entry === null) return undefined;
+  const item = entry as { msg?: unknown; code?: unknown; params?: unknown };
+  return translatedReason(item.code, item.params) ?? item.msg;
+}
+
+/** The validation reasons of an `errors` array, each translated or its `msg`, joined onto one line. */
 function validationReasons(errors: unknown): string {
   if (!Array.isArray(errors)) return '';
   return errors
-    .map((entry: unknown) => (typeof entry === 'object' && entry !== null && 'msg' in entry ? entry.msg : undefined))
+    .map(itemReason)
     .filter((msg): msg is string => typeof msg === 'string' && msg !== '')
     .map((msg) => msg.replace(/[.\s]+$/, ''))
     .join('. ');
 }
 
-/** A failed response whose body was already read as `text`: the parsed body, the details, and one message. The message is the first reason in `fields`, else the `errors` reasons, else `fallback`. */
+/** A failed response whose body was already read as `text`: the parsed body, the details, and one message. The message is the catalog sentence of a known `code`, else the first reason in `fields`, else the `errors` reasons, else `fallback`. */
 export function failureFromText(response: Response, text: string, fallback: string, fields = ERROR_FIRST): Failure {
   const body = parseErrorBody(text);
-  const reason = fields.map((field) => body[field]).find((value) => typeof value === 'string' && value);
+  const reason = translatedReason(body.code, body.params) ?? fields.map((field) => body[field]).find((value) => typeof value === 'string' && value);
   return { body, message: reason || validationReasons(body.errors) || fallback, details: responseDetails(response, text) };
 }
 

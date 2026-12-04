@@ -222,7 +222,8 @@ describe('the site entry stays out of the game bundle', () => {
     // 83: `clientIdentity`, the request headers the whole site sends, with `appVersion`, `buildInfo` and `contentFormat`, the formats they name. All pure.
     // 84: `i18n/site`, the site's catalog start; it reads its own siblings by relative path.
     // 85: `formatLocale`, the one way dates and numbers are formatted; it reads only the shared i18n instance.
-    expect(reachableFromSite().size).toBeLessThanOrEqual(85);
+    // 86: `i18n/instance`, which `responseError` reads to show a coded error's catalog sentence; it imports no catalog.
+    expect(reachableFromSite().size).toBeLessThanOrEqual(86);
   });
 
   it('reaches the gesture group helper through the slider and color picker, and nothing behind it', () => {

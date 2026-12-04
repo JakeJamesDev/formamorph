@@ -1,1 +1,6 @@
-{}
+{
+  "NEW_PASSWORD_TOO_SHORT_one": "New password must be at least {{count}} character long",
+  "NEW_PASSWORD_TOO_SHORT_other": "New password must be at least {{count}} characters long",
+  "PASSWORD_TOO_SHORT_one": "Password must be at least {{count}} character long",
+  "PASSWORD_TOO_SHORT_other": "Password must be at least {{count}} characters long"
+}
