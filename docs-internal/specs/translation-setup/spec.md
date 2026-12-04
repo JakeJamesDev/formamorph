@@ -233,6 +233,7 @@ A good test here states what a player or a client receives, never how the librar
 
 **Costs to carry into later efforts.**
 
+- The pick drops a script subtag when it matches, so a Traditional Chinese device tag falls back to plain Chinese. Rule on it before a Chinese catalog ships.
 - An English correction changes text that tests assert on, so it breaks those tests until they follow (Q2, Q6).
 - About 800 layout classes use fixed left and right. They do not flip with the page direction (Q13).
 - The server holds error codes in two styles. Only new codes follow the one style (Q16).

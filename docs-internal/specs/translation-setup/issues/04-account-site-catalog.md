@@ -18,7 +18,11 @@ The account site shows text from the catalog and follows the same UI Language as
 
 This ticket owns the site's instance setup. Tickets 07 and 10 build on it.
 
+**From ticket 02's landing.** The site imports the pick through `src/i18n/uiLanguage.ts`, which loads the one CommonJS source file under `electron/`. The site's own Vite config needs the same dev wrapper for that file as the app's config has, and the bundle boundary list must allow it.
+
 ## Acceptance criteria
+
+- [ ] The pick runs on the site in its dev server and in its production build. Name how you checked each.
 
 - [ ] The site's proof string renders in English, and in the test-only language when the saved choice names it.
 - [ ] The site bundle boundary test fails when a site module loads the game namespace. Prove it by reinstating the import once.
