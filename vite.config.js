@@ -6,6 +6,7 @@ import path from 'path'
 import { readFileSync, realpathSync } from 'fs'
 import { createRequire } from 'module'
 import { releasedMinorChangelog } from './src/lib/docs/changelogSlice.ts'
+import { summaryVersion } from './src/lib/whatsNew/releaseKind.ts'
 import { recentChanges } from './scripts/recentChangesSlice.mjs'
 import { shipBundledWorlds } from './scripts/shipBundledWorlds.mjs'
 import { stripSeededWorlds } from './scripts/stripSeededWorlds.mjs'
@@ -103,8 +104,9 @@ const docsIndexMarkdown = {
   },
 }
 
-// `virtual:whats-new-summary`: the installed version's Release Summary text, or null when the build has none.
-// Only that one file ships (src/components/whatsNew/WhatsNewHost.tsx).
+// `virtual:whats-new-summary`: the Release Summary text the installed version shows, or null when the build
+// has none. A Patch Release ships its Feature Release's file. Only that one file ships
+// (src/components/whatsNew/WhatsNewHost.tsx).
 const WHATS_NEW_ID = 'virtual:whats-new-summary'
 const whatsNewSummary = {
   name: 'whats-new-summary',
@@ -113,7 +115,7 @@ const whatsNewSummary = {
   },
   load(id) {
     if (id !== `\0${WHATS_NEW_ID}`) return null
-    const file = path.resolve(import.meta.dirname, 'docs/whats-new', `${pkg.version}.md`)
+    const file = path.resolve(import.meta.dirname, 'docs/whats-new', `${summaryVersion(pkg.version)}.md`)
     this.addWatchFile(file)
     let text = null
     try { text = readFileSync(file, 'utf-8') } catch { /* no summary for this version */ }
@@ -244,6 +246,7 @@ export default defineConfig({
       'package-lock.json',
       'vite.config.js',
       'src/lib/docs/changelogSlice.ts',
+      'src/lib/whatsNew/releaseKind.ts',
       'scripts/recentChangesSlice.mjs',
       'scripts/bundledAvatarCheck.mjs',
       'scripts/bundledWorldImportCheck.mjs',

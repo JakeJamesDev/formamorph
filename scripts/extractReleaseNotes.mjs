@@ -10,7 +10,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { collectLeads, inProgressBounds, LEAD_TYPES } from './changelogFormat.mjs';
+import { inProgressBounds, leadNotes } from './changelogFormat.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -43,14 +43,4 @@ if (!bounds) {
 }
 const [start, end] = bounds;
 
-// A feature group header emits bold, and the entries beneath it stay nested under it.
-const buckets = collectLeads(lines, start, end);
-
-const out = [];
-for (const { key } of LEAD_TYPES) {
-  if (buckets[key].length) {
-    const rows = buckets[key].map((e) => `${'  '.repeat(e.depth)}- ${e.header ? `**${e.text}**` : e.text}`);
-    out.push(`### ${key}`, '', ...rows, '');
-  }
-}
-process.stdout.write(out.length ? out.join('\n').trimEnd() + '\n' : '- Maintenance and internal improvements.\n');
+process.stdout.write(leadNotes(lines, start, end));

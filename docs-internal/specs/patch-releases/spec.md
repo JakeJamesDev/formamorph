@@ -1,6 +1,6 @@
 # Spec: Patch Releases
 
-Status: ready-for-agent
+Status: ready-for-human
 
 ## Problem Statement
 
@@ -79,14 +79,14 @@ Settled in the grill on 2026-12-04.
 ## Implementation Decisions
 
 - **One version rule.** A single pure function answers two questions for a version string: is it a Patch Release, and which version's summary does it use. A Feature Release, with or without a pre-release suffix, uses its own version. A Patch Release, with or without a suffix, uses X.Y.0. The app, the build and the release validator all load this one rule, so they cannot disagree. It follows the Release Summary parser's precedent: no imports, no DOM.
-- **Open-once rule.** The per-device record and its meaning stay: the last version for which What's New was handled. On a Feature Release the rule is unchanged. On a Patch Release, What's New is due only when the record is missing on a non-fresh install, or when the record is below the patch's Feature Release. A pre-release of that Feature Release counts as below it. When a Patch Release is not due, the app records the installed version without opening. A record above the installed version is never due on a Patch Release.
+- **Open-once rule.** The per-device record and its meaning stay: the last version for which What's New was handled. On a Feature Release the rule is unchanged. On a Patch Release, What's New is due only when the record is missing on a non-fresh install, or when the record is below the patch's Feature Release. A pre-release of that Feature Release counts as below it. When a Patch Release is not due and the record is below it, the app moves the record up to the installed version without opening. A record above the installed version is never due on a Patch Release and stays as it is.
 - **Version comparison.** The rule compares versions by semver order, pre-release suffix included. The app has no need for a dependency; the comparison covers the forms the project releases.
 - **Summary source on a Patch Release.** The source chain stays in the same order: live GitHub body, cached body, bundled file. On a Patch Release each source is the Feature Release's: the GitHub release tagged for X.Y.0, its cached body, and the bundled X.Y.0 file. A source counts only when its title names X.Y.0. The load-time fetch asks for the same tag.
 - **Bundled summary.** The build bundles the summary file of the version the rule names. A Patch Release build therefore bundles X.Y.0's file. When that file does not exist, the bundled source is empty and the existing no-summary behavior applies.
 - **Dialog header.** The header keeps showing the installed version. The What's New tab shows the Feature Release's tiles with no extra label.
 - **Update preview.** No change in code. A Patch Release body is not a Release Summary, so the existing rule hides the preview link. The banner shows the available version and Download.
 - **Recent Changes.** No change. The window already includes the installed Patch Release's section.
-- **Release validator.** For a Patch Release tag, the validator fails when a summary file for that version exists. It also fails when the changelog has no released section for that version. In body mode it prints the section's bold leads, by the existing release-note extraction, then the thematic break and the Full changelog link that a summary body ends with. A section with no player entries prints the extractor's maintenance line. For a Feature Release tag the validator is unchanged.
+- **Release validator.** For a Patch Release tag, the validator fails when a summary file for that version exists. It also fails when the changelog has no released section for that version. In body mode it prints the section's bold leads, by the existing release-note extraction, then the thematic break and the Full changelog link that a summary body ends with. A section with no player entries prints the extractor's maintenance line. A pre-release of a Patch Release has no released section, because the changelog never gets one for a pre-release. Its body comes from the In Progress section. For a Feature Release tag the validator is unchanged.
 - **Release workflow.** Both validator calls stay where they are and pass the tag's version. The validator decides the path, so the workflow carries no version logic of its own. Itch uploads, pre-release flags and artifacts are unchanged.
 - **Release skill.** The skill gains a patch path, chosen by the version picked in its first step:
   - Version step: a fix-only batch gets a patch recommendation. If a patch batch holds a player-facing Added entry, the skill names it and asks whether to take a minor bump.
@@ -135,4 +135,28 @@ Settled in the grill on 2026-12-04.
 - **Changelog:** the landing adds a ⚙️ entry for the release workflow change and one 👤 entry for the quiet fix update.
 - **Copy:** the work adds no new label. If one becomes necessary, read `docs/Writing-Guide.md` first.
 - **First use:** 3.10.1 is cut through this path right after the landing (Q8). 3.10.0's summary exists, so the manual-open case has content from the first patch.
+- **Manual open after a downgrade:** a manual open still writes the installed version, as on a Feature Release. A player who goes back to an older patch and opens the dialog by hand sees it once more after they return to the newer release.
 - **Older builds:** a build from before this change that updates to a patch has no patch rule. This cannot happen, because the rule ships inside the patch build that runs it.
+
+## Landed
+
+**Verified**
+
+- Open-once rule on a patch: `whatsNewDue` table and three launch tests in `MainMenu.whatsNew.test.tsx`. The tests were red before the rule.
+- Summary source on a patch (GitHub, cache, bundle, patch-titled body refused): `WhatsNewHost.patch.test.tsx`. Red before the change.
+- Validator patch path: `validateReleaseSummary.test.mjs`. The summary-file guard was removed once and the test went red.
+- Version rule: `releaseKind.test.ts`.
+- Dev state: `#dev?modal=whatsNew&tab=patch` shows the header `v3.7.1` with the 3.7.0 tiles (DOM read).
+- Pending patch shows no preview link: the existing "offers no preview link when the newest body does not parse" test covers it.
+
+**Not verified**
+
+- The build bundling X.Y.0's summary into a patch build. The change is one line in the Vite config and has no test, because the version is user-managed and no patch version exists yet. The 3.10.1 build is the first check.
+- The release workflow on a real patch tag. 3.10.1 is the first run.
+- The release skill's patch path. The skill is untracked and is edited after this landing.
+
+**For you**
+
+- A pre-release of a patch (3.10.1-beta.1) takes its GitHub body from the In Progress section. The grill did not cover this. Say so if you want another source.
+- The player entry sits under Fixed in the changelog. Move it if you read the change as an addition.
+- Open `#dev?modal=whatsNew&tab=patch` to see the dialog on a patch.

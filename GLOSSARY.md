@@ -447,6 +447,14 @@ _Avoid_: changelog (unqualified — that's the app's own changelog), version his
 One item in a **Listing Changelog**: an author-chosen title, a markdown body, and an author-set date. Fully editable and deletable by the author after the fact.
 _Avoid_: release note, version
 
+**Feature Release**:
+A Formamorph release whose last version number is 0 (3.10.0), with or without a pre-release suffix. It ships a Release Summary, and What's New opens once for it.
+_Avoid_: minor release, major release
+
+**Patch Release**:
+A release whose last version number is above 0 (3.10.1), with or without a pre-release suffix. It ships no Release Summary and shows its **Feature Release**'s in What's New, which stays closed unless the player never saw that Feature Release. The version number alone decides.
+_Avoid_: hotfix, point release, bug-fix release
+
 **Locations Canvas**:
 The visual node-graph surface for authoring locations — containment as nested **Groups**, travel as arrows. The list view's spatial twin inside the same Locations panel.
 _Avoid_: node graph, map view

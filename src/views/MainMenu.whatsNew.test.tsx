@@ -97,10 +97,73 @@ describe('What\'s New on launch', () => {
     expect(whatsNewSeenVersion()).toBe('99.0.0');
   });
 
-  it('is due whenever the installed version differs from the record', () => {
+  it('is due on a Feature Release whenever the installed version differs from the record', () => {
     const facts = { introSeenAtLaunch: true, devBuild: false };
     expect(whatsNewDue({ ...facts, seenVersion: '3.8.0', installedVersion: '3.8.0' })).toBe(false);
-    expect(whatsNewDue({ ...facts, seenVersion: '3.8.0', installedVersion: '3.8.1' })).toBe(true);
+    expect(whatsNewDue({ ...facts, seenVersion: '3.8.0', installedVersion: '3.9.0' })).toBe(true);
+    expect(whatsNewDue({ ...facts, seenVersion: '3.8.2', installedVersion: '3.9.0' })).toBe(true);
+    expect(whatsNewDue({ ...facts, seenVersion: '3.9.0-beta.1', installedVersion: '3.9.0' })).toBe(true);
+    expect(whatsNewDue({ ...facts, seenVersion: '3.9.0', installedVersion: '3.8.0' })).toBe(true);
+  });
+
+  it.each([
+    ['its Feature Release', '3.10.0', false],
+    ['an earlier patch of the series', '3.10.1', false],
+    ['the patch itself', '3.10.2', false],
+    ['a pre-release of the patch', '3.10.2-beta.1', false],
+    ['a later version', '3.11.0', false],
+    ['an older Feature Release', '3.9.0', true],
+    ['an older patch', '3.9.4', true],
+    ['a pre-release of its Feature Release', '3.10.0-beta.2', true],
+    ['nothing', null, true],
+  ])('on a Patch Release, a record of %s (%s) makes it due: %s', (_what, seenVersion, due) => {
+    expect(whatsNewDue({ introSeenAtLaunch: true, devBuild: false, seenVersion, installedVersion: '3.10.2' })).toBe(due);
+  });
+
+  it('follows the patch rule on a pre-release of a patch', () => {
+    const facts = { introSeenAtLaunch: true, devBuild: false, installedVersion: '3.10.1-beta.1' };
+    expect(whatsNewDue({ ...facts, seenVersion: '3.10.0' })).toBe(false);
+    expect(whatsNewDue({ ...facts, seenVersion: '3.9.0' })).toBe(true);
+  });
+
+  it('stays closed on a fresh install of a patch', () => {
+    const facts = { introSeenAtLaunch: false, devBuild: false, installedVersion: '3.10.1' };
+    expect(whatsNewDue({ ...facts, seenVersion: null })).toBe(false);
+    expect(whatsNewDue({ ...facts, seenVersion: '3.9.0' })).toBe(false);
+  });
+
+  it('stays closed on a patch of the release the player saw, and records the patch', async () => {
+    installed.version = '3.10.1';
+    existingPlayer('3.10.0');
+    renderMainMenu({ introSeenAtLaunch: true });
+    await settle();
+
+    expect(whatsNew('3.10.1')).not.toBeInTheDocument();
+    expect(whatsNewSeenVersion()).toBe('3.10.1');
+  });
+
+  it('opens once on a patch when the player skipped its Feature Release', async () => {
+    installed.version = '3.10.1';
+    existingPlayer('3.9.0');
+    renderMainMenu({ introSeenAtLaunch: true });
+
+    fireEvent.keyDown(await screen.findByRole('dialog', { name: 'v3.10.1' }), { key: 'Escape' });
+    await waitFor(() => expect(whatsNew('3.10.1')).not.toBeInTheDocument());
+    cleanup();
+
+    renderMainMenu({ introSeenAtLaunch: true });
+    await settle();
+    expect(whatsNew('3.10.1')).not.toBeInTheDocument();
+  });
+
+  it('keeps the record when the player goes back to an older patch', async () => {
+    installed.version = '3.10.1';
+    existingPlayer('3.11.0');
+    renderMainMenu({ introSeenAtLaunch: true });
+    await settle();
+
+    expect(whatsNew('3.10.1')).not.toBeInTheDocument();
+    expect(whatsNewSeenVersion()).toBe('3.11.0');
   });
 
   it('opens for an existing player with no record', async () => {

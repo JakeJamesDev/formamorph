@@ -287,7 +287,7 @@ export const DEV_MODAL_TABS = {
   // The acknowledge poster renders one of an event's two phases; `tab=…` picks which the canned event is at.
   eventAck: ['start', 'end'],
   // What's New's canned builds (`whatsNewDevStates.ts`).
-  whatsNew: ['web', 'upToDate', 'update'],
+  whatsNew: ['web', 'upToDate', 'update', 'patch'],
   // `player.*` prompt shapes on the game view (`#dev?view=gameViewer&fixture=whiteRoom&modal=scriptPrompt&tab=askLong`).
   scriptPrompt: ['confirm', 'ask', 'askLong', 'askMulti', 'input', 'tell', 'toast'],
   // MainMenu's library card-type switcher. Not a modal: reached with `tab=…` and no `modal=…`, i.e.

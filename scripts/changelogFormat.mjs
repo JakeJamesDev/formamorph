@@ -52,6 +52,20 @@ export function collectLeads(lines, start, end) {
   return buckets;
 }
 
+/** Lines [start, end) of a changelog as release notes: the 👤 leads under a heading per change type, or one
+ *  maintenance line when the section has none. A group header is bold, with its entries nested under it. */
+export function leadNotes(lines, start, end) {
+  const buckets = collectLeads(lines, start, end);
+  const out = [];
+  for (const { key } of LEAD_TYPES) {
+    if (buckets[key].length) {
+      const rows = buckets[key].map((e) => `${'  '.repeat(e.depth)}- ${e.header ? `**${e.text}**` : e.text}`);
+      out.push(`### ${key}`, '', ...rows, '');
+    }
+  }
+  return out.length ? `${out.join('\n').trimEnd()}\n` : '- Maintenance and internal improvements.\n';
+}
+
 /** The most words an entry's bold lead and its body may hold. A feature that needs more is a group of entries. */
 export const LEAD_WORDS = 20;
 export const BODY_WORDS = 40;

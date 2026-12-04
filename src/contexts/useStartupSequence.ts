@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { firstRunStepDue, whatsNewDue } from '@/lib/firstTimeFlow';
+import { firstRunStepDue, whatsNewDue, whatsNewRecordOnly } from '@/lib/firstTimeFlow';
+import { summaryVersion } from '@/lib/whatsNew/releaseKind';
 import { isFirstRunStepSeen, markFirstRunStepSeen, markWhatsNewSeen, whatsNewSeenVersion } from '@/lib/firstTimeFlowStore';
 import { APP_VERSION } from '@/lib/version';
 import { releaseBodies } from '@/services/UpdateService';
@@ -63,12 +64,19 @@ export function useStartupSequence({
   useEffect(() => {
     if (!introSeenAtLaunch) markWhatsNewSeen(APP_VERSION);
   }, [introSeenAtLaunch]);
-  const whatsNewIsDue = whatsNewDue({
+  const whatsNewFacts = {
     introSeenAtLaunch, seenVersion: whatsNewSeen, installedVersion: APP_VERSION, devBuild: import.meta.env.DEV,
-  });
+  };
+  const whatsNewIsDue = whatsNewDue(whatsNewFacts);
+  const recordOnly = whatsNewRecordOnly(whatsNewFacts);
+  useEffect(() => {
+    if (!recordOnly) return;
+    markWhatsNewSeen(APP_VERSION);
+    setWhatsNewSeen(APP_VERSION);
+  }, [recordOnly]);
   // Starts the release fetch on load, so the summary is ready when the startup steps end.
   useEffect(() => {
-    if (whatsNewIsDue) void releaseBodies(APP_VERSION, WHATS_NEW_PREFETCH_MS);
+    if (whatsNewIsDue) void releaseBodies(summaryVersion(APP_VERSION), WHATS_NEW_PREFETCH_MS);
   }, [whatsNewIsDue]);
   const stepsWaiting = !menuShowing || introActive || aiGateOpen || ageGateOpen || aiGatePending || firstRunDue;
   const changeWhatsNewOpen = useCallback((open: boolean) => {

@@ -3,6 +3,7 @@
  */
 
 import type { VramClass } from '@/lib/vramClass';
+import { compareReleaseVersions, isPatchRelease, summaryVersion } from '@/lib/whatsNew/releaseKind';
 
 /** Player actions on the Demo AI before the card is due. */
 const DEMO_AI_CARD_TURNS = 5;
@@ -128,7 +129,19 @@ export interface WhatsNewFacts {
   devBuild: boolean;
 }
 
-/** A fresh install never opens it; a missing record on an existing install does. */
+/**
+ * A fresh install never opens it; a missing record on an existing install does. A Patch Release opens it only
+ * for a player who has not seen its Feature Release.
+ */
 export function whatsNewDue({ introSeenAtLaunch, seenVersion, installedVersion, devBuild }: WhatsNewFacts): boolean {
-  return !devBuild && introSeenAtLaunch && seenVersion !== installedVersion;
+  if (devBuild || !introSeenAtLaunch || seenVersion === installedVersion) return false;
+  if (seenVersion === null || !isPatchRelease(installedVersion)) return true;
+  return compareReleaseVersions(seenVersion, summaryVersion(installedVersion)) < 0;
+}
+
+/** A Patch Release that stays closed still moves the record up to itself, never down. */
+export function whatsNewRecordOnly(facts: WhatsNewFacts): boolean {
+  const { introSeenAtLaunch, seenVersion, installedVersion, devBuild } = facts;
+  if (devBuild || !introSeenAtLaunch || seenVersion === null || whatsNewDue(facts)) return false;
+  return compareReleaseVersions(seenVersion, installedVersion) < 0;
 }
