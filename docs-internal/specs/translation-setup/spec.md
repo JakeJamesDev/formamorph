@@ -105,7 +105,9 @@ Existing English text does not move, except on the landing page and in the proof
 - **Format is i18next JSON v4.** Interpolation uses named values. Plurals use the built-in suffixes, which follow the platform's plural rules.
 - **The catalog holds text only.** Translator notes, source hashes and review state belong to the submission system's own store (Q5).
 - **Keys are typed through the selector API,** so that typecheck stays fast when the catalog grows to thousands of keys. The first ticket confirms this on the project's TypeScript version before other tickets build on it.
-- **Text outside React** (plain modules, toasts, workers) uses the shared i18n instance directly. A module-level constant that holds text becomes a function, so that the text follows a language change.
+- **The selector mode is strict.** Every key starts with its namespace. Ticket 01 measured the three modes on 15,000 keys; the optimized mode breaks plural lookup.
+- **A worker has no started instance.** The page passes the text in.
+- **Text outside React** (plain modules, toasts) uses the shared i18n instance directly. A module-level constant that holds text becomes a function, so that the text follows a language change.
 
 ### UI Language
 
