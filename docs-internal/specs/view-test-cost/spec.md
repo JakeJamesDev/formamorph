@@ -39,6 +39,19 @@ Four changes. Each stands alone.
 - **Q2. All four changes are in this spec:** the reveal wait, element stack traces, the computed style measurement, and the gate outcome log.
 - **Q3. The effort goes ahead on the loaded target,** about 20 s per median green test gate, not the note's 35 to 80 s.
 - **Q4. The reveal ticket stops under 10% of test time.** It measures the setting path with the loaded method below. If the saving is under 10% of `GameViewer` test time, the session changes no default and reports the numbers to the spec session, which brings them to the user. The mock saved 21%.
+- **Q5. Q4 decides on the files that are green in both arms of a pair.** A failed wait costs up to 10 s and would hide a saving. The ticket reports the raw totals and lists the excluded files. If the excluded files hold more than 10% of the baseline arm's test time, the result is not a decision: the session reports both numbers and waits.
+- **Q6. Q4 decides on the mean of two pairs.** When the pairs are on opposite sides of 10%, a third pair runs and the mean of three decides. An overlapped pair is discarded and run again.
+- **Q7. Q4 is checked twice:** on the fast setup for all files before the default changes, and on the final default, with the files that keep the real timing, before the landing.
+- **Q8. The real timing is an option on one render call,** not on a file. A file with mixed subjects asks for it only in the tests that need it.
+- **Q9. Every file that renders through the helper gets the new default.** One file outside `GameViewer` does. It stays out of the measured arms and runs with the three green runs.
+- **Q10. A run writes its line once it reaches the gate lock step.** That includes a prepare that stops on a conflict and a config error found under the lock: no gates, exit 1, and its wait is counted. A run refused earlier writes none. The lock wait command and the landing run no gates and write none.
+- **Q11. A recheck after main moved is part of the same line.** Its gates carry a recheck mark.
+- **Q12. A gate's name is the config's command with the base unreplaced.** An absolute path in a command keeps only its last part.
+- **Q13. Each gate keeps its exit code, and the run's exit is the process exit code.** A prepare line also holds one outcome word from a fixed set that names how prepare ended.
+- **Q14. The total is wall seconds from start to end,** with the lock wait and, for prepare, the landing.
+- **Q15. A self-run and a prepare name their branch. A main-checkout run gives a file count,** no names.
+- **Q16. A stopped run may have no line.** A run that can catch its stop writes the gates so far. A hard kill writes nothing, so the red rate misses a run that a session killed. The workflow doc says so.
+- The file is one per repository, beside the gate lock. Times are UTC.
 
 ## User Stories
 
