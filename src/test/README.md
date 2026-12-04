@@ -19,6 +19,19 @@ In the app, a turn holds its choices until the narration's reveal has played and
 
 No game view test file sets the reveal settings or the open time itself. The helper puts both back after each test. [`GameViewer.turnEndTiming.test.tsx`](../views/GameViewer.turnEndTiming.test.tsx) shows when the choices release in each case.
 
+## Element stacks
+
+React's development build records a stack for each element it creates, and the recording costs mount and render time. [The shared setup](./setup.ts) turns the recording off.
+
+- 🔇 **What is lost:** `captureOwnerStack()` returns an empty string. React's warnings and an error boundary's component stack read the same with the recording on or off.
+- 🔊 **To turn the recording back on** for one run, set `FORMAMORPH_ELEMENT_STACKS=1`:
+
+  ```powershell
+  $env:FORMAMORPH_ELEMENT_STACKS = '1'; npx vitest run <file>; Remove-Item Env:FORMAMORPH_ELEMENT_STACKS
+  ```
+
+[`setup.elementStacks.test.tsx`](./setup.elementStacks.test.tsx) checks both states.
+
 ## The App shell
 
 `renderAppShell` starts past the intro, the age gate and the first-run step, with the library read from storage.
