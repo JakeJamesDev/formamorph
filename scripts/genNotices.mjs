@@ -18,7 +18,8 @@ function bundledBy(config, workDir) {
     cwd: ROOT,
     stdio: 'inherit',
     shell: true,
-    env: { ...process.env, FORMAMORPH_NOTICES_PACKAGES: report },
+    // vite-node sets NODE_ENV=development, which would put dev-only imports into the build.
+    env: { ...process.env, NODE_ENV: 'production', FORMAMORPH_NOTICES_PACKAGES: report },
   })
   if (result.status !== 0) throw new Error(`The build for ${config} exited ${result.status}.`)
   return JSON.parse(readFileSync(report, 'utf8'))
