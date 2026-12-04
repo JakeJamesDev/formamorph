@@ -370,6 +370,14 @@ describe('catalogReach', () => {
     const whole = { 'e.tsx': 't(($) => $.game.library, { returnObjects: true })' };
     expect(catalogReach([{ namespace: 'game', keys: ['library.title'] }], whole)).toEqual(['e.tsx']);
   });
+
+  it('matches the landing template markers by key and by namespace', () => {
+    const template = { 'landing/template.html': '<h2>{{$.landing.tour.heading <accent>=<span>}}</h2><script>const N = {{json $.landing.downloads.note}};</script>' };
+    expect(catalogReach([{ namespace: 'landing', keys: ['tour.heading'] }], template)).toEqual(['landing/template.html']);
+    expect(catalogReach([{ namespace: 'landing', keys: ['downloads.note'] }], template)).toEqual(['landing/template.html']);
+    expect(catalogReach([{ namespace: 'landing', keys: ['tour.label'] }], template)).toEqual([]);
+    expect(catalogReach([{ namespace: 'landing', keys: null }], template)).toEqual(['landing/template.html']);
+  });
 });
 
 describe('importersOfGone', () => {

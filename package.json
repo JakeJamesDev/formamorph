@@ -14,6 +14,7 @@
     "dev:site": "vite --config vite.site.config.js",
     "build": "vite build",
     "build:site": "vite build --config vite.site.config.js",
+    "build:landing": "node landing/generate.mjs --out landing-dist",
     "lint": "eslint .",
     "typecheck": "node scripts/typecheck.mjs",
     "test": "node scripts/runTests.mjs run",

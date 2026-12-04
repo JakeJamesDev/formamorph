@@ -25,8 +25,8 @@ The runner starts its own dev server on **5183** (`--strictPort`), so it never f
 5180–5182. An already-running one on 5183 is reused; set `E2E_PORT` to move it.
 
 Two more servers come up beside it, because the site is not the app: **5185** serves `hosting/`
-statically for the landing page (`E2E_SITE_PORT`), and **5186** runs the account pages' own Vite entry
-(`E2E_PAGES_PORT`). Specs against either navigate to an absolute URL rather than the baseURL.
+statically, with the generated landing page from `landing-dist/` over it (`E2E_SITE_PORT`), and
+**5186** runs the account pages' own Vite entry (`E2E_PAGES_PORT`). Specs against either navigate to an absolute URL rather than the baseURL.
 
 ## What belongs here
 
@@ -159,7 +159,7 @@ phone's width with no horizontal overflow, the register page and the not-found f
 the shared Profile / Account Settings / Sign Out header at desktop and phone sizes, the one-time canceled
 deletion notice, session/avatar sync, and site sign-out reaching open app and landing pages without reloads.
 
-> **The palette guard reads the landing page, not a copy.** It opens `hosting/index.html` on 5185, reads
+> **The palette guard reads the landing page, not a copy.** It opens the generated landing page on 5185, reads
 > `--bg` and the solid violet `--accent` off it, and compares those to the computed ground and button fill
 > on 5186. A second check pins the gradient stops on the landing page, the privacy page and the header. The
 > tolerance is three channels, because the tokens the shadcn primitives read are whole-number HSL and

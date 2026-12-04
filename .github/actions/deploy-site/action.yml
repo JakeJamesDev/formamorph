@@ -30,16 +30,18 @@ runs:
       with:
         node-version-file: '.nvmrc'
         cache: npm
-    - name: Build the account pages
+    # The generator clears landing-dist before it writes, so a failed run leaves nothing for the copy below.
+    - name: Build the account pages and the landing page
       shell: bash
       run: |
         set -euo pipefail
         npm ci
         npm run build:site
+        npm run build:landing
 
-    # Every byte under /play/ comes from the zip and every byte under /site-app/ from the entry built
-    # above; everything else comes from the tracked hosting dir, which is the site's source of truth —
-    # landing page, config, and images alike.
+    # Every byte under /play/ comes from the zip, every byte under /site-app/ from the entry built
+    # above, and the landing page from the generator; everything else comes from the tracked hosting
+    # dir — config, the privacy page, and images alike.
     - name: Assemble the upload root
       shell: bash
       # Through the environment rather than inline `${{ }}`, so the path is data to the shell.
@@ -51,6 +53,8 @@ runs:
         mkdir -p out/play out/site-app
         unzip -q "$WEB_ZIP" -d out/play
         cp -r hosting/. out/
+        cp -r landing-dist/. out/
+        test -s out/index.html
         cp -r site-dist/. out/site-app/
         node scripts/versionSiteImages.mjs out
         echo "app:   $(find out/play -type f | wc -l) files"

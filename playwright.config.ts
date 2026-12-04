@@ -15,8 +15,9 @@ const PORT = Number(process.env.E2E_PORT ?? 5183);
 const BASE_URL = `http://localhost:${PORT}`;
 
 /**
- * The formamorph.ai landing page is static files under `hosting/`, not part of the app bundle, so it
- * gets a server of its own. `landing.spec.ts` navigates to this absolute URL rather than the baseURL.
+ * The formamorph.ai landing page is not part of the app bundle, so it gets a server of its own: the
+ * generated page over the static files in `hosting/`. `landing.spec.ts` navigates to this absolute
+ * URL rather than the baseURL.
  */
 const SITE_PORT = Number(process.env.E2E_SITE_PORT ?? 5185);
 export const SITE_URL = `http://localhost:${SITE_PORT}`;
@@ -97,7 +98,7 @@ export default defineConfig({
       stderr: 'pipe',
     },
     {
-      command: `npm run build:site && node scripts/serveSite.mjs --root hosting --port ${SITE_PORT}`,
+      command: `npm run build:site && npm run build:landing && node scripts/serveSite.mjs --root hosting --landing landing-dist --port ${SITE_PORT}`,
       url: SITE_URL,
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,

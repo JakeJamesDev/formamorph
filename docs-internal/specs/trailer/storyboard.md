@@ -15,7 +15,7 @@ The first 6 seconds (frames 0–359) are a standalone silent loop in both cuts.
 
 ## 1. Feature list
 
-Ranked by what sells the app to a Steam visitor who reads the copy without sound. Sources: the landing page tagline ([hosting/index.html](../../../hosting/index.html)) and [docs/Changelog.md](../../../docs/Changelog.md).
+Ranked by what sells the app to a Steam visitor who reads the copy without sound. Sources: the landing page tagline ([src/i18n/locales/en/landing.json](../../../src/i18n/locales/en/landing.json)) and [docs/Changelog.md](../../../docs/Changelog.md).
 
 | Rank | Feature | Source | Shots | Pick |
 |---|---|---|---|---|

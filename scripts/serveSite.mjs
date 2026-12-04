@@ -2,7 +2,7 @@
 // Deliberately dumb: it serves files and nothing else. The Pages contract (redirects, cache headers)
 // is checked against Cloudflare's own rules engine, not against this.
 //
-//   node scripts/serveSite.mjs [--root hosting] [--port 5185]
+//   node scripts/serveSite.mjs [--root hosting] [--landing landing-dist] [--port 5185]
 import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
@@ -15,7 +15,19 @@ const arg = (name, fallback) => {
 
 const ROOT = arg('root', 'hosting');
 const SITE_APP_ROOT = arg('site-app', 'site-dist');
+const LANDING_ROOT = arg('landing', 'landing-dist');
 const PORT = Number(arg('port', process.env.E2E_SITE_PORT ?? 5185));
+
+/** The generated landing output wins over the tracked root, as the deploy lays it over `hosting/`. */
+async function overlaid(path) {
+  const generated = join(LANDING_ROOT, path);
+  try {
+    const info = await stat(generated);
+    if (info.isFile()) return generated;
+    if (info.isDirectory() && (await stat(join(generated, 'index.html'))).isFile()) return generated;
+  } catch { /* not generated: fall through to the tracked root */ }
+  return join(ROOT, path);
+}
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -35,7 +47,7 @@ createServer(async (req, res) => {
   // normalize collapses any ../ before the join, so a request cannot escape the root.
   let file = path.startsWith('/site-app/')
     ? join(SITE_APP_ROOT, normalize('/' + path.slice('/site-app/'.length)))
-    : join(ROOT, normalize(path));
+    : await overlaid(normalize(path));
   try {
     if ((await stat(file)).isDirectory()) file = join(file, 'index.html');
     const info = await stat(file);

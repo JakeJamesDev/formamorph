@@ -16,6 +16,8 @@ sourcemaps
 out
 # The site entry's build. The deploy lays it over the tracked hosting dir; nothing here is committed.
 site-dist
+# The landing page the generator builds from landing/template.html; the deploy lays it over the hosting dir.
+landing-dist
 coverage
 .stryker-tmp
 release

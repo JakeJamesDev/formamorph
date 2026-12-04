@@ -6,10 +6,13 @@ import autoprefixer from 'autoprefixer'
 import path from 'path'
 import { readFileSync } from 'fs'
 import { shipNotices } from './scripts/shipNotices.mjs'
+import { renderEnglishLanding } from './landing/generate.mjs'
 
 const pkg = JSON.parse(readFileSync(path.resolve(import.meta.dirname, 'package.json'), 'utf-8'))
 const appProxy = process.env.E2E_APP_PROXY_URL
 const notices = shipNotices(import.meta.dirname)
+
+const readPrivacyPage = () => readFileSync(path.resolve(import.meta.dirname, 'hosting/privacy/index.html'), 'utf-8')
 
 const landingPreview = {
   name: 'landing-preview',
@@ -20,11 +23,12 @@ const landingPreview = {
     })
     server.middlewares.use(async (request, response, next) => {
       const pathname = request.url?.split('?')[0]
-      const file = pathname === '/landing/' ? 'hosting/index.html'
-        : pathname === '/privacy' || pathname === '/privacy/' ? 'hosting/privacy/index.html' : null
-      if (!file) return next()
+      const page = pathname === '/landing/' ? () => renderEnglishLanding()
+        : pathname === '/privacy' || pathname === '/privacy/' ? readPrivacyPage : null
+      if (!page) return next()
       try {
-        const html = await server.transformIndexHtml(request.url, readFileSync(path.resolve(import.meta.dirname, file), 'utf-8'))
+        // Built on each request, so a template or catalog edit shows on the next reload.
+        const html = await server.transformIndexHtml(request.url, page())
         response.setHeader('Content-Type', 'text/html; charset=utf-8')
         response.end(html)
       } catch (error) { next(error) }
@@ -51,8 +55,8 @@ export default defineConfig(({ command }) => ({
   // are reachable at the paths they ship at.
   base: command === 'build' ? '/site-app/' : '/',
   // The tracked hosting directory holds the site's public files. The deploy lays it over the build, so
-  // the build must copy none of it — but the dev server serves it, so /site/icon.png and the landing
-  // page itself resolve locally exactly as they do live.
+  // the build must copy none of it — but the dev server serves it, so /site/icon.png resolves locally
+  // exactly as it does live. The landing page itself is generated at /landing/ by the plugin above.
   publicDir: command === 'build' ? false : path.resolve(import.meta.dirname, 'hosting'),
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),

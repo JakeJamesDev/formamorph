@@ -5,23 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <script src="/theme.js"></script>
-<title>Formamorph — an AI text RPG that brings your world to life</title>
-<meta name="description" content="An AI text RPG that brings your world to life. Create your own characters and locations, or play any of the hundreds the community has published. Runs in your browser or fully offline on your desktop, with any AI model you choose.">
+<title>Formamorph — {{$.landing.meta.title}}</title>
+<meta name="description" content="{{$.landing.meta.description}}">
 <link rel="canonical" href="https://formamorph.ai/">
 <link rel="icon" href="/site/icon.png" type="image/png">
 <link rel="apple-touch-icon" href="/site/icon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Formamorph">
 <meta property="og:url" content="https://formamorph.ai/">
-<meta property="og:title" content="Formamorph — an AI text RPG that brings your world to life">
-<meta property="og:description" content="Create your own characters and locations, or play any of the hundreds the community has published. Runs in your browser or fully offline on your desktop, with any AI model you choose.">
+<meta property="og:title" content="Formamorph — {{$.landing.meta.title}}">
+<meta property="og:description" content="{{$.landing.meta.socialDescription}}">
 <meta property="og:image" content="https://formamorph.ai/site/og.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Formamorph — an AI text RPG that brings your world to life">
-<meta name="twitter:description" content="Create your own characters and locations, or play any of the hundreds the community has published. Runs in your browser or fully offline on your desktop, with any AI model you choose.">
+<meta name="twitter:title" content="Formamorph — {{$.landing.meta.title}}">
+<meta name="twitter:description" content="{{$.landing.meta.socialDescription}}">
 <meta name="twitter:image" content="https://formamorph.ai/site/og.jpg">
 <style>
   :root { color-scheme:light; --bg:#f7f8f6; --text:#18201a; --dim:#5f6a61;
@@ -171,14 +171,14 @@
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="fm-goo"><feGaussianBlur in="SourceGraphic" stdDeviation="2.4" result="b" /><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 26 -11" result="g" /><feComposite in="SourceGraphic" in2="g" operator="atop" /></filter><filter id="fm-goo-sm"><feGaussianBlur in="SourceGraphic" stdDeviation="0.7" result="b" /><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 26 -11" result="g" /><feComposite in="SourceGraphic" in2="g" operator="atop" /></filter></svg>
     <div class="fm-header-inner">
     <a class="fm-brand" href="/" aria-label="Formamorph"><img src="/site/icon.png" width="32" height="32" alt=""><span class="fm-wordmark" aria-hidden="true">Forma<i><b>m</b><b>o</b><b>r</b><b>p</b><b>h</b></i></span></a>
-    <nav class="fm-primary-nav" aria-label="Main navigation"><a href="/community">Community</a><a href="/feedback">Feedback</a></nav>
-    <div class="fm-account"><a class="fm-sign-in" href="/login?next=/">Sign In</a></div>
+    <nav class="fm-primary-nav" aria-label="{{$.landing.header.mainNavigation}}"><a href="/community">{{$.landing.header.community}}</a><a href="/feedback">{{$.landing.header.feedback}}</a></nav>
+    <div class="fm-account"><a class="fm-sign-in" href="/login?next=/">{{$.landing.header.signIn}}</a></div>
   </div></header>
 </div>
 
 <div class="session-notice" data-deletion-notice role="status" hidden>
-  <strong>Account deletion canceled</strong>
-  <span>Signing in called it off. Your account and everything in it are still here.</span>
+  <strong>{{$.landing.deletionNotice.title}}</strong>
+  <span>{{$.landing.deletionNotice.body}}</span>
 </div>
 
 <div class="hero">
@@ -186,22 +186,19 @@
   <div class="in">
     <img class="logo" src="/site/icon.png" width="256" height="256" alt="">
     <h1 class="fm-wordmark" aria-label="Formamorph"><span aria-hidden="true">Forma<i><b>m</b><b>o</b><b>r</b><b>p</b><b>h</b></i></span></h1>
-    <p class="tagline">An AI text RPG that brings your world to life. Create your own characters and
-      locations or download any of the hundreds created by the community to explore.
-      Runs directly in your browser or fully offline on your desktop, with any AI
-      model you choose.</p>
+    <p class="tagline">{{$.landing.hero.tagline}}</p>
     <div class="cta">
-      <a class="btn btn-play" href="/play/">&#9654;&nbsp; Play in your browser</a>
-      <a class="btn btn-ghost" href="https://github.com/JakeJamesDev/formamorph/releases/latest">Download for desktop</a>
+      <a class="btn btn-play" href="/play/">&#9654;&nbsp; {{$.landing.hero.play}}</a>
+      <a class="btn btn-ghost" href="https://github.com/JakeJamesDev/formamorph/releases/latest">{{$.landing.hero.download}}</a>
     </div>
     <p class="dl-note" style="margin-top:.9rem" data-dl-note></p>
   </div>
   <div class="live" data-live role="img"
-    aria-label="An example turn: the player acts, the narrator replies, two stats change, and a map lands in the inventory"></div>
+    aria-label="{{$.landing.hero.exampleTurn}}"></div>
 </div>
 
-<section class="tour" data-tour aria-label="Feature tour">
-  <h2>Everything a Story Needs, <span class="grad-text">in One Place</span></h2>
+<section class="tour" data-tour aria-label="{{$.landing.tour.label}}">
+  <h2>{{$.landing.tour.heading <accent>=<span class="grad-text">}}</h2>
   <div class="steps" data-steps></div>
   <div class="pin">
     <div class="frame" data-frame>
@@ -209,14 +206,14 @@
       <div class="over"><img data-over alt="" loading="lazy" decoding="async"></div>
       <div class="bar hide" data-bar></div>
     </div>
-    <div class="swatches" data-swatches><span class="name" data-palname></span><span class="hint">Drag across the screenshot to compare themes</span></div>
+    <div class="swatches" data-swatches><span class="name" data-palname></span><span class="hint">{{$.landing.tour.compareHint}}</span></div>
   </div>
 </section>
 
-<section class="plat" aria-label="Ways to play">
-  <a href="/play/"><b>In Your Browser</b><span>Nothing to install. Connect any OpenAI-compatible AI service and play.</span></a>
-  <a href="https://github.com/JakeJamesDev/formamorph/releases/latest"><b>On Your Desktop</b><span>Windows, Linux and macOS. A built-in engine runs AI models on your own computer, fully offline.</span></a>
-  <a href="https://github.com/JakeJamesDev/formamorph/wiki/Install-on-Android"><b>On Android</b><span>Play your worlds on Android. The guide shows how to install the app.</span></a>
+<section class="plat" aria-label="{{$.landing.platforms.label}}">
+  <a href="/play/"><b>{{$.landing.platforms.browser.title}}</b><span>{{$.landing.platforms.browser.body}}</span></a>
+  <a href="https://github.com/JakeJamesDev/formamorph/releases/latest"><b>{{$.landing.platforms.desktop.title}}</b><span>{{$.landing.platforms.desktop.body}}</span></a>
+  <a href="https://github.com/JakeJamesDev/formamorph/wiki/Install-on-Android"><b>{{$.landing.platforms.android.title}}</b><span>{{$.landing.platforms.android.body}}</span></a>
 </section>
 
 <footer>
@@ -224,14 +221,13 @@
   <!-- Android is a sideloaded APK, so the phone asks a question the other three never do. The guide
        sits under the button rather than in the row, which is downloads only. -->
   <p class="dl-note" style="margin:.7rem 0 1.2rem">
-    Android installs from the file, not the Play Store &mdash;
-    <a href="https://github.com/JakeJamesDev/formamorph/wiki/Install-on-Android">how to install it</a>
+    {{$.landing.footer.androidNote <guide>=<a href="https://github.com/JakeJamesDev/formamorph/wiki/Install-on-Android">}}
   </p>
   <a href="https://github.com/JakeJamesDev/formamorph">GitHub</a> &middot;
   <a href="https://patreon.com/JakeJamesNSFW?utm_medium=unknown&amp;utm_source=join_link&amp;utm_campaign=creatorshare_creator&amp;utm_content=copyLink">Patreon</a> &middot;
-  <a href="/supporters">Supporters</a> &middot;
-  <a href="/play/">Play</a> &middot;
-  <a href="/privacy">Privacy</a> &middot; &copy; 2026 Jake James
+  <a href="/supporters">{{$.landing.footer.supporters}}</a> &middot;
+  <a href="/play/">{{$.landing.footer.play}}</a> &middot;
+  <a href="/privacy">{{$.landing.footer.privacy}}</a> &middot; &copy; 2026 Jake James
 </footer>
 
 <script src="/site/hero-turn.js"></script>
@@ -243,6 +239,8 @@
 // rate-limited visitor still gets a working button.
 const REPO = 'JakeJamesDev/formamorph';
 const RELEASES = `https://github.com/${REPO}/releases/latest`;
+const VERSION_NOTE = {{json $.landing.downloads.versionNote}};
+const NOTE = {{json $.landing.downloads.note}};
 fetch(`https://api.github.com/repos/${REPO}/releases/latest`)
   .then((r) => (r.ok ? r.json() : null))
   .catch(() => null)
@@ -267,8 +265,8 @@ fetch(`https://api.github.com/repos/${REPO}/releases/latest`)
     });
     document.querySelectorAll('[data-dl-note]').forEach((el) => {
       el.textContent = rel && rel.tag_name
-        ? `Desktop and Android ${rel.tag_name} — free on GitHub`
-        : 'Desktop and Android builds — free on GitHub';
+        ? VERSION_NOTE.replace('{{tag}}', () => rel.tag_name)
+        : NOTE;
     });
   });
 </script>

@@ -23,7 +23,7 @@ declare global {
 }
 
 /**
- * The formamorph.ai landing page. It is static files served straight from `hosting/`, so it shares no
+ * The formamorph.ai landing page. It is the generated page over the static files in `hosting/`, so it shares no
  * code with the app and none of its behavior is provable from a rendered tree:
  *
  *  - the tour follows real scroll position and the theme wipe is a pointer drag against real boxes,

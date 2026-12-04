@@ -391,9 +391,9 @@ jobs:
           butler push Formamorph-android.apk fierylion/formamorph:android --userversion "$VER"
 
   # Cloudflare Pages deploy → https://formamorph.ai. The upload root is `out/`: the app build unpacked
-  # into out/play/, plus everything tracked in hosting/ at the root — the landing page, its images, and
-  # the Pages config. Both deploy paths below hand that same assemble-guard-deploy-check sequence a
-  # different app build. Needs the CLOUDFLARE_API_TOKEN (Pages Edit scope) and CLOUDFLARE_ACCOUNT_ID
+  # into out/play/, plus everything tracked in hosting/ at the root — the site's images, the privacy
+  # page and the Pages config — and the landing page the generator builds. Both deploy paths below
+  # hand that same assemble-guard-deploy-check sequence a different app build. Needs the CLOUDFLARE_API_TOKEN (Pages Edit scope) and CLOUDFLARE_ACCOUNT_ID
   # secrets.
   #
   # Release path: same gate as itch-web — full-release tags deploy automatically, suffixed tags never do

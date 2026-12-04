@@ -1,1 +1,53 @@
-{}
+{
+  "meta": {
+    "title": "an AI text RPG that brings your world to life",
+    "description": "An AI text RPG that brings your world to life. Create your own characters and locations, or play any of the hundreds the community has published. Runs in your browser or fully offline on your desktop, with any AI model you choose.",
+    "socialDescription": "Create your own characters and locations, or play any of the hundreds the community has published. Runs in your browser or fully offline on your desktop, with any AI model you choose."
+  },
+  "header": {
+    "mainNavigation": "Main navigation",
+    "community": "Community",
+    "feedback": "Feedback",
+    "signIn": "Sign In"
+  },
+  "deletionNotice": {
+    "title": "Account deletion canceled",
+    "body": "Signing in called it off. Your account and everything in it are still here."
+  },
+  "hero": {
+    "tagline": "An AI text RPG that brings your world to life. Create your own characters and locations or download any of the hundreds created by the community to explore. Runs directly in your browser or fully offline on your desktop, with any AI model you choose.",
+    "play": "Play in your browser",
+    "download": "Download for desktop",
+    "exampleTurn": "An example turn: the player acts, the narrator replies, two stats change, and a map lands in the inventory"
+  },
+  "tour": {
+    "label": "Feature tour",
+    "heading": "Everything a Story Needs, <accent>in One Place</accent>",
+    "compareHint": "Drag across the screenshot to compare themes"
+  },
+  "platforms": {
+    "label": "Ways to play",
+    "browser": {
+      "title": "In Your Browser",
+      "body": "Nothing to install. Connect any OpenAI-compatible AI service and play."
+    },
+    "desktop": {
+      "title": "On Your Desktop",
+      "body": "Windows, Linux and macOS. A built-in engine runs AI models on your own computer, fully offline."
+    },
+    "android": {
+      "title": "On Android",
+      "body": "Play your worlds on Android. The guide shows how to install the app."
+    }
+  },
+  "downloads": {
+    "versionNote": "Desktop and Android {{tag}} — free on GitHub",
+    "note": "Desktop and Android builds — free on GitHub"
+  },
+  "footer": {
+    "androidNote": "Android installs from the file, not the Play Store — <guide>how to install it</guide>",
+    "supporters": "Supporters",
+    "play": "Play",
+    "privacy": "Privacy"
+  }
+}

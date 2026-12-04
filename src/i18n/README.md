@@ -86,6 +86,26 @@ A component that shows such text calls `useTranslation()`, so it renders again w
 
 > ⚠️ A worker has its own copy of every module, and nothing starts the instance there yet. Pass the text in from the page.
 
+## The landing page
+
+The formamorph.ai landing page is built from [`landing/template.html`](../../landing/template.html) and the `landing` namespace by [`landing/generate.mjs`](../../landing/generate.mjs). There is no hand-written `hosting/index.html`. The privacy page stays hand-written.
+
+**Change landing page text:** edit [`locales/en/landing.json`](./locales/en/landing.json). Layout, links and classes change in the template.
+
+| In the template | Gives |
+|---|---|
+| `{{$.landing.hero.play}}` | The text, HTML-escaped, in a tag or an attribute |
+| `{{json $.landing.downloads.note}}` | The text as a JavaScript string, for the page's inline script |
+| `{{$.landing.tour.heading <accent>=<span class="grad-text">}}` | The text with each named tag swapped for the element the template gives |
+
+- 📝 Write the catalog text as plain characters: `—`, not `&mdash;`, and no line breaks. The generator escapes it.
+- 🏷️ A sentence with a link or a styled word stays one key. Mark the part with a named tag (`<guide>how to install it</guide>`); every attribute stays in the template.
+- 🔢 A value the page's script fills in is a named placeholder, as in the app: `{{tag}}` in `downloads.versionNote`.
+- 🚫 Product and proper names (Formamorph, GitHub, Patreon, the platform names) stay in the template.
+- 💥 A key the template names that the catalog lacks fails the build and the test in `landing/generate.test.ts`.
+
+**See it:** `npm run dev:site`, then open `/landing/`. The page builds on each request. `npm run build:landing` writes `landing-dist/index.html`, which the deploy lays over the hosting folder.
+
 ## Tests
 
 - 🧪 The shared test setup starts the real English catalog, so a test asserts on the English text as a player sees it.

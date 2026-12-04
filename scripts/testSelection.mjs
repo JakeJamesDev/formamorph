@@ -149,6 +149,9 @@ export const PATH_TRIGGERS = {
   'src/index.css': ['src/lib/landingPulse.test.ts', 'electron/windowChrome.test.mjs'],
   'THIRD-PARTY-NOTICES.md': ['src/lib/itemIcons.test.ts', 'scripts/shipNotices.test.ts', 'src/lib/noticesFormat.test.ts', 'src/components/modals/LicensesPanel.test.tsx'],
   'index.html': ['src/components/themeBootstrap.test.ts'],
+  // The generator reads its template and the English landing catalog by path.
+  'landing/template.html': ['landing/generate.mjs', 'landing/generate.test.ts'],
+  'src/i18n/locales/en/landing.json': ['landing/generate.mjs', 'landing/generate.test.ts'],
   'src/lib/tts/g2p/cmudict.dict': ['src/lib/tts/phonemeStep.ts', 'src/lib/tts/arpabet.test.ts', 'src/lib/tts/textToPhonemes.test.ts', 'src/lib/tts/homographs.test.ts', 'src/lib/tts/homographs.wordTable.test.ts'],
   'src/lib/tts/g2p/*.onnx': ['src/lib/tts/phonemeStep.ts', 'src/lib/tts/g2pModel.test.ts'],
   'testing/g2p/pins.json': ['src/lib/tts/arpabet.test.ts'],
@@ -299,7 +302,10 @@ export function relatedFiles(changed, requirers) {
 export const CATALOG_DIRS = ['src/i18n/locales', 'src/test/locales'];
 
 /** Folders whose sources can name a catalog key. A surface that reads the catalog adds its folder here. */
-export const KEY_SOURCE_ROOTS = ['src', 'site', 'electron'];
+export const KEY_SOURCE_ROOTS = ['src', 'site', 'electron', 'landing'];
+
+/** Files that can name a key: code, and HTML templates such as the landing page's `{{$.landing.…}}` markers. */
+const KEY_SOURCE = /\.(?:tsx?|jsx?|mjs|cjs|html)$/;
 
 /** The language and namespace of a catalog file, or null for any other path. */
 export function catalogFile(file) {
@@ -339,8 +345,8 @@ const keyPatterns = (namespace, key) => {
   ];
 };
 
-/** A selector that starts in the namespace, whatever its argument is called (`(p) => p.game`). */
-const namespacePattern = (namespace) => new RegExp(`=>\\s*[\\w$]+\\s*\\.\\s*${escapeRegExp(namespace)}(?![\\w$])`);
+/** A selector that starts in the namespace, whatever its argument is called (`(p) => p.game`), or a template marker (`{{$.landing`). */
+const namespacePattern = (namespace) => new RegExp(`(?:=>|\\{\\{(?:\\s*json)?)\\s*[\\w$]+\\s*\\.\\s*${escapeRegExp(namespace)}(?![\\w$])`);
 
 /** The sources that name a changed key; `keys: null` stands for every key of the namespace. */
 export function catalogReach(changes, sources) {
@@ -389,7 +395,7 @@ function catalogReachOnDisk(touched, base) {
     if (reason) console.error(`${file}: every source of the "${namespace}" namespace is related, because ${reason}.`);
   }
   const files = gitFiles('ls-files', '--cached', '--others', '--exclude-standard', '--', ...KEY_SOURCE_ROOTS)
-    .filter((file) => CODE_SOURCE.test(file) && existsSync(file));
+    .filter((file) => KEY_SOURCE.test(file) && existsSync(file));
   return catalogReach(changes, Object.fromEntries(files.map((file) => [file, readFileSync(file, 'utf8')])));
 }
 
