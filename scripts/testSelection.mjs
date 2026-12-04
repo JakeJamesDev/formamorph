@@ -163,6 +163,8 @@ export const PATH_TRIGGERS = {
   'electron/main.cjs': ['electron/shellLanguage.test.mjs'],
   'electron/preload.cjs': ['electron/shellLanguage.bridge.test.mjs'],
   'hosting/site/{hero-turn,hero,tour}.js': ['scripts/lib/heroTurn.mjs', 'landing/pageScripts.test.ts'],
+  // The hardcoded-string check lints its fixtures by path.
+  'scripts/fixtures/hardcodedStrings/**': ['scripts/hardcodedStrings.mjs', 'scripts/hardcodedStrings.test.ts'],
   'hosting/site/shots/hero/layout.js': ['landing/pageScripts.test.ts'],
   'src/lib/tts/g2p/cmudict.dict': ['src/lib/tts/phonemeStep.ts', 'src/lib/tts/arpabet.test.ts', 'src/lib/tts/textToPhonemes.test.ts', 'src/lib/tts/homographs.test.ts', 'src/lib/tts/homographs.wordTable.test.ts'],
   'src/lib/tts/g2p/*.onnx': ['src/lib/tts/phonemeStep.ts', 'src/lib/tts/g2pModel.test.ts'],

@@ -176,6 +176,34 @@ A dev build also ships the test-only language `qaa`.
 
 From the console: `window.__fmDev.goto(undefined, { uiLanguage: 'qaa', probe: 'uiLanguage' })`.
 
+## Check for hardcoded strings
+
+Once an area's text lives in the catalog, a check keeps new English from slipping back in. It runs the [i18next-cli](https://github.com/i18next/i18next-cli) lint inside `npm run lint` and the ticket gates' changed-file lint, through [`scripts/hardcodedStrings.mjs`](../../scripts/hardcodedStrings.mjs).
+
+- 🎯 Inside a listed area, a hardcoded string is an error. The output names the file, the line and the string.
+- 🔕 Outside every listed area, the check does not run. With no area listed, it does not even load the CLI.
+- ✅ Class names, ids, test ids and translation keys pass.
+
+**Add an area when its text moves:**
+
+1. Move every user-facing string in the area to the catalog.
+2. Add a glob for the area to `hardcodedStringAreas` in [`i18next.config.mjs`](../../i18next.config.mjs), for example `'src/components/library/**/*.tsx'`.
+3. Run `node scripts/hardcodedStrings.mjs`. It checks every listed area and names each string still left.
+
+> ⚠️ **Known limit:** the check sees text in JSX and in JSX attributes only. It does not see text in plain modules: toasts, module-level constants and plain scripts such as the landing page's. Move that text by hand and check it by review. A fixture in [`hardcodedStrings.test.ts`](../../scripts/hardcodedStrings.test.ts) pins this limit, so a CLI update that closes it shows up as a failing test.
+
+The check reads these attributes as text: the CLI's recommended list (`alt`, `title`, `placeholder`, `aria-label` and similar). It reads the text of every tag, custom components included, except `code`, `pre` and `kbd`.
+
+The CLI's other lint checks are available but off. Turning one on is its own decision:
+
+| Option in `lint` | Checks |
+|---|---|
+| `checkInterpolationParams` | The values a `t()` call passes against the placeholders in the English text |
+| `checkConcatenation` | Translated text joined with other strings |
+| `checkPunctuationConcatenation` | Punctuation placed next to a translation instead of inside it |
+| `checkTranslationPlaceholders` | Each language's placeholders against English |
+| `checkTransIndices` | The numbered tags of a `<Trans>` translation against its children |
+
 ## Tests
 
 - 🧪 The shared test setup starts the real English catalog, so a test asserts on the English text as a player sees it.
