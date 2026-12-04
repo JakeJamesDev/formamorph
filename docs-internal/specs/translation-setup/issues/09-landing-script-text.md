@@ -15,6 +15,8 @@ The text in the landing page's tour and hero scripts comes from the landing name
 - The screenshot capture reads the hero story from the same source as the page.
 - Screenshots stay English.
 
+**From ticket 08's landing.** The template and generator are in the `landing/` root. A `{{json $.landing.…}}` marker hands a script its text as a JSON string; the inline download script already uses it. The generator refuses any tag inside such a string.
+
 ## Acceptance criteria
 
 - [ ] The English page shows the same tour, hotspot, palette and hero text as before. A DOM read of each lists the text.

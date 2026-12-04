@@ -17,7 +17,15 @@ Each shipped language gets its own landing page at its own address (Q9, Q23).
 - The root never redirects by browser language.
 - The account pages keep one address.
 
+**From ticket 08's landing.**
+
+- The template's static fallback header and the React site header hold the same English in two places: the landing namespace and the header's own source. This ticket makes them one source, so the fallback and the loaded header never differ in a language.
+- The page title and the social titles keep the product name and its separator in the template, ahead of the catalog's title. Move the whole title into the catalog with the name as a named value, so a language can place it.
+
 ## Acceptance criteria
+
+- [ ] The fallback header and the loaded header read their text from one source, shown by a test that changes one key and sees both change.
+- [ ] The page title comes from one catalog key with the product name as a value, and the English title is unchanged.
 
 - [ ] With English only, the generated output is the same as after ticket 09.
 - [ ] With the test-only language added in a test, the output holds a prefixed page in that language.
