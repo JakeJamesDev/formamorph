@@ -1,6 +1,7 @@
 # 06: Server Coded Errors
 
-Status: ready-for-agent
+Status: ready-for-human
+Base: a5bd133
 Blocked by: None (can start immediately)
 Repo: FormamorphServer
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
@@ -21,10 +22,29 @@ The server can send an error that a client can translate (Q16, Q18).
 
 ## Acceptance criteria
 
-- [ ] The proof route answers with the same status and the same English `error` text as before, plus `code` and `params`.
-- [ ] Each dynamic value in the proof sentence appears in `params` under a name.
-- [ ] The proof validation rule answers with a code and its values on the item, and the same message as before.
-- [ ] A response sent through the helper without a code fails a test, so a new error cannot skip the code.
-- [ ] Existing server tests pass unchanged.
-- [ ] The ticket names the two proof codes and their `params` names, so ticket 07 can use them.
-- [ ] The server docs state the convention.
+- [x] The proof route answers with the same status and the same English `error` text as before, plus `code` and `params`. HTTP test "the proof error: a short new password" (400, exact body).
+- [x] Each dynamic value in the proof sentence appears in `params` under a name. Same test: `params.count` is the constant and appears in the sentence; it went red with `count: 7`.
+- [x] The proof validation rule answers with a code and its values on the item, and the same message as before. HTTP test "puts the code and its value on the item and keeps the message" (exact body).
+- [x] A response sent through the helper without a code fails a test, so a new error cannot skip the code. `sendCodedError` "refuses no code" and "refuses a validation rule without a code when the route is built".
+- [x] Existing server tests pass unchanged. `npm test` gate green; the branch edits no existing test file.
+- [x] The ticket names the two proof codes and their `params` names, so ticket 07 can use them. See "Proof codes".
+- [x] The server docs state the convention. "Coded errors" section in `docs-internal/server.md`.
+
+## Proof codes
+
+| Code | `params` | Where | English sentence |
+|---|---|---|---|
+| `NEW_PASSWORD_TOO_SHORT` | `count` (number, 6) | `POST /api/auth/change-password`, top-level `error`, `code`, `params` | New password must be at least 6 characters long |
+| `PASSWORD_TOO_SHORT` | `count` (number, 6) | `POST /api/auth/register`, on the `errors[]` item: `msg`, `code`, `params` | Password must be at least 6 characters long |
+
+A validation response has no top-level `code`. The reset-password validator sends the first sentence with no code.
+
+## Landed
+
+**Not verified**
+
+- None.
+
+**For you**
+
+- Nothing to judge by play. The change adds fields to two error responses.
