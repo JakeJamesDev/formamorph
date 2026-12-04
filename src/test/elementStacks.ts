@@ -6,6 +6,7 @@ export const ELEMENT_STACKS_SWITCH = 'FORMAMORPH_ELEMENT_STACKS';
 // React's development build records a stack per element while this counter is under 10,000.
 const COUNTER = 'recentlyCreatedOwnerStacks';
 
+// React's types do not declare its internals object, so the cast goes through unknown.
 const internals = (React as unknown as Record<string, unknown>).__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE as
   Record<string, unknown> | undefined;
 
