@@ -153,3 +153,161 @@ How the numbers were made:
 - Seconds: the low end applies the share to the gate as it is. The high end assumes a median commit, which selects 69% of test time, selects all of these view tests (share ÷ 0.69). Both are cut by 20%, an assumed allowance for import and setup.
 - The all-three row rests on one combined run per `GameViewer` file and one `WorldEditor` file.
 - A commit that selects no `GameViewer` test saves nothing from the reveal lever.
+
+## Computed style after the reveal and stack changes
+
+Measured 2026-12-04 at `b041803c1`, for [View Test Cost ticket 04](../../specs/view-test-cost/issues/04-computed-style-measurement.md). The reveal wait is off by default (ticket 02) and elements record no stack (ticket 03).
+
+**Short answer:** computed style is still about a fifth of the CPU time in both view test groups. The setup's wrapper adds about 40% of that. A cache per element, cleared by any DOM change, broke no test and is the one option worth building. Its loaded saving, 8.9% (`GameViewer`) and 6.7% (`WorldEditor`), is within this machine's noise in each group.
+
+### How it was measured
+
+- **Profiles:** one file alone, under the gate lock, with a CPU profile taken by Node's inspector inside the test worker (500 µs samples). The same two files as above: `GameViewer.rerollOptions` and `WorldEditor.scriptsTab`.
+- **Loaded pairs:** the method of the spec's Testing Decisions. One arm is one parallel run of the 93 `GameViewer` files or the 90 `WorldEditor` files at the default worker count, under the gate lock. Each pair is a baseline arm and an option arm, in alternating order. The saving is over the files green in both arms.
+- **Peer CPU** is the CPU seconds that every process outside the arm used while it ran. A pair is out when a peer test, typecheck or gate run started during only one of its arms. A peer run present in both arms stays.
+- **The options** were temporary setup files, loaded after the shared setup. None is in the commit.
+
+| Option | What the arm did |
+|---|---|
+| (a) No wrapper | jsdom's own `getComputedStyle`: one snapshot per call. |
+| (b) Cache per render | The live wrapper stays. Each element keeps one snapshot until the DOM changes. A `MutationObserver` on the document clears the cache. Each read first calls `takeRecords()`, so a change in the same task also clears it. |
+| (c) No hidden check | Testing Library's `defaultHidden: true`. A role query then reads no computed style. It is the upper limit of any narrower read. |
+
+### 1. Query time that is left
+
+From the profiles. Inclusive CPU time; the share is of the file's profiled time.
+
+| | `GameViewer.rerollOptions` | `WorldEditor.scriptsTab` |
+|---|---|---|
+| Profiled time | 86.5 s | 32.4 s |
+| Role and text queries | 14.5 s (16.7%) | 6.4 s (19.6%) |
+| Computed style, all | 17.5 s (20.1%) | 6.9 s (21.3%) |
+| · inside queries | 12.4 s | 4.9 s |
+| · outside queries (Radix, Floating UI, the app) | 5.0 s | 2.0 s |
+| Idle | 2.3 s (2.7%) | 1.7 s (5.1%) |
+
+- Before ticket 02, queries were 34% of `rerollOptions`' profile, 80 s of query time. 14.5 s is left.
+- The tests ran 82 s and 29 s, with 305 s and 96 s of peer CPU in the run.
+- jsdom caches each element's cascade until any DOM change, so most of a call's cost is the copy of the declaration and the resolved values. The colors walk up the ancestors. The app's CSS is not loaded in tests (`css: false`).
+
+### 2. What the wrapper adds
+
+The wrapper returns a proxy over one snapshot, and each property read takes a new one. A role query reads one property per call, so each call pays for two snapshots where one would do.
+
+| | `GameViewer.rerollOptions` | `WorldEditor.scriptsTab` |
+|---|---|---|
+| The snapshot made by the call | 8.7 s | 4.0 s |
+| The snapshot made by each property read | 7.5 s | 2.6 s |
+| **Wrapper share of computed style** | **43%** | **38%** |
+| Wrapper share of profiled time | 8.6% | 7.9% |
+
+The plain call costs about the first row. The second row is what the wrapper adds.
+
+### 3. What each option saves
+
+Savings over the files green in both arms. Wall time, test time and exit code per arm. Peer CPU is baseline / option.
+
+**`GameViewer`, 93 files**
+
+| Pair | Baseline | Option | Saving | Peer CPU | Kept |
+|---|---|---|---|---|---|
+| (a) p1, baseline first | 137 s, 1,194 s, 0 | 143 s, 1,290 s, 0 | -8.1% | 431 / 314 s | ❌ a FormamorphServer test run started in the option arm |
+| (a) p2, option first | 149 s, 1,336 s, 0 | 122 s, 1,133 s, 0 | 15.2% | 460 / 392 s | ❌ a test run and a gate run started in the option arm and ran into the baseline arm |
+| (a) p3, baseline first | 153 s, 1,426 s, 0 | 146 s, 1,305 s, 0 | 8.5% | 687 / 794 s | ❌ a test run in the baseline arm, a Playwright run in the option arm |
+| (a) p4, option first | 148 s, 1,363 s, 0 | 133 s, 1,225 s, 0 | **10.1%** | 740 / 641 s | ✅ one Playwright run in both arms |
+| (a) p5, baseline first | 129 s, 1,170 s, 0 | 123 s, 1,130 s, 0 | 3.4% | 491 / 479 s | ❌ a typecheck started in the option arm |
+| (a) p6, baseline first | 123 s, 1,116 s, 0 | 122 s, 1,046 s, 0 | 6.2% | 432 / 360 s | ❌ a `node --test` run in the baseline arm, a typecheck in the option arm |
+| (b) p1, baseline first | 145 s, 1,301 s, 0 | 116 s, 1,056 s, 0 | **18.8%** | 392 / 356 s | ✅ |
+| (b) p2, option first | 126 s, 1,100 s, 0 | 118 s, 1,112 s, 0 | **-1.1%** | 372 / 392 s | ✅ |
+| (b) p3, baseline first | 133 s, 1,208 s, 0 | 128 s, 1,207 s, 0 | 0.1% | 499 / 369 s | ❌ a `node --test` run started in the option arm |
+| (b) p4, option first | 192 s, 1,842 s, 0 | 151 s, 1,344 s, 0 | 27.0% | 813 / 625 s | ❌ a gate run and a `node --test` suite started in the baseline arm |
+| (b) p5, baseline first | 127 s, 1,147 s, 0 | 116 s, 1,050 s, 0 | 8.4% | 347 / 305 s | ❌ a test run started in the option arm |
+| (c) p1, baseline first | 134 s, 1,273 s, 0 | 120 s, 1,092 s, 1 | **14.1%** | 393 / 386 s | ✅ |
+| (c) p2, option first | 138 s, 1,327 s, 0 | 130 s, 1,104 s, 1 | **16.5%** | 488 / 402 s | ✅ |
+
+**`WorldEditor`, 90 files**
+
+| Pair | Baseline | Option | Saving | Peer CPU | Kept |
+|---|---|---|---|---|---|
+| (a) p1, baseline first | 82 s, 852 s, 0 | 87 s, 927 s, 1 | -6.5% | 267 / 298 s | ❌ a Playwright run started in the option arm |
+| (a) p2, option first | 86 s, 913 s, 0 | 80 s, 854 s, 1 | 8.2% | 261 / 279 s | ❌ a test run started in the option arm |
+| (a) p3, baseline first | 98 s, 971 s, 0 | 86 s, 942 s, 1 | 4.8% | 408 / 347 s | ❌ a gate run and a `node --test` suite in the baseline arm |
+| (a) p4, option first | 85 s, 904 s, 0 | 85 s, 928 s, 1 | **-0.7%** | 265 / 263 s | ✅ |
+| (a) p5, baseline first | 87 s, 933 s, 0 | 97 s, 1,053 s, 1 | -10.8% | 355 / 469 s | ❌ a gate run in the baseline arm, a test run in the option arm |
+| (a) p6, option first | 87 s, 920 s, 0 | 87 s, 930 s, 1 | 1.2% | 386 / 285 s | ❌ a Playwright run started in the baseline arm |
+| (a) p7, baseline first | 90 s, 1,001 s, 0 | 84 s, 912 s, 1 | **10.7%** | 321 / 321 s | ✅ |
+| (b) p1, baseline first | 82 s, 884 s, 0 | 76 s, 790 s, 0 | **10.6%** | 238 / 221 s | ✅ |
+| (b) p2, option first | 95 s, 1,077 s, 0 | 80 s, 837 s, 0 | 22.3% | 431 / 259 s | ❌ a `node --test` run started in the baseline arm |
+| (b) p3, option first | 95 s, 1,048 s, 0 | 82 s, 851 s, 0 | 18.8% | 421 / 281 s | ❌ a `node --test` run started in the baseline arm |
+| (b) p4, option first | 94 s, 1,019 s, 0 | 85 s, 877 s, 0 | 13.9% | 399 / 328 s | ❌ a test run in the option arm, a typecheck in the baseline arm |
+| (b) p5, baseline first | 100 s, 1,124 s, 0 | 113 s, 1,191 s, 0 | -6.0% | 447 / 670 s | ❌ prepares, gate runs and test suites in both arms, more in the option arm |
+| (b) p6, option first | 84 s, 891 s, 0 | 83 s, 866 s, 0 | **2.7%** | 302 / 393 s | ✅ |
+| (c) p1, baseline first | 87 s, 937 s, 0 | 97 s, 982 s, 1 | -4.7% | 309 / 528 s | ❌ a test run with coverage in the baseline arm |
+| (c) p2, option first | 90 s, 1,005 s, 0 | 91 s, 949 s, 1 | 5.8% | 362 / 326 s | ❌ a prepare and a `node --test` suite started in the option arm |
+| (c) p3, baseline first | 85 s, 913 s, 0 | 85 s, 917 s, 1 | -0.5% | 319 / 240 s | ❌ a test run started in the baseline arm |
+| (c) p4, option first | 86 s, 917 s, 0 | 83 s, 875 s, 1 | **4.6%** | 344 / 305 s | ✅ |
+| (c) p5, baseline first | 96 s, 1,059 s, 0 | 97 s, 1,063 s, 1 | -0.4% | 504 / 553 s | ❌ a gate run in the baseline arm, a `node --test` run in the option arm |
+| (c) p6, option first | 82 s, 861 s, 0 | 82 s, 850 s, 1 | 1.1% | 288 / 241 s | ❌ a prepare started in the option arm |
+| (c) p7, baseline first | 82 s, 863 s, 0 | 94 s, 976 s, 1 | -12.9% | 297 / 511 s | ❌ a lint run in both arms, a test run started in the option arm |
+
+**The kept pairs**
+
+| Option | `GameViewer` | `WorldEditor` | Red tests in each option arm |
+|---|---|---|---|
+| (a) No wrapper | 10.1%: one pair | -0.7%, 10.7%: mean **5.0%** | 3 |
+| (b) Cache per render | 18.8%, -1.1%: mean **8.9%** | 10.6%, 2.7%: mean **6.7%** | 0 |
+| (c) No hidden check | 14.1%, 16.5%: mean **15.3%** | 4.6%: one pair | 8 |
+
+- **Noise.** The kept `GameViewer` baseline arms spread from 1,100 s to 1,363 s of test time, the `WorldEditor` ones from 884 s to 1,001 s. Only (c) on `GameViewer` has two kept pairs that agree and are both above 10%. Each other result is within noise in its group alone. By Q17 it is no saving measured.
+- **The profiles agree with (a) and (b).** Alone, with the cache, computed style fell from 17.5 s to 6.5 s in `rerollOptions` and from 6.9 s to 3.1 s in `scriptsTab`. Test time fell from 82 s to 62 s and from 29 s to 21 s. Peer CPU also fell (305 to 177 s, 96 to 68 s), so those two runs are not a pair.
+- **Load.** Every arm had 220 to 810 s of peer CPU. A stuck `node.exe` used about one core the whole time, about 80 to 150 s per arm. 23 of 33 pairs were discarded.
+- **Excluded files** (red in the option arm, Q5). (a) on `WorldEditor`: `bench` and `inPlayMobile`, 2.4% to 2.6% of the baseline arm. (c) on `GameViewer`: `panelRails`, 2.9%. (c) on `WorldEditor`: `inPlayMobile` and `tabNavigation`, 1.4% to 1.6%. Each is under Q5's 10%.
+
+### 4. What each option breaks or stops testing
+
+From the option arms. Each listed test was red in every arm of its option.
+
+**(a) No wrapper: 3 tests red, all in `WorldEditor`.** No `GameViewer` test was red.
+
+- `WorldEditor.bench` › reaches the sheet through the same popover, and closes it to show an item
+- `WorldEditor.inPlayMobile` › hides the note while the sheet is open, and shows it and focuses the field after it closes
+- `WorldEditor.inPlayMobile` › hides the flask, and closes when the Bench sheet opens
+
+This is why the wrapper exists (`e22b04cd0`). Radix Presence keeps the style from mount and reads the exit animation from it on close. With a snapshot, a sheet skips its closing state. The bench test then finds no "Test Bench" dialog.
+
+**(b) Cache per render: no test red** in 11 option arms (5 `GameViewer`, 6 `WorldEditor`).
+
+What it would miss, by reading:
+
+- **Class changes and inline `style` writes are seen.** Both are attribute changes, and jsdom writes `element.style.x = …` through the `style` attribute. The observer watches attributes, children and text on the whole document.
+- **A CSSOM write is not seen.** `insertRule` and `deleteRule` change no node, so the cache keeps the old value until the next DOM change.
+- **A state selector is not seen.** A `:hover` or `:focus` rule that starts to match changes no node. jsdom's own cascade cache has the same gap, so the wrapper reads stale there today too.
+- The app's CSS is not loaded in tests, so the rules in play come from jsdom's default sheet, inline styles and `<style>` tags that libraries add. A `<style>` tag's text change is a DOM change and is seen.
+
+**(c) No hidden check: 8 tests red.**
+
+- `GameViewer.panelRails`: 6 of its tests, among them "shows one drawer at a time" and "closes on a second click on its icon, on Escape, and on a click on the narration". A closed drawer is found by role, so `expect(openDrawer()).toBeNull()` fails.
+- `WorldEditor.tabNavigation` › names the current tab and keeps the list inert while closed. The closed tab list is found.
+- `WorldEditor.inPlayMobile` › hides the flask, and closes when the Bench sheet opens.
+
+It also stops testing, in every view test, that a role query skips what a player cannot see. A query could match a hidden copy of a control and pass. The variant that keeps the hidden check, a read of `display` and `visibility` once per element per query, was not measured. Its saving is at most (c)'s.
+
+### Recommendation
+
+**Build (b), the cache per render, as one change to the shared test setup.** It is the only option that broke no test. The profiles show it removes more than half of the computed style time. Its loaded pairs alone are within noise, so the seconds below are an estimate from their means, not a measured saving.
+
+| | Expected saving per median green test gate |
+|---|---|
+| (b) Cache per render | **about 10 s** (range 1 to 20 s over the kept pairs) |
+| (a) No wrapper, for comparison | about 10 s (one `GameViewer` pair), with 3 red tests |
+| (c) No hidden check, for comparison | about 14 s (one `WorldEditor` pair), with 8 red tests and the hidden check gone |
+
+How the seconds were made:
+
+- Start from the slow-test timing cache above, less the savings of tickets 02 and 03.
+  - `GameViewer`: 1,840 s × (1 − 26.6%) = 1,351 s.
+  - `WorldEditor`: 1,259 s × (1 − 21.7%) = 986 s.
+  - The other 2,234 s stay, for 4,571 s in all. This assumes the two tickets saved nothing outside their groups.
+- The median green test gate scales the same way: 302 s × 4,571 / 5,333 = 259 s.
+- Saving = 259 s × (1,351 / 4,571 × the `GameViewer` mean + 986 / 4,571 × the `WorldEditor` mean). The range uses the lowest and the highest kept pair of each group.
+- A build ticket should measure (b) again with the loaded method, at a time when fewer peer runs overlap.
