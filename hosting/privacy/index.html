@@ -67,12 +67,12 @@
 
 <main>
   <h1>Privacy Policy</h1>
-  <p class="stamp"><strong>Last updated: 3 November 2026</strong></p>
+  <p class="stamp"><strong>Last updated: 4 December 2026</strong></p>
 
   <p>This policy says what Formamorph stores about you, why, for how long, and who else handles it. It
     covers the community server: accounts, published worlds, comments, likes, follows, and feedback. It
-    also covers Formamorph AI, if you choose to use it. The game runs on your device. Unless you use
-    Formamorph AI, nothing about a playthrough reaches us.</p>
+    also covers a daily send that counts active installs, and Formamorph AI, if you choose to use it. The
+    game runs on your device. Unless you use Formamorph AI, nothing about a playthrough reaches us.</p>
 
   <p><strong>Jake James</strong> operates Formamorph. Write to
     <a href="mailto:privacy@formamorph.ai">privacy@formamorph.ai</a> about anything in this policy.</p>
@@ -87,6 +87,16 @@
     one, and your avatar image if you uploaded one. We never store the password itself.</p>
   <p><strong>Your email address is optional.</strong> If you add one, we use it to send you a verification
     link. Once verified, it can also receive password-reset links. We do not use it for marketing.</p>
+  <p><strong>The language of your account.</strong> Formamorph is in English only today, and we store no
+    language with your account. If we offer Formamorph in more languages, the app will tell our server
+    which language it shows on your device, and we will store that language with your account. We will use
+    it to write the mail and the notices we send you. If you use more than one device, the last one to tell
+    us sets it. If your account has no language yet, we will use the language your browser or app asks for
+    in that one request, and we will not store it. Staff can read the language of your account. Other
+    people never see it. We keep it until you delete your account.</p>
+  <p><strong>What happens to the mail we send you.</strong> For each account mail, we record whether it was
+    delivered, delayed, bounced, or reported as spam. The record holds your account, the kind of mail, and
+    when it was sent. It never holds your email address.</p>
   <p><strong>What you publish.</strong> Every world you upload, with its description, tags, thumbnail,
     content file, and update history. Your comments. The listings you like. The accounts you follow. Your
     contest entries and their placements.</p>
@@ -108,8 +118,9 @@
 
   <h2>The Signal</h2>
   <p>The server records a <strong>Signal</strong> when an account signs up, logs in, likes, publishes,
-    comments, or follows. A Signal is a salted hash of your network address, plus a coarse browser family
-    such as <code>Chrome/Windows</code>.</p>
+    comments, or follows. A Signal is a salted hash of your network address, a salted hash of the network
+    it belongs to, and a coarse browser family such as <code>Chrome/Windows</code>. For an IPv6 address,
+    the network is the first 56 bits; for an IPv4 address, it is the address itself.</p>
   <p><strong>We do not store the address.</strong> We combine it with a secret salt and hash it. A Signal
     can therefore show that two accounts acted from the same place. Nobody can read the address back out
     of it.</p>
@@ -118,8 +129,13 @@
     uses them.</p>
   <p><strong>A Signal never causes anything to happen by itself.</strong> There is no automatic block,
     hold, or score. A shared connection produces a shared Signal and no consequence. A household, a dorm,
-    and a campus all look like this. A person decides what to do, using the same moderation tools as
-    before.</p>
+    and a campus all look like this. A person decides what to do.</p>
+  <p><strong>Staff can pause new accounts, feedback, and reports from a network.</strong> A person decides
+    to do this, for example when someone keeps making new accounts to get around a suspension. The pause
+    covers the network hashes from one account's Signals of the last 7 days. While the pause lasts, nobody
+    on those networks can create an account, file or comment on feedback, or send a report. Everything
+    else works as usual. A pause lasts at most 30 days. We delete it when it ends, even if the account was
+    deleted first.</p>
   <p><strong>We delete Signals after 90 days.</strong></p>
   <p>Our legal basis is <strong>legitimate interest</strong>. The community cannot stay usable if vote
     rings and ban evasion are undetectable in principle. Accepting this policy acknowledges that we told
@@ -130,8 +146,8 @@
 
   <h2>Liking while signed out</h2>
   <p>In the app you can like a listing without an account. We store the like against your
-    <strong>Install</strong>: a random id the app makes once and keeps in your browser's local storage. It
-    names that copy of the app and nothing else. It carries nothing about you or your device, we never
+    <strong>Install</strong>: a random id that every copy of the app makes once, when it first needs it,
+    and keeps in your browser's local storage. It names that copy of the app and nothing else. It carries nothing about you or your device, we never
     show it to you, and it never goes in a link.</p>
   <p>Beside the like we store <strong>a salted hash of your network address, and a coarse browser
     family</strong> such as <code>Chrome/Windows</code>. We derive both the way we derive a Signal, and we
@@ -142,7 +158,8 @@
   <p><strong>We blank the hash and the browser family after 90 days.</strong> The like stays and still
     counts. Only where it came from goes.</p>
   <p><strong>To take one of these likes back, press the heart again on the same copy of the app.</strong></p>
-  <p><strong>Signing in moves these likes to your account.</strong> They become ordinary Likes. We record
+  <p><strong>Signing in links your Install to your account</strong>, whether or not it gave a like. Any
+    likes it gave move to your account and become ordinary Likes. We record
     which account took the Install, so signing out again does not let the same copy of the app like a
     listing twice. Deleting your account deletes that record too.</p>
 
@@ -168,6 +185,27 @@
   <p><strong>We store no address, no Install id, and no account with it.</strong> Nothing in a total says
     who you are. We use the totals to learn whether the offer works.</p>
 
+  <h2>Counting active installs</h2>
+  <p>Once a day, after you pass the age gate, the app tells our server that it was opened. We use it to
+    count how many copies of the app people use, each day and each month.</p>
+  <p><strong>The send holds five things:</strong> a hash of your Install, your platform, your app version,
+    your device's language, and your <strong>AI Language</strong> choice. The device's language can include
+    a region, such as <code>pt-BR</code>. The app sends your AI Language choice as a language from the
+    setting's list, or as "other". <strong>Nothing you type in the AI Language setting leaves your
+    device.</strong> The send holds no play, no world, and no account. Our server sets the day by its own
+    clock.</p>
+  <p><strong>The hash uses a key that changes every month.</strong> The key is deleted when the month
+    closes. Once the nightly copies that hold it are gone too, nobody can match a hash to your Install.</p>
+  <p><strong>While the month is open, the hash can be matched to your account</strong> if you have signed
+    in on that copy of the app. We store the Install beside the account when you sign in, and the hash
+    comes from that Install.</p>
+  <p><strong>We delete the daily records when the month closes.</strong> Nightly copies of the database can
+    hold them for up to 30 days more. The <strong>totals</strong> stay with no end date. A total is a
+    number per day or per month, split by platform and app version. A second set of totals splits the same
+    count by device language and by AI Language. Nothing in a total says who you are.</p>
+  <p><strong>You can turn the send off.</strong> Open Settings, then Data, then Privacy, and turn off
+    <strong>Daily Check-In</strong>. The app sends nothing after that.</p>
+
   <h2>Using Formamorph AI</h2>
   <p>Formamorph AI is an optional AI service that we run. If you choose it in Settings, the app sends the
     text of each turn to our server, and our server passes it to <strong>a third-party AI provider</strong>.
@@ -177,10 +215,14 @@
     turns, so the provider can tell that they came from one person. We do not send your username, your
     email address, or your network address.</p>
   <p><strong>We record each call to measure use and cost:</strong> your account, your Patreon user id or
-    staff grant, your tier, the model, the type of prompt, the number of tokens, the cost, the time, how
-    long the call took, and how it ended. Staff can read these records. They hold no text from your
-    play.</p>
-  <p><strong>We delete these records after 30 days.</strong> If you delete your account, we remove your
+    staff grant, your tier, the model, the type of prompt, the number of tokens, the token limit and the
+    amount held for the call, the cost, the time, how long the call took, how it ended, and the version of
+    the app that made the call. Staff can read these records. They hold no text from your play.</p>
+  <p><strong>We count each refused call.</strong> When we refuse a call, we add one to a <strong>daily
+    total</strong>. The total holds the reason for the refusal, your account, your Patreon user id or staff
+    grant, your tier, and the first and last time that day. Staff can read these totals. They hold no text
+    from your play.</p>
+  <p><strong>We delete these records and totals after 30 days.</strong> If you delete your account, we remove your
     account from them at once. Your Patreon user id stays on them until the 30 days end.</p>
 
   <h2>Linking Patreon</h2>
@@ -189,6 +231,11 @@
     on</strong>. We do not store your name, your email address, or your payment details from Patreon.</p>
   <p>We read our Patreon member list, and Patreon notifies us when a membership changes. We use these to
     keep your tier current.</p>
+  <p><strong>We record each change of your linked tier:</strong> your Patreon user id, the tier before and
+    after, the date your pledge started, why it changed (Patreon, a link, or an unlink), and the time. We
+    keep each record for 30 days. If you unlink or delete your account, the records stay until their 30
+    days end. They hold no account. We also keep <strong>daily counts</strong> of tier changes and
+    supporters per tier. A count holds no id.</p>
   <p><strong>While your flair is on, other people can see your tier and the date your pledge
     started</strong>, beside your username and avatar. You can turn the flair off at any time.</p>
 
@@ -198,12 +245,18 @@
   <p><strong>Cloudflare</strong> runs the domain's DNS, sits in front of the server as a proxy, and stores
     the published files. Cloudflare is the proxy, so <strong>it handles every request you make</strong>,
     including your network address.</p>
-  <p><strong>Resend</strong> delivers verification and password-reset email. When we send one, Resend
-    receives your email address and the message.</p>
+  <p><strong>Amazon SES</strong> (Amazon Web Services, in the United States) delivers verification and
+    password-reset email. When we send one, Amazon SES receives your email address and the message. It
+    tells us whether the mail was delivered, delayed, bounced, or reported as spam.</p>
   <p><strong>Patreon</strong> handles memberships and payments, under its own terms and privacy policy. If
     you link an account, Patreon tells us your Patreon user id and your membership details.</p>
   <p><strong>A third-party AI provider</strong> writes the replies for Formamorph AI. It receives what the
     section above describes, and only if you use Formamorph AI.</p>
+  <p><strong>An AI assistant helps staff</strong> review bug reports and how the service runs. It receives
+    the titles and text of bug reports, and totals about the service, such as counts per day. When a
+    supporter ends a pledge, it also receives that supporter's Formamorph AI use in the 14 days before,
+    such as calls, errors, and spend, under a label like "c1". It receives no account, no Patreon user id,
+    and no username.</p>
   <p>Except as described above, no one else receives your data. We do not sell it, and we do not use it
     for advertising.</p>
 
@@ -223,8 +276,14 @@
     <li><strong>The address hash and browser family beside a like you gave while signed out:</strong> 90
       days. The like itself stays.</li>
     <li><strong>The kind of network beside a like:</strong> 90 days. The like itself stays.</li>
+    <li><strong>Delivery records of account mail:</strong> 90 days.</li>
     <li><strong>Your Patreon link:</strong> until you unlink it or delete your account.</li>
-    <li><strong>Records of Formamorph AI calls:</strong> 30 days. We keep no text from your play.</li>
+    <li><strong>Records of your tier changes:</strong> 30 days, also after you unlink or delete your
+      account. Daily counts with no id are kept, with no end date.</li>
+    <li><strong>Records and refusal totals of Formamorph AI calls:</strong> 30 days. We keep no text from
+      your play.</li>
+    <li><strong>Daily records of active installs:</strong> until the month closes.</li>
+    <li><strong>Totals of active installs:</strong> kept, with no end date.</li>
     <li><strong>Nightly copies of the database:</strong> up to 30 days.</li>
     <li><strong>Published files:</strong> mirrored to Cloudflare storage for as long as the listing
       exists.</li>
