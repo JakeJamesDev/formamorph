@@ -1,6 +1,6 @@
 # 02: Server Twin-Name Index
 
-Status: ready-for-human
+Status: done
 Base: 28d80f2
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

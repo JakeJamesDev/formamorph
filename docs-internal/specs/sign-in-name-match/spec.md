@@ -1,9 +1,10 @@
 # Spec: Sign-In Name Match
 
-Status: ready-for-agent
+Status: done
 Spec session: sign-in-name-match — spec
+Status note: Closed 2026-12-03. Tickets 01–03 done; last landing bcd5c56a0 (client), cf025ab (server). Review: spec text corrected. Closed red: `scripts/selectionReplay.test.mjs`; eight other tests failed on time or under load and their files pass alone.
 
-Server side: the FormamorphServer repo, `docs-internal/specs/sign-in-name-match/spec.md`. It holds the lookup contract, the unique index and the deploy check. This spec holds the rulings (Q1–Q10) and the user stories.
+Server side: the FormamorphServer repo, `docs-internal/specs/sign-in-name-match/spec.md`. It holds the lookup contract, the unique index and the deploy check. This spec holds the rulings (Q1–Q19) and the user stories.
 
 Follows `docs-internal/specs/username-spaces/` (closed). Reopens its Q15 and username-charset Q8 (sign-in and forgot password match the stored name byte for byte) on new evidence. Every other ruling of both specs stands.
 
@@ -93,9 +94,10 @@ The server change repairs clients that are already released. The client change s
   - Q18 (ticket 02, 2026-12-03, the user's ruling): Five existing server tests seed two unflagged accounts with one folded name, a state the index forbids: one feedback-mention test and four profile-lookup tests. Ticket 02 reseeds each with the newer twin flagged. The four profile tests keep their assertions. The mention test's expected result changes: every spelling reaches the unflagged holder, because mentions skip flagged accounts. No test is deleted, and the landing notes list each changed line.
   - Q19 (ticket 01, 2026-12-03): Ticket 01's last criterion means that each new test fails when its own rule is removed. A test of an inexact spelling fails with the exact match back. A test for twins, odd spacing, the reserved name, a non-string name or a wrong password fails when the rule it guards is removed. A test that no such change can fail is named in the landing notes as an unchanged baseline.
 - **Server.** The lookup, the index and the deploy check are in the server spec.
-- **Client rule module.** `checkUsername` is unchanged, and registration uses it as before. Sign-in does not call it.
+- **Client rule module.** `checkUsername` is unchanged, and registration uses it as before. Sign-in does not call it. The module also holds the one set of username-box attributes (Q8), which the game's dialog and the site's account form read.
+- **Site account form.** The site's shared form field passes input attributes through, so the sign-in and register pages set them on the username box only.
 - **Error text.** No new message. A refused sign-in shows the server's text as today.
-- **Changelog.** One Fixed entry for the player: signing in no longer depends on capitals or stray spaces in the username. The server deploy is not a client release, so the entry lands with the client ticket.
+- **Changelog.** One Fixed entry for the player: signing in no longer depends on capitals or stray spaces in the username. Its second sentence states the keyboard change. The server deploy is not a client release, so the entry lands with the client ticket.
 - **Export shape.** No world or save shape changes. No version change.
 
 ## Testing Decisions
