@@ -1,0 +1,119 @@
+# Spec: Catalog Move
+
+Status: ready-for-agent
+Spec session: catalog-move — spec
+
+## Problem Statement
+
+Formamorph can show another language, and almost none of its text can be translated.
+
+- The Translation Setup effort built the catalog. The Catalog Pilot moved one dialog. Every other screen holds its English text inline.
+- The client surfaces hold about 330,000 lines of source: the game app, the account site and the Electron shell.
+- The hardcoded-string check saw 13 of the pilot's 47 strings. It reads literal JSX text and a fixed list of attributes. It cannot guard a moved area.
+- Shared helpers (the confirm dialog, the dialog close button, toasts, import messages) show English on every screen, moved or not.
+- Counts inside sentences are raw numbers. `1000` shows with no grouping.
+
+A translator cannot start until the text is in the catalog, and the text does not stay there without a guard.
+
+## Solution
+
+Move every player-facing string of the client surfaces to the catalog, and guard each surface.
+
+- A player sees one change: a number of 1,000 or more in a sentence takes the format of the player's region.
+- Every other English sentence reads as before.
+- When the effort closes, a lint guard fails on inline player-facing text anywhere in the three surfaces.
+
+Rulings from the grill. Q1 and Q5 set the scope of this spec; Q6 belongs to the server spec.
+
+- **Q1.** The move covers the game app, the account site, the Electron shell and the server error codes.
+- **Q5.** Two specs. This one holds the three client surfaces. A second spec holds the server codes and the client's table for them.
+- **Q2.** Every number a player reads inside a catalog sentence takes the region's format.
+- **Q3.** A sentence that reads wrong moves as it is and goes on a list. A copy sweep fixes the list after the move.
+- **Q4.** The end state is no inline player-facing text. The guard covers each whole surface. Developer-only screens stay inline, exempt by name.
+- **Q7.** Text that the player reads and the AI prompt also uses is split. The player's copy comes from the catalog. The prompt's copy stays fixed English in code.
+- **Q8.** A default name that the app writes into stored data comes from the catalog at creation. The file shape does not change.
+- **Q9.** Staff screens stay English: user management, reports, the admin panel, the event form, the message composer and the other screens that only staff can open. The guard exempts them by name.
+
+Rulings that stay from Translation Setup: the bundled guide and help topics, the changelog and What's New, the bundled worlds and the AI prompts stay English-only (Q15). Staff-written text stays as written (Q19).
+
+## User Stories
+
+1. As a player, I want every screen to read as it does today, so that the move changes nothing for me.
+2. As a player, I want a large count in a sentence to show in my region's format, so that I read it at a glance.
+3. As a player, I want every error message, toast and confirm prompt to keep its words, so that I know what happened.
+4. As an author, I want the World Editor to read as it does today, so that my work does not change.
+5. As a player on the desktop build, I want the native dialogs and menus to read as before.
+6. As a player on the account site, I want every account page to read as before.
+7. As a player, I want the AI to get the same prompt text as before, so that narration quality does not change with the move.
+8. As a player, I want the name of something the app creates for me to be in my language, so that I do not rename it.
+9. As a player, I want a file I exported under one language to open under another, so that default names never break a file.
+10. As a translator, I want every player-facing sentence under a key, so that I can translate a whole screen.
+11. As a translator, I want whole sentences with named placeholders, so that I never translate fragments.
+12. As a translator, I want plural forms as separate keys, so that my language's plural rules work.
+13. As a translator, I want the shared buttons (Close, Cancel, Confirm) in one place, so that I translate them once.
+14. As a translator, I want no key for text that stays English by ruling, so that I do not translate what never shows.
+15. As a developer, I want inline player-facing text to fail the lint in any moved surface, so that text does not come back inline.
+16. As a developer, I want the guard to see text in expressions, props, handlers and plain modules, so that the pilot's blind spots are closed.
+17. As a developer, I want a named way to exempt a string that is not for the player, so that the guard stays quiet without a blanket disable.
+18. As a developer, I want the guard to give few false alarms, so that I trust a failure.
+19. As a developer, I want the catalog split so that a screen loads only its own text, so that app start does not load the World Editor's sentences.
+20. As a developer, I want the test language built from the English catalog, so that I never write a second file by hand.
+21. As a developer, I want a test that every key resolves, so that a removed key fails before a player sees it.
+22. As a developer, I want the test gate to select the tests of a changed key, so that a catalog edit runs the right tests.
+23. As a developer, I want the guide to hold every pattern the move uses, so that parallel tickets write the same shapes.
+24. As a ticket session, I want my area's boundary by folder, so that two tickets never move the same file.
+25. As a ticket session, I want the shared helpers moved before my area, so that my screens need no second pass.
+26. As the user, I want one list of sentences that read wrong, so that one copy sweep fixes them.
+27. As the user, I want each ticket to report the tests it edited and why, so that a weakened test cannot hide in a mechanical move.
+28. As the user, I want the developer-only screens named, so that I know what stays English on purpose.
+
+## Implementation Decisions
+
+- **The guard comes first.** The first ticket tests the ESLint plugin for i18next (`eslint-plugin-i18next`, 6.1.5 at the time of writing) in the mode that reads every string literal. The bar: on the pilot's two files as they were before the move, it flags all 47 strings. The ticket reports the false alarms per file and the exemption list it needed. If the plugin cannot meet the bar, the ticket stops and reports; it does not write a custom rule unasked.
+- **One guard.** When the new guard covers an area, the old check for that area goes away. The effort ends with one guard and no area list.
+- **Exemptions are named.** A string that is not for the player is exempt by a rule in the guard's config (a callee, an attribute, a word pattern) or by one marked helper. No file-wide disable. No disable comment without a reason.
+- **What is not player-facing:** console and log text, thrown developer errors, keys, ids, class names, test ids, routes, storage keys, protocol values, the prompt copies under Q7, and text in files or data that stay English by ruling.
+- **Shared helpers move before the areas.** The text that shared components and helpers own goes to the `shared` namespace: dialog buttons, the confirm dialog's defaults, toast chrome, import and storage messages, shared tooltips. A noun that a helper puts in its own sentence becomes whole sentences per caller or a key the caller passes; no joined fragments.
+- **Namespaces follow loading.** The game app's text splits into more than one namespace, so that a screen group loads its text with its code. The namespace ticket sets the groups and their names. The account site keeps its three-namespace rule. The shell keeps its own catalog.
+- **Areas are folders.** Each ticket owns a set of folders and files. No file belongs to two tickets. Library modules that produce player-facing text move with the area that shows it, or in their own ticket when several areas show it.
+- **English is equal.** Each catalog sentence equals the inline sentence, character for character, except for number format (Q2). The move is not a copy edit.
+- **Copy faults go on one list.** Each ticket names its faults in its Landed section, one line each: the key, the sentence, the fault. The spec session gathers them into one list in this spec's folder. The effort does not fix them.
+- **The guard's area list has one line per ticket,** written by the guard ticket and off at first. A ticket turns on its own line only, so parallel tickets never edit the same line.
+- **Ownership is by path.** A ticket moves the text of the files it owns and no other file. Text that its screens show through a file another ticket owns stays for that ticket.
+- **Numbers.** A number in a catalog sentence goes through the format module from Translation Setup, by the catalog's own number format where that reads the same locale. A plural key still gets the raw count for its plural choice. A unit test pins `1,000` for English in a US region.
+- **Dates and lists** use the format module. A hand-joined list becomes a list format call.
+- **Text shared with the AI (Q7).** The prompt's copy is a fixed English constant beside the prompt code, exempt by name. The player's copy is a catalog key. A test pins that the request body is byte-equal under the test language.
+- **Default names (Q8).** Each default name that the app writes into a world, a save, a preset or the Library comes from the catalog at creation. No migration. No export-shape change: the shape is equal and only the words of a name differ.
+- **Developer-only screens stay inline:** the dev router, the design-system showcase, and tools behind the developer flag. The guard exempts them by path, and the spec lists the paths when the ticket lands.
+- **English-only content stays out of the catalog (Q15, Q19):** the bundled guide and help topics, the changelog and What's New, the bundled worlds, the AI prompts, staff-written text. The chrome around that content moves.
+- **The test language is generated.** Tests and dev builds build it in memory from the English catalog. The hand-written test-language files go away. The dev route for the UI Language keeps working.
+- **The Electron shell.** Its native dialogs and menus read its own catalog. The context-length number from the Translation Setup backlog takes the region's format here if the main process can reach the format rule; if not, the ticket reports why.
+- **Changelog.** One entry for the number format (Q2). The move itself gets no entry.
+- **Each ticket reports,** in its Landed section: strings moved, tests edited with the reason, guard exemptions added, copy faults found, and text that stayed English with its owner.
+
+## Testing Decisions
+
+A good test reads what the player reads. No test asserts on a key or on a call to the translation function.
+
+- **Seam 1: the tests that exist today, unedited.** The shared setup loads the English catalog, so English assertions hold. Green means the English is equal. Planned edits: tests that assert a number of 1,000 or more. Any other edit is reported with its reason, and never weakens an assertion.
+- **Seam 2: the guard.** Each ticket proves it bites in its area: put one inline string back in a file of each form (JSX, expression, prop, handler, plain module), see the lint fail, restore.
+- **Seam 3: one catalog test per surface.** It builds the test language from the English catalog and proves that every key resolves and that every plural key has its forms.
+- **The prompt bodies.** The byte-equal request test under the test language guards Q7. Prior art: the byte-equal request body tests.
+- **No new per-screen tests.** The pilot needed none.
+- Prior art: the Catalog Pilot's report, the guard's fixture tests, the landing tests that build the test language in memory.
+
+## Out of Scope
+
+- The server error codes and the client's table for them. They have their own spec.
+- Translations, the visible UI Language setting, the account language field, fonts for other scripts, and right-to-left layout.
+- Fixes to sentences on the copy-fault list.
+- The landing page. Its text moved in Translation Setup.
+- Content that stays English by ruling.
+- Screenshots and images that hold English text.
+
+## Further Notes
+
+- The pilot's numbers: 47 strings in about 2 minutes of move time, 0 of 20 tests edited, gates and review as the main cost. Tickets can be large; the limit is review size, not move time.
+- Sizes at the time of writing, source lines without tests: components 105,000, library modules 160,000, managers 26,000, views 20,000, contexts and services 15,000, the Electron shell 5,400, the account site 2,900.
+- The largest single file is the game view, at about 8,600 lines. It is a ticket by itself.
+- Parallel tickets all add keys to the same catalog files. The namespace split reduces that; the worktree rebase handles the rest.
