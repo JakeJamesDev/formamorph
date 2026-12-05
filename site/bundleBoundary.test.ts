@@ -15,10 +15,14 @@ const SITE = resolve(__dirname);
 const COMMUNITY_PAGE = resolve(SITE, 'pages', 'CommunityPage.tsx');
 const FEEDBACK_PAGE = resolve(SITE, 'pages', 'FeedbackPage.tsx');
 const TRANSLATE_PAGE = resolve(SITE, 'pages', 'TranslatePage.tsx');
+const TRANSLATE_CREDITS_PAGE = resolve(SITE, 'pages', 'TranslateCreditsPage.tsx');
+/** The two lazy corrections routes: the screens and the credits. */
+const TRANSLATE_PAGES = [TRANSLATE_PAGE, TRANSLATE_CREDITS_PAGE];
 
 /** What the lazy corrections route may name inside `src/`: the shared correction screens and the session. */
 const TRANSLATE_ALLOWED = [
   '@/components/corrections/CorrectionsScreen',
+  '@/components/corrections/CorrectionCredits',
   '@/services/AuthService',
 ];
 
@@ -124,7 +128,7 @@ const sourceFiles = (dir: string): string[] =>
   });
 
 /** The community, feedback and corrections pages are lazy by design; this boundary protects the account entry chunk, not their route chunks. */
-const LAZY_PAGES = [COMMUNITY_PAGE, FEEDBACK_PAGE, TRANSLATE_PAGE];
+const LAZY_PAGES = [COMMUNITY_PAGE, FEEDBACK_PAGE, ...TRANSLATE_PAGES];
 const accountSourceFiles = () => sourceFiles(SITE).filter((path) => !LAZY_PAGES.includes(path));
 
 /** A relative or `@/` specifier's file, or null for a package or nothing readable. */
@@ -358,14 +362,14 @@ describe('the site entry stays out of the game bundle', () => {
   });
 
   it('keeps the corrections route to its own allow list', () => {
-    const strays = appImports(readFileSync(TRANSLATE_PAGE, 'utf-8'))
+    const strays = TRANSLATE_PAGES.flatMap((page) => appImports(readFileSync(page, 'utf-8')))
       .filter((specifier) => !TRANSLATE_ALLOWED.some((prefix) => specifier.startsWith(prefix)));
 
     expect(strays).toEqual([]);
   });
 
   it('does not reach the game through the corrections route', () => {
-    const strays = [...reachableFrom([TRANSLATE_PAGE])]
+    const strays = [...reachableFrom(TRANSLATE_PAGES)]
       .filter(([specifier]) => FORBIDDEN_DOWNSTREAM.some((prefix) => specifier.startsWith(prefix)))
       .map(([specifier, via]) => `${via} → ${specifier}`);
 
@@ -376,8 +380,9 @@ describe('the site entry stays out of the game bundle', () => {
     // Raise the ceiling deliberately, having looked at what moved.
     // 46: the correction screens, their service and the policy service, the list-detail and dialog
     // wrappers, the confirm dialog, and the markdown renderer. 48: the send hook and outcome line the
-    // in-app correction dialog shares. 53: the review queue with its radio group.
-    expect(reachableFrom([TRANSLATE_PAGE]).size).toBeLessThanOrEqual(53);
+    // in-app correction dialog shares. 53: the review queue with its radio group. 56: the flag dialog, the
+    // credit choice's checkbox, and the credits list the second route draws.
+    expect(reachableFrom(TRANSLATE_PAGES).size).toBeLessThanOrEqual(56);
   });
 
   it('scans every shared component the lazy corrections route reaches', () => {
@@ -385,7 +390,7 @@ describe('the site entry stays out of the game bundle', () => {
     const scanned = (path: string) =>
       FILES.includes(path) || DIRECTORIES.some((directory) => path.startsWith(directory));
 
-    const unscanned = [...reachableFrom([TRANSLATE_PAGE]).keys()]
+    const unscanned = [...reachableFrom(TRANSLATE_PAGES).keys()]
       .map((specifier) => resolveApp(specifier))
       .filter((file): file is string => !!file)
       .filter((file) => /(?:className|class)\s*[:=]/.test(readFileSync(file, 'utf-8')))
@@ -400,6 +405,8 @@ describe('the site entry stays out of the game bundle', () => {
 
     expect(app).toContain("import('./pages/TranslatePage')");
     expect(app).not.toMatch(/from ['"]\.\/pages\/TranslatePage['"]/);
+    expect(app).toContain("import('./pages/TranslateCreditsPage')");
+    expect(app).not.toMatch(/from ['"]\.\/pages\/TranslateCreditsPage['"]/);
   });
 
   it('bundles no world file through any route, lazy ones included', () => {

@@ -376,12 +376,14 @@ An **Equipped** list shows what the entity wears, when you can see it. What the 
 Select an item's row in the **Inventory** tab, or an item in an entity's **Equipped** list, to open its popup. The popup shows the item's image and description, with its State, count and uses left beside its name. An unidentified item shows only its unidentified name and description.
 
 ## Credits
-<!-- keywords: credits, who made the game, who made the icons, icon credits, game icons, icon license, item icon artists, llama.cpp, supporters, supporters list, patreon supporters, licenses, license text, third-party notices, open source licenses -->
+<!-- keywords: credits, who made the game, who made the icons, icon credits, game icons, icon license, item icon artists, llama.cpp, supporters, supporters list, patreon supporters, text corrections, translators, correction credits, licenses, license text, third-party notices, open source licenses -->
 <!-- route: credits -->
 
 Select **Credits** at the bottom of the Main Menu to see who made Formamorph. It names Jake James, FieryLionite, the artists of the item icons with their license, and, on desktop, llama.cpp. On mobile, it's in the **⋯** menu.
 
 If you've accepted the [adult content warning](Community-Creations#the-adult-content-warning), the **Supporters** tab lists the people who support the game on Patreon. Select a name to open that profile. The tab needs a connection.
+
+The **Text Corrections** tab lists, by language, the people who [corrected Formamorph's text](Feedback#correct-formamorphs-text) and chose to show their name. It shows once someone has, under the same warning, and needs a connection.
 
 The **Licenses** tab lists the license text of everything the game ships with. Each entry is collapsed; select one to read it. Type in **Filter by Name** to find a package. The tab works offline.
 

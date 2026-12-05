@@ -161,6 +161,7 @@ const ENTRIES: [string, string][] = [
   ['profile.settings', 'Settings'],
   ['credits.credits', 'Credits'],
   ['credits.supporters', 'Supporters'],
+  ['credits.corrections', 'Text Corrections'],
   ['credits.licenses', 'Licenses'],
   ['profileMerge.offer', 'Merge Offer'],
   ['profileMerge.run', 'Merge Progress'],

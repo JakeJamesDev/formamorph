@@ -360,4 +360,102 @@ describe('the vote button', () => {
 
     expect(screen.getByRole('button', { name: 'Vote for this correction, 1 vote' })).toBeDisabled();
   });
+
+  it('keeps the person’s text and says the earlier correction was withdrawn when the send after a Replace fails', async () => {
+    const user = userEvent.setup();
+    signIn();
+    server.state.agreement = { ...server.state.agreement, acceptance: { version: 2, acceptedAt: '2026-12-01T00:00:00.000Z' } };
+    server.state.corrections.set('game:loadGame.import', [otherCorrection('c9', 'Import a Save', { mine: true })]);
+    let sends = 0;
+    server.override(({ method, path }) => {
+      if (method !== 'POST' || path !== '/translations/corrections') return undefined;
+      sends += 1;
+      return sends === 1 ? refusal(409, 'CORRECTION_ALREADY_PENDING', { correctionId: 'c9' }) : refusal(429, 'CORRECTION_RATE_LIMITED');
+    });
+    mount();
+    await sendOn(user, 'Import');
+    await user.click(await screen.findByRole('button', { name: 'Replace It' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Replace withdrew your earlier correction and could not send the new one. Too many corrections at once. Try again later.',
+    );
+    expect(screen.getByRole('textbox', { name: 'Your Text' })).toHaveValue('Import now');
+    expect(server.callsTo('POST', '/translations/corrections/c9/withdraw')).toHaveLength(1);
+  });
+
+  it('keeps the vote offer when the text after a Replace equals another person’s, and says the earlier one was withdrawn', async () => {
+    const user = userEvent.setup();
+    signIn();
+    server.state.agreement = { ...server.state.agreement, acceptance: { version: 2, acceptedAt: '2026-12-01T00:00:00.000Z' } };
+    server.state.corrections.set('game:loadGame.import', [
+      otherCorrection('c9', 'Import a Save', { mine: true }), otherCorrection('c2', 'Import now'),
+    ]);
+    let sends = 0;
+    server.override(({ method, path }) => {
+      if (method !== 'POST' || path !== '/translations/corrections') return undefined;
+      sends += 1;
+      return sends === 1 ? refusal(409, 'CORRECTION_ALREADY_PENDING', { correctionId: 'c9' }) : refusal(409, 'CORRECTION_DUPLICATE', { correctionId: 'c2' });
+    });
+    mount();
+    await sendOn(user, 'Import');
+    await user.click(await screen.findByRole('button', { name: 'Replace It' }));
+
+    expect(await screen.findByText('Replace withdrew your earlier correction. Someone already sent this text.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Vote for It' })).toBeInTheDocument();
+  });
+
+  it('forgets a Replace that a step stopped, so a later plain send shows its own refusal, and the list drops the withdrawn one', async () => {
+    const user = userEvent.setup();
+    signIn();
+    server.state.agreement = { ...server.state.agreement, acceptance: { version: 2, acceptedAt: '2026-12-01T00:00:00.000Z' } };
+    server.state.corrections.set('game:loadGame.import', [otherCorrection('c9', 'Import a Save', { mine: true })]);
+    let sends = 0;
+    server.override(({ method, path }) => {
+      if (method !== 'POST' || path !== '/translations/corrections') return undefined;
+      sends += 1;
+      if (sends === 1) return refusal(409, 'CORRECTION_ALREADY_PENDING', { correctionId: 'c9' });
+      if (sends === 2) {
+        // The agreement changed since it was read, so the send stops at the agreement step.
+        server.state.agreement = { ...server.state.agreement, acceptance: null };
+        return refusal(403, 'AGREEMENT_REQUIRED', { version: 2 });
+      }
+      return refusal(429, 'CORRECTION_RATE_LIMITED');
+    });
+    mount();
+    await sendOn(user, 'Import');
+    await user.click(await screen.findByRole('button', { name: 'Replace It' }));
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(within(document.querySelector<HTMLElement>('[data-others]')!).queryByText('Import a Save')).toBeNull());
+
+    server.state.agreement = { ...server.state.agreement, acceptance: { version: 2, acceptedAt: '2026-12-05T00:00:00.000Z' } };
+    await user.click(screen.getByRole('button', { name: 'Send Correction' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/^Too many corrections at once\. Try again later\.$/);
+  });
+
+  it('shows a blocked person the block refusal in words', async () => {
+    const user = userEvent.setup();
+    signIn();
+    server.state.agreement = { ...server.state.agreement, acceptance: { version: 2, acceptedAt: '2026-12-01T00:00:00.000Z' } };
+    server.state.callerBlocked = true;
+    mount();
+    await sendOn(user, 'Load Game');
+    expect(await screen.findByRole('alert')).toHaveTextContent('You can no longer send corrections.');
+  });
+
+  it('keeps the state filter’s box on the source language once there is a language to pick, so a language choice adds no control', async () => {
+    const user = userEvent.setup();
+    server.state.languages.push({ language: 'qaa', source: false, draft: true, reviewedShare: 0.5 });
+    const controls = () => [...document.querySelector('[data-filters]')!.children].map((child) =>
+      child.hasAttribute('data-state-filter') ? `state:${child.classList.contains('invisible') ? 'hidden' : 'shown'}` : child.tagName);
+    mount();
+    await waitFor(() => expect(rowTexts()).toHaveLength(4));
+    const onSource = controls();
+    expect(onSource).toContain('state:hidden');
+    expect(screen.getByRole('combobox', { name: 'State' })).toBeDisabled();
+
+    await user.click(screen.getByRole('combobox', { name: 'Language' }));
+    await user.click(await screen.findByRole('option', { name: 'qaa' }));
+    await waitFor(() => expect(controls()).toContain('state:shown'));
+    expect(controls().map((control) => control.replace('shown', 'hidden'))).toEqual(onSource);
+  });
 });

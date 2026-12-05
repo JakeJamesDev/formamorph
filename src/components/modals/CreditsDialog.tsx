@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { Award, Heart, Scale, type LucideIcon } from 'lucide-react';
+import { Award, Heart, Languages, Scale, type LucideIcon } from 'lucide-react';
+import { CorrectionCreditsList, useCorrectionCredits, type CreditsRead } from '@/components/corrections/CorrectionCredits';
 import { supportersThanks, SupportersWall } from '@/components/SupportersWall';
 import { CollapsingTabsList } from '@/components/ui/collapsing-tabs-list';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -17,13 +18,17 @@ import { LicensesPanel, useNotices } from './LicensesPanel';
 import { formatList } from '@/i18n/formatLocale';
 import { fixedEnglish } from '@/lib/fixedEnglish';
 
-type CreditsTab = 'credits' | 'supporters' | 'licenses';
+type CreditsTab = 'credits' | 'supporters' | 'corrections' | 'licenses';
 
 const creditsTabs: readonly { value: CreditsTab; icon: LucideIcon }[] = [
   { value: 'credits', icon: Award },
   { value: 'supporters', icon: Heart },
+  { value: 'corrections', icon: Languages },
   { value: 'licenses', icon: Scale },
 ];
+
+/** How long the tab strip waits for the text credits before it draws without them. */
+export const CORRECTION_CREDITS_WAIT_MS = 2000;
 
 // Proper names, projects and licenses stay English.
 const CREDIT_NAMES = {
@@ -63,7 +68,10 @@ function CreditsTabs() {
   const devRoute = useDevRoute();
   const devSupporters = import.meta.env.DEV && devRoute?.modal === 'credits' && devRoute.tab === 'supporters';
   const devLicenses = import.meta.env.DEV && devRoute?.modal === 'credits' && devRoute.tab === 'licenses';
-  const [tab, setTab] = useState<CreditsTab>(devSupporters ? 'supporters' : devLicenses ? 'licenses' : 'credits');
+  const devCorrections = import.meta.env.DEV && devRoute?.modal === 'credits' && devRoute.tab === 'corrections';
+  const [tab, setTab] = useState<CreditsTab>(
+    devSupporters ? 'supporters' : devLicenses ? 'licenses' : devCorrections ? 'corrections' : 'credits',
+  );
 
   // The notices file is read the first time the Licenses tab opens, then kept for this open.
   const [licensesOpened, setLicensesOpened] = useState(devLicenses);
@@ -75,30 +83,47 @@ function CreditsTabs() {
 
   // `attested` is always true with community off, so both checks are needed.
   const showSupporters = COMMUNITY_ENABLED && attested;
+  const credits = useCorrectionCredits(showSupporters);
+  // The strip draws once the text credits settle, so their tab never appears under the reader within one visit.
+  const [waited, setWaited] = useState(false);
+  const [settled, setSettled] = useState<CreditsRead | null>(showSupporters ? null : { status: 'failed' });
+  if (settled === null && (credits.status !== 'loading' || waited)) setSettled(waited && credits.status === 'loading' ? { status: 'failed' } : credits);
+  useEffect(() => {
+    if (settled !== null) return;
+    const timer = setTimeout(() => setWaited(true), CORRECTION_CREDITS_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [settled]);
+  const correctionLists = settled?.status === 'ready' ? settled.lists : [];
+  const showCorrections = correctionLists.length > 0;
+
   const home: CreditsTab = 'credits';
   if (tab === 'supporters' && !showSupporters) setTab(home);
+  if (tab === 'corrections' && settled !== null && !showCorrections) setTab(home);
 
   const tabLabel = (value: CreditsTab): string => {
     switch (value) {
       case 'credits': return t(($) => $.game.creditsDialog.tabCredits);
       case 'supporters': return t(($) => $.game.creditsDialog.tabSupporters);
+      case 'corrections': return t(($) => $.game.creditsDialog.tabCorrections);
       case 'licenses': return t(($) => $.game.creditsDialog.tabLicenses);
     }
   };
   const tabs = creditsTabs
-    .filter((option) => showSupporters || option.value !== 'supporters')
+    .filter((option) => (showSupporters || option.value !== 'supporters') && (showCorrections || option.value !== 'corrections'))
     .map((option) => ({ ...option, label: tabLabel(option.value) }));
 
   return (
     <Tabs surfaceTabs="credits" value={tab} onValueChange={selectTab} className="flex min-h-0 w-full min-w-0 flex-1 flex-col">
-      {/* A row, because `hug` sizes the strip by its flex basis. */}
-      <div className="flex justify-center sm:justify-start">
-        <CollapsingTabsList
-          hug
-          tabs={tabs}
-          value={tab}
-          aria-label={t(($) => $.game.creditsDialog.sections)}
-        />
+      {/* A row, because `hug` sizes the strip by its flex basis. Its height holds while the strip waits. */}
+      <div data-credits-strip className="flex min-h-9 justify-center sm:justify-start">
+        {settled !== null && (
+          <CollapsingTabsList
+            hug
+            tabs={tabs}
+            value={tab}
+            aria-label={t(($) => $.game.creditsDialog.sections)}
+          />
+        )}
       </div>
       <TabsContent value="credits" className="min-h-0 flex-1">
         <ScrollArea className="h-full">
@@ -175,6 +200,16 @@ function CreditsTabs() {
                   </button>
                 )}
               />
+            </div>
+          </ScrollArea>
+        </TabsContent>
+      )}
+      {showCorrections && (
+        <TabsContent value="corrections" className="min-h-0 flex-1">
+          <ScrollArea className="h-full">
+            <div className="space-y-4">
+              <Hint>{t(($) => $.game.creditsDialog.correctionsLead)}</Hint>
+              <CorrectionCreditsList lists={correctionLists} />
             </div>
           </ScrollArea>
         </TabsContent>

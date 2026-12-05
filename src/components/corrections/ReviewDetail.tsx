@@ -10,12 +10,14 @@ import { Textarea } from '@/components/ui/textarea';
 import { Tip } from '@/components/ui/tooltip';
 import { useMountedRef } from '@/lib/useMountedRef';
 import { cn } from '@/lib/utils';
+import AuthService from '@/services/AuthService';
 import CorrectionService from '@/services/CorrectionService';
-import type { AcceptBody, CorrectionEntry, ReviewCorrection, ReviewDecision, ReviewQueueItem, TranslationState } from '@/types';
+import type { AcceptBody, CorrectionAccount, CorrectionEntry, ReviewCorrection, ReviewDecision, ReviewQueueItem, TranslationState } from '@/types';
 import { codeOf, messageOf, paramsOf, type AccessPurpose, type CorrectionAccess } from '@/components/corrections/correctionAccess';
 import { CorrectionAccessStep } from '@/components/corrections/CorrectionAccessStep';
 import { CorrectionEntryText, stringId } from '@/components/corrections/CorrectionEntryText';
 import { CorrectionStateBadge } from '@/components/corrections/CorrectionStateBadge';
+import { FlagDialog } from '@/components/corrections/FlagDialog';
 import { pluralFormsOf, useFormLabel } from '@/components/corrections/pluralForms';
 import { wordDiff } from '@/components/corrections/wordDiff';
 
@@ -37,15 +39,22 @@ interface ReviewDetailProps {
   access: CorrectionAccess;
   onDecided: (handled: HandledString) => void;
   onUndone: () => void;
+  /** `language:userId` of each person flagged in this visit. */
+  flagged: ReadonlySet<string>;
+  onFlagged: (key: string) => void;
 }
+
+/** The key a flag is held under for one visit. */
+export const flagKey = (language: string, userId: string) => `${language}:${userId}`;
 
 /** One look for the pane's section headings. */
 const SECTION = 'block text-meta font-medium uppercase tracking-wide text-muted-foreground';
 
 /** The states "shown text is right" applies to. */
-const CONFIRMABLE: readonly (TranslationState | null)[] = ['draft', 'needs-review'];
+const confirmableStates: readonly (TranslationState | null)[] = ['draft', 'needs-review'];
 
 /** The choice that sends the reviewer's own text. */
+// eslint-disable-next-line no-restricted-syntax -- a radio value beside correction ids, never shown
 const OWN = 'own';
 
 type Outcome =
@@ -83,7 +92,7 @@ function DiffEntry({ base, next }: { base: CorrectionEntry | null; next: Correct
 }
 
 /** One string of the queue: its English, the shown text, the corrections to choose from, the text to accept, and the three actions. */
-export function ReviewDetail({ language, source, item, handled, access, onDecided, onUndone }: ReviewDetailProps) {
+export function ReviewDetail({ language, source, item, handled, access, onDecided, onUndone, flagged, onFlagged }: ReviewDetailProps) {
   const { t } = useTranslation('shared');
   const formLabel = useFormLabel();
   const mounted = useMountedRef();
@@ -97,6 +106,8 @@ export function ReviewDetail({ language, source, item, handled, access, onDecide
   const [reason, setReason] = useState('');
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [working, setWorking] = useState(false);
+  const [flagging, setFlagging] = useState<CorrectionAccount | null>(null);
+  const selfId = String(AuthService.getCurrentUser()?.id ?? '');
 
   const id = stringId(item);
   const ref = { namespace: item.namespace, key: item.key };
@@ -111,7 +122,7 @@ export function ReviewDetail({ language, source, item, handled, access, onDecide
   };
 
   const decided = handled !== null;
-  const confirmable = CONFIRMABLE.includes(item.state);
+  const confirmable = confirmableStates.includes(item.state);
   const empty = Object.values(fields).some((value) => value.trim() === '');
   const ownUnchanged = choice === OWN && sameFields(fields, asFields(item.current, forms));
   const idle = !decided && !working && !access.busy;
@@ -230,6 +241,20 @@ export function ReviewDetail({ language, source, item, handled, access, onDecide
     </span>
   );
 
+  /** Flag for the author; none on the reviewer's own correction or one whose author is gone. */
+  const flagAction = (correction: ReviewCorrection) => {
+    const author = correction.author;
+    if (!author || author.id === selfId) return null;
+    const done = flagged.has(flagKey(language, author.id));
+    return (
+      <Button type="button" size="xs" variant="ghost" data-flag={author.username} disabled={done} className="m-1 min-w-16 shrink-0"
+        aria-label={done ? undefined : t(($) => $.shared.corrections.flag.action, { name: author.username })}
+        onClick={() => setFlagging(author)}>
+        {done ? t(($) => $.shared.corrections.flag.done) : t(($) => $.shared.corrections.flag.button)}
+      </Button>
+    );
+  };
+
   return (
     <div data-review-detail={id} className="relative flex h-full min-h-0 flex-col">
       <ScrollArea className="min-h-0 flex-1">
@@ -269,17 +294,18 @@ export function ReviewDetail({ language, source, item, handled, access, onDecide
                 className="gap-1 p-2"
               >
                 {item.corrections.map((correction) => (
-                  <Label
-                    key={correction.id}
-                    data-correction-id={correction.id}
-                    className={cn('flex cursor-pointer items-start gap-2 rounded-md border px-2 py-1.5 text-label font-normal', choice === correction.id && 'border-primary')}
-                  >
-                    <RadioGroupItem value={correction.id} className="mt-0.5" />
-                    <span className="min-w-0 flex-1">
-                      <DiffEntry base={item.current} next={correction.proposed} />
-                      {correctionMeta(correction)}
-                    </span>
-                  </Label>
+                  <div key={correction.id} data-correction-id={correction.id}
+                    className={cn('flex items-start rounded-md border', choice === correction.id && 'border-primary')}>
+                    {/* The label fills the row up to Flag, so a click anywhere in it chooses the correction. */}
+                    <Label className="flex min-w-0 flex-1 cursor-pointer items-start gap-2 px-2 py-1.5 text-label font-normal">
+                      <RadioGroupItem value={correction.id} className="mt-0.5" />
+                      <span className="min-w-0 flex-1">
+                        <DiffEntry base={item.current} next={correction.proposed} />
+                        {correctionMeta(correction)}
+                      </span>
+                    </Label>
+                    {flagAction(correction)}
+                  </div>
                 ))}
                 <Label className={cn('flex cursor-pointer items-start gap-2 rounded-md border px-2 py-1.5 text-label font-normal', choice === OWN && 'border-primary')}>
                   <RadioGroupItem value={OWN} className="mt-0.5" />
@@ -366,6 +392,13 @@ export function ReviewDetail({ language, source, item, handled, access, onDecide
           </ScrollArea>
         </div>
       )}
+
+      <FlagDialog
+        language={language}
+        person={flagging}
+        onClose={() => setFlagging(null)}
+        onFlagged={(person) => onFlagged(flagKey(language, person.id))}
+      />
     </div>
   );
 }

@@ -243,7 +243,9 @@
       "duplicate": "Someone already sent this text.",
       "alreadyAccepted": "This text is already accepted. It comes with the next release.",
       "nextRelease": "Next release:",
-      "voteForIt": "Vote for It"
+      "voteForIt": "Vote for It",
+      "replaceFailed": "Replace withdrew your earlier correction and could not send the new one. {{reason}}",
+      "replaceWithdrew": "Replace withdrew your earlier correction."
     },
     "others": {
       "title": "Other People's Corrections",
@@ -291,7 +293,8 @@
         "accepted": "Accepted",
         "declined": "Declined",
         "shipped": "In a Release",
-        "closed": "Closed"
+        "closed": "Closed",
+        "withdrawn": "Withdrawn"
       },
       "reason": "Reviewer's reason: {{reason}}",
       "release": "In release {{release}}",
@@ -303,7 +306,11 @@
       "withdrawTitle": "Withdraw Correction?",
       "withdrawBody": "This removes your correction and its votes. You can't undo this.",
       "otherAccepted": "Another text was accepted.",
-      "edited": "The reviewer edited your text. You sent:"
+      "edited": "The reviewer edited your text. You sent:",
+      "credit": {
+        "label": "Show My Username in the Credits",
+        "hint": "Anyone can see the credits, in Formamorph and on formamorph.ai"
+      }
     },
     "review": {
       "count_one": "{{count, number}} text to review",
@@ -358,6 +365,32 @@
       "remove": "Remove",
       "addedBy": "Added by {{name}} on {{date}}",
       "added": "Added on {{date}}"
+    },
+    "flag": {
+      "button": "Flag",
+      "action": "Flag {{name}}",
+      "done": "Flagged",
+      "title": "Flag {{name}}",
+      "description": "Only staff can read a flag and its note. Staff decides whether this person can keep sending corrections.",
+      "note": "Note for Staff (Optional)",
+      "confirm": "Flag"
+    },
+    "flagged": {
+      "title": "Flagged People",
+      "lead": "People that reviewers flagged or staff blocked, with their flags and every correction they sent.",
+      "none": "No one is flagged.",
+      "blocked": "Blocked on {{date}}",
+      "block": "Block",
+      "unblock": "Unblock",
+      "clear": "Clear Flags",
+      "flags": "Flags",
+      "corrections": "Corrections",
+      "flaggedBy": "{{name}} flagged in {{language}} on {{date}}",
+      "flaggedByGone": "A deleted account flagged in {{language}} on {{date}}",
+      "blockTitle": "Block {{name}}?",
+      "blockBody": "{{name}} can no longer send corrections or vote. Their pending corrections close, and reviewers no longer see them.",
+      "clearTitle": "Clear Flags on {{name}}?",
+      "clearBody": "This removes every flag on {{name}}. You can't undo this."
     }
   },
   "emailMarker": {

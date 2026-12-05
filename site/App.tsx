@@ -28,6 +28,10 @@ const TranslatePage = lazy(async () => {
   const module = await import('./pages/TranslatePage');
   return { default: module.TranslatePage };
 });
+const TranslateCreditsPage = lazy(async () => {
+  const module = await import('./pages/TranslateCreditsPage');
+  return { default: module.TranslateCreditsPage };
+});
 
 /** Every fixed path this entry serves, and the tab title that goes with it. */
 const ROUTES = {
@@ -52,6 +56,7 @@ export function App() {
   const community = underPath(path, '/community');
   const feedback = underPath(path, '/feedback');
   const translate = path === '/translate' || path === '/translate/mine' || path === '/translate/review';
+  const translateCredits = path === '/translate/credits';
 
   const fixed = ROUTES[path as keyof typeof ROUTES];
   const username = fixed ? null : profileUsername(path);
@@ -60,16 +65,17 @@ export function App() {
   // profile is the exception: it names an account that may turn out not to exist, so it titles itself
   // once the server has answered and this leaves it the plain name until then.
   useEffect(() => {
-    // The corrections page titles itself from the catalog.
-    if (translate) return;
+    // The corrections pages title themselves from the catalog.
+    if (translate || translateCredits) return;
     document.title = community ? 'Community Creations · Formamorph'
       : feedback ? 'Feedback · Formamorph'
         : fixed?.title ?? 'Formamorph';
-  }, [community, feedback, translate, fixed]);
+  }, [community, feedback, translate, translateCredits, fixed]);
 
   if (community) return <Suspense fallback={null}><CommunityPage /></Suspense>;
   if (feedback) return <Suspense fallback={null}><FeedbackPage /></Suspense>;
   if (translate) return <Suspense fallback={null}><TranslatePage pathname={path} /></Suspense>;
+  if (translateCredits) return <Suspense fallback={null}><TranslateCreditsPage /></Suspense>;
 
   if (fixed) {
     const Page = fixed.page;

@@ -16,9 +16,11 @@ function devCandidates(route: DevRoute | null): PickCandidate[] | null {
   if (!import.meta.env.DEV || route?.modal !== 'correctionPick') return null;
   const index = lazyCatalogIndex(i18n);
   // `several` keeps every key that reads Delete save; the others keep the one Load Game key the stub serves.
+  /* eslint-disable i18next/no-literal-string -- the dev route's canned picks, the English the stub serves */
   const [text, only] = route.tab === 'several' ? ['Delete save', null]
     : route.tab === 'none' ? ['Load Game', 'game:loadGame.title']
     : ["Load a saved game, import a save file, or manage this world's saves.", 'game:loadGame.description'];
+  /* eslint-enable i18next/no-literal-string */
   const found = index.get().lookup(text).filter((candidate) => only === null || idOf(candidate) === only);
   index.dispose();
   return found;

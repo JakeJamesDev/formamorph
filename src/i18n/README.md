@@ -361,7 +361,7 @@ Accepted corrections reach players in the next release. Run these steps in order
    | `not-written` | The correction no longer fits. The `reason` says why: the key is gone, English changed, the server sent no English for the decision, or a placeholder is missing. |
    | `skipped` | You left it out with `--skip`. |
 
-   ⚠️ A translation decided against other English is never written. It stays accepted on the server until the server returns it to the reviewers. That return is not built yet.
+   ⚠️ A translation decided against other English is never written. It stays accepted until the next snapshot upload (step 8), which returns it to the reviewers' queue.
 5. **Update the named tests.** A changed English sentence lists the tests that its key reaches. Fix any test that asserts on the old text.
 6. **Commit** the catalogs and status files.
 7. **Build** the release.
@@ -400,7 +400,7 @@ A player corrects catalog text on **Correct Formamorph's Text**. It has two tabs
 - 🧱 The screens hold no game code. The site loads them as a lazy chunk, and [`site/bundleBoundary.test.ts`](../../site/bundleBoundary.test.ts) keeps that chunk to its allow list.
 - 🔤 Their text is in `shared` (`shared.corrections.*`). Each server refusal code has its sentence in `errors`.
 - 🔁 Import a file of the folder with an `@/` path, not a relative one. The boundary test follows `@/` imports only.
-- 🛡️ The hardcoded-string check covers the folder, the app's dialog, the site's page and the Admin Panel's Reviewers tab. The literal guard's area list admits only Catalog Move lines.
+- 🛡️ The literal guard's `translation-corrections` line covers the folder, the app's dialog, the pick host, the Admin Panel's Reviewers tab with its Flagged People, and the site's two pages.
 
 ### The steps before an action
 
@@ -480,6 +480,21 @@ A reviewer accepts or declines the corrections of one language. Staff reviews ev
 | 🔤 The word marks | [`wordDiff.ts`](../components/corrections/wordDiff.ts) |
 | 👤 Who sees the tab | [`reviewerRole.ts`](../components/corrections/reviewerRole.ts) |
 | 🛡️ The staff tab | [`ReviewersTab.tsx`](../components/menu/ReviewersTab.tsx) |
+
+### Flags, blocks and credits
+
+- 🚩 **Flag** sits on each correction's author in the review pane. It opens a note for staff, which is optional. A reviewer sees no Flag on their own correction.
+- 🛡️ **Flagged People** in the Admin Panel's Reviewers tab lists each flagged person with their flags and every correction they sent. Staff can **Block**, **Unblock** and **Clear Flags**. Block and Clear Flags ask first.
+- ⛔ A blocked person can still read and withdraw. A send, a vote, and a reviewer's own or edited text get the server's refusal in words.
+- 🏷️ **Show My Username in the Credits** appears in My Corrections once a correction of the person's is accepted. It is off until they turn it on, and it holds for every language.
+- 🙌 The names show in the Credits dialog's **Text Corrections** tab and at `formamorph.ai/translate/credits`. A language with no name has no list. The tab is absent when no language has a name, and it follows the Supporters tab's community and age gate.
+
+| What | Where |
+|---|---|
+| 🚩 The flag dialog | [`FlagDialog.tsx`](../components/corrections/FlagDialog.tsx) |
+| 🛡️ Flagged people | [`FlaggedPeople.tsx`](../components/menu/FlaggedPeople.tsx) |
+| 🙌 The credits lists | [`CorrectionCredits.tsx`](../components/corrections/CorrectionCredits.tsx), [`CreditsDialog.tsx`](../components/modals/CreditsDialog.tsx), [`TranslateCreditsPage.tsx`](../../site/pages/TranslateCreditsPage.tsx) |
+| 🧪 Dev routes | `#dev?modal=adminPanel&tab=reviewers&fixture=corrections`, `#dev?modal=credits&tab=corrections&fixture=corrections`, `#dev?modal=corrections&tab=mine&fixture=corrections` |
 
 ## Format a date, a number or a list
 
@@ -741,7 +756,7 @@ For one string that fits no rule, use a disable comment with its reason.
 
 ### Turn on an area
 
-`LITERAL_GUARD_AREAS` has one line per area of the Catalog Move. Each line names its files, and is the record of which effort ticket owns them.
+`LITERAL_GUARD_AREAS` has one line per area of the Catalog Move. Each line names its files, and is the record of which effort ticket owns them. One more line, `translation-corrections`, holds the Translation Corrections screens and is on; the Catalog Move lines that would also cover those files ignore them.
 
 1. Move every player-facing string in the line's files to the catalog.
 2. Set the line's `on` to `true`. Change no other line.
@@ -749,7 +764,7 @@ For one string that fits no rule, use a disable comment with its reason.
 
 ## Check for hardcoded strings
 
-> ℹ️ The literal guard replaces this check. It lists only the Translation Corrections screens now, which the guard's Catalog Move lines do not hold.
+> ℹ️ The literal guard replaces this check. Its list is empty now: the Translation Corrections screens moved to the guard's own line for them.
 
 Once an area's text lives in the catalog, a check keeps new English from slipping back in. It runs the [i18next-cli](https://github.com/i18next/i18next-cli) lint inside `npm run lint` and the ticket gates' changed-file lint, through [`scripts/hardcodedStrings.mjs`](../../scripts/hardcodedStrings.mjs).
 

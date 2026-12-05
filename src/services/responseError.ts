@@ -76,6 +76,12 @@ const KNOWN_CODES = new Map<string, KnownCode>([
   ['DECISION_NOT_FOUND', fixed(() => i18n.t(($) => $.errors.DECISION_NOT_FOUND))],
   ['DECISION_SHIPPED', fixed(() => i18n.t(($) => $.errors.DECISION_SHIPPED))],
   ['DECISION_NOT_YOURS', fixed(() => i18n.t(($) => $.errors.DECISION_NOT_YOURS))],
+  ['CORRECTION_BLOCKED', fixed(() => i18n.t(($) => $.errors.CORRECTION_BLOCKED))],
+  ['FLAG_SELF', fixed(() => i18n.t(($) => $.errors.FLAG_SELF))],
+  ['FLAG_ACCOUNT_UNKNOWN', fixed(() => i18n.t(($) => $.errors.FLAG_ACCOUNT_UNKNOWN))],
+  ['FLAG_NO_CORRECTION', fixed(() => i18n.t(($) => $.errors.FLAG_NO_CORRECTION))],
+  ['BLOCK_ACCOUNT_UNKNOWN', fixed(() => i18n.t(($) => $.errors.BLOCK_ACCOUNT_UNKNOWN))],
+  ['CREDIT_CHOICE_INVALID', fixed(() => i18n.t(($) => $.errors.CREDIT_CHOICE_INVALID))],
 ]);
 
 const isValue = (name: string, value: unknown): value is string | number =>

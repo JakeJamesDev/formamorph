@@ -269,3 +269,83 @@ describe('the review entry point', () => {
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['en', 'qaa']);
   });
 });
+
+describe('flags in the review queue', () => {
+  const flagCalls = () => server.callsTo('POST', '/translations/en/flags');
+  const correctionBox = (id: string) => within(document.querySelector<HTMLElement>(`[data-review-detail] [data-correction-id="${id}"]`)!);
+
+  afterEach(() => { AuthService.currentUser = null; });
+
+  it('flags a correction’s author with a note, then marks the author flagged on every string of the visit', async () => {
+    const user = userEvent.setup();
+    server.state.queue.set('en', [
+      queueItem(englishRow('menu.quit', 'Quit'), [reviewCorrection('c4', 'Quit Game', { author: { id: 'u3', username: 'sol' } })]),
+      queueItem(englishRow('loadGame.title', 'Load Game'), [reviewCorrection('c6', 'Load a Game', { author: { id: 'u3', username: 'sol' } })]),
+    ]);
+    mount();
+    await waitFor(() => expect(selected()).toBe('game:menu.quit'));
+    await user.click(correctionBox('c4').getByRole('button', { name: 'Flag sol' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'Flag sol' }));
+    await user.type(dialog.getByRole('textbox', { name: 'Note for Staff (Optional)' }), 'Same joke on every string.');
+    await user.click(dialog.getByRole('button', { name: 'Flag' }));
+
+    await waitFor(() => expect(flagCalls()).toHaveLength(1));
+    expect(flagCalls()[0].body).toEqual({ userId: 'u3', note: 'Same joke on every string.' });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Flag sol' })).toBeNull());
+    expect(correctionBox('c4').getByRole('button', { name: 'Flagged' })).toBeDisabled();
+
+    await user.click(row('game:loadGame.title'));
+    await waitFor(() => expect(correctionBox('c6').getByRole('button', { name: 'Flagged' })).toBeDisabled());
+  });
+
+  it('sends no note when none is written, and shows a refusal in the dialog', async () => {
+    const user = userEvent.setup();
+    server.override(({ method, path }) => (method === 'POST' && path === '/translations/en/flags'
+      ? refusal(409, 'FLAG_NO_CORRECTION', { userId: 'author-c1', language: 'en' }) : undefined));
+    mount();
+    await waitFor(() => expect(selected()).toBe('game:settings.textSizeHint'));
+    await user.click(correctionBox('c1').getByRole('button', { name: 'Flag author-c1' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    await user.click(dialog.getByRole('button', { name: 'Flag' }));
+    expect(await dialog.findByText('This person sent no correction in this language.')).toBeInTheDocument();
+    expect(flagCalls()[0].body).toEqual({ userId: 'author-c1' });
+    await user.click(dialog.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(correctionBox('c1').getByRole('button', { name: 'Flag author-c1' })).toBeEnabled();
+  });
+
+  it('offers no flag on the reviewer’s own correction or on one whose author is gone', async () => {
+    AuthService.currentUser = { id: 'author-c1', username: 'author-c1' };
+    server.state.queue.set('en', [
+      queueItem(englishRow('settings.textSizeHint', 'Changes the size of the narration text'), [
+        reviewCorrection('c1', 'Changes the size of narration text'),
+        reviewCorrection('c2', 'Sets the size of the narration text.', { author: null }),
+        reviewCorrection('c3', 'Sets the narration text size.'),
+      ]),
+    ]);
+    mount();
+    await waitFor(() => expect(selected()).toBe('game:settings.textSizeHint'));
+    expect(correctionBox('c3').getByRole('button', { name: 'Flag author-c3' })).toBeInTheDocument();
+    expect(correctionBox('c1').queryByRole('button', { name: /^Flag/ })).toBeNull();
+    expect(correctionBox('c2').queryByRole('button', { name: /^Flag/ })).toBeNull();
+  });
+
+  it('shows a reviewer no block action', async () => {
+    server.state.role = { staff: false, languages: ['en'] };
+    mount();
+    await waitFor(() => expect(selected()).toBe('game:settings.textSizeHint'));
+    expect(screen.queryByRole('button', { name: /Block/ })).toBeNull();
+  });
+
+  it('shows a blocked reviewer’s own text refused in words', async () => {
+    const user = userEvent.setup();
+    server.state.callerBlocked = true;
+    mount();
+    await waitFor(() => expect(textToAccept()).toHaveValue('Changes the size of narration text'));
+    await user.click(screen.getByRole('radio', { name: 'Your Own Text' }));
+    await user.clear(textToAccept());
+    await user.type(textToAccept(), 'Sets the narration text size');
+    await user.click(action('accept'));
+    expect(await screen.findByText('You can no longer send corrections.')).toBeInTheDocument();
+  });
+});

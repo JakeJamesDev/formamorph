@@ -21,8 +21,8 @@ export const STRINGS_PAGE = 100;
 /** How long the search waits after the last key before it asks the server. */
 export const SEARCH_DELAY_MS = 300;
 
-const STATES: readonly TranslationState[] = ['draft', 'reviewed', 'needs-review', 'missing'];
-const ALL_STATES = 'all';
+const states: readonly TranslationState[] = ['draft', 'reviewed', 'needs-review', 'missing'];
+const anyState: TranslationState | 'all' = 'all';
 
 /** Every string of a language, with filters and search above the list and the selected string beside it. */
 export function StringsList({ accessOptions }: { accessOptions: CorrectionAccessOptions }) {
@@ -113,9 +113,11 @@ export function StringsList({ accessOptions }: { accessOptions: CorrectionAccess
   };
   const back = useCallback(() => setShowDetail(false), []);
 
+  const pickLanguage = languages !== null && languages.length > 1;
+
   const filters = (
     <div data-filters className="flex flex-wrap items-center gap-3 border-b p-3">
-      {languages && languages.length > 1 && (
+      {pickLanguage && (
         <Select value={language ?? undefined} onValueChange={(next) => { setLanguage(next); setSelected(null); }}>
           <SelectTrigger className="w-32" aria-label={t(($) => $.shared.corrections.filter.language)}><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -123,14 +125,17 @@ export function StringsList({ accessOptions }: { accessOptions: CorrectionAccess
           </SelectContent>
         </Select>
       )}
-      {!source && (
-        <Select value={state ?? ALL_STATES} onValueChange={(next) => setState(STATES.find((item) => item === next) ?? null)}>
-          <SelectTrigger className="w-44" aria-label={t(($) => $.shared.corrections.filter.state)}><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL_STATES}>{t(($) => $.shared.corrections.filter.allStates)}</SelectItem>
-            {STATES.map((item) => <SelectItem key={item} value={item}>{stateLabel(item)}</SelectItem>)}
-          </SelectContent>
-        </Select>
+      {/* With a language picker, the state filter keeps its box on the source too, so a language choice moves nothing. */}
+      {(pickLanguage || !source) && (
+        <div data-state-filter className={cn('w-44', source && 'invisible')}>
+          <Select value={state ?? anyState} onValueChange={(next) => setState(states.find((item) => item === next) ?? null)} disabled={source}>
+            <SelectTrigger className="w-44" aria-label={t(($) => $.shared.corrections.filter.state)}><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={anyState}>{t(($) => $.shared.corrections.filter.allStates)}</SelectItem>
+              {states.map((item) => <SelectItem key={item} value={item}>{stateLabel(item)}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
       )}
       <div className="flex items-center gap-2">
         <Checkbox id="corrections-pending-only" checked={pendingOnly} onCheckedChange={(checked) => setPendingOnly(checked === true)} />

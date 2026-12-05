@@ -297,4 +297,16 @@ describe('the correction dialog', () => {
     expect(await within(dialog).findByText('Sign in to send a correction.')).toBeInTheDocument();
     expect(server.callsTo('POST', '/translations/corrections')).toEqual([]);
   });
+
+  it('shows a blocked person the block refusal in words', async () => {
+    const user = userEvent.setup();
+    server.state.callerBlocked = true;
+    await mountLoadGame();
+    const dialog = await correct(user, loadGameTitle(), 'game:loadGame.title');
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Write My Own Text' }));
+    await user.type(within(dialog).getByRole('textbox', { name: 'Your Text' }), '!');
+    await user.click(within(dialog).getByRole('button', { name: 'Send Correction' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('You can no longer send corrections.');
+  });
 });

@@ -178,14 +178,17 @@ export const DEV_MODAL_TABS = {
   // `-complaint`) shows a marked address on a sample account (`devEmailMarkerStub.ts`).
   profile: ['messages', 'notifications', 'terms', 'settings'],
   // `tab=supporters` needs the age gate accepted. Add `fixture=supporters` for a canned wall (`devSupportersSample.ts`).
-  credits: ['credits', 'supporters', 'licenses'],
+  // `tab=corrections&fixture=corrections` shows canned text-correction credits (`devCorrectionsStub.ts`), also behind the age gate.
+  credits: ['credits', 'supporters', 'corrections', 'licenses'],
   // The reader's side of feedback, behind the main menu's Feedback button; one tab per branch. Add
   // `fixture=feedback` to serve a canned board (`devFeedbackStub.ts`); the admin feedback route takes it too.
   feedbackHub: ['bugs', 'suggestions', 'questions'],
   // Correct Formamorph's Text, opened from the Feedback window: every text, then the player's own corrections.
   // Add `fixture=corrections` to serve canned text and corrections (`devCorrectionsStub.ts`). `tab=review` is the
   // review queue: `fixture=corrections` reviews as staff, `fixture=correctionsReviewer` as an English reviewer, and
-  // `fixture=correctionsNoRole` as an account with no role, which sees no queue.
+  // `fixture=correctionsNoRole` as an account with no role, which sees no queue. `fixture=correctionsLanguages`
+  // adds the test language, so the strings list shows its language picker. `tab=mine` shows the credit choice.
+  // `tab=review&subtab=flag` opens the flag dialog on the first author of the selected text.
   corrections: ['strings', 'mine', 'review'],
   // The dialog that Correct Text opens on a right-clicked text: `corrections` (one key with corrections),
   // `none` (one key, none sent), `several` (the two keys that read Delete save), `agreement` (the
@@ -204,7 +207,7 @@ export const DEV_MODAL_TABS = {
   // `tab=usage&fixture=usage` draws the Usage tab over canned figures (`devUsageSample.ts`).
   // `tab=mail` with `fixture=mail` (healthy) or `fixture=mailReview` (SES under review) draws the Mail tab over canned figures (`devMailSample.ts`).
   // `tab=storage&fixture=storage` draws the Storage tab over a canned report (`devStorageSample.ts`).
-  // `tab=reviewers&fixture=corrections` lists canned reviewers (`devCorrectionsStub.ts`).
+  // `tab=reviewers&fixture=corrections` lists canned reviewers and flagged people (`devCorrectionsStub.ts`).
   adminPanel: ['users', 'feedback', 'moderation', 'reviewers', 'usage', 'mail', 'events', 'broadcasts', 'policies', 'storage', 'serverSettings', 'log'],
   // Admin Panel → Events uses the `subtab=…` slot for which of its two role views to render over the
   // canned calendar, so the moderator's read-only half is reachable without a second account.

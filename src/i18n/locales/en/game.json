@@ -348,7 +348,9 @@
     "originalCreator": "Creator of the original <link>{{project}}</link>, the base of this game",
     "itemIcons": "Item icons, from <site>{{site}}</site>. Licensed under {{license}}: <licenseLink>{{licenseUrl}}</licenseLink>. Your theme sets their colors.",
     "litBank": "Training data for the Character Mentions models, by {{author}} and others, from <repo>{{repo}}</repo>. Licensed under {{license}}: <licenseLink>{{licenseUrl}}</licenseLink>.",
-    "llamaCpp": "Runs local models"
+    "llamaCpp": "Runs local models",
+    "tabCorrections": "Text Corrections",
+    "correctionsLead": "People who corrected Formamorph's text, by language. A name shows only if its owner chose to show it."
   },
   "licensesPanel": {
     "loading": "Loading licenses…",

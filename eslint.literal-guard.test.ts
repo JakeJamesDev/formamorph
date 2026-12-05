@@ -137,6 +137,21 @@ describe('the literal guard in a covered file', () => {
     expect(lint(code, PILOT)).toEqual([]);
   });
 
+  // One real file of each Translation Corrections ticket, with an inline sentence put back.
+  it.each([
+    ['06', 'src/components/corrections/StringsList.tsx'],
+    ['07', 'src/components/corrections/ReviewQueue.tsx'],
+    ['08', 'src/components/menu/CorrectionPickHost.tsx'],
+    ['09', 'src/components/menu/FlaggedPeople.tsx'],
+    ['09', 'site/pages/TranslateCreditsPage.tsx'],
+  ])('fails a sentence put back in a file of Translation Corrections ticket %s: %s', (_ticket, file) => {
+    const source = `${readFileSync(file, 'utf8')}\nexport const putBack = 'Your saves are here.';\n`;
+    const putBackLine = source.split('\n').length - 1;
+    // Untyped, so only the put-back line is asserted: a string that passes by its type reads as text here.
+    const messages = new Linter({ configType: 'flat' }).verify(source, [...(config as Linter.Config[]), UNTYPED], { filename: file });
+    expect(messages.filter((message) => message.ruleId === GUARD).map((message) => message.line)).toContain(putBackLine);
+  });
+
   it('keeps the raw text size check in a covered file', () => {
     const code = `export const SaveRow = () => <p className="text-xs" />;\n`;
     const messages = new Linter({ configType: 'flat' }).verify(code, [...(config as Linter.Config[]), UNTYPED], { filename: PILOT });
@@ -192,6 +207,11 @@ describe('the literal guard outside the covered files', () => {
     ['21', 'src/lib/supporterContent.ts', 'src/lib/supporterCopy.ts'],
     ['10', 'src/components/menu/StorageTab.tsx', 'src/components/menu/PublishModal.tsx'],
     ['19', 'src/lib/tools/a.ts', 'src/lib/testBench/a.ts'],
+    ['10', 'src/components/menu/StorageTab.tsx', 'src/components/menu/ReviewersTab.tsx'],
+    ['23', 'site/pages/FeedbackPage.tsx', 'site/pages/TranslatePage.tsx'],
+    ['translation-corrections', 'src/components/corrections/ReviewDetail.tsx', 'src/components/menu/StorageTab.tsx'],
+    ['translation-corrections', 'src/components/corrections/wordDiff.ts', 'site/pages/FeedbackPage.tsx'],
+    ['translation-corrections', 'site/pages/TranslateCreditsPage.tsx', 'src/services/CorrectionService.ts'],
   ])('line %s covers %s and not %s', (ticket, inside, outside) => {
     const configs = withOn(ticket);
     expect(covered(inside, configs)).toBe(true);
@@ -221,9 +241,12 @@ describe('the literal guard outside the covered files', () => {
 describe('the area list', () => {
   const posix = (file: string) => file.replaceAll('\\', '/');
 
-  it('holds the pilot, on, and one line per ticket 04 to 24', () => {
-    expect(LITERAL_GUARD_AREAS.map(({ ticket }) => ticket)).toEqual(['pilot', ...Array.from({ length: 21 }, (_, i) => String(i + 4).padStart(2, '0'))]);
+  it('holds the pilot, on, one line per ticket 04 to 24, and the Translation Corrections line, on', () => {
+    expect(LITERAL_GUARD_AREAS.map(({ ticket }) => ticket)).toEqual([
+      'pilot', ...Array.from({ length: 21 }, (_, i) => String(i + 4).padStart(2, '0')), 'translation-corrections',
+    ]);
     expect(LITERAL_GUARD_AREAS[0].on).toBe(true);
+    expect(LITERAL_GUARD_AREAS.find(({ ticket }) => ticket === 'translation-corrections')?.on).toBe(true);
   });
 
   it('gives no file to two lines', () => {

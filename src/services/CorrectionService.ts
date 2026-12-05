@@ -4,7 +4,7 @@ import { authHeaders } from './authRequest';
 import { codedResponseError } from './responseError';
 import { i18n } from '@/i18n/instance';
 import type {
-  AcceptBody, AnswerablePolicy, ContributorAgreement, CorrectionAccount, CorrectionDraft, CorrectionEntry, OwnCorrection,
+  AcceptBody, AnswerablePolicy, BlockedPerson, ContributorAgreement, CorrectionAccount, CorrectionDraft, CorrectionEntry, FlaggedPerson, OwnCorrection,
   ReviewDecision, ReviewQueueItem, ReviewerRole, ReviewerRow, StringRef, TranslationLanguage, TranslationStringDetail,
   TranslationStringQuery, TranslationStringRow,
 } from '@/types';
@@ -58,6 +58,23 @@ export interface CorrectionApi {
   removeReviewer(language: string, userId: string): Promise<void>;
   /** Staff only: accounts whose name holds `query`, through the staff user search. */
   findAccounts(query: string): Promise<CorrectionAccount[]>;
+  /** A reviewer flags the author of a correction in `language`; a repeat replaces the note. */
+  flag(language: string, userId: string, note?: string): Promise<void>;
+  /** Staff only: each flagged person with their flags and corrections, the latest flag first. */
+  flagged(): Promise<FlaggedPerson[]>;
+  /** Staff only: every blocked person, flagged or not, newest first. */
+  blocks(): Promise<BlockedPerson[]>;
+  /** Staff only. */
+  clearFlags(userId: string): Promise<void>;
+  /** Staff only: closes the person's pending corrections. */
+  block(userId: string): Promise<void>;
+  /** Staff only. */
+  unblock(userId: string): Promise<void>;
+  /** Whether the caller's name shows in the credits; false until set. */
+  creditChoice(): Promise<boolean>;
+  setCreditChoice(show: boolean): Promise<boolean>;
+  /** The usernames in a language's credits list. */
+  credits(language: string): Promise<string[]>;
 }
 
 /** An entry as the request body carries it: `text`, or `forms`. */
@@ -242,6 +259,61 @@ class CorrectionService implements CorrectionApi {
     return (body.data ?? [])
       .filter((user): user is CorrectionAccount => typeof user.id === 'string' && typeof user.username === 'string')
       .map(({ id, username }) => ({ id, username }));
+  }
+
+  async flag(language: string, userId: string, note?: string): Promise<void> {
+    const response = await fetch(`${this.apiUrl}/${encodeURIComponent(language)}/flags`, {
+      method: 'POST',
+      headers: authHeaders(true),
+      body: JSON.stringify({ userId, ...(note?.trim() ? { note: note.trim() } : {}) }),
+    });
+    await read<unknown>(response, failedToSave());
+  }
+
+  async flagged(): Promise<FlaggedPerson[]> {
+    const response = await fetch(`${this.apiUrl}/flags`, { headers: authHeaders() });
+    return (await read<{ data: FlaggedPerson[] }>(response, failedToLoad())).data;
+  }
+
+  async blocks(): Promise<BlockedPerson[]> {
+    const response = await fetch(`${this.apiUrl}/blocks`, { headers: authHeaders() });
+    return (await read<{ data: BlockedPerson[] }>(response, failedToLoad())).data;
+  }
+
+  async clearFlags(userId: string): Promise<void> {
+    const response = await fetch(`${this.apiUrl}/flags/${encodeURIComponent(userId)}`, { method: 'DELETE', headers: authHeaders() });
+    await read<unknown>(response, failedToSave());
+  }
+
+  async block(userId: string): Promise<void> {
+    const response = await fetch(`${this.apiUrl}/blocks/${encodeURIComponent(userId)}`, { method: 'PUT', headers: authHeaders() });
+    await read<unknown>(response, failedToSave());
+  }
+
+  async unblock(userId: string): Promise<void> {
+    const response = await fetch(`${this.apiUrl}/blocks/${encodeURIComponent(userId)}`, { method: 'DELETE', headers: authHeaders() });
+    await read<unknown>(response, failedToSave());
+  }
+
+  async creditChoice(): Promise<boolean> {
+    const response = await fetch(`${this.apiUrl}/credits/choice`, { headers: authHeaders() });
+    return (await read<{ data: { show?: unknown } }>(response, failedToLoad())).data.show === true;
+  }
+
+  async setCreditChoice(show: boolean): Promise<boolean> {
+    const response = await fetch(`${this.apiUrl}/credits/choice`, {
+      method: 'PUT',
+      headers: authHeaders(true),
+      body: JSON.stringify({ show }),
+    });
+    return (await read<{ data: { show?: unknown } }>(response, failedToSave())).data.show === true;
+  }
+
+  async credits(language: string): Promise<string[]> {
+    const response = await fetch(`${this.apiUrl}/${encodeURIComponent(language)}/credits`);
+    const body = await read<{ data?: { username?: unknown }[] }>(response, failedToLoad());
+    // Only names the server listed, so a malformed row never shows as a name.
+    return (body.data ?? []).map((row) => row.username).filter((name): name is string => typeof name === 'string' && name.trim() !== '');
   }
 }
 

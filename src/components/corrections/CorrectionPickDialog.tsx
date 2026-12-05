@@ -90,6 +90,10 @@ function CorrectionPane({ candidate, language, accessOptions }: { candidate: Pic
     setTyped(true);
     setText((held) => ({ ...held, [form]: value }));
   };
+  const editText = (value: string) => {
+    setTyped(true);
+    setText((held) => ({ ...held, text: value }));
+  };
 
   return (
     <div data-correction-pane={id} className="relative grid gap-4 sm:grid-cols-2">
@@ -147,7 +151,7 @@ function CorrectionPane({ candidate, language, accessOptions }: { candidate: Pic
               rows={3}
               disabled={!own}
               value={text.text ?? ''}
-              onChange={(event) => edit('text', event.target.value)}
+              onChange={(event) => editText(event.target.value)}
               className="resize-none"
             />
           ) : (

@@ -2,8 +2,8 @@
 import { getDevRoute } from '@/lib/devRouter';
 import CorrectionService, { type CorrectionApi } from '@/services/CorrectionService';
 import type {
-  CorrectionAccount, CorrectionEntry, OwnCorrection, PublicCorrection, ReviewCorrection, ReviewerRole, ReviewerRow,
-  TranslationStringRow,
+  CorrectionAccount, CorrectionEntry, FlaggedPerson, OwnCorrection, PublicCorrection, ReviewCorrection, ReviewerRole, ReviewerRow,
+  StaffCorrection, TranslationStringRow,
 } from '@/types';
 
 export const DEV_CORRECTIONS_FIXTURE = 'corrections';
@@ -13,12 +13,17 @@ const FIXTURE_ROLES: Record<string, ReviewerRole> = {
   [DEV_CORRECTIONS_FIXTURE]: { staff: true, languages: [] },
   correctionsReviewer: { staff: false, languages: ['en'] },
   correctionsNoRole: { staff: false, languages: [] },
+  correctionsLanguages: { staff: true, languages: [] },
 };
+
+/** Fixtures that also serve the test language, so the strings list shows its language picker. */
+const TWO_LANGUAGES = new Set(['correctionsLanguages']);
 
 const STUBBED_KEYS = [
   'signedIn', 'languages', 'strings', 'string', 'send', 'withdraw', 'vote', 'mine',
   'agreement', 'acceptAgreement', 'privacyPolicy', 'acceptPrivacyPolicy',
   'reviewerRole', 'queue', 'accept', 'confirm', 'declineAll', 'undo', 'reviewers', 'giveReviewer', 'removeReviewer', 'findAccounts',
+  'flag', 'flagged', 'blocks', 'clearFlags', 'block', 'unblock', 'creditChoice', 'setCreditChoice', 'credits',
 ] as const satisfies readonly (keyof CorrectionApi)[];
 
 const ACCOUNTS: CorrectionAccount[] = [
@@ -119,8 +124,40 @@ function devMine(): OwnCorrection[] {
   ];
 }
 
+const staffCorrection = (id: string, key: string, text: string, status: StaffCorrection['status'], hours: number): StaffCorrection => ({
+  id, language: 'en', namespace: 'game', key, proposed: { text }, editedFrom: null, note: null, status, reason: null,
+  closedReason: status === 'closed' ? 'blocked' : null, createdAt: hoursAgo(hours), decidedAt: status === 'pending' ? null : hoursAgo(hours - 1),
+});
+
+/** Two flagged people: one open, one blocked. */
+function devFlagged(): FlaggedPerson[] {
+  return [
+    {
+      user: ACCOUNTS[2],
+      block: null,
+      flags: [
+        { id: 'f1', language: 'en', note: 'Sends the same joke text to many strings.', flaggedBy: ACCOUNTS[0], createdAt: hoursAgo(6), updatedAt: hoursAgo(6) },
+        { id: 'f2', language: 'en', note: null, flaggedBy: ACCOUNTS[1], createdAt: hoursAgo(30), updatedAt: hoursAgo(30) },
+      ],
+      corrections: [
+        staffCorrection('s1', 'menu.quit', 'Rage Quit', 'pending', 7),
+        staffCorrection('s2', 'menu.newGame', 'New Gaem', 'declined', 40),
+      ],
+    },
+    {
+      user: ACCOUNTS[3],
+      block: { blockedBy: ACCOUNTS[4], blockedAt: hoursAgo(50) },
+      flags: [{ id: 'f3', language: 'en', note: 'Spam.', flaggedBy: null, createdAt: hoursAgo(80), updatedAt: hoursAgo(80) }],
+      corrections: [staffCorrection('s3', 'settings.textSize', 'Click here', 'closed', 60)],
+    },
+  ];
+}
+
+/** The usernames that chose to show in a language's credits. */
+const DEV_CREDITS: Record<string, string[]> = { en: ['ashwin', 'mika', 'rowan'] };
+
 /** The service over in-memory rows. A send, vote, withdraw or decision changes them until the page reloads. */
-function devCorrectionMethods(role: ReviewerRole): Pick<CorrectionApi, (typeof STUBBED_KEYS)[number]> {
+function devCorrectionMethods(role: ReviewerRole, twoLanguages: boolean): Pick<CorrectionApi, (typeof STUBBED_KEYS)[number]> {
   const rows = devStrings();
   const pending = devCorrections();
   const mine = devMine();
@@ -134,12 +171,28 @@ function devCorrectionMethods(role: ReviewerRole): Pick<CorrectionApi, (typeof S
   ];
   const idOf = (row: Pick<TranslationStringRow, 'namespace' | 'key'>) => `${row.namespace}:${row.key}`;
   const countOf = (row: TranslationStringRow) => pending.get(idOf(row))?.length ?? 0;
+  const flagged = devFlagged();
+  let creditShow = false;
   let next = 100;
+  const personOf = (userId: string) => {
+    const person = flagged.find((item) => item.user.id === userId);
+    if (!person) throw refusal('No account with that id.', 'BLOCK_ACCOUNT_UNKNOWN', { userId });
+    return person;
+  };
 
   return {
     signedIn: () => true,
-    languages: async () => [{ language: 'en', source: true, draft: false, reviewedShare: 1 }],
-    async strings(_language, query) {
+    languages: async () => [
+      { language: 'en', source: true, draft: false, reviewedShare: 1 },
+      ...(twoLanguages ? [{ language: 'qaa', source: false, draft: true, reviewedShare: 0.2 }] : []),
+    ],
+    async strings(language, query) {
+      if (language !== 'en') {
+        // The test language: every string a draft of its English, and no correction.
+        const drafts = rows.map((row) => ({ ...row, state: 'draft' as const, pending: 0 }));
+        const offset = query.offset ?? 0;
+        return { total: drafts.length, rows: drafts.slice(offset, offset + (query.limit ?? 100)) };
+      }
       const term = query.q?.toLowerCase() ?? '';
       const text = (entry: CorrectionEntry) => (entry.text ?? Object.values(entry.forms ?? {}).join(' ')).toLowerCase();
       const matched = rows
@@ -264,6 +317,30 @@ function devCorrectionMethods(role: ReviewerRole): Pick<CorrectionApi, (typeof S
       if (index >= 0) reviewers.splice(index, 1);
     },
     findAccounts: async (query) => ACCOUNTS.filter((item) => item.username.includes(query.toLowerCase())),
+    async flag(_language, userId) {
+      if (!ACCOUNTS.some((item) => item.id === userId)) throw refusal('No account with that id.', 'FLAG_ACCOUNT_UNKNOWN', { userId });
+    },
+    flagged: async () => flagged.filter((person) => person.flags.length > 0).map((person) => ({ ...person })),
+    blocks: async () => flagged.flatMap((person) => (person.block ? [{ user: person.user, ...person.block }] : [])),
+    async clearFlags(userId) {
+      // A block outlives its flags, as on the server.
+      const person = flagged.find((item) => item.user.id === userId);
+      if (person) person.flags = [];
+    },
+    async block(userId) {
+      const person = personOf(userId);
+      person.block ??= { blockedBy: { id: 'dev', username: 'you' }, blockedAt: new Date().toISOString() };
+      person.corrections = person.corrections.map((item) => (item.status === 'pending' ? { ...item, status: 'closed', closedReason: 'blocked' } : item));
+    },
+    async unblock(userId) {
+      personOf(userId).block = null;
+    },
+    creditChoice: async () => creditShow,
+    async setCreditChoice(show) {
+      creditShow = show;
+      return creditShow;
+    },
+    credits: async (language) => [...(DEV_CREDITS[language] ?? [])],
   };
 }
 
@@ -275,7 +352,7 @@ function sync(): void {
   const wanted = fixture && fixture in FIXTURE_ROLES ? fixture : null;
   if (wanted === stubbed) return;
   for (const key of STUBBED_KEYS) delete (CorrectionService as Partial<CorrectionApi>)[key];
-  if (wanted) Object.assign(CorrectionService, devCorrectionMethods(FIXTURE_ROLES[wanted]));
+  if (wanted) Object.assign(CorrectionService, devCorrectionMethods(FIXTURE_ROLES[wanted], TWO_LANGUAGES.has(wanted)));
   stubbed = wanted;
 }
 

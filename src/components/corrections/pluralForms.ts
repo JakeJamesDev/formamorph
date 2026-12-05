@@ -2,9 +2,9 @@ import { useTranslation } from 'react-i18next';
 import type { CorrectionEntry } from '@/types';
 
 /** The CLDR plural categories, in the order every form list uses. */
-export const PLURAL_ORDER = ['zero', 'one', 'two', 'few', 'many', 'other'] as const;
+export const pluralOrder: readonly Intl.LDMLPluralRule[] = ['zero', 'one', 'two', 'few', 'many', 'other'];
 
-const ORDER: readonly string[] = PLURAL_ORDER;
+const ORDER: readonly string[] = pluralOrder;
 
 const byCldrOrder = (forms: string[]): string[] => [...forms].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
 

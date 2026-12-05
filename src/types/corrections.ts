@@ -175,3 +175,54 @@ export interface ContributorAgreement {
   bodyHash: string;
   acceptance: { version: number; acceptedAt: string } | null;
 }
+
+/** A reviewer's flag on a person in one language. `flaggedBy` is null once the flagger's account is gone. */
+export interface TranslationFlag {
+  id: string;
+  language: string;
+  note: string | null;
+  flaggedBy: CorrectionAccount | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Staff's block on a person's right to send text and votes. */
+export interface TranslationBlock {
+  blockedBy: CorrectionAccount | null;
+  blockedAt: string;
+}
+
+/** A blocked person as the block list gives them. */
+export interface BlockedPerson extends TranslationBlock {
+  user: CorrectionAccount;
+}
+
+/** A correction as staff reads it on a flagged person, in any status. */
+export interface StaffCorrection {
+  id: string;
+  language: string;
+  namespace: string;
+  key: string;
+  proposed: CorrectionEntry;
+  editedFrom: CorrectionEntry | null;
+  note: string | null;
+  status: CorrectionStatus;
+  reason: string | null;
+  closedReason: 'text-removed' | 'blocked' | null;
+  createdAt: string;
+  decidedAt: string | null;
+}
+
+/** A flagged person with their flags and corrections, newest first. */
+export interface FlaggedPerson {
+  user: CorrectionAccount;
+  block: TranslationBlock | null;
+  flags: TranslationFlag[];
+  corrections: StaffCorrection[];
+}
+
+/** The names one language's credits list shows. */
+export interface CorrectionCredits {
+  language: string;
+  names: string[];
+}

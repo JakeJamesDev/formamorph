@@ -31,7 +31,10 @@ export function CorrectionOutcome({ outcome, sending, voting, onReplace, onVote 
   }
   return (
     <span role="alert" className="flex flex-wrap items-center gap-2">
-      <span>{t(($) => $.shared.corrections.detail.duplicate)}</span>
+      <span>
+        {outcome.withdrew && <>{t(($) => $.shared.corrections.detail.replaceWithdrew)} </>}
+        {t(($) => $.shared.corrections.detail.duplicate)}
+      </span>
       <Button type="button" size="xs" variant="outline" disabled={voting} onClick={() => onVote(outcome.correctionId)}>
         {t(($) => $.shared.corrections.detail.voteForIt)}
       </Button>

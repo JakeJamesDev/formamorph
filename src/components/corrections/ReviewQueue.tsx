@@ -49,8 +49,11 @@ export function ReviewQueue({ role, accessOptions }: { role: ReviewerRole; acces
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [showDetail, setShowDetail] = useState(false);
+  // The people flagged in this visit, per language; the queue does not say who is flagged.
+  const [flagged, setFlagged] = useState<ReadonlySet<string>>(() => new Set());
   const request = useRef<AbortController | null>(null);
   const lastOffset = useRef(0);
+  const onFlagged = useCallback((key: string) => setFlagged((held) => new Set(held).add(key)), []);
 
   const loadLanguages = useCallback(async () => {
     setError(null);
@@ -211,6 +214,8 @@ export function ReviewQueue({ role, accessOptions }: { role: ReviewerRole; acces
       access={access}
       onDecided={decided(current.index)}
       onUndone={undone(current.index)}
+      flagged={flagged}
+      onFlagged={onFlagged}
     />
   ) : (
     <p className="p-4 text-label text-muted-foreground">{t(($) => $.shared.corrections.review.pick)}</p>

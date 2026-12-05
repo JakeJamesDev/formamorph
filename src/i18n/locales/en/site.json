@@ -22,5 +22,13 @@
     "title": "Correct Formamorph's Text",
     "intro": "Find text in Formamorph that reads wrong, send a better version, and vote for other people's corrections.",
     "tabTitle": "Correct Text · Formamorph"
+  },
+  "translateCredits": {
+    "title": "Text Corrections",
+    "intro": "People who corrected Formamorph's text, by language. A name shows only if its owner chose to show it.",
+    "tabTitle": "Text Corrections · Formamorph",
+    "loading": "Loading…",
+    "failed": "Couldn't load the names. Reload the page to try again.",
+    "empty": "No names yet."
   }
 }

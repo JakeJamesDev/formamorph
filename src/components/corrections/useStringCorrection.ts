@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMountedRef } from '@/lib/useMountedRef';
 import CorrectionService from '@/services/CorrectionService';
@@ -10,7 +10,8 @@ export type SendOutcome =
   | { kind: 'sent' }
   | { kind: 'error'; message: string }
   | { kind: 'replace'; correctionId: string; votes: number; message: string }
-  | { kind: 'vote'; correctionId: string; message: string };
+  /** `withdrew`: a Replace withdrew the person's earlier correction before this refusal. */
+  | { kind: 'vote'; correctionId: string; message: string; withdrew?: boolean };
 
 interface StringCorrectionOptions {
   language: string;
@@ -30,6 +31,8 @@ export function useStringCorrection({ language, namespace, key, access, onLoaded
   const [outcome, setOutcome] = useState<SendOutcome | null>(null);
   const [sending, setSending] = useState(false);
   const [votingId, setVotingId] = useState<string | null>(null);
+  /** The earlier correction a Replace withdrew, until its send goes through. */
+  const withdrawn = useRef<string | null>(null);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -49,6 +52,7 @@ export function useStringCorrection({ language, namespace, key, access, onLoaded
     setDetail(null);
     setLoadError(null);
     setOutcome(null);
+    withdrawn.current = null;
     void load(controller.signal);
     return () => controller.abort();
     // A new string resets the state; `load` changes with it.
@@ -58,8 +62,15 @@ export function useStringCorrection({ language, namespace, key, access, onLoaded
     setSending(true);
     setOutcome(null);
     try {
-      if (replaceId) await CorrectionService.withdraw(replaceId);
+      // A retry after a step skips the withdraw that already went through.
+      if (replaceId && withdrawn.current !== replaceId) {
+        await CorrectionService.withdraw(replaceId);
+        withdrawn.current = replaceId;
+        // The list drops the withdrawn correction even when a step then stops the send.
+        void load();
+      }
       await CorrectionService.send({ language, namespace, key, proposed, ...(note?.trim() ? { note: note.trim() } : {}) });
+      withdrawn.current = null;
       if (!mounted.current) return;
       setOutcome({ kind: 'sent' });
       await load();
@@ -69,6 +80,13 @@ export function useStringCorrection({ language, namespace, key, access, onLoaded
   };
 
   const refused = (error: unknown) => {
+    // A Replace that withdrew the earlier correction says so beside any refusal; the field keeps the text.
+    const withdrew = withdrawn.current !== null;
+    withdrawn.current = null;
+    const failed = (message: string): SendOutcome => ({
+      kind: 'error',
+      message: withdrew ? t(($) => $.shared.corrections.detail.replaceFailed, { reason: message }) : message,
+    });
     const message = messageOf(error);
     const params = paramsOf(error);
     const correctionId = typeof params.correctionId === 'string' ? params.correctionId : null;
@@ -77,18 +95,21 @@ export function useStringCorrection({ language, namespace, key, access, onLoaded
       const mine = detail?.corrections.find((correction) => correction.id === correctionId);
       setOutcome({ kind: 'replace', correctionId, votes: mine?.votes ?? 0, message });
     } else if (code === 'CORRECTION_DUPLICATE' && correctionId && detail?.corrections.some((item) => item.id === correctionId)) {
-      setOutcome({ kind: 'vote', correctionId, message });
+      setOutcome({ kind: 'vote', correctionId, message, withdrew });
     } else if (code === 'CORRECTION_DUPLICATE') {
       // The same text is already accepted, so there is nothing to vote for.
-      setOutcome({ kind: 'error', message: t(($) => $.shared.corrections.detail.alreadyAccepted) });
+      setOutcome(failed(t(($) => $.shared.corrections.detail.alreadyAccepted)));
     } else {
-      setOutcome({ kind: 'error', message });
+      setOutcome(failed(message));
     }
   };
 
   /** Sends `proposed`; `replaceId` withdraws the person's earlier correction first. */
-  const send = (proposed: CorrectionEntry, note?: string, replaceId?: string) =>
+  const send = (proposed: CorrectionEntry, note?: string, replaceId?: string) => {
+    // A send that replaces nothing starts clean, whatever an earlier stopped Replace left.
+    if (!replaceId) withdrawn.current = null;
     access.run('send', sendAction(proposed, note, replaceId), refused);
+  };
 
   const vote = (correction: Pick<PublicCorrection, 'id'>, voted: boolean) => {
     access.run('vote', async () => {

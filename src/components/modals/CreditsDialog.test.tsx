@@ -9,7 +9,7 @@ import { ITEM_ICON_AUTHORS } from '@/lib/itemIcons';
 import { seedTierNamesForTest } from '@/lib/tierNames';
 import AgeGateService from '@/services/AgeGateService';
 import AuthService from '@/services/AuthService';
-import { CreditsDialog } from './CreditsDialog';
+import { CORRECTION_CREDITS_WAIT_MS, CreditsDialog } from './CreditsDialog';
 
 const flags = vi.hoisted(() => ({ community: true }));
 vi.mock('@/lib/featureFlags', () => ({ get COMMUNITY_ENABLED() { return flags.community; } }));
@@ -43,9 +43,21 @@ const wallRows = [
   { id: 'id-amy', username: 'Amy', avatarUrl: null, tier: 'supporter_plus', since: null },
 ];
 
+/** Answers the next supporters-wall read with `reply`; every other request keeps the default answer. */
+const wallOnce = (reply: () => Promise<Response>) => {
+  const served = vi.mocked(fetch).getMockImplementation()!;
+  let used = false;
+  vi.mocked(fetch).mockImplementation((url, init) => {
+    if (used || !String(url).endsWith('/patreon/supporters')) return served(url, init);
+    used = true;
+    return reply();
+  });
+};
+
 const wallReads = () => vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith('/patreon/supporters')).length;
 
-const selectTab = (name: string) => fireEvent.mouseDown(screen.getByRole('tab', { name }));
+/** Selects a tab once the strip draws: with the gate accepted it waits for the text-correction credits. */
+const selectTab = async (name: string) => fireEvent.mouseDown(await screen.findByRole('tab', { name }));
 
 const gatePrompt = () => screen.queryByRole('button', { name: 'Accept', hidden: true });
 
@@ -114,7 +126,7 @@ describe('the Supporters tab', () => {
   it('shows the wall in the server\'s order, with the thank-you line, once the gate is accepted', async () => {
     acceptAgeGate();
     renderDialog();
-    selectTab('Supporters');
+    await selectTab('Supporters');
 
     const panel = screen.getByRole('tabpanel');
     expect(panel).toHaveTextContent('Our Supporters help fund');
@@ -144,7 +156,7 @@ describe('the Supporters tab', () => {
     acceptAgeGate();
     vi.spyOn(AgeGateService, 'read').mockReturnValue(new Promise(() => {}));
     renderDialog();
-    selectTab('Supporters');
+    await selectTab('Supporters');
     await screen.findByRole('region', { name: 'Supporter+' });
 
     // An account that signs in starts unanswered, whatever this device's guest said.
@@ -165,10 +177,10 @@ describe('the Supporters tab', () => {
 
   it('titles each tier with its badge and states the tenure on the name', async () => {
     const since = new Date(Date.now() - 400 * 86_400_000).toISOString();
-    vi.mocked(fetch).mockResolvedValueOnce(json({ success: true, data: [{ ...wallRows[0], since }] }));
+    wallOnce(async () => json({ success: true, data: [{ ...wallRows[0], since }] }));
     acceptAgeGate();
     render(<TooltipProvider>{tree(true)}</TooltipProvider>);
-    selectTab('Supporters');
+    await selectTab('Supporters');
 
     const name = await screen.findByRole('button', { name: 'Bo' });
     expect(screen.getByRole('heading', { level: 2, name: 'Supporter' })).toBeInTheDocument();
@@ -181,7 +193,7 @@ describe('the Supporters tab', () => {
   it('opens the in-app profile when a name is selected', async () => {
     acceptAgeGate();
     renderDialog();
-    selectTab('Supporters');
+    await selectTab('Supporters');
 
     fireEvent.click(await screen.findByRole('button', { name: 'Zed' }));
 
@@ -191,21 +203,21 @@ describe('the Supporters tab', () => {
   it('reads the wall again each time the tab opens', async () => {
     acceptAgeGate();
     renderDialog();
-    selectTab('Supporters');
+    await selectTab('Supporters');
     await screen.findByRole('button', { name: 'Zed' });
     expect(wallReads()).toBe(1);
 
-    selectTab('Credits');
-    selectTab('Supporters');
+    await selectTab('Credits');
+    await selectTab('Supporters');
     await screen.findByRole('button', { name: 'Zed' });
     expect(wallReads()).toBe(2);
   });
 
   it('offers Try Again when the wall does not load, in the game too', async () => {
     acceptAgeGate();
-    vi.mocked(fetch).mockRejectedValueOnce(new TypeError('offline'));
+    wallOnce(async () => { throw new TypeError('offline'); });
     renderDialog();
-    selectTab('Supporters');
+    await selectTab('Supporters');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the list of supporters.');
     fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
@@ -214,9 +226,9 @@ describe('the Supporters tab', () => {
 
   it('holds the Patreon link on an empty wall', async () => {
     acceptAgeGate();
-    vi.mocked(fetch).mockResolvedValueOnce(json({ success: true, data: [] }));
+    wallOnce(async () => json({ success: true, data: [] }));
     renderDialog();
-    selectTab('Supporters');
+    await selectTab('Supporters');
 
     expect(await screen.findByRole('link', { name: 'Become a Supporter' }))
       .toHaveAttribute('href', expect.stringContaining('patreon.com'));
@@ -225,22 +237,24 @@ describe('the Supporters tab', () => {
   it('starts on Credits again after the dialog closes on the Supporters tab', async () => {
     acceptAgeGate();
     const { rerender } = renderDialog();
-    selectTab('Supporters');
+    await selectTab('Supporters');
     await screen.findByRole('button', { name: 'Zed' });
 
     rerender(tree(false));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     rerender(tree(true));
 
-    expect(screen.getByRole('tab', { name: 'Credits', selected: true })).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: 'Credits', selected: true })).toBeInTheDocument();
   });
 
   it('leaves no unhandled error when the dialog closes during a read that then fails', async () => {
     acceptAgeGate();
     let fail!: (error: Error) => void;
-    vi.mocked(fetch).mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
+    const pendingWall = new Promise<Response>((_, reject) => { fail = reject; });
+    const served = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation((url, init) => (String(url).endsWith('/patreon/supporters') ? pendingWall : served(url, init)));
     const { rerender } = renderDialog();
-    selectTab('Supporters');
+    await selectTab('Supporters');
     expect(screen.getByText('Loading supporters…')).toBeInTheDocument();
 
     rerender(tree(false));
@@ -249,5 +263,100 @@ describe('the Supporters tab', () => {
     await act(async () => { fail(new TypeError('offline')); await Promise.resolve(); });
 
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('the Text Corrections tab', () => {
+  /** Serves two languages; `credits` names each language's list. */
+  const serveCredits = (credits: Record<string, string[]>, answer: (url: string) => Promise<Response> | undefined = () => undefined) => {
+    vi.stubGlobal('fetch', vi.fn(async (input: string) => {
+      const url = String(input);
+      const held = answer(url);
+      if (held) return held;
+      if (url.endsWith('/translations/languages')) {
+        return json({ data: [
+          { language: 'en', source: true, draft: false, reviewedShare: 1 },
+          { language: 'qaa', source: false, draft: true, reviewedShare: 0 },
+        ] });
+      }
+      const language = /\/translations\/([^/]+)\/credits$/.exec(url)?.[1];
+      if (language) return json({ count: 0, data: (credits[language] ?? []).map((username) => ({ username })) });
+      return json({ success: true, data: [] });
+    }));
+  };
+  const creditReads = () => vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes('/translations/')).length;
+
+  it('lists the server’s names per language, and no list for a language with no name', async () => {
+    serveCredits({ en: ['ashwin', 'mika'], qaa: [] });
+    acceptAgeGate();
+    renderDialog();
+    await selectTab('Text Corrections');
+    const panel = screen.getByRole('tabpanel');
+    expect([...panel.querySelectorAll('[data-credits-language]')].map((list) => list.getAttribute('data-credits-language'))).toEqual(['en']);
+    expect([...panel.querySelectorAll('[data-credit-name]')].map((name) => name.textContent)).toEqual(['ashwin', 'mika']);
+    expect(within(panel).getByRole('heading', { name: 'English' })).toBeInTheDocument();
+  });
+
+  it('draws no tab when no language has a name, and the strip still draws', async () => {
+    serveCredits({ en: [], qaa: [] });
+    acceptAgeGate();
+    renderDialog();
+    expect(await screen.findByRole('tab', { name: 'Supporters' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Text Corrections' })).toBeNull();
+  });
+
+  it('draws no tab when the read fails', async () => {
+    serveCredits({}, (url) => (url.endsWith('/translations/languages') ? Promise.reject(new TypeError('offline')) : undefined));
+    acceptAgeGate();
+    renderDialog();
+    expect(await screen.findByRole('tab', { name: 'Supporters' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Text Corrections' })).toBeNull();
+  });
+
+  it('reads nothing and draws no tab with the gate unanswered or community off', () => {
+    serveCredits({ en: ['ashwin'] });
+    renderDialog();
+    expect(screen.queryByRole('tab', { name: 'Text Corrections' })).toBeNull();
+    cleanup();
+    flags.community = false;
+    acceptAgeGate();
+    renderDialog();
+    expect(screen.getByRole('tab', { name: 'Credits' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Text Corrections' })).toBeNull();
+    expect(creditReads()).toBe(0);
+  });
+
+  it('draws the strip once the read settles, so the tab never joins it under the reader', async () => {
+    let answer!: (response: Response) => void;
+    serveCredits({ en: ['ashwin'] }, (url) => (url.endsWith('/translations/languages')
+      ? new Promise((resolve) => { answer = resolve; }) : undefined));
+    acceptAgeGate();
+    renderDialog();
+    expect(screen.queryAllByRole('tab')).toEqual([]);
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Jake James');
+
+    await act(async () => { answer(json({ data: [{ language: 'en', source: true, draft: false, reviewedShare: 1 }] })); });
+    await waitFor(() => expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Credits', 'Supporters', 'Text Corrections', 'Licenses']));
+  });
+
+  it('draws the strip without the tab when the read is slower than the wait, and a late answer adds nothing', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let answer!: (response: Response) => void;
+      serveCredits({ en: ['ashwin'] }, (url) => (url.endsWith('/translations/languages')
+        ? new Promise((resolve) => { answer = resolve; }) : undefined));
+      acceptAgeGate();
+      renderDialog();
+      expect(screen.queryAllByRole('tab')).toEqual([]);
+
+      await act(async () => { vi.advanceTimersByTime(CORRECTION_CREDITS_WAIT_MS); });
+      expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Credits', 'Supporters', 'Licenses']);
+
+      await act(async () => { answer(json({ data: [{ language: 'en', source: true, draft: false, reviewedShare: 1 }] })); });
+      await act(async () => { await vi.runOnlyPendingTimersAsync(); });
+      expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Credits', 'Supporters', 'Licenses']);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

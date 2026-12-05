@@ -9,6 +9,7 @@ import { useMountedRef } from '@/lib/useMountedRef';
 import CorrectionService from '@/services/CorrectionService';
 import type { CorrectionAccount, ReviewerRow, TranslationLanguage } from '@/types';
 import { messageOf } from '@/components/corrections/correctionAccess';
+import { FlaggedPeople } from '@/components/menu/FlaggedPeople';
 
 /** How long the account search waits after the last key. */
 export const ACCOUNT_SEARCH_DELAY_MS = 300;
@@ -164,6 +165,8 @@ export function ReviewersTab({ active }: { active: boolean }) {
           ))
         )}
       </section>
+
+      <FlaggedPeople active={active} />
     </div>
   );
 }

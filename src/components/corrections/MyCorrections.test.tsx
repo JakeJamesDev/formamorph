@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MyCorrections } from '@/components/corrections/MyCorrections';
 import { resetCorrectionAccessForTests } from '@/components/corrections/correctionAccess';
 import AuthService from '@/services/AuthService';
-import { serveCorrections } from '@/test/correctionsServer';
+import { refusal, serveCorrections } from '@/test/correctionsServer';
 import type { OwnCorrection } from '@/types';
 
 let server: ReturnType<typeof serveCorrections>;
@@ -96,5 +96,54 @@ describe('My Corrections', () => {
     await user.click(screen.getByRole('button', { name: 'Sign In' }));
     expect(onSignIn).toHaveBeenCalledTimes(1);
     expect(server.callsTo('GET', '/translations/corrections/mine')).toEqual([]);
+  });
+});
+
+describe('the credit choice', () => {
+  const choice = () => screen.queryByRole('checkbox', { name: 'Show My Username in the Credits' });
+
+  it.each([
+    ['pending', 'pending'],
+    ['declined', 'declined'],
+    ['closed', 'closed'],
+  ] as const)('does not show before an accepted correction (only %s)', async (_name, status) => {
+    server.state.mine = [own('o1', 'Load a Game', status)];
+    render(<MyCorrections accessOptions={{ onSignIn }} />);
+    await screen.findByText('Load a Game');
+    expect(choice()).toBeNull();
+    expect(server.callsTo('GET', '/translations/credits/choice')).toEqual([]);
+  });
+
+  it.each([['accepted'], ['shipped']] as const)('shows off after a %s correction, and stores the choice', async (status) => {
+    const user = userEvent.setup();
+    server.state.mine = [own('o1', 'Load a Game', status)];
+    render(<MyCorrections accessOptions={{ onSignIn }} />);
+    await waitFor(() => expect(choice()).toBeEnabled());
+    expect(choice()).not.toBeChecked();
+
+    await user.click(choice()!);
+    await waitFor(() => expect(choice()).toBeChecked());
+    expect(server.callsTo('PUT', '/translations/credits/choice').map((call) => call.body)).toEqual([{ show: true }]);
+    expect(server.state.creditShow).toBe(true);
+
+    await user.click(choice()!);
+    await waitFor(() => expect(choice()).not.toBeChecked());
+    expect(server.state.creditShow).toBe(false);
+  });
+
+  it('shows the stored choice on', async () => {
+    server.state.creditShow = true;
+    render(<MyCorrections accessOptions={{ onSignIn }} />);
+    await waitFor(() => expect(choice()).toBeChecked());
+  });
+
+  it('keeps the box as the server holds it when the save fails, and says why', async () => {
+    const user = userEvent.setup();
+    server.override(({ method, path }) => (method === 'PUT' && path === '/translations/credits/choice' ? refusal(400, 'CREDIT_CHOICE_INVALID') : undefined));
+    render(<MyCorrections accessOptions={{ onSignIn }} />);
+    await waitFor(() => expect(choice()).toBeEnabled());
+    await user.click(choice()!);
+    expect(await screen.findByText('Send show as true or false.')).toBeInTheDocument();
+    expect(choice()).not.toBeChecked();
   });
 });

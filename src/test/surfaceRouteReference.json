@@ -604,6 +604,15 @@
       "leavePrompt": false,
       "titles": []
     },
+    "credits.corrections": {
+      "screen": "mainMenu",
+      "dialog": null,
+      "tabs": [
+        "mainMenu.worlds"
+      ],
+      "leavePrompt": false,
+      "titles": []
+    },
     "credits.licenses": {
       "screen": "mainMenu",
       "dialog": null,
@@ -1801,6 +1810,17 @@
       ]
     },
     "credits.supporters": {
+      "screen": "gameViewer",
+      "dialog": null,
+      "tabs": [
+        "gameViewer.inventory"
+      ],
+      "leavePrompt": true,
+      "titles": [
+        "Exit to Main Menu"
+      ]
+    },
+    "credits.corrections": {
       "screen": "gameViewer",
       "dialog": null,
       "tabs": [

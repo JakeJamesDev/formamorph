@@ -3,6 +3,7 @@ import { Languages } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { CorrectionsScreen, type CorrectionsTab } from '@/components/corrections/CorrectionsScreen';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useDevRoute } from '@/lib/devRouter';
 import { requestSignIn } from '@/lib/signInStore';
 
 interface CorrectionsDialogProps {
@@ -14,15 +15,29 @@ interface CorrectionsDialogProps {
 
 const signIn = () => requestSignIn();
 
-const FIRST_TAB: CorrectionsTab = 'strings';
+const firstTab: CorrectionsTab = 'strings';
 
 /** The app's corrections screen: every text of Formamorph to correct, and the player's own corrections. */
 export function CorrectionsDialog({ open, onOpenChange, initialTab }: CorrectionsDialogProps) {
   const { t } = useTranslation('shared');
-  const [tab, setTab] = useState<CorrectionsTab>(initialTab ?? FIRST_TAB);
+  const [tab, setTab] = useState<CorrectionsTab>(initialTab ?? firstTab);
   // Closing resets to the first tab; a request runs second, so it wins even while the dialog mounts closed.
-  useEffect(() => { if (!open) setTab(FIRST_TAB); }, [open]);
+  useEffect(() => { if (!open) setTab(firstTab); }, [open]);
   useEffect(() => { if (initialTab) setTab(initialTab); }, [initialTab]);
+
+  // DEV: `tab=review&subtab=flag` opens the flag dialog on the first author the pane offers.
+  const devRoute = useDevRoute();
+  const devFlag = import.meta.env.DEV && open && devRoute?.modal === 'corrections' && devRoute.subtab === 'flag';
+  useEffect(() => {
+    if (!devFlag) return;
+    const timer = setInterval(() => {
+      const flag = document.querySelector<HTMLButtonElement>('[data-review-detail] [data-flag]:not(:disabled)');
+      if (!flag) return;
+      clearInterval(timer);
+      flag.click();
+    }, 200);
+    return () => clearInterval(timer);
+  }, [devFlag]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

@@ -18,6 +18,11 @@ const SETTINGS_MODALS = [
 ]
 const COMMUNITY_MENU = ['src/components/menu/{Publish,Podium,Feedback,EventsTab,MessagesTab,MentionsTab}*']
 const COMMUNITY_VIEWS = ['src/views/CommunityCreationsBrowser.tsx', 'src/views/CommunityBrowserHost.tsx']
+/** The Translation Corrections effort's screens, outside the Catalog Move's lines. */
+const CORRECTIONS_MENU = [
+  'src/components/menu/{CorrectionsDialog,CorrectionPickHost,ReviewersTab,FlaggedPeople}.tsx',
+]
+const CORRECTIONS_SITE = ['site/pages/{TranslatePage,TranslateCreditsPage}.tsx']
 
 /**
  * The record of ownership for the Catalog Move: one line per ticket, the files it moves and owns.
@@ -35,7 +40,7 @@ export const LITERAL_GUARD_AREAS = [
   { ticket: '07', on: true, files: ['src/components/modals/**'], ignores: [...SETTINGS_MODALS, ...PILOT_FILES] },
   { ticket: '08', on: true, files: ['src/components/game/**', 'src/components/aiContext/**'] },
   { ticket: '09', on: false, files: ['src/views/GameViewer.tsx'] },
-  { ticket: '10', on: false, files: ['src/views/MainMenu.tsx', 'src/components/menu/**'], ignores: COMMUNITY_MENU },
+  { ticket: '10', on: false, files: ['src/views/MainMenu.tsx', 'src/components/menu/**'], ignores: [...COMMUNITY_MENU, ...CORRECTIONS_MENU] },
   { ticket: '11', on: false, files: [...COMMUNITY_VIEWS, 'src/components/community/**', 'src/components/events/**', ...COMMUNITY_MENU] },
   {
     ticket: '12',
@@ -65,9 +70,15 @@ export const LITERAL_GUARD_AREAS = [
   { ticket: '20', on: false, files: ['src/lib/[a-lA-L]*'], ignores: SHARED_LIB_A_TO_L },
   { ticket: '21', on: false, files: ['src/lib/[m-zM-Z]*'], ignores: SHARED_LIB_M_TO_Z },
   { ticket: '22', on: false, files: ['src/services/**', 'src/contexts/**', 'src/hooks/**', 'src/App.tsx', 'src/main.tsx', 'src/fonts.ts'] },
-  { ticket: '23', on: false, files: ['site/**'] },
+  { ticket: '23', on: false, files: ['site/**'], ignores: CORRECTIONS_SITE },
   // The root config ignores electron/; ticket 24 lifts that ignore when it turns this line on.
   { ticket: '24', on: false, files: ['electron/**'] },
+  // Not a Catalog Move ticket: the Translation Corrections effort's screens, on from the start.
+  {
+    ticket: 'translation-corrections',
+    on: true,
+    files: ['src/components/corrections/**', ...CORRECTIONS_MENU, ...CORRECTIONS_SITE],
+  },
 ]
 
 /** Developer-only screens and data: they stay inline (spec Q4). */

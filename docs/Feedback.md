@@ -147,6 +147,7 @@ You can also right-click a text in the app and choose **Correct Text**. On a tou
 - 👍 Under **Other People's Corrections**, vote for a version you agree with. Select the button again to take your vote back.
 - 🔑 Sending and voting need an account. Before your first correction, you accept the contributor agreement.
 - 🚀 Accepted text comes with the next release.
+- 🙌 Once a correction of yours is accepted, **My Corrections** offers **Show My Username in the Credits**. It is off until you turn it on. Names show on the **Text Corrections** tab of **Credits** and at [formamorph.ai/translate/credits](https://formamorph.ai/translate/credits).
 - 🌍 Text in worlds, stories and community posts is not open to corrections.
 
 ## Related

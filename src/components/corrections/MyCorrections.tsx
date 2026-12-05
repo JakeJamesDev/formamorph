@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 import { useMountedRef } from '@/lib/useMountedRef';
 import CorrectionService from '@/services/CorrectionService';
 import type { CorrectionStatus, OwnCorrection } from '@/types';
@@ -15,8 +17,8 @@ type ShownStatus = Exclude<CorrectionStatus, 'withdrawn'>;
 
 const isShown = (status: CorrectionStatus): status is ShownStatus => status !== 'withdrawn';
 
-/** One label per status, in a badge of one width. */
-function StatusBadge({ status }: { status: ShownStatus }) {
+/** One label per status, in a badge of one width. Staff also sees withdrawn corrections. */
+export function StatusBadge({ status }: { status: CorrectionStatus }) {
   const { t } = useTranslation('shared');
   const label = (() => {
     switch (status) {
@@ -25,10 +27,17 @@ function StatusBadge({ status }: { status: ShownStatus }) {
       case 'declined': return t(($) => $.shared.corrections.mine.status.declined);
       case 'shipped': return t(($) => $.shared.corrections.mine.status.shipped);
       case 'closed': return t(($) => $.shared.corrections.mine.status.closed);
+      case 'withdrawn': return t(($) => $.shared.corrections.mine.status.withdrawn);
     }
   })();
-  const variant = status === 'declined' ? 'destructive' : status === 'accepted' || status === 'shipped' ? 'secondary' : 'outline';
-  return <Badge variant={variant} className="w-28 shrink-0 justify-center whitespace-nowrap">{label}</Badge>;
+  return (
+    <Badge
+      variant={status === 'declined' ? 'destructive' : status === 'accepted' || status === 'shipped' ? 'secondary' : 'outline'}
+      className="w-28 shrink-0 justify-center whitespace-nowrap"
+    >
+      {label}
+    </Badge>
+  );
 }
 
 /** The line under a decided correction: the reviewer's reason, the release, or why it closed. */
@@ -65,6 +74,49 @@ function DecisionLine({ correction }: { correction: OwnCorrection }) {
   return null;
 }
 
+/** The account's choice to show its username in the credits. Off until the person turns it on. */
+function CreditChoice() {
+  const { t } = useTranslation('shared');
+  const mounted = useMountedRef();
+  const [show, setShow] = useState<boolean | null>(null);
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    CorrectionService.creditChoice().then(
+      (held) => { if (mounted.current) setShow(held); },
+      (failure: unknown) => { if (mounted.current) setError(messageOf(failure)); },
+    );
+  }, [mounted]);
+
+  const change = async (next: boolean) => {
+    setWorking(true);
+    setError(null);
+    try {
+      const held = await CorrectionService.setCreditChoice(next);
+      if (mounted.current) setShow(held);
+    } catch (failure) {
+      if (mounted.current) setError(messageOf(failure));
+    } finally {
+      if (mounted.current) setWorking(false);
+    }
+  };
+
+  return (
+    <div data-credit-choice className="space-y-1 rounded-md border p-3">
+      <div className="flex items-center gap-2">
+        <Checkbox id="corrections-credit-choice" checked={show === true} disabled={show === null || working}
+          onCheckedChange={(checked) => void change(checked === true)} />
+        <Label htmlFor="corrections-credit-choice">{t(($) => $.shared.corrections.mine.credit.label)}</Label>
+      </div>
+      {/* A refusal takes the hint's line, so the list below never moves. */}
+      {error
+        ? <p role="alert" className="text-meta text-destructive">{error}</p>
+        : <p className="text-meta text-muted-foreground">{t(($) => $.shared.corrections.mine.credit.hint)}</p>}
+    </div>
+  );
+}
+
 /** The person's corrections, newest first, each with its outcome. A pending one can be withdrawn. */
 export function MyCorrections({ accessOptions }: { accessOptions: CorrectionAccessOptions }) {
   const { t } = useTranslation('shared');
@@ -95,9 +147,12 @@ export function MyCorrections({ accessOptions }: { accessOptions: CorrectionAcce
   if (access.step) return <div className="p-4"><CorrectionAccessStep access={access} /></div>;
 
   const failure = error ?? access.error;
+  // The credits list holds only names with an accepted correction, so the choice waits for the first one.
+  const credited = corrections?.some((item) => item.status === 'accepted' || item.status === 'shipped') ?? false;
 
   return (
     <div data-my-corrections className="space-y-3 p-4">
+      {credited && <CreditChoice />}
       {failure && (
         <div className="flex items-center gap-2 text-label">
           <span role="alert" className="text-destructive">{failure}</span>

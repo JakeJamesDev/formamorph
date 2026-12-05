@@ -139,6 +139,12 @@ const CORRECTION_CODES: [code: string, params: Record<string, unknown> | undefin
   ['DECISION_NOT_FOUND', {}, 'No decision with that id.'],
   ['DECISION_SHIPPED', {}, 'This decision is in a release already.'],
   ['DECISION_NOT_YOURS', {}, "This decision is another reviewer's."],
+  ['CORRECTION_BLOCKED', {}, 'You can no longer send corrections.'],
+  ['FLAG_SELF', {}, 'You cannot flag yourself.'],
+  ['FLAG_ACCOUNT_UNKNOWN', { userId: 'u9' }, 'No account with that id.'],
+  ['FLAG_NO_CORRECTION', { userId: 'u9', language: 'en' }, 'This person sent no correction in this language.'],
+  ['BLOCK_ACCOUNT_UNKNOWN', { userId: 'u9' }, 'No account with that id.'],
+  ['CREDIT_CHOICE_INVALID', {}, 'Send show as true or false.'],
 ];
 
 describe('the translation codes', () => {

@@ -18,8 +18,10 @@ function fixLinks(node: Nodes): void {
   if (node.type === 'element' && node.tagName === 'a') {
     const link = node as Element;
     if (link.properties.href === 'LICENSE') link.properties.href = LICENSE_URL;
+    /* eslint-disable i18next/no-literal-string -- link attributes, not text */
     link.properties.target = '_blank';
     link.properties.rel = ['noopener', 'noreferrer'];
+    /* eslint-enable i18next/no-literal-string */
   }
   if ('children' in node) node.children.forEach((child) => fixLinks(child as Nodes));
 }
