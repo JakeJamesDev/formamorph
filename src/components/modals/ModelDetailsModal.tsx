@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { ActionIcon } from '@/lib/actionIcons';
 import { BlockedActionTip } from '@/components/BlockedActionTip';
@@ -21,6 +22,7 @@ export function ModelDetailsModal({ model, onPublish, onClose }: {
   onPublish?: (model: ModelMetadata) => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation('game');
   const load = useMemo(() => model && (async () => {
     // The library grid only backfills a model that has no thumbnail yet, so a legacy record that already has
     // one can carry a license that predates the Permissive License gate's fields. Opening re-reads it.
@@ -38,7 +40,7 @@ export function ModelDetailsModal({ model, onPublish, onClose }: {
 
   const handleExport = () => {
     if (!blob || !model || exportBlock) return;
-    downloadBlob(blob, libraryFileName(model.name || 'Avatar', license));
+    downloadBlob(blob, libraryFileName(model.name || t(($) => $.game.modelDetailsModal.defaultFileName), license));
   };
 
   return (
@@ -54,7 +56,7 @@ export function ModelDetailsModal({ model, onPublish, onClose }: {
         <div className="flex gap-2">
           <BlockedActionTip reason={exportBlock}>
             <Button variant="outline" size="sm" className="flex-1" onClick={handleExport} disabled={!blob || !!exportBlock}>
-              <ActionIcon.export className="mr-2 h-4 w-4" /> Export
+              <ActionIcon.export className="mr-2 h-4 w-4" /> {t(($) => $.game.modelDetailsModal.export)}
             </Button>
           </BlockedActionTip>
           {/* Offered whatever the file's license says. Pressing it on a model that cannot be shared is
@@ -62,7 +64,7 @@ export function ModelDetailsModal({ model, onPublish, onClose }: {
           {onPublish && model && (
             <BlockedActionTip reason={publishBlock}>
               <Button variant="outline" size="sm" className="flex-1" onClick={() => onPublish(model)} disabled={!!publishBlock}>
-                <ActionIcon.publish className="mr-2 h-4 w-4" /> Publish
+                <ActionIcon.publish className="mr-2 h-4 w-4" /> {t(($) => $.game.modelDetailsModal.publish)}
               </Button>
             </BlockedActionTip>
           )}

@@ -11,7 +11,7 @@ import { DEFAULT_ENDPOINT, DEFAULT_MODEL_NAME } from '@/contexts/settingsDefault
 import type { ReasoningCapability } from '@/lib/reasoningEffort';
 import { DEFAULT_TEXT_ENDPOINT_VALUES, textEndpointPresetCodec } from '@/lib/textEndpointPresets';
 import { presetStoreCodec } from '@/lib/promptPresets';
-import { SETTINGS_COPY } from './settingsCopy';
+import { settingsCopy } from './settingsCopy';
 
 /**
  * A prompt's Options panel tunes that prompt and no other. These cases open the Scene Tags tab, whose
@@ -59,7 +59,7 @@ const makeEditable = () => fireEvent.click(screen.getByRole('button', { name: /D
 
 /** The Custom Temperature row: its checkbox, and the readout beside its slider. */
 const temperatureRow = () => {
-  const box = screen.getByRole('checkbox', { name: SETTINGS_COPY.customTemperature.label });
+  const box = screen.getByRole('checkbox', { name: settingsCopy().customTemperature.label });
   const row = box.closest('.space-y-2') as HTMLElement;
   return { box, row, slider: within(row).getByRole('slider') };
 };
@@ -120,11 +120,11 @@ describe('the Scene Tags Options panel tunes Scene Tags', () => {
 
 /** The Max Output row: its checkbox, slider, and the readout beside the slider. */
 const maxOutputRow = () => {
-  const box = screen.getByRole('checkbox', { name: SETTINGS_COPY.promptMaxOutput.label });
+  const box = screen.getByRole('checkbox', { name: settingsCopy().promptMaxOutput.label });
   const row = box.closest('.space-y-2') as HTMLElement;
-  return { box, row, slider: within(row).getByRole('slider', { name: SETTINGS_COPY.promptMaxOutput.label }) };
+  return { box, row, slider: within(row).getByRole('slider', { name: settingsCopy().promptMaxOutput.label }) };
 };
-const hasMaxOutputRow = () => screen.queryByRole('checkbox', { name: SETTINGS_COPY.promptMaxOutput.label }) !== null;
+const hasMaxOutputRow = () => screen.queryByRole('checkbox', { name: settingsCopy().promptMaxOutput.label }) !== null;
 
 describe('the Max Output row', () => {
   beforeEach(() => {
@@ -211,7 +211,7 @@ const seedEndpointMaxOutput = (maxOutputOverride: { enabled: boolean; value: num
     presets: [{ id: 'mine', name: 'Mine', values: { ...DEFAULT_TEXT_ENDPOINT_VALUES, maxOutputOverride } }],
   }));
 
-const budgetSlider = () => screen.getByRole('slider', { name: SETTINGS_COPY.reasoningBudget.label });
+const budgetSlider = () => screen.getByRole('slider', { name: settingsCopy().reasoningBudget.label });
 
 describe('the Reasoning Budget readout', () => {
   beforeEach(() => {
@@ -296,7 +296,7 @@ describe('the Reasoning Budget readout', () => {
     // Narration ships on at Global, which follows Model Default, so the room is Medium's.
     expect(reasoningSwitch().getAttribute('data-state')).toBe('checked');
     expect(reasoningSwitch().hasAttribute('disabled')).toBe(false);
-    expect(screen.queryByRole('slider', { name: SETTINGS_COPY.reasoningBudget.label })).toBeNull();
+    expect(screen.queryByRole('slider', { name: settingsCopy().reasoningBudget.label })).toBeNull();
     expect(screen.queryByText('150%')).toBeNull();
     expect(screen.getByText('Model Default · 2,048 tok')).toBeTruthy();
   });
@@ -310,7 +310,7 @@ describe('the Reasoning Budget readout', () => {
     openOptions('narration');
     makeEditable();
     expect(reasoningSwitch().hasAttribute('disabled')).toBe(false);
-    expect(screen.queryByRole('slider', { name: SETTINGS_COPY.reasoningBudget.label })).toBeNull();
+    expect(screen.queryByRole('slider', { name: settingsCopy().reasoningBudget.label })).toBeNull();
     expect(screen.getByText('Model Default · 2,048 tok')).toBeTruthy();
   });
 
@@ -322,7 +322,7 @@ describe('the Reasoning Budget readout', () => {
     seedEndpointMaxOutput({ enabled: false, value: 800 });
     openOptions('narration');
     expect(screen.getByText('Model Default · 2,048 tok')).toBeTruthy();
-    expect(screen.queryByRole('slider', { name: SETTINGS_COPY.reasoningBudget.label })).toBeNull();
+    expect(screen.queryByRole('slider', { name: settingsCopy().reasoningBudget.label })).toBeNull();
   });
 });
 

@@ -31,7 +31,7 @@ export const LITERAL_GUARD_AREAS = [
     files: ['src/components/ui/**', 'src/components/dnd/**', ...SHARED_COMPONENTS, ...SHARED_LIB_A_TO_L, ...SHARED_LIB_M_TO_Z],
   },
   { ticket: '05', on: false, files: ['src/components/*'], ignores: SHARED_COMPONENTS },
-  { ticket: '06', on: false, files: SETTINGS_MODALS },
+  { ticket: '06', on: true, files: SETTINGS_MODALS },
   { ticket: '07', on: true, files: ['src/components/modals/**'], ignores: [...SETTINGS_MODALS, ...PILOT_FILES] },
   { ticket: '08', on: false, files: ['src/components/game/**', 'src/components/aiContext/**'] },
   { ticket: '09', on: false, files: ['src/views/GameViewer.tsx'] },
@@ -153,7 +153,7 @@ const STYLE_PROPERTIES = [
 
 /** Object keys whose value is never text the player reads. */
 const DEVELOPER_PROPERTIES = [
-  '[A-Z_]+', 'id', 'key', 'type', 'kind', 'className', 'variant', 'size', 'role', 'mode', 'tone', 'icon', 'route', 'path', 'href', 'src', 'url', 'namespace', 'ns', 'storageKey',
+  '[A-Z_]+', 'id', 'key', 'value', 'type', 'kind', 'className', 'variant', 'size', 'role', 'mode', 'tone', 'icon', 'route', 'path', 'href', 'src', 'url', 'namespace', 'ns', 'storageKey',
   'displayName', '--[\\w-]+', ...STYLE_PROPERTIES,
 ]
 

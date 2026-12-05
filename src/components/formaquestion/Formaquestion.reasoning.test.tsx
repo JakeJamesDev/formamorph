@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { REASONING_NOTES } from '@/components/modals/settingsCopy';
+import { reasoningNotes } from '@/components/modals/settingsCopy';
 import { GENERAL_COPY } from './formaquestionSettingsTabs';
 import { createDocsIndex } from '@/lib/docs/docsIndex';
 import { reasoningCapabilityFromLevels, type ReasoningCapability } from '@/lib/reasoningEffort';
@@ -83,13 +83,13 @@ describe('the Reasoning row', () => {
     const dialog = await openSettings();
     expect(reasoningSwitch(dialog)).toBeInTheDocument();
     expect(levelList(dialog)).toBeNull();
-    expect(within(dialog).queryByText(REASONING_NOTES.never)).toBeNull();
+    expect(within(dialog).queryByText(reasoningNotes().never)).toBeNull();
   });
 
   it('shows its unavailable state for a model that does not reason', async () => {
     ai.current = reasoningAi({ ...reasoningCapabilityFromLevels([], 'probe'), reasons: false });
     const dialog = await openSettings();
-    expect(within(dialog).getByText(REASONING_NOTES.never)).toBeInTheDocument();
+    expect(within(dialog).getByText(reasoningNotes().never)).toBeInTheDocument();
     expect(levelList(dialog)).toBeNull();
     expect(within(dialog).queryByRole('checkbox', { name: 'Reasoning' })).toBeNull();
   });

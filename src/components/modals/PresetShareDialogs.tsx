@@ -1,4 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { settingsCopy } from './settingsCopy';
 import { useResetOnOpen } from '@/lib/useResetOnOpen';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -27,20 +29,21 @@ export function ExportPresetDialog({ open, onOpenChange, shared }: {
   onOpenChange: (o: boolean) => void;
   shared: SharedPreset | null;
 }) {
+  const { t } = useTranslation('settings');
   if (!shared) return null;
   const code = serializeSharedCode(shared);
   const copy = () => {
     void copyText(code).then((copied) => {
-      if (copied) toast.success('Share code copied');
-      else toast.error("Couldn't copy the share code");
+      if (copied) toast.success(t(($) => $.settings.presetShareDialogs.codeCopied));
+      else toast.error(t(($) => $.settings.presetShareDialogs.codeCopyFailed));
     });
   };
   const download = () => downloadBlob(new Blob([serializeSharedJson(shared)], { type: 'application/json' }), presetFileName(shared.name));
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent aria-describedby={undefined}>
-        <DialogHeader><DialogTitle>Export “{shared.name}”</DialogTitle></DialogHeader>
-        <Hint>Share this preset as a code to paste or a file to send</Hint>
+        <DialogHeader><DialogTitle>{t(($) => $.settings.presetShareDialogs.exportTitle, { name: shared.name })}</DialogTitle></DialogHeader>
+        <Hint>{t(($) => $.settings.presetShareDialogs.exportHint)}</Hint>
         <textarea
           readOnly
           value={code}
@@ -48,8 +51,8 @@ export function ExportPresetDialog({ open, onOpenChange, shared }: {
           className="w-full h-24 resize-none rounded-md border bg-muted/40 p-2 font-mono text-meta"
         />
         <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={download}>Export .json</Button>
-          <Button onClick={copy}>Copy code</Button>
+          <Button variant="outline" onClick={download}>{t(($) => $.settings.presetShareDialogs.exportJson)}</Button>
+          <Button onClick={copy}>{t(($) => $.settings.presetShareDialogs.copyCode)}</Button>
         </div>
       </DialogContent>
     </Dialog>
@@ -58,20 +61,22 @@ export function ExportPresetDialog({ open, onOpenChange, shared }: {
 
 /** The imported preset's Overview, one row per field that has content. */
 function OverviewPreview({ overview }: { overview: PresetOverview }) {
+  const { t } = useTranslation('settings');
   const chips = (items: string[]) => (
     <div className="flex flex-wrap gap-1.5">
-      {items.map((t) => <span key={t} className={cn(CHIP_BASE, 'bg-primary text-primary-foreground')}>{t}</span>)}
+      {items.map((item) => <span key={item} className={cn(CHIP_BASE, 'bg-primary text-primary-foreground')}>{item}</span>)}
     </div>
   );
   if (!hasOverviewContent(overview)) return null;
   const { author, description, tags, models } = overview;
+  const { presetAuthor, presetDescription, presetTags, presetModels } = settingsCopy();
   return (
     <ScrollArea className="max-h-60 rounded-md border" focusable>
-      <dl aria-label="Overview" className="flex flex-col gap-2 p-3">
-        {author && <OverviewRow label="Author"><span className="text-label">{author}</span></OverviewRow>}
-        {description && <OverviewRow label="Description"><div className="text-muted-foreground"><MarkdownRenderer text={description} /></div></OverviewRow>}
-        {tags.length > 0 && <OverviewRow label="Tags">{chips(tags)}</OverviewRow>}
-        {models.length > 0 && <OverviewRow label="Models">{chips(models)}</OverviewRow>}
+      <dl aria-label={t(($) => $.settings.presetShareDialogs.overviewLabel)} className="flex flex-col gap-2 p-3">
+        {author && <OverviewRow label={presetAuthor.label}><span className="text-label">{author}</span></OverviewRow>}
+        {description && <OverviewRow label={presetDescription.label}><div className="text-muted-foreground"><MarkdownRenderer text={description} /></div></OverviewRow>}
+        {tags.length > 0 && <OverviewRow label={presetTags.label}>{chips(tags)}</OverviewRow>}
+        {models.length > 0 && <OverviewRow label={presetModels.label}>{chips(models)}</OverviewRow>}
       </dl>
     </ScrollArea>
   );
@@ -96,6 +101,7 @@ export function ImportPresetDialog({ open, onOpenChange, currentAppVersion, exis
   userTools: readonly Tool[];
   onImport: (imported: ImportedPreset, opts: { includeTuning: boolean; name: string; overwriteId?: string }) => void;
 }) {
+  const { t } = useTranslation(['settings', 'shared']);
   const [parsed, setParsed] = useState<ParseResult | null>(null);
   const [name, setName] = useState('');
   const [includeTuning, setIncludeTuning] = useState(true);
@@ -134,13 +140,14 @@ export function ImportPresetDialog({ open, onOpenChange, currentAppVersion, exis
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent aria-describedby={undefined}>
-        <DialogHeader><DialogTitle>Import Preset</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{t(($) => $.settings.presetShareDialogs.importTitle)}</DialogTitle></DialogHeader>
         <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={onFile} />
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>Choose file…</Button>
-          <Meta>or paste a share code below</Meta>
+          <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>{t(($) => $.settings.presetShareDialogs.chooseFile)}</Button>
+          <Meta>{t(($) => $.settings.presetShareDialogs.orPasteCode)}</Meta>
         </div>
         <textarea
+          // eslint-disable-next-line i18next/no-literal-string -- the share code's own format prefix
           placeholder="FMPRESET1:…"
           onChange={(e) => ingest(e.target.value)}
           className="w-full h-20 resize-none rounded-md border bg-muted/40 p-2 font-mono text-meta"
@@ -151,31 +158,33 @@ export function ImportPresetDialog({ open, onOpenChange, currentAppVersion, exis
         {parsed?.ok && (
           <div className="flex flex-col gap-3">
             {warnings.map((w, i) => (
-              <p key={i} className="text-meta text-amber-600 dark:text-amber-500">⚠ {w}</p>
+              <p key={i} className="text-meta text-amber-600 dark:text-amber-500">{t(($) => $.settings.presetShareDialogs.warning, { warning: w })}</p>
             ))}
             {parsed.preset?.overview && <OverviewPreview overview={parsed.preset.overview} />}
             <label className="flex flex-col gap-1 text-label">
-              Name
+              {t(($) => $.settings.presetShareDialogs.nameLabel)}
               <Input value={name} onChange={(e) => { setName(e.target.value); setOverwrite(false); }} />
             </label>
             {hasTuning && (
               <label className="flex items-start gap-2">
                 <Checkbox checked={includeTuning} onCheckedChange={(c) => setIncludeTuning(c === true)} className="mt-0.5 shrink-0" />
-                <Meta>Include the preset&apos;s tuning: its per-prompt samplers, reasoning, max output, attachments and verbatim turns. Uncheck to import only the prompt text.</Meta>
+                <Meta>{t(($) => $.settings.presetShareDialogs.includeTuning)}</Meta>
               </label>
             )}
             {collision && (
               <label className="flex items-start gap-2">
                 <Checkbox checked={overwrite} onCheckedChange={(c) => setOverwrite(c === true)} className="mt-0.5 shrink-0" />
-                <Meta>A preset named “{collision.name}” already exists. Overwrite it instead of adding a separate copy.</Meta>
+                <Meta>{t(($) => $.settings.presetShareDialogs.nameTaken, { name: collision.name })}</Meta>
               </label>
             )}
           </div>
         )}
 
         <div className="flex justify-end gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button disabled={!canAdd} onClick={submit}>{collision && overwrite ? 'Overwrite' : 'Import'}</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{t(($) => $.shared.buttons.cancel)}</Button>
+          <Button disabled={!canAdd} onClick={submit}>
+            {collision && overwrite ? t(($) => $.settings.presetShareDialogs.overwrite) : t(($) => $.settings.presetShareDialogs.import)}
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

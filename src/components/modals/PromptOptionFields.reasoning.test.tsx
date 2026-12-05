@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { PromptReasoningField } from './PromptOptionFields';
-import { REASONING_NOTES } from './settingsCopy';
+import { reasoningNotes } from './settingsCopy';
 
 function field(globalOff: boolean) {
   return render(
@@ -23,12 +23,12 @@ describe('a prompt reasoning field under the endpoint-wide switch', () => {
     const toggle = screen.getByRole('checkbox');
     expect(toggle).toBeDisabled();
     expect(toggle).toBeChecked();
-    expect(screen.getByText(REASONING_NOTES.globalOff)).toBeInTheDocument();
+    expect(screen.getByText(reasoningNotes().globalOff)).toBeInTheDocument();
   });
 
   it('leaves the switch usable and the note out while the endpoint-wide switch is on', () => {
     field(false);
     expect(screen.getByRole('checkbox')).toBeEnabled();
-    expect(screen.queryByText(REASONING_NOTES.globalOff)).toBeNull();
+    expect(screen.queryByText(reasoningNotes().globalOff)).toBeNull();
   });
 });

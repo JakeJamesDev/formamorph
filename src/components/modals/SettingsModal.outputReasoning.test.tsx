@@ -9,7 +9,7 @@ import { normalizeEndpointUrl } from '@/lib/endpointUrl';
 import { textEndpointPresetCodec, DEFAULT_TEXT_ENDPOINT_VALUES } from '@/lib/textEndpointPresets';
 import { presetStoreCodec, type PromptPresetStore } from '@/lib/promptPresets';
 import type { ReasoningCapability } from '@/lib/reasoningEffort';
-import { REASONING_NOTES } from './settingsCopy';
+import { reasoningNotes } from './settingsCopy';
 
 /**
  * The Output tab's Native Reasoning row is the active endpoint's control: the endpoint-wide strength every
@@ -84,13 +84,13 @@ describe('the Output tab Native Reasoning row follows the active endpoint', () =
     seedRoutedNarration(reasons, ruledOut);
     openOutput();
     expect(screen.getByRole('checkbox', { name: 'Native Reasoning' })).toBeTruthy();
-    expect(screen.queryByText(REASONING_NOTES.never)).toBeNull();
+    expect(screen.queryByText(reasoningNotes().never)).toBeNull();
   });
 
   it('gives way to the note when the active model cannot reason, whatever the selected prompt is pinned to', () => {
     seedRoutedNarration(ruledOut, reasons);
     openOutput();
-    expect(screen.getByText(REASONING_NOTES.never)).toBeTruthy();
+    expect(screen.getByText(reasoningNotes().never)).toBeTruthy();
     expect(screen.queryByRole('checkbox', { name: 'Native Reasoning' })).toBeNull();
   });
 });

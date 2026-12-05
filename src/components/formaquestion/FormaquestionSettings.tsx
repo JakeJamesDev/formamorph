@@ -3,7 +3,7 @@ import { Settings } from 'lucide-react';
 import { CheckRow, HintInfo, OptionSwitcher, Row, Section, ValueSlider } from '@/components/SettingsRows';
 import { PromptReasoningField } from '@/components/modals/PromptOptionFields';
 import { promptReasoningFieldProps, type ReasoningFieldTarget } from '@/components/modals/promptReasoningField';
-import { REASONING_NOTES } from '@/components/modals/settingsCopy';
+import { reasoningNotes } from '@/components/modals/settingsCopy';
 import { RevealAnimationDemoButton } from '@/components/RevealAnimationDemo';
 import { UnsavedChangesDialog } from '@/components/UnsavedChangesDialog';
 import { SETTINGS_DIALOG_SIZE } from '@/components/modals/settingsDialogSize';
@@ -76,7 +76,7 @@ function ReasoningRow({ settings, onChange, target }: { settings: HelpSettings; 
   if (!field) {
     return (
       <Row muted target={row} label={copy.label}>
-        <Hint className="pt-2">{REASONING_NOTES.never}</Hint>
+        <Hint className="pt-2">{reasoningNotes().never}</Hint>
       </Row>
     );
   }

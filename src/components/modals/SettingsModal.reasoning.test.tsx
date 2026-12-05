@@ -10,7 +10,7 @@ import { normalizeEndpointUrl } from '@/lib/endpointUrl';
 import { DEFAULT_ENDPOINT, DEFAULT_MODEL_NAME } from '@/contexts/settingsDefaults';
 import type { ReasoningCapability } from '@/lib/reasoningEffort';
 import { reasoningIdentityAnswer } from '@/lib/reasoningIdentity';
-import { REASONING_NOTES } from './settingsCopy';
+import { reasoningNotes } from './settingsCopy';
 import { DEFAULT_TEXT_ENDPOINT_VALUES, textEndpointPresetCodec } from '@/lib/textEndpointPresets';
 
 /**
@@ -136,7 +136,7 @@ describe('a model that always reasons', () => {
     const box = screen.getAllByRole('checkbox', { name: 'Native Reasoning' })[0] as HTMLButtonElement;
     expect(box.getAttribute('data-state')).toBe('checked');
     expect(box.disabled).toBe(true);
-    expect(screen.getByText(REASONING_NOTES.always)).toBeTruthy();
+    expect(screen.getByText(reasoningNotes().always)).toBeTruthy();
   });
 
   it('leaves the strength dropdown live, so how hard the model thinks is still a choice', () => {
@@ -154,7 +154,7 @@ describe('a model that always reasons', () => {
     makeEditable();
     const box = screen.getAllByRole('checkbox', { name: 'Native Reasoning' })[0] as HTMLButtonElement;
     expect(box.disabled).toBe(false);
-    expect(screen.queryByText(REASONING_NOTES.always)).toBeNull();
+    expect(screen.queryByText(reasoningNotes().always)).toBeNull();
   });
 });
 
@@ -214,7 +214,7 @@ describe('an OpenRouter model', () => {
     const box = screen.getAllByRole('checkbox', { name: 'Native Reasoning' })[0] as HTMLButtonElement;
     expect(box.getAttribute('data-state')).toBe('checked');
     expect(box.disabled).toBe(true);
-    expect(screen.getByText(REASONING_NOTES.always)).toBeTruthy();
+    expect(screen.getByText(reasoningNotes().always)).toBeTruthy();
   });
 
   it('leaves the switch clickable on a model the list calls optional', () => {
@@ -321,7 +321,7 @@ describe('an Anthropic or Google model, named from the endpoint host', () => {
     const box = screen.getAllByRole('checkbox', { name: 'Native Reasoning' })[0] as HTMLButtonElement;
     expect(box.getAttribute('data-state')).toBe('checked');
     expect(box.disabled).toBe(true);
-    expect(screen.getByText(REASONING_NOTES.always)).toBeTruthy();
+    expect(screen.getByText(reasoningNotes().always)).toBeTruthy();
   });
 
   // Fable and Mythos reject a switched-off request, which only the record knows; the dialect row allows off.
@@ -331,7 +331,7 @@ describe('an Anthropic or Google model, named from the endpoint host', () => {
     makeEditable();
     const box = screen.getAllByRole('checkbox', { name: 'Native Reasoning' })[0] as HTMLButtonElement;
     expect(box.disabled).toBe(true);
-    expect(screen.getByText(REASONING_NOTES.always)).toBeTruthy();
+    expect(screen.getByText(reasoningNotes().always)).toBeTruthy();
   });
 
   it('keeps the switch clickable on a Claude model that accepts off', () => {
@@ -405,7 +405,7 @@ describe('the Native Reasoning controls on a Kimi model', () => {
     const box = screen.getAllByRole('checkbox', { name: 'Native Reasoning' })[0] as HTMLButtonElement;
     expect(box.getAttribute('data-state')).toBe('checked');
     expect(box.disabled).toBe(true);
-    expect(screen.getByText(REASONING_NOTES.always)).toBeTruthy();
+    expect(screen.getByText(reasoningNotes().always)).toBeTruthy();
   });
 
   // k3 refuses off through its dialect row, with no record answer of its own, so the lock must hold there too.

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useEndpointReachable, type ReachabilityTarget } from '@/lib/useEndpointReachable';
 import type { EndpointProbe } from '@/lib/useAiReachable';
@@ -18,25 +19,28 @@ export function EndpointReachabilityView({ status, checking, model, onRecheck }:
   model: string;
   onRecheck: () => void;
 }) {
+  const { t } = useTranslation('game');
   const state = checking
-    ? { dot: 'bg-muted-foreground animate-pulse', text: 'Checking…', tone: 'text-muted-foreground' }
+    ? { dot: 'bg-muted-foreground animate-pulse', text: t(($) => $.game.endpointReachabilityBadge.checking), tone: 'text-muted-foreground' }
     : status === 'ok'
-      ? { dot: 'bg-success', text: 'Reachable', tone: 'text-muted-foreground' }
+      ? { dot: 'bg-success', text: t(($) => $.game.endpointReachabilityBadge.reachable), tone: 'text-muted-foreground' }
       : status === 'unknownModel'
         ? {
           dot: 'bg-warning',
-          text: model.trim() ? `Reachable, but no "${model}"` : 'Reachable, but no model',
+          text: model.trim()
+            ? t(($) => $.game.endpointReachabilityBadge.reachableNoModelNamed, { model })
+            : t(($) => $.game.endpointReachabilityBadge.reachableNoModel),
           tone: 'text-warning',
         }
         : status === 'unreachable'
-          ? { dot: 'bg-destructive', text: "Didn't answer", tone: 'text-destructive' }
-          : { dot: 'bg-muted-foreground', text: 'Not checked', tone: 'text-muted-foreground' };
+          ? { dot: 'bg-destructive', text: t(($) => $.game.endpointReachabilityBadge.didntAnswer), tone: 'text-destructive' }
+          : { dot: 'bg-muted-foreground', text: t(($) => $.game.endpointReachabilityBadge.notChecked), tone: 'text-muted-foreground' };
 
   return (
     <div className="flex min-w-0 items-center gap-2 text-meta">
       <span aria-hidden className={cn('size-2 shrink-0 rounded-full', state.dot)} />
       <span className={cn('min-w-0 truncate', state.tone)}>{state.text}</span>
-      <RecheckButton onClick={onRecheck} disabled={checking}>Recheck</RecheckButton>
+      <RecheckButton onClick={onRecheck} disabled={checking}>{t(($) => $.game.endpointReachabilityBadge.recheck)}</RecheckButton>
     </div>
   );
 }

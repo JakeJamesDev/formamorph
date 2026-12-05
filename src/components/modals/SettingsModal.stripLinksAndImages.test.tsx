@@ -5,7 +5,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { SettingsProvider } from '@/contexts/SettingsContext';
 import { ThemeProvider } from '@/components/theme-provider';
 import { SettingsModal } from './SettingsModal';
-import { SETTINGS_COPY } from './settingsCopy';
+import { settingsCopy } from './settingsCopy';
 
 vi.mock('@/components/modals/LocalModelPanel', () => ({ LocalModelPanel: () => null }));
 vi.mock('@/lib/embeddingWorkerClient', () => ({
@@ -21,7 +21,7 @@ const open = (mode: 'simple' | 'advanced') => render(
   </ThemeProvider>,
 );
 
-const toggle = () => screen.queryByRole('checkbox', { name: SETTINGS_COPY.stripLinksAndImages.label });
+const toggle = () => screen.queryByRole('checkbox', { name: settingsCopy().stripLinksAndImages.label });
 
 describe('the Strip Links And Images row', () => {
   beforeEach(() => localStorage.clear());

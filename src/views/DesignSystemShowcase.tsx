@@ -38,7 +38,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { FieldError, Hint, Meta } from '@/components/ui/typography';
 import { FONT_OPTIONS, SYSTEM_FONT_STACK, fontSizeAdjust } from '@/contexts/settingsDefaults';
 import type { ParagraphLimit } from '@/lib/outputLength';
-import { SETTINGS_OPTIONS } from '@/components/modals/settingsCopy';
+import { settingsOptions } from '@/components/modals/settingsCopy';
 import { optionRowCopy, rowCopy } from '@/components/modals/settingsRowCopy';
 import { DisplaySettingsSection } from '@/components/modals/DisplaySettingsSection';
 import { OutputSettingsSection } from '@/components/modals/OutputSettingsSection';
@@ -161,12 +161,12 @@ function StateReference() {
           <Row htmlFor="reference-model-name" {...rowCopy('modelName')}>
             <Input id="reference-model-name" value={modelName} onChange={(event) => setModelName(event.target.value)} />
           </Row>
-          <Row top {...optionRowCopy('paragraphLimit', SETTINGS_OPTIONS.paragraphLimit.find((option) => option.value === paragraphLimit))}>
+          <Row top {...optionRowCopy('paragraphLimit', settingsOptions().paragraphLimit.find((option) => option.value === paragraphLimit))}>
             <OptionSwitcher
               ariaLabel="Paragraph Limit"
               value={paragraphLimit}
               onChange={setParagraphLimit}
-              options={SETTINGS_OPTIONS.paragraphLimit}
+              options={settingsOptions().paragraphLimit}
             />
           </Row>
           <Row label="Color" htmlFor="reference-color" hint="Accepts 6-digit hex values only">

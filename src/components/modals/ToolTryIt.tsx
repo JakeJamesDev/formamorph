@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ScriptPromptLine } from '@/components/game/ScriptPromptLine';
 import { useEditorPromptRun } from '@/lib/useEditorPromptRun';
 import { Play } from 'lucide-react';
@@ -43,17 +44,18 @@ function errorMessage(text: string): string {
 }
 
 function ArgInput({ param, value, onChange }: { param: ToolParam; value: string; onChange: (v: string) => void }) {
+  const { t } = useTranslation('game');
   const id = useId();
   const choices = param.type === 'boolean'
-    ? [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }]
+    ? [{ value: 'true', label: t(($) => $.game.toolTryIt.yes) }, { value: 'false', label: t(($) => $.game.toolTryIt.no) }]
     : param.type === 'enum' ? listOptions(param).map((o) => ({ value: o, label: o })) : null;
   return (
     <div className="flex flex-col gap-1 min-w-0">
       <Label htmlFor={id} className="font-mono">{param.name}</Label>
-      {!param.required && <Hint id={`${id}-optional`}>Optional</Hint>}
+      {!param.required && <Hint id={`${id}-optional`}>{t(($) => $.game.toolTryIt.optional)}</Hint>}
       {choices ? (
         <Select value={value || undefined} onValueChange={onChange}>
-          <SelectTrigger id={id} aria-label={param.name} aria-describedby={param.required ? undefined : `${id}-optional`}><SelectValue placeholder="Pick one" /></SelectTrigger>
+          <SelectTrigger id={id} aria-label={param.name} aria-describedby={param.required ? undefined : `${id}-optional`}><SelectValue placeholder={t(($) => $.game.toolTryIt.pickOne)} /></SelectTrigger>
           <SelectContent>
             {choices.map((c) => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
           </SelectContent>
@@ -74,6 +76,7 @@ function ArgInput({ param, value, onChange }: { param: ToolParam; value: string;
  * schema the AI receives, folded.
  */
 export function ToolTryIt({ tool, world }: { tool: Tool; world: TryItWorld }) {
+  const { t } = useTranslation('game');
   const [inputs, setInputs] = useState<Record<string, string>>({});
   /** The last run's result, and the Tool as it was for that run. */
   const [result, setResult] = useState<{ outcome: TryOutcome; ranOn: string } | null>(null);
@@ -107,10 +110,10 @@ export function ToolTryIt({ tool, world }: { tool: Tool; world: TryItWorld }) {
   const outcome = result?.outcome;
 
   return (
-    <section aria-label="Try It" className="flex flex-col gap-3 min-w-0">
+    <section aria-label={t(($) => $.game.toolTryIt.tryItTitle)} className="flex flex-col gap-3 min-w-0">
       <div>
-        <SectionTitle as="h4">Try It</SectionTitle>
-        <Hint>{world.open ? 'Runs on the world you have open' : 'Runs on a sample world'}</Hint>
+        <SectionTitle as="h4">{t(($) => $.game.toolTryIt.tryItTitle)}</SectionTitle>
+        <Hint>{world.open ? t(($) => $.game.toolTryIt.runsOnOpenWorld) : t(($) => $.game.toolTryIt.runsOnSampleWorld)}</Hint>
       </div>
       {params.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-2">
@@ -121,30 +124,30 @@ export function ToolTryIt({ tool, world }: { tool: Tool; world: TryItWorld }) {
       )}
       {scripted && isOutput && (
         <div className="flex flex-col gap-1 min-w-0">
-          <Label htmlFor={sampleId}>Sample Sentence</Label>
-          <Input id={sampleId} value={sample} onChange={(e) => setSample(e.target.value)} placeholder="Type a sentence for the Tool to rewrite" />
+          <Label htmlFor={sampleId}>{t(($) => $.game.toolTryIt.sampleSentence)}</Label>
+          <Input id={sampleId} value={sample} onChange={(e) => setSample(e.target.value)} placeholder={t(($) => $.game.toolTryIt.sampleSentencePlaceholder)} />
         </div>
       )}
       <div>
         <Button size="sm" onClick={() => void run()} disabled={running}>
-          <Play className="h-4 w-4 mr-1" />Run
+          <Play className="h-4 w-4 mr-1" />{t(($) => $.game.toolTryIt.run)}
         </Button>
       </div>
       {outcome && (
         <div className="flex flex-col gap-1 min-w-0" data-testid="try-it-result">
           {outcome.failure && <FieldError role="alert">{errorMessage(outcome.text)}</FieldError>}
-          <Hint>{outcome.failure ? 'The AI reads this error' : 'The AI reads this result'}</Hint>
-          {result.ranOn !== current && <Meta as="p" role="status">This result is from before your last edit. Run again to try the edited Tool.</Meta>}
+          <Hint>{outcome.failure ? t(($) => $.game.toolTryIt.aiReadsError) : t(($) => $.game.toolTryIt.aiReadsResult)}</Hint>
+          {result.ranOn !== current && <Meta as="p" role="status">{t(($) => $.game.toolTryIt.staleResult)}</Meta>}
           <ToolText text={outcome.text} />
           {outcome.sentence !== undefined && (
             <>
-              <Hint>The sentence after the Tool runs</Hint>
+              <Hint>{t(($) => $.game.toolTryIt.sentenceAfter)}</Hint>
               <ToolText text={outcome.sentence} />
             </>
           )}
           {!!outcome.writes?.length && (
             <>
-              <Hint>The writes the script staged. Try It doesn’t apply them.</Hint>
+              <Hint>{t(($) => $.game.toolTryIt.stagedWrites)}</Hint>
               <ul className="text-label font-mono break-words">
                 {outcome.writes.map((write) => <li key={write}>{write}</li>)}
               </ul>
@@ -155,7 +158,7 @@ export function ToolTryIt({ tool, world }: { tool: Tool; world: TryItWorld }) {
       )}
       {scripted && prompts.store && <ScriptPromptLine store={prompts.store} />}
       <details>
-        <summary className="cursor-pointer text-helper text-muted-foreground">What the AI Receives</summary>
+        <summary className="cursor-pointer text-helper text-muted-foreground">{t(($) => $.game.toolTryIt.whatTheAiReceives)}</summary>
         <ToolText text={JSON.stringify(toolSchema(tool))} className="mt-2" />
       </details>
     </section>

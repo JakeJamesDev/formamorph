@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { sentenceShapeViolation } from '@/test/copyShape';
 import { FONT_LIST } from '@/contexts/settingsDefaults';
-import { SETTINGS_COPY, SETTINGS_BUTTONS, SETTINGS_CONFIRMS, SETTINGS_NOTES, SETTINGS_OPTIONS, REASONING_EFFORT_HELP, type SettingCopy, type SettingOptionCopy } from './settingsCopy';
+import { settingsCopy, settingsButtons, settingsConfirms, settingsNotes, settingsOptions, reasoningEffortHelp, type SettingCopy, type SettingOptionCopy } from './settingsCopy';
 
 /**
  * The Settings modal's copy rules, asserted rather than reviewed. Their point is that consistency
@@ -38,17 +38,17 @@ function titleCaseViolations(text: string): string[] {
   });
 }
 
-const entries = Object.entries(SETTINGS_COPY) as [string, SettingCopy][];
+const entries = Object.entries(settingsCopy()) as [string, SettingCopy][];
 
 /** Every segmented option, keyed `row.value` so a failure names the option rather than just the row. */
-const options: [string, SettingOptionCopy][] = Object.entries(SETTINGS_OPTIONS)
+const options: [string, SettingOptionCopy][] = Object.entries(settingsOptions())
   .flatMap(([key, list]) => (list as readonly SettingOptionCopy[]).map((o) => [`${key}.${o.value}`, o] as [string, SettingOptionCopy]));
 
 /** Every line that renders in the help slot beneath a segmented control. The reasoning levels join here
  *  and not in `options` because their labels live with the endpoint detection that decides which appear. */
 const helps: [string, string][] = [
   ...options.map(([k, o]) => [k, o.help] as [string, string]),
-  ...Object.entries(REASONING_EFFORT_HELP).map(([v, help]) => [`nativeReasoning.${v}`, help] as [string, string]),
+  ...Object.entries(reasoningEffortHelp()).map(([v, help]) => [`nativeReasoning.${v}`, help] as [string, string]),
 ];
 
 describe('settings copy', () => {
@@ -67,7 +67,7 @@ describe('settings copy', () => {
   });
 
   it('gives every note the sentence shape: a lone sentence has no period, a longer note ends with one', () => {
-    const bad = Object.entries(SETTINGS_NOTES).flatMap(([k, note]) => {
+    const bad = Object.entries(settingsNotes()).flatMap(([k, note]) => {
       const why = sentenceShapeViolation(note);
       return why ? [`${k}: ${note} (${why})`] : [];
     });
@@ -75,21 +75,21 @@ describe('settings copy', () => {
   });
 
   it('names both language values in the Daily Check-In list, and says typed text stays unsent', () => {
-    const info = SETTINGS_COPY.dailySendEnabled.info;
+    const info = settingsCopy().dailySendEnabled.info;
     expect(info).toContain('device language');
-    expect(info).toContain(`**${SETTINGS_COPY.aiLanguage.label}**`);
+    expect(info).toContain(`**${settingsCopy().aiLanguage.label}**`);
     expect(info).toContain('never the text you type');
   });
 
   it('quotes the Enable Image Generation label exactly in its off note', () => {
-    expect(SETTINGS_NOTES.imageGenerationOff).toContain(`“${SETTINGS_COPY.enableImageGeneration.label}”`);
+    expect(settingsNotes().imageGenerationOff).toContain(`“${settingsCopy().enableImageGeneration.label}”`);
   });
 
   it('names the Workflow control in bold where a note sends the reader to it', () => {
-    const bold = `**${SETTINGS_COPY.imageWorkflow.label}**`;
-    expect(SETTINGS_NOTES.imageModelFromWorkflow).toContain(bold);
-    expect(SETTINGS_NOTES.imageModelFromWorkflow).toContain('**Advanced**');
-    expect(SETTINGS_NOTES.imageFileNameNoPrefix).toContain(bold);
+    const bold = `**${settingsCopy().imageWorkflow.label}**`;
+    expect(settingsNotes().imageModelFromWorkflow).toContain(bold);
+    expect(settingsNotes().imageModelFromWorkflow).toContain('**Advanced**');
+    expect(settingsNotes().imageFileNameNoPrefix).toContain(bold);
   });
 
   it('keeps every description within one line of the description column', () => {
@@ -110,8 +110,8 @@ describe('settings copy', () => {
   it('titles every button label and confirmation title', () => {
     // R4 — buttons sit beside each other, so one in sentence case is read against its neighbor.
     const bad = [
-      ...Object.entries(SETTINGS_BUTTONS).map(([k, label]) => [k, label] as const),
-      ...Object.entries(SETTINGS_CONFIRMS).map(([k, c]) => [k, c.title] as const),
+      ...Object.entries(settingsButtons()).map(([k, label]) => [k, label] as const),
+      ...Object.entries(settingsConfirms()).map(([k, c]) => [k, c.title] as const),
     ].flatMap(([k, label]) => {
       const v = titleCaseViolations(label);
       return v.length ? [`${k}: ${label} → ${v.join(', ')}`] : [];
@@ -182,7 +182,7 @@ describe('settings copy', () => {
   });
 
   it('recommends at most one option per row', () => {
-    const bad = Object.entries(SETTINGS_OPTIONS)
+    const bad = Object.entries(settingsOptions())
       .filter(([, list]) => list.filter((o: SettingOptionCopy) => o.recommended).length > 1);
     expect(bad.map(([k]) => k)).toEqual([]);
   });
@@ -191,14 +191,14 @@ describe('settings copy', () => {
     const a11y = FONT_LIST.filter((f) => f.a11y).map((f) => f.label);
     expect(a11y.length).toBeGreaterThan(0);
     for (const key of ['font', 'narrationFont'] as const) {
-      expect(a11y.filter((name) => !SETTINGS_COPY[key].info.includes(`**${name}**`)), key).toEqual([]);
+      expect(a11y.filter((name) => !settingsCopy()[key].info.includes(`**${name}**`)), key).toEqual([]);
     }
   });
 
   it('gives every confirmation a body that reads as a sentence', () => {
     // Bodies are exempt from the length rule — a destructive action earns its explanation — but not from
     // being a finished sentence.
-    const bad = Object.entries(SETTINGS_CONFIRMS).filter(([, c]) => !/[.?]$/.test(c.description));
+    const bad = Object.entries(settingsConfirms()).filter(([, c]) => !/[.?]$/.test(c.description));
     expect(bad.map(([k]) => k)).toEqual([]);
   });
 });

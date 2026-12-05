@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { ThemeProvider } from '@/components/theme-provider';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { DesignSystemShowcase } from './DesignSystemShowcase';
-import { SETTINGS_COPY } from '@/components/modals/settingsCopy';
+import { settingsCopy } from '@/components/modals/settingsCopy';
 import { NAV_RAIL_REFERENCE_STORAGE_KEY } from '@/components/design-system/NavRailReference';
 import { seedSampleTierNames } from '@/test/tierNames';
 import { loadEmbeddingModel, disposeEmbeddingModel } from '@/lib/embeddingWorkerClient';
@@ -67,16 +67,16 @@ describe('settings design reference', () => {
 
     const modeSelect = screen.getByRole('combobox', { name: 'Settings Mode' });
     expect(modeSelect).toHaveTextContent('Advanced');
-    await user.click(screen.getByRole('checkbox', { name: SETTINGS_COPY.markdownFormatting.label }));
+    await user.click(screen.getByRole('checkbox', { name: settingsCopy().markdownFormatting.label }));
     await user.click(modeSelect);
     await user.click(screen.getByRole('option', { name: /^Simple/ }));
-    expect(screen.queryByRole('checkbox', { name: SETTINGS_COPY.markdownFormatting.label })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: settingsCopy().markdownFormatting.label })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Memory' })).toBeNull();
     expect(modeSelect).toHaveAccessibleDescription('Hidden settings differ from their defaults');
 
     await user.click(modeSelect);
     await user.click(screen.getByRole('option', { name: /^Advanced/ }));
-    expect(screen.getByRole('checkbox', { name: SETTINGS_COPY.markdownFormatting.label })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: settingsCopy().markdownFormatting.label })).not.toBeChecked();
     expect(screen.getByRole('heading', { name: 'Memory' })).toBeInTheDocument();
   });
 
@@ -87,11 +87,11 @@ describe('settings design reference', () => {
     const rootClasses = root.className;
     const rootPalette = root.getAttribute('data-theme');
 
-    const music = screen.getByRole('checkbox', { name: SETTINGS_COPY.backgroundMusic.label });
+    const music = screen.getByRole('checkbox', { name: settingsCopy().backgroundMusic.label });
     await user.click(music);
     expect(music).not.toBeChecked();
 
-    const palette = screen.getByRole('combobox', { name: SETTINGS_COPY.themeColor.label });
+    const palette = screen.getByRole('combobox', { name: settingsCopy().themeColor.label });
     await user.click(palette);
     await user.click(await screen.findByRole('option', { name: 'Purple' }));
     expect(palette).toHaveTextContent('Purple');
@@ -119,7 +119,7 @@ describe('settings design reference', () => {
     renderShowcase();
 
     const status = screen.getByRole('status');
-    for (const label of [SETTINGS_COPY.semanticLore.label, SETTINGS_COPY.semanticMemory.label]) {
+    for (const label of [settingsCopy().semanticLore.label, settingsCopy().semanticMemory.label]) {
       await user.click(screen.getByRole('checkbox', { name: label }));
       expect(status).toHaveTextContent('The reference skipped the embedding model download.');
       await user.click(screen.getByRole('checkbox', { name: label }));

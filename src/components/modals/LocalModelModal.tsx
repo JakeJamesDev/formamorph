@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { type DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
@@ -56,6 +57,8 @@ const CATALOG_BY_FILE = new Map(LOCAL_MODELS.map((m) => [m.fileName, m.name]));
 
 const COPIED_LABEL_MS = 2000;
 
+const STRONG = { strong: <strong /> };
+
 /** A small capability tag on a model row (Reasoning, Vision). */
 function InfoTag({ className, children }: { className?: string; children: ReactNode }) {
   return <span className={cn('rounded bg-info/15 px-1.5 py-0.5 align-middle text-[10px] font-medium text-info', className)}>{children}</span>;
@@ -73,6 +76,7 @@ function InstalledRow({ item, autoLoads, engine, busyFile, onLoad, onUnload, onD
   onUnload: () => void;
   onDelete: (item: LocalInstalledModel, name: string) => void;
 }) {
+  const { t } = useTranslation('settings');
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
   // Translate (not Transform): Transform bakes in a scale that resizes the dragged row to the target slot.
   const style = { transform: CSS.Translate.toString(transform), transition, opacity: isDragging ? 0.5 : 1, zIndex: isDragging ? 1 : undefined };
@@ -88,17 +92,17 @@ function InstalledRow({ item, autoLoads, engine, busyFile, onLoad, onUnload, onD
 
   return (
     <div ref={setNodeRef} style={style} className="flex items-center gap-2 rounded-md border border-border bg-card p-2">
-      <span {...attributes} {...listeners} className="shrink-0 cursor-grab touch-none px-1 text-muted-foreground" aria-label="Reorder">
+      <span {...attributes} {...listeners} className="shrink-0 cursor-grab touch-none px-1 text-muted-foreground" aria-label={t(($) => $.settings.localModelModal.reorder)}>
         <GripVertical className="h-4 w-4" />
       </span>
       <div className="min-w-0 flex-grow">
         <div className="flex items-center gap-2 truncate text-label font-medium">
           {name}
-          {isLoaded && <span className="rounded bg-success px-1.5 py-0.5 text-meta text-success-foreground">Loaded</span>}
-          {item.projector && <InfoTag>Vision</InfoTag>}
+          {isLoaded && <span className="rounded bg-success px-1.5 py-0.5 text-meta text-success-foreground">{t(($) => $.settings.localModelModal.loaded)}</span>}
+          {item.projector && <InfoTag>{t(($) => $.settings.localModelModal.vision)}</InfoTag>}
           {autoLoads && (
-            <Tip tip="Loads on its own when the engine starts. Drag another model to the top to change it." labelsChild={false}>
-              <span><InfoTag>Auto-Load</InfoTag></span>
+            <Tip tip={t(($) => $.settings.localModelModal.autoLoadTip)} labelsChild={false}>
+              <span><InfoTag>{t(($) => $.settings.localModelModal.autoLoad)}</InfoTag></span>
             </Tip>
           )}
         </div>
@@ -106,7 +110,7 @@ function InstalledRow({ item, autoLoads, engine, busyFile, onLoad, onUnload, onD
         {external && (
           <Tip tip={item.path} labelsChild={false}>
             <div className="truncate text-meta text-muted-foreground">
-              {item.subpath ? `From ${item.subpath}` : 'From your additional search folder'}
+              {item.subpath ? t(($) => $.settings.localModelModal.fromSubpath, { path: item.subpath }) : t(($) => $.settings.localModelModal.fromExternal)}
             </div>
           </Tip>
         )}
@@ -120,7 +124,7 @@ function InstalledRow({ item, autoLoads, engine, busyFile, onLoad, onUnload, onD
         onClick={isLoaded ? onUnload : () => onLoad(item.id)}
         disabled={engineBusy || rowBusy}
       >
-        {isLoading ? 'Loading…' : isLoaded ? 'Unload' : 'Load'}
+        {isLoading ? t(($) => $.settings.localModelModal.loading) : isLoaded ? t(($) => $.settings.localModelModal.unload) : t(($) => $.settings.localModelModal.load)}
       </Button>
       {/* External models belong to whichever app downloaded them — we never delete those. The spacer keeps
           every row's Load button in the same column. */}
@@ -133,7 +137,7 @@ function InstalledRow({ item, autoLoads, engine, busyFile, onLoad, onUnload, onD
           className="shrink-0 text-destructive hover:text-destructive/80"
           onClick={() => onDelete(item, name)}
           disabled={rowBusy}
-          aria-label="Delete model"
+          aria-label={t(($) => $.settings.localModelModal.deleteModel)}
         >
           <X className="h-4 w-4" />
         </Button>
@@ -163,6 +167,7 @@ export function MoveModelsDialog({ flow, onMove, onSkip, onCancel, onDone }: {
   onCancel: () => void;
   onDone: () => void;
 }) {
+  const { t } = useTranslation(['settings', 'shared']);
   const [copied, setCopied] = useState(false);
 
   // The timer dies with the effect, so an unmount or a second copy cancels it.
@@ -175,8 +180,8 @@ export function MoveModelsDialog({ flow, onMove, onSkip, onCancel, onDone }: {
   if (!flow) return null;
 
   const copyPaths = (from: string, result: LocalMoveResult) => {
-    const text = result.skipped.map((s) => `${from}${'\\'}${s.file} — ${s.reason}`).join('\n');
-    void copyText(text).then((ok) => { if (ok) setCopied(true); else toast.error("Couldn't copy the text"); });
+    const text = result.skipped.map((s) => t(($) => $.settings.localModelModal.skippedPath, { path: `${from}${'\\'}${s.file}`, reason: s.reason })).join('\n');
+    void copyText(text).then((ok) => { if (ok) setCopied(true); else toast.error(t(($) => $.settings.localModelModal.copyFailed)); });
   };
 
   return (
@@ -185,32 +190,30 @@ export function MoveModelsDialog({ flow, onMove, onSkip, onCancel, onDone }: {
         {flow.phase === 'confirm' && (
           <>
             <DialogHeader>
-              <DialogTitle>Move your models?</DialogTitle>
+              <DialogTitle>{t(($) => $.settings.localModelModal.moveTitle)}</DialogTitle>
               <DialogDescription>
-                {flow.count === 1 ? '1 model' : `${flow.count} models`} ({formatModelSize(flow.bytes)}) are in your
-                old download folder. Moving them can take a while for large files on another drive.
+                {t(($) => $.settings.localModelModal.moveDescription, { count: flow.count, size: formatModelSize(flow.bytes) })}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2 text-meta">
               <Tip tip={flow.from} labelsChild={false}>
-                <div className="truncate font-mono text-muted-foreground">From {flow.from}</div>
+                <div className="truncate font-mono text-muted-foreground">{t(($) => $.settings.localModelModal.moveFrom, { path: flow.from })}</div>
               </Tip>
               <Tip tip={flow.to} labelsChild={false}>
-                <div className="truncate font-mono text-muted-foreground">To {flow.to}</div>
+                <div className="truncate font-mono text-muted-foreground">{t(($) => $.settings.localModelModal.moveTo, { path: flow.to })}</div>
               </Tip>
               <p className="text-warning">
-                After the change, the old folder isn&apos;t searched. Models left there won&apos;t appear in your list.
+                {t(($) => $.settings.localModelModal.moveWarning)}
               </p>
               {flow.freeBytes !== null && flow.freeBytes < flow.bytes && (
                 <p className="text-destructive">
-                  The new folder has only {formatModelSize(flow.freeBytes)} free, which isn&apos;t enough for all of them.
-                  Files that don&apos;t fit stay where they are, and the result lists them.
+                  {t(($) => $.settings.localModelModal.moveNoRoom, { free: formatModelSize(flow.freeBytes) })}
                 </p>
               )}
             </div>
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={onSkip}>Leave Them</Button>
-              <Button onClick={onMove}>Move</Button>
+              <Button variant="outline" onClick={onSkip}>{t(($) => $.settings.localModelModal.leaveThem)}</Button>
+              <Button onClick={onMove}>{t(($) => $.settings.localModelModal.move)}</Button>
             </div>
           </>
         )}
@@ -218,24 +221,24 @@ export function MoveModelsDialog({ flow, onMove, onSkip, onCancel, onDone }: {
         {flow.phase === 'moving' && (
           <>
             <DialogHeader>
-              <DialogTitle>Moving models…</DialogTitle>
+              <DialogTitle>{t(($) => $.settings.localModelModal.movingTitle)}</DialogTitle>
               <DialogDescription>
-                Copying your models to the new folder. Each original is deleted only after its copy finishes.
+                {t(($) => $.settings.localModelModal.movingDescription)}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2">
               <Progress value={flow.progress?.totalBytes ? Math.round((flow.progress.movedBytes / flow.progress.totalBytes) * 100) : 0} />
               <div className="flex items-center justify-between text-meta text-muted-foreground">
-                <span className="truncate">{flow.progress?.file ?? 'Starting…'}</span>
+                <span className="truncate">{flow.progress?.file ?? t(($) => $.settings.localModelModal.starting)}</span>
                 {flow.progress && (
                   <span className="shrink-0 tabular-nums">
-                    {formatModelSize(flow.progress.movedBytes)} / {formatModelSize(flow.progress.totalBytes)}
+                    {t(($) => $.settings.localModelModal.sizeProgress, { done: formatModelSize(flow.progress.movedBytes), total: formatModelSize(flow.progress.totalBytes) })}
                   </span>
                 )}
               </div>
             </div>
             <div className="flex justify-end">
-              <Button variant="outline" onClick={onCancel}>Cancel</Button>
+              <Button variant="outline" onClick={onCancel}>{t(($) => $.shared.buttons.cancel)}</Button>
             </div>
           </>
         )}
@@ -243,21 +246,21 @@ export function MoveModelsDialog({ flow, onMove, onSkip, onCancel, onDone }: {
         {flow.phase === 'result' && (
           <>
             <DialogHeader>
-              <DialogTitle>{flow.result.canceled ? 'Move canceled' : 'Move complete'}</DialogTitle>
+              <DialogTitle>{flow.result.canceled ? t(($) => $.settings.localModelModal.moveCanceled) : t(($) => $.settings.localModelModal.moveComplete)}</DialogTitle>
               <DialogDescription>
-                Moved {flow.result.moved.length} of {flow.result.moved.length + flow.result.skipped.length}.
+                {t(($) => $.settings.localModelModal.movedCount, { moved: flow.result.moved.length, total: flow.result.moved.length + flow.result.skipped.length })}
               </DialogDescription>
             </DialogHeader>
             {flow.result.skipped.length > 0 && (
               <div className="space-y-2 text-meta">
                 <div>
-                  Still in <span className="font-mono">{flow.from}</span>, which is no longer searched:
+                  <Trans t={t} i18nKey={($) => $.settings.localModelModal.stillIn} values={{ path: flow.from }} components={{ path: <span className="font-mono" /> }} />
                 </div>
                 <ScrollArea className="max-h-40">
                   <ul className="space-y-1">
                     {flow.result.skipped.map((s) => (
                       <li key={s.file} className="text-muted-foreground">
-                        <span className="font-medium text-foreground">{s.file}</span> — {s.reason}
+                        <Trans t={t} i18nKey={($) => $.settings.localModelModal.skippedFile} values={{ file: s.file, reason: s.reason }} components={{ file: <span className="font-medium text-foreground" /> }} />
                       </li>
                     ))}
                   </ul>
@@ -267,10 +270,10 @@ export function MoveModelsDialog({ flow, onMove, onSkip, onCancel, onDone }: {
             <div className="flex justify-end gap-2">
               {flow.result.skipped.length > 0 && (
                 <Button variant="outline" onClick={() => copyPaths(flow.from, flow.result)}>
-                  {copied ? 'Copied' : 'Copy Paths'}
+                  {copied ? t(($) => $.settings.localModelModal.copied) : t(($) => $.settings.localModelModal.copyPaths)}
                 </Button>
               )}
-              <Button onClick={onDone}>Done</Button>
+              <Button onClick={onDone}>{t(($) => $.settings.localModelModal.done)}</Button>
             </div>
           </>
         )}
@@ -295,6 +298,7 @@ function SearchLocations({ locations, onChange, onChangeDownloadDir, autoLoad, o
   autoLoad: boolean;
   onChangeAutoLoad: (v: boolean) => void;
 }) {
+  const { t } = useTranslation('settings');
   if (!locations) return null;
   const {
     rootDir, defaultDir, isDefaultDir, downloadDirMissing, freeBytes,
@@ -303,7 +307,7 @@ function SearchLocations({ locations, onChange, onChangeDownloadDir, autoLoad, o
 
   return (
     <div className="grid gap-6 py-4 pr-2">
-      <Section title="Loading" hint="Sets when a model loads into memory">
+      <Section title={t(($) => $.settings.localModelModal.loadingTitle)} hint={t(($) => $.settings.localModelModal.loadingHint)}>
         <CheckRow
           {...rowCopy('localAutoLoad')}
           htmlFor="modelAutoLoad"
@@ -312,9 +316,9 @@ function SearchLocations({ locations, onChange, onChangeDownloadDir, autoLoad, o
         />
       </Section>
 
-      <Section title="Download Folder" hint="Sets where your downloads are saved">
+      <Section title={t(($) => $.settings.localModelModal.downloadFolderTitle)} hint={t(($) => $.settings.localModelModal.downloadFolderHint)}>
         <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] items-center gap-x-4 gap-y-2">
-          <RowLabel className="mb-2 sm:mb-0">Folder</RowLabel>
+          <RowLabel className="mb-2 sm:mb-0">{t(($) => $.settings.localModelModal.folder)}</RowLabel>
           {/* The path gets its own row above the buttons: these run long, and truncating one to make
               room for controls hides the part that identifies the folder. */}
           <div className="flex min-w-0 items-baseline gap-2">
@@ -323,7 +327,7 @@ function SearchLocations({ locations, onChange, onChangeDownloadDir, autoLoad, o
             </Tip>
             {freeBytes !== null && (
               <Meta className="shrink-0 tabular-nums">
-                {formatModelSize(freeBytes)} free
+                {t(($) => $.settings.localModelModal.freeSpace, { size: formatModelSize(freeBytes) })}
               </Meta>
             )}
           </div>
@@ -333,45 +337,44 @@ function SearchLocations({ locations, onChange, onChangeDownloadDir, autoLoad, o
               variant="outline"
               size="sm"
               onClick={async () => {
-                const dir = await pickLocalModelFolder('Choose where to download models');
+                const dir = await pickLocalModelFolder(t(($) => $.settings.localModelModal.pickDownloadFolder));
                 if (dir && dir !== rootDir) onChangeDownloadDir(dir);
               }}
             >
-              Change…
+              {t(($) => $.settings.localModelModal.change)}
             </Button>
             {!isDefaultDir && (
               <Button type="button" variant="ghost" size="sm" onClick={() => onChangeDownloadDir(null)}>
-                Use Default
+                {t(($) => $.settings.localModelModal.useDefault)}
               </Button>
             )}
           </div>
           {downloadDirMissing && (
             <FieldError className="sm:col-start-2">
-              That folder isn&apos;t available. Downloads are paused until it&apos;s back or you choose another folder.
+              {t(($) => $.settings.localModelModal.downloadFolderMissing)}
             </FieldError>
           )}
           {!isDefaultDir && (
             <Hint className="sm:col-start-2">
-              Your models are outside the app folder, so a copy of the app folder doesn&apos;t include them.
-              The default folder is <span className="font-mono">{defaultDir}</span>.
+              <Trans t={t} i18nKey={($) => $.settings.localModelModal.outsideAppFolder} values={{ path: defaultDir }} components={{ path: <span className="font-mono" /> }} />
             </Hint>
           )}
         </div>
       </Section>
 
-      <Section title="Additional Search Folder" hint="Adds the models you keep for another app to your list">
+      <Section title={t(($) => $.settings.localModelModal.additionalTitle)} hint={t(($) => $.settings.localModelModal.additionalHint)}>
         <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] items-center gap-x-4 gap-y-2">
           <RowLabel
             className="mb-2 sm:mb-0"
-            info={<HintInfo>{'Models in this folder are **read-only**.\n\n- You can load them like any other model\n- They\'re never deleted from here, since they belong to whichever app downloaded them\n- Downloads always go to your download folder, not this one'}</HintInfo>}
+            info={<HintInfo>{t(($) => $.settings.localModelModal.additionalInfo)}</HintInfo>}
           >
-            Folder
+            {t(($) => $.settings.localModelModal.folder)}
           </RowLabel>
           <Tip tip={externalDir ?? undefined} labelsChild={false}>
             <div className="min-w-0 truncate text-meta">
               {externalDir
                 ? <span className="font-mono">{externalDir}</span>
-                : <span className="text-muted-foreground">Not set</span>}
+                : <span className="text-muted-foreground">{t(($) => $.settings.localModelModal.notSet)}</span>}
             </div>
           </Tip>
           <div className="flex items-center gap-2 sm:col-start-2">
@@ -382,7 +385,7 @@ function SearchLocations({ locations, onChange, onChangeDownloadDir, autoLoad, o
                 size="sm"
                 onClick={() => onChange({ externalDir: lmStudioDir, searchSubfolders: true })}
               >
-                Use LM Studio
+                {t(($) => $.settings.localModelModal.useLmStudio)}
               </Button>
             )}
             <Button
@@ -390,11 +393,11 @@ function SearchLocations({ locations, onChange, onChangeDownloadDir, autoLoad, o
               variant="outline"
               size="sm"
               onClick={async () => {
-                const dir = await pickLocalModelFolder('Choose a folder to search for models');
+                const dir = await pickLocalModelFolder(t(($) => $.settings.localModelModal.pickSearchFolder));
                 if (dir) onChange({ externalDir: dir, searchSubfolders });
               }}
             >
-              Browse…
+              {t(($) => $.settings.localModelModal.browse)}
             </Button>
             {externalDir && (
               <Button
@@ -403,24 +406,24 @@ function SearchLocations({ locations, onChange, onChangeDownloadDir, autoLoad, o
                 size="sm"
                 onClick={() => onChange({ externalDir: null, searchSubfolders })}
               >
-                <X className="mr-1 h-3.5 w-3.5" />Clear
+                <X className="mr-1 h-3.5 w-3.5" />{t(($) => $.settings.localModelModal.clear)}
               </Button>
             )}
           </div>
           {externalMissing && (
             <p className="text-helper text-warning sm:col-start-2">
-              That folder isn&apos;t available. Its models are hidden until it&apos;s back.
+              {t(($) => $.settings.localModelModal.externalMissing)}
             </p>
           )}
         </div>
 
         {externalDir && (
           <CheckRow
-            label="Search Subfolders"
+            label={t(($) => $.settings.localModelModal.searchSubfolders)}
             htmlFor="modelSearchSubfolders"
             checked={searchSubfolders}
             onChange={(v) => onChange({ externalDir, searchSubfolders: v })}
-            hint="Searches the folders inside that folder. LM Studio stores models by publisher and repository, so it needs this."
+            hint={t(($) => $.settings.localModelModal.searchSubfoldersHint)}
           />
         )}
       </Section>
@@ -435,6 +438,7 @@ function SearchLocations({ locations, onChange, onChangeDownloadDir, autoLoad, o
  * A freshly downloaded model auto-loads unless auto-load is off, and the default endpoint points at it.
  */
 export function LocalModelModal({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+  const { t } = useTranslation(['settings', 'shared']);
   const engine = useLocalLlmStatus();
   const { localAutoLoad, setLocalAutoLoad } = useSettings();
   // Desktop reads VRAM over the IPC bridge (no helper URL). Only poll while the popup is open.
@@ -618,10 +622,9 @@ export function LocalModelModal({ open, onOpenChange }: { open: boolean; onOpenC
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex h-[820px] max-h-[92dvh] w-[min(96vw,760px)] max-w-none flex-col">
         <DialogHeader className="shrink-0">
-          <DialogTitle>Local model</DialogTitle>
+          <DialogTitle>{t(($) => $.settings.localModelModal.title)}</DialogTitle>
           <DialogDescription>
-            Download a model to run Formamorph offline, with no endpoint to set up. The <strong>Options</strong> tab
-            sets where models are saved and which folders are searched.
+            <Trans t={t} i18nKey={($) => $.settings.localModelModal.description} components={STRONG} />
           </DialogDescription>
         </DialogHeader>
 
@@ -638,9 +641,9 @@ export function LocalModelModal({ open, onOpenChange }: { open: boolean; onOpenC
           onValueChange={(v) => { if (v) setView(v as ModelView); }}
           className="shrink-0 grid w-full grid-cols-3"
         >
-          <ToggleGroupItem value="installed">Installed</ToggleGroupItem>
-          <ToggleGroupItem value="recommended">Recommended</ToggleGroupItem>
-          <ToggleGroupItem value="options">Options</ToggleGroupItem>
+          <ToggleGroupItem value="installed">{t(($) => $.settings.localModelModal.installedTab)}</ToggleGroupItem>
+          <ToggleGroupItem value="recommended">{t(($) => $.settings.localModelModal.recommendedTab)}</ToggleGroupItem>
+          <ToggleGroupItem value="options">{t(($) => $.settings.localModelModal.optionsTab)}</ToggleGroupItem>
         </ToggleGroup>
 
         {error && <div className="shrink-0 text-meta text-destructive">{error}</div>}
@@ -663,8 +666,7 @@ export function LocalModelModal({ open, onOpenChange }: { open: boolean; onOpenC
             <div className="flex flex-col gap-2">
             {installed.length === 0 ? (
               <Hint className="pt-8 text-center">
-                No models installed. Download one from the <strong>Recommended</strong> tab, add a .gguf file to
-                your download folder, or add a search folder on the <strong>Options</strong> tab.
+                <Trans t={t} i18nKey={($) => $.settings.localModelModal.noModels} components={STRONG} />
               </Hint>
             ) : (
               <EditorDndContext
@@ -722,23 +724,23 @@ export function LocalModelModal({ open, onOpenChange }: { open: boolean; onOpenC
                 const partialBytes = resumeBytes(m);
                 const hasPartial = partialBytes !== undefined && !isInstalled;
                 const partialPct = hasPartial ? Math.round((partialBytes / totalBytes) * 100) : 0;
-                const downloadsLabel = `${formatDownloads(liveDownloads[repoOf(m)] ?? m.downloads)} downloads`;
+                const downloadsLabel = t(($) => $.settings.localModelModal.downloads, { downloads: formatDownloads(liveDownloads[repoOf(m)] ?? m.downloads) });
 
                 return (
                   <div key={m.id} className="space-y-2 rounded-md border border-border p-3">
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="font-medium">
-                          {m.name} <Meta>{m.params} · {m.quant} · {formatModelSize(totalBytes)}</Meta>
-                          {m.reasoning && <InfoTag className="ml-1.5">Reasoning</InfoTag>}
-                          {m.projector && <InfoTag className="ml-1.5">Vision</InfoTag>}
+                          {m.name} <Meta>{t(($) => $.settings.localModelModal.modelMeta, { params: m.params, quant: m.quant, size: formatModelSize(totalBytes) })}</Meta>
+                          {m.reasoning && <InfoTag className="ml-1.5">{t(($) => $.settings.localModelModal.reasoning)}</InfoTag>}
+                          {m.projector && <InfoTag className="ml-1.5">{t(($) => $.settings.localModelModal.vision)}</InfoTag>}
                         </div>
                         <Meta as="div">{m.note}</Meta>
-                        <Meta as="div">License: {m.license}</Meta>
+                        <Meta as="div">{t(($) => $.settings.localModelModal.license, { license: m.license })}</Meta>
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1">
-                        <Meta>Released {formatReleased(m.released)}</Meta>
-                        {isLoaded && <span className="rounded bg-success px-2 py-0.5 text-meta text-success-foreground">Loaded</span>}
+                        <Meta>{t(($) => $.settings.localModelModal.released, { date: formatReleased(m.released) })}</Meta>
+                        {isLoaded && <span className="rounded bg-success px-2 py-0.5 text-meta text-success-foreground">{t(($) => $.settings.localModelModal.loaded)}</span>}
                       </div>
                     </div>
 
@@ -746,8 +748,8 @@ export function LocalModelModal({ open, onOpenChange }: { open: boolean; onOpenC
                       <div className="space-y-1">
                         <Progress value={pct} />
                         <div className="flex items-center justify-between text-meta text-muted-foreground">
-                          <span>{formatModelSize(progress.received)} / {formatModelSize(progress.total || totalBytes)} ({pct}%)</span>
-                          <Button size="sm" variant="ghost" onClick={() => cancelLocalDownload()}>Pause</Button>
+                          <span>{t(($) => $.settings.localModelModal.downloadProgress, { done: formatModelSize(progress.received), total: formatModelSize(progress.total || totalBytes), percent: pct })}</span>
+                          <Button size="sm" variant="ghost" onClick={() => cancelLocalDownload()}>{t(($) => $.settings.localModelModal.pause)}</Button>
                         </div>
                       </div>
                     ) : (
@@ -762,24 +764,24 @@ export function LocalModelModal({ open, onOpenChange }: { open: boolean; onOpenC
                               onClick={isLoaded ? () => unload() : () => load(m.fileName)}
                               disabled={isLoading || busy}
                             >
-                              {isLoading ? 'Loading…' : isLoaded ? 'Unload' : 'Load'}
+                              {isLoading ? t(($) => $.settings.localModelModal.loading) : isLoaded ? t(($) => $.settings.localModelModal.unload) : t(($) => $.settings.localModelModal.load)}
                             </Button>
-                            <Button size="sm" variant="outline" onClick={() => setConfirmDelete({ fileName: m.fileName, name: m.name })} disabled={busy || isLoading}>Delete</Button>
+                            <Button size="sm" variant="outline" onClick={() => setConfirmDelete({ fileName: m.fileName, name: m.name })} disabled={busy || isLoading}>{t(($) => $.shared.buttons.delete)}</Button>
                           </>
                         ) : hasPartial ? (
                           <>
                             <Button size="sm" onClick={() => startDownload(m)} disabled={downloading}>
-                              Resume ({partialPct}%)
+                              {t(($) => $.settings.localModelModal.resume, { percent: partialPct })}
                             </Button>
-                            <Button size="sm" variant="outline" onClick={() => discardPartial(m)} disabled={busy || downloading}>Discard</Button>
+                            <Button size="sm" variant="outline" onClick={() => discardPartial(m)} disabled={busy || downloading}>{t(($) => $.settings.localModelModal.discard)}</Button>
                             <Meta>
-                              {formatModelSize(partialBytes)} / {formatModelSize(totalBytes)}
+                              {t(($) => $.settings.localModelModal.sizeProgress, { done: formatModelSize(partialBytes), total: formatModelSize(totalBytes) })}
                             </Meta>
                           </>
                         ) : (
                           <>
                             <Button size="sm" onClick={() => startDownload(m)} disabled={downloading}>
-                              Download ({formatModelSize(totalBytes)})
+                              {t(($) => $.settings.localModelModal.download, { size: formatModelSize(totalBytes) })}
                             </Button>
                             <Meta>{downloadsLabel}</Meta>
                           </>
@@ -798,17 +800,17 @@ export function LocalModelModal({ open, onOpenChange }: { open: boolean; onOpenC
       <ConfirmDialog
         open={confirmDelete !== null}
         onOpenChange={(o) => { if (!o) setConfirmDelete(null); }}
-        title={`Delete ${confirmDelete?.name ?? 'this model'}?`}
-        description="This removes the model file from disk. You can download it again later."
+        title={confirmDelete?.name != null ? t(($) => $.settings.localModelModal.deleteTitle, { name: confirmDelete.name }) : t(($) => $.settings.localModelModal.deleteTitleUnnamed)}
+        description={t(($) => $.settings.localModelModal.deleteDescription)}
         onConfirm={runDelete}
       />
 
       <ConfirmDialog
         open={spaceWarning !== null}
         onOpenChange={(o) => { if (!o) setSpaceWarning(null); }}
-        title="Not enough room?"
+        title={t(($) => $.settings.localModelModal.spaceTitle)}
         description={spaceWarning
-          ? `${spaceWarning.model.name} needs ${formatModelSize(spaceWarning.needed)}, but the download folder only has ${formatModelSize(spaceWarning.free)} free. You can download anyway. The download stops if the folder runs out of space.`
+          ? t(($) => $.settings.localModelModal.spaceDescription, { name: spaceWarning.model.name, needed: formatModelSize(spaceWarning.needed), free: formatModelSize(spaceWarning.free) })
           : ''}
         onConfirm={() => {
           const pending = spaceWarning;

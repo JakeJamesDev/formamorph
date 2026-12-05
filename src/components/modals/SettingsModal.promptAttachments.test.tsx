@@ -6,7 +6,7 @@ import { SettingsProvider } from '@/contexts/SettingsContext';
 import { ThemeProvider } from '@/components/theme-provider';
 import { SettingsModal } from './SettingsModal';
 import { PROMPT_LABELS, SURFACE_LABELS } from '@/lib/promptGroups';
-import { SETTINGS_COPY } from './settingsCopy';
+import { settingsCopy } from './settingsCopy';
 
 // The bundled-engine panel talks to Electron IPC, and the embedding model is a worker download.
 vi.mock('@/components/modals/LocalModelPanel', () => ({ LocalModelPanel: () => null }));
@@ -35,7 +35,7 @@ const switchTo = (tab: keyof typeof PROMPT_LABELS) => {
 };
 
 const makeEditable = () => fireEvent.click(screen.getByRole('button', { name: /Duplicate & Edit/ }));
-const toggle = () => screen.queryByRole('checkbox', { name: SETTINGS_COPY.promptAttachments.label });
+const toggle = () => screen.queryByRole('checkbox', { name: settingsCopy().promptAttachments.label });
 const state = () => toggle()!.getAttribute('data-state');
 
 describe('the Include Attachments toggle on a prompt’s Options', () => {

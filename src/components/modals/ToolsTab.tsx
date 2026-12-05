@@ -1,7 +1,10 @@
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Copy, Maximize2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { toastError } from '@/lib/linkToast';
+import { i18n } from '@/i18n/instance';
+import { formatList } from '@/i18n/formatLocale';
 import type { AIRequestType, Intent, Tool, ToolEnabledMap, ToolParam } from '@/types';
 import { INTENTS, toolIntents } from '@/lib/formaquestion/intents';
 import { Button } from '@/components/ui/button';
@@ -51,6 +54,7 @@ function CallLimitField({ callLimit, defaultLimit, maxLimit, onChange }: {
   maxLimit?: number;
   onChange: (limit: number | undefined) => void;
 }) {
+  const { t } = useTranslation('game');
   const id = useId();
   const setLimit = (text: string) => {
     const limit = Number.parseInt(text.replace(/\D/g, ''), 10);
@@ -58,9 +62,11 @@ function CallLimitField({ callLimit, defaultLimit, maxLimit, onChange }: {
   };
   return (
     <div className="flex flex-col gap-1">
-      <Label htmlFor={`${id}-limit`}>Max Calls per Request</Label>
+      <Label htmlFor={`${id}-limit`}>{t(($) => $.game.toolsTab.maxCallsPerRequest)}</Label>
       <Hint id={`${id}-limit-hint`}>
-        {maxLimit === undefined ? `Leave blank for the default of ${defaultLimit}` : `Takes up to ${maxLimit} calls. Leave blank for the default of ${defaultLimit}.`}
+        {maxLimit === undefined
+          ? t(($) => $.game.toolsTab.callLimitHint, { limit: defaultLimit })
+          : t(($) => $.game.toolsTab.callLimitHintWithMax, { max: maxLimit, limit: defaultLimit })}
       </Hint>
       <Input
         id={`${id}-limit`} className="w-24" inputMode="numeric" placeholder={String(defaultLimit)}
@@ -71,17 +77,26 @@ function CallLimitField({ callLimit, defaultLimit, maxLimit, onChange }: {
   );
 }
 
-/** The Intents in the words of the Sort Questions docs. */
-const INTENT_LABELS: Record<Intent, string> = { Chat: 'Small talk', Help: 'How-to', Code: 'Code', World: 'Your world', Create: 'Make something' };
-
-const INTENT_OPTIONS: MultiSelectOption[] = INTENTS.map((intent) => ({ value: intent, label: INTENT_LABELS[intent] }));
+/** An Intent in the words of the Sort Questions docs. */
+function intentLabel(intent: Intent): string {
+  switch (intent) {
+    case 'Chat': return i18n.t(($) => $.game.toolsTab.intentChat);
+    case 'Help': return i18n.t(($) => $.game.toolsTab.intentHelp);
+    case 'Code': return i18n.t(($) => $.game.toolsTab.intentCode);
+    case 'World': return i18n.t(($) => $.game.toolsTab.intentWorld);
+    case 'Create': return i18n.t(($) => $.game.toolsTab.intentCreate);
+  }
+}
 
 /**
  * Offered To and Max Calls per Request, written on each change. Where one request takes every Tool, the limit
  * alone, or with `intents` the Intents that send the Tool beside it.
  */
 export function AvailabilityFields({ tool, onChange, offeredTo, intents = false }: { tool: Tool; onChange: (tool: Tool) => void; offeredTo: boolean; intents?: boolean }) {
+  const { t, i18n: { language } } = useTranslation('game');
   const id = useId();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the labels read the catalog, so they follow the language
+  const intentOptions = useMemo((): MultiSelectOption[] => INTENTS.map((intent) => ({ value: intent, label: intentLabel(intent) })), [language]);
   const setLimit = (limit: number | undefined) => {
     const { callLimit: _, ...rest } = tool;
     onChange(limit === undefined ? rest : { ...rest, callLimit: limit });
@@ -91,10 +106,10 @@ export function AvailabilityFields({ tool, onChange, offeredTo, intents = false 
     return (
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
         <div className="flex flex-col gap-1 min-w-0">
-          <Label id={`${id}-intents`}>Sorted As</Label>
-          <Hint>Sends the Tool with these kinds of question</Hint>
+          <Label id={`${id}-intents`}>{t(($) => $.game.toolsTab.sortedAs)}</Label>
+          <Hint>{t(($) => $.game.toolsTab.sortedAsHint)}</Hint>
           <MultiSelect
-            aria-labelledby={`${id}-intents`} options={INTENT_OPTIONS} placeholder="No Questions" allSelectedLabel="All Questions"
+            aria-labelledby={`${id}-intents`} options={intentOptions} placeholder={t(($) => $.game.toolsTab.noQuestions)} allSelectedLabel={t(($) => $.game.toolsTab.allQuestions)}
             defaultValue={[...toolIntents(tool)]} onValueChange={(kinds) => onChange({ ...tool, intents: INTENTS.filter((intent) => kinds.includes(intent)) })}
           />
         </div>
@@ -106,10 +121,10 @@ export function AvailabilityFields({ tool, onChange, offeredTo, intents = false 
   return (
     <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
       <div className="flex flex-col gap-1 min-w-0">
-        <Label id={`${id}-offered`}>Offered To</Label>
-        <Hint>Sends the Tool with these prompts</Hint>
+        <Label id={`${id}-offered`}>{t(($) => $.game.toolsTab.offeredTo)}</Label>
+        <Hint>{t(($) => $.game.toolsTab.offeredToHint)}</Hint>
         <MultiSelect
-          aria-labelledby={`${id}-offered`} options={OFFER_OPTIONS} placeholder="No Prompts" allSelectedLabel="All Prompts"
+          aria-labelledby={`${id}-offered`} options={OFFER_OPTIONS} placeholder={t(($) => $.game.toolsTab.noPrompts)} allSelectedLabel={t(($) => $.game.toolsTab.allPrompts)}
           defaultValue={tool.offeredTo} onValueChange={(kinds) => onChange({ ...tool, offeredTo: kinds as AIRequestType[] })}
         />
       </div>
@@ -136,14 +151,19 @@ export interface FixedFunctions {
 
 /** Each parameter's name, type and description, as plain text. */
 function ParamList({ params }: { params: readonly ToolParam[] }) {
+  const { t } = useTranslation('game');
   return (
     <div className="flex flex-col gap-1">
-      <h4 className="text-label font-medium">Parameters</h4>
+      <h4 className="text-label font-medium">{t(($) => $.game.toolsTab.parameters)}</h4>
       <ul className="flex flex-col gap-1">
         {params.map((param) => (
           <li key={param.name} className="text-helper">
             <span className="font-mono">{param.name}</span>
-            <span className="text-muted-foreground"> · {param.type}{param.required ? '' : ', optional'}</span>
+            <span className="text-muted-foreground">
+              {param.required
+                ? t(($) => $.game.toolsTab.paramType, { type: param.type })
+                : t(($) => $.game.toolsTab.paramTypeOptional, { type: param.type })}
+            </span>
             <p className="text-muted-foreground">{param.description}</p>
           </li>
         ))}
@@ -191,17 +211,16 @@ interface ToolsTabProps {
   targets?: { shareTools?: TargetAttribute; newTool?: TargetAttribute };
 }
 
-const TEXT_ENDPOINT_NOTE = "Your text endpoint won't receive Tools. Its model doesn't support them, or support isn't confirmed yet.";
-
 /**
  * A Tools tab: the fixed functions, the catalog and the player's own Tools with their switches, a read view of
  * the selected one, and the footer actions. Without the My Tools props, the list has no My Tools section.
  * Laid out like the stat Code Templates dialog.
  */
 export function ToolsTab({
-  catalogTools, fixed, userTools, enabledTools, toolsSupported, unsupportedNote = TEXT_ENDPOINT_NOTE, toolsEnabled, onSaveTool, onDeleteTool,
+  catalogTools, fixed, userTools, enabledTools, toolsSupported, unsupportedNote, toolsEnabled, onSaveTool, onDeleteTool,
   onSetEnabled, view, onViewChange, presetSelector, fullscreen = false, onToggleFullscreen, appVersion, fileTransfer, singleRequest = false, openWorld, targets,
 }: ToolsTabProps & (MyToolsProps | { [K in keyof MyToolsProps]?: undefined })) {
+  const { t } = useTranslation(['game', 'shared']);
   const [confirmDelete, setConfirmDelete] = useState<Tool | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const world: TryItWorld = { snapshot: openWorld ?? sampleToolSnapshot, open: !!openWorld };
@@ -220,8 +239,8 @@ export function ToolsTab({
 
   // Named like the prompt panel's toggle: the full-screen shell hands focus back by this label.
   const fullscreenButton = onToggleFullscreen && !fullscreen && (
-    <Tip tip="View full screen">
-      <button type="button" aria-label="View full screen" onClick={onToggleFullscreen} className={cn(iconButton, 'p-1.5')}>
+    <Tip tip={t(($) => $.game.toolsTab.viewFullScreen)}>
+      <button type="button" aria-label={t(($) => $.game.toolsTab.viewFullScreen)} onClick={onToggleFullscreen} className={cn(iconButton, 'p-1.5')}>
         <Maximize2 className="h-4 w-4" />
       </button>
     </Tip>
@@ -252,11 +271,11 @@ export function ToolsTab({
       const plan = planToolImport(my.userTools, tools, randomUUID, reserved);
       plan.added.forEach(my.onSaveTool);
       for (const warning of warnings) toast.warn(warning);
-      if (plan.skipped.length) toast.info(`Already in My Tools: ${plan.skipped.join(', ')}`);
-      if (plan.added.length) toast.success(`Imported ${plan.added.length} Tool${plan.added.length === 1 ? '' : 's'}`);
-      if (plan.hasScript) toast.warn('This pack holds a Script Tool. Its script runs code when the AI calls it. Read the script before you turn the Tool on.');
+      if (plan.skipped.length) toast.info(t(($) => $.game.toolsTab.alreadyInMyTools, { names: formatList(plan.skipped, 'unit') }));
+      if (plan.added.length) toast.success(t(($) => $.game.toolsTab.imported, { count: plan.added.length }));
+      if (plan.hasScript) toast.warn(t(($) => $.game.toolsTab.scriptToolWarning));
     } catch (error) {
-      toastError(error, 'Couldn’t import those Tools');
+      toastError(error, t(($) => $.game.toolsTab.importFailed));
     }
   };
 
@@ -331,7 +350,7 @@ export function ToolsTab({
           checked={enabledTools[row.id] === true}
           onCheckedChange={(c) => onSetEnabled(row.id, c === true)}
         />
-        Enabled
+        {t(($) => $.game.toolsTab.enabled)}
       </label>
     </div>
   );
@@ -347,31 +366,31 @@ export function ToolsTab({
       )}
       {toolsEnabled === false ? (
         <Hint role="note" className="flex-shrink-0">
-          Your prompts won&apos;t receive Tools. Turn on <strong>Tools</strong> in the <strong>Output</strong> tab to send them.
+          <Trans t={t} i18nKey={($) => $.game.toolsTab.toolsOffNote} components={{ bold: <strong /> }} />
         </Hint>
       ) : !toolsSupported && (
-        <Hint role="note" className="flex-shrink-0">{unsupportedNote}</Hint>
+        <Hint role="note" className="flex-shrink-0">{unsupportedNote ?? t(($) => $.game.toolsTab.textEndpointNote)}</Hint>
       )}
 
       <div className="grid flex-1 min-h-0 gap-4 grid-rows-[minmax(0,10rem)_minmax(0,1fr)] sm:grid-rows-1 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
         <ScrollArea className="h-full min-h-0 rounded-md border">
           {/* The side padding is the Landing Pulse's room around the Share Tools row. */}
-          <nav aria-label="Tools" className="px-3 py-2 flex flex-col gap-1">
-            <Meta as="p" className="px-1 pt-1">Built-In</Meta>
+          <nav aria-label={t(($) => $.game.toolsTab.toolsNav)} className="px-3 py-2 flex flex-col gap-1">
+            <Meta as="p" className="px-1 pt-1">{t(($) => $.game.toolsTab.builtIn)}</Meta>
             {fixedFunctions.map(toolButton)}
             {catalogTools.map(toolButton)}
 
             {my && (<>
             <div className="flex items-center justify-between gap-1 px-1 pt-3" {...targets?.shareTools}>
-              <Meta as="p">My Tools</Meta>
+              <Meta as="p">{t(($) => $.game.toolsTab.myTools)}</Meta>
               <span className="flex items-center">
-                <Tip tip="Import Tools">
-                  <button type="button" aria-label="Import Tools" className={iconButton} onClick={requestImport}>
+                <Tip tip={t(($) => $.game.toolsTab.importTools)}>
+                  <button type="button" aria-label={t(($) => $.game.toolsTab.importTools)} className={iconButton} onClick={requestImport}>
                     <ActionIcon.import className="h-3.5 w-3.5" />
                   </button>
                 </Tip>
-                <Tip tip="Export Tools">
-                  <button type="button" aria-label="Export Tools" disabled={my.userTools.length === 0} className={iconButton} onClick={exportPack}>
+                <Tip tip={t(($) => $.game.toolsTab.exportTools)}>
+                  <button type="button" aria-label={t(($) => $.game.toolsTab.exportTools)} disabled={my.userTools.length === 0} className={iconButton} onClick={exportPack}>
                     <ActionIcon.export className="h-3.5 w-3.5" />
                   </button>
                 </Tip>
@@ -381,11 +400,12 @@ export function ToolsTab({
 
             <button
               type="button"
+              // eslint-disable-next-line no-restricted-syntax -- 'definition' is a tab id, not text
               onClick={() => onViewChange({ ...view, draft: blankTool(randomUUID(), my.singleRequest ? [] : undefined), editTab: 'definition', keptHandlers: {} })}
               className="flex items-center gap-1 rounded border border-dashed px-2 py-1.5 text-label text-muted-foreground hover:bg-muted hover:text-foreground"
               {...targets?.newTool}
             >
-              <Plus className="h-4 w-4" />New Tool
+              <Plus className="h-4 w-4" />{t(($) => $.game.toolsTab.newTool)}
             </button>
             </>)}
           </nav>
@@ -419,15 +439,15 @@ export function ToolsTab({
         <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-3 flex-shrink-0">
           {builtInSelected ? my && (
             <Button variant="outline" onClick={() => duplicate(selected)} disabled={!userCanStore(selected.handler)}>
-              <Copy className="h-4 w-4 mr-1" />Duplicate
+              <Copy className="h-4 w-4 mr-1" />{t(($) => $.shared.buttons.duplicate)}
             </Button>
           ) : (
             <>
               <Button variant="outline" onClick={() => onViewChange({ ...view, draft: structuredClone(selected), editTab: 'definition', keptHandlers: {} })}>
-                <Pencil className="h-4 w-4 mr-1" />Edit
+                <Pencil className="h-4 w-4 mr-1" />{t(($) => $.game.toolsTab.edit)}
               </Button>
               <Button variant="outline" onClick={() => setConfirmDelete(selected)}>
-                <Trash2 className="h-4 w-4 mr-1" />Delete
+                <Trash2 className="h-4 w-4 mr-1" />{t(($) => $.shared.buttons.delete)}
               </Button>
             </>
           )}
@@ -437,8 +457,10 @@ export function ToolsTab({
       <ConfirmDialog
         open={!!confirmDelete}
         onOpenChange={(o) => !o && setConfirmDelete(null)}
-        title="Delete Tool"
-        description={my?.singleRequest ? `Delete “${confirmDelete?.name}”? This can't be undone.` : `Delete “${confirmDelete?.name}” from every preset? This can't be undone.`}
+        title={t(($) => $.game.toolsTab.deleteToolTitle)}
+        description={my?.singleRequest
+          ? t(($) => $.game.toolsTab.deleteTool, { name: confirmDelete?.name ?? '' })
+          : t(($) => $.game.toolsTab.deleteToolEveryPreset, { name: confirmDelete?.name ?? '' })}
         onConfirm={() => {
           if (!confirmDelete || !my) return;
           my.onDeleteTool(confirmDelete.id);

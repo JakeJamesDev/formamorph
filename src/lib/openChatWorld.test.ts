@@ -22,7 +22,7 @@ import {
   worldPromptEnabled,
 } from './worldPrompt';
 import { defaultChoicesPrompt, defaultSystemPrompt } from '@/components/game/GamePrompts';
-import { SETTINGS_COPY } from '@/components/modals/settingsCopy';
+import { settingsCopy } from '@/components/modals/settingsCopy';
 import { SETTINGS_TABS } from '@/components/modals/settingsTabs';
 import { NARRATION_LAYOUTS } from '@/contexts/settingsDefaults';
 import type { WorldOptionValue } from '@/types';
@@ -55,7 +55,7 @@ describe('the Open Chat default world', () => {
     }
     // Group chats are a smoke case only, so the readme asks for one entity.
     expect(intro).toMatch(/\bone entity\b/);
-    expect(intro).not.toContain(SETTINGS_COPY.narrationLayout.label);
+    expect(intro).not.toContain(settingsCopy().narrationLayout.label);
   });
 
   it('opens setup on the intro readme, before the Option and trait picks', () => {
@@ -72,8 +72,8 @@ describe('the Open Chat default world', () => {
     const tab = (value: string) => SETTINGS_TABS.find((t) => t.value === value)?.label;
     const chat = NARRATION_LAYOUTS.find((o) => o.value === 'chat')?.label;
     for (const label of [
-      tab('display'), SETTINGS_COPY.narrationLayout.label, chat,
-      tab('output'), SETTINGS_COPY.systemPrompts.label, 'Choices', 'World Options',
+      tab('display'), settingsCopy().narrationLayout.label, chat,
+      tab('output'), settingsCopy().systemPrompts.label, 'Choices', 'World Options',
     ]) {
       expect(readme, label).toContain(`**${label}**`);
     }

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { HintInfo } from '@/components/SettingsRows';
 import { Hint } from '@/components/ui/typography';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem, SelectSeparator } from '@/components/ui/select';
@@ -8,6 +9,7 @@ import type { TargetAttribute } from '@/lib/surface/surfaceTargets';
 
 /** Sentinel for the Use Active Endpoint row — Radix Select cannot hold an empty-string value, and "unpinned" is
  *  stored as an absent entry rather than an id. */
+// eslint-disable-next-line no-restricted-syntax -- a Select value, never shown
 const FOLLOW_ACTIVE = '__follow__';
 
 /**
@@ -33,6 +35,7 @@ export function EndpointRouteField({ label, description, info, value, activeId, 
   /** Marks the field as a Take Me There target. */
   target?: TargetAttribute;
 }) {
+  const { t } = useTranslation('settings');
   return (
     <div className="flex flex-col gap-1" {...target}>
       <div className="flex items-center gap-1.5">
@@ -48,7 +51,7 @@ export function EndpointRouteField({ label, description, info, value, activeId, 
         <SelectTrigger><SelectValue /></SelectTrigger>
         <SelectContent>
           {extraRows.map((row) => <SelectItem key={row.value} value={row.value}><PresetOptionName id={row.presetId}>{row.label}</PresetOptionName></SelectItem>)}
-          <SelectItem value={FOLLOW_ACTIVE}><PresetOptionName id={activeId}>Use Active Endpoint ({activeName})</PresetOptionName></SelectItem>
+          <SelectItem value={FOLLOW_ACTIVE}><PresetOptionName id={activeId}>{t(($) => $.settings.endpointRouteField.useActiveEndpoint, { name: activeName })}</PresetOptionName></SelectItem>
           {/* A bare divider rather than a group heading: the two halves still read apart, without a row
               that looks selectable and isn't. */}
           <SelectSeparator />

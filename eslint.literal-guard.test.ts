@@ -52,6 +52,7 @@ describe('the literal guard in a covered file', () => {
     ['a class list through cn', `export const c = cn('text-label opacity-70', 'py-6');\n`],
     ['a key, a route and a storage key', `export const a = [t('game.loadGame.title'), '#dev?modal=menu', 'FORMAMORPH_SAVE_KEY', localStorage.getItem('saveOrder')];\n`],
     ['a protocol value', `export const a = { type: 'saveImport', kind: 'folder' };\n`],
+    ['an option id', `export const a = (label: string) => [{ value: 'precall', label }];\n`],
     ['a comparison', `export const a = (k: string) => k === 'Escape';\n`],
     ['the marked helper for fixed English', `import { fixedEnglish } from '@/lib/fixedEnglish';\nexport const PROMPT_LINE = fixedEnglish('The player opens the save list.');\n`],
     ['punctuation and numbers', `export const a = [' · ', '…', '100%', '—'];\n`],
@@ -93,6 +94,7 @@ describe('the literal guard in a covered file', () => {
     ['a default parameter', `export function row(title = 'Load Game') { return title; }\n`],
     ['a handler on a native element', `export const SaveRow = () => <button onClick={() => setMessage('Loading the save…')} />;\n`],
     ['a native element attribute', `export const SaveRow = () => <span aria-description="Your newest save" />;\n`],
+    ['an option label beside its id', `export const THEMES = [{ value: 'light', label: 'Light' }];\n`],
   ])('fails on %s', (_form, code) => {
     expect(lint(code, PILOT)).toContain(HIDDEN);
   });
@@ -113,6 +115,7 @@ describe('the literal guard in a covered file', () => {
     ['a destructured default named like an attribute', `export const Row = ({ align = 'center', placement = 'centered' }: { align?: string; placement?: string }) => align + placement;\n`],
     ['a live region on a native element', `export const Live = () => <div aria-live="polite" aria-atomic="true" />;\n`],
     ['an all-caps style object', `export const NO_BOX = { display: 'contents' };\n`],
+    ['an all-caps table of option ids', `export const THEMES = [{ value: 'light' }, { value: 'dark' }];\n`],
   ])('passes %s', (_form, code) => {
     expect(lint(code, PILOT)).toEqual([]);
   });

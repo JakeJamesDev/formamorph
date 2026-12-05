@@ -1,10 +1,12 @@
 import { PromptNavigationRail } from './PromptNavigationRail';
 import { useRequestKey } from '@/lib/surface/useRequestKey';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import { formatList } from '@/i18n/formatLocale';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useTheme } from '../theme-provider';
 import LlmSetupGuide from '@/components/modals/LlmSetupGuide';
-import { endpointTabForRoute, endpointTabsFor, settingsTabGroupsFor, settingsTabsFor, type SettingsTabId } from '@/components/modals/settingsTabs';
+import { endpointTabForRoute, endpointTabsFor, settingsTabGroupsFor, settingsTabLabel, settingsTabsFor, type SettingsTabId } from '@/components/modals/settingsTabs';
 import { SETTINGS_DIALOG_SIZE } from '@/components/modals/settingsDialogSize';
 import { SurfaceTab } from '@/components/ui/surface';
 import { findTargetRow, targetAttribute, type TargetAttribute } from '@/lib/surface/surfaceTargets';
@@ -22,7 +24,7 @@ import { useDevRoute } from '@/lib/devRouter';
 import { Row, CheckRow, Section, HintInfo, ValueSlider, SettingsNote } from '@/components/SettingsRows';
 import { MIN_EDITOR_AUTO_SAVE_IDLE_S, MAX_EDITOR_AUTO_SAVE_IDLE_S, EDITOR_AUTO_SAVE_IDLE_STEP_S } from '@/contexts/settingsDefaults';
 import { formatPause } from '@/lib/formatPause';
-import { SETTINGS_COPY, SETTINGS_BUTTONS, SETTINGS_CONFIRMS, SETTINGS_NOTES } from '@/components/modals/settingsCopy';
+import { settingsCopy, settingsButtons, settingsConfirms, settingsNotes } from '@/components/modals/settingsCopy';
 import { rowCopy } from '@/components/modals/settingsRowCopy';
 import TagField from '@/components/prompt/TagField';
 import { reasoningRuledOut, toolsSupported, defaultPromptReasoningSetting, resolveReasoningBudgetPct, nativeReasoningSuppressed, type PromptReasoningSetting } from '@/lib/reasoningEffort';
@@ -44,7 +46,7 @@ import { PresetOverviewPanel } from './PresetOverviewPanel';
 import { useEndpointModelSuggestions } from './useEndpointModelSuggestions';
 import { usePromptCatalogSuggestions } from './usePromptCatalogSuggestions';
 import { mergeModelSuggestions } from '@/lib/promptCatalogSuggestions';
-import { visibleGroups, SURFACE_LABELS, HUB_LABEL, HUB_ROUTE, OVERVIEW_LABEL, OVERVIEW_ROUTE, PROMPT_DESCRIPTIONS, PROMPT_LABELS, PROMPT_TAB_REQUESTS, isPromptTab, type PromptSurface } from '@/lib/promptGroups';
+import { visibleGroups, SURFACE_LABELS, HUB_LABEL, HUB_ROUTE, OVERVIEW_LABEL, OVERVIEW_ROUTE, PROMPT_DESCRIPTIONS, PROMPT_LABELS, PROMPT_TAB_REQUESTS, isPromptTab, type PromptSurface, type PromptTab } from '@/lib/promptGroups';
 import type { MessageField, PromptJumpTarget } from '@/lib/promptJump';
 import { revealEditorChip, cancelEditorReveals } from '@/lib/editorFieldFocus';
 import type { AnatomyViewMode } from '@/components/game/RequestAnatomyView';
@@ -126,7 +128,7 @@ function devHostedStateOf(fixture: string | undefined): HostedPresetState | unde
 }
 
 /** The dev route's editor shows Formamorph AI and changes nothing. */
-const DEV_HOSTED_VIEW: PresetEditorView = {
+const devHostedView: PresetEditorView = {
   onSelect: () => {}, onAdd: () => {}, detectStatus: 'idle', detectContextWindow: async () => {},
 };
 
@@ -143,12 +145,16 @@ const novelaiDefaultLabel = NOVELAI_MODELS.find((m) => m.id === NOVELAI_DEFAULTS
 
 /** Sentinel for the InvokeAI "no board" choice — Radix Select rejects an empty-string item value, and the
  *  stored setting is '' (Uncategorized). */
+// eslint-disable-next-line no-restricted-syntax -- a Select item id, not text
 const UNCATEGORIZED_BOARD = '__uncategorized__';
+
+/** The prompt that opens first, and the one an unavailable prompt falls back to. */
+const firstPromptTab: PromptTab = 'narration';
 
 
 /** Per-prompt control: how many recent turns this prompt receives verbatim (the rest are summarized). */
 function VerbatimTurnsField({ id, value, onChange, disabled }: { id: string; value: number; onChange: (n: number) => void; disabled?: boolean }) {
-  const c = SETTINGS_COPY.verbatimTurns;
+  const c = settingsCopy().verbatimTurns;
   return (
     <div className="flex items-center gap-2 flex-shrink-0">
       <label htmlFor={id} className="text-label">{c.label}</label>
@@ -177,8 +183,8 @@ function AttachmentsControl({ checked, disabled, onChange }: AttachmentsControlP
   return (
     <div className="flex items-center gap-2">
       <Checkbox id="promptAttachments" checked={checked} disabled={disabled} onCheckedChange={(c) => onChange(c === true)} />
-      <label htmlFor="promptAttachments" className="text-label">{SETTINGS_COPY.promptAttachments.label}</label>
-      <Hint as="span" className="hidden sm:inline">{SETTINGS_COPY.promptAttachments.description}</Hint>
+      <label htmlFor="promptAttachments" className="text-label">{settingsCopy().promptAttachments.label}</label>
+      <Hint as="span" className="hidden sm:inline">{settingsCopy().promptAttachments.description}</Hint>
     </div>
   );
 }
@@ -264,6 +270,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
   /** Overrides the stored Simple/Advanced preference (the dev-router's `mode` param; tests set it directly). */
   forcedMode?: SettingsMode;
 }) => {
+  const { t, i18n } = useTranslation('settings');
   const devRoute = useDevRoute();
   // DEV dev-router: `fixture=fai-<state>` shows Formamorph AI's editor in that state, selecting nothing.
   const devHostedState = import.meta.env.DEV ? devHostedStateOf(devRoute?.fixture) : undefined;
@@ -271,6 +278,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     const kind = devRoute?.fixture?.startsWith('fai-notice-') ? devRoute.fixture.slice(11) : '';
+    // eslint-disable-next-line i18next/no-literal-string -- a dev fixture's timestamp
     const sample = { resetAt: '2026-11-09T00:00:00.000Z' } as HostedState;
     if (kind === '75' || kind === '90') showWarningNotice(Number(kind), sample);
     if (kind === 'exhausted') showExhaustedNotice(sample, () => {});
@@ -310,10 +318,13 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
   useEffect(() => {
     if (requestKey && wantsAdvancedTab) setModeState('advanced');
     // Only a new request switches the mode; the player's own switch afterwards stands.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the request alone
   }, [requestKey]);
-  const visibleTabs = useMemo(() => settingsTabsFor(advanced), [advanced]);
-  const visibleTabGroups = useMemo(() => settingsTabGroupsFor(advanced), [advanced]);
+  // The labels read the catalog, so the lists rebuild on a language change.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- i18n.language is the trigger, not an input
+  const visibleTabs = useMemo(() => settingsTabsFor(advanced), [advanced, i18n.language]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- i18n.language is the trigger, not an input
+  const visibleTabGroups = useMemo(() => settingsTabGroupsFor(advanced), [advanced, i18n.language]);
   const sectionTabs = useSectionTabsRoot();
   const { active: tutorial, nav: tutorialNav, dismiss } = useTutorial('settings', { active: isOpen });
   const dismissTutorial = useCallback(() => { if (tutorial) dismiss(tutorial.id); }, [tutorial, dismiss]);
@@ -347,9 +358,9 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
     try {
       await clearCachedImages();
       setCachedBytes(0);
-      toast.success('Cached images cleared');
+      toast.success(t(($) => $.settings.settingsModal.cachedImagesCleared));
     } catch (error) {
-      toastError(error, { headline: 'Could not clear the cached images' });
+      toastError(error, { headline: t(($) => $.settings.settingsModal.clearCachedImagesFailed) });
     }
   };
 
@@ -361,11 +372,11 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
       if (failed.length) {
         toastError(
           new AggregateError(errors, 'Default worlds failed to restore'),
-          { headline: `Some default worlds failed to restore: ${failed.join(', ')}` },
+          { headline: t(($) => $.settings.settingsModal.defaultWorldsPartlyRestored, { worlds: formatList(failed, 'unit') }) },
         );
-      } else toast.success('Default worlds restored');
+      } else toast.success(t(($) => $.settings.settingsModal.defaultWorldsRestored));
     } catch (error) {
-      toastError(error, { headline: 'Could not restore the default worlds' });
+      toastError(error, { headline: t(($) => $.settings.settingsModal.restoreDefaultWorldsFailed) });
     }
     setDeletedDefaultCount(readDeletedDefaultWorlds().size);
     onWorldsRestored?.();
@@ -614,6 +625,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
 
   // Preset name dialog (Add / Rename); the "Add New Preset…" select option opens it in add mode.
   const [presetDialog, setPresetDialog] = useState<{ mode: 'add' | 'rename' } | null>(null);
+  // eslint-disable-next-line no-restricted-syntax -- a Select item id, not text
   const ADD_PRESET_SENTINEL = '__add_preset__';
   const [exportShared, setExportShared] = useState<SharedPreset | null>(null);
   const [importOpen, setImportOpen] = useState(false);
@@ -623,7 +635,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
     else selectPreset(v);
   };
   // `addPreset` clones the active values and selects the result, so a copy needs no dialog.
-  const duplicatePreset = () => addPreset(`${activePresetName} (copy)`);
+  const duplicatePreset = () => addPreset(t(($) => $.settings.settingsModal.presetCopyName, { name: activePresetName }));
   const presetPublish = usePresetPublish(() => {
     setOverviewOpen(true);
     setFocusModels((n) => n + 1);
@@ -636,11 +648,11 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
     ...(presetPublish.canPublish ? { publish: presetPublish.start } : {}),
     reset: {
       run: () => resetPreset(activePresetId),
-      description: `Reset every prompt in the "${activePresetName}" preset to its default value? This can't be undone.`,
+      description: t(($) => $.settings.settingsModal.resetPromptPresetConfirm, { name: activePresetName }),
     },
     delete: {
       run: () => deletePreset(activePresetId),
-      description: `Delete the "${activePresetName}" preset? This can't be undone.`,
+      description: t(($) => $.settings.settingsModal.deletePresetConfirm, { name: activePresetName }),
     },
   });
   const handlePresetNameSubmit = (name: string) => {
@@ -648,10 +660,11 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
     else if (presetDialog?.mode === 'rename') renamePreset(activePresetId, name);
   };
   // Short enough for one line on mobile; the notice puts the whole sentence on hover.
-  const readOnlyReason = activePresetIsBuiltIn ? `${activePresetName} is read-only` : undefined;
+  const readOnlyReason = activePresetIsBuiltIn ? t(($) => $.settings.settingsModal.presetReadOnly, { name: activePresetName }) : undefined;
 
   // Endpoints → Image preset name dialog (mirrors the prompt preset one; all presets editable).
   const [imagePresetDialog, setImagePresetDialog] = useState<{ mode: 'add' | 'rename' } | null>(null);
+  // eslint-disable-next-line no-restricted-syntax -- a Select item id, not text
   const IMG_ADD_PRESET_SENTINEL = '__add_image_preset__';
 
   // ComfyUI checkpoint/sampler lists that back the Model/Sampler autocompletes. Auto-fetched from
@@ -714,16 +727,16 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
   // `addImageEndpointPreset` clones the active values and selects the result, so a copy needs no dialog.
   // Every image preset is editable, so none is built in.
   const imagePresetActions = presetHeaderActions(false, {
-    duplicate: () => addImageEndpointPreset(`${activeImageEndpointPresetName} (copy)`),
+    duplicate: () => addImageEndpointPreset(t(($) => $.settings.settingsModal.presetCopyName, { name: activeImageEndpointPresetName })),
     rename: () => setImagePresetDialog({ mode: 'rename' }),
     reset: {
       run: () => resetImageEndpointPreset(activeImageEndpointPresetId),
-      description: `Reset the "${activeImageEndpointPresetName}" preset to its default values? This can't be undone.`,
+      description: t(($) => $.settings.settingsModal.resetImagePresetConfirm, { name: activeImageEndpointPresetName }),
     },
     ...(imageEndpointPresets.length > 1 ? {
       delete: {
         run: () => deleteImageEndpointPreset(activeImageEndpointPresetId),
-        description: `Delete the "${activeImageEndpointPresetName}" preset? This can't be undone.`,
+        description: t(($) => $.settings.settingsModal.deletePresetConfirm, { name: activeImageEndpointPresetName }),
       },
     } : {}),
   });
@@ -754,7 +767,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
   const choicesPreviewValues = layerValues(effectivePreviewValues, languagePreviewValue('choices', language));
 
   // The selected prompt sub-tab, so the Reset button can target just that prompt.
-  const [promptTab, setPromptTab] = useState(initialPromptTab ?? 'narration');
+  const [promptTab, setPromptTab] = useState<string>(initialPromptTab ?? firstPromptTab);
   // DEV dev-router: honor a requested prompt sub-tab (a `subtab=…` in the hash).
   useEffect(() => { if (initialPromptTab) setPromptTab(initialPromptTab); }, [initialPromptTab, requestKey]);
   // The preset's Overview stands in place of a prompt. A built-in has none, so it falls through to the prompt.
@@ -770,6 +783,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
     [catalogSuggestions.modelCounts, endpointModels.suggestions],
   );
   // The mobile selector's value for the Overview entry; prompt and surface entries use their own prefixes.
+  // eslint-disable-next-line i18next/no-literal-string -- a Select item id, not text
   const overviewOption = `preset:${OVERVIEW_ROUTE}`;
   // Each prompt's default in the preset's section style, the text the whole-preset Reset writes too.
   const styledDefaults = useMemo(() => buildStyledValues(PROMPT_TEXT_DEFAULTS, activeSectionStyle), [activeSectionStyle]);
@@ -803,7 +817,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
     thinkingMode, choicesEnabled, statUpdatesEnabled, locationChangeEnabled, entityMovement, memoryDigests, characterDiaries, describeCharacters, aiClock,
     sceneImages: !imageGenDisabled,
   });
-  const activePromptTab = promptAvailable[promptTab] ? promptTab : 'narration';
+  const activePromptTab = promptAvailable[promptTab] ? promptTab : firstPromptTab;
   // Tag Prompt only exists while image generation is on; fall back to Image so the panel is never blank.
   const activeEndpointTab = imageGenDisabled && endpointTab === 'img-tagprompt' ? 'img-endpoint' : endpointTab;
   const visibleEndpointTabs = endpointTabsFor(advanced, !imageGenDisabled);
@@ -904,32 +918,32 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
   // The stacked fields the Messages view renders — one per live line, each with its own reset.
   const messageFields = [
     ...(recapAvailable ? [{
-      key: 'recap', ...SETTINGS_COPY.recapMessage,
+      key: 'recap', ...settingsCopy().recapMessage,
       value: recapUserPrompt, set: setRecapUserPrompt, def: styledDefaults.recapUserPrompt,
       variables: undefined, vocabulary: NO_VARIABLES_VOCABULARY,
     }] : []),
     ...(nowAvailable ? [{
-      key: 'now', ...SETTINGS_COPY.nowMessage,
+      key: 'now', ...settingsCopy().nowMessage,
       value: nowLinePrompt, set: setNowLinePrompt, def: styledDefaults.nowLinePrompt,
       variables: NOW_LINE_VARIABLES, vocabulary: NOW_LINE_VOCABULARY,
     }] : []),
     ...(recallAvailable ? [{
-      key: 'recall', ...SETTINGS_COPY.recallMessage,
+      key: 'recall', ...settingsCopy().recallMessage,
       value: rehydrateUserPrompt, set: setRehydrateUserPrompt, def: styledDefaults.rehydrateUserPrompt,
       variables: undefined, vocabulary: NO_VARIABLES_VOCABULARY,
     }] : []),
     ...(thinkingOffMessages ? [{
-      key: 'direction', ...SETTINGS_COPY.directionMessage,
+      key: 'direction', ...settingsCopy().directionMessage,
       value: oocDirectivePrompt, set: setOocDirectivePrompt, def: styledDefaults.oocDirectivePrompt,
       variables: undefined, vocabulary: NO_VARIABLES_VOCABULARY,
     }] : []),
     ...(thinkingOffMessages ? [{
-      key: 'action-list', ...SETTINGS_COPY.actionListMessage,
+      key: 'action-list', ...settingsCopy().actionListMessage,
       value: actionListPrompt, set: setActionListPrompt, def: styledDefaults.actionListPrompt,
       variables: undefined, vocabulary: NO_VARIABLES_VOCABULARY,
     }] : []),
     ...(thinkingOffMessages ? [{
-      key: 'effects', ...SETTINGS_COPY.effectsMessage,
+      key: 'effects', ...settingsCopy().effectsMessage,
       value: effectsPrompt, set: setEffectsPrompt, def: styledDefaults.effectsPrompt,
       variables: undefined, vocabulary: NO_VARIABLES_VOCABULARY,
     }] : []),
@@ -1013,12 +1027,8 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
   ]);
 
   // Which editors the open prompt actually has — the rail lists exactly these under it.
-  const activeSurfaces: PromptSurface[] = [
-    'system',
-    ...(activeUserPrompt ? ['user' as const] : []),
-    ...(messagesAvailable ? ['messages' as const] : []),
-    'options',
-  ];
+  const surfaceShown: Record<PromptSurface, boolean> = { system: true, user: !!activeUserPrompt, messages: messagesAvailable, options: true };
+  const activeSurfaces = (Object.keys(surfaceShown) as PromptSurface[]).filter((s) => surfaceShown[s]);
   const showingOptions = promptView === 'options';
   // The hub: the prompt selected with no editor open. An editor the open prompt doesn't have lands here
   // too, rather than on a blank panel.
@@ -1026,8 +1036,8 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
   // The footer's Reset and Compare target whichever template is on screen, named by its full noun. The
   // Messages view carries a pair per field, so the footer hides there (like Options).
   const footerPrompt = showingUser && activeUserPrompt
-    ? { name: `${selectedPrompt.label} Message`, ...activeUserPrompt }
-    : { name: `${selectedPrompt.label} Prompt`, ...selectedPrompt };
+    ? { name: t(($) => $.settings.settingsModal.messageName, { label: selectedPrompt.label }), ...activeUserPrompt }
+    : { name: t(($) => $.settings.settingsModal.promptName, { label: selectedPrompt.label }), ...selectedPrompt };
   const footerVocabulary = useMemo(() => promptVocabulary(footerPrompt.variables), [footerPrompt.variables]);
 
   // Verbatim-turns control for the active prompt, shown once in the footer (like Reset).
@@ -1045,7 +1055,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
   // Per-prompt samplers for the active tab. Off shows the kind's default (read-only); on shows the stored
   // custom value (seeded to the default on first enable). A default of `undefined` means the prompt omits the
   // sampler (a non-pinned prompt on a custom endpoint) — the panel names its endpoint state.
-  const activeKind = isPromptTab(activePromptTab) ? PROMPT_TAB_REQUESTS[activePromptTab] : 'narration';
+  const activeKind = isPromptTab(activePromptTab) ? PROMPT_TAB_REQUESTS[activePromptTab] : PROMPT_TAB_REQUESTS[firstPromptTab];
   const activeSamplers = promptSamplers[activeKind];
   // Endpoint routing for this prompt. A pin naming a preset that no longer exists shows as Use Active Endpoint —
   // the same thing it actually resolves to at request time.
@@ -1065,12 +1075,12 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
   const workflowIgnoresFileName = imageWorkflow.trim() !== '' && !imageWorkflow.includes('%prefix%');
   const pinnedEndpoint = routableEndpoints.find((p) => p.id === pinnedEndpointId);
   const endpointControl = {
-    label: SETTINGS_COPY.promptEndpoint.label,
-    description: SETTINGS_COPY.promptEndpoint.description,
+    label: settingsCopy().promptEndpoint.label,
+    description: settingsCopy().promptEndpoint.description,
     // The ⓘ names the current target; the fixed description does not.
     info: pinnedEndpoint
-      ? `Always goes to ${pinnedEndpoint.name}, even when you switch endpoints elsewhere`
-      : 'Follows the endpoint picked on the **Endpoints** tab. Switch endpoints there and this prompt follows.',
+      ? t(($) => $.settings.settingsModal.endpointPinnedInfo, { name: pinnedEndpoint.name })
+      : t(($) => $.settings.settingsModal.endpointFollowsInfo),
     value: pinnedEndpoint ? pinnedEndpoint.id : null,
     activeId: activeTextEndpointPresetId,
     activeName: activeTextEndpointPresetName,
@@ -1101,8 +1111,8 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
   const samplerControls: SamplerControlProps[] = [
     {
       id: 'customTemp',
-      label: SETTINGS_COPY.customTemperature.label,
-      hint: SETTINGS_COPY.customTemperature.description,
+      label: settingsCopy().customTemperature.label,
+      hint: settingsCopy().customTemperature.description,
       min: 0, max: 2, step: 0.05,
       custom: activeSamplers?.temperature?.custom ?? false,
       value: activeSamplers?.temperature?.value ?? defaultPromptSampler(activeKind, 'temperature', genTemperature, promptLocalEngine) ?? genTemperature,
@@ -1113,8 +1123,8 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
     },
     {
       id: 'customRepPen',
-      label: SETTINGS_COPY.customRepetitionPenalty.label,
-      hint: SETTINGS_COPY.customRepetitionPenalty.description,
+      label: settingsCopy().customRepetitionPenalty.label,
+      hint: settingsCopy().customRepetitionPenalty.description,
       min: 1, max: 1.5, step: 0.02,
       custom: activeSamplers?.repetitionPenalty?.custom ?? false,
       value: activeSamplers?.repetitionPenalty?.value ?? defaultPromptSampler(activeKind, 'repetitionPenalty', genRepetitionPenalty, promptLocalEngine) ?? genRepetitionPenalty,
@@ -1170,7 +1180,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
       >
         <DialogHeader className="flex-shrink-0">
           <div className={cn(dialogTitleRow, 'justify-between gap-4')}>
-            <DialogTitle className="flex items-center gap-2"><Settings className="h-4 w-4" /> Settings</DialogTitle>
+            <DialogTitle className="flex items-center gap-2"><Settings className="h-4 w-4" /> {t(($) => $.settings.settingsModal.title)}</DialogTitle>
             <TutorialPopover entry={tutorial} nav={tutorialNav}>
               <ModeSelect
                 mode={mode}
@@ -1179,7 +1189,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                 descriptions={SETTINGS_MODE_DESCRIPTIONS}
                 hiddenNotice={hasHiddenValues ? SETTINGS_HIDDEN_NOTICE : undefined}
                 size="sm"
-                aria-label="Settings Mode"
+                aria-label={t(($) => $.settings.settingsModal.modeLabel)}
                 // The Data and Output tabs' guide sections need Advanced, so they land on this select.
                 {...(MODE_SELECT_TARGETS[activeTab] ?? MODE_SELECT_TARGETS.data)}
               />
@@ -1187,7 +1197,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
           </div>
         </DialogHeader>
         <Tabs {...sectionTabs.rootProps} surfaceTabs="settings" value={activeTab} onValueChange={setActiveTab} className="w-full flex flex-col flex-1 min-h-0">
-          <SectionTabs isMobile={sectionTabs.isMobile} groups={visibleTabGroups} value={activeTab} label="Settings Sections" bodyId="settings-sections" />
+          <SectionTabs isMobile={sectionTabs.isMobile} groups={visibleTabGroups} value={activeTab} label={t(($) => $.settings.settingsModal.sectionsLabel)} bodyId="settings-sections" />
 
           <TabsContent value="display" className="px-2 flex-1 min-h-0 data-[state=active]:flex flex-col">
             <ScrollArea landingRoom className="flex-1 min-h-0">
@@ -1209,7 +1219,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
               </TabsList>
               <TabsContent value="text-endpoint" className="flex-1 min-h-0 data-[state=active]:flex flex-col">
                 <TextEndpointEditor
-                  model={devHostedState ? presetEditor(settings, FORMAMORPH_AI_PRESET_ID, DEV_HOSTED_VIEW) : activePresetEditor(settings)}
+                  model={devHostedState ? presetEditor(settings, FORMAMORPH_AI_PRESET_ID, devHostedView) : activePresetEditor(settings)}
                   hostedState={devHostedState}
                   advanced={advanced}
                   onOpenConnectionGuide={() => setConnectionGuideOpen(true)}
@@ -1218,13 +1228,13 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
               <TabsContent value="img-endpoint" className="pt-4 flex-1 min-h-0 data-[state=active]:flex flex-col gap-3">
             {/* Preset selector: swaps the whole endpoint field set. Every preset (incl. Default) is editable. */}
             <PresetHeader
-              label="Preset"
+              label={t(($) => $.settings.settingsModal.presetLabel)}
               actions={imagePresetActions}
               testId="image-preset-header"
               disabled={imageGenDisabled}
               select={
               <Select value={activeImageEndpointPresetId} onValueChange={handleImagePresetSelect} disabled={imageGenDisabled}>
-                <SelectTrigger aria-label="Preset" className="flex-1 min-w-0">
+                <SelectTrigger aria-label={t(($) => $.settings.settingsModal.presetLabel)} className="flex-1 min-w-0">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -1232,7 +1242,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                     <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
                   ))}
                   <SelectSeparator />
-                  <SelectItem value={IMG_ADD_PRESET_SENTINEL}>Add New Preset…</SelectItem>
+                  <SelectItem value={IMG_ADD_PRESET_SENTINEL}>{t(($) => $.settings.settingsModal.addNewPreset)}</SelectItem>
                 </SelectContent>
               </Select>
               }
@@ -1258,33 +1268,33 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                 The status region is always mounted, so a screen reader announces the label when it fills in. */}
             <div data-testid="image-scroll-frame" className="flex min-h-0 flex-1 flex-col">
             <div role="status" className={cn('flex items-center justify-center px-6 text-center', imageGenDisabled && 'min-h-0 flex-1')}>
-              {imageGenDisabled && <Hint>{SETTINGS_NOTES.imageGenerationOff}</Hint>}
+              {imageGenDisabled && <Hint>{settingsNotes().imageGenerationOff}</Hint>}
             </div>
             {/* A class, not the `hidden` attribute: the root's `flex` utility overrides `[hidden]`. */}
             <ScrollArea className={cn('flex-1 min-h-0', imageGenDisabled && 'hidden')}>
             <fieldset disabled={imageGenDisabled} className="m-0 min-w-0 border-0 p-0">
             <div className="grid gap-6">
-              <Section title="Connection">
+              <Section title={t(($) => $.settings.settingsModal.connectionTitle)}>
               <Row htmlFor="imageProvider" {...rowCopy('imageProvider')}>
                 <Select value={imageProvider} onValueChange={(v) => setImageProvider(v as typeof imageProvider)}>
                   <SelectTrigger id="imageProvider">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="comfyui">ComfyUI</SelectItem>
-                    <SelectItem value="invokeai">InvokeAI</SelectItem>
-                    <SelectItem value="a1111">Automatic1111 / Forge</SelectItem>
-                    <SelectItem value="novelai">NovelAI</SelectItem>
+                    <SelectItem value="comfyui">{t(($) => $.settings.settingsModal.providerComfyui)}</SelectItem>
+                    <SelectItem value="invokeai">{t(($) => $.settings.settingsModal.providerInvokeai)}</SelectItem>
+                    <SelectItem value="a1111">{t(($) => $.settings.settingsModal.providerA1111)}</SelectItem>
+                    <SelectItem value="novelai">{t(($) => $.settings.settingsModal.providerNovelai)}</SelectItem>
                     {/* The disabled item keeps its condition in view, since the ⓘ is optional reading. */}
                     <SelectItem value="openai" disabled={!desktop}>
-                      {desktop ? 'OpenAI-compatible' : 'OpenAI-compatible (desktop app only)'}
+                      {desktop ? t(($) => $.settings.settingsModal.providerOpenai) : t(($) => $.settings.settingsModal.providerOpenaiDesktopOnly)}
                     </SelectItem>
                   </SelectContent>
                 </Select>
               </Row>
               <Row>
                 <div>
-                  <Button variant="outline" size="sm" onClick={() => setShowImageSetup(true)}>{SETTINGS_BUTTONS.howToSetUp}</Button>
+                  <Button variant="outline" size="sm" onClick={() => setShowImageSetup(true)}>{settingsButtons().howToSetUp}</Button>
                 </div>
               </Row>
               <Row htmlFor="imageEndpoint" {...rowCopy('imageEndpointUrl')}>
@@ -1303,7 +1313,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                   // A workflow without %ckpt% loads its own model; the Model setting would change nothing.
                   <div className="grid gap-1">
                     <Input id="imageModel" value={workflowModels.join(', ')} disabled readOnly />
-                    <SettingsNote text={SETTINGS_NOTES.imageModelFromWorkflow} />
+                    <SettingsNote text={settingsNotes().imageModelFromWorkflow} />
                   </div>
                 ) : imageProvider === 'comfyui' ? (
                   <TokenAutocomplete
@@ -1312,7 +1322,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                     values={imageModel ? [imageModel] : []}
                     onChange={(v) => setImageModel(v[0] ?? '')}
                     options={comfyMeta?.checkpoints ?? []}
-                    placeholder={comfyMeta?.checkpoints[0] ? `(first on the server: ${comfyMeta.checkpoints[0]})` : '(first checkpoint on the server)'}
+                    placeholder={comfyMeta?.checkpoints[0] ? t(($) => $.settings.settingsModal.firstOnServer, { name: comfyMeta.checkpoints[0] }) : t(($) => $.settings.settingsModal.firstCheckpointOnServer)}
                   />
                 ) : imageProvider === 'novelai' ? (
                   <Select value={imageModel} onValueChange={setImageModel}>
@@ -1338,55 +1348,55 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                       values={imageModel ? [imageModel] : []}
                       onChange={(v) => setImageModel(v[0] ?? '')}
                       options={(invokeMeta?.models ?? []).map((m) => m.name)}
-                      placeholder="Pick an installed model"
+                      placeholder={t(($) => $.settings.settingsModal.pickInstalledModel)}
                     />
                     {invokeMetaError && (
                       <FieldError>{invokeMetaError}</FieldError>
                     )}
                   </div>
                 ) : (
-                  <Input id="imageModel" value={imageModel} onChange={(e) => setImageModel(e.target.value)} placeholder="(server default)" />
+                  <Input id="imageModel" value={imageModel} onChange={(e) => setImageModel(e.target.value)} placeholder={t(($) => $.settings.settingsModal.serverDefault)} />
                 )}
               </Row>
               </Section>
 
-              <Section title="Image">
+              <Section title={t(($) => $.settings.settingsModal.imageTitle)}>
               <Row top {...rowCopy('promptPrefix')}>
                 <TagField
                   value={imagePositivePrompt}
                   onChange={setImagePositivePrompt}
-                  ariaLabel="Prompt Prefix"
-                  placeholder="e.g. masterpiece, best quality"
+                  ariaLabel={settingsCopy().promptPrefix.label}
+                  placeholder={t(($) => $.settings.settingsModal.promptPrefixPlaceholder)}
                 />
               </Row>
               <Row top {...rowCopy('negativePrompt')}>
                 <TagField
                   value={imageNegativePrompt}
                   onChange={setImageNegativePrompt}
-                  ariaLabel="Negative Prompt"
-                  placeholder="e.g. lowres, blurry"
+                  ariaLabel={settingsCopy().negativePrompt.label}
+                  placeholder={t(($) => $.settings.settingsModal.negativePromptPlaceholder)}
                 />
               </Row>
               {advanced && (<>
               <Row {...rowCopy('portraitSize')}>
                 <div className="flex items-center gap-2">
-                  <Input aria-label="Portrait Width" type="number" min={64} step={64} value={imagePortraitWidth} onChange={(e) => setImagePortraitWidth(numInput(e.target.value, 64))} className="w-28" />
+                  <Input aria-label={t(($) => $.settings.settingsModal.portraitWidth)} type="number" min={64} step={64} value={imagePortraitWidth} onChange={(e) => setImagePortraitWidth(numInput(e.target.value, 64))} className="w-28" />
                   <span className="text-muted-foreground">×</span>
-                  <Input aria-label="Portrait Height" type="number" min={64} step={64} value={imagePortraitHeight} onChange={(e) => setImagePortraitHeight(numInput(e.target.value, 64))} className="w-28" />
+                  <Input aria-label={t(($) => $.settings.settingsModal.portraitHeight)} type="number" min={64} step={64} value={imagePortraitHeight} onChange={(e) => setImagePortraitHeight(numInput(e.target.value, 64))} className="w-28" />
                 </div>
               </Row>
               <Row {...rowCopy('landscapeSize')}>
                 <div className="flex items-center gap-2">
-                  <Input aria-label="Landscape Width" type="number" min={64} step={64} value={imageLandscapeWidth} onChange={(e) => setImageLandscapeWidth(numInput(e.target.value, 64))} className="w-28" />
+                  <Input aria-label={t(($) => $.settings.settingsModal.landscapeWidth)} type="number" min={64} step={64} value={imageLandscapeWidth} onChange={(e) => setImageLandscapeWidth(numInput(e.target.value, 64))} className="w-28" />
                   <span className="text-muted-foreground">×</span>
-                  <Input aria-label="Landscape Height" type="number" min={64} step={64} value={imageLandscapeHeight} onChange={(e) => setImageLandscapeHeight(numInput(e.target.value, 64))} className="w-28" />
+                  <Input aria-label={t(($) => $.settings.settingsModal.landscapeHeight)} type="number" min={64} step={64} value={imageLandscapeHeight} onChange={(e) => setImageLandscapeHeight(numInput(e.target.value, 64))} className="w-28" />
                 </div>
               </Row>
               </>)}
               <Row {...rowCopy('stepsCfg')}>
                 <div className="flex items-center gap-2">
-                  <Input aria-label="Steps" type="number" min={1} value={imageSteps} onChange={(e) => setImageSteps(numInput(e.target.value, 1))} className="w-28" />
-                  <Input aria-label="CFG Scale" type="number" min={0} step={0.5} value={imageCfg} onChange={(e) => setImageCfg(numInput(e.target.value, 0))} className="w-28" />
+                  <Input aria-label={t(($) => $.settings.settingsModal.steps)} type="number" min={1} value={imageSteps} onChange={(e) => setImageSteps(numInput(e.target.value, 1))} className="w-28" />
+                  <Input aria-label={t(($) => $.settings.settingsModal.cfgScale)} type="number" min={0} step={0.5} value={imageCfg} onChange={(e) => setImageCfg(numInput(e.target.value, 0))} className="w-28" />
                 </div>
               </Row>
               <Row htmlFor="imageSampler" {...rowCopy('imageSampler')}>
@@ -1397,9 +1407,11 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                     values={imageSampler ? [imageSampler] : []}
                     onChange={(v) => setImageSampler(v[0] ?? '')}
                     options={comfyMeta?.samplers ?? []}
+                    // eslint-disable-next-line i18next/no-literal-string -- an example ComfyUI sampler id
                     placeholder="euler"
                   />
                 ) : (
+                  // eslint-disable-next-line i18next/no-literal-string -- an example sampler name the server expects
                   <Input id="imageSampler" value={imageSampler} onChange={(e) => setImageSampler(e.target.value)} placeholder="Euler a" />
                 )}
               </Row>
@@ -1417,8 +1429,8 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                   {...rowCopy('faceFix')}
                   // The description holds still across providers; only what it costs you differs.
                   info={<HintInfo>{imageProvider === 'a1111'
-                    ? 'Fixes faces and hands. Requires the **ADetailer** extension installed on your A1111/Forge server.'
-                    : 'Re-renders the face at full resolution. Roughly **doubles** generation time. Works with SDXL, SD1.5 and SD2 only.'}</HintInfo>}
+                    ? t(($) => $.settings.settingsModal.faceFixA1111Info)
+                    : t(($) => $.settings.settingsModal.faceFixInvokeInfo)}</HintInfo>}
                 />
               )}
               {advanced && imageProvider === 'comfyui' && (
@@ -1426,9 +1438,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                   top
                   htmlFor="imageWorkflow"
                   {...rowCopy('imageWorkflow')}
-                  info={<HintInfo>{`Tokens filled in for you:
-
-\`%prompt%\` \`%negative%\` \`%ckpt%\` \`%width%\` \`%height%\` \`%steps%\` \`%cfg%\` \`%seed%\` \`%sampler%\` \`%prefix%\``}</HintInfo>}
+                  info={<HintInfo>{t(($) => $.settings.settingsModal.workflowTokensInfo)}</HintInfo>}
                 >
                   <div className="grid gap-1.5">
                     <Textarea
@@ -1440,14 +1450,14 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                     />
                     <div className="flex gap-2 justify-between">
                       <ConfirmDialog
-                        {...SETTINGS_CONFIRMS.resetWorkflow}
+                        {...settingsConfirms().resetWorkflow}
                         onConfirm={() => setImageWorkflow(DEFAULT_COMFY_WORKFLOW)}
                       >
                         <Button variant="outline" size="sm" disabled={imageWorkflow === DEFAULT_COMFY_WORKFLOW}>
-                          {SETTINGS_BUTTONS.resetToDefaults}
+                          {settingsButtons().resetToDefaults}
                         </Button>
                       </ConfirmDialog>
-                      <Button variant="outline" size="sm" onClick={() => setShowComfyWorkflow(true)}>{SETTINGS_BUTTONS.howToGetThis}</Button>
+                      <Button variant="outline" size="sm" onClick={() => setShowComfyWorkflow(true)}>{settingsButtons().howToGetThis}</Button>
                     </div>
                   </div>
                 </Row>
@@ -1457,7 +1467,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                   {workflowIgnoresFileName ? (
                     <div className="grid gap-1">
                       <Input id="imageFileName" value={imageFileName} placeholder={DEFAULT_IMAGE_FILE_NAME} disabled readOnly />
-                      <SettingsNote text={SETTINGS_NOTES.imageFileNameNoPrefix} />
+                      <SettingsNote text={settingsNotes().imageFileNameNoPrefix} />
                     </div>
                   ) : (
                     <Input id="imageFileName" value={imageFileName} onChange={(e) => setImageFileName(e.target.value)} placeholder={DEFAULT_IMAGE_FILE_NAME} />
@@ -1472,7 +1482,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                   >
                     <SelectTrigger id="imageInvokeBoard"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value={UNCATEGORIZED_BOARD}>Uncategorized</SelectItem>
+                      <SelectItem value={UNCATEGORIZED_BOARD}>{t(($) => $.settings.settingsModal.uncategorizedBoard)}</SelectItem>
                       {(invokeMeta?.boards ?? []).map((b) => (
                         <SelectItem key={b.board_id} value={b.board_id}>{b.board_name}</SelectItem>
                       ))}
@@ -1481,7 +1491,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                           arrived — while it's loading or unreachable, the board is probably fine. */}
                       {imageInvokeBoard && !(invokeMeta?.boards ?? []).some((b) => b.board_id === imageInvokeBoard) && (
                         <SelectItem value={imageInvokeBoard}>
-                          {invokeMeta ? 'Unknown board · images go to Uncategorized' : 'Saved board · list unavailable'}
+                          {invokeMeta ? t(($) => $.settings.settingsModal.unknownBoard) : t(($) => $.settings.settingsModal.savedBoardUnavailable)}
                         </SelectItem>
                       )}
                     </SelectContent>
@@ -1497,8 +1507,8 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                     {...rowCopy('invokeEncoder')}
                     // Which encoder the base needs varies; that it needs one does not.
                     info={<HintInfo>{invokeSubmodelBase === 'anima'
-                      ? 'Anima needs a **Qwen3 0.6B** text encoder. Leave it blank to pick one automatically.'
-                      : 'Z-Image needs a **Qwen3 4B** text encoder. Leave it blank to pick one automatically.'}</HintInfo>}
+                      ? t(($) => $.settings.settingsModal.encoderAnimaInfo)
+                      : t(($) => $.settings.settingsModal.encoderZImageInfo)}</HintInfo>}
                   >
                     <TokenAutocomplete
                       single
@@ -1506,15 +1516,15 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                       values={imageInvokeEncoder ? [imageInvokeEncoder] : []}
                       onChange={(v) => setImageInvokeEncoder(v[0] ?? '')}
                       options={encodersFor(invokeMeta?.encoders ?? [], invokeSubmodelBase).map((m) => m.name)}
-                      placeholder="(auto)"
+                      placeholder={t(($) => $.settings.settingsModal.autoPick)}
                     />
                   </Row>
                   <Row
                     htmlFor="imageInvokeVae"
                     {...rowCopy(invokeSubmodelBase === 'anima' ? 'invokeVaeAnima' : 'invokeVaeZImage')}
                     info={<HintInfo>{invokeSubmodelBase === 'anima'
-                      ? 'Anima needs a **QwenImage/Wan 2.1** VAE. A FLUX VAE also works. Leave it blank to pick one automatically.'
-                      : 'Z-Image needs a **FLUX-type** VAE, such as the FLUX.1-schnell VAE. Leave it blank to pick one automatically.'}</HintInfo>}
+                      ? t(($) => $.settings.settingsModal.vaeAnimaInfo)
+                      : t(($) => $.settings.settingsModal.vaeZImageInfo)}</HintInfo>}
                   >
                     <TokenAutocomplete
                       single
@@ -1522,7 +1532,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                       values={imageInvokeVae ? [imageInvokeVae] : []}
                       onChange={(v) => setImageInvokeVae(v[0] ?? '')}
                       options={vaesFor(invokeMeta?.vaes ?? [], invokeSubmodelBase).map((m) => m.name)}
-                      placeholder="(auto)"
+                      placeholder={t(($) => $.settings.settingsModal.autoPick)}
                     />
                   </Row>
                 </>
@@ -1536,17 +1546,21 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
               {!imageGenDisabled && advanced && (
               <TabsContent value="img-tagprompt" className="pt-4 flex-1 min-h-0 data-[state=active]:flex flex-col gap-2">
                 <Hint className="flex-shrink-0">
-                  Asks your text model to turn a subject’s description into booru tags. The
-                  <span className="mx-1 font-medium">Subject</span>chip expands by kind. Entity: “{SUBJECT_GUIDANCE.character}”. Location: “{SUBJECT_GUIDANCE.location}”. World: “{SUBJECT_GUIDANCE.world}”.
+                  <Trans
+                    t={t}
+                    i18nKey={($) => $.settings.settingsModal.tagPromptHint}
+                    values={{ entity: SUBJECT_GUIDANCE.character, location: SUBJECT_GUIDANCE.location, world: SUBJECT_GUIDANCE.world }}
+                    components={{ subject: <span className="mx-1 font-medium" /> }}
+                  />
                 </Hint>
                 <PromptField value={imageTagPrompt} onChange={setImageTagPrompt} variables={[SUBJECT]} chipReads={effectivePreviewValues} />
                 <div className="flex justify-start flex-shrink-0">
                   <ConfirmDialog
-                    {...SETTINGS_CONFIRMS.resetTagPrompt}
+                    {...settingsConfirms().resetTagPrompt}
                     onConfirm={() => setImageTagPrompt(DEFAULT_TAG_PROMPT)}
                   >
                     <Button variant="outline" size="sm" disabled={imageTagPrompt === DEFAULT_TAG_PROMPT}>
-                      {SETTINGS_BUTTONS.resetToDefaults}
+                      {settingsButtons().resetToDefaults}
                     </Button>
                   </ConfirmDialog>
                 </div>
@@ -1564,15 +1578,15 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
 
           {advanced && (
           <TabsContent ref={promptsPanelRef} value="prompts" className="pt-4 px-2 pb-4 flex-1 min-h-0 data-[state=active]:flex flex-col gap-4">
-            <PanelShell morph={promptsMorph} sourceRef={promptsPanelRef} title="Prompts">
+            <PanelShell morph={promptsMorph} sourceRef={promptsPanelRef} title={settingsTabLabel('prompts')}>
             {/* Built-in presets are read-only; selecting one switches the whole prompt set. */}
             <PresetHeader
-              label="Preset"
+              label={t(($) => $.settings.settingsModal.presetLabel)}
               actions={presetActions}
               testId="preset-header-row"
               select={
               <Select value={activePresetId} onValueChange={handlePresetSelect}>
-                <SelectTrigger aria-label="Preset" className="flex-1 min-w-0">
+                <SelectTrigger aria-label={t(($) => $.settings.settingsModal.presetLabel)} className="flex-1 min-w-0">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -1583,7 +1597,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                     <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
                   ))}
                   <SelectSeparator />
-                  <SelectItem value={ADD_PRESET_SENTINEL}>Add New Preset…</SelectItem>
+                  <SelectItem value={ADD_PRESET_SENTINEL}>{t(($) => $.settings.settingsModal.addNewPreset)}</SelectItem>
                 </SelectContent>
               </Select>
               }
@@ -1592,8 +1606,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                 say so, or picking a preset here looks like it silently did nothing to the rest of the app. */}
             {presetPinnedToWorld && (
               <Hint className="-mt-2 flex-shrink-0">
-                Changes the preset pinned to the world you&apos;re playing. Your usual preset comes back when you
-                leave the world.
+                {t(($) => $.settings.settingsModal.presetPinnedToWorld)}
               </Hint>
             )}
             {/* Rail + panel. The rail replaces both the thirteen wrapped prompt tabs and the
@@ -2141,7 +2154,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
 
           {advanced && (
           <TabsContent ref={toolsPanelRef} value="tools" className="pt-4 px-2 pb-4 flex-1 min-h-0 data-[state=active]:flex flex-col">
-            <PanelShell morph={toolsMorph} sourceRef={toolsPanelRef} title="Tools">
+            <PanelShell morph={toolsMorph} sourceRef={toolsPanelRef} title={settingsTabLabel('tools')}>
             <ToolsTab
               catalogTools={catalogTools}
               userTools={userTools}
@@ -2161,9 +2174,9 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
               // Selection only: Add opens a dialog that lives in the Prompts tab.
               presetSelector={(
                 <div className="flex items-center gap-2">
-                  <span className="text-helper text-muted-foreground">Preset</span>
+                  <span className="text-helper text-muted-foreground">{t(($) => $.settings.settingsModal.presetLabel)}</span>
                   <Select value={activePresetId} onValueChange={selectPreset}>
-                    <SelectTrigger aria-label="Preset" className="flex-1 min-w-0"><SelectValue /></SelectTrigger>
+                    <SelectTrigger aria-label={t(($) => $.settings.settingsModal.presetLabel)} className="flex-1 min-w-0"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {builtinPresets.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
                       {promptPresets.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
@@ -2180,14 +2193,14 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
             <ScrollArea landingRoom className="flex-1 min-h-0">
             <div className="grid gap-6 py-4">
               {onOpenBackup && (
-              <Section title="Backup">
+              <Section title={t(($) => $.settings.settingsModal.backupTitle)}>
               <Row {...rowCopy('backupRestore')}>
-                <BackupRestoreButtons onStart={onOpenBackup} backUpLabel={SETTINGS_BUTTONS.backUp} restoreLabel={SETTINGS_BUTTONS.restoreBackup} />
+                <BackupRestoreButtons onStart={onOpenBackup} backUpLabel={settingsButtons().backUp} restoreLabel={settingsButtons().restoreBackup} />
               </Row>
               </Section>
               )}
 
-              <Section title="Saves">
+              <Section title={t(($) => $.settings.settingsModal.savesTitle)}>
               <CheckRow
                 htmlFor="autosaveEnabled"
                 checked={autosaveEnabled}
@@ -2208,7 +2221,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                     />
                     {autosaveSlots < autosaveSlotsAtOpen && (
                       <FieldError role="status">
-                        Deletes each world&apos;s oldest autosaves past {autosaveSlots} on its next autosave
+                        {t(($) => $.settings.settingsModal.autosavesPastLimit, { slots: autosaveSlots })}
                       </FieldError>
                     )}
                   </div>
@@ -2216,7 +2229,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
               )}
               </Section>
 
-              <Section title="Authoring">
+              <Section title={t(($) => $.settings.settingsModal.authoringTitle)}>
               <CheckRow
                 htmlFor="editorAutoSave"
                 checked={editorAutoSave}
@@ -2239,7 +2252,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
               {onStartAuthoringTour && (
               <Row {...rowCopy('authoringTour')}>
                 <Button variant="outline" size="sm" onClick={onStartAuthoringTour} {...targetAttribute('settings.data', 'start-authoring-tour')}>
-                  {SETTINGS_BUTTONS.startAuthoringTour}
+                  {settingsButtons().startAuthoringTour}
                 </Button>
               </Row>
               )}
@@ -2248,55 +2261,55 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
               {/* Housekeeping rather than settings — every one is a "put it back" a normal player never
                   needs, so Simple keeps the whole section out of the way. */}
               {advanced && (
-              <Section title="Storage">
+              <Section title={t(($) => $.settings.settingsModal.storageTitle)}>
               <Row>
                 <div>
                   <ConfirmDialog
-                    {...SETTINGS_CONFIRMS.restoreDefaultWorlds}
+                    {...settingsConfirms().restoreDefaultWorlds}
                     onConfirm={restoreDefaultWorlds}
                   >
                     <Button variant="outline" size="sm" disabled={deletedDefaultCount === 0}>
-                      {SETTINGS_BUTTONS.restoreDefaultWorlds}
+                      {settingsButtons().restoreDefaultWorlds}
                     </Button>
                   </ConfirmDialog>
                   <Hint className="mt-1">
                     {deletedDefaultCount === 0
-                      ? "You haven't deleted any of the bundled worlds."
-                      : `Re-creates ${deletedDefaultCount} deleted bundled world${deletedDefaultCount > 1 ? 's' : ''} at their latest version.`}
+                      ? t(($) => $.settings.settingsModal.noDeletedDefaultWorlds)
+                      : t(($) => $.settings.settingsModal.recreatesDeletedWorlds, { count: deletedDefaultCount })}
                   </Hint>
                 </div>
               </Row>
               <Row>
                 <div>
                   <ConfirmDialog
-                    {...SETTINGS_CONFIRMS.clearCachedImages}
+                    {...settingsConfirms().clearCachedImages}
                     onConfirm={clearImageCache}
                   >
                     <Button variant="outline" size="sm" disabled={cachedBytes === 0}>
-                      {SETTINGS_BUTTONS.clearCachedImages}
+                      {settingsButtons().clearCachedImages}
                     </Button>
                   </ConfirmDialog>
                   <Hint className="mt-1">
                     {cachedBytes === 0
-                      ? 'No linked images have been cached yet.'
-                      : `${formatBytes(cachedBytes)} of linked images kept on this device so they work offline.`}
+                      ? t(($) => $.settings.settingsModal.noCachedImages)
+                      : t(($) => $.settings.settingsModal.cachedImagesSize, { size: formatBytes(cachedBytes) })}
                   </Hint>
                 </div>
               </Row>
               <Row>
                 <div>
                   <ConfirmDialog
-                    {...SETTINGS_CONFIRMS.resetTutorials}
+                    {...settingsConfirms().resetTutorials}
                     onConfirm={resetTutorials}
                   >
                     <Button variant="outline" size="sm" disabled={seenTutorialCount === 0}>
-                      {SETTINGS_BUTTONS.resetTutorials}
+                      {settingsButtons().resetTutorials}
                     </Button>
                   </ConfirmDialog>
                   <Hint className="mt-1">
                     {seenTutorialCount === 0
-                      ? 'No tutorials have been dismissed yet.'
-                      : `Brings back ${seenTutorialCount} dismissed tutorial${seenTutorialCount > 1 ? 's' : ''}.`}
+                      ? t(($) => $.settings.settingsModal.noDismissedTutorials)
+                      : t(($) => $.settings.settingsModal.bringsBackTutorials, { count: seenTutorialCount })}
                   </Hint>
                 </div>
               </Row>
@@ -2304,7 +2317,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
               )}
 
               {usageServerAvailable() && (
-              <Section title="Privacy">
+              <Section title={t(($) => $.settings.settingsModal.privacyTitle)}>
               <CheckRow
                 htmlFor="dailySendEnabled"
                 checked={dailySendEnabled}
@@ -2330,8 +2343,9 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
       <PromptCompareDialog
         open={devCompare && isOpen}
         onOpenChange={setDevCompare}
-        name={`${PROMPT_LABELS.narration} Prompt`}
+        name={t(($) => $.settings.settingsModal.promptName, { label: PROMPT_LABELS.narration })}
         defaultText={styledDefaults.systemPrompt}
+        // eslint-disable-next-line i18next/no-literal-string -- dev-route canned prompt edit, never shown in a build
         text={`Write in present tense.\n${styledDefaults.systemPrompt.slice(0, Math.floor(styledDefaults.systemPrompt.length * 0.8))}`}
         vocabulary={NARRATION_VOCABULARY}
         surface="settingsCompare"

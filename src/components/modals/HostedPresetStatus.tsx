@@ -53,6 +53,7 @@ export function HostedPresetStatus({ state, sample: givenSample, className, lock
     privacy: () => { void checkNow(); },
     ageGate: () => requireAttestation(),
     patreon: () => openExternal(PATREON_PAGE_URL),
+    // eslint-disable-next-line i18next/no-literal-string -- product name; the update dialog keys its once-per-feature check on it
     update: () => requestClientUpdate({ feature: 'Formamorph AI', minVersion: '' }),
     recheck: () => { void refreshHostedState(); },
     switchBack: () => { if (!state) switchBackFromHostedAi(); },

@@ -11,3 +11,16 @@ One line per fault: `<ticket> · <key> · <sentence> · <fault>`
 - 04 · `shared:multiSelect.addedOne`, `removed`, `triggerLabel` · `1 of 1 options selected` · no plural form.
 - 04 · `shared:import.cannotSave.save` · `Formamorph cannot save the save.` · reads oddly.
 - 04 · `shared:saveFailure.downloadFailed` · `Failed to download world` · no article, no period.
+- 07 · `game:memoryManager.countAll_one` and the seven filtered `count*_one` keys · `1 Total Memories`, `N of 1 Memories …` · the singular keeps the plural noun.
+- 07 · `game:memoryManager.memoryRewriteFailed` · `Could not rewrite that memory — try again in a moment.` · differs from its diary twin `Couldn't rewrite that entry. Try again in a moment.`
+- 07 · `game:locationModal.hiddenPlaces_one` · `{{count, number}}<sr> place</sr>` · the screen-reader word has no space in the visible text.
+- 07 · `game:toolsView.summary.*NoParam` · `Looks up entities by (no parameter) …` · a placeholder reads as prose.
+- 07 · `game:codeTemplates.paramTakenList` · `“{{name}}” is a One of a List Parameter` · the type label reads oddly in a sentence.
+- 07 · `game:codeTemplates.saveFailed`, `deleteFailed`, `readFailed` · `Couldn’t save: {{message}}` · appends a raw error message.
+- 07 · `game:updateRequired.downloadFailed` · `The download failed` · no period.
+- 07 · `game:menuModal.saveExistsTitle`, `keepBoth` · `Save already exists`, `Keep both` · sentence case on a title and a button.
+- 07 · `game:menuModal.saveNamePlaceholder` · `Enter save name` · no article.
+- 07 · `game:updateAvailable.readingCopy` · `Reading this copy` · a progress line with no ellipsis.
+- 07 · `game:dictionaryEditor.loadFailed`, `game:entityEditor.loadFailed` · `Could not load dictionary.`, `Could not load character.` · no article; the second says character on the entity screen.
+- 07 · `game:dictionaryEditor.addEntry`, `game:connectReferences.selectOne` · `Add entry`, `Select one` · sentence case on labels.
+- 07 · `game:worldUpdateReview.description`, `game:updateAvailable.keepMineHint`, `game:importComponent.offline` · straight `'` beside curly `“ ”` in one sentence.

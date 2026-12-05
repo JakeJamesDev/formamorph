@@ -1,11 +1,13 @@
 import { useState, useEffect, type ReactNode } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Hint } from '@/components/ui/typography';
 import { Row, ValueSlider, CheckRow, Section } from '@/components/SettingsRows';
-import { SETTINGS_BUTTONS } from './settingsCopy';
+import { settingsButtons } from './settingsCopy';
 import { rowCopy } from './settingsRowCopy';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useLocalLlmStatus } from '@/lib/useLocalLlmStatus';
@@ -25,20 +27,19 @@ import { LocalModelModal } from './LocalModelModal';
 import { CudaEngineRow, useCudaStatus } from './CudaEngineRow';
 import { showErrorDetails } from '@/lib/errorDetails';
 import { effectiveVCacheType } from '../../../electron/cacheTypes.cjs';
-import { formatNumber } from '@/i18n/formatLocale';
 
-const CUDA_FALLBACK_TEXT = 'CUDA couldn’t load your model, so it runs on Vulkan.';
+const STRONG = { strong: <strong /> };
 
 /** Why the next start runs on Vulkan, when the Backend row's own label doesn't say it. Null for none. */
-function backendReasonText(choice: EngineBackendChoice | undefined, setting: LocalEngineBackend, gpuDevice: string): ReactNode {
+function backendReasonText(t: TFunction<'settings'>, choice: EngineBackendChoice | undefined, setting: LocalEngineBackend, gpuDevice: string): ReactNode {
   if (!choice || choice.backend === 'cuda') return null;
   switch (choice.reason) {
-    case 'mixed-gpus': return <>Auto uses Vulkan because you have another graphics card. Pick your NVIDIA card in <strong>GPU Device</strong> to use CUDA.</>;
-    case 'device-pin': return <>Auto uses Vulkan because <strong>GPU Device</strong> is set to {gpuDevice}. Pick your NVIDIA card there to use CUDA.</>;
-    case 'updating': return 'CUDA is updating. The engine uses Vulkan until the update finishes.';
-    case 'no-cuda-devices': return 'CUDA found no graphics card, so the engine uses Vulkan.';
-    case 'failed-last-time': return 'Auto uses Vulkan because CUDA failed last time.';
-    case 'not-installed': return setting === 'cuda' ? 'Download CUDA below to use it. Until then, the engine uses Vulkan.' : null;
+    case 'mixed-gpus': return <Trans t={t} i18nKey={($) => $.settings.localModelPanel.backendReason.mixedGpus} components={STRONG} />;
+    case 'device-pin': return <Trans t={t} i18nKey={($) => $.settings.localModelPanel.backendReason.devicePin} values={{ gpuDevice }} components={STRONG} />;
+    case 'updating': return t(($) => $.settings.localModelPanel.backendReason.updating);
+    case 'no-cuda-devices': return t(($) => $.settings.localModelPanel.backendReason.noCudaDevices);
+    case 'failed-last-time': return t(($) => $.settings.localModelPanel.backendReason.failedLastTime);
+    case 'not-installed': return setting === 'cuda' ? t(($) => $.settings.localModelPanel.backendReason.notInstalled) : null;
     default: return null;
   }
 }
@@ -49,6 +50,8 @@ function backendReasonText(choice: EngineBackendChoice | undefined, setting: Loc
  * apply via Save & Reload; sampling applies to the next turn. Reset restores safe defaults.
  */
 export function LocalModelPanel() {
+  const { t } = useTranslation('settings');
+  const { t: tShared } = useTranslation('shared');
   const {
     localContextSize, setLocalContextSize,
     localGpuLayers, setLocalGpuLayers,
@@ -95,13 +98,15 @@ export function LocalModelPanel() {
     && !gpuDevices.devices.includes(localGpuDevice);
 
   // GPU Layers mode (Auto / Max / a fixed Custom count), derived from the sentinel-carrying setting.
-  const gpuMode = localGpuLayers === GPU_LAYERS_AUTO ? 'auto' : localGpuLayers === GPU_LAYERS_MAX ? 'max' : 'custom';
+  const gpuMode: 'auto' | 'max' | 'custom' = localGpuLayers === GPU_LAYERS_AUTO ? 'auto' : localGpuLayers === GPU_LAYERS_MAX ? 'max' : 'custom';
   const setGpuMode = (mode: string) => {
     if (mode === 'auto') setLocalGpuLayers(GPU_LAYERS_AUTO);
     else if (mode === 'max') setLocalGpuLayers(GPU_LAYERS_MAX);
     else setLocalGpuLayers(localGpuLayers >= 0 ? localGpuLayers : LOCAL_GPU_LAYERS_MAX); // Custom keeps any prior count
   };
-  const gpuLabel = localGpuLayers === 0 ? 'Off (CPU)' : `${localGpuLayers} layers`;
+  const gpuLabel = localGpuLayers === 0
+    ? t(($) => $.settings.localModelPanel.gpuOff)
+    : t(($) => $.settings.localModelPanel.gpuLayers, { count: localGpuLayers });
 
   // A quantized V cache needs Flash Attention, so each setting blocks the other and neither changes the other.
   const vCacheQuantized = localVCacheType !== 'f16';
@@ -167,7 +172,8 @@ export function LocalModelPanel() {
       if (mounted.current) setRestarting(false);
     }
   };
-  const backendReason = backendReasonText(gpuDevices.choice, localEngineBackend, localGpuDevice);
+  const cudaFallbackText = t(($) => $.settings.localModelPanel.cudaFallback);
+  const backendReason = backendReasonText(t, gpuDevices.choice, localEngineBackend, localGpuDevice);
   // A CPU load or an error after the fallback has its own status line; the notice is for a Vulkan run.
   const cudaFallbackShown = engine.cudaFallback === true && engine.status === 'ready' && engine.gpuBackend === 'vulkan';
 
@@ -206,8 +212,8 @@ export function LocalModelPanel() {
           onValueChange={(v) => { if (v) setAdvancedMode(v === 'advanced'); }}
           className="h-auto"
         >
-          <ToggleGroupItem value="simple" className="text-meta">Simple</ToggleGroupItem>
-          <ToggleGroupItem value="advanced" className="text-meta">Advanced</ToggleGroupItem>
+          <ToggleGroupItem value="simple" className="text-meta">{tShared(($) => $.shared.modeSelect.simple)}</ToggleGroupItem>
+          <ToggleGroupItem value="advanced" className="text-meta">{tShared(($) => $.shared.modeSelect.advanced)}</ToggleGroupItem>
         </ToggleGroup>
       </div>
 
@@ -216,17 +222,17 @@ export function LocalModelPanel() {
 
       <Row {...rowCopy('localModel')}>
         <div className="flex items-center gap-3">
-          <Button type="button" variant="outline" onClick={() => setShowManager(true)}>{SETTINGS_BUTTONS.manageModels}</Button>
+          <Button type="button" variant="outline" onClick={() => setShowManager(true)}>{settingsButtons().manageModels}</Button>
           <EngineStatusLine engine={engine} />
         </div>
       </Row>
 
       {/* When a change takes effect is a property of the whole group, not of any one row, so it belongs
           on the section header rather than at the end of every description. */}
-      <Section title="Engine" hint="Sampler settings and “Context Overflow” apply on the next turn. The rest need a reload.">
+      <Section title={t(($) => $.settings.localModelPanel.engineTitle)} hint={t(($) => $.settings.localModelPanel.engineHint)}>
       {/* Simple rows — always visible */}
       <Row htmlFor="localContextSize" {...rowCopy('localContextSize')}>
-        <ValueSlider id="localContextSize" value={Math.min(localContextSize, contextMax)} min={2048} max={contextMax} step={1024} onChange={setLocalContextSize} format={(v) => `${formatNumber(v)} tok`} />
+        <ValueSlider id="localContextSize" value={Math.min(localContextSize, contextMax)} min={2048} max={contextMax} step={1024} onChange={setLocalContextSize} format={(v) => t(($) => $.settings.localModelPanel.tokens, { tokens: v })} />
       </Row>
 
       {/* GPU: a simple on/off checkbox (on = Auto), or (in Advanced) an Auto/Max/Custom mode with a count slider. */}
@@ -240,9 +246,9 @@ export function LocalModelPanel() {
               // always set, so an empty result is ignored rather than stored.
               onValueChange={(v) => { if (v) setGpuMode(v); }}
             >
-              <ToggleGroupItem value="auto">Auto</ToggleGroupItem>
-              <ToggleGroupItem value="max">Max</ToggleGroupItem>
-              <ToggleGroupItem value="custom">Custom</ToggleGroupItem>
+              <ToggleGroupItem value="auto">{t(($) => $.settings.localModelPanel.gpuModeAuto)}</ToggleGroupItem>
+              <ToggleGroupItem value="max">{t(($) => $.settings.localModelPanel.gpuModeMax)}</ToggleGroupItem>
+              <ToggleGroupItem value="custom">{t(($) => $.settings.localModelPanel.gpuModeCustom)}</ToggleGroupItem>
             </ToggleGroup>
           </Row>
           {gpuMode === 'custom' && (
@@ -270,8 +276,8 @@ export function LocalModelPanel() {
           // for the second would be a claim about the machine we haven't earned.
           <Hint>
             {gpuDevices.backend === null
-              ? 'The engine couldn’t list your graphics cards.'
-              : 'No GPU found, so models run on the CPU.'}
+              ? t(($) => $.settings.localModelPanel.devicesUnlisted)
+              : t(($) => $.settings.localModelPanel.noGpu)}
           </Hint>
         ) : (
           <Select value={localGpuDevice} onValueChange={setLocalGpuDevice}>
@@ -280,14 +286,14 @@ export function LocalModelPanel() {
               {/* Auto names its result, so "which one?" is answered without a reload: the policy's pick,
                   the only card there is, or every card when it declines to choose between real ones. */}
               <SelectItem value={LOCAL_GPU_DEVICE_AUTO}>
-                {gpuDevices.autoPick ? `Auto (${gpuDevices.autoPick})`
-                  : gpuDevices.devices.length === 1 ? `Auto (${gpuDevices.devices[0]})`
-                  : gpuDevices.devices.length > 1 ? 'Auto (All GPUs)'
-                  : 'Auto'}
+                {gpuDevices.autoPick ? t(($) => $.settings.localModelPanel.autoDevice, { device: gpuDevices.autoPick })
+                  : gpuDevices.devices.length === 1 ? t(($) => $.settings.localModelPanel.autoDevice, { device: gpuDevices.devices[0] })
+                  : gpuDevices.devices.length > 1 ? t(($) => $.settings.localModelPanel.autoAllGpus)
+                  : t(($) => $.settings.localModelPanel.auto)}
               </SelectItem>
-              <SelectItem value={LOCAL_GPU_DEVICE_ALL}>All GPUs</SelectItem>
+              <SelectItem value={LOCAL_GPU_DEVICE_ALL}>{t(($) => $.settings.localModelPanel.allGpus)}</SelectItem>
               {gpuDevices.devices.map((name) => <SelectItem key={name} value={name}>{name}</SelectItem>)}
-              {deviceMissing && <SelectItem value={localGpuDevice}>{localGpuDevice} (not found)</SelectItem>}
+              {deviceMissing && <SelectItem value={localGpuDevice}>{t(($) => $.settings.localModelPanel.deviceNotFound, { device: localGpuDevice })}</SelectItem>}
             </SelectContent>
           </Select>
         )}
@@ -303,23 +309,27 @@ export function LocalModelPanel() {
               {/* A stored CUDA choice without the install stays selected but grayed (the start runs Vulkan). */}
               <SelectTrigger id="localEngineBackend" className={localEngineBackend === 'cuda' && !cudaInstalled ? 'text-muted-foreground' : undefined}><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="auto">{gpuDevices.choice ? `Auto (${gpuDevices.choice.backend === 'cuda' ? 'CUDA' : 'Vulkan'})` : 'Auto'}</SelectItem>
-                <SelectItem value="vulkan">Vulkan</SelectItem>
-                <SelectItem value="cuda" disabled={!cudaInstalled}>CUDA</SelectItem>
+                <SelectItem value="auto">
+                  {!gpuDevices.choice ? t(($) => $.settings.localModelPanel.auto)
+                    : gpuDevices.choice.backend === 'cuda' ? t(($) => $.settings.localModelPanel.autoCuda)
+                    : t(($) => $.settings.localModelPanel.autoVulkan)}
+                </SelectItem>
+                <SelectItem value="vulkan">{t(($) => $.settings.localModelPanel.vulkan)}</SelectItem>
+                <SelectItem value="cuda" disabled={!cudaInstalled}>{t(($) => $.settings.localModelPanel.cuda)}</SelectItem>
               </SelectContent>
             </Select>
             {cudaFallbackShown ? (
               <Hint>
-                {CUDA_FALLBACK_TEXT}{' '}
-                <Button variant="link" className="h-auto p-0 text-helper" onClick={() => showErrorDetails({ message: CUDA_FALLBACK_TEXT, details: engine.cudaError ?? 'No reason was given.' })}>
-                  View Details
+                {cudaFallbackText}{' '}
+                <Button variant="link" className="h-auto p-0 text-helper" onClick={() => showErrorDetails({ message: cudaFallbackText, details: engine.cudaError ?? t(($) => $.settings.localModelPanel.noReason) })}>
+                  {t(($) => $.settings.localModelPanel.viewDetails)}
                 </Button>
               </Hint>
             ) : backendReason && <Hint>{backendReason}</Hint>}
             {offerCudaRestart && (
               <div className="flex items-center gap-3">
-                <Button type="button" variant="outline" size="sm" disabled={restarting} onClick={() => void restartOnCuda()}>Restart on CUDA</Button>
-                <Hint>CUDA is installed. Your model still runs on Vulkan.</Hint>
+                <Button type="button" variant="outline" size="sm" disabled={restarting} onClick={() => void restartOnCuda()}>{t(($) => $.settings.localModelPanel.restartOnCuda)}</Button>
+                <Hint>{t(($) => $.settings.localModelPanel.cudaInstalledOnVulkan)}</Hint>
               </div>
             )}
           </div>
@@ -336,7 +346,7 @@ export function LocalModelPanel() {
           checked={localFlashAttention}
           onChange={setLocalFlashAttention}
           disabled={vCacheQuantized}
-          below={vCacheQuantized ? <Hint>Stays on while <strong>V Cache Type</strong> is Q8_0 or Q4_0</Hint> : undefined}
+          below={vCacheQuantized ? <Hint><Trans t={t} i18nKey={($) => $.settings.localModelPanel.flashStaysOn} components={STRONG} /></Hint> : undefined}
           {...rowCopy('localFlashAttention')}
         />
       )}
@@ -351,7 +361,9 @@ export function LocalModelPanel() {
             max={LOCAL_PARALLEL_REQUESTS_MAX}
             step={1}
             onChange={setLocalParallelRequests}
-            format={(v) => (v === 1 ? '1 (off)' : localUnifiedKvCache ? `${v} · share ${formatNumber(localContextSize)} tok` : `${v} · ${formatNumber(localContextSize)} tok each`)}
+            format={(v) => (v === 1 ? t(($) => $.settings.localModelPanel.parallelOff)
+              : localUnifiedKvCache ? t(($) => $.settings.localModelPanel.parallelShared, { slots: v, tokens: localContextSize })
+              : t(($) => $.settings.localModelPanel.parallelEach, { slots: v, tokens: localContextSize }))}
           />
         </Row>
       )}
@@ -383,7 +395,7 @@ export function LocalModelPanel() {
                 {LOCAL_CACHE_TYPES.map((t) => <SelectItem key={t.value} value={t.value} disabled={t.value !== 'f16' && !localFlashAttention}>{t.label}</SelectItem>)}
               </SelectContent>
             </Select>
-            {!localFlashAttention && <Hint className="mt-1">Q8_0 and Q4_0 need <strong>Flash Attention</strong>. Turn it on to pick them.</Hint>}
+            {!localFlashAttention && <Hint className="mt-1"><Trans t={t} i18nKey={($) => $.settings.localModelPanel.quantNeedsFlash} components={STRONG} /></Hint>}
           </Row>
 
           <CheckRow
@@ -401,7 +413,7 @@ export function LocalModelPanel() {
       </Row>
 
       <Row htmlFor="maxTokens" {...rowCopy('localMaxTokens')}>
-        <ValueSlider id="maxTokens" value={localMaxTokens} min={128} max={8192} step={128} onChange={setLocalMaxTokens} format={(v) => `${formatNumber(v)} tok`} />
+        <ValueSlider id="maxTokens" value={localMaxTokens} min={128} max={8192} step={128} onChange={setLocalMaxTokens} format={(v) => t(($) => $.settings.localModelPanel.tokens, { tokens: v })} />
       </Row>
 
       {advancedMode && (
@@ -421,11 +433,11 @@ export function LocalModelPanel() {
           </Row>
 
           <Row htmlFor="genTopK" {...rowCopy('localTopK')}>
-            <ValueSlider id="genTopK" value={genTopK} min={0} max={100} step={1} onChange={setGenTopK} format={(v) => (v === 0 ? 'Off' : String(v))} />
+            <ValueSlider id="genTopK" value={genTopK} min={0} max={100} step={1} onChange={setGenTopK} format={(v) => (v === 0 ? t(($) => $.settings.localModelPanel.off) : String(v))} />
           </Row>
 
           <Row htmlFor="genMinP" {...rowCopy('localMinP')}>
-            <ValueSlider id="genMinP" value={genMinP} min={0} max={0.5} step={0.01} onChange={setGenMinP} format={(v) => (v === 0 ? 'Off' : v.toFixed(2))} />
+            <ValueSlider id="genMinP" value={genMinP} min={0} max={0.5} step={0.01} onChange={setGenMinP} format={(v) => (v === 0 ? t(($) => $.settings.localModelPanel.off) : v.toFixed(2))} />
           </Row>
 
           <Row htmlFor="genRepetitionPenalty" {...rowCopy('localRepetitionPenalty')}>
@@ -444,18 +456,17 @@ export function LocalModelPanel() {
         {/* After a failed load, point at the settings that fix an out-of-VRAM error and enable the retry. */}
         {loadFailed && (
           <Hint>
-            The model didn’t fit in VRAM at these settings. Lower <strong>Context Size</strong>
             {advancedMode
-              ? <> or <strong>GPU Layers</strong>, then reload.</>
-              : <>, then reload. <strong>Advanced</strong> mode also shows <strong>GPU Layers</strong>.</>}
+              ? <Trans t={t} i18nKey={($) => $.settings.localModelPanel.loadFailedAdvanced} components={STRONG} />
+              : <Trans t={t} i18nKey={($) => $.settings.localModelPanel.loadFailedSimple} components={STRONG} />}
           </Hint>
         )}
         <div className="flex items-center justify-between gap-2">
-          <Button type="button" variant="ghost" onClick={resetDefaults}>{SETTINGS_BUTTONS.resetToDefaults}</Button>
+          <Button type="button" variant="ghost" onClick={resetDefaults}>{settingsButtons().resetToDefaults}</Button>
           <Button type="button" onClick={saveReload} disabled={!canReload}>
             {reloading || engine.status === 'loading'
-              ? 'Reloading…'
-              : loadFailed ? SETTINGS_BUTTONS.retryWithSettings : SETTINGS_BUTTONS.saveReloadModel}
+              ? t(($) => $.settings.localModelPanel.reloading)
+              : loadFailed ? settingsButtons().retryWithSettings : settingsButtons().saveReloadModel}
           </Button>
         </div>
       </div>

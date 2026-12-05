@@ -1,6 +1,6 @@
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import type { SettingsSource } from '@/components/modals/settingsSource';
-import { SETTINGS_OPTIONS } from '@/components/modals/settingsCopy';
+import { settingsOptions } from '@/components/modals/settingsCopy';
 import {
   DEFAULT_CONTINUE_CHOICE, DEFAULT_IMAGE_ATTACHMENTS, DEFAULT_FONT, DEFAULT_FONT_TUNINGS, DEFAULT_NARRATION_FONT, DEFAULT_NARRATION_LAYOUT,
   DEFAULT_NARRATION_LINE_HEIGHT, DEFAULT_NARRATION_SCALE, DEFAULT_QUOTE_COLOR, DEFAULT_QUOTE_COLOR_DARK,
@@ -125,7 +125,7 @@ export function useLocalSettingsSource(report: (status: string) => void): Settin
     return {
       setTheme: (theme: LocalSettingsValues['theme']) => {
         set('theme')(theme);
-        const label = SETTINGS_OPTIONS.theme.find((o) => o.value === theme)?.label ?? theme;
+        const label = settingsOptions().theme.find((o) => o.value === theme)?.label ?? theme;
         report(`Settings saves the ${label} theme at this step. The reference kept the app theme.`);
       },
       setThemeColor: set('themeColor'),

@@ -1,4 +1,5 @@
 import { useCallback, useId, useMemo, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Info, Plus, SquareFunction, Trash2 } from 'lucide-react';
 import type { ScriptTiming, Stat, Tool, ToolHandler, ToolParam, ToolParamType, ToolScriptHandler, ToolScriptTiming } from '@/types';
 import { StatCodeTemplateDialog } from './StatCodeTemplateDialog';
@@ -38,10 +39,13 @@ import { settleCodeUseReveal, useCodeUseReveal } from '@/lib/codeUseReveal';
 import { toolTemplateVocabulary } from '@/lib/tools/toolTemplateVocabulary';
 import type { ValueLookup } from '@/lib/promptValues';
 import { armsTrigger, toolNameProblemText } from '@/lib/tools/toolValidation';
-import { TOOL_EDIT_TABS, type ToolEditTab } from './toolsView';
+import { toolEditTabLabel, type ToolEditTab } from './toolsView';
 import { ToolTryIt, type TryItWorld } from './ToolTryIt';
 import { useTryItPlacement } from './useTryItPlacement';
 import { formatList } from '@/i18n/formatLocale';
+import { i18n } from '@/i18n/instance';
+import { fixedEnglish } from '@/lib/fixedEnglish';
+import { DEFAULT_REPLY } from '@/lib/tools/worldToolTurn';
 
 type Change = (next: Tool) => void;
 
@@ -49,13 +53,19 @@ type Change = (next: Tool) => void;
 export type ToolHome = 'user' | 'world';
 
 /** Shown under a parameter's name. An unnamed one is left to the footer, so a new card shows no error. */
-const PARAM_PROBLEM: Record<ParamProblem, string | null> = {
-  unnamed: null,
-  repeated: 'Another parameter uses this name',
-  noOptions: 'Add at least one option',
-};
+function paramProblemText(problem: ParamProblem): string | null {
+  switch (problem) {
+    case 'unnamed': return null;
+    case 'repeated': return i18n.t(($) => $.game.toolEditor.paramNameRepeated);
+    case 'noOptions': return i18n.t(($) => $.game.toolEditor.paramNoOptions);
+  }
+}
 
-const HANDLER_PROBLEM: Record<HandlerProblem, string> = { lookupParam: 'Pick the parameter to search by' };
+function handlerProblemText(problem: HandlerProblem): string {
+  switch (problem) {
+    case 'lookupParam': return i18n.t(($) => $.game.toolEditor.pickSearchParam);
+  }
+}
 
 /** What a World Tool's script reads its names from, as a Script's box does: the open world's names and its cards. */
 export interface WorldToolCode {
@@ -67,35 +77,83 @@ export interface WorldToolCode {
 }
 
 /** The footer's fix for each parameter problem, by the parameter's 1-based position. */
-const PARAM_FIX: Record<ParamProblem, (position: number) => string> = {
-  unnamed: (n) => `Name parameter ${n}`,
-  repeated: (n) => `Rename parameter ${n}`,
-  noOptions: (n) => `Add options to parameter ${n}`,
-};
+function paramFix(problem: ParamProblem, position: number): string {
+  switch (problem) {
+    case 'unnamed': return i18n.t(($) => $.game.toolEditor.nameParam, { position });
+    case 'repeated': return i18n.t(($) => $.game.toolEditor.renameParam, { position });
+    case 'noOptions': return i18n.t(($) => $.game.toolEditor.addParamOptions, { position });
+  }
+}
 
-const OUTLINE = ['Purpose:', 'Use when:', 'Input:', 'Output:'];
+/** Headings Add Outline writes into the description, which the AI reads. */
+const OUTLINE = [fixedEnglish('Purpose:'), fixedEnglish('Use when:'), fixedEnglish('Input:'), fixedEnglish('Output:')];
 const DESCRIPTION_VOCABULARY = plainVocabulary();
 
-const PARAM_TYPES: readonly { value: ToolParamType; label: string }[] = [
-  { value: 'string', label: 'Text' },
-  { value: 'number', label: 'Number' },
-  { value: 'boolean', label: 'True/False' },
-  { value: 'enum', label: 'One of a List' },
-];
+// eslint-disable-next-line no-restricted-syntax -- parameter type ids, not text
+const PARAM_TYPES: readonly ToolParamType[] = ['string', 'number', 'boolean', 'enum'];
 
-const HANDLER_KINDS: readonly { value: ToolHandler['kind']; label: string; help: string }[] = [
-  { value: 'lookup', label: 'Lookup', help: 'Searches world data for the value the AI passes' },
-  { value: 'template', label: 'Template', help: 'Returns your text with the AI’s values filled in' },
-  { value: 'script', label: 'Script', help: 'Runs your code on the AI’s values and returns the result' },
-];
+function paramTypeLabel(type: ToolParamType): string {
+  switch (type) {
+    case 'string': return i18n.t(($) => $.game.toolEditor.typeText);
+    case 'number': return i18n.t(($) => $.game.toolEditor.typeNumber);
+    case 'boolean': return i18n.t(($) => $.game.toolEditor.typeBoolean);
+    case 'enum': return i18n.t(($) => $.game.toolEditor.typeEnum);
+  }
+}
+
+type HandlerKind = ToolHandler['kind'];
+
+// eslint-disable-next-line no-restricted-syntax -- handler kind ids, not text
+const HANDLER_KINDS: readonly HandlerKind[] = ['lookup', 'template', 'script'];
+
+function handlerKindLabel(kind: HandlerKind): string {
+  switch (kind) {
+    case 'lookup': return i18n.t(($) => $.game.toolEditor.handlerLookup);
+    case 'template': return i18n.t(($) => $.game.toolEditor.handlerTemplate);
+    case 'script': return i18n.t(($) => $.game.toolEditor.handlerScript);
+  }
+}
+
+function handlerKindHelp(kind: HandlerKind): string {
+  switch (kind) {
+    case 'lookup': return i18n.t(($) => $.game.toolEditor.handlerLookupHelp);
+    case 'template': return i18n.t(($) => $.game.toolEditor.handlerTemplateHelp);
+    case 'script': return i18n.t(($) => $.game.toolEditor.handlerScriptHelp);
+  }
+}
+
+/** The title of the section that holds a handler type's own fields. */
+function handlerSettingsTitle(kind: HandlerKind): string {
+  switch (kind) {
+    case 'lookup': return i18n.t(($) => $.game.toolEditor.lookupSettingsTitle);
+    case 'template': return i18n.t(($) => $.game.toolEditor.templateSettingsTitle);
+    case 'script': return i18n.t(($) => $.game.toolEditor.scriptSettingsTitle);
+  }
+}
 
 type LookupSource = Extract<ToolHandler, { kind: 'lookup' }>['source'];
 
-const LOOKUP_SOURCES: readonly { value: LookupSource; label: string; matches: string }[] = [
-  { value: 'entities', label: 'Entities', matches: 'Matches entity names and aliases, in any case' },
-  { value: 'locations', label: 'Locations', matches: 'Matches location names, in any case' },
-  { value: 'dictionary', label: 'Dictionary Entries', matches: 'Matches entry names and Trigger Keywords, in any case' },
-];
+/** The sources the Search menu offers. */
+// eslint-disable-next-line no-restricted-syntax -- lookup source ids, not text
+const LOOKUP_SOURCES: readonly LookupSource[] = ['entities', 'locations', 'dictionary'];
+
+function lookupSourceLabel(source: LookupSource): string | null {
+  switch (source) {
+    case 'entities': return i18n.t(($) => $.game.toolEditor.sourceEntities);
+    case 'locations': return i18n.t(($) => $.game.toolEditor.sourceLocations);
+    case 'dictionary': return i18n.t(($) => $.game.toolEditor.sourceDictionary);
+    default: return null;
+  }
+}
+
+function lookupSourceMatches(source: LookupSource): string | null {
+  switch (source) {
+    case 'entities': return i18n.t(($) => $.game.toolEditor.sourceEntitiesMatches);
+    case 'locations': return i18n.t(($) => $.game.toolEditor.sourceLocationsMatches);
+    case 'dictionary': return i18n.t(($) => $.game.toolEditor.sourceDictionaryMatches);
+    default: return null;
+  }
+}
 
 /** Label, help, control, then the control's problem: the Design System's field help order. */
 function Field({ id, label, hint, note, error, aside, children }: {
@@ -122,6 +180,7 @@ function JsonField({ id, value, onChange }: { id: string; value: string; onChang
     <div className="relative rounded-md border border-input bg-background focus-within:ring-1 focus-within:ring-ring">
       <div aria-hidden>
         {/* The trailing newline keeps a last empty line as tall as the textarea's. */}
+        {/* eslint-disable-next-line i18next/no-literal-string -- the field's own JSON, not text */}
         <HighlightedCode code={`${value}\n`} language="json" className={`${text} overflow-hidden`} />
       </div>
       <textarea
@@ -136,6 +195,7 @@ function JsonField({ id, value, onChange }: { id: string; value: string; onChang
 interface TabProps { draft: Tool; onChange: Change; problems: DraftProblems }
 
 function DefinitionTab({ draft, onChange, problems, home, nameNote }: TabProps & { home: ToolHome; nameNote?: string | null }) {
+  const { t } = useTranslation('game');
   const id = useId();
   const missing = OUTLINE.filter((heading) => !draft.description.includes(heading));
   const addOutline = () => {
@@ -146,7 +206,7 @@ function DefinitionTab({ draft, onChange, problems, home, nameNote }: TabProps &
   return (
     <div className="flex flex-col gap-4">
       <Field
-        id={`${id}-name`} label="Name" hint="Names the Tool for the AI, such as find_person" error={nameError}
+        id={`${id}-name`} label={t(($) => $.game.toolEditor.name)} hint={t(($) => $.game.toolEditor.nameHint)} error={nameError}
         note={nameError ? null : nameNote}
       >
         <Input
@@ -156,11 +216,11 @@ function DefinitionTab({ draft, onChange, problems, home, nameNote }: TabProps &
         />
       </Field>
       <PromptField
-        label="Description" ariaLabel="Description" vocabulary={DESCRIPTION_VOCABULARY}
-        hint="Tells the AI what the Tool does and when to call it"
-        placeholder={OUTLINE.join('\n')}
+        label={t(($) => $.game.toolEditor.description)} ariaLabel={t(($) => $.game.toolEditor.description)} vocabulary={DESCRIPTION_VOCABULARY}
+        hint={t(($) => $.game.toolEditor.descriptionHint)}
+        placeholder={t(($) => $.game.toolEditor.outlinePlaceholder)}
         labelAside={(
-          <Button size="sm" variant="outline" disabled={missing.length === 0} onClick={addOutline}>Add Outline</Button>
+          <Button size="sm" variant="outline" disabled={missing.length === 0} onClick={addOutline}>{t(($) => $.game.toolEditor.addOutline)}</Button>
         )}
         value={draft.description} onChange={(description) => onChange({ ...draft, description })}
       />
@@ -171,48 +231,49 @@ function DefinitionTab({ draft, onChange, problems, home, nameNote }: TabProps &
 function ParamCard({ draft, index, problem, onChange }: {
   draft: Tool; index: number; problem: ParamProblem | null; onChange: Change;
 }) {
+  const { t } = useTranslation('game');
   const id = useId();
   const param = draft.params[index];
   const set = (patch: Partial<ToolParam>) =>
     onChange({ ...draft, params: draft.params.map((p, i) => (i === index ? { ...p, ...patch } : p)) });
-  const shownProblem = problem && PARAM_PROBLEM[problem];
+  const shownProblem = problem && paramProblemText(problem);
   return (
-    <div role="group" aria-label={`Parameter ${index + 1}`} className="flex flex-col gap-3 rounded-md border p-3">
+    <div role="group" aria-label={t(($) => $.game.toolEditor.parameterGroup, { position: index + 1 })} className="flex flex-col gap-3 rounded-md border p-3">
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,10rem)]">
-        <Field id={`${id}-name`} label="Name" error={shownProblem}>
+        <Field id={`${id}-name`} label={t(($) => $.game.toolEditor.name)} error={shownProblem}>
           <Input
             id={`${id}-name`} value={param.name} className="font-mono"
             aria-invalid={!!shownProblem} aria-describedby={shownProblem ? `${id}-name-error` : undefined}
             onChange={(e) => onChange(renameParam(draft, index, e.target.value))}
           />
         </Field>
-        <Field id={`${id}-type`} label="Type">
+        <Field id={`${id}-type`} label={t(($) => $.game.toolEditor.type)}>
           <Select value={param.type} onValueChange={(v) => set({ type: v as ToolParamType })}>
             <SelectTrigger id={`${id}-type`}><SelectValue /></SelectTrigger>
             <SelectContent>
-              {PARAM_TYPES.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
+              {PARAM_TYPES.map((type) => <SelectItem key={type} value={type}>{paramTypeLabel(type)}</SelectItem>)}
             </SelectContent>
           </Select>
         </Field>
       </div>
-      <Field id={`${id}-description`} label="Description" hint="Tells the AI what to pass">
+      <Field id={`${id}-description`} label={t(($) => $.game.toolEditor.description)} hint={t(($) => $.game.toolEditor.paramDescriptionHint)}>
         <Input id={`${id}-description`} value={param.description} onChange={(e) => set({ description: e.target.value })} />
       </Field>
       {param.type === 'enum' && (
-        <Field id={`${id}-options`} label="Options" hint="Separate the options with commas">
+        <Field id={`${id}-options`} label={t(($) => $.game.toolEditor.options)} hint={t(($) => $.game.toolEditor.optionsHint)}>
           <Input id={`${id}-options`} value={param.options.join(',')} onChange={(e) => set({ options: e.target.value.split(',') })} />
         </Field>
       )}
       <div className="flex items-center justify-between gap-2">
         <label className="flex items-center gap-2 text-label">
           <Checkbox checked={param.required} onCheckedChange={(c) => set({ required: c === true })} />
-          Required
+          {t(($) => $.game.toolEditor.required)}
         </label>
         <Button
           size="sm" variant="ghost"
           onClick={() => onChange({ ...draft, params: draft.params.filter((_, i) => i !== index) })}
         >
-          <Trash2 className="h-4 w-4 mr-1" />Remove Parameter
+          <Trash2 className="h-4 w-4 mr-1" />{t(($) => $.game.toolEditor.removeParameter)}
         </Button>
       </div>
     </div>
@@ -220,18 +281,19 @@ function ParamCard({ draft, index, problem, onChange }: {
 }
 
 function ParametersTab({ draft, onChange, problems }: TabProps) {
+  const { t } = useTranslation('game');
   const add = () => onChange({
     ...draft, params: [...draft.params, { name: '', type: 'string', description: '', required: true, options: [] }],
   });
   return (
     <div className="flex flex-col gap-3">
-      {draft.params.length === 0 && <Hint>No parameters. The AI calls this Tool with no arguments.</Hint>}
+      {draft.params.length === 0 && <Hint>{t(($) => $.game.toolEditor.noParameters)}</Hint>}
       {draft.params.map((_, i) => (
         // Parameters have no id of their own, and a rename must not remount the field being typed in.
         <ParamCard key={i} draft={draft} index={i} problem={problems.params[i]} onChange={onChange} />
       ))}
       <div>
-        <Button size="sm" variant="outline" onClick={add}><Plus className="h-4 w-4 mr-1" />Add Parameter</Button>
+        <Button size="sm" variant="outline" onClick={add}><Plus className="h-4 w-4 mr-1" />{t(($) => $.game.toolEditor.addParameter)}</Button>
       </div>
     </div>
   );
@@ -239,11 +301,12 @@ function ParametersTab({ draft, onChange, problems }: TabProps) {
 
 /** An ⓘ beside the Script label that opens the table of values a script can read. */
 function ScriptReference({ globals }: { globals: readonly SurfaceEntry[] }) {
+  const { t } = useTranslation('game');
   return (
     <Dialog>
       <DialogTrigger asChild>
         <button
-          type="button" aria-label="What a Script Can Read"
+          type="button" aria-label={t(($) => $.game.toolEditor.scriptReferenceTitle)}
           className="shrink-0 text-muted-foreground hover:text-foreground focus-visible:text-foreground outline-none"
         >
           <Info className="h-4 w-4" />
@@ -251,11 +314,11 @@ function ScriptReference({ globals }: { globals: readonly SurfaceEntry[] }) {
       </DialogTrigger>
       <DialogContent className="flex max-h-[85dvh] flex-col sm:max-w-[640px]">
         <DialogHeader className="shrink-0">
-          <DialogTitle>What a Script Can Read</DialogTitle>
-          <DialogDescription>Lists the values a script can read. A script returns text, or any other value as JSON.</DialogDescription>
+          <DialogTitle>{t(($) => $.game.toolEditor.scriptReferenceTitle)}</DialogTitle>
+          <DialogDescription>{t(($) => $.game.toolEditor.scriptReferenceDescription)}</DialogDescription>
         </DialogHeader>
         <ScrollArea className="-mx-1 min-h-0 flex-1 px-1">
-          <dl aria-label="What the script can read" className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 pr-1 text-label">
+          <dl aria-label={t(($) => $.game.toolEditor.scriptReferenceList)} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 pr-1 text-label">
             {globals.map((entry) => (
               <div key={entry.name} className="contents">
                 <dt className="font-mono">{entry.name}</dt>
@@ -271,17 +334,30 @@ function ScriptReference({ globals }: { globals: readonly SurfaceEntry[] }) {
   );
 }
 
-const TIMING_CHOICES: { value: ToolScriptTiming; label: string; help: string }[] = [
-  { value: 'call', label: 'On Call', help: 'Runs your code when the AI calls, and sends the AI its return value' },
-  { value: 'output', label: 'During AI Output', help: 'Runs your code on each later narration sentence this turn' },
-  { value: 'after', label: 'After the AI', help: 'Runs your code right before the world’s After the AI scripts' },
-];
+// eslint-disable-next-line no-restricted-syntax -- timing ids, not text
+const TIMING_CHOICES: readonly ToolScriptTiming[] = ['call', 'output', 'after'];
+
+function timingLabel(timing: ToolScriptTiming): string {
+  switch (timing) {
+    case 'call': return i18n.t(($) => $.game.toolEditor.timingCall);
+    case 'output': return i18n.t(($) => $.game.toolEditor.timingOutput);
+    case 'after': return i18n.t(($) => $.game.toolEditor.timingAfter);
+  }
+}
+
+function timingHelp(timing: ToolScriptTiming): string {
+  switch (timing) {
+    case 'call': return i18n.t(($) => $.game.toolEditor.timingCallHelp);
+    case 'output': return i18n.t(($) => $.game.toolEditor.timingOutputHelp);
+    case 'after': return i18n.t(($) => $.game.toolEditor.timingAfterHelp);
+  }
+}
 
 /** A World Tool's Script timing, and the Reply and Stack Calls of a timing that arms a trigger. */
 function TriggerFields({ handler, onChange }: { handler: ToolScriptHandler; onChange: (next: ToolScriptHandler) => void }) {
+  const { t } = useTranslation('game');
   const id = useId();
   const timing = handler.timing ?? 'call';
-  const help = TIMING_CHOICES.find((t) => t.value === timing)?.help;
   const setTiming = (next: ToolScriptTiming) => {
     const { reply, stack, ...rest } = handler;
     onChange(armsTrigger(next) ? { ...rest, timing: next, ...(reply ? { reply } : {}), ...(stack ? { stack } : {}) } : { ...rest, timing: next });
@@ -289,20 +365,20 @@ function TriggerFields({ handler, onChange }: { handler: ToolScriptHandler; onCh
   return (
     <>
       <div className="flex flex-col gap-1">
-        <Label htmlFor={`${id}-timing`}>Timing</Label>
-        <Hint id={`${id}-timing-help`}>{help}</Hint>
+        <Label htmlFor={`${id}-timing`}>{t(($) => $.game.toolEditor.timing)}</Label>
+        <Hint id={`${id}-timing-help`}>{timingHelp(timing)}</Hint>
         <div className="grid gap-3 sm:grid-cols-2">
           <Select value={timing} onValueChange={(v) => setTiming(v as ToolScriptTiming)}>
             <SelectTrigger id={`${id}-timing`} aria-describedby={`${id}-timing-help`}><SelectValue /></SelectTrigger>
             <SelectContent>
-              {TIMING_CHOICES.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
+              {TIMING_CHOICES.map((choice) => <SelectItem key={choice} value={choice}>{timingLabel(choice)}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
       </div>
       {armsTrigger(timing) && (
         <>
-          <Field id={`${id}-reply`} label="Reply" hint="Goes to the AI on each call. Leave it blank to send “Done.”">
+          <Field id={`${id}-reply`} label={t(($) => $.game.toolEditor.reply)} hint={t(($) => $.game.toolEditor.replyHint, { reply: DEFAULT_REPLY })}>
             <Input id={`${id}-reply`} value={handler.reply ?? ''} onChange={(e) => onChange({ ...handler, reply: e.target.value })} />
           </Field>
           <div className="flex flex-col gap-1">
@@ -311,9 +387,9 @@ function TriggerFields({ handler, onChange }: { handler: ToolScriptHandler; onCh
                 checked={handler.stack === true} aria-describedby={`${id}-stack-help`}
                 onCheckedChange={(c) => onChange({ ...handler, stack: c === true })}
               />
-              Stack Calls
+              {t(($) => $.game.toolEditor.stackCalls)}
             </label>
-            <Hint id={`${id}-stack-help`}>Runs your code once for each call in the turn, in call order</Hint>
+            <Hint id={`${id}-stack-help`}>{t(($) => $.game.toolEditor.stackCallsHint)}</Hint>
           </div>
         </>
       )}
@@ -331,12 +407,13 @@ function WorldToolTemplates({ params, timing, worldCode, hasExistingCode, onInse
   hasExistingCode: boolean;
   onInsert: (code: string, createdParams: ToolParam[]) => void;
 }) {
+  const { t } = useTranslation('game');
   const [open, setOpen] = useState(false);
   const names = worldCode?.names;
   return (
     <div>
       <Button variant="outline" onClick={() => setOpen(true)}>
-        <SquareFunction className="h-4 w-4 mr-1" />Templates
+        <SquareFunction className="h-4 w-4 mr-1" />{t(($) => $.game.toolEditor.templates)}
       </Button>
       <StatCodeTemplateDialog
         open={open} onOpenChange={setOpen} kind="worldTool" timing={timing} params={params}
@@ -350,13 +427,15 @@ function WorldToolTemplates({ params, timing, worldCode, hasExistingCode, onInse
 
 /** A World Tool's Script box. Its script runs on the Scripts' sandbox, so the box reads that surface with `args`
  *  beside it. */
-export function WorldToolCodeArea({ tool, worldCode, onChange, ariaLabel = 'Script' }: {
+export function WorldToolCodeArea({ tool, worldCode, onChange, ariaLabel }: {
   tool: Tool;
   /** The open world's script names. Absent, the script completes against its surface alone. */
   worldCode?: WorldToolCode;
   onChange: (code: string) => void;
+  /** Absent: the box's label. */
   ariaLabel?: string;
 }) {
+  const { t } = useTranslation('game');
   const { handler, params } = tool;
   const scriptTiming = toolTimingOf(tool);
   const worldAnalysis = useMemo((): SurfaceAnalysisOptions => {
@@ -371,7 +450,7 @@ export function WorldToolCodeArea({ tool, worldCode, onChange, ariaLabel = 'Scri
   const reveal = useCodeUseReveal(tool.id, null, 'tool');
   return (
     <CodeArea
-      label="Script" ariaLabel={ariaLabel} rows={10} surface={worldAnalysis.surface} variables={argsMenu}
+      label={t(($) => $.game.toolEditor.script)} ariaLabel={ariaLabel ?? t(($) => $.game.toolEditor.script)} rows={10} surface={worldAnalysis.surface} variables={argsMenu}
       statNames={worldAnalysis.statNames}
       placeholders={worldAnalysis.placeholders}
       entities={worldAnalysis.entities}
@@ -398,11 +477,12 @@ function HandlerTab({ draft, onChange, onKindChange, problems, chipReads, codeNa
   /** The scene chips' values on the world Try It runs on, which Chip Options shows. */
   chipReads: ValueLookup;
 }) {
+  const { t } = useTranslation('game');
   const id = useId();
   const { handler, params } = draft;
   const named = namedParams(params);
-  const source = LOOKUP_SOURCES.find((s) => handler.kind === 'lookup' && s.value === handler.source);
-  const handlerError = problems.handler && HANDLER_PROBLEM[problems.handler];
+  const matches = handler.kind === 'lookup' ? lookupSourceMatches(handler.source) : null;
+  const handlerError = problems.handler && handlerProblemText(problems.handler);
   const vocabulary = useMemo(() => toolTemplateVocabulary(params), [params]);
   // A user Tool's script reads the same surface, without writes (Q24).
   const userAnalysis = useMemo((): SurfaceAnalysisOptions => {
@@ -412,39 +492,38 @@ function HandlerTab({ draft, onChange, onKindChange, problems, chipReads, codeNa
   const scriptTiming = toolTimingOf(draft);
   const argsMenu = useCallback(() => worldToolArgsNodes(params), [params]);
   const setHandler = (next: ToolHandler) => onChange({ ...draft, handler: next });
-  const kind = HANDLER_KINDS.find((k) => k.value === handler.kind) ?? HANDLER_KINDS[0];
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <Label htmlFor={`${id}-kind`}>Handler Type</Label>
-        <Hint id={`${id}-kind-help`}>{kind.help}</Hint>
+        <Label htmlFor={`${id}-kind`}>{t(($) => $.game.toolEditor.handlerType)}</Label>
+        <Hint id={`${id}-kind-help`}>{handlerKindHelp(handler.kind)}</Hint>
         {/* Half width, level with the lookup's Search column. */}
         <div className="grid gap-3 sm:grid-cols-2">
           <Select value={handler.kind} onValueChange={(v) => onKindChange(v as ToolHandler['kind'])}>
             <SelectTrigger id={`${id}-kind`} aria-describedby={`${id}-kind-help`}><SelectValue /></SelectTrigger>
             <SelectContent>
-              {HANDLER_KINDS.map((k) => <SelectItem key={k.value} value={k.value}>{k.label}</SelectItem>)}
+              {HANDLER_KINDS.map((k) => <SelectItem key={k} value={k}>{handlerKindLabel(k)}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
       </div>
-      <Field id={`${id}-empty`} label="Empty Result" hint="Goes to the AI when the handler finds nothing">
+      <Field id={`${id}-empty`} label={t(($) => $.game.toolEditor.emptyResult)} hint={t(($) => $.game.toolEditor.emptyResultHint)}>
         <JsonField id={`${id}-empty`} value={draft.emptyResult} onChange={(emptyResult) => onChange({ ...draft, emptyResult })} />
       </Field>
       {/* Last, under a rule, since the type above swaps all of it. */}
-      <Section title={`${kind.label} Settings`}>
+      <Section title={handlerSettingsTitle(handler.kind)}>
       {handler.kind === 'lookup' && (
         <div className="flex flex-col gap-1">
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field id={`${id}-source`} label="Search">
+            <Field id={`${id}-source`} label={t(($) => $.game.toolEditor.search)}>
               <Select value={handler.source} onValueChange={(v) => setHandler({ ...handler, source: v as LookupSource })}>
                 <SelectTrigger id={`${id}-source`} aria-describedby={`${id}-matches`}><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {LOOKUP_SOURCES.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+                  {LOOKUP_SOURCES.map((s) => <SelectItem key={s} value={s}>{lookupSourceLabel(s)}</SelectItem>)}
                 </SelectContent>
               </Select>
             </Field>
-            <Field id={`${id}-param`} label="By Parameter" error={handlerError}>
+            <Field id={`${id}-param`} label={t(($) => $.game.toolEditor.byParameter)} error={handlerError}>
               <Select
                 value={named.some((p) => p.name === handler.param) ? handler.param : undefined}
                 onValueChange={(v) => setHandler({ ...handler, param: v })}
@@ -453,34 +532,34 @@ function HandlerTab({ draft, onChange, onKindChange, problems, chipReads, codeNa
                   id={`${id}-param`} aria-invalid={!!handlerError}
                   aria-describedby={handlerError ? `${id}-param-error` : undefined}
                 >
-                  <SelectValue placeholder="Pick a parameter" />
+                  <SelectValue placeholder={t(($) => $.game.toolEditor.pickParameter)} />
                 </SelectTrigger>
                 <SelectContent>
-                  {named.length === 0 && <div className="px-2 py-1.5 text-meta text-muted-foreground">Add a parameter first</div>}
+                  {named.length === 0 && <div className="px-2 py-1.5 text-meta text-muted-foreground">{t(($) => $.game.toolEditor.addParameterFirst)}</div>}
                   {named.map((p) => <SelectItem key={p.name} value={p.name}>{p.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </Field>
             {handler.source !== 'dictionary' && handler.source !== 'memories' && (
-              <Field id={`${id}-returns`} label="Returns">
+              <Field id={`${id}-returns`} label={t(($) => $.game.toolEditor.returns)}>
                 <Select value={handler.returns} onValueChange={(v) => setHandler({ ...handler, returns: v as typeof handler.returns })}>
                   <SelectTrigger id={`${id}-returns`}><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="full">Full Description</SelectItem>
-                    <SelectItem value="summary">Summary</SelectItem>
+                    <SelectItem value="full">{t(($) => $.game.toolEditor.returnsFull)}</SelectItem>
+                    <SelectItem value="summary">{t(($) => $.game.toolEditor.returnsSummary)}</SelectItem>
                   </SelectContent>
                 </Select>
               </Field>
             )}
           </div>
           {/* Under the whole row, so Search and By Parameter stay level. */}
-          <Hint id={`${id}-matches`}>{source?.matches}</Hint>
+          <Hint id={`${id}-matches`}>{matches}</Hint>
         </div>
       )}
       {handler.kind === 'template' && (
         <PromptField
-          label="Template" ariaLabel="Template" vocabulary={vocabulary} chipReads={chipReads}
-          hint="Returns this text. Insert a parameter to place what the AI passed."
+          label={t(($) => $.game.toolEditor.template)} ariaLabel={t(($) => $.game.toolEditor.template)} vocabulary={vocabulary} chipReads={chipReads}
+          hint={t(($) => $.game.toolEditor.templateHint)}
           value={handler.body} onChange={(body) => setHandler({ ...handler, body })}
         />
       )}
@@ -501,7 +580,7 @@ function HandlerTab({ draft, onChange, onKindChange, problems, chipReads, codeNa
       )}
       {handler.kind === 'script' && home !== 'world' && (
         <CodeArea
-          label="Script" ariaLabel="Script" rows={10} surface={userAnalysis.surface} variables={argsMenu}
+          label={t(($) => $.game.toolEditor.script)} ariaLabel={t(($) => $.game.toolEditor.script)} rows={10} surface={userAnalysis.surface} variables={argsMenu}
           statNames={userAnalysis.statNames}
           placeholders={userAnalysis.placeholders}
           entities={userAnalysis.entities}
@@ -519,21 +598,19 @@ function HandlerTab({ draft, onChange, onKindChange, problems, chipReads, codeNa
 
 const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
-const TAB_LABEL = Object.fromEntries(TOOL_EDIT_TABS.map((t) => [t.value, t.label])) as Record<ToolEditTab, string>;
-
 /** A fix with the tab that holds it, since the tab strip carries no problem marks. */
-const fixOn = (tab: ToolEditTab, phrase: string) => `${phrase} (${TAB_LABEL[tab]})`;
+const fixOn = (tab: ToolEditTab, phrase: string) => i18n.t(($) => $.game.toolEditor.fixOnTab, { fix: phrase, tab: toolEditTabLabel(tab) });
 
 /** The footer's sentence: one fix per problem, in tab order, or null when nothing blocks Save. */
 function fixesToSave(draft: Tool, problems: DraftProblems): string | null {
   const fixes = [
-    ...(problems.name ? [fixOn('definition', draft.name ? 'Rename the Tool' : 'Name the Tool')] : []),
-    ...problems.params.flatMap((p, i) => (p ? [fixOn('parameters', PARAM_FIX[p](i + 1))] : [])),
-    ...(problems.handler ? [fixOn('handler', HANDLER_PROBLEM[problems.handler])] : []),
+    ...(problems.name ? [fixOn('definition', draft.name ? i18n.t(($) => $.game.toolEditor.renameTool) : i18n.t(($) => $.game.toolEditor.nameTool))] : []),
+    ...problems.params.flatMap((p, i) => (p ? [fixOn('parameters', paramFix(p, i + 1))] : [])),
+    ...(problems.handler ? [fixOn('handler', handlerProblemText(problems.handler))] : []),
   ];
   if (fixes.length === 0) return null;
   const [first, ...rest] = fixes;
-  return `${formatList([first, ...rest.map(lowerFirst)])} to save`;
+  return i18n.t(($) => $.game.toolEditor.fixesToSave, { fixes: formatList([first, ...rest.map(lowerFirst)]) });
 }
 
 /**
@@ -543,6 +620,7 @@ function fixesToSave(draft: Tool, problems: DraftProblems): string | null {
  */
 export function ToolEditor({
   draft, onDraftChange, keptHandlers, editTab, onEditTabChange, userTools, reservedNames = [], editing, world, fullscreen, fullscreenButton,
+  // eslint-disable-next-line no-restricted-syntax -- 'user' is a ToolHome id, not text
   onCancel, onSave, home = 'user', nameNote, worldCode,
 }: {
   draft: Tool;
@@ -569,6 +647,7 @@ export function ToolEditor({
   onCancel: () => void;
   onSave: () => void;
 }) {
+  const { t } = useTranslation(['game', 'shared']);
   const problems = draftProblems(draft, userTools, reservedNames, { world: home === 'world' });
   const blocked = hasDraftProblems(problems);
   const fixes = fixesToSave(draft, problems);
@@ -587,7 +666,7 @@ export function ToolEditor({
   return (
     <div className="flex flex-col flex-1 min-h-0 gap-3">
       <div className="flex items-center justify-between gap-2 flex-shrink-0">
-        <p className="text-label font-medium truncate">{editing ? `Edit ${draft.name}` : 'New Tool'}</p>
+        <p className="text-label font-medium truncate">{editing ? t(($) => $.game.toolEditor.editToolTitle, { name: draft.name }) : t(($) => $.game.toolEditor.newToolTitle)}</p>
         {fullscreenButton}
       </div>
       <Tabs
@@ -604,7 +683,7 @@ export function ToolEditor({
         )}
       >
         <div className="flex flex-col min-h-0 gap-3">
-          <PanelTabsList tabs={tabs} value={shownTab} stripLabel="Tool Fields" />
+          <PanelTabsList tabs={tabs} value={shownTab} stripLabel={t(($) => $.game.toolEditor.toolFields)} />
           <ScrollArea className={cn('flex-1 min-h-0', tryItOpen && 'hidden')}>
             <div className="pr-3 pb-1">
               <TabsContent value="definition" className="mt-0"><DefinitionTab {...body} home={home} nameNote={nameNote} /></TabsContent>
@@ -627,8 +706,8 @@ export function ToolEditor({
       </Tabs>
       <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-3 flex-shrink-0">
         {fixes && <Meta as="p" role="status" className="mr-auto">{fixes}</Meta>}
-        <Button variant="outline" onClick={onCancel}>Cancel</Button>
-        <Button disabled={blocked} onClick={onSave}>Save Tool</Button>
+        <Button variant="outline" onClick={onCancel}>{t(($) => $.shared.buttons.cancel)}</Button>
+        <Button disabled={blocked} onClick={onSave}>{t(($) => $.game.toolEditor.saveTool)}</Button>
       </div>
     </div>
   );

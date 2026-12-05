@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { HintInfo } from '@/components/SettingsRows';
 import { Hint } from '@/components/ui/typography';
-import { SETTINGS_COPY, REASONING_NOTES } from '@/components/modals/settingsCopy';
+import { settingsCopy, reasoningNotes } from '@/components/modals/settingsCopy';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Slider } from '@/components/ui/slider';
 import { MIN_REASONING_BUDGET_PCT, MAX_REASONING_BUDGET_PCT, budgetReadout, roomReadout, type PromptReasoningSetting } from '@/lib/reasoningEffort';
@@ -25,8 +25,8 @@ export function MaxOutputControl({ custom, value, shipped, disabled, onCustomCha
     <div className="space-y-2">
       <div className="flex items-center gap-2">
         <Checkbox id="promptMaxOutput" checked={custom} disabled={disabled} onCheckedChange={(c) => onCustomChange(c === true)} />
-        <label htmlFor="promptMaxOutput" className="text-label">{SETTINGS_COPY.promptMaxOutput.label}</label>
-        <Hint as="span" className="hidden sm:inline">{SETTINGS_COPY.promptMaxOutput.description}</Hint>
+        <label htmlFor="promptMaxOutput" className="text-label">{settingsCopy().promptMaxOutput.label}</label>
+        <Hint as="span" className="hidden sm:inline">{settingsCopy().promptMaxOutput.description}</Hint>
       </div>
       {/* pl-2.5 for the thumb's overhang at the floor — see SamplerControl. */}
       <div className="flex items-center gap-3 pl-2.5">
@@ -38,7 +38,7 @@ export function MaxOutputControl({ custom, value, shipped, disabled, onCustomCha
           step={MAX_OUTPUT_STEP}
           disabled={disabled || !custom}
           onValueChange={(v) => onValueChange(v[0])}
-          aria-label={SETTINGS_COPY.promptMaxOutput.label}
+          aria-label={settingsCopy().promptMaxOutput.label}
         />
         <span className="w-[17ch] shrink-0 whitespace-nowrap text-right text-label tabular-nums">{custom
           ? t(($) => $.game.promptOptionFields.tokens, { value: shown })
@@ -54,7 +54,7 @@ export function MaxOutputControl({ custom, value, shipped, disabled, onCustomCha
  * switch governs both. Global follows Settings → Output → Native Reasoning, switch included. The built-in
  * engine ignores the effort field, so it shows the slider alone (`level` false).
  */
-export function PromptReasoningField({ setting, onChange, options, budget, room, level, lockedOn, globalOff, disabled: readOnly, copy = SETTINGS_COPY.promptNativeReasoning, id = 'promptReasoning', switchLabel }: PromptReasoningFieldProps) {
+export function PromptReasoningField({ setting, onChange, options, budget, room, level, lockedOn, globalOff, disabled: readOnly, copy = settingsCopy().promptNativeReasoning, id = 'promptReasoning', switchLabel }: PromptReasoningFieldProps) {
   const disabled = readOnly || globalOff;
   const inert = disabled || !(setting.enabled || lockedOn);
   const levelStrength: ReasoningStrength<PromptReasoningSetting['level']> = {
@@ -65,7 +65,7 @@ export function PromptReasoningField({ setting, onChange, options, budget, room,
     : null;
   // The field is named for what it actually offers: the budget where that is the only strength, and the
   // switch's own name where the target takes a level, or takes neither and the switch stands alone.
-  const lead: ReasoningFieldCopy | null = copy && (level || !budget ? copy : SETTINGS_COPY.reasoningBudget);
+  const lead: ReasoningFieldCopy | null = copy && (level || !budget ? copy : settingsCopy().reasoningBudget);
   return (
     <div className="flex flex-col gap-1">
       {lead && (
@@ -87,15 +87,15 @@ export function PromptReasoningField({ setting, onChange, options, budget, room,
         strength={level ? levelStrength : budgetStrength}
         room={room ? roomReadout(room) : undefined}
       />
-      {lockedOn && <Hint>{REASONING_NOTES.always}</Hint>}
-      {globalOff && <Hint>{REASONING_NOTES.globalOff}</Hint>}
+      {lockedOn && <Hint>{reasoningNotes().always}</Hint>}
+      {globalOff && <Hint>{reasoningNotes().globalOff}</Hint>}
       {level && budget && (
         <div className="mt-2 flex flex-col gap-1">
           <div className="flex items-center gap-1.5">
-            <span className="text-label">{SETTINGS_COPY.reasoningBudget.label}</span>
-            <HintInfo>{SETTINGS_COPY.reasoningBudget.info}</HintInfo>
+            <span className="text-label">{settingsCopy().reasoningBudget.label}</span>
+            <HintInfo>{settingsCopy().reasoningBudget.info}</HintInfo>
           </div>
-          <Hint as="span">{SETTINGS_COPY.reasoningBudget.description}</Hint>
+          <Hint as="span">{settingsCopy().reasoningBudget.description}</Hint>
           {/* Same switch as above: the row only carries the slider, flush with every other track. */}
           <div className="flex items-center gap-3 pl-2.5">
             <Slider
@@ -106,7 +106,7 @@ export function PromptReasoningField({ setting, onChange, options, budget, room,
               step={5}
               disabled={inert}
               onValueChange={(v) => budget.set(v[0])}
-              aria-label={SETTINGS_COPY.reasoningBudget.label}
+              aria-label={settingsCopy().reasoningBudget.label}
             />
             <span className="w-[17ch] shrink-0 whitespace-nowrap text-right text-label tabular-nums">{budgetReadout(budget.value, budget.tokens)}</span>
           </div>

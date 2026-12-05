@@ -1,5 +1,5 @@
 import { HintInfo } from '@/components/SettingsRows';
-import { SETTINGS_COPY, type SettingCopy, type SettingCopyKey, type SettingOptionCopy } from './settingsCopy';
+import { settingsCopy, type SettingCopy, type SettingCopyKey, type SettingOptionCopy } from './settingsCopy';
 
 /**
  * Spreads one setting's copy onto a `Row` or `CheckRow`, so a call site names the setting and nothing
@@ -7,7 +7,7 @@ import { SETTINGS_COPY, type SettingCopy, type SettingCopyKey, type SettingOptio
  * to the modal's copy rules. Shared by the Settings modal and the local-engine panel.
  */
 export function rowCopy(key: SettingCopyKey) {
-  const c: SettingCopy = SETTINGS_COPY[key];
+  const c: SettingCopy = settingsCopy()[key];
   return {
     label: c.label,
     hint: c.description,
@@ -28,8 +28,8 @@ export function rowCopy(key: SettingCopyKey) {
  * click through a row otherwise reads as one blurb about the row rather than one about your selection.
  */
 export function optionRowCopy(key: SettingCopyKey, selected?: SettingOptionCopy) {
-  const c: SettingCopy = SETTINGS_COPY[key];
-  const detail = selected?.detail && `#### ${selected.label}\n\n${selected.detail}`;
+  const c: SettingCopy = settingsCopy()[key];
+  const detail = selected?.detail && ['#### ' + selected.label, selected.detail].join('\n\n');
   const body = [c.description, c.info, detail].filter(Boolean).join('\n\n');
   return {
     label: c.label,

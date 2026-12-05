@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Hint } from '@/components/ui/typography';
@@ -6,7 +7,7 @@ import { TokenAutocomplete } from '@/components/TokenAutocomplete';
 import PromptField from '@/components/prompt/PromptField';
 import { plainVocabulary } from '@/lib/chipVocabulary';
 import type { PresetOverview } from '@/lib/promptPresets';
-import { SETTINGS_COPY, type SettingCopy } from './settingsCopy';
+import { settingsCopy, type SettingCopy } from './settingsCopy';
 
 const NO_SUGGESTIONS: string[] = [];
 
@@ -52,6 +53,7 @@ export function PresetOverviewPanel({ overview, onChange, tagSuggestions = NO_SU
   /** Each new non-zero value focuses the Models field. */
   focusModels?: number;
 }) {
+  const { t } = useTranslation('settings');
   const plainVocab = useMemo(() => plainVocabulary(), []);
   const modelsRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -60,7 +62,7 @@ export function PresetOverviewPanel({ overview, onChange, tagSuggestions = NO_SU
     input?.focus();
     input?.scrollIntoView({ block: 'nearest' });
   }, [focusModels]);
-  const { presetAuthor, presetDescription, presetTags, presetModels } = SETTINGS_COPY;
+  const { presetAuthor, presetDescription, presetTags, presetModels } = settingsCopy();
 
   return (
     <div className="flex flex-col gap-5 pr-3">
@@ -80,13 +82,13 @@ export function PresetOverviewPanel({ overview, onChange, tagSuggestions = NO_SU
         value={overview.description}
         onChange={(description) => onChange({ description })}
         vocabulary={plainVocab}
-        placeholder="Add a description"
+        placeholder={t(($) => $.settings.presetOverviewPanel.descriptionPlaceholder)}
         markdown
         resizable
       />
-      <ChipField copy={presetTags} values={overview.tags} onChange={(tags) => onChange({ tags })} suggestions={tagSuggestions} placeholder="Add tags" />
+      <ChipField copy={presetTags} values={overview.tags} onChange={(tags) => onChange({ tags })} suggestions={tagSuggestions} placeholder={t(($) => $.settings.presetOverviewPanel.tagsPlaceholder)} />
       <div ref={modelsRef}>
-        <ChipField copy={presetModels} values={overview.models} onChange={(models) => onChange({ models })} suggestions={modelSuggestions} placeholder="Add models" onOpen={onModelsOpen} />
+        <ChipField copy={presetModels} values={overview.models} onChange={(models) => onChange({ models })} suggestions={modelSuggestions} placeholder={t(($) => $.settings.presetOverviewPanel.modelsPlaceholder)} onOpen={onModelsOpen} />
       </div>
     </div>
   );

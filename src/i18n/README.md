@@ -59,6 +59,7 @@ Each area of the Catalog Move writes into one namespace:
 - 🚪 Only code behind a group's gate reads `play`, `editor`, `settings` or `help`.
 - 🧭 A file in a group's area that shows outside every gate that waits for its group, or a plain module, writes into `game` instead. So does text that several groups show.
 - 🔎 Known case: the main menu shows `PromptDiff` and `MarkdownRenderer` from `src/components/game/`, so their text goes into `game`. Before a file takes a group's namespace, check every place that renders it.
+- 🧭 **The namespace follows where a file renders, not which ticket owns it.** Ticket 06 owns the Settings files, but the main menu, the game view, the World Editor and the dialog host also show some of them, so those write `game`. A copy module that several of them read splits per key: a key a `game` file reads goes to `game` (`game.settingsCopy.*`).
 
 ### Screen groups load later
 
@@ -217,6 +218,25 @@ A shared helper never puts a caller's word into its own sentence. The caller pas
 - 🔢 A count a helper adds goes in as a value of the helper's own plural key (`lorebooks` in `importReportToast`), never as text the caller joined.
 - 🔤 Defaults: a shared component's default label reads `shared` when the caller passes nothing (`confirmLabel ?? t(($) => $.shared.buttons.confirm)`).
 - 🧱 The dialog buttons Close, Cancel and Confirm are one key each in `shared.buttons`. Read those keys; do not write a second copy.
+
+### Bold, code or a link inside a sentence
+
+A sentence with a styled word or a link stays one key. Mark the part with a named tag, and map each tag to an element in `<Trans>`:
+
+```json
+{ "license": "These are NVIDIA’s CUDA libraries, under NVIDIA’s license. <ext>CUDA EULA</ext>" }
+```
+
+```tsx
+import { Trans } from 'react-i18next';
+
+<Trans t={t} i18nKey={($) => $.game.cudaEngineRow.license} components={{ ext: externalLink(CUDA_EULA_URL) }} />
+```
+
+- ⚠️ **Never name a tag after a void HTML element** (`link`, `img`, `br`, `input`, `meta`, `hr`). `<Trans>` reads it as empty, so `<link>text</link>` renders an empty link with the text after it. Use `ext`, `anchor`, `strong`, `code` or a name of your own.
+- 🧱 Map tags to native elements, or to components that render their children.
+- 🔤 Values inside a tag (`<url>{{url}}</url>`) render as text, never as markup.
+- 📋 Code, URLs and settings names inside a tag stay as written; a translator leaves them alone.
 
 ## Write a plural
 
@@ -386,6 +406,40 @@ export const groupNameTakenMessage = (): string => i18n.t(($) => $.game.library.
 
 A component that shows such text calls `useTranslation()`, so it renders again when the language changes.
 
+### A table of copy
+
+A module that holds a table of sentences (labels, descriptions, options) keeps its shape. The table becomes a function, and each text field becomes a getter with its own written-out selector. Only the fields a caller reads resolve, so a row that reads one label does not read the whole table.
+
+```ts
+export const settingsCopy = () => ({
+  theme: {
+    get label() { return i18n.t(($) => $.settings.copy.theme.label); },
+    get description() { return i18n.t(($) => $.settings.copy.theme.description); },
+  },
+} as const satisfies Record<string, SettingCopy>);
+
+settingsCopy().theme.label; // a caller, where it used SETTINGS_COPY.theme.label
+```
+
+- 🔑 A lookup by a caller's key (`settingsCopy()[key]`) is fine: every selector in the table is written out.
+- 🆔 Ids in the table (`value: 'light'`) stay as they are. The guard passes a `value` key.
+
+### A label that a prompt also reads
+
+Some labels also feed text the AI reads, such as the surface labels in Formaquestion's prompt words. The label field keeps a fixed English copy, and the screen reads a catalog key through a `switch`:
+
+```ts
+{ value: 'display', label: fixedEnglish('Display') }
+
+export function settingsTabLabel(tab: SettingsTabId): string {
+  switch (tab) {
+    case 'display': return i18n.t(($) => $.settings.tabs.display);
+  }
+}
+```
+
+- 🧪 A test pins that each catalog label equals its fixed copy in English (`settingsTabs.test.ts`), so the two cannot drift apart.
+
 > ⚠️ A worker has its own copy of every module, and nothing starts the instance there yet. Pass the text in from the page.
 
 ## Server error codes
@@ -542,7 +596,7 @@ Text the player never reads passes by rule. Add to the lists in [`eslint.literal
 |---|---|---|
 | 📞 Callee | `console.*`, `logger.*`, thrown `Error`s, `t()`, `cn()`, `fieldPath()`, storage and DOM calls | `DEVELOPER_CALLEES` |
 | 🏷️ Attribute | `className`, `id`, `key`, `data-*`, `href`, `variant`, `size`, `placement`; a destructured layout prop's default (`({ align = 'center' })`) passes too | `DEVELOPER_ATTRIBUTES` |
-| 🗝️ Object key | `id`, `type`, `kind`, `status`, `route`, `displayName`, all-caps keys, `--` custom properties, inline-style properties (`el.style.width = …`) | `DEVELOPER_PROPERTIES` |
+| 🗝️ Object key | `id`, `value`, `type`, `kind`, `status`, `route`, `displayName`, all-caps keys, `--` custom properties, inline-style properties (`el.style.width = …`) | `DEVELOPER_PROPERTIES` |
 | 🔤 Word pattern | No letter, camelCase and dotted keys, routes, paths, URLs, MIME types, class lists, CSS lengths and functions | `NOT_WORDS` |
 | 🏷️ Element | The text of `code`, `pre`, `kbd` and `style` | `jsx-components` |
 | 📌 Marked helper | `fixedEnglish('…')` from [`fixedEnglish.ts`](../lib/fixedEnglish.ts): text that stays English by ruling, such as a prompt's copy of a sentence | |

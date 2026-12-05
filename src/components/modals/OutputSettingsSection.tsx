@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import type { ThinkingMode } from '@/contexts/SettingsContext';
 import { TURN_TIME_UNITS, joinTurnHours, splitTurnHours, type TurnTimeUnit } from '@/lib/gameClock';
 import { CONTINUE_CHOICE_MODES, type ContinueChoiceMode } from '@/contexts/settingsDefaults';
 import { Row, CheckRow, Section, SubGroup, OptionSwitcher, CheckboxOptionGroup } from '@/components/SettingsRows';
 import { FieldError, Hint, Meta } from '@/components/ui/typography';
-import { SETTINGS_COPY, SETTINGS_OPTIONS, REASONING_EFFORT_HELP, REASONING_NOTES, TOOLS_NOTES, type SettingOptionCopy } from '@/components/modals/settingsCopy';
+import { settingsCopy, settingsOptions, reasoningEffortHelp, reasoningNotes, toolsNotes, type SettingOptionCopy } from '@/components/modals/settingsCopy';
 import { rowCopy, optionRowCopy } from '@/components/modals/settingsRowCopy';
 import { reasoningLevelOptions, reasoningOffRefused, toolsSupported, type ReasoningSetting } from '@/lib/reasoningEffort';
 import { Button } from '@/components/ui/button';
@@ -19,7 +21,7 @@ import { CapabilityRecheck } from './CapabilityRecheck';
 import type { OutputSettingsSource } from './settingsSource';
 
 // Narrows each option's `value` to the setting's union, so a drifted option fails to compile.
-const THINKING_OPTIONS: readonly SettingOptionCopy<ThinkingMode>[] = SETTINGS_OPTIONS.thinking;
+const THINKING_OPTIONS: readonly SettingOptionCopy<ThinkingMode>[] = settingsOptions().thinking;
 
 /** The Settings Output tab body: what the AI produces each turn, and what it carries forward. */
 export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }: {
@@ -28,6 +30,7 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
   /** The record rules native reasoning out, so the row shows why instead of a control. */
   nativeReasoningRuledOut: boolean;
 }) {
+  const { t } = useTranslation('settings');
   const advanced = mode === 'advanced';
   const {
     choicesEnabled, setChoicesEnabled,
@@ -76,14 +79,14 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
 
   return (
     <div className="grid gap-6 py-4">
-      <Section title="Turn Extras" hint="Runs optional requests with each turn's narration">
+      <Section title={t(($) => $.settings.outputSettingsSection.turnExtrasTitle)} hint={t(($) => $.settings.outputSettingsSection.turnExtrasHint)}>
       {/* Enable/disable the optional per-turn requests. Synced with the System Prompts tab, which
           shows a prompt's editor tab only while it's enabled here. */}
       <Row target={targetAttribute('settings.output', 'choices')} {...rowCopy('systemPrompts')}>
         <CheckboxOptionGroup options={[
-          { id: 'choicesEnabled', label: 'Choices', checked: choicesEnabled, onChange: setChoicesEnabled },
-          { id: 'statUpdatesEnabled', label: 'Stat Updates', checked: statUpdatesEnabled, onChange: setStatUpdatesEnabled },
-          { id: 'locationChangeEnabled', label: 'Location Change', checked: locationChangeEnabled, onChange: setLocationChangeEnabled },
+          { id: 'choicesEnabled', label: t(($) => $.settings.outputSettingsSection.choices), checked: choicesEnabled, onChange: setChoicesEnabled },
+          { id: 'statUpdatesEnabled', label: t(($) => $.settings.outputSettingsSection.statUpdates), checked: statUpdatesEnabled, onChange: setStatUpdatesEnabled },
+          { id: 'locationChangeEnabled', label: t(($) => $.settings.outputSettingsSection.locationChange), checked: locationChangeEnabled, onChange: setLocationChangeEnabled },
         ]} />
       </Row>
       {/* Auto-apply detected location changes — its own row, only shown while Location Change is on. */}
@@ -105,7 +108,7 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
       )}
       </Section>
 
-      <Section title="Reasoning">
+      <Section title={t(($) => $.settings.outputSettingsSection.reasoningTitle)}>
       <Row
         top
         target={targetAttribute('settings.output', 'thinking-mode')}
@@ -152,9 +155,9 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
           are whichever the active endpoint accepts (detected on connect). */}
       {advanced && nativeReasoningRuledOut && (
         <SubGroup>
-        <Row muted label={SETTINGS_COPY.nativeReasoning.label}>
+        <Row muted label={settingsCopy().nativeReasoning.label}>
           <div className="pt-2">
-            <Hint>{REASONING_NOTES.never}</Hint>
+            <Hint>{reasoningNotes().never}</Hint>
             {capabilityRecheck}
           </div>
         </Row>
@@ -178,7 +181,7 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
               }}
             />
             <Hint className="mt-2">
-              {activeReasoningAlwaysOn ? REASONING_NOTES.always : REASONING_EFFORT_HELP[reasoningEffort]}
+              {activeReasoningAlwaysOn ? reasoningNotes().always : reasoningEffortHelp()[reasoningEffort]}
             </Hint>
             {capabilityRecheck}
           </div>
@@ -190,7 +193,7 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
       {/* Reads the active endpoint's record, like the Native Reasoning row; the wire gate checks each
           prompt's own target. */}
       {advanced && (
-      <Section title="Tools" hint="Lets the AI look up information while it writes">
+      <Section title={t(($) => $.settings.outputSettingsSection.toolsTitle)} hint={t(($) => $.settings.outputSettingsSection.toolsHint)}>
       {activeToolsSupported ? (
         <CheckRow
           htmlFor="toolsEnabled"
@@ -200,9 +203,9 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
           {...rowCopy('tools')}
         />
       ) : (
-        <Row muted label={SETTINGS_COPY.tools.label} experimental={SETTINGS_COPY.tools.experimental}>
+        <Row muted label={settingsCopy().tools.label} experimental={settingsCopy().tools.experimental}>
           <div className="pt-2">
-            <Hint>{TOOLS_NOTES.unsupported}</Hint>
+            <Hint>{toolsNotes().unsupported}</Hint>
             {capabilityRecheck}
           </div>
         </Row>
@@ -211,7 +214,7 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
       )}
 
       {advanced && (<>
-      <Section title="Memory" hint="Sets what the AI keeps from earlier turns">
+      <Section title={t(($) => $.settings.outputSettingsSection.memoryTitle)} hint={t(($) => $.settings.outputSettingsSection.memoryHint)}>
       <CheckRow
         htmlFor="memoryDigests"
         checked={memoryDigests}
@@ -264,8 +267,11 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
             />
             <Meta className="whitespace-nowrap">
               {embedProgress && embedProgress.total > 0
-                ? `${Math.round(embedProgress.loaded / 1048576)} / ${Math.round(embedProgress.total / 1048576)} MB`
-                : 'Preparing…'}
+                ? t(($) => $.settings.outputSettingsSection.downloadProgress, {
+                  loaded: Math.round(embedProgress.loaded / 1048576),
+                  total: Math.round(embedProgress.total / 1048576),
+                })
+                : t(($) => $.settings.outputSettingsSection.preparing)}
             </Meta>
           </div>
         </Row>
@@ -273,8 +279,8 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
       {embedError && !embedLoading && (semanticMemory || semanticLore) && (
         <Row>
           <div className="flex items-center gap-2">
-            <FieldError as="span">Model download failed: {embedError}</FieldError>
-            <Button variant="outline" size="sm" onClick={embeddingModel.start}>Retry</Button>
+            <FieldError as="span">{t(($) => $.settings.outputSettingsSection.downloadFailed, { error: embedError })}</FieldError>
+            <Button variant="outline" size="sm" onClick={embeddingModel.start}>{t(($) => $.settings.outputSettingsSection.retry)}</Button>
           </div>
         </Row>
       )}
@@ -282,7 +288,7 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
 
       {/* The story's clock. It runs without memories too (the Log, stat regeneration), so only Time in
           Memory is gated on Memory Summaries. */}
-      <Section title="Time" hint="Sets how much story time passes and dates your memories">
+      <Section title={t(($) => $.settings.outputSettingsSection.timeTitle)} hint={t(($) => $.settings.outputSettingsSection.timeHint)}>
       {memoryDigests && (
       <CheckRow
         htmlFor="timeContext"
@@ -302,7 +308,7 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
 
       {/* Semantic Lore acts on the dictionary. It shares Semantic Memory's on-device model, whose
           download progress shows under Memory. */}
-      <Section title="Lore" hint="Sets how dictionary entries activate">
+      <Section title={t(($) => $.settings.outputSettingsSection.loreTitle)} hint={t(($) => $.settings.outputSettingsSection.loreHint)}>
       <CheckRow
         htmlFor="semanticLore"
         checked={semanticLore}
@@ -312,7 +318,7 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
       </Section>
 
       {/* The cast's settings, kept apart from Memory. */}
-      <Section title="Characters">
+      <Section title={t(($) => $.settings.outputSettingsSection.charactersTitle)}>
       {/* Descriptions work from the narration alone, so unlike diaries this is offered in every mode. */}
       <CheckRow
         htmlFor="describeCharacters"
@@ -344,7 +350,7 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
       </Section>
       </>)}
 
-      <Section title="Choices">
+      <Section title={t(($) => $.settings.outputSettingsSection.choicesTitle)}>
       <Row {...rowCopy('continueTheStory')}>
         <OptionSwitcher
           value={continueChoiceMode}
@@ -354,7 +360,7 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
       </Row>
       </Section>
 
-      <Section title="Attachments">
+      <Section title={t(($) => $.settings.outputSettingsSection.attachmentsTitle)}>
       <CheckRow
         htmlFor="imageAttachments"
         checked={imageAttachments}
@@ -364,7 +370,7 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
       </Section>
 
       {advanced && (
-      <Section title="Performance">
+      <Section title={t(($) => $.settings.outputSettingsSection.performanceTitle)}>
       <CheckRow
         htmlFor="concurrentTurnRequests"
         checked={concurrentTurnRequests}
@@ -377,15 +383,19 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
   );
 }
 
-const TURN_TIME_UNIT_LABELS: Record<TurnTimeUnit, [one: string, many: string]> = {
-  minutes: ['Minute', 'Minutes'],
-  hours: ['Hour', 'Hours'],
-  days: ['Day', 'Days'],
-  weeks: ['Week', 'Weeks'],
-};
+/** A unit's name in the form the typed amount takes. */
+function turnTimeUnitLabel(unit: TurnTimeUnit, count: number): string {
+  switch (unit) {
+    case 'minutes': return i18n.t(($) => $.settings.outputSettingsSection.minutes, { count });
+    case 'hours': return i18n.t(($) => $.settings.outputSettingsSection.hours, { count });
+    case 'days': return i18n.t(($) => $.settings.outputSettingsSection.days, { count });
+    case 'weeks': return i18n.t(($) => $.settings.outputSettingsSection.weeks, { count });
+  }
+}
 
 /** The story time a turn costs while Measured Clock is off: an amount and a unit. */
 function TimePerTurnRow({ hours, onChange }: { hours: number; onChange: (hours: number) => void }) {
+  const { t } = useTranslation('settings');
   const [draft, setDraft] = useState(() => ({ hours, ...splitTurnHours(hours) }));
   // A change from elsewhere (another tab, a reset) replaces the draft; the row's own commits match it already.
   if (draft.hours !== hours) setDraft({ hours, ...splitTurnHours(hours) });
@@ -405,6 +415,7 @@ function TimePerTurnRow({ hours, onChange }: { hours: number; onChange: (hours: 
           id="timePerTurn"
           type="number"
           min={0}
+          // eslint-disable-next-line i18next/no-literal-string -- the input step keyword
           step="any"
           className={`w-20 ${valid ? '' : 'border-destructive'}`}
           value={draft.amount}
@@ -412,12 +423,12 @@ function TimePerTurnRow({ hours, onChange }: { hours: number; onChange: (hours: 
           onChange={(e) => edit({ amount: e.target.value })}
         />
         <Select value={draft.unit} onValueChange={(v) => edit({ unit: v as TurnTimeUnit })}>
-          <SelectTrigger className="w-32" aria-label="Time Unit">
+          <SelectTrigger className="w-32" aria-label={t(($) => $.settings.outputSettingsSection.timeUnit)}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {TURN_TIME_UNITS.map((unit) => (
-              <SelectItem key={unit} value={unit}>{TURN_TIME_UNIT_LABELS[unit][Number(draft.amount) === 1 ? 0 : 1]}</SelectItem>
+              <SelectItem key={unit} value={unit}>{turnTimeUnitLabel(unit, Number(draft.amount))}</SelectItem>
             ))}
           </SelectContent>
         </Select>

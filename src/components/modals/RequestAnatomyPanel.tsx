@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Columns2, Maximize2, Square } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -30,7 +31,11 @@ import { Hint } from '@/components/ui/typography';
  *  drops what the settings themselves rule out. */
 const ALL_CONDITIONS: AnatomyConditions = { recap: true, recall: true, brackets: true, listedActions: true, heldEffects: true };
 
-const MODE_LABELS: Record<AnatomyViewMode, string> = { chips: 'Chips', resolved: 'Preview' };
+/** The view bar's values, in tab order. */
+const viewModes: readonly AnatomyViewMode[] = ['chips', 'resolved'];
+
+/** The pane across from each one, side by side. */
+const otherMode: Record<AnatomyViewMode, AnatomyViewMode> = { chips: 'resolved', resolved: 'chips' };
 
 /** What the two views are scrolled together by: one element per run, drawn by both. */
 const ANATOMY_RUN_SELECTOR = `[${ANATOMY_RUN_ATTR}]`;
@@ -63,6 +68,13 @@ export function RequestAnatomyPanel({
   fullscreen?: boolean;
   onRequestFullscreen?: () => void;
 }) {
+  const { t } = useTranslation('settings');
+  const modeLabel = (m: AnatomyViewMode): string => {
+    switch (m) {
+      case 'chips': return t(($) => $.settings.requestAnatomyPanel.chipsTab);
+      case 'resolved': return t(($) => $.settings.requestAnatomyPanel.previewTab);
+    }
+  };
   const requests = useMemo(
     () => buildAnatomyHub(tab, prompts, values, ALL_CONDITIONS, settings),
     [tab, prompts, values, settings],
@@ -74,6 +86,7 @@ export function RequestAnatomyPanel({
   const [splitMode, setSplitMode] = usePromptSplitMode();
   const split = resolveLayout(splitMode, width, true, !!fullscreen) === 'split';
   const canSplit = splitAvailable(width, !!fullscreen);
+  const toggleSplit = () => setSplitMode(split ? 'tabs' : 'split');
 
   // Where the reader is, held as the pane-independent anchor the prompt editors use — so flipping the view
   // lands on the same run rather than at the top, and side by side the two panes travel together. Both
@@ -109,7 +122,7 @@ export function RequestAnatomyPanel({
     const onScroll = () => {
       if (applying.current) return;
       anchor.current = captureAnchor(el, ANATOMY_RUN_SELECTOR);
-      const other = viewports.current[m === 'chips' ? 'resolved' : 'chips'];
+      const other = viewports.current[otherMode[m]];
       if (!splitNow.current || !anchor.current || !other) return;
       applying.current = true;
       applyAnchor(other, ANATOMY_RUN_SELECTOR, anchor.current);
@@ -136,7 +149,7 @@ export function RequestAnatomyPanel({
   const lastTab = useRef(tab);
   useLayoutEffect(() => {
     applying.current = true;
-    const panes = split ? (['chips', 'resolved'] as const) : ([mode] as const);
+    const panes = split ? viewModes : [mode];
     if (lastTab.current !== tab) {
       lastTab.current = tab;
       anchor.current = null;
@@ -153,9 +166,7 @@ export function RequestAnatomyPanel({
       viewportRef={paneMode === 'chips' ? bindChips : bindResolved}
     >
       {requests.length === 0 ? (
-        <Hint>
-          Your current settings never send this request, so there&apos;s nothing to show
-        </Hint>
+        <Hint>{t(($) => $.settings.requestAnatomyPanel.neverSent)}</Hint>
       ) : (
         <div className="flex flex-col gap-4">
           {requests.map((request) => (
@@ -182,18 +193,13 @@ export function RequestAnatomyPanel({
           does, how to read the view behind the ⓘ, and the panel's own controls at the far end. */}
       <div className="mb-2 flex flex-shrink-0 items-center gap-1.5">
         <Hint>{description}</Hint>
-        <HintInfo>
-          {'Shows the request your current settings send.\n\n' +
-            '- The **Chips** tab shows your template, with each value replaced by its chip. Dashed chips are parts filled in for you. Click one to open its prompt.\n' +
-            '- The **Preview** tab shows the full text of the request. The highlighted parts are text you typed. Click one to open the editor you typed it in.\n' +
-            '- Messages from settings that are off aren\'t sent'}
-        </HintInfo>
+        <HintInfo>{t(($) => $.settings.requestAnatomyPanel.howToRead)}</HintInfo>
         <div className="ml-auto flex items-center gap-1">
           {canSplit && (
-            <Tip tip={split ? 'Show one view at a time' : 'Show chips and preview side by side'}>
+            <Tip tip={split ? t(($) => $.settings.requestAnatomyPanel.showOneView) : t(($) => $.settings.requestAnatomyPanel.showSideBySide)}>
               <button
                 type="button"
-                onClick={() => setSplitMode(split ? 'tabs' : 'split')}
+                onClick={toggleSplit}
                 className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
               >
                 {split ? <Square className="h-4 w-4" /> : <Columns2 className="h-4 w-4" />}
@@ -201,7 +207,7 @@ export function RequestAnatomyPanel({
             </Tip>
           )}
           {onRequestFullscreen && !fullscreen && (
-            <Tip tip="View full screen">
+            <Tip tip={t(($) => $.settings.requestAnatomyPanel.viewFullScreen)}>
               <button
                 type="button"
                 onClick={onRequestFullscreen}
@@ -227,12 +233,12 @@ export function RequestAnatomyPanel({
           className="flex flex-col flex-1 min-h-0"
         >
           <TabsList className="grid w-full grid-cols-2 flex-shrink-0">
-            {(Object.keys(MODE_LABELS) as AnatomyViewMode[]).map((m) => (
-              <TabsTrigger key={m} value={m}>{MODE_LABELS[m]}</TabsTrigger>
+            {viewModes.map((m) => (
+              <TabsTrigger key={m} value={m}>{modeLabel(m)}</TabsTrigger>
             ))}
           </TabsList>
           {/* One panel per value, so every trigger's `aria-controls` resolves; only the open one has a body. */}
-          {(Object.keys(MODE_LABELS) as AnatomyViewMode[]).map((m) => (
+          {viewModes.map((m) => (
             <TabsContent key={m} value={m} className="mt-2 flex-1 min-h-0 data-[state=active]:flex flex-col">
               {mode === m ? pane(m) : null}
             </TabsContent>

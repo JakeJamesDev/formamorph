@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { SectionTitle } from '@/components/ui/typography';
-import { SETTINGS_OPTIONS } from '@/components/modals/settingsCopy';
+import { settingsOptions } from '@/components/modals/settingsCopy';
 import { optionRowCopy, rowCopy } from '@/components/modals/settingsRowCopy';
 import type { ParagraphLimit } from '@/lib/outputLength';
 import { landingControl, pulseLanding } from '@/lib/landingPulse';
@@ -55,12 +55,12 @@ function ThemePanel({ mode, target, reducedMotion }: { mode: 'light' | 'dark'; t
           </Row>
         ))}
         {slot('paragraphLimit', (
-          <Row top {...optionRowCopy('paragraphLimit', SETTINGS_OPTIONS.paragraphLimit.find((option) => option.value === paragraphLimit))}>
+          <Row top {...optionRowCopy('paragraphLimit', settingsOptions().paragraphLimit.find((option) => option.value === paragraphLimit))}>
             <OptionSwitcher
               ariaLabel="Paragraph Limit"
               value={paragraphLimit}
               onChange={setParagraphLimit}
-              options={SETTINGS_OPTIONS.paragraphLimit}
+              options={settingsOptions().paragraphLimit}
             />
           </Row>
         ))}
