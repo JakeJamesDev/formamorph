@@ -129,6 +129,37 @@ describe('what the scan can’t read', () => {
   });
 });
 
+describe('catalog text', () => {
+  const catalog: Record<string, string> = {
+    'game.p.short': 'a b {{name}}',
+    'game.p.long': words(14),
+    'game.p.tagged': 'a <strong>b c</strong> d',
+    'game.p.items_one': '{{count, number}} item',
+    'game.p.items_other': `{{count, number}} items ${words(12)}`,
+  };
+  const read = (panel: string) => createHelpLineScan({
+    read: (file) => (file === 'Panel.tsx' ? panel : null),
+    resolve: () => null,
+    catalog: (path) => catalog[path.join('.')] ?? null,
+  })('Panel.tsx').map((l) => l.words);
+
+  it('reads a t() key with a value as a word, and an i18n.t() key', () => {
+    expect(read('const P = () => <><Hint>{t(($) => $.game.p.short)}</Hint><F hint={i18n.t(($) => $.game.p.long)} /></>;')).toEqual([3, 14]);
+  });
+
+  it('reads a Trans key as its text without the tags', () => {
+    expect(read('const P = () => <Hint><Trans t={t} i18nKey={($) => $.game.p.tagged} components={{ strong: <strong /> }} /></Hint>;')).toEqual([4]);
+  });
+
+  it('judges the longest plural form', () => {
+    expect(read('const P = () => <Hint>{t(($) => $.game.p.items, { count })}</Hint>;')).toEqual([14]);
+  });
+
+  it('leaves a missing key or a key built at runtime unreadable', () => {
+    expect(read('const P = () => <><Hint>{t(($) => $.game.p.gone)}</Hint><Hint>{t(key)}</Hint></>;')).toEqual([null, null]);
+  });
+});
+
 describe('the cap', () => {
   const line = (over: Partial<HelpLine>): HelpLine => ({ file: 'A.tsx', line: 7, source: 'S', words: 13, text: 'T', ...over });
   const exemption = { file: 'A.tsx', source: 'S', reason: 'status' };

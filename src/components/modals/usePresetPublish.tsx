@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -17,6 +18,7 @@ import { APP_VERSION } from '@/lib/version';
  * @param openModels - Opens the Overview on its Models field
  */
 export function usePresetPublish(openModels: () => void) {
+  const { t } = useTranslation(['game', 'shared']);
   const { presetOverview, activePresetId, exportActivePreset, linkPresetToListing, userPromptPresets } = useSettings();
   const [payload, setPayload] = useState<PublishPayload | null>(null);
   const [open, setOpen] = useState(false);
@@ -52,15 +54,15 @@ export function usePresetPublish(openModels: () => void) {
           }}
         >
           <AlertDialogHeader>
-            <AlertDialogTitle>Add a Model</AlertDialogTitle>
+            <AlertDialogTitle>{t(($) => $.game.presetPublish.title)}</AlertDialogTitle>
             <AlertDialogDescription>
-              Add at least one model to the <strong>Models</strong> field in the Overview before you publish. Players filter prompts by model.
+              <Trans t={t} i18nKey={($) => $.game.presetPublish.needsModel} components={{ strong: <strong /> }} />
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t(($) => $.shared.buttons.cancel)}</AlertDialogCancel>
             <AlertDialogAction onClick={() => { toOverview.current = true; openModels(); }}>
-              Open Overview
+              {t(($) => $.game.presetPublish.openOverview)}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

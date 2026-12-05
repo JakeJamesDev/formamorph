@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { ChevronDown, ChevronRight, List, Map as MapIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -46,6 +47,7 @@ export const LocationModal = ({
   /** Why a refused location is locked. */
   lockLineOf?: (locationId: string) => LockLine | null;
 }) => {
+  const { t } = useTranslation('game');
   const [view, setView] = useTravelView();
 
   const allRows = useMemo(() => locationRows(locations), [locations]);
@@ -56,7 +58,7 @@ export const LocationModal = ({
   useEffect(() => {
     if (isOpen) setCollapsed(defaultCollapsedLocations(locations, connections, currentLocationId));
     // The defaults follow the player, not the world: only reopening recomputes them.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only reopening recomputes the defaults
   }, [isOpen]);
 
   const rows = useMemo(() => removeCollapsedChildren(allRows, collapsed), [allRows, collapsed]);
@@ -98,7 +100,7 @@ export const LocationModal = ({
         className="flex h-[85dvh] w-[95vw] max-w-[900px] flex-col gap-0 overflow-hidden p-0"
       >
         <DialogHeader className="px-6 pb-3 pt-6">
-          <DialogTitle>Change Location</DialogTitle>
+          <DialogTitle>{t(($) => $.game.locationModal.title)}</DialogTitle>
         </DialogHeader>
         <Tabs
           value={view}
@@ -108,11 +110,11 @@ export const LocationModal = ({
           <TabsList className="mx-6 self-start">
             <TabsTrigger value="list" className="gap-1.5">
               <List className="h-4 w-4" aria-hidden="true" />
-              List
+              {t(($) => $.game.locationModal.list)}
             </TabsTrigger>
             <TabsTrigger value="map" className="gap-1.5">
               <MapIcon className="h-4 w-4" aria-hidden="true" />
-              Map
+              {t(($) => $.game.locationModal.map)}
             </TabsTrigger>
           </TabsList>
           <TabsContent value="list" className="min-h-0 flex-1">
@@ -143,7 +145,9 @@ export const LocationModal = ({
                           <button
                             type="button"
                             aria-expanded={!isCollapsed}
-                            aria-label={`${isCollapsed ? "Expand" : "Collapse"} ${name}`}
+                            aria-label={isCollapsed
+                              ? t(($) => $.game.locationModal.expand, { name })
+                              : t(($) => $.game.locationModal.collapse, { name })}
                             onClick={(event) => { event.stopPropagation(); toggle(id); }}
                             className="-ml-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-md"
                           >
@@ -169,8 +173,7 @@ export const LocationModal = ({
                                   here ? "bg-primary-foreground/20" : "bg-muted text-muted-foreground",
                                 )}
                               >
-                                {hidden}
-                                <span className="sr-only">{hidden === 1 ? " place" : " places"}</span>
+                                <Trans t={t} i18nKey={($) => $.game.locationModal.hiddenPlaces} count={hidden} components={{ sr: <span className="sr-only" /> }} />
                               </span>
                             )}
                           </span>

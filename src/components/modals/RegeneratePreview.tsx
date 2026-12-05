@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Check, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -13,17 +14,22 @@ export const RegeneratePreview = ({
   proposed: string;
   onKeep: () => void;
   onDiscard: () => void;
-}) => (
-  <div className="space-y-2" role="group" aria-label="Rewrite Preview">
-    <p className="text-meta">{proposed}</p>
-    <p className="border-l-2 border-border pl-2 text-[10px] text-muted-foreground">Replaces: {current}</p>
-    <div className="flex justify-end gap-1">
-      <Button size="sm" variant="ghost" className="h-7" onClick={onDiscard}>
-        <X className="mr-1 h-3.5 w-3.5" /> Discard
-      </Button>
-      <Button size="sm" className="h-7" onClick={onKeep}>
-        <Check className="mr-1 h-3.5 w-3.5" /> Keep
-      </Button>
+}) => {
+  const { t } = useTranslation('game');
+  return (
+    <div className="space-y-2" role="group" aria-label={t(($) => $.game.regeneratePreview.label)}>
+      <p className="text-meta">{proposed}</p>
+      <p className="border-l-2 border-border pl-2 text-[10px] text-muted-foreground">
+        {t(($) => $.game.regeneratePreview.replaces, { text: current })}
+      </p>
+      <div className="flex justify-end gap-1">
+        <Button size="sm" variant="ghost" className="h-7" onClick={onDiscard}>
+          <X className="mr-1 h-3.5 w-3.5" /> {t(($) => $.game.regeneratePreview.discard)}
+        </Button>
+        <Button size="sm" className="h-7" onClick={onKeep}>
+          <Check className="mr-1 h-3.5 w-3.5" /> {t(($) => $.game.regeneratePreview.keep)}
+        </Button>
+      </div>
     </div>
-  </div>
-);
+  );
+};

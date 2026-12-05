@@ -49,6 +49,15 @@ const EXEMPTIONS: HelpExemption[] = [
 ];
 
 const root = process.cwd();
+const locales = path.join(root, 'src/i18n/locales/en');
+const namespaces = new Map<string, unknown>();
+/** The English text at a key path, read from the namespace's catalog file. */
+const catalog = ([namespace, ...keys]: readonly string[]): string | null => {
+  const file = path.join(locales, `${namespace}.json`);
+  if (!namespaces.has(namespace)) namespaces.set(namespace, isFile(path.relative(root, file)) ? JSON.parse(readFileSync(file, 'utf8')) : null);
+  const value = keys.reduce<unknown>((at, key) => (at && typeof at === 'object' ? (at as Record<string, unknown>)[key] : undefined), namespaces.get(namespace));
+  return typeof value === 'string' ? value : null;
+};
 const isFile = (file: string) => existsSync(path.join(root, file)) && statSync(path.join(root, file)).isFile();
 const scan = createHelpLineScan({
   read: (file) => (isFile(file) ? readFileSync(path.join(root, file), 'utf8') : null),
@@ -57,6 +66,7 @@ const scan = createHelpLineScan({
       : specifier.startsWith('.') ? path.posix.join(path.posix.dirname(from), specifier) : null;
     return base && ([`${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`, base].find(isFile) ?? null);
   },
+  catalog,
 });
 
 const files = [

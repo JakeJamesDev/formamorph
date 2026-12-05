@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { HelpButton } from '@/components/HelpButton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -14,22 +16,42 @@ import { CONTENT_LINK_LABELS } from '@/lib/contentLink';
 import { defaultWorldUpdateAction, type WorldUpdateRow, type WorldUpdateRowKind } from '@/lib/worldUpdateReview';
 import type { WorldUpdateReview } from '@/lib/useDownloadCoordinator';
 
-/** What each group of rows is called, and what Apply does to the rows in it. */
-const GROUPS: { kind: WorldUpdateRowKind; title: string; note?: string }[] = [
-  { kind: 'changed', title: 'Changed Content' },
-  { kind: 'added', title: 'New Required Content', note: 'Apply Updates downloads these sources and links a copy of each to this world.' },
-  {
-    kind: 'dropped',
-    title: 'No Longer Required',
-    note: 'Apply Updates keeps these copies and clears their source. They become independent copies.',
-  },
-];
+/** The groups of rows, in the order they are drawn. */
+const groupKinds: readonly WorldUpdateRowKind[] = ['changed', 'added', 'dropped'];
+
+/** What a group of rows is called, and what Apply does to the rows in it. */
+function GroupHeading({ kind }: { kind: WorldUpdateRowKind }) {
+  const { t } = useTranslation('game');
+  let title: string;
+  let note: string | undefined;
+  switch (kind) {
+    case 'changed':
+      title = t(($) => $.game.worldUpdateReview.changedContent);
+      break;
+    case 'added':
+      title = t(($) => $.game.worldUpdateReview.newRequiredContent);
+      note = t(($) => $.game.worldUpdateReview.newRequiredContentNote);
+      break;
+    case 'dropped':
+      title = t(($) => $.game.worldUpdateReview.noLongerRequired);
+      note = t(($) => $.game.worldUpdateReview.noLongerRequiredNote);
+      break;
+  }
+  return (
+    <>
+      <p className="text-label font-medium">{title}</p>
+      {note && <Meta as="p">{note}</Meta>}
+    </>
+  );
+}
 
 /** The line under a row's name: which library the component belongs to, and whether Apply can reach it. */
 function rowDetail(row: WorldUpdateRow): string {
   const library = row.library ? KIND_LABELS[row.library].one : '';
   if (!row.unavailable) return library;
-  return library ? `${library} · Not on Community Creations` : 'Not on Community Creations';
+  return library
+    ? i18n.t(($) => $.game.worldUpdateReview.libraryNotOnCommunity, { library })
+    : i18n.t(($) => $.game.worldUpdateReview.notOnCommunity);
 }
 
 /** One component, with the choice it offers or the outcome it states. */
@@ -38,6 +60,7 @@ function ComponentRow({ row, action, onChoose }: {
   action: UpdateAction;
   onChoose: (action: UpdateAction) => void;
 }) {
+  const { t } = useTranslation('game');
   const choices = row.rowKind === 'changed' ? actionChoices(row.state ?? 'linked') : [];
 
   return (
@@ -56,9 +79,13 @@ function ComponentRow({ row, action, onChoose }: {
 
       {choices.length > 0 && (
         <>
-          {row.state === 'local-replacement' && <Hint><b>Keep Mine</b> keeps this world&apos;s edits</Hint>}
+          {row.state === 'local-replacement' && (
+            <Hint>
+              <Trans t={t} i18nKey={($) => $.game.worldUpdateReview.keepMineHint} components={{ b: <b /> }} />
+            </Hint>
+          )}
           <Select value={action} onValueChange={(next) => onChoose(next as UpdateAction)}>
-            <SelectTrigger className="w-full" aria-label={`Action for ${row.name}`}>
+            <SelectTrigger className="w-full" aria-label={t(($) => $.game.worldUpdateReview.actionFor, { name: row.name })}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -90,6 +117,7 @@ export interface WorldUpdateReviewDialogProps {
  * nothing; Apply Updates runs the whole world in one write.
  */
 export function WorldUpdateReviewDialog({ open, review, onApply, onCancel }: WorldUpdateReviewDialogProps) {
+  const { t } = useTranslation(['game', 'shared']);
   const [actions, setActions] = useState<Record<string, UpdateAction>>({});
 
   // Each review starts on the defaults its rows imply.
@@ -98,7 +126,7 @@ export function WorldUpdateReviewDialog({ open, review, onApply, onCancel }: Wor
   }, [review]);
 
   const groups = useMemo(
-    () => GROUPS.map((group) => ({ ...group, rows: (review?.rows ?? []).filter((row) => row.rowKind === group.kind) }))
+    () => groupKinds.map((kind) => ({ kind, rows: (review?.rows ?? []).filter((row) => row.rowKind === kind) }))
       .filter((group) => group.rows.length > 0),
     [review],
   );
@@ -108,12 +136,12 @@ export function WorldUpdateReviewDialog({ open, review, onApply, onCancel }: Wor
       <DialogContent surface="worldUpdate" className="flex max-h-[85dvh] flex-col sm:max-w-[640px]">
         <DialogHeader className="shrink-0">
           <DialogTitle className="flex items-center gap-2">
-            Update This World
+            {t(($) => $.game.worldUpdateReview.title)}
+            {/* eslint-disable-next-line i18next/no-literal-string -- names the help topic's tab to open, an id the registry matches */}
             <HelpButton topicId="library.linkedContent" initialTab="Updates" className={dialogTitleControl} />
           </DialogTitle>
           <DialogDescription>
-            {`Updating “${review?.localName ?? ''}” overwrites it with the author's current version. `}
-            Select an action for each linked copy.
+            {t(($) => $.game.worldUpdateReview.description, { name: review?.localName ?? '' })}
           </DialogDescription>
         </DialogHeader>
 
@@ -121,8 +149,7 @@ export function WorldUpdateReviewDialog({ open, review, onApply, onCancel }: Wor
           <div className="space-y-4 pr-1">
             {groups.map((group) => (
               <section key={group.kind} className="space-y-2">
-                <p className="text-label font-medium">{group.title}</p>
-                {group.note && <Meta as="p">{group.note}</Meta>}
+                <GroupHeading kind={group.kind} />
                 <ul className="space-y-2">
                   {group.rows.map((row) => (
                     <ComponentRow
@@ -139,8 +166,8 @@ export function WorldUpdateReviewDialog({ open, review, onApply, onCancel }: Wor
         </ScrollArea>
 
         <DialogFooter className="shrink-0">
-          <Button variant="outline" onClick={onCancel}>Cancel</Button>
-          <Button onClick={() => onApply(actions)}>Apply Updates</Button>
+          <Button variant="outline" onClick={onCancel}>{t(($) => $.shared.buttons.cancel)}</Button>
+          <Button onClick={() => onApply(actions)}>{t(($) => $.game.worldUpdateReview.applyUpdates)}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

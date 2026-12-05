@@ -1,18 +1,6 @@
+import { useTranslation } from 'react-i18next';
 import AddFromLibraryModal, { type LibraryPick } from './AddFromLibraryModal';
 import type { LibraryKind } from '@/lib/librarySources';
-
-const COPY = {
-  entity: {
-    title: 'Link to Library Item',
-    description: 'Select the library entity this copy follows. Nothing in this world is overwritten.',
-    empty: 'No saved entities yet. Save one to your library first.',
-  },
-  dictionary: {
-    title: 'Link to Library Item',
-    description: 'Select the library dictionary this copy follows. Nothing in this world is overwritten.',
-    empty: 'No saved dictionaries yet. Save one to your library first.',
-  },
-} as const;
 
 /**
  * Reconnect an independent copy to a library item it already matches, or to one it has drifted from.
@@ -25,19 +13,26 @@ const LinkToLibraryModal = ({ open, onOpenChange, kind, onLink }: {
   onOpenChange: (open: boolean) => void;
   kind: LibraryKind;
   onLink: (pick: LibraryPick) => void;
-}) => (
-  <AddFromLibraryModal
-    open={open}
-    onOpenChange={onOpenChange}
-    kind={kind}
-    title={COPY[kind].title}
-    description={COPY[kind].description}
-    emptyMessage={COPY[kind].empty}
-    confirmLabel="Link"
-    single
-    alwaysLink
-    onConfirm={(picks) => { if (picks[0]) onLink(picks[0]); }}
-  />
-);
+}) => {
+  const { t } = useTranslation('game');
+  return (
+    <AddFromLibraryModal
+      open={open}
+      onOpenChange={onOpenChange}
+      kind={kind}
+      title={t(($) => $.game.linkToLibrary.title)}
+      description={kind === 'entity'
+        ? t(($) => $.game.linkToLibrary.entityDescription)
+        : t(($) => $.game.linkToLibrary.dictionaryDescription)}
+      emptyMessage={kind === 'entity'
+        ? t(($) => $.game.linkToLibrary.entityEmpty)
+        : t(($) => $.game.linkToLibrary.dictionaryEmpty)}
+      confirmLabel={t(($) => $.game.linkToLibrary.link)}
+      single
+      alwaysLink
+      onConfirm={(picks) => { if (picks[0]) onLink(picks[0]); }}
+    />
+  );
+};
 
 export default LinkToLibraryModal;

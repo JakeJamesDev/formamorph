@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { useGameplay } from '@/contexts/GameplayContext';
 import { useSettings } from '@/contexts/SettingsContext';
-import { buildMemoryLedger, matchesMemoryFilter, MEMORY_FILTER_LABELS, MEMORY_FILTER_COUNT_LABELS, memorySentTip, CLEAR_PIN_LABEL, type MemoryRow, type MemoryFilter } from '@/lib/memoryView';
+import { buildMemoryLedger, matchesMemoryFilter, MEMORY_FILTER_LABELS, memorySentTip, CLEAR_PIN_LABEL, type MemoryRow, type MemoryFilter } from '@/lib/memoryView';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, dialogTitleControl } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { SearchField } from '@/components/ui/search-field';
@@ -28,6 +29,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { NavRail, type NavRailGroup } from '@/components/NavRail';
 import { EditorSectionsBar } from '@/components/editor/EditorSectionsBar';
 import { useIsMobile } from '@/lib/useIsMobile';
+import { formatNumber } from '@/i18n/formatLocale';
+import { i18n } from '@/i18n/instance';
 import { NotebookPen, ScrollText } from 'lucide-react';
 import { MemoryDiaryView, Slot, type DiaryEntryActions } from './MemoryDiaryView';
 
@@ -45,12 +48,28 @@ import { MemoryDiaryView, Slot, type DiaryEntryActions } from './MemoryDiaryView
 export const MEMORY_SOFT_LIMIT = 400;
 
 /** Ordered by how present a memory is, most first: whole text, sent as a summary, merely kept. */
-const FILTERS: MemoryFilter[] = ['all', 'verbatim', 'summary', 'held', 'letGo', 'edited', 'custom', 'deleted'];
+const filters: MemoryFilter[] = ['all', 'verbatim', 'summary', 'held', 'letGo', 'edited', 'custom', 'deleted'];
 
+// eslint-disable-next-line no-restricted-syntax -- a tab value, not text
 const STORY_VIEW = 'story';
 /** A diary's tab value. The prefix keeps a character named "story" apart. */
+// eslint-disable-next-line i18next/no-literal-string -- a tab value, not text
 const diaryTabValue = (name: string) => `diary:${diaryKey(name)}`;
 const RAIL_STORAGE_KEY = 'formamorph.memories.navRail';
+
+/** The header count under each filter; `all` reads as a bare total, since "5 of 5" says nothing. */
+const filterCount = (filter: MemoryFilter, visible: number, count: number): string => {
+  switch (filter) {
+    case 'all': return i18n.t(($) => $.game.memoryManager.countAll, { count });
+    case 'verbatim': return i18n.t(($) => $.game.memoryManager.countVerbatim, { visible, count });
+    case 'summary': return i18n.t(($) => $.game.memoryManager.countSummary, { visible, count });
+    case 'held': return i18n.t(($) => $.game.memoryManager.countHeld, { visible, count });
+    case 'letGo': return i18n.t(($) => $.game.memoryManager.countLetGo, { visible, count });
+    case 'edited': return i18n.t(($) => $.game.memoryManager.countEdited, { visible, count });
+    case 'custom': return i18n.t(($) => $.game.memoryManager.countCustom, { visible, count });
+    case 'deleted': return i18n.t(($) => $.game.memoryManager.countDeleted, { visible, count });
+  }
+};
 
 export const MemoryManagerModal = ({
   isOpen,
@@ -80,6 +99,7 @@ export const MemoryManagerModal = ({
   } = useGameplay();
   const { memoryDigests, narrationVerbatimTurns, aiClock, characterDiaries } = useSettings();
   const isMobile = useIsMobile();
+  const { t } = useTranslation(['game', 'shared']);
 
   const [view, setView] = useState(STORY_VIEW);
   const [sectionsOpen, setSectionsOpen] = useState(false);
@@ -171,15 +191,15 @@ export const MemoryManagerModal = ({
     () => (diary ? visibleDiaryEntries(diary, { query, showHidden, pendingKey: preview?.id }) : []),
     [diary, query, showHidden, preview?.id],
   );
-  let diaryEmptyText: ReactNode = 'No entries to show.';
-  if (query.trim()) diaryEmptyText = 'No entries match that.';
+  let diaryEmptyText: ReactNode = t(($) => $.game.memoryManager.noDiaryEntries);
+  if (query.trim()) diaryEmptyText = t(($) => $.game.memoryManager.noDiaryMatches);
   else if (!showHidden && counts.hidden > 0) {
-    diaryEmptyText = <>Every entry here is hidden. Turn on <strong>Show Hidden Entries</strong> to see them.</>;
+    diaryEmptyText = <Trans t={t} i18nKey={($) => $.game.memoryManager.everyEntryHidden} components={{ strong: <strong /> }} />;
   }
 
   const railGroups: NavRailGroup[] = [
-    { id: 'story', tabs: [{ value: STORY_VIEW, label: 'Story', icon: ScrollText }] },
-    { id: 'diaries', tabs: diaries.map((d) => ({ value: diaryTabValue(d.name), label: `${d.name}'s Diary`, icon: NotebookPen })) },
+    { id: 'story', tabs: [{ value: STORY_VIEW, label: t(($) => $.game.memoryManager.story), icon: ScrollText }] },
+    { id: 'diaries', tabs: diaries.map((d) => ({ value: diaryTabValue(d.name), label: t(($) => $.game.memoryManager.diaryTab, { name: d.name }), icon: NotebookPen })) },
   ];
   const railed = diaries.length > 0;
 
@@ -260,7 +280,7 @@ export const MemoryManagerModal = ({
 
   const regenerate = (row: MemoryRow) => {
     if (!onRegenerate) return;
-    void runRegenerate(row.id, (signal) => onRegenerate(row.id, signal), 'Could not rewrite that memory — try again in a moment.');
+    void runRegenerate(row.id, (signal) => onRegenerate(row.id, signal), t(($) => $.game.memoryManager.memoryRewriteFailed));
   };
 
   const keepPreview = (row: MemoryRow, text: string) => {
@@ -292,8 +312,9 @@ export const MemoryManagerModal = ({
 
   const counter = (
     <span className={cn('text-[10px]', !diary && draft.length > MEMORY_SOFT_LIMIT ? 'text-amber-500' : 'text-muted-foreground')}>
-      {draft.length}
-      {!diary && draft.length > MEMORY_SOFT_LIMIT && ' · Long memories leave less room for the others'}
+      {!diary && draft.length > MEMORY_SOFT_LIMIT
+        ? t(($) => $.game.memoryManager.characterCountLong, { length: draft.length })
+        : formatNumber(draft.length)}
     </span>
   );
 
@@ -310,10 +331,10 @@ export const MemoryManagerModal = ({
         {counter}
         <div className="flex gap-1">
           <Button size="sm" variant="ghost" className="h-7" onClick={() => setEditingId(null)}>
-            <X className="mr-1 h-3.5 w-3.5" /> Cancel
+            <X className="mr-1 h-3.5 w-3.5" /> {t(($) => $.shared.buttons.cancel)}
           </Button>
           <Button size="sm" className="h-7" onClick={onSave} disabled={!draft.trim()}>
-            <Check className="mr-1 h-3.5 w-3.5" /> Save
+            <Check className="mr-1 h-3.5 w-3.5" /> {t(($) => $.game.memoryManager.save)}
           </Button>
         </div>
       </div>
@@ -337,7 +358,7 @@ export const MemoryManagerModal = ({
     onRestore: (entry) => setTurnTextEdits((prev) => withDiaryDeleted(prev, entry.turnId, entry.name, false)),
     onRegenerate: onRegenerateDiary && ((entry) => {
       void runRegenerate(
-        entry.key, (signal) => onRegenerateDiary(entry.turnId, entry.name, signal), "Couldn't rewrite that entry. Try again in a moment.",
+        entry.key, (signal) => onRegenerateDiary(entry.turnId, entry.name, signal), t(($) => $.game.memoryManager.diaryRewriteFailed),
       );
     }),
     onCancelRegenerate: () => cancelRegenerate(),
@@ -356,22 +377,23 @@ export const MemoryManagerModal = ({
       <DialogContent surface="memoryManager" className={cn('sm:max-w-[720px] h-[85dvh] max-h-[85dvh] flex flex-col gap-3', railed && !isMobile && 'sm:max-w-[900px]')}>
         <DialogHeader className="space-y-1">
           <DialogTitle className="flex items-center gap-2">
-            Memories
+            {t(($) => $.game.memoryManager.title)}
             <HelpButton topicId="game.memoryManager" className={dialogTitleControl} />
           </DialogTitle>
           <DialogDescription>
             {diary ? (
               <>
-                {`${counts.read} ${counts.read === 1 ? 'entry' : 'entries'}`}
-                {counts.hidden > 0 && ` · ${counts.hidden} hidden`}
+                {counts.hidden > 0
+                  ? t(($) => $.game.memoryManager.diaryEntriesHidden, { count: counts.read, hidden: counts.hidden })
+                  : t(($) => $.game.memoryManager.diaryEntries, { count: counts.read })}
               </>
             ) : (
               <>
-                {filter === 'all'
-                  ? `${ledger.totalCount} ${MEMORY_FILTER_COUNT_LABELS.all}`
-                  : `${visible.length} of ${ledger.totalCount} ${MEMORY_FILTER_COUNT_LABELS[filter]}`}
-                {editedCount > 0 && ` · ${editedCount} edited`}
-                {mineCount > 0 && ` · ${mineCount} yours`}
+                {[
+                  filterCount(filter, visible.length, ledger.totalCount),
+                  ...(editedCount > 0 ? [t(($) => $.game.memoryManager.editedCount, { count: editedCount })] : []),
+                  ...(mineCount > 0 ? [t(($) => $.game.memoryManager.yoursCount, { count: mineCount })] : []),
+                ].reduce((before, after) => t(($) => $.game.memoryManager.countJoin, { before, after }))}
               </>
             )}
           </DialogDescription>
@@ -387,26 +409,25 @@ export const MemoryManagerModal = ({
           {railed && (isMobile ? (
             <EditorSectionsBar
               groups={railGroups}
-              label="Memory Sections"
+              label={t(($) => $.game.memoryManager.sections)}
               bodyId="memory-sections"
               value={shownView}
               open={sectionsOpen}
               onOpenChange={setSectionsOpen}
             />
           ) : (
-            <NavRail groups={railGroups} value={shownView} label="Memory Sections" storageKey={RAIL_STORAGE_KEY} className="-my-1" />
+            <NavRail groups={railGroups} value={shownView} label={t(($) => $.game.memoryManager.sections)} storageKey={RAIL_STORAGE_KEY} className="-my-1" />
           ))}
           <TabsContent value={shownView} className="mt-0 flex min-h-0 min-w-0 flex-1 flex-col gap-3">
 
             {!diary && !memoryDigests && (
               <Meta as="p" className="rounded border border-border bg-muted/40 p-2">
-                <strong>Memory Summaries</strong> is off, so the story writes no memories of its own. Memories you add or edit
-                here still go to the AI.
+                <Trans t={t} i18nKey={($) => $.game.memoryManager.summariesOff} components={{ strong: <strong /> }} />
               </Meta>
             )}
             {diary && !characterDiaries && (
               <Meta as="p" className="rounded border border-border bg-muted/40 p-2">
-                <strong>Character Diaries</strong> is off, so characters write no new diary entries.
+                <Trans t={t} i18nKey={($) => $.game.memoryManager.diariesOff} components={{ strong: <strong /> }} />
               </Meta>
             )}
 
@@ -414,24 +435,24 @@ export const MemoryManagerModal = ({
               <SearchField
                 value={query}
                 onChange={setQuery}
-                placeholder={diary ? `Search ${diary.name}'s diary` : 'Search memories'}
+                placeholder={diary ? t(($) => $.game.memoryManager.searchDiary, { name: diary.name }) : t(($) => $.game.memoryManager.searchMemories)}
                 size="sm"
                 className="flex-grow min-w-[140px]"
               />
               {!diary && (
                 <Button size="sm" variant="outline" className="h-8" onClick={() => { setAdding(true); setEditingId(null); setDraft(''); }}>
-                  <Plus className="mr-1 h-3.5 w-3.5" /> Add Memory
+                  <Plus className="mr-1 h-3.5 w-3.5" /> {t(($) => $.game.memoryManager.addMemory)}
                 </Button>
               )}
             </div>
             {diary ? (
               <label className="flex h-6 cursor-pointer items-center gap-2 text-meta">
                 <Checkbox checked={showHidden} onCheckedChange={(v) => setShowHidden(v === true)} className="shrink-0" />
-                <span>Show Hidden Entries</span>
+                <span>{t(($) => $.game.memoryManager.showHidden)}</span>
               </label>
             ) : (
             <div className="flex flex-wrap gap-1">
-              {FILTERS.map((f) => (
+              {filters.map((f) => (
                 <Button
                   key={f}
                   size="sm"
@@ -451,14 +472,14 @@ export const MemoryManagerModal = ({
                   autoFocus
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
-                  placeholder="Write something the story should remember"
+                  placeholder={t(($) => $.game.memoryManager.newMemoryPlaceholder)}
                   className="min-h-[80px] text-meta"
                 />
                 <div className="flex items-center justify-between">
                   {counter}
                   <div className="flex gap-1">
-                    <Button size="sm" variant="ghost" className="h-7" onClick={() => { setAdding(false); setDraft(''); }}>Cancel</Button>
-                    <Button size="sm" className="h-7" onClick={addNote} disabled={!draft.trim()}>Add</Button>
+                    <Button size="sm" variant="ghost" className="h-7" onClick={() => { setAdding(false); setDraft(''); }}>{t(($) => $.shared.buttons.cancel)}</Button>
+                    <Button size="sm" className="h-7" onClick={addNote} disabled={!draft.trim()}>{t(($) => $.game.memoryManager.add)}</Button>
                   </div>
                 </div>
               </div>
@@ -479,8 +500,8 @@ export const MemoryManagerModal = ({
                 {visible.length === 0 && (
                   <Meta as="p" className="p-2">
                     {ledger.totalCount === 0
-                      ? 'No memories yet. A memory appears when a turn is summarized.'
-                      : 'No memories match that.'}
+                      ? t(($) => $.game.memoryManager.noMemoriesYet)
+                      : t(($) => $.game.memoryManager.noMemoryMatches)}
                   </Meta>
                 )}
                 {visible.map((row, i) => {
@@ -490,9 +511,9 @@ export const MemoryManagerModal = ({
                   return (
                     <div key={row.id}>
                       {showDivider && (
-                        <div className="flex items-center gap-2 py-1" aria-label="Recent Memories">
+                        <div className="flex items-center gap-2 py-1" aria-label={t(($) => $.game.memoryManager.recentMemories)}>
                           <div className="h-hairline flex-grow bg-border" />
-                          <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Recent</span>
+                          <span className="text-[10px] uppercase tracking-wide text-muted-foreground">{t(($) => $.game.memoryManager.recent)}</span>
                           <div className="h-hairline flex-grow bg-border" />
                         </div>
                       )}
@@ -531,7 +552,7 @@ export const MemoryManagerModal = ({
                                     <Slot /><Slot />
                                     {!row.isNote && onRegenerate && <><Slot /><Slot /></>}
                                     {!row.isNote && <><Slot /><Slot /></>}
-                                    <Tip tip="Restore This Memory">
+                                    <Tip tip={t(($) => $.game.memoryManager.restoreMemory)}>
                                       <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => restore(row)}>
                                         <Undo2 className="h-3.5 w-3.5" />
                                       </Button>
@@ -540,19 +561,19 @@ export const MemoryManagerModal = ({
                                 ) : (
                                   <>
                                     {row.edited ? (
-                                      <Tip tip="Revert to the Original">
+                                      <Tip tip={t(($) => $.game.memoryManager.revertToOriginal)}>
                                         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => revert(row)}>
                                           <Undo2 className="h-3.5 w-3.5" />
                                         </Button>
                                       </Tip>
                                     ) : <Slot />}
-                                    <Tip tip="Edit This Memory">
+                                    <Tip tip={t(($) => $.game.memoryManager.editMemory)}>
                                       <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => startEdit(row)}>
                                         <Pencil className="h-3.5 w-3.5" />
                                       </Button>
                                     </Tip>
                                     {!row.isNote && onRegenerate && (regenerating === row.id ? (
-                                      <Tip tip="Cancel Rewrite">
+                                      <Tip tip={t(($) => $.game.memoryManager.cancelRewrite)}>
                                         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={cancelRegenerate}>
                                           <X className="h-3.5 w-3.5" />
                                         </Button>
@@ -561,7 +582,7 @@ export const MemoryManagerModal = ({
                                     {!row.isNote && onRegenerate && (
                                       // A regeneration is an AI request: it waits behind the turn and the
                                       // background passes, with a spinner and a cancel, rather than contending.
-                                      <Tip tip="Have the Story Write This Memory Again">
+                                      <Tip tip={t(($) => $.game.memoryManager.rewriteMemory)}>
                                         <Button
                                           variant="ghost"
                                           size="icon"
@@ -583,7 +604,7 @@ export const MemoryManagerModal = ({
                                       </Tip>
                                     ) : <Slot />)}
                                     {!row.isNote && (
-                                      <Tip tip={row.kept ? 'Forget This Memory' : 'Pin This Memory'}>
+                                      <Tip tip={row.kept ? t(($) => $.game.memoryManager.forgetMemory) : t(($) => $.game.memoryManager.pinMemory)}>
                                         <Button
                                           variant="ghost"
                                           size="icon"
@@ -594,7 +615,7 @@ export const MemoryManagerModal = ({
                                         </Button>
                                       </Tip>
                                     )}
-                                    <Tip tip="Delete This Memory">
+                                    <Tip tip={t(($) => $.game.memoryManager.deleteMemory)}>
                                       <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => remove(row)}>
                                         <Trash2 className="h-3.5 w-3.5" />
                                       </Button>
@@ -604,27 +625,27 @@ export const MemoryManagerModal = ({
                               </div>
                             </div>
                             <div className="mt-1 flex flex-wrap items-center gap-1">
-                              {row.isNote && <Badge variant="secondary" className="h-4 px-1 text-[9px]">Yours</Badge>}
+                              {row.isNote && <Badge variant="secondary" className="h-4 px-1 text-[9px]">{t(($) => $.game.memoryManager.yours)}</Badge>}
                               {row.name && <Badge variant="outline" className="h-4 px-1 text-[9px]">{row.name}</Badge>}
                               {/* Rehydration replaces the digest with the turn's original prose, so this row
                                   reached the model as a great deal more than the sentence shown here. */}
-                              {row.asScene && <Badge variant="outline" className="h-4 px-1 text-[9px]">Scene</Badge>}
+                              {row.asScene && <Badge variant="outline" className="h-4 px-1 text-[9px]">{t(($) => $.game.memoryManager.scene)}</Badge>}
                               {/* A deleted row has no ordinal — the remaining memories renumbered without it. */}
                               {!row.isNote && row.turnNumber > 0 && (
-                                <span className="text-[9px] text-muted-foreground">Memory {row.turnNumber}</span>
+                                <span className="text-[9px] text-muted-foreground">{t(($) => $.game.memoryManager.memoryNumber, { number: row.turnNumber })}</span>
                               )}
                               {row.stamp && (
                                 <span className="text-[9px] text-muted-foreground">
                                   {!row.isNote && row.turnNumber > 0 && '· '}{row.stamp}
                                 </span>
                               )}
-                              {row.edited === 'player' && <Badge variant="outline" className="h-4 px-1 text-[9px]">Edited</Badge>}
-                              {row.edited === 'ai' && <Badge variant="outline" className="h-4 px-1 text-[9px]">Rewritten</Badge>}
-                              {row.deleted && <Badge variant="outline" className="h-4 px-1 text-[9px]">Deleted</Badge>}
+                              {row.edited === 'player' && <Badge variant="outline" className="h-4 px-1 text-[9px]">{t(($) => $.game.memoryManager.edited)}</Badge>}
+                              {row.edited === 'ai' && <Badge variant="outline" className="h-4 px-1 text-[9px]">{t(($) => $.game.memoryManager.rewritten)}</Badge>}
+                              {row.deleted && <Badge variant="outline" className="h-4 px-1 text-[9px]">{t(($) => $.game.memoryManager.deleted)}</Badge>}
                             </div>
                             {row.edited && row.original && (
                               <p className="mt-1 border-l-2 border-border pl-2 text-[10px] text-muted-foreground">
-                                Originally: {row.original}
+                                {t(($) => $.game.memoryManager.originally, { text: row.original })}
                               </p>
                             )}
                           </>
@@ -641,7 +662,7 @@ export const MemoryManagerModal = ({
 
         <div className="flex justify-end border-t border-border pt-2">
           <Button size="sm" variant="ghost" className="h-7 text-meta text-muted-foreground" disabled={!canReset} onClick={() => setConfirmReset(true)}>
-            Reset All My Changes
+            {t(($) => $.game.memoryManager.resetAll)}
           </Button>
         </div>
       </DialogContent>
@@ -650,19 +671,19 @@ export const MemoryManagerModal = ({
         open={confirmReset}
         onOpenChange={(o) => !o && setConfirmReset(false)}
         {...(diary ? {
-          title: `Reset Every Change to ${diary.name}'s Diary?`,
-          description: "Your edits, kept rewrites and deletions in this diary are removed. Other diaries and the story's memories stay. This can't be undone.",
+          title: t(($) => $.game.memoryManager.resetDiaryTitle, { name: diary.name }),
+          description: t(($) => $.game.memoryManager.resetDiary),
         } : {
-          title: 'Reset Every Memory Change?',
-          description: "Your edits, deletions and pins are removed. The memories you wrote yourself stay. This can't be undone.",
+          title: t(($) => $.game.memoryManager.resetMemoriesTitle),
+          description: t(($) => $.game.memoryManager.resetMemories),
         })}
         onConfirm={resetAll}
       />
       <ConfirmDialog
         open={confirmOldest !== null}
         onOpenChange={(o) => !o && setConfirmOldest(null)}
-        title="Delete the Story's Opening Memory?"
-        description="It's the earliest thing the story remembers, and it keeps later scenes consistent with how the story began. Without it, the AI may set up the scene again from the start."
+        title={t(($) => $.game.memoryManager.deleteOpeningTitle)}
+        description={t(($) => $.game.memoryManager.deleteOpening)}
         onConfirm={() => {
           if (confirmOldest) setTurnTextEdits((prev) => withMemoryDeleted(prev, confirmOldest, true));
           setConfirmOldest(null);

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
@@ -13,7 +14,9 @@ import { libraryItemData, libraryItems, type LibraryItemSummary, type LibraryKin
 import type { LinkableContent } from '@/lib/linkedContent';
 import type { SurfaceIdName } from '@/components/ui/surface';
 
-const LINK_CHOICES = ['own', 'other', 'independent'] as const;
+type LinkChoice = ComponentProps<typeof LinkExplanation>['value'];
+
+const linkChoices: readonly LinkChoice[] = ['own', 'other', 'independent'];
 
 /** One picked library item with the content behind it. */
 export interface LibraryPick {
@@ -56,6 +59,7 @@ function AddFromLibraryModal({
   open, onOpenChange, kind, title, description, emptyMessage, confirmLabel,
   single, alwaysLink, resume, renderRow, onConfirm, surface,
 }: AddFromLibraryModalProps) {
+  const { t } = useTranslation(['game', 'shared']);
   const [list, setList] = useState<LibraryItemSummary[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [search, setSearch] = useState('');
@@ -98,7 +102,7 @@ function AddFromLibraryModal({
 
   const picked = useMemo(() => list.filter((item) => selectedIds.includes(item.id)), [list, selectedIds]);
   const linking = !!alwaysLink || link;
-  const explanation = !linking
+  const explanation: LinkChoice = !linking
     ? 'independent'
     : picked.some((item) => !item.owned) ? 'other' : 'own';
 
@@ -122,7 +126,7 @@ function AddFromLibraryModal({
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         {loading ? (
-          <Meta as="p" className="py-6 text-center">Loading…</Meta>
+          <Meta as="p" className="py-6 text-center">{t(($) => $.game.addFromLibrary.loading)}</Meta>
         ) : list.length === 0 ? (
           <Hint className="py-6 text-center">{emptyMessage}</Hint>
         ) : (
@@ -130,8 +134,8 @@ function AddFromLibraryModal({
             <SearchField
               value={search}
               onChange={setSearch}
-              placeholder="Search the library"
-              aria-label="Search the library"
+              placeholder={t(($) => $.game.addFromLibrary.searchLibrary)}
+              aria-label={t(($) => $.game.addFromLibrary.searchLibrary)}
             />
             <ScrollArea className="max-h-[50dvh] pr-2">
               <div className="space-y-1">
@@ -154,14 +158,14 @@ function AddFromLibraryModal({
                         {renderRow?.(item)}
                         <div className="min-w-0 flex-grow">
                           <p className="truncate">{item.name}</p>
-                          <Meta as="p" className="truncate">{item.authorLine} · {item.sourceLine}</Meta>
+                          <Meta as="p" className="truncate">{t(($) => $.game.addFromLibrary.authorAndSource, { author: item.authorLine, source: item.sourceLine })}</Meta>
                         </div>
                       </div>
                     </BlockedActionTip>
                   );
                 })}
                 {shown.length === 0 && (
-                  <Meta as="p" className="py-6 text-center">No match for that search.</Meta>
+                  <Meta as="p" className="py-6 text-center">{t(($) => $.game.addFromLibrary.noMatch)}</Meta>
                 )}
               </div>
             </ScrollArea>
@@ -169,15 +173,15 @@ function AddFromLibraryModal({
               {!alwaysLink && (
                 <label className="flex items-center gap-2 cursor-pointer">
                   <Checkbox checked={link} onCheckedChange={(v) => setLink(v === true)} className="shrink-0" />
-                  <span>Link to Library</span>
+                  <span>{t(($) => $.game.addFromLibrary.linkToLibrary)}</span>
                 </label>
               )}
-              <LinkExplanation value={explanation} choices={LINK_CHOICES} />
+              <LinkExplanation value={explanation} choices={linkChoices} />
             </div>
           </>
         )}
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{t(($) => $.shared.buttons.cancel)}</Button>
           <Button onClick={handleConfirm} disabled={selectedIds.length === 0}>{confirmLabel}</Button>
         </DialogFooter>
       </DialogContent>

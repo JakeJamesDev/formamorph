@@ -11,7 +11,9 @@ Model rationale: It changes the lint scope for the whole repo. A wrong scope tur
 The guard covers each whole surface, with no area list.
 
 - Replace the per-ticket lines with the three surfaces: the game app, the account site, the Electron shell.
+- Narrow the error-callee exemption so that the guard sees the message of an error class whose message the player reads (`WrittenImportError`). Move what it then finds.
 - Move what the guard still finds. A file that no ticket owned is this ticket's.
+- **Wait for Translation Corrections ticket 09** before the old check goes. That ticket moves its effort's screens from the old check's list to a line of its own in the guard. If the old check's list still holds an area, stop and report.
 - Remove the old hardcoded-string check, its config, its fixtures and its guide section. Remove its dependency if nothing else uses it.
 - Write the final exemption list into the spec: developer-only paths, staff-only paths, and each exemption rule with its reason.
 - The guide describes one guard.

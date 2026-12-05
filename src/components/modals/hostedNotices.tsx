@@ -27,6 +27,7 @@ const support = { label: HOSTED_SUPPORT_LABEL, run: () => openExternal(PATREON_P
 
 /** Toasts the notice for a crossed threshold. */
 export function showWarningNotice(threshold: number, hosted: HostedState | null): void {
+  // eslint-disable-next-line i18next/no-literal-string -- toast id, never shown
   toast.info(<NoticeBody text={hostedWarningText(threshold, hosted)} actions={[support]} />, { ...OPTIONS, toastId: `hosted-warning-${threshold}` });
 }
 

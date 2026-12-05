@@ -17,6 +17,8 @@ export interface HelpLineSources {
   read: (file: string) => string | null;
   /** The file an import specifier names, or null when it's outside the source tree. */
   resolve: (from: string, specifier: string) => string | null;
+  /** The English catalog text at a key path (`['game', 'memoryManager', 'title']`), or null when none. */
+  catalog?: (path: readonly string[]) => string | null;
 }
 
 const HELP_PROPS = new Set(['hint', 'emptyHint']);
@@ -149,6 +151,15 @@ export function createHelpLineScan(sources: HelpLineSources): (file: string) => 
     return found.length ? found : null;
   };
 
+  /** The English arms of a catalog key: its text, or each plural form. Values read as holes, tags as their text. */
+  const catalogArms = (selector: ts.Node | undefined): Arms | null => {
+    const path = selector && keyPath(selector);
+    if (!path || !sources.catalog) return null;
+    const texts = [path, [...path.slice(0, -1), `${path.at(-1)}_one`], [...path.slice(0, -1), `${path.at(-1)}_other`]]
+      .map((key) => sources.catalog?.(key) ?? null).filter((text): text is string => text !== null);
+    return texts.length ? unique(texts.map((text) => text.replace(/\{\{[^}]*\}\}/g, HOLE).replace(/<\/?\w+\s*\/?>/g, ''))) : null;
+  };
+
   const read = (node: ts.Node, seen: Set<ts.Node>): Arms => {
     const bare = ts.isExpression(node) ? unwrap(node) : node;
     if (seen.has(bare)) return [HOLE];
@@ -179,12 +190,18 @@ export function createHelpLineScan(sources: HelpLineSources): (file: string) => 
       const members = membersOf(bare, next);
       return members ? either(...members) : [HOLE];
     }
+    if (ts.isCallExpression(bare) && /^(?:\w+\.)?t$/.test(bare.expression.getText())) return catalogArms(bare.arguments[0]) ?? [HOLE];
     if (ts.isJsxFragment(bare)) return readChildren(bare.children, next);
     if (ts.isJsxElement(bare)) {
       const inner = readChildren(bare.children, next);
       return BLOCK_TAG.test(bare.openingElement.tagName.getText()) ? join([[' '], inner, [' ']]) : inner;
     }
     if (ts.isJsxSelfClosingElement(bare)) {
+      if (bare.tagName.getText() === 'Trans') {
+        const key = bare.attributes.properties.find((p) => ts.isJsxAttribute(p) && p.name.getText() === 'i18nKey');
+        const value = key && ts.isJsxAttribute(key) && key.initializer && ts.isJsxExpression(key.initializer) ? key.initializer.expression : undefined;
+        return catalogArms(value) ?? [HOLE];
+      }
       const hidden = bare.attributes.properties.some((p) => ts.isJsxAttribute(p) && p.name.getText() === 'aria-hidden');
       if (hidden || /^[a-z]/.test(bare.tagName.getText())) return [' '];
     }
@@ -262,6 +279,19 @@ export function helpCapFailures(
       .map(({ exemption, hits }) => `${exemption.file} exemption matches ${hits.length} lines: ${exemption.source}`),
   ];
 }
+
+/** The key path a selector arrow names, such as `['game', 'a', 'b']`; null for any other shape. */
+const keyPath = (node: ts.Node): string[] | null => {
+  if (!ts.isArrowFunction(node) || node.parameters.length !== 1 || !ts.isIdentifier(node.parameters[0].name)) return null;
+  const root = node.parameters[0].name.text;
+  const path: string[] = [];
+  let at: ts.Node = node.body;
+  while (ts.isPropertyAccessExpression(at)) {
+    path.unshift(at.name.text);
+    at = at.expression;
+  }
+  return ts.isIdentifier(at) && at.text === root && path.length ? path : null;
+};
 
 const unwrap = (node: ts.Expression): ts.Expression => {
   let bare = node;

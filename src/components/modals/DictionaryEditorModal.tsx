@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
+import { i18n } from '@/i18n/instance';
 import { toastError } from '@/lib/linkToast';
 import { ListEditor } from '@/components/ListEditor';
 import type { ListEditorAdapter } from '@/components/listEditorHooks';
@@ -55,7 +57,10 @@ function LibraryEntriesEditor({ selectedId, onSelect, entryTab, onEntryTabChange
   /** The books and zones the modal keeps folded while it is open. */
   collapseState: TreeCollapse;
 }) {
+  const { t } = useTranslation('game');
   const { dictionaries } = useDictionaryStore();
+  // The list helpers put this noun into their own sentences.
+  const entriesNoun = t(($) => $.game.dictionaryEditor.entriesNoun);
   // The modal holds the folds, so a search or a tab switch, which unmounts the tree, keeps them.
   const collapse = useDictionaryCollapse(collapseState);
   // The tree hides the book row, so only the zones fold.
@@ -65,10 +70,10 @@ function LibraryEntriesEditor({ selectedId, onSelect, entryTab, onEntryTabChange
   const selectedEntry = book?.entries.find((e) => e.id === selectedId);
   const adapter: ListEditorAdapter = {
     tree: <DictionaryTree selectedId={selectedId} onSelect={onSelect} hideBookRow collapse={collapse} />,
-    collapse: { noun: 'entries', parents, state: collapseState },
+    collapse: { noun: entriesNoun, parents, state: collapseState },
     rows: () => dictionarySearchRows(dictionaries, actions, false),
     names: { placeholders: bookPlaceholders, letters },
-    noun: 'entries',
+    noun: entriesNoun,
     detail: () => (
       <FieldColumn fill>
         {selectedEntry ? (
@@ -80,14 +85,14 @@ function LibraryEntriesEditor({ selectedId, onSelect, entryTab, onEntryTabChange
             onTabChange={onEntryTabChange}
           />
         ) : (
-          <Hint>Select an entry to edit it</Hint>
+          <Hint>{t(($) => $.game.dictionaryEditor.selectEntry)}</Hint>
         )}
       </FieldColumn>
     ),
     // The entry panel keeps its tab strip above a body that scrolls itself.
     fills: () => true,
-    add: { label: 'Add entry', onAdd: (typed) => { if (book) actions.addEntry(book.id, typed); } },
-    placeholder: 'Search or add new entries',
+    add: { label: t(($) => $.game.dictionaryEditor.addEntry), onAdd: (typed) => { if (book) actions.addEntry(book.id, typed); } },
+    placeholder: t(($) => $.game.dictionaryEditor.searchOrAdd),
     holds: (id) => !!book?.entries.some((e) => e.id === id),
     // The hint sits beside the + instead.
     isEmpty: false,
@@ -102,8 +107,8 @@ function LibraryEntriesEditor({ selectedId, onSelect, entryTab, onEntryTabChange
           layout="sideBySide"
           selectedId={selectedId}
           onSelect={onSelect}
-          backLabel="Dictionary"
-          toolbarChildren={book?.entries.length === 0 && <EmptyListHint noun="entries" />}
+          backLabel={t(($) => $.game.dictionaryEditor.backLabel)}
+          toolbarChildren={book?.entries.length === 0 && <EmptyListHint noun={entriesNoun} />}
           detailHeader={<PlaceholderPaletteBar placeholders={bookPlaceholders} className={DETAIL_PALETTE_CLASS} />}
         />
       </ChipInsertTargetProvider>
@@ -118,6 +123,7 @@ function LibraryEntriesEditor({ selectedId, onSelect, entryTab, onEntryTabChange
  * `dictionaryId !== null`; saves back to `DictionaryStorageService`. `onPublish` (when the user is signed
  * in) hands the book up to the publish dialog.
  */
+// eslint-disable-next-line no-restricted-syntax -- tab id
 const DictionaryEditorModal = ({ dictionaryId, draft, onClose, onPublish, initialTab = 'dictionary' }: {
   dictionaryId: string | null;
   draft?: Dictionary | null;
@@ -125,6 +131,7 @@ const DictionaryEditorModal = ({ dictionaryId, draft, onClose, onPublish, initia
   onClose: () => void;
   onPublish?: (book: Dictionary, libraryDetails?: LibraryDetails) => void;
 }) => {
+  const { t } = useTranslation('game');
   const store = useDictionaryStoreState([]);
   const { dictionaries, setDictionaries } = store;
   const [book, setBook] = useState<Dictionary | null>(null);
@@ -172,7 +179,7 @@ const DictionaryEditorModal = ({ dictionaryId, draft, onClose, onPublish, initia
         seed(b);
       })
       .catch((error: unknown) => {
-        if (!cancelled) { toastError(error, { headline: 'Could not load dictionary.' }); onCloseRef.current(); }
+        if (!cancelled) { toastError(error, { headline: i18n.t(($) => $.game.dictionaryEditor.loadFailed) }); onCloseRef.current(); }
       });
     return () => { cancelled = true; };
   }, [dictionaryId, draft, setDictionaries]);
@@ -226,10 +233,10 @@ const DictionaryEditorModal = ({ dictionaryId, draft, onClose, onPublish, initia
       setDictionaries(normalized);
       baselineRef.current = canon(normalized);
       detailsBaselineRef.current = canon(libraryDetails);
-      toast.success('Dictionary saved');
+      toast.success(t(($) => $.game.dictionaryEditor.saved));
       return true;
     } catch (error) {
-      toastError(error, { headline: 'Could not save the dictionary.' });
+      toastError(error, { headline: t(($) => $.game.dictionaryEditor.saveFailed) });
       return false;
     }
   };
@@ -244,7 +251,7 @@ const DictionaryEditorModal = ({ dictionaryId, draft, onClose, onPublish, initia
     const links = await exportedLibraryLinks('dictionary', current.id);
     const blob = new Blob([JSON.stringify(buildDictionaryFile(current, undefined, links, libraryDetails), null, 2)], { type: 'application/json' });
     // A chip in the name would otherwise put a raw placement id in the filename.
-    downloadBlob(blob, `${labelPlaceholders(current.name, bookPlaceholders, { letters }) || 'Dictionary'}.json`);
+    downloadBlob(blob, `${labelPlaceholders(current.name, bookPlaceholders, { letters }) || t(($) => $.game.dictionaryEditor.untitledName)}.json`);
   };
 
   return (
@@ -261,7 +268,7 @@ const DictionaryEditorModal = ({ dictionaryId, draft, onClose, onPublish, initia
         open={isOpen}
         // A library book has no world behind it, so its own carried defs render the chips — the same
         // treatment its card and its listing get.
-        title={labelPlaceholders(dictionaries[0]?.name ?? book?.name ?? '', bookPlaceholders, { letters }) || 'Dictionary'}
+        title={labelPlaceholders(dictionaries[0]?.name ?? book?.name ?? '', bookPlaceholders, { letters }) || t(($) => $.game.dictionaryEditor.untitledName)}
         contentClassName={LIBRARY_EDITOR_CONTENT_CLASS}
         loading={!book}
         tabs={DICTIONARY_EDITOR_TABS}
@@ -285,6 +292,7 @@ const DictionaryEditorModal = ({ dictionaryId, draft, onClose, onPublish, initia
             <ChipInsertTargetProvider>
               <LibraryPlaceholdersEditor
                 ownerName={labelPlaceholders(dictionaries[0]?.name ?? '', bookPlaceholders, { letters })}
+                // eslint-disable-next-line i18next/no-literal-string -- fold-state key
                 collapse={treeCollapse.stateFor('placeholders')}
                 detailHeader={<PlaceholderPaletteBar placeholders={bookPlaceholders} className={DETAIL_PALETTE_CLASS} />}
               />
@@ -297,6 +305,7 @@ const DictionaryEditorModal = ({ dictionaryId, draft, onClose, onPublish, initia
               onEntryTabChange={setEntryTab}
               bookPlaceholders={bookPlaceholders}
               letters={letters}
+              // eslint-disable-next-line i18next/no-literal-string -- fold-state key
               collapseState={treeCollapse.stateFor('entries')}
             />
           )}

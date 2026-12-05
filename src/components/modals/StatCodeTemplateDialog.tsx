@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
+import { formatList } from '@/i18n/formatLocale';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
   dialogFullHeightMobile,
@@ -86,18 +89,29 @@ const menuOf = (templates: readonly CodeTemplate[], box: TemplateBox): CodeTempl
 const blankTemplate = (box: TemplateBox): CodeTemplate => {
   const fields = { id: '', name: '', description: '' };
   switch (box.kind) {
+    // eslint-disable-next-line i18next/no-literal-string -- script code, not text
     case 'script': return { ...fields, kind: 'script', code: 'return {{amount:number=1}};', timings: [box.timing] };
+    // eslint-disable-next-line i18next/no-literal-string -- script code, not text
     case 'worldScript': return { ...fields, kind: 'worldScript', code: 'stats[{{stat:stat}}].value += {{amount:number=1}};', timings: [box.timing] };
+    // eslint-disable-next-line i18next/no-literal-string -- script code, not text
     case 'itemScript': return { ...fields, kind: 'itemScript', code: 'stats[{{stat:stat}}].value += args.quantity * {{amount:number=1}};', timings: isItemTiming(box.timing) ? [box.timing] : [] };
+    // eslint-disable-next-line i18next/no-literal-string -- script code, not text
     case 'worldTool': return { ...fields, kind: 'worldTool', code: 'return String(args[{{parameter:param}}]);', timings: [box.timing] };
   }
 };
 
-/** A Parameter type as the Parameters tab names it. */
-const PARAM_TYPE_LABEL: Record<ToolParamType, string> = { string: 'Text', number: 'Number', boolean: 'True/False', enum: 'One of a List' };
+/** Says that `name` is taken by a Parameter of `type`, named as the Parameters tab names the type. */
+const paramTakenProblem = (type: ToolParamType, name: string): string => {
+  switch (type) {
+    case 'string': return i18n.t(($) => $.game.codeTemplates.paramTakenText, { name });
+    case 'number': return i18n.t(($) => $.game.codeTemplates.paramTakenNumber, { name });
+    case 'boolean': return i18n.t(($) => $.game.codeTemplates.paramTakenTrueFalse, { name });
+    case 'enum': return i18n.t(($) => $.game.codeTemplates.paramTakenList, { name });
+  }
+};
 
 /** The breadcrumb of the row that makes a new Parameter. */
-const NEW_PARAM_CRUMB: readonly string[] = ['New'];
+const newParamCrumb = (): readonly string[] => [i18n.t(($) => $.game.codeTemplates.newParamCrumb)];
 
 /** Whether a draft has a name, code and a timing to run in. */
 const canSave = (draft: CodeTemplate): boolean => !!draft.name.trim() && !!draft.code.trim() && draft.timings.length > 0;
@@ -154,7 +168,7 @@ const slotProblems = (slots: readonly TemplateSlot[], values: Record<string, str
     if (slot.type !== 'param') return [];
     const taken = names.param.find((param) => param.name === resolveSlotValue(slot, values));
     return taken && taken.type !== slot.paramType
-      ? [[slot.name, `“${taken.name}” is a ${PARAM_TYPE_LABEL[taken.type]} Parameter`]]
+      ? [[slot.name, paramTakenProblem(taken.type, taken.name)]]
       : [];
   })),
 });
@@ -162,16 +176,18 @@ const slotProblems = (slots: readonly TemplateSlot[], values: Record<string, str
 type SlotRow = BreadcrumbPickerRow<string>;
 
 /** What a name slot's empty picker asks for, and what its search field says. */
-const PROMPTS: Record<NameSlotType, { pick: string; search: string }> = {
-  stat: { pick: 'Pick a stat', search: 'Search stats' },
-  placeholder: { pick: 'Pick a placeholder', search: 'Search placeholders' },
-  trait: { pick: 'Pick a trait', search: 'Search traits' },
-  entity: { pick: 'Pick an entity', search: 'Search entities' },
-  location: { pick: 'Pick a location', search: 'Search locations' },
-  param: { pick: 'Pick a parameter', search: 'Search parameters' },
+const slotPrompts = (type: NameSlotType): { pick: string; search: string } => {
+  switch (type) {
+    case 'stat': return { pick: i18n.t(($) => $.game.codeTemplates.pickStat), search: i18n.t(($) => $.game.codeTemplates.searchStats) };
+    case 'placeholder': return { pick: i18n.t(($) => $.game.codeTemplates.pickPlaceholder), search: i18n.t(($) => $.game.codeTemplates.searchPlaceholders) };
+    case 'trait': return { pick: i18n.t(($) => $.game.codeTemplates.pickTrait), search: i18n.t(($) => $.game.codeTemplates.searchTraits) };
+    case 'entity': return { pick: i18n.t(($) => $.game.codeTemplates.pickEntity), search: i18n.t(($) => $.game.codeTemplates.searchEntities) };
+    case 'location': return { pick: i18n.t(($) => $.game.codeTemplates.pickLocation), search: i18n.t(($) => $.game.codeTemplates.searchLocations) };
+    case 'param': return { pick: i18n.t(($) => $.game.codeTemplates.pickParameter), search: i18n.t(($) => $.game.codeTemplates.searchParameters) };
+  }
 };
 
-const OWNER_CRUMB: readonly string[] = ['Owner'];
+const ownerCrumb = (): readonly string[] => [i18n.t(($) => $.game.codeTemplates.ownerCrumb)];
 const NO_STATS: readonly Stat[] = [];
 const NO_PLACES: readonly SandboxPlace[] = [];
 
@@ -235,7 +251,7 @@ function slotOptions(slot: TemplateSlot, slots: readonly TemplateSlot[], values:
       const crumb = names.ownerStat ? { breadcrumb: WORLD_BREADCRUMB } : {};
       const world = names.stat.map((stat) => ({ key: stat.id, value: stat.name, name: stat.name, ...crumb }));
       const owner = (names.ownerStat ?? []).map((stat) => ({
-        key: `owner:${stat.id}`, value: ownerAnswer(stat.name), name: stat.name, breadcrumb: OWNER_CRUMB,
+        key: `owner:${stat.id}`, value: ownerAnswer(stat.name), name: stat.name, breadcrumb: ownerCrumb(),
       }));
       return [...owner, ...world];
     }
@@ -250,7 +266,7 @@ function slotOptions(slot: TemplateSlot, slots: readonly TemplateSlot[], values:
       if (slot.owner === PERSONA_SLOT_OWNER) return personaTraitRows(names.entities);
       // The owner's traits lead under Owner; the answer carries the list, so equal names stay two rows.
       const owner = inTabOrder(names.ownerTrait ?? []).map((trait) => ({
-        key: `owner:${trait.id}`, value: ownerAnswer(trait.name), name: trait.name, breadcrumb: [...OWNER_CRUMB, ...trait.path],
+        key: `owner:${trait.id}`, value: ownerAnswer(trait.name), name: trait.name, breadcrumb: [...ownerCrumb(), ...trait.path],
       }));
       const world = names.trait.map((trait) => ({
         key: trait.id, value: trait.name, name: trait.name, breadcrumb: trait.path.length > 0 ? trait.path : WORLD_BREADCRUMB,
@@ -263,7 +279,7 @@ function slotOptions(slot: TemplateSlot, slots: readonly TemplateSlot[], values:
       const fresh = newParamName(slot);
       const create = names.param.some((param) => param.name === fresh)
         ? []
-        : [{ key: `new:${fresh}`, value: fresh, name: fresh, breadcrumb: NEW_PARAM_CRUMB }];
+        : [{ key: `new:${fresh}`, value: fresh, name: fresh, breadcrumb: newParamCrumb() }];
       return [...plainRows(own), ...create];
     }
     case 'daypart':
@@ -282,6 +298,7 @@ function SlotField({ slot, value, problem, options, onChange }: {
   options: readonly SlotRow[];
   onChange: (value: string) => void;
 }) {
+  const { t } = useTranslation(['game', 'shared']);
   /** What the author is part-way through typing, or null when the field is showing its resolved value. */
   const [typing, setTyping] = useState<string | null>(null);
   const fieldId = useId();
@@ -310,8 +327,8 @@ function SlotField({ slot, value, problem, options, onChange }: {
           sections={[{ rows: options }]}
           value={value}
           onPick={onChange}
-          placeholder={PROMPTS[slot.type].pick}
-          searchPlaceholder={PROMPTS[slot.type].search}
+          placeholder={slotPrompts(slot.type).pick}
+          searchPlaceholder={slotPrompts(slot.type).search}
           id={fieldId}
           ariaLabelledBy={labelId}
           ariaInvalid={!!problem}
@@ -325,10 +342,10 @@ function SlotField({ slot, value, problem, options, onChange }: {
             aria-invalid={!!problem}
             aria-describedby={problem ? problemId : undefined}
           >
-            <SelectValue placeholder="Pick one" />
+            <SelectValue placeholder={t(($) => $.game.codeTemplates.pickOne)} />
           </SelectTrigger>
           <SelectContent>
-            {options.length === 0 && <div className="px-2 py-1.5 text-meta text-muted-foreground">Nothing to pick</div>}
+            {options.length === 0 && <div className="px-2 py-1.5 text-meta text-muted-foreground">{t(($) => $.shared.picker.nothingToPick)}</div>}
             {options.map(option => <SelectItem key={option.key} value={option.value}>{option.name}</SelectItem>)}
           </SelectContent>
         </Select>
@@ -347,6 +364,7 @@ function TemplateForm({ code, kind, names, values, onChange }: {
   values: Record<string, string>;
   onChange: (update: (values: Record<string, string>) => Record<string, string>) => void;
 }) {
+  const { t } = useTranslation('game');
   const parsed = useMemo(() => parseTemplateSlots(code, kind), [code, kind]);
   const problems = slotProblems(parsed.slots, values, names);
 
@@ -371,11 +389,11 @@ function TemplateForm({ code, kind, names, values, onChange }: {
           ))}
         </div>
       ) : (
-        <Hint>No fields to fill. <strong>Insert Code</strong> adds it as written.</Hint>
+        <Hint><Trans t={t} i18nKey={($) => $.game.codeTemplates.noFields} components={{ strong: <strong /> }} /></Hint>
       )}
 
       <div className="flex flex-col gap-1 min-h-0">
-        <Label className="text-label">Code</Label>
+        <Label className="text-label">{t(($) => $.game.codeTemplates.code)}</Label>
         <HighlightedCode
           code={fillTemplate(code, values)}
           className="rounded-md border bg-muted/40 p-2 text-meta"
@@ -385,13 +403,12 @@ function TemplateForm({ code, kind, names, values, onChange }: {
   );
 }
 
-const slotsInfo = (quoted: string) => `Holds the code this template inserts. Write a slot as \`{{name:type=default}}\` to ask for a value first.
-
-- ${quoted} slots insert a quoted string
-- Number, choice and text slots insert their value without quotes. Add quotes for a string.`;
+/** A slot as the ⓘ writes it out. */
+// eslint-disable-next-line no-restricted-syntax -- slot syntax, typed as code
+const SLOT_SYNTAX = '{{name:type=default}}';
 /** The ⓘ behind a template's Code, for a script box and for a World Tool. */
-export const SCRIPT_SLOTS_INFO = slotsInfo('Stat, placeholder, trait, entity, location and daypart');
-export const TOOL_SLOTS_INFO = slotsInfo('Stat, placeholder, trait, entity, location, daypart and parameter');
+export const scriptSlotsInfo = (): string => i18n.t(($) => $.game.codeTemplates.scriptSlotsInfo, { slotSyntax: SLOT_SYNTAX });
+export const toolSlotsInfo = (): string => i18n.t(($) => $.game.codeTemplates.toolSlotsInfo, { slotSyntax: SLOT_SYNTAX });
 
 /** The box a dialog fills: a stat script's by default, a world or item script's, or a World Tool's with its Parameters. */
 type BoxProps =
@@ -460,6 +477,7 @@ export function StatCodeTemplateDialog({
   repository?: StatTemplateRepository;
   fileTransfer?: StatTemplateFileTransfer;
 }) {
+  const { t } = useTranslation(['game', 'shared']);
   const { kind: boxKind, timing, params } = boxProps;
   const box = useMemo<TemplateBox>(() => (boxKind === 'worldTool'
     ? { kind: 'worldTool', timing, params }
@@ -483,7 +501,7 @@ export function StatCodeTemplateDialog({
     try {
       setUserTemplates(await repository.list());
     } catch (error) {
-      toastError(error, { headline: `Couldn’t read your templates: ${(error as Error).message}` });
+      toastError(error, { headline: i18n.t(($) => $.game.codeTemplates.readFailed, { message: (error as Error).message }) });
     }
   }, [repository]);
 
@@ -528,7 +546,8 @@ export function StatCodeTemplateDialog({
   const toolTiming = draft?.kind === 'worldTool' ? draft.timings[0] : undefined;
   const draftSurface = useMemo(() => {
     if (box.kind === 'worldTool') return worldToolSurface(box.params, toolTiming ?? box.timing);
-    const surface = SCRIPT_SURFACES[box.kind === 'worldScript' ? 'world' : box.kind === 'itemScript' ? 'item' : 'stat'];
+    const surfaceKind: keyof typeof SCRIPT_SURFACES = box.kind === 'worldScript' ? 'world' : box.kind === 'itemScript' ? 'item' : 'stat';
+    const surface = SCRIPT_SURFACES[surfaceKind];
     return scriptTiming ? scriptSurface(surface, scriptTiming) : surface;
   }, [box, scriptTiming, toolTiming]);
   const argsMenu = useMemo(
@@ -560,9 +579,9 @@ export function StatCodeTemplateDialog({
       await refresh();
       setSelectedId(saved.id);
       setDraft(null);
-      toast.success('Template saved');
+      toast.success(i18n.t(($) => $.game.codeTemplates.saved));
     } catch (error) {
-      toastError(error, { headline: `Couldn’t save: ${(error as Error).message}` });
+      toastError(error, { headline: i18n.t(($) => $.game.codeTemplates.saveFailed, { message: (error as Error).message }) });
     }
   };
 
@@ -573,7 +592,7 @@ export function StatCodeTemplateDialog({
       await refresh();
       setSelectedId(firstBuiltIn);
     } catch (error) {
-      toastError(error, { headline: `Couldn’t delete: ${(error as Error).message}` });
+      toastError(error, { headline: i18n.t(($) => $.game.codeTemplates.deleteFailed, { message: (error as Error).message }) });
     }
   };
 
@@ -596,10 +615,10 @@ export function StatCodeTemplateDialog({
       const added = await repository.import(parseTemplatePack(text));
       await refresh();
       toast.success(added > 0
-        ? `Imported ${added} template${added === 1 ? '' : 's'}`
-        : 'Those templates are already in your library');
+        ? i18n.t(($) => $.game.codeTemplates.imported, { count: added })
+        : i18n.t(($) => $.game.codeTemplates.alreadyInLibrary));
     } catch (error) {
-      toastError(error, 'Couldn’t import those templates');
+      toastError(error, i18n.t(($) => $.game.codeTemplates.importFailed));
     }
   };
 
@@ -639,24 +658,24 @@ export function StatCodeTemplateDialog({
           dialogFullHeightMobile,
         )}
       >
-        <DialogHeader><DialogTitle>Code Templates</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{t(($) => $.game.codeTemplates.title)}</DialogTitle></DialogHeader>
         <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={importPack} />
 
         {draft ? (
           <>
             <div className="flex-1 min-h-0 flex flex-col gap-3">
               <label className="flex flex-col gap-1">
-                <span className="text-label">Name</span>
+                <span className="text-label">{t(($) => $.game.codeTemplates.name)}</span>
                 <Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="text-label">Description</span>
+                <span className="text-label">{t(($) => $.game.codeTemplates.description)}</span>
                 <Input value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
               </label>
               <div className="flex flex-col gap-1">
-                <span id={runsId} className="text-label">Runs</span>
+                <span id={runsId} className="text-label">{t(($) => $.game.codeTemplates.runs)}</span>
                 <MultiSelect
-                  aria-labelledby={runsId} options={timingOptions(draft)} placeholder="No Timings" modalPopover
+                  aria-labelledby={runsId} options={timingOptions(draft)} placeholder={t(($) => $.game.codeTemplates.noTimings)} modalPopover
                   defaultValue={draft.timings} onValueChange={(picked) => setDraft((current) => current && withTimings(current, picked))}
                 />
               </div>
@@ -665,9 +684,9 @@ export function StatCodeTemplateDialog({
               <CodeArea
                 value={draft.code}
                 onChange={(code) => setDraft({ ...draft, code })}
-                label="Code"
-                info={<HintInfo field="Code">{kind === 'worldTool' ? TOOL_SLOTS_INFO : SCRIPT_SLOTS_INFO}</HintInfo>}
-                ariaLabel="Template code"
+                label={t(($) => $.game.codeTemplates.code)}
+                info={<HintInfo field={t(($) => $.game.codeTemplates.code)}>{kind === 'worldTool' ? toolSlotsInfo() : scriptSlotsInfo()}</HintInfo>}
+                ariaLabel={t(($) => $.game.codeTemplates.templateCode)}
                 surface={draftSurface}
                 statNames={statNames}
                 owner={treeOwner}
@@ -681,9 +700,9 @@ export function StatCodeTemplateDialog({
             </div>
 
             <DialogFooter className="flex-row justify-end">
-              <Button variant="outline" onClick={() => setDraft(null)}>Cancel</Button>
+              <Button variant="outline" onClick={() => setDraft(null)}>{t(($) => $.shared.buttons.cancel)}</Button>
               <Button disabled={!canSave(draft)} onClick={() => void saveDraft()}>
-                Save Template
+                {t(($) => $.game.codeTemplates.saveTemplate)}
               </Button>
             </DialogFooter>
           </>
@@ -692,7 +711,7 @@ export function StatCodeTemplateDialog({
             <div className={cn('flex-1 min-h-0 gap-4', isMobile ? 'flex flex-col' : 'grid grid-cols-[minmax(0,15rem)_minmax(0,1fr)]')}>
               {isMobile ? (
                 <Select value={selected?.id} onValueChange={setSelectedId}>
-                  <SelectTrigger aria-label="Code Template"><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label={t(($) => $.game.codeTemplates.codeTemplate)}><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {builtIns.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
                     {sortedUser.map(t => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}
@@ -701,13 +720,13 @@ export function StatCodeTemplateDialog({
               ) : (
                 <ScrollArea className="h-full rounded-md border">
                   <div className="p-2 flex flex-col gap-1">
-                    {builtIns.length > 0 && <Meta className="block text-muted-foreground px-1 pt-1">Built-In</Meta>}
+                    {builtIns.length > 0 && <Meta className="block text-muted-foreground px-1 pt-1">{t(($) => $.game.codeTemplates.builtIn)}</Meta>}
                     {builtIns.map(templateButton)}
 
                     <div className={cn('flex items-center justify-between gap-1 px-1', builtIns.length > 0 ? 'pt-3' : 'pt-1')}>
-                      <Meta as="p">My Templates</Meta>
+                      <Meta as="p">{t(($) => $.game.codeTemplates.myTemplates)}</Meta>
                       <span className="flex items-center">
-                        <Tip tip="Import templates">
+                        <Tip tip={t(($) => $.game.codeTemplates.importTemplates)}>
                           <button
                             type="button"
                             className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
@@ -716,7 +735,7 @@ export function StatCodeTemplateDialog({
                             <ActionIcon.import className="h-3.5 w-3.5" />
                           </button>
                         </Tip>
-                        <Tip tip="Export templates">
+                        <Tip tip={t(($) => $.game.codeTemplates.exportTemplates)}>
                           <button
                             type="button"
                             disabled={userTemplates.length === 0}
@@ -735,7 +754,7 @@ export function StatCodeTemplateDialog({
                       onClick={() => openDraft(blankTemplate(box))}
                       className="flex items-center gap-1 rounded border border-dashed px-2 py-1.5 text-label text-muted-foreground hover:bg-muted hover:text-foreground"
                     >
-                      <Plus className="h-4 w-4" />New Template
+                      <Plus className="h-4 w-4" />{t(($) => $.game.codeTemplates.newTemplate)}
                     </button>
                   </div>
                 </ScrollArea>
@@ -743,13 +762,13 @@ export function StatCodeTemplateDialog({
 
               <div className="flex flex-col gap-3 min-w-0 overflow-y-auto">
                 {!selected && (
-                  <Meta className="block text-muted-foreground">No templates run {timingLabel} yet</Meta>
+                  <Meta className="block text-muted-foreground">{t(($) => $.game.codeTemplates.noneRun, { timing: timingLabel })}</Meta>
                 )}
                 {selected && (
                   <>
                     <div>
                       <p className="text-label font-medium">{selected.name}</p>
-                      <Meta className="block text-muted-foreground">Runs {templateTimingLabels(selected).join(', ')}</Meta>
+                      <Meta className="block text-muted-foreground">{t(($) => $.game.codeTemplates.runsIn, { timings: formatList(templateTimingLabels(selected), 'unit') })}</Meta>
                       <Hint>{selected.description}</Hint>
                     </div>
                     <TemplateForm code={selected.code} kind={kind} names={slotNames} values={values} onChange={setValues} />
@@ -763,25 +782,25 @@ export function StatCodeTemplateDialog({
             <DialogFooter className="flex-row flex-wrap justify-end gap-2">
               {isMobile && (
                 <Button variant="outline" size="sm" onClick={() => openDraft(blankTemplate(box))}>
-                  <Plus className="h-4 w-4 mr-1" />New
+                  <Plus className="h-4 w-4 mr-1" />{t(($) => $.game.codeTemplates.new)}
                 </Button>
               )}
               {selected && (isBuiltInTemplate(selected.id) ? (
-                <Button variant="outline" onClick={() => openDraft({ ...selected, id: '', name: `${selected.name} Copy` })}>
-                  <Copy className="h-4 w-4 mr-1" />Duplicate
+                <Button variant="outline" onClick={() => openDraft({ ...selected, id: '', name: i18n.t(($) => $.game.codeTemplates.copyName, { name: selected.name }) })}>
+                  <Copy className="h-4 w-4 mr-1" />{t(($) => $.shared.buttons.duplicate)}
                 </Button>
               ) : (
                 <>
                   <Button variant="outline" onClick={() => openDraft({ ...selected })}>
-                    <Pencil className="h-4 w-4 mr-1" />Edit
+                    <Pencil className="h-4 w-4 mr-1" />{t(($) => $.game.codeTemplates.edit)}
                   </Button>
                   <Button variant="outline" onClick={() => setConfirmDelete(selected)}>
-                    <Trash2 className="h-4 w-4 mr-1" />Delete
+                    <Trash2 className="h-4 w-4 mr-1" />{t(($) => $.shared.buttons.delete)}
                   </Button>
                 </>
               ))}
               <Button disabled={blocked || !selected} onClick={() => (hasExistingCode ? setConfirmReplace(true) : doInsert())}>
-                Insert Code
+                {t(($) => $.game.codeTemplates.insertCode)}
               </Button>
             </DialogFooter>
           </>
@@ -790,8 +809,8 @@ export function StatCodeTemplateDialog({
         <ConfirmDialog
           open={!!confirmDelete}
           onOpenChange={(o) => !o && setConfirmDelete(null)}
-          title="Delete Template"
-          description={`Delete “${confirmDelete?.name}” from your library? Code you already inserted from it stays as it is.`}
+          title={t(($) => $.game.codeTemplates.deleteTitle)}
+          description={t(($) => $.game.codeTemplates.deleteConfirm, { name: confirmDelete?.name ?? '' })}
           onConfirm={() => confirmDelete && void remove(confirmDelete)}
         />
 

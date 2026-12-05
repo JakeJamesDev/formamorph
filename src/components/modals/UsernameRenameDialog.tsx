@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import {
   Dialog,
@@ -16,7 +17,7 @@ import { useDevRoute } from '@/lib/devRouter';
 import { useMountedRef } from '@/lib/useMountedRef';
 import { watchRefusals } from '@/lib/refusalWatch';
 import { getSignInState, subscribeSignIn } from '@/lib/signInStore';
-import { USERNAME_RULE_HELP, USERNAME_RULE_INTRO } from '@/lib/usernameRule';
+import { USERNAME_RULE_HELP } from '@/lib/usernameRule';
 import { useRenameSubmit } from '@/lib/useRenameSubmit';
 import AuthService, { USERNAME_RENAME_REQUIRED } from '@/services/AuthService';
 import type { UsernameRename } from '@/types';
@@ -30,6 +31,7 @@ interface RenamePrompt {
 }
 
 /** What the dev route shows: a name that breaks the rule, and its cleaned suggestion. */
+// eslint-disable-next-line no-restricted-syntax -- dev-only sample account name, not app text
 const DEV_SAMPLE: RenamePrompt = { currentName: 'Ann Lee', suggestion: 'Ann_Lee' };
 
 interface UsernameRenameDialogProps {
@@ -44,10 +46,11 @@ interface UsernameRenameDialogProps {
  * Closing it leaves local play untouched; the server keeps refusing account writes until the rename.
  */
 export function UsernameRenameDialog({ prompt, onClose }: UsernameRenameDialogProps) {
+  const { t } = useTranslation('game');
   const [name, setName] = useState(prompt.suggestion ?? '');
   const mounted = useMountedRef();
   const { error, clearError, busy, submit } = useRenameSubmit((user) => {
-    toast.success(`Username changed to ${user.username}`);
+    toast.success(t(($) => $.game.usernameRename.changed, { username: user.username }));
     if (mounted.current) onClose();
   });
   const save = () => submit(name);
@@ -56,7 +59,7 @@ export function UsernameRenameDialog({ prompt, onClose }: UsernameRenameDialogPr
     <Dialog open onOpenChange={(next) => { if (!next && !busy) onClose(); }}>
       <DialogContent surface="usernameRename" aria-describedby={undefined} className="sm:max-w-[460px]">
         <DialogHeader>
-          <DialogTitle>Choose a New Username</DialogTitle>
+          <DialogTitle>{t(($) => $.game.usernameRename.title)}</DialogTitle>
         </DialogHeader>
 
         <form
@@ -65,16 +68,21 @@ export function UsernameRenameDialog({ prompt, onClose }: UsernameRenameDialogPr
           onSubmit={(event) => { event.preventDefault(); void save(); }}
         >
           <p>
-            {USERNAME_RULE_INTRO}
-            {prompt.currentName ? <>, and <span className="font-medium break-all">{prompt.currentName}</span> doesn&apos;t fit it</> : null}.
-            Choose a new name to keep using Community Creations.
+            {prompt.currentName ? (
+              <Trans
+                t={t}
+                i18nKey={($) => $.game.usernameRename.introNamed}
+                values={{ name: prompt.currentName }}
+                components={{ name: <span className="font-medium break-all" /> }}
+              />
+            ) : t(($) => $.game.usernameRename.intro)}
           </p>
           <p className="text-muted-foreground">
-            Your worlds and saves don&apos;t change. You&apos;ll log in with the new name.
+            {t(($) => $.game.usernameRename.nothingElseChanges)}
           </p>
 
           <div className="space-y-2">
-            <label htmlFor="username-rename-field" className="text-label font-medium">New Username</label>
+            <label htmlFor="username-rename-field" className="text-label font-medium">{t(($) => $.game.usernameRename.newUsername)}</label>
             {error
               ? <FieldError id="username-rename-help" role="alert">{error}</FieldError>
               : <Hint id="username-rename-help">{USERNAME_RULE_HELP}</Hint>}
@@ -91,9 +99,9 @@ export function UsernameRenameDialog({ prompt, onClose }: UsernameRenameDialogPr
         </form>
 
         <DialogFooter>
-          <Button variant="ghost" onClick={onClose} disabled={busy}>Later</Button>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>{t(($) => $.game.usernameRename.later)}</Button>
           <Button type="submit" form="username-rename" disabled={busy}>
-            {busy ? 'Saving…' : 'Save Username'}
+            {busy ? t(($) => $.game.usernameRename.saving) : t(($) => $.game.usernameRename.saveUsername)}
           </Button>
         </DialogFooter>
       </DialogContent>

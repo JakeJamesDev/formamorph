@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ChevronDown } from 'lucide-react';
 import { MarkdownRenderer } from '@/components/game/MarkdownRenderer';
 import { Button } from '@/components/ui/button';
@@ -13,12 +14,9 @@ type State =
   | { status: 'ready'; entries: NoticeEntry[] }
   | { status: 'failed' };
 
-/** Section names as the file spells them, mapped to the headings the tab shows. The summary repeats the software rows, so it has none. */
-const HEADINGS: Record<string, string> = {
-  'Bundled assets': 'Bundled Assets',
-  'Standards & specifications': 'Standards & Specifications',
-  [PACKAGES_SECTION]: 'Software',
-};
+/** Section names as the file spells them, in the tab's order. The summary repeats the software rows, so it has none. */
+type Section = 'Bundled assets' | 'Standards & specifications' | typeof PACKAGES_SECTION;
+const sections: readonly Section[] = ['Bundled assets', 'Standards & specifications', PACKAGES_SECTION];
 
 async function readNotices(signal: AbortSignal): Promise<NoticeEntry[]> {
   const response = await fetch(`${import.meta.env.BASE_URL}THIRD-PARTY-NOTICES.md`, { signal });
@@ -74,6 +72,8 @@ function LicenseRow({ entry }: { entry: NoticeEntry }) {
 
 /** The Licenses tab: every notice as a collapsed row under its section, with a filter by name. */
 export function LicensesPanel({ state, retry }: ReturnType<typeof useNotices>) {
+  const { t } = useTranslation('game');
+  const idBase = useId();
   const [filter, setFilter] = useState('');
   const entries = state.status === 'ready' ? state.entries : null;
 
@@ -84,37 +84,50 @@ export function LicensesPanel({ state, retry }: ReturnType<typeof useNotices>) {
     const matching = entries
       .map((entry, at) => ({ entry, at }))
       .filter(({ entry }) => entry.name.toLowerCase().includes(needle));
-    return Object.keys(HEADINGS)
+    return sections
       .map((section) => ({ section, rows: matching.filter(({ entry }) => entry.section === section) }))
       .filter((group) => group.rows.length > 0);
   }, [entries, filter]);
 
+  const heading = (section: Section): string => {
+    switch (section) {
+      case 'Bundled assets': return t(($) => $.game.licensesPanel.bundledAssets);
+      case 'Standards & specifications': return t(($) => $.game.licensesPanel.standards);
+      case PACKAGES_SECTION: return t(($) => $.game.licensesPanel.software);
+    }
+  };
+
   if (state.status === 'loading') {
-    return <Hint>Loading licenses…</Hint>;
+    return <Hint>{t(($) => $.game.licensesPanel.loading)}</Hint>;
   }
 
   if (state.status === 'failed') {
     return (
       <div className="space-y-3">
-        <p role="alert" className="text-label text-destructive">Could not load the licenses.</p>
-        <Button variant="outline" size="sm" onClick={retry}>Try Again</Button>
+        <p role="alert" className="text-label text-destructive">{t(($) => $.game.licensesPanel.loadFailed)}</p>
+        <Button variant="outline" size="sm" onClick={retry}>{t(($) => $.game.licensesPanel.tryAgain)}</Button>
       </div>
     );
   }
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
-      <SearchField value={filter} onChange={setFilter} placeholder="Filter by Name" aria-label="Filter by Name" />
+      <SearchField
+        value={filter}
+        onChange={setFilter}
+        placeholder={t(($) => $.game.licensesPanel.filterByName)}
+        aria-label={t(($) => $.game.licensesPanel.filterByName)}
+      />
       {groups.length === 0 ? (
-        <p className="text-body text-muted-foreground">No license has that name.</p>
+        <p className="text-body text-muted-foreground">{t(($) => $.game.licensesPanel.noMatch)}</p>
       ) : (
         <ScrollArea className="min-h-0 flex-1">
           <div className="space-y-4 pr-3">
-            {groups.map(({ section, rows }) => {
-              const headingId = `licenses-${HEADINGS[section].replace(/\W+/g, '-')}`;
+            {groups.map(({ section, rows }, index) => {
+              const headingId = `${idBase}-${index}`;
               return (
                 <section key={section} aria-labelledby={headingId} className="space-y-1">
-                  <h2 id={headingId} className="text-title font-semibold">{HEADINGS[section]}</h2>
+                  <h2 id={headingId} className="text-title font-semibold">{heading(section)}</h2>
                   <div>
                     {rows.map(({ entry, at }) => <LicenseRow key={at} entry={entry} />)}
                   </div>

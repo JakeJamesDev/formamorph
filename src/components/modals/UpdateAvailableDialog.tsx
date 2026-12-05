@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { toastError } from '@/lib/linkToast';
 import { HelpButton } from '@/components/HelpButton';
@@ -31,17 +32,18 @@ const rowKey = (row: UpdateRow) => `${row.worldId}:${row.itemId}`;
 function Comparison({ label, current, incoming, side }: {
   label: string; current?: string; incoming?: string; side: string;
 }) {
+  const { t } = useTranslation('game');
   return (
     <div className="space-y-1 rounded-md border p-2">
       <p className="text-meta font-medium">{label}</p>
       {current !== undefined && (
         <Meta as="p" className="whitespace-pre-wrap break-words">
-          <span className="font-medium">This world: </span>{current}
+          <span className="font-medium">{t(($) => $.game.updateAvailable.thisWorld)} </span>{current}
         </Meta>
       )}
       {incoming !== undefined && (
         <Meta as="p" className="whitespace-pre-wrap break-words">
-          <span className="font-medium">{side}: </span>{incoming}
+          <span className="font-medium">{t(($) => $.game.updateAvailable.sideLabel, { side })} </span>{incoming}
         </Meta>
       )}
     </div>
@@ -71,31 +73,39 @@ function EntryGroup({ title, rows, side }: {
 
 /** What the source changed, changed content first and unchanged content behind its own disclosure. */
 function ChangeList({ diff, side }: { diff: ContentDiff; side: string }) {
+  const { t } = useTranslation('game');
   const [showUnchanged, setShowUnchanged] = useState(false);
   const unchangedCount = diff.unchanged.length + diff.unchangedEntries.length;
 
   return (
     <div className="space-y-3">
       {!diffHasChanges(diff) && (
-        <Meta as="p">This copy has no changes to apply.</Meta>
+        <Meta as="p">{t(($) => $.game.updateAvailable.noChanges)}</Meta>
       )}
       {diff.changed.map((row) => (
         <Comparison key={row.field} label={row.label} current={row.current} incoming={row.incoming} side={side} />
       ))}
-      <EntryGroup title="Changed Entries" rows={diff.changedEntries} side={side} />
-      <EntryGroup title="Added Entries" rows={diff.addedEntries} side={side} />
-      <EntryGroup title="Removed Entries" rows={diff.removedEntries} side={side} />
+      <EntryGroup title={t(($) => $.game.updateAvailable.changedEntries)} rows={diff.changedEntries} side={side} />
+      <EntryGroup title={t(($) => $.game.updateAvailable.addedEntries)} rows={diff.addedEntries} side={side} />
+      <EntryGroup title={t(($) => $.game.updateAvailable.removedEntries)} rows={diff.removedEntries} side={side} />
 
       {unchangedCount > 0 && (
         <CollapsibleSection
-          title={<>Unchanged Content <Meta>({unchangedCount})</Meta></>}
+          title={(
+            <Trans
+              t={t}
+              i18nKey={($) => $.game.updateAvailable.unchangedContent}
+              values={{ value: unchangedCount }}
+              components={{ meta: <Meta /> }}
+            />
+          )}
           open={showUnchanged}
           onOpenChange={setShowUnchanged}
         >
           {diff.unchanged.map((row) => (
             <Comparison key={row.field} label={row.label} current={row.current} side={side} />
           ))}
-          <EntryGroup title="Unchanged Entries" rows={diff.unchangedEntries} side={side} />
+          <EntryGroup title={t(($) => $.game.updateAvailable.unchangedEntries)} rows={diff.unchangedEntries} side={side} />
         </CollapsibleSection>
       )}
     </div>
@@ -116,8 +126,10 @@ function WorldUpdateRow({ row, action, diff, failure, busy, side, onChoose, onEx
   onExpand: () => void;
   onRetry: () => void;
 }) {
+  const { t } = useTranslation('game');
   const [open, setOpen] = useState(false);
   const choices = actionChoices(row.state);
+  // eslint-disable-next-line i18next/no-literal-string -- element id
   const selectId = `update-action-${rowKey(row)}`;
 
   return (
@@ -133,12 +145,12 @@ function WorldUpdateRow({ row, action, diff, failure, busy, side, onChoose, onEx
       {failure ? (
         <>
           <p className="text-meta text-destructive">{failure}</p>
-          <Button variant="outline" size="sm" disabled={busy} onClick={onRetry}>Retry</Button>
+          <Button variant="outline" size="sm" disabled={busy} onClick={onRetry}>{t(($) => $.game.updateAvailable.retry)}</Button>
         </>
       ) : (
         <>
           <Select value={action} onValueChange={(next) => onChoose(next as UpdateAction)} disabled={busy}>
-            <SelectTrigger id={selectId} className="w-full" aria-label={`Action for ${row.worldName}`}>
+            <SelectTrigger id={selectId} className="w-full" aria-label={t(($) => $.game.updateAvailable.actionFor, { world: row.worldName })}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -147,15 +159,19 @@ function WorldUpdateRow({ row, action, diff, failure, busy, side, onChoose, onEx
               ))}
             </SelectContent>
           </Select>
-          {row.state === 'local-replacement' && <Hint><strong>Keep Mine</strong> keeps this world&apos;s edits</Hint>}
+          {row.state === 'local-replacement' && (
+            <Hint>
+              <Trans t={t} i18nKey={($) => $.game.updateAvailable.keepMineHint} components={{ strong: <strong /> }} />
+            </Hint>
+          )}
 
           <CollapsibleSection
-            title="View Changes"
+            title={t(($) => $.game.updateAvailable.viewChanges)}
             open={open}
             onOpenChange={(next) => { setOpen(next); if (next) onExpand(); }}
           >
-            {diff === undefined ? <Meta as="p">Reading this copy</Meta>
-              : diff === null ? <p className="text-meta text-destructive">Couldn&apos;t read this copy.</p>
+            {diff === undefined ? <Meta as="p">{t(($) => $.game.updateAvailable.readingCopy)}</Meta>
+              : diff === null ? <p className="text-meta text-destructive">{t(($) => $.game.updateAvailable.couldNotReadCopy)}</p>
                 : <ChangeList diff={diff} side={side} />}
           </CollapsibleSection>
         </>
@@ -198,6 +214,7 @@ export interface UpdateAvailableDialogProps {
 export function UpdateAvailableDialog({
   source, sourceData, rows, live, incoming, onClose,
 }: UpdateAvailableDialogProps) {
+  const { t } = useTranslation(['game', 'shared']);
   const [actions, setActions] = useState<Record<string, UpdateAction>>({});
   const [diffs, setDiffs] = useState<Record<string, ContentDiff | null | undefined>>({});
   const [failures, setFailures] = useState<Record<string, string>>({});
@@ -250,7 +267,7 @@ export function UpdateAvailableDialog({
         await incoming.commit();
       } catch (error) {
         setApplying(false);
-        toastError(error, 'Could not save the imported content to your library.');
+        toastError(error, t(($) => $.game.updateAvailable.couldNotSaveImported));
         return;
       }
     }
@@ -259,7 +276,7 @@ export function UpdateAvailableDialog({
         await applyUpdate(row, actions[rowKey(row)] ?? defaultAction(row.state), source, sourceData, live);
         done += 1;
       } catch (error) {
-        broke[rowKey(row)] = (error as Error).message || `Couldn't update ${row.worldName}.`;
+        broke[rowKey(row)] = (error as Error).message || t(($) => $.game.updateAvailable.couldNotUpdateWorld, { world: row.worldName });
       }
     }
     // Only the rows this run attempted change: a Retry on one world must leave another world's failure
@@ -271,33 +288,38 @@ export function UpdateAvailableDialog({
     setFailures(left);
     setApplying(false);
 
-    if (done) toast.success(done === 1 ? 'Updated one world.' : `Updated ${done} worlds.`);
+    if (done) toast.success(done === 1
+      ? t(($) => $.game.updateAvailable.updatedOneWorld)
+      : t(($) => $.game.updateAvailable.updatedWorlds, { count: done }));
     const stuck = Object.keys(left).length;
     if (stuck) {
       toast.error(stuck === 1
-        ? 'Could not update one world. Try again.'
-        : `Could not update ${stuck} worlds. Try again.`);
+        ? t(($) => $.game.updateAvailable.couldNotUpdateOneWorld)
+        : t(($) => $.game.updateAvailable.couldNotUpdateWorlds, { count: stuck }));
       return;
     }
     onClose();
   };
 
   const open = !!source;
-  const noun = rows[0]?.kind === 'dictionary' ? 'dictionary' : 'entity';
+  const sourceName = source?.name ?? '';
+  const newVersion = rows[0]?.kind === 'dictionary'
+    ? t(($) => $.game.updateAvailable.newVersionDictionary, { name: sourceName })
+    : t(($) => $.game.updateAvailable.newVersionEntity, { name: sourceName });
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next && !applying) onClose(); }}>
       <DialogContent surface="componentUpdates" className="flex max-h-[85dvh] flex-col sm:max-w-[640px]">
         <DialogHeader className="shrink-0">
           <DialogTitle className="flex items-center gap-2">
-            Update Available
+            {t(($) => $.game.updateAvailable.title)}
+            {/* eslint-disable-next-line i18next/no-literal-string -- names the help topic's tab to open, an id the registry matches */}
             <HelpButton topicId="library.linkedContent" initialTab="Updates" className={dialogTitleControl} />
           </DialogTitle>
           <DialogDescription>
             {failed.length
-              ? 'These worlds were not updated. Select Apply Updates again, or close the review.'
-              : incoming?.description
-                ?? `The library ${noun} “${source?.name ?? ''}” has a new version. Select an action for each world.`}
+              ? t(($) => $.game.updateAvailable.notUpdated)
+              : incoming?.description ?? newVersion}
           </DialogDescription>
         </DialogHeader>
 
@@ -313,7 +335,7 @@ export function UpdateAvailableDialog({
                   diff={diffs[key]}
                   failure={failures[key]}
                   busy={applying}
-                  side={incoming?.label ?? 'Library'}
+                  side={incoming?.label ?? t(($) => $.game.updateAvailable.librarySide)}
                   onChoose={(next) => setActions((held) => ({ ...held, [key]: next }))}
                   onExpand={() => { void loadDiff(row); }}
                   onRetry={() => { void runRows([row]); }}
@@ -325,11 +347,11 @@ export function UpdateAvailableDialog({
 
         <DialogFooter className="shrink-0">
           <Button variant="outline" disabled={applying} onClick={onClose}>
-            {failed.length ? 'Close' : 'Cancel'}
+            {failed.length ? t(($) => $.shared.buttons.close) : t(($) => $.shared.buttons.cancel)}
           </Button>
           {!failed.length && (
             <Button disabled={applying} onClick={() => { void runRows(rows); }}>
-              {applying ? 'Applying…' : 'Apply Updates'}
+              {applying ? t(($) => $.game.updateAvailable.applying) : t(($) => $.game.updateAvailable.applyUpdates)}
             </Button>
           )}
         </DialogFooter>

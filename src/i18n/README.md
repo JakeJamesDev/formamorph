@@ -161,6 +161,48 @@ Some sentences are built from parts in code. Each part becomes a whole sentence:
 | A dialog title beside its sentence | The title key ends in `Title` (`worldNotInstalledTitle`, `worldNotInstalled`) |
 | A noun a shared helper puts in its own sentences (`Imported 3 worlds.`) | One whole sentence per kind, held by the helper (`import.imported.world`). See [Pass a noun or a sentence to a shared helper](#pass-a-noun-or-a-sentence-to-a-shared-helper). |
 | Punctuation around a caller's text (`${reason}.`, `${subject}: `) | One key that wraps the value (`"{{reason}}."`), so a language can change the mark |
+| An exact-one sentence that uses a word, not the number (`Updated one world.`) | Its own key beside the plural key (`updatedOneWorld`, `updatedWorlds`). Never put the word in `_one`: some languages' `one` form also covers 21 and 31. |
+| A label with a colon and a space before a value (`This world: `) | The key holds the colon (`"{{side}}:"`); the space stays in the JSX |
+| Code syntax that holds `{{…}}` (`{{name:type=default}}`) inside a sentence | Pass it as a value (`{{slotSyntax}}`). Written into the catalog, i18next reads it as a placeholder. |
+
+### Bold text or a link inside a sentence
+
+Keep the sentence one key and mark the part with a named tag. Render it with `Trans`, which takes the same selector:
+
+```json
+{ "memoryManager": { "everyEntryHidden": "Every entry here is hidden. Turn on <strong>Show Hidden Entries</strong> to see them." } }
+```
+
+```tsx
+import { Trans, useTranslation } from 'react-i18next';
+
+const { t } = useTranslation('game');
+<Trans t={t} i18nKey={($) => $.game.memoryManager.everyEntryHidden} components={{ strong: <strong /> }} />
+```
+
+- 🏷️ A tag may hold a value: `"<site>{{site}}</site>"` with `values={{ site }}` and `components={{ site: <ExternalLink href={url} /> }}`. The element gets the tag's content as its children.
+- 📛 Proper names and license names (people, projects, websites, `CC BY 3.0`) stay in code as `fixedEnglish('…')` values. The sentence around them is a key.
+
+### A list joined with commas
+
+`formatList(values, 'unit')` gives `a, b, c` in English, equal to a `join(', ')`. Use it where the inline text had no "and" or "or".
+
+### Labels the help prompt also reads
+
+Some tab constants feed the surface labels, which go into the Formaquestion request. Such a constant keeps its labels as fixed English for the prompt, and the screens read the catalog through a function:
+
+```ts
+export const TOOL_EDIT_TABS = [{ value: 'definition', label: fixedEnglish('Definition'), icon: FileText }, …] as const;
+
+export function toolEditTabLabel(tab: ToolEditTab): string {
+  switch (tab) {
+    case 'definition': return i18n.t(($) => $.game.toolsView.tabs.definition);
+    …
+  }
+}
+```
+
+- 🧪 One test pins that each English catalog text equals its fixed label (`toolsView.test.ts`).
 
 ### Pass a noun or a sentence to a shared helper
 
@@ -505,6 +547,8 @@ Text the player never reads passes by rule. Add to the lists in [`eslint.literal
 | 🏷️ Element | The text of `code`, `pre`, `kbd` and `style` | `jsx-components` |
 | 📌 Marked helper | `fixedEnglish('…')` from [`fixedEnglish.ts`](../lib/fixedEnglish.ts): text that stays English by ruling, such as a prompt's copy of a sentence | |
 
+- 🆔 **An id array passes by its type too.** When the union behind it is not exported, type it from the prop that takes it: `ComponentProps<typeof LinkExplanation>['choices']`. An all-caps name skips this check, so name the array in camelCase.
+- 🧱 **A disable on one JSX attribute** goes on its own line inside the opening tag (`// eslint-disable-next-line … -- why`), or as `{/* … */}` above the element.
 - 🎯 **An event name passes by its type.** Give the list its event-map type (`readonly (keyof WindowEventMap)[]`) and the plugin's type check passes each name. No word list holds event names.
 
 Whole paths stay out of the guard:

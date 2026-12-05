@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import {
   Dialog,
   DialogContent,
@@ -25,16 +27,22 @@ type Phase =
 const raisers = new Set<(required: ClientUpdateRequired) => void>();
 
 /** Raises the update offer from anywhere, as a refused request does. */
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- the raiser lives beside the gate it calls
 export function requestClientUpdate(required: ClientUpdateRequired): void {
   raisers.forEach((raise) => raise(required));
 }
 
 /** The sentence naming what was refused, in the two shapes a reply can leave it. */
 function requirement({ feature, minVersion }: ClientUpdateRequired): string {
-  const what = feature || 'This part of Formamorph';
-  const needs = minVersion ? `Formamorph ${minVersion} or newer` : 'a newer version of Formamorph';
-  return `${what} needs ${needs}. You're running ${APP_VERSION}.`;
+  const running = APP_VERSION;
+  if (feature) {
+    return minVersion
+      ? i18n.t(($) => $.game.updateRequired.featureNeedsVersion, { feature, minVersion, running })
+      : i18n.t(($) => $.game.updateRequired.featureNeedsNewer, { feature, running });
+  }
+  return minVersion
+    ? i18n.t(($) => $.game.updateRequired.partNeedsVersion, { minVersion, running })
+    : i18n.t(($) => $.game.updateRequired.partNeedsNewer, { running });
 }
 
 interface UpdateRequiredDialogProps {
@@ -52,29 +60,30 @@ interface UpdateRequiredDialogProps {
  * make one gated request look like a broken game.
  */
 export function UpdateRequiredDialog({ required, phase, onUpdate, onDismiss }: UpdateRequiredDialogProps) {
+  const { t } = useTranslation(['game', 'shared']);
   const started = phase.kind === 'started';
 
   return (
     <Dialog open onOpenChange={(next) => { if (!next) onDismiss(); }}>
       <DialogContent surface="updateRequired" aria-describedby={undefined} className="sm:max-w-[460px]">
         <DialogHeader>
-          <DialogTitle>Update Formamorph</DialogTitle>
+          <DialogTitle>{t(($) => $.game.updateRequired.title)}</DialogTitle>
         </DialogHeader>
 
         <div className="py-2 text-label space-y-2 min-w-0">
           <p>{requirement(required)}</p>
-          <p className="text-muted-foreground">Everything else keeps working.</p>
+          <p className="text-muted-foreground">{t(($) => $.game.updateRequired.everythingElseWorks)}</p>
           {started && (
-            <p className="text-muted-foreground">The update has started. You can keep playing while it finishes.</p>
+            <p className="text-muted-foreground">{t(($) => $.game.updateRequired.started)}</p>
           )}
           {phase.kind === 'failed' && <p className="text-destructive">{phase.error}</p>}
         </div>
 
         <DialogFooter className="flex-col-reverse sm:flex-row gap-2">
-          <Button variant="ghost" onClick={onDismiss}>{started ? 'Close' : 'Not Now'}</Button>
+          <Button variant="ghost" onClick={onDismiss}>{started ? t(($) => $.shared.buttons.close) : t(($) => $.game.updateRequired.notNow)}</Button>
           {!started && (
             <Button onClick={onUpdate} disabled={phase.kind === 'starting'}>
-              {phase.kind === 'starting' ? 'Starting…' : 'Update'}
+              {phase.kind === 'starting' ? t(($) => $.game.updateRequired.starting) : t(($) => $.shared.buttons.update)}
             </Button>
           )}
         </DialogFooter>
@@ -102,6 +111,7 @@ export function UpdateRequiredGate() {
   const [phase, setPhase] = useState<Phase>({ kind: 'offer' });
   const devRoute = useDevRoute();
   const { updateChannel } = useSettings();
+  const { t } = useTranslation('game');
 
   // What the dialog is showing, read from the refusal callback — where a state value would be the one
   // captured when the watch was installed.
@@ -124,6 +134,7 @@ export function UpdateRequiredGate() {
   // server route whose minimum is above this build.
   useEffect(() => {
     if (import.meta.env.DEV && devRoute?.modal === 'updateRequired') {
+      // eslint-disable-next-line i18next/no-literal-string -- dev-only canned refusal; the feature word stands in for the server's
       raise({ feature: 'Contests', minVersion: '99.0.0' });
     }
   }, [devRoute?.modal, raise]);
@@ -149,7 +160,7 @@ export function UpdateRequiredGate() {
     const found = await checkForUpdate(updateChannel);
     const version = found.result?.latestVersion;
     if (!found.success || !version) {
-      setPhase({ kind: 'failed', error: found.error || 'No newer version is available yet.' });
+      setPhase({ kind: 'failed', error: found.error || t(($) => $.game.updateRequired.noNewerVersion) });
       return;
     }
 
@@ -157,9 +168,9 @@ export function UpdateRequiredGate() {
       await bridge.download({ version, channel: updateChannel });
       setPhase({ kind: 'started' });
     } catch (error) {
-      setPhase({ kind: 'failed', error: (error as Error)?.message || 'The download failed' });
+      setPhase({ kind: 'failed', error: (error as Error)?.message || t(($) => $.game.updateRequired.downloadFailed) });
     }
-  }, [updateChannel]);
+  }, [updateChannel, t]);
 
   if (!required) return null;
 

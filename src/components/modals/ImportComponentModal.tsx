@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -7,11 +8,6 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Hint, Meta } from '@/components/ui/typography';
 import { installedRows, onlineRows, type AssociationRow } from '@/lib/componentImport';
 import type { LibraryKind } from '@/lib/librarySources';
-
-const COPY = {
-  entity: { title: 'Import Entity', confirm: 'Import Entity' },
-  dictionary: { title: 'Import Dictionary', confirm: 'Import Dictionary' },
-} as const;
 
 export interface ImportComponentModalProps {
   /** Which library the file belongs to, or null while nothing is under review. */
@@ -42,6 +38,7 @@ export interface ImportComponentModalProps {
 export function ImportComponentModal({
   kind, name, rows, selected, offline, onToggle, onFind, onCancel, onConfirm,
 }: ImportComponentModalProps) {
+  const { t } = useTranslation(['game', 'shared']);
   if (!kind) return null;
   const installed = installedRows(rows);
   const online = onlineRows(rows);
@@ -51,20 +48,22 @@ export function ImportComponentModal({
     <Dialog open onOpenChange={(next) => { if (!next) onCancel(); }}>
       <DialogContent surface="importComponent" className="flex max-h-[85dvh] flex-col sm:max-w-[480px]">
         <DialogHeader className="shrink-0">
-          <DialogTitle>{COPY[kind].title}</DialogTitle>
+          <DialogTitle>
+            {kind === 'entity' ? t(($) => $.game.importComponent.entityTitle) : t(($) => $.game.importComponent.dictionaryTitle)}
+          </DialogTitle>
           <DialogDescription>{name}</DialogDescription>
         </DialogHeader>
 
         <ScrollArea className="-mx-1 min-h-0 flex-1 px-1">
           <div className="space-y-4 pr-1">
             {!rows.length && (
-              <Meta as="p">This file names no worlds. Import adds it to your library only.</Meta>
+              <Meta as="p">{t(($) => $.game.importComponent.noWorlds)}</Meta>
             )}
 
             {installed.length > 0 && (
               <div className="space-y-2">
-                <p className="text-label font-medium">Add to Your Worlds</p>
-                <Hint>Adds a linked copy to each world you select</Hint>
+                <p className="text-label font-medium">{t(($) => $.game.importComponent.addToYourWorlds)}</p>
+                <Hint>{t(($) => $.game.importComponent.addsLinkedCopy)}</Hint>
                 {installed.map((row) => (
                   <label key={row.listingId} className="flex cursor-pointer items-center gap-2">
                     <Checkbox
@@ -80,17 +79,17 @@ export function ImportComponentModal({
 
             {online.length > 0 && (
               <div className="space-y-2">
-                <p className="text-label font-medium">Worlds You Do Not Have</p>
+                <p className="text-label font-medium">{t(($) => $.game.importComponent.worldsYouDoNotHave)}</p>
                 <Hint>
                   {offline
-                    ? "Can't connect to Community Creations. Try again when you're online."
-                    : 'Download a world from its Community Creations listing'}
+                    ? t(($) => $.game.importComponent.offline)
+                    : t(($) => $.game.importComponent.downloadHint)}
                 </Hint>
                 {online.map((row) => (
                   <div key={row.listingId} className="flex items-center justify-between gap-2">
                     <span className="truncate">{row.name}</span>
                     <Button variant="outline" size="sm" disabled={offline} onClick={() => onFind(row.listingId)}>
-                      Open Listing
+                      {t(($) => $.game.importComponent.openListing)}
                     </Button>
                   </div>
                 ))}
@@ -100,8 +99,10 @@ export function ImportComponentModal({
         </ScrollArea>
 
         <DialogFooter className="shrink-0">
-          <Button variant="outline" onClick={onCancel}>Cancel</Button>
-          <Button onClick={onConfirm}>{COPY[kind].confirm}</Button>
+          <Button variant="outline" onClick={onCancel}>{t(($) => $.shared.buttons.cancel)}</Button>
+          <Button onClick={onConfirm}>
+            {kind === 'entity' ? t(($) => $.game.importComponent.entityConfirm) : t(($) => $.game.importComponent.dictionaryConfirm)}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

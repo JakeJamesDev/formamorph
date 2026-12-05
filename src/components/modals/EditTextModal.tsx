@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, dialogFullHeight, dialogSafeArea, dialogCenteredAnimation } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import PromptField from "@/components/prompt/PromptField";
@@ -28,11 +29,13 @@ export const EditTextModal = ({
   attachments?: ImageAttachment[];
   onSave: (text: string, attachments: ImageAttachment[]) => void;
 }) => {
+  const { t } = useTranslation(['game', 'shared']);
   const [editedText, setEditedText] = useState(text);
   const [keptAttachments, setKeptAttachments] = useState(attachments);
   const [fullscreen, setFullscreen] = useState(false);
   // This window grows in place rather than raising a second one over itself, so the trip is the dialog
   // travelling between its own two sizes — the same animation, measured on one element.
+  // eslint-disable-next-line i18next/no-literal-string -- size ids the resize hook keys on
   const morphRef = useMorphResize(fullscreen ? 'full' : 'window');
 
   // Reseed from `text` on each open, not on `text` changing — otherwise cancelling and reopening the same
@@ -72,7 +75,7 @@ export const EditTextModal = ({
         )}
       >
         <DialogHeader>
-          <DialogTitle className="text-label">Edit Text</DialogTitle>
+          <DialogTitle className="text-label">{t(($) => $.game.editText.title)}</DialogTitle>
         </DialogHeader>
         {/* No margins of its own: the dialog's own `gap-4` spaces header, editor and footer evenly, where
             extra margin here stacked on top of it. */}
@@ -82,7 +85,7 @@ export const EditTextModal = ({
             onChange={setEditedText}
             vocabulary={VOCABULARY}
             markdown
-            ariaLabel="Edit text"
+            ariaLabel={t(($) => $.game.editText.editorLabel)}
             className="flex-grow min-h-0"
             onRequestFullscreen={() => setFullscreen((f) => !f)}
             fullscreen={fullscreen}
@@ -96,10 +99,10 @@ export const EditTextModal = ({
         {/* A row at every width: two short buttons never need the stacked form. */}
         <DialogFooter className="flex-row">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t(($) => $.shared.buttons.cancel)}
           </Button>
           <Button onClick={handleSave}>
-            Save
+            {t(($) => $.game.editText.save)}
           </Button>
         </DialogFooter>
       </DialogContent>

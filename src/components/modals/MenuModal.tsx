@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
@@ -37,9 +38,11 @@ export const MenuModal = ({ directActions = false, onSettingsClick, onReportBug,
   onEditWorld: () => void;
   onShowAiContext: () => void;
 }) => {
+  const { t } = useTranslation(['game', 'shared']);
+  // The fallback name is display only: saves store the overview's own name.
   const current = React.useMemo(
-    () => ({ id: worldId ? String(worldId) : '__none__', name: worldOverview?.name ?? 'Current World' }),
-    [worldId, worldOverview],
+    () => ({ id: worldId ? String(worldId) : '__none__', name: worldOverview?.name ?? t(($) => $.game.menuModal.currentWorld) }),
+    [worldId, worldOverview, t],
   );
 
   const fullScreen = useWindowFullScreen();
@@ -101,16 +104,16 @@ export const MenuModal = ({ directActions = false, onSettingsClick, onReportBug,
 
   // `direct` items are row buttons when `directActions` is set, so the menu leaves them out.
   const menuItems: { icon: LucideIcon; label: string; run: () => void; direct?: boolean; shown?: boolean }[] = [
-    { icon: Save, label: 'Save Game', run: () => setShowSaveDialog(true), direct: true },
-    { icon: FolderOpen, label: 'Load Game', run: () => setShowLoadDialog(true), direct: true },
-    { icon: SquarePen, label: 'Edit World', run: onEditWorld },
-    { icon: ScrollText, label: 'AI Context', run: onShowAiContext },
-    { icon: Settings, label: 'Settings', run: onSettingsClick, direct: true },
+    { icon: Save, label: t(($) => $.game.menuModal.saveGame), run: () => setShowSaveDialog(true), direct: true },
+    { icon: FolderOpen, label: t(($) => $.game.menuModal.loadGame), run: () => setShowLoadDialog(true), direct: true },
+    { icon: SquarePen, label: t(($) => $.game.menuModal.editWorld), run: onEditWorld },
+    { icon: ScrollText, label: t(($) => $.game.menuModal.aiContext), run: onShowAiContext },
+    { icon: Settings, label: t(($) => $.game.menuModal.settings), run: onSettingsClick, direct: true },
     // Opened from here so a bug can be reported where it happened, rather than backing out first.
-    { icon: MessageSquarePlus, label: 'Send Feedback', run: () => onReportBug?.(), shown: !!onReportBug },
-    { icon: Minimize2, label: 'Exit Full Screen', run: leaveWindowFullScreen, shown: fullScreen },
+    { icon: MessageSquarePlus, label: t(($) => $.game.menuModal.sendFeedback), run: () => onReportBug?.(), shown: !!onReportBug },
+    { icon: Minimize2, label: t(($) => $.game.menuModal.exitFullScreen), run: leaveWindowFullScreen, shown: fullScreen },
     // The row's Back button exits on desktop.
-    { icon: DoorOpen, label: 'Exit to Main Menu', run: onExit, direct: true },
+    { icon: DoorOpen, label: t(($) => $.game.menuModal.exitToMainMenu), run: onExit, direct: true },
   ];
 
   return (
@@ -119,11 +122,11 @@ export const MenuModal = ({ directActions = false, onSettingsClick, onReportBug,
         <>
           <TwoSegmentButton
             segments={[
-              { label: 'Save Game', icon: Save, onClick: () => setShowSaveDialog(true) },
-              { label: 'Load Game', icon: FolderOpen, onClick: () => setShowLoadDialog(true) },
+              { label: t(($) => $.game.menuModal.saveGame), icon: Save, onClick: () => setShowSaveDialog(true) },
+              { label: t(($) => $.game.menuModal.loadGame), icon: FolderOpen, onClick: () => setShowLoadDialog(true) },
             ]}
           />
-          <Tip tip="Settings">
+          <Tip tip={t(($) => $.game.menuModal.settings)}>
             <Button onClick={onSettingsClick} className={ROUND_BUTTON}>
               <Settings className="h-5 w-5" />
             </Button>
@@ -131,7 +134,7 @@ export const MenuModal = ({ directActions = false, onSettingsClick, onReportBug,
         </>
       )}
       <Popover open={menuOpen} onOpenChange={setMenuOpen}>
-        <Tip tip="More Actions">
+        <Tip tip={t(($) => $.game.menuModal.moreActions)}>
           <PopoverTrigger asChild pressOpen>
             <Button className={ROUND_BUTTON}>
               <MoreHorizontal className="h-5 w-5" />
@@ -159,21 +162,21 @@ export const MenuModal = ({ directActions = false, onSettingsClick, onReportBug,
         onOpenChange={(open) => setShowSaveDialog(open)}
         current={current}
         onLoad={() => {}}
-        title="Save Game"
+        title={t(($) => $.game.menuModal.saveGame)}
         icon={<Save className="h-4 w-4" />}
         onPickSave={(row) => setSaveName(row.name)}
         topSlot={
           <div className="flex flex-col gap-2">
             <div className="flex gap-2">
               <Input
-                placeholder="Enter save name"
+                placeholder={t(($) => $.game.menuModal.saveNamePlaceholder)}
                 value={saveName}
                 onChange={(e) => setSaveName(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') handleSaveClick(); }}
               />
               <Button onClick={handleSaveClick} className="flex items-center justify-center gap-2 shrink-0">
                 <Save className="h-4 w-4" />
-                <span>Save</span>
+                <span>{t(($) => $.game.menuModal.save)}</span>
               </Button>
             </div>
             {sceneWeight.count > 0 && (
@@ -185,8 +188,8 @@ export const MenuModal = ({ directActions = false, onSettingsClick, onReportBug,
                   className="shrink-0 mt-0.5"
                 />
                 <span>
-                  Save the {sceneWeight.count} scene image{sceneWeight.count === 1 ? '' : 's'} too
-                  <Hint as="span"> Adds about {formatBytes(sceneWeight.bytes)} to this save. Without them, the save keeps each image&apos;s tags but not the image.</Hint>
+                  {t(($) => $.game.menuModal.saveSceneImages, { count: sceneWeight.count })}
+                  <Hint as="span"> {t(($) => $.game.menuModal.sceneImagesHint, { size: formatBytes(sceneWeight.bytes) })}</Hint>
                 </span>
               </label>
             )}
@@ -198,15 +201,15 @@ export const MenuModal = ({ directActions = false, onSettingsClick, onReportBug,
       <Dialog open={!!dupConflict} onOpenChange={(open) => { if (!open) setDupConflict(null); }}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle>Save already exists</DialogTitle>
+            <DialogTitle>{t(($) => $.game.menuModal.saveExistsTitle)}</DialogTitle>
           </DialogHeader>
           <DialogDescription className="py-2">
-            A save named “{shownDup?.name}” already exists in this world. Overwrite replaces it. Keep both adds a second save with the same name.
+            {t(($) => $.game.menuModal.saveExists, { name: shownDup?.name ?? '' })}
           </DialogDescription>
           <DialogFooter className="gap-2 sm:gap-2">
-            <Button variant="outline" onClick={() => setDupConflict(null)}>Cancel</Button>
-            <Button variant="secondary" onClick={() => dupConflict && commitSave(dupConflict.name)}>Keep both</Button>
-            <Button variant="destructive" onClick={() => dupConflict && commitSave(dupConflict.name, dupConflict.existingId)}>Overwrite</Button>
+            <Button variant="outline" onClick={() => setDupConflict(null)}>{t(($) => $.shared.buttons.cancel)}</Button>
+            <Button variant="secondary" onClick={() => dupConflict && commitSave(dupConflict.name)}>{t(($) => $.game.menuModal.keepBoth)}</Button>
+            <Button variant="destructive" onClick={() => dupConflict && commitSave(dupConflict.name, dupConflict.existingId)}>{t(($) => $.game.menuModal.overwrite)}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

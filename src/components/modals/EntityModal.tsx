@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -37,6 +38,7 @@ export const EntityModal = ({ entity, isOpen, onOpenChange, editing, diary }: {
   /** The diary line under the description: entries the AI reads, and the route into Memories. */
   diary?: { count: number; onOpen: () => void };
 }) => {
+  const { t } = useTranslation(['game', 'shared']);
   const resolveEntityText = useEntityTextResolver();
   const { preference, onPreferenceChange } = useEntityVisualPreference(entity?.id);
   const { images, imageIndex, onImageStep } = useEntityGallery(entity);
@@ -142,24 +144,24 @@ export const EntityModal = ({ entity, isOpen, onOpenChange, editing, diary }: {
               {mode === 'edit' ? (
                 <div className="flex flex-col gap-2">
                   <Textarea
-                    aria-label="Description"
+                    aria-label={t(($) => $.game.entityModal.description)}
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
                     rows={6}
                     autoFocus
                   />
                   <div className="flex gap-2 justify-end">
-                    <Button variant="ghost" size="sm" onClick={() => setMode('view')}>Cancel</Button>
-                    <Button size="sm" onClick={saveEdit} disabled={!draft.trim()}>Save</Button>
+                    <Button variant="ghost" size="sm" onClick={() => setMode('view')}>{t(($) => $.shared.buttons.cancel)}</Button>
+                    <Button size="sm" onClick={saveEdit} disabled={!draft.trim()}>{t(($) => $.game.entityModal.save)}</Button>
                   </div>
                 </div>
               ) : mode === 'preview' ? (
                 <div className="flex flex-col gap-2">
-                  <p className="text-meta uppercase tracking-wide text-muted-foreground">New Description</p>
+                  <p className="text-meta uppercase tracking-wide text-muted-foreground">{t(($) => $.game.entityModal.newDescription)}</p>
                   <p>{preview}</p>
                   <div className="flex gap-2 justify-end">
-                    <Button variant="ghost" size="sm" onClick={discardPreview}>Discard</Button>
-                    <Button size="sm" onClick={keepPreview}>Keep</Button>
+                    <Button variant="ghost" size="sm" onClick={discardPreview}>{t(($) => $.game.entityModal.discard)}</Button>
+                    <Button size="sm" onClick={keepPreview}>{t(($) => $.game.entityModal.keep)}</Button>
                   </div>
                 </div>
               ) : (
@@ -167,18 +169,18 @@ export const EntityModal = ({ entity, isOpen, onOpenChange, editing, diary }: {
                   {editing && (
                     <div className="flex gap-2 justify-end items-center">
                       {regenError && (
-                        <Meta className="mr-auto">Couldn&apos;t write a new description. Try again.</Meta>
+                        <Meta className="mr-auto">{t(($) => $.game.entityModal.regenerateFailed)}</Meta>
                       )}
                       <Button variant="ghost" size="sm" onClick={startEdit} disabled={regenerating}>
-                        <Pencil className="h-4 w-4 mr-1" /> Edit
+                        <Pencil className="h-4 w-4 mr-1" /> {t(($) => $.game.entityModal.edit)}
                       </Button>
                       {regenerating && (
                         <Button variant="ghost" size="sm" onClick={cancelRegenerate}>
-                          <X className="h-4 w-4 mr-1" /> Cancel
+                          <X className="h-4 w-4 mr-1" /> {t(($) => $.shared.buttons.cancel)}
                         </Button>
                       )}
                       <Tip
-                        tip={regenerating && editing.waiting ? 'Waits for the story to finish' : undefined}
+                        tip={regenerating && editing.waiting ? t(($) => $.game.entityModal.waitsForStory) : undefined}
                         labelsChild={false}
                       >
                         <Button
@@ -190,7 +192,7 @@ export const EntityModal = ({ entity, isOpen, onOpenChange, editing, diary }: {
                           {regenerating
                             ? <Loader2 className="h-4 w-4 mr-1 animate-spin" />
                             : <RefreshCw className="h-4 w-4 mr-1" />}
-                          Regenerate
+                          {t(($) => $.game.entityModal.regenerate)}
                         </Button>
                       </Tip>
                     </div>
@@ -203,7 +205,7 @@ export const EntityModal = ({ entity, isOpen, onOpenChange, editing, diary }: {
                   className="self-start text-meta text-muted-foreground hover:text-foreground hover:underline underline-offset-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                   onClick={() => { onOpenChange(false); diary.onOpen(); }}
                 >
-                  {entity.name}&apos;s diary · {diary.count} {diary.count === 1 ? 'entry' : 'entries'}
+                  {t(($) => $.game.entityModal.diaryLink, { name: entity.name, count: diary.count })}
                 </button>
               )}
               <div>

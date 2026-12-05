@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { randomUUID } from '@/lib/uuid';
 import { EntityIcon } from '@/lib/elementIcons';
 import { linkToSource, unlink, type LibrarySource } from '@/lib/linkedContent';
@@ -17,33 +18,36 @@ const AddEntityModal = ({ open, resume, onOpenChange, onAdd }: {
   onOpenChange: (open: boolean) => void;
   /** The whole batch at once: what each copy expects of the world is settled for all of them together. */
   onAdd: (picks: { item: Entity; source?: LibrarySource }[]) => void;
-}) => (
-  <AddFromLibraryModal
-    open={open}
-    resume={resume}
-    onOpenChange={onOpenChange}
-    kind="entity"
-    title="Add Entity"
-    description="Add saved entities from your library to this world."
-    emptyMessage="No saved entities yet. Save one to your library from this world, or import one from the Entities tab on the main menu."
-    confirmLabel="Add Entity"
-    renderRow={(item) => (
-      <div className="h-8 w-8 shrink-0 overflow-hidden rounded bg-muted flex items-center justify-center">
-        {item.image ? (
-          <ThumbPicture src={item.image} aspect="portrait" alt={item.name} className="h-full w-full" />
-        ) : (
-          <EntityIcon className="h-4 w-4 text-muted-foreground" />
-        )}
-      </div>
-    )}
-    onConfirm={(picks, link) => onAdd(picks.map(({ source, data }) => {
-      const entity = unlink(data as Entity);
-      return {
-        item: { ...entity, id: randomUUID(), ...(link ? { link: linkToSource(source) } : {}) },
-        ...(link ? { source } : {}),
-      };
-    }))}
-  />
-);
+}) => {
+  const { t } = useTranslation('game');
+  return (
+    <AddFromLibraryModal
+      open={open}
+      resume={resume}
+      onOpenChange={onOpenChange}
+      kind="entity"
+      title={t(($) => $.game.addEntity.title)}
+      description={t(($) => $.game.addEntity.description)}
+      emptyMessage={t(($) => $.game.addEntity.empty)}
+      confirmLabel={t(($) => $.game.addEntity.confirm)}
+      renderRow={(item) => (
+        <div className="h-8 w-8 shrink-0 overflow-hidden rounded bg-muted flex items-center justify-center">
+          {item.image ? (
+            <ThumbPicture src={item.image} aspect="portrait" alt={item.name} className="h-full w-full" />
+          ) : (
+            <EntityIcon className="h-4 w-4 text-muted-foreground" />
+          )}
+        </div>
+      )}
+      onConfirm={(picks, link) => onAdd(picks.map(({ source, data }) => {
+        const entity = unlink(data as Entity);
+        return {
+          item: { ...entity, id: randomUUID(), ...(link ? { link: linkToSource(source) } : {}) },
+          ...(link ? { source } : {}),
+        };
+      }))}
+    />
+  );
+};
 
 export default AddEntityModal;

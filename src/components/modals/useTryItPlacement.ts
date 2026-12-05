@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useElementSize } from '@/lib/useElementSize';
-import { TOOL_EDIT_TABS, type ToolEditTab, type ToolFormTab } from './toolsView';
+import { useTranslation } from 'react-i18next';
+import { TOOL_EDIT_TABS, toolEditTabLabel, type ToolEditTab, type ToolFormTab } from './toolsView';
 
 /** Below this editor width in pixels the form and the 22rem Try It column no longer fit side by side. */
 export const TRY_IT_COLUMN_MIN_WIDTH = 720;
@@ -13,6 +14,8 @@ export const TRY_IT_COLUMN_MIN_WIDTH = 720;
  * the caller's tab follows.
  */
 export function useTryItPlacement(editTab: ToolEditTab, onEditTabChange: (tab: ToolEditTab) => void) {
+  // Renders again on a language change, so the tab labels follow it.
+  useTranslation('game');
   const [gridRef, { width }] = useElementSize();
   // A zero width is a box not measured yet, which keeps the wide layout.
   const narrow = width > 0 && width < TRY_IT_COLUMN_MIN_WIDTH;
@@ -31,6 +34,7 @@ export function useTryItPlacement(editTab: ToolEditTab, onEditTabChange: (tab: T
     shownTab,
     /** Try It fills the editor in place of the form. */
     tryItOpen: narrow && shownTab === 'tryIt',
-    tabs: narrow ? TOOL_EDIT_TABS : TOOL_EDIT_TABS.filter((t) => t.value !== 'tryIt'),
+    tabs: (narrow ? TOOL_EDIT_TABS : TOOL_EDIT_TABS.filter((t) => t.value !== 'tryIt'))
+      .map((tab) => ({ ...tab, label: toolEditTabLabel(tab.value) })),
   };
 }

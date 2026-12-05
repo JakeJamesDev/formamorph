@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { randomUUID } from '@/lib/uuid';
 import { linkToSource, unlink } from '@/lib/linkedContent';
 import type { LibrarySource } from '@/lib/linkedContent';
@@ -16,34 +17,37 @@ const AddDictionaryModal = ({ open, resume, onOpenChange, onAdd }: {
   onOpenChange: (open: boolean) => void;
   /** The whole batch at once: what each copy expects of the world is settled for all of them together. */
   onAdd: (picks: { item: Dictionary; source?: LibrarySource }[]) => void;
-}) => (
-  <AddFromLibraryModal
-    open={open}
-    resume={resume}
-    onOpenChange={onOpenChange}
-    kind="dictionary"
-    title="Add Dictionary"
-    description="Add saved dictionaries from your library to this world."
-    emptyMessage="No saved dictionaries yet. Save one to your library from this world, or import one from the Dictionaries tab on the main menu."
-    confirmLabel="Add Dictionary"
-    renderRow={(item) => (
-      <span className="text-meta text-muted-foreground shrink-0 order-last">
-        {item.entryCount ?? 0} {item.entryCount === 1 ? 'entry' : 'entries'}
-      </span>
-    )}
-    onConfirm={(picks, link) => onAdd(picks.map(({ source, data }) => {
-      const book = unlink(data as Dictionary);
-      return {
-        item: {
-          ...book,
-          id: randomUUID(),
-          entries: book.entries.map((e) => ({ ...e, id: randomUUID() })),
-          ...(link ? { link: linkToSource(source) } : {}),
-        },
-        ...(link ? { source } : {}),
-      };
-    }))}
-  />
-);
+}) => {
+  const { t } = useTranslation('game');
+  return (
+    <AddFromLibraryModal
+      open={open}
+      resume={resume}
+      onOpenChange={onOpenChange}
+      kind="dictionary"
+      title={t(($) => $.game.addDictionary.title)}
+      description={t(($) => $.game.addDictionary.description)}
+      emptyMessage={t(($) => $.game.addDictionary.empty)}
+      confirmLabel={t(($) => $.game.addDictionary.confirm)}
+      renderRow={(item) => (
+        <span className="text-meta text-muted-foreground shrink-0 order-last">
+          {t(($) => $.game.addDictionary.entryCount, { count: item.entryCount ?? 0 })}
+        </span>
+      )}
+      onConfirm={(picks, link) => onAdd(picks.map(({ source, data }) => {
+        const book = unlink(data as Dictionary);
+        return {
+          item: {
+            ...book,
+            id: randomUUID(),
+            entries: book.entries.map((e) => ({ ...e, id: randomUUID() })),
+            ...(link ? { link: linkToSource(source) } : {}),
+          },
+          ...(link ? { source } : {}),
+        };
+      }))}
+    />
+  );
+};
 
 export default AddDictionaryModal;

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { HintInfo } from '@/components/SettingsRows';
 import { Hint } from '@/components/ui/typography';
 import { SETTINGS_COPY, REASONING_NOTES } from '@/components/modals/settingsCopy';
@@ -18,6 +19,7 @@ export interface MaxOutputControlProps {
   onValueChange: (value: number) => void;
 }
 export function MaxOutputControl({ custom, value, shipped, disabled, onCustomChange, onValueChange }: MaxOutputControlProps) {
+  const { t } = useTranslation('game');
   const shown = custom ? value : shipped;
   return (
     <div className="space-y-2">
@@ -38,7 +40,9 @@ export function MaxOutputControl({ custom, value, shipped, disabled, onCustomCha
           onValueChange={(v) => onValueChange(v[0])}
           aria-label={SETTINGS_COPY.promptMaxOutput.label}
         />
-        <span className="w-[17ch] shrink-0 whitespace-nowrap text-right text-label tabular-nums">{custom ? `${shown} tok` : `Auto · ${shown} tok`}</span>
+        <span className="w-[17ch] shrink-0 whitespace-nowrap text-right text-label tabular-nums">{custom
+          ? t(($) => $.game.promptOptionFields.tokens, { value: shown })
+          : t(($) => $.game.promptOptionFields.autoTokens, { value: shown })}</span>
       </div>
     </div>
   );

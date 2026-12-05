@@ -76,15 +76,32 @@ Rulings that stay from Translation Setup: the bundled guide and help topics, the
 - **What is not player-facing:** console and log text, thrown developer errors, keys, ids, class names, test ids, routes, storage keys, protocol values, the prompt copies under Q7, and text in files or data that stay English by ruling.
 - **Shared helpers move before the areas.** The text that shared components and helpers own goes to the `shared` namespace: dialog buttons, the confirm dialog's defaults, toast chrome, import and storage messages, shared tooltips. A noun that a helper puts in its own sentence becomes whole sentences per caller or a key the caller passes; no joined fragments.
 - **Rulings from ticket 04.** An exported text constant becomes a function that reads the catalog at call time; a test that imported the constant asserts the English sentence as a literal. Punctuation that code adds to a sentence becomes a key that wraps the value, so a translator can change the mark. A helper that got a noun from its caller gets a kind and holds one whole sentence per kind. Guard exemptions for developer text go into the shared lists, each narrow and with a test row.
+- **Rulings from tickets 05 and 07.**
+  - A path segment or protocol value is not a default name (Q8). It stays fixed English, for example the folder names the app sends to the image server.
+  - Lorem ipsum sample text stays inline, with one reasoned disable around the block.
+  - A string that is only a brand or product name passes the guard through the shared word list. A sentence that contains one still moves.
+  - Proper names and license names in the credits stay in code as values. Each credit line is a catalog sentence.
+  - A fallback file name for a download moves to the catalog.
+  - A helper that builds a sentence from a caller's noun takes a kind and holds one whole sentence per kind, read through a written-out switch.
+  - The update-required dialog shows a feature word that the server sends in English. The word stays as sent. It is a fault for the server codes spec.
+- **Work that ticket 04 left for its owners.**
+  - Ticket 10: the main menu view passes `the lorebook in <file>` as a file name into an import sentence. It becomes a whole sentence.
+  - Ticket 20: the model size text (`1.2 GB`) does not take the region's number format.
+  - Every area: the message of a `WrittenImportError` is player text, and the guard's error-callee exemption lets it pass. An area that throws one moves the message by hand. Ticket 25 narrows the exemption so that the guard sees these messages.
+  - Several toasts join whole sentences with a space. That stays; each part is a whole sentence.
 - **Namespaces follow loading.** The app does not split its screens' code today, so each lazy namespace is its own chunk. The account site keeps its three-namespace rule. The shell keeps its own catalog.
   - **Eager:** `shared`, `errors`, and `game` (tickets 05, 07, 10, 11, 12, 19 to 22). The name `game` stays, and the pilot's keys stay in it, because the Translation Corrections effort reads both.
   - **Lazy:** `play` (08, 09), `editor` (13 to 16, 18), `settings` (06), `help` (17).
+  - The namespace follows where a file renders, not which ticket owns it. A file of a lazy group's ticket that also renders outside that group's gate writes `game`.
+  - A label that a prompt also uses keeps a fixed English copy, and a test pins that the English catalog text equals it.
+  - A file that the account site imports writes `shared`, because the site loads `shared`, `site` and `errors` only.
   - Only code of a lazy group reads its namespace. Text that plain modules or several screens show goes to an eager namespace.
   - Every lazy namespace starts to load in the background after the first screen. Each group's entry point also awaits its namespace before it renders. A player never sees a raw key.
 - **Areas are folders.** Each ticket owns a set of folders and files. No file belongs to two tickets. Library modules that produce player-facing text move with the area that shows it, or in their own ticket when several areas show it.
 - **English is equal.** Each catalog sentence equals the inline sentence, character for character, except for number format (Q2). The move is not a copy edit.
 - **Copy faults go on one list.** Each ticket names its faults in its Landed section, one line each: the key, the sentence, the fault. The spec session gathers them into one list in this spec's folder. The effort does not fix them.
 - **The guard's area list has one line per ticket, 04 to 24,** written by the guard ticket with each ticket's globs and off at first. The Electron folder stays on the root lint ignore list until ticket 24 turns its line on. The config holds a named staff list, empty at first; tickets 10 and 11 fill it (Q9). "Behind the developer flag" means files that only a dev build loads. A ticket turns on its own line only, so parallel tickets never edit the same line.
+- **The Translation Corrections effort has its own line in the guard's list,** which its tickets add and extend. Its ticket 09 adds the line. Its files are ignored in this effort's lines, and no ticket of this effort edits them: if ticket 10 or 23 turns its line on before that ticket 09 lands, it adds the ignore for the Corrections files it would cover (the corrections dialog in the menu folder, the translate page of the site). Ticket 25 does not remove the old check before that ticket 09 has landed. Ticket 25 folds that line into the whole surfaces with the others.
 - **The guard's area list is the record of ownership.** Where a ticket's "Owns" sentence and its line differ, the line is right. The catalog code itself is in no line; the closing ticket covers it. Both prompt modules of the game components folder are exempt by path (Q15).
 - **Ownership is by path.** A ticket moves the text of the files it owns and no other file. Text that its screens show through a file another ticket owns stays for that ticket.
 - **Numbers.** A catalog sentence writes `{{count, number}}`. The shared catalog start replaces the library's number formatter with one that calls the format module with the format locale, because the library's own formatter reads the UI Language only. No call site passes a preformatted value. Every number a player reads takes this form, the `errors` namespace included. A plural key still gets the raw count for its plural choice. A unit test pins `1,000` for English in a US region.

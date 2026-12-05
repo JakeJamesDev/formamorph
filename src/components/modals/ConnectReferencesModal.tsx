@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
@@ -12,15 +13,9 @@ import {
   allReferencesAnswered, CREATE_NEW,
   type ReferenceChoices, type ReferenceKind, type ReferenceRow,
 } from '@/lib/worldReferences';
+import { formatList } from '@/i18n/formatLocale';
 
-const GROUPS: { kind: ReferenceKind; heading: string }[] = [
-  { kind: 'placeholder', heading: 'Placeholders' },
-  { kind: 'location', heading: 'Locations' },
-];
-
-/** The values a placeholder holds, in one line. A reference with no values reads as empty rather than as a
- *  blank the author might take for a loading state. */
-const valueLine = (values: string[]) => (values.length ? values.join(', ') : 'No values');
+const groupKinds: readonly ReferenceKind[] = ['placeholder', 'location'];
 
 /**
  * One reference: what the content calls it and what this world answers with.
@@ -33,36 +28,42 @@ const ReferenceRowFields = ({ row, choice, onChoose }: {
   row: ReferenceRow;
   choice: string | undefined;
   onChoose: (value: string) => void;
-}) => (
-  <div className="space-y-1 rounded-md border p-2">
-    <div className="min-w-0">
-      <Meta as="p">Reference</Meta>
-      <p className="truncate text-label font-medium">{row.name}</p>
-      {row.kind === 'placeholder' && <Meta as="p" className="truncate">{valueLine(row.expects)}</Meta>}
+}) => {
+  const { t } = useTranslation('game');
+  // The values a placeholder holds, in one line. A reference with no values reads as empty rather than as a
+  // blank the author might take for a loading state.
+  const valueLine = (values: string[]) => (values.length ? formatList(values, 'unit') : t(($) => $.game.connectReferences.noValues));
+  return (
+    <div className="space-y-1 rounded-md border p-2">
+      <div className="min-w-0">
+        <Meta as="p">{t(($) => $.game.connectReferences.reference)}</Meta>
+        <p className="truncate text-label font-medium">{row.name}</p>
+        {row.kind === 'placeholder' && <Meta as="p" className="truncate">{valueLine(row.expects)}</Meta>}
+      </div>
+      <Meta as="p" className="pt-1">{t(($) => $.game.connectReferences.useInThisWorld)}</Meta>
+      <Select value={choice ?? ''} onValueChange={onChoose}>
+        <SelectTrigger aria-label={t(($) => $.game.connectReferences.useInThisWorldFor, { name: row.name })}>
+          <SelectValue placeholder={t(($) => $.game.connectReferences.selectOne)} />
+        </SelectTrigger>
+        {/* The values a candidate carries can run long, so the list holds the selector's own width. */}
+        <SelectContent className="max-w-[var(--radix-select-trigger-width)]">
+          {row.candidates.map((candidate) => (
+            <SelectItem key={candidate.id} value={candidate.id} className="[&>span:last-child]:min-w-0">
+              <span className="flex min-w-0 items-baseline gap-2">
+                <span className="shrink-0">{candidate.name}</span>
+                {row.kind === 'placeholder' && (
+                  <span className="truncate text-muted-foreground">{valueLine(candidate.values)}</span>
+                )}
+              </span>
+            </SelectItem>
+          ))}
+          <SelectItem value={CREATE_NEW}>{t(($) => $.game.connectReferences.createNew)}</SelectItem>
+        </SelectContent>
+      </Select>
+      {row.ambiguous && <Meta as="p">{t(($) => $.game.connectReferences.ambiguous)}</Meta>}
     </div>
-    <Meta as="p" className="pt-1">Use in This World</Meta>
-    <Select value={choice ?? ''} onValueChange={onChoose}>
-      <SelectTrigger aria-label={`Use in This World for ${row.name}`}>
-        <SelectValue placeholder="Select one" />
-      </SelectTrigger>
-      {/* The values a candidate carries can run long, so the list holds the selector's own width. */}
-      <SelectContent className="max-w-[var(--radix-select-trigger-width)]">
-        {row.candidates.map((candidate) => (
-          <SelectItem key={candidate.id} value={candidate.id} className="[&>span:last-child]:min-w-0">
-            <span className="flex min-w-0 items-baseline gap-2">
-              <span className="shrink-0">{candidate.name}</span>
-              {row.kind === 'placeholder' && (
-                <span className="truncate text-muted-foreground">{valueLine(candidate.values)}</span>
-              )}
-            </span>
-          </SelectItem>
-        ))}
-        <SelectItem value={CREATE_NEW}>Create New…</SelectItem>
-      </SelectContent>
-    </Select>
-    {row.ambiguous && <Meta as="p">This world has more than one item with this name. Select the one to use.</Meta>}
-  </div>
-);
+  );
+};
 
 /**
  * Connect what a piece of linked content expects to what this world holds.
@@ -86,24 +87,25 @@ const ConnectReferencesModal = ({ rows, choices, confirmLabel, onChoose, onBack,
   onCancel: () => void;
   onConfirm: () => void;
 }) => {
+  const { t } = useTranslation(['game', 'shared']);
   if (!rows?.length) return null;
   return (
     <Dialog open onOpenChange={(next) => { if (!next) onCancel(); }}>
       <DialogContent surface="connectReferences" className="sm:max-w-[520px]">
         <DialogHeader>
-          <DialogTitle>Connect World References</DialogTitle>
-          <DialogDescription>
-            This content uses placeholders or locations by name. Select the one in this world that each name means.
-          </DialogDescription>
+          <DialogTitle>{t(($) => $.game.connectReferences.title)}</DialogTitle>
+          <DialogDescription>{t(($) => $.game.connectReferences.description)}</DialogDescription>
         </DialogHeader>
         <ScrollArea className="max-h-[50dvh] pr-2">
           <div className="space-y-2">
-            {GROUPS.map(({ kind, heading }) => {
+            {groupKinds.map((kind) => {
               const inGroup = rows.filter((row) => row.kind === kind);
               if (!inGroup.length) return null;
               return (
                 <Fragment key={kind}>
-                  <Meta as="p" className="pt-1 font-medium">{heading}</Meta>
+                  <Meta as="p" className="pt-1 font-medium">
+                    {kind === 'placeholder' ? t(($) => $.game.connectReferences.placeholders) : t(($) => $.game.connectReferences.locations)}
+                  </Meta>
                   {inGroup.map((row) => (
                     <ReferenceRowFields
                       key={row.key}
@@ -118,8 +120,8 @@ const ConnectReferencesModal = ({ rows, choices, confirmLabel, onChoose, onBack,
           </div>
         </ScrollArea>
         <DialogFooter>
-          {onBack && <Button variant="outline" onClick={onBack}>Back</Button>}
-          <Button variant="outline" onClick={onCancel}>Cancel</Button>
+          {onBack && <Button variant="outline" onClick={onBack}>{t(($) => $.shared.buttons.back)}</Button>}
+          <Button variant="outline" onClick={onCancel}>{t(($) => $.shared.buttons.cancel)}</Button>
           <Button onClick={onConfirm} disabled={!allReferencesAnswered(rows, choices)}>{confirmLabel}</Button>
         </DialogFooter>
       </DialogContent>

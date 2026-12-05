@@ -1,16 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentProps } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { LinkExplanation } from '@/components/modals/LinkExplanation';
 import type { LibraryKind } from '@/lib/librarySources';
 
-const COPY = {
-  entity: { title: 'Import Entity', confirm: 'Add Entity' },
-  dictionary: { title: 'Import Dictionary', confirm: 'Add Dictionary' },
-} as const;
-
-const LINK_CHOICES = ['own', 'independent'] as const;
+const linkChoices: ComponentProps<typeof LinkExplanation>['choices'] = ['own', 'independent'];
 
 /**
  * Review a file about to become world content: what it is called, and whether it arrives through the
@@ -27,6 +23,7 @@ const ImportContentModal = ({ kind, name, onCancel, onConfirm }: {
   onCancel: () => void;
   onConfirm: (link: boolean) => void;
 }) => {
+  const { t } = useTranslation(['game', 'shared']);
   const [link, setLink] = useState(true);
 
   // Each file is reviewed on its own terms, so the choice starts checked again for the next one.
@@ -37,19 +34,23 @@ const ImportContentModal = ({ kind, name, onCancel, onConfirm }: {
     <Dialog open onOpenChange={(next) => { if (!next) onCancel(); }}>
       <DialogContent className="sm:max-w-[420px]">
         <DialogHeader>
-          <DialogTitle>{COPY[kind].title}</DialogTitle>
+          <DialogTitle>
+            {kind === 'entity' ? t(($) => $.game.importContent.entityTitle) : t(($) => $.game.importContent.dictionaryTitle)}
+          </DialogTitle>
           <DialogDescription>{name}</DialogDescription>
         </DialogHeader>
         <div className="space-y-1">
           <label className="flex items-center gap-2 cursor-pointer">
             <Checkbox checked={link} onCheckedChange={(v) => setLink(v === true)} className="shrink-0" />
-            <span>Link through my library</span>
+            <span>{t(($) => $.game.importContent.linkThroughLibrary)}</span>
           </label>
-          <LinkExplanation value={link ? 'own' : 'independent'} choices={LINK_CHOICES} />
+          <LinkExplanation value={link ? 'own' : 'independent'} choices={linkChoices} />
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onCancel}>Cancel</Button>
-          <Button onClick={() => onConfirm(link)}>{COPY[kind].confirm}</Button>
+          <Button variant="outline" onClick={onCancel}>{t(($) => $.shared.buttons.cancel)}</Button>
+          <Button onClick={() => onConfirm(link)}>
+            {kind === 'entity' ? t(($) => $.game.importContent.entityConfirm) : t(($) => $.game.importContent.dictionaryConfirm)}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

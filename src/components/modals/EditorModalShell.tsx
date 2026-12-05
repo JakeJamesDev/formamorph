@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, dialogHeaderBar, dialogHeaderBarTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -51,6 +52,7 @@ const EditorModalShell = ({
   open, surface, surfaceTabs, title, contentClassName, loading, tabs, tab, onTabChange,
   hasUnsavedChanges, onSave, onClose, onExport, exportBlock, publishBlock, onPublish, children,
 }: EditorModalShellProps) => {
+  const { t } = useTranslation('game');
   const [showUnsaved, setShowUnsaved] = useState(false);
   const attemptClose = () => { if (hasUnsavedChanges) setShowUnsaved(true); else onClose(); };
 
@@ -66,11 +68,11 @@ const EditorModalShell = ({
                 strip folds. */}
             <DialogHeader className={cn(dialogHeaderBar, 'shrink-0 flex-row flex-wrap items-center justify-center gap-3 space-y-0')}>
               <DialogTitle className={cn('truncate basis-full sm:basis-0 sm:flex-1 sm:min-w-32', dialogHeaderBarTitle)}>{title}</DialogTitle>
-              {!loading && <CollapsingTabsList hug tabs={tabs} value={tab} aria-label="Sections" />}
+              {!loading && <CollapsingTabsList hug tabs={tabs} value={tab} aria-label={t(($) => $.game.editorModalShell.sections)} />}
               <div className="hidden sm:block sm:flex-1" />
             </DialogHeader>
             {loading ? (
-              <div className="flex-1 flex items-center justify-center text-helper text-muted-foreground">Loading…</div>
+              <div className="flex-1 flex items-center justify-center text-helper text-muted-foreground">{t(($) => $.game.editorModalShell.loading)}</div>
             ) : (
               <>
                 {/* A panel per tab so every trigger's `aria-controls` resolves; the caller hands us only the
@@ -83,7 +85,7 @@ const EditorModalShell = ({
                 <div className="px-4 py-3 border-t shrink-0 flex justify-between gap-2">
                   <BlockedActionTip reason={exportBlock ?? null}>
                     <Button variant="outline" size="sm" onClick={onExport} disabled={!!exportBlock}>
-                      <ActionIcon.export className="h-4 w-4 mr-2" /> Export
+                      <ActionIcon.export className="h-4 w-4 mr-2" /> {t(($) => $.game.editorModalShell.export)}
                     </Button>
                   </BlockedActionTip>
                   <div className="flex gap-2">
@@ -91,12 +93,12 @@ const EditorModalShell = ({
                       // Publishes what's on screen, saved or not — the same thing Save would write.
                       <BlockedActionTip reason={publishBlock ?? null}>
                         <Button variant="outline" size="sm" onClick={onPublish} disabled={!!publishBlock}>
-                          <ActionIcon.publish className="h-4 w-4 mr-2" /> Publish
+                          <ActionIcon.publish className="h-4 w-4 mr-2" /> {t(($) => $.game.editorModalShell.publish)}
                         </Button>
                       </BlockedActionTip>
                     )}
                     <Button size="sm" onClick={onSave} disabled={!hasUnsavedChanges}>
-                      <Save className="h-4 w-4 mr-2" /> Save
+                      <Save className="h-4 w-4 mr-2" /> {t(($) => $.game.editorModalShell.save)}
                     </Button>
                   </div>
                 </div>

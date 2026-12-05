@@ -5,6 +5,7 @@ import type { SaveRecord } from '@/types';
 
 export const DB_NAME = 'FORMAMORPH_DB';
 /** Pre-folders store, keyed by save `name`. Read once during migration, then cleared. */
+// eslint-disable-next-line no-restricted-syntax -- IndexedDB store name
 export const LEGACY_STORE = 'saves';
 /** Current save store, keyed by a stable `id` so identical names can coexist across/within worlds. */
 export const STORE_NAME = 'saveRecords';
@@ -17,8 +18,11 @@ export const DB_VERSION = 2;
  *  The connection is cached — autosave issues several ops per turn, and a fresh connection each time
  *  leaks handles that would block a future `DB_VERSION` bump. */
 export const initDB = cachedConnection(DB_NAME, DB_VERSION, [
+  // eslint-disable-next-line i18next/no-literal-string -- IndexedDB key path
   { name: LEGACY_STORE, keyPath: 'name' },
+  // eslint-disable-next-line i18next/no-literal-string -- IndexedDB key path
   { name: STORE_NAME, keyPath: 'id' },
+  // eslint-disable-next-line i18next/no-literal-string -- IndexedDB key path
   { name: ORDER_STORE, keyPath: 'key' },
 ]);
 

@@ -32,7 +32,7 @@ export const LITERAL_GUARD_AREAS = [
   },
   { ticket: '05', on: false, files: ['src/components/*'], ignores: SHARED_COMPONENTS },
   { ticket: '06', on: false, files: SETTINGS_MODALS },
-  { ticket: '07', on: false, files: ['src/components/modals/**'], ignores: [...SETTINGS_MODALS, ...PILOT_FILES] },
+  { ticket: '07', on: true, files: ['src/components/modals/**'], ignores: [...SETTINGS_MODALS, ...PILOT_FILES] },
   { ticket: '08', on: false, files: ['src/components/game/**', 'src/components/aiContext/**'] },
   { ticket: '09', on: false, files: ['src/views/GameViewer.tsx'] },
   { ticket: '10', on: false, files: ['src/views/MainMenu.tsx', 'src/components/menu/**'], ignores: COMMUNITY_MENU },

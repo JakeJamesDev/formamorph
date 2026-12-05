@@ -36,7 +36,7 @@ import { STAT_PREVIEW_INFO } from '@/components/editor/AppearancePreviewDialog';
 import { DESTINATIONS_INFO, TURN_TOKENS_INFO } from '@/components/editor/AiContextInstrument';
 import { ENTITIES_PRESENT_INFO } from '@/components/editor/TriggersInstrument';
 import { FIRST_PROMPT_INFO } from '@/components/editor/OpeningInstrument';
-import { SCRIPT_SLOTS_INFO, TOOL_SLOTS_INFO } from '@/components/modals/StatCodeTemplateDialog';
+import { scriptSlotsInfo, toolSlotsInfo } from '@/components/modals/StatCodeTemplateDialog';
 import { AI_DESCRIPTION_INFO, PLAYER_DESCRIPTION_INFO, README_INFO, WORLD_PROMPT_INFO } from './WorldDetailsManager';
 
 /** Every World Editor ⓘ body that lives as a constant, by the field it sits beside. */
@@ -106,8 +106,8 @@ const TIPS: Record<string, string> = {
   Destinations: DESTINATIONS_INFO,
   'Entities Present': ENTITIES_PRESENT_INFO,
   'First Prompt': FIRST_PROMPT_INFO,
-  'Script Template Slots': SCRIPT_SLOTS_INFO,
-  'Tool Template Slots': TOOL_SLOTS_INFO,
+  'Script Template Slots': scriptSlotsInfo(),
+  'Tool Template Slots': toolSlotsInfo(),
   Tools: TOOLS_INFO,
   Options: OPTIONS_INFO,
   'Other Choices': OTHER_CHOICES_INFO,

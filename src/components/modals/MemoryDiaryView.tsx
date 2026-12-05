@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Loader2, Pencil, RefreshCw, Trash2, Undo2, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -7,6 +8,7 @@ import { Meta } from '@/components/ui/typography';
 import type { DiaryEntry } from '@/lib/diaryView';
 import { diaryHoldsMemory } from '@/lib/turnDigest';
 import { cn } from '@/lib/utils';
+import { i18n } from '@/i18n/instance';
 import { RegeneratePreview } from './RegeneratePreview';
 
 /** What a diary entry's controls do. The window owns the state; this view only shows it. */
@@ -31,7 +33,7 @@ export interface DiaryEntryActions {
 }
 
 /** A diary text as the player reads it: a quiet one reads "Nothing notable." */
-const shown = (text: string) => (text.trim() && diaryHoldsMemory(text.trim()) ? text : 'Nothing notable.');
+const shown = (text: string) => (text.trim() && diaryHoldsMemory(text.trim()) ? text : i18n.t(($) => $.game.memoryDiary.nothingNotable));
 
 /** One character's diary in Memories: each entry under its turn's memory, oldest first. */
 export function MemoryDiaryView({ name, entries, memoryByTurn, emptyText, showHidden, actions }: {
@@ -47,6 +49,7 @@ export function MemoryDiaryView({ name, entries, memoryByTurn, emptyText, showHi
   showHidden: boolean;
   actions: DiaryEntryActions;
 }) {
+  const { t } = useTranslation('game');
   if (entries.length === 0) return <Meta as="p" className="p-2">{emptyText}</Meta>;
   return (
     <div className="space-y-2 pb-2">
@@ -79,7 +82,7 @@ export function MemoryDiaryView({ name, entries, memoryByTurn, emptyText, showHi
                       )}
                       {entry.scriptLines.length > 0 && (
                         <div className={cn('flex items-start gap-1 text-meta text-muted-foreground', text && 'mt-1')}>
-                          <Badge variant="outline" className="h-4 shrink-0 px-1 text-[9px]">Script</Badge>
+                          <Badge variant="outline" className="h-4 shrink-0 px-1 text-[9px]">{t(($) => $.game.memoryDiary.script)}</Badge>
                           <span>{entry.scriptLines.join(' ')}</span>
                         </div>
                       )}
@@ -87,14 +90,14 @@ export function MemoryDiaryView({ name, entries, memoryByTurn, emptyText, showHi
                     {entry.aiEntry && <EntryControls name={name} entry={entry} actions={actions} />}
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-1">
-                    <span className="text-[9px] text-muted-foreground">Turn {entry.turnNumber}</span>
-                    {entry.edited === 'player' && <Badge variant="outline" className="h-4 px-1 text-[9px]">Edited</Badge>}
-                    {entry.edited === 'ai' && <Badge variant="outline" className="h-4 px-1 text-[9px]">Rewritten</Badge>}
-                    {entry.deleted && <Badge variant="outline" className="h-4 px-1 text-[9px]">Deleted</Badge>}
+                    <span className="text-[9px] text-muted-foreground">{t(($) => $.game.memoryDiary.turnNumber, { number: entry.turnNumber })}</span>
+                    {entry.edited === 'player' && <Badge variant="outline" className="h-4 px-1 text-[9px]">{t(($) => $.game.memoryDiary.edited)}</Badge>}
+                    {entry.edited === 'ai' && <Badge variant="outline" className="h-4 px-1 text-[9px]">{t(($) => $.game.memoryDiary.rewritten)}</Badge>}
+                    {entry.deleted && <Badge variant="outline" className="h-4 px-1 text-[9px]">{t(($) => $.game.memoryDiary.deleted)}</Badge>}
                   </div>
                   {entry.edited && entry.original !== undefined && (
                     <p className="mt-1 border-l-2 border-border pl-2 text-[10px] text-muted-foreground">
-                      Originally: {shown(entry.original)}
+                      {t(($) => $.game.memoryDiary.originally, { text: shown(entry.original) })}
                     </p>
                   )}
                 </>
@@ -112,12 +115,13 @@ export const Slot = () => <span className="h-6 w-6" aria-hidden />;
 
 /** The AI entry's controls, each in a fixed slot. Script lines have none. */
 function EntryControls({ name, entry, actions }: { name: string; entry: DiaryEntry; actions: DiaryEntryActions }) {
+  const { t } = useTranslation('game');
   const regenerating = actions.regeneratingKey === entry.key;
   if (entry.deleted) {
     return (
       <div className="flex flex-shrink-0 items-center gap-0.5">
         <Slot /><Slot />{actions.onRegenerate && <><Slot /><Slot /></>}
-        <Tip tip="Restore This Entry">
+        <Tip tip={t(($) => $.game.memoryDiary.restoreEntry)}>
           <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => actions.onRestore(entry)}>
             <Undo2 className="h-3.5 w-3.5" />
           </Button>
@@ -128,26 +132,26 @@ function EntryControls({ name, entry, actions }: { name: string; entry: DiaryEnt
   return (
     <div className="flex flex-shrink-0 items-center gap-0.5">
       {entry.edited ? (
-        <Tip tip="Revert to the Original">
+        <Tip tip={t(($) => $.game.memoryDiary.revertToOriginal)}>
           <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => actions.onRevert(entry)}>
             <Undo2 className="h-3.5 w-3.5" />
           </Button>
         </Tip>
       ) : <Slot />}
-      <Tip tip="Edit This Entry">
+      <Tip tip={t(($) => $.game.memoryDiary.editEntry)}>
         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => actions.onEdit(entry)}>
           <Pencil className="h-3.5 w-3.5" />
         </Button>
       </Tip>
       {actions.onRegenerate && (regenerating ? (
-        <Tip tip="Cancel Rewrite">
+        <Tip tip={t(($) => $.game.memoryDiary.cancelRewrite)}>
           <Button variant="ghost" size="icon" className="h-6 w-6" onClick={actions.onCancelRegenerate}>
             <X className="h-3.5 w-3.5" />
           </Button>
         </Tip>
       ) : <Slot />)}
       {actions.onRegenerate && (
-        <Tip tip={`Have ${name} Write This Entry Again`}>
+        <Tip tip={t(($) => $.game.memoryDiary.rewriteEntry, { name })}>
           <Button
             variant="ghost"
             size="icon"
@@ -159,7 +163,7 @@ function EntryControls({ name, entry, actions }: { name: string; entry: DiaryEnt
           </Button>
         </Tip>
       )}
-      <Tip tip="Delete This Entry">
+      <Tip tip={t(($) => $.game.memoryDiary.deleteEntry)}>
         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => actions.onDelete(entry)}>
           <Trash2 className="h-3.5 w-3.5" />
         </Button>
