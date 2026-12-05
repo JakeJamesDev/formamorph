@@ -695,7 +695,7 @@ describe('subtree pages', () => {
   });
 
   it('shows the cascade notice once on a page of several sections', () => {
-    render(<Harness traitCascade={{ off: ['Outsider'], because: 'Local' }} onDismissTraitCascade={vi.fn()} />);
+    render(<Harness traitCascade={{ off: ['Outsider'], because: { kind: 'name', name: 'Local' } }} onDismissTraitCascade={vi.fn()} />);
     fireEvent.click(within(nav()).getByRole('button', { name: /^Origin/ }));
     expect(within(main()).getAllByText(/Turned off/)).toHaveLength(1);
   });
@@ -1338,7 +1338,7 @@ describe('EnterWorldWorkspace cast pages', () => {
         const settled = (base: EntryDraft, result: SettleResult, because: string) => {
       setDraft(withSettledTraits(base, result));
       const off = result.turnedOff.map((r) => gateTreeOf(input, r.ownerId)!.traits.find((t) => t.id === r.traitId)!.name);
-      setCascade(off.length ? { off, because } : null);
+      setCascade(off.length ? { off, because: { kind: 'name', name: because } } : null);
     };
     return (
       <Harness

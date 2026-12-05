@@ -335,5 +335,174 @@
     "options": "World Options"
   },
   "times_one": "×{{count, number}}",
-  "times_other": "×{{count, number}}"
+  "times_other": "×{{count, number}}",
+  "gameView": {
+    "mobileTabs": {
+      "label": "Game Panels",
+      "story": "Story",
+      "game": "Game",
+      "status": "Status"
+    },
+    "turnError": {
+      "notFound": "Request failed (404). The endpoint URL or the model name is wrong. Check “Endpoint URL” and “Model Name” in Settings.",
+      "badRequest": "Request failed (400). The model name is wrong, or the prompt is longer than the model accepts. Check “Model Name” and “Context Window” in Settings.",
+      "parse": "The AI didn't return valid JSON. Try a different model.",
+      "other": "The action failed. Try again.",
+      "emptyResponse": "The AI returned an empty response. Try again, or switch models if it keeps happening."
+    },
+    "slashCommand": {
+      "unknownProfileOrRender": "Unknown profile. Try: render, {{profiles}}",
+      "unknownProfile": "Unknown profile. Try: {{profiles}}",
+      "unknownCommand": "Unknown command: /{{command}}"
+    },
+    "log": {
+      "rewoundToTurn": "Rewound to turn {{turn}}",
+      "starving": "You're starving and lost {{amount, number}} Health.",
+      "emptyNarration": "The AI returned an empty narration, so the turn didn't advance.",
+      "unreachable": "Couldn't reach the AI server. See the connection guide.",
+      "movedTo": "Moved to location: {{location}}",
+      "startingIn": "Starting in location: {{location}}",
+      "stoppedAi": "You stopped the AI.",
+      "sceneTagsFailed": "Scene tags failed",
+      "sceneImageFailed": "Scene image failed",
+      "unequippedNoFit_one": "Unequipped {{count, number}} item that no longer fits",
+      "unequippedNoFit_other": "Unequipped {{count, number}} items that no longer fit"
+    },
+    "ttsOpenFailed": "Couldn't open Text to Speech.",
+    "saveWorldLoadFailed": "Couldn't load that save's world.",
+    "scene": {
+      "tagsFailed": "Couldn't write tags for this scene.",
+      "drawFailed": "Couldn't draw this scene.",
+      "noScene": "There's no scene here yet.",
+      "tagsQueued": "Writing tags once the turn finishes.",
+      "drawQueued": "Drawing this scene once the turn finishes."
+    },
+    "contextWindow": {
+      "tip": "Context Window",
+      "heading": "Context window: {{tokens, number}} tok",
+      "tokens": "{{tokens, number}} tok ({{percent, number}}%)",
+      "prompt": "Prompt:",
+      "history": "History:",
+      "summaries": "Summaries:",
+      "reservedOutput": "Reserved output:",
+      "available": "Available:",
+      "turns": "Turns:",
+      "turnsBreakdown": "{{total, number}} ({{parts}})",
+      "turnsFull": "{{turns, number}} full",
+      "turnsSummarized": "{{turns, number}} summarized",
+      "turnsDropped": "{{turns, number}} dropped",
+      "turnsByRelevance": "{{turns, number}} by relevance",
+      "turnsRecalled": "{{turns, number}} recalled",
+      "turnsKept": "Turns kept:",
+      "turnsKeptValue": "{{kept, number}} / {{total, number}}"
+    },
+    "locationOffer": {
+      "moveTo": "Move to <place/>?",
+      "go": "Go",
+      "dismiss": "Dismiss"
+    },
+    "header": {
+      "exitToMainMenu": "Exit to Main Menu",
+      "musicOff": "Turn Music Off",
+      "musicOn": "Turn Music On",
+      "showUi": "Show UI",
+      "hideUi": "Hide UI",
+      "railStory": "Story",
+      "railExit": "Exit",
+      "railMusic": "Music"
+    },
+    "worldEditorTitle": "World Editor",
+    "aiContext": {
+      "title": "AI Context",
+      "searchPlaceholder": "Search terms, separated by spaces",
+      "hitCount": "{{current, number}} of {{total, number}}",
+      "previousMatchTip": "Previous match (Shift+Enter)",
+      "previousMatch": "Previous match",
+      "nextMatchTip": "Next match (Enter)",
+      "nextMatch": "Next match",
+      "dictionaryMode": "Dictionary",
+      "hydrationsMode": "Hydrations",
+      "unnamed": "unnamed",
+      "notActivated": "Didn't activate this turn",
+      "activatedByMeaning": "Activated by meaning (similarity {{similarity}}). No keyword match to highlight.",
+      "showHighlights": "Click to show highlights",
+      "hideHighlights": "Click to hide highlights",
+      "noDictionaryEntries": "No dictionary entries.",
+      "enableHighlight": "Click to enable highlight",
+      "disableHighlight": "Click to disable highlight",
+      "noHydrationTerms": "No hydration terms for this turn.",
+      "turnOf": "Turn {{turn, number}} of {{total, number}}",
+      "turnOfAction": "Turn {{turn, number}} of {{total, number}} — \"{{action}}\"",
+      "regenerated": "Regenerated",
+      "pruned": "Pruned",
+      "expandAll": "Expand all",
+      "collapseAll": "Collapse all",
+      "currentContextOnly": "Current context only",
+      "exportTip": "Download the full turn history as JSON",
+      "exportFallbackName": "world",
+      "memorySummary": "Memory summary",
+      "matchMark": "Match {{index, number}} of {{total, number}}",
+      "onlyHiddenTurns": "Only regenerated, rolled-back, or aborted turns exist. Uncheck “Current context only” to see them.",
+      "noContextYet": "No AI context captured yet. Take an action first, then reopen this.",
+      "reason": {
+        "constant": "always on",
+        "recursive": "recursively activated",
+        "semantic": "meaning match",
+        "keyword": "keyword match"
+      },
+      "matched": "Matched <match>“<text/>”</match> in <region/>.",
+      "matchedKeyword": "Matched <match>“<text/>”</match> in <region/> (keyword <code><keyword/></code>).",
+      "matchedIn": {
+        "action": "the player action",
+        "notes": "player notes",
+        "history": "an earlier message",
+        "valueOf": "the Value of \"{{name}}\"",
+        "anotherValue": "another entry's Value",
+        "locationHere": "location here",
+        "locationHereSummary": "location here (summary)",
+        "locationSublocations": "location in the sub-locations",
+        "locationSublocationsSummary": "location in the sub-locations (summary)",
+        "locationNearby": "location nearby",
+        "locationNearbySummary": "location nearby (summary)",
+        "locationDestinations": "location where you can go",
+        "locationDestinationsSummary": "location where you can go (summary)",
+        "locationKnown": "location known here",
+        "locationKnownSummary": "location known here (summary)",
+        "entitiesHere": "entities here",
+        "entitiesHereSummary": "entities here (summary)",
+        "entitiesSublocations": "entities in the sub-locations",
+        "entitiesSublocationsSummary": "entities in the sub-locations (summary)",
+        "entitiesNearby": "entities nearby",
+        "entitiesNearbySummary": "entities nearby (summary)",
+        "entitiesDestinations": "entities where you can go",
+        "entitiesDestinationsSummary": "entities where you can go (summary)",
+        "entitiesKnown": "entities known here",
+        "entitiesKnownSummary": "entities known here (summary)"
+      },
+      "matchRule": "Match rule: {{rule}}.",
+      "rule": {
+        "regex": "regex",
+        "wholeWord": "whole word",
+        "substring": "substring",
+        "caseSensitive": "case-sensitive"
+      },
+      "quotedKeyword": "“{{keyword}}”",
+      "secondary": {
+        "allPresent": "Secondary (all of {{keywords}}): present.",
+        "allAbsent": "Secondary (all of {{keywords}}): absent.",
+        "anyPresent": "Secondary (any of {{keywords}}): present.",
+        "anyAbsent": "Secondary (any of {{keywords}}): absent.",
+        "allPresentInverted": "Secondary (all of {{keywords}}): present (inverted, so the entry activates when they're absent).",
+        "allAbsentInverted": "Secondary (all of {{keywords}}): absent (inverted, so the entry activates when they're absent).",
+        "anyPresentInverted": "Secondary (any of {{keywords}}): present (inverted, so the entry activates when they're absent).",
+        "anyAbsentInverted": "Secondary (any of {{keywords}}): absent (inverted, so the entry activates when they're absent)."
+      }
+    },
+    "storyExport": {
+      "title": "Export story",
+      "description": "Download every turn's narration as a single file. Markdown keeps the formatting (<strong>bold</strong>, headings, lists); plain text is unformatted.",
+      "plainText": "Plain text (.txt)",
+      "markdown": "Markdown (.md)"
+    }
+  }
 }

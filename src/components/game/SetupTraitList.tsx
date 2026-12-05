@@ -21,11 +21,12 @@ import type { Stat, Trait, TraitGroup, TraitStatRow } from '@/types';
 import { traitStatRows } from '@/lib/traitRows';
 import { readoutUnit } from '@/lib/regenUnits';
 import { formatList } from '@/i18n/formatLocale';
+import type { CascadeReason } from '@/lib/cascadeReason';
 
 /** What the last selection change turned off, by name, and the pick that caused it; or, after a Preset click,
  *  the value applied, the traits it turned on and off, and the rows it could not apply or set. */
 export type TraitCascade =
-  | { kind?: 'cascade'; off: string[]; because: string }
+  | { kind?: 'cascade'; off: string[]; because: CascadeReason }
   | {
     kind: 'preset'; value: string; on: string[]; off: string[];
     /** The persona and Starting Location the click changed to; absent when unchanged. */
@@ -68,17 +69,31 @@ export function TraitCascadeNotice({ cascade, onDismiss }: { cascade: TraitCasca
       <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
       <span className="flex-1">
         {cascade.kind === 'preset' ? <PresetLines cascade={cascade} />
-          : (
-            <Trans
-              t={t}
-              i18nKey={($) => $.game.setupTraits.turnedOffBecause}
-              components={{ names: <strong>{formatList(cascade.off)}</strong>, because: <>{cascade.because}</> }}
-            />
-          )}
+          : <CascadeLine off={cascade.off} because={cascade.because} />}
       </span>
       <Button type="button" variant="ghost" size="sm" className="-my-1 h-7" onClick={onDismiss}>{t(($) => $.game.setupTraits.dismiss)}</Button>
     </div>
   );
+}
+
+/** The cascade sentence, one whole sentence per reason kind. */
+function CascadeLine({ off, because }: { off: string[]; because: CascadeReason }) {
+  const { t } = useTranslation('game');
+  const names = <strong>{formatList(off)}</strong>;
+  switch (because.kind) {
+    case 'name':
+      return <Trans t={t} i18nKey={($) => $.game.setupTraits.turnedOffBecause} components={{ names, because: <>{because.name}</> }} />;
+    case 'itemChange':
+      return <Trans t={t} i18nKey={($) => $.game.setupTraits.turnedOffItemChange} components={{ names }} />;
+    case 'worldChange':
+      return <Trans t={t} i18nKey={($) => $.game.setupTraits.turnedOffWorldChange} components={{ names }} />;
+    case 'personaChange':
+      return <Trans t={t} i18nKey={($) => $.game.setupTraits.turnedOffPersonaChange} components={{ names }} />;
+    case 'worldOptionChange':
+      return <Trans t={t} i18nKey={($) => $.game.setupTraits.turnedOffWorldOptionChange} components={{ names }} />;
+    case 'script':
+      return <Trans t={t} i18nKey={($) => $.game.setupTraits.turnedOffScript} components={{ names }} />;
+  }
 }
 
 /**

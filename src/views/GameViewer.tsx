@@ -321,6 +321,7 @@ import { useSettleOnSaveLoad } from "../lib/useSettleOnSaveLoad";
 import { useTurnSettle } from "../lib/useTurnSettle";
 import { useLandedWrites } from "../lib/useLandedWrites";
 import type { TraitCascade } from "../components/game/SetupTraitList";
+import { cascadeReason, type CascadeReason } from "@/lib/cascadeReason";
 import { savedTraits } from "../lib/statCodeTraits";
 import type { TurnStatGates } from "../lib/statGates";
 import { liveSnapshotOf, type LiveSnapshot } from "../lib/globalSaveFields";
@@ -360,7 +361,10 @@ import { useLikePrompt } from "../components/game/useLikePrompt";
 import { useNarrationRescan } from "../components/game/useNarrationRescan";
 import { nextEntryDialog } from "@/lib/entryDialogOrder";
 import { useLoopingAudio } from "@/hooks/useLoopingAudio";
-import { formatNumber } from '@/i18n/formatLocale';
+import { formatList, formatNumber } from '@/i18n/formatLocale';
+import { i18n } from '@/i18n/instance';
+import { Trans, useTranslation } from 'react-i18next';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 
 interface GameViewerProps {
   initialTraits?: string[];
@@ -526,6 +530,7 @@ const activeUnderTraits = (
 });
 
 // The lore chip, whose blocks play fills per turn instead of from the scene.
+// eslint-disable-next-line no-restricted-syntax -- a prompt token id, not text
 const DICTIONARY_VARIABLE = variableForToken('<DICTIONARY>')!;
 
 // A stable empty array for turns with no scene image, so the panel's prop identity doesn't churn.
@@ -533,9 +538,9 @@ const EMPTY_IMAGES: string[] = [];
 
 // The mobile game view's three panels, left to right.
 const MOBILE_PANEL_TABS = [
-  { value: "character", icon: NotebookText, label: "Story" },
-  { value: "game", icon: Gamepad2, label: "Game" },
-  { value: "status", icon: HeartPulse, label: "Status" },
+  { value: "character", icon: NotebookText, get label() { return i18n.t(($) => $.play.gameView.mobileTabs.story); } },
+  { value: "game", icon: Gamepad2, get label() { return i18n.t(($) => $.play.gameView.mobileTabs.game); } },
+  { value: "status", icon: HeartPulse, get label() { return i18n.t(($) => $.play.gameView.mobileTabs.status); } },
 ] as const;
 type MobilePanel = (typeof MOBILE_PANEL_TABS)[number]["value"];
 
@@ -547,14 +552,18 @@ const NO_CARD_ROWS: ReadonlyMap<string, PlayerViewEntity> = new Map();
 const NO_PICK_IDS: ReadonlySet<string> = new Set();
 
 // What each named turn failure tells the player. `connection` and `emptyNarration` speak for themselves at
-// the call site, so they get their own text there rather than a row here.
-const TURN_ERROR_MESSAGES: Partial<Record<TurnErrorKind, string>> = {
-  notFound: "Request failed (404). The endpoint URL or the model name is wrong. Check “Endpoint URL” and “Model Name” in Settings.",
-  badRequest: "Request failed (400). The model name is wrong, or the prompt is longer than the model accepts. Check “Model Name” and “Context Window” in Settings.",
-  parse: "The AI didn't return valid JSON. Try a different model.",
+// the call site, so they get their own text there rather than a case here.
+const turnErrorMessage = (kind: TurnErrorKind): string => {
+  switch (kind) {
+    case "notFound": return i18n.t(($) => $.play.gameView.turnError.notFound);
+    case "badRequest": return i18n.t(($) => $.play.gameView.turnError.badRequest);
+    case "parse": return i18n.t(($) => $.play.gameView.turnError.parse);
+    case "connection":
+    case "emptyNarration":
+    case "unknown":
+      return i18n.t(($) => $.play.gameView.turnError.other);
+  }
 };
-const turnErrorMessage = (kind: TurnErrorKind): string =>
-  TURN_ERROR_MESSAGES[kind] ?? "The action failed. Try again.";
 
 // Cap on older turns rehydrated to full text per turn — rehydration is a targeted aid, not bulk restore.
 const DIGEST_MAX_REHYDRATIONS = 3;
@@ -579,6 +588,7 @@ interface TurnScript {
 }
 
 /** The passes a scripted turn runs; every other one would ask a real endpoint. */
+// eslint-disable-next-line no-restricted-syntax -- pass ids, not text
 const SCRIPTED_PASSES = new Set(['narration', 'choices']);
 
 const isQuestionOpen = () => scriptPrompts.pending().some(({ request }) => !isNotice(request));
@@ -609,6 +619,7 @@ const GameViewer = ({
   // Aborts when a loaded save replaces the play. A run captures `playSignal()` at its start and lands nothing after that.
   const playControllerRef = useRef<AbortController | null>(null);
   const playSignal = useCallback(() => (playControllerRef.current ??= new AbortController()).signal, []);
+  const { t } = useTranslation(['play', 'shared']);
   // Names are read through `useResolvedWorld()` below — that is what keeps one name from resolving
   // differently per use site. The two `authored*` collections are the exception, and only for *seeding
   // state*: a resolved name stored in state stops being resolvable, so it would freeze the pins that
@@ -679,7 +690,7 @@ const GameViewer = ({
     return () => endSessionPreset();
     // Re-runs only when the world or its folder's preset changes; `worldPreset`/`setWorldPreset` and the
     // preset list are recreated every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs per world and folder preset only
   }, [worldId, groupPreset, beginSessionPreset, endSessionPreset]);
   const {
     bgmEnabled,
@@ -1344,7 +1355,7 @@ const GameViewer = ({
     const isRender = profileName === undefined || profileName === 'render';
     const profile = isRender ? REVEAL_TEST_PROFILES.steady : REVEAL_TEST_PROFILES[profileName];
     if (!profile) {
-      toast.info(`Unknown profile. Try: render, ${Object.keys(REVEAL_TEST_PROFILES).join(', ')}`);
+      toast.info(i18n.t(($) => $.play.gameView.slashCommand.unknownProfileOrRender, { profiles: formatList(Object.keys(REVEAL_TEST_PROFILES), 'unit') }));
       return;
     }
     if (import.meta.env.DEV && variant === 'quotes') {
@@ -1365,10 +1376,11 @@ const GameViewer = ({
 
   // A scripted turn: one paragraph, then a choices reply streamed through the live turn's rules. Live
   // updates wait out a still-fading narration, and the full list commits once the reveal drains.
+  // eslint-disable-next-line no-restricted-syntax -- a profile id, not text
   const runChoicesTest = useCallback((profileName = 'steady') => {
     const profile = REVEAL_TEST_PROFILES[profileName];
     if (!profile) {
-      toast.info(`Unknown profile. Try: ${Object.keys(REVEAL_TEST_PROFILES).join(', ')}`);
+      toast.info(i18n.t(($) => $.play.gameView.slashCommand.unknownProfile, { profiles: formatList(Object.keys(REVEAL_TEST_PROFILES), 'unit') }));
       return;
     }
     startCommandPreview({ list: [], settled: false });
@@ -1418,7 +1430,7 @@ const GameViewer = ({
       runTurnTestRef.current(parsed.args[1]);
       return true;
     }
-    toast.info(`Unknown command: /${parsed.command}`);
+    toast.info(i18n.t(($) => $.play.gameView.slashCommand.unknownCommand, { command: parsed.command }));
     return true;
   }, [runMarkdownTest, runChoicesTest]);
 
@@ -1439,7 +1451,7 @@ const GameViewer = ({
   }, [isTTSModalOpen]);
   // Unlatches too, so the next open mounts a fresh boundary and tries again.
   const onTtsLoadFailure = useCallback((error: unknown) => {
-    toastError(error, { headline: "Couldn't open Text to Speech." });
+    toastError(error, { headline: i18n.t(($) => $.play.gameView.ttsOpenFailed) });
     setIsTTSModalOpen(false);
     setTtsRequested(false);
   }, []);
@@ -1837,6 +1849,7 @@ const GameViewer = ({
   const openMemories = useCallback((target: { diary?: string } = {}) => {
     setMemoriesRequest({ key: randomUUID(), ...target });
     if (isMobile) setMobilePanel('character');
+    // eslint-disable-next-line i18next/no-literal-string -- a panel tab id, not text
     else if (leftCollapsed) openDrawer('left', 'memory');
   }, [isMobile, leftCollapsed, openDrawer]);
   // Read only while a character popup is open, so a turn does not rebuild every diary.
@@ -1849,7 +1862,7 @@ const GameViewer = ({
     if (!import.meta.env.DEV || devRoute?.modal !== 'memoryManager') return;
     openMemories({ diary: devRoute.diary });
     // The route asks once per hash, not on each layout change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per route hash
   }, [devRoute?.modal, devRoute?.diary]);
   // The mobile panel strip's place while it moves; the tab pill follows it.
   const [mobileSwipe] = useState(createSwipeProgress);
@@ -1906,7 +1919,7 @@ const GameViewer = ({
     // A turn that froze no notes (empty at finalize, or a stopped turn) falls back to the snapshot's
     // scratchpad — same resolution the paged view uses (viewNotes).
     setPlayerNotes(parseTurnContent(fullMessageHistory[pageAssistantIndex(page, messagesPerPage)]?.content ?? '')?.notes ?? targetState.playerNotes ?? '');
-    addSystemLogEntry(`Rewound to turn ${page}`);
+    addSystemLogEntry(i18n.t(($) => $.play.gameView.log.rewoundToTurn, { turn: page }));
     // Mark the AI-context entries for the turns this rollback discarded (those after the page we
     // rolled back to). States after the current page are kept, allowing future "redo" functionality.
     setDebugTurns((prev) => markPrunedTurns(prev, page));
@@ -2100,7 +2113,7 @@ const GameViewer = ({
     if (turnCommitNonce === 0 || !autosaveEnabled) return;
     void autosaveGame(worldOverview.name, worldId ? String(worldId) : undefined, totalPages, autosaveSlots);
     // Only re-fire on a new committed turn — reading the latest setting/world at fire time is intentional.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fires per committed turn only
   }, [turnCommitNonce]);
 
   // Ask once, after enough turns, whether this downloaded world is worth a like. On the same committed
@@ -2389,6 +2402,7 @@ const GameViewer = ({
     let overCode = false;
     // The live output runs read the sent values and the On Call writes.
     let outputOptions = sentOptions;
+    // eslint-disable-next-line i18next/no-literal-string -- a weather id, not text
     const startWeather = preTurnState.weather ?? "clear";
     const offAt = (over: LiveSnapshot | TurnCodeState, instances: readonly ItemInstance[]) => statGatesOffAt({
       traits: over.globalTraits ?? [], disabledTraitIds: over.disabledTraitIds ?? [], ownedTraits: over.ownedTraits ?? {},
@@ -3250,10 +3264,10 @@ const GameViewer = ({
       // pre-turn Hunger (thresholdStats), which the caller passes explicitly.
       const healthLoss = starvationLoss(thresholdStats, activeStatEnabled(thresholdStats, gates.player), hours);
       if (healthLoss !== null) {
-        adjustStatByName("Health", -healthLoss);
+        adjustStatByName(fixedEnglish("Health"), -healthLoss);
         // The loss scales by the turn's measured hours, so it's usually fractional — the log reads to a
         // tenth rather than printing the raw float. The stat still takes the exact amount.
-        addLogEntry(`You're starving and lost ${Math.round(healthLoss * 10) / 10} Health.`);
+        addLogEntry(i18n.t(($) => $.play.gameView.log.starving, { amount: Math.round(healthLoss * 10) / 10 }));
         addStatDeltas(null, { health: -healthLoss });
       }
     },
@@ -3668,8 +3682,8 @@ const GameViewer = ({
     // never set and is left alone. Silence here would be indistinguishable from a dead submit button.
     if (kind === "emptyNarration") {
       discardUnpairedUserTurn();
-      addSystemLogEntry("The AI returned an empty narration, so the turn didn't advance.");
-      toast.error("The AI returned an empty response. Try again, or switch models if it keeps happening.", {
+      addSystemLogEntry(i18n.t(($) => $.play.gameView.log.emptyNarration));
+      toast.error(i18n.t(($) => $.play.gameView.turnError.emptyResponse), {
         position: "top-right",
         autoClose: 5000,
       });
@@ -3683,7 +3697,7 @@ const GameViewer = ({
     // A foreground request's connection failure already surfaced its own guide toast — don't stack a
     // second on top of it.
     if (kind === "connection" && spokeForItself) {
-      addSystemLogEntry("Couldn't reach the AI server. See the connection guide.");
+      addSystemLogEntry(i18n.t(($) => $.play.gameView.log.unreachable));
       return;
     }
     const errorMessage = turnErrorMessage(kind);
@@ -3827,7 +3841,7 @@ const GameViewer = ({
     moveByCode: (target) => {
       // The landing reports this move's Weather Change with the turn's weather.
       changeLocation(target, { reportWeather: false });
-      addLogEntry(`Moved to location: ${target.name}`);
+      addLogEntry(i18n.t(($) => $.play.gameView.log.movedTo, { location: target.name }));
     },
     takeEarlyGo: () => {
       const to = earlyGoRef.current.to;
@@ -4017,6 +4031,7 @@ const GameViewer = ({
       writtenNarration,
       attachments: resentAttachments ?? attachments,
       toldActions: told,
+      // eslint-disable-next-line i18next/no-literal-string -- a setting value, not text
       settings: script ? { ...turnSettings(), thinkingMode: "off" as const, choicesEnabled: true } : turnSettings(),
       prompts: turnPrompts(),
     };
@@ -4361,7 +4376,7 @@ const GameViewer = ({
         }
         if (turnLocation && turnLocation.id !== currentLocation?.id) {
           changeLocation(turnLocation);
-          addLogEntry(`Moved to location: ${turnLocation.name}`);
+          addLogEntry(i18n.t(($) => $.play.gameView.log.movedTo, { location: turnLocation.name }));
         }
         meetNamed(turnNarration, turnLocation ?? currentLocation);
         const sceneEntities = presentSceneEntities(
@@ -4741,7 +4756,7 @@ const GameViewer = ({
     pendingTurnRef.current = null;
     if (pending !== null) sendGameAction(pending.action, { writtenNarration: pending.writtenNarration, resentAttachments: pending.resentAttachments, resentList: pending.resentList, regenerate: pending.regenerate });
     // sendGameAction is deliberately not a dependency — we want this render's (post-restore) closure.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- needs this render's closure
   }, [pendingTurnNonce]);
 
   const handlePageChange = (page: number) => {
@@ -4911,6 +4926,7 @@ const GameViewer = ({
     (
       before: PlayerStat[], afterAsks: PlayerStat[], asks: StatCodeTurn["asks"], clock: StatClock,
       preTurn?: PreTurnCodeState,
+      // eslint-disable-next-line no-restricted-syntax -- a timing id, not text
       timing: RunTiming = 'after',
       { source, entityTurn, thresholdStats, gates, traitWorld, triggers, items, optionValues, latestOptions = optionValues, pinsAt, replayView }: StatCodeReads & {
         /** World Tool calls that run ahead of the timing's scripts. */
@@ -5176,7 +5192,7 @@ const GameViewer = ({
     const reroll = rerollRef.current ?? choicesRerollRef.current;
     if (reroll) {
       reroll.restore();
-      addSystemLogEntry("You stopped the AI.");
+      addSystemLogEntry(i18n.t(($) => $.play.gameView.log.stoppedAi));
       return;
     }
 
@@ -5211,7 +5227,7 @@ const GameViewer = ({
       discardUnpairedUserTurn();
     }
 
-    addSystemLogEntry("You stopped the AI.");
+    addSystemLogEntry(i18n.t(($) => $.play.gameView.log.stoppedAi));
   };
 
   // Abort any in-flight AI request when GameViewer unmounts (e.g. exiting to the menu mid-turn), so the SSE
@@ -5445,6 +5461,7 @@ const GameViewer = ({
 
   /** A run over the turn's start as code has left it: `base`, else the live state; no asks, no regen. */
   const prepareTurnStartCode = (
+    // eslint-disable-next-line no-restricted-syntax -- a timing id, not text
     base: TurnCodeState | null, timing: RunTiming = 'before', reads: StatCodeReads = {}, elapsedHours = turnClockRef.current ?? gameTime,
   ) => {
     const stats = base?.globalStats ?? rawGlobalStatsRef.current;
@@ -5667,7 +5684,7 @@ const GameViewer = ({
         prompt: line,
         width: imageLandscapeWidth,
         height: imageLandscapeHeight,
-        file: { world: worldOverview.name, subject: turn ? `turn-${turn}-scene` : "scene", turn },
+        file: { world: worldOverview.name, subject: turn ? `turn-${turn}-scene` : fixedEnglish("scene"), turn },
       });
       const dataUrl = await generateImage(provider, params, {
         ...opts,
@@ -5682,9 +5699,9 @@ const GameViewer = ({
       setSceneImages((prev) => addSceneImage(prev, turnId, dataUrl));
     } catch (error) {
       if ((error as Error).name === "AbortError") return;
-      if (args.tagsOnly) toastError(error, "Couldn't write tags for this scene.");
-      else toastImageFailure(error, "Couldn't draw this scene.");
-      addSystemLogEntry(args.tagsOnly ? "Scene tags failed" : "Scene image failed");
+      if (args.tagsOnly) toastError(error, i18n.t(($) => $.play.gameView.scene.tagsFailed));
+      else toastImageFailure(error, i18n.t(($) => $.play.gameView.scene.drawFailed));
+      addSystemLogEntry(args.tagsOnly ? i18n.t(($) => $.play.gameView.log.sceneTagsFailed) : i18n.t(($) => $.play.gameView.log.sceneImageFailed));
     } finally {
       setSceneImageJob(null);
       setSceneImageProgress(null);
@@ -5703,12 +5720,12 @@ const GameViewer = ({
     const index = pageAssistantIndex(page, messagesPerPage);
     const turn = parseTurnContent(fullMessageHistory[index]?.content ?? "");
     if (!turn?.turnId) {
-      toast.info("There's no scene here yet.");
+      toast.info(i18n.t(($) => $.play.gameView.scene.noScene));
       return;
     }
     if (isWaitingForAI) {
       pendingSceneImageRef.current = { turnId: turn.turnId, ...opts };
-      toast.info(opts?.tagsOnly ? "Writing tags once the turn finishes." : "Drawing this scene once the turn finishes.");
+      toast.info(opts?.tagsOnly ? i18n.t(($) => $.play.gameView.scene.tagsQueued) : i18n.t(($) => $.play.gameView.scene.drawQueued));
       return;
     }
     const controller = new AbortController();
@@ -5834,10 +5851,11 @@ const GameViewer = ({
   // A real turn whose narration and choices stream from canned text: the turn's end runs as in play, so its
   // reveal, action row and choices can be watched without an endpoint. The narration is short enough that
   // the choices stream in view.
+  // eslint-disable-next-line no-restricted-syntax -- a profile id, not text
   runTurnTestRef.current = (profileName = 'steady') => {
     const profile = REVEAL_TEST_PROFILES[profileName];
     if (!profile) {
-      toast.info(`Unknown profile. Try: ${Object.keys(REVEAL_TEST_PROFILES).join(', ')}`);
+      toast.info(i18n.t(($) => $.play.gameView.slashCommand.unknownProfile, { profiles: formatList(Object.keys(REVEAL_TEST_PROFILES), 'unit') }));
       return;
     }
     void sendGameAction(TURN_TEST_ACTION, {
@@ -6186,7 +6204,7 @@ const GameViewer = ({
   }, [itemInstances, setItemInstances, setItemEffects, setModifierCopies, setBodies]);
   /** Commits a trait and item settle with its banner; hands back the item events it settled, which the caller fires. */
   const commitGatedTraits = useCallback(
-    (result: GatedTraitResult, because: string): readonly ItemScriptEvent[] => {
+    (result: GatedTraitResult, because: CascadeReason): readonly ItemScriptEvent[] => {
       if (result.state !== traitState) commitTraitState(result.state);
       commitSettledItems(result);
       for (const line of [...result.log, ...(result.items?.bodyLog ?? [])]) addLogEntry(line);
@@ -6200,8 +6218,8 @@ const GameViewer = ({
   const commitLoadSettle = useCallback(
     (result: GatedTraitResult) => {
       const n = result.items?.bodyUnequipped ?? 0;
-      commitGatedTraits(result.items ? { ...result, items: { ...result.items, bodyLog: [], events: [], changes: [] } } : result, 'changes to the world');
-      if (n) addSystemLogEntry(`Unequipped ${n} ${n === 1 ? 'item' : 'items'} that no longer ${n === 1 ? 'fits' : 'fit'}`);
+      commitGatedTraits(result.items ? { ...result, items: { ...result.items, bodyLog: [], events: [], changes: [] } } : result, { kind: 'worldChange' });
+      if (n) addSystemLogEntry(i18n.t(($) => $.play.gameView.log.unequippedNoFit, { count: n }));
     },
     [commitGatedTraits, addSystemLogEntry],
   );
@@ -6302,7 +6320,7 @@ const GameViewer = ({
         cascadeNames: [...switched.cascadeNames, ...items.cascadeNames],
       };
       const totals = startActionTotals();
-      trackPanelRun(runCommittedEvents(switchRunPort, commitGatedTraits(result, name), totals));
+      trackPanelRun(runCommittedEvents(switchRunPort, commitGatedTraits(result, { kind: 'name', name }), totals));
       trackPanelRun(fireSwitchScripts(traitState, result.state, world, totals, { toggled: { traitId, enabled, ownerId } }));
       addListedAction(facts, snapshot);
     },
@@ -6325,7 +6343,7 @@ const GameViewer = ({
     const world = { ...gatedWorld(), optionValues: values };
     const result = settleWithItems(traitState, world, traitName);
     const totals = startActionTotals();
-    trackPanelRun(runCommittedEvents(switchRunPort, commitGatedTraits(result, option.name), totals));
+    trackPanelRun(runCommittedEvents(switchRunPort, commitGatedTraits(result, { kind: 'name', name: option.name }), totals));
     trackPanelRun(fireSwitchScripts(traitState, result.state, world, totals));
     addListedAction(facts, snapshot);
   }, [
@@ -6367,7 +6385,7 @@ const GameViewer = ({
       setBodies(settled.bodies);
       for (const line of [...lines, ...settled.log, ...settled.bodyLog]) addLogEntry(line);
       announceCallouts(settled.changes);
-      setTraitCascade(settled.cascadeNames.length ? { off: settled.cascadeNames, because: 'an item change' } : null);
+      setTraitCascade(settled.cascadeNames.length ? { off: settled.cascadeNames, because: { kind: 'itemChange' } } : null);
       return { events: settled.events, from: live, to: settled.traits, world };
     },
     [gatedWorld, gameTime, settleWorldOf, commitTraitState, setItemInstances, setItemEffects, setModifierCopies, setBodies, addLogEntry, announceCallouts],
@@ -6549,7 +6567,7 @@ const GameViewer = ({
       // The `you` Item Instances' effects and grants move onto the new played entity (Q107, Q117).
       const settled = settleWithItems(moved.state, to, traitName, from.persona);
       const totals = startActionTotals();
-      trackPanelRun(runCommittedEvents(switchRunPort, commitGatedTraits({ ...settled, log: [...moved.log, ...settled.log] }, name ?? 'the persona change'), totals));
+      trackPanelRun(runCommittedEvents(switchRunPort, commitGatedTraits({ ...settled, log: [...moved.log, ...settled.log] }, cascadeReason(name, 'personaChange')), totals));
       trackPanelRun(fireSwitchScripts(traitState, settled.state, to, totals, { fromWorld: from }));
     },
     [traitState, gatedWorld, traitName, commitGatedTraits, fireSwitchScripts, settleWithItems, startActionTotals, trackPanelRun, switchRunPort],
@@ -6697,7 +6715,7 @@ const GameViewer = ({
         // A start fires no Weather Change.
         changeLocation(location, { reportWeather: false });
         // A log line is frozen the moment it is written.
-        addLogEntry(`Starting in location: ${resolveWith(openingPins, authoredLocation.name)}`);
+        addLogEntry(i18n.t(($) => $.play.gameView.log.startingIn, { location: resolveWith(openingPins, authoredLocation.name) }));
       }
 
       // Seed the per-playthrough dictionary set: the entry-step selection, or the world's authored books
@@ -6923,13 +6941,29 @@ const GameViewer = ({
         : usedPct >= 70
           ? "bg-warning"
           : "bg-success";
+    // The percent rounds as `toFixed(0)` does, then formats as a number.
+    const tokensText = (tokens: number, percent: number) =>
+      t(($) => $.play.gameView.contextWindow.tokens, { tokens, percent: Number(percent.toFixed(0)) });
     const row = (label: string, tokens: number) => (
-      <div className="flex justify-between"><span>{label}:</span><span>{formatNumber(tokens)} tok ({pct(tokens).toFixed(0)}%)</span></div>
+      <div className="flex justify-between"><span>{label}</span><span>{tokensText(tokens, pct(tokens))}</span></div>
     );
+    const turnParts = bandCounts ? [
+      t(($) => $.play.gameView.contextWindow.turnsFull, { turns: bandCounts.turnsVerbatim }),
+      t(($) => $.play.gameView.contextWindow.turnsSummarized, { turns: bandCounts.turnsBanded }),
+      ...(bandCounts.turnsTotal - bandCounts.turnsVerbatim - bandCounts.turnsBanded > 0
+        ? [t(($) => $.play.gameView.contextWindow.turnsDropped, { turns: bandCounts.turnsTotal - bandCounts.turnsVerbatim - bandCounts.turnsBanded })]
+        : []),
+      ...(bandCounts.turnsRelevanceDropped > 0
+        ? [t(($) => $.play.gameView.contextWindow.turnsByRelevance, { turns: bandCounts.turnsRelevanceDropped })]
+        : []),
+      ...(bandCounts.turnsRehydrated > 0
+        ? [t(($) => $.play.gameView.contextWindow.turnsRecalled, { turns: bandCounts.turnsRehydrated })]
+        : []),
+    ] : [];
     return (
       <div className="flex items-center gap-2 mb-1">
         <Popover>
-          <Tip tip="Context Window">
+          <Tip tip={t(($) => $.play.gameView.contextWindow.tip)}>
             <PopoverTrigger asChild>
               <button className="text-muted-foreground hover:text-foreground">
                 <Database className="h-4 w-4" />
@@ -6937,35 +6971,31 @@ const GameViewer = ({
             </PopoverTrigger>
           </Tip>
           <PopoverContent align="start" className="w-64 text-meta space-y-1">
-            <div className="font-semibold">Context window: {formatNumber(windowTokens)} tok</div>
-            {row("Prompt", promptTokens)}
-            {row("History", historyTokens)}
+            <div className="font-semibold">{t(($) => $.play.gameView.contextWindow.heading, { tokens: windowTokens })}</div>
+            {row(t(($) => $.play.gameView.contextWindow.prompt), promptTokens)}
+            {row(t(($) => $.play.gameView.contextWindow.history), historyTokens)}
             {bandCounts && (
               <div className="pl-3 text-muted-foreground space-y-0.5">
-                {row("Summaries", bandCounts.bandTokens)}
+                {row(t(($) => $.play.gameView.contextWindow.summaries), bandCounts.bandTokens)}
                 {/* TODO(rehydration): restore when rehydration is re-enabled — it is disabled in
                     turnBanding.ts (drove the charged-scene freeze), so this row is always 0. */}
                 {/* {row("Rehydrated", bandCounts.rehydratedTokens)} */}
               </div>
             )}
-            {row("Reserved output", outputTokens)}
-            <div className="flex justify-between font-medium"><span>Available:</span><span>{formatNumber(availableTokens)} tok ({Math.max(0, 100 - usedPct).toFixed(0)}%)</span></div>
+            {row(t(($) => $.play.gameView.contextWindow.reservedOutput), outputTokens)}
+            <div className="flex justify-between font-medium"><span>{t(($) => $.play.gameView.contextWindow.available)}</span><span>{tokensText(availableTokens, Math.max(0, 100 - usedPct))}</span></div>
             {bandCounts ? (
               // Banding keeps every turn — verbatim or folded into the digest band — so frame it as
               // "full vs digested", not "kept vs lost". Dropped only shows if a turn truly fell off.
               <div className="flex justify-between">
-                <span>Turns:</span>
-                <span>
-                  {bandCounts.turnsTotal} ({bandCounts.turnsVerbatim} full, {bandCounts.turnsBanded} summarized
-                  {bandCounts.turnsTotal - bandCounts.turnsVerbatim - bandCounts.turnsBanded > 0
-                    ? `, ${bandCounts.turnsTotal - bandCounts.turnsVerbatim - bandCounts.turnsBanded} dropped`
-                    : ""}
-                  {bandCounts.turnsRelevanceDropped > 0 ? `, ${bandCounts.turnsRelevanceDropped} by relevance` : ""}
-                  {bandCounts.turnsRehydrated > 0 ? `, ${bandCounts.turnsRehydrated} recalled` : ""})
-                </span>
+                <span>{t(($) => $.play.gameView.contextWindow.turns)}</span>
+                <span>{t(($) => $.play.gameView.contextWindow.turnsBreakdown, { total: bandCounts.turnsTotal, parts: formatList(turnParts, 'unit') })}</span>
               </div>
             ) : (
-              <div className="flex justify-between"><span>Turns kept:</span><span>{Math.floor(trimmed.length / 2)} / {Math.floor(fullMessageHistory.length / 2)}</span></div>
+              <div className="flex justify-between">
+                <span>{t(($) => $.play.gameView.contextWindow.turnsKept)}</span>
+                <span>{t(($) => $.play.gameView.contextWindow.turnsKeptValue, { kept: Math.floor(trimmed.length / 2), total: Math.floor(fullMessageHistory.length / 2) })}</span>
+              </div>
             )}
           </PopoverContent>
         </Popover>
@@ -6998,7 +7028,7 @@ const GameViewer = ({
   const locationSuggestion = suggestedLocation ? (
     <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30 flex items-center justify-center gap-2 whitespace-nowrap rounded-md border bg-background px-3 py-2 text-label shadow-lg">
       <span>
-        Move to <b>{suggestedLocation.name}</b>?
+        <Trans t={t} i18nKey={($) => $.play.gameView.locationOffer.moveTo} components={{ place: <b>{suggestedLocation.name}</b> }} />
       </span>
       <Button
         size="sm"
@@ -7009,7 +7039,7 @@ const GameViewer = ({
             return;
           }
           changeLocation(suggestedLocation);
-          addLogEntry(`Moved to location: ${suggestedLocation.name}`);
+          addLogEntry(i18n.t(($) => $.play.gameView.log.movedTo, { location: suggestedLocation.name }));
           if (earlyGoRef.current.pending) {
             // The turn still commits; it joins its replies to this move.
             earlyGoRef.current = { pending: true, to: suggestedLocation };
@@ -7024,7 +7054,7 @@ const GameViewer = ({
           setSuggestedLocation(null);
         }}
       >
-        Go
+        {t(($) => $.play.gameView.locationOffer.go)}
       </Button>
       <Button
         size="sm"
@@ -7034,21 +7064,21 @@ const GameViewer = ({
           setSuggestedLocation(null);
         }}
       >
-        Dismiss
+        {t(($) => $.play.gameView.locationOffer.dismiss)}
       </Button>
     </div>
   ) : null;
 
   // The left panel's top row; the rail draws its own labeled pair.
   const backButton = (
-    <Tip tip="Exit to Main Menu">
+    <Tip tip={t(($) => $.play.gameView.header.exitToMainMenu)}>
       <Button variant="ghost" size="icon" className="border-transparent" onClick={() => setShowExitConfirm(true)}>
         <ArrowLeft className="h-5 w-5" />
       </Button>
     </Tip>
   );
   const musicButton = (
-    <Tip tip={bgmEnabled ? "Turn Music Off" : "Turn Music On"}>
+    <Tip tip={bgmEnabled ? t(($) => $.play.gameView.header.musicOff) : t(($) => $.play.gameView.header.musicOn)}>
       <Button variant="ghost" size="icon" className="border-transparent" onClick={() => setBgmEnabled(!bgmEnabled)}>
         {bgmEnabled ? <Music className="h-5 w-5" /> : <MusicOffIcon className="h-5 w-5 text-muted-foreground" />}
       </Button>
@@ -7159,6 +7189,7 @@ const GameViewer = ({
 
   // DEV dev-router: the story card `modal=storyCard&tab=…` forces, whatever the counts say.
   const devStoryCard = import.meta.env.DEV && devRoute?.modal === 'storyCard'
+    // eslint-disable-next-line i18next/no-literal-string -- dev route tab ids, not text
     ? (devRoute.tab === 'engine' || devRoute.tab === 'mentions' || devRoute.tab === 'mentionsAsk' || devRoute.tab === 'mentionsPreview' ? devRoute.tab : 'demo')
     : null;
 
@@ -7393,7 +7424,7 @@ const GameViewer = ({
         return loaded;
       } catch (error) {
         console.error('Cross-world load failed:', error);
-        if (!offerNewerContentUpdate(error)) toastError(error, { headline: "Couldn't load that save's world." });
+        if (!offerNewerContentUpdate(error)) toastError(error, { headline: i18n.t(($) => $.play.gameView.saveWorldLoadFailed) });
         return false;
       }
     }
@@ -7458,7 +7489,7 @@ const GameViewer = ({
       {!uiHidden && (isMobile ? (
         <Tabs value={mobilePanel} onValueChange={(next) => setMobilePanel(next as MobilePanel)} className="flex-grow min-h-0 flex flex-col">
           <div className="flex shrink-0 items-center gap-1 mb-1">
-            <CollapsingTabsList aria-label="Game Panels" value={mobilePanel} tabs={MOBILE_PANEL_TABS} follow={mobileSwipe} className="flex-1" />
+            <CollapsingTabsList aria-label={t(($) => $.play.gameView.mobileTabs.label)} value={mobilePanel} tabs={MOBILE_PANEL_TABS} follow={mobileSwipe} className="flex-1" />
             {/* The single menu joins the tab row on mobile. */}
             {menuModal(false)}
           </div>
@@ -7478,15 +7509,15 @@ const GameViewer = ({
             rail={(
               <PanelRail
                 side="left"
-                label="Story"
+                label={t(($) => $.play.gameView.header.railStory)}
                 tabs={LEFT_PANEL_TABS}
                 top={(
                   <>
-                    <RailAction icon={<ArrowLeft className="h-5 w-5" />} label="Exit" tip="Exit to Main Menu" onClick={() => setShowExitConfirm(true)} />
+                    <RailAction icon={<ArrowLeft className="h-5 w-5" />} label={t(($) => $.play.gameView.header.railExit)} tip={t(($) => $.play.gameView.header.exitToMainMenu)} onClick={() => setShowExitConfirm(true)} />
                     <RailAction
                       icon={bgmEnabled ? <Music className="h-5 w-5" /> : <MusicOffIcon className="h-5 w-5" />}
-                      label="Music"
-                      tip={bgmEnabled ? "Turn Music Off" : "Turn Music On"}
+                      label={t(($) => $.play.gameView.header.railMusic)}
+                      tip={bgmEnabled ? t(($) => $.play.gameView.header.musicOff) : t(($) => $.play.gameView.header.musicOn)}
                       onClick={() => setBgmEnabled(!bgmEnabled)}
                     />
                   </>
@@ -7515,7 +7546,7 @@ const GameViewer = ({
       {/* Hide-UI toggle: reveals the background image. While the UI is hidden the button fades out completely
           until hovered. Hidden on mobile — the panels already fill the screen there, so it isn't needed. */}
       {!isMobile && (
-      <Tip tip={uiHidden ? "Show UI" : "Hide UI"}>
+      <Tip tip={uiHidden ? t(($) => $.play.gameView.header.showUi) : t(($) => $.play.gameView.header.hideUi)}>
         <Button
           onClick={() => { setUiHidden((h) => !h); closeDrawer(); }}
           className={`absolute bottom-2 left-2 z-30 flex items-center justify-center rounded-full w-10 h-10 p-0 transition-opacity ${
@@ -7616,7 +7647,7 @@ const GameViewer = ({
         }}
       >
         <DialogContent surface="worldEditor" aria-describedby={undefined} className="max-w-[95vw] w-[95vw] h-[90dvh] p-0 overflow-hidden">
-          <DialogTitle className="sr-only">World Editor</DialogTitle>
+          <DialogTitle className="sr-only">{t(($) => $.play.gameView.worldEditorTitle)}</DialogTitle>
           <WorldEditor
             embedded
             inGame
@@ -7692,7 +7723,7 @@ const GameViewer = ({
             const nameById = new Map<string, string>();
             dictionary.forEach((entry, i) => {
               colorMap[entry.id] = palette[i % palette.length];
-              nameById.set(entry.id, entry.name || parseKeywords(entry)[0] || "unnamed");
+              nameById.set(entry.id, entry.name || parseKeywords(entry)[0] || t(($) => $.play.gameView.aiContext.unnamed));
             });
             // Search marks the text where it stands and steps between the marks. It never rewrites what
             // is on screen, so the regions, the chat stagger, and the dictionary highlights all survive it.
@@ -7771,37 +7802,64 @@ const GameViewer = ({
             // Human labels for a scanned region + an entry's match rule, shown in the reason popover.
             // Scene regions are the prompt token that produced the block, so the label names the scope the
             // player actually sees in the prompt (here / sub-locations / nearby).
+            // Each label fills the region of the "Matched … in" sentence only.
             const regionLabel = (region: string): string => {
-              if (region === "action") return "the player action";
-              if (region === "notes") return "player notes";
-              if (region.startsWith("history:")) return "an earlier message";
+              if (region === "action") return t(($) => $.play.gameView.aiContext.matchedIn.action);
+              if (region === "notes") return t(($) => $.play.gameView.aiContext.matchedIn.notes);
+              if (region.startsWith("history:")) return t(($) => $.play.gameView.aiContext.matchedIn.history);
               if (region.startsWith("recursion:")) {
                 const src = nameById.get(region.slice("recursion:".length));
-                return src ? `the Value of "${src}"` : "another entry's Value";
+                return src ? t(($) => $.play.gameView.aiContext.matchedIn.valueOf, { name: src }) : t(($) => $.play.gameView.aiContext.matchedIn.anotherValue);
               }
               if (region.startsWith("<LOCATION") || region.startsWith("<ENTITIES")) {
-                const what = region.startsWith("<LOCATION") ? "location" : "entities";
-                const variant = tokenVariant(region) ?? "";
-                const scope = variant.includes("sublocations") ? "in the sub-locations"
-                  : variant.includes("reachable") ? "nearby"
-                  : variant.includes("destinations") ? "where you can go"
-                  : variant.includes("known") ? "known here"
-                  : "here";
-                return `${what} ${scope}${variant.includes("summary") ? " (summary)" : ""}`;
+                return sceneRegionLabel(region.startsWith("<LOCATION"), tokenVariant(region) ?? "");
               }
               return region;
             };
+            const sceneRegionLabel = (location: boolean, variant: string): string => {
+              const summary = variant.includes("summary");
+              if (variant.includes("sublocations")) {
+                if (location) return summary ? t(($) => $.play.gameView.aiContext.matchedIn.locationSublocationsSummary) : t(($) => $.play.gameView.aiContext.matchedIn.locationSublocations);
+                return summary ? t(($) => $.play.gameView.aiContext.matchedIn.entitiesSublocationsSummary) : t(($) => $.play.gameView.aiContext.matchedIn.entitiesSublocations);
+              }
+              if (variant.includes("reachable")) {
+                if (location) return summary ? t(($) => $.play.gameView.aiContext.matchedIn.locationNearbySummary) : t(($) => $.play.gameView.aiContext.matchedIn.locationNearby);
+                return summary ? t(($) => $.play.gameView.aiContext.matchedIn.entitiesNearbySummary) : t(($) => $.play.gameView.aiContext.matchedIn.entitiesNearby);
+              }
+              if (variant.includes("destinations")) {
+                if (location) return summary ? t(($) => $.play.gameView.aiContext.matchedIn.locationDestinationsSummary) : t(($) => $.play.gameView.aiContext.matchedIn.locationDestinations);
+                return summary ? t(($) => $.play.gameView.aiContext.matchedIn.entitiesDestinationsSummary) : t(($) => $.play.gameView.aiContext.matchedIn.entitiesDestinations);
+              }
+              if (variant.includes("known")) {
+                if (location) return summary ? t(($) => $.play.gameView.aiContext.matchedIn.locationKnownSummary) : t(($) => $.play.gameView.aiContext.matchedIn.locationKnown);
+                return summary ? t(($) => $.play.gameView.aiContext.matchedIn.entitiesKnownSummary) : t(($) => $.play.gameView.aiContext.matchedIn.entitiesKnown);
+              }
+              if (location) return summary ? t(($) => $.play.gameView.aiContext.matchedIn.locationHereSummary) : t(($) => $.play.gameView.aiContext.matchedIn.locationHere);
+              return summary ? t(($) => $.play.gameView.aiContext.matchedIn.entitiesHereSummary) : t(($) => $.play.gameView.aiContext.matchedIn.entitiesHere);
+            };
             const ruleLabel = (rule: MatchRule): string => {
-              const parts = [rule.regex ? "regex" : rule.wholeWord ? "whole word" : "substring"];
-              if (rule.regex && rule.wholeWord) parts.push("whole word");
-              if (rule.caseSensitive) parts.push("case-sensitive");
-              return parts.join(", ");
+              const parts = [rule.regex ? t(($) => $.play.gameView.aiContext.rule.regex)
+                : rule.wholeWord ? t(($) => $.play.gameView.aiContext.rule.wholeWord)
+                : t(($) => $.play.gameView.aiContext.rule.substring)];
+              if (rule.regex && rule.wholeWord) parts.push(t(($) => $.play.gameView.aiContext.rule.wholeWord));
+              if (rule.caseSensitive) parts.push(t(($) => $.play.gameView.aiContext.rule.caseSensitive));
+              return formatList(parts, 'unit');
             };
             const reasonBadge = (reason: EntryActivation["reason"]): string =>
-              reason === "constant" ? "always on"
-              : reason === "recursive" ? "recursively activated"
-              : reason === "semantic" ? "meaning match"
-              : "keyword match";
+              reason === "constant" ? t(($) => $.play.gameView.aiContext.reason.constant)
+              : reason === "recursive" ? t(($) => $.play.gameView.aiContext.reason.recursive)
+              : reason === "semantic" ? t(($) => $.play.gameView.aiContext.reason.semantic)
+              : t(($) => $.play.gameView.aiContext.reason.keyword);
+            const secondaryLine = (sec: NonNullable<EntryActivation["secondary"]>): string => {
+              const keywords = formatList(sec.keywords.map((keyword) => t(($) => $.play.gameView.aiContext.quotedKeyword, { keyword })), 'unit');
+              const s = { keywords };
+              if (sec.requireAll) {
+                if (sec.present) return sec.exclude ? t(($) => $.play.gameView.aiContext.secondary.allPresentInverted, s) : t(($) => $.play.gameView.aiContext.secondary.allPresent, s);
+                return sec.exclude ? t(($) => $.play.gameView.aiContext.secondary.allAbsentInverted, s) : t(($) => $.play.gameView.aiContext.secondary.allAbsent, s);
+              }
+              if (sec.present) return sec.exclude ? t(($) => $.play.gameView.aiContext.secondary.anyPresentInverted, s) : t(($) => $.play.gameView.aiContext.secondary.anyPresent, s);
+              return sec.exclude ? t(($) => $.play.gameView.aiContext.secondary.anyAbsentInverted, s) : t(($) => $.play.gameView.aiContext.secondary.anyAbsent, s);
+            };
             // The "why it fired" popover for one match-chip.
             const renderReason = (chip: DictChip) => {
               const { activation: act, hit } = chip;
@@ -7809,22 +7867,28 @@ const GameViewer = ({
               return (
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold">{nameById.get(chip.entryId) ?? "unnamed"}</span>
+                    <span className="font-semibold">{nameById.get(chip.entryId) ?? t(($) => $.play.gameView.aiContext.unnamed)}</span>
                     <span className="rounded px-1 py-0.5 text-[10px]" style={{ backgroundColor: chip.color, color: "#000" }}>
                       {reasonBadge(act.reason)}
                     </span>
                   </div>
                   <div>
-                    Matched <span className="font-medium">“{hit.matchedText}”</span> in {regionLabel(hit.region)}
-                    {hit.keyword !== hit.matchedText ? <> (keyword <code>{hit.keyword}</code>)</> : null}.
+                    {hit.keyword !== hit.matchedText ? (
+                      <Trans
+                        t={t}
+                        i18nKey={($) => $.play.gameView.aiContext.matchedKeyword}
+                        components={{ match: <span className="font-medium" />, text: <>{hit.matchedText}</>, region: <>{regionLabel(hit.region)}</>, code: <code />, keyword: <>{hit.keyword}</> }}
+                      />
+                    ) : (
+                      <Trans
+                        t={t}
+                        i18nKey={($) => $.play.gameView.aiContext.matched}
+                        components={{ match: <span className="font-medium" />, text: <>{hit.matchedText}</>, region: <>{regionLabel(hit.region)}</> }}
+                      />
+                    )}
                   </div>
-                  <div className="text-muted-foreground">Match rule: {ruleLabel(act.rule)}.</div>
-                  {sec ? (
-                    <div className="text-muted-foreground">
-                      Secondary ({sec.requireAll ? "all" : "any"} of {sec.keywords.map((k) => `“${k}”`).join(", ")}):{" "}
-                      {sec.present ? "present" : "absent"}{sec.exclude ? " (inverted, so the entry activates when they're absent)" : ""}.
-                    </div>
-                  ) : null}
+                  <div className="text-muted-foreground">{t(($) => $.play.gameView.aiContext.matchRule, { rule: ruleLabel(act.rule) })}</div>
+                  {sec ? <div className="text-muted-foreground">{secondaryLine(sec)}</div> : null}
                 </div>
               );
             };
@@ -7959,7 +8023,7 @@ const GameViewer = ({
                 <div className={cn(dialogTitleRow, 'gap-2 flex-shrink-0')}>
                   <DialogTitle className="sr-only md:not-sr-only md:flex md:flex-shrink-0 md:items-center md:gap-1.5">
                     <ScrollText className="h-4 w-4" />
-                    AI Context
+                    {t(($) => $.play.gameView.aiContext.title)}
                   </DialogTitle>
                   {/* The find controls share the search field's frame, so the toolbar keeps its one row. */}
                   <div className="relative min-w-0 flex-grow">
@@ -7973,33 +8037,33 @@ const GameViewer = ({
                         e.preventDefault();
                         stepHit(e.shiftKey ? -1 : 1);
                       }}
-                      placeholder="Search terms, separated by spaces"
+                      placeholder={t(($) => $.play.gameView.aiContext.searchPlaceholder)}
                       className={`pl-8 ${debugSearch !== "" ? "pr-36" : ""}`}
                     />
                     {/* Any text shows the group. The X follows the counter, whose width changes with the count. */}
                     {debugSearch !== "" && (
                       <div className="absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-0.5">
                         <Meta className="px-1 tabular-nums">
-                          {hitTotal > 0 ? `${currentHit + 1} of ${hitTotal}` : "0 of 0"}
+                          {t(($) => $.play.gameView.aiContext.hitCount, { current: hitTotal > 0 ? currentHit + 1 : 0, total: hitTotal })}
                         </Meta>
                         <ClearSearchButton size="sm" onClick={clearSearch} />
-                        <Tip tip="Previous match (Shift+Enter)">
+                        <Tip tip={t(($) => $.play.gameView.aiContext.previousMatchTip)}>
                           <button
                             type="button"
                             onClick={() => stepHit(-1)}
                             disabled={hitTotal === 0}
-                            aria-label="Previous match"
+                            aria-label={t(($) => $.play.gameView.aiContext.previousMatch)}
                             className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-40"
                           >
                             <ChevronUp className="h-4 w-4" />
                           </button>
                         </Tip>
-                        <Tip tip="Next match (Enter)">
+                        <Tip tip={t(($) => $.play.gameView.aiContext.nextMatchTip)}>
                           <button
                             type="button"
                             onClick={() => stepHit(1)}
                             disabled={hitTotal === 0}
-                            aria-label="Next match"
+                            aria-label={t(($) => $.play.gameView.aiContext.nextMatch)}
                             className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-40"
                           >
                             <ChevronDown className="h-4 w-4" />
@@ -8012,6 +8076,7 @@ const GameViewer = ({
                 <div className="flex flex-wrap items-center gap-2 flex-shrink-0 text-meta">
                   {/* Highlight-mode toggle: dictionary entries vs the per-turn rehydration signal. */}
                   <div className="inline-flex flex-shrink-0 overflow-hidden rounded border border-border">
+                    {/* eslint-disable-next-line i18next/no-literal-string -- highlight mode ids, not text */}
                     {(["dictionary", "hydrations"] as const).map((m) => (
                       <button
                         key={m}
@@ -8020,7 +8085,7 @@ const GameViewer = ({
                           debugHighlightMode === m ? "bg-muted font-medium" : "text-muted-foreground"
                         }`}
                       >
-                        {m === "dictionary" ? "Dictionary" : "Hydrations"}
+                        {m === "dictionary" ? t(($) => $.play.gameView.aiContext.dictionaryMode) : t(($) => $.play.gameView.aiContext.hydrationsMode)}
                       </button>
                     ))}
                   </div>
@@ -8034,10 +8099,10 @@ const GameViewer = ({
                         // Semantic activations have no text span to highlight, so the legend chip is
                         // their visible evidence: ≈ plus the similarity in the tooltip.
                         const semantic = activation?.reason === "semantic";
-                        const label = (semantic ? "≈ " : "") + (entry.name || parseKeywords(entry)[0] || "unnamed");
+                        const label = (semantic ? "≈ " : "") + (entry.name || parseKeywords(entry)[0] || t(($) => $.play.gameView.aiContext.unnamed));
                         if (!activated) {
                           return (
-                            <Tip key={entry.id} tip="Didn't activate this turn" labelsChild={false}>
+                            <Tip key={entry.id} tip={t(($) => $.play.gameView.aiContext.notActivated)} labelsChild={false}>
                               <span className="rounded border border-border px-1.5 py-0.5 opacity-40 text-muted-foreground">
                                 {label}
                               </span>
@@ -8051,8 +8116,8 @@ const GameViewer = ({
                             labelsChild={false}
                             tip={
                               semantic
-                                ? `Activated by meaning (similarity ${activation?.semanticSimilarity?.toFixed(2) ?? "?"}). No keyword match to highlight.`
-                                : disabled ? "Click to show highlights" : "Click to hide highlights"
+                                ? t(($) => $.play.gameView.aiContext.activatedByMeaning, { similarity: activation?.semanticSimilarity != null ? formatNumber(activation.semanticSimilarity, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "?" })
+                                : disabled ? t(($) => $.play.gameView.aiContext.showHighlights) : t(($) => $.play.gameView.aiContext.hideHighlights)
                             }
                           >
                             <button
@@ -8072,7 +8137,7 @@ const GameViewer = ({
                         );
                       })
                     ) : (
-                      <span className="text-muted-foreground">No dictionary entries.</span>
+                      <span className="text-muted-foreground">{t(($) => $.play.gameView.aiContext.noDictionaryEntries)}</span>
                     )
                   ) : hydrationTerms.length > 0 ? (
                     hydrationTerms.map((term) => {
@@ -8082,7 +8147,7 @@ const GameViewer = ({
                         <Tip
                           key={term}
                           labelsChild={false}
-                          tip={disabled ? "Click to enable highlight" : "Click to disable highlight"}
+                          tip={disabled ? t(($) => $.play.gameView.aiContext.enableHighlight) : t(($) => $.play.gameView.aiContext.disableHighlight)}
                         >
                           <button
                             onClick={() =>
@@ -8101,7 +8166,7 @@ const GameViewer = ({
                       );
                     })
                   ) : (
-                    <span className="text-muted-foreground">No hydration terms for this turn.</span>
+                    <span className="text-muted-foreground">{t(($) => $.play.gameView.aiContext.noHydrationTerms)}</span>
                   )}
                 </div>
                 {/* The turn line and the view controls share one row: the text truncates on the left,
@@ -8111,13 +8176,14 @@ const GameViewer = ({
                     {currentTurn && (
                       <>
                         <span className={currentTurn.regenerated || currentTurn.pruned ? "line-through" : ""}>
-                          Turn {pageIndex + 1} of {totalDebugPages}
-                          {currentTurn.action ? ` — "${currentTurn.action}"` : ""}
+                          {currentTurn.action
+                            ? t(($) => $.play.gameView.aiContext.turnOfAction, { turn: pageIndex + 1, total: totalDebugPages, action: currentTurn.action })
+                            : t(($) => $.play.gameView.aiContext.turnOf, { turn: pageIndex + 1, total: totalDebugPages })}
                         </span>
                         {currentTurn.regenerated ? (
-                          <span className="ml-2 font-medium text-warning">Regenerated</span>
+                          <span className="ml-2 font-medium text-warning">{t(($) => $.play.gameView.aiContext.regenerated)}</span>
                         ) : currentTurn.pruned ? (
-                          <span className="ml-2 font-medium text-warning">Pruned</span>
+                          <span className="ml-2 font-medium text-warning">{t(($) => $.play.gameView.aiContext.pruned)}</span>
                         ) : null}
                       </>
                     )}
@@ -8134,21 +8200,21 @@ const GameViewer = ({
                     ) : (
                       <ChevronsDownUp className="h-4 w-4" />
                     )}
-                    {allCollapsed ? "Expand all" : "Collapse all"}
+                    {allCollapsed ? t(($) => $.play.gameView.aiContext.expandAll) : t(($) => $.play.gameView.aiContext.collapseAll)}
                   </Button>
                   <label className="flex flex-shrink-0 items-center gap-1.5 text-meta text-muted-foreground cursor-pointer select-none">
                     <Checkbox
                       checked={debugCurrentContextOnly}
                       onCheckedChange={(checked) => setDebugCurrentContextOnly(checked === true)}
                     />
-                    Current context only
+                    {t(($) => $.play.gameView.aiContext.currentContextOnly)}
                   </label>
                   {/* The full turn history, exactly the structure this viewer draws, for a bug report. */}
-                  <AiContextExportButton data={debugTurns} name={worldOverview?.name || "world"} tip="Download the full turn history as JSON" disabled={debugTurns.length === 0} blockedReason={playBlock(supporterCopy, carriedSupporterCopy, 'exportAiContext')} />
+                  <AiContextExportButton data={debugTurns} name={worldOverview?.name || t(($) => $.play.gameView.aiContext.exportFallbackName)} tip={t(($) => $.play.gameView.aiContext.exportTip)} disabled={debugTurns.length === 0} blockedReason={playBlock(supporterCopy, carriedSupporterCopy, 'exportAiContext')} />
                 </div>
                 {showSilentRequests && currentSummary && (
                   <div className="flex-shrink-0 rounded-md border border-border bg-muted/40 p-2 text-meta">
-                    <div className="mb-1 font-semibold text-muted-foreground">Memory summary</div>
+                    <div className="mb-1 font-semibold text-muted-foreground">{t(($) => $.play.gameView.aiContext.memorySummary)}</div>
                     <pre className="whitespace-pre-wrap break-words">{currentSummary}</pre>
                   </div>
                 )}
@@ -8163,7 +8229,7 @@ const GameViewer = ({
                       ? debugTicks.map((tick) => ({
                           fraction: tick.fraction,
                           current: tick.index === currentHit,
-                          label: `Match ${tick.index + 1} of ${hitTotal}`,
+                          label: t(($) => $.play.gameView.aiContext.matchMark, { index: tick.index + 1, total: hitTotal }),
                         }))
                       : undefined}
                     onMarkSelect={(k) => goToHit(debugTicks[k].index)}
@@ -8172,8 +8238,8 @@ const GameViewer = ({
                       {totalDebugPages === 0 ? (
                         <p className="text-muted-foreground">
                           {debugCurrentContextOnly && debugTurns.length > 0
-                            ? "Only regenerated, rolled-back, or aborted turns exist. Uncheck “Current context only” to see them."
-                            : "No AI context captured yet. Take an action first, then reopen this."}
+                            ? t(($) => $.play.gameView.aiContext.onlyHiddenTurns)
+                            : t(($) => $.play.gameView.aiContext.noContextYet)}
                         </p>
                       ) : (
                         currentRequests.map((req, i) => {
@@ -8189,10 +8255,12 @@ const GameViewer = ({
                             : section === "input" ? i
                             : section === "output" ? `out-${i}`
                             : `${section}-${i}`;
+                          /* eslint-disable i18next/no-literal-string -- search chunk keys, not text */
                           const chunkKey = (slot: AiContextTextSlot) =>
                             slot.part === "input" ? `${i}:in:${slot.blockIndex}`
                             : slot.part === "reasoning" ? `${i}:reasoning`
                             : `${i}:out`;
+                          /* eslint-enable i18next/no-literal-string */
                           return (
                             <AiContextRequestCard
                               key={i}
@@ -8243,16 +8311,15 @@ const GameViewer = ({
       <AlertDialog open={isExportModalOpen} onOpenChange={setIsExportModalOpen}>
         <AlertDialogContent surface="export">
           <AlertDialogHeader>
-            <AlertDialogTitle>Export story</AlertDialogTitle>
+            <AlertDialogTitle>{t(($) => $.play.gameView.storyExport.title)}</AlertDialogTitle>
             <AlertDialogDescription>
-              Download every turn&apos;s narration as a single file. Markdown keeps the formatting
-              (<strong>bold</strong>, headings, lists); plain text is unformatted.
+              <Trans t={t} i18nKey={($) => $.play.gameView.storyExport.description} components={{ strong: <strong /> }} />
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter {...targetAttribute('export', 'story-format')}>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => exportStory('txt')}>Plain text (.txt)</AlertDialogAction>
-            <AlertDialogAction onClick={() => exportStory('md')}>Markdown (.md)</AlertDialogAction>
+            <AlertDialogCancel>{t(($) => $.shared.buttons.cancel)}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => exportStory('txt')}>{t(($) => $.play.gameView.storyExport.plainText)}</AlertDialogAction>
+            <AlertDialogAction onClick={() => exportStory('md')}>{t(($) => $.play.gameView.storyExport.markdown)}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -26,6 +26,7 @@ import {
 import { playedEntityIds, scoped, type OwnerId } from '@/lib/scope';
 import { checkedAvatarLock } from '@/lib/customizationLock';
 import type { TraitCascade } from '@/components/game/SetupTraitList';
+import { cascadeReason, type CascadeReason } from '@/lib/cascadeReason';
 import { buildInitialSelection, finalizeSelection, shouldShowDictionaryChoices } from '@/lib/dictionarySelection';
 import { libraryLines } from '@/lib/librarySources';
 import { followedLibraryId } from '@/lib/publishLinks';
@@ -305,7 +306,7 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
     ownedIds: entryDraft.ownedTraitIds,
     inOrder: (checked) => inAuthoredOrder(checked, traitOrderIndex(rawTraits, rawTraitGroups)),
   }), [castTrees, entryDraft.persona, entryDraft.traitIds, entryDraft.ownedTraitIds, resolvedWorldEntities, rawTraits, rawTraitGroups]);
-  const cascadeFrom = (result: Pick<SettleResult, 'turnedOff'>, because: string): TraitCascade | null => {
+  const cascadeFrom = (result: Pick<SettleResult, 'turnedOff'>, because: CascadeReason): TraitCascade | null => {
     const names = shownRefs(castTrees, result.turnedOff).map((ref) => traitName(ref.ownerId, ref.traitId));
     return names.length ? { off: names, because } : null;
   };
@@ -315,7 +316,7 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
     const result = switchTrait(entryGateInput(entryWorld, entryDraft), ownerId, traitId, cascadeOffInput(entryDraft.cascadeOffTraitIds));
     if (!result) return;
     reviseDraft((draft) => withSettledEntry(draft, result, entryWorld));
-    setTraitCascade(cascadeFrom(result, traitName(ownerId, traitId)));
+    setTraitCascade(cascadeFrom(result, { kind: 'name', name: traitName(ownerId, traitId) }));
   };
 
   // A persona pick can open or close "playing as" gates, so the traits settle against the new persona.
@@ -326,7 +327,7 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
     reviseDraft(() => withSettledEntry(next, result, entryWorld));
     const picked = ref.source === 'world' ? worldPersonaOptions.find((p) => p.id === ref.entityId)
       : ref.source === 'library' ? personaOptions.find((p) => p.id === ref.entityId) : undefined;
-    setTraitCascade(cascadeFrom(result, picked?.name ?? 'the persona change'));
+    setTraitCascade(cascadeFrom(result, cascadeReason(picked?.name, 'personaChange')));
   };
 
   // An Option pick can open or close Option gates, so the traits settle against the new value (Q43).
@@ -334,7 +335,7 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
     const next = { ...entryDraft, optionValues: { ...entryDraft.optionValues, [id]: value } };
     const result = settle(entryGateInput(entryWorld, next), cascadeOffInput(next.cascadeOffTraitIds));
     reviseDraft(() => withSettledEntry(next, result, entryWorld));
-    setTraitCascade(cascadeFrom(result, worldOptions.find((o) => o.id === id)?.name ?? 'the World Option change'));
+    setTraitCascade(cascadeFrom(result, cascadeReason(worldOptions.find((o) => o.id === id)?.name, 'worldOptionChange')));
   };
 
   // A Preset click settles the whole target at once, so click order never blocks it.

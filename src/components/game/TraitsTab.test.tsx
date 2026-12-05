@@ -382,7 +382,7 @@ describe('a gated trait in play', () => {
 
   it('shows the cascade banner until the player dismisses it', async () => {
     const onDismissTraitCascade = vi.fn();
-    renderRightPanel({ traitCascade: { off: ['Plate Armor'], because: 'Paladin' }, onDismissTraitCascade }, {
+    renderRightPanel({ traitCascade: { off: ['Plate Armor'], because: { kind: 'name', name: 'Paladin' } }, onDismissTraitCascade }, {
       turns: TURNS, stats: STATS, world: { traits: TRAITS, traitGroups: [] },
       seed: (gameplay) => gameplay.setActiveTab('traits'),
     });

@@ -25,6 +25,7 @@ import type { PlayerChanges } from '@/lib/scriptMemory';
 import type { EffectTickCopy } from './turnEffects';
 import { landStatEvents, type applyScriptOps, type HeldItems, type PreTurnCodeState, type ScriptAssembly, type ScriptLandingPort } from './scriptLanding';
 import type { BodyPick, Effect, Item, ItemInstance, PlayerStat } from '@/types';
+import type { CascadeReason } from '@/lib/cascadeReason';
 
 /** A stat re-roll a run started in: its signal stops the run, and its changes shape what lands on the latest turn. */
 export interface RerollRun {
@@ -90,7 +91,7 @@ export interface BetweenTurnsPort extends SwitchRunPort {
     live?: TraitRuntimeState, baseWrites?: Record<string, BodyPick>, chainOff?: readonly ItemInstance[], effectWrites?: readonly EffectCodeWrite[],
   ) => ItemCommit;
   /** Commits a trait and item settle with its banner; hands back the item events it settled. */
-  commitGatedTraits: (result: GatedTraitResult, because: string) => readonly ItemScriptEvent[];
+  commitGatedTraits: (result: GatedTraitResult, because: CascadeReason) => readonly ItemScriptEvent[];
   /** The live traits and Item Instances settled with the base Bodies a script wrote; null when nothing moved. */
   settleLive: (baseWrites?: Record<string, BodyPick>) => { result: GatedTraitResult; from: TraitRuntimeState; world: TraitWorld } | null;
 }
@@ -302,7 +303,7 @@ export function landEffectWrites(port: BetweenTurnsPort, writes: readonly Effect
 export function settleBodyWrites(port: BetweenTurnsPort, totals: ActionTotals, baseWrites?: Record<string, BodyPick>): void {
   const settled = port.settleLive(baseWrites);
   if (!settled) return;
-  void runCommittedEvents(port, port.commitGatedTraits(settled.result, 'a script'), totals);
+  void runCommittedEvents(port, port.commitGatedTraits(settled.result, { kind: 'script' }), totals);
   if (settled.result.state !== settled.from) void fireSwitchRuns(port, settled.from, settled.result.state, settled.world, totals);
 }
 

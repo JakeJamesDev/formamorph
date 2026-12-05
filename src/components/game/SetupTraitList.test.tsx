@@ -162,7 +162,7 @@ describe('SetupTraitList gates', () => {
 
   it('shows a dismissible banner naming what a change turned off and why', () => {
     const onDismissCascade = vi.fn();
-    view({ cascade: { off: ['Plate Armor', 'Shield'], because: 'Rogue' }, onDismissCascade });
+    view({ cascade: { off: ['Plate Armor', 'Shield'], because: { kind: 'name', name: 'Rogue' } }, onDismissCascade });
     expect(screen.getByRole('status')).toHaveTextContent('Turned off Plate Armor and Shield, because of Rogue.');
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(onDismissCascade).toHaveBeenCalled();

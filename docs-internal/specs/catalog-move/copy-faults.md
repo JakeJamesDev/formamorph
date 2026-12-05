@@ -35,3 +35,18 @@ One line per fault: `<ticket> · <key> · <sentence> · <fault>`
 - 06 · `game:toolsTab.callLimitHintWithMax` · `Takes up to {{max, number}} calls.` · not plural-aware.
 - 06 · `game:toolsTab.paramType`, `paramTypeOptional` · ` · {{type}}` · shows the raw type id, not its label.
 - 06 · `game:toolEditor.outlinePlaceholder` · the Add Outline headings · a translated build shows translated headings in the placeholder and inserts English ones, because the AI reads the description (Q7).
+- 05 · `game:listEditor.collapseAll.bodies`, `expandAll.bodies`, `collapseAll.effects`, `expandAll.effects`, `noMatch.effects` · `Collapse all Bodies`, `No Effects match “…”.` · a capitalized noun inside a sentence.
+- 05 · `game:aiSetupGate.descriptionLoadingUnnamed` · `your model is loading into your GPU…` · starts lowercase.
+- 05 · `game:themePreview.notSaved` · `{{theme}}` · gets the raw id (`light`, `dark`).
+- 05 · `game:revealAnimation.narration.title`, `answer.title` · `Narration reveal`, `Answer Reveal` · the case differs.
+- 05 · `game:fontTune.boldWeightHint` · holds a literal `100`.
+- 05 · `game:rootCrash.blocked` · `{{block}}, so your unsaved edits will be lost. …` · `block` is a clause from another module, so the sentence is joined.
+- 05 · `game:localModelStatus.engineDevice`, `deviceNames`, `deviceOrigin`, `vramFreeAtLoad` · the device readout is a label plus wrap keys, not one sentence.
+- 08 · `play:memoryPanel.count.all_one` · `1 Total Memories` · plural noun after one.
+- 08 · `play:effects.copies_one` · `1 copies` · plural noun after one (shown only from two today).
+- 08 · `play:inventory.ownerLabel`, `play:effects.ownerLabel`, `play:panels.ownerStats` · `{{name}} inventory` · no possessive.
+- 08 · `game:aiContext.noMatches`, `game:vramReadout.usageUnknown` · `no matches`, `usage N/A` · lowercase label.
+- 08 · `play:sceneImage.hideTags`, `reroll`, `drawTags`, `drawAgain` · `Hide tags` · button labels not in title case.
+- 08 · `game:vramReadout.helperNotRunning` · `…Start it with npm run vram-helper.` · a developer command in player text.
+- 08 · `play:panels.viewingTurn` · `Viewing turn 3 of 9 — history` · an em dash aside.
+- 08 · `game:aiContext.maxOutputTip` · `Max Output · max_tokens: 4096` · the wire value stays a bare number.

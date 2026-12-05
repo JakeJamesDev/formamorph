@@ -168,6 +168,8 @@ Some sentences are built from parts in code. Each part becomes a whole sentence:
 | A label with a colon and a space before a value (`This world: `) | The key holds the colon (`"{{side}}:"`); the space stays in the JSX |
 | Code syntax that holds `{{…}}` (`{{name:type=default}}`) inside a sentence | Pass it as a value (`{{slotSyntax}}`). Written into the catalog, i18next reads it as a placeholder. |
 | A component that reads its own namespace and `shared.buttons` | `useTranslation(['game', 'shared'])` |
+| Several optional parts joined inside one line (`12 (8 full, 4 summarized, 1 dropped)`) | One key per part and one key for the frame (`"{{total, number}} ({{parts}})"`). Join the parts that show with `formatList(parts, 'unit')` (`contextWindow.turnsBreakdown`). |
+| A whole-number percent rounded with `toFixed(0)` | Pass `Number(value.toFixed(0))` to a `, number` placeholder, so the rounding stays the same (`contextWindow.tokens`) |
 | A table of labels (`const LABELS = { allow: 'Allowed' }`) | Each entry holds a written-out selector function: `allow: (t) => t(($) => $.game.vrmFileDetails.allowed)` |
 
 ### Bold text or a link inside a sentence
