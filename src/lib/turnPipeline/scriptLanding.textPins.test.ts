@@ -57,7 +57,4 @@ describe("a replayed script's text pins (Q28)", () => {
     const read = withReplayView(readWith({ mood: 'angry' }, 'preTurn'), { textAtBase: true });
     expect(await choicesOf(read)).toEqual(['The gate is calm.']);
   });
-
-  it("leaves a live run's text on the render's pins, even where its base differs", async () => {
-    expect(await choicesOf(readWith({ mood: 'angry' }, 'live'))).toEqual(['The gate is angry.']);
-  });});
+});

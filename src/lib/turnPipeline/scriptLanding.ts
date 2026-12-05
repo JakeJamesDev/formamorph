@@ -209,7 +209,7 @@ export interface PlaythroughRead extends RunReads {
   discovered: Entity[];
   /** Live-only: the render's World Option values, which decide whether text reads the render's pins. */
   worldOptionValues: WorldOptionValues;
-  /** Set by a replay (Q28): text resolves under the pins the run starts with, not the render's. */
+  /** Set by a replay (Q28): text resolves under the pins the run starts with, not the render's. A live run with a base does so unset (Q35). */
   textAtBase?: true;
   /** Live-only: who the player is. */
   persona: PersonaRef | undefined;
@@ -376,8 +376,9 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
     entityStats: entityBase, locationId: pinsAt, optionValues,
   });
   const startPins = startSet.world;
-  // Text reads the render's own pins, as `resolvePH` does, under the run's Options; a replay's reads its start pins.
-  const textPins = read.textAtBase ? startSet
+  // Text reads the render's own pins, as `resolvePH` does, under the run's Options. A replay's, and a live run's with a
+  // base, read the start pins: the render can lag what the turn's earlier runs left (Q34, Q35).
+  const textPins = read.textAtBase || (read.source === 'live' && read.base) ? startSet
     : sentOptions === read.worldOptionValues ? null : read.pinsFor(live.codePins, { optionValues: sentOptions });
   const resolveStart = (text: string) => read.resolveFor(startPins, text);
   const ownerRows = entityCodeTurns(
