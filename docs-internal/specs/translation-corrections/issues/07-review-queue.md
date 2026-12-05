@@ -15,6 +15,12 @@ A reviewer settles the strings of their language, and staff appoints reviewers (
 - **The detail pane:** the English (and the older English when it changed), the text shown now, the corrections as one choice with the changed words marked, the author and votes of each, a note when a correction was written against older English, an editable text to accept, a decline reason, and three actions: decline all, shown text is right, accept.
 - **A handled row stays in its place,** marked as handled, until the reviewer leaves the queue. After an action the next row is selected.
 - **Undo** on a handled row, until it is in a release.
+- **From ticket 04's rulings:**
+  - A decline needs a reason. Offer a short set of ready reasons that fill the field with one click, so a reviewer who declines junk does not type each time.
+  - A correction that an accept declined has a reason only when the reviewer gave one. With none, My Corrections says in words that another text was accepted.
+  - My Corrections shows when the reviewer edited the accepted text, from the `editedFrom` field.
+  - The strings list's detail pane and the correction dialog's data show the accepted text that waits for the next release, from the `accepted` field, so a person does not send it again.
+  - A second accept on a string with an accepted text is refused; the screen offers the undo.
 - **Entry points:** the queue opens only for a reviewer of that language or for staff. A reviewer of several languages chooses the language.
 - **Staff tab:** the existing staff panel gains a tab that lists reviewers per language and gives or removes the role.
 - Each new screen gets a dev route entry, with a canned queue for a reviewer and for staff.

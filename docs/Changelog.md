@@ -22,6 +22,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 - **🛠️ Developer tooling**
   - **Translation Corrections:**
     - **Each language's catalog now records which strings a person reviewed, and marks them for review when their English changes.** `node scripts/catalog/cli.mjs` reports the states, a summary per language and the snapshot body. `src/i18n/README.md` explains the status file.
+    - **Accepted translation corrections now go into the catalogs with one export command before a release.** It writes a change report that names the tests of each changed English sentence. `upload` then sends the committed snapshot. `src/i18n/README.md` lists the release steps.
   - **App text can now come from an English catalog with typed keys, in `src/i18n/`.** A misspelled key fails typecheck, and a catalog edit runs only the tests of the code that names a changed key. `src/i18n/README.md` shows how to add a string, a value and a plural.
   - **The formamorph.ai landing page is now built from `landing/template.html` and the landing catalog.** The deploy and the site's dev server build it, and visitors see the same page. `src/i18n/README.md` says how to change its text.
   - **The app now picks a UI Language per device from a saved choice, the device's language list, then English.** It sets the page's `lang` and `dir`. `#dev?uiLanguage=qaa` switches a dev build to the test language. `src/i18n/README.md` has the rule.

@@ -16,6 +16,7 @@ Reviewers flag, staff blocks, and contributors appear in the credits when they c
 - **Credit choice:** a control in My Corrections, off by default, shown when the person has an accepted correction.
 - **Credits lists:** the Credits dialog in the app and a place on the site show the names per language. With no name, the language's list does not show.
 - **Public privacy page:** bring the site's privacy page level with the policy paragraph of ticket 05.
+- **Guide line from ticket 10:** the translation guide's release steps say that a correction the export skipped for "English changed" stays accepted until the server returns it to the reviewers. Ticket 05 built that return. Bring the line up to date: the next snapshot upload returns it to the queue.
 - New screens and tabs get dev route entries with canned data.
 
 Nothing tracked names a real account. Fixture names come from the repo's neutral set.

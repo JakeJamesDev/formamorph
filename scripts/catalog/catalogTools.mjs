@@ -178,6 +178,197 @@ export function catalogSnapshot(release, englishFolder, languages) {
   return body;
 }
 
+const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+// The server's text rules, copied from FormamorphServer src/utils/translationText.js; exportCorrections.test.ts pins the two.
+const PLACEHOLDER = /\{\{[^{}]*\}\}|<\/?[A-Za-z0-9_-]+\s*\/?>/g;
+const placeholdersOf = (text) => [...new Set(text.match(PLACEHOLDER) ?? [])];
+const isCount = (placeholder) => /^\{\{\s*-?\s*count\s*(,[^}]*)?\}\}$/.test(placeholder);
+
+/** The cardinal plural forms a language needs, as i18next picks them at runtime. */
+export const pluralFormsOf = (language) => new Intl.PluralRules(language).resolvedOptions().pluralCategories;
+
+/** Why an entry does not fit its string's English, as the server's coded refusal, or null when it fits. */
+export function placeholderProblem(english, entry, language) {
+  if (!('forms' in english)) {
+    if (typeof entry.text !== 'string' || !entry.text.trim()) return { code: 'CORRECTION_TEXT_REQUIRED', params: {} };
+    const missing = placeholdersOf(english.text).find((placeholder) => !entry.text.includes(placeholder));
+    return missing ? { code: 'CORRECTION_PLACEHOLDER_MISSING', params: { placeholder: missing } } : null;
+  }
+  const sent = entry.forms;
+  if (!isObject(sent)) return { code: 'CORRECTION_FORMS_REQUIRED', params: {} };
+  const needed = pluralFormsOf(language);
+  const unknown = Object.keys(sent).find((form) => !needed.includes(form));
+  if (unknown) return { code: 'CORRECTION_UNKNOWN_FORM', params: { form: unknown } };
+  const absent = needed.find((form) => typeof sent[form] !== 'string' || !sent[form].trim());
+  if (absent) return { code: 'CORRECTION_FORM_MISSING', params: { form: absent } };
+  // Every English placeholder in every form, except a count that only the `other` form must keep.
+  const required = placeholdersOf(Object.values(english.forms).join('\n'));
+  for (const form of needed) {
+    const missing = required.find((placeholder) => (form === 'other' || !isCount(placeholder)) && !sent[form].includes(placeholder));
+    if (missing) return { code: 'CORRECTION_FORM_PLACEHOLDER_MISSING', params: { placeholder: missing, form } };
+  }
+  return null;
+}
+
+const PROBLEM_TEXT = {
+  CORRECTION_TEXT_REQUIRED: () => 'English is not a plural string, and the text has no plain text',
+  CORRECTION_FORMS_REQUIRED: () => 'English is a plural string, and the text has no plural forms',
+  CORRECTION_UNKNOWN_FORM: ({ form }) => `the language has no "${form}" form`,
+  CORRECTION_FORM_MISSING: ({ form }) => `the "${form}" form is missing`,
+  CORRECTION_PLACEHOLDER_MISSING: ({ placeholder }) => `the text drops ${placeholder} of the English`,
+  CORRECTION_FORM_PLACEHOLDER_MISSING: ({ placeholder, form }) => `the "${form}" form drops ${placeholder} of the English`,
+};
+
+const sameEntry = (a, b) => {
+  if (!a || !b || 'forms' in a !== 'forms' in b) return false;
+  const norm = (text) => text.trim().normalize('NFC');
+  if (!('forms' in a)) return norm(a.text) === norm(b.text);
+  const forms = Object.keys(a.forms);
+  return forms.length === Object.keys(b.forms).length && forms.every((form) => typeof b.forms[form] === 'string' && norm(a.forms[form]) === norm(b.forms[form]));
+};
+
+/** Whether a JSON name is one leaf of a key: the key itself, or one of its plural forms. */
+const isLeafOf = (name, last) => {
+  if (name === last) return true;
+  const plural = name.match(PLURAL_SUFFIX);
+  return Boolean(plural) && name.slice(0, plural.index) === last;
+};
+
+/** Reorders an object's own names in place, by their place in English; names English lacks keep their order at the end. */
+const orderLike = (node, englishNode) => {
+  if (!isObject(englishNode)) return;
+  const englishNames = Object.keys(englishNode);
+  const rank = (name) => {
+    const index = englishNames.findIndex((englishName) => englishName === name || (isLeafOf(englishName, name.replace(PLURAL_SUFFIX, '')) && isLeafOf(name, englishName.replace(PLURAL_SUFFIX, ''))));
+    return index === -1 ? englishNames.length : index;
+  };
+  const entries = Object.entries(node).map((entry, index) => ({ entry, index })).sort((a, b) => rank(a.entry[0]) - rank(b.entry[0]) || a.index - b.index);
+  for (const name of Object.keys(node)) delete node[name];
+  for (const { entry: [name, value] } of entries) node[name] = value;
+};
+
+/** Writes one string's entry into a nested catalog, in the place of its old leaves, or in English's order when new. */
+function setEntry(catalog, englishCatalog, key, entry) {
+  const parts = key.split('.');
+  const last = parts.pop();
+  let node = catalog;
+  let englishNode = englishCatalog;
+  for (const part of parts) {
+    if (!isObject(node[part])) {
+      node[part] = {};
+      orderLike(node, englishNode);
+    }
+    node = node[part];
+    englishNode = isObject(englishNode) ? englishNode[part] : undefined;
+  }
+  const leaves = 'forms' in entry ? Object.fromEntries(Object.entries(entry.forms).map(([form, text]) => [`${last}_${form}`, text])) : { [last]: entry.text };
+  const rebuilt = {};
+  let placed = false;
+  for (const [name, value] of Object.entries(node)) {
+    if (!isLeafOf(name, last)) rebuilt[name] = value;
+    else if (!placed) {
+      Object.assign(rebuilt, leaves);
+      placed = true;
+    }
+  }
+  if (!placed) Object.assign(rebuilt, leaves);
+  for (const name of Object.keys(node)) delete node[name];
+  Object.assign(node, rebuilt);
+  if (!placed) orderLike(node, englishNode);
+}
+
+const writeJson = (file, value) => writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
+/** The hash of the English a decision was made against, its forms put in CLDR order first. */
+const decidedHash = (entry) =>
+  englishHash('forms' in entry ? { forms: Object.fromEntries(Object.entries(entry.forms).sort(([a], [b]) => formRank(a) - formRank(b))) } : entry);
+
+const problemText = (problem) => PROBLEM_TEXT[problem.code](problem.params);
+
+/**
+ * Writes accepted corrections into the catalogs and marks each written or confirmed string `reviewed`.
+ * English goes first; a translation decided against English other than the catalog's at write time is not written.
+ * `folderOf(language)` gives a language's folder or null; `testsFor(keys)` gives `namespace:key` → test files.
+ * Returns the change report: one entry per item, in the list's order.
+ */
+export function exportCorrections({ englishFolder, folderOf, items, skip = [], testsFor = () => ({}) }) {
+  for (const item of items) {
+    const fits = item && item.id != null && item.language && item.namespace && item.key && isObject(item.accepted) && ('text' in item.accepted || 'forms' in item.accepted);
+    if (!fits) throw new Error(`An accepted item lacks an id, language, namespace, key or accepted text: ${JSON.stringify(item)}`);
+  }
+  const skipped = new Set(skip.map(String));
+  const report = new Map();
+  const place = (item) => ({ id: item.id, language: item.language, namespace: item.namespace, key: item.key });
+  const notWritten = (item, reason) => report.set(item, { ...place(item), outcome: 'not-written', reason });
+  /** Records the item's outcome against the catalog's current entry; true when its text must be written. */
+  const decide = (item, current) => {
+    if (sameEntry(current, item.accepted)) {
+      report.set(item, { ...place(item), outcome: 'reviewed-no-change' });
+      return false;
+    }
+    report.set(item, { ...place(item), outcome: 'changed', old: current, new: item.accepted, backTranslation: '' });
+    return true;
+  };
+
+  const active = items.filter((item) => {
+    if (!skipped.has(String(item.id))) return true;
+    report.set(item, { ...place(item), outcome: 'skipped' });
+    return false;
+  });
+
+  // English first, so each translation is checked against the English that ships with it.
+  const englishRaw = Object.fromEntries(namespacesIn(englishFolder).map((namespace) => [namespace, readJson(join(englishFolder, `${namespace}.json`))]));
+  const englishChanges = [];
+  for (const item of active.filter(({ language }) => language === 'en')) {
+    const current = stringsOf(englishRaw[item.namespace] ?? {})[item.key];
+    const problem = current && placeholderProblem(current, item.accepted, 'en');
+    if (!current) notWritten(item, 'the key is gone');
+    else if (item.english && decidedHash(item.english) !== englishHash(current)) notWritten(item, 'English changed');
+    else if (problem) notWritten(item, problemText(problem));
+    else if (decide(item, current)) {
+      setEntry(englishRaw[item.namespace], englishRaw[item.namespace], item.key, item.accepted);
+      englishChanges.push(report.get(item));
+    }
+  }
+  for (const namespace of new Set(englishChanges.map(({ namespace }) => namespace))) writeJson(join(englishFolder, `${namespace}.json`), englishRaw[namespace]);
+  if (englishChanges.length) {
+    const tests = testsFor(englishChanges.map(({ namespace, key }) => ({ namespace, key })));
+    for (const change of englishChanges) change.tests = tests[keyName(change.namespace, change.key)] ?? [];
+  }
+
+  const english = readStrings(englishFolder);
+  const byLanguage = new Map();
+  for (const item of active.filter(({ language }) => language !== 'en')) {
+    const folder = folderOf(item.language);
+    const englishEntry = english[item.namespace]?.[item.key];
+    const problem = englishEntry && placeholderProblem(englishEntry, item.accepted, item.language);
+    if (!folder) notWritten(item, `no catalog folder for ${item.language}`);
+    else if (!englishEntry) notWritten(item, 'the key is gone');
+    else if (!item.english) notWritten(item, 'the server sent no English for the decision');
+    else if (decidedHash(item.english) !== englishHash(englishEntry)) notWritten(item, 'English changed');
+    else if (problem) notWritten(item, problemText(problem));
+    else {
+      if (!byLanguage.has(item.language)) byLanguage.set(item.language, { folder, items: [] });
+      byLanguage.get(item.language).items.push(item);
+    }
+  }
+
+  for (const [, { folder, items: languageItems }] of byLanguage) {
+    const strings = readStrings(folder);
+    const raw = {};
+    for (const item of languageItems) {
+      if (!decide(item, strings[item.namespace]?.[item.key] ?? null)) continue;
+      const file = join(folder, `${item.namespace}.json`);
+      raw[item.namespace] ??= existsSync(file) ? readJson(file) : {};
+      setEntry(raw[item.namespace], englishRaw[item.namespace], item.key, item.accepted);
+    }
+    for (const [namespace, catalog] of Object.entries(raw)) writeJson(join(folder, `${namespace}.json`), catalog);
+    markStrings(englishFolder, folder, languageItems.map(({ namespace, key }) => ({ namespace, key })), 'reviewed');
+  }
+
+  return { entries: items.map((item) => report.get(item)) };
+}
+
 /** The languages of one catalog root other than English: code → folder. */
 export function languagesIn(root) {
   if (!existsSync(root)) return {};

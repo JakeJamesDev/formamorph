@@ -12,6 +12,7 @@ A player right-clicks a text in the app and corrects it there (Q12, P1, P2).
 
 - **The pick:** a right-click on catalog text opens a menu with one action item for the correction. On mobile a long-press does the same. The picked text gets an outline while the menu is open.
 - **Finding the key:** the pick works from the text on screen back to the namespace and key. Catalog text reaches the screen through JSX, props, handlers and shared helpers, so the pick cannot depend on a wrapper at each call site. It must match a sentence that holds values. Choose the mechanism, measure its cost, and record both in the Landed section.
+- **Several namespaces, some loaded late:** the Catalog Move effort keeps `game` as the namespace that loads at start and adds `play`, `editor`, `settings` and `help`, which load in the background after the first screen. The lookup covers every loaded namespace and never assumes that one namespace holds all app text. A namespace that loads after the first lookup is covered from then on.
 - **One text, several keys:** when the picked text fits more than one key, the dialog lists the candidates by their screen group and the person chooses.
 - **No match, no item:** text that fits no key gets no correction item. This covers text that is still inline and content that a person wrote.
 - **Existing menus stay:** on a surface that owns a context menu, the item is a row in that menu, placed by the context menu rule in the Design System. Text fields keep their own right-click.
@@ -29,6 +30,7 @@ The prototype is the visual reference for layout only: branch `prototype/transla
 
 - [ ] A right-click on a Load Game dialog label opens the item, and the dialog shows that label's English and key group.
 - [ ] A sentence with a value (a delete confirm with a save name) resolves to its key.
+- [ ] A text from a namespace that loaded after the app started resolves to its key. A test loads a second namespace late and picks a text from it.
 - [ ] The two keys that both read `Delete save` appear as two candidates, and the send goes to the chosen one.
 - [ ] A right-click on inline text that is not in the catalog shows no correction item, and the surface's own menu or the browser's menu works as before.
 - [ ] A save whose name equals a catalog sentence: the dialog shows the English and the key group before any send.

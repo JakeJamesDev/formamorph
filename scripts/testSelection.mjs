@@ -75,6 +75,7 @@ export const NEVER_SKIP = {
 
 /** Tests, and modules that tests import, that read from disk, but only what the module graph already covers. */
 export const GRAPH_COVERED = {
+  'scripts/catalog/keyTests.mjs': 'tests call only keySelections, which reads nothing',
   'electron/modelDownload.test.mjs': 'reads only its own temp folder',
   'electron/modelMove.test.mjs': 'reads only its own temp folder',
   'electron/modelScan.test.mjs': 'reads only its own temp folder',
@@ -164,8 +165,10 @@ export const PATH_TRIGGERS = {
   // The shell reads its catalogs by path; its tests read main.cjs and the preload as text.
   'src/i18n/{locales,testLocales}/*/shell.json': ['electron/shellLanguage.cjs'],
   // The catalog tooling reads every catalog and status file by path, the real ones and its fixtures.
-  'src/i18n/{locales,testLocales}/*/*.json': ['scripts/catalog/catalogTools.mjs', 'scripts/catalog/catalogTools.test.ts'],
-  'scripts/fixtures/catalog/**': ['scripts/catalog/catalogTools.mjs', 'scripts/catalog/catalogTools.test.ts'],
+  'src/i18n/{locales,testLocales}/*/*.json': ['scripts/catalog/catalogTools.mjs', 'scripts/catalog/catalogTools.test.ts', 'scripts/catalog/exportCorrections.test.ts'],
+  'scripts/fixtures/catalog/**': ['scripts/catalog/catalogTools.mjs', 'scripts/catalog/catalogTools.test.ts', 'scripts/catalog/exportCorrections.test.ts'],
+  // The wrapper test runs the CLI as a child process, so no import reaches it.
+  'scripts/catalog/{cli,server}.mjs': ['scripts/catalog/exportCorrections.test.ts'],
   // Its test reads the catalog loaders' globs as text.
   'src/{i18n/app,i18n/siteStart,test/i18nSetup}.ts': ['src/i18n/nonUiCatalogFiles.test.ts'],
   'electron/main.cjs': ['electron/shellLanguage.test.mjs'],
@@ -416,15 +419,25 @@ function catalogReachOnDisk(touched, base) {
   for (const { file, namespace, reason } of changes) {
     if (reason) console.error(`${file}: every source of the "${namespace}" namespace is related, because ${reason}.`);
   }
+  return catalogReach(changes, keySourcesOnDisk());
+}
+
+/** Every file that can name a catalog key, read from the working tree: path → text. */
+export function keySourcesOnDisk() {
   const files = gitFiles('ls-files', '--cached', '--others', '--exclude-standard', '--', ...KEY_SOURCE_ROOTS)
     .filter((file) => KEY_SOURCE.test(file) && existsSync(file));
-  return catalogReach(changes, Object.fromEntries(files.map((file) => [file, readFileSync(file, 'utf8')])));
+  return Object.fromEntries(files.map((file) => [file, readFileSync(file, 'utf8')]));
+}
+
+/** The CommonJS requirers of the tracked `.cjs` files, read from the working tree. */
+export function cjsRequirersOnDisk() {
+  const cjs = Object.fromEntries(gitFiles('ls-files', '--', '*.cjs').filter((file) => existsSync(file)).map((file) => [file, readFileSync(file, 'utf8')]));
+  return requirersOf(cjs);
 }
 
 /** `relatedFiles` plus deleted files' importers, changed catalog keys' sources since `base`, and CommonJS requirers. */
 export function relatedOnDisk(changed, base) {
-  const cjs = Object.fromEntries(gitFiles('ls-files', '--', '*.cjs').filter((file) => existsSync(file)).map((file) => [file, readFileSync(file, 'utf8')]));
-  return relatedFiles([...changed, ...importersOfGoneOnDisk(changed), ...catalogReachOnDisk(changed, base)], requirersOf(cjs));
+  return relatedFiles([...changed, ...importersOfGoneOnDisk(changed), ...catalogReachOnDisk(changed, base)], cjsRequirersOnDisk());
 }
 
 /** The gate's options after `<base>`, or null when they do not parse; a project run passes when it has no related file. */

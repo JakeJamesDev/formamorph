@@ -197,8 +197,37 @@ Settled in the grill on 2026-12-04. A settled ruling reopens on new evidence, ne
 - **Routes for reviewers:** read the queue of a language, accept (with an optional edit), decline with a reason, confirm a stale string, undo a decision that is not yet exported, flag a person. The server checks the reviewer row for that language. Staff passes every language check.
 - **Routes for staff:** give and remove a reviewer role, list flags, block and unblock a person, upload a catalog snapshot, read the accepted corrections that are not yet shipped.
 - **Validation at submit** is the server's: the proposed text keeps every placeholder of the English text, and a plural string has every form that the language needs. The server has the one implementation. A refusal uses the coded error shape from Translation Setup, so the client translates it.
+- **Rulings from ticket 02's questions:**
+  - A language's list holds every English string. One with no translation is a row with no text and the state `missing`, and a person can send a correction for it. English rows have no state. The languages list marks English as the source.
+  - **Other people's pending corrections are public as text, vote count, and "mine" and "voted" marks.** The author and the note go to reviewers and staff only. A note is free text, and a public note would be an unmoderated comment channel.
+  - One account has at most one pending correction per string. A second send is refused with the id of the first, so the client can offer to replace it (withdraw, then send). Votes never move to a changed text.
+  - A text equal to another person's pending correction is refused with that correction's id, so the client can offer the vote. Texts are compared after trimming and Unicode normalization.
+  - Plural placeholders: the required set is the union over the English forms. Every proposed form keeps each of them except `count`; `count` must be in the proposed `other` form when English has it. Tags inside a sentence count as placeholders.
+  - The forms a language needs are its plural categories from `Intl.PluralRules`, as i18next uses at runtime. A form outside them is refused.
+  - Send limit: 60 per hour per account, the Mention corrections number. Staff is not exempt.
+  - One account can vote for two corrections of one string.
+  - A correction stores the English hash and the English text it was written against, so the detail and the queue can show the older English.
+  - A withdrawn correction stays in the table and is absent from My Corrections.
+  - The corrections table has its decision columns from the start: reason, who decided, when, and the release that shipped it.
+- **Rulings from ticket 04's questions:**
+  - An accept with an edit keeps the correction's author and stores the author's original text beside the accepted text. Undo restores the original.
+  - "Shown text is right" is stored with the reviewer as the decider and no author, so it gives no credit and needs no agreement. It works only on a `draft` or `needs-review` string.
+  - A string has at most one accepted text that is not yet shipped. A second accept is refused; the reviewer undoes the first.
+  - Between an accept and the next release, the public string detail shows the accepted text, and a send equal to it is refused as a duplicate.
+  - For a language that is not English, a correction is shipped when the snapshot holds its text and the string's state is `reviewed`. For English, the text alone decides.
+  - A decline needs a reason. On an accept and on "shown text is right" the reason is optional: when given, it is stored on the corrections that the action declines; when not, they carry no reason, and the client says in words that another text was accepted.
+  - One action is one decision with an id. Undo takes that id and reverses the whole action.
+  - The queue is the strings with pending corrections plus the stale strings with no accepted text for the current English, by votes, then pending count, then key. Each item carries its corrections with author and note.
+- **Rulings from ticket 10's questions:**
+  - **A decision holds for the English it was made against.** The accepted list gives, per item, the English text at the time of the accept. The export does not write an accepted text whose English differs from the catalog's English at write time, changes by the same export included. The report names it with the reason "English changed".
+  - **The server returns such a correction to the reviewer.** On a snapshot, an accepted, not shipped correction whose string's English differs from the English of its decision has that decision undone by the undo rules, and it is marked as written against older English. The queue then shows it. Ticket 05 builds both server parts.
+  - The export never decides by the author. A deleted account's accepted text also has no author. Text equal to the catalog is marked reviewed with no change; text that differs is written.
+  - An item for a language other than English that carries no English of its decision is not written. So translations export only from a server that has ticket 05. English items need no such field.
+  - The tooling has its own copy of the placeholder and plural check, because the two repos share no code. A table of cases taken from the server's tests pins the two to one rule. An entry whose shape differs from English (text against forms) does not fit.
+  - The wrappers read the server address and a staff token from the environment. No address has a default, so a run never reaches a live server unless the developer sets one. The token is never an argument and is never printed.
 - **Limits:** the account rate limiter and the blocked-address refusal that Feedback filing uses. A blocked person gets a coded refusal, and their pending corrections close.
 - **Snapshot upload** replaces the stored strings. A pending correction whose string is gone closes with the reason "text removed". A pending correction whose English hash is old stays and is marked as written against older English. An accepted correction whose text equals the snapshot text becomes `shipped`. No separate acknowledgment exists.
+- **Agreement rulings from ticket 03's questions:** the server's copy is the text a person accepts in the app, so ticket 03 writes section 8's second way there and ticket 06 brings `CLA.md` level with it. Acceptances are one row per account per version with a hash of the text, never overwritten. They are deleted with the account (user ruling, 2026-12-04; name it to counsel, because the proof of who granted a text goes with them). No switch, no staff exemption. The read gives a hash of the text, and the accept sends it back; the server refuses a hash that is not the current text's, so the stored hash is always the text the person saw. Section 8 changes one existing sentence: a pull request signer is not asked again "for subsequent pull requests", because they are still asked on their Formamorph account before a first correction.
 - **Agreement:** the server serves the agreement text and its version in the way it serves policies. Acceptance is stored per account with version and date. A send without a current acceptance gets a coded refusal that the client turns into the agreement step.
 - **Account deletion:** pending corrections and votes are deleted, the credit row is deleted, and accepted and shipped corrections lose their author link.
 - **Credits:** the list for a language holds the display names of accounts with at least one accepted correction in it and the credit choice on.
@@ -274,6 +303,8 @@ The two wrappers that talk to the server use a staff sign-in. They never use a p
 - Server tables and routes, the catalog tooling, the website list and the review screen do not need moved text.
 - The Catalog Pilot landed on 2026-12-04 (`14b1c93f2`): the Load Game dialog and its save list read 46 keys from the `game` namespace. The in-app pick builds on that area and waits for nothing.
 - Most app text is still inline. The pick works only where text has moved, so its reach grows with the whole-app move.
+- **From the Catalog Move effort (2026-12-04):** app text will sit in several namespaces: `game` loads at start, and `play`, `editor`, `settings` and `help` load in the background. The tooling and the pick never assume one namespace. That effort adds English keys only and leaves the test language `qaa`, its status file and the catalog tooling alone, so `qaa` will lack thousands of translations as areas land. A test that counts missing strings uses fixtures, never the real `qaa`. Catalog Move ticket 03 changes one snapshot test of ticket 01 on this effort's ruling: on the real folders it now asserts a valid state per string and the plural shape, with no pinned English text and no "every string is a draft", because an English edit by that effort rightly makes a `qaa` string stale.
+- **Entry points (user rulings, 2026-12-05):** the app opens the corrections dialog from the Feedback hub. The site's page is reachable by address only until the user adds a link.
 - The world and save formats do not change.
 
 ## Testing Decisions

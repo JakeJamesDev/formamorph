@@ -213,6 +213,47 @@ The tooling lives in [`scripts/catalog/catalogTools.mjs`](../../scripts/catalog/
 | `node scripts/catalog/cli.mjs summary` | Prints, per language, whether it holds a draft string and its reviewed share. The share leaves out the term list. |
 | `node scripts/catalog/cli.mjs mark qaa reviewed game:loadGame.title` | Records a state against the current English. `--all` marks every string of the language. |
 | `node scripts/catalog/cli.mjs snapshot --out .scratch/snapshot.json` | Writes the server's upload body for the shipped catalogs |
+| `node scripts/catalog/cli.mjs export` | Writes the accepted corrections into the catalogs and writes a change report. See [Release the corrections](#release-the-corrections). |
+| `node scripts/catalog/cli.mjs upload` | Uploads the snapshot of the committed catalogs and prints how many corrections shipped |
+
+### Release the corrections
+
+Accepted corrections reach players in the next release. Run these steps in order before the build:
+
+1. **Draft.** Draft the strings that have no translation yet.
+2. **Export.** Write the accepted corrections into the catalogs:
+
+   ```powershell
+   $env:FORMAMORPH_API_BASE = "https://api.formamorph.ai"
+   $env:FORMAMORPH_STAFF_TOKEN = Read-Host "Staff session token"
+   node scripts/catalog/cli.mjs export
+   ```
+
+   - `--skip 12,31` leaves those corrections out. The report lists them as skipped.
+   - `--from <file>` reads a saved list instead of the server.
+   - `--report <file>` moves the report. It goes to `.scratch/catalog-export/report.json` by default.
+3. **Read the report.** It has one entry per accepted correction:
+
+   | Outcome | Meaning |
+   |---|---|
+   | `changed` | The text was written and the string is now `reviewed`. Old and new text are both listed. |
+   | `reviewed-no-change` | The catalog already holds the text, so only the state changed. A reviewer's "shown text is right" lands here. |
+   | `not-written` | The correction no longer fits. The `reason` says why: the key is gone, English changed, the server sent no English for the decision, or a placeholder is missing. |
+   | `skipped` | You left it out with `--skip`. |
+
+   ⚠️ A translation decided against other English is never written. It stays accepted on the server until the server returns it to the reviewers. That return is not built yet.
+4. **Update the named tests.** A changed English sentence lists the tests that its key reaches. Fix any test that asserts on the old text.
+5. **Commit** the catalogs and status files.
+6. **Build** the release.
+7. **Upload the snapshot:**
+
+   ```powershell
+   node scripts/catalog/cli.mjs upload
+   ```
+
+   The upload refuses while the catalogs have uncommitted changes. It prints how many corrections shipped. A translation ships only when the snapshot holds its text as `reviewed`, so upload after the export's commit, never before.
+
+🔒 `Read-Host` keeps the token out of your PowerShell history. The wrappers read it from the environment only, and never print it or write it to the report.
 
 ## Format a date, a number or a list
 

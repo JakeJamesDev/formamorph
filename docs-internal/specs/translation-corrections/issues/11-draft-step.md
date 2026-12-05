@@ -22,6 +22,8 @@ Before a release, a Claude Code session writes a draft for every string with no 
 - **The Q14 check:** draft one namespace into one real language with the session and with the local testing model, back-translate both, and record the comparison in the Landed section. Use the local model only in a window the user agrees to. The check does not block the landing; when no window is agreed, record it under Not verified.
 - The translation guide for developers gains the draft step and how to open a language (a folder, an empty term list, a status file).
 
+From ticket 01's landing: the term function and the language summary read the folders on each call. Read the term list one time when the missing list loops over strings.
+
 No real language is added to the catalogs by this ticket.
 
 ## Acceptance criteria
