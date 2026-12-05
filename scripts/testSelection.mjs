@@ -40,6 +40,7 @@ export const touchedSince = (base) => (base.startsWith('@') ? listedFiles(base) 
  * at a time for a form to forbid belongs in ESLint; what stays here reads docs, CSS or worlds, needs many files at once, or pins what a file must say.
  */
 export const ALWAYS_RUN = {
+  'eslint.literal-guard.test.ts': 'scans every source file so no file belongs to two guard lines, and lints its typed fixture by path',
   'scripts/buildDecision.test.mjs': 'scans every tracked source file and glob import to keep the build skip set honest',
   'scripts/changelogFormat.test.mjs': 'reads docs/Changelog.md and runs scripts/extractReleaseNotes.mjs as a child process',
   'scripts/noPersonalPaths.test.mjs': 'scans every tracked text file for personal details',

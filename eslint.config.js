@@ -8,32 +8,15 @@ import tsdoc from 'eslint-plugin-tsdoc'
 import { composedForwardRefRule } from './eslint.composed-forwardref.js'
 import { elementIconImportRule } from './eslint.element-icon-import.js'
 import { fieldCaptionPropRule } from './eslint.field-caption-prop.js'
+import { literalGuardConfig } from './eslint.literal-guard.js'
 import { moduleBoundaryRule } from './eslint.module-boundary.js'
 import { noNativeScrollerRule } from './eslint.no-native-scroller.js'
 import { noNativeTitleRule } from './eslint.no-native-title.js'
 import { noPinnedCommitRule } from './eslint.no-pinned-commit.js'
 import { noRawEntityListRule } from './eslint.no-raw-entity-list.js'
 import { noRawEntityPlacesRule } from './eslint.no-raw-entity-places.js'
+import { RAW_TEXT_SIZE_FILES, RAW_TEXT_SIZE_SELECTORS } from './eslint.raw-text-size.js'
 import { sourceContractRule } from './eslint.source-contract.js'
-
-// Raw Tailwind size utilities say how big text is, never what it is — so `text-xs` reads the same on a
-// hint and on a deliberately compact control, and the two can't be told apart or retuned separately.
-// The role-named scale in tailwind.config.js replaces them; density lives on a control's `size` variant.
-const RAW_TEXT_SIZE = String.raw`\btext-(xs|sm|base|lg|[2-9]?xl)\b`
-const RAW_TEXT_SIZE_MESSAGE =
-  'Raw Tailwind text sizes are not allowed here. Use a role token (text-body/label/helper/meta/title/heading/display), or a control size variant (e.g. <Input size="sm">) when the intent is density.'
-
-const noRawTextSize = [
-  'error',
-  {
-    selector: `JSXAttribute[name.name="className"] Literal[value=/${RAW_TEXT_SIZE}/]`,
-    message: RAW_TEXT_SIZE_MESSAGE,
-  },
-  {
-    selector: `JSXAttribute[name.name="className"] TemplateElement[value.raw=/${RAW_TEXT_SIZE}/]`,
-    message: RAW_TEXT_SIZE_MESSAGE,
-  },
-]
 
 const formamorph = {
   rules: {
@@ -119,8 +102,8 @@ export default tseslint.config(
   },
   {
     // The primitives are tokenized too, so nothing is exempt: sizes live in tailwind.config.js alone.
-    files: ['src/**/*.tsx'],
-    rules: { 'no-restricted-syntax': noRawTextSize },
+    files: [RAW_TEXT_SIZE_FILES],
+    rules: { 'no-restricted-syntax': ['error', ...RAW_TEXT_SIZE_SELECTORS] },
   },
   {
     files: ['src/**/*.tsx'],
@@ -228,4 +211,5 @@ export default tseslint.config(
     files: ['**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}'],
     rules: { 'tsdoc/syntax': 'off' },
   },
+  ...literalGuardConfig(),
 )

@@ -349,7 +349,56 @@ A dev build also ships the test language `qps`, built from English, and the hand
 
 From the console: `window.__fmDev.goto(undefined, { uiLanguage: 'qps', probe: 'uiLanguage' })`.
 
+## The literal guard
+
+Once an area's text lives in the catalog, the literal guard keeps inline English out. It is an ESLint rule, so it runs in `npm run lint` and in the ticket gates' changed-file lint. Its config is [`eslint.literal-guard.js`](../../eslint.literal-guard.js).
+
+- 🎯 In a covered file, every string with a letter is an error unless an exemption names it: JSX text, expressions in JSX, props, handlers, plain modules, templates.
+- 🔕 Outside the covered files, it does not run.
+- 🧾 A disable comment in a covered file needs a reason: `// eslint-disable-next-line i18next/no-literal-string -- <why>`. Without one, the lint fails.
+
+It is [`eslint-plugin-i18next`](https://github.com/edvardchen/eslint-plugin-i18next) in its `all` mode, plus three selectors of our own. The plugin alone skips these places by design, and no option changes that:
+
+| Place | Example | Why the plugin misses it |
+|---|---|---|
+| 🔠 Under an all-caps name | `const LABELS = { load: 'Load' }` | It reads an all-caps name as a constant and skips everything inside |
+| ↩️ A default value | `({ title = 'Load Game' })` | It skips every default |
+| 🧱 A native element's attribute | `<button onClick={() => toast('Saved')}>` | On a plain HTML tag it reads only `alt`, `title`, `placeholder`, `aria-label` and `value` |
+
+The selectors use the same word patterns, callees, attributes and object keys as the plugin. One plugin exemption has no selector form: a string a union type names passes the plugin (`variant: 'ghost' | 'link'`), but not the selectors. So under an all-caps name, `const TABS: Tab[] = ['saves']` fails; mark it with a disable comment and its reason.
+
+### Exempt a string
+
+Text the player never reads passes by rule. Add to the lists in [`eslint.literal-guard.js`](../../eslint.literal-guard.js) only when a whole kind of string is not player text:
+
+| Exemption | Passes | List |
+|---|---|---|
+| 📞 Callee | `console.*`, `logger.*`, thrown `Error`s, `t()`, `cn()`, storage and DOM calls | `DEVELOPER_CALLEES` |
+| 🏷️ Attribute | `className`, `id`, `key`, `data-*`, `href`, `variant`, `size` | `DEVELOPER_ATTRIBUTES` |
+| 🗝️ Object key | `id`, `type`, `kind`, `status`, `route`, all-caps keys | `DEVELOPER_PROPERTIES` |
+| 🔤 Word pattern | No letter, camelCase and dotted keys, routes, paths, URLs, MIME types, class lists | `NOT_WORDS` |
+| 📌 Marked helper | `fixedEnglish('…')` from [`fixedEnglish.ts`](../lib/fixedEnglish.ts): text that stays English by ruling, such as a prompt's copy of a sentence | |
+
+Whole paths stay out of the guard:
+
+- 🛠️ Developer-only screens and data: `DEV_ONLY` (the dev router, the design-system showcase, dev fixtures, dev-build tools).
+- 🤖 AI prompt text: `PROMPT_COPY`.
+- 🛡️ Staff-only screens: `STAFF_ONLY`. The area that owns a staff screen adds it when it turns its line on.
+- 🧪 Tests.
+
+For one string that fits no rule, use a disable comment with its reason.
+
+### Turn on an area
+
+`LITERAL_GUARD_AREAS` has one line per area of the Catalog Move. Each line names its files, and is the record of which effort ticket owns them.
+
+1. Move every player-facing string in the line's files to the catalog.
+2. Set the line's `on` to `true`. Change no other line.
+3. Run the lint on the line's files. Each finding is a string to move or a string to exempt.
+
 ## Check for hardcoded strings
+
+> ℹ️ The literal guard replaces this check. No area is listed here now, so it does not run.
 
 Once an area's text lives in the catalog, a check keeps new English from slipping back in. It runs the [i18next-cli](https://github.com/i18next/i18next-cli) lint inside `npm run lint` and the ticket gates' changed-file lint, through [`scripts/hardcodedStrings.mjs`](../../scripts/hardcodedStrings.mjs).
 

@@ -338,6 +338,7 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
   };
 
   const handleImport = async (files: File[]) => {
+    // eslint-disable-next-line i18next/no-literal-string -- the import helpers put this noun in their own sentences; it moves with them (catalog-move ticket 04)
     const saveNoun = { one: 'save', many: 'saves' };
     let ok = 0;
     const skipped: SkippedImport[] = [];

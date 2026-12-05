@@ -2,10 +2,7 @@
 // Imports nothing, so reading the area list never loads the CLI.
 
 /** Globs of the areas whose text lives in the catalog. A hardcoded string inside one fails the lint. */
-export const hardcodedStringAreas = [
-  'src/components/modals/LoadGameDialog.tsx',
-  'src/components/modals/SaveList.tsx',
-];
+export const hardcodedStringAreas = [];
 
 export default {
   // The linter reads the primary language from these two, even with every catalog check off.
