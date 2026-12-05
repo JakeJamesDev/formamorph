@@ -1,6 +1,6 @@
 # 06: Server Coded Errors
 
-Status: ready-for-human
+Status: done
 Base: a5bd133
 Blocked by: None (can start immediately)
 Repo: FormamorphServer

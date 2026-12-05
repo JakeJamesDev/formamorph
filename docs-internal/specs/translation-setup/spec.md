@@ -1,6 +1,7 @@
 # Spec: Translation Setup
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-12-04. Tickets 01 to 11, last landing c3d3a3f80. Review: one crash in the overwrite picker fixed in fd434f108, two guide lines fixed in 51c045350, five spec lines corrected; 5 gaps deferred to the backlog. Gates green on 2026-12-04.
 Spec session: translation-setup — spec
 
 ## Problem Statement
@@ -33,7 +34,7 @@ Existing English text does not move, except on the landing page and in the proof
 - **Q1. The library is i18next** with its React binding and its command-line tool. Code uses keys; English lives in a JSON catalog.
 - **Q2. Later, translations are AI drafts corrected by community submissions.** English goes through the same path as every other language, with no exemption.
 - **Q3. Four surfaces are in this effort:** the game app, the account site, the landing page and the Electron shell.
-- **Q4. Setup only.** Existing English strings do not move to the catalog. Q22 and the proof cases are the exceptions.
+- **Q4. Setup only.** Existing English strings do not move to the catalog. The exceptions are the landing page (Q22), the site header that the landing page shows, and the proof cases.
 - **Q5. The submission system is a separate effort.** This effort keeps the catalog shape ready for it.
 - **Q6. Catalogs ship in the build.** A correction reaches players in the next release.
 - **Q7. UI Language and AI Language stay separate.** Neither sets the other.
@@ -113,14 +114,14 @@ Existing English text does not move, except on the landing page and in the proof
 
 - **One pure function picks the language.** Inputs: the saved choice, a platform value, the device's language list, and the list of shipped languages. Order: saved choice, platform value, device list, English.
 - **Matching** tries the exact tag, then the language without its region, then the next entry in the device list.
-- **The platform value is a slot.** It is empty in this effort. Steam's game language fills it later (Q10).
+- **The platform value is a slot.** The app leaves it empty in this effort. Steam's game language fills it later (Q10). The header on a landing or privacy page passes that page's root language through it, so the page's language outranks the device list.
 - **No detector plugin.** The pick is our own function, because the platform slot and the Electron shell need the same rule.
 - **The pick has one source file,** with no dependencies, that the app, the site, the landing generator and the Electron main process all load. There is never a second copy.
 - **A saved choice that is not shipped stays stored.** The pick ignores it until a release ships that language.
 - **In dev builds the test-only language is loadable,** and a dev-only route sets the saved choice and shows a readout of the pick. A production build has neither.
 - **The saved choice is a per-device setting** in local storage, as one plain key outside the settings context and outside every export. On formamorph.ai the landing page, the account site and the web app share one origin, so they share the choice.
 - **The setting has no control yet** (Q8). A dev-only route can set it for tests and checks.
-- **The page carries the language and its direction** as attributes on the root element (Q13).
+- **The page carries the language and its direction** as attributes on the root element (Q13). A generated landing page writes the direction only when it is right-to-left.
 - **A language change applies without a restart.**
 
 ### Electron shell
@@ -137,10 +138,14 @@ Existing English text does not move, except on the landing page and in the proof
 ### Formats
 
 - **One module gives the format locale** from the UI Language and the device region (Q14). It builds the combined tag and lets the platform resolve it.
-- **Every date, number and list call that a person reads uses that module.** The calls fixed to US English and the calls with no locale both move to it. Staff-only screens are included.
+- **Every date, number and list call that a person reads uses that module,** in the game app and the account site. The calls fixed to US English and the calls with no locale both move to it. Staff-only screens are included. The desktop shell's main process cannot load the module and keeps its own calls.
+- **A date that cannot be read shows as the platform's "Invalid Date" text.** The module never throws on it.
 - **Output that leaves the screen keeps its fixed form:** text a model reads, and anything written to a save, a world file or the server. The UI Language never changes a request body. Each such call is a listed exception.
 - **This changes what some players see.** A player with an English UI on a device with another region gets that region's date and number patterns. The changelog names it.
-- Sorting calls keep their current behavior in this effort.
+- **The device region** is the desktop shell's regional-format locale when it gives one, else the region of the first device language tag.
+- **The Test Bench worker formats in the locale the page sends** with each pass, because a worker cannot read the UI Language or the shell's region.
+- **The shared test setup fixes the device region** to US English. A test that needs another region sets it.
+- Sorting calls keep their current behavior in this effort. So do the language names on the staff Mail tab, which are words and not a pattern.
 
 ### Server errors
 
@@ -174,13 +179,15 @@ Existing English text does not move, except on the landing page and in the proof
 - **The header follows the root language of the page it is on.** The privacy page is English, so its header stays English.
 - **Links between language versions** are written only when more than one language exists. They are links in the page head, with no visible switcher. Every version carries the same full set, each language plus a default that points to the English root.
 - **On a prefixed page, the brand link and the sign-in return address point to that page's root.** The return-address guard refuses what it refuses today.
-- **A language gets a landing page when its landing and site catalogs both exist.**
+- **A language gets a landing page when its landing and site catalogs both exist.** A key that language lacks falls back to English.
+- **The page title is one key with the product name as a value,** so a language can place the name. A title without the name fails the generation.
+- **The header keeps its static fallback until the page's catalog is ready,** so it never shows English first on another language's page.
 - **The conversion ticket proves the English output equal to the hand-written page,** then removes the hand-written page. The template is the source from then on.
 - Screenshots and the legal pages stay English (Q22, Q24).
 
 ### Hardcoded-string check
 
-- The library's own lint command runs as a step inside the project's lint, full and changed-file. It is not an ESLint rule and not a new gate command.
+- The library's own linter runs as a step inside the project's lint, full and changed-file, called from a project script. It is not an ESLint rule and not a new gate command.
 - **It sees text in JSX and JSX attributes only.** It does not see text in plain modules: toasts, module constants and plain scripts. Ticket 11 confirmed this on the tool's current version. A test pins the limit.
 - It names hardcoded strings only. The tool's other checks are off.
 - A config lists the areas that have moved. The check is an error inside them and does not run outside them (Q12).
@@ -209,7 +216,7 @@ A good test here states what a player or a client receives, never how the librar
 | Proof string | The string renders in English through the normal test render, and in a test-only second language after a switch. | View tests through the shared render helper |
 | Client error translation | A body with a known code gives the catalog sentence with values. An unknown code gives the English sentence. A validation item is translated per item. | The response-error module's tests |
 | Server error | The proof route answers with the code, the values and the English sentence. | The server's HTTP tests |
-| Landing generator | The English output equals the hand-written page. A test language gives a prefixed page with links between versions. | The site bundle boundary test |
+| Landing generator | With English only, one page and no links between versions. A test language gives a prefixed page with links between versions. Equality with the hand-written page was a one-time comparison in ticket 08, because that page is gone. | The site bundle boundary test |
 | Electron dialog | The dialog text follows the picked language, and the saved copy wins over the operating system. | The Electron shell's unit tests |
 
 - **A test-only second language proves each switch.** It never ships.
@@ -225,7 +232,7 @@ A good test here states what a player or a client receives, never how the librar
 ## Out of Scope
 
 - Any translated text, and any second shipped language.
-- Moving existing app, site, shell or server strings to the catalog, beyond the landing page and the proof cases.
+- Moving existing app, site, shell or server strings to the catalog, beyond the landing page, the site header and the proof cases.
 - The community submission system, its review rules and its storage.
 - A Steamworks binding.
 - Layout mirroring for right-to-left languages.
@@ -236,13 +243,16 @@ A good test here states what a player or a client receives, never how the librar
 
 ## Further Notes
 
-**Open checks.** Each is unverified today, and the ticket that depends on it checks it first.
+**Proof cases, as built.** The game app: two Library group-name messages, one in a component and one in a plain module. The account site: the Not Found page title. The desktop shell: the unsaved-changes prompt. The server and client: the two password-length errors.
 
-- Whether Android's per-app language changes what the web view reports.
-- Whether the lint command flags strings in plain modules, not only in components.
+**Open checks.** Each is still unverified.
+
+- Whether Android's per-app language changes what the web view reports. Ticket 02 gives the steps for a real device.
 - Whether either Steamworks binding supports the Electron version in use. This matters only when Q10's slot is filled.
 - Whether the launcher program shows any text to players.
 - The search-engine guidance behind Q9 and Q23 was stated from memory.
+
+**Closed check.** The lint command does not flag strings in plain modules (ticket 11).
 
 **Costs to carry into later efforts.**
 
