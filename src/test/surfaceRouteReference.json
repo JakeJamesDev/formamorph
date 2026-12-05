@@ -1101,6 +1101,17 @@
         "Correct Formamorph's Text"
       ]
     },
+    "corrections.review": {
+      "screen": "mainMenu",
+      "dialog": "corrections",
+      "tabs": [
+        "corrections.review"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Correct Formamorph's Text"
+      ]
+    },
     "corrections.strings": {
       "screen": "mainMenu",
       "dialog": "corrections",
@@ -2311,6 +2322,17 @@
       "dialog": "corrections",
       "tabs": [
         "corrections.mine"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Correct Formamorph's Text"
+      ]
+    },
+    "corrections.review": {
+      "screen": "gameViewer",
+      "dialog": "corrections",
+      "tabs": [
+        "corrections.review"
       ],
       "leavePrompt": false,
       "titles": [

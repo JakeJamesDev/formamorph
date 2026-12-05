@@ -6,6 +6,7 @@ export const hardcodedStringAreas = [
   'src/components/corrections/**/*.tsx',
   'src/components/menu/CorrectionsDialog.tsx',
   'src/components/menu/CorrectionPickHost.tsx',
+  'src/components/menu/ReviewersTab.tsx',
   'site/pages/TranslatePage.tsx',
 ];
 

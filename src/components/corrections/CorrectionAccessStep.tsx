@@ -17,6 +17,7 @@ export function CorrectionAccessStep({ access, className }: { access: Correction
       case 'vote': return t(($) => $.shared.corrections.access.signInToVote);
       case 'mine': return t(($) => $.shared.corrections.access.signInToSeeMine);
       case 'withdraw': return t(($) => $.shared.corrections.access.signInToWithdraw);
+      case 'review': return t(($) => $.shared.corrections.access.signInToReview);
     }
   };
 

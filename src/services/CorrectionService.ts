@@ -4,14 +4,21 @@ import { authHeaders } from './authRequest';
 import { codedResponseError } from './responseError';
 import { i18n } from '@/i18n/instance';
 import type {
-  AnswerablePolicy, ContributorAgreement, CorrectionDraft, OwnCorrection, TranslationLanguage,
-  TranslationStringDetail, TranslationStringQuery, TranslationStringRow,
+  AcceptBody, AnswerablePolicy, ContributorAgreement, CorrectionAccount, CorrectionDraft, CorrectionEntry, OwnCorrection,
+  ReviewDecision, ReviewQueueItem, ReviewerRole, ReviewerRow, StringRef, TranslationLanguage, TranslationStringDetail,
+  TranslationStringQuery, TranslationStringRow,
 } from '@/types';
 
 /** A page of strings, with the match count before paging. */
 export interface TranslationStringPage {
   total: number;
   rows: TranslationStringRow[];
+}
+
+/** A page of a review queue, with the queue's length before paging. */
+export interface ReviewQueuePage {
+  total: number;
+  items: ReviewQueueItem[];
 }
 
 /** A vote's result on the server. */
@@ -37,7 +44,27 @@ export interface CorrectionApi {
   /** The Privacy Policy and the caller's answer, or null while the server has none switched on. */
   privacyPolicy(): Promise<AnswerablePolicy | null>;
   acceptPrivacyPolicy(): Promise<void>;
+  /** The languages the caller reviews. */
+  reviewerRole(): Promise<ReviewerRole>;
+  queue(language: string, page: { limit?: number; offset?: number }, signal?: AbortSignal): Promise<ReviewQueuePage>;
+  accept(language: string, string: StringRef, body: AcceptBody): Promise<ReviewDecision>;
+  /** "Shown text is right": the string is reviewed with no change. */
+  confirm(language: string, string: StringRef, reason?: string): Promise<ReviewDecision>;
+  declineAll(language: string, string: StringRef, reason: string): Promise<ReviewDecision>;
+  undo(language: string, decisionId: string): Promise<ReviewDecision>;
+  /** Staff only. */
+  reviewers(): Promise<ReviewerRow[]>;
+  giveReviewer(language: string, userId: string): Promise<ReviewerRow>;
+  removeReviewer(language: string, userId: string): Promise<void>;
+  /** Staff only: accounts whose name holds `query`, through the staff user search. */
+  findAccounts(query: string): Promise<CorrectionAccount[]>;
 }
+
+/** An entry as the request body carries it: `text`, or `forms`. */
+const entryBody = (entry: CorrectionEntry) => (entry.forms === undefined ? { text: entry.text } : { forms: entry.forms });
+
+/** The reason, when the reviewer gave one. */
+const reasonBody = (reason: string | undefined) => (reason?.trim() ? { reason: reason.trim() } : {});
 
 /** Parse a response, or throw the error with the server's `code` and `params`. */
 async function read<T>(response: Response, fallback: string): Promise<T> {
@@ -48,7 +75,7 @@ async function read<T>(response: Response, fallback: string): Promise<T> {
 const failedToLoad = () => i18n.t(($) => $.shared.corrections.failure.load);
 const failedToSave = () => i18n.t(($) => $.shared.corrections.failure.save);
 
-/** Text corrections: the strings of a language, corrections and votes on them, and the contributor agreement. */
+/** Text corrections: the strings of a language, corrections and votes on them, the contributor agreement, and review. */
 class CorrectionService implements CorrectionApi {
   private get apiUrl() {
     return `${AuthService.API_URL}/translations`;
@@ -137,6 +164,84 @@ class CorrectionService implements CorrectionApi {
 
   acceptPrivacyPolicy(): Promise<void> {
     return PolicyService.acceptPrivacyPolicy();
+  }
+
+  async reviewerRole(): Promise<ReviewerRole> {
+    const response = await fetch(`${this.apiUrl}/reviewers/mine`, { headers: authHeaders() });
+    // A body of another shape reads as no role, so the screen never trusts what it did not check.
+    const role: unknown = (await read<{ data?: unknown }>(response, failedToLoad())).data;
+    const fields = typeof role === 'object' && role !== null ? role as { staff?: unknown; languages?: unknown } : {};
+    return {
+      staff: fields.staff === true,
+      languages: Array.isArray(fields.languages) ? fields.languages.filter((item): item is string => typeof item === 'string') : [],
+    };
+  }
+
+  async queue(language: string, { limit, offset }: { limit?: number; offset?: number }, signal?: AbortSignal): Promise<ReviewQueuePage> {
+    const params = new URLSearchParams();
+    if (limit !== undefined) params.set('limit', String(limit));
+    if (offset) params.set('offset', String(offset));
+    const search = params.toString() ? `?${params}` : '';
+    const response = await fetch(`${this.apiUrl}/${encodeURIComponent(language)}/queue${search}`, { headers: authHeaders(), signal });
+    const body = await read<{ total: number; data: ReviewQueueItem[] }>(response, failedToLoad());
+    return { total: body.total, items: body.data };
+  }
+
+  private stringPath(language: string, { namespace, key }: StringRef, action: string): string {
+    return `${this.apiUrl}/${[language, 'strings', namespace, key, action].map(encodeURIComponent).join('/')}`;
+  }
+
+  private async decide(url: string, body: Record<string, unknown>): Promise<ReviewDecision> {
+    const response = await fetch(url, { method: 'POST', headers: authHeaders(true), body: JSON.stringify(body) });
+    return (await read<{ data: ReviewDecision }>(response, failedToSave())).data;
+  }
+
+  accept(language: string, string: StringRef, { correctionId, proposed, reason }: AcceptBody): Promise<ReviewDecision> {
+    return this.decide(this.stringPath(language, string, 'accept'), {
+      ...(correctionId ? { correctionId } : {}),
+      ...(proposed ? entryBody(proposed) : {}),
+      ...reasonBody(reason),
+    });
+  }
+
+  confirm(language: string, string: StringRef, reason?: string): Promise<ReviewDecision> {
+    return this.decide(this.stringPath(language, string, 'confirm'), reasonBody(reason));
+  }
+
+  declineAll(language: string, string: StringRef, reason: string): Promise<ReviewDecision> {
+    return this.decide(this.stringPath(language, string, 'decline'), { reason });
+  }
+
+  undo(language: string, decisionId: string): Promise<ReviewDecision> {
+    return this.decide(`${this.apiUrl}/${encodeURIComponent(language)}/decisions/${encodeURIComponent(decisionId)}/undo`, {});
+  }
+
+  async reviewers(): Promise<ReviewerRow[]> {
+    const response = await fetch(`${this.apiUrl}/reviewers`, { headers: authHeaders() });
+    return (await read<{ data: ReviewerRow[] }>(response, failedToLoad())).data;
+  }
+
+  private reviewerUrl(language: string, userId: string): string {
+    return `${this.apiUrl}/reviewers/${encodeURIComponent(language)}/${encodeURIComponent(userId)}`;
+  }
+
+  async giveReviewer(language: string, userId: string): Promise<ReviewerRow> {
+    const response = await fetch(this.reviewerUrl(language, userId), { method: 'PUT', headers: authHeaders() });
+    return (await read<{ data: ReviewerRow }>(response, failedToSave())).data;
+  }
+
+  async removeReviewer(language: string, userId: string): Promise<void> {
+    const response = await fetch(this.reviewerUrl(language, userId), { method: 'DELETE', headers: authHeaders() });
+    await read<unknown>(response, failedToSave());
+  }
+
+  async findAccounts(query: string): Promise<CorrectionAccount[]> {
+    const params = new URLSearchParams({ page: '1', limit: '10', search: query });
+    const response = await fetch(`${AuthService.API_URL}/users?${params}`, { headers: authHeaders() });
+    const body = await read<{ data?: { id: unknown; username: unknown }[] }>(response, failedToLoad());
+    return (body.data ?? [])
+      .filter((user): user is CorrectionAccount => typeof user.id === 'string' && typeof user.username === 'string')
+      .map(({ id, username }) => ({ id, username }));
   }
 }
 

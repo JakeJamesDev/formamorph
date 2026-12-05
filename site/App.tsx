@@ -51,7 +51,7 @@ export function App() {
   const path = normalize(pathname);
   const community = underPath(path, '/community');
   const feedback = underPath(path, '/feedback');
-  const translate = path === '/translate' || path === '/translate/mine';
+  const translate = path === '/translate' || path === '/translate/mine' || path === '/translate/review';
 
   const fixed = ROUTES[path as keyof typeof ROUTES];
   const username = fixed ? null : profileUsername(path);

@@ -16,6 +16,7 @@ import { FeedbackTab } from "@/components/menu/FeedbackTab";
 import { ModerationTab } from "@/components/menu/ModerationTab";
 import { type ModerationTab as ModerationSubTab } from "@/components/menu/moderationTabs";
 import { AuditLogTab } from "@/components/menu/AuditLogTab";
+import { ReviewersTab } from "@/components/menu/ReviewersTab";
 import { UsageTab } from "@/components/menu/UsageTab";
 import { MailTab } from "@/components/menu/MailTab";
 import { StorageTab } from "@/components/menu/StorageTab";
@@ -230,6 +231,12 @@ export function AdminPanelDialog({
                 onReviewChanged={readWaitingReviews}
                 initialReviewItemId={initialReviewItemId}
               />
+            </ScrollArea>
+          </TabsContent>
+
+          <TabsContent value="reviewers" className="flex-1 min-h-0 data-[state=active]:flex flex-col">
+            <ScrollArea className="flex-1 min-h-0 px-1">
+              <ReviewersTab active={open && tab === 'reviewers'} />
             </ScrollArea>
           </TabsContent>
 

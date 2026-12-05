@@ -342,6 +342,8 @@ Found by a ticket and not fixed there. Each names its owner.
 - **A second language moves the list's controls** (ticket 06). Picking a language that is not the source adds the state filter, which moves the "has corrections" checkbox and the search. It cannot happen while English is the only language. Owner: ticket 09 reserves the filter's space, so a language choice moves nothing.
 - **Replace can lose the old correction** (ticket 06). Replace withdraws, then sends. When the send then fails, the old correction is gone. Owner: ticket 09 keeps the person's text in the field and says in words that the earlier correction was withdrawn.
 - **Server sentences that read poorly** (ticket 06): "Send voted as true or false.", "No correction with that id.", "…is not a string state.", and the raw status word in the not-pending refusal. The client catalog must copy them. Owner: the user decides on a server copy pass; no ticket has it.
+- **The choice step will show more often** (ticket 08). The Catalog Move work added a second key that reads "Load Game" and a second delete confirm, so those two picks now open the choice between keys first. As more text moves, more sentences will have two keys. Owner: the user decides whether the pick should prefer the key of the open screen; no ticket has it.
+- **A real touch screen** (ticket 08). Long-press ran on Chromium's touch events only. Owner: the user's device check.
 - **Undo beside a newer equal text** (ticket 04). An undo can return a declined correction to the queue beside a newer pending one with the same text. The queue shows both. Owner: none; accepted as it is.
 
 ## Prototype

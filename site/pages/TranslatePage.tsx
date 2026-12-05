@@ -8,10 +8,11 @@ import { navigateSite } from '../router';
 import { SiteLayout } from '../components/SiteLayout';
 
 /** The address of each tab. */
-export const TRANSLATE_PATHS: Record<CorrectionsTab, string> = { strings: '/translate', mine: '/translate/mine' };
+export const TRANSLATE_PATHS: Record<CorrectionsTab, string> = { strings: '/translate', mine: '/translate/mine', review: '/translate/review' };
 
 /** The tab an address opens on. */
-export const translateTab = (pathname: string): CorrectionsTab => (pathname === TRANSLATE_PATHS.mine ? 'mine' : 'strings');
+export const translateTab = (pathname: string): CorrectionsTab =>
+  pathname === TRANSLATE_PATHS.mine ? 'mine' : pathname === TRANSLATE_PATHS.review ? 'review' : 'strings';
 
 /** Every text of Formamorph to correct, and the reader's own corrections, on formamorph.ai. */
 export function TranslatePage({ pathname }: { pathname: string }) {

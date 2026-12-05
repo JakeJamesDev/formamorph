@@ -34,12 +34,26 @@ function StatusBadge({ status }: { status: ShownStatus }) {
 /** The line under a decided correction: the reviewer's reason, the release, or why it closed. */
 function DecisionLine({ correction }: { correction: OwnCorrection }) {
   const { t } = useTranslation('shared');
-  if (correction.status === 'declined' && correction.reason) {
-    return <p className="text-meta">{t(($) => $.shared.corrections.mine.reason, { reason: correction.reason })}</p>;
+  if (correction.status === 'declined') {
+    // A decline always carries a reason; an accept of another text carries one only when the reviewer gave it.
+    return correction.reason
+      ? <p className="text-meta">{t(($) => $.shared.corrections.mine.reason, { reason: correction.reason })}</p>
+      : <p className="text-meta text-muted-foreground">{t(($) => $.shared.corrections.mine.otherAccepted)}</p>;
   }
+  const edited = (correction.status === 'accepted' || correction.status === 'shipped') && correction.editedFrom && (
+    <p className="text-meta text-muted-foreground">
+      {t(($) => $.shared.corrections.mine.edited)} <CorrectionEntryText entry={correction.editedFrom} />
+    </p>
+  );
   if (correction.status === 'shipped' && correction.shippedRelease) {
-    return <p className="text-meta text-muted-foreground">{t(($) => $.shared.corrections.mine.release, { release: correction.shippedRelease })}</p>;
+    return (
+      <>
+        {edited}
+        <p className="text-meta text-muted-foreground">{t(($) => $.shared.corrections.mine.release, { release: correction.shippedRelease })}</p>
+      </>
+    );
   }
+  if (edited) return edited;
   if (correction.status === 'closed') {
     const reason = correction.closedReason === 'text-removed'
       ? t(($) => $.shared.corrections.mine.closedTextRemoved)

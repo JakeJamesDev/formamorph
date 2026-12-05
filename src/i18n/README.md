@@ -347,7 +347,7 @@ A player corrects catalog text on **Correct Formamorph's Text**. It has two tabs
 - 🧱 The screens hold no game code. The site loads them as a lazy chunk, and [`site/bundleBoundary.test.ts`](../../site/bundleBoundary.test.ts) keeps that chunk to its allow list.
 - 🔤 Their text is in `shared` (`shared.corrections.*`). Each server refusal code has its sentence in `errors`.
 - 🔁 Import a file of the folder with an `@/` path, not a relative one. The boundary test follows `@/` imports only.
-- 🛡️ The hardcoded-string check covers the folder, the app's dialog and the site's page. The literal guard's area list admits only Catalog Move lines.
+- 🛡️ The hardcoded-string check covers the folder, the app's dialog, the site's page and the Admin Panel's Reviewers tab. The literal guard's area list admits only Catalog Move lines.
 
 ### The steps before an action
 
@@ -398,6 +398,35 @@ A player right-clicks a catalog text, or holds it on a touch screen, and chooses
 | `CORRECTION_ALREADY_PENDING` | **Replace It**: withdraw the pending correction, then send. When it has votes, the line says they don't move to the new text. |
 | `CORRECTION_DUPLICATE` | **Vote for It** on the correction with the same text |
 | Any other code | Its sentence from `errors`, with its values |
+
+## Review
+
+A reviewer accepts or declines the corrections of one language. Staff reviews every language.
+
+| Where | How to open it |
+|---|---|
+| 🎮 The app | The **Review** tab of Correct Formamorph's Text. It shows only for a reviewer or staff. |
+| 🌐 formamorph.ai | `/translate/review`, with the same rule |
+| 🛡️ Who reviews | Admin Panel › **Reviewers**: staff adds or removes a reviewer per language |
+| 🧪 Dev route | `#dev?modal=corrections&tab=review` with `fixture=corrections` (staff), `fixture=correctionsReviewer` (an English reviewer) or `fixture=correctionsNoRole` (no queue). `#dev?modal=adminPanel&tab=reviewers&fixture=corrections` lists canned reviewers. |
+
+### How the queue works
+
+- 📋 The queue lists the strings with pending corrections, most votes first, in the server's order. A reviewer of several languages picks one.
+- 🖱️ The pane beside it shows the English, the text shown now, and the corrections as one choice. Changed words are marked: added words are highlighted, removed ones struck through.
+- ✏️ A choice fills **Text to Accept**. The text as written accepts that correction. An edit keeps its author and needs the contributor agreement. **Your Own Text** accepts the reviewer's text with no author.
+- 🧾 **Decline All** needs a reason. Four ready reasons fill the field; none sends by itself. On an accept the reason is optional and goes to the declined corrections.
+- ☑️ **Shown Text Is Right** works on a draft or a text marked for review. On English it stays off, with the reason in a tip.
+- 📌 A handled row stays in place, marked, until the reviewer leaves the tab or the language. The next row is then selected, so the buttons and the rows never move.
+- ↩️ **Undo** on a handled row reverses that decision while it is not in a release. When a string already has an accepted text, the refusal offers to undo that one.
+- 📨 My Corrections says when another text was accepted instead, and shows the author's text when a reviewer edited it.
+
+| What | Where |
+|---|---|
+| 🗂️ The queue and its pane | [`ReviewQueue.tsx`](../components/corrections/ReviewQueue.tsx), [`ReviewDetail.tsx`](../components/corrections/ReviewDetail.tsx) |
+| 🔤 The word marks | [`wordDiff.ts`](../components/corrections/wordDiff.ts) |
+| 👤 Who sees the tab | [`reviewerRole.ts`](../components/corrections/reviewerRole.ts) |
+| 🛡️ The staff tab | [`ReviewersTab.tsx`](../components/menu/ReviewersTab.tsx) |
 
 ## Format a date, a number or a list
 

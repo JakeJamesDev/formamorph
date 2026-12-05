@@ -20,9 +20,9 @@ const FIRST_TAB: CorrectionsTab = 'strings';
 export function CorrectionsDialog({ open, onOpenChange, initialTab }: CorrectionsDialogProps) {
   const { t } = useTranslation('shared');
   const [tab, setTab] = useState<CorrectionsTab>(initialTab ?? FIRST_TAB);
-  // A request names its tab once, then clears; closing starts the next opening on the first tab.
-  useEffect(() => { if (initialTab) setTab(initialTab); }, [initialTab]);
+  // Closing resets to the first tab; a request runs second, so it wins even while the dialog mounts closed.
   useEffect(() => { if (!open) setTab(FIRST_TAB); }, [open]);
+  useEffect(() => { if (initialTab) setTab(initialTab); }, [initialTab]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

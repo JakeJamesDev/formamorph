@@ -95,6 +95,78 @@ export interface CorrectionDraft {
   note?: string;
 }
 
+/** A string's namespace and key. */
+export interface StringRef {
+  namespace: string;
+  key: string;
+}
+
+/** An account as the review routes name it. */
+export interface CorrectionAccount {
+  id: string;
+  username: string;
+}
+
+/** The languages the caller reviews. Staff reviews every language. */
+export interface ReviewerRole {
+  staff: boolean;
+  languages: string[];
+}
+
+/** One reviewer of one language. */
+export interface ReviewerRow {
+  language: string;
+  user: CorrectionAccount;
+  grantedBy: CorrectionAccount | null;
+  grantedAt: string;
+}
+
+/** A pending correction as a reviewer reads it: with its author and note. */
+export interface ReviewCorrection {
+  id: string;
+  proposed: CorrectionEntry;
+  note: string | null;
+  author: CorrectionAccount | null;
+  votes: number;
+  olderEnglish: boolean;
+  writtenAgainst: CorrectionEntry | null;
+  createdAt: string;
+}
+
+/** One string of a review queue, with its pending corrections, most votes first. */
+export interface ReviewQueueItem extends TranslationStringRow {
+  /** The total over its pending corrections. */
+  votes: number;
+  corrections: ReviewCorrection[];
+}
+
+/** A correction after a decision. */
+export interface DecidedCorrection {
+  id: string;
+  language: string;
+  namespace: string;
+  key: string;
+  proposed: CorrectionEntry;
+  editedFrom: CorrectionEntry | null;
+  status: CorrectionStatus;
+  reason: string | null;
+  author: CorrectionAccount | null;
+  decidedBy: CorrectionAccount | null;
+  decidedAt: string | null;
+  decisionId: string | null;
+}
+
+/** One review action and the corrections it changed. Undo takes its id. */
+export interface ReviewDecision {
+  decisionId: string;
+  corrections: DecidedCorrection[];
+}
+
+/** What an accept sends: a correction as written, a correction with an edit, or the reviewer's own text. */
+export type AcceptBody =
+  | { correctionId: string; proposed?: CorrectionEntry; reason?: string }
+  | { correctionId?: undefined; proposed: CorrectionEntry; reason?: string };
+
 /** The contributor agreement and the caller's newest acceptance of it. */
 export interface ContributorAgreement {
   /** The whole agreement as markdown. */

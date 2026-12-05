@@ -30,5 +30,17 @@
   "CORRECTION_VOTE_RATE_LIMITED": "Too many votes at once. Try again later.",
   "AGREEMENT_REQUIRED": "Accept the contributor agreement before you send text.",
   "AGREEMENT_VERSION_OUTDATED": "The contributor agreement is at version {{version}}. Read it again to accept.",
-  "AGREEMENT_TEXT_CHANGED": "The text of the contributor agreement changed. Read it again to accept."
+  "AGREEMENT_TEXT_CHANGED": "The text of the contributor agreement changed. Read it again to accept.",
+  "REVIEWER_REQUIRED": "Not a reviewer of this language.",
+  "REVIEWER_ACCOUNT_UNKNOWN": "No account with that id.",
+  "STRING_ALREADY_ACCEPTED": "This text already has an accepted correction.",
+  "STRING_NOT_REVIEWABLE": "Only a draft or a text marked for review can be confirmed.",
+  "STRING_NOTHING_PENDING": "This text has no pending correction.",
+  "DECISION_REASON_REQUIRED": "Give a reason for the decline.",
+  "DECISION_REASON_INVALID": "The reason must be text.",
+  "DECISION_REASON_TOO_LONG_one": "The reason can be at most {{count, number}} character.",
+  "DECISION_REASON_TOO_LONG_other": "The reason can be at most {{count, number}} characters.",
+  "DECISION_NOT_FOUND": "No decision with that id.",
+  "DECISION_SHIPPED": "This decision is in a release already.",
+  "DECISION_NOT_YOURS": "This decision is another reviewer's."
 }

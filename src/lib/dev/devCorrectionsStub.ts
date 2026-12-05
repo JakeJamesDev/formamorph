@@ -1,14 +1,36 @@
-/** DEV only: serves `CorrectionService` from memory while the dev route has `fixture=corrections`. */
+/** DEV only: serves `CorrectionService` from memory while the dev route has one of the corrections fixtures. */
 import { getDevRoute } from '@/lib/devRouter';
 import CorrectionService, { type CorrectionApi } from '@/services/CorrectionService';
-import type { CorrectionEntry, OwnCorrection, PublicCorrection, TranslationStringRow } from '@/types';
+import type {
+  CorrectionAccount, CorrectionEntry, OwnCorrection, PublicCorrection, ReviewCorrection, ReviewerRole, ReviewerRow,
+  TranslationStringRow,
+} from '@/types';
 
 export const DEV_CORRECTIONS_FIXTURE = 'corrections';
+
+/** The role each fixture reviews with: staff, an English reviewer, or none. */
+const FIXTURE_ROLES: Record<string, ReviewerRole> = {
+  [DEV_CORRECTIONS_FIXTURE]: { staff: true, languages: [] },
+  correctionsReviewer: { staff: false, languages: ['en'] },
+  correctionsNoRole: { staff: false, languages: [] },
+};
 
 const STUBBED_KEYS = [
   'signedIn', 'languages', 'strings', 'string', 'send', 'withdraw', 'vote', 'mine',
   'agreement', 'acceptAgreement', 'privacyPolicy', 'acceptPrivacyPolicy',
+  'reviewerRole', 'queue', 'accept', 'confirm', 'declineAll', 'undo', 'reviewers', 'giveReviewer', 'removeReviewer', 'findAccounts',
 ] as const satisfies readonly (keyof CorrectionApi)[];
+
+const ACCOUNTS: CorrectionAccount[] = [
+  { id: 'u1', username: 'rowan' }, { id: 'u2', username: 'mika' }, { id: 'u3', username: 'sol' }, { id: 'u4', username: 'devi' },
+  { id: 'u5', username: 'ashwin' },
+];
+
+/** A coded refusal, as `codedResponseError` gives one. */
+const refusal = (message: string, code: string, params: Record<string, unknown> = {}) =>
+  Object.assign(new Error(message), { code, params });
+
+const placeholders = (text: string) => text.match(/\{\{[^}]+\}\}/g) ?? [];
 
 const hoursAgo = (hours: number): string => new Date(Date.now() - hours * 3_600_000).toISOString();
 
@@ -59,6 +81,20 @@ function devCorrections(): Map<string, PublicCorrection[]> {
       correction('c2', { text: "Load a save, import a save file, or manage this world's saves." }, 2, { voted: true }),
       correction('c3', { text: 'Load or import a saved game, or manage the saves of this world.' }, 1, { mine: true }),
     ]],
+    ['game:settings.textSizeHint', [
+      correction('c5', { text: 'Changes the size of narration text' }, 6),
+      correction('c6', { text: 'Sets the size of the narration text.' }, 3),
+    ]],
+    ['game:loadGame.deleteSaveNamed', [correction('c7', { text: 'Delete the save “{{name}}”' }, 5)]],
+    ['game:menu.quit', [correction('c8', { text: 'Quit Game' }, 3), correction('c9', { text: 'Exit' }, 1)]],
+    ['game:loadGame.folderSaves', [correction('c10', { forms: { one: '{{count}} saved game', other: '{{count}} saved games' } }, 3)]],
+    ['game:loadGame.lastPlayed', [correction('c11', { text: 'Played {{date}}' }, 2)]],
+    ['game:library.enterGroupName', [correction('c12', { text: 'Type a name for the group.' }, 2)]],
+    ['game:loadGame.exportSave', [correction('c13', { text: 'Export Save' }, 2)]],
+    ['game:menu.newGame', [correction('c14', { text: 'Start a New Game' }, 1)]],
+    ['game:settings.textSize', [correction('c15', { text: 'Text size' }, 1)]],
+    ['game:loadGame.import', [correction('c16', { text: 'Import a Save' }, 1)]],
+    ['game:loadGame.title', [correction('c17', { text: 'Load a Game' }, 0)]],
     ['game:loadGame.empty', [
       correction('c4', { text: 'You have no saves yet. Start a game to make one.' }, 0, {
         olderEnglish: true, writtenAgainst: { text: 'No saves. Start a game to make one.' },
@@ -83,11 +119,19 @@ function devMine(): OwnCorrection[] {
   ];
 }
 
-/** The service over in-memory rows. A send, vote or withdraw changes them until the page reloads. */
-function devCorrectionMethods(): Pick<CorrectionApi, (typeof STUBBED_KEYS)[number]> {
+/** The service over in-memory rows. A send, vote, withdraw or decision changes them until the page reloads. */
+function devCorrectionMethods(role: ReviewerRole): Pick<CorrectionApi, (typeof STUBBED_KEYS)[number]> {
   const rows = devStrings();
   const pending = devCorrections();
   const mine = devMine();
+  /** Accepted text per string id, until the next release. */
+  const accepted = new Map<string, { entry: CorrectionEntry; decisionId: string }>();
+  /** Each decision and the pending corrections it took, for undo. */
+  const decisions = new Map<string, { id: string; took: PublicCorrection[] }>();
+  const reviewers: ReviewerRow[] = [
+    { language: 'en', user: ACCOUNTS[0], grantedBy: ACCOUNTS[4], grantedAt: hoursAgo(72) },
+    { language: 'en', user: ACCOUNTS[1], grantedBy: null, grantedAt: hoursAgo(400) },
+  ];
   const idOf = (row: Pick<TranslationStringRow, 'namespace' | 'key'>) => `${row.namespace}:${row.key}`;
   const countOf = (row: TranslationStringRow) => pending.get(idOf(row))?.length ?? 0;
   let next = 100;
@@ -108,7 +152,7 @@ function devCorrectionMethods(): Pick<CorrectionApi, (typeof STUBBED_KEYS)[numbe
       const row = rows.find((item) => item.namespace === namespace && item.key === key);
       if (!row) throw new Error(`No text ${namespace}:${key}`);
       const corrections = [...(pending.get(idOf(row)) ?? [])].sort((a, b) => b.votes - a.votes);
-      return { ...row, pending: corrections.length, terms: [], corrections, accepted: null };
+      return { ...row, pending: corrections.length, terms: [], corrections, accepted: accepted.get(idOf(row))?.entry ?? null };
     },
     async send({ namespace, key, proposed }) {
       const id = `c${next++}`;
@@ -145,21 +189,97 @@ function devCorrectionMethods(): Pick<CorrectionApi, (typeof STUBBED_KEYS)[numbe
     acceptAgreement: async () => ({ body: '', version: 1, bodyHash: 'dev', acceptance: { version: 1, acceptedAt: new Date().toISOString() } }),
     privacyPolicy: async () => null,
     acceptPrivacyPolicy: async () => {},
+
+    reviewerRole: async () => role,
+    async queue() {
+      if (!role.staff && !role.languages.includes('en')) throw refusal('Not a reviewer of this language.', 'REVIEWER_REQUIRED', { language: 'en' });
+      const items = rows
+        .filter((row) => (pending.get(idOf(row))?.length ?? 0) > 0)
+        .map((row) => {
+          const corrections: ReviewCorrection[] = [...(pending.get(idOf(row)) ?? [])]
+            .sort((a, b) => b.votes - a.votes)
+            .map((item, index) => ({
+              id: item.id, proposed: item.proposed, votes: item.votes, olderEnglish: item.olderEnglish, writtenAgainst: item.writtenAgainst,
+              createdAt: item.createdAt,
+              author: item.mine ? { id: 'dev', username: 'you' } : ACCOUNTS[(Number(item.id.replace(/\D/g, '')) + index) % 4],
+              note: index === 0 && item.votes >= 4 ? 'Reads more naturally.' : null,
+            }));
+          return { ...row, pending: corrections.length, votes: corrections.reduce((sum, item) => sum + item.votes, 0), corrections };
+        })
+        .sort((a, b) => b.votes - a.votes || b.pending - a.pending || a.key.localeCompare(b.key));
+      return { total: items.length, items };
+    },
+    async accept(_language, ref, body) {
+      const key = idOf(ref);
+      const held = accepted.get(key);
+      if (held) {
+        throw refusal('This text already has an accepted correction.', 'STRING_ALREADY_ACCEPTED', { decisionId: held.decisionId, correctionId: 'x' });
+      }
+      const row = rows.find((item) => idOf(item) === key);
+      const list = pending.get(key) ?? [];
+      const chosen = list.find((item) => item.id === body.correctionId);
+      const entry = body.proposed ?? chosen?.proposed;
+      if (!row || !entry) throw refusal('No correction with that id.', 'CORRECTION_NOT_FOUND');
+      const english = row.english.text ?? Object.values(row.english.forms ?? {}).join(' ');
+      const text = entry.text ?? Object.values(entry.forms ?? {}).join(' ');
+      const dropped = placeholders(english).find((placeholder) => !text.includes(placeholder));
+      if (dropped) throw refusal(`The text must keep ${dropped} from the English text.`, 'CORRECTION_PLACEHOLDER_MISSING', { placeholder: dropped });
+      const decisionId = `d${next++}`;
+      decisions.set(decisionId, { id: key, took: list });
+      pending.delete(key);
+      accepted.set(key, { entry, decisionId });
+      return { decisionId, corrections: [] };
+    },
+    async confirm() {
+      throw refusal('Only a draft or a text marked for review can be confirmed.', 'STRING_NOT_REVIEWABLE', { state: 'source' });
+    },
+    async declineAll(_language, ref, reason) {
+      if (!reason.trim()) throw refusal('Give a reason for the decline.', 'DECISION_REASON_REQUIRED');
+      const key = idOf(ref);
+      const decisionId = `d${next++}`;
+      decisions.set(decisionId, { id: key, took: pending.get(key) ?? [] });
+      pending.delete(key);
+      return { decisionId, corrections: [] };
+    },
+    async undo(_language, decisionId) {
+      const decision = decisions.get(decisionId);
+      if (!decision) throw refusal('No decision with that id.', 'DECISION_NOT_FOUND');
+      decisions.delete(decisionId);
+      pending.set(decision.id, decision.took);
+      if (accepted.get(decision.id)?.decisionId === decisionId) accepted.delete(decision.id);
+      return { decisionId, corrections: [] };
+    },
+    reviewers: async () => [...reviewers].sort((a, b) => a.language.localeCompare(b.language) || a.user.username.localeCompare(b.user.username)),
+    async giveReviewer(language, userId) {
+      const user = ACCOUNTS.find((item) => item.id === userId);
+      if (!user) throw refusal('No account with that id.', 'REVIEWER_ACCOUNT_UNKNOWN', { userId });
+      const held = reviewers.find((item) => item.language === language && item.user.id === userId);
+      if (held) return held;
+      const row = { language, user, grantedBy: { id: 'dev', username: 'you' }, grantedAt: new Date().toISOString() };
+      reviewers.push(row);
+      return row;
+    },
+    async removeReviewer(language, userId) {
+      const index = reviewers.findIndex((item) => item.language === language && item.user.id === userId);
+      if (index >= 0) reviewers.splice(index, 1);
+    },
+    findAccounts: async (query) => ACCOUNTS.filter((item) => item.username.includes(query.toLowerCase())),
   };
 }
 
-let stubbed = false;
+let stubbed: string | null = null;
 
 /** Shadows the class methods with the stub while the route asks for it; deleting the shadows restores them. */
 function sync(): void {
-  const wanted = getDevRoute()?.fixture === DEV_CORRECTIONS_FIXTURE;
+  const fixture = getDevRoute()?.fixture;
+  const wanted = fixture && fixture in FIXTURE_ROLES ? fixture : null;
   if (wanted === stubbed) return;
-  if (wanted) Object.assign(CorrectionService, devCorrectionMethods());
-  else for (const key of STUBBED_KEYS) delete (CorrectionService as Partial<CorrectionApi>)[key];
+  for (const key of STUBBED_KEYS) delete (CorrectionService as Partial<CorrectionApi>)[key];
+  if (wanted) Object.assign(CorrectionService, devCorrectionMethods(FIXTURE_ROLES[wanted]));
   stubbed = wanted;
 }
 
-/** Watches the dev route for `fixture=corrections`. A no-op outside DEV. */
+/** Watches the dev route for the corrections fixtures. A no-op outside DEV. */
 export function installDevCorrectionsStub(): void {
   if (!import.meta.env.DEV) return;
   sync();

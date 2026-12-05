@@ -376,8 +376,8 @@ describe('the site entry stays out of the game bundle', () => {
     // Raise the ceiling deliberately, having looked at what moved.
     // 46: the correction screens, their service and the policy service, the list-detail and dialog
     // wrappers, the confirm dialog, and the markdown renderer. 48: the send hook and outcome line the
-    // in-app correction dialog shares.
-    expect(reachableFrom([TRANSLATE_PAGE]).size).toBeLessThanOrEqual(48);
+    // in-app correction dialog shares. 53: the review queue with its radio group.
+    expect(reachableFrom([TRANSLATE_PAGE]).size).toBeLessThanOrEqual(53);
   });
 
   it('scans every shared component the lazy corrections route reaches', () => {

@@ -65,6 +65,17 @@ const KNOWN_CODES = new Map<string, KnownCode>([
   ['AGREEMENT_REQUIRED', fixed(() => i18n.t(($) => $.errors.AGREEMENT_REQUIRED))],
   ['AGREEMENT_VERSION_OUTDATED', valued(['version'], (v) => i18n.t(($) => $.errors.AGREEMENT_VERSION_OUTDATED, { version: v.version }))],
   ['AGREEMENT_TEXT_CHANGED', fixed(() => i18n.t(($) => $.errors.AGREEMENT_TEXT_CHANGED))],
+  ['REVIEWER_REQUIRED', fixed(() => i18n.t(($) => $.errors.REVIEWER_REQUIRED))],
+  ['REVIEWER_ACCOUNT_UNKNOWN', fixed(() => i18n.t(($) => $.errors.REVIEWER_ACCOUNT_UNKNOWN))],
+  ['STRING_ALREADY_ACCEPTED', fixed(() => i18n.t(($) => $.errors.STRING_ALREADY_ACCEPTED))],
+  ['STRING_NOT_REVIEWABLE', fixed(() => i18n.t(($) => $.errors.STRING_NOT_REVIEWABLE))],
+  ['STRING_NOTHING_PENDING', fixed(() => i18n.t(($) => $.errors.STRING_NOTHING_PENDING))],
+  ['DECISION_REASON_REQUIRED', fixed(() => i18n.t(($) => $.errors.DECISION_REASON_REQUIRED))],
+  ['DECISION_REASON_INVALID', fixed(() => i18n.t(($) => $.errors.DECISION_REASON_INVALID))],
+  ['DECISION_REASON_TOO_LONG', counted((count) => i18n.t(($) => $.errors.DECISION_REASON_TOO_LONG, { count }))],
+  ['DECISION_NOT_FOUND', fixed(() => i18n.t(($) => $.errors.DECISION_NOT_FOUND))],
+  ['DECISION_SHIPPED', fixed(() => i18n.t(($) => $.errors.DECISION_SHIPPED))],
+  ['DECISION_NOT_YOURS', fixed(() => i18n.t(($) => $.errors.DECISION_NOT_YOURS))],
 ]);
 
 const isValue = (name: string, value: unknown): value is string | number =>

@@ -1,8 +1,8 @@
 import { vi } from 'vitest';
 import AuthService from '@/services/AuthService';
 import type {
-  AnswerablePolicy, CorrectionEntry, ContributorAgreement, OwnCorrection, PublicCorrection, TranslationLanguage,
-  TranslationStringDetail, TranslationStringRow,
+  AnswerablePolicy, CorrectionAccount, CorrectionEntry, ContributorAgreement, OwnCorrection, PublicCorrection, ReviewCorrection,
+  ReviewQueueItem, ReviewerRole, ReviewerRow, TranslationLanguage, TranslationStringDetail, TranslationStringRow,
 } from '@/types';
 
 /** One request the screens made. */
@@ -22,7 +22,7 @@ type Reply = { status?: number; body: unknown };
 type Handler = (call: ServedCall) => Reply | undefined;
 
 /**
- * A stand-in for the translation routes, as tickets 02 and 03 record them. Each test sets the state
+ * A stand-in for the translation routes, as tickets 02 to 04 record them. Each test sets the state
  * it needs; `override` answers one route its own way. Every request is recorded in `calls`.
  */
 export function serveCorrections() {
@@ -36,20 +36,93 @@ export function serveCorrections() {
     mine: [] as OwnCorrection[],
     policy: null as AnswerablePolicy | null,
     agreement: { body: '# Agreement\n\nSee the [license](LICENSE).', version: 2, bodyHash: 'hash-2', acceptance: null } as ContributorAgreement,
+    /** The caller's reviewer role. */
+    role: { staff: false, languages: [] } as ReviewerRole,
+    /** The review queue per language, in the server's order. A decision takes its string out. */
+    queue: new Map<string, ReviewQueueItem[]>(),
+    reviewers: [] as ReviewerRow[],
+    /** Accounts the staff user search finds. */
+    accounts: [] as CorrectionAccount[],
+    /** Each decision: its language and the queue item it took, for undo. */
+    decisions: new Map<string, { language: string; item: ReviewQueueItem; index: number }>(),
   };
   const calls: ServedCall[] = [];
   const overrides: Handler[] = [];
 
   // The server's own gates, in its order: session, Privacy Policy, agreement on a send.
-  const gates: Handler = ({ method, path, authorized }) => {
+  const gates: Handler = ({ method, path, body, authorized }) => {
     const pathname = new URL(path, 'http://api.invalid').pathname;
-    const isProtected = pathname.startsWith('/translations/') && (method !== 'GET' || pathname === '/translations/corrections/mine');
+    const isProtected = pathname === '/users'
+      || (pathname.startsWith('/translations/') && (method !== 'GET' || pathname === '/translations/corrections/mine'
+        || pathname.startsWith('/translations/reviewers') || pathname.endsWith('/queue')));
     if (!isProtected) return undefined;
     if (!authorized) return { status: 401, body: { success: false, error: 'Not authorized' } };
     if (state.policy && !state.policy.accepted) return refusal(403, 'PRIVACY_REQUIRED');
     const agreed = state.agreement.acceptance?.version === state.agreement.version;
     if (method === 'POST' && pathname === '/translations/corrections' && !agreed) {
       return refusal(403, 'AGREEMENT_REQUIRED', { version: state.agreement.version });
+    }
+    // The client sends text on an accept only when it is the reviewer's own or edited.
+    const accept = pathname.endsWith('/accept') && typeof body === 'object' && body !== null && ('text' in body || 'forms' in body);
+    if (accept && !agreed) return refusal(403, 'AGREEMENT_REQUIRED', { version: state.agreement.version });
+    return undefined;
+  };
+
+  const reviews = (language: string) => state.role.staff || state.role.languages.includes(language);
+  const staffOnly = { status: 403, body: { success: false, error: 'Staff only' } };
+
+  const review: Handler = ({ method, path, body }) => {
+    const url = new URL(path, 'http://api.invalid');
+    const parts = url.pathname.split('/').filter(Boolean);
+    if (url.pathname === '/users' && method === 'GET') {
+      if (!state.role.staff) return staffOnly;
+      const term = url.searchParams.get('search')?.toLowerCase() ?? '';
+      return { body: { success: true, total: 0, data: state.accounts.filter((item) => item.username.includes(term)) } };
+    }
+    if (parts[0] !== 'translations') return undefined;
+    const route = parts.slice(1);
+    if (route[0] === 'reviewers') {
+      if (method === 'GET' && route[1] === 'mine') return { body: { data: state.role } };
+      if (!state.role.staff) return staffOnly;
+      if (method === 'GET' && route.length === 1) return { body: { data: state.reviewers } };
+      const [, language, userId] = route;
+      if (method === 'PUT') {
+        const user = state.accounts.find((item) => item.id === userId);
+        if (!user) return refusal(404, 'REVIEWER_ACCOUNT_UNKNOWN', { userId });
+        const row = { language, user, grantedBy: { id: 'staff', username: 'staff' }, grantedAt: '2026-12-05T00:00:00.000Z' };
+        state.reviewers = [...state.reviewers.filter((item) => !(item.language === language && item.user.id === userId)), row];
+        return { body: { data: row } };
+      }
+      if (method === 'DELETE') {
+        const removed = state.reviewers.some((item) => item.language === language && item.user.id === userId);
+        state.reviewers = state.reviewers.filter((item) => !(item.language === language && item.user.id === userId));
+        return { body: { data: { language, userId, removed } } };
+      }
+    }
+    const language = route[0];
+    const decide = route[1] === 'queue' || route[1] === 'decisions' || (route[1] === 'strings' && route.length === 5);
+    if (!decide) return undefined;
+    if (!reviews(language)) return refusal(403, 'REVIEWER_REQUIRED', { language });
+    const items = state.queue.get(language) ?? [];
+    if (method === 'GET' && route[1] === 'queue') return { body: { total: items.length, data: items } };
+    if (method === 'POST' && route[1] === 'decisions' && route[3] === 'undo') {
+      const decision = state.decisions.get(route[2]);
+      if (!decision) return refusal(404, 'DECISION_NOT_FOUND');
+      state.decisions.delete(route[2]);
+      const held = state.queue.get(decision.language) ?? [];
+      state.queue.set(decision.language, [...held.slice(0, decision.index), decision.item, ...held.slice(decision.index)]);
+      return { body: { data: { decisionId: route[2], corrections: [] } } };
+    }
+    if (method === 'POST' && route[1] === 'strings') {
+      const [, , namespace, key, action] = route;
+      const index = items.findIndex((item) => item.namespace === namespace && item.key === key);
+      if (index < 0) return refusal(404, 'TRANSLATION_STRING_UNKNOWN', { namespace, key });
+      const reason = (body as { reason?: unknown } | undefined)?.reason;
+      if (action === 'decline' && !(typeof reason === 'string' && reason.trim())) return refusal(400, 'DECISION_REASON_REQUIRED');
+      const decisionId = `d-${calls.length}`;
+      state.decisions.set(decisionId, { language, item: items[index], index });
+      state.queue.set(language, items.filter((_, at) => at !== index));
+      return { body: { data: { decisionId, corrections: [] } } };
     }
     return undefined;
   };
@@ -130,7 +203,7 @@ export function serveCorrections() {
       authorized: typeof headers.Authorization === 'string',
     };
     calls.push(call);
-    const reply = [gates, ...overrides, defaults].reduce<Reply | undefined>((found, handler) => found ?? handler(call), undefined)
+    const reply = [gates, ...overrides, review, defaults].reduce<Reply | undefined>((found, handler) => found ?? handler(call), undefined)
       ?? { status: 404, body: { error: `No route for ${call.method} ${path}` } };
     const response = new Response(JSON.stringify(reply.body), { status: reply.status ?? 200, headers: { 'Content-Type': 'application/json' } });
     Object.defineProperty(response, 'url', { value: url });
@@ -151,6 +224,17 @@ export function serveCorrections() {
 /** A plain English row. */
 export const englishRow = (key: string, text: string, fields: Partial<TranslationStringRow> = {}): TranslationStringRow => ({
   namespace: 'game', key, english: { text }, current: { text }, state: null, pending: 0, ...fields,
+});
+
+/** A queue item for an English row, with its corrections; votes add up from them. */
+export const queueItem = (row: TranslationStringRow, corrections: ReviewCorrection[] = []): ReviewQueueItem => ({
+  ...row, pending: corrections.length, votes: corrections.reduce((sum, item) => sum + item.votes, 0), corrections,
+});
+
+/** A pending correction as a reviewer reads it. */
+export const reviewCorrection = (id: string, text: string, fields: Partial<ReviewCorrection> = {}): ReviewCorrection => ({
+  id, proposed: { text }, note: null, author: { id: `author-${id}`, username: `author-${id}` }, votes: 0, olderEnglish: false,
+  writtenAgainst: null, createdAt: '2026-12-04T00:00:00.000Z', ...fields,
 });
 
 /** A pending correction by another person. */

@@ -26,6 +26,7 @@ vi.mock('./ReportsTab', () => ({ ReportsTab: () => <div data-testid="reports" />
 vi.mock('./ReviewTab', () => ({ ReviewTab: () => <div data-testid="review" /> }));
 vi.mock('./AutoApprovedTab', () => ({ AutoApprovedTab: () => <div data-testid="auto-approved" /> }));
 vi.mock('./EventsTab', () => ({ EventsTab: () => <div data-testid="events" /> }));
+vi.mock('./ReviewersTab', () => ({ ReviewersTab: () => <div data-testid="reviewers" /> }));
 vi.mock('./ServerSettingsTab', () => ({ ServerSettingsTab: () => <div data-testid="server-settings" /> }));
 vi.mock('./UsageTab', () => ({ UsageTab: () => <div data-testid="usage" /> }));
 vi.mock('./MailTab', () => ({ MailTab: () => <div data-testid="mail" /> }));
@@ -89,6 +90,13 @@ describe('the tab strip', () => {
 
     expect(screen.getByRole('tab', { name: 'Events' })).toBeTruthy();
     expect(screen.getByTestId('events')).toBeTruthy();
+  });
+
+  it('carries the text reviewers', () => {
+    render(<AdminPanelDialog open onOpenChange={() => {}} initialTab="reviewers" />);
+
+    expect(screen.getByRole('tab', { name: 'Reviewers' })).toBeTruthy();
+    expect(screen.getByTestId('reviewers')).toBeTruthy();
   });
 
   it('carries the server settings, which only an administrator reaches', () => {
@@ -302,7 +310,7 @@ describe('the Moderation tab', () => {
 
     expect(screen.getByRole('tab', { name: 'Moderation' })).toBeTruthy();
     expect(screen.getByTestId('reports')).toBeTruthy();
-    expect(screen.queryByRole('tab', { name: /^Review/ })).toBeNull();
+    expect(screen.queryByRole('tab', { name: /^Review( \(\d+\))?$/ })).toBeNull();
     expect(ReviewService.fetchCount).not.toHaveBeenCalled();
   });
 
@@ -342,7 +350,7 @@ describe('the Moderation tab', () => {
     render(<AdminPanelDialog open onOpenChange={() => {}} initialTab="moderation" />);
 
     expect(screen.getByRole('tab', { name: /^Moderation/ })).toBeTruthy();
-    expect(screen.getByRole('tab', { name: /^Review/ })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /^Review( \(\d+\))?$/ })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Auto-Approved' })).toBeTruthy();
   });
 });

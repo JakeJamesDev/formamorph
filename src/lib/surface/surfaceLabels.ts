@@ -154,6 +154,7 @@ const ENTRIES: [string, string][] = [
   ['feedbackHub.questions', FEEDBACK_TYPE_LABELS.question.many],
   ['corrections.strings', 'All Text'],
   ['corrections.mine', 'My Corrections'],
+  ['corrections.review', 'Review'],
   ['profile.messages', 'Messages'],
   ['profile.notifications', 'Notifications'],
   ['profile.terms', 'Terms'],

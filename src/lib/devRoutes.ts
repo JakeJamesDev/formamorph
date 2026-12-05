@@ -183,8 +183,10 @@ export const DEV_MODAL_TABS = {
   // `fixture=feedback` to serve a canned board (`devFeedbackStub.ts`); the admin feedback route takes it too.
   feedbackHub: ['bugs', 'suggestions', 'questions'],
   // Correct Formamorph's Text, opened from the Feedback window: every text, then the player's own corrections.
-  // Add `fixture=corrections` to serve canned text and corrections (`devCorrectionsStub.ts`).
-  corrections: ['strings', 'mine'],
+  // Add `fixture=corrections` to serve canned text and corrections (`devCorrectionsStub.ts`). `tab=review` is the
+  // review queue: `fixture=corrections` reviews as staff, `fixture=correctionsReviewer` as an English reviewer, and
+  // `fixture=correctionsNoRole` as an account with no role, which sees no queue.
+  corrections: ['strings', 'mine', 'review'],
   // The dialog that Correct Text opens on a right-clicked text: `corrections` (one key with corrections),
   // `none` (one key, none sent), `several` (the two keys that read Delete save), `agreement` (the
   // agreement step at Send). Pair it with `fixture=corrections`.
@@ -202,7 +204,8 @@ export const DEV_MODAL_TABS = {
   // `tab=usage&fixture=usage` draws the Usage tab over canned figures (`devUsageSample.ts`).
   // `tab=mail` with `fixture=mail` (healthy) or `fixture=mailReview` (SES under review) draws the Mail tab over canned figures (`devMailSample.ts`).
   // `tab=storage&fixture=storage` draws the Storage tab over a canned report (`devStorageSample.ts`).
-  adminPanel: ['users', 'feedback', 'moderation', 'usage', 'mail', 'events', 'broadcasts', 'policies', 'storage', 'serverSettings', 'log'],
+  // `tab=reviewers&fixture=corrections` lists canned reviewers (`devCorrectionsStub.ts`).
+  adminPanel: ['users', 'feedback', 'moderation', 'reviewers', 'usage', 'mail', 'events', 'broadcasts', 'policies', 'storage', 'serverSettings', 'log'],
   // Admin Panel → Events uses the `subtab=…` slot for which of its two role views to render over the
   // canned calendar, so the moderator's read-only half is reachable without a second account.
   adminPanelEvents: ['admin', 'staff'],

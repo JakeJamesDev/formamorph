@@ -192,7 +192,8 @@
     "tryAgain": "Try Again",
     "tabs": {
       "strings": "All Text",
-      "mine": "My Corrections"
+      "mine": "My Corrections",
+      "review": "Review"
     },
     "failure": {
       "load": "Couldn't load this. Try again.",
@@ -248,7 +249,8 @@
       "title": "Other People's Corrections",
       "none": "No one has sent a correction for this text yet.",
       "yours": "Your correction",
-      "olderEnglish": "Written for older English:"
+      "olderEnglish": "Written for older English:",
+      "olderEnglishOnly": "Written for older English"
     },
     "pick": {
       "menuItem": "Correct Text",
@@ -279,7 +281,8 @@
       "agreementTitle": "Contributor Agreement",
       "agreementLead": "Read the agreement and accept it before your first correction.",
       "agreementChanged": "The agreement changed. Read the new text, then accept it.",
-      "agreementFullText": "Open the Agreement on GitHub"
+      "agreementFullText": "Open the Agreement on GitHub",
+      "signInToReview": "Sign in to review corrections."
     },
     "mine": {
       "empty": "You haven't sent a correction yet.",
@@ -298,7 +301,63 @@
       "votes_other": "{{count, number}} votes",
       "withdraw": "Withdraw",
       "withdrawTitle": "Withdraw Correction?",
-      "withdrawBody": "This removes your correction and its votes. You can't undo this."
+      "withdrawBody": "This removes your correction and its votes. You can't undo this.",
+      "otherAccepted": "Another text was accepted.",
+      "edited": "The reviewer edited your text. You sent:"
+    },
+    "review": {
+      "count_one": "{{count, number}} text to review",
+      "count_other": "{{count, number}} texts to review",
+      "empty": "Nothing in this language waits for review.",
+      "pick": "Pick a text to review it.",
+      "noRole": "You don't review any language.",
+      "handledMark": "Done",
+      "votesShort_one": "{{count, number}} vote",
+      "votesShort_other": "{{count, number}} votes",
+      "shownNow": "Shown Now",
+      "corrections": "Corrections",
+      "ownText": "Your Own Text",
+      "noCorrections": "No one sent a correction. Check the text against the English.",
+      "byline_one": "{{author}} · {{count, number}} vote",
+      "byline_other": "{{author}} · {{count, number}} votes",
+      "noAuthor": "No author",
+      "note": "Note: {{note}}",
+      "textToAccept": "Text to Accept",
+      "reason": "Reason",
+      "reasonHint": "\"Decline All\" needs a reason. With \"Accept\", the reason goes to the other corrections. Contributors see it.",
+      "reasons": {
+        "notACorrection": "This doesn't correct the text.",
+        "meaning": "This changes the meaning.",
+        "terms": "This doesn't use the fixed terms.",
+        "currentRight": "The current text is right."
+      },
+      "declineAll": "Decline All",
+      "confirm": "Shown Text Is Right",
+      "accept": "Accept",
+      "confirmSource": "English is the source text and has nothing to confirm",
+      "confirmReviewed": "This text is already reviewed",
+      "confirmMissing": "This text has no translation to confirm",
+      "handled": {
+        "accepted": "Accepted.",
+        "declined": "Declined.",
+        "confirmed": "Marked as right."
+      },
+      "undo": "Undo",
+      "undoAccepted": "Undo It",
+      "undoneOther": "The earlier text is no longer accepted. You can accept a text now."
+    },
+    "reviewers": {
+      "addTitle": "Add a Reviewer",
+      "addLead": "A reviewer accepts and declines corrections in one language.",
+      "account": "Account",
+      "accountSearch": "Search by Username",
+      "found": "Matching Accounts",
+      "add": "Add Reviewer",
+      "listTitle": "Reviewers",
+      "none": "No one reviews a language yet. Staff reviews every language.",
+      "remove": "Remove",
+      "addedBy": "Added by {{name}} on {{date}}",
+      "added": "Added on {{date}}"
     }
   },
   "emailMarker": {

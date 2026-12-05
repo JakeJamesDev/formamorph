@@ -128,6 +128,17 @@ const CORRECTION_CODES: [code: string, params: Record<string, unknown> | undefin
   ['AGREEMENT_REQUIRED', { version: 2 }, 'Accept the contributor agreement before you send text.'],
   ['AGREEMENT_VERSION_OUTDATED', { version: 3 }, 'The contributor agreement is at version 3. Read it again to accept.'],
   ['AGREEMENT_TEXT_CHANGED', { version: 3 }, 'The text of the contributor agreement changed. Read it again to accept.'],
+  ['REVIEWER_REQUIRED', { language: 'en' }, 'Not a reviewer of this language.'],
+  ['REVIEWER_ACCOUNT_UNKNOWN', { userId: 'u9' }, 'No account with that id.'],
+  ['STRING_ALREADY_ACCEPTED', { correctionId: 'c1', decisionId: 'd1' }, 'This text already has an accepted correction.'],
+  ['STRING_NOT_REVIEWABLE', { state: 'source' }, 'Only a draft or a text marked for review can be confirmed.'],
+  ['STRING_NOTHING_PENDING', {}, 'This text has no pending correction.'],
+  ['DECISION_REASON_REQUIRED', {}, 'Give a reason for the decline.'],
+  ['DECISION_REASON_INVALID', {}, 'The reason must be text.'],
+  ['DECISION_REASON_TOO_LONG', { count: 500 }, 'The reason can be at most 500 characters.'],
+  ['DECISION_NOT_FOUND', {}, 'No decision with that id.'],
+  ['DECISION_SHIPPED', {}, 'This decision is in a release already.'],
+  ['DECISION_NOT_YOURS', {}, "This decision is another reviewer's."],
 ];
 
 describe('the translation codes', () => {

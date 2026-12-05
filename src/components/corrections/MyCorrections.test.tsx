@@ -54,6 +54,25 @@ describe('My Corrections', () => {
     expect(screen.getAllByRole('button', { name: 'Withdraw' })).toHaveLength(1);
   });
 
+  it('says another text was accepted when a decline has no reason, and shows the text a reviewer edited', async () => {
+    server.state.mine = [
+      own('d2', 'Quit Now', 'declined'),
+      own('a2', 'Sets the size of narration text.', 'accepted', { editedFrom: { text: 'Sets the size of the narration text.' } }),
+      own('s2', 'Export Save', 'shipped', { shippedRelease: '3.10.0', editedFrom: { text: 'Export save file' } }),
+      own('a3', 'Open Save', 'accepted'),
+    ];
+    render(<MyCorrections accessOptions={{ onSignIn }} />);
+    await screen.findByText('Quit Now');
+
+    expect(rowOf('d2').getByText('Another text was accepted.')).toBeInTheDocument();
+    expect(rowOf('d2').queryByText(/Reviewer's reason/)).toBeNull();
+    expect(rowOf('a2').getByText('The reviewer edited your text. You sent:')).toBeInTheDocument();
+    expect(rowOf('a2').getByText('Sets the size of the narration text.')).toBeInTheDocument();
+    expect(rowOf('s2').getByText('Export save file')).toBeInTheDocument();
+    expect(rowOf('s2').getByText('In release 3.10.0')).toBeInTheDocument();
+    expect(rowOf('a3').queryByText(/edited/)).toBeNull();
+  });
+
   it('withdraws a pending correction after the person confirms', async () => {
     const user = userEvent.setup();
     render(<MyCorrections accessOptions={{ onSignIn }} />);

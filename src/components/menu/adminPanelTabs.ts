@@ -1,9 +1,9 @@
 import {
-  CalendarDays, Coins, HardDrive, FileCheck, History, Mail, Megaphone, MessageSquare, Server, ShieldCheck, UserCog, type LucideIcon,
+  CalendarDays, Coins, HardDrive, FileCheck, History, Languages, Mail, Megaphone, MessageSquare, Server, ShieldCheck, UserCog, type LucideIcon,
 } from 'lucide-react';
 
 /** Tabs on the Admin Panel. Guarded against the dev-router ledger by `devRouter.test.ts`. */
-export const ADMIN_PANEL_TABS = ['users', 'feedback', 'moderation', 'usage', 'mail', 'events', 'broadcasts', 'policies', 'storage', 'serverSettings', 'log'] as const;
+export const ADMIN_PANEL_TABS = ['users', 'feedback', 'moderation', 'reviewers', 'usage', 'mail', 'events', 'broadcasts', 'policies', 'storage', 'serverSettings', 'log'] as const;
 export type AdminPanelTab = (typeof ADMIN_PANEL_TABS)[number];
 
 /** Tabs only an administrator sees. Speaking to everyone, writing what the site requires, changing what
@@ -22,12 +22,13 @@ export const ADMIN_PANEL_TAB_FACES: Record<AdminPanelTab, { label: string; icon:
   events: { label: 'Events', icon: CalendarDays },
   feedback: { label: 'Feedback', icon: MessageSquare },
   moderation: { label: 'Moderation', icon: ShieldCheck },
+  reviewers: { label: 'Reviewers', icon: Languages },
   log: { label: 'Log', icon: History },
 };
 
 /** The Sections bar's groups, in strip order: people, activity, then the site itself. */
 const ADMIN_PANEL_TAB_GROUPS: readonly { id: string; tabs: readonly AdminPanelTab[] }[] = [
-  { id: 'people', tabs: ['users', 'feedback', 'moderation'] },
+  { id: 'people', tabs: ['users', 'feedback', 'moderation', 'reviewers'] },
   { id: 'activity', tabs: ['usage', 'mail', 'events', 'broadcasts'] },
   { id: 'site', tabs: ['policies', 'storage', 'serverSettings', 'log'] },
 ];

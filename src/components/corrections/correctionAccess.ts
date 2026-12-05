@@ -6,7 +6,7 @@ import type { CodedError } from '@/services/responseError';
 import type { AnswerablePolicy, ContributorAgreement } from '@/types';
 
 /** What the person started; it picks the sign-in sentence and whether the agreement applies. */
-export type AccessPurpose = 'send' | 'vote' | 'mine' | 'withdraw';
+export type AccessPurpose = 'send' | 'vote' | 'mine' | 'withdraw' | 'review';
 
 /** The step the person must take before their action runs. */
 export type AccessStep =
