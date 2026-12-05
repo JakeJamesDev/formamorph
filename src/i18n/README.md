@@ -12,18 +12,80 @@ Formamorph shows text through [i18next](https://www.i18next.com/). Code names a 
 | 🚀 The app's start | [`app.ts`](./app.ts), imported by `src/main.tsx` ahead of the app code |
 | 🌐 The account site's start | [`site.ts`](./site.ts), imported first by `site/main.tsx` |
 | 🔑 Key types | [`i18next.d.ts`](./i18next.d.ts) |
-| 🧪 Test-only language `qaa` | [`testLocales/qaa/`](./testLocales/qaa/game.json), loaded by tests and dev builds only |
+| 🧪 Test language `qps` | Built in memory from English by [`generatedLanguage.cjs`](../../electron/generatedLanguage.cjs), in tests and dev builds only |
+| ✍️ Hand-written test language `qaa` | [`testLocales/qaa/`](./testLocales/qaa/game.json), for the catalog tooling's drafts, review marks and export |
+| 🚪 Screen group gates | [`LazyNamespaces.tsx`](./LazyNamespaces.tsx) |
 
-Each surface has its own namespace, so a bundle loads only its own text:
+Each surface has its own namespaces, so a bundle loads only its own text:
 
-| Namespace | Holds |
+| Namespace | Holds | Loads |
+|---|---|---|
+| `shared` | Text of shared components that every surface uses | 🚀 At start |
+| `game` | The game app's screens that open from the main menu, and text that plain modules or several screens show | 🚀 At start |
+| `errors` | Sentences for the server's error codes | 🚀 At start |
+| `play` | The game view and its panels | ⏳ After the first screen |
+| `editor` | The World Editor, its managers, the prompt editor and the Test Bench | ⏳ After the first screen |
+| `settings` | The Settings window | ⏳ After the first screen |
+| `help` | The Formaquestion window and the authoring tours | ⏳ After the first screen |
+| `site` | The account site | 🚀 At the site's start |
+| `landing` | The landing page | 🏗️ At build time |
+| `shell` | The Electron shell's native dialogs | 🚀 At the shell's start |
+
+### Which namespace a file writes into
+
+Each area of the Catalog Move writes into one namespace:
+
+| Area | Moved by | Namespace |
+|---|---|---|
+| UI primitives, the confirm dialog, drag and drop, the toast, import and storage helpers | 04 | `shared` |
+| Files directly in `src/components/` | 05 | `game` |
+| Settings files in `src/components/modals/` | 06 | `settings` |
+| Every other file in `src/components/modals/` | 07 | `game` |
+| `src/components/game/`, `src/components/aiContext/` | 08 | `play` |
+| `src/views/GameViewer.tsx` | 09 | `play` |
+| The main menu, `src/components/menu/` | 10 | `game` |
+| The community browser, `src/components/community/`, `src/components/events/`, publishing | 11 | `game` |
+| The other views, `src/components/library/`, `road/`, `whatsNew/`, `presetHeader/` | 12 | `game` |
+| `src/views/WorldEditor.tsx`, `src/components/editor/` | 13 | `editor` |
+| `src/managers/` | 14, 15 | `editor` |
+| `src/components/prompt/`, `src/lib/chipValues/` | 16 | `editor` |
+| Formaquestion, the authoring tours, `src/lib/docs/` | 17 | `help` |
+| `src/lib/testBench/` | 18 | `editor` |
+| `src/lib/` | 19, 20, 21 | `game` |
+| `src/services/`, `src/contexts/`, `src/hooks/`, the entry files | 22 | `game` |
+| `site/` | 23 | `site` |
+| `electron/` | 24 | `shell` |
+
+- 🚪 Only code behind a group's gate reads `play`, `editor`, `settings` or `help`.
+- 🧭 A file in a group's area that shows outside every gate that waits for its group, or a plain module, writes into `game` instead. So does text that several groups show.
+- 🔎 Known case: the main menu shows `PromptDiff` and `MarkdownRenderer` from `src/components/game/`, so their text goes into `game`. Before a file takes a group's namespace, check every place that renders it.
+
+### Screen groups load later
+
+The app starts with `shared`, `game` and `errors` in its main bundle. Each group's English is its own chunk, so the first screen never loads the World Editor's text.
+
+- ⏳ Once the first screen has rendered, the app loads every group's namespace in the background.
+- 🚪 Each group's entry waits for its namespace before it renders: nothing shows until the English is in, never a raw key.
+- ⚠️ A chunk that fails to load opens the gate anyway, and i18next does not retry it until the page reloads. That group then shows raw keys.
+
+| Gate | Waits for |
 |---|---|
-| `shared` | Text of shared components that every surface uses |
-| `game` | The game app |
-| `site` | The account site |
-| `landing` | The landing page |
-| `shell` | The Electron shell's native dialogs |
-| `errors` | Sentences for the server's error codes |
+| The game view in `src/App.tsx` | `play` |
+| The World Editor in `src/views/WorldEditor.tsx` | `editor`, `help`, `play` |
+| The Settings window in `src/contexts/DialogHostContext.tsx` | `settings` |
+| The Formaquestion window in `src/App.tsx` | `help`, `settings` |
+
+A new entry point into a group wraps itself the same way:
+
+```tsx
+import { LazyNamespaceGate } from '@/i18n/LazyNamespaces';
+
+<LazyNamespaceGate namespaces={['editor']}>
+  <WorldEditorInner {...props} />
+</LazyNamespaceGate>
+```
+
+- 🧪 The shared test setup holds every namespace in memory, so no test waits on a gate.
 
 ### The account site loads three namespaces
 
@@ -137,7 +199,7 @@ The **format locale** takes its words from the UI Language and its patterns from
 |---|---|---|---|
 | `en` | Germany | `en-DE` | The pair is a standard locale: English month names, German date order and separators |
 | `fr` | Japan | `fr` | No standard pair, so French patterns |
-| `qaa` | any | `en` | The platform does not know the language |
+| `qps` | any | `en` | The platform does not know the language |
 
 - 🌍 The device region comes from the desktop shell's `regionLocale`, else the device's first language tag.
 - 🔒 **Text a model, a save, a world file or the server reads keeps a fixed form.** Pass `FIXED_FORMAT_LOCALE` as the last argument. The equip refusal in `src/lib/inventory/settle.ts` is the example: a list builder that serves both the screen and such a reader takes a `locale` argument.
@@ -175,7 +237,7 @@ A server error can carry a stable `code` and flat `params` beside its English se
 1. Write the sentence in [`locales/en/errors.json`](./locales/en/errors.json). The key is the server's code, verbatim. This is the one exception to camelCase: the code is the wire contract. Copy the server's English sentence word for word, so an English player sees no change.
 2. Name each value as the server's `params` names it. A plural sentence takes `count` and the `_one` and `_other` suffixes.
 3. Add one entry to `KNOWN_CODES` in the module: the code, the values it needs, and a written-out selector such as `$.errors.NEW_PASSWORD_TOO_SHORT`. Never look the key up from the code at runtime.
-4. Add the sentence to the test-only catalog [`testLocales/qaa/errors.json`](./testLocales/qaa/errors.json), and test both languages in [`responseError.test.ts`](../services/responseError.test.ts).
+4. Test both English and the test language in [`responseError.test.ts`](../services/responseError.test.ts). The test language builds the sentence from English.
 
 - 🔢 `count` must be a finite number. Any other value may be a string or a finite number.
 - 🚫 Never parse the server's English sentence for values. They come from `params` only.
@@ -195,7 +257,7 @@ The Electron main process shows its own native dialogs. Their text is in the `sh
 - 🔁 The app sends its saved choice to the shell at each start and at each change. The shell picks again at once with the same rule.
 - 🚪 The shell reads the copy on disk before the first dialog can open, so a dialog with no window follows it. The launcher handoff notice still has its own English text.
 - 📦 The packaged app ships `src/i18n/locales/*/shell.json` through the `files` list in `electron-builder.yml`, at the same relative path, inside `app.asar`. Only those files ship from `src/`.
-- 🧪 Unpackaged starts also read the test-only language from `testLocales/`.
+- 🧪 Unpackaged starts also build the test language `qps` from English, and read the hand-written `qaa` from `testLocales/`.
 - 🌍 The shell passes the operating system's regional-format locale to the app as `window.formamorphDesktop.regionLocale`, empty when unknown.
 - 🚫 Menu items that Chromium labels itself, such as Cut, Copy and Paste in the right-click menu, follow the operating system. They are not in the catalog.
 
@@ -277,15 +339,15 @@ Each device picks its **UI Language** at start. The rule is [`pickUiLanguage`](.
 
 ### Set it in development
 
-A dev build also ships the test-only language `qaa`.
+A dev build also ships the test language `qps`, built from English, and the hand-written `qaa`.
 
 | Route | Does |
 |---|---|
-| `#dev?uiLanguage=qaa` | Saves `qaa` as the choice and switches to it. The choice holds across reloads. |
+| `#dev?uiLanguage=qps` | Saves `qps` as the choice and switches to it. The choice holds across reloads. |
 | `#dev?uiLanguage=none` | Clears the saved choice. |
 | `#dev?probe=uiLanguage` | Pins a readout: the picked language, the root `lang`/`dir`, the saved choice, the device list and the shipped list. |
 
-From the console: `window.__fmDev.goto(undefined, { uiLanguage: 'qaa', probe: 'uiLanguage' })`.
+From the console: `window.__fmDev.goto(undefined, { uiLanguage: 'qps', probe: 'uiLanguage' })`.
 
 ## Check for hardcoded strings
 
@@ -324,7 +386,8 @@ The CLI's other lint checks are available but off. Turning one on is its own dec
 ## Tests
 
 - 🧪 The shared test setup starts the real English catalog, so a test asserts on the English text as a player sees it.
-- 🔁 To prove a switch, change to the test-only language and back. The setup returns to English after each test.
+- 🔁 To prove a switch, change to the test language `qps` and back. The setup returns to English after each test.
+- 🔤 `qps` is English with every letter accented (`Load Game` reads `Ļöáð Ĝáḿé`). Placeholders, `$t(…)` nesting and named tags stay as written. No test writes a test-language file.
 
 ```tsx
 import { i18n } from '@/i18n/instance';

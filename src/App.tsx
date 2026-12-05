@@ -42,6 +42,8 @@ import { IntroSequence } from './components/IntroSequence';
 import { DialogHost } from './contexts/DialogHostContext';
 import { Formaquestion } from './components/formaquestion/Formaquestion';
 import { TooltipProvider } from './components/ui/tooltip';
+import { LazyNamespaceGate, preloadLazyNamespaces } from './i18n/LazyNamespaces';
+import type { LazyNamespace } from './i18n/instance';
 import GameViewer from './views/GameViewer';
 import MainMenu from './views/MainMenu';
 import { WorldEntryFlow, WorldEntryProvider } from './contexts/WorldEntryContext';
@@ -50,6 +52,8 @@ import { ScreensProvider } from './contexts/ScreensContext';
 import { MenuScreens } from './views/MenuScreens';
 import type { CharacterData, Dictionary, Entity, OwnedTraitPicks, WorldOptionValues } from '@/types';
 import type { PersonaPick } from '@/lib/persona';
+
+const HELP_NAMESPACES: readonly LazyNamespace[] = ['help', 'settings'];
 
 const DesignSystemShowcase = import.meta.env.DEV
   ? lazy(() => import('./views/DesignSystemShowcase'))
@@ -134,6 +138,8 @@ function AppViews() {
   // (see `viewportHeight.ts`). The DEV hook fakes the iOS case — a keyboard the layout viewport doesn't
   // know about — so the layout side is verifiable without a device; clearing it is what Chrome looks like.
   useEffect(() => installViewportHeightVar(), []);
+  // The screen groups' text loads once the first screen is up; each group's gate waits for its own.
+  useEffect(() => { void preloadLazyNamespaces(); }, []);
   useEffect(() => registerDevHook('simulateKeyboard', ((px: number) => {
     const style = document.documentElement.style;
     if (px > 0) style.setProperty(APP_HEIGHT_VAR, `${document.documentElement.clientHeight - px}px`);
@@ -236,7 +242,10 @@ function AppViews() {
       {DevPaneRoutes && devRoute?.modal && <Suspense fallback={null}><DevPaneRoutes /></Suspense>}
       {/* One help window for every view, so it stays open with its state across a view swap. The welcome
           animation covers the screen and takes no input, so help stands down while it plays. */}
-      <Formaquestion suspended={currentView === 'mainMenu' && introPace !== null} />
+      {/* The help window also shows endpoint and prompt fields from Settings. */}
+      <LazyNamespaceGate namespaces={HELP_NAMESPACES}>
+        <Formaquestion suspended={currentView === 'mainMenu' && introPace !== null} />
+      </LazyNamespaceGate>
       {/* Each view reports itself as the open screen. Its tabs and dialogs report from inside it. */}
       {/* Outside the menu's Activity, so entry runs while its Character Customization screen hides the menu. */}
       {currentView === 'mainMenu' && <WorldEntryFlow />}
@@ -260,18 +269,20 @@ function AppViews() {
       {currentView === 'gameViewer' && (
         <SurfaceLayer id="gameViewer" screen>
           <GameplayProvider>
-            <GameViewer
-              initialTraits={selectedTraits}
-              initialOwnedTraits={initialOwnedTraits}
-              initialOptionValues={initialOptionValues}
-              initialCharacterData={initialCharacterData}
-              initialLocationId={initialLocationId}
-              initialDictionaries={initialDictionaries}
-              initialCharacters={initialCharacters}
-              initialPersona={initialPersona}
-              initialSaveId={initialSaveId}
-              onExitToMenu={handleExitToMenu}
-            />
+            <LazyNamespaceGate namespaces={['play']}>
+              <GameViewer
+                initialTraits={selectedTraits}
+                initialOwnedTraits={initialOwnedTraits}
+                initialOptionValues={initialOptionValues}
+                initialCharacterData={initialCharacterData}
+                initialLocationId={initialLocationId}
+                initialDictionaries={initialDictionaries}
+                initialCharacters={initialCharacters}
+                initialPersona={initialPersona}
+                initialSaveId={initialSaveId}
+                onExitToMenu={handleExitToMenu}
+              />
+            </LazyNamespaceGate>
           </GameplayProvider>
         </SurfaceLayer>
       )}

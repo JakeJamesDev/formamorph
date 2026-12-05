@@ -67,6 +67,8 @@ import { cn } from "@/lib/utils";
 import EditorFindBar from '@/components/editor/EditorFindBar';
 import { CodeRenameProvider } from '@/components/editor/CodeRenameOffer';
 import { TestBench, TestBenchButton } from '@/components/editor/TestBench';
+import { LazyNamespaceGate } from '@/i18n/LazyNamespaces';
+import type { LazyNamespace } from '@/i18n/instance';
 import { PanelErrorBoundary } from '@/components/PanelErrorBoundary';
 import { BenchPopover } from '@/components/editor/BenchPopover';
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
@@ -151,6 +153,9 @@ import { Tip } from '@/components/ui/tooltip';
 import { editorToolSnapshot } from '@/lib/tools/editorToolSnapshot';
 import { useHelpWorldSource, useWorldIndexWarmup } from '@/lib/formaquestion/helpWorld';
 import type { WorldSource } from '@/lib/formaquestion/helpWorldSource';
+
+// The editor also shows the authoring tours and the play panels, so it waits for their text too.
+const EDITOR_NAMESPACES: readonly LazyNamespace[] = ['editor', 'help', 'play'];
 
 /** The Take Me There mark for a tab's search and add row. The registry says which tabs have one; Overview has no list. */
 function listToolbarTarget(tab: string): TargetAttribute | undefined {
@@ -1829,16 +1834,18 @@ const WorldEditor = (props: Parameters<typeof WorldEditorInner>[0]) => {
     nonce.current += 1;
   }
   return (
-    <EditorModeProvider forcedMode={forcedMode} forcedNonce={nonce.current} lockedMode={touring ? 'simple' : undefined}>
-      {/* One set of preview rolls for the whole editor, so every field's Preview shows one value per
-          placeholder until a Reroll draws again. Editor state only — a save never sees it. */}
-      <EditorPreviewRollsProvider>
-        {/* Above the panels, so a rename committed on any of them reaches the one offer and its dialog. */}
-        <CodeRenameProvider>
-          <WorldEditorInner {...props} />
-        </CodeRenameProvider>
-      </EditorPreviewRollsProvider>
-    </EditorModeProvider>
+    <LazyNamespaceGate namespaces={EDITOR_NAMESPACES}>
+      <EditorModeProvider forcedMode={forcedMode} forcedNonce={nonce.current} lockedMode={touring ? 'simple' : undefined}>
+        {/* One set of preview rolls for the whole editor, so every field's Preview shows one value per
+            placeholder until a Reroll draws again. Editor state only — a save never sees it. */}
+        <EditorPreviewRollsProvider>
+          {/* Above the panels, so a rename committed on any of them reaches the one offer and its dialog. */}
+          <CodeRenameProvider>
+            <WorldEditorInner {...props} />
+          </CodeRenameProvider>
+        </EditorPreviewRollsProvider>
+      </EditorModeProvider>
+    </LazyNamespaceGate>
   );
 };
 

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { LazyNamespaceGate } from '@/i18n/LazyNamespaces';
 import { useSettings } from '@/contexts/SettingsContext';
 import { SettingsModal } from '@/components/modals/SettingsModal';
 import LlmSetupGuide from '@/components/modals/LlmSetupGuide';
@@ -414,24 +415,26 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
           notify={toastFeedbackNotify}
         />
         <ProfileMergeHost onMerged={onMerged} held={view !== 'mainMenu' || screenInFront} />
-        <SettingsModal
-          isOpen={settingsOpen}
-          onOpenChange={(open) => {
-            setSettingsOpen(open);
-            if (!open) { setSettingsTab(undefined); setEndpointTab(undefined); }
-          }}
-          previewValues={extras?.previewValues}
-          toolWorld={extras?.toolWorld}
-          initialTab={settingsTab ?? asSettingsTab(devRoute?.tab)}
-          initialEndpointTab={endpointTab}
-          initialPromptTab={nav.settings?.promptTab ?? devRoute?.subtab}
-          initialPromptSurface={nav.settings?.promptSurface ?? devRoute?.surface}
-          initialTarget={nav.target}
-          requestKey={nav.key}
-          onWorldsRestored={onWorldsRestored}
-          onStartAuthoringTour={startTour}
-          onOpenBackup={openBackup}
-        />
+        <LazyNamespaceGate namespaces={['settings']}>
+          <SettingsModal
+            isOpen={settingsOpen}
+            onOpenChange={(open) => {
+              setSettingsOpen(open);
+              if (!open) { setSettingsTab(undefined); setEndpointTab(undefined); }
+            }}
+            previewValues={extras?.previewValues}
+            toolWorld={extras?.toolWorld}
+            initialTab={settingsTab ?? asSettingsTab(devRoute?.tab)}
+            initialEndpointTab={endpointTab}
+            initialPromptTab={nav.settings?.promptTab ?? devRoute?.subtab}
+            initialPromptSurface={nav.settings?.promptSurface ?? devRoute?.surface}
+            initialTarget={nav.target}
+            requestKey={nav.key}
+            onWorldsRestored={onWorldsRestored}
+            onStartAuthoringTour={startTour}
+            onOpenBackup={openBackup}
+          />
+        </LazyNamespaceGate>
         <AiSetupGate
           open={gateOpen}
           reason={gate ?? 'firstRun'}

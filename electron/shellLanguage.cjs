@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const i18next = require('i18next');
 const { pickUiLanguage } = require('./uiLanguage.cjs');
+const { GENERATED_LANGUAGE, generatedCatalog } = require('./generatedLanguage.cjs');
 const { portableUserDataDir } = require('./portableProfile.cjs');
 
 const ENGLISH = 'en';
@@ -67,9 +68,11 @@ function savedCopyDir({ env, handoffLauncher, defaultUserData }) {
 /**
  * The shell's text instance. It reads the saved copy and the catalogs at once, so a dialog can use it before any window exists.
  * `setSaved` takes the app's choice, or null to clear it, and switches the language at once.
+ * `generated` adds the generated test language, built from the English catalog.
  */
-function createShellText({ profileDir, device = [], catalogDirs = [CATALOG_DIR] }) {
+function createShellText({ profileDir, device = [], catalogDirs = [CATALOG_DIR], generated = false }) {
   const catalogs = readCatalogs(catalogDirs);
+  if (generated && catalogs[ENGLISH]) catalogs[GENERATED_LANGUAGE] = generatedCatalog(catalogs[ENGLISH]);
   const shipped = [...new Set([ENGLISH, ...Object.keys(catalogs)])];
   let saved = readSavedCopy(profileDir);
   const pick = () => pickUiLanguage({ saved, platform: null, device, shipped });
@@ -116,8 +119,9 @@ function startShellText({ app, env, handoffLauncher }) {
   return createShellText({
     profileDir: savedCopyDir({ env, handoffLauncher, defaultUserData: app.getPath('userData') }),
     device: app.getPreferredSystemLanguages(),
-    // Unpackaged starts also read the test-only language.
+    // Unpackaged starts also read the hand-written test language and build the generated one.
     catalogDirs: app.isPackaged ? [CATALOG_DIR] : [CATALOG_DIR, TEST_CATALOG_DIR],
+    generated: !app.isPackaged,
   });
 }
 

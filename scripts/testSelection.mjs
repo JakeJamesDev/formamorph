@@ -48,6 +48,7 @@ export const ALWAYS_RUN = {
   'site/bundleBoundary.test.ts': 'scans the site and app sources for imports',
   'site/supporterTokens.test.ts': 'reads the app and site stylesheets',
   'src/components/ChangelogUi.test.tsx': 'reads src/index.css',
+  'src/i18n/catalog.test.ts': 'scans every source that can read a catalog key, and the English catalogs',
   'src/lib/aiRequest/localEngineImageDrop.test.ts': 'reads electron/llmEngine.cjs',
   'src/lib/bundledFingerprint.test.ts': 'scans src/defaultworlds and reads the shipped avatars',
   'src/lib/codeHighlight.test.ts': 'reads src/index.css',

@@ -70,15 +70,21 @@ Rulings that stay from Translation Setup: the bundled guide and help topics, the
 ## Implementation Decisions
 
 - **The guard comes first.** The first ticket tests the ESLint plugin for i18next (`eslint-plugin-i18next`, 6.1.5 at the time of writing) in the mode that reads every string literal. The bar: on the pilot's two files as they were before the move, it flags all 47 strings. The ticket reports the false alarms per file and the exemption list it needed. If the plugin cannot meet the bar, the ticket stops and reports; it does not write a custom rule unasked.
+- **The plugin has two blind spots,** and config closes both: a string under an all-caps constant declaration (654 such declarations hold text in the app), and a default value of a parameter. A syntax selector on covered files flags them, with the same exemptions as the plugin. No custom rule file.
 - **One guard.** When the new guard covers an area, the old check for that area goes away. The effort ends with one guard and no area list.
 - **Exemptions are named.** A string that is not for the player is exempt by a rule in the guard's config (a callee, an attribute, a word pattern) or by one marked helper. No file-wide disable. No disable comment without a reason.
 - **What is not player-facing:** console and log text, thrown developer errors, keys, ids, class names, test ids, routes, storage keys, protocol values, the prompt copies under Q7, and text in files or data that stay English by ruling.
 - **Shared helpers move before the areas.** The text that shared components and helpers own goes to the `shared` namespace: dialog buttons, the confirm dialog's defaults, toast chrome, import and storage messages, shared tooltips. A noun that a helper puts in its own sentence becomes whole sentences per caller or a key the caller passes; no joined fragments.
-- **Namespaces follow loading.** The game app's text splits into more than one namespace, so that a screen group loads its text with its code. The namespace ticket sets the groups and their names. The account site keeps its three-namespace rule. The shell keeps its own catalog.
+- **Namespaces follow loading.** The app does not split its screens' code today, so each lazy namespace is its own chunk. The account site keeps its three-namespace rule. The shell keeps its own catalog.
+  - **Eager:** `shared`, `errors`, and `game` (tickets 05, 07, 10, 11, 12, 19 to 22). The name `game` stays, and the pilot's keys stay in it, because the Translation Corrections effort reads both.
+  - **Lazy:** `play` (08, 09), `editor` (13 to 16, 18), `settings` (06), `help` (17).
+  - Only code of a lazy group reads its namespace. Text that plain modules or several screens show goes to an eager namespace.
+  - Every lazy namespace starts to load in the background after the first screen. Each group's entry point also awaits its namespace before it renders. A player never sees a raw key.
 - **Areas are folders.** Each ticket owns a set of folders and files. No file belongs to two tickets. Library modules that produce player-facing text move with the area that shows it, or in their own ticket when several areas show it.
 - **English is equal.** Each catalog sentence equals the inline sentence, character for character, except for number format (Q2). The move is not a copy edit.
 - **Copy faults go on one list.** Each ticket names its faults in its Landed section, one line each: the key, the sentence, the fault. The spec session gathers them into one list in this spec's folder. The effort does not fix them.
-- **The guard's area list has one line per ticket,** written by the guard ticket and off at first. A ticket turns on its own line only, so parallel tickets never edit the same line.
+- **The guard's area list has one line per ticket, 04 to 24,** written by the guard ticket with each ticket's globs and off at first. The Electron folder stays on the root lint ignore list until ticket 24 turns its line on. The config holds a named staff list, empty at first; tickets 10 and 11 fill it (Q9). "Behind the developer flag" means files that only a dev build loads. A ticket turns on its own line only, so parallel tickets never edit the same line.
+- **The guard's area list is the record of ownership.** Where a ticket's "Owns" sentence and its line differ, the line is right. The catalog code itself is in no line; the closing ticket covers it. Both prompt modules of the game components folder are exempt by path (Q15).
 - **Ownership is by path.** A ticket moves the text of the files it owns and no other file. Text that its screens show through a file another ticket owns stays for that ticket.
 - **Numbers.** A number in a catalog sentence goes through the format module from Translation Setup, by the catalog's own number format where that reads the same locale. A plural key still gets the raw count for its plural choice. A unit test pins `1,000` for English in a US region.
 - **Dates and lists** use the format module. A hand-joined list becomes a list format call.
@@ -86,7 +92,8 @@ Rulings that stay from Translation Setup: the bundled guide and help topics, the
 - **Default names (Q8).** Each default name that the app writes into a world, a save, a preset or the Library comes from the catalog at creation. No migration. No export-shape change: the shape is equal and only the words of a name differ.
 - **Developer-only screens stay inline:** the dev router, the design-system showcase, and tools behind the developer flag. The guard exempts them by path, and the spec lists the paths when the ticket lands.
 - **English-only content stays out of the catalog (Q15, Q19):** the bundled guide and help topics, the changelog and What's New, the bundled worlds, the AI prompts, staff-written text. The chrome around that content moves.
-- **The test language is generated.** Tests and dev builds build it in memory from the English catalog. The hand-written test-language files go away. The dev route for the UI Language keeps working.
+- **The test language of this effort is generated.** Tests and dev builds build it in memory from the English catalog, under its own private-use tag. No ticket of this effort writes a test-language file. The dev route for the UI Language shows it.
+- **`qaa` belongs to Translation Corrections.** Its catalog files, its status file and the catalog tooling stay as that effort keeps them. This effort does not edit or delete them.
 - **The Electron shell.** Its native dialogs and menus read its own catalog. The context-length number from the Translation Setup backlog takes the region's format here if the main process can reach the format rule; if not, the ticket reports why.
 - **Changelog.** One entry for the number format (Q2). The move itself gets no entry.
 - **Each ticket reports,** in its Landed section: strings moved, tests edited with the reason, guard exemptions added, copy faults found, and text that stayed English with its owner.
@@ -97,7 +104,7 @@ A good test reads what the player reads. No test asserts on a key or on a call t
 
 - **Seam 1: the tests that exist today, unedited.** The shared setup loads the English catalog, so English assertions hold. Green means the English is equal. Planned edits: tests that assert a number of 1,000 or more. Any other edit is reported with its reason, and never weakens an assertion.
 - **Seam 2: the guard.** Each ticket proves it bites in its area: put one inline string back in a file of each form (JSX, expression, prop, handler, plain module), see the lint fail, restore.
-- **Seam 3: one catalog test per surface.** It builds the test language from the English catalog and proves that every key resolves and that every plural key has its forms.
+- **Seam 3: one catalog test per surface.** It builds the generated test language from the English catalog and proves that every key resolves and that every plural key has its forms.
 - **The prompt bodies.** The byte-equal request test under the test language guards Q7. Prior art: the byte-equal request body tests.
 - **No new per-screen tests.** The pilot needed none.
 - Prior art: the Catalog Pilot's report, the guard's fixture tests, the landing tests that build the test language in memory.

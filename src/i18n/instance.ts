@@ -1,10 +1,18 @@
 import i18next, { type BackendModule, type ResourceKey, type ResourceLanguage } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
+/** The game app's namespaces that load at start; any screen and any plain module may read them. */
+export const APP_START_NAMESPACES = ['shared', 'game', 'errors'] as const;
+
+/** The game app's screen-group namespaces. Each loads after the first screen; only code behind its gate reads it. */
+export const LAZY_NAMESPACES = ['play', 'editor', 'settings', 'help'] as const;
+
 /** The catalog namespaces. Each surface loads the ones inside its bundle. */
-export const NAMESPACES = ['shared', 'game', 'site', 'landing', 'shell', 'errors'] as const;
+export const NAMESPACES = [...APP_START_NAMESPACES, ...LAZY_NAMESPACES, 'site', 'landing', 'shell'] as const;
 
 export type Namespace = (typeof NAMESPACES)[number];
+
+export type LazyNamespace = (typeof LAZY_NAMESPACES)[number];
 
 /** The language every catalog falls back to. */
 export const ENGLISH = 'en';
@@ -20,9 +28,9 @@ export function catalogsByKey(...globs: Record<string, CatalogImport>[]): Map<st
   return new Map(globs.flatMap((glob) => Object.entries(glob)).map(([path, load]) => [path.split('/').slice(-2).join('/').replace(/\.json$/, ''), load]));
 }
 
-/** The languages these catalogs cover, English first. */
-export function shippedLanguages(catalogs: Map<string, CatalogImport>): readonly string[] {
-  return [...new Set([ENGLISH, ...[...catalogs.keys()].map((key) => key.split('/')[0])])];
+/** The languages these catalogs cover, English first, then any generated ones. */
+export function shippedLanguages(catalogs: Map<string, CatalogImport>, generated: readonly string[] = []): readonly string[] {
+  return [...new Set([ENGLISH, ...[...catalogs.keys()].map((key) => key.split('/')[0]), ...generated])];
 }
 
 /** The one i18next instance, for react-i18next and plain modules. It imports no catalog file. */

@@ -1,2 +1,7 @@
-/** The test-only second language ("reserved for local use" in ISO 639). Its catalog is under `src/i18n/testLocales/`. */
-export const TEST_LANGUAGE = 'qaa';
+import { GENERATED_LANGUAGE } from '../../electron/generatedLanguage.cjs';
+
+/** The test language: built in memory from the English catalog, every letter accented. */
+export const TEST_LANGUAGE = GENERATED_LANGUAGE;
+
+/** The hand-written test language under `src/i18n/testLocales/`, kept for the catalog tooling's tests. */
+export const HAND_WRITTEN_TEST_LANGUAGE = 'qaa';

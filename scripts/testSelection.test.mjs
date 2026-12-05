@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { LAZY_NAMESPACES as SCREEN_GROUPS } from '../src/i18n/instance';
 import { ALWAYS_RUN, GRAPH_COVERED, NEVER_SKIP, PATH_TRIGGERS, catalogReach, changedCatalogKeys, changedSince, cjsRequires, gateOptions, gitFiles, importersOfGone, relatedFiles, requirersOf, touchedSince } from './testSelection.mjs';
 
 // Tracked and new files; a tracked file deleted in the working tree is gone.
@@ -236,6 +237,11 @@ describe('the affected-test listing', () => {
     'src/i18n/locales/en/game.json': JSON.stringify({ menu: { open: 'Open', items_one: '{{count}} item', items_other: '{{count}} items' }, map: { title: 'Map' } }),
     'src/components/Menu.tsx': 'export const Menu = ({ t }) => t(($) => $.game.menu.open) + t(($) => $.game.menu.items, { count: 2 });',
     'src/components/MapTitle.tsx': 'export const MapTitle = ({ t }) => t(($) => $.game.map.title);',
+    // One catalog and one reader per screen-group namespace.
+    ...Object.fromEntries(SCREEN_GROUPS.flatMap((namespace) => [
+      [`src/i18n/locales/en/${namespace}.json`, JSON.stringify({ panel: { title: 'Title', close: 'Close' } })],
+      [`src/components/${namespace}/PanelTitle.tsx`, `export const PanelTitle = ({ t }) => t(($) => $.${namespace}.panel.title);`],
+    ])),
   };
 
   /** The listing and the stderr notes of a real git repo holding FIXTURE, after `change` runs in it. */
@@ -310,6 +316,11 @@ describe('the affected-test listing', () => {
     const onlyTriggered = PATH_TRIGGERS['docs/*.md'].filter((file) => !(file in ALWAYS_RUN));
     expect(onlyTriggered.length).toBeGreaterThan(0);
     expect(listing(() => {}).filter((file) => onlyTriggered.includes(file))).toEqual([]);
+  });
+
+  it.each(SCREEN_GROUPS)('lists the reader of a changed key in the %s namespace, and no reader of another group', (namespace) => {
+    const related = listing(({ dir }) => writeFileSync(path.join(dir, `src/i18n/locales/en/${namespace}.json`), JSON.stringify({ panel: { title: 'New Title', close: 'Close' } })));
+    expect(related.filter((file) => file.endsWith('/PanelTitle.tsx'))).toEqual([`src/components/${namespace}/PanelTitle.tsx`]);
   });
 
   describe('for a catalog edit', () => {

@@ -387,9 +387,14 @@ const SITE_NAMESPACES = ['shared', 'site', 'errors'];
 const OUTSIDE_ALLOWED = [
   // The UI Language pick, read by the site start.
   'electron/uiLanguage.cjs',
+  // The generated test language, built by the catalog start in dev builds.
+  'electron/generatedLanguage.cjs',
   // The lazy community route reaches it through the settings context.
   'electron/engineDevice.cjs',
 ];
+
+/** The shared CommonJS the catalog start reads: the pick and the generated test language. */
+const CATALOG_START_CJS = ['electron/uiLanguage.cjs', 'electron/generatedLanguage.cjs'];
 
 const REPO = resolve(SITE, '..');
 const I18N = resolve(REPO, 'src', 'i18n');
@@ -464,7 +469,7 @@ describe('the site bundles only its own catalog namespaces', () => {
   it('keeps the site start to the i18n folder and the pick, which the `@/` walk above cannot see into', () => {
     // `site.ts` reads its siblings by relative path, so a context or a view behind them would pass that walk.
     const strays = [...reachAll([resolve(I18N, 'site.ts'), resolve(I18N, 'siteHeader.ts')])]
-      .filter(([file]) => !repoPath(file).startsWith('src/i18n/') && repoPath(file) !== 'electron/uiLanguage.cjs')
+      .filter(([file]) => !repoPath(file).startsWith('src/i18n/') && !CATALOG_START_CJS.includes(repoPath(file)))
       .map(([, via]) => via);
 
     expect(strays).toEqual([]);

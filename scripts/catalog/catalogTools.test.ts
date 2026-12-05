@@ -13,7 +13,7 @@ import {
   markStrings,
   termsIn,
 } from './catalogTools.mjs';
-import { TEST_LANGUAGE } from '../../src/test/testLanguage';
+import { HAND_WRITTEN_TEST_LANGUAGE as TEST_LANGUAGE } from '../../src/test/testLanguage';
 
 const FIXTURE = 'scripts/fixtures/catalog';
 const [EN, DE, PL] = ['en', 'de', 'pl'].map((language) => join(FIXTURE, language));

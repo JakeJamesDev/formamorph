@@ -1,0 +1,68 @@
+export type Catalog = { [key: string]: string | Catalog };
+
+/** One key path a source reads: the namespace, then each segment. */
+export type KeyRead = { file: string; path: string[] };
+
+// A selector body or a template marker. The guide names a selector's argument `$`, so other arrows are not reads.
+const SELECTOR = /(?:=>|\{\{(?:\s*json)?)\s*\$((?:\s*\.\s*[\w$]+)+)/g;
+
+const PLURAL = /^(.*?)(_ordinal)?_(zero|one|two|few|many|other)$/;
+
+/** Every key path the sources read through a selector or a template marker. */
+export function catalogKeysRead(sources: Record<string, string>): KeyRead[] {
+  return Object.entries(sources).flatMap(([file, text]) =>
+    [...text.matchAll(SELECTOR)].map((match) => ({ file, path: match[1].split('.').map((part) => part.trim()).filter(Boolean) })));
+}
+
+/** The English plural categories, cardinal and ordinal. */
+const categories = (ordinal: boolean): string[] => new Intl.PluralRules('en', { type: ordinal ? 'ordinal' : 'cardinal' }).resolvedOptions().pluralCategories;
+
+/** Whether a group holds every plural form of a key. */
+const pluralIn = (group: Catalog, key: string, ordinal: boolean) => categories(ordinal).every((form) => typeof group[`${key}_${form}`] === 'string');
+
+/** Whether a node holds the path as a text, a group read whole, or a plural key's forms. */
+function resolves(node: Catalog | string | undefined, path: readonly string[]): boolean {
+  let at: Catalog | string | undefined = node;
+  for (const [index, segment] of path.entries()) {
+    if (typeof at !== 'object') return false;
+    const last = index === path.length - 1;
+    if (last && at[segment] === undefined) return pluralIn(at, segment, false) || pluralIn(at, `${segment}_ordinal`, true);
+    at = at[segment];
+  }
+  return at !== undefined;
+}
+
+/** Each read of these namespaces that the catalogs cannot resolve, as `file: namespace.key`. */
+export function unresolvedReads(reads: readonly KeyRead[], catalogs: Record<string, Catalog>): string[] {
+  return reads
+    .filter(({ path: [namespace] }) => namespace in catalogs)
+    .filter(({ path: [namespace, ...key] }) => !resolves(catalogs[namespace], key))
+    .map(({ file, path }) => `${file}: ${path.join('.')}`);
+}
+
+/** Every text's dotted key in a catalog. */
+const leafKeys = (node: Catalog, prefix = ''): string[] => Object.entries(node).flatMap(([key, value]) => {
+  const path = prefix ? `${prefix}.${key}` : key;
+  return typeof value === 'string' ? [path] : leafKeys(value, path);
+});
+
+/** Each plural form an English plural key lacks, as `namespace.key_form`. */
+export function missingPluralForms(namespace: string, catalog: Catalog): string[] {
+  const keys = new Set(leafKeys(catalog));
+  const plurals = new Map<string, boolean>();
+  for (const key of keys) {
+    const match = PLURAL.exec(key);
+    if (match) plurals.set(`${match[1]}${match[2] ?? ''}`, Boolean(match[2]));
+  }
+  return [...plurals].flatMap(([base, ordinal]) => categories(ordinal).filter((form) => !keys.has(`${base}_${form}`)).map((form) => `${namespace}.${base}_${form}`));
+}
+
+/** Each key of a namespace that no read names, itself, as a plural or through a group read whole. */
+export function unreadKeys(namespace: string, catalog: Catalog, reads: readonly KeyRead[]): string[] {
+  const read = new Set(reads.filter(({ path }) => path[0] === namespace).map(({ path }) => path.slice(1).join('.')));
+  const named = (key: string) => {
+    const segments = key.replace(PLURAL, '$1').split('.');
+    return segments.some((_, index) => read.has(segments.slice(0, index + 1).join('.')));
+  };
+  return leafKeys(catalog).filter((key) => !named(key)).map((key) => `${namespace}.${key}`);
+}

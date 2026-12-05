@@ -5,6 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import shellLanguage from './shellLanguage.cjs';
 import leavePrompt from './leavePrompt.cjs';
+import { GENERATED_LANGUAGE } from './generatedLanguage.cjs';
 
 const { CATALOG_DIR, TEST_CATALOG_DIR, SAVED_COPY_FILE, createShellText, startShellText, readSavedCopy, savedCopyDir, regionLocaleArg, isLanguageTag } = shellLanguage;
 const { leavePromptOptions, confirmLeave } = leavePrompt;
@@ -138,6 +139,13 @@ describe('the shell catalog', () => {
     const languages = fs.readdirSync(CATALOG_DIR);
     expect(languages).toContain('en');
     for (const language of languages) expect(fs.existsSync(path.join(CATALOG_DIR, language, 'shell.json')), language).toBe(true);
+  });
+
+  it('builds the generated test language from English in an unpackaged start only', () => {
+    const start = (isPackaged) => startShellText({ app: { isPackaged, getPath: () => profileDir, getPreferredSystemLanguages: () => [GENERATED_LANGUAGE] }, env: {} });
+    expect(start(false).language()).toBe(GENERATED_LANGUAGE);
+    expect(leavePromptOptions(start(false))).toMatchObject({ title: TEST_TITLE, buttons: ['Ļéáṽé', 'Šţáý'] });
+    expect(start(true).language()).toBe('en');
   });
 
   it('reads the English proof dialog without the web bundler', () => {
