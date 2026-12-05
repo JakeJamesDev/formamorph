@@ -443,6 +443,8 @@ interface ReplayFrame {
   memories?: SandboxMemory[];
   met?: readonly string[];
   effectTime?: number;
+  /** The turn's start weather; no ref holds it, so later runs read the landed one (Q14). */
+  weather?: WeatherKind;
 }
 
 /** What a Regenerate Choices rerun of the After the AI batch answers: not started, no change, or the scripts' list. */
@@ -2282,7 +2284,7 @@ const GameViewer = ({
   };
 
   /** Sets `patch` on a replay's frame, and on the refs the runs outside the replay read. Met ids stay the caller's. */
-  const setReplayFrame = (frame: ReplayFrame, patch: Omit<ReplayFrame, 'met'>) => {
+  const setReplayFrame = (frame: ReplayFrame, patch: Omit<ReplayFrame, 'met' | 'weather'>) => {
     Object.assign(frame, patch);
     if ('location' in patch) scriptLocationRef.current = patch.location ?? null;
     if ('scene' in patch) scriptSceneRef.current = patch.scene ?? null;
@@ -2294,6 +2296,7 @@ const GameViewer = ({
   /** The read fields `frame` sets, less those `landingWrites` names: the Turn Landing writes them to the refs. */
   const replayViewOf = (frame: ReplayFrame, landingWrites: { book?: boolean; effectTime?: boolean } = {}): ReplayView => ({
     ...(frame.location !== undefined && { location: frame.location ?? currentLocation }),
+    ...(frame.weather && { weather: frame.weather }),
     ...(frame.scene && { inSceneIds: frame.scene }),
     ...(frame.book && !landingWrites.book && {
       places: scriptPlaces(frame.book.book, positionWorldAt(frame.book.now, undefined)), generics: frame.book.book.generics,
@@ -2367,12 +2370,15 @@ const GameViewer = ({
     let overCode = false;
     // The live output runs read the sent values and the On Call writes.
     let outputOptions = sentOptions;
+    const startWeather = preTurnState.weather ?? "clear";
     const offAt = (over: LiveSnapshot | TurnCodeState, instances: readonly ItemInstance[]) => statGatesOffAt({
       traits: over.globalTraits ?? [], disabledTraitIds: over.disabledTraitIds ?? [], ownedTraits: over.ownedTraits ?? {},
       stats: over.globalStats ?? preTurn.globalStats, entityStats: over.entityStats ?? {},
       daypart: daypartAt(preTurnState.gameTime, preTurnState.startHour != null ? { startHour: preTurnState.startHour } : undefined),
-      weather: preTurnState.weather ?? "clear", itemInstances: instances, optionValues,
+      weather: startWeather, itemInstances: instances, optionValues,
     });
+    // The runs up to the After batch read the weather the turn started with, as its gates do (Q14).
+    frame.weather = startWeather;
     const sent = offAt(preTurn, preTurnState.itemInstances ?? []);
     const sentGates: TurnStatGates = { player: sent.global, sent };
     /** The gates over what the replay's runs left. */

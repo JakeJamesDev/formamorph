@@ -217,6 +217,56 @@ describe('a stat re-roll of a turn that switched a stat gate', () => {
   });
 });
 
+describe('a re-roll of a turn that changed the weather (Q14)', () => {
+  const withWeather = (world: World): World => ({
+    ...world, worldOverview: { ...world.worldOverview, weather: { allowed: ['clear', 'rain'], defaultWeather: 'clear' } },
+  });
+  // Calm records what the before box read, and the After batch reads it back into a choice ahead of the rain.
+  const weatherWorld = (extra: Script[] = []) => withWeather(gatedWorld(whenLit, [
+    script('read', 'before', 'stats.Calm.value = world.weather === "clear" ? 1 : 2;'),
+    script('offer', 'after', 'turn.choices.push(stats.Calm.value === 1 && world.weather === "clear" ? "Bask" : "Shelter");'),
+    script('rain', 'after', 'world.weather = "rain";'),
+    ...extra,
+  ]));
+
+  it('replays the before box under the weather the turn started with, in a stat re-roll', async () => {
+    await playTurn(weatherWorld());
+    await waitFor(() => expect(live().weather).toBe('rain'));
+    expect(valueOf('calm')).toBe(1);
+    for (const calls of [2, 3]) {
+      await rerollStats(calls);
+      await waitFor(() => expect(valueOf('calm')).toBe(1));
+      expect(live().weather).toBe('rain');
+    }
+  });
+
+  it('replays the before box and the After batch under the weather the turn started with, in a choices re-roll', async () => {
+    await playTurn(weatherWorld());
+    await waitFor(() => expect(live().choices).toEqual(['Wait', 'Go', 'Bask']));
+    expect(live().weather).toBe('rain');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Regenerate Choices' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Regenerate Choices' }));
+    await waitFor(() => expect(choiceCalls).toBe(2));
+    await rerollReady();
+    await waitFor(() => expect(live().choices).toEqual(['Wait', 'Go', 'Bask']));
+  });
+
+  it('runs an Each Turn script under the landed weather, in the turn and its stat re-roll', async () => {
+    const world = weatherWorld([script('ward', 'before', 'effects.Ward.apply(entities.Golem);')]);
+    await playTurn({
+      ...world,
+      effects: [{
+        id: 'ward', name: 'Ward', description: '', duration: { kind: 'permanent' }, modifiers: [],
+        scripts: [script('tick', 'eachTurn', 'stats.Health.value = world.weather === "rain" ? 7 : 3;')],
+      }],
+    });
+    await waitFor(() => expect(valueOf('health')).toBe(7));
+    await rerollStats();
+    await waitFor(() => expect(valueOf('health')).toBe(7));
+    expect(valueOf('calm')).toBe(1);
+  });
+});
+
 describe('a turn whose AI stat change crosses a stat gate while an After script adds an hour (Q40)', () => {
   // Calm's gate holds from 50. The open question leaves time for a render before the extra hour ticks.
   const ask = 'player.confirm("Ring it?");';

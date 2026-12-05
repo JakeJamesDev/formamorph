@@ -43,6 +43,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 - **👤 User-facing**
   - **World Editor:**
     - **The Test Bench's Check Scripts and Test Code now run scripts in the world play gives at turn one.** Scripts read each character's Body and the placeholder values the starting location sets. After the AI scripts read stats after the hour's regen, and an item unequips when an earlier script breaks its requirement.
+  - **In Game:**
+    - **Regenerate Stats and Regenerate Choices now give scripts the weather the turn started in.** A script that read `world.weather` saw the turn's new weather and could act differently. Each Turn scripts still read the new weather.
 - **🛠️ Developer tooling**
   - **`npm run gen-notices` now runs without a `NODE_ENV` setting.** Its builds use production mode, so they pass the bundled world check.
 

@@ -86,6 +86,19 @@ describe('the replay mode', () => {
     const live = assembleScriptRun(world(script('before', 'stats.Strength.value = turn.number;')), preTurnRead(), inputOf('before'));
     expect((await replayQuietly(fakeScriptLandingPort().port, live, { over: preTurn }))?.left?.globalStats?.[0].value).toBe(3);
   });
+
+  it('reads the weather a replay caller sets in place of the live weather (Q14)', async () => {
+    const weatherWorld = authoredData([script('before', 'stats.Strength.value = world.weather === "clear" ? 1 : 2;')], {
+      stats: [strength(0)], weather: { allowed: ['clear', 'rain'], defaultWeather: 'clear' },
+    });
+    const strengthUnder = async (read: PlaythroughRead) => {
+      const run = assembleScriptRun(weatherWorld, read, inputOf('before'));
+      return (await replayQuietly(fakeScriptLandingPort().port, run, { over: preTurn }))?.left?.globalStats?.[0].value;
+    };
+    // The live playthrough stands in the rain.
+    expect(await strengthUnder(preTurnRead())).toBe(2);
+    expect(await strengthUnder(withReplayView(preTurnRead(), { weather: 'clear' }))).toBe(1);
+  });
 });
 
 describe('the quiet replay', () => {

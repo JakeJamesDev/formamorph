@@ -185,7 +185,7 @@ export interface PlaythroughRead extends RunReads {
   traitState: TraitRuntimeState;
   /** Live-only: where the running turn stands, else the live location. */
   location: GameLocation | null;
-  /** Live-only: the weather now. */
+  /** Live-only: the weather now, else a replay's turn-start weather (Q14). */
   weather: WeatherKind;
   /** Live-only: who the run reads as in scene. */
   inSceneIds: string[];
@@ -539,7 +539,7 @@ export const SCRIPT_MODE_STEPS: Record<ScriptLandingMode | 'quietReplay', Script
 };
 
 /** The values a replay's caller sets for its runs, which replace the read's own (Q26). */
-export type ReplayView = Partial<Pick<PlaythroughRead, 'location' | 'inSceneIds' | 'metIds' | 'memories' | 'turn' | 'places' | 'generics' | 'effectNow'>>;
+export type ReplayView = Partial<Pick<PlaythroughRead, 'location' | 'weather' | 'inSceneIds' | 'metIds' | 'memories' | 'turn' | 'places' | 'generics' | 'effectNow'>>;
 
 /** `read` with the fields `view` sets. */
 export const withReplayView = (read: PlaythroughRead, view: ReplayView | undefined): PlaythroughRead => (view ? { ...read, ...view } : read);

@@ -56,6 +56,10 @@ The author sees a Test Bench that runs the chain play runs. The player sees no c
 - **Q23.** Ticket 06 rulings, from Q11. Test Code takes the same turn-one read as the Test Bench, so the two still hand a script the same run options, as the glossary's Sandbox Snapshot entry says. The bench's memories read empty, because it has no history; the existing test for that stands. The bundled-world harness maps its inputs onto the read so that no expected value moves; a value that still changes is a finding, and its expectation is not edited.
 - **Q24.** Ruled by the user on ticket 06's evidence. Test Code and the Test Bench apply regen before an After the AI run, as play does. Before, their After run read the opening values under a clock that already said one hour. Three Test Code expectations change to the regenerated values; the changelog names it.
 - **Q26.** Ticket 03 rulings, from Q4 and Out of Scope. The view keeps the replay's sequence of runs, as it keeps the live turn's; the per-run set-up and the quiet settle move into the replay mode. Each replay run's read takes the values the replay set-up puts in refs today. The view keeps writing those refs until ticket 04, so the runs that ticket owns read as today. The module names the differences between a live and a replayed run in one record, and a two-mode test asserts them exactly.
+- **Q30.** Ticket 04 and 07 rulings. Every caller that reaches the commit-then-fire path uses the between-turns mode; an Option change between turns is a sixth. "Two inventory panel actions" means the panel's one commit in two cases: with its own events, and with a settle that unequips. A replay ref goes only where a test or a read from source shows its reader gets the same value at the same time; a leftover ref with a named reader is an accepted result. A Settings Try It during a re-roll keeps reading the replay's place and cast. Ticket 07's proof is a mounted test plus one module test, as ticket 08's is (Q29). Tickets 07 and 08 each add only their own key to the replay view.
+- **Q31.** Ticket 04 evidence, accepted under Q30. The Tool-script source reads all seven replay refs through the same set-up as a turn's run, so every replay ref write stays and the frame is written as today. The four forward references become one: a reference to the latest render's between-turns port, read where the four were read. React needs that one late binding, because the set-up and the commits call each other.
+- **Q29.** Ticket 08 rulings, from Q15, Q16 and Q18. The replay's cast is the pre-turn membership that still has a live record. A pre-turn character the player deleted since the turn is absent from the replay; that is the player's later word, as with Notes. A character the turn discovered is absent. The proof is a new mounted re-roll test, because the fault is in the view's wiring; it goes on ticket 09's keep-list.
+- **Q28.** Ruled by the user on ticket 03's evidence. Fix. A choices re-roll resolves a replayed script's text under the pins the turn started with, as the live turn and the stat re-roll do. Ticket 10, which starts with a test that reproduces the fault. Ticket 09 waits for it.
 - **Q27.** Ticket 06 ruling, from Q11 and Q23. Three Test Code view-test expectations gain the Body member that the persona and each entity now carry in the sandbox. The matcher stays exact.
 - **Q25.** Ruled by the user on ticket 06's evidence. Two slime-world tests fed a Panic value that the hour's decay takes under the script's threshold, which the old harness skipped. Their inputs rise by the decay so each still proves the threshold at the value the script reads, as play gives it; the expected results stay. This narrows Q23's harness rule for these two tests only. The world finding goes to the user: the threshold is checked after the decay.
 - **Q13.** Three test seams: the Script Landing's interface with a recording fake port and the real sandbox; the mounted game-view tests, one for each mode; the Test Bench's check interface and the bundled-world harness.
@@ -142,7 +146,7 @@ The author sees a Test Bench that runs the chain play runs. The player sees no c
 - The module runs and lands the nested runs, one level deeper, under the existing depth cap.
 - A run that is detached today stays detached. A run that is awaited today stays awaited.
 - The view's three forward references for these calls go away.
-- Five callers outside a script run reach the same commits: the two inventory panel actions, the Traits tab toggle, the Inventory pass, and the persona or Body change. Each calls the Script Landing's between-turns mode. The ticket that moves the nesting lists each with its line and proves it by a test.
+- Callers outside a script run reach the same commits: the inventory panel's commit, the Traits tab toggle, the Inventory pass, the persona or Body change, and an Option change between turns (Q30). Each calls the Script Landing's between-turns mode. The ticket that moves the nesting lists each with its line and proves it by a test.
 
 **The Turn Landing**
 
@@ -193,13 +197,14 @@ Rules:
 
 - Ticket 06: no test compares a play-built read with the turn-one read at turn one. The turn-one read copies the view's render functions, so the two can drift.
 - Ticket 06, as before the effort: a picked Opening reaches the `opening` global on the bench but not the gates (weather, daypart, Opening Conditions).
+- Ticket 04: the replay still passes seven values through the view's refs, because the Tool-script source reads them. Giving that source a read of its own would let the refs go.
 - Ticket 06, for the user: the slime world checks "half of max Panic" after the hour's decay (Q25).
 
 **Live-only reads, verified 2026-12-05 (Q10).** An agent read each suspect from source. No test ran.
 
 | Read | Verdict | Note |
 |---|---|---|
-| Script weather | Real drift | A replayed script reads the weather from after the turn. The replay's stat gates already read the pre-turn weather, so gates and script disagree. No test pins the script's read. |
+| Script weather | Fixed (Q14, ticket 07) | A replayed run before the Turn Landing's weather step reads the pre-turn weather, as the replay's stat gates do. Each Turn reads the landed weather. Tests: the Q14 block in `GameViewer.rerollStatGates.test.tsx`; the replay-view weather case in `scriptLanding.replay.test.ts`. |
 | Discovered cast | Real drift | A character the narration introduced on the turn is in a replayed script's entity map. The first run did not have it. No ruling, no test. |
 | Notes | Real drift, player-caused | A replayed script reads Notes as the player left them after the turn. Unverified: whether an AI pass writes Notes mid-turn. |
 | Memories, location, scene, met ids, turn number, places, generic media, Effect clock | Not real | Each replay caller sets the value first. Turn Landing Q13, Q17, Q32 and Q41 cover them; tests pin memories and places. |
@@ -207,7 +212,7 @@ Rules:
 | Body picks in a quiet replay | Recorded gap | Script Run Order Q52 accepts it. Unverified for the stat re-roll: whether a render lands the pre-turn traits before the first run. |
 | Entity in-force check; the inventory step's gated world | Recorded gap | Turn Landing Q40 and Q47: trait gates in a replay read the clock, weather and gates from after the turn. |
 | The dependency list | Not real | The value the body reads is a memo of the listed one. |
-| Text pins in a replay | Unverified | The run's text resolves under the live code pins when the run's Options differ from the live ones. Found by the review; not yet checked for a visible effect. |
+| Text pins in a replay | Real drift, choices re-roll only | Read from source by ticket 03, not run. A replayed script's text resolves under the pins the turn ended with. The stat re-roll lays the pre-turn pins first and matches the live turn. Fix ruled in Q28, ticket 10. |
 
 The two recorded gaps stay as they are. Turn Landing Q45 and Q47 closed them, and a recorded gap needs an independent review before it gets a ticket.
 
@@ -239,7 +244,7 @@ The two recorded gaps stay as they are. Turn Landing Q45 and Q47 closed them, an
 | `liveItems` | The live Item Instances; unread when `items` is set | Same | Same | Ref |
 | `traitState` | Live-only: the Body picks read it | Same | Same | Ref |
 | `location` | Live-only: the turn's location ref, else the live location | Same | Same | Ref, then render |
-| `weather` | Live-only (Q14) | Same | Same | Ref |
+| `weather` | Live-only: a replay's turn-start weather up to the After batch, else the live weather (Q14) | Same | Same | Ref |
 | `inSceneIds` | Live-only: the turn's scene ref, else the live scene | Same | Same | Ref, then render |
 | `metIds` | Live-only | Same | Same | Ref (met list), render (cast) |
 | `memories` | Live-only: the turn's list ref, else the live list | Same | Same | Ref |

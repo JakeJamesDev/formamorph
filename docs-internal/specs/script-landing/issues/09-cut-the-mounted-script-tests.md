@@ -1,7 +1,7 @@
 # 09: Cut The Mounted Script Tests
 
 Status: ready-for-agent
-Blocked by: 05, 07, 08
+Blocked by: 05, 07, 08, 10
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: medium
 Model rationale: Medium: long pattern work. A wrongly deleted test hides a gap from the gates, so the keep-list goes to the user before a delete.
