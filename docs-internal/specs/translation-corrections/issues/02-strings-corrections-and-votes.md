@@ -1,6 +1,6 @@
 # 02: Strings, Corrections And Votes
 
-Status: ready-for-human
+Status: done
 Base: eed304c
 Blocked by: None (can start immediately)
 Repo: FormamorphServer

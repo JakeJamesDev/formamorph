@@ -1,6 +1,6 @@
 # 03: Agreement Acceptance
 
-Status: ready-for-human
+Status: done
 Base: 87fce39
 Blocked by: 02
 Repo: FormamorphServer

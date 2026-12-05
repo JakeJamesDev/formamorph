@@ -1,6 +1,6 @@
 # 05: Flags, Blocks, Credits And Deletion
 
-Status: ready-for-human
+Status: done
 Base: 2e275f5
 Blocked by: 04
 Repo: FormamorphServer

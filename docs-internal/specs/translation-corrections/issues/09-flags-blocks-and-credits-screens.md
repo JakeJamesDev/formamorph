@@ -1,6 +1,6 @@
 # 09: Flags, Blocks And Credits Screens
 
-Status: ready-for-human
+Status: done
 Blocked by: 05, 07, 08
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high

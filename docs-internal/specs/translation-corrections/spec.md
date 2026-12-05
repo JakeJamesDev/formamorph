@@ -1,6 +1,7 @@
 # Spec: Translation Corrections
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-12-05. Tickets 01 to 11, last landing 5b1b60dc0; four of them in FormamorphServer (87fce39, 45ac7b9, a04112a, 8fd3f31, not deployed). Review: one fix in d89e8beab and one spec line corrected; 9 gaps and 3 groups of mutant survivors deferred to the backlog. Closed red: `src/managers/SortableTree.test.tsx`, a file of another effort that passes alone; lint green.
 Spec session: translation-corrections — spec
 
 ## Problem Statement
@@ -108,7 +109,7 @@ Settled in the grill on 2026-12-04. A settled ruling reopens on new evidence, ne
 17. As a contributor, I want a page with every string of a language, so that I can work through it in one sitting.
 18. As a contributor, I want to filter the list by state (draft, needs review, has corrections), so that I find where help is needed.
 19. As a contributor, I want to search the list by English text, current text or key, so that I find one string.
-20. As a contributor, I want each row to show the term list entries that the string contains, so that I use the fixed terms.
+20. As a contributor, I want the detail of a string to show the term list entries that it contains, so that I use the fixed terms.
 21. As a contributor, I want to correct landing page and account page text from that list, so that text outside the app is covered.
 22. As a contributor, I want a My Corrections list on the site and in the app, so that I see what happened to each one.
 23. As a contributor, I want the reviewer's reason on a declined correction, so that I learn the house style.
@@ -345,13 +346,15 @@ A good test here proves a behavior that a person or a release depends on, throug
 
 Found by a ticket and not fixed there. Each names its owner.
 
+Ticket 09 (`5b1b60dc0`) closed three of them: this effort's files are on their own literal guard line, the state filter keeps its space across a language change, and a failed Replace keeps the text and says that the earlier correction was withdrawn. It added two: staff screens show language codes (`en`), and three more server sentences read poorly (`CREDIT_CHOICE_INVALID`, `FLAG_ACCOUNT_UNKNOWN`, `BLOCK_ACCOUNT_UNKNOWN`), which the client never draws.
+
 - **The literal guard and this effort's files** (ticket 06). Catalog Move's literal guard admits only that effort's lines, so the corrections screens stay on the old hardcoded-string check. The Catalog Move spec session opened the guard's list to this effort on 2026-12-05. Owner: ticket 09, the last ticket that adds screens, adds one line for this effort, moves every file of tickets 06 to 09 to it and fixes the findings. Tickets 07 and 08 still add their files to the old check's list.
 - **A second language moves the list's controls** (ticket 06). Picking a language that is not the source adds the state filter, which moves the "has corrections" checkbox and the search. It cannot happen while English is the only language. Owner: ticket 09 reserves the filter's space, so a language choice moves nothing.
 - **Replace can lose the old correction** (ticket 06). Replace withdraws, then sends. When the send then fails, the old correction is gone. Owner: ticket 09 keeps the person's text in the field and says in words that the earlier correction was withdrawn.
 - **Server sentences that read poorly** (ticket 06): "Send voted as true or false.", "No correction with that id.", "…is not a string state.", and the raw status word in the not-pending refusal. The client catalog must copy them. Owner: the user decides on a server copy pass; no ticket has it.
 - **The choice step will show more often** (ticket 08). The Catalog Move work added a second key that reads "Load Game" and a second delete confirm, so those two picks now open the choice between keys first. As more text moves, more sentences will have two keys. Owner: the user decides whether the pick should prefer the key of the open screen; no ticket has it.
 - **A real touch screen** (ticket 08). Long-press ran on Chromium's touch events only. Owner: the user's device check.
-- **A test run that held after its report** (ticket 07). One gate run of the node test project took 366 s while Vitest reported 104 s; the run before held about 24 s. Other sessions' gates were queued at the time. Owner: the close run times the suite again and reports the gap.
+- **A test run that held after its report** (ticket 07). One gate run of the node test project took 366 s while Vitest reported 104 s; the run before held about 24 s. Other sessions' gates were queued at the time. Settled at the close: the full run took 559 s against Vitest's own 533 s, a gap of 26 s.
 - **Removing a reviewer moves the rows below it** (ticket 07), in the staff panel's Reviewers tab. It is a list edit. Owner: none; accepted as it is unless the user says otherwise.
 - **A back-translation shows meaning drift only** (ticket 11, the Q14 check). It did not show four different German words for "save", unit letters that read wrong in German, or dropped quotes. Term consistency is the term list's job. Owner: the user decides whether opening a language needs a filled term list first; the first-language step applies it.
 - **The draft skill has not run in a fresh session** (ticket 11). The session that wrote it ran its steps. The skill is untracked. Owner: the first real draft run.
