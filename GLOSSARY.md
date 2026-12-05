@@ -685,6 +685,10 @@ _Avoid_: hook, phase, trigger (a Test Bench Instrument), event
 The **Scripts** of one **Timing** run one after another, each over the state the one before left. Its trait switches and inventory writes fire their own runs at once, before the next Script. Code and specs use the word; player-facing text says what happens instead ("the writes add up").
 _Avoid_: script stack, pipeline
 
+**Script Landing**:
+One **Timing**'s run from start to finish: the state its **Script Chain** reads is built from the playthrough, the chain runs, and its writes land in one order, nested switch and item runs included. One module with three modes: the live turn, the replay, and the runs between turns. The **Turn Landing** calls it, and the **Test Bench** runs it with nothing landed.
+_Avoid_: stat code run, script apply, finish step
+
 **Sandbox Snapshot**:
 A frozen read of one playthrough state that one **Script** runs against: the stats and which are on, the **Owners** and their stats, the traits in force, the **placeholders**, the dictionaries, the places, the discovered cast and the clock. Play takes one per Script, over what the Script before it left. Test Code and the **Test Bench** start from the authored world at turn one, so an editor run and a real turn read the same board. Taken once per Script, read by that Script alone.
 _Avoid_: sandbox context, run options, script world, code scene

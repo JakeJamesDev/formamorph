@@ -2,6 +2,8 @@
 
 **Date:** 2026-11-18
 
+**Amended 2026-12-05:** The script half moved to its own module, and the Turn Landing calls it directly. See [ADR-0020](0020-script-landing-is-one-module-with-an-effects-port.md).
+
 ## Context
 
 [ADR-0001](0001-turn-pipeline-seams.md) describes the view's apply step as thin setters over the Turn Commit. That step grew. It now orders about twenty steps: the Inventory pass before stat changes, time before the wait for stat code, follower placement before the stored turn, settle before item events, the snapshot last.

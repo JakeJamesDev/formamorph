@@ -1,0 +1,203 @@
+# Spec: Script Landing
+
+Status: ready-for-agent
+Spec session: script-landing — spec
+
+One module outside React builds the state a Script Chain reads, runs the chain, and lands its writes in one order. Play, replay, the Test Bench and the bundled-world tests all use it. Decision record: [ADR-0020](../../../docs/adr/0020-script-landing-is-one-module-with-an-effects-port.md).
+
+## Problem Statement
+
+An author who runs the Test Bench does not see what play does.
+
+- A script that writes inventory causes an automatic unequip in play. The Test Bench applies the write and stops, so the next script on the bench reads an item as equipped that play has taken off.
+- The Test Bench gives scripts a thinner world than play: no Body world, no memories, no pins, no lore toggles, no scene.
+- The bundled-world tests use a thinner state again.
+
+The cause is in the code's shape. The game view builds the state that a Script Chain reads, and the game view holds the order in which a run's writes land. It does both inside one long callback.
+
+- The Test Bench and the bundled-world tests cannot reach that code, so each keeps its own smaller copy.
+- Replay sets up the same run by hand and can drift from the live turn. The Turn Landing effort fixed this class of fault for the turn; the script half is still in the view.
+- A landing fires more runs (trait switches, item events, Effect ticks), and each of those lands again. The nesting passes through the view on every level.
+- Only tests that mount the whole game view can reach the order. Twelve test files named for scripts do that today, and about forty more mounted files define a script.
+- A new script global needs an edit in the game view.
+
+## Solution
+
+The **Script Landing** becomes one module outside React, beside the Turn Landing.
+
+- The caller hands it one **playthrough read** for each run: the live playthrough, a pre-turn state, or what the run before it left.
+- The module builds the Sandbox Snapshot input, runs the Script Chain, and lands the writes through one effects port.
+- The module owns the nested runs and their depth cap.
+- The Turn Landing calls the Script Landing directly.
+
+The author sees a Test Bench that runs the chain play runs. The player sees no change in the first tickets; later tickets fix replay reads that the triage rules to be faults.
+
+## Rulings
+
+- **Q1.** The Script Landing lands writes through one effects port of trusted callbacks, the ADR-0019 pattern. A pure landing stays a later step.
+- **Q2.** The module owns state assembly and landing. The view hands over one playthrough read for each run. Each field keeps the read point it has today.
+- **Q3.** The Test Bench and the bundled-world tests use the same assembly and the same inventory settle as play. Narrowed by Q17.
+- **Q4.** Every run goes through the module, as named modes: the live turn, the replay, and the runs between turns (switch, item and Effect runs). The module names each step a mode skips.
+- **Q5.** The Turn Landing calls the Script Landing directly. The Turn Landing's port loses its script keys.
+- **Q6.** Fixes are allowed on the way. Play does not need zero behavior change across the effort. A fix lands only after its finding is ruled (Q10).
+- **Q7.** Tests at the module's interface replace the mounted script tests. One mounted test stays for each mode. Each deleted test names its replacement. Amended by Q18.
+- **Q8.** The name is Script Landing, in the glossary and in code.
+- **Q9.** The module owns the nesting: the switch-script runs, the item-event runs, the Effect ticks and the three land helpers. The view keeps the commits as port effects.
+- **Q10.** Reads that use live state on a replay are collected in this spec, verified by an agent, and brought to the user as one triage. No ticket changes one before its ruling.
+- **Q11.** The Test Bench builds a turn-one playthrough read and takes the module's assembly and inventory step. It keeps its own walk: each script runs alone and reports its own result, and a script play would not run still runs (Script Run Order Q26 stands). The bench lands nothing. The ticket re-runs the bundled worlds and reports each finding that changes.
+- **Q12.** ADR-0020 records the decision. ADR-0019 gets a dated amendment that points to it.
+- **Q14 to Q16.** The replay-read triage. See Further Notes.
+- **Q17.** Script Run Order Q38 and Q47 stand. On the Test Bench the settle's automatic unequips apply to the state the next script reads. The bench fires no item run and no switch run, and each script keeps its own sample run.
+- **Q18.** The cut ticket keeps one mounted test for each mode plus a keep-list: every mounted test whose assertion needs React. It reads each mounted test that defines a script and brings the list to the user before it deletes a file. The lost-write test for Each Turn landings (Turn Landing Q37) is on the list.
+- **Q19.** The Test Bench work comes after the module, as in the order of work. No first slice.
+- **Q13.** Three test seams: the Script Landing's interface with a recording fake port and the real sandbox; the mounted game-view tests, one for each mode; the Test Bench's check interface and the bundled-world harness.
+
+## User Stories
+
+1. As a world author, I want the Test Bench to apply the automatic unequip after a script's inventory write, so that the next script reads the Item Instances play would give it.
+2. As a world author, I want the Test Bench to give a script the Body world, so that a script that reads Body picks reports what play reports.
+3. As a world author, I want the Test Bench to give a script the turn-one memories, pins and lore toggles, so that a script that reads them does not fail only on the bench.
+4. As a world author, I want the Test Bench to run scripts in the Scripts tab's row order for each Timing, so that a chain reads the writes above it as in play.
+5. As a world author, I want a Test Bench finding to mean the same thing after this change, so that I do not relearn the report.
+6. As a world author, I want each bundled world's changed findings listed once, so that I know which reports moved and why.
+7. As a world author, I want the Test Bench to stay free of side effects, so that a check never changes my world.
+8. As a player, I want a live turn's scripts to land as they do today, so that my playthrough does not change under me.
+9. As a player, I want a stat re-roll to replay scripts through the same assembly as the live turn, so that a re-roll cannot read a different world by accident.
+10. As a player, I want a choices re-roll's quiet replay to use the same assembly, so that the choices come from the same script inputs.
+11. As a player, I want a trait I switch between turns to fire its switch scripts as today, so that the Traits tab behaves the same.
+12. As a player, I want an item I use between turns to fire its item scripts and their nested runs as today, with the same depth cap.
+13. As a player, I want an Effect's Each Turn scripts to tick as today.
+14. As a player, I want a Stop during a run to land nothing from that run, as today.
+15. As a player, I want the bar deltas, log lines and callouts of a script run to appear as today.
+16. As the user, I want each replay read that uses live state listed with proof and an example, so that I can rule on each one.
+17. As the user, I want no fix to a replay read before I rule on it, so that behavior never changes silently.
+18. As a developer, I want one place that orders a run's writes, so that a new write kind is added once.
+19. As a developer, I want the nested runs and their depth cap in one module, so that I can follow one nested run in one test.
+20. As a developer, I want to add a script global without an edit to the game view.
+21. As a developer, I want a test to land a run with a recording port, so that the order is checked without a mount or a model server.
+22. As a developer, I want one test to land the same run in two modes and compare, so that drift between modes fails a test.
+23. As a developer, I want the Turn Landing to call the Script Landing directly, so that a Turn Landing test can run real scripts.
+24. As a developer, I want the bundled-world harness to use the module's assembly, so that a world test proves what play does.
+25. As a developer, I want each deleted mounted test to name the test that replaced it, so that coverage is traceable.
+26. As a developer, I want one mounted test for each mode to stay, so that a fault inside a view effect still fails a test.
+
+## Implementation Decisions
+
+**The module**
+
+- The Script Landing is one module outside React, next to the Turn Landing in the turn pipeline.
+- Its interface takes a playthrough read, a Timing, the run's turn input (stats before, stats after the asks, the asks, the clock) and a mode. It returns what the run left and what the caller needs next (gate stats, world writes, choices, option writes).
+- The run and the landing stay two halves that a caller can use apart. During AI Output executes apart from its landing.
+
+**The playthrough read**
+
+- One value answers every read the assembly makes, and the caller passes one for each run.
+- It names its source: the live playthrough; a pre-turn state; or live state passed as the base, which the runs between turns use. The source decides how pins and traits in force are worked out, as today.
+- It can carry a base from the run before it (a replay passes what its earlier runs left) and a world override (a run whose render has not committed yet).
+- Each field keeps the read point it has today: a ref read at call time, or the value of the render that sent the turn. The first ticket lists every field with its read point and moves none.
+- A field whose read point should move joins the Q10 triage. No ticket moves one before its ruling.
+- A read that has no pre-turn counterpart today is named in the module as live-only.
+- Authored world data goes in once, apart from the runtime read.
+- The first ticket defines the read's shape. Tickets that follow build against it.
+
+**The inventory step**
+
+- The module builds the apply and settle step from the playthrough read. The view stops injecting it.
+- The no-settle step stays only for a caller with no world behind it, if one remains after Q11.
+
+**The effects port**
+
+- One object of trusted callbacks, one production implementation, not a plugin point.
+- Commits: stats, entity stats, trait state, Item Instances, code pins, lore toggles, media overrides, Option values, bar deltas (the before-box share included), log lines, callouts, the trait cascade banner.
+- Waits: the wait for landed writes between Effect ticks (Turn Landing Q37), and the per-turn settle, which waits for a render and settles that render's state. Both stay port entries. A settle that reads refs is a behavior change and is not proposed.
+- Between turns: the landing of held writes on the latest turn (weather, memory, pins).
+- Stop inputs: the play signal, the re-roll signal, the item-run generation and the mounted check. A stopped run lands nothing, as today.
+- The module decides when each runs. The view decides what each does to React state.
+
+**Run inputs**
+
+- The prompt host: live, silent for a quiet replay, or replayed answers.
+- The run flags that exist today: choices only, replayed, triggers only, and the replay of a saved During AI Output run.
+- The action totals a nested run adds to.
+
+**Modes**
+
+- **Live turn:** start, before, On Call, During AI Output and After the AI runs. Lands.
+- **Replay:** the same runs over a pre-turn read. The quiet form lands nothing and returns what the run left.
+- **Between turns:** switch, item and Effect runs. Only what the run changed lands on the state play reached meanwhile.
+- The module names each step a mode skips, as the Turn Landing does.
+
+**Nesting**
+
+- A commit of Item Instances or a trait settle can fire switch scripts and item events. Today the commit itself fires them. The effort splits each commit from its firing: the port commits, the module fires.
+- The module runs and lands the nested runs, one level deeper, under the existing depth cap.
+- A run that is detached today stays detached. A run that is awaited today stays awaited.
+- The view's three forward references for these calls go away.
+- Five callers outside a script run reach the same commits: the two inventory panel actions, the Traits tab toggle, the Inventory pass, and the persona or Body change. Each calls the Script Landing's between-turns mode. The ticket that moves the nesting lists each with its line and proves it by a test.
+
+**The Turn Landing**
+
+- It calls the Script Landing for the stat changes with stat code, the stat code with no stat response, the landing of the output run, the Effect ticks and the item events. Its port loses those keys.
+- The per-turn settle and the Inventory pass stay Turn Landing port keys. The Inventory pass's switch scripts fire through the Script Landing.
+- The Turn Landing takes the Script Landing as an injected value. Its tests pass a fake that answers with a canned landing and records the wait, so the existing order assertions keep their meaning. The ticket rewrites only the fake and the call names.
+- The view passes each module its own effects port.
+
+**Order of work**
+
+- First: the playthrough read and the assembly, with no behavior change.
+- Then: the landing for the live turn, then replay, then the runs between turns with the nesting. Each difference between modes is kept as a named mode difference.
+- Then: the Turn Landing's direct call.
+- Then: the Test Bench and the bundled-world harness move to the module's assembly (Q3, Q11). This is the first intended behavior change.
+- Then: the mounted tests are cut (Q7).
+- Last: one ticket for each fix the triage rules in (Q10).
+
+**No export-shape change.** The effort adds no field to a world or a save. A triage fix that needs a saved-turn field goes to the user first.
+
+## Testing Decisions
+
+A good test here lands a run through the module's interface and reads the recorded port calls and the returned result. It does not read the assembled state or call a land helper.
+
+- **Seam 1, new:** the Script Landing's interface, with a recording fake port and the real QuickJS sandbox. Prior art: the Turn Landing's recording fake port and its tests.
+- **Seam 2, existing:** the mounted game-view tests. One stays for each mode, to prove the view's effects.
+- **Seam 3, existing:** the Test Bench's check interface and the bundled-world harness. The Q3 and Q11 changes show here.
+
+Rules:
+
+- The mounted tests that define a script stay green and unedited until the ticket that cuts them. Before that ticket, a red mounted test is a refactor fault unless a ruled fix explains it.
+- A two-mode test lands one run in the live and replay modes and compares the calls.
+- A nesting test follows one item event to its depth cap.
+- Each guard is proved to bite: the ticket reinstates the fault once and reports the red test.
+- The existing direct executor tests and chain tests stay. They test the layer below.
+
+## Out of Scope
+
+- A pure landing that returns the landed state as data.
+- One declaration for each script global (the executor and surface lists).
+- The production turn advance in the send-action flow.
+- Playthrough state as one store.
+- The choices re-roll's own flow, beyond its use of the module for replay.
+- Any change to the script surface, the Sandbox Snapshot's contents, or the run caps.
+
+## Further Notes
+
+**Live-only reads, verified 2026-12-05 (Q10).** An agent read each suspect from source. No test ran.
+
+| Read | Verdict | Note |
+|---|---|---|
+| Script weather | Real drift | A replayed script reads the weather from after the turn. The replay's stat gates already read the pre-turn weather, so gates and script disagree. No test pins the script's read. |
+| Discovered cast | Real drift | A character the narration introduced on the turn is in a replayed script's entity map. The first run did not have it. No ruling, no test. |
+| Notes | Real drift, player-caused | A replayed script reads Notes as the player left them after the turn. Unverified: whether an AI pass writes Notes mid-turn. |
+| Memories, location, scene, met ids, turn number, places, generic media, Effect clock | Not real | Each replay caller sets the value first. Turn Landing Q13, Q17, Q32 and Q41 cover them; tests pin memories and places. |
+| Opening | Not real | Fixed for the playthrough. |
+| Body picks in a quiet replay | Recorded gap | Script Run Order Q52 accepts it. Unverified for the stat re-roll: whether a render lands the pre-turn traits before the first run. |
+| Entity in-force check; the inventory step's gated world | Recorded gap | Turn Landing Q40 and Q47: trait gates in a replay read the clock, weather and gates from after the turn. |
+| The dependency list | Not real | The value the body reads is a memo of the listed one. |
+| Text pins in a replay | Unverified | The run's text resolves under the live code pins when the run's Options differ from the live ones. Found by the review; not yet checked for a visible effect. |
+
+The two recorded gaps stay as they are. Turn Landing Q45 and Q47 closed them, and a recorded gap needs an independent review before it gets a ticket.
+
+**Triage, ruled 2026-12-05.**
+
+- **Q14.** Fix. A replayed start, before, On Call, During AI Output or After the AI script reads the pre-turn weather, as the replay's stat gates do. Runs after the Turn Landing's weather step keep the landed weather, as in the live turn. No saved field is added.
+- **Q15.** Fix. A replayed script reads the discovered cast from before the turn, for the runs before the Turn Landing's discoveries step. The pre-turn state holds the list, so no saved field is added. The ticket takes the pre-turn membership with the live records, so a player's later edit of a character survives. Turn Landing Q13 supports the fix. Unverified: the listed-action replay path.
+- **Q16.** Keep. Notes are the player's current word, and the module names the read as intended live-only. Verified from source: only the player writes Notes; no AI pass or landing step does.
