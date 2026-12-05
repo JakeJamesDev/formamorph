@@ -7,6 +7,7 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
+import { CorrectionMenuSection } from '@/components/corrections/CorrectionMenuSection';
 import { Button } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
@@ -50,6 +51,7 @@ export function PresetHeaderMenu({ actions, className, disabled }: { actions: Pr
           next();
         }}
       >
+        <CorrectionMenuSection />
         {sections.map((group, i) => (
           <React.Fragment key={group[0].section}>
             {i > 0 && <ContextMenuSeparator />}

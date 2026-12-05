@@ -41,6 +41,8 @@ const ContextMenuTrigger = React.forwardRef<
   return (
     <ContextMenuPrimitive.Trigger
       ref={ref}
+      // A text pick's touch hold leaves the opening to this menu.
+      data-context-menu-trigger=""
       onKeyDown={(event) => {
         onKeyDown?.(event)
         const opensMenu = event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')

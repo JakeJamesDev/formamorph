@@ -38,7 +38,7 @@ export const SURFACE_EXCLUSIONS: Partial<Record<SurfaceId, SurfaceExclusionReaso
       ...tabsOf('adminPanelModeration')],
     'staff',
   ),
-  ...excludeAll(['designSystem', 'modifierDisplay', ...tabsOf('modifierDisplay'), 'mentionReading', 'scriptPrompt', ...tabsOf('scriptPrompt'), ...tabsOf('gameViewerAttach'), ...tabsOf('gameViewerAllowance'), ...tabsOf('worldEditorHistory'), ...tabsOf('whatsNew')], 'dev'),
+  ...excludeAll(['designSystem', 'modifierDisplay', ...tabsOf('modifierDisplay'), 'mentionReading', 'scriptPrompt', ...tabsOf('scriptPrompt'), ...tabsOf('gameViewerAttach'), ...tabsOf('gameViewerAllowance'), ...tabsOf('worldEditorHistory'), ...tabsOf('whatsNew'), ...tabsOf('correctionPick')], 'dev'),
   ...excludeAll(DEV_PANE_MODALS, 'dev'),
 };
 
@@ -191,6 +191,7 @@ export const SURFACE_MAP: Partial<Record<SurfaceId, Required<DocTarget>>> = {
   ...Object.fromEntries(tabsOf('feedbackHub').map((id) => [id, THE_FEEDBACK_WINDOW])),
   corrections: CORRECT_TEXT,
   ...Object.fromEntries(tabsOf('corrections').map((id) => [id, CORRECT_TEXT])),
+  correctionPick: CORRECT_TEXT,
 
   'worldEditor.overview': { page: 'World-Editor-Overview', anchor: '-world-editor-overview' },
   'worldEditorOverview.details': { page: 'World-Editor-Overview', anchor: 'the-right-column-details' },

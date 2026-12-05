@@ -305,6 +305,8 @@ The two wrappers that talk to the server use a staff sign-in. They never use a p
 - The Catalog Pilot landed on 2026-12-04 (`14b1c93f2`): the Load Game dialog and its save list read 46 keys from the `game` namespace. The in-app pick builds on that area and waits for nothing.
 - Most app text is still inline. The pick works only where text has moved, so its reach grows with the whole-app move.
 - **From the Catalog Move effort (2026-12-04):** app text will sit in several namespaces: `game` loads at start, and `play`, `editor`, `settings` and `help` load in the background. The tooling and the pick never assume one namespace. That effort adds English keys only and leaves the test language `qaa`, its status file and the catalog tooling alone, so `qaa` will lack thousands of translations as areas land. A test that counts missing strings uses fixtures, never the real `qaa`. Catalog Move ticket 03 changes one snapshot test of ticket 01 on this effort's ruling: on the real folders it now asserts a valid state per string and the plural shape, with no pinned English text and no "every string is a draft", because an English edit by that effort rightly makes a `qaa` string stale.
+- **Rulings from ticket 07's questions:** the review queue is a third tab of the corrections dialog and of the site page, shown only to a reviewer or staff. A reviewer of several languages chooses one in the queue's header. Leaving the queue means another tab, another language or closing; undo exists only for rows handled in that visit. The choice list ends with "your own text", which gives no credit; an edit of a chosen correction keeps its author. Only an accept with own or edited text asks for the agreement. "Shown text is right" stays in place and is off, with a reason, where the server refuses it; with English only, staff uses the decline. Ready decline reasons fill the field and never send by themselves. Staff gives the reviewer role in a new tab of the staff panel, through the existing staff user search.
+- **Rulings from ticket 08's questions:** in a menu that exists, the correction row is its own section above the item's own actions, and Delete stays the last row (user ruling, 2026-12-05). The dialog shows each candidate key with its group as the heading and its full id below. The dialog has the optional note, off with the own-text field. The pick matches the current language's text, with English for a key the language lacks, over every loaded UI namespace. After a send the dialog stays open and shows the person's correction in the list.
 - **Entry points (user rulings, 2026-12-05):** the app opens the corrections dialog from the Feedback hub. The site's page is reachable by address only until the user adds a link.
 - The world and save formats do not change.
 
@@ -331,6 +333,16 @@ A good test here proves a behavior that a person or a release depends on, throug
 - Layout mirroring for right-to-left languages.
 - Votes that accept a correction without a reviewer.
 - A request counter for new languages.
+
+## Open Items From Landings
+
+Found by a ticket and not fixed there. Each names its owner.
+
+- **The literal guard and this effort's files** (ticket 06). Catalog Move's literal guard admits only that effort's lines, so the corrections screens stay on the old hardcoded-string check. The Catalog Move spec session opened the guard's list to this effort on 2026-12-05. Owner: ticket 09, the last ticket that adds screens, adds one line for this effort, moves every file of tickets 06 to 09 to it and fixes the findings. Tickets 07 and 08 still add their files to the old check's list.
+- **A second language moves the list's controls** (ticket 06). Picking a language that is not the source adds the state filter, which moves the "has corrections" checkbox and the search. It cannot happen while English is the only language. Owner: ticket 09 reserves the filter's space, so a language choice moves nothing.
+- **Replace can lose the old correction** (ticket 06). Replace withdraws, then sends. When the send then fails, the old correction is gone. Owner: ticket 09 keeps the person's text in the field and says in words that the earlier correction was withdrawn.
+- **Server sentences that read poorly** (ticket 06): "Send voted as true or false.", "No correction with that id.", "…is not a string state.", and the raw status word in the not-pending refusal. The client catalog must copy them. Owner: the user decides on a server copy pass; no ticket has it.
+- **Undo beside a newer equal text** (ticket 04). An undo can return a declined correction to the queue beside a newer pending one with the same text. The queue shows both. Owner: none; accepted as it is.
 
 ## Prototype
 

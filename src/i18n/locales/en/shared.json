@@ -250,6 +250,16 @@
       "yours": "Your correction",
       "olderEnglish": "Written for older English:"
     },
+    "pick": {
+      "menuItem": "Correct Text",
+      "title": "Correct Text",
+      "choose": "Formamorph uses this text in more than one place. Choose the place you mean.",
+      "shownNow": "On Screen",
+      "voteLead": "Is one of these right? Vote for it.",
+      "writeOwn": "Write My Own Text",
+      "note": "Optional Note for Reviewers",
+      "done": "Done"
+    },
     "vote": {
       "add": "Vote for this correction",
       "takeBack": "Take back your vote",

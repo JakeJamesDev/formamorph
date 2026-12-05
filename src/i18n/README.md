@@ -362,6 +362,35 @@ An action that needs an account goes through up to three steps first:
 - 🎮 In the app, the app's own Privacy Policy prompt answers a refusal, so the screens draw no second prompt.
 - 🔗 The agreement's relative `LICENSE` link opens the license of the public repository.
 
+### The text pick
+
+A player right-clicks a catalog text, or holds it on a touch screen, and chooses **Correct Text**. The correction dialog opens for that string.
+
+**How it finds the key.** The pick works from the words on screen back to the key, so no call site needs a wrapper.
+
+1. 🖱️ One listener on the document catches the right-click or the hold. A render never runs pick code.
+2. 🔎 It reads the text of the element under the pointer, then of each parent, and takes the first one that fits a key. It stops at a parent that holds two texts side by side, such as a name above a date line.
+3. 📚 The index holds every loaded namespace of the language on screen, with English for a key that language lacks. A sentence with values (`Delete “{{name}}”?`) matches any value; a `count` or `number` value matches digits only. Plural forms fold into their key.
+4. ⏳ The index is built on the first pick and again after a namespace or a language arrives, so a screen group's text is pickable once its namespace loaded.
+5. 👥 Text that fits several keys opens a choice first. Text that fits none gets no row, and the browser's own menu opens.
+
+**Make a screen pickable:**
+
+- ✅ Draw the catalog text whole in one element: `<p>{t(...)}</p>`. Values inside the sentence are fine.
+- 🚫 Don't split one sentence across sibling elements, and don't build it from two keys side by side. The pick reads neither.
+- 📋 A surface with its own context menu places `<CorrectionMenuSection />` right above the item's own actions. It draws nothing when the text fits no key.
+- 🙈 `data-correction-skip` takes an element out of the pick. Text fields are always out, so they keep their own menu.
+- 🧭 Tooltips, screen reader labels and toasts can't be right-clicked. Correct them from All Text.
+
+| What | Where |
+|---|---|
+| 📚 The index | [`catalogIndex.ts`](../lib/correctionPick/catalogIndex.ts) |
+| 🖱️ The listeners and the hold | [`pick.ts`](../lib/correctionPick/pick.ts) |
+| 📋 The menu row | [`CorrectionMenuSection.tsx`](../components/corrections/CorrectionMenuSection.tsx) |
+| 💬 The dialog | [`CorrectionPickDialog.tsx`](../components/corrections/CorrectionPickDialog.tsx) |
+| 🎮 The app's host | [`CorrectionPickHost.tsx`](../components/menu/CorrectionPickHost.tsx) |
+| 🧪 Dev route | `#dev?modal=correctionPick&fixture=corrections&tab=corrections` (or `none`, `several`, `agreement`) |
+
 ### A refused send
 
 | The server says | The screen offers |

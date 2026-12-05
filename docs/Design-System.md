@@ -541,6 +541,7 @@ The reference preserves production density and panel placement. Dense labels can
 - The item's own actions form the final section. Check for Updates, Publish, and the default-persona and default-Avatar actions are item actions.
 - Each item action carries an icon. Delete is last in the final section.
 - A context-dependent action section sits where the fixed action section sits. It keeps its icons.
+- Correct Text, on a right-clicked catalog text, is its own section right above the item's own actions. Delete stays last.
 
 **Density:** Compact. Menu rows use the production label size and padding; section labels use the smaller meta role. The group shortcuts are bounded, so ordinary menus do not need scrolling.
 

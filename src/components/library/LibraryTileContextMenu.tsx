@@ -10,6 +10,7 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
+import { CorrectionMenuSection } from '@/components/corrections/CorrectionMenuSection';
 import type { LibraryTileSize } from '@/lib/libraryOrganization';
 import type { LibraryTiles } from '@/lib/useLibraryTiles';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -132,6 +133,7 @@ export function LibraryTileContextMenu({
 
         {group ? (
           <>
+            <CorrectionMenuSection />
             <ContextMenuItem onSelect={() => onOpenGroup(group.id)}>
               <ActionSpace /> Open Group
             </ContextMenuItem>
@@ -174,6 +176,7 @@ export function LibraryTileContextMenu({
         {!group && (onCheckUpdates || onPublish || onDuplicate || onDelete || itemActions) && (
           <>
             {arrange && <ContextMenuSeparator />}
+            <CorrectionMenuSection />
             {onCheckUpdates && (
               <ContextMenuItem onSelect={() => onCheckUpdates(id)}>
                 <RefreshCw className="h-4 w-4 shrink-0" /> Check for Updates

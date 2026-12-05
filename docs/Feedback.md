@@ -137,6 +137,8 @@ Send a better version of any Formamorph text that has a typo or reads wrong.
 
 Select **Correct Text** at the top of the **Feedback** window, or go to [formamorph.ai/translate](https://formamorph.ai/translate).
 
+You can also right-click a text in the app and choose **Correct Text**. On a touch screen, press and hold the text. The window shows the English and the text on screen. Vote for a correction someone already sent, or select **Write My Own Text**. Text you or a world wrote has no **Correct Text**.
+
 | Tab | What it holds |
 |---|---|
 | **All Text** | Every text of Formamorph. Search by text or key, or turn on **Has Corrections**. Select a text to see its English, write your version and select **Send Correction**. |

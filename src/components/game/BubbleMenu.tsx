@@ -7,6 +7,7 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
+import { CorrectionMenuSection } from '@/components/corrections/CorrectionMenuSection';
 import { Button } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
 import { Meta } from '@/components/ui/typography';
@@ -72,6 +73,7 @@ export function BubbleMenu({ actions, disabled, children }: {
         {children}
       </ContextMenuTrigger>
       <ContextMenuContent className="w-56" collisionPadding={8}>
+        <CorrectionMenuSection />
         {sections.map((group, i) => (
           <React.Fragment key={group[0].section}>
             {i > 0 && <ContextMenuSeparator />}

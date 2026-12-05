@@ -56,6 +56,8 @@ const DIALOGS: Record<DevModal, DialogRoute> = {
   auth: { host: 'any' },
   feedbackHub: { host: 'any' },
   corrections: { host: 'any' },
+  // It needs a picked text; from outside, the strings list stands in.
+  correctionPick: { ancestor: 'corrections' },
   adminPanel: { host: 'mainMenu' },
   whatsNew: { ancestor: 'mainMenu' },
   credits: { ancestor: 'mainMenu' },
@@ -165,6 +167,7 @@ const LEDGERS: Record<TabKey, LedgerRoute> = {
   credits: { parent: 'credits' },
   feedbackHub: { parent: 'feedbackHub' },
   corrections: { parent: 'corrections' },
+  correctionPick: { ancestor: 'corrections' },
   eventAck: { ancestor: 'eventAck' },
   whatsNew: { ancestor: 'whatsNew' },
   adminPanel: { parent: 'adminPanel' },

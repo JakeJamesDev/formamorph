@@ -21,6 +21,8 @@ const TEXTS: [string, string][] = [
   ['loadGame.savesFolder', 'Saves / {{world}}'],
   ['loadGame.deleteSave', 'Delete save'],
   ['loadGame.deleteSaveNamed', 'Delete save “{{name}}”'],
+  ['loadGame.deleteSaveTitle', 'Delete save'],
+  ['loadGame.deleteConfirm', 'Delete “{{name}}”? This can\'t be undone.'],
   ['loadGame.exportSave', 'Export save'],
   ['loadGame.empty', 'No saves yet. Start a game to make one.'],
   ['loadGame.lastPlayed', 'Last played {{date}}'],
@@ -135,7 +137,11 @@ function devCorrectionMethods(): Pick<CorrectionApi, (typeof STUBBED_KEYS)[numbe
       throw new Error('No correction with that id.');
     },
     mine: async () => [...mine],
-    agreement: async () => ({ body: '# Contributor Agreement\n\nA canned agreement. See the [license](LICENSE).', version: 1, bodyHash: 'dev', acceptance: { version: 1, acceptedAt: hoursAgo(48) } }),
+    // `tab=agreement` on the correction dialog's route shows the agreement step at Send.
+    agreement: async () => ({
+      body: '# Contributor Agreement\n\nA canned agreement. See the [license](LICENSE).', version: 1, bodyHash: 'dev',
+      acceptance: getDevRoute()?.tab === 'agreement' ? null : { version: 1, acceptedAt: hoursAgo(48) },
+    }),
     acceptAgreement: async () => ({ body: '', version: 1, bodyHash: 'dev', acceptance: { version: 1, acceptedAt: new Date().toISOString() } }),
     privacyPolicy: async () => null,
     acceptPrivacyPolicy: async () => {},

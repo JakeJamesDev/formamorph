@@ -40,6 +40,7 @@ import { EXIT_TO_MENU_PROMPT } from './lib/leavePrompts';
 import { LocalEngineManager } from './components/LocalEngineManager';
 import { IntroSequence } from './components/IntroSequence';
 import { DialogHost } from './contexts/DialogHostContext';
+import { CorrectionPickHost } from './components/menu/CorrectionPickHost';
 import { Formaquestion } from './components/formaquestion/Formaquestion';
 import { TooltipProvider } from './components/ui/tooltip';
 import { LazyNamespaceGate, preloadLazyNamespaces } from './i18n/LazyNamespaces';
@@ -227,6 +228,8 @@ function AppViews() {
       >
       <DevFixtureLoader onPicked={setInitialCharacters} />
       <LocalEngineManager bootHeld={introPace !== null} />
+      {/* Correct Text on a right-clicked or held catalog text, on every view. */}
+      <CorrectionPickHost />
       {/* Android only: elsewhere there is no hardware back button and the plugin has nothing to send.
           The DEV route mounts it anyway, so the exit prompt's copy is reachable without a phone. */}
       {(Capacitor.isNativePlatform() || (import.meta.env.DEV && devRoute?.modal === 'exitApp')) && (

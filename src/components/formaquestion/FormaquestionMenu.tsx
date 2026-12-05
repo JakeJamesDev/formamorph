@@ -11,6 +11,7 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
+import { CorrectionMenuSection } from '@/components/corrections/CorrectionMenuSection';
 import { Tip } from '@/components/ui/tooltip';
 import { bubbleMenuButtonProps } from '@/lib/bubbleMenuOpen';
 import { isChatStyle, type ChatStyle } from '@/lib/formaquestion/helpSettings';
@@ -125,6 +126,7 @@ export function FormaquestionMenu({ onOpenGuide, onOpenWiki, onOpenAiContext, on
           </>
         )}
         <ContextMenuSeparator />
+        <CorrectionMenuSection />
         <ContextMenuItem onSelect={() => { pending.current = onOpenGuide; }}>
           <BookOpen className="h-4 w-4 shrink-0" aria-hidden />
           Open Guide

@@ -9,6 +9,7 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
+import { CorrectionMenuSection } from '@/components/corrections/CorrectionMenuSection';
 import { Tip } from '@/components/ui/tooltip';
 import { useNaturalRatio } from '@/components/game/WeatherBackground';
 import { useGameData } from '@/contexts/GameDataContext';
@@ -186,6 +187,7 @@ export function WeatherMaskButton({ images, index, onImagesChange, pictures, sub
                     <ContextMenuSeparator />
                   </>
                 )}
+                <CorrectionMenuSection />
                 {entry
                   ? [
                       item('paint', 'Edit', Brush, () => setPainting(true)),

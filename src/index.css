@@ -953,6 +953,12 @@ b {
   scroll-margin: 12px;
 }
 
+/* The text a Correct Text menu is open for. An outline takes no space, so the text never moves. */
+[data-correction-picked] {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 2px;
+}
+
 /* The Road's fire. RoadFire leaves these classes off under reduced motion. */
 @keyframes road-ember {
   0% { transform: translateY(16px); opacity: 0; }

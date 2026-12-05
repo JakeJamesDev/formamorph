@@ -43,6 +43,7 @@ import {
   ContextMenu, ContextMenuCheckboxItem, ContextMenuContent, ContextMenuGroup, ContextMenuItem,
   ContextMenuLabel, ContextMenuRadioGroup, ContextMenuRadioItem, ContextMenuSeparator, ContextMenuTrigger,
 } from '@/components/ui/context-menu';
+import { CorrectionMenuSection } from '@/components/corrections/CorrectionMenuSection';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { describePlaceholders } from '@/lib/placeholders';
@@ -437,6 +438,8 @@ const CanvasMenu = ({ sections, menuRef, frameRef }: {
     {sections.map((section, index) => (
       <Fragment key={section.items.map((item) => item.label).join('|')}>
         {index > 0 && <ContextMenuSeparator />}
+        {/* Above the first flat action set, as the menu rule places it. */}
+        {!section.title && sections.findIndex((other) => !other.title) === index && <CorrectionMenuSection />}
         {section.items[0]?.exclusive
           // One choice between each other, so the group is what carries which one is taken. The title is the
           // group's accessible name as well as its printed label, so a screen reader hears which set a radio

@@ -100,6 +100,7 @@ const ENTRIES: [string, string][] = [
   ['deletionCancelled', 'Deletion Canceled'],
   ['feedbackHub', 'Feedback'],
   ['corrections', "Correct Formamorph's Text"],
+  ['correctionPick', 'Correct Text'],
   ['worldPrompts', 'Custom Prompts'],
   ['likePrompt', 'Like Prompt'],
   ['formaquestion', 'Formaquestion'],
