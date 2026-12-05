@@ -15,6 +15,7 @@ const publish = (next: boolean) => {
  * Raises the scene from anywhere, on its levels or, with `'checklist'`, on the support checklist. `RoadSceneHost`
  * draws it. `from` owns this open's funnel steps until the scene closes.
  */
+// eslint-disable-next-line no-restricted-syntax -- a view id, not text
 export const openRoadScene = (from: FunnelSource, start: RoadSceneView = 'levels'): void => {
   view = start;
   source = from;

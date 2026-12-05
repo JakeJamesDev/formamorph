@@ -202,8 +202,7 @@ function FolderHeader({ name, settings, onBack, onRename, isNameTaken }: {
   onRename?: (name: string) => void;
   isNameTaken: (name: string) => boolean;
 }) {
-  // Re-renders the catalog text below on a language change.
-  useTranslation();
+  const { t } = useTranslation('game');
   const [draft, setDraft] = useState(name);
   const [taken, setTaken] = useState(false);
   const errorId = useId();
@@ -213,7 +212,7 @@ function FolderHeader({ name, settings, onBack, onRename, isNameTaken }: {
     <div className="px-4 pb-3 flex flex-wrap items-center gap-3">
       <Button variant="ghost" size="sm" onClick={onBack} className="gap-1">
         <ArrowLeft className="h-4 w-4" />
-        Library
+        {t(($) => $.game.library.backToLibrary)}
       </Button>
       {onRename ? <Input
         value={draft}
@@ -230,7 +229,7 @@ function FolderHeader({ name, settings, onBack, onRename, isNameTaken }: {
           if (e.key === 'Enter') e.currentTarget.blur();
           if (e.key === 'Escape') { setDraft(name); setTaken(false); }
         }}
-        aria-label="Group name"
+        aria-label={t(($) => $.game.library.groupNameField)}
         className="h-8 w-56 font-semibold"
       /> : <span className="font-semibold">{name}</span>}
       {settings}

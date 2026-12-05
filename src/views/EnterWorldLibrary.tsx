@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { closestCorners, type DragEndEvent } from '@dnd-kit/core';
 import { restrictToParentElement, restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import { useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
@@ -43,17 +45,42 @@ type InspectedAddition =
   | { kind: 'entity'; entity: EntityAddition }
   | { kind: 'dictionary'; item: DictionarySelectionItem; position: number };
 
+/* eslint-disable i18next/no-literal-string -- inspection keys, not text */
 const entityInspectionKey = (id: string) => `entity:${id}`;
 const dictionaryInspectionKey = (key: string) => `dictionary:${key}`;
-const displayName = (name: string) => name || 'Untitled';
+/* eslint-enable i18next/no-literal-string */
+const displayName = (name: string) => name || i18n.t(($) => $.game.enterWorld.library.untitled);
 // The dictionaries list is its own drag boundary: the ghost stays inside that list rather than the
 // shared scroller, so it never travels up into Entities.
 const DICTIONARY_LIST_MODIFIERS = [restrictToVerticalAxis, restrictToParentElement];
 
-const sourceLabel = (source: DictionarySelectionItem['source']) => source === 'world' ? 'World' : 'Library';
+type AdditionSource = DictionarySelectionItem['source'];
+
+const sourceLabel = (source: AdditionSource) => source === 'world' ? i18n.t(($) => $.game.enterWorld.library.fromWorld.source) : i18n.t(($) => $.game.enterWorld.library.fromLibrary.source);
+
+/** The sentences that name a dictionary row by where it comes from, one whole sentence per source. */
+const sourceSentences = (source: AdditionSource, name: string) => source === 'world'
+  ? {
+    drag: i18n.t(($) => $.game.enterWorld.library.fromWorld.drag, { name }),
+    enable: i18n.t(($) => $.game.enterWorld.library.fromWorld.enable, { name }),
+    inspect: i18n.t(($) => $.game.enterWorld.library.fromWorld.inspect, { name }),
+    enableInGame: i18n.t(($) => $.game.enterWorld.library.fromWorld.enableInGame, { name }),
+    moveUp: i18n.t(($) => $.game.enterWorld.library.fromWorld.moveUp, { name }),
+    moveDown: i18n.t(($) => $.game.enterWorld.library.fromWorld.moveDown, { name }),
+    dictionary: i18n.t(($) => $.game.enterWorld.library.fromWorld.dictionary),
+  }
+  : {
+    drag: i18n.t(($) => $.game.enterWorld.library.fromLibrary.drag, { name }),
+    enable: i18n.t(($) => $.game.enterWorld.library.fromLibrary.enable, { name }),
+    inspect: i18n.t(($) => $.game.enterWorld.library.fromLibrary.inspect, { name }),
+    enableInGame: i18n.t(($) => $.game.enterWorld.library.fromLibrary.enableInGame, { name }),
+    moveUp: i18n.t(($) => $.game.enterWorld.library.fromLibrary.moveUp, { name }),
+    moveDown: i18n.t(($) => $.game.enterWorld.library.fromLibrary.moveDown, { name }),
+    dictionary: i18n.t(($) => $.game.enterWorld.library.fromLibrary.dictionary),
+  };
 
 /** Where a dictionary the world ships with came from, in the same words the library rows use. */
-const WORLD_SOURCE_LINE = 'This world';
+const worldSourceLine = () => i18n.t(($) => $.game.enterWorld.library.thisWorld);
 
 /** The line under a row's name. Two items can share a name, so this is what tells them apart. */
 const provenance = (authorLine: string | undefined, sourceLine: string | undefined): string | null => {
@@ -64,12 +91,13 @@ const provenance = (authorLine: string | undefined, sourceLine: string | undefin
 /** The provenance line for one dictionary row. A world book carries the world's own author. */
 const dictionaryProvenance = (item: DictionarySelectionItem, worldAuthor?: string): string | null => (
   item.source === 'world'
-    ? provenance(worldAuthor?.trim() || undefined, WORLD_SOURCE_LINE)
+    ? provenance(worldAuthor?.trim() || undefined, worldSourceLine())
     : provenance(item.authorLine, item.sourceLine)
 );
 
 // Entities frame as portraits and dictionaries as landscapes, the same ratios the library cards use,
 // so the detail pane keeps one box whether or not the item has art.
+// eslint-disable-next-line no-restricted-syntax -- aspect ids, not text
 const ARTWORK_ASPECT: Record<'portrait' | 'cover', ThumbAspect> = { portrait: 'portrait', cover: 'landscape' };
 
 function Artwork({ src, name, fallback, large = false }: {
@@ -78,6 +106,8 @@ function Artwork({ src, name, fallback, large = false }: {
   fallback: 'portrait' | 'cover';
   large?: boolean;
 }) {
+  // Re-renders the catalog text below on a language change.
+  useTranslation();
   const aspect = ARTWORK_ASPECT[fallback];
   return (
     <span className={cn(
@@ -88,12 +118,12 @@ function Artwork({ src, name, fallback, large = false }: {
         <ThumbPicture
           src={src}
           aspect={aspect}
-          alt={`${name} ${fallback}`}
+          alt={fallback === 'portrait' ? i18n.t(($) => $.game.enterWorld.library.portraitAlt, { name }) : i18n.t(($) => $.game.enterWorld.library.coverAlt, { name })}
           {...(large ? THUMB_INTRINSIC[aspect] : {})}
           className="h-full w-full"
         />
       ) : (
-        <span role="img" aria-label={`${name} has no ${fallback}`}>
+        <span role="img" aria-label={fallback === 'portrait' ? i18n.t(($) => $.game.enterWorld.library.noPortrait, { name }) : i18n.t(($) => $.game.enterWorld.library.noCover, { name })}>
           {fallback === 'portrait'
             ? <EntityIcon aria-hidden className={cn('text-muted-foreground', large ? 'h-12 w-12' : 'h-5 w-5')} />
             : <DictionaryIcon aria-hidden className={cn('text-muted-foreground', large ? 'h-12 w-12' : 'h-5 w-5')} />}
@@ -165,7 +195,10 @@ function DictionaryRow({ item, selected, blocked, worldAuthor, buttonRef, onInsp
   onInspect: () => void;
   onToggle: (enabled: boolean) => void;
 }) {
+  // Re-renders the catalog text below on a language change.
+  useTranslation();
   const name = displayName(item.book.name);
+  const sentences = sourceSentences(item.source, name);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.key });
   return (
     <div
@@ -182,25 +215,25 @@ function DictionaryRow({ item, selected, blocked, worldAuthor, buttonRef, onInsp
       <BlockedActionTip reason={blocked}>
       <EditorRow
         gripProps={{ ...attributes, ...listeners }}
-        gripTitle={`Drag ${name} from ${sourceLabel(item.source)}`}
+        gripTitle={sentences.drag}
         selected={selected}
         onSelect={onInspect}
-        checkbox={{ checked: item.enabled, onChange: onToggle, ariaLabel: `Enable ${name} from ${sourceLabel(item.source)}`, disabled: !!blocked }}
+        checkbox={{ checked: item.enabled, onChange: onToggle, ariaLabel: sentences.enable, disabled: !!blocked }}
         icon={<Artwork src={item.book.thumbnail ?? undefined} name={name} fallback="cover" />}
         label={(
           <AdditionLabel
             name={name}
             provenanceLine={dictionaryProvenance(item, worldAuthor)}
             selected={selected}
-            ariaLabel={`Inspect ${name} from ${sourceLabel(item.source)}`}
+            ariaLabel={sentences.inspect}
             buttonRef={buttonRef}
             onInspect={onInspect}
           />
         )}
         meta={item.linked ? CONTENT_LINK_LABELS.linked : sourceLabel(item.source)}
         metaTitle={item.linked
-          ? "This world's linked copy of a library dictionary"
-          : item.source === 'world' ? 'Bundled with this world' : 'From your library'}
+          ? i18n.t(($) => $.game.enterWorld.library.linkedCopy)
+          : item.source === 'world' ? i18n.t(($) => $.game.enterWorld.library.bundled) : i18n.t(($) => $.game.enterWorld.library.fromYourLibrary)}
       />
       </BlockedActionTip>
     </div>
@@ -244,10 +277,11 @@ function AdditionDetails({ addition, entitySelected, blocked, dictionaryTotal, w
   onMove: (key: string, offset: -1 | 1) => void;
   onBack: () => void;
 }) {
+  const { t } = useTranslation('game');
   if (!addition) {
     return (
       <Hint as="div" className="flex h-full min-h-48 items-center justify-center rounded-md border border-dashed p-6 text-center">
-        Select an entity or dictionary to inspect it
+        {t(($) => $.game.enterWorld.library.selectToInspect)}
       </Hint>
     );
   }
@@ -255,6 +289,7 @@ function AdditionDetails({ addition, entitySelected, blocked, dictionaryTotal, w
   const name = displayName(addition.kind === 'entity' ? addition.entity.name : addition.item.book.name);
   const description = addition.kind === 'entity' ? addition.entity.description : addition.item.book.description;
   const artwork = addition.kind === 'entity' ? addition.entity.image : addition.item.book.thumbnail;
+  const sentences = addition.kind === 'dictionary' ? sourceSentences(addition.item.source, name) : null;
   const provenanceLine = addition.kind === 'entity'
     ? provenance(addition.entity.authorLine, addition.entity.sourceLine)
     : dictionaryProvenance(addition.item, worldAuthor);
@@ -263,7 +298,7 @@ function AdditionDetails({ addition, entitySelected, blocked, dictionaryTotal, w
       {showBack && (
         <Button type="button" variant="ghost" className="-ml-2 min-h-11 gap-2" onClick={onBack}>
           <ArrowLeft aria-hidden className="h-4 w-4" />
-          <span>Back to Additions</span>
+          <span>{t(($) => $.game.enterWorld.library.backToAdditions)}</span>
         </Button>
       )}
       <div className="flex flex-col gap-4 lg:flex-row">
@@ -275,14 +310,14 @@ function AdditionDetails({ addition, entitySelected, blocked, dictionaryTotal, w
         />
         <div className="min-w-0 flex-1">
           <Meta as="p" className="mb-1 uppercase tracking-wide">
-            {addition.kind === 'entity' ? 'Entity' : `${sourceLabel(addition.item.source)} Dictionary`}
+            {sentences ? sentences.dictionary : t(($) => $.game.enterWorld.library.entity)}
           </Meta>
           <h3 ref={headingRef} tabIndex={-1} className="break-words text-heading font-semibold outline-none">
             {name}
           </h3>
           {provenanceLine && <Meta className="mt-1 block break-words">{provenanceLine}</Meta>}
           <p className="mt-3 whitespace-pre-wrap text-body text-muted-foreground">
-            {description?.trim() || 'No description is available.'}
+            {description?.trim() || t(($) => $.game.enterWorld.library.noDescription)}
           </p>
         </div>
       </div>
@@ -292,8 +327,8 @@ function AdditionDetails({ addition, entitySelected, blocked, dictionaryTotal, w
           id="addition-detail-entity-toggle"
           checked={entitySelected}
           disabled={!!blocked}
-          ariaLabel={`Include ${name} in This Game`}
-          label="Included in This Game"
+          ariaLabel={t(($) => $.game.enterWorld.library.includeInGame, { name })}
+          label={t(($) => $.game.enterWorld.library.includedInGame)}
           onChange={(selected) => onEntityToggle(addition.entity.id, selected)}
         />
       ) : (
@@ -302,14 +337,14 @@ function AdditionDetails({ addition, entitySelected, blocked, dictionaryTotal, w
             id="addition-detail-dictionary-toggle"
             checked={addition.item.enabled}
             disabled={!!blocked}
-            ariaLabel={`Enable ${name} from ${sourceLabel(addition.item.source)} in This Game`}
-            label="Enabled in This Game"
+            ariaLabel={sentences?.enableInGame ?? ''}
+            label={t(($) => $.game.enterWorld.library.enabledInGame)}
             onChange={(enabled) => onDictionaryToggle(addition.item.key, enabled)}
           />
           <div>
-            <p className="text-label font-medium">Dictionary Order</p>
+            <p className="text-label font-medium">{t(($) => $.game.enterWorld.library.dictionaryOrder)}</p>
             <Meta className="mt-1 block text-muted-foreground">
-              Position {addition.position + 1} of {dictionaryTotal}, {addition.item.entryCount} {addition.item.entryCount === 1 ? 'entry' : 'entries'}
+              {t(($) => $.game.enterWorld.library.position, { position: addition.position + 1, total: dictionaryTotal, count: addition.item.entryCount })}
             </Meta>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button
@@ -317,22 +352,22 @@ function AdditionDetails({ addition, entitySelected, blocked, dictionaryTotal, w
                 variant="outline"
                 size="sm"
                 className="min-h-11 gap-2 sm:min-h-9"
-                aria-label={`Move ${name} from ${sourceLabel(addition.item.source)} Up`}
+                aria-label={sentences?.moveUp}
                 disabled={addition.position === 0}
                 onClick={() => onMove(addition.item.key, -1)}
               >
-                <ArrowUp aria-hidden className="h-4 w-4" /> Move Up
+                <ArrowUp aria-hidden className="h-4 w-4" /> {t(($) => $.game.enterWorld.library.moveUp)}
               </Button>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 className="min-h-11 gap-2 sm:min-h-9"
-                aria-label={`Move ${name} from ${sourceLabel(addition.item.source)} Down`}
+                aria-label={sentences?.moveDown}
                 disabled={addition.position === dictionaryTotal - 1}
                 onClick={() => onMove(addition.item.key, 1)}
               >
-                <ArrowDown aria-hidden className="h-4 w-4" /> Move Down
+                <ArrowDown aria-hidden className="h-4 w-4" /> {t(($) => $.game.enterWorld.library.moveDown)}
               </Button>
             </div>
           </div>
@@ -343,6 +378,7 @@ function AdditionDetails({ addition, entitySelected, blocked, dictionaryTotal, w
 }
 
 export default function EnterWorldLibrary(props: EnterWorldLibraryProps) {
+  const { t } = useTranslation('game');
   const viewportMobile = useIsMobile();
   const [containerRef, containerSize] = useElementSize();
   const singlePane = containerSize.width > 0 ? containerSize.width < 44 * 16 : viewportMobile;
@@ -461,7 +497,7 @@ export default function EnterWorldLibrary(props: EnterWorldLibraryProps) {
     >
       <section
         role="region"
-        aria-label="Library Additions List"
+        aria-label={t(($) => $.game.enterWorld.library.listRegion)}
         aria-hidden={!listVisible}
         inert={!listVisible}
         className={cn(
@@ -473,8 +509,8 @@ export default function EnterWorldLibrary(props: EnterWorldLibraryProps) {
         <div className="shrink-0 pb-3">
           <SearchField
             ref={searchRef}
-            aria-label="Search Library Additions"
-            placeholder="Search additions"
+            aria-label={t(($) => $.game.enterWorld.library.searchLabel)}
+            placeholder={t(($) => $.game.enterWorld.library.searchPlaceholder)}
             value={query}
             onChange={setQuery}
           />
@@ -483,13 +519,13 @@ export default function EnterWorldLibrary(props: EnterWorldLibraryProps) {
           <div className="space-y-6">
             <section aria-labelledby="library-entities-heading">
               <div className="mb-2 flex items-baseline justify-between gap-3">
-                <h3 id="library-entities-heading" className="text-title font-semibold">Entities</h3>
+                <h3 id="library-entities-heading" className="text-title font-semibold">{t(($) => $.game.enterWorld.library.entities)}</h3>
                 <Meta as="p">
-                  {entityCount} of {props.entities.length} entities included
+                  {t(($) => $.game.enterWorld.library.entitiesIncluded, { included: entityCount, count: props.entities.length })}
                 </Meta>
               </div>
               {visibleEntities.length ? (
-                <EditorRowList role="list" aria-label="Entities">
+                <EditorRowList role="list" aria-label={t(($) => $.game.enterWorld.library.entities)}>
                   {visibleEntities.map((entity) => {
                     const key = entityInspectionKey(entity.id);
                     const name = displayName(entity.name);
@@ -504,7 +540,7 @@ export default function EnterWorldLibrary(props: EnterWorldLibraryProps) {
                           checkbox={{
                             checked: props.selectedEntityIds.has(entity.id),
                             onChange: (selected) => props.onEntityToggle(entity.id, selected),
-                            ariaLabel: `Include ${name}`,
+                            ariaLabel: t(($) => $.game.enterWorld.library.include, { name }),
                             disabled: !!blocked,
                           }}
                           icon={<Artwork src={entity.image} name={name} fallback="portrait" />}
@@ -513,12 +549,12 @@ export default function EnterWorldLibrary(props: EnterWorldLibraryProps) {
                               name={name}
                               provenanceLine={provenance(entity.authorLine, entity.sourceLine)}
                               selected={inspectedKey === key}
-                              ariaLabel={`Inspect ${name}`}
+                              ariaLabel={t(($) => $.game.enterWorld.library.inspect, { name })}
                               buttonRef={setOpenerRef(key)}
                               onInspect={() => inspect(key)}
                             />
                           )}
-                          meta={props.selectedEntityIds.has(entity.id) ? 'Included' : 'Excluded'}
+                          meta={props.selectedEntityIds.has(entity.id) ? t(($) => $.game.enterWorld.library.included) : t(($) => $.game.enterWorld.library.excluded)}
                         />
                         </BlockedActionTip>
                       </div>
@@ -526,15 +562,15 @@ export default function EnterWorldLibrary(props: EnterWorldLibraryProps) {
                   })}
                 </EditorRowList>
               ) : (
-                <EmptySection>{props.entities.length ? 'No entities match your search.' : 'No entities are available.'}</EmptySection>
+                <EmptySection>{props.entities.length ? t(($) => $.game.enterWorld.library.noEntitiesMatch) : t(($) => $.game.enterWorld.library.noEntities)}</EmptySection>
               )}
             </section>
 
             <section aria-labelledby="library-dictionaries-heading">
               <div className="mb-2 flex items-baseline justify-between gap-3">
-                <h3 id="library-dictionaries-heading" className="text-title font-semibold">Dictionaries</h3>
+                <h3 id="library-dictionaries-heading" className="text-title font-semibold">{t(($) => $.game.enterWorld.library.dictionaries)}</h3>
                 <Meta as="p">
-                  {dictionaryCount} of {props.dictionaryItems.length} dictionaries enabled
+                  {t(($) => $.game.enterWorld.library.dictionariesEnabled, { enabled: dictionaryCount, count: props.dictionaryItems.length })}
                 </Meta>
               </div>
               {visibleDictionaryItems.length ? (
@@ -544,7 +580,7 @@ export default function EnterWorldLibrary(props: EnterWorldLibraryProps) {
                     getId={(item) => item.key}
                     strategy={verticalListSortingStrategy}
                   >
-                    <EditorRowList role="list" aria-label="Dictionary Order">
+                    <EditorRowList role="list" aria-label={t(($) => $.game.enterWorld.library.dictionaryOrder)}>
                       {visibleDictionaryItems.map((item) => {
                         const key = dictionaryInspectionKey(item.key);
                         return (
@@ -564,7 +600,7 @@ export default function EnterWorldLibrary(props: EnterWorldLibraryProps) {
                   </StableSortableContext>
                 </EditorDndContext>
               ) : (
-                <EmptySection>{props.dictionaryItems.length ? 'No dictionaries match your search.' : 'No dictionaries are available.'}</EmptySection>
+                <EmptySection>{props.dictionaryItems.length ? t(($) => $.game.enterWorld.library.noDictionariesMatch) : t(($) => $.game.enterWorld.library.noDictionaries)}</EmptySection>
               )}
             </section>
           </div>
@@ -573,7 +609,7 @@ export default function EnterWorldLibrary(props: EnterWorldLibraryProps) {
 
       <section
         role="region"
-        aria-label="Addition Details"
+        aria-label={t(($) => $.game.enterWorld.library.detailsRegion)}
         aria-hidden={!detailsVisible}
         inert={!detailsVisible}
         className={cn(

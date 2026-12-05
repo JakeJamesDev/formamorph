@@ -1,4 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { MascotPiece } from '@/components/formaquestion/MascotPiece';
 import { Button } from '@/components/ui/button';
 import { Meta } from '@/components/ui/typography';
@@ -11,18 +13,18 @@ const MORPHIE_HEIGHT = 72;
 
 /** The built-in engine card's words: the comparison with the model on the player's own computer. */
 export const ENGINE_CARD_COPY = {
-  title: 'Want a Bigger Model for This Story?',
-  body: 'Your computer runs a small model that fits its memory. Formamorph AI runs a larger one without turning your computer into a space heater, for sharper narration and characters who stay consistent. Your support includes it, and it helps fund new updates.',
+  get title() { return i18n.t(($) => $.game.road.engineCard.title); },
+  get body() { return i18n.t(($) => $.game.road.engineCard.body); },
 };
 
 /** The offer in the story: under the latest narration, above the choices. It never takes focus. AI setup reuses it
  *  with its own words and no Not Now; the Character Mentions offer with its own action and its Show Me control in
  *  Morphie's place. With neither handler, no buttons show. */
 export function StoryCard({
-  onNotNow, onAction, actionLabel = 'See Levels', ariaLabel = 'Formamorph AI', className, testId = 'story-card',
+  onNotNow, onAction, actionLabel, ariaLabel = 'Formamorph AI', className, testId = 'story-card',
   media,
-  title = 'Want Better Narration for This Story?',
-  body = 'Formamorph AI writes sharper narration and keeps characters consistent. Your support includes it, and it helps fund new updates.',
+  title,
+  body,
   children,
 }: {
   onNotNow?: () => void;
@@ -38,6 +40,7 @@ export function StoryCard({
   /** Shown in Morphie's place. */
   media?: ReactNode;
 }) {
+  const { t } = useTranslation('game');
   const [base, setBase] = useState<MascotSize | null>(null);
   // Always the stock Morphie, whatever Mascot the player picks.
   const images = useMemo(() => composeMascot(DEFAULT_MASCOT_RIG, 'initial', null), []);
@@ -63,16 +66,16 @@ export function StoryCard({
           )}
         </div>
         <div className="min-w-0">
-          <div className="text-label font-semibold">{title}</div>
-          <Meta as="p">{body}</Meta>
+          <div className="text-label font-semibold">{title ?? t(($) => $.game.road.storyCard.title)}</div>
+          <Meta as="p">{body ?? t(($) => $.game.road.storyCard.body)}</Meta>
           {children}
         </div>
       </div>
       {/* Negative first, so the action sits on the right, and on top below `sm`. */}
       {(onNotNow || onAction) && (
         <div className="flex shrink-0 flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          {onNotNow && <Button variant="ghost" size="sm" onClick={onNotNow}>Not Now</Button>}
-          {onAction && <Button size="sm" onClick={() => onAction()}>{actionLabel}</Button>}
+          {onNotNow && <Button variant="ghost" size="sm" onClick={onNotNow}>{t(($) => $.game.road.storyCard.notNow)}</Button>}
+          {onAction && <Button size="sm" onClick={() => onAction()}>{actionLabel ?? t(($) => $.game.road.seeLevels)}</Button>}
         </div>
       )}
     </div>

@@ -12,7 +12,7 @@ import { Tip } from '@/components/ui/tooltip';
 import { PlaceholderSectionList } from '@/components/editor/PlaceholderSectionList';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/lib/useIsMobile';
-import { WORLD_EDITOR_TABS } from '@/views/worldEditorTabs';
+import { WORLD_EDITOR_TABS, worldEditorTabLabel } from '@/views/worldEditorTabs';
 import { placeholderVocabulary } from '@/lib/chipVocabulary';
 import { decodePlaceholderToken, encodePlaceholderToken, newPlaceholder } from '@/lib/placeholders';
 import { randomUUID } from '@/lib/uuid';
@@ -69,8 +69,10 @@ interface EditorFindBarProps {
 }
 
 /** A tab's caption, for the breadcrumb — the value a target carries is the tab's id, not its name. */
-const tabLabel = (value: string) =>
-  WORLD_EDITOR_TABS.find((t) => t.value === value)?.label ?? value;
+const tabLabel = (value: string) => {
+  const tab = WORLD_EDITOR_TABS.find((t) => t.value === value);
+  return tab ? worldEditorTabLabel(tab.value) : value;
+};
 
 /** The shape of a cell sharing a field's right edge, divided from what precedes it. */
 const FIELD_CELL = 'flex h-8 w-8 items-center justify-center border-l border-l-input transition-colors';

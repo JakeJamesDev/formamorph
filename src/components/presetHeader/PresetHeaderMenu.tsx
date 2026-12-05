@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { MoreHorizontal } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
   ContextMenu,
   ContextMenuContent,
@@ -16,20 +17,23 @@ import type { PresetHeaderAction } from '@/lib/presetHeaderActions';
 
 /** The narrow preset header's ⋯ button and its menu. It lists `actions` by section, destructive last. */
 export function PresetHeaderMenu({ actions, className, disabled }: { actions: PresetHeaderAction[]; className?: string; disabled?: boolean }) {
+  const { t } = useTranslation('game');
+  // eslint-disable-next-line i18next/no-literal-string -- section ids, not text
   const sections = (['file', 'destructive'] as const)
     .map((section) => actions.filter((a) => a.section === section))
     .filter((group) => group.length > 0);
   const pending = useRef<(() => void) | null>(null);
   const button = useRef<HTMLButtonElement>(null);  return (
     <ContextMenu>
-      <Tip tip="Preset Actions">
+      <Tip tip={t(($) => $.game.presetHeader.presetActions)}>
         <ContextMenuTrigger asChild disabled={disabled}>
           <Button
             ref={button}
             variant="ghost"
             size="icon"
             disabled={disabled}
-            aria-label="Preset Actions"
+            aria-label={t(($) => $.game.presetHeader.presetActions)}
+            data-preset-actions
             aria-haspopup="menu"
             className={cn('shrink-0', className)}
             {...bubbleMenuButtonProps()}

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type RefObject } from 'react';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import { mascotAssetUrl } from '@/lib/formaquestion/mascotAssets';
 import { usePrefersReducedMotion } from '@/lib/usePrefersReducedMotion';
 import type { SupporterTier } from '@/types';
@@ -27,7 +28,7 @@ function MorphieLooks({ tier }: { tier: SupporterTier }) {
     rootRef.current?.querySelectorAll('img').forEach((img) => { void img.decode?.().catch(() => {}); });
   }, []);
   return (
-    <div ref={rootRef} className="relative" role="img" aria-label="Morphie">
+    <div ref={rootRef} className="relative" role="img" aria-label={fixedEnglish('Morphie')}>
       <img src={mascotAssetUrl('base')} alt="" draggable={false} className="block h-auto w-full select-none" />
       {ROAD_LEVELS.map((level) => (
         <div key={level.tier} data-look={level.tier} hidden={level.tier !== tier} className="absolute inset-0">

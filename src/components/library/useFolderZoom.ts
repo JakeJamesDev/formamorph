@@ -263,7 +263,9 @@ export function useFolderZoom({
     // The folder board: inside the tile at tile scale, clipped to the region the face shows, then at
     // rest. The clip is constant in board space, so it stays on the tile's frame while the camera
     // moves, and it opens in one step at the reveal point rather than wiping across the board.
+    // eslint-disable-next-line i18next/no-literal-string -- a CSS value, not text
     const faceClip = `inset(0px ${camera.clipRight}px ${camera.clipBottom}px 0px round ${TILE_RADIUS * camera.scale}px)`;
+    // eslint-disable-next-line i18next/no-literal-string -- a CSS value, not text
     const openClip = 'inset(0px 0px 0px 0px round 0px)';
     moves.push({
       el: innerEl,
@@ -343,7 +345,9 @@ export function useFolderZoom({
       }
       // One header height above its place, with that same distance cut off the top, so the part of
       // the slide standing over the toolbar is never drawn.
+      // eslint-disable-next-line i18next/no-literal-string -- a CSS value, not text
       const raised = `translateY(-${height}px)`;
+      // eslint-disable-next-line i18next/no-literal-string -- a CSS value, not text
       const cropped = `inset(${height}px 0px 0px 0px)`;
       moves.push({
         el: headerEl,

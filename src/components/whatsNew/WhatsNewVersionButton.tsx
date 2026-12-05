@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { APP_VERSION } from '@/lib/version';
 import { BUILD_TAG } from '@/lib/buildInfo';
 import { Progress } from '@/components/ui/progress';
@@ -11,21 +12,24 @@ import { applyLabel, useWhatsNew } from './whatsNewContext';
 /** The footer version text. It opens What's New; on a build with an update bridge it also carries the
  *  "Update Available" tag, the download progress and the apply button. */
 export function WhatsNewVersionButton() {
+  const { t } = useTranslation('game');
   const { openWhatsNew, checker } = useWhatsNew();
   const state = checker?.state;
   const updateReady = state ? isUpdatePending(state.phase) : false;
+  // eslint-disable-next-line i18next/no-literal-string -- a version tag, not text
+  const versionTag = `v${APP_VERSION}`;
 
   return (
     <div className="flex flex-col items-start gap-1">
-      <Tip tip="What’s New">
+      <Tip tip={t(($) => $.game.whatsNew.whatsNew)}>
         <button
           type="button"
           onClick={openWhatsNew}
           {...targetAttribute('mainMenu', 'app-version')}
           className="text-meta text-muted-foreground/60 select-none cursor-pointer hover:text-muted-foreground transition-colors"
         >
-          v{APP_VERSION}{BUILD_TAG && ` · ${BUILD_TAG}`}
-          {updateReady && <span className="text-info"> · Update Available</span>}
+          {versionTag}{BUILD_TAG && ` · ${BUILD_TAG}`}
+          {updateReady && <span className="text-info"> · {t(($) => $.game.whatsNew.updateAvailable)}</span>}
         </button>
       </Tip>
 

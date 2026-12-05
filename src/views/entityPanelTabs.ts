@@ -2,28 +2,45 @@
  *  `EntityEditorModal` render from these, and the dev-router ledgers (`DEV_MODAL_TABS.worldEditorEntity`,
  *  `DEV_MODAL_TABS.entityEditor`, `DEV_MODAL_TABS.entityEditorEntity`) are guarded against them in
  *  `devRouter.test.ts`. */
+import { i18n } from '@/i18n/instance';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import { AlignLeft } from 'lucide-react';
 
 import { ELEMENT_ICONS } from '@/lib/elementIcons';
 import { isOpeningFieldKey } from '@/lib/openings';
 import { tabForField } from './findFocus';
+import { withTabLabels } from './tabLabels';
 
 export const ENTITY_PANEL_TABS = [
-  { value: 'profile', label: 'Profile', icon: ELEMENT_ICONS.entity },
-  { value: 'descriptions', label: 'Descriptions', icon: AlignLeft },
-  { value: 'items', label: 'Items', icon: ELEMENT_ICONS.item, worldOnly: true },
-  { value: 'presence', label: 'Presence', icon: ELEMENT_ICONS.location, worldOnly: true },
-  { value: 'traits', label: 'Traits', icon: ELEMENT_ICONS.trait, advancedOnly: true },
-  { value: 'stats', label: 'Stats', icon: ELEMENT_ICONS.stat, advancedOnly: true },
-  { value: 'placeholders', label: 'Placeholders', icon: ELEMENT_ICONS.placeholder, advancedOnly: true },
-  { value: 'openings', label: 'Openings', icon: ELEMENT_ICONS.opening, advancedOnly: true },
+  { value: 'profile', label: fixedEnglish('Profile'), icon: ELEMENT_ICONS.entity },
+  { value: 'descriptions', label: fixedEnglish('Descriptions'), icon: AlignLeft },
+  { value: 'items', label: fixedEnglish('Items'), icon: ELEMENT_ICONS.item, worldOnly: true },
+  { value: 'presence', label: fixedEnglish('Presence'), icon: ELEMENT_ICONS.location, worldOnly: true },
+  { value: 'traits', label: fixedEnglish('Traits'), icon: ELEMENT_ICONS.trait, advancedOnly: true },
+  { value: 'stats', label: fixedEnglish('Stats'), icon: ELEMENT_ICONS.stat, advancedOnly: true },
+  { value: 'placeholders', label: fixedEnglish('Placeholders'), icon: ELEMENT_ICONS.placeholder, advancedOnly: true },
+  { value: 'openings', label: fixedEnglish('Openings'), icon: ELEMENT_ICONS.opening, advancedOnly: true },
 ] as const;
 
 export type EntityPanelTab = (typeof ENTITY_PANEL_TABS)[number]['value'];
 
+/** The tab name the player reads; `label` stays fixed English for the surface labels. */
+export function entityPanelTabLabel(tab: EntityPanelTab): string {
+  switch (tab) {
+    case 'profile': return i18n.t(($) => $.game.editorTabs.entity.profile);
+    case 'descriptions': return i18n.t(($) => $.game.editorTabs.entity.descriptions);
+    case 'items': return i18n.t(($) => $.game.editorTabs.entity.items);
+    case 'presence': return i18n.t(($) => $.game.editorTabs.entity.presence);
+    case 'traits': return i18n.t(($) => $.game.editorTabs.entity.traits);
+    case 'stats': return i18n.t(($) => $.game.editorTabs.entity.stats);
+    case 'placeholders': return i18n.t(($) => $.game.editorTabs.entity.placeholders);
+    case 'openings': return i18n.t(($) => $.game.editorTabs.entity.openings);
+  }
+}
+
 /** The tabs one editor mode shows. Simple drops the `advancedOnly` ones, as the editor's own strip does. */
 export function entityPanelTabsFor(advanced: boolean) {
-  return ENTITY_PANEL_TABS.filter((t) => advanced || !('advancedOnly' in t && t.advancedOnly));
+  return withTabLabels(ENTITY_PANEL_TABS.filter((t) => advanced || !('advancedOnly' in t && t.advancedOnly)), entityPanelTabLabel);
 }
 
 /** The panel tabs that the library entity editor puts on its top strip instead of the Entity sub-strip. */
@@ -45,7 +62,7 @@ export type EntityEditorSubTab = (typeof ENTITY_EDITOR_SUBTABS)[number]['value']
 
 /** The library entity editor's top tabs: Entity for the fields, then the panel's own Traits, Stats and Placeholders. */
 export const ENTITY_EDITOR_TABS = [
-  { value: 'entity', label: 'Entity', icon: ELEMENT_ICONS.entity },
+  { value: 'entity', label: fixedEnglish('Entity'), icon: ELEMENT_ICONS.entity },
   ...ENTITY_PANEL_TABS.filter(
     (t): t is Extract<(typeof ENTITY_PANEL_TABS)[number], { value: LibraryTopTab }> => isLibraryTopTab(t.value),
   ),
@@ -53,10 +70,15 @@ export const ENTITY_EDITOR_TABS = [
 
 export type EntityEditorTab = (typeof ENTITY_EDITOR_TABS)[number]['value'];
 
+/** The library entity editor's top tab name the player reads; `label` stays fixed English for the surface labels. */
+export function entityEditorTabLabel(tab: EntityEditorTab): string {
+  return tab === 'entity' ? i18n.t(($) => $.game.editorTabs.entityEditor.entity) : entityPanelTabLabel(tab);
+}
+
 /** Which tab holds each searchable field. An opening row's key names its id, so `entityTabForField` matches it
  *  apart. An alias arrives indexed, since the hit is on one chip, so it is
  *  listed in the bracket form `tabForField` matches those against. */
-const TAB_BY_FIELD: Record<string, EntityPanelTab> = {
+const tabByField: Record<string, EntityPanelTab> = {
   name: 'profile',
   type: 'profile',
   imageTags: 'profile',
@@ -73,7 +95,7 @@ const TAB_BY_FIELD: Record<string, EntityPanelTab> = {
 /** The tab holding `fieldKey`, or `null` for a key no tab claims, such as a group's name. */
 export function entityTabForField(fieldKey: string): EntityPanelTab | null {
   if (isOpeningFieldKey(fieldKey)) return 'openings';
-  return tabForField(fieldKey, TAB_BY_FIELD);
+  return tabForField(fieldKey, tabByField);
 }
 
 /** Where the library entity editor shows `fieldKey`: always the Entity tab, on the sub-tab that holds it. */

@@ -49,6 +49,7 @@ function Tongue({ scale, fill, dur, moving }: { scale: number; fill: string; dur
 function Tongues({ moving }: { moving: boolean }) {
   return (
     <>
+      {/* eslint-disable-next-line i18next/no-literal-string -- an SVG duration, not text */}
       <Tongue scale={1} fill={FIRE_DEEP} dur="1.1s" moving={moving} />
       <Tongue scale={0.72} fill={FIRE_LIGHT} dur=".85s" moving={moving} />
       <Tongue scale={0.4} fill={FIRE_CORE} dur=".65s" moving={moving} />

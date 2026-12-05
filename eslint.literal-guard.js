@@ -44,7 +44,7 @@ export const LITERAL_GUARD_AREAS = [
   { ticket: '11', on: true, files: [...COMMUNITY_VIEWS, 'src/components/community/**', 'src/components/events/**', ...COMMUNITY_MENU] },
   {
     ticket: '12',
-    on: false,
+    on: true,
     files: ['src/views/*', 'src/components/library/**', 'src/components/road/**', 'src/components/whatsNew/**', 'src/components/presetHeader/**'],
     ignores: ['src/views/GameViewer.tsx', 'src/views/MainMenu.tsx', 'src/views/WorldEditor.tsx', ...COMMUNITY_VIEWS],
   },
@@ -135,6 +135,8 @@ const DEVELOPER_CALLEES = [
   'includes', 'indexOf', 'lastIndexOf', 'startsWith', 'endsWith', 'split', 'replace(All)?', 'match(All)?', 'search', 'padStart', 'padEnd',
   'JSON\\.\\w+', 'RegExp', 'URL', 'URLSearchParams', 'Intl\\.\\w+', 'Symbol', 'Symbol\\.for', 'fetch\\w*', 'matchMedia',
   'Object\\.getOwnPropertyDescriptor', 'fieldPath', 'getData',
+  // Analytics step ids.
+  'sendFunnelStep',
   // Event names and lookup keys; `set` and `emit` stay checked, since their values can be player text.
   'on', 'off', 'once', 'has', 'get', 'delete',
 ]
@@ -175,7 +177,7 @@ const NOT_WORDS = [
   /^[a-z][\w-]*-\[[^\s\]]+\]$/, // one utility with an arbitrary value
   /^\[[a-z-]+:[^\s]+\]$/, // one arbitrary property
   /^(var|calc|min|max|clamp)\($/, // the start of a CSS function
-  /^(Formamorph|Patreon|CUDA|Vulkan)$/, // a brand or product name alone; a sentence that holds one still moves
+  /^(Formamorph( AI)?|Patreon|CUDA|Vulkan)$/, // a brand or product name alone; a sentence that holds one still moves
   // A CSS color, easing, filter or transform call with numeric arguments, whole or up to a value.
   /^(rgba?|hsla?|cubic-bezier|blur|translate[XY]?)\(([\d\s.,%-]|px|rem|em|deg)*\)?$/,
   /^m?s\s+cubic-bezier\([\d\s.,-]*\)$/, // a duration's unit and its easing
@@ -186,6 +188,10 @@ const NOT_WORDS = [
 /** Inline-style properties; the plugin reads only the name of an assigned property (`el.style.width = …`). */
 const STYLE_PROPERTIES = [
   'cssText', 'display', 'width', 'minWidth', 'maxWidth', 'height', 'paddingLeft', 'transform', 'transition', 'outline', 'outlineOffset', 'animationDuration',
+  'position', 'left', 'top', 'overflow', 'pointerEvents', 'transformOrigin', 'willChange', 'clipPath',
+  'gridColumn', 'gridRow', 'gridTemplateColumns', 'gridTemplateRows',
+  // A Web Animations option beside its keyframes.
+  'easing',
 ]
 
 /** Object keys whose value is never text the player reads. */

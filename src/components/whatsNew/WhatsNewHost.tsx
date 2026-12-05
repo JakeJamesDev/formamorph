@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { i18n } from '@/i18n/instance';
 import bundledSummary from 'virtual:whats-new-summary';
 import bundledRecent from 'virtual:whats-new-recent';
 import { APP_VERSION } from '@/lib/version';
@@ -117,6 +118,7 @@ function HostCore({ open, onOpenChange, children, summaryTimeoutMs = SUMMARY_TIM
   // A plain DEV branch, so the build drops the seed import.
   useEffect(() => {
     if (import.meta.env.DEV && devRoute?.modal === 'whatsNew') {
+      // eslint-disable-next-line i18next/no-literal-string -- a dev state id, not text
       const state = (WHATS_NEW_DEV_STATES as readonly string[]).includes(devRoute.tab ?? '') ? devRoute.tab as DevState : 'web';
       import('../../../docs/whats-new/3.7.0.md?raw').then((seed) => {
         if (!mounted.current) return;
@@ -164,5 +166,5 @@ function devUpdate(state: Exclude<DevState, 'web' | 'patch'>): WhatsNewUpdate {
     ? { phase: 'available', currentVersion: APP_VERSION, channel: 'stable', latestVersion: 'v3.8.0' }
     : { phase: 'up-to-date', currentVersion: APP_VERSION, channel: 'stable' };
   const noop = () => {};
-  return { state: updateState, applyLabel: 'Update & Restart', onCheck: noop, onDownload: noop, onChannelChange: noop };
+  return { state: updateState, applyLabel: i18n.t(($) => $.game.whatsNew.updateAndRestart), onCheck: noop, onDownload: noop, onChannelChange: noop };
 }

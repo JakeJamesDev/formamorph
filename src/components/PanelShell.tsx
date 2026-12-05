@@ -10,7 +10,7 @@ import type { MorphFullscreen } from '@/lib/useMorphFullscreen';
 const RETURN_TARGETS = [
   'button[aria-label="Edit full screen"], button[aria-label="View full screen"]',
   '[aria-current="true"]',
-  'button[aria-label="Preset Actions"]',
+  'button[data-preset-actions]',
 ];
 /* eslint-enable no-restricted-syntax */
 

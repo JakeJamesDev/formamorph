@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import { i18n } from '@/i18n/instance';
 import type { UpdateChecker } from '@/hooks/useUpdateChecker';
 import { updateBridge } from '@/lib/updates/updateBridge';
 
@@ -18,5 +19,5 @@ export function useWhatsNew(): WhatsNewContextValue {
 
 /** Android hands the file to the system installer; the desktop shell swaps the build and relaunches. */
 export function applyLabel(): string {
-  return updateBridge()?.kind === 'android' ? 'Install' : 'Update & Restart';
+  return updateBridge()?.kind === 'android' ? i18n.t(($) => $.game.whatsNew.install) : i18n.t(($) => $.game.whatsNew.updateAndRestart);
 }

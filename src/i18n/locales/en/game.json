@@ -5,7 +5,40 @@
   },
   "library": {
     "enterGroupName": "Enter a group name.",
-    "groupNameTaken": "A group already has this name."
+    "groupNameTaken": "A group already has this name.",
+    "clearDefaultPersona": "Clear Default Persona",
+    "setDefaultPersona": "Set as Default Persona",
+    "clearDefaultAvatar": "Clear Default Avatar",
+    "setDefaultAvatar": "Set as Default Avatar",
+    "defaultBadge": "Default",
+    "thumbnail": "Thumbnail",
+    "thumbnailFromFile": "From File",
+    "thumbnailGenerated": "Generated",
+    "addToGroup": "Add To Group",
+    "createNewGroup": "Create New Group",
+    "findGroup": "Find a Group",
+    "groups": "Groups",
+    "noGroupsMatch": "No groups match your search.",
+    "noGroupsYet": "You have no groups yet.",
+    "createNewGroupMenu": "Create New Group…",
+    "groupName": "Group Name",
+    "createGroup": "Create Group",
+    "tileSmall": "Small",
+    "tileMedium": "Medium",
+    "tileLarge": "Large",
+    "deleteEntityTitle": "Delete Entity",
+    "deleteEntityDescription": "This entity is deleted from your library. You can't undo this.",
+    "tileSize": "Tile Size",
+    "openGroup": "Open Group",
+    "deleteGroup": "Delete Group",
+    "addToGroupMenu": "Add To Group…",
+    "removeFromGroup": "Remove From Group",
+    "checkForUpdates": "Check for Updates",
+    "publish": "Publish",
+    "itemCount_one": "{{count, number}} item",
+    "itemCount_other": "{{count, number}} items",
+    "backToLibrary": "Library",
+    "groupNameField": "Group name"
   },
   "loadGame": {
     "title": "Load Game",
@@ -1710,5 +1743,316 @@
     "seeResults": "See The Results",
     "viewEntries": "View Entries",
     "gotIt": "Got It"
+  },
+  "editorTabs": {
+    "effect": {
+      "profile": "Profile",
+      "changes": "Modifiers",
+      "scripts": "Scripts"
+    },
+    "item": {
+      "profile": "Profile",
+      "descriptions": "Descriptions",
+      "properties": "Properties",
+      "effects": "Modifiers",
+      "requirements": "Requirements",
+      "scripts": "Scripts",
+      "placeholders": "Placeholders"
+    },
+    "location": {
+      "details": "Details",
+      "presence": "Presence",
+      "connections": "Connections",
+      "items": "Items",
+      "media": "Media",
+      "pins": "Pins",
+      "openings": "Openings"
+    },
+    "stat": {
+      "details": "Details",
+      "appearance": "Appearance",
+      "descriptors": "Descriptors",
+      "code": "Scripts"
+    },
+    "trait": {
+      "details": "Details",
+      "availability": "Availability",
+      "stats": "Modifiers",
+      "appearance": "Appearance",
+      "pins": "Pins",
+      "scripts": "Scripts"
+    },
+    "dictionaryEntry": {
+      "details": "Details",
+      "matching": "Matching"
+    },
+    "dictionaryBook": {
+      "details": "Details",
+      "placeholders": "Placeholders"
+    },
+    "dictionaryEditor": {
+      "overview": "Overview",
+      "dictionary": "Dictionary",
+      "placeholders": "Placeholders"
+    },
+    "overview": {
+      "details": "Details",
+      "prompts": "Custom Prompts"
+    },
+    "placeholder": {
+      "details": "Details",
+      "pins": "Pins"
+    },
+    "entity": {
+      "profile": "Profile",
+      "descriptions": "Descriptions",
+      "items": "Items",
+      "presence": "Presence",
+      "traits": "Traits",
+      "stats": "Stats",
+      "placeholders": "Placeholders",
+      "openings": "Openings"
+    },
+    "worldEditor": {
+      "overview": "Overview",
+      "openings": "Openings",
+      "media": "Media",
+      "entities": "Entities",
+      "locations": "Locations",
+      "items": "Items",
+      "traits": "Traits",
+      "stats": "Stats",
+      "effects": "Effects",
+      "dictionary": "Dictionary",
+      "placeholders": "Placeholders",
+      "scripts": "Scripts",
+      "tools": "Tools",
+      "options": "Options"
+    },
+    "worldEditorGroups": {
+      "content": "Content",
+      "combat": "Combat",
+      "vocabulary": "Vocabulary",
+      "logic": "Logic"
+    },
+    "entityEditor": {
+      "entity": "Entity"
+    },
+    "locationViews": {
+      "list": "List",
+      "canvas": "Canvas"
+    }
+  },
+  "presetHeader": {
+    "presetActions": "Preset Actions"
+  },
+  "road": {
+    "perks": {
+      "mascots": "Supporter-only Mascots",
+      "badge": "A {{badge}} badge and name color, and a place on the Supporters wall",
+      "narration": "Sharper narration and more consistent characters",
+      "allowance": "A weekly allowance of turns",
+      "noSetup": "Ready to play with no setup",
+      "moreTurns": "More turns each week",
+      "twiceRoom": "Twice {{base}}'s room for large worlds and long stories",
+      "mostTurns": "The most turns each week",
+      "fourTimesRoom": "Four times {{base}}'s room for the largest worlds and longest stories"
+    },
+    "lines": {
+      "supporter": "Sharper narration and consistent characters, with no setup",
+      "supporterPlus": "More turns each week, and twice {{base}}'s room for large worlds",
+      "supporterTop": "The most turns each week, and four times {{base}}'s room for large worlds"
+    },
+    "demoAi": "Demo AI",
+    "formamorphAi": "Formamorph AI",
+    "pricePerMonth": "{{price}} a month",
+    "level": "Level",
+    "allSetTitle": "You’re All Set",
+    "checklistTitle": "Set Up Formamorph AI",
+    "levelsTitle": "Better Narration for Your Stories",
+    "allSetDescription": "Formamorph AI is on for your stories. Thank you for supporting Formamorph.",
+    "checklistDescription": "Four steps. Each one shows when it’s done, and you can leave and come back.",
+    "levelsDescription": "Your support keeps Formamorph’s updates coming, and it includes Formamorph AI: sharper narration and more consistent characters, with no setup. Higher levels add more turns each week, then more room for large worlds.",
+    "includes": "Your support includes:",
+    "yourAction": "Your Action",
+    "everyPledge": "Whatever the perks are worth to you, every pledge helps keep the updates coming",
+    "finishLater": "Finish Later",
+    "keepPlaying": "Keep Playing",
+    "supportOnPatreon": "Support on Patreon",
+    "mentions": {
+      "showMe": "Show Me",
+      "title": "Character Mentions",
+      "description": "Each quote takes its speaker’s color, and your own lines take your Quote Color. Hover or tap a name to see who it is.",
+      "cardTitle": "Turn On Character Mentions?",
+      "cardBody": "Names and pronouns in the narration link to who they mean, and each quote takes its speaker's color. It runs on your device after a one-time download.",
+      "cardBodySized": "Names and pronouns in the narration link to who they mean, and each quote takes its speaker's color. It runs on your device after a one-time {{megabytes, number}} MB download.",
+      "turnOn": "Turn On"
+    },
+    "seeLevels": "See Levels",
+    "engineCard": {
+      "title": "Want a Bigger Model for This Story?",
+      "body": "Your computer runs a small model that fits its memory. Formamorph AI runs a larger one without turning your computer into a space heater, for sharper narration and characters who stay consistent. Your support includes it, and it helps fund new updates."
+    },
+    "storyCard": {
+      "title": "Want Better Narration for This Story?",
+      "body": "Formamorph AI writes sharper narration and keeps characters consistent. Your support includes it, and it helps fund new updates.",
+      "notNow": "Not Now"
+    },
+    "checklistRows": {
+      "doneMark": ", done",
+      "openPatreon": "Open Patreon",
+      "linkPatreon": "Link Patreon",
+      "signIn": "Sign In",
+      "switchToFormamorphAi": "Switch to Formamorph AI",
+      "done": "Done",
+      "linkFailed": "Could not start the link."
+    }
+  },
+  "whatsNew": {
+    "readyToDownload": "{{version}} is ready to download.",
+    "preview": "Preview {{version}}",
+    "download": "Download",
+    "openedInBrowser": "The download opened in your browser. Open the .dmg file and copy the new app over the old one.",
+    "downloading": "Downloading {{version}}…",
+    "downloaded": "{{version}} is downloaded. Select <strong>{{applyLabel}}</strong> under the version number.",
+    "failedDownload": "Couldn’t download the update.",
+    "failedInstall": "Couldn’t install the update.",
+    "failedCheck": "Couldn’t check for updates.",
+    "checkingForUpdates": "Checking for updates…",
+    "upToDate": "You’re up to date.",
+    "releaseChannel": "Release Channel",
+    "stable": "Stable",
+    "prerelease": "Pre-release",
+    "checking": "Checking…",
+    "checkForUpdates": "Check for Updates",
+    "whatsNew": "What’s New",
+    "recentChanges": "Recent Changes",
+    "previewing": "Previewing {{version}}",
+    "backTo": "Back to {{version}}",
+    "loading": "Loading…",
+    "noSummary": "This version has no summary.",
+    "noReleaseNotes": "There are no release notes.",
+    "fixes": "Fixes:",
+    "updateAvailable": "Update Available",
+    "install": "Install",
+    "updateAndRestart": "Update & Restart"
+  },
+  "avatarCustomization": {
+    "saveFailed": "Couldn't save that Avatar. Storage may be full.",
+    "preview": "Avatar Preview",
+    "worldAvatarMissing": "This world's Avatar isn't available.",
+    "playerAvatar": "Player Avatar",
+    "selectPlayerAvatar": "Select a Player Avatar",
+    "addVrm": "Add .vrm",
+    "title": "Avatar Customization",
+    "abort": "Abort",
+    "finalize": "Finalize Avatar"
+  },
+  "menuScreens": {
+    "worldEditor": "World Editor"
+  },
+  "enterWorld": {
+    "ownedTrait": "{{owner}}: {{trait}}",
+    "persona": "Persona",
+    "startingLocation": "Starting Location",
+    "noPersona": "None",
+    "random": "Random",
+    "prepareAdditionsFailed": "Couldn't prepare those library additions. Try again.",
+    "readPersonaFailed": "Couldn't read that persona. Try again.",
+    "introduction": "Introduction",
+    "saveAdditionsFailed": "Couldn't save these additions. Try again.",
+    "continueToAvatar": "Continue to Avatar",
+    "startGame": "Start Game",
+    "library": {
+      "untitled": "Untitled",
+      "thisWorld": "This world",
+      "fromWorld": {
+        "source": "World",
+        "drag": "Drag {{name}} from World",
+        "enable": "Enable {{name}} from World",
+        "inspect": "Inspect {{name}} from World",
+        "enableInGame": "Enable {{name}} from World in This Game",
+        "moveUp": "Move {{name}} from World Up",
+        "moveDown": "Move {{name}} from World Down",
+        "dictionary": "World Dictionary"
+      },
+      "fromLibrary": {
+        "source": "Library",
+        "drag": "Drag {{name}} from Library",
+        "enable": "Enable {{name}} from Library",
+        "inspect": "Inspect {{name}} from Library",
+        "enableInGame": "Enable {{name}} from Library in This Game",
+        "moveUp": "Move {{name}} from Library Up",
+        "moveDown": "Move {{name}} from Library Down",
+        "dictionary": "Library Dictionary"
+      },
+      "portraitAlt": "{{name}} portrait",
+      "coverAlt": "{{name}} cover",
+      "noPortrait": "{{name}} has no portrait",
+      "noCover": "{{name}} has no cover",
+      "linkedCopy": "This world's linked copy of a library dictionary",
+      "bundled": "Bundled with this world",
+      "fromYourLibrary": "From your library",
+      "selectToInspect": "Select an entity or dictionary to inspect it",
+      "backToAdditions": "Back to Additions",
+      "entity": "Entity",
+      "noDescription": "No description is available.",
+      "includeInGame": "Include {{name}} in This Game",
+      "includedInGame": "Included in This Game",
+      "enabledInGame": "Enabled in This Game",
+      "dictionaryOrder": "Dictionary Order",
+      "position_one": "Position {{position, number}} of {{total, number}}, {{count, number}} entry",
+      "position_other": "Position {{position, number}} of {{total, number}}, {{count, number}} entries",
+      "moveUp": "Move Up",
+      "moveDown": "Move Down",
+      "listRegion": "Library Additions List",
+      "searchLabel": "Search Library Additions",
+      "searchPlaceholder": "Search additions",
+      "entities": "Entities",
+      "entitiesIncluded_one": "{{included, number}} of {{count, number}} entities included",
+      "entitiesIncluded_other": "{{included, number}} of {{count, number}} entities included",
+      "include": "Include {{name}}",
+      "inspect": "Inspect {{name}}",
+      "included": "Included",
+      "excluded": "Excluded",
+      "noEntitiesMatch": "No entities match your search.",
+      "noEntities": "No entities are available.",
+      "dictionaries": "Dictionaries",
+      "dictionariesEnabled_one": "{{enabled, number}} of {{count, number}} dictionaries enabled",
+      "dictionariesEnabled_other": "{{enabled, number}} of {{count, number}} dictionaries enabled",
+      "noDictionariesMatch": "No dictionaries match your search.",
+      "noDictionaries": "No dictionaries are available.",
+      "detailsRegion": "Addition Details"
+    },
+    "workspace": {
+      "worldOptions": "World Options",
+      "libraryAdditions": "Library Additions",
+      "description": "Choose how this game starts",
+      "needsMorePicks": "Needs more picks",
+      "selectedOf_one": "{{selected, number}} of {{count, number}} selected",
+      "selectedOf_other": "{{selected, number}} of {{count, number}} selected",
+      "expandGroup": "Expand {{name}}",
+      "collapseGroup": "Collapse {{name}}",
+      "categoriesNav": "World setup categories",
+      "startingTraits": "Starting Traits",
+      "collapseAll": "Collapse All",
+      "expandAll": "Expand All",
+      "world": "World",
+      "library": "Library",
+      "title": "Enter {{world}}",
+      "readIntroduction": "Read Introduction",
+      "categories": "Categories",
+      "setup": "Setup",
+      "worldSetup": "World Setup",
+      "choosePersona": "Choose who you play in this world",
+      "chooseLocation": "Choose where your story starts",
+      "randomHint": "Starts at a random location",
+      "rememberedTip": "Future games of this world start with these additions",
+      "rememberTip": "Save these additions as this world's defaults for future games",
+      "remembered": "Remembered",
+      "rememberAdditions": "Remember Additions",
+      "rememberedStatus": "This world remembers these additions.",
+      "loading": "Loading…"
+    }
   }
 }

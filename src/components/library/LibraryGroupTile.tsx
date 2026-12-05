@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Sparkles } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { GroupIcon } from '@/lib/elementIcons';
 import { cn } from '@/lib/utils';
 import { Tip } from '@/components/ui/tooltip';
@@ -62,6 +63,7 @@ export function LibraryGroupTile({
   presetName?: string;
   onOpen: (groupId: string) => void;
 }) {
+  const { t } = useTranslation('game');
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     // The tile board slides displaced tiles itself; dnd-kit's layout animation would stack a second
     // offset on the same move, so the tile starts twice as far away.
@@ -72,7 +74,7 @@ export function LibraryGroupTile({
     opacity: isDragging ? 0.5 : 1,
     zIndex: isDragging ? 1 : undefined,
   };
-  const count = `${group.members.length} item${group.members.length === 1 ? '' : 's'}`;
+  const count = t(($) => $.game.library.itemCount, { count: group.members.length });
 
   if (layout === 'detailed') {
     return (

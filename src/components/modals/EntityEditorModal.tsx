@@ -10,8 +10,10 @@ import { DETAIL_PALETTE_CLASS, LIBRARY_EDITOR_CONTENT_CLASS } from './libraryEdi
 import { EntityDescriptionFields, EntityProfileFields } from '@/managers/EntityFields';
 import { EntityOpenings } from '@/managers/OpeningsPanel';
 import {
-  ENTITY_EDITOR_SUBTABS, ENTITY_EDITOR_TABS, entityEditorTabForField, type EntityEditorSubTab, type EntityEditorTab,
+  ENTITY_EDITOR_SUBTABS, ENTITY_EDITOR_TABS, entityEditorTabForField, entityEditorTabLabel, entityPanelTabLabel,
+  type EntityEditorSubTab, type EntityEditorTab,
 } from '@/views/entityPanelTabs';
+import { withTabLabels } from '@/views/tabLabels';
 import { PanelTabContent, PanelTabs } from '@/components/ui/panel-tabs';
 import { useIsMobile } from '@/lib/useIsMobile';
 import { TagsField } from '@/components/TagsField';
@@ -226,7 +228,7 @@ const EntityEditorModal = ({
         title={labelPlaceholders(entity?.name ?? '', pool, { letters }) || t(($) => $.game.entityEditor.untitledName)}
         contentClassName={LIBRARY_EDITOR_CONTENT_CLASS}
         loading={!entity}
-        tabs={ENTITY_EDITOR_TABS}
+        tabs={withTabLabels(ENTITY_EDITOR_TABS, entityEditorTabLabel)}
         tab={tab}
         onTabChange={(v) => setTab(v as EntityEditorTab)}
         hasUnsavedChanges={hasUnsavedChanges}
@@ -251,7 +253,7 @@ const EntityEditorModal = ({
               <PanelTabs
                 surfaceTabs="entityEditorEntity"
                 focus={{ kind: 'entity', id: entity.id, name: entity.name }}
-                tabs={ENTITY_EDITOR_SUBTABS}
+                tabs={withTabLabels(ENTITY_EDITOR_SUBTABS, entityPanelTabLabel)}
                 value={subTab}
                 onValueChange={setSubTab}
                 stripLabel={t(($) => $.game.entityEditor.entityFields)}

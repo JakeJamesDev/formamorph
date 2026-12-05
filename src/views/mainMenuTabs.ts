@@ -6,6 +6,7 @@ import { KIND_BY_CARD_TYPE, KIND_LABELS, KIND_TAB_ICONS } from '@/lib/catalogKin
  * and its drift guard can import them without pulling in the view — the same split as `worldEditorTabs` and
  * `settingsTabs`.
  */
+// eslint-disable-next-line no-restricted-syntax -- tab ids, not text
 export const MAIN_MENU_CARD_TABS = ['worlds', 'entities', 'dictionaries', 'models'] as const;
 
 /** Which library grid the main menu is showing. */

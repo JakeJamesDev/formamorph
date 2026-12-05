@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ModelDownloadBar, toMegabytes } from '@/components/formaquestion/ModelDownloadBar';
 import { ContributeQuestion } from '@/components/game/ContributeQuestion';
 import { MentionsDownloadError } from '@/components/modals/CharacterMentionsRows';
@@ -19,20 +20,22 @@ export function MentionsStoryCard({ accepted, onTurnOn, onNotNow, asking = false
   previewOpen?: boolean;
   className?: string;
 }) {
+  const { t } = useTranslation('game');
   const { characterMentionsModel: choice } = useSettings();
   const { status, progress, error } = useCharacterMentionsState();
   const size = usePlannedDownloadSize(choice, true);
 
-  const download = size === null ? 'a one-time download' : `a one-time ${toMegabytes(size)} MB download`;
   return (
     <StoryCard
       className={className}
       testId="mentions-story-card"
-      ariaLabel="Character Mentions"
-      title="Turn On Character Mentions?"
-      body={`Names and pronouns in the narration link to who they mean, and each quote takes its speaker's color. It runs on your device after ${download}.`}
+      ariaLabel={t(($) => $.game.road.mentions.title)}
+      title={t(($) => $.game.road.mentions.cardTitle)}
+      body={size === null
+        ? t(($) => $.game.road.mentions.cardBody)
+        : t(($) => $.game.road.mentions.cardBodySized, { megabytes: toMegabytes(size) })}
       media={<MentionsPreviewButton defaultOpen={previewOpen} />}
-      actionLabel="Turn On"
+      actionLabel={t(($) => $.game.road.mentions.turnOn)}
       onAction={accepted ? undefined : onTurnOn}
       onNotNow={accepted && status !== 'error' ? undefined : onNotNow}
     >

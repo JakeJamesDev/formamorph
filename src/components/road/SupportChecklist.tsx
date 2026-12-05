@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Meta } from '@/components/ui/typography';
 import { cn } from '@/lib/utils';
@@ -6,6 +7,7 @@ import type { SupportChecklistModel } from './useSupportChecklist';
 
 /** The four steps in a fixed order. A finished step changes its mark and hint in place, so no row moves. */
 export function SupportChecklist({ checklist }: { checklist: SupportChecklistModel }) {
+  const { t } = useTranslation('game');
   const { rows, linkNow, openPatreon, notice } = checklist;
   const current = rows.find((row) => !row.done)?.id;
   return (
@@ -34,15 +36,15 @@ export function SupportChecklist({ checklist }: { checklist: SupportChecklistMod
             <div className="min-w-0 flex-1">
               <p className="text-label font-medium">
                 {row.title}
-                <span className="sr-only">{row.done ? ', done' : ''}</span>
+                <span className="sr-only">{row.done ? t(($) => $.game.road.checklistRows.doneMark) : ''}</span>
               </p>
               <Meta as="p">{row.hint}</Meta>
             </div>
             {row.id === 'pledge' && openPatreon && (
-              <Button variant="link" className="shrink-0" onClick={openPatreon}>Open Patreon</Button>
+              <Button variant="link" className="shrink-0" onClick={openPatreon}>{t(($) => $.game.road.checklistRows.openPatreon)}</Button>
             )}
             {row.id === 'link' && linkNow && (
-              <Button variant="link" className="shrink-0" onClick={linkNow}>Link Patreon</Button>
+              <Button variant="link" className="shrink-0" onClick={linkNow}>{t(($) => $.game.road.checklistRows.linkPatreon)}</Button>
             )}
           </li>
         ))}

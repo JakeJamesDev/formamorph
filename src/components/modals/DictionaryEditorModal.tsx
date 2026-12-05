@@ -34,7 +34,8 @@ import { downloadBlob } from '@/lib/downloadBlob';
 import { canonicalStringify } from '@/lib/canonicalStringify';
 import DictionaryStorageService from '@/services/DictionaryStorageService';
 import type { DictionaryPanelTab } from '@/views/dictionaryPanelTabs';
-import { DICTIONARY_EDITOR_TABS, type DictionaryEditorTab } from '@/views/dictionaryEditorTabs';
+import { DICTIONARY_EDITOR_TABS, dictionaryEditorTabLabel, type DictionaryEditorTab } from '@/views/dictionaryEditorTabs';
+import { withTabLabels } from '@/views/tabLabels';
 import type { Dictionary, DictionaryMetadata, Placeholder, LibraryDetails } from '@/types';
 import { supporterCopyBlock } from '@/lib/supporterCopy';
 import { Hint } from '@/components/ui/typography';
@@ -269,7 +270,7 @@ const DictionaryEditorModal = ({ dictionaryId, draft, onClose, onPublish, initia
         title={labelPlaceholders(dictionaries[0]?.name ?? book?.name ?? '', bookPlaceholders, { letters }) || t(($) => $.game.dictionaryEditor.untitledName)}
         contentClassName={LIBRARY_EDITOR_CONTENT_CLASS}
         loading={!book}
-        tabs={DICTIONARY_EDITOR_TABS}
+        tabs={withTabLabels(DICTIONARY_EDITOR_TABS, dictionaryEditorTabLabel)}
         tab={tab}
         onTabChange={(v) => setTab(v as DictionaryEditorTab)}
         hasUnsavedChanges={hasUnsavedChanges}

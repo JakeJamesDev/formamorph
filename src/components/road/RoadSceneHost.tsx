@@ -9,6 +9,7 @@ import { useSupportChecklist } from './useSupportChecklist';
 const SIGNED_IN: ChecklistFacts = { signedIn: true, attested: true, patreon: undefined, patreonOpened: false, onFormamorphAi: false };
 
 /** DEV: `#dev?modal=road&tab=checklist&subtab=<name>` draws the checklist on a canned state. */
+/* eslint-disable no-restricted-syntax -- dev samples hold tier ids, not text */
 const DEV_CHECKLIST_SAMPLES: Record<string, ChecklistFacts> = !import.meta.env.DEV ? {} : {
   start: { ...SIGNED_IN, signedIn: false },
   signedIn: SIGNED_IN,
@@ -17,6 +18,7 @@ const DEV_CHECKLIST_SAMPLES: Record<string, ChecklistFacts> = !import.meta.env.D
   linked: { ...SIGNED_IN, patreonOpened: true, patreon: { linked: true, tier: 'supporter', since: null, showFlair: true } },
   finished: { ...SIGNED_IN, patreonOpened: true, patreon: { linked: true, tier: 'supporter', since: null, showFlair: true }, onFormamorphAi: true },
 };
+/* eslint-enable no-restricted-syntax */
 
 /** Outlasts the scene's fade, so it leaves the page once the fade ends. */
 const EXIT_MS = 250;

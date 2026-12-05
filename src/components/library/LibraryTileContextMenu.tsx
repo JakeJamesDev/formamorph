@@ -17,20 +17,22 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { LibraryGroupPicker } from './LibraryGroupPicker';
 import { ActionIcon } from '@/lib/actionIcons';
 import { BlockedActionTip } from '@/components/BlockedActionTip';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 
-const SIZE_LABELS: { size: LibraryTileSize; label: string }[] = [
-  { size: 'small', label: 'Small' },
-  { size: 'medium', label: 'Medium' },
-  { size: 'large', label: 'Large' },
+const SIZE_LABELS: { size: LibraryTileSize; readonly label: string }[] = [
+  { size: 'small', get label() { return i18n.t(($) => $.game.library.tileSmall); } },
+  { size: 'medium', get label() { return i18n.t(($) => $.game.library.tileMedium); } },
+  { size: 'large', get label() { return i18n.t(($) => $.game.library.tileLarge); } },
 ];
 
 const ActionSpace = () => <span aria-hidden className="h-4 w-4 shrink-0" />;
 
 /** The confirm behind an entity tile's Delete, shared with the design-system reference. */
 export const DELETE_ENTITY_CONFIRM = {
-  title: 'Delete Entity',
-  description: "This entity is deleted from your library. You can't undo this.",
-} as const;
+  get title() { return i18n.t(($) => $.game.library.deleteEntityTitle); },
+  get description() { return i18n.t(($) => $.game.library.deleteEntityDescription); },
+};
 
 export type LibraryTileMenuModel = Pick<
   LibraryTiles,
@@ -78,6 +80,7 @@ export function LibraryTileContextMenu({
   /** The tab's own menu items for this item, above Delete. */
   itemActions?: (id: string) => ReactNode;
 }) {
+  const { t } = useTranslation(['game', 'shared']);
   const group = tiles.group(id);
   const inFolder = tiles.groupOfItem(id);
   const [panel, setPanel] = useState<'picker' | 'create' | null>(null);
@@ -115,7 +118,7 @@ export function LibraryTileContextMenu({
         {/* Size only affects the packed grid; detailed cards are uniform. */}
         {arrange && layout === 'grid' && (
           <>
-            <ContextMenuLabel>Tile Size</ContextMenuLabel>
+            <ContextMenuLabel>{t(($) => $.game.library.tileSize)}</ContextMenuLabel>
             <ContextMenuRadioGroup
               value={tiles.size(id)}
               onValueChange={(value) => tiles.setSize(id, value as LibraryTileSize, renderedIds, baseCols)}
@@ -135,17 +138,17 @@ export function LibraryTileContextMenu({
           <>
             <CorrectionMenuSection />
             <ContextMenuItem onSelect={() => onOpenGroup(group.id)}>
-              <ActionSpace /> Open Group
+              <ActionSpace /> {t(($) => $.game.library.openGroup)}
             </ContextMenuItem>
             {arrange && (
               <ContextMenuItem onSelect={() => tiles.disband(group.id)}>
-                <ActionSpace /> Delete Group
+                <ActionSpace /> {t(($) => $.game.library.deleteGroup)}
               </ContextMenuItem>
             )}
           </>
         ) : arrange && (
           <>
-            <ContextMenuLabel>Add To Group</ContextMenuLabel>
+            <ContextMenuLabel>{t(($) => $.game.library.addToGroup)}</ContextMenuLabel>
             {tiles.groups
               .filter((candidate) => candidate.id !== inFolder?.id)
               .slice(0, 3)
@@ -155,16 +158,16 @@ export function LibraryTileContextMenu({
                 </ContextMenuItem>
               ))}
             <ContextMenuItem onSelect={() => { pendingPanel.current = 'create'; }}>
-              <FolderPlus className="h-4 w-4 shrink-0" /> Create New Group…
+              <FolderPlus className="h-4 w-4 shrink-0" /> {t(($) => $.game.library.createNewGroupMenu)}
             </ContextMenuItem>
             <ContextMenuItem onSelect={() => { pendingPanel.current = 'picker'; }}>
-              <FolderSearch className="h-4 w-4 shrink-0" /> Add To Group…
+              <FolderSearch className="h-4 w-4 shrink-0" /> {t(($) => $.game.library.addToGroupMenu)}
             </ContextMenuItem>
             {inFolder && (
               <>
               <ContextMenuSeparator />
               <ContextMenuItem onSelect={() => tiles.removeFrom(id)}>
-                <ActionSpace /> Remove From Group
+                <ActionSpace /> {t(($) => $.game.library.removeFromGroup)}
               </ContextMenuItem>
               </>
             )}
@@ -179,20 +182,20 @@ export function LibraryTileContextMenu({
             <CorrectionMenuSection />
             {onCheckUpdates && (
               <ContextMenuItem onSelect={() => onCheckUpdates(id)}>
-                <RefreshCw className="h-4 w-4 shrink-0" /> Check for Updates
+                <RefreshCw className="h-4 w-4 shrink-0" /> {t(($) => $.game.library.checkForUpdates)}
               </ContextMenuItem>
             )}
             {onPublish && (
               <BlockedActionTip reason={blockOf?.(id, 'publish') ?? null}>
                 <ContextMenuItem disabled={!!blockOf?.(id, 'publish')} onSelect={() => onPublish(id)}>
-                  <ActionIcon.publish className="h-4 w-4 shrink-0" /> Publish
+                  <ActionIcon.publish className="h-4 w-4 shrink-0" /> {t(($) => $.game.library.publish)}
                 </ContextMenuItem>
               </BlockedActionTip>
             )}
             {onDuplicate && (
               <BlockedActionTip reason={blockOf?.(id, 'duplicate') ?? null}>
                 <ContextMenuItem disabled={!!blockOf?.(id, 'duplicate')} onSelect={() => onDuplicate(id)}>
-                  <ActionIcon.copy className="h-4 w-4 shrink-0" /> Duplicate
+                  <ActionIcon.copy className="h-4 w-4 shrink-0" /> {t(($) => $.shared.buttons.duplicate)}
                 </ContextMenuItem>
               </BlockedActionTip>
             )}
@@ -203,7 +206,7 @@ export function LibraryTileContextMenu({
                 disabled={canDelete ? !canDelete(id) : false}
                 onSelect={() => onDelete(id)}
               >
-                <Trash2 className="h-4 w-4 shrink-0" /> Delete
+                <Trash2 className="h-4 w-4 shrink-0" /> {t(($) => $.shared.buttons.delete)}
               </ContextMenuItem>
             )}
           </>

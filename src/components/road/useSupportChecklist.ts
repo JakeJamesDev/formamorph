@@ -4,6 +4,7 @@ import { useAgeGate } from '@/contexts/AgeGateContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { isPatreonPageOpened, markPatreonPageOpened } from '@/lib/firstTimeFlowStore';
 import { sendFunnelStep } from '@/lib/funnel';
+import { i18n } from '@/i18n/instance';
 import { roadSceneSource } from './roadSceneStore';
 import { openExternal } from '@/lib/openExternal';
 import { requestSignIn } from '@/lib/signInStore';
@@ -33,11 +34,11 @@ export interface SupportChecklistModel {
 }
 
 const MAIN_LABELS: Record<ChecklistAction, string> = {
-  signIn: 'Sign In',
-  openPatreon: 'Open Patreon',
-  link: 'Link Patreon',
-  switch: 'Switch to Formamorph AI',
-  back: 'Done',
+  get signIn() { return i18n.t(($) => $.game.road.checklistRows.signIn); },
+  get openPatreon() { return i18n.t(($) => $.game.road.checklistRows.openPatreon); },
+  get link() { return i18n.t(($) => $.game.road.checklistRows.linkPatreon); },
+  get switch() { return i18n.t(($) => $.game.road.checklistRows.switchToFormamorphAi); },
+  get back() { return i18n.t(($) => $.game.road.checklistRows.done); },
 };
 
 const subscribeSession = (listener: () => void) => AuthService.onSessionChanged(listener);
@@ -105,7 +106,7 @@ export function useSupportChecklist({ onDone, facts: given }: { onDone: () => vo
       const url = await PatreonService.startLink();
       if (mounted.current) openExternal(url);
     } catch (error) {
-      if (mounted.current) setNotice(error instanceof Error && error.message ? error.message : 'Could not start the link.');
+      if (mounted.current) setNotice(error instanceof Error && error.message ? error.message : i18n.t(($) => $.game.road.checklistRows.linkFailed));
     } finally {
       if (mounted.current) setBusy(false);
     }

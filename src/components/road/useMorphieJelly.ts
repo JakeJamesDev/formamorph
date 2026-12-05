@@ -49,8 +49,7 @@ export function useMorphieJelly<T>(value: T, { enter = false }: { enter?: boolea
       clearTimeout(swap);
       clearTimeout(rest);
     };
-    // A run starts on a new value only; the rest is read as it stands then.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a run starts on a new value only; the rest is read as it stands then
   }, [value]);
 
   // Declared after the run, so the first run sees false, also on a StrictMode remount.

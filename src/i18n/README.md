@@ -173,6 +173,8 @@ Some sentences are built from parts in code. Each part becomes a whole sentence:
 | A table of labels (`const LABELS = { allow: 'Allowed' }`) | Each entry holds a written-out selector function: `allow: (t) => t(($) => $.game.vrmFileDetails.allowed)` |
 | Several sentences in one component that splice the same kind word (`Download ${noun}`, `Hide this ${noun}`) | One function switches over the kind and returns a table of getters, one written-out selector each (`kindLines(t, kind).download` in `RemoteWorldCard`, `kindCopy(kind)` in `PublishModal`). Keys: `<group>.kinds.<kind>.<sentence>`. |
 | A word beside a number that shows in its own element (`<span>12</span><span class="sr-only">followers</span>`) | A plural key with no number in its text (`followersWord_one`: `follower`). Pass `count` for the choice only (`ProfileStats`). |
+| A source word inside several sentences (`Drag ${name} from ${sourceLabel(source)}`) | One whole sentence per source, picked in one helper (`sourceSentences` in `EnterWorldLibrary.tsx`) |
+| A count sentence whose English uses the plural for one (`1 of 1 entities included`) | A plural key with both English forms as written. Report the `_one` form as a copy fault. |
 
 ### Bold text or a link inside a sentence
 
@@ -561,6 +563,7 @@ settingsCopy().theme.label; // a caller, where it used SETTINGS_COPY.theme.label
 - 🔑 A lookup by a caller's key (`settingsCopy()[key]`) is fine: every selector in the table is written out.
 - 🆔 Ids in the table (`value: 'light'`) stay as they are. The guard passes a `value` key.
 - 📌 A constant table that another area's file reads stays a constant: only its text fields become getters (`panelTabs.ts`, `glyphMap.ts`).
+- 🧩 A spread of such a constant into props reads each getter at render time, so `<StoryCard {...ENGINE_CARD_COPY} />` needs no edit in the caller's file.
 
 ### A label that a prompt also reads
 
@@ -577,6 +580,7 @@ export function settingsTabLabel(tab: SettingsTabId): string {
 ```
 
 - 🧪 A test pins that each catalog label equals its fixed copy in English (`settingsTabs.test.ts`), so the two cannot drift apart.
+- 🗂️ When renderers get the tabs from a function such as `entityPanelTabsFor(advanced)`, that function returns the catalog names: `withTabLabels(tabs, entityPanelTabLabel)` from `src/views/tabLabels.ts`. The renderers need no edit. A renderer that reads the constant itself passes it through `withTabLabels` (`EntityEditorModal`).
 
 > ⚠️ A worker has its own copy of every module, and nothing starts the instance there yet. Pass the text in from the page.
 
@@ -732,10 +736,10 @@ Text the player never reads passes by rule. Add to the lists in [`eslint.literal
 
 | Exemption | Passes | List |
 |---|---|---|
-| 📞 Callee | `console.*`, `logger.*`, thrown `Error`s, `t()`, `cn()`, `fieldPath()`, storage and DOM calls, a clipboard format (`getData('text')`) | `DEVELOPER_CALLEES` |
+| 📞 Callee | `console.*`, `logger.*`, thrown `Error`s, `t()`, `cn()`, `fieldPath()`, storage and DOM calls, a clipboard format (`getData('text')`), a funnel step id (`sendFunnelStep`) | `DEVELOPER_CALLEES` |
 | 🏷️ Attribute | `className`, `id`, `key`, `data-*`, `href`, `variant`, `size`, `placement`; a destructured layout prop's default (`({ align = 'center' })`) passes too | `DEVELOPER_ATTRIBUTES` |
-| 🗝️ Object key | `id`, `value`, `type`, `kind`, `status`, `route`, `displayName`, all-caps keys, `--` custom properties, inline-style properties (`el.style.width = …`) | `DEVELOPER_PROPERTIES` |
-| 🔤 Word pattern | No letter, camelCase and dotted keys, routes, paths, URLs, MIME types, class lists, CSS lengths and functions, a brand or product name alone (`Patreon`, `CUDA`) | `NOT_WORDS` |
+| 🗝️ Object key | `id`, `value`, `type`, `kind`, `status`, `route`, `displayName`, all-caps keys, `--` custom properties, inline-style properties (`el.style.width = …`, `Object.assign(el.style, { clipPath })`, a Web Animations `easing`) | `DEVELOPER_PROPERTIES` |
+| 🔤 Word pattern | No letter, camelCase and dotted keys, routes, paths, URLs, MIME types, class lists, CSS lengths and functions, a brand or product name alone (`Patreon`, `CUDA`, `Formamorph AI`) | `NOT_WORDS` |
 | 🏷️ Element | The text of `code`, `pre`, `kbd` and `style` | `jsx-components` |
 | 📌 Marked helper | `fixedEnglish('…')` from [`fixedEnglish.ts`](../lib/fixedEnglish.ts): text that stays English by ruling, such as a prompt's copy of a sentence, or a path segment a server stores (`'library'` in an image's save path) | |
 

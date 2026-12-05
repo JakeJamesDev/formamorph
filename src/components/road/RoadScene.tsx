@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MarkdownRenderer } from '@/components/game/MarkdownRenderer';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle, dialogFullHeight, dialogSafeArea } from '@/components/ui/dialog';
@@ -20,12 +21,13 @@ const isTier = (value: string): value is SupporterTier => (SUPPORTER_TIERS as re
 
 /** Picks a level. Each option shows its name and, when the server gave one, its price. */
 export function RoadLevelPicker({ tier, onPick }: { tier: SupporterTier; onPick: (tier: SupporterTier) => void }) {
+  const { t } = useTranslation('game');
   const name = useRoadLevelName();
   const price = useRoadLevelPrice();
   return (
     <ToggleGroup
       type="single"
-      aria-label="Level"
+      aria-label={t(($) => $.game.road.level)}
       value={tier}
       // A press on the picked level clears a single toggle group, and a level is always picked.
       onValueChange={(next) => { if (isTier(next)) onPick(next); }}
@@ -57,6 +59,7 @@ function SampleBlock({ label, text, accent }: { label: string; text: string; acc
  * The full-screen scene that shows what each level of support includes. The page follows the theme, and the stage
  * stays dark so the light reads. Picking a level plays the Jelly on Morphie, and the stage swaps to it at the dip.
  */
+// eslint-disable-next-line no-restricted-syntax -- a view id, not text
 export function RoadScene({ open = true, initialTier = DEFAULT_ROAD_TIER, initialView = 'levels', checklist, onKeepPlaying }: {
   open?: boolean;
   initialTier?: SupporterTier;
@@ -64,11 +67,13 @@ export function RoadScene({ open = true, initialTier = DEFAULT_ROAD_TIER, initia
   checklist: SupportChecklistModel;
   onKeepPlaying: () => void;
 }) {
+  const { t } = useTranslation('game');
   const [tier, setTier] = useState(initialTier);
   const [view, setView] = useState(initialView);
   const checklistView = view === 'checklist';
   const allDone = checklistView && checklist.main.action === 'back';
   // The Jelly plays on each change of pose: a picked level, or one more finished step.
+  // eslint-disable-next-line i18next/no-literal-string -- a pose key, not text
   const pose = checklistView ? `checklist:${checklist.doneCount}` : `levels:${tier}`;
   const { ref, shown } = useMorphieJelly(pose, { enter: true });
   const name = useRoadLevelName();
@@ -94,14 +99,14 @@ export function RoadScene({ open = true, initialTier = DEFAULT_ROAD_TIER, initia
           <div className="mx-auto flex max-w-4xl flex-col gap-4 p-4">
             <div className="text-center">
               <DialogTitle className="text-heading">
-                {allDone ? 'You’re All Set' : checklistView ? 'Set Up Formamorph AI' : 'Better Narration for Your Stories'}
+                {allDone ? t(($) => $.game.road.allSetTitle) : checklistView ? t(($) => $.game.road.checklistTitle) : t(($) => $.game.road.levelsTitle)}
               </DialogTitle>
               <DialogDescription className="text-body">
                 {allDone
-                  ? 'Formamorph AI is on for your stories. Thank you for supporting Formamorph.'
+                  ? t(($) => $.game.road.allSetDescription)
                   : checklistView
-                  ? 'Four steps. Each one shows when it’s done, and you can leave and come back.'
-                  : 'Your support keeps Formamorph’s updates coming, and it includes Formamorph AI: sharper narration and more consistent characters, with no setup. Higher levels add more turns each week, then more room for large worlds.'}
+                  ? t(($) => $.game.road.checklistDescription)
+                  : t(($) => $.game.road.levelsDescription)}
               </DialogDescription>
             </div>
             <RoadStage tier={shownTier} morphieRef={ref} />
@@ -110,13 +115,13 @@ export function RoadScene({ open = true, initialTier = DEFAULT_ROAD_TIER, initia
                 <RoadLevelPicker tier={tier} onPick={setTier} />
                 <p className="text-center text-label">{level.line(name)}</p>
                 <div>
-                  <p className="mb-1 text-label font-medium">Your support includes:</p>
+                  <p className="mb-1 text-label font-medium">{t(($) => $.game.road.includes)}</p>
                   <ul className="list-disc space-y-1 pl-5 text-body">
                     {level.perks(name).map((perk) => <li key={perk}>{perk}</li>)}
                   </ul>
                 </div>
                 <div>
-                  <p className="text-label font-medium">Your Action</p>
+                  <p className="text-label font-medium">{t(($) => $.game.road.yourAction)}</p>
                   <p className="mb-2 text-body">{ROAD_SAMPLES.action}</p>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <SampleBlock {...ROAD_SAMPLES.demo} />
@@ -130,19 +135,19 @@ export function RoadScene({ open = true, initialTier = DEFAULT_ROAD_TIER, initia
         <div className="shrink-0 border-t border-border">
           {!checklistView && (
             <Meta as="p" className="mx-auto max-w-4xl px-4 pt-3 text-center">
-              Whatever the perks are worth to you, every pledge helps keep the updates coming
+              {t(($) => $.game.road.everyPledge)}
             </Meta>
           )}
           <DialogFooter className="mx-auto max-w-4xl gap-2 p-4">
             {checklistView ? (
               <>
-                {!allDone && <Button variant="outline" onClick={onKeepPlaying}>Finish Later</Button>}
+                {!allDone && <Button variant="outline" onClick={onKeepPlaying}>{t(($) => $.game.road.finishLater)}</Button>}
                 <Button disabled={checklist.main.busy} onClick={checklist.main.run}>{checklist.main.label}</Button>
               </>
             ) : (
               <>
-                <Button variant="outline" onClick={onKeepPlaying}>Keep Playing</Button>
-                <Button onClick={() => setView('checklist')}>Support on Patreon</Button>
+                <Button variant="outline" onClick={onKeepPlaying}>{t(($) => $.game.road.keepPlaying)}</Button>
+                <Button onClick={() => setView('checklist')}>{t(($) => $.game.road.supportOnPatreon)}</Button>
               </>
             )}
           </DialogFooter>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Hint } from '@/components/ui/typography';
 import type { SupporterTier } from '@/types';
@@ -13,6 +14,7 @@ import { useMorphieJelly } from './useMorphieJelly';
  * reason. It opens nothing by itself. See Levels raises the scene and Support on Patreon raises its checklist.
  */
 export function LockedPresetPanel({ reason }: { reason: string }) {
+  const { t } = useTranslation('game');
   const name = useRoadLevelName();
   const [tier, setTier] = useState<SupporterTier>(DEFAULT_ROAD_TIER);
   const { ref, shown } = useMorphieJelly(tier);
@@ -23,8 +25,8 @@ export function LockedPresetPanel({ reason }: { reason: string }) {
       <RoadLevelPicker tier={tier} onPick={setTier} />
       <p className="text-label">{roadLevel(tier).line(name)}</p>
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button variant="outline" onClick={() => openRoadScene('locked')}>See Levels</Button>
-        <Button onClick={() => openRoadScene('locked', 'checklist')}>Support on Patreon</Button>
+        <Button variant="outline" onClick={() => openRoadScene('locked')}>{t(($) => $.game.road.seeLevels)}</Button>
+        <Button onClick={() => openRoadScene('locked', 'checklist')}>{t(($) => $.game.road.supportOnPatreon)}</Button>
       </div>
     </div>
   );

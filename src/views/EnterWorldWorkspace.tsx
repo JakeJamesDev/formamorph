@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Check, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
 import { DictionaryIcon, EntityIcon } from '@/lib/elementIcons';
 import { Button } from '@/components/ui/button';
@@ -112,6 +113,7 @@ type NavFold =
 const navIconButton = 'flex shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 
 export default function EnterWorldWorkspace(props: EnterWorldWorkspaceProps) {
+  const { t } = useTranslation(['game', 'shared']);
   const viewportMobile = useIsMobile();
   const media = useMediaList();
   const [containerRef, containerSize] = useElementSize();
@@ -175,17 +177,17 @@ export default function EnterWorldWorkspace(props: EnterWorldWorkspaceProps) {
   });
   const categories = useMemo(
     () => [
-      ...(hasOptions ? [{ kind: 'options' as const, id: 'options', name: 'World Options' }] : []),
-      ...(hasPersonas ? [{ kind: 'persona' as const, id: 'persona', name: 'Persona' }] : []),
+      ...(hasOptions ? [{ kind: 'options' as const, id: 'options', name: t(($) => $.game.enterWorld.workspace.worldOptions) }] : []),
+      ...(hasPersonas ? [{ kind: 'persona' as const, id: 'persona', name: t(($) => $.game.enterWorld.persona) }] : []),
       ...traitWorkspace.categories,
       ...(props.locations.length > 1
-        ? [{ kind: 'location' as const, id: 'location', name: 'Starting Location' }]
+        ? [{ kind: 'location' as const, id: 'location', name: t(($) => $.game.enterWorld.startingLocation) }]
         : []),
       ...((props.libraryEntities.length > 0 || props.dictionaryItems.length > 0)
-        ? [{ kind: 'library' as const, id: 'library', name: 'Library Additions' }]
+        ? [{ kind: 'library' as const, id: 'library', name: t(($) => $.game.enterWorld.workspace.libraryAdditions) }]
         : []),
     ],
-    [hasOptions, hasPersonas, props.dictionaryItems.length, props.libraryEntities.length, props.locations.length, traitWorkspace],
+    [hasOptions, hasPersonas, props.dictionaryItems.length, props.libraryEntities.length, props.locations.length, traitWorkspace, t],
   );
   const pickStateOf = (category: TraitCategory) =>
     (category.group ? groupPickState(category.group, category.traits, picksOf(category.entityId)) : null);
@@ -193,7 +195,7 @@ export default function EnterWorldWorkspace(props: EnterWorldWorkspaceProps) {
   const short = allCategories.some((category) => !!pickStateOf(category)?.short);
   const currentIndex = Math.min(props.categoryIndex, Math.max(categories.length - 1, 0));
   const current = categories[currentIndex];
-  const dialogDescription = 'Choose how this game starts';
+  const dialogDescription = t(($) => $.game.enterWorld.workspace.description);
   // Trait group indices count from the first trait category.
   const traitOffset = Math.max(categories.findIndex((category) => category.kind === 'traits'), 0);
   const navNodes = traitWorkspace.navigationNodes;
@@ -282,10 +284,10 @@ export default function EnterWorldWorkspace(props: EnterWorldWorkspaceProps) {
   );
   const rowCount = ({ shown, selected, short: isShort }: SubtreeRollup, isCurrent: boolean) => (
     <>
-      {isShort && <span role="img" aria-label="Needs more picks" className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" />}
+      {isShort && <span role="img" aria-label={t(($) => $.game.enterWorld.workspace.needsMorePicks)} className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" />}
       {shown > 0 && (
         <span
-          aria-label={`${selected} of ${shown} selected`}
+          aria-label={t(($) => $.game.enterWorld.workspace.selectedOf, { selected, count: shown })}
           className={cn(
             'shrink-0 text-meta font-normal',
             isCurrent ? 'text-primary-foreground' : selected ? 'text-primary' : 'text-muted-foreground',
@@ -321,7 +323,7 @@ export default function EnterWorldWorkspace(props: EnterWorldWorkspaceProps) {
       <button
         type="button"
         aria-expanded={!folded}
-        aria-label={`${folded ? 'Expand' : 'Collapse'} ${node.group.name}`}
+        aria-label={folded ? t(($) => $.game.enterWorld.workspace.expandGroup, { name: node.group.name }) : t(($) => $.game.enterWorld.workspace.collapseGroup, { name: node.group.name })}
         className={cn(navIconButton, 'w-6 self-stretch')}
         onClick={() => toggleFold(node)}
       >
@@ -379,7 +381,7 @@ export default function EnterWorldWorkspace(props: EnterWorldWorkspaceProps) {
       <div className="mb-3 flex items-start gap-4">
         <PersonaPortrait image={entityPicture(entity, media)} />
         <div className="min-w-0">
-          <Meta as="p" className="mb-1 font-medium tracking-wide">Starting Traits</Meta>
+          <Meta as="p" className="mb-1 font-medium tracking-wide">{t(($) => $.game.enterWorld.workspace.startingTraits)}</Meta>
           <h2 className="break-words text-heading font-semibold">
             {entity.name}
             {playerIds.includes(entity.id) && <YouMark />}
@@ -447,7 +449,7 @@ export default function EnterWorldWorkspace(props: EnterWorldWorkspaceProps) {
           <>
             {page.categoryIndex < 0 && (
               <>
-                <Meta as="p" className="mb-1 font-medium tracking-wide">Starting Traits</Meta>
+                <Meta as="p" className="mb-1 font-medium tracking-wide">{t(($) => $.game.enterWorld.workspace.startingTraits)}</Meta>
                 <h2 className="mb-3 break-words text-heading font-semibold">{page.group.name}</h2>
                 {labelPath(page).map((group) => group.playerDescription?.trim() && (
                   <div key={group.id} className="mb-2 max-w-3xl text-helper text-muted-foreground">
@@ -490,14 +492,14 @@ export default function EnterWorldWorkspace(props: EnterWorldWorkspaceProps) {
   const locationIndex = categories.findIndex((category) => category.kind === 'location');
   const libraryIndex = categories.findIndex((category) => category.kind === 'library');
   const navigation = (
-    <nav ref={setNavElement} aria-label="World setup categories" className="space-y-1 p-3">
+    <nav ref={setNavElement} aria-label={t(($) => $.game.enterWorld.workspace.categoriesNav)} className="space-y-1 p-3">
       {optionsIndex >= 0 && categoryButton(categories[optionsIndex], optionsIndex)}
       {personaIndex >= 0 && categoryButton(categories[personaIndex], personaIndex)}
       {traitTree.traits.length > 0 && (
         <Meta as="div" className="my-3 flex items-center gap-3 px-2 font-medium uppercase">
-          <span>Starting Traits</span><span className="h-px flex-1 bg-border" />
+          <span>{t(($) => $.game.enterWorld.workspace.startingTraits)}</span><span className="h-px flex-1 bg-border" />
           {parents.length > 0 && (
-            <Tip tip={anyExpanded ? 'Collapse All' : 'Expand All'}>
+            <Tip tip={anyExpanded ? t(($) => $.game.enterWorld.workspace.collapseAll) : t(($) => $.game.enterWorld.workspace.expandAll)}>
               <button type="button" className={cn(navIconButton, 'h-6 w-6 hover:bg-accent')} onClick={toggleAll}>
                 {anyExpanded ? <ChevronsDownUp className="h-4 w-4" /> : <ChevronsUpDown className="h-4 w-4" />}
               </button>
@@ -510,7 +512,7 @@ export default function EnterWorldWorkspace(props: EnterWorldWorkspaceProps) {
       {locationIndex >= 0 && (
         <>
           <Meta as="p" className="my-3 flex items-center gap-3 px-2 font-medium uppercase">
-            <span>World</span><span className="h-px flex-1 bg-border" />
+            <span>{t(($) => $.game.enterWorld.workspace.world)}</span><span className="h-px flex-1 bg-border" />
           </Meta>
           {categoryButton(categories[locationIndex], locationIndex)}
         </>
@@ -518,7 +520,7 @@ export default function EnterWorldWorkspace(props: EnterWorldWorkspaceProps) {
       {libraryIndex >= 0 && (
         <>
           <Meta as="p" className="my-3 flex items-center gap-3 px-2 font-medium uppercase">
-            <span>Library</span><span className="h-px flex-1 bg-border" />
+            <span>{t(($) => $.game.enterWorld.workspace.library)}</span><span className="h-px flex-1 bg-border" />
           </Meta>
           {categoryButton(categories[libraryIndex], libraryIndex)}
         </>
@@ -542,7 +544,7 @@ export default function EnterWorldWorkspace(props: EnterWorldWorkspaceProps) {
           'fixed inset-x-0 left-0 top-[var(--app-top,0px)] flex h-[var(--app-h,100dvh)] max-h-none w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 p-0 pt-[env(safe-area-inset-top)] sm:inset-x-6 sm:top-6 sm:mx-auto sm:h-[calc(100dvh-3rem)] sm:w-[calc(100%-3rem)] sm:max-w-[1600px] sm:rounded-xl sm:border sm:pt-0 [@media(max-height:500px)]:inset-0 [@media(max-height:500px)]:m-0 [@media(max-height:500px)]:h-[var(--app-h,100dvh)] [@media(max-height:500px)]:w-full [@media(max-height:500px)]:rounded-none',
         )}
       >
-      <DialogTitle className="sr-only">Enter {props.worldName}</DialogTitle>
+      <DialogTitle className="sr-only">{t(($) => $.game.enterWorld.workspace.title, { world: props.worldName })}</DialogTitle>
       <DialogDescription className="sr-only">{dialogDescription}</DialogDescription>
       <header className="flex shrink-0 items-center justify-between gap-3 px-4 py-2 sm:px-6">
         <h1 className="min-w-0 truncate text-label font-semibold sm:text-heading">{props.worldName}</h1>
@@ -552,11 +554,11 @@ export default function EnterWorldWorkspace(props: EnterWorldWorkspaceProps) {
               variant="ghost"
               size="sm"
               className="gap-2"
-              aria-label="Read Introduction"
+              aria-label={t(($) => $.game.enterWorld.workspace.readIntroduction)}
               onClick={props.onIntroduction}
             >
               <DictionaryIcon aria-hidden className="h-4 w-4 shrink-0" />
-              <span className="hidden sm:inline">Introduction</span>
+              <span className="hidden sm:inline">{t(($) => $.game.enterWorld.introduction)}</span>
             </Button>
           )}
         </div>
@@ -568,8 +570,8 @@ export default function EnterWorldWorkspace(props: EnterWorldWorkspaceProps) {
             collapsed={categoriesCollapsed}
             open={categoryNavigationOpen}
             onOpenChange={setCategoryNavigationOpen}
-            label="Categories"
-            current={page?.group.name ?? current?.name ?? 'Setup'}
+            label={t(($) => $.game.enterWorld.workspace.categories)}
+            current={page?.group.name ?? current?.name ?? t(($) => $.game.enterWorld.workspace.setup)}
             bodyId="setup-category-tree"
             scrollRef={navRootRef}
           >
@@ -594,9 +596,9 @@ export default function EnterWorldWorkspace(props: EnterWorldWorkspaceProps) {
           )}
           {current?.kind === 'persona' && props.persona && props.onPersonaChange && (
             <>
-              <Meta as="p" className="mb-1 font-medium tracking-wide">World Setup</Meta>
+              <Meta as="p" className="mb-1 font-medium tracking-wide">{t(($) => $.game.enterWorld.workspace.worldSetup)}</Meta>
               <h2 className="mb-3 text-heading font-semibold">{current.name}</h2>
-              <Hint className="mb-4">Choose who you play in this world</Hint>
+              <Hint className="mb-4">{t(($) => $.game.enterWorld.workspace.choosePersona)}</Hint>
               <PersonaPicker
                 world={props.worldPersonas}
                 library={personaOptions}
@@ -611,19 +613,19 @@ export default function EnterWorldWorkspace(props: EnterWorldWorkspaceProps) {
           )}
           {current?.kind === 'location' && (
             <>
-              <Meta as="p" className="mb-1 font-medium tracking-wide">World Setup</Meta>
+              <Meta as="p" className="mb-1 font-medium tracking-wide">{t(($) => $.game.enterWorld.workspace.worldSetup)}</Meta>
               <h2 className="mb-3 text-heading font-semibold">{current.name}</h2>
-              <Hint className="mb-4">Choose where your story starts</Hint>
+              <Hint className="mb-4">{t(($) => $.game.enterWorld.workspace.chooseLocation)}</Hint>
               <RadioGroup
                 value={props.selectedLocationId ?? 'random'}
                 onValueChange={(locationId) => props.onLocationChange(locationId === 'random' ? null : locationId)}
                 className="space-y-3"
               >
                 <label htmlFor="setup-location-random" className={choiceRowClass(props.selectedLocationId === null)}>
-                  <RadioGroupItem id="setup-location-random" value="random" aria-label="Random" className="mt-0.5 shrink-0" />
+                  <RadioGroupItem id="setup-location-random" value="random" aria-label={t(($) => $.game.enterWorld.random)} className="mt-0.5 shrink-0" />
                   <span className="block min-w-0 flex-1">
-                    <strong className="block text-label font-semibold">Random</strong>
-                    <Hint as="span" className="mt-1 block">Starts at a random location</Hint>
+                    <strong className="block text-label font-semibold">{t(($) => $.game.enterWorld.random)}</strong>
+                    <Hint as="span" className="mt-1 block">{t(($) => $.game.enterWorld.workspace.randomHint)}</Hint>
                   </span>
                 </label>
                 {props.locations.map((location) => {
@@ -660,21 +662,21 @@ export default function EnterWorldWorkspace(props: EnterWorldWorkspaceProps) {
           {current?.kind === 'library' && (
             <div className="flex min-h-0 flex-1 flex-col p-4 md:px-6 md:py-4">
             <>
-              <Meta as="p" className="mb-1 font-medium tracking-wide">World Setup</Meta>
+              <Meta as="p" className="mb-1 font-medium tracking-wide">{t(($) => $.game.enterWorld.workspace.worldSetup)}</Meta>
               <div className="mb-4 flex items-center justify-between gap-3">
-                <h2 className="text-heading font-semibold">Library Additions</h2>
+                <h2 className="text-heading font-semibold">{t(($) => $.game.enterWorld.workspace.libraryAdditions)}</h2>
                 {props.onSaveAdditions && (
                   <Tip
                     tip={additionsRemembered
-                      ? 'Future games of this world start with these additions'
-                      : "Save these additions as this world's defaults for future games"}
+                      ? t(($) => $.game.enterWorld.workspace.rememberedTip)
+                      : t(($) => $.game.enterWorld.workspace.rememberTip)}
                     labelsChild={false}
                   >
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
-                      aria-label={additionsRemembered ? 'Remembered' : 'Remember Additions'}
+                      aria-label={additionsRemembered ? t(($) => $.game.enterWorld.workspace.remembered) : t(($) => $.game.enterWorld.workspace.rememberAdditions)}
                       className={cn(
                         // One color transition serves both directions: adding the success classes fades in,
                         // removing them plays the same fade back.
@@ -690,21 +692,21 @@ export default function EnterWorldWorkspace(props: EnterWorldWorkspaceProps) {
                           'col-start-1 row-start-1 transition-opacity duration-300 motion-reduce:transition-none',
                           additionsRemembered && 'opacity-0',
                         )}>
-                          Remember Additions
+                          {t(($) => $.game.enterWorld.workspace.rememberAdditions)}
                         </span>
                         <span className={cn(
                           'col-start-1 row-start-1 flex items-center justify-center gap-2 transition-opacity duration-300 motion-reduce:transition-none',
                           !additionsRemembered && 'opacity-0',
                         )}>
                           <Check className="h-4 w-4" />
-                          Remembered
+                          {t(($) => $.game.enterWorld.workspace.remembered)}
                         </span>
                       </span>
                     </Button>
                   </Tip>
                 )}
                 <span role="status" className="sr-only">
-                  {additionsRemembered ? 'This world remembers these additions.' : ''}
+                  {additionsRemembered ? t(($) => $.game.enterWorld.workspace.rememberedStatus) : ''}
                 </span>
               </div>
               <EnterWorldLibrary
@@ -722,9 +724,9 @@ export default function EnterWorldWorkspace(props: EnterWorldWorkspaceProps) {
       </div>
       <footer className="shrink-0 bg-background px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 sm:px-6 sm:pb-2">
         <DialogFooter>
-          <Button variant="ghost" className="w-full text-muted-foreground sm:w-auto" onClick={props.onCancel}>Cancel</Button>
+          <Button variant="ghost" className="w-full text-muted-foreground sm:w-auto" onClick={props.onCancel}>{t(($) => $.shared.buttons.cancel)}</Button>
           <Button className="w-full sm:w-auto" disabled={props.resolving || short} onClick={props.onContinue}>
-            {props.resolving ? 'Loading…' : props.continueLabel}
+            {props.resolving ? t(($) => $.game.enterWorld.workspace.loading) : props.continueLabel}
           </Button>
         </DialogFooter>
       </footer>

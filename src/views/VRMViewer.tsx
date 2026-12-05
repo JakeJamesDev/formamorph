@@ -83,6 +83,7 @@ interface VRMViewerProps {
 }
 
 // Mixamo VRM Rig Mapping
+/* eslint-disable i18next/no-literal-string -- bone names, not text */
 const mixamoVRMRigMap: Record<string, string> = {
   mixamorigHips: 'hips',
   mixamorigSpine: 'spine',
@@ -137,6 +138,7 @@ const mixamoVRMRigMap: Record<string, string> = {
   mixamorigRightFoot: 'rightFoot',
   mixamorigRightToeBase: 'rightToes',
 };
+/* eslint-enable i18next/no-literal-string */
 
 /** Parsed animation files, shared by every viewer: retargeting reads them and never changes them. */
 const fbxCache = new Map<string, Promise<THREE.Group>>();
@@ -228,6 +230,7 @@ const VRMViewer = forwardRef<VRMViewerHandle, VRMViewerProps>(({
 
   // Texture color, cached, null without a texture: a channel material's dominant cluster, an extra's plain median.
   const getTextureRGB = (material: VrmMaterial, channel: boolean): [number, number, number] | null => {
+    // eslint-disable-next-line i18next/no-literal-string -- cache keys, not text
     const key = channel ? '__clusterRGB' : '__medianRGB';
     if (material.userData[key] !== undefined) return material.userData[key];
     const src = getOriginalImageData(material);
@@ -362,6 +365,7 @@ const VRMViewer = forwardRef<VRMViewerHandle, VRMViewerProps>(({
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       mats.forEach((m) => {
         if (!m || !m.name || m.isOutline) return;
+        // eslint-disable-next-line i18next/no-literal-string -- channel ids, not text
         if (channelMatch('hair', m.name, obj.name) || channelMatch('skin', m.name, obj.name) || channelMatch('eye', m.name, obj.name)) return;
         if (/face|mouth|brow|lash|eyeline|eyewhite|highlight|tooth|teeth|tongue|eye/.test(m.name.toLowerCase())) return;
         names.add(m.name);
@@ -509,6 +513,7 @@ const VRMViewer = forwardRef<VRMViewerHandle, VRMViewerProps>(({
             forEachChannelMaterial(channel, (m) => { if (!c) c = untintedColor(m, true); });
             return c;
           };
+          // eslint-disable-next-line i18next/no-literal-string -- channel ids, not text
           const colors = { hair: sampleColor('hair') ?? undefined, skin: sampleColor('skin') ?? undefined, eye: sampleColor('eye') ?? undefined };
           onCapabilities({ bodyMorphs: catalogNames(catalog, 'body'), headMorphs: catalogNames(catalog, 'head'), hairStyles: styles, hairLength: hairLengthSupported, colors, extras: getColorableExtras(gltf) });
         }
@@ -741,16 +746,14 @@ const VRMViewer = forwardRef<VRMViewerHandle, VRMViewerProps>(({
       mixerRef.current = null;
       gltfRef.current = null;
     };
-    // Build the scene/model once on mount; the listed values are applied by the dedicated effects
-    // below, so re-running full setup would needlessly rebuild the renderer.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- built once on mount; the effects below apply the values
   }, []);
 
 
   // Each effect re-applies one morph/color value when it (or `ready`) changes. The morph/color
   // helpers are recreated every render, so they're intentionally excluded from the dep arrays —
   // listing them would re-run on every render. The ready-timeout effect seeds all values once.
-  /* eslint-disable react-hooks/exhaustive-deps */
+  /* eslint-disable react-hooks/exhaustive-deps -- the morph and color helpers are new each render */
   // Re-apply the whole body-morph map whenever it changes (covers customization + stat-driven values).
   useEffect(() => {
     if (gltfRef.current && ready) {

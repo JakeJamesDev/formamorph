@@ -1,4 +1,5 @@
 import { Activity, useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ScreenShell } from '@/components/ScreenShell';
 import { currentHelpSettings, useHelpSettings } from '@/components/formaquestion/useHelpSettings';
 import { useCommunityEntry } from '@/contexts/CommunityEntryContext';
@@ -18,12 +19,13 @@ function WorldEditorScreen() {
   const { editor, phases } = useScreensState();
   const { zoomEnded, leaveScreen } = useScreens();
   const { leaveRef, nav, close, play } = useWorldEditorScreenWiring();
+  const { t } = useTranslation('game');
   const onZoomEnd = useCallback(() => zoomEnded('worldEditor'), [zoomEnded]);
   const onBack = useCallback(() => leaveScreen(() => {}), [leaveScreen]);
   const phase = phases.worldEditor;
   if (!editor || !phase) return null;
   return (
-    <ScreenShell id="worldEditor" label="World Editor" phase={phase} onZoomEnd={onZoomEnd} onBack={onBack}>
+    <ScreenShell id="worldEditor" label={t(($) => $.game.menuScreens.worldEditor)} phase={phase} onZoomEnd={onZoomEnd} onBack={onBack}>
       <WorldEditor
         key={editor.run}
         embedded

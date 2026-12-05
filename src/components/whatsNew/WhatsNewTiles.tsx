@@ -1,4 +1,5 @@
 import type { ReleaseSummary } from '@/lib/whatsNew/releaseSummary';
+import { useTranslation } from 'react-i18next';
 import { tileCells, type TileCell, type TileSpan } from '@/lib/whatsNew/tileLayout';
 import { cn } from '@/lib/utils';
 import { majorIconComponent } from './majorIcons';
@@ -19,6 +20,7 @@ function Inline({ text }: { text: string }) {
 }
 
 function Tile({ cell }: { cell: TileCell }) {
+  const { t } = useTranslation('game');
   if (cell.kind === 'major') {
     const Icon = majorIconComponent(cell.item.icon);
     return (
@@ -39,7 +41,7 @@ function Tile({ cell }: { cell: TileCell }) {
       <div data-tile="fixes" className={cn('w-fit max-w-full self-start justify-self-start rounded-md bg-muted/40 px-3 py-2', SPAN[cell.span])}>
         {cell.paragraphs.map((p, i) => (
           <p key={i} className="text-meta text-muted-foreground">
-            {i === 0 && <span className="font-semibold text-foreground">Fixes: </span>}
+            {i === 0 && <span className="font-semibold text-foreground">{t(($) => $.game.whatsNew.fixes)} </span>}
             <Inline text={p} />
           </p>
         ))}

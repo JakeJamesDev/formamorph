@@ -1,6 +1,7 @@
 // The Character Mentions offer's picture: a passage written for it, with a fixed reading, through the real
 // narration renderer. It never runs the model (Q65).
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MessageSquareQuote } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -13,6 +14,7 @@ import type { PlayerViewEntity } from '@/lib/formaquestion/playerView';
 import { spokenQuotes, type QuoteSpeakerSource } from '@/lib/quoteSegments';
 import { cn } from '@/lib/utils';
 
+/* eslint-disable no-restricted-syntax -- sample text: the mention spans match the passage word for word, and the mention models read English */
 export const PREVIEW_PASSAGE = `Brann sets three cups on the bar. "First round's free," he says.
 
 Ilse leans in beside you. "Since when does Brann give anything away?"
@@ -71,6 +73,7 @@ const LINKS: RemarkPlugin = [remarkMentionLinks, {
     ]),
   },
 }];
+/* eslint-enable no-restricted-syntax */
 
 const TRIGGERS = cardTriggers(PREVIEW_SPEAKERS, LINKS);
 
@@ -87,6 +90,7 @@ export function MentionsPreview({ className }: { className?: string }) {
 
 /** "Show Me": a small tile that opens the preview in a dialog. */
 export function MentionsPreviewButton({ defaultOpen = false }: { defaultOpen?: boolean }) {
+  const { t } = useTranslation('game');
   const [open, setOpen] = useState(defaultOpen);
   return (
     <>
@@ -96,14 +100,14 @@ export function MentionsPreviewButton({ defaultOpen = false }: { defaultOpen?: b
         onClick={() => setOpen(true)}
       >
         <MessageSquareQuote aria-hidden className="size-5" />
-        Show Me
+        {t(($) => $.game.road.mentions.showMe)}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-[560px]">
           <DialogHeader>
-            <DialogTitle>Character Mentions</DialogTitle>
+            <DialogTitle>{t(($) => $.game.road.mentions.title)}</DialogTitle>
             <DialogDescription>
-              Each quote takes its speaker’s color, and your own lines take your Quote Color. Hover or tap a name to see who it is.
+              {t(($) => $.game.road.mentions.description)}
             </DialogDescription>
           </DialogHeader>
           <div className="text-body">
