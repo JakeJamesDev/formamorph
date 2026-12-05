@@ -1,0 +1,315 @@
+# Spec: Translation Corrections
+
+Status: ready-for-agent
+Spec session: translation-corrections — spec
+
+## Problem Statement
+
+Formamorph can show a language other than English, and nobody can supply or check one.
+
+- The developer reads English only. An AI draft of another language has no reader who can tell good text from bad.
+- A player who sees a wrong word has no way to say so, short of a feedback thread that names no string.
+- English text has the same problem at a smaller size: a typo stays until the developer finds it.
+- No rule says who decides that a changed sentence is right, how the change reaches a build, or what a contributor grants when they send text for a paid product.
+
+The Translation Setup effort ruled that translations are AI drafts corrected by community submissions, with no exemption for English (its Q2), and left the system to this effort (its Q5).
+
+## Solution
+
+A person who sees wrong text sends a **correction**. A **reviewer** for that language accepts or declines it. Accepted text ships in the next release.
+
+1. **Send.** Any signed-in account sends a correction for one string, in the app on the text itself or on formamorph.ai from a list of all strings. Before the first one, the person accepts the contributor agreement.
+2. **Vote.** People vote on pending corrections. Votes order the reviewer's queue and decide nothing.
+3. **Review.** Staff appoints reviewers per language. A reviewer accepts one correction for a string, declines the others with a reason, or writes the text. Staff can overrule in every language.
+4. **Follow.** A **My Corrections** list shows each correction as pending, accepted or declined.
+5. **Draft.** Staff opens a language. Before each release, a Claude Code session writes a draft for every string that has no translation. Players see a draft language marked as a draft, with its reviewed share.
+6. **Export.** Before each release, a script writes the accepted corrections into the catalog files and prints each change with a back-translation. The developer reads the list and commits.
+7. **Credit.** A contributor with an accepted correction can choose to show their name in a credits list for that language.
+
+This effort ships English corrections only. The test language proves the draft, stale and export paths. No real language opens here.
+
+The names in this spec (correction, reviewer, My Corrections, term list) are working names. User-facing copy comes from the Writing Guide, not from this spec.
+
+## Rulings
+
+Settled in the grill on 2026-12-04. A settled ruling reopens on new evidence, never on a new opinion.
+
+### People
+
+- **Q2. Any signed-in account can send a correction.**
+- **Q3. Reviewers per language decide.** Staff appoints them. Staff can overrule every decision.
+- **Q4. Only staff opens a language.**
+- **Q18. A reviewer can accept a correction that they wrote.** The export back-translation (Q15) is the second check.
+- **Q22. A reviewer can flag a person. Only staff removes a person's right to send corrections.**
+
+### Surfaces
+
+- **Q1. A person sends a correction in the app and on formamorph.ai.**
+- **Q12. A person picks text with a right-click item, and with a long-press on mobile.** The prototype compared it with a mode and with a list of the screen's text (see Prototype).
+- **Q17. A My Corrections list shows each outcome,** with the reviewer's reason. No message is sent per decision.
+- **Q20. All catalog text is open to corrections:** the game, the Electron shell, error messages, the account pages and the landing page. Text outside the app is corrected from the website list. Legal text stays English-only (Translation Setup Q24).
+- **Q21. Reviewers work on the website and in the app.**
+- **Q11. Votes order the queue. The reviewer decides.**
+
+### Text
+
+- **Q5. Accepted corrections ship in the next release,** through an export script (Translation Setup Q6 holds).
+- **Q6. When the English text of a string changes, its translations stay and are marked for review.**
+- **Q10. Players see an AI draft, marked as a draft with its reviewed share.**
+- **Q13. Drafts are written before each release,** for strings with no translation only.
+- **Q14. Claude writes the drafts.** The draft ticket compares one namespace against a local model by back-translation, as a check of this ruling's assumption. The check does not block.
+- **Q16. A Claude Code session step writes the drafts.** No API key, no per-token bill.
+- **Q15. The export lists each accepted change with a back-translation to English.** The developer reads it before the commit.
+- **Q23. Each language has a term list:** game terms with their fixed translation, one file per language in the repo.
+
+### Rights and credit
+
+- **Q8. The contributor agreement is the existing `CLA.md`.** It gets a second way to accept: in the app or on the site, recorded on the Formamorph account with date and version. Counsel reads the edit.
+- **Q7. A credits list per language, opt-in.** Off by default.
+- **Q19. On account deletion, accepted text stays, pending corrections are deleted and the credit is removed.**
+
+### Scope and order
+
+- **Q9. We build our own system.** No free hosted platform fits a paid, non-open-source product, and none gives in-app corrections with Formamorph accounts.
+- **Q24. This effort runs in parallel with the text move.** The Catalog Pilot area landed, so the in-app part can start on it.
+- **Q25. This effort ships English corrections only.** The first real language is a later step. That step turns on the language setting and the account language field.
+
+### Assumptions the user confirmed
+
+1. English follows Q3. Staff is its reviewer until staff appoints a person.
+2. A correction that breaks a placeholder or a plural form is refused at submit.
+3. A new agreement version asks each contributor to accept again.
+4. The Privacy Policy gets a paragraph for corrections, credits and Q19.
+5. Translation memory, screenshots per string and mail notices are out of scope.
+
+## User Stories
+
+### A player who sees wrong text
+
+1. As a player, I want to pick a text on the screen and correct it there, so that I do not describe where the text is.
+2. As a player, I want the dialog to show the English text and the current text, so that I know what I change.
+3. As a player on mobile, I want the same action without a mouse, so that I can correct text on my device.
+4. As a player, I want to add a short note to my correction, so that the reviewer knows my reason.
+5. As a player, I want to see the corrections that other people sent for the string, so that I do not send the same text again.
+6. As a player, I want to vote for a correction, so that I can support it and not write my own.
+7. As a player, I want to take my vote back, so that a wrong tap is not final.
+8. As a player without an account, I want a sign-in prompt when I start a correction, so that I know what I need.
+9. As a player, I want to read the contributor agreement before my first correction, so that I know what I grant.
+10. As a player, I want to accept the agreement one time, so that later corrections have no extra step.
+11. As a player, I want a clear refusal when my text drops a placeholder, so that I can repair it.
+12. As a player, I want a clear refusal when my text lacks a plural form that the language needs, so that the sentence works for every count.
+13. As a player, I want a clear message when I reach the hourly limit, so that I know when to continue.
+14. As a player, I want no correction action on text that is not in the catalog, so that I do not send a correction that cannot be used.
+15. As a player, I want world text, narration and other content left out of the action, so that I correct interface text only.
+16. As a player of English, I want to correct an English sentence in the same way, so that a typo gets repaired.
+
+### A contributor who works through a language
+
+17. As a contributor, I want a page with every string of a language, so that I can work through it in one sitting.
+18. As a contributor, I want to filter the list by state (draft, needs review, has corrections), so that I find where help is needed.
+19. As a contributor, I want to search the list by English text, current text or key, so that I find one string.
+20. As a contributor, I want each row to show the term list entries that the string contains, so that I use the fixed terms.
+21. As a contributor, I want to correct landing page and account page text from that list, so that text outside the app is covered.
+22. As a contributor, I want a My Corrections list on the site and in the app, so that I see what happened to each one.
+23. As a contributor, I want the reviewer's reason on a declined correction, so that I learn the house style.
+24. As a contributor, I want to withdraw a pending correction, so that I can remove a mistake.
+25. As a contributor, I want to see that my accepted correction is in a release, so that I know when players get it.
+26. As a contributor, I want to turn on my name in the credits for a language, so that my work is recognized.
+27. As a contributor, I want my name absent from the credits until I turn it on, so that nothing is published without my choice.
+28. As a contributor, I want to propose a change to the term list as a correction, so that a bad fixed term can be repaired.
+29. As a contributor who deletes their account, I want my name removed from the credits, so that my personal data does not stay.
+
+### A reviewer
+
+30. As a reviewer, I want a queue of the strings with pending corrections in my language, most votes first, so that I handle what bothers players most.
+31. As a reviewer, I want to accept one correction and decline the others for that string in one step, so that a string is settled at once.
+32. As a reviewer, I want to give a reason when I decline, so that the contributor learns from it.
+33. As a reviewer, I want to edit a correction before I accept it, so that a nearly right text does not need a second round.
+34. As a reviewer, I want to write the text of a string myself, so that I can repair a draft nobody corrected.
+35. As a reviewer, I want a list of translations that went stale because the English changed, so that I check them against the new English.
+36. As a reviewer, I want to confirm a stale translation as still correct, so that an English typo fix costs me one click.
+37. As a reviewer, I want to see the English text that a correction was written against when it is no longer the current one, so that I do not accept text for an old sentence.
+38. As a reviewer, I want to mark a draft string as reviewed without a change, so that the reviewed share reflects my reading.
+39. As a reviewer, I want to flag a person who sends junk, so that staff can act.
+40. As a reviewer, I want the same queue on the website and in the app, so that I work where I am.
+41. As a reviewer, I want no access to another language's queue, so that my role is clear.
+42. As a reviewer, I want to undo my own decision until the next export, so that a wrong click is not shipped.
+
+### Staff
+
+43. As staff, I want to give and remove the reviewer role per language, so that I control who decides.
+44. As staff, I want to accept, decline or undo any decision in any language, so that I can overrule.
+45. As staff, I want a list of flagged people with their corrections, so that I can judge a flag.
+46. As staff, I want to remove a person's right to send corrections, so that abuse stops.
+47. As staff, I want a blocked person's pending corrections out of every queue, so that reviewers do not handle them.
+48. As staff, I want to be the English reviewer by default, so that English text changes only with my approval.
+49. As staff, I want to see who accepted each correction and when, so that I can trace a bad change.
+
+### The developer at release time
+
+50. As the developer, I want one step that drafts every string with no translation in each open language, so that a release never ships a missing text.
+51. As the developer, I want the draft step to follow the term list, so that game terms stay consistent.
+52. As the developer, I want a draft to be marked as not reviewed in the repo, so that the build knows the reviewed share.
+53. As the developer, I want one script that writes accepted corrections into the catalog files, so that I do not copy text by hand.
+54. As the developer, I want the script to print each change with its language, key, old text, new text and a back-translation, so that I read what ships.
+55. As the developer, I want to leave one change out of an export, so that a change I do not trust does not ship.
+56. As the developer, I want an accepted English correction to mark that string for review in every language, so that translations follow the source.
+57. As the developer, I want the export to name the tests that assert on a changed English sentence, so that I update them in the same commit.
+58. As the developer, I want the server to learn the strings of a release from one upload step, so that the website list equals the shipped text.
+59. As the developer, I want a correction for a removed string closed with a stated reason, so that queues hold no dead items.
+60. As the developer, I want the system proven on the test language, so that drafts, stale marks and export work before a real language opens.
+
+### Players of a draft language
+
+61. As a player, I want a draft language marked as a draft in the language picker, so that I know nobody checked all of it.
+62. As a player, I want to see the reviewed share of a language, so that I can judge its state.
+63. As a player, I want a stale translation to stay on screen, so that one screen never mixes two languages.
+64. As a player, I want no language picker while English is the only language, so that Settings holds no dead control.
+
+### Everyone
+
+65. As a contributor, I want the Privacy Policy to say what is stored with a correction and what happens on deletion, so that I can decide before I send.
+66. As a contributor, I want to accept a new agreement version before my next correction, so that my grant always matches the current text.
+67. As a GitHub contributor, I want my pull request acceptance to work as before, so that the agreement edit changes nothing for me.
+68. As a keyboard user, I want the correction action and dialogs reachable without a mouse, so that I can contribute.
+69. As a player who never contributes, I want no new control in my way, so that the game reads as before.
+
+## Implementation Decisions
+
+### The model
+
+- **A string** is a namespace plus a key. The plural forms of one key are one string: the list shows one row, and the field has one input per form that the language needs. A string in a language has a text and a **state**: `draft` (written by the AI, read by nobody), `reviewed`, or `needs-review` (the English changed after the last review).
+- **The repo holds the states.** One status file per language sits beside its catalog files. For each string it holds the state and a hash of the English text that the translation was made from. English has no status file.
+- **Stale is computed, not stored by hand.** A string is `needs-review` when the hash in the status file differs from the hash of the current English text. The tooling rewrites the file; nobody edits it.
+- **The reviewed share** of a language is the count of `reviewed` strings over all strings. It ships in the build with the status file.
+- **A correction** belongs to one string and one language. It holds the proposed text, an optional note, the author, the English hash it was written against, and a status: `pending`, `accepted`, `declined`, `withdrawn`, `closed` (the string was removed or the author was blocked), `shipped`.
+- **A reviewer's own edit** is a correction that is created and accepted in one action. A "reviewed, no change" action is a correction with the current text.
+- **A term list change** is a correction on a string of the term list, which the system treats as one more namespace per language.
+
+### Server (FormamorphServer)
+
+- New tables: corrections, votes (one per account per correction), reviewers (account plus language), flags, agreement acceptances, and the catalog snapshot (strings, English text, and per-language text and state for the released version).
+- **Routes for people:** list the strings of a language with filters and search, send a correction, withdraw one, vote and take a vote back, list my corrections, read and accept the agreement, set the credit choice, read the credits list.
+- **Routes for reviewers:** read the queue of a language, accept (with an optional edit), decline with a reason, confirm a stale string, undo a decision that is not yet exported, flag a person. The server checks the reviewer row for that language. Staff passes every language check.
+- **Routes for staff:** give and remove a reviewer role, list flags, block and unblock a person, upload a catalog snapshot, read the accepted corrections that are not yet shipped.
+- **Validation at submit** is the server's: the proposed text keeps every placeholder of the English text, and a plural string has every form that the language needs. The server has the one implementation. A refusal uses the coded error shape from Translation Setup, so the client translates it.
+- **Limits:** the account rate limiter and the blocked-address refusal that Feedback filing uses. A blocked person gets a coded refusal, and their pending corrections close.
+- **Snapshot upload** replaces the stored strings. A pending correction whose string is gone closes with the reason "text removed". A pending correction whose English hash is old stays and is marked as written against older English. An accepted correction whose text equals the snapshot text becomes `shipped`. No separate acknowledgment exists.
+- **Agreement:** the server serves the agreement text and its version in the way it serves policies. Acceptance is stored per account with version and date. A send without a current acceptance gets a coded refusal that the client turns into the agreement step.
+- **Account deletion:** pending corrections and votes are deleted, the credit row is deleted, and accepted and shipped corrections lose their author link.
+- **Credits:** the list for a language holds the display names of accounts with at least one accepted correction in it and the credit choice on.
+
+### Catalog tooling (formamorph)
+
+One module of plain functions, with thin command wrappers:
+
+- **Status:** compute the state of every string of a language from the catalogs and the status file.
+- **Missing list:** give the strings of a language with no translation, with their English text and the term list entries they contain. The draft step reads this.
+- **Write drafts:** take drafted text, validate placeholders and plural forms, write the catalog and mark each string `draft`.
+- **Export:** take the accepted corrections from the server, write them into the catalogs, mark them `reviewed` against the current English hash, and give a change report. An accepted English correction changes the English catalog, which makes the other languages stale by hash. The wrapper can leave named changes out.
+- **Affected tests:** for a changed English sentence, name the tests the key maps to, through the existing per-key test selection.
+- **Snapshot:** build the upload body from the catalogs and status files. The tooling and the server both build against this shape:
+
+  ```json
+  {
+    "release": "<app version of the catalogs>",
+    "languages": {
+      "en":  { "game": { "loadGame.title": { "text": "Load Game" },
+                         "loadGame.folderSaves": { "forms": { "one": "…", "other": "…" } } } },
+      "qaa": { "game": { "loadGame.title": { "text": "…", "state": "draft" } } }
+    }
+  }
+  ```
+
+  A key is its dotted path inside the namespace, without a plural suffix. A plural key carries `forms`; every other key carries `text`. English has no `state`. The term list of a language is a namespace of its own in that language.
+- **Language summary:** give, per language, whether it is a draft and its reviewed share. The language picker reads this when the first-language step builds it.
+
+### Contracts between the repos
+
+Each server ticket records its final routes, bodies and error codes in its `## Landed` section, under "Contract". An app ticket that calls them is blocked by that server ticket and builds against that record. The snapshot body above is the one shape that two unblocked tickets share, so it is fixed here.
+
+The two wrappers that talk to the server use a staff sign-in. They never use a production key in a test.
+
+### The draft and back-translation step
+
+- A project skill, run by a Claude Code session in the release steps. It reads the missing list, writes drafts through the tooling, then adds a back-translation to each line of the export's change report.
+- The skill writes text for players, so it follows the Writing Guide's voice in the target language as far as that applies, and the term list always.
+- The first run compares one namespace against a local model by back-translation and records the result in its ticket (Q14).
+
+### Client
+
+- **A correction service** holds every call. The app and the site both use it, as Feedback does.
+- **Shared screens:** the correction dialog, My Corrections, the strings list and the review queue are components that both the app and the site render. They hold no game code, and the site's bundle boundary test must stay green.
+- **In-app pick (Q12, P1):** a right-click on a text opens a menu with one action item for the correction. On mobile a long-press does the same.
+  - It acts on catalog text only, and it knows the namespace and key of the text that was picked.
+  - The picked text gets an outline while the menu is open.
+  - On a surface that owns a context menu, the item is a row in that menu, placed by the context menu rule in the Design System. It never replaces that menu.
+  - Text fields keep their own right-click.
+  - It adds no measurable cost to a render when nobody uses it.
+  - **Finding the key.** The Catalog Pilot showed that catalog text reaches the screen by four paths: JSX, a prop that another component draws, a handler, and a shared helper. So the pick cannot depend on a wrapper at each call site. It works from the text on screen back to the key, and it must match a sentence that holds values (`Delete save “{{name}}”`). The pick ticket chooses the mechanism and measures its cost.
+  - **One text, several keys.** Two keys can read the same (the pilot has a tooltip and a dialog title that both read `Delete save`). When the picked text fits more than one key, the dialog lists the candidates by their screen group and the person chooses. A correction always belongs to one key.
+  - **Text that is not catalog text.** Content a person wrote can equal a catalog sentence, for example a save that kept its default name. The pick offers the item only when the text fits a key, and the dialog shows the English and the key group, so a wrong match is visible before a send.
+  - **Text a right-click cannot reach** is corrected from the strings list: tooltips, labels for screen readers, toasts that leave the screen, and text in shared helpers that has not moved to the catalog yet.
+- **Correction dialog (P2): vote first.** One side shows the English and the text shown now, with the fixed terms. The other side lists other people's corrections with a vote button each, then the person's own text as the last choice, off until they choose it. The own-text field keeps its place and size in both states. The sign-in step and the agreement step show inside the same dialog.
+- **Strings list (P3): list and detail panes.** Filters and search sit above the list. A row shows the text, the English, the count of pending corrections and the state. The detail pane has a fixed layout: key, state, English (and the older English when it changed), the field, other people's corrections with votes, and Send.
+- **Review queue (P4): queue and detail panes.** The queue orders strings by votes. The detail pane shows the English, the text shown now, the corrections as one choice with the changed words marked, an editable text to accept, a decline reason, and three actions: decline all, shown text is right, accept. A handled row stays in its place, marked as handled, until the reviewer leaves the queue. After an action the next row is selected.
+- **Reviewer and staff entry points:** the website has the full screens. In the app, the review queue opens for a reviewer or staff, and the staff actions (roles, flags, blocks) join the existing staff panel.
+- **Language picker:** no picker exists yet; the first-language step builds it. This effort gives it the data: the language summary from the bundled status files. That step draws the draft mark and the reviewed share (Q10).
+- **Credits:** the Credits dialog and the site get a list per language. The credit choice is an account setting.
+- **Dev routes:** every new dialog and screen gets a dev route entry.
+- **Design:** the screens use the Design System's existing patterns. A new visual pattern needs the user's approval first.
+
+### Documents
+
+- `CLA.md` section 8 gets the second way to accept. The text is a proposal for counsel; the ticket does not publish it without the user's go-ahead.
+- The Privacy Policy gets one paragraph: what a correction stores, who sees the author, the credit choice, and Q19. It ships in one policy publish with the feature, run by the user.
+- The translation guide for developers gets a section on the release steps: draft, export, read, commit, snapshot.
+
+### Order
+
+- Server tables and routes, the catalog tooling, the website list and the review screen do not need moved text.
+- The Catalog Pilot landed on 2026-12-04 (`14b1c93f2`): the Load Game dialog and its save list read 46 keys from the `game` namespace. The in-app pick builds on that area and waits for nothing.
+- Most app text is still inline. The pick works only where text has moved, so its reach grows with the whole-app move.
+- The world and save formats do not change.
+
+## Testing Decisions
+
+A good test here proves a behavior that a person or a release depends on, through a public interface: a route's response, a function's output files, a rendered screen. It does not assert on table layout, call order or exact copy.
+
+- **Server routes** (existing seam; prior art: the Feedback and Mention correction route tests). Cover: send, validation refusals, the limit, the agreement gate, votes, queue order by votes, accept and decline, edit on accept, undo before export, the reviewer's language check, staff overrule, flag and block, snapshot effects on pending and accepted corrections, deletion. Each permission test has a matching refusal test for the wrong role.
+- **Catalog tooling** (new seam, plain functions over fixture folders; prior art: the landing generator tests and the per-key test selection tests). Cover: state from hashes, stale after an English change, the missing list, a draft write, an export with an English correction that makes another language stale, a left-out change, placeholder and plural refusals. Run them on the test language and one fixture language with more plural forms than English.
+- **Mounted client components with the network stubbed** (existing seam; prior art: the Feedback dialog tests and the overwrite picker test). Cover: the correction dialog's three gates (sign-in, agreement, send), a coded refusal shown in words, My Corrections states, the review queue's accept and decline, the credits list with the choice off and on.
+- **No automated test** covers the text that Claude writes. Its input and its written files go through the tooling tests. The back-translation list is the human check.
+- **Guards must bite:** for each permission check and each validation, reinstate the bug and watch the right test fail.
+- Formamorph AI is not used. No test calls `api.formamorph.ai` or uses a production key.
+
+## Out of Scope
+
+- A real translated language, the visible language setting and the account language field. They come with the first language.
+- Moving app text to the catalog. The Catalog Pilot and its follow-up own that.
+- Translation memory, automatic suggestions from similar strings, and a screenshot per string.
+- Mail or in-app messages about a decision.
+- Live delivery of corrections between releases.
+- Corrections for world content, narration, AI prompts, the guide, the changelog, staff-written text and legal text.
+- A hosted or self-hosted translation platform, and import or export in a platform's format.
+- Layout mirroring for right-to-left languages.
+- Votes that accept a correction without a reviewer.
+- A request counter for new languages.
+
+## Prototype
+
+- **Question:** what should the in-app pick, the correction dialog, the strings list and the review queue look like?
+- **Verdict (2026-12-04):** P1 pick = A, the right-click item. P2 dialog = B, vote first. P3 list = B, list and detail panes. P4 review = A, queue and detail panes.
+- **Not chosen:** a Correct Text mode and a list of the screen's text (pick); one column and a small popover (dialog); a table with a dialog and one string at a time (list); one at a time with keys and a dense table (review).
+- **Source:** branch `prototype/translation-corrections`, commit `be3dafc9a`, in the worktree `.claude/worktrees/prototype-translation-corrections`. It never merges to main.
+- **Launch:** the `proto-translation-corrections` entry of that worktree's launch file, port 5352, then `#dev?proto=pick` (or `dialog`, `list`, `review`, `mine`).
+- **Limits:** fake French data in memory. The pick made up its keys from the words on screen and replaced every existing context menu. Long-press was not tested on a touch device. The copy is placeholder text.
+
+## Further Notes
+
+- **Not legal advice.** The agreement edit and the policy paragraph need counsel before a paid release, as the Steam release checklist already says for `CLA.md`.
+- **Research on 2026-12-04:** Crowdin, Transifex and hosted Weblate give free plans to open-source projects only. Self-hosted Weblate is free and has reviewers, votes and source review, but no in-app editing, and it needs a second service and a sign-in bridge. Crowdin has in-app editing, is paid, and needs its own accounts. The current Crowdin price was not confirmed.
+- **Existing shapes to copy:** Feedback (one service, an app view and a site view), Content Reports (staff panel tab, resolve per target) and Mention corrections (accept and reject per item, an export).
+- **No scoped role exists today.** Account types are `normal`, `mod`, `dev` and `admin`. The reviewer row is the first role with a scope.
+- **An accepted English correction changes text that tests assert on.** The export names those tests; the developer updates them in the export commit.
+- **Anti-abuse:** nothing tracked names an account that prompted a block or a flag rule.
