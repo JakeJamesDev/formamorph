@@ -50,6 +50,8 @@ The author sees a Test Bench that runs the chain play runs. The player sees no c
 - **Q17.** Script Run Order Q38 and Q47 stand. On the Test Bench the settle's automatic unequips apply to the state the next script reads. The bench fires no item run and no switch run, and each script keeps its own sample run.
 - **Q18.** The cut ticket keeps one mounted test for each mode plus a keep-list: every mounted test whose assertion needs React. It reads each mounted test that defines a script and brings the list to the user before it deletes a file. The lost-write test for Each Turn landings (Turn Landing Q37) is on the list.
 - **Q19.** The Test Bench work comes after the module, as in the order of work. No first slice.
+- **Q20.** Nine tickets, as published.
+- **Q21.** Ticket 01 rulings, from Q2. The assembly takes the base path whenever a run has a base, as today; the source tag does not pick the path. The inventory step and the helpers it needs move into the module in ticket 01, and the view's landing sites call the module's export until tickets 02 to 04 move them. The ticket writes the read-point table at the end of Further Notes on its own branch; the spec session does not edit that part meanwhile.
 - **Q13.** Three test seams: the Script Landing's interface with a recording fake port and the real sandbox; the mounted game-view tests, one for each mode; the Test Bench's check interface and the bundled-world harness.
 
 ## User Stories
@@ -92,7 +94,8 @@ The author sees a Test Bench that runs the chain play runs. The player sees no c
 **The playthrough read**
 
 - One value answers every read the assembly makes, and the caller passes one for each run.
-- It names its source: the live playthrough; a pre-turn state; or live state passed as the base, which the runs between turns use. The source decides how pins and traits in force are worked out, as today.
+- It names its source: the live playthrough; a pre-turn state; or live state passed as the base, which the runs between turns use.
+- A base, when present, decides how pins and traits in force are worked out, whatever the source, as today. A live-turn run after the before box is a live source with a base. The source tag names the live-only reads; no assembly branch reads it (Q21).
 - It can carry a base from the run before it (a replay passes what its earlier runs left) and a world override (a run whose render has not committed yet).
 - Each field keeps the read point it has today: a ref read at call time, or the value of the render that sent the turn. The first ticket lists every field with its read point and moves none.
 - A field whose read point should move joins the Q10 triage. No ticket moves one before its ruling.
@@ -201,3 +204,45 @@ The two recorded gaps stay as they are. Turn Landing Q45 and Q47 closed them, an
 - **Q14.** Fix. A replayed start, before, On Call, During AI Output or After the AI script reads the pre-turn weather, as the replay's stat gates do. Runs after the Turn Landing's weather step keep the landed weather, as in the live turn. No saved field is added.
 - **Q15.** Fix. A replayed script reads the discovered cast from before the turn, for the runs before the Turn Landing's discoveries step. The pre-turn state holds the list, so no saved field is added. The ticket takes the pre-turn membership with the live records, so a player's later edit of a character survives. Turn Landing Q13 supports the fix. Unverified: the listed-action replay path.
 - **Q16.** Keep. Notes are the player's current word, and the module names the read as intended live-only. Verified from source: only the player writes Notes; no AI pass or landing step does.
+
+**Read-point table (ticket 01).** Every field of the playthrough read (`PlaythroughRead` in `src/lib/turnPipeline/scriptLanding.ts`), its value for each source, and its read point. The view builds the read inside `prepareStatCode`, at the call.
+
+- **Ref:** read from a ref at the call.
+- **Render:** the value of the render whose `prepareStatCode` the caller holds; for the live turn, the render that sent it.
+- **At write:** read at each inventory write, from the latest render.
+- A field with one value in all three columns is live-only: it has no pre-turn form.
+
+| Field | Live | Pre-turn | Live state as the base | Read point |
+|---|---|---|---|---|
+| `source` | `live` | `preTurn` | `liveBase` | Caller |
+| `base` | Absent; in a turn, what the run before left | The pre-turn state, or what the replay's earlier runs left | The live pins, lore, media, traits and entity stats, copied | Caller; the copy reads refs |
+| `worldOverride` | Absent | Absent | Switch run: the world the switch holds under. Effect tick: the latest render's gated world | Caller |
+| `items` | Absent | The replay's Item Instances, effects and Bodies | Absent | Caller |
+| `gates` | The landing's gates, on the After batch | The gates the turn was sent with | Absent | Caller |
+| `optionValues`, `latestOptions` | Absent, or a re-roll's | The Options the turn was sent with | Absent | Caller |
+| `pinsAt` | Absent | Where the turn started | Absent | Caller |
+| `statEnabled` | The live map; unread when `gates` is set | Same | Same | Ref |
+| `entityStats` | The live entity stats; unread with a base | Same | Same | Ref |
+| `code` | The live pins, lore, media and traits; with a base only `codePins` is read, for the text pins | Same | Same | Ref |
+| `liveItems` | The live Item Instances; unread when `items` is set | Same | Same | Ref |
+| `traitState` | Live-only: the Body picks read it | Same | Same | Ref |
+| `location` | Live-only: the turn's location ref, else the live location | Same | Same | Ref, then render |
+| `weather` | Live-only (Q14) | Same | Same | Ref |
+| `inSceneIds` | Live-only: the turn's scene ref, else the live scene | Same | Same | Ref, then render |
+| `metIds` | Live-only | Same | Same | Ref (met list), render (cast) |
+| `memories` | Live-only: the turn's list ref, else the live list | Same | Same | Ref |
+| `notes` | Live-only, intended (Q16) | Same | Same | Render |
+| `turn` | Live-only: the turn in progress, else the between-turns read | Same | Same | Ref |
+| `opening` | Live-only | Same | Same | Ref |
+| `places` | Live-only: the turn's book ref, else the live book | Same | Same | Ref, then render |
+| `generics` | Live-only | Same | Same | Ref, then render |
+| `effectNow` | Live-only: the Effect start time, else the clock | Same | Same | Ref, then render |
+| `discovered` | Live-only (Q15) | Same | Same | Render |
+| `worldOptionValues`, `persona` | Live-only | Same | Same | Render |
+| `optionsNow` | Read when `optionValues` is absent | Same | Same | Render; reads the re-roll Options ref |
+| `gatedWorld` | Live-only: entity in-force and gated worlds (recorded gap, Turn Landing Q40, Q47) | Same | Same | Render, called at assembly and at `writtenBy` |
+| `pinsFor`, `inForceOn`, `entityInForceUnder`, `entityOwnersOf`, `libraryIn` | Render functions over the values passed | Same | Same | Render |
+| `resolvePH`, `resolveFor`, `resolveEntityText`, `resolveEntityFor`, `resolveTraitText` | Live pins for text when the run's Options match the render's (text pins: unverified, Q10 table) | Same | Same | Render |
+| `prompts` | The play prompt host | Same; a quiet replay swaps in the silent host after assembly | Same | Render; stop signals read at the call |
+| `inventoryAt` | The latest render's world, the live traits, items and Effect time | Same, over the replay's `items` when set | Same | At write |
+
