@@ -1,6 +1,6 @@
 # 01: Catalog Status And Snapshot
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: medium
@@ -24,12 +24,27 @@ This ticket owns the tooling module. Tickets 10 and 11 add to it.
 
 ## Acceptance criteria
 
-- [ ] A string with a stored hash equal to the current English hash keeps its stored state.
-- [ ] After a change to an English sentence, the same string reads `needs-review` in every language, with no edit to a status file.
-- [ ] A plural key with several forms is one string in the status output and in the snapshot, with `forms`.
-- [ ] The snapshot of the fixture folder equals the spec's shape: `release`, `languages`, `text` or `forms`, `state` absent for English.
-- [ ] The language summary of a fixture language gives the right reviewed share, and reports a language with any `draft` string as a draft.
-- [ ] The term function returns the entries whose English term is in the string, and none for a string without one.
-- [ ] A status file that names a key the catalog does not hold fails with a message that names the key.
-- [ ] The tests run on the test language and on one fixture language with more plural forms than English.
-- [ ] The build does not ship the tooling module. The bundled status files are the only new shipped data.
+- [x] A string with a stored hash equal to the current English hash keeps its stored state. (`catalogTools.test.ts` "keep the stored state…"; fails when the hash compare is removed.)
+- [x] After a change to an English sentence, the same string reads `needs-review` in every language, with no edit to a status file. (Two tests: fixture `de` and `pl` with status bytes compared, and the real `qaa`.)
+- [x] A plural key with several forms is one string in the status output and in the snapshot, with `forms`. ("fold the plural forms…" on `pl`'s four forms; the snapshot test.)
+- [x] The snapshot of the fixture folder equals the spec's shape: `release`, `languages`, `text` or `forms`, `state` absent for English. ("has the shape the spec fixes", whole-object `toEqual`.)
+- [x] The language summary of a fixture language gives the right reviewed share, and reports a language with any `draft` string as a draft. (`de` 1/4, `pl` 3/4, `qaa` 0; a draft term keeps `pl` a draft until it is reviewed.)
+- [x] The term function returns the entries whose English term is in the string, and none for a string without one. (Two `termsIn` tests, case-insensitive and whole words.)
+- [x] A status file that names a key the catalog does not hold fails with a message that names the key. (Three failure tests plus the stored `needs-review` refusal; the real-catalog test runs it on `locales` and `testLocales`.)
+- [x] The tests run on the test language and on one fixture language with more plural forms than English. (`qaa` real files; fixture `pl` with `one/few/many/other`.)
+- [x] The build ships no tooling code and no status file. (`vite build` with a throwaway `zz` language: its `game.json` marker in 1 chunk, its `status.json` and `terms.json` markers in 0; no hash or tooling name in the output. `nonUiCatalogFiles.test.ts` pins the glob exclusions; it fails when the exclusion is removed.)
+
+## Landed
+
+- Module: `scripts/catalog/catalogTools.mjs` (status, summary, `termsIn`, `markStrings`, snapshot), wrappers in `scripts/catalog/cli.mjs`. Tickets 10 and 11 add to it.
+- One shared list, `src/i18n/nonUiCatalogFiles.mjs`. Test selection reads it. `import.meta.glob` takes literals only, so the app and test globs spell the list out, and `nonUiCatalogFiles.test.ts` fails when they drift. `siteStart.ts` names its namespaces and needs no exclusion.
+- `termsIn` and `languageSummary` read the folders on each call. Ticket 11 may want to read the term list once when it loops over strings.
+- A key that ends in `_two`, `_few` and so on reads as a plural form, as i18next and the test selection read it.
+
+**Not verified**
+
+- Nothing.
+
+**For you**
+
+- Name the real game terms for `src/i18n/locales/en/terms.json`; it ships empty.

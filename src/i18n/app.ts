@@ -6,10 +6,11 @@ import { catalogsByKey, type CatalogImport, shippedLanguages, startI18n } from '
 import { applyUiLanguage, sendSavedUiLanguageToShell } from './uiLanguage';
 
 // One lazy chunk per language and namespace; English is in the main bundle above.
-const nonEnglish = import.meta.glob<ResourceKey>(['./locales/*/*.json', '!./locales/en/*.json'], { import: 'default' });
+// Each glob skips the files of nonUiCatalogFiles.mjs; a glob takes literals only.
+const nonEnglish = import.meta.glob<ResourceKey>(['./locales/*/*.json', '!./locales/en/*.json', '!./locales/*/{status,terms}.json'], { import: 'default' });
 // Dev builds also load the test-only language, so the dev route can switch to it. Production drops the branch.
 const testCatalogs: Record<string, CatalogImport> = import.meta.env.DEV
-  ? import.meta.glob<ResourceKey>('./testLocales/*/*.json', { import: 'default' })
+  ? import.meta.glob<ResourceKey>(['./testLocales/*/*.json', '!./testLocales/*/{status,terms}.json'], { import: 'default' })
   : {};
 
 const catalogs = catalogsByKey(nonEnglish, testCatalogs);

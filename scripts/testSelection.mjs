@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { NON_UI_CATALOG_FILES } from '../src/i18n/nonUiCatalogFiles.mjs';
 
 /** Above this many characters of paths, a gate runs on everything: Windows caps a command line at 32,767. */
 export const MAX_ARGS_LENGTH = 30000;
@@ -160,6 +161,11 @@ export const PATH_TRIGGERS = {
   'src/i18n/locales/*/{landing,site}.json': ['landing/generate.mjs', 'landing/generate.test.ts', 'landing/pageScripts.test.ts', 'site/headerLanguage.test.tsx'],
   // The shell reads its catalogs by path; its tests read main.cjs and the preload as text.
   'src/i18n/{locales,testLocales}/*/shell.json': ['electron/shellLanguage.cjs'],
+  // The catalog tooling reads every catalog and status file by path, the real ones and its fixtures.
+  'src/i18n/{locales,testLocales}/*/*.json': ['scripts/catalog/catalogTools.mjs', 'scripts/catalog/catalogTools.test.ts'],
+  'scripts/fixtures/catalog/**': ['scripts/catalog/catalogTools.mjs', 'scripts/catalog/catalogTools.test.ts'],
+  // Its test reads the catalog loaders' globs as text.
+  'src/{i18n/app,i18n/siteStart,test/i18nSetup}.ts': ['src/i18n/nonUiCatalogFiles.test.ts'],
   'electron/main.cjs': ['electron/shellLanguage.test.mjs'],
   'electron/preload.cjs': ['electron/shellLanguage.bridge.test.mjs'],
   'hosting/site/{hero-turn,hero,tour}.js': ['scripts/lib/heroTurn.mjs', 'landing/pageScripts.test.ts'],
@@ -321,11 +327,11 @@ export const KEY_SOURCE_ROOTS = ['src', 'site', 'electron', 'landing'];
 /** Files that can name a key: code, and HTML templates such as the landing page's `{{$.landing.…}}` markers. */
 const KEY_SOURCE = /\.(?:tsx?|jsx?|mjs|cjs|html)$/;
 
-/** The language and namespace of a catalog file, or null for any other path. */
+/** The language and namespace of a catalog file, or null for any other path and for a non-UI file. */
 export function catalogFile(file) {
   const dir = CATALOG_DIRS.find((root) => file.startsWith(`${root}/`));
   const match = dir && file.slice(dir.length + 1).match(/^([^/]+)\/([^/]+)\.json$/);
-  return match ? { language: match[1], namespace: match[2] } : null;
+  return match && !NON_UI_CATALOG_FILES.includes(match[2]) ? { language: match[1], namespace: match[2] } : null;
 }
 
 const PLURAL_SUFFIX = /(?:_ordinal)?_(?:zero|one|two|few|many|other)$/;

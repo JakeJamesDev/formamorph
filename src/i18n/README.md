@@ -92,6 +92,32 @@ Write one key per plural form with the `_one` and `_other` suffixes. Pass `count
 t(($) => $.game.library.worldCount, { count: worlds.length })
 ```
 
+## Review status
+
+Each language other than English has a status file, `status.json`, beside its catalog files. It records, for each string, whether a person reviewed it.
+
+| State | Means |
+|---|---|
+| ✏️ `draft` | Written by the AI, read by nobody. A translation with no status entry is a draft. |
+| ✅ `reviewed` | A person read it against its English text. |
+| 🔁 `needs-review` | The English text changed after the last review. |
+
+- 🔢 Each entry stores `draft` or `reviewed` and a hash of the English text the translation was made from. A string reads `needs-review` when that hash differs from the hash of the current English text. Nobody writes `needs-review`.
+- 🔣 The plural forms of one key are one string.
+- 🤖 **The tooling writes the file. Never edit it by hand.**
+- 💥 The check fails, and names the key, when a status entry or a translation names a key that English does not hold, or a status entry names a string the language does not translate. Remove a key from every language when you remove it from English.
+- 📚 The **term list** of a language is its `terms` namespace: game terms with their fixed translation, one key per term. The English `terms.json` holds the English terms.
+- 🚫 `status.json` and `terms.json` are not UI text. The app and site globs skip the files in [`nonUiCatalogFiles.mjs`](./nonUiCatalogFiles.mjs), so neither ships in a build.
+
+The tooling lives in [`scripts/catalog/catalogTools.mjs`](../../scripts/catalog/catalogTools.mjs). Run it from the repo root:
+
+| Command | Does |
+|---|---|
+| `node scripts/catalog/cli.mjs status qaa` | Prints the state of every string the language translates |
+| `node scripts/catalog/cli.mjs summary` | Prints, per language, whether it holds a draft string and its reviewed share. The share leaves out the term list. |
+| `node scripts/catalog/cli.mjs mark qaa reviewed game:loadGame.title` | Records a state against the current English. `--all` marks every string of the language. |
+| `node scripts/catalog/cli.mjs snapshot --out .scratch/snapshot.json` | Writes the server's upload body for the shipped catalogs |
+
 ## Format a date, a number or a list
 
 [`formatLocale.ts`](./formatLocale.ts) is the only way to format a date, a number or a list. Never call `toLocaleString`, `toLocaleDateString`, `toLocaleTimeString` or a `new Intl.*Format` yourself, with a locale or without one. This holds for `src/` and `site/`. The desktop shell's main process cannot load the module, so `electron/` keeps its own calls.

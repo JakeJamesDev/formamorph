@@ -1,0 +1,22 @@
+{
+  "game": {
+    "menu.back": {
+      "state": "draft",
+      "hash": "76900f1bfd16c8d4"
+    },
+    "menu.saves": {
+      "state": "reviewed",
+      "hash": "e86b59ab36a96bdb"
+    },
+    "menu.title": {
+      "state": "reviewed",
+      "hash": "dc415dbd4b1a1abe"
+    }
+  },
+  "terms": {
+    "save": {
+      "state": "reviewed",
+      "hash": "157dca92e4250458"
+    }
+  }
+}

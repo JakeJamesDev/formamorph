@@ -1,0 +1,11 @@
+{
+  "menu": {
+    "title": "Wczytaj grę",
+    "back": "Wstecz",
+    "deleteSave": "Usuń zapis „{{name}}”",
+    "saves_one": "{{count}} zapis",
+    "saves_few": "{{count}} zapisy",
+    "saves_many": "{{count}} zapisów",
+    "saves_other": "{{count}} zapisu"
+  }
+}

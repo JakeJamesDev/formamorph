@@ -1,0 +1,286 @@
+{
+  "errors": {
+    "NEW_PASSWORD_TOO_SHORT": {
+      "state": "draft",
+      "hash": "b8c96d10c395e671"
+    },
+    "PASSWORD_TOO_SHORT": {
+      "state": "draft",
+      "hash": "ca68fd11805ab71c"
+    }
+  },
+  "game": {
+    "library.enterGroupName": {
+      "state": "draft",
+      "hash": "505437fd81937516"
+    },
+    "library.groupNameTaken": {
+      "state": "draft",
+      "hash": "4d89ad5596b2c6a9"
+    },
+    "loadGame.autosave": {
+      "state": "draft",
+      "hash": "0286249762f7c943"
+    },
+    "loadGame.back": {
+      "state": "draft",
+      "hash": "76900f1bfd16c8d4"
+    },
+    "loadGame.cannotReadFile": {
+      "state": "draft",
+      "hash": "3db45d4ad2af7a70"
+    },
+    "loadGame.currentWorld": {
+      "state": "draft",
+      "hash": "10901a1c32c7ff27"
+    },
+    "loadGame.deleteConfirm": {
+      "state": "draft",
+      "hash": "1592e62a76f9d9ef"
+    },
+    "loadGame.deleteFailed": {
+      "state": "draft",
+      "hash": "a27dfdf27e1964d3"
+    },
+    "loadGame.deleteSave": {
+      "state": "draft",
+      "hash": "d7d692116b18c903"
+    },
+    "loadGame.deleteSaveNamed": {
+      "state": "draft",
+      "hash": "58b011a843a20c11"
+    },
+    "loadGame.deleteSaveTitle": {
+      "state": "draft",
+      "hash": "d7d692116b18c903"
+    },
+    "loadGame.description": {
+      "state": "draft",
+      "hash": "ad40d8effd99cc85"
+    },
+    "loadGame.dragToReorder": {
+      "state": "draft",
+      "hash": "ef86a0ed928794a4"
+    },
+    "loadGame.exportFailed": {
+      "state": "draft",
+      "hash": "7179488c72ff3cbf"
+    },
+    "loadGame.exportFileName": {
+      "state": "draft",
+      "hash": "157dca92e4250458"
+    },
+    "loadGame.exportNote": {
+      "state": "draft",
+      "hash": "571b7d2784317976"
+    },
+    "loadGame.exportSave": {
+      "state": "draft",
+      "hash": "caac5b004a3b721f"
+    },
+    "loadGame.exportSaveNamed": {
+      "state": "draft",
+      "hash": "7581fb91f69da84f"
+    },
+    "loadGame.folderSaves": {
+      "state": "draft",
+      "hash": "b65bd02fc48d81ee"
+    },
+    "loadGame.folderSavesLastPlayed": {
+      "state": "draft",
+      "hash": "95eec0752e0641cc"
+    },
+    "loadGame.gameTime": {
+      "state": "draft",
+      "hash": "f35242f6ebba66f2"
+    },
+    "loadGame.import": {
+      "state": "draft",
+      "hash": "2cff9baabf56ca00"
+    },
+    "loadGame.importedSaveName": {
+      "state": "draft",
+      "hash": "f30976a6484629ce"
+    },
+    "loadGame.invalidSaveFile": {
+      "state": "draft",
+      "hash": "2f6b9e678c82aa43"
+    },
+    "loadGame.loadFailed": {
+      "state": "draft",
+      "hash": "2b8f6c43b52b80c9"
+    },
+    "loadGame.loadNote": {
+      "state": "draft",
+      "hash": "0e266793be1cfcc4"
+    },
+    "loadGame.loadSave": {
+      "state": "draft",
+      "hash": "a4a70a34b1401eb4"
+    },
+    "loadGame.loading": {
+      "state": "draft",
+      "hash": "d4697bb166d31bb6"
+    },
+    "loadGame.noSaves": {
+      "state": "draft",
+      "hash": "ec2058b4fc3e258c"
+    },
+    "loadGame.noWorldSaves": {
+      "state": "draft",
+      "hash": "ab6fdd40d0a52230"
+    },
+    "loadGame.ok": {
+      "state": "draft",
+      "hash": "565339bc4d33d728"
+    },
+    "loadGame.otherWorld": {
+      "state": "draft",
+      "hash": "a6cb863efb62d460"
+    },
+    "loadGame.otherWorldTitle": {
+      "state": "draft",
+      "hash": "183db42efea73f1e"
+    },
+    "loadGame.otherWorldUnnamed": {
+      "state": "draft",
+      "hash": "31b8638924fcebf8"
+    },
+    "loadGame.preparingExport": {
+      "state": "draft",
+      "hash": "595398e144d14fa1"
+    },
+    "loadGame.processing": {
+      "state": "draft",
+      "hash": "42074396a441a347"
+    },
+    "loadGame.saveTimes": {
+      "state": "draft",
+      "hash": "2a7f3f9e01fa67df"
+    },
+    "loadGame.savesFolder": {
+      "state": "draft",
+      "hash": "03d87afcebbc805b"
+    },
+    "loadGame.savesRoot": {
+      "state": "draft",
+      "hash": "989716267f5c4d56"
+    },
+    "loadGame.selectSave": {
+      "state": "draft",
+      "hash": "079d0aa9170a1cbc"
+    },
+    "loadGame.switchWorlds": {
+      "state": "draft",
+      "hash": "ed6814ab5d83ad71"
+    },
+    "loadGame.switchWorldsTitle": {
+      "state": "draft",
+      "hash": "652123a1744ca5f3"
+    },
+    "loadGame.switchWorldsUnnamed": {
+      "state": "draft",
+      "hash": "5a9fbc9b3545d647"
+    },
+    "loadGame.title": {
+      "state": "draft",
+      "hash": "dc415dbd4b1a1abe"
+    },
+    "loadGame.worldNotInstalled": {
+      "state": "draft",
+      "hash": "d32a8a1796900b1b"
+    },
+    "loadGame.worldNotInstalledTitle": {
+      "state": "draft",
+      "hash": "bd4aba79bed36f85"
+    },
+    "loadGame.worldNotInstalledUnnamed": {
+      "state": "draft",
+      "hash": "062eb4e0384fa53f"
+    }
+  },
+  "shell": {
+    "leavePrompt.detail": {
+      "state": "draft",
+      "hash": "697edeb7a1de3740"
+    },
+    "leavePrompt.leave": {
+      "state": "draft",
+      "hash": "fc6e4a408d56be96"
+    },
+    "leavePrompt.message": {
+      "state": "draft",
+      "hash": "2190d03af90aa909"
+    },
+    "leavePrompt.stay": {
+      "state": "draft",
+      "hash": "08fd1de4b04df4a2"
+    },
+    "leavePrompt.title": {
+      "state": "draft",
+      "hash": "f507179bd454425e"
+    }
+  },
+  "site": {
+    "header.account": {
+      "state": "draft",
+      "hash": "7e1b0d5641f2640c"
+    },
+    "header.accountMenu": {
+      "state": "draft",
+      "hash": "7fb5995bca43a6a3"
+    },
+    "header.accountSettings": {
+      "state": "draft",
+      "hash": "d0f9bc7a3b0119a3"
+    },
+    "header.appearance": {
+      "state": "draft",
+      "hash": "3907fa7f80722a6f"
+    },
+    "header.colorTheme": {
+      "state": "draft",
+      "hash": "475074224fc2432b"
+    },
+    "header.community": {
+      "state": "draft",
+      "hash": "bb501d7877eb7ddb"
+    },
+    "header.dark": {
+      "state": "draft",
+      "hash": "60acc53f13a5d1bf"
+    },
+    "header.feedback": {
+      "state": "draft",
+      "hash": "aac77df347205252"
+    },
+    "header.light": {
+      "state": "draft",
+      "hash": "dbcd5e7bb7a0f538"
+    },
+    "header.mainNavigation": {
+      "state": "draft",
+      "hash": "eb355944b92d1058"
+    },
+    "header.profile": {
+      "state": "draft",
+      "hash": "d696a35bdd1883da"
+    },
+    "header.signIn": {
+      "state": "draft",
+      "hash": "bcc0bcc9140b0c97"
+    },
+    "header.signOut": {
+      "state": "draft",
+      "hash": "0b184bc5d5341998"
+    },
+    "header.system": {
+      "state": "draft",
+      "hash": "6725e7bbcd28f3a8"
+    },
+    "notFound.title": {
+      "state": "draft",
+      "hash": "cb2f00d1e554baf9"
+    }
+  }
+}

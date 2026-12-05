@@ -1,0 +1,8 @@
+{
+  "menu": {
+    "title": "Spiel laden",
+    "back": "Zurück",
+    "saves_one": "{{count}} Spielstand",
+    "saves_other": "{{count}} Spielstände"
+  }
+}

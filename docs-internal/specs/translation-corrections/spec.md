@@ -179,9 +179,13 @@ Settled in the grill on 2026-12-04. A settled ruling reopens on new evidence, ne
 ### The model
 
 - **A string** is a namespace plus a key. The plural forms of one key are one string: the list shows one row, and the field has one input per form that the language needs. A string in a language has a text and a **state**: `draft` (written by the AI, read by nobody), `reviewed`, or `needs-review` (the English changed after the last review).
-- **The repo holds the states.** One status file per language sits beside its catalog files. For each string it holds the state and a hash of the English text that the translation was made from. English has no status file.
-- **Stale is computed, not stored by hand.** A string is `needs-review` when the hash in the status file differs from the hash of the current English text. The tooling rewrites the file; nobody edits it.
-- **The reviewed share** of a language is the count of `reviewed` strings over all strings. It ships in the build with the status file.
+- **The repo holds the states.** One status file per language sits beside its catalog files. For each string it stores `draft` or `reviewed`, and a hash of the English text that the translation was made from. English has no status file. A string with a translation and no entry is `draft`.
+- **Stale is computed, never stored.** A string is `needs-review` when its stored hash differs from the hash of the current English text. One write function in the tooling marks strings and records the current hash; nobody edits the file by hand.
+- **The status file and the term list are not UI text.** The app, the site and the per-key test selection skip them by name, from one shared list of non-UI catalog files. No status file and no tooling code ships in a build.
+- **The reviewed share** of a language is the count of `reviewed` strings over all English strings, without the term list. A string with no translation counts as not reviewed.
+- **A language is a draft** while it has a `draft` string. A stale string or a missing string alone does not make it one.
+- **A status or catalog file that disagrees with English fails the tooling,** with the key named: a status entry or a translation for a key that English lacks, and a status entry for a key that the language does not translate.
+- **The term list** is the namespace `terms`: the English file holds each term under an id, and a language's file holds its fixed translation. A term matches a string when the English term is in the string's English text as whole words, in any letter case. The English term list starts empty; the user names the terms.
 - **A correction** belongs to one string and one language. It holds the proposed text, an optional note, the author, the English hash it was written against, and a status: `pending`, `accepted`, `declined`, `withdrawn`, `closed` (the string was removed or the author was blocked), `shipped`.
 - **A reviewer's own edit** is a correction that is created and accepted in one action. A "reviewed, no change" action is a correction with the current text.
 - **A term list change** is a correction on a string of the term list, which the system treats as one more namespace per language.
@@ -254,7 +258,7 @@ The two wrappers that talk to the server use a staff sign-in. They never use a p
 - **Strings list (P3): list and detail panes.** Filters and search sit above the list. A row shows the text, the English, the count of pending corrections and the state. The detail pane has a fixed layout: key, state, English (and the older English when it changed), the field, other people's corrections with votes, and Send.
 - **Review queue (P4): queue and detail panes.** The queue orders strings by votes. The detail pane shows the English, the text shown now, the corrections as one choice with the changed words marked, an editable text to accept, a decline reason, and three actions: decline all, shown text is right, accept. A handled row stays in its place, marked as handled, until the reviewer leaves the queue. After an action the next row is selected.
 - **Reviewer and staff entry points:** the website has the full screens. In the app, the review queue opens for a reviewer or staff, and the staff actions (roles, flags, blocks) join the existing staff panel.
-- **Language picker:** no picker exists yet; the first-language step builds it. This effort gives it the data: the language summary from the bundled status files. That step draws the draft mark and the reviewed share (Q10).
+- **Language picker:** no picker exists yet; the first-language step builds it. This effort gives it the data: the tooling's language summary. That step decides how the summary reaches the app, for example a small generated file at build time, and draws the draft mark and the reviewed share (Q10).
 - **Credits:** the Credits dialog and the site get a list per language. The credit choice is an account setting.
 - **Dev routes:** every new dialog and screen gets a dev route entry.
 - **Design:** the screens use the Design System's existing patterns. A new visual pattern needs the user's approval first.

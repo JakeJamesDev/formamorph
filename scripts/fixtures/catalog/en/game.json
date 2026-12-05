@@ -1,0 +1,9 @@
+{
+  "menu": {
+    "title": "Load Game",
+    "back": "Back",
+    "deleteSave": "Delete save “{{name}}”",
+    "saves_one": "{{count}} save",
+    "saves_other": "{{count}} saves"
+  }
+}

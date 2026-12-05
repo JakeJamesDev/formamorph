@@ -172,6 +172,17 @@ describe('relatedFiles', () => {
     },
   );
 
+  it.each(['src/i18n/locales/en/game.json', 'src/i18n/testLocales/qaa/status.json', 'src/i18n/locales/en/terms.json', 'scripts/fixtures/catalog/pl/game.json'])(
+    'reaches the catalog tooling when %s changes',
+    (file) => {
+      expect(relatedFiles([file], new Map())).toContain('scripts/catalog/catalogTools.mjs');
+    },
+  );
+
+  it.each(['src/i18n/app.ts', 'src/i18n/siteStart.ts', 'src/test/i18nSetup.ts'])('selects the non-UI file test when the loader %s changes', (file) => {
+    expect(relatedFiles([file], new Map())).toContain('src/i18n/nonUiCatalogFiles.test.ts');
+  });
+
   it('always adds the always-run tests', () => {
     expect(relatedFiles([], new Map())).toEqual(Object.keys(ALWAYS_RUN).sort());
   });
@@ -330,6 +341,16 @@ describe('the affected-test listing', () => {
       const { paths, notes } = listed(change);
       expect(paths).toEqual(expect.arrayContaining(['src/components/Menu.tsx', 'src/components/MapTitle.tsx']));
       expect(notes).toContain(`every source of the "game" namespace is related, because ${reason}.`);
+    });
+
+    it.each(['status', 'terms'])('reads a new %s file as no namespace, and lists the catalog tooling', (name) => {
+      const { paths, notes } = listed(({ dir }) => {
+        mkdirSync(path.join(dir, 'src/i18n/testLocales/qaa'), { recursive: true });
+        writeFileSync(path.join(dir, `src/i18n/testLocales/qaa/${name}.json`), '{}');
+      });
+      expect(notes).not.toContain(`"${name}" namespace`);
+      expect(paths).toContain('scripts/catalog/catalogTools.mjs');
+      expect(paths).not.toContain('src/components/Menu.tsx');
     });
   });
 });
