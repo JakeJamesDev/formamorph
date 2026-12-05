@@ -21,6 +21,7 @@ The order of a script's landing is asserted once, at the Script Landing's interf
 - [ ] The user approved the lists before the first delete; the Landed section quotes the approval.
 - [ ] Each replacement test is proved to bite: the fault it guards is reinstated once and the test goes red.
 - [ ] One mounted test stays for each mode.
+- [ ] From ticket 06's landing: the Test Bench's no-run guard (Q17) is proved to bite. A fired item or switch run is reinstated once and the bench test goes red.
 - [ ] The mounted game-view test time for the deleted files is measured before and after and stated in the Landed section.
 - [ ] The spec's Problem Statement count of mounted script tests is corrected to the number this ticket found.
 - [ ] No changelog fragment: nothing a player can see changed.

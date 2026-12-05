@@ -7,7 +7,7 @@ import { applyInventoryOps, bodyPicksInPlay, equipRequirement, settleInventory, 
 import type { InventorySettleWorld } from '@/lib/inventory/settle';
 import {
   changedAnyStat, overlayStatCodeResult, runStatCodeTurn, splitOwnerTurns, stateInventory, withoutBodies, withoutInventory, withPinWrites,
-  type ActionTotals, type ChainedItems, type InventoryStep, type SandboxState, type ScriptTrigger, type StatCodeTraitResult, type StatCodeTurn,
+  type ActionTotals, type ChainedItems, type ReplayedTrigger, type InventoryStep, type SandboxState, type ScriptTrigger, type StatCodeTraitResult, type StatCodeTurn,
   type StatCodeTurnResult,
 } from '@/lib/statCodeTurn';
 import { entityCodeTurns, withOwnerCodeResults, type statOwnerEntities } from '@/lib/entityStats';
@@ -29,7 +29,8 @@ import { baseWritesOf, withoutEffects } from '@/lib/worldWrites';
 import { effectLog, type EffectCodeWrite, type EffectEvent } from '@/lib/modifierSettle';
 import { withOptionWrites } from '@/lib/worldOptions';
 import type { GateStats } from '@/lib/traitGates';
-import type { ScriptPromptHost } from '@/lib/scriptPrompts';
+import { silentPrompts, type ScriptPromptHost } from '@/lib/scriptPrompts';
+import { replayOutputRun } from '@/lib/outputRun';
 import type { StatClock, WorldWrites } from '@/lib/statCodeExecutor';
 import type { LiveSnapshot } from '@/lib/globalSaveFields';
 import type { TurnStatGates } from '@/lib/statGates';
@@ -499,8 +500,133 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
   };
 }
 
-/** How a run lands: the live turn's runs. */
-export type ScriptLandingMode = 'live';
+/** How a run lands: the live turn's runs, or a re-roll's replay of them. */
+export type ScriptLandingMode = 'live' | 'replay';
+
+/** What one form of a run does; the live turn does each. */
+export interface ScriptModeSteps {
+  /** The run's writes commit through the port. */
+  commits: boolean;
+  /** The play signal, the mounted check and a re-roll's signal stop the run. */
+  stopInputs: boolean;
+  /** Item, Effect and Body writes settle through the port's land helpers, over the live state. */
+  portSettle: boolean;
+  /** `player` calls reach the prompt host the run was given. */
+  asksPlayer: boolean;
+  /** The run executes as assembled, never with a replay's run inputs. */
+  assembledOnly: boolean;
+}
+
+/** Each difference between a replay and the live run it replays (Q4, Q26). */
+export const SCRIPT_MODE_STEPS: Record<ScriptLandingMode | 'quietReplay', ScriptModeSteps> = {
+  live: { commits: true, stopInputs: true, portSettle: true, asksPlayer: true, assembledOnly: true },
+  replay: {
+    commits: true, stopInputs: true, portSettle: true, asksPlayer: true,
+    // A replayed On Call or output run takes the saved answers and writes; a replayed before box runs as assembled.
+    assembledOnly: false,
+  },
+  quietReplay: {
+    // Nothing lands; the run hands back what it left.
+    commits: false,
+    // The caller checks the re-roll signal once the run returns.
+    stopInputs: false,
+    // The writes settle over the Item Instances the replay holds, so the next run reads them.
+    portSettle: false,
+    // Every `player` call answers silent (Script Run Order Q20).
+    asksPlayer: false,
+    assembledOnly: false,
+  },
+};
+
+/** The values a replay's caller sets for its runs, which replace the read's own (Q26). */
+export type ReplayView = Partial<Pick<PlaythroughRead, 'location' | 'inSceneIds' | 'metIds' | 'memories' | 'turn' | 'places' | 'generics' | 'effectNow'>>;
+
+/** `read` with the fields `view` sets. */
+export const withReplayView = (read: PlaythroughRead, view: ReplayView | undefined): PlaythroughRead => (view ? { ...read, ...view } : read);
+
+/** The run inputs a replay passes in place of the live run's. */
+export interface ReplayRunInput {
+  /** Replayed answers in place of the play prompt host. A quiet replay answers silent instead. */
+  prompts?: ScriptPromptHost;
+  /** On Call writes replayed as saved. */
+  replayed?: StatCodeTurn['replayed'];
+  /** Only the World Tool triggers run, not the timing's scripts. */
+  triggersOnly?: boolean;
+  /** Only the choices the scripts leave count. */
+  choicesOnly?: boolean;
+  /** A saved During AI Output run's writes, replayed in place of the output scripts. */
+  outputWrites?: readonly ReplayedTrigger[];
+}
+
+/** Executes `run` with a replay's run inputs. Lands nothing; throws as the run does. */
+export function executeReplayRun(run: ScriptAssembly, input: ReplayRunInput = {}): Promise<StatCodeTurnResult> {
+  const { prompts, replayed, triggersOnly, choicesOnly, outputWrites } = input;
+  const turn: StatCodeTurn = {
+    ...run.turn, ...(prompts && { prompts }), ...(replayed && { replayed }), ...(triggersOnly && { triggersOnly }), ...(choicesOnly && { choicesOnly }),
+  };
+  return outputWrites ? replayOutputRun(turn, outputWrites) : runStatCodeTurn(turn);
+}
+
+/** What a quiet replay's run reads to settle its writes. */
+export interface QuietReplayInput extends Omit<ReplayRunInput, 'prompts'> {
+  /** The state the run read over; the settle starts from it when the run left no code state. */
+  over: TurnCodeState;
+  /** What the run's writes settle over. Absent ⇒ nothing settles. */
+  held?: QuietHeld;
+}
+
+/** The Item Instances, effects and Bodies a quiet replay's runs chain from, and what their settle reads. */
+export interface QuietHeld {
+  items: HeldItems;
+  /** The world the settle gates under, over the Item Instances the run left. */
+  settleWorld: (items: HeldItems) => InventorySettleWorld;
+  /** The story time the settle reads. */
+  now: number;
+}
+
+/** What a quiet replay's run left. */
+export interface QuietReplayRun {
+  result: StatCodeTurnResult;
+  /** What the run left with its writes settled; null when it changed nothing. */
+  left: TurnCodeState | null;
+  /** The Item Instances, effects and Bodies the next run chains from. */
+  items?: HeldItems;
+}
+
+/** Runs `run` in the quiet replay, its writes settled over the held items. Null when the run failed; a failed
+ *  settle leaves `left` null and the items as they were. */
+export async function replayQuietly(
+  port: Pick<ScriptLandingPort, 'readTraitState'>, run: ScriptAssembly, input: QuietReplayInput,
+): Promise<QuietReplayRun | null> {
+  const { over, held, ...runInput } = input;
+  const steps = SCRIPT_MODE_STEPS.quietReplay;
+  let result: StatCodeTurnResult;
+  let left: TurnCodeState | null;
+  try {
+    result = await executeReplayRun(run, { ...runInput, ...(!steps.asksPlayer && { prompts: silentPrompts }) });
+    left = run.writtenBy(result);
+  } catch (error) {
+    console.error("Error processing stat code:", error);
+    return null;
+  }
+  try {
+    const baseWrites = baseWritesOf(result.worldWrites);
+    const effectWrites = result.worldWrites?.effects;
+    if (!held || (!result.items && !baseWrites && !effectWrites)) return { result, left, ...(held && { items: held.items }) };
+    const { items, settleWorld, now } = held;
+    const base = left ?? over;
+    const instances = result.items?.instances ?? items.instances;
+    const settled = settleInventory({
+      instances, previous: result.items?.from ?? items.instances, traits: codeStateOver(base, port.readTraitState(), run.traits),
+      ledger: items.effects, modifiers: items.modifierCopies, itemUses: result.items?.itemUses ?? [], now, bodies: items.bodies,
+      ...(baseWrites && { baseWrites }), ...(effectWrites && { effectWrites }),
+    }, settleWorld({ ...items, instances }));
+    return { result, left: codeStateOf(settled.traits, base), items: heldItemsOf(settled) };
+  } catch (error) {
+    console.error("Error processing stat code:", error);
+    return { result, left: null, ...(held && { items: held.items }) };
+  }
+}
 
 type Update<T> = (update: (prev: T) => T) => void;
 
@@ -606,13 +732,15 @@ export function landScriptRun(
   return landed;
 }
 
+/** How a run executes and lands. `signal` is a re-roll's; a replay also takes its run inputs. */
+export type ScriptRunOptions = { signal?: { readonly aborted: boolean } } & ({ mode: 'live' } | { mode: 'replay'; input?: ReplayRunInput });
+
 /** Runs `run`'s chain and lands it; null when the run failed or a stop input fired while it ran. */
-export async function runScriptRun(
-  port: ScriptLandingPort, run: ScriptAssembly, { mode, signal }: { mode: ScriptLandingMode; signal?: { readonly aborted: boolean } },
-): Promise<LandedScriptRun | null> {
+export async function runScriptRun(port: ScriptLandingPort, run: ScriptAssembly, how: ScriptRunOptions): Promise<LandedScriptRun | null> {
+  const { mode, signal } = how;
   const play = port.playSignal();
   try {
-    const result = await runStatCodeTurn(run.turn);
+    const result = await (SCRIPT_MODE_STEPS[mode].assembledOnly || how.mode !== 'replay' ? runStatCodeTurn(run.turn) : executeReplayRun(run, how.input));
     return !port.mounted() || play.aborted || signal?.aborted ? null : landScriptRun(port, run, result, { mode });
   } catch (error) {
     console.error("Error processing stat code:", error);

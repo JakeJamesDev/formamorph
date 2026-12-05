@@ -189,6 +189,12 @@ Rules:
 
 ## Further Notes
 
+**Findings for the close triage.** Collected from landings; none is ruled or ticketed.
+
+- Ticket 06: no test compares a play-built read with the turn-one read at turn one. The turn-one read copies the view's render functions, so the two can drift.
+- Ticket 06, as before the effort: a picked Opening reaches the `opening` global on the bench but not the gates (weather, daypart, Opening Conditions).
+- Ticket 06, for the user: the slime world checks "half of max Panic" after the hour's decay (Q25).
+
 **Live-only reads, verified 2026-12-05 (Q10).** An agent read each suspect from source. No test ran.
 
 | Read | Verdict | Note |
