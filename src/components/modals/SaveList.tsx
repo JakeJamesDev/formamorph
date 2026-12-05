@@ -2,6 +2,7 @@ import { type DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { EditorDndContext, StableSortableContext } from '@/components/dnd/EditorDndContext';
 import { Button } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
@@ -20,10 +21,9 @@ export interface SaveListItem {
   lockedFormat?: number;
 }
 
-const formatGameTime = (time: number) => {
+const gameTimeParts = (time: number) => {
   const hours = Math.floor(time);
-  const minutes = Math.floor((time - hours) * 60);
-  return `${hours}h ${minutes}m`;
+  return { hours, minutes: Math.floor((time - hours) * 60) };
 };
 
 function SortableSaveRow<T extends SaveListItem>({ row, disabled, busy, pickLabel, exportBlock, onPick, onExport, onDelete }: {
@@ -37,6 +37,7 @@ function SortableSaveRow<T extends SaveListItem>({ row, disabled, busy, pickLabe
   onExport: (row: T) => void;
   onDelete: (row: T) => void;
 }) {
+  const { t } = useTranslation('game');
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: row.id, disabled });
   const style = {
     // Translation preserves each row's own height when long save names wrap.
@@ -51,12 +52,15 @@ function SortableSaveRow<T extends SaveListItem>({ row, disabled, busy, pickLabe
         {row.name}
         {row.isAutosave && (
           <span className="relative -top-[2px] ml-2 inline-block rounded bg-info/15 px-1.5 py-px align-middle text-[10px] font-semibold uppercase leading-none tracking-wide text-info">
-            Auto
+            {t(($) => $.game.loadGame.autosave)}
           </span>
         )}
       </div>
       <div className="text-meta opacity-70">
-        {formatSaveTimestamp(row.timestamp)} · Game time {formatGameTime(row.gameTime)}
+        {t(($) => $.game.loadGame.saveTimes, {
+          date: formatSaveTimestamp(row.timestamp),
+          gameTime: t(($) => $.game.loadGame.gameTime, gameTimeParts(row.gameTime)),
+        })}
       </div>
     </>
   );
@@ -70,7 +74,7 @@ function SortableSaveRow<T extends SaveListItem>({ row, disabled, busy, pickLabe
         disabled ? 'pointer-events-none opacity-50' : 'hover:bg-accent hover:text-accent-foreground',
       )}
     >
-      <Tip tip="Drag to reorder">
+      <Tip tip={t(($) => $.game.loadGame.dragToReorder)}>
         <span
           {...attributes}
           {...listeners}
@@ -102,12 +106,12 @@ function SortableSaveRow<T extends SaveListItem>({ row, disabled, busy, pickLabe
           {details}
         </div>
       )}
-      <Tip tip={exportBlock ?? 'Export save'}>
+      <Tip tip={exportBlock ?? t(($) => $.game.loadGame.exportSave)}>
         <Button
           variant="ghost"
           size="sm"
           className={cn('h-7 w-7 shrink-0 p-0', exportBlock && 'cursor-not-allowed opacity-50')}
-          aria-label={`Export save “${row.name}”`}
+          aria-label={t(($) => $.game.loadGame.exportSaveNamed, { name: row.name })}
           aria-disabled={exportBlock ? true : undefined}
           aria-description={exportBlock ?? undefined}
           disabled={disabled || busy}
@@ -116,12 +120,12 @@ function SortableSaveRow<T extends SaveListItem>({ row, disabled, busy, pickLabe
           <ActionIcon.export className="h-3.5 w-3.5" />
         </Button>
       </Tip>
-      <Tip tip="Delete save">
+      <Tip tip={t(($) => $.game.loadGame.deleteSave)}>
         <Button
           variant="ghost"
           size="sm"
           className="h-7 w-7 shrink-0 p-0 text-destructive"
-          aria-label={`Delete save “${row.name}”`}
+          aria-label={t(($) => $.game.loadGame.deleteSaveNamed, { name: row.name })}
           disabled={disabled}
           onClick={(event) => { event.stopPropagation(); onDelete(row); }}
         >
@@ -144,6 +148,7 @@ export function SaveList<T extends SaveListItem>({ rows, disabled = false, busy 
   onDelete: (row: T) => void;
   onReorder: (rows: T[]) => void;
 }) {
+  const { t } = useTranslation('game');
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
     const from = rows.findIndex((row) => row.id === active.id);
@@ -161,7 +166,7 @@ export function SaveList<T extends SaveListItem>({ rows, disabled = false, busy 
             row={row}
             disabled={disabled}
             busy={busy}
-            pickLabel={getPickLabel?.(row) ?? `Load save “${row.name}”`}
+            pickLabel={getPickLabel?.(row) ?? t(($) => $.game.loadGame.loadSave, { name: row.name })}
             exportBlock={getExportBlock?.(row) ?? null}
             onPick={onPick}
             onExport={onExport}

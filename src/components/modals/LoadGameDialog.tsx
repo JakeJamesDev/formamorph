@@ -3,6 +3,7 @@ import { downloadBlob } from "@/lib/downloadBlob";
 import { toastError } from "@/lib/linkToast";
 import { useMountedRef } from "@/lib/useMountedRef";
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Loader2, GripVertical, Folder, FolderOpen, ChevronLeft } from "lucide-react";
@@ -57,16 +58,19 @@ const recordToRow = (r: SaveRecord): SaveRow => ({
 // --- One folder row ------------------------------------------------------------------------------
 
 function FolderRowBody({ folder, pinned }: { folder: SaveFolder; pinned: boolean }) {
+  const { t } = useTranslation('game');
+  const count = folder.saves.length;
   return (
     <>
       <Folder className="h-4 w-4 shrink-0 text-muted-foreground" />
       <div className="flex-1 min-w-0">
         <div className="break-words font-medium">
-          {folder.worldName}{pinned && <Meta className="ml-2">(current)</Meta>}
+          {folder.worldName}{pinned && <Meta className="ml-2">{t(($) => $.game.loadGame.currentWorld)}</Meta>}
         </div>
         <div className="text-meta opacity-70">
-          {folder.saves.length} save{folder.saves.length === 1 ? '' : 's'}
-          {folder.lastPlayed > 0 && <> · Last played {formatSaveTimestamp(folder.lastPlayed)}</>}
+          {folder.lastPlayed > 0
+            ? t(($) => $.game.loadGame.folderSavesLastPlayed, { count, date: formatSaveTimestamp(folder.lastPlayed) })
+            : t(($) => $.game.loadGame.folderSaves, { count })}
         </div>
       </div>
     </>
@@ -89,6 +93,7 @@ function PinnedFolderRow({ folder, onOpen }: { folder: SaveFolder; onOpen: (f: S
 }
 
 function SortableFolderRow({ folder, onOpen }: { folder: SaveFolder; onOpen: (f: SaveFolder) => void }) {
+  const { t } = useTranslation('game');
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: folder.key });
   // Translate only (not Transform): a sortable's transform includes a scale to morph the dragged row to the
   // target slot's size, which visibly resizes it when rows differ in height. Translation keeps its own size.
@@ -99,7 +104,7 @@ function SortableFolderRow({ folder, onOpen }: { folder: SaveFolder; onOpen: (f:
       style={style}
       className="flex items-center gap-1 w-full rounded-md border border-input bg-background pr-3 text-left text-label transition-colors hover:bg-accent hover:text-accent-foreground"
     >
-      <Tip tip="Drag to reorder">
+      <Tip tip={t(($) => $.game.loadGame.dragToReorder)}>
         <span
           {...attributes}
           {...listeners}
@@ -145,6 +150,7 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
   /** Extra content rendered at the top of the body — used by the Save dialog for its name input + Save button. */
   topSlot?: React.ReactNode;
 }) {
+  const { t } = useTranslation('game');
   const coldStart = !current;
 
   const [records, setRecords] = React.useState<SaveRecord[]>([]);
@@ -249,13 +255,13 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
     if (isLoading) return;
     try {
       setIsLoading(true);
-      setLoadingMessage('Loading the save…');
+      setLoadingMessage(t(($) => $.game.loadGame.loading));
       await new Promise(resolve => setTimeout(resolve, 100));
       await onLoad(row.id, targetWorldId);
       onOpenChange(false);
     } catch (error) {
       console.error('Error loading game:', error);
-      toastError(error, { headline: "Couldn't load the save. Try again." });
+      toastError(error, { headline: t(($) => $.game.loadGame.loadFailed) });
     } finally {
       if (mountedRef.current) {
         setIsLoading(false);
@@ -290,17 +296,17 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
     try {
       setIsExporting(true);
       setExportingSaveName(row.name);
-      setLoadingMessage(`Preparing “${row.name}” for export…`);
+      setLoadingMessage(t(($) => $.game.loadGame.preparingExport, { name: row.name }));
       // Strip device-local fields from the export: the record id and the autosave marker (an exported
       // autosave re-imports as an ordinary manual save).
       const { id: _id, isAutosave: _auto, supporterCopy: _marker, ...fileData } = row.record;
       // A locked save keeps the format it needs: this app's detector cannot see a newer shape.
       const stamped = stampContent('save', fileData);
       const blob = await serializeJsonBlob(row.lockedFormat === undefined ? stamped : { ...stamped, format: row.lockedFormat }, 2);
-      downloadBlob(blob, `${fileData.name || 'save'}.json`);
+      downloadBlob(blob, `${fileData.name || t(($) => $.game.loadGame.exportFileName)}.json`);
     } catch (error) {
       console.error('Error exporting save:', error);
-      toastError(error, { headline: "Couldn't export the save. Try again." });
+      toastError(error, { headline: t(($) => $.game.loadGame.exportFailed) });
     } finally {
       if (mountedRef.current) {
         setIsExporting(false);
@@ -316,7 +322,7 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
       if (mountedRef.current) setRecords(prev => prev.filter(r => r.id !== row.id));
     } catch (error) {
       console.error('Error deleting save:', error);
-      toastError(error, { headline: "Couldn't delete the save. Try again." });
+      toastError(error, { headline: t(($) => $.game.loadGame.deleteFailed) });
     }
   };
 
@@ -342,7 +348,7 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
         try { text = await file.text(); }
         catch (error) {
           console.error('Error reading save:', file.name, error);
-          skipped.push({ fileName: file.name, cause: 'Formamorph cannot read this file.', error });
+          skipped.push({ fileName: file.name, cause: t(($) => $.game.loadGame.cannotReadFile), error });
           continue;
         }
         let parsed: SaveRecord & { version?: string | number };
@@ -350,7 +356,7 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
         try { parsed = withoutStamp(assertReadable('save', JSON.parse(text))) as unknown as SaveRecord; }
         catch (error) {
           console.error('Error reading save:', file.name, error);
-          skipped.push({ fileName: file.name, cause: writtenCause(error, "This isn't a valid save file."), error });
+          skipped.push({ fileName: file.name, cause: writtenCause(error, t(($) => $.game.loadGame.invalidSaveFile)), error });
           continue;
         }
         // migrateSave is idempotent; it also hoists the canonical history + strips snapshot copies for
@@ -363,7 +369,7 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
         const record: SaveRecord = {
           ...save,
           id: randomUUID(),
-          name: save.name ?? 'Imported save',
+          name: save.name ?? t(($) => $.game.loadGame.importedSaveName),
           worldId: resolveWorldId({ worldId: save.worldId, worldName }, nameToId, idToName) ?? save.worldId,
           isAutosave: undefined, // an imported save is always a manual one, never the auto slot
         };
@@ -377,7 +383,7 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
         ok++;
       } catch (error) {
         console.error('Error uploading save:', file.name, error);
-        skipped.push({ fileName: file.name, cause: "This isn't a valid save file.", error });
+        skipped.push({ fileName: file.name, cause: t(($) => $.game.loadGame.invalidSaveFile), error });
       }
     }
     if (ok) { await loadData(); if (lastKey) setActiveKey(lastKey); }
@@ -388,6 +394,19 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
   const rootEmpty = atRoot && !currentFolder && listFolders.length === 0;
   // Hold the blocked save's world name while its "not installed" dialog fades out (blockedLoad nulls on close).
   const shownBlocked = useClosingSnapshot(!!blockedLoad, blockedLoad);
+  const pendingWorld = pendingLoad?.row.worldName;
+  const currentName = current?.name ?? '';
+  let pendingLoadDescription: string;
+  if (pendingLoad?.targetWorldId) {
+    pendingLoadDescription = pendingWorld != null
+      ? t(($) => $.game.loadGame.switchWorlds, { world: pendingWorld })
+      : t(($) => $.game.loadGame.switchWorldsUnnamed);
+  } else {
+    pendingLoadDescription = pendingWorld != null
+      ? t(($) => $.game.loadGame.otherWorld, { world: pendingWorld, current: currentName })
+      : t(($) => $.game.loadGame.otherWorldUnnamed, { current: currentName });
+  }
+  const blockedWorld = shownBlocked?.worldName;
 
   return (
     <>
@@ -395,10 +414,8 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
       <ConfirmDialog
         open={!!pendingLoad}
         onOpenChange={(o) => { if (!o) setPendingLoad(null); }}
-        title={pendingLoad?.targetWorldId ? 'Switch worlds and load?' : 'Load a save from another world?'}
-        description={pendingLoad?.targetWorldId
-          ? `This save belongs to “${pendingLoad?.row.worldName ?? 'another world'}”. Loading it switches to that world and ends your current game. Unsaved progress is lost.`
-          : `This save belongs to “${pendingLoad?.row.worldName ?? 'another world'}”, which isn't installed. It loads into your current world, “${current?.name ?? ''}”, and may not play as intended. Your current game ends, and unsaved progress is lost.`}
+        title={pendingLoad?.targetWorldId ? t(($) => $.game.loadGame.switchWorldsTitle) : t(($) => $.game.loadGame.otherWorldTitle)}
+        description={pendingLoadDescription}
         onConfirm={() => { const p = pendingLoad; setPendingLoad(null); if (p) void doLoad(p.row, p.targetWorldId); }}
       />
 
@@ -406,14 +423,15 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
       <Dialog open={!!blockedLoad} onOpenChange={(o) => { if (!o) setBlockedLoad(null); }}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle>World not installed</DialogTitle>
+            <DialogTitle>{t(($) => $.game.loadGame.worldNotInstalledTitle)}</DialogTitle>
           </DialogHeader>
           <DialogDescription className="py-2">
-            This save belongs to “{shownBlocked?.worldName ?? 'a world'}”, which isn&apos;t installed. Import or
-            download that world to play its saves. You can still export or delete this save.
+            {blockedWorld != null
+              ? t(($) => $.game.loadGame.worldNotInstalled, { world: blockedWorld })
+              : t(($) => $.game.loadGame.worldNotInstalledUnnamed)}
           </DialogDescription>
           <DialogFooter>
-            <Button onClick={() => setBlockedLoad(null)}>OK</Button>
+            <Button onClick={() => setBlockedLoad(null)}>{t(($) => $.game.loadGame.ok)}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -422,8 +440,8 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
       <ConfirmDialog
         open={!!pendingDelete}
         onOpenChange={(o) => { if (!o) setPendingDelete(null); }}
-        title="Delete save"
-        description={`Delete “${pendingDelete?.name}”? This can't be undone.`}
+        title={t(($) => $.game.loadGame.deleteSaveTitle)}
+        description={t(($) => $.game.loadGame.deleteConfirm, { name: pendingDelete?.name ?? '' })}
         onConfirm={() => { const row = pendingDelete; setPendingDelete(null); if (row) void doDelete(row); }}
       />
 
@@ -432,9 +450,9 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
         <DialogContent surface={onPickSave ? undefined : 'menu'} className="sm:max-w-[560px] max-h-[90dvh] flex flex-col">
           <DialogHeader className="flex-shrink-0">
             <DialogTitle className="flex items-center gap-2">
-              {icon ?? <FolderOpen className="h-4 w-4" />} {title ?? 'Load Game'}
+              {icon ?? <FolderOpen className="h-4 w-4" />} {title ?? t(($) => $.game.loadGame.title)}
             </DialogTitle>
-            <DialogDescription className="sr-only">Load a saved game, import a save file, or manage this world&apos;s saves.</DialogDescription>
+            <DialogDescription className="sr-only">{t(($) => $.game.loadGame.description)}</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col py-4">
             {topSlot && <div className="mb-3">{topSlot}</div>}
@@ -455,17 +473,19 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
                 {...(onPickSave ? {} : targetAttribute('menu', 'import-save'))}
               >
                 <ActionIcon.import className="h-4 w-4" />
-                <span>Import</span>
+                <span>{t(($) => $.game.loadGame.import)}</span>
               </Button>
             </div>
 
             <div className="mb-3 flex items-center">
               <Button variant="ghost" size="sm" className="h-7 gap-1 px-2" disabled={atRoot} onClick={() => setActiveKey('')}>
                 <ChevronLeft className="h-4 w-4" />
-                <span>Back</span>
+                <span>{t(($) => $.game.loadGame.back)}</span>
               </Button>
               <div className="flex-1 text-center text-label font-medium truncate px-2">
-                {atRoot ? 'Saves' : `Saves / ${activeFolder?.worldName ?? ''}`}
+                {atRoot
+                  ? t(($) => $.game.loadGame.savesRoot)
+                  : t(($) => $.game.loadGame.savesFolder, { world: activeFolder?.worldName ?? '' })}
               </div>
               <div className="w-[68px] shrink-0" aria-hidden />
             </div>
@@ -493,7 +513,7 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
                     rows={shownSaves}
                     disabled={isLoading}
                     busy={busy}
-                    getPickLabel={onPickSave ? (row) => `Select save “${row.name}”` : undefined}
+                    getPickLabel={onPickSave ? (row) => t(($) => $.game.loadGame.selectSave, { name: row.name }) : undefined}
                     onPick={onPickSave ?? requestLoad}
                     getExportBlock={exportBlockOf}
                     onExport={(row) => void doExport(row)}
@@ -510,20 +530,20 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
                 {busy && (
                   <div className="text-center py-4 flex flex-col items-center space-y-2">
                     <Loader2 className="h-6 w-6 animate-spin" />
-                    <div className="text-label">{loadingMessage || 'Processing…'}</div>
+                    <div className="text-label">{loadingMessage || t(($) => $.game.loadGame.processing)}</div>
                     <div className="text-meta text-warning max-w-xs">
                       {isExporting
-                        ? `Preparing “${exportingSaveName}” for export. A large save can take a moment.`
-                        : "A large save can take a moment. Don't load another save until it finishes."}
+                        ? t(($) => $.game.loadGame.exportNote, { name: exportingSaveName })
+                        : t(($) => $.game.loadGame.loadNote)}
                     </div>
                   </div>
                 )}
 
                 {!busy && rootEmpty && (
-                  <div className="text-center py-6 opacity-70 text-label">No saved games found.</div>
+                  <div className="text-center py-6 opacity-70 text-label">{t(($) => $.game.loadGame.noSaves)}</div>
                 )}
                 {!busy && !atRoot && shownSaves.length === 0 && (
-                  <div className="text-center py-6 opacity-70 text-label">No saves for this world yet.</div>
+                  <div className="text-center py-6 opacity-70 text-label">{t(($) => $.game.loadGame.noWorldSaves)}</div>
                 )}
               </div>
             </div>

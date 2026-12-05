@@ -69,6 +69,17 @@ Put each value in the text as a named placeholder, never by joining strings. A t
 t(($) => $.game.listing.byAuthor, { author: listing.authorName })
 ```
 
+Some sentences are built from parts in code. Each part becomes a whole sentence:
+
+| In the code | In the catalog |
+|---|---|
+| A fallback inside a sentence: `“${world ?? 'another world'}”` | Two whole sentences. The second ends in `Unnamed` (`switchWorlds`, `switchWorldsUnnamed`). Pick one with `world != null`, so an empty name still takes the first. |
+| An optional tail: `3 saves` plus ` · Last played …` when a date exists | Two keys, each a whole line (`folderSaves`, `folderSavesLastPlayed`) |
+| A value with units: `` `${hours}h ${minutes}m` `` | Its own key (`gameTime`). Pass its result as a value into the sentence that shows it. |
+| A label with and without the item's name: the `Export save` tooltip, the `Export save “…”` button name | Two keys. The named one ends in `Named` (`exportSave`, `exportSaveNamed`). |
+| A dialog title beside its sentence | The title key ends in `Title` (`worldNotInstalledTitle`, `worldNotInstalled`) |
+| A noun a shared helper puts in its own sentences (the `ImportNoun` of `importReportToast`) | Nothing yet. The noun moves with that helper, so the catalog never holds a sentence fragment. |
+
 ## Write a plural
 
 Write one key per plural form with the `_one` and `_other` suffixes. Pass `count`, and read the key without a suffix. Each language holds the forms its own plural rules need.
@@ -265,6 +276,12 @@ Once an area's text lives in the catalog, a check keeps new English from slippin
 3. Run `node scripts/hardcodedStrings.mjs`. It checks every listed area and names each string still left.
 
 > ⚠️ **Known limit:** the check sees text in JSX and in JSX attributes only. It does not see text in plain modules: toasts, module-level constants and plain scripts such as the landing page's. Move that text by hand and check it by review. A fixture in [`hardcodedStrings.test.ts`](../../scripts/hardcodedStrings.test.ts) pins this limit, so a CLI update that closes it shows up as a failing test.
+>
+> Inside JSX it also misses these, so search for them by hand when an area moves:
+>
+> - 🧩 Strings inside `{…}`: a ternary, a `??` fallback, a template literal, a default such as `title ?? 'Load Game'`.
+> - 🏷️ Attributes that are not on its list, such as `tip` on `Tip` and `description` on `ConfirmDialog`.
+> - 🛠️ Strings set in handlers and helpers: loading messages, toast headlines, import skip causes, a default name.
 
 The check reads these attributes as text: the CLI's recommended list (`alt`, `title`, `placeholder`, `aria-label` and similar). It reads the text of every tag, custom components included, except `code`, `pre` and `kbd`.
 

@@ -1,6 +1,6 @@
 # Spec: Catalog Pilot
 
-Status: ready-for-agent
+Status: ready-for-human
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: medium
 Model rationale: The move is mechanical, and the mounted tests prove the English text is equal. The value is in the numbers, which need care, not depth.
@@ -96,3 +96,99 @@ A good test here reads what the player reads. It does not assert on keys or on c
 
 - The next spec, for the rest of the app, is written after this one closes, from the report.
 - The dialog is 536 lines and its save list is 174 lines. The dialog has 21 text queries in its own mounted test file.
+
+## Landed
+
+The measurement report. Times are one agent session's wall clock on 2026-12-04, read from `date` at each step.
+
+### ⏱️ Time
+
+| Step | Time |
+|---|---|
+| Read the spec and guide, list the area, run the check on the unmoved files | 21:38 → 21:40, about 2 min |
+| The move: 47 places, 46 keys, both files | → 21:41:16, about 2 min |
+| Test work: run the two mounted test files, no edit needed | 5 s wall, 20 tests green |
+| Proof the check bites, `qaa` pass in the preview, guide lines | 21:42 → 21:45, about 3 min |
+| Review gates (typecheck, changed-file lint, affected tests) | 116 s |
+| Code review and fold-in | about 2 min |
+| **Total to the report** | **about 9 min** |
+
+An agent session does the move in minutes. The cost of a whole-app ticket is the gates and the review, not the move.
+
+### 🔢 Strings by form
+
+A "place" is one string in the old code. A key can serve two places (`dragToReorder` serves both files).
+
+| Form | Places | Flagged by the check before the move |
+|---|---|---|
+| A. JSX text and attributes, literal or in a `{…}` expression | 27 | 13 |
+| B. Text a component gets through a prop and draws elsewhere (`ConfirmDialog` title and description, `pickLabel`, `getPickLabel`) | 9 | 0 |
+| C. Text set in handlers or helpers (loading message, toast headlines, the default imported name, the fallback file name, the `3h 6m` game time) | 8 | 0 |
+| D. Import skip causes | 3 | 0 |
+| **Total** | **47** | **13** |
+
+The check printed 15 lines for those 13 places: it split two sentences into fragments (`save` of `{n} save{s}`, and the two halves of the blocked-world sentence around its value).
+
+### ❌ Strings the check did not flag, form A
+
+| Line (old) | Text | Why it was missed |
+|---|---|---|
+| Dialog 102, SaveList 73 | `Drag to reorder` | `tip` is not on the attribute list |
+| SaveList 105, 119 | `Export save`, `Delete save` | `tip` again |
+| SaveList 110, 124 | `` `Export save “${name}”` ``, `` `Delete save “${name}”` `` | Template literal in `aria-label` |
+| Dialog 412 | `'a world'` | `??` fallback inside `{…}` |
+| Dialog 435 | `'Load Game'` | `title ?? '…'` default |
+| Dialog 468 | `'Saves'`, `` `Saves / ${…}` `` | Ternary inside `{…}` |
+| Dialog 513 | `'Processing…'` | `\|\|` fallback inside `{…}` |
+| Dialog 516–517 | Both busy notes | Ternary inside `{…}` |
+
+Every place of forms B, C and D was missed, as the guide's known limit says. The check sees literal JSX text and literal values of listed attributes only.
+
+### 🧪 Tests that needed an edit
+
+None. [`LoadGameDialog.test.tsx`](../../../src/components/modals/LoadGameDialog.test.tsx) (17 tests) and [`SaveList.test.tsx`](../../../src/components/modals/SaveList.test.tsx) (3 tests) pass unchanged. The shared setup loads the real English catalog, so the English assertions still hold.
+
+### 🌐 The `qaa` pass
+
+Through `#dev?uiLanguage=qaa` and `modal=menu`, with two seeded saves: the root, a folder, the save rows and their labels, the blocked-world dialog, the delete confirm, and a bad-file import. Every string of the two files showed in `qaa`. These stayed English, and all belong to shared helpers:
+
+| Shown | Owner |
+|---|---|
+| `Close` | The dialog's close button, [`dialog.tsx`](../../../src/components/ui/dialog.tsx) |
+| `Cancel`, `Confirm` | [`ConfirmDialog`](../../../src/components/ConfirmDialog.tsx) defaults |
+| `Couldn't import cut.json.` | `importReportToast` in [`importFiles.ts`](../../../src/lib/importFiles.ts) |
+| `View Details →` | `toastError` in [`linkToast`](../../../src/lib/linkToast.tsx) |
+| `12/4/2026, 9:42:42 PM` | `formatDate`: `qaa` formats as `en` by design |
+
+Not reached in the pass, and also owned by shared helpers: `storageCause` (`The storage is full.`, `Formamorph cannot save the save.`), `importSummaryToast` (`Imported 2 saves`), `writtenCause` messages (`This save requires a Formamorph update.`), `supporterCopyBlock('exportSave')`, and the `NeedsVersion` badge (`Update Required`, `Update`). The `ImportNoun` `{ one: 'save', many: 'saves' }` stays inline in the dialog: it is a fragment those helpers put in their own sentences, so it moves with them. Callers' text stays with the callers: the Save dialog in [`MenuModal.tsx`](../../../src/components/modals/MenuModal.tsx) passes its own `title`.
+
+No string of the area was a miss.
+
+### 🔑 Key-naming choices
+
+- One group, `game.loadGame`, for both files. The save list is drawn only by this dialog and the design-system showcase.
+- A `??` fallback inside a sentence → a second whole sentence ending in `Unnamed` (`switchWorlds` / `switchWorldsUnnamed`, `otherWorld…`, `worldNotInstalled…`). Picked with `!= null`, so the old `??` rule holds.
+- A count with an optional tail → two plural keys (`folderSaves`, `folderSavesLastPlayed`).
+- A value with units → its own key (`gameTime`, `{{hours}}h {{minutes}}m`), passed into `saveTimes`.
+- A label with and without the item name → `exportSave` / `exportSaveNamed`, `deleteSave` / `deleteSaveNamed`.
+- A dialog title → its own key ending in `Title`, even when the words match a tooltip (`deleteSaveTitle` and `deleteSave` both read `Delete save`).
+- The export's fallback file name (`save`) moved as `exportFileName`. The spec does not name it, but a player reads it.
+
+### 📘 Guide lines added
+
+In [`src/i18n/README.md`](../../../src/i18n/README.md):
+
+- Under "Pass a value", a table: a fallback inside a sentence, an optional tail, a value with units, a label with and without a name, a dialog title, and a noun a shared helper uses.
+- Under the check's known limit, its three blind spots inside JSX: strings in `{…}`, attributes off its list (`tip`, `description`), and strings set in handlers.
+
+### ⚠️ For the spec author
+
+- **One value changed.** The delete confirm passes `name ?? ''`. While it fades out after a close, it used to read `Delete “undefined”?`; now it reads `Delete “”?`. A player can see neither in practice.
+- **Sentences that read wrong, kept as they are:** `This save belongs to “another world”` and `“a world”` put the fallback in quotes, as if it were a name. `Saves / ` shows with an empty name for a moment while a folder closes.
+- **Numbers are raw.** `{{count}}`, `{{hours}}` and `{{minutes}}` are plain numbers, as before and as the guide's plural example shows. A count of 1,000 gets no grouping. The guide says `formatNumber` is the only way to format a number, so the whole-app spec should decide whether plural counts go through it.
+- **Text now stored in the UI Language:** the default name of an imported save and the fallback file name of an export. The spec asked for the first. A save imported under `qaa` keeps its `qaa` name.
+- **The check's gaps cover most of the text** (34 of 47 places). A guard for plain code and for `{…}` expressions would close most of them. The table above holds the real cases.
+
+**Not verified:** tooltip text on hover in the browser. The tooltips read the same keys as the button names, which the `qaa` pass read.
+
+**For you:** open the Load Game dialog with a few saves and read it once in English. It should look exactly as before.
