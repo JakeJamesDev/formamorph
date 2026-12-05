@@ -1,6 +1,6 @@
 # 10: A Choices Re-Roll Resolves Text Under The Turn's Pins
 
-Status: ready-for-human
+Status: done
 Blocked by: 03
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: medium

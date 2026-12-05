@@ -1,6 +1,7 @@
 # Spec: Script Landing
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-12-05. Tickets 01–11, last landing 9c4691150. Review: spec text corrected; two comment fixes in 5bea6f527. 16 gaps deferred to the backlog. Closed red: src/lib/statCodeExecutor.preludeCost.test.ts, which passes when run alone.
 Spec session: script-landing — spec
 
 One module outside React builds the state a Script Chain reads, runs the chain, and lands its writes in one order. Play, replay, the Test Bench and the bundled-world tests all use it. Decision record: [ADR-0020](../../../docs/adr/0020-script-landing-is-one-module-with-an-effects-port.md).
@@ -50,7 +51,7 @@ The author sees a Test Bench that runs the chain play runs. The player sees no c
 - **Q17.** Script Run Order Q38 and Q47 stand. On the Test Bench the settle's automatic unequips apply to the state the next script reads. The bench fires no item run and no switch run, and each script keeps its own sample run.
 - **Q18.** The cut ticket keeps one mounted test for each mode plus a keep-list: every mounted test whose assertion needs React. It reads each mounted test that defines a script and brings the list to the user before it deletes a file. The lost-write test for Each Turn landings (Turn Landing Q37) is on the list.
 - **Q19.** The Test Bench work comes after the module, as in the order of work. No first slice.
-- **Q20.** Nine tickets, as published.
+- **Q20.** Nine tickets, as published. Q28 and Q34 added tickets 10 and 11, so eleven landed.
 - **Q21.** Ticket 01 rulings, from Q2. The assembly takes the base path whenever a run has a base, as today; the source tag does not pick the path. The inventory step and the helpers it needs move into the module in ticket 01, and the view's landing sites call the module's export until tickets 02 to 04 move them. The ticket writes the read-point table at the end of Further Notes on its own branch; the spec session does not edit that part meanwhile.
 - **Q22.** Ticket 02 rulings. A port entry is added by the ticket that first calls it: the wait between Effect ticks comes with ticket 04, and the per-turn settle stays a Turn Landing port key. Replay's landed path lands through the module in the live mode until ticket 03 gives it the replay mode. The log lines and callouts of a switch, item or Effect run stay in the view beside the module's copy until ticket 04.
 - **Q23.** Ticket 06 rulings, from Q11. Test Code takes the same turn-one read as the Test Bench, so the two still hand a script the same run options, as the glossary's Sandbox Snapshot entry says. The bench's memories read empty, because it has no history; the existing test for that stands. The bundled-world harness maps its inputs onto the read so that no expected value moves; a value that still changes is a finding, and its expectation is not edited.
@@ -112,7 +113,7 @@ The author sees a Test Bench that runs the chain play runs. The player sees no c
 
 - One value answers every read the assembly makes, and the caller passes one for each run.
 - It names its source: the live playthrough; a pre-turn state; or live state passed as the base, which the runs between turns use.
-- A base, when present, decides how pins and traits in force are worked out, whatever the source, as today. A live-turn run after the before box is a live source with a base. The source tag names the live-only reads; no assembly branch reads it (Q21).
+- A base, when present, decides how pins and traits in force are worked out, whatever the source, as today. A live-turn run after the before box is a live source with a base. The source tag names the live-only reads. One assembly branch reads it: the text check for a live run with a base (Q35).
 - It can carry a base from the run before it (a replay passes what its earlier runs left) and a world override (a run whose render has not committed yet).
 - Each field keeps the read point it has today: a ref read at call time, or the value of the render that sent the turn. The first ticket lists every field with its read point and moves none.
 - A field whose read point should move joins the Q10 triage. No ticket moves one before its ruling.
@@ -127,9 +128,9 @@ The author sees a Test Bench that runs the chain play runs. The player sees no c
 
 **The effects port**
 
-- One object of trusted callbacks, one production implementation, not a plugin point.
+- Trusted callbacks with one production implementation, not a plugin point. As landed they are three ports, one for each part of the module: a run's landing, the runs between turns, and the Turn Landing's calls. The held During AI Output run comes in beside them.
 - Commits: stats, entity stats, trait state, Item Instances, code pins, lore toggles, media overrides, Option values, bar deltas (the before-box share included), log lines, callouts, the trait cascade banner.
-- Waits: the wait for landed writes between Effect ticks (Turn Landing Q37), and the per-turn settle, which waits for a render and settles that render's state. Both stay port entries. A settle that reads refs is a behavior change and is not proposed.
+- Waits: the wait for landed writes between Effect ticks (Turn Landing Q37), and the per-turn settle, which waits for a render and settles that render's state. The wait is an entry of the between-turns port; the per-turn settle stays on the Turn Landing's port (Q22). A settle that reads refs is a behavior change and is not proposed.
 - Between turns: the landing of held writes on the latest turn (weather, memory, pins).
 - Stop inputs: the play signal, the re-roll signal, the item-run generation and the mounted check. A stopped run lands nothing, as today.
 - The module decides when each runs. The view decides what each does to React state.
@@ -152,7 +153,8 @@ The author sees a Test Bench that runs the chain play runs. The player sees no c
 - A commit of Item Instances or a trait settle can fire switch scripts and item events. Today the commit itself fires them. The effort splits each commit from its firing: the port commits, the module fires.
 - The module runs and lands the nested runs, one level deeper, under the existing depth cap.
 - A run that is detached today stays detached. A run that is awaited today stays awaited.
-- The view's three forward references for these calls go away.
+- The view's four forward references for these calls become one, to the latest render's between-turns port (Q31).
+- The replay's values still pass through the view's refs, because the Tool-script source reads them (Q31).
 - Callers outside a script run reach the same commits: the inventory panel's commit, the Traits tab toggle, the Inventory pass, the persona or Body change, and an Option change between turns (Q30). Each calls the Script Landing's between-turns mode. The ticket that moves the nesting lists each with its line and proves it by a test.
 
 **The Turn Landing**
@@ -256,7 +258,8 @@ The two recorded gaps stay as they are. Turn Landing Q45 and Q47 closed them, an
 | `liveItems` | The live Item Instances; unread when `items` is set | Same | Same | Ref |
 | `traitState` | Live-only: the Body picks read it | Same | Same | Ref |
 | `location` | Live-only: the turn's location ref, else the live location | Same | Same | Ref, then render |
-| `weather` | Live-only: a replay's turn-start weather up to the After batch, else the live weather (Q14) | Same | Same | Ref |
+| `weather` | Live-only: a replay's turn-start weather up to the After batch, else the live weather (Q14) | Same | Same | Ref; a replay sets it through `ReplayView` |
+| `textAtBase` | Unset | Set on every replay: text resolves under the base's start pins (Q28, Q33) | Unset | A replay sets it through `ReplayView` |
 | `inSceneIds` | Live-only: the turn's scene ref, else the live scene | Same | Same | Ref, then render |
 | `metIds` | Live-only | Same | Same | Ref (met list), render (cast) |
 | `memories` | Live-only: the turn's list ref, else the live list | Same | Same | Ref |

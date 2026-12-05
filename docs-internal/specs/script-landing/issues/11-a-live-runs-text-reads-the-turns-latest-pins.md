@@ -1,6 +1,6 @@
 # 11: A Live Run's Text Reads The Turn's Latest Pins
 
-Status: ready-for-human
+Status: done
 Blocked by: 04, 10
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
