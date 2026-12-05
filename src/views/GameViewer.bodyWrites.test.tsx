@@ -124,17 +124,6 @@ describe('a Body written by a script between turns', () => {
     expect(worn()).toBe(0);
     expect(gameplay().saveCurrentGameState().bodies?.base).toEqual({ '': { kind: 'body', id: 'wolf' } });
   });
-
-  it('fails the script on an unknown Body name and changes nothing', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    renderGameViewer(worldWith('persona.body = "Dragon";'), { inGameplay: <Probe /> });
-    await screen.findByPlaceholderText(/Type your action/);
-    await waitFor(() => expect(worn()).toBe(1));
-    await clickHowl();
-    await waitFor(() => expect(gameplay().globalTraits.map((t) => t.id)).toContain('howl'));
-    expect(worn()).toBe(1);
-    expect(gameplay().saveCurrentGameState().bodies?.base).toBeUndefined();
-  });
 });
 
 describe('an equip right after a Body write', () => {

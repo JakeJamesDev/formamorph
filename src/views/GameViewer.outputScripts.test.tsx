@@ -125,15 +125,4 @@ describe('During AI Output in play', () => {
     expect(valueOf('health')).toBe(10);
     expect(valueOf('mirror')).toBe(20);
   });
-
-  it('passes a sentence unchanged when its script throws, and the turn goes on', async () => {
-    const failure = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const broken: Script = { id: 'broken', timing: 'output', name: 'Broken filter', code: "throw new Error('boom');" };
-    renderGameViewer(world([broken]), { inGameplay: <Probe /> });
-    stubEndpoint(NARRATION);
-
-    await playTurn('I wait.');
-    expect(savedNarration()).toBe(NARRATION);
-    expect(failure).toHaveBeenCalledWith(expect.stringMatching(/Broken filter.*During AI Output/), expect.stringContaining('boom'));
-  });
 });

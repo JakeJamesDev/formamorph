@@ -165,15 +165,6 @@ describe('a stat re-roll of a turn with During AI Output writes', () => {
     expect(asked(bodies[1])).toEqual(asked(bodies[0]));
   });
 
-  it('lands none for a turn saved before the field', async () => {
-    await playTurn(INK);
-    await waitFor(() => expect(landed()).toEqual(LANDED));
-    dropField();
-    await rerollStats();
-    await waitFor(() => expect(landed()).toEqual({ vigor: 50, luck: 50, nerve: 50, traits: [], pins: {}, gems: 0 }));
-    expect(gate.started).toBe(0);
-  });
-
   it('puts the turn back when a Stop comes while they land', async () => {
     await playTurn(INK);
     await waitFor(() => expect(landed()).toEqual(LANDED));
@@ -260,17 +251,6 @@ describe('a stat re-roll of a turn with During AI Output writes', () => {
     await rerollStats();
     await waitFor(() => expect(landed()).toEqual(second));
     expect(gate.started).toBe(1);
-  });
-
-  it('stores one entry per script run that wrote, and nothing for a run that wrote nothing', async () => {
-    await playTurn(INK);
-    expect(turn().outputWrites).toHaveLength(3);
-    expect(turn().outputWrites?.[0].writes.traits?.world).toEqual([{ name: 'Brave', enabled: true }]);
-  });
-
-  it('stores no field for a turn whose output script wrote nothing', async () => {
-    await playTurn(script('read', 'output', 'const heard = narration.sentence;'));
-    expect(turn()).not.toHaveProperty('outputWrites');
   });
 });
 

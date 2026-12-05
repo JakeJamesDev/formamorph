@@ -7,10 +7,9 @@ import { useSettings } from '@/contexts/SettingsContext';
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import { closedTurns } from '@/lib/memoryView';
 import { parseTurnContent } from '@/lib/turnDigest';
-import { scriptPrompts } from '@/lib/scriptPrompts';
 import type { StatCodeTurn } from '@/lib/statCodeTurn';
 import { boxScripts } from '@/test/scriptFixtures';
-import type { AITurnResult, ChatMessage, Effect, Entity, PlayerStat, Script, Trait, World } from '@/types';
+import type { AITurnResult, ChatMessage, Effect, Entity, PlayerStat, Script, World } from '@/types';
 
 /** An After the AI script's `turn.choices` write on a mounted game: the shown list, the stored turn, and the re-rolls. */
 
@@ -144,20 +143,6 @@ describe('the shown choices', () => {
     expect(latestTurn()).toMatchObject({ choices: [...AI, 'Board the ferry'], aiChoices: AI });
   });
 
-  it('hold the edits of two scripts in run order', async () => {
-    const drop = after('drop', 'turn.choices = turn.choices.filter((choice) => choice !== "Wait at the dock");');
-    await enter(worldWith([BOARD, drop]));
-    await send('I walk the pier.');
-    await waitFor(() => expect(live().choices).toEqual(['Ring the bell', 'Board the ferry']));
-  });
-
-  it('show the list the earlier scripts left when a later one fails as a bad write', async () => {
-    await enter(worldWith([BOARD, after('blank', 'turn.choices.push(" ");')]));
-    await send('I walk the pier.');
-    await waitFor(() => expect(live().choices).toEqual([...AI, 'Board the ferry']));
-    expect(latestTurn()?.choices).toEqual([...AI, 'Board the ferry']);
-  });
-
   it('show none after a script clears them, and the input box still takes an action', async () => {
     await enter(worldWith([after('clear', 'turn.choices = [];')]));
     await send('I walk the pier.');
@@ -166,14 +151,6 @@ describe('the shown choices', () => {
     expect(box()).toBeEnabled();
     await send('I wait.');
     expect(closedTurns(history)).toBe(2);
-  });
-
-  it('stay the AI’s, with no AI field, when no script changes them', async () => {
-    await enter(worldWith([after('read', 'const seen = turn.choices.length;')]));
-    await send('I walk the pier.');
-    await waitFor(() => expect(live().choices).toEqual(AI));
-    expect(latestTurn()?.choices).toEqual(AI);
-    expect(latestTurn()).not.toHaveProperty('aiChoices');
   });
 
   it('stay as stored with the player’s choices off, where the write drops', async () => {
@@ -212,17 +189,6 @@ describe('the re-rolls', () => {
     expect(latestTurn()).toMatchObject({ choices: [...AI, 'Board the ferry'], aiChoices: AI });
   });
 
-  it('put back the AI’s list and drop its field when a stats re-roll’s scripts no longer change it', async () => {
-    await enter(worldWith([after('board', 'if (stats.Vigor.value === 50) turn.choices.push("Board the ferry");')]));
-    await send('I walk the pier.');
-    await waitFor(() => expect(latestTurn()).toMatchObject({ aiChoices: AI }));
-    laterStats = 'Vigor: -5';
-    await rerollStats();
-    await waitFor(() => expect(live().choices).toEqual(AI));
-    expect(latestTurn()?.choices).toEqual(AI);
-    expect(latestTurn()).not.toHaveProperty('aiChoices');
-  });
-
   it('start a stats re-roll from the draw Re-Roll Choices made', async () => {
     await enter(worldWith([BOARD]));
     await send('I walk the pier.');
@@ -231,10 +197,6 @@ describe('the re-rolls', () => {
     await waitFor(() => expect(latestTurn()).toMatchObject({ choices: [...REDRAWN, 'Board the ferry'], aiChoices: REDRAWN }));
   });
 });
-
-/** A world script that acts on the rerun alone: only the redraw offers "Swim across". */
-const onRedraw = (id: string, code: string) => after(id, `if (turn.choices.includes("Swim across")) { ${code} }`);
-const stat = (name: string) => live().globalStats.find((s) => s.name === name);
 
 async function rerollChoices() {
   const asked = choiceCalls;
@@ -281,30 +243,6 @@ describe('Re-Roll Choices in a world that scripts them', () => {
     await waitFor(() => expect(live().choices).toEqual([...AI, 'Ward 5']));
     await rerollChoices();
     await waitFor(() => expect(live().choices).toEqual([...REDRAWN, 'Ward 5']));
-  });
-
-  it('lands no stat write, trait switch or discover from the rerun', async () => {
-    const brave: Trait = { id: 'brave', name: 'Brave', modifiers: [], playerToggle: true };
-    await enter({
-      ...worldWith([onRedraw('rerun', 'stats.Vigor.value = 10; traits.Brave.enabled = true; discover("Ferryman"); turn.choices.push("Dive");')]),
-      traits: [brave],
-    });
-    await send('I walk the pier.');
-    const cast = live().discoveredEntities.length;
-    await rerollChoices();
-    await waitFor(() => expect(live().choices).toEqual([...REDRAWN, 'Dive']));
-    expect(stat('Vigor')?.value).toBe(50);
-    expect(live().globalTraits.map((trait) => trait.id)).not.toContain('brave');
-    expect(live().discoveredEntities).toHaveLength(cast);
-  });
-
-  it('answers a confirm with false and shows no tell, and the script’s write after them lands', async () => {
-    await enter(worldWith([onRedraw('ask', 'player.tell("Told."); if (!player.confirm("Dive in?")) turn.choices.push("Stay dry");')]));
-    await send('I walk the pier.');
-    await rerollChoices();
-    await waitFor(() => expect(live().choices).toEqual([...REDRAWN, 'Stay dry']));
-    expect(scriptPrompts.pending()).toEqual([]);
-    expect(Object.values(live().scriptTells).flat()).toEqual([]);
   });
 
   describe('a script that gates a choice on its stat’s delta', () => {

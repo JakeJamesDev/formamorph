@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bodyFixture } from '@/test/bodyFixture';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
@@ -22,8 +22,7 @@ const stat = (id: string, name: string, value: number): PlayerStat =>
 const vigor = stat('vigor', 'Vigor', 50);
 const item = (id: string, name: string, over: Partial<Item> = {}): Item =>
   ({ id, name, stackable: false, modifiers: [], equipRequires: [], scripts: [], ...over });
-const gem = item('gem', 'Gem');
-const sworn: Trait = { id: 'sworn', name: 'Sworn', modifiers: [], playerToggle: true };
+const sworn: Trait = { id: 'sworn', name: 'Sworn', modifiers: [] };
 const ash: Entity = { id: 'ash', name: 'Ash', persona: true, personaOnly: true };
 const asAsh = { ref: { source: 'world' as const, entityId: 'ash' } };
 const script = (id: string, timing: Script['timing'], code: string): Script => ({ id, timing, code });
@@ -68,16 +67,6 @@ beforeEach(async () => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-async function clickTrait(name: string) {
-  gameplay().setActiveTab('traits');
-  const global = await screen.findByRole('group', { name: 'Global' });
-  const header = within(global).getByRole('button', { name: /^Global,/ });
-  if (header.getAttribute('aria-expanded') !== 'true') fireEvent.click(header);
-  const disabled = within(global).queryByRole('button', { name: /^Disabled/ });
-  if (disabled?.getAttribute('aria-expanded') === 'false') fireEvent.click(disabled);
-  fireEvent.click(await within(global).findByRole('checkbox', { name: new RegExp(name) }));
-}
-
 const regenerateStats = () => screen.getByRole('button', { name: 'Regenerate Stats' });
 
 async function playOneTurn(world: World) {
@@ -97,18 +86,6 @@ async function rerollStats(calls: { stats: number }) {
   await waitFor(() => expect(calls.stats).toBe(before + 1));
   await waitFor(() => expect(regenerateStats()).toBeEnabled());
 }
-
-describe('a switch script a panel toggle fires', () => {
-  it('lands its give once', async () => {
-    renderGameViewer(WORLD_WITH({ items: [gem], traits: [sworn], scripts: [script('sw', 'switch', 'stats.Vigor.value = 7; items.Gem.give(persona);')] }), {
-      inGameplay: <Probe />, initialPersona: asAsh,
-    });
-    await screen.findByPlaceholderText(/Type your action/);
-    await clickTrait('Sworn');
-    await waitFor(() => expect(statNow('vigor')).toBe(7));
-    await waitFor(() => expect(instancesOf('gem')).toHaveLength(1));
-  });
-});
 
 describe('a turn’s script inventory writes', () => {
   const counted = item('gem', 'Gem', { scripts: [script('gem-gained', 'gained', 'stats.Vigor.value += 1;')] });

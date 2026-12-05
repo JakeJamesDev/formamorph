@@ -175,6 +175,17 @@ describe('Effect ticks between turns', () => {
     expect(wait).toBeGreaterThan(lands[0]);
     expect(wait).toBeLessThan(lands[1]);
   });
+
+  it('hands a tick the hours it covers as minutes', async () => {
+    const rest: Effect = {
+      id: 'rest', name: 'Rest', description: '', duration: { kind: 'permanent' }, modifiers: [],
+      scripts: [{ id: 'tick', timing: 'eachTurn', code: 'stats.Strength.value += args.minutes === 180 ? 7 : 1;' }],
+    };
+    const copy: ModifierCopy = { copyId: 'a', origin: { kind: 'effect', effectId: 'rest' }, startedAt: 0, values: {} };
+    const fake = fakeBetweenTurns({ effects: [rest], modifierCopies: { you: [copy] } });
+    await runEffectTickRuns(fake.port, [{ holderId: 'you', copyId: 'a', effectId: 'rest' }], 3, 3, actionTotals(() => {}));
+    expect(fake.committedTraits.at(-1)?.stats[0].value).toBe(13);
+  });
 });
 
 describe('the inventory panel commit', () => {

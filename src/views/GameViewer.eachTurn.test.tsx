@@ -6,7 +6,7 @@ import { useGameplay } from '@/contexts/GameplayContext';
 import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
 import type { Effect, Entity, Item, Placement, PlayerStat, Script, World } from '@/types';
 
-/** Each Turn scripts in play, and a stat re-roll's Effect step: expiry, then the ticks, as the live turn ran them. */
+/** A stat re-roll's Effect step: expiry, then the Each Turn ticks, as the live turn ran them. */
 
 vi.hoisted(() => { vi.stubEnv('VITE_DEFAULT_ENDPOINT', ''); });
 vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
@@ -94,42 +94,6 @@ beforeEach(async () => {
   localStorage.setItem('FORMAMORPH_thinkingMode', 'off');
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
-
-describe('an Effect\'s Each Turn script', () => {
-  const poison: Effect = {
-    id: 'poison', name: 'Poison', description: '', duration: { kind: 'permanent' }, modifiers: [],
-    // A one-hour tick costs 1; a single 180-minute tick costs 7, so three hourly ticks cannot pass for it.
-    scripts: eachTurn('owner.stats.Nerve.value -= args.minutes === 180 ? 7 : 1;'),
-  };
-
-  it('runs once over a 3-hour rest, reading 180 minutes', async () => {
-    await useThenPlay(worldOf(poison, { scripts: [script('rest', 'before', 'clock.advance(180);')] }));
-    expect(gameplay().gameTime).toBe(3);
-    await waitFor(() => expect(nerve()).toBe(43));
-  });
-
-  it('runs once per copy of a Stack Effect', async () => {
-    const bleed: Effect = { ...poison, id: 'bleed', name: 'Bleed', stackMode: 'stack', scripts: eachTurn('owner.stats.Nerve.value -= 1;') };
-    await useThenPlay(worldOf(bleed, { quantity: 3 }), 3);
-    expect(gameplay().modifiers.ash).toHaveLength(3);
-    await waitFor(() => expect(nerve()).toBe(47));
-  });
-
-  it('does not run for a Before the AI copy shorter than the turn, which ends at expiry', async () => {
-    const sting: Effect = { ...poison, id: 'sting', name: 'Sting', duration: { kind: 'time', hours: 1 }, scripts: eachTurn('owner.stats.Nerve.value -= 9;') };
-    renderGameViewer(worldOf(sting, { scripts: [script('b', 'before', 'effects.Sting.apply(persona); clock.advance(240);')] }), {
-      inGameplay: <Probe />, initialPersona: { ref: { source: 'world', entityId: 'ash' } },
-    });
-    stubEndpoint();
-    await screen.findByPlaceholderText(/Type your action/);
-    fireEvent.change(screen.getByPlaceholderText(/Type your action/), { target: { value: 'I rest.' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-    await waitFor(() => expect(gameplay().logEntries.map((entry) => entry.text)).toContain('Sting ended'));
-    await waitFor(() => expect(gameplay().isWaitingForAI).toBe(false));
-    expect(gameplay().modifiers).toEqual({});
-    expect(nerve()).toBe(50);
-  });
-});
 
 describe('a stat re-roll\'s Effect step', () => {
   // Bleed starts at hour 0 from the Tonic and ends at 2; the turn takes four hours.

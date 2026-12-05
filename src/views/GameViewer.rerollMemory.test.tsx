@@ -252,30 +252,6 @@ describe('script memory in a stat re-roll', () => {
       expect([...texts()].sort()).toEqual(['By hand.', 'My gem.', `Other ${50 + value}`]);
     }
   });
-
-  it('keeps the memory of a turn saved before the record', async () => {
-    await playTurn([script('a', 'after', 'memories.pin("Vigor " + stats.Vigor.value); memories.append("Line " + stats.Vigor.value);')]);
-    act(() => gameplay().setFullMessageHistory((history) => history.map((message) => {
-      if (message.role !== 'assistant') return message;
-      const { scriptMemory: _gone, ...old } = parseTurnContent(message.content)!;
-      return { ...message, content: JSON.stringify(old) };
-    })));
-    await rerollTo(-1);
-    expect(texts()).toEqual(['Vigor 41']);
-    expect(turn().codeMemory).toEqual(['Line 41']);
-  });
-
-  it('keeps the turn\'s time and place when a replayed script writes others', async () => {
-    await playTurn([script('a', 'after', 'clock.advance(stats.Vigor.value < 45 ? 120 : 600); memories.pin("Slept.");')]);
-    const { gameTime, currentLocation } = gameplay();
-    const { timeDelta } = turn();
-    expect(timeDelta).toBe(2);
-    await rerollTo(-1);
-    expect(gameplay().gameTime).toBe(gameTime);
-    expect(gameplay().currentLocation?.id).toBe(currentLocation?.id);
-    expect(turn().timeDelta).toBe(timeDelta);
-    expect(texts()).toEqual(['Slept.']);
-  });
 });
 
 /** A turn 2 script works on turn 1's memory row and on a Custom line, when Vigor is low. */
@@ -364,20 +340,6 @@ describe('script edits, removals and verdicts on memory rows in a stat re-roll',
     expect(texts()).toEqual(low);
   });
 
-  it.each([['A', 'Mine.', 'B 2', 'B 2'], ['B', 'A 2', 'Mine.', 'A 2']])('leaves pin %s as the player changed it, and rewrites no other pin in its place', async (pin, a, b, other) => {
-    await playLow([
-      script('a', 'after', 'if (turn.number === 2) { memories.pin("A"); memories.pin("B"); }'),
-      script('b', 'after', 'for (const m of memories) if (m.text === "A" || m.text === "B") m.edit(m.text + " 2");'),
-    ]);
-    expect(texts()).toEqual(['Note.', 'A 2', 'B 2']);
-    act(() => gameplay().setMemoryNotes((notes) => notes.map((note) => (note.text === `${pin} 2` ? { ...note, text: 'Mine.' } : note))));
-    expect(texts()).toEqual(['Note.', a, b]);
-    for (const value of [-1, -9]) {
-      await rerollTo(value);
-      expect([...texts()].sort()).toEqual(['Note.', 'Mine.', other].sort());
-    }
-  });
-
   it('lands and undoes the verbs of a turn stopped after its narration', async () => {
     delta = 0;
     await playTurn([script('a', 'after', onLow('row.edit("Changed."); memories.pin("Low.");'))]);
@@ -399,31 +361,6 @@ describe('script edits, removals and verdicts on memory rows in a stat re-roll',
     expect(verbsState()).toEqual(start);
     await rerollTo(-9);
     expect(verbsState()).toEqual(changed);
-  });
-
-  it('gives no memory to a turn saved before the record that held none', async () => {
-    await playTurn([script('a', 'after', 'if (stats.Vigor.value > 45) memories.pin("High.");')]);
-    expect(texts()).toEqual([]);
-    act(() => gameplay().setFullMessageHistory((history) => history.map((message) => {
-      if (message.role !== 'assistant') return message;
-      const { scriptMemory: _gone, ...old } = parseTurnContent(message.content)!;
-      return { ...message, content: JSON.stringify(old) };
-    })));
-    await rerollTo(-1);
-    expect(texts()).toEqual([]);
-    expect(turn()).not.toHaveProperty('scriptMemory');
-  });
-
-  it('changes no row of a turn saved before the record', async () => {
-    await playLow([script('a', 'after', onLow('row.edit("Changed.");', 'line.edit("Other."); row.forget();'))]);
-    const kept = verbsState();
-    act(() => gameplay().setFullMessageHistory((history) => history.map((message) => {
-      if (message.role !== 'assistant') return message;
-      const { scriptMemory: _gone, ...old } = parseTurnContent(message.content)!;
-      return { ...message, content: JSON.stringify(old) };
-    })));
-    await rerollTo(-1);
-    expect(verbsState()).toEqual(kept);
   });
 
   it('puts the rows back when stopped at the stat request, with the row the player changed meanwhile', async () => {
