@@ -97,7 +97,8 @@ interface Pattern {
 
 /**
  * Indexes every loaded UI namespace of `language` and English. A sentence without values is one map entry;
- * a sentence with values is one anchored pattern where each value matches any text.
+ * a sentence with values is one anchored pattern where each value matches any text. A lookup gives the
+ * patterns only when no sentence without values reads as the text.
  */
 export function buildCatalogIndex(i18n: I18n, language: string): CatalogIndex {
   const exact = new Map<string, PickCandidate[]>();
@@ -133,6 +134,8 @@ export function buildCatalogIndex(i18n: I18n, language: string): CatalogIndex {
       const plain = normalizeText(text);
       if (!plain) return [];
       const found = [...(exact.get(plain) ?? [])];
+      // A key that reads exactly as the text is the answer; a sentence with a value would only match it by chance.
+      if (found.length > 0) return found;
       for (const { regex, candidate } of patterns) {
         if (!found.includes(candidate) && regex.test(plain)) found.push(candidate);
       }

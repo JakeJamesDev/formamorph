@@ -48,6 +48,14 @@ describe('the catalog index', () => {
     expect(ids(index.lookup('Delete save'))).toEqual(['game:loadGame.deleteSave', 'game:loadGame.deleteSaveTitle']);
   });
 
+  it('drops a sentence with a value when a key reads exactly as the text, and keeps it when none does', () => {
+    const community = { changelog: { deleteNamed: 'Delete {{title}}' } };
+    const index = buildCatalogIndex(instance({ en: { game, community } }), 'en');
+
+    expect(ids(index.lookup('Delete save'))).toEqual(['game:loadGame.deleteSave', 'game:loadGame.deleteSaveTitle']);
+    expect(ids(index.lookup('Delete Harbor Night'))).toEqual(['community:changelog.deleteNamed']);
+  });
+
   it('never lets a sentence of values alone match every text, and reads a tagged sentence by its text', () => {
     const index = buildCatalogIndex(instance({ en: { game } }), 'en');
 

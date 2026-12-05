@@ -179,10 +179,11 @@ describe('the text pick on the Load Game dialog', () => {
     await mountLoadGame();
     rightClick(loadGameTitle());
     await user.keyboard('{Escape}');
-    const late = document.body.appendChild(Object.assign(document.createElement('p'), { textContent: 'Open the late fixture screen' }));
+    // Made-up words: this test runs on the real catalogs, where a sentence with a value ("Open {{name}}") matches real ones.
+    const late =document.body.appendChild(Object.assign(document.createElement('p'), { textContent: 'Qzx late fixture qzx' }));
     expect(rightClick(late)).toBe(true);
 
-    i18n.addResourceBundle('en', 'lateFixture', { screen: { open: 'Open the late fixture screen' } });
+    i18n.addResourceBundle('en', 'lateFixture', { screen: { open: 'Qzx late fixture qzx' } });
     try {
       const dialog = await correct(user, late);
       expect(within(dialog).getByText('lateFixture:screen.open')).toBeInTheDocument();
