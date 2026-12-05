@@ -1,6 +1,6 @@
 /**
- * The Script Landing (ADR-0020): builds what one Script Chain run reads from one playthrough read. The run's
- * sandbox state, its turn and its inventory step come from here; the view lands what the run leaves.
+ * The Script Landing (ADR-0020): builds what one Script Chain run reads from one playthrough read, runs it and
+ * lands what it leaves through the view's effects port.
  */
 import { randomUUID } from '@/lib/uuid';
 import { applyInventoryOps, bodyPicksInPlay, equipRequirement, settleInventory, type InventoryOp, type InventoryWorld } from '@/lib/inventory';
@@ -453,8 +453,7 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
       persona: read.persona,
     },
   };
-  /** What the run left, in the shapes state holds, with nothing landed; null when it changed nothing. */
-  const writtenBy = (result: StatCodeTurnResult): TurnCodeState | null => {
+  const writtenBy =(result: StatCodeTurnResult): TurnCodeState | null => {
     const nextPins = withPinWrites(basePins, result.pinWrites);
     const nextLore = withLoreWrites(baseLore, result.loreWrites);
     const nextMedia = withMediaWrites(baseMedia, result.mediaWrites);
