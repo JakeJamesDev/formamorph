@@ -165,7 +165,7 @@ const commands = {
     const server = serverFrom(process.env);
     refuseUncommittedCatalogs();
     const counts = await uploadSnapshot(server, shippedSnapshot());
-    console.log(`Uploaded the ${counts.release} snapshot: ${counts.shipped} corrections shipped, ${counts.closed} closed, ${counts.olderEnglish} pending on older English.`);
+    console.log(`Uploaded the ${counts.release} snapshot: ${counts.shipped} corrections shipped, ${counts.closed} closed, ${counts.returned ?? 0} returned to the reviewers, ${counts.olderEnglish} pending on older English.`);
   },
 };
 

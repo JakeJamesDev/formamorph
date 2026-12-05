@@ -22,7 +22,7 @@ type Reply = { status?: number; body: unknown };
 type Handler = (call: ServedCall) => Reply | undefined;
 
 /**
- * A stand-in for the translation routes, as tickets 02 to 04 record them. Each test sets the state
+ * A stand-in for the server's translation routes. Each test sets the state
  * it needs; `override` answers one route its own way. Every request is recorded in `calls`.
  */
 export function serveCorrections() {

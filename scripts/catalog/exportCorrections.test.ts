@@ -275,7 +275,7 @@ describe('the export', () => {
 
 describe('the wrappers against a stub of the server routes', () => {
   const TOKEN = 'stub-staff-token';
-  // Shapes from the Contract tables of tickets 02 and 04.
+  // Shapes of the server's accepted list and snapshot response.
   const accepted = [
     { ...item(31, 'en', 'game', 'menu.back', { text: 'Go Back' }), decidedBy: AUTHOR, decidedAt: '2026-12-05T00:00:00.000Z', decisionId: 'd31' },
     { ...item(32, 'pl', 'game', 'menu.deleteSave', { text: 'Usuń zapis gry „{{name}}”' }), decidedBy: AUTHOR, decidedAt: '2026-12-05T00:00:00.000Z', decisionId: 'd32' },
@@ -322,7 +322,7 @@ describe('the wrappers against a stub of the server routes', () => {
         } else if (request.method === 'GET' && request.url === '/api/translations/corrections/accepted') {
           response.end(JSON.stringify({ count: accepted.length, data: accepted }));
         } else if (request.method === 'PUT' && request.url === '/api/translations/snapshot') {
-          response.end(JSON.stringify({ data: { release: '9.9.9', languages: 2, strings: 6, closed: 0, olderEnglish: 0, shipped: 4 } }));
+          response.end(JSON.stringify({ data: { release: '9.9.9', languages: 2, strings: 6, closed: 0, olderEnglish: 3, shipped: 4, returned: 2 } }));
         } else {
           response.statusCode = 404;
           response.end('{}');
@@ -356,6 +356,7 @@ describe('the wrappers against a stub of the server routes', () => {
       const uploaded = await cli(root, server.env, 'upload');
       expect(uploaded).toMatchObject({ code: 0 });
       expect(uploaded.out).toContain('4 corrections shipped');
+      expect(uploaded.out).toContain('2 returned to the reviewers');
 
       const put = server.seen.find(({ method }) => method === 'PUT');
       const pl = (put?.body?.languages as Record<string, Record<string, Record<string, { state: string }>>>).pl;
