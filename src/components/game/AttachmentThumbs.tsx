@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { ImageZoomViewer } from '@/components/ImageZoomViewer';
 import { Tip } from '@/components/ui/tooltip';
@@ -14,6 +15,7 @@ export function AttachmentThumbs({ attachments, onRemove, className }: {
   onRemove?: (id: string) => void;
   className?: string;
 }) {
+  const { t } = useTranslation('game');
   const [open, setOpen] = useState<number | null>(null);
   if (attachments.length === 0) return null;
   const shown = open === null ? null : attachments[Math.min(open, attachments.length - 1)];
@@ -24,17 +26,17 @@ export function AttachmentThumbs({ attachments, onRemove, className }: {
         <div key={image.id} className="relative">
           <button
             type="button"
-            aria-label={`View attached image ${i + 1}`}
+            aria-label={t(($) => $.game.attachmentThumbs.view, { number: i + 1 })}
             className="block h-12 w-12 cursor-zoom-in overflow-hidden rounded-md border bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             onClick={() => setOpen(i)}
           >
             <img src={image.dataUrl} alt="" className="h-full w-full object-cover" />
           </button>
           {onRemove && (
-            <Tip tip="Remove image">
+            <Tip tip={t(($) => $.game.attachmentThumbs.removeTip)}>
               <button
                 type="button"
-                aria-label={`Remove attached image ${i + 1}`}
+                aria-label={t(($) => $.game.attachmentThumbs.remove, { number: i + 1 })}
                 className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-sm hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 onClick={() => onRemove(image.id)}
               >
@@ -46,7 +48,7 @@ export function AttachmentThumbs({ attachments, onRemove, className }: {
       ))}
       <ImageZoomViewer
         src={shown?.dataUrl ?? ''}
-        alt="Attached image"
+        alt={t(($) => $.game.attachmentThumbs.alt)}
         open={shown !== null}
         onOpenChange={(next) => { if (!next) setOpen(null); }}
         gallery={{

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import { HelpButton } from '@/components/HelpButton';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -30,10 +32,6 @@ function useHeldFigure(snapshot: HostedSnapshot, busy: boolean): AllowanceFigure
   return figure;
 }
 
-/** The accessible name, which also serves as the tooltip. */
-const ringLabel = (percent: number | null) =>
-  percent === null ? 'Formamorph AI Allowance' : `Formamorph AI Allowance: ${Math.round(percent)}% used`;
-
 function RingControl({ figure, preview, busy, inDialog = false, className }: {
   figure: AllowanceFigure;
   preview?: DevAllowanceRoute;
@@ -44,7 +42,11 @@ function RingControl({ figure, preview, busy, inDialog = false, className }: {
 }) {
   const { refreshHostedState } = useSettings();
   const [open, setOpen] = useState(false);
-  const label = ringLabel(figure.percent);
+  const { t } = useTranslation('game');
+  // The accessible name, which also serves as the tooltip.
+  const label = figure.percent === null
+    ? t(($) => $.game.allowanceRing.label)
+    : t(($) => $.game.allowanceRing.labelUsed, { percent: Math.round(figure.percent) });
 
   // A popover left open through a turn reads again, so its breakdown matches the ring that just moved.
   const wasBusy = useRef(busy);
@@ -72,7 +74,7 @@ function RingControl({ figure, preview, busy, inDialog = false, className }: {
         <ScrollArea className="max-h-[min(32rem,var(--radix-popover-content-available-height))]">
           <div className="flex flex-col gap-3 p-4">
             <div className="flex items-center justify-between gap-2">
-              <SectionTitle>Formamorph AI</SectionTitle>
+              <SectionTitle>{fixedEnglish('Formamorph AI')}</SectionTitle>
               <HelpButton topicId="game.allowance" className="h-6 w-6" skipFirstTimeTint />
             </div>
             <HostedPresetStatus state={preview?.state} sample={preview?.sample} className="py-0" />

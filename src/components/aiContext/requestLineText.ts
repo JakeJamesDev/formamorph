@@ -1,6 +1,9 @@
 import { tokensPerSecond, type AiRequestStats } from '@/lib/aiContext/requestStats';
 import type { DebugEndpointInfo } from '@/lib/promptEndpoints';
 import { formatNumber } from '@/i18n/formatLocale';
+import { i18n } from '@/i18n/instance';
+
+const ONE_DECIMAL: Intl.NumberFormatOptions = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
 
 /** One value on the request line: the short `value` it shows, and the `tip` that spells it out. */
 export interface RequestLineText {
@@ -14,7 +17,7 @@ const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 export function reasoningText({ reasoningFields }: DebugEndpointInfo): RequestLineText | null {
   if (!reasoningFields.length) return null;
   const shown = ({ value }: DebugEndpointInfo['reasoningFields'][number]) => {
-    if (typeof value === 'boolean') return value ? 'On' : 'Off';
+    if (typeof value === 'boolean') return value ? i18n.t(($) => $.game.aiContext.on) : i18n.t(($) => $.game.aiContext.off);
     return typeof value === 'number' ? formatNumber(value) : capitalize(value);
   };
   return {
@@ -33,10 +36,10 @@ export function samplersText({ samplers }: DebugEndpointInfo): RequestLineText |
 export function speedText(stats: AiRequestStats): RequestLineText | null {
   const speed = tokensPerSecond(stats);
   if (speed === null) return null;
-  const rounded = speed < 10 ? speed.toFixed(1) : String(Math.round(speed));
+  const rate = speed < 10 ? formatNumber(speed, ONE_DECIMAL) : formatNumber(Math.round(speed));
   return stats.tokensEstimated
-    ? { value: `~${rounded} t/s`, tip: `About ${rounded} tokens per second, counted from the stream` }
-    : { value: `${rounded} t/s`, tip: `${rounded} tokens per second, reported by the endpoint` };
+    ? { value: i18n.t(($) => $.game.aiContext.speedEstimated, { rate }), tip: i18n.t(($) => $.game.aiContext.speedEstimatedTip, { rate }) }
+    : { value: i18n.t(($) => $.game.aiContext.speedReported, { rate }), tip: i18n.t(($) => $.game.aiContext.speedReportedTip, { rate }) };
 }
 
-export const secondsText = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
+export const secondsText = (ms: number) => i18n.t(($) => $.game.aiContext.seconds, { seconds: formatNumber(ms / 1000, ONE_DECIMAL) });

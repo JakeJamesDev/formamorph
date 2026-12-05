@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Loader2, Pencil } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDevRoute } from '@/lib/devRouter';
@@ -25,6 +26,7 @@ export function EntityAvatar({ entity, source, played, resolving, devRouteHost }
   /** Dev only: this instance opens the editor on the `avatarEdit` dev route, so one editor opens, not one per view. */
   devRouteHost?: boolean;
 }) {
+  const { t } = useTranslation('play');
   const { viewCharacterData, playerLookStats, isViewingPast } = useGameplay();
   const ownLook = useEntityLookStats(played ? undefined : entity);
   const custom = played ? viewCharacterData : null;
@@ -84,7 +86,7 @@ export function EntityAvatar({ entity, source, played, resolving, devRouteHost }
       />
       {canEdit && (
         <div className="absolute bottom-1 right-1">
-          <CornerButton label="Edit Avatar" onClick={() => setEditing(true)}>
+          <CornerButton label={t(($) => $.play.entity.editAvatar)} onClick={() => setEditing(true)}>
             <Pencil className="h-4 w-4" />
           </CornerButton>
         </div>

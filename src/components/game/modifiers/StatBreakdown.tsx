@@ -1,15 +1,16 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Meta } from '@/components/ui/typography';
 import { cn } from '@/lib/utils';
 import { Amount } from './ChangeList';
-import { FACET_LABELS, numberText, sourceName, timeText } from './modifierText';
+import { facetLabel, numberText, sourceName, timeText } from './modifierText';
 import type { RegenUnit } from '@/types';
 import type { ModifierLineView, StatBreakdownView, StatFacet } from './types';
 
 const HOVER_OPEN_MS = 200;
 const HOVER_CLOSE_MS = 150;
-const BOUND_FACETS = ['max', 'min', 'regen'] as const;
+const boundFacets: readonly Exclude<StatFacet, 'value'>[] = ['max', 'min', 'regen'];
 
 /** One line: source, time left, then the amount. */
 function Line({ name, time, children }: { name: string; time?: string | null; children: React.ReactNode }) {
@@ -30,22 +31,23 @@ const modifierLine = (line: ModifierLineView, facet: StatFacet, per?: RegenUnit)
 
 /** The lines of one stat's breakdown: the stat and its value, Base, the value's Modifiers, then each bound facet that has any. */
 export function StatBreakdownList({ statName, value, view }: { statName: string; value: number; view: StatBreakdownView }) {
+  const { t } = useTranslation('play');
   return (
-    <div aria-label={`${statName} breakdown`} role="group">
+    <div aria-label={t(($) => $.play.statBreakdown.label, { stat: statName })} role="group">
       <div className="mb-1 flex items-baseline gap-2 border-b border-border pb-1">
         <span className="min-w-0 flex-1 truncate font-semibold">{statName}</span>
         <span className="font-semibold tabular-nums">{numberText(value)}</span>
       </div>
       <ul>
-        <Line name="Base">{numberText(view.base)}</Line>
+        <Line name={t(($) => $.play.statBreakdown.base)}>{numberText(view.base)}</Line>
         {(view.facets.value ?? []).map((line) => modifierLine(line, 'value'))}
       </ul>
-      {BOUND_FACETS.map((facet) => {
+      {boundFacets.map((facet) => {
         const lines = view.facets[facet] ?? [];
         if (lines.length === 0) return null;
         return (
           <div key={facet} className="mt-1.5">
-            <Meta as="p" className="font-medium">{FACET_LABELS[facet]}</Meta>
+            <Meta as="p" className="font-medium">{facetLabel(facet)}</Meta>
             <ul>{lines.map((line) => modifierLine(line, facet, view.regenUnit))}</ul>
           </div>
         );

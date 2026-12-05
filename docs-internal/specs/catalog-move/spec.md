@@ -84,6 +84,11 @@ Rulings that stay from Translation Setup: the bundled guide and help topics, the
   - A fallback file name for a download moves to the catalog.
   - A helper that builds a sentence from a caller's noun takes a kind and holds one whole sentence per kind, read through a written-out switch.
   - The update-required dialog shows a feature word that the server sends in English. The word stays as sent. It is a fault for the server codes spec.
+- **Rulings from ticket 08.** Vendored code is exempt by a named path list that holds only the copied icon library. The sample phrase that text-to-speech speaks stays fixed English: it follows the language of the voice, not the UI Language. A ticket does not delete an export in another ticket's file; it names the export with no reader in its report.
+- **Findings from ticket 05, for every later ticket.**
+  - An effect reads the catalog through the instance, never through a `t` in its dependencies. A `t` dependency made effects run again and moved a capability probe, which the byte-equal prompt test caught.
+  - Code must not find an element by its English label. The panel shell returns focus through selectors that match the aria-labels "Edit full screen", "View full screen" and "Preset Actions". The ticket that moves each of those labels changes the selector to a data attribute in the same landing; ticket 25 checks that none is left.
+  - A value that code formats to a fixed number of decimals stays a preformatted value where the number format would change the English (`0.50`).
 - **Work that ticket 04 left for its owners.**
   - Ticket 10: the main menu view passes `the lorebook in <file>` as a file name into an import sentence. It becomes a whole sentence.
   - Ticket 20: the model size text (`1.2 GB`) does not take the region's number format.

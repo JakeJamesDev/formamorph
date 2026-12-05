@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Play, Pause } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
@@ -10,6 +11,7 @@ import { Meta } from "@/components/ui/typography";
 // Seek-bar widget bound to the Web Audio TTS engine (not an <audio> element), so the same engine
 // that streams sentences as they generate also drives play/pause and scrubbing — no hand-off.
 export default function TtsPlaybackBar({ className }: { className?: string }) {
+  const { t } = useTranslation('play');
   const { ttsPlayback } = useGameplay();
   const { ttsVolume, setTtsVolume, toggleMute, VolumeIcon } = useVolumeMute();
   const { position, duration, paused, togglePlay, seek } = ttsPlayback;
@@ -29,7 +31,7 @@ export default function TtsPlaybackBar({ className }: { className?: string }) {
       <Meta className="whitespace-nowrap shrink-0">
         {formatMMSS(position)} / {formatMMSS(duration)}
       </Meta>
-      <Tip tip="Mute / unmute">
+      <Tip tip={t(($) => $.play.tts.muteTip)}>
         <Button variant="ghost" size="icon" onClick={toggleMute} className="shrink-0">
           <VolumeIcon className="h-4 w-4" />
         </Button>

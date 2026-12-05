@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { ArrowDown } from 'lucide-react';
 import { useVirtualizer } from '@tanstack/react-virtual';
@@ -105,6 +106,7 @@ export function ChatNarration({ parseAssistantMessage, liveTurnId, liveShows = N
   /** Fades the turns out above the request status strip, which floats over the bottom. */
   fadeUnderStrip?: boolean;
 }) {
+  const { t } = useTranslation('play');
   const { fullMessageHistory, isRevealingNarration, narrationSettled, isWaitingForAI, sceneImages, actionAttachments, scriptTells, correctedReadings, currentPage, totalPages, setUserPage } = useGameplay();
   const { revealSpec, showReasoning, characterMentions } = useSettings();
   const gameplayText = useGameplayText();
@@ -219,7 +221,7 @@ export function ChatNarration({ parseAssistantMessage, liveTurnId, liveShows = N
                 key={item.key}
                 data-index={item.index}
                 ref={virtualizer.measureElement}
-                aria-label={`Turn ${item.index + 1}`}
+                aria-label={t(($) => $.play.turn, { number: item.index + 1 })}
                 className="flow-root py-3"
                 style={{
                   // The submitted turn fills the viewport, so the list is tall enough to pin its top. The unit
@@ -284,8 +286,8 @@ export function ChatNarration({ parseAssistantMessage, liveTurnId, liveShows = N
           className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-meta shadow-md hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         >
           <ArrowDown className="h-4 w-4" aria-hidden />
-          <span>Jump to Latest</span>
-          {streaming && newTextBelow && <span className="text-muted-foreground">· New Text Below</span>}
+          <span>{t(($) => $.play.chat.jumpToLatest)}</span>
+          {streaming && newTextBelow && <span className="text-muted-foreground">· {t(($) => $.play.chat.newTextBelow)}</span>}
         </button>
       )}
     </div>

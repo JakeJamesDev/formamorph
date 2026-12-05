@@ -2,12 +2,13 @@ import React from 'react';
 import type { EffectEvent } from '@/lib/modifierSettle';
 import { useMountedRef } from '@/lib/useMountedRef';
 import { CALLOUT_MS } from './modifiers/ModifierCallout';
-import { REGEN_UNIT_SHORT } from '@/lib/regenUnits';
+import { i18n } from '@/i18n/instance';
 import type { RegenUnit } from '@/types';
 import { amountText, regenAmountText } from './modifiers/modifierText';
 import type { ModifierCalloutView, ModifierSource, StatFacet } from './modifiers/types';
 
 /** The stat row a callout lands on: the holder's ledger key and the stat id. */
+// eslint-disable-next-line i18next/no-literal-string -- a map key the player never reads
 export const calloutRowKey = (holderId: string, statId: string): string => `${holderId}\u0000${statId}`;
 
 type ChangeEvent = Extract<EffectEvent, { kind: 'change' }>;
@@ -16,9 +17,10 @@ type ChangeEvent = Extract<EffectEvent, { kind: 'change' }>;
 const callsOut = (event: EffectEvent): event is ChangeEvent =>
   event.kind === 'change' && !event.ending && event.source?.kind !== 'ai' && event.source?.kind !== 'regen';
 
-const FACET_ORDER: readonly StatFacet[] = ['max', 'min', 'value', 'regen'];
+const facetOrder: readonly StatFacet[] = ['max', 'min', 'value', 'regen'];
 
 /** The cause key every Hidden Effect shares, so none is told apart from another. */
+// eslint-disable-next-line no-restricted-syntax -- a map key the player never reads
 const HIDDEN_CAUSE = '\u0000hidden';
 
 /** Whether an amount shows at the tenth every change line rounds to. */
@@ -27,13 +29,25 @@ const shows = (amount: number): boolean => Math.round(amount * 10) !== 0;
 /** A stat's Regen unit, by the holder's ledger key and the stat id. */
 export type CalloutUnitOf = (holderId: string, statId: string) => RegenUnit;
 
+// eslint-disable-next-line no-restricted-syntax -- a RegenUnit id
 const HOURS: CalloutUnitOf = () => 'hours';
 
 /** "+10 Max Health", "+12 Health", "-2 Health / h". A Regen change reads per `per`. */
 function changeText(facet: StatFacet, amount: number, statName: string, per: RegenUnit): string {
-  if (facet === 'regen') return `${regenAmountText(amount, per)} ${statName} / ${REGEN_UNIT_SHORT[per]}`;
+  if (facet === 'regen') {
+    const regen = regenAmountText(amount, per);
+    switch (per) {
+      case 'minutes': return i18n.t(($) => $.game.modifierCallout.regen.minutes, { amount: regen, stat: statName });
+      case 'hours': return i18n.t(($) => $.game.modifierCallout.regen.hours, { amount: regen, stat: statName });
+      case 'days': return i18n.t(($) => $.game.modifierCallout.regen.days, { amount: regen, stat: statName });
+      case 'weeks': return i18n.t(($) => $.game.modifierCallout.regen.weeks, { amount: regen, stat: statName });
+    }
+  }
   const amounts = amountText(amount, 'value');
-  return facet === 'value' ? `${amounts} ${statName}` : `${amounts} ${facet === 'max' ? 'Max' : 'Min'} ${statName}`;
+  if (facet === 'value') return i18n.t(($) => $.game.modifierCallout.value, { amount: amounts, stat: statName });
+  return facet === 'max'
+    ? i18n.t(($) => $.game.modifierCallout.max, { amount: amounts, stat: statName })
+    : i18n.t(($) => $.game.modifierCallout.min, { amount: amounts, stat: statName });
 }
 
 /**
@@ -66,7 +80,7 @@ export function calloutsOf(
   for (const [row, causes] of rows) {
     const last = [...causes.values()].reverse().find((cause) => [...cause.amounts.values()].some(shows));
     if (!last) continue;
-    const change = FACET_ORDER.flatMap((facet) => {
+    const change = facetOrder.flatMap((facet) => {
       const amount = last.amounts.get(facet) ?? 0;
       return shows(amount) ? [changeText(facet, amount, last.statName, last.per)] : [];
     }).join(', ');

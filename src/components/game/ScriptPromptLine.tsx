@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { Check } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Meta } from '@/components/ui/typography';
@@ -14,10 +15,8 @@ import { ScriptImage, shownTells } from './ScriptImage';
 /** The most options a single `ask` shows as pills; past that it is a dropdown (Q17). */
 const PILL_LIMIT = 4;
 
-const CONFIRM_OPTIONS = ['Yes', 'No'];
-
 // Input that means the player moves the view.
-const PLAYER_SCROLL_EVENTS = ['wheel', 'touchstart', 'pointerdown'] as const;
+const playerScrollEvents: readonly (keyof HTMLElementEventMap)[] = ['wheel', 'touchstart', 'pointerdown'];
 
 /** Where the line sits: Pages spans the column, Chat centers it at bubble width. */
 export type PromptLineLayout = 'pages' | 'chat';
@@ -93,10 +92,10 @@ function useKeepInView(ref: RefObject<HTMLElement | null>) {
     const release = (event: Event) => {
       if (event.type !== 'pointerdown' || !viewport.contains(event.target as Node)) observer.disconnect();
     };
-    for (const type of PLAYER_SCROLL_EVENTS) scrollFrame.addEventListener(type, release, { passive: true });
+    for (const type of playerScrollEvents) scrollFrame.addEventListener(type, release, { passive: true });
     return () => {
       observer.disconnect();
-      for (const type of PLAYER_SCROLL_EVENTS) scrollFrame.removeEventListener(type, release);
+      for (const type of playerScrollEvents) scrollFrame.removeEventListener(type, release);
     };
   }, [ref]);
 }
@@ -142,9 +141,12 @@ function PromptLine({ store, id, request, className }: { store: ScriptPromptStor
 
 /** The control each kind takes: one press for a confirm or a short ask, else a control and OK. */
 function Control({ request, answer, cancel }: { request: Asked; answer: Answer; cancel: () => void }) {
+  const { t } = useTranslation('game');
   switch (request.kind) {
-    case 'confirm':
-      return <ActionRow onCancel={cancel}><Pills options={CONFIRM_OPTIONS} onPress={(index) => answer(index === 0)} /></ActionRow>;
+    case 'confirm': {
+      const options = [t(($) => $.game.scriptPrompt.yes), t(($) => $.game.scriptPrompt.no)];
+      return <ActionRow onCancel={cancel}><Pills options={options} onPress={(index) => answer(index === 0)} /></ActionRow>;
+    }
     case 'input':
       return <TextControl request={request} answer={answer} cancel={cancel} />;
     case 'ask':
@@ -156,11 +158,12 @@ function Control({ request, answer, cancel }: { request: Asked; answer: Answer; 
 
 /** The control, then Cancel, then OK when the answer takes more than one press. */
 function ActionRow({ children, onCancel, ok }: { children: ReactNode; onCancel: () => void; ok?: { onPress: () => void; disabled?: boolean } }) {
+  const { t } = useTranslation(['game', 'shared']);
   return (
     <div className="mt-2 flex items-center gap-3">
       <div className="min-w-0 flex-1">{children}</div>
-      <button type="button" className={cn(LINK, 'text-muted-foreground')} onClick={onCancel}>Cancel</button>
-      {ok && <button type="button" className={cn(LINK, 'font-medium text-primary')} disabled={ok.disabled} onClick={ok.onPress}>OK</button>}
+      <button type="button" className={cn(LINK, 'text-muted-foreground')} onClick={onCancel}>{t(($) => $.shared.buttons.cancel)}</button>
+      {ok && <button type="button" className={cn(LINK, 'font-medium text-primary')} disabled={ok.disabled} onClick={ok.onPress}>{t(($) => $.game.scriptPrompt.ok)}</button>}
     </div>
   );
 }
@@ -198,12 +201,13 @@ function ToggleControl({ request, answer, cancel }: { request: Ask; answer: Answ
 }
 
 function DropdownControl({ request, answer, cancel }: { request: Ask; answer: Answer; cancel: () => void }) {
+  const { t } = useTranslation('game');
   const [dropdownPick, setDropdownPick] = useState<number | null>(null);
   return (
     <ActionRow onCancel={cancel} ok={{ onPress: () => { if (dropdownPick !== null) answer(dropdownPick); }, disabled: dropdownPick === null }}>
       <Select value={dropdownPick === null ? '' : String(dropdownPick)} onValueChange={(next) => setDropdownPick(Number(next))}>
         <SelectTrigger autoFocus aria-label={request.question} className="h-8">
-          <SelectValue placeholder="Choose One" />
+          <SelectValue placeholder={t(($) => $.game.scriptPrompt.chooseOne)} />
         </SelectTrigger>
         <SelectContent>
           {request.options.map((option, index) => <SelectItem key={index} value={String(index)}>{option}</SelectItem>)}

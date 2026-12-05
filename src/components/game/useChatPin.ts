@@ -14,8 +14,9 @@ const MAX_REAIM_FRAMES = 120;
 const ON_TARGET_PX = 2;
 
 // Input that means the player moves the view: any of these ends the code's hold on the scroll.
-const PLAYER_SCROLL_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
-const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
+const playerScrollEvents: readonly (keyof HTMLElementEventMap)[] = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+// eslint-disable-next-line i18next/no-literal-string -- KeyboardEvent key names
+const scrollKeys = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 
 /** The scroll offset of an element inside the scroller. */
 function offsetIn(scroller: HTMLElement, el: Element): number {
@@ -108,7 +109,7 @@ export function useChatPin({ scroller, virtualizer, history, gameKey, lastIndex 
     const onPlayerInput = (e: Event) => {
       // A press on the content is a click; the scrollbar is a sibling of the scroller, inside its frame.
       if (e.type === 'pointerdown' && el.contains(e.target as Node)) return;
-      if (e instanceof KeyboardEvent && !SCROLL_KEYS.has(e.key)) return;
+      if (e instanceof KeyboardEvent && !scrollKeys.has(e.key)) return;
       yieldToPlayer();
     };
     const resize = new ResizeObserver(scheduleMeasure);
@@ -117,11 +118,11 @@ export function useChatPin({ scroller, virtualizer, history, gameKey, lastIndex 
     el.addEventListener('scroll', scheduleMeasure, { passive: true });
     // The frame holds the scroller and its scrollbar, so a press on the bar reaches this listener too.
     const frameEl = el.parentElement ?? el;
-    for (const type of PLAYER_SCROLL_EVENTS) frameEl.addEventListener(type, onPlayerInput, { passive: true });
+    for (const type of playerScrollEvents) frameEl.addEventListener(type, onPlayerInput, { passive: true });
     return () => {
       resize.disconnect();
       el.removeEventListener('scroll', scheduleMeasure);
-      for (const type of PLAYER_SCROLL_EVENTS) frameEl.removeEventListener(type, onPlayerInput);
+      for (const type of playerScrollEvents) frameEl.removeEventListener(type, onPlayerInput);
       cancelAnimationFrame(frame);
       cancelAnimationFrame(aimFrame.current);
       endProgrammatic();

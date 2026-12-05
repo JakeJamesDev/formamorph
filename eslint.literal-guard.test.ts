@@ -44,6 +44,9 @@ describe('the literal guard in a covered file', () => {
     ['a sentence that holds a brand name', `export const a = 'Patreon is linked.';\n`],
     ['a brand name inside a longer label', `export const a = 'Link Patreon';\n`],
     ['a common word that also names a product', `export const a = ['Metal', 'CPU'];\n`],
+    ['a sentence that opens like a CSS call', `export const a = 'blur(the edges) to hide it';\n`],
+    ['a word that starts with M and a digit', `export const a = 'M3 Max';\n`],
+    ['a bracketed note that is no property', `export const a = '[Note: read the map]';\n`],
   ])('fails on %s', (_form, code) => {
     expect(lint(code, PILOT)).toContain(GUARD);
   });
@@ -70,6 +73,14 @@ describe('the literal guard in a covered file', () => {
     ['a clipboard format', `export const a = (e: ClipboardEvent) => e.clipboardData?.getData('text');\n`],
     ['a brand or product name alone', `export const a = ['Formamorph', 'Patreon', 'CUDA', 'Vulkan'];\n`],
     ['a field path and a property descriptor', `export const a = [fieldPath('rows', 'enabled'), Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')];\n`],
+    ['CSS color, easing, filter and transform calls', `export const a = (v: number, c: string) => ['rgba(190, 70, 30, 0)', \`rgba(\${c}, \${v})\`, \`rgba(255, 215, 140, \${v})\`, 'cubic-bezier(0.42, 0, 1, 1)', \`cubic-bezier(0.25, \${v}, 0.25, 1)\`, 'blur(6px)', \`translateX(\${v}%)\`];\n`],
+    ['a duration with its easing', `export const a = (p: string, ms: number) => \`\${p} \${ms}ms cubic-bezier(0.2, 0, 0, 1)\`;\n`],
+    ['SVG presentation attributes', `export const Icon = () => <svg overflow="visible"><path strokeLinecap="round" strokeLinejoin="round" /></svg>;\n`],
+    ['a glyph key', `export const a = { glyph: 'hourglass' };\n`],
+    ['one arbitrary property', `export const a = '[mask-image:linear-gradient(to_bottom,black_2rem,transparent_calc(100%_-_1rem))]';\n`],
+    ['an id prefix', `export const a = (id: string) => [\`setup-option-\${id}\`, \`persona-\${id}\`];\n`],
+    ['SVG path data',`export const a = ['M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3', 'M19 17V5a2 2 0 0 0 -2 -2H4'];\n`],
+    ['a field path and a property descriptor',`export const a = [fieldPath('rows', 'enabled'), Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')];\n`],
   ])('passes %s', (_form, code) => {
     expect(lint(code, PILOT)).toEqual([]);
   });
@@ -118,6 +129,7 @@ describe('the literal guard in a covered file', () => {
     ['a default comparison', `export const row = (key: string, done = key === 'Escape') => done;\n`],
     ['a CSS custom property table', `export const THEME = { '--rdp-accent-color': 'hsl(var(--primary))', '--rdp-day-height': '2.25rem' };\n`],
     ['a destructured default named like an attribute', `export const Row = ({ align = 'center', placement = 'centered' }: { align?: string; placement?: string }) => align + placement;\n`],
+    ['a destructured layout and wrap default', `export const Row = ({ layout = 'pages', wrap = 'block' }: { layout?: string; wrap?: string }) => layout + wrap;\n`],
     ['a live region on a native element', `export const Live = () => <div aria-live="polite" aria-atomic="true" />;\n`],
     ['an all-caps style object', `export const NO_BOX = { display: 'contents' };\n`],
     ['an all-caps table of option ids', `export const THEMES = [{ value: 'light' }, { value: 'dark' }];\n`],
@@ -199,6 +211,7 @@ describe('the literal guard outside the covered files', () => {
     'src/lib/devRoutes.ts',
     'src/components/game/GamePrompts.ts',
     'src/components/game/ExperimentalPrompts.ts',
+    'src/components/game/statusGlyphs/animate-ui/motion.tsx',
   ])('exempts %s with every line on', (file) => {
     expect(existsSync(file), file).toBe(true);
     expect(covered(file, withOn(...LITERAL_GUARD_AREAS.map((area) => area.ticket)))).toBe(false);

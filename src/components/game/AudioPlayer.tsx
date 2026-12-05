@@ -6,6 +6,7 @@ import { cn, formatMMSS } from "@/lib/utils";
 import { useVolumeMute } from "@/lib/useVolumeMute";
 import { Tip } from "@/components/ui/tooltip";
 import { Meta } from "@/components/ui/typography";
+import { useTranslation } from 'react-i18next';
 
 // Compact, on-theme player replacing the native <audio controls> so it matches the app's
 // Button/Slider styling. `src` is a URL / data URL (e.g. uploaded background music or entity
@@ -18,6 +19,7 @@ export default function AudioPlayer({ src, autoPlay = false, className, onError 
   onError?: () => void;
 }) {
   const audioRef = useRef<HTMLAudioElement>(null);
+  const { t } = useTranslation('game');
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -76,7 +78,7 @@ export default function AudioPlayer({ src, autoPlay = false, className, onError 
       <Meta className="whitespace-nowrap shrink-0">
         {formatMMSS(currentTime)} / {formatMMSS(duration)}
       </Meta>
-      <Tip tip="Mute / unmute">
+      <Tip tip={t(($) => $.game.audioPlayer.muteTip)}>
         <Button variant="ghost" size="icon" onClick={toggleMute} className="shrink-0">
           <VolumeIcon className="h-4 w-4" />
         </Button>

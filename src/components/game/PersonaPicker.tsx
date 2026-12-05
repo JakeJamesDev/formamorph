@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { LocationIcon, PersonaIcon } from '@/lib/elementIcons';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -26,7 +27,10 @@ export interface PersonaOption {
   blockedReason?: string | null;
 }
 
-const keyOf = (ref: PersonaRef) => (ref.source === 'none' ? 'none' : `${ref.source}:${ref.entityId}`);
+/** The radio value of the None row, or of the Custom Persona row in its place. */
+const noneKey: NoneRef['source'] = 'none';
+
+const keyOf = (ref: PersonaRef) => (ref.source === 'none' ? noneKey : `${ref.source}:${ref.entityId}`);
 
 /** The player's entry on a None pick: the entered name and description. */
 type PersonaEntry = Omit<NoneRef, 'source'>;
@@ -79,6 +83,7 @@ export function PersonaPicker({ world = [], library, custom, value, onChange }: 
   value: PersonaRef;
   onChange: (ref: PersonaRef) => void;
 }) {
+  const { t } = useTranslation('game');
   const current = keyOf(value);
   // The entry the last None pick carried, so a return to the row after another pick finds it again.
   const lastEntry = useRef<PersonaEntry>({});
@@ -97,7 +102,7 @@ export function PersonaPicker({ world = [], library, custom, value, onChange }: 
       </div>
     </BlockedActionTip>
   );
-  const customRow = (option: PersonaOption) => row('none', option.name, (
+  const customRow = (option: PersonaOption) => row(noneKey, option.name, (
     <>
       <PersonaPortrait image={option.image} />
       <span className="min-w-0">
@@ -110,7 +115,7 @@ export function PersonaPicker({ world = [], library, custom, value, onChange }: 
   ), current === 'none' && (
     <div className="grid basis-full gap-3 pt-1" data-testid="persona-entry">
       <div className="grid gap-1.5">
-        <Label htmlFor="persona-entry-name">Name</Label>
+        <Label htmlFor="persona-entry-name">{t(($) => $.game.personaPicker.name)}</Label>
         <Input
           id="persona-entry-name"
           value={entry.name ?? ''}
@@ -119,11 +124,11 @@ export function PersonaPicker({ world = [], library, custom, value, onChange }: 
         />
       </div>
       <div className="grid gap-1.5">
-        <Label htmlFor="persona-entry-description">Description</Label>
+        <Label htmlFor="persona-entry-description">{t(($) => $.game.personaPicker.description)}</Label>
         <Textarea
           id="persona-entry-description"
           value={entry.description ?? ''}
-          placeholder="Add to the description above"
+          placeholder={t(($) => $.game.personaPicker.descriptionPlaceholder)}
           rows={3}
           onChange={(event) => onChange(withEntry({ ...entry, description: event.target.value }))}
         />
@@ -142,7 +147,7 @@ export function PersonaPicker({ world = [], library, custom, value, onChange }: 
           {option.startsAt && (
             <span className="mt-1 flex items-center gap-1 break-words text-helper text-muted-foreground">
               <LocationIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              Starts at {option.startsAt}
+              {t(($) => $.game.personaPicker.startsAt, { location: option.startsAt })}
             </span>
           )}
         </span>
@@ -150,21 +155,21 @@ export function PersonaPicker({ world = [], library, custom, value, onChange }: 
     ), undefined, option.blockedReason);
   return (
     <RadioGroup
-      aria-label="Persona"
+      aria-label={t(($) => $.game.personaPicker.label)}
       value={current}
       onValueChange={(key) => onChange(refOf(key, custom ? lastEntry.current : {}))}
       className="grid min-w-0 gap-3 xl:grid-cols-2"
     >
       {custom && customRow(custom)}
-      {!custom && row('none', 'None', (
+      {!custom && row(noneKey, t(($) => $.game.personaPicker.none), (
         <span className="min-w-0">
-          <strong className="block text-label font-semibold">None</strong>
-          <Hint as="span" className="mt-1 block">Play as the world describes the player</Hint>
+          <strong className="block text-label font-semibold">{t(($) => $.game.personaPicker.none)}</strong>
+          <Hint as="span" className="mt-1 block">{t(($) => $.game.personaPicker.noneHint)}</Hint>
         </span>
       ))}
-      {world.length > 0 && groupHeading('From This World')}
+      {world.length > 0 && groupHeading(t(($) => $.game.personaPicker.fromThisWorld))}
       {world.map(personaRow('world'))}
-      {library.length > 0 && groupHeading('Your Personas')}
+      {library.length > 0 && groupHeading(t(($) => $.game.personaPicker.yourPersonas))}
       {library.map(personaRow('library'))}
     </RadioGroup>
   );

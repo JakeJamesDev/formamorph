@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { ComponentProps, ReactNode } from 'react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
@@ -19,12 +20,13 @@ export function EntityDescription({ text, resolveText = identity, children }: {
   resolveText?: (text: string) => string;
   children?: ReactNode;
 }) {
+  const { t } = useTranslation('play');
   return (
     <div className="flex flex-col gap-2">
       {text ? (
         <p>{resolveText(text)}</p>
       ) : (
-        <p className="italic text-muted-foreground">No description provided.</p>
+        <p className="italic text-muted-foreground">{t(($) => $.play.entity.noDescription)}</p>
       )}
       {children}
     </div>

@@ -1,3 +1,7 @@
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { fixedEnglish } from '@/lib/fixedEnglish';
+import { formatNumber } from '@/i18n/formatLocale';
 import { KokoroClient, KOKORO_VOICES, type KokoroLoadProgress } from "@/lib/tts/kokoroClient";
 import { useState, useEffect, useRef, useCallback, forwardRef, useImperativeHandle } from "react";
 import { getGameplayText } from "@/lib/gameplayTextStore";
@@ -56,11 +60,26 @@ export interface TTSModalHandle {
   streamCancel: () => void;
 }
 
+// The phrase must match the voice's language, not the UI Language, and every shipped voice is English.
+const SAMPLE_PHRASE = fixedEnglish('Hello World');
+
+const ONE_DECIMAL: Intl.NumberFormatOptions = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+
+/** A voice's name from its id, with its gender and accent. */
+function voiceLabel(t: TFunction<'play'>, voice: string): string {
+  const name = voice.replace(/_/g, ' ').replace(/^[ab][fm]_/, '');
+  if (voice.startsWith('af_')) return t(($) => $.play.tts.voiceFemaleUs, { name });
+  if (voice.startsWith('am_')) return t(($) => $.play.tts.voiceMaleUs, { name });
+  if (voice.startsWith('bf_')) return t(($) => $.play.tts.voiceFemaleUk, { name });
+  return t(($) => $.play.tts.voiceMaleUk, { name });
+}
+
 const TTSModal = forwardRef<TTSModalHandle, {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   onLoadedChange?: (loaded: boolean) => void;
 }>(function TTSModal({ isOpen, onOpenChange, onLoadedChange }, ref) {
+  const { t } = useTranslation('play');
   const [isLoading, setIsLoading] = useState(false);
   const [loadProgress, setLoadProgress] = useState<KokoroLoadProgress | null>(null);
   const [tts, setTTS] = useState<KokoroClient | null>(null);
@@ -250,7 +269,7 @@ const TTSModal = forwardRef<TTSModalHandle, {
 
   useImperativeHandle(ref, () => ({
     regenerate: (text?: string, onProgress?: (progress: TTSProgress) => void) =>
-      generateAudio(text ?? (getGameplayText() || "Hello World"), onProgress),
+      generateAudio(text ?? (getGameplayText() || SAMPLE_PHRASE), onProgress),
     streamStart,
     streamSentence,
     streamEnd,
@@ -293,9 +312,9 @@ const TTSModal = forwardRef<TTSModalHandle, {
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent surface="tts" className="sm:max-w-[640px]">
         <DialogHeader>
-          <DialogTitle>Text to Speech</DialogTitle>
+          <DialogTitle>{t(($) => $.play.tts.title)}</DialogTitle>
           <DialogDescription>
-            Model: Kokoro 82M
+            {t(($) => $.play.tts.model, { model: fixedEnglish('Kokoro 82M') })}
           </DialogDescription>
         </DialogHeader>
         {isLoading ? (
@@ -309,21 +328,19 @@ const TTSModal = forwardRef<TTSModalHandle, {
           <div className="py-4 space-y-4">
             {actualUsedMB != null && (
               <Meta as="p">
-                Kokoro is using about {actualUsedMB} MB of VRAM.
+                {t(($) => $.play.tts.vramUse, { mb: actualUsedMB })}
               </Meta>
             )}
             <div className="flex flex-col gap-2">
-              <label className="text-label font-medium mb-2">Voice Selection</label>
+              <label className="text-label font-medium mb-2">{t(($) => $.play.tts.voice)}</label>
               <Select value={selectedVoice} onValueChange={setSelectedVoice}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Select a voice" />
+                  <SelectValue placeholder={t(($) => $.play.tts.voicePlaceholder)} />
                 </SelectTrigger>
                 <SelectContent>
                   {voices.map((voice) => (
                     <SelectItem key={voice} value={voice}>
-                      {voice.replace(/_/g, ' ').replace(/^[ab][fm]_/, '')} ({voice.startsWith('af_') ? 'Female US' :
-                        voice.startsWith('am_') ? 'Male US' :
-                        voice.startsWith('bf_') ? 'Female UK' : 'Male UK'})
+                      {voiceLabel(t, voice)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -331,10 +348,10 @@ const TTSModal = forwardRef<TTSModalHandle, {
             </div>
             <div className="flex flex-col gap-2">
               <label className="text-label font-medium flex items-center justify-between">
-                <span>Speed</span>
-                <span className="text-muted-foreground tabular-nums">{ttsSpeed.toFixed(1)}×</span>
+                <span>{t(($) => $.play.tts.speed)}</span>
+                <span className="text-muted-foreground tabular-nums">{t(($) => $.play.tts.speedValue, { speed: formatNumber(ttsSpeed, ONE_DECIMAL) })}</span>
               </label>
-              <Hint>Applies to new audio. Select ↻ to speak the current narration again at this speed.</Hint>
+              <Hint>{t(($) => $.play.tts.speedHint)}</Hint>
               <Slider
                 value={[ttsSpeed]}
                 min={0.5}
@@ -351,11 +368,11 @@ const TTSModal = forwardRef<TTSModalHandle, {
                 className="mt-0.5 shrink-0"
               />
               <label htmlFor="streamNarrationAudio" className="text-label leading-4">
-                <span className="font-medium">Stream Narration Audio</span>{' '}
-                <Hint as="span">Speaks each sentence as soon as it&apos;s written</Hint>
+                <span className="font-medium">{t(($) => $.play.tts.stream)}</span>{' '}
+                <Hint as="span">{t(($) => $.play.tts.streamHint)}</Hint>
               </label>
               <HintInfo>
-                {"Audio starts sooner than when it waits for the whole narration. Text to Speech shares the GPU with your AI when both run on this machine."}
+                {t(($) => $.play.tts.streamInfo)}
               </HintInfo>
             </div>
             <div className="flex items-start gap-2">
@@ -366,30 +383,30 @@ const TTSModal = forwardRef<TTSModalHandle, {
                 className="mt-0.5 shrink-0"
               />
               <label htmlFor="ttsHighlight" className="text-label leading-4">
-                <span className="font-medium">Highlight While Speaking</span>{' '}
-                <Hint as="span">Highlights the sentence being spoken</Hint>
+                <span className="font-medium">{t(($) => $.play.tts.highlight)}</span>{' '}
+                <Hint as="span">{t(($) => $.play.tts.highlightHint)}</Hint>
               </label>
               <HintInfo>
-                {"The highlight moves when you drag the playback bar. Some browsers can't show it."}
+                {t(($) => $.play.tts.highlightInfo)}
               </HintInfo>
             </div>
             <Button
             className='w-full'
               onClick={async () => {
                 setGenProgress({ done: 0, total: 1 });
-                const ok = await generateAudio(getGameplayText() || "Hello World", setGenProgress);
+                const ok = await generateAudio(getGameplayText() || SAMPLE_PHRASE, setGenProgress);
                 setGenProgress(null);
                 if (ok) onOpenChange(false);
               }}
               disabled={isPlaying || isUnloading}
             >
-              {isPlaying ? "Generating…" : "Start"}
+              {isPlaying ? t(($) => $.play.tts.generating) : t(($) => $.play.tts.start)}
             </Button>
             {isPlaying && genProgress && (
               <div className="space-y-1">
                 <Progress value={(genProgress.done / genProgress.total) * 100} className="h-2" />
                 <Meta as="p" className="text-center">
-                  Generating sentence {Math.min(genProgress.done + 1, genProgress.total)} of {genProgress.total}…
+                  {t(($) => $.play.tts.generatingSentence, { done: Math.min(genProgress.done + 1, genProgress.total), total: genProgress.total })}
                 </Meta>
               </div>
             )}
@@ -399,7 +416,7 @@ const TTSModal = forwardRef<TTSModalHandle, {
               onClick={unloadModel}
               disabled={isPlaying || isUnloading}
             >
-              {isUnloading ? "Unloading…" : "Unload Model"}
+              {isUnloading ? t(($) => $.play.tts.unloading) : t(($) => $.play.tts.unload)}
             </Button>
           </div>
         ) : null}
@@ -411,6 +428,7 @@ const TTSModal = forwardRef<TTSModalHandle, {
                   natively and the web build has no source, so this only matters in dev. */}
               {import.meta.env.DEV && (
                 <div className="flex items-center gap-2">
+                  {/* eslint-disable-next-line i18next/no-literal-string -- a dev-build-only field */}
                   <label htmlFor="vramHelperUrl" className="text-meta text-muted-foreground whitespace-nowrap">VRAM helper URL</label>
                   <Input
                     id="vramHelperUrl"
@@ -422,12 +440,12 @@ const TTSModal = forwardRef<TTSModalHandle, {
               )}
               {!webGPUSupported && (
                 <div className="text-label text-destructive">
-                  This browser doesn&apos;t support WebGPU, so Text to Speech can&apos;t run. Open Formamorph in a browser with WebGPU, such as Chrome or Edge.
+                  {t(($) => $.play.tts.noWebGpu)}
                 </div>
               )}
               {lowVram && (
                 <div className="text-label text-destructive whitespace-nowrap">
-                  Low VRAM: about {KOKORO_VRAM_ESTIMATE_MB} MB needed, {minFreeMB} MB free. Loading may fail.
+                  {t(($) => $.play.tts.lowVram, { needed: KOKORO_VRAM_ESTIMATE_MB, free: minFreeMB })}
                 </div>
               )}
               <Button
@@ -446,13 +464,13 @@ const TTSModal = forwardRef<TTSModalHandle, {
                     setIsLoading(false);
                   } catch (error) {
                     console.error("Failed to load TTS model:", error);
-                    toastError(error, { headline: "Couldn't load the Text to Speech model. Try again." });
+                    toastError(error, { headline: t(($) => $.play.tts.loadFailed) });
                     if (mountedRef.current) setIsLoading(false);
                   }
                 }}
                 disabled={isLoading || !webGPUSupported}
               >
-                Load Model
+                {t(($) => $.play.tts.load)}
               </Button>
             </div>
           </DialogFooter>

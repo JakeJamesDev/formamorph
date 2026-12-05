@@ -1,3 +1,4 @@
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import { useCallback, useMemo } from 'react';
 import { useGameDataOptional } from '@/contexts/GameDataContext';
 import { useGameplay } from '@/contexts/GameplayContext';
@@ -108,7 +109,8 @@ export function useInventoryPanel(settle?: InventoryPanelSettle, imageOf?: Inven
     const list = settle?.actions;
     const planned = list && ops.length === 1 ? plannedFacts(
       ops[0], itemInstances, (instance) => instanceName(instance, items, runtimeItemList, resolveText),
-      (id) => present.find((e) => e.id === id)?.name ?? 'an entity',
+      // The Since Last Turn line goes to the AI, so its fallback name stays English.
+      (id) => present.find((e) => e.id === id)?.name ?? fixedEnglish('an entity'),
     ) : null;
     if (list && planned && list.reverse(planned)) return;
     const before = list && planned ? list.snapshot() : null;

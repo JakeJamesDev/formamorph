@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
 import { Tip } from '@/components/ui/tooltip';
@@ -22,6 +23,7 @@ export function ScenePlate({ turnId, images, onDelete, className }: {
   onDelete: (index: number) => void;
   className?: string;
 }) {
+  const { t } = useTranslation('play');
   const newest = Math.max(0, images.length - 1);
   const [view, setView] = useState({ turnId, count: images.length, index: newest });
   // Another turn or a changed image count opens on the newest image.
@@ -45,31 +47,31 @@ export function ScenePlate({ turnId, images, onDelete, className }: {
     <figure className={cn('group relative mx-auto w-fit max-w-full', className)}>
       <ZoomImageButton
         src={src}
-        alt="Scene illustration"
+        alt={t(($) => $.play.scenePlate.alt)}
         className="max-w-full overflow-hidden border bg-muted"
         style={{ aspectRatio: `${box.width} / ${box.height}`, width: `min(100%, ${IMAGE_MAX_REM * ratio}rem)` }}
       >
-        <img src={src} alt="Scene illustration" className="h-full w-full object-contain" />
+        <img src={src} alt={t(($) => $.play.scenePlate.alt)} className="h-full w-full object-contain" />
       </ZoomImageButton>
       <div className="absolute bottom-2 right-2 flex items-center gap-0.5 rounded-md bg-black/70 px-1 text-meta text-white opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 motion-reduce:transition-none">
         {images.length > 1 && (
           <>
-            <Tip tip="Previous image">
-              <button type="button" aria-label="Previous image" className={CONTROL} disabled={at === 0} onClick={() => go(at - 1)}>
+            <Tip tip={t(($) => $.play.scenePlate.previous)}>
+              <button type="button" aria-label={t(($) => $.play.scenePlate.previous)} className={CONTROL} disabled={at === 0} onClick={() => go(at - 1)}>
                 <ChevronLeft className="h-4 w-4" />
               </button>
             </Tip>
             {/* As wide as the widest count, so Previous keeps its place from 9/10 to 10/10. */}
-            <span className="text-center tabular-nums" style={{ minWidth: `${2 * String(images.length).length + 1}ch` }}>{at + 1}/{images.length}</span>
-            <Tip tip="Next image">
-              <button type="button" aria-label="Next image" className={CONTROL} disabled={at >= newest} onClick={() => go(at + 1)}>
+            <span className="text-center tabular-nums" style={{ minWidth: `${2 * String(images.length).length + 1}ch` }}>{t(($) => $.play.scenePlate.position, { index: at + 1, count: images.length })}</span>
+            <Tip tip={t(($) => $.play.scenePlate.next)}>
+              <button type="button" aria-label={t(($) => $.play.scenePlate.next)} className={CONTROL} disabled={at >= newest} onClick={() => go(at + 1)}>
                 <ChevronRight className="h-4 w-4" />
               </button>
             </Tip>
           </>
         )}
-        <Tip tip="Delete this image">
-          <button type="button" aria-label="Delete this image" className={CONTROL} onClick={() => onDelete(at)}>
+        <Tip tip={t(($) => $.play.scenePlate.delete)}>
+          <button type="button" aria-label={t(($) => $.play.scenePlate.delete)} className={CONTROL} onClick={() => onDelete(at)}>
             <Trash2 className="h-4 w-4" />
           </button>
         </Tip>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { PersonaIcon } from '@/lib/elementIcons';
 import { PictureImg } from '@/components/PictureImg';
@@ -28,6 +29,7 @@ export function PersonaRow({ onChange, disabled = false }: {
   /** Off while a turn or an earlier action's scripts run. */
   disabled?: boolean;
 }) {
+  const { t } = useTranslation(['play', 'shared']);
   const { personaRef, setPersonaRef, discoveredEntities } = useGameplay();
   const { worldId, worldOverview } = useGameData();
   const { persona, entities: cast, worldPersonas, customPersona, resolveEntityText, inPlay } = useResolvedWorld();
@@ -89,14 +91,14 @@ export function PersonaRow({ onChange, disabled = false }: {
       <span className="flex min-w-0 flex-1 items-center text-label">
         {persona
           ? <><span className="min-w-0 truncate">{persona.entity.name}</span><YouMark /></>
-          : <span className="truncate text-muted-foreground">None</span>}
+          : <span className="truncate text-muted-foreground">{t(($) => $.play.personaRow.none)}</span>}
       </span>
-      <Button variant="outline" size="sm" className="shrink-0" disabled={disabled} onClick={() => showPicker(true)}>Change</Button>
+      <Button variant="outline" size="sm" className="shrink-0" disabled={disabled} onClick={() => showPicker(true)}>{t(($) => $.play.personaRow.change)}</Button>
       <Dialog open={open} onOpenChange={showPicker}>
         <DialogContent surface="persona" className="flex h-[90dvh] w-[95vw] max-w-none flex-col sm:w-[47.5vw]">
           <DialogHeader className="shrink-0 text-left">
-            <DialogTitle>Change Persona</DialogTitle>
-            <DialogDescription>Pick who you play. Memories written before the change keep the old name.</DialogDescription>
+            <DialogTitle>{t(($) => $.play.personaRow.title)}</DialogTitle>
+            <DialogDescription>{t(($) => $.play.personaRow.description)}</DialogDescription>
           </DialogHeader>
           <ScrollArea className="-mr-3 min-h-0 flex-1 pr-3">
             <PersonaPicker
@@ -108,8 +110,8 @@ export function PersonaRow({ onChange, disabled = false }: {
             />
           </ScrollArea>
           <DialogFooter className="shrink-0">
-            <Button variant="ghost" onClick={() => showPicker(false)}>Cancel</Button>
-            <Button onClick={apply} disabled={disabled || samePersonaRef(choice, current)}>Change</Button>
+            <Button variant="ghost" onClick={() => showPicker(false)}>{t(($) => $.shared.buttons.cancel)}</Button>
+            <Button onClick={apply} disabled={disabled || samePersonaRef(choice, current)}>{t(($) => $.play.personaRow.change)}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

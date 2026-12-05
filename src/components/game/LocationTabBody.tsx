@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { effectiveDestinations } from '@/lib/locationGraph';
@@ -20,6 +21,7 @@ export function LocationTabBody({ location, locations, connections, resolveText 
   disabled?: boolean;
   onLocationClick?: () => void;
 }) {
+  const { t } = useTranslation('play');
   // The drawn Connections leading out of here, named. Implicit travel is left out, so a world with no
   // Connections shows no section at all.
   const connectedNames = useMemo(() => {
@@ -36,15 +38,17 @@ export function LocationTabBody({ location, locations, connections, resolveText 
   return (
     <div className="p-2 flex flex-col gap-4">
       <Button onClick={onLocationClick} disabled={past || disabled} className="w-full">
-        {past ? 'Location' : 'Current Location'}: {location?.name || 'Unknown'}
+        {past
+          ? t(($) => $.play.locationTab.location, { name: location?.name || t(($) => $.play.locationTab.unknown) })
+          : t(($) => $.play.locationTab.currentLocation, { name: location?.name || t(($) => $.play.locationTab.unknown) })}
       </Button>
       {location && (
         <div className="space-y-2">
-          <p className="font-semibold">Description:</p>
+          <p className="font-semibold">{t(($) => $.play.locationTab.description)}</p>
           <p className="text-label">{resolveText(location.playerDescription || location.description || '')}</p>
           {connectedNames.length > 0 && (
             <>
-              <p className="font-semibold mt-4">Connected Locations:</p>
+              <p className="font-semibold mt-4">{t(($) => $.play.locationTab.connected)}</p>
               <ul className="list-disc list-inside text-label">
                 {connectedNames.map((name, index) => (
                   <li key={index}>{name}</li>

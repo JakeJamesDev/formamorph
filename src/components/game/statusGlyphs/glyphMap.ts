@@ -1,4 +1,5 @@
 import type { BackgroundPassKind } from '@/lib/backgroundPassQueue/backgroundPassQueue';
+import { i18n } from '@/i18n/instance';
 import { REQUEST_LABELS } from '@/lib/promptGroups';
 import type { AIRequestType } from '@/types';
 
@@ -18,42 +19,48 @@ export type StatusGlyphKey =
 
 /** What the status row shows for one request. */
 export interface RequestStatus {
-  /** The name of the prompt that sends the request, as "Generating {name}…" shows it. */
-  name: string;
+  /** The request this status shows; null for a request with no type. */
+  kind: AIRequestType | null;
+  /** The name of the prompt that sends the request. */
+  readonly name: string;
   glyph: StatusGlyphKey;
 }
 
+/** The name of a request no prompt names. */
+const responseName = (): string => i18n.t(($) => $.game.requestStatus.response);
+
 /** A complete record, so a new request type fails typecheck until it gets a name and a glyph. */
 export const REQUEST_STATUS: Record<AIRequestType, RequestStatus> = {
-  thinking: { name: REQUEST_LABELS.thinking, glyph: 'compass' },
-  director: { name: REQUEST_LABELS.director, glyph: 'masks' },
-  character: { name: REQUEST_LABELS.character, glyph: 'masks' },
-  storyboard: { name: REQUEST_LABELS.storyboard, glyph: 'scroll' },
-  narration: { name: REQUEST_LABELS.narration, glyph: 'quill' },
-  choices: { name: REQUEST_LABELS.choices, glyph: 'split' },
-  statUpdates: { name: REQUEST_LABELS.statUpdates, glyph: 'chartColumnIncreasing' },
-  locationChange: { name: REQUEST_LABELS.locationChange, glyph: 'mapPin' },
-  narratedMove: { name: REQUEST_LABELS.narratedMove, glyph: 'mapPin' },
-  entityLocation: { name: REQUEST_LABELS.entityLocation, glyph: 'mapPin' },
-  summary: { name: REQUEST_LABELS.summary, glyph: 'bookOpen' },
-  milestoneSelect: { name: REQUEST_LABELS.milestoneSelect, glyph: 'bookOpen' },
-  diary: { name: REQUEST_LABELS.diary, glyph: 'bookOpen' },
-  discoverEntity: { name: REQUEST_LABELS.discoverEntity, glyph: 'masks' },
-  timePassed: { name: REQUEST_LABELS.timePassed, glyph: 'hourglass' },
-  openingTime: { name: REQUEST_LABELS.openingTime, glyph: 'hourglass' },
-  weather: { name: REQUEST_LABELS.weather, glyph: 'sparkles' },
-  sceneTags: { name: REQUEST_LABELS.sceneTags, glyph: 'sparkles' },
-  inventory: { name: REQUEST_LABELS.inventory, glyph: 'sparkles' },
-  descriptionSummary: { name: 'Response', glyph: 'sparkles' },
-  descriptionBridge: { name: 'Response', glyph: 'sparkles' },
-  imageTags: { name: 'Response', glyph: 'sparkles' },
-  help: { name: 'Response', glyph: 'sparkles' },
+  thinking: { kind: 'thinking', name: REQUEST_LABELS.thinking, glyph: 'compass' },
+  director: { kind: 'director', name: REQUEST_LABELS.director, glyph: 'masks' },
+  character: { kind: 'character', name: REQUEST_LABELS.character, glyph: 'masks' },
+  storyboard: { kind: 'storyboard', name: REQUEST_LABELS.storyboard, glyph: 'scroll' },
+  narration: { kind: 'narration', name: REQUEST_LABELS.narration, glyph: 'quill' },
+  choices: { kind: 'choices', name: REQUEST_LABELS.choices, glyph: 'split' },
+  statUpdates: { kind: 'statUpdates', name: REQUEST_LABELS.statUpdates, glyph: 'chartColumnIncreasing' },
+  locationChange: { kind: 'locationChange', name: REQUEST_LABELS.locationChange, glyph: 'mapPin' },
+  narratedMove: { kind: 'narratedMove', name: REQUEST_LABELS.narratedMove, glyph: 'mapPin' },
+  entityLocation: { kind: 'entityLocation', name: REQUEST_LABELS.entityLocation, glyph: 'mapPin' },
+  summary: { kind: 'summary', name: REQUEST_LABELS.summary, glyph: 'bookOpen' },
+  milestoneSelect: { kind: 'milestoneSelect', name: REQUEST_LABELS.milestoneSelect, glyph: 'bookOpen' },
+  diary: { kind: 'diary', name: REQUEST_LABELS.diary, glyph: 'bookOpen' },
+  discoverEntity: { kind: 'discoverEntity', name: REQUEST_LABELS.discoverEntity, glyph: 'masks' },
+  timePassed: { kind: 'timePassed', name: REQUEST_LABELS.timePassed, glyph: 'hourglass' },
+  openingTime: { kind: 'openingTime', name: REQUEST_LABELS.openingTime, glyph: 'hourglass' },
+  weather: { kind: 'weather', name: REQUEST_LABELS.weather, glyph: 'sparkles' },
+  sceneTags: { kind: 'sceneTags', name: REQUEST_LABELS.sceneTags, glyph: 'sparkles' },
+  inventory: { kind: 'inventory', name: REQUEST_LABELS.inventory, glyph: 'sparkles' },
+  descriptionSummary: { kind: 'descriptionSummary', get name() { return responseName(); }, glyph: 'sparkles' },
+  descriptionBridge: { kind: 'descriptionBridge', get name() { return responseName(); }, glyph: 'sparkles' },
+  imageTags: { kind: 'imageTags', get name() { return responseName(); }, glyph: 'sparkles' },
+  help: { kind: 'help', get name() { return responseName(); }, glyph: 'sparkles' },
 };
 
 /** A request with no type. */
-export const FALLBACK_STATUS: RequestStatus = { name: 'Response', glyph: 'sparkles' };
+export const FALLBACK_STATUS: RequestStatus = { kind: null, get name() { return responseName(); }, glyph: 'sparkles' };
 
 /** A Tool round. */
+// eslint-disable-next-line no-restricted-syntax -- a glyph id
 export const TOOL_GLYPH: StatusGlyphKey = 'hammer';
 
 /** The running turn request's status. */
@@ -63,17 +70,46 @@ export function requestStatus(type: AIRequestType | null | undefined): RequestSt
 
 /** The status row's label for a turn request. */
 export function requestLabel(status: RequestStatus): string {
-  return `Generating ${status.name}…`;
+  switch (status.kind) {
+    case 'thinking': return i18n.t(($) => $.game.requestStatus.generating.thinking);
+    case 'director': return i18n.t(($) => $.game.requestStatus.generating.director);
+    case 'character': return i18n.t(($) => $.game.requestStatus.generating.character);
+    case 'storyboard': return i18n.t(($) => $.game.requestStatus.generating.storyboard);
+    case 'narration': return i18n.t(($) => $.game.requestStatus.generating.narration);
+    case 'choices': return i18n.t(($) => $.game.requestStatus.generating.choices);
+    case 'statUpdates': return i18n.t(($) => $.game.requestStatus.generating.statUpdates);
+    case 'locationChange': return i18n.t(($) => $.game.requestStatus.generating.locationChange);
+    case 'narratedMove': return i18n.t(($) => $.game.requestStatus.generating.narratedMove);
+    case 'entityLocation': return i18n.t(($) => $.game.requestStatus.generating.entityLocation);
+    case 'summary': return i18n.t(($) => $.game.requestStatus.generating.summary);
+    case 'milestoneSelect': return i18n.t(($) => $.game.requestStatus.generating.milestoneSelect);
+    case 'diary': return i18n.t(($) => $.game.requestStatus.generating.diary);
+    case 'discoverEntity': return i18n.t(($) => $.game.requestStatus.generating.discoverEntity);
+    case 'timePassed': return i18n.t(($) => $.game.requestStatus.generating.timePassed);
+    case 'openingTime': return i18n.t(($) => $.game.requestStatus.generating.openingTime);
+    case 'weather': return i18n.t(($) => $.game.requestStatus.generating.weather);
+    case 'sceneTags': return i18n.t(($) => $.game.requestStatus.generating.sceneTags);
+    case 'inventory': return i18n.t(($) => $.game.requestStatus.generating.inventory);
+    case 'descriptionSummary':
+    case 'descriptionBridge':
+    case 'imageTags':
+    case 'help':
+    case null:
+      return i18n.t(($) => $.game.requestStatus.generating.response);
+  }
 }
 
 /** A running turn held by a script's question to the player. */
-export const WAITING_FOR_ANSWER_STATUS: { label: string; glyph: StatusGlyphKey } = { label: 'Waiting for your answer…', glyph: 'hourglass' };
+export const WAITING_FOR_ANSWER_STATUS: { readonly label: string; glyph: StatusGlyphKey } = {
+  get label() { return i18n.t(($) => $.game.requestStatus.waitingForAnswer); },
+  glyph: 'hourglass',
+};
 
 /** Each background pass's label and glyph, in display precedence: the first running pass shows. */
-export const BACKGROUND_PASS_STATUS: Record<BackgroundPassKind, { label: string; glyph: StatusGlyphKey }> = {
-  digest: { label: 'Summarizing turn…', glyph: REQUEST_STATUS.summary.glyph },
-  milestone: { label: 'Selecting memories…', glyph: REQUEST_STATUS.milestoneSelect.glyph },
-  diary: { label: 'Writing diary…', glyph: REQUEST_STATUS.diary.glyph },
-  discover: { label: 'Describing character…', glyph: REQUEST_STATUS.discoverEntity.glyph },
-  describeItem: { label: 'Describing item…', glyph: REQUEST_STATUS.inventory.glyph },
+export const BACKGROUND_PASS_STATUS: Record<BackgroundPassKind, { readonly label: string; glyph: StatusGlyphKey }> = {
+  digest: { get label() { return i18n.t(($) => $.game.backgroundPass.digest); }, glyph: REQUEST_STATUS.summary.glyph },
+  milestone: { get label() { return i18n.t(($) => $.game.backgroundPass.milestone); }, glyph: REQUEST_STATUS.milestoneSelect.glyph },
+  diary: { get label() { return i18n.t(($) => $.game.backgroundPass.diary); }, glyph: REQUEST_STATUS.diary.glyph },
+  discover: { get label() { return i18n.t(($) => $.game.backgroundPass.discover); }, glyph: REQUEST_STATUS.discoverEntity.glyph },
+  describeItem: { get label() { return i18n.t(($) => $.game.backgroundPass.describeItem); }, glyph: REQUEST_STATUS.inventory.glyph },
 };

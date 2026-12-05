@@ -1,5 +1,6 @@
 import { fmtGB, type VramStats } from "@/lib/useVramStats";
 import { Meta } from "@/components/ui/typography";
+import { useTranslation } from 'react-i18next';
 
 // Live VRAM readout shared by the Settings dialog and the TTS modal. Takes the polled
 // stats as a prop so the parent owns a single useVramStats poll (no double-polling).
@@ -17,14 +18,15 @@ export default function VramReadout({
   ownUsedMB?: number | null;
   ownEstimated?: boolean;
 }) {
+  const { t } = useTranslation('game');
   if (stats.status !== "online") {
     if (compact) return null;
     const msg =
       stats.status === "connecting"
-        ? "Connecting to VRAM helper…"
+        ? t(($) => $.game.vramReadout.connecting)
         : stats.status === "no-gpu"
-          ? "No NVIDIA GPU detected."
-          : "The VRAM helper isn't running. Start it with npm run vram-helper.";
+          ? t(($) => $.game.vramReadout.noGpu)
+          : t(($) => $.game.vramReadout.helperNotRunning);
     return <Meta as="p">{msg}</Meta>;
   }
 
@@ -43,7 +45,7 @@ export default function VramReadout({
             <div className="flex justify-between">
               <span className="truncate">{gpu.name}</span>
               <span className="text-muted-foreground whitespace-nowrap">
-                {fmtGB(gpu.usedMB)} / {fmtGB(gpu.totalMB)} GB
+                {t(($) => $.game.vramReadout.usage, { used: fmtGB(gpu.usedMB), total: fmtGB(gpu.totalMB) })}
               </span>
             </div>
             <div className="relative h-2 rounded-full bg-muted/70 overflow-hidden">
@@ -60,7 +62,11 @@ export default function VramReadout({
             {i === 0 && ownUsedMB != null && (
               <div className="flex items-center gap-1.5 text-muted-foreground">
                 <span className="inline-block h-2 w-2 rounded-sm bg-primary" />
-                <span>Formamorph: {ownEstimated ? "~" : ""}{fmtGB(ownUsedMB)} GB</span>
+                <span>
+                  {ownEstimated
+                    ? t(($) => $.game.vramReadout.ownEstimated, { amount: fmtGB(ownUsedMB) })
+                    : t(($) => $.game.vramReadout.own, { amount: fmtGB(ownUsedMB) })}
+                </span>
               </div>
             )}
           </div>
@@ -69,12 +75,12 @@ export default function VramReadout({
 
       {!compact && stats.processes.length > 0 && (
         <div className="space-y-0.5">
-          <div className="font-semibold text-muted-foreground">GPU processes</div>
+          <div className="font-semibold text-muted-foreground">{t(($) => $.game.vramReadout.processes)}</div>
           {stats.processes.map((p) => (
             <div key={p.pid ?? p.name} className="flex justify-between gap-2">
               <span className="truncate">{p.name}</span>
               <span className="text-muted-foreground whitespace-nowrap">
-                {p.usedMB == null ? "usage N/A" : `${p.usedMB} MB`}
+                {p.usedMB == null ? t(($) => $.game.vramReadout.usageUnknown) : t(($) => $.game.vramReadout.megabytes, { mb: p.usedMB })}
               </span>
             </div>
           ))}

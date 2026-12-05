@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, dialogFullHeight } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -19,6 +20,7 @@ export function AvatarEditDialog({ target, open, onOpenChange }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { t } = useTranslation(['play', 'shared']);
   const { characterData, setCharacterData } = useGameplay();
   const isMobile = useIsMobile();
   const [dirty, setDirty] = useState(false);
@@ -45,8 +47,8 @@ export function AvatarEditDialog({ target, open, onOpenChange }: {
           isMobile ? `${dialogFullHeight} w-screen max-w-none rounded-none border-0` : 'h-[90dvh] w-[95vw] max-w-[1280px]',
         )}
       >
-        <DialogTitle className="sr-only">Edit Avatar</DialogTitle>
-        <DialogDescription className="sr-only">Change your Avatar&apos;s look</DialogDescription>
+        <DialogTitle className="sr-only">{t(($) => $.play.avatarEdit.title)}</DialogTitle>
+        <DialogDescription className="sr-only">{t(($) => $.play.avatarEdit.description)}</DialogDescription>
         <AvatarEditBody
           target={target}
           look={characterData ?? defaultCharacterData}
@@ -58,9 +60,9 @@ export function AvatarEditDialog({ target, open, onOpenChange }: {
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title="Discard Changes?"
-        description="You'll lose the changes you made to your Avatar."
-        confirmLabel="Discard"
+        title={t(($) => $.play.avatarEdit.discardTitle)}
+        description={t(($) => $.play.avatarEdit.discardDescription)}
+        confirmLabel={t(($) => $.play.avatarEdit.discard)}
         destructive
         onConfirm={close}
         onCancel={() => setConfirming(false)}
@@ -77,6 +79,7 @@ function AvatarEditBody({ target: { vrm, lock }, look, onSave, onCancel, onDirty
   /** Whether the look on screen differs from `look`, reported as it flips. */
   onDirtyChange: (dirty: boolean) => void;
 }) {
+  const { t } = useTranslation(['play', 'shared']);
   const customizer = useAvatarCustomizer({ vrm, lock, initial: look });
   const { characterData, chosenVrm, switched, changed, listing } = customizer;
   useEffect(() => { onDirtyChange(changed); }, [onDirtyChange, changed]);
@@ -86,13 +89,13 @@ function AvatarEditBody({ target: { vrm, lock }, look, onSave, onCancel, onDirty
       desktopRoot="h-full min-h-0"
       actions={(
         <>
-          <Button onClick={onCancel} variant="outline" className="flex-1">Cancel</Button>
+          <Button onClick={onCancel} variant="outline" className="flex-1">{t(($) => $.shared.buttons.cancel)}</Button>
           <Button
             onClick={() => onSave({ ...characterData, chosenVrm: switched ? chosenVrm : look.chosenVrm })}
             disabled={listing || !changed}
             className="flex-1"
           >
-            Save
+            {t(($) => $.play.avatarEdit.save)}
           </Button>
         </>
       )}

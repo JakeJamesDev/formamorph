@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { forwardRef, useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import { ArrowDownToLine, ArrowUpFromLine, Gift, Shirt, Sparkles, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -20,7 +21,7 @@ import { ItemModal } from '../modals/ItemModal';
 import { EquippedSection } from './EquippedSection';
 import { BodySourceLine } from './modifiers/SourceLines';
 import type { BodySourceView } from './modifiers/types';
-import { BOUND_TIP, ItemRow } from './ItemRow';
+import { boundTip, ItemRow } from './ItemRow';
 import { PanelOwnerCard, PanelSubheader } from './PanelOwnerCard';
 
 export interface InventoryTabProps {
@@ -79,6 +80,7 @@ const countOf = (text: string, max: number) => Math.min(max, Math.max(1, wholeCo
 
 /** A count field with an All choice, for Drop and Give on a stack (Q92). */
 function CountField({ max, text, onChange }: { max: number; text: string; onChange: (text: string) => void }) {
+  const { t } = useTranslation('play');
   return (
     <div className="flex items-center gap-2">
       <Input
@@ -86,12 +88,12 @@ function CountField({ max, text, onChange }: { max: number; text: string; onChan
         min={1}
         max={max}
         value={text}
-        aria-label="Quantity"
+        aria-label={t(($) => $.play.inventory.quantity)}
         className="h-8 w-20"
         onChange={(e) => onChange(e.target.value)}
       />
-      <Button variant="outline" size="xs" onClick={() => onChange(String(max))} aria-pressed={countOf(text, max) === max}>All</Button>
-      <Meta>of {max}</Meta>
+      <Button variant="outline" size="xs" onClick={() => onChange(String(max))} aria-pressed={countOf(text, max) === max}>{t(($) => $.play.inventory.all)}</Button>
+      <Meta>{t(($) => $.play.inventory.ofMax, { max })}</Meta>
     </div>
   );
 }
@@ -110,10 +112,11 @@ function useCountPopover(disabled: boolean) {
 
 /** Drop or Pick Up: at once for one Item Instance, through a count for a stack. */
 function MoveButton({ verb, icon, instance, name, disabled, onMove }: {
-  verb: 'Drop' | 'Pick Up'; icon: typeof Shirt; instance: ItemInstance; name: string; disabled: boolean; onMove: (quantity: number) => void;
+  verb: 'drop' | 'pickUp'; icon: typeof Shirt; instance: ItemInstance; name: string; disabled: boolean; onMove: (quantity: number) => void;
 }) {
+  const { t } = useTranslation('play');
   const { open, onOpenChange, close, text, setText } = useCountPopover(disabled);
-  const label = `${verb} ${name}`;
+  const label = verb === 'drop' ? t(($) => $.play.inventory.dropItem, { name }) : t(($) => $.play.inventory.pickUpItem, { name });
   if (instance.quantity === 1) return <ItemRowButton label={label} icon={icon} disabled={disabled} onClick={() => onMove(1)} />;
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
@@ -124,7 +127,7 @@ function MoveButton({ verb, icon, instance, name, disabled, onMove }: {
         <p className="text-label font-medium">{label}</p>
         <CountField max={instance.quantity} text={text} onChange={setText} />
         <div className="flex justify-end">
-          <Button size="xs" onClick={() => { onMove(countOf(text, instance.quantity)); close(); }}>{verb}</Button>
+          <Button size="xs" onClick={() => { onMove(countOf(text, instance.quantity)); close(); }}>{verb === 'drop' ? t(($) => $.play.inventory.drop) : t(($) => $.play.inventory.pickUp)}</Button>
         </div>
       </PopoverContent>
     </Popover>
@@ -136,19 +139,20 @@ function GiveButton({ instance, name, present, disabled, onGive }: {
   instance: ItemInstance; name: string; present: InventoryTabProps['present']; disabled: boolean;
   onGive: (entityId: string, quantity: number) => void;
 }) {
+  const { t } = useTranslation('play');
   const { open, onOpenChange, close, text, setText } = useCountPopover(disabled);
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild pressOpen={instance.quantity === 1}>
-        <ItemRowButton label={`Give ${name}`} icon={Gift} disabled={disabled} />
+        <ItemRowButton label={t(($) => $.play.inventory.giveItem, { name })} icon={Gift} disabled={disabled} />
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64 space-y-2 p-3">
-        <p className="text-label font-medium">Give {name}</p>
+        <p className="text-label font-medium">{t(($) => $.play.inventory.giveItem, { name })}</p>
         {instance.quantity > 1 && <CountField max={instance.quantity} text={text} onChange={setText} />}
         {present.length === 0 ? (
-          <Meta as="p" role="status">No entities are in the scene.</Meta>
+          <Meta as="p" role="status">{t(($) => $.play.inventory.noEntities)}</Meta>
         ) : (
-          <div role="list" aria-label="Give to">
+          <div role="list" aria-label={t(($) => $.play.inventory.giveTo)}>
             {present.map((entity) => (
               <CompactSelectionRow key={entity.id} onClick={() => { onGive(entity.id, countOf(text, instance.quantity)); close(); }}>
                 {entity.name}
@@ -166,11 +170,12 @@ function GiveButton({ instance, name, present, disabled, onGive }: {
 function UseButton({ instance, item, name, disabled, onOps }: {
   instance: ItemInstance; item: Item | undefined; name: string; disabled: boolean; onOps: InventoryTabProps['onOps'];
 }) {
+  const { t } = useTranslation('play');
   if (instance.item.kind === 'item' && (!item || !itemUsable(item))) return null;
   const spent = usesLeft(instance, item) === 0;
   return (
     <ItemRowButton
-      label={spent ? `Use ${name}: no uses left` : `Use ${name}`} icon={Sparkles} disabled={disabled || spent}
+      label={spent ? t(($) => $.play.inventory.useSpent, { name }) : t(($) => $.play.inventory.useItem, { name })} icon={Sparkles} disabled={disabled || spent}
       onClick={() => onOps([{ kind: 'use', instanceId: instance.id }])}
     />
   );
@@ -181,12 +186,13 @@ function EquipButton({ instance, item, name, slots, disabled, resolveText, onOps
   instance: ItemInstance; item: Item | undefined; name: string; slots: readonly BodySlot[]; disabled: boolean;
   resolveText: (text: string) => string; onOps: InventoryTabProps['onOps'];
 }) {
+  const { t } = useTranslation('play');
   const [open, setOpen] = useState(false);
   useEffect(() => { if (disabled) setOpen(false); }, [disabled]);
   const rule = item?.slotRule;
   if (instance.equipped || !rule || ruleGaps(rule, (slotId) => slots.some((s) => s.slot.id === slotId)).length) return null;
   const choices = rule.mode === 'either' ? rule.slotIds.flatMap((slotId) => slots.filter((s) => s.slot.id === slotId)) : [];
-  const label = `Equip ${name}`;
+  const label = t(($) => $.play.inventory.equipItem, { name });
   if (choices.length < 2) {
     return <ItemRowButton label={label} icon={Shirt} disabled={disabled} onClick={() => onOps([{ kind: 'equip', instanceId: instance.id }])} />;
   }
@@ -197,7 +203,7 @@ function EquipButton({ instance, item, name, slots, disabled, resolveText, onOps
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64 space-y-2 p-3">
         <p className="text-label font-medium">{label}</p>
-        <div role="list" aria-label="Equip in">
+        <div role="list" aria-label={t(($) => $.play.inventory.equipIn)}>
           {choices.map(({ slot }) => (
             <CompactSelectionRow key={slot.id} onClick={() => { onOps([{ kind: 'equip', instanceId: instance.id, slotId: slot.id }]); setOpen(false); }}>
               {resolveText(slot.name)}
@@ -214,6 +220,7 @@ function EquipButton({ instance, item, name, slots, disabled, resolveText, onOps
 export function InventoryTab({
   ownerName, instances, lying, items, currencies = [], balances = [], runtimeItems = [], body, slots, worldSlots, present, locationId, locationName, disabled, resolveText, imageOf, onOps, entityCard, bodySource,
 }: InventoryTabProps) {
+  const { t } = useTranslation('play');
   const byId = new Map(items.map((item) => [item.id, item]));
   const runtimeById = new Map(runtimeItems.map((item) => [item.id, item]));
   // Hidden Item Instances never show in the panel (story 79).
@@ -249,7 +256,7 @@ export function InventoryTab({
   };
   const factsOf = (instance: ItemInstance) => {
     const item = itemOf(instance);
-    return [...instanceFacts(instance, item), ...instanceWorthFacts(instance, item, currencies, resolveText, items), ...(item?.bound ? [BOUND_TIP] : [])];
+    return [...instanceFacts(instance, item), ...instanceWorthFacts(instance, item, currencies, resolveText, items), ...(item?.bound ? [boundTip()] : [])];
   };
 
   /** `slotLine` replaces the row's second line. */
@@ -276,7 +283,7 @@ export function InventoryTab({
     <div className="flex shrink-0 items-center">
       <UseButton instance={instance} item={itemOf(instance)} name={nameOf(instance)} disabled={disabled} onOps={onOps} />
       <ItemRowButton
-        label={`Unequip ${nameOf(instance)}`} icon={Undo2} disabled={disabled}
+        label={t(($) => $.play.inventory.unequipItem, { name: nameOf(instance) })} icon={Undo2} disabled={disabled}
         onClick={() => onOps([{ kind: 'unequip', instanceId: instance.id }])}
       />
     </div>
@@ -285,7 +292,8 @@ export function InventoryTab({
   return (
     <ScrollArea className="h-[calc(100%-1rem)]">
       <PanelOwnerCard
-        role="region" aria-label={`${ownerName ?? 'Your'} inventory`} name={ownerName ?? 'You'} entity you={ownerName !== null}
+        role="region" aria-label={ownerName === null ? t(($) => $.play.inventory.yourLabel) : t(($) => $.play.inventory.ownerLabel, { name: ownerName })}
+        name={ownerName ?? t(($) => $.play.you)} entity you={ownerName !== null}
       >
         {body && bodySource && <BodySourceLine view={bodySource} />}
         {body && entries.length > 0 && (
@@ -302,8 +310,8 @@ export function InventoryTab({
         )}
         {balances.length > 0 && (
           <>
-            <PanelSubheader>Money</PanelSubheader>
-            <ul aria-label="Money">
+            <PanelSubheader>{t(($) => $.play.inventory.money)}</PanelSubheader>
+            <ul aria-label={t(($) => $.play.inventory.money)}>
               {balances.map((balance) => (
                 <li key={balance.currencyId} className="flex min-h-9 items-center gap-2 rounded-md px-2 py-1">
                   <p className="min-w-0 flex-1 truncate text-label">{resolveText(balance.name)}</p>
@@ -313,9 +321,9 @@ export function InventoryTab({
             </ul>
           </>
         )}
-        <PanelSubheader>Carried</PanelSubheader>
+        <PanelSubheader>{t(($) => $.play.inventory.carried)}</PanelSubheader>
         {carried.length === 0 ? (
-          <p role="status" className="px-2 py-2 text-label text-muted-foreground">You carry nothing.</p>
+          <p role="status" className="px-2 py-2 text-label text-muted-foreground">{t(($) => $.play.inventory.carryNothing)}</p>
         ) : (
           <ul>
             {carried.map((instance) => {
@@ -327,20 +335,20 @@ export function InventoryTab({
                   <UseButton instance={instance} item={item} name={name} disabled={disabled} onOps={onOps} />
                   {instance.equipped && (
                     <ItemRowButton
-                      label={`Unequip ${name}`} icon={Undo2} disabled={disabled}
+                      label={t(($) => $.play.inventory.unequipItem, { name })} icon={Undo2} disabled={disabled}
                       onClick={() => onOps([{ kind: 'unequip', instanceId: instance.id }])}
                     />
                   )}
                   <EquipButton instance={instance} item={item} name={name} slots={slots} disabled={disabled} resolveText={resolveText} onOps={onOps} />
                   {bound ? (
                     <>
-                      <ItemRowButton label={`Drop ${name}: Bound`} icon={ArrowDownToLine} disabled />
-                      <ItemRowButton label={`Give ${name}: Bound`} icon={Gift} disabled />
+                      <ItemRowButton label={t(($) => $.play.inventory.dropBound, { name })} icon={ArrowDownToLine} disabled />
+                      <ItemRowButton label={t(($) => $.play.inventory.giveBound, { name })} icon={Gift} disabled />
                     </>
                   ) : (
                     <>
                       <MoveButton
-                        verb="Drop" icon={ArrowDownToLine} instance={instance} name={name} disabled={disabled || !here}
+                        verb="drop" icon={ArrowDownToLine} instance={instance} name={name} disabled={disabled || !here}
                         onMove={(quantity) => here && onOps([{ kind: 'transfer', instanceId: instance.id, to: here, quantity }])}
                       />
                       <GiveButton
@@ -357,14 +365,14 @@ export function InventoryTab({
       </PanelOwnerCard>
       {entityCard}
       {/* A location is not an owner (Q69), so what lies here gets its own card. */}
-      <PanelOwnerCard role="region" aria-label="Here" name={locationName || 'Here'} className="mt-2">
+      <PanelOwnerCard role="region" aria-label={t(($) => $.play.inventory.here)} name={locationName || t(($) => $.play.inventory.here)} className="mt-2">
         {lyingHere.length === 0 ? (
-          <p role="status" className="px-2 py-2 text-label text-muted-foreground">Nothing lies here.</p>
+          <p role="status" className="px-2 py-2 text-label text-muted-foreground">{t(($) => $.play.inventory.nothingHere)}</p>
         ) : (
-          <ul aria-label="Lying here">
+          <ul aria-label={t(($) => $.play.inventory.lyingHere)}>
             {lyingHere.map((instance) => row(instance, (
               <MoveButton
-                verb="Pick Up" icon={ArrowUpFromLine} instance={instance} name={nameOf(instance)} disabled={disabled}
+                verb="pickUp" icon={ArrowUpFromLine} instance={instance} name={nameOf(instance)} disabled={disabled}
                 onMove={(quantity) => onOps([{ kind: 'transfer', instanceId: instance.id, to: YOU, quantity }])}
               />
             )))}

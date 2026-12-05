@@ -1,3 +1,6 @@
+import { formatList } from '@/i18n/formatLocale';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import {
   Background, Handle, Position, ReactFlow, type Edge, type Node, type NodeProps,
@@ -85,15 +88,16 @@ ${data.lockedLine}` : data.label} labelsChild={false}>
 };
 
 /** The tip for a box's badge: the names on one line, the unknown count on the next. */
-const entityTip = ({ named, unknown }: MapPlace): string =>
-  [named.join(', '), unknown ? `${unknown} unknown` : ''].filter(Boolean).join('\n');
+const entityTip = (t: TFunction<'play'>, { named, unknown }: MapPlace): string =>
+  [formatList(named, 'unit'), unknown ? t(($) => $.play.locationMap.unknown, { count: unknown }) : ''].filter(Boolean).join('\n');
 
 /** The entities in a box, on its top-right corner: the named count, then the unknown count marked "?". A part
  *  of zero is left out. The tip lists the names, then the unknowns. */
 const EntityCount = ({ place }: { place?: MapPlace }) => {
+  const { t } = useTranslation('play');
   if (!place || (!place.named.length && !place.unknown)) return null;
   return (
-    <Tip tip={entityTip(place)}>
+    <Tip tip={entityTip(t, place)}>
       <span role="img" className="absolute -right-2 -top-2 z-10 flex items-center gap-0.5 rounded-full border bg-card px-1.5 text-meta text-muted-foreground shadow-sm">
         <EntitiesIcon className="h-3 w-3" aria-hidden="true" />
         {place.named.length > 0 && <span data-part="named">{place.named.length}</span>}
@@ -176,6 +180,7 @@ const LocationMap = ({ locations, connections, currentLocationId, entitiesAt, ba
 
   // Implicit arrows come from where the player stands, plus the box under the pointer. A touch screen has
   // no hover: its stray mouse events must not leave arrows behind.
+  // eslint-disable-next-line i18next/no-literal-string -- a media query
   const canHover = useMediaQuery('(hover: hover)');
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const hovered = canHover ? hoveredId : null;
@@ -248,7 +253,8 @@ const LocationMap = ({ locations, connections, currentLocationId, entitiesAt, ba
           className="h-full w-full"
         >
           {/* The grid is an authoring aid — what a location snaps to. The player gets the plain ground. */}
-          <Background className="!bg-background" color="transparent" gap={CANVAS_GRID} />
+        {/* eslint-disable-next-line i18next/no-literal-string -- a CSS color */}
+        <Background className="!bg-background" color="transparent" gap={CANVAS_GRID} />
           {background && <MapBackgroundLayer src={background.data} frame={background.frame} opacity={background.opacity} />}
           <CanvasControls />
         </ReactFlow>

@@ -1311,5 +1311,262 @@
   "intro": {
     "welcomeTo": "Welcome To…",
     "gettingReady": "Getting Ready…"
+  },
+  "aiContext": {
+    "reasoning": "Reasoning",
+    "maxOutput": "Max Output",
+    "maxOutputTip": "Max Output · max_tokens: {{maxTokens}}",
+    "samplers": "Samplers",
+    "note": "Note",
+    "reachedMaxOutput": "Reached Max Output",
+    "reachedMaxOutputTip": "The AI would have written more, but this reply reached its Max Output",
+    "speed": "Speed",
+    "totalTime": "Total Time",
+    "totalTimeTip": "Total time: {{time}}",
+    "firstToken": "First Token",
+    "firstTokenTip": "First token after {{time}}",
+    "noMatches": "no matches",
+    "rawInput": "Raw Input",
+    "toolRounds": "Tool Rounds",
+    "rawReasoning": "Raw Reasoning",
+    "rawOutput": "Raw Output",
+    "emptyOutput": "(empty output)",
+    "statReplyPlainText": "The stat reply was plain text instead of JSON",
+    "skippedEntityStats": "Skipped entity stats: {{names}}",
+    "skippedStatUpdates": "Skipped stat updates: {{updates}}",
+    "skippedStatUpdate": "{{name}} ({{reason}})",
+    "on": "On",
+    "off": "Off",
+    "speedEstimated": "~{{rate}} t/s",
+    "speedEstimatedTip": "About {{rate}} tokens per second, counted from the stream",
+    "speedReported": "{{rate}} t/s",
+    "speedReportedTip": "{{rate}} tokens per second, reported by the endpoint",
+    "seconds": "{{seconds}}s",
+    "statName": "{{name}}:",
+    "export": "Export"
+  },
+  "allowanceRing": {
+    "label": "Formamorph AI Allowance",
+    "labelUsed": "Formamorph AI Allowance: {{percent, number}}% used"
+  },
+  "attachmentThumbs": {
+    "view": "View attached image {{number}}",
+    "removeTip": "Remove image",
+    "remove": "Remove attached image {{number}}",
+    "alt": "Attached image"
+  },
+  "audioPlayer": {
+    "muteTip": "Mute / unmute"
+  },
+  "externalLink": {
+    "title": "Open External Link?",
+    "description": "This link opens a website outside Formamorph.",
+    "copy": "Copy Link",
+    "open": "Open Link"
+  },
+  "modifiers": {
+    "unknownSource": "Unknown source",
+    "untilRemoved": "Until Removed",
+    "timeLeft": "{{time}} left",
+    "perUnit": {
+      "minutes": "{{amount}} / min",
+      "hours": "{{amount}} / h",
+      "days": "{{amount}} / day",
+      "weeks": "{{amount}} / wk"
+    },
+    "facet": {
+      "max": "Max",
+      "min": "Min",
+      "regen": "Regen"
+    },
+    "statMax": "Max {{stat}}",
+    "statMin": "Min {{stat}}",
+    "changeTrait": "Trait: {{name}}",
+    "changeBody": "Body: {{name}}",
+    "moreOwners_one": "+{{count, number}} more",
+    "moreOwners_other": "+{{count, number}} more"
+  },
+  "modifierCallout": {
+    "regen": {
+      "minutes": "{{amount}} {{stat}} / min",
+      "hours": "{{amount}} {{stat}} / h",
+      "days": "{{amount}} {{stat}} / day",
+      "weeks": "{{amount}} {{stat}} / wk"
+    },
+    "value": "{{amount}} {{stat}}",
+    "max": "{{amount}} Max {{stat}}",
+    "min": "{{amount}} Min {{stat}}"
+  },
+  "optionStatRows": {
+    "changes": "Changes"
+  },
+  "personaPicker": {
+    "name": "Name",
+    "description": "Description",
+    "descriptionPlaceholder": "Add to the description above",
+    "startsAt": "Starts at {{location}}",
+    "label": "Persona",
+    "none": "None",
+    "noneHint": "Play as the world describes the player",
+    "fromThisWorld": "From This World",
+    "yourPersonas": "Your Personas"
+  },
+  "readme": {
+    "title": "Readme",
+    "dontShowAgain": "Don't Show This Again"
+  },
+  "promptDiff": {
+    "changes": "Changes",
+    "raw": "Raw",
+    "unknownPlaceholder": "Placeholder"
+  },
+  "zoomImage": {
+    "label": "Zoom image"
+  },
+  "youMark": "You",
+  "requestStatus": {
+    "response": "Response",
+    "generating": {
+      "thinking": "Generating Planning…",
+      "director": "Generating Director…",
+      "character": "Generating Character…",
+      "storyboard": "Generating Storyboard…",
+      "narration": "Generating Narration…",
+      "choices": "Generating Choices…",
+      "statUpdates": "Generating Stat Updates…",
+      "locationChange": "Generating Location Change…",
+      "narratedMove": "Generating Narrated Move…",
+      "entityLocation": "Generating Entity Location…",
+      "summary": "Generating Summaries…",
+      "milestoneSelect": "Generating Milestone Select…",
+      "diary": "Generating Diary…",
+      "discoverEntity": "Generating Discover Entity…",
+      "timePassed": "Generating Clock…",
+      "openingTime": "Generating Opening…",
+      "weather": "Generating Weather…",
+      "sceneTags": "Generating Scene Tags…",
+      "inventory": "Generating Inventory…",
+      "response": "Generating Response…"
+    },
+    "waitingForAnswer": "Waiting for your answer…"
+  },
+  "backgroundPass": {
+    "digest": "Summarizing turn…",
+    "milestone": "Selecting memories…",
+    "diary": "Writing diary…",
+    "discover": "Describing character…",
+    "describeItem": "Describing item…"
+  },
+  "requestAnatomy": {
+    "openSource": {
+      "systemTemplate": "Open the System Prompt",
+      "userTemplate": "Open the User Message",
+      "recap": "Open the Recap Message",
+      "now": "Open the Now Message",
+      "recall": "Open the Recall Message",
+      "direction": "Open the Direction Message",
+      "actionList": "Open the Since Last Turn Message",
+      "effects": "Open the Effects Message"
+    },
+    "showChip": {
+      "systemTemplate": "Show this chip in the System Prompt",
+      "userTemplate": "Show this chip in the User Message",
+      "recap": "Show this chip in the Recap Message",
+      "now": "Show this chip in the Now Message",
+      "recall": "Show this chip in the Recall Message",
+      "direction": "Show this chip in the Direction Message",
+      "actionList": "Show this chip in the Since Last Turn Message",
+      "effects": "Show this chip in the Effects Message"
+    },
+    "contextJump": {
+      "narration": "{{hint}}. Click to open the Narration prompt.",
+      "thinking": "{{hint}}. Click to open the Planning prompt.",
+      "choices": "{{hint}}. Click to open the Choices prompt.",
+      "statupdates": "{{hint}}. Click to open the Stat Updates prompt.",
+      "inventory": "{{hint}}. Click to open the Inventory prompt.",
+      "location": "{{hint}}. Click to open the Location Change prompt.",
+      "narratedmove": "{{hint}}. Click to open the Narrated Move prompt.",
+      "entitylocation": "{{hint}}. Click to open the Entity Location prompt.",
+      "summary": "{{hint}}. Click to open the Summaries prompt.",
+      "milestone": "{{hint}}. Click to open the Milestone Select prompt.",
+      "timepassed": "{{hint}}. Click to open the Clock prompt.",
+      "timeopening": "{{hint}}. Click to open the Opening prompt.",
+      "weather": "{{hint}}. Click to open the Weather prompt.",
+      "scenetags": "{{hint}}. Click to open the Scene Tags prompt.",
+      "diary": "{{hint}}. Click to open the Diary prompt.",
+      "director": "{{hint}}. Click to open the Director prompt.",
+      "character": "{{hint}}. Click to open the Character prompt.",
+      "discover": "{{hint}}. Click to open the Discover Entity prompt.",
+      "storyboard": "{{hint}}. Click to open the Storyboard prompt."
+    },
+    "systemPrompt": "System Prompt",
+    "systemPromptHint": "Sent first, as one block that sets the AI's rules",
+    "noSystemPrompt": "This request had no system prompt.",
+    "messages": "Messages",
+    "messagesHint": "The conversation the AI continues"
+  },
+  "toolRounds": {
+    "failure": {
+      "arguments": "Bad Arguments",
+      "handler": "Tool Error",
+      "script": "Script Error",
+      "timeout": "Timed Out",
+      "unknown": "Unknown Tool",
+      "limit": "Limit Reached"
+    },
+    "round": "Tool Round {{index}}",
+    "reasoning": "Reasoning",
+    "content": "Content",
+    "arguments": "Arguments",
+    "result": "Result"
+  },
+  "vramReadout": {
+    "connecting": "Connecting to VRAM helper…",
+    "noGpu": "No NVIDIA GPU detected.",
+    "helperNotRunning": "The VRAM helper isn't running. Start it with npm run vram-helper.",
+    "usage": "{{used}} / {{total}} GB",
+    "own": "Formamorph: {{amount}} GB",
+    "ownEstimated": "Formamorph: ~{{amount}} GB",
+    "processes": "GPU processes",
+    "usageUnknown": "usage N/A",
+    "megabytes": "{{mb, number}} MB"
+  },
+  "scriptPrompt": {
+    "yes": "Yes",
+    "no": "No",
+    "ok": "OK",
+    "chooseOne": "Choose One"
+  },
+  "setupTraits": {
+    "moreNames_one": "{{count, number}} more",
+    "moreNames_other": "{{count, number}} more",
+    "applied": "Applied <value/>.",
+    "turnedOn": "Turned on <value/>.",
+    "turnedOff": "Turned off <value/>.",
+    "personaSet": "Persona set to <value/>.",
+    "locationSet": "Starting Location set to <value/>.",
+    "couldntApply": "Couldn’t apply <value/>.",
+    "couldntSet": "Couldn’t set <value/>.",
+    "turnedOffBecause": "Turned off <names/>, because of <because/>.",
+    "dismiss": "Dismiss",
+    "automatic": "Automatic",
+    "changes": "{{name}} changes",
+    "startingTraits": "Starting Traits",
+    "choices": "{{name}} choices",
+    "chooseMore_one": "Choose {{count, number}} more trait",
+    "chooseMore_other": "Choose {{count, number}} more traits"
+  },
+  "setupOptions": {
+    "whenOn": "When On",
+    "whenOff": "When Off",
+    "worldSetup": "World Setup",
+    "worldOptions": "World Options",
+    "hint": "Choose how this world plays"
+  },
+  "panelTabs": {
+    "entities": "Entities",
+    "notes": "Notes",
+    "memory": "Memory",
+    "logs": "Logs"
   }
 }

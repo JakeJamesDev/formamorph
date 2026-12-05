@@ -60,6 +60,7 @@ function IconComponent({ size, ...props }: SplitProps) {
         stroke="none"
         style={{ offsetPath: `path('${BRANCHES[branch]}')`, offsetRotate: '0deg' }}
         variants={variants.walker}
+        // eslint-disable-next-line i18next/no-literal-string -- a motion variant name
         initial="initial"
         animate={controls}
         onAnimationComplete={(definition) => {

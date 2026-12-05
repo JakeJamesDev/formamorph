@@ -1,1 +1,339 @@
-{}
+{
+  "you": "You",
+  "statBreakdown": {
+    "label": "{{stat}} breakdown",
+    "base": "Base"
+  },
+  "traitSources": {
+    "from": "From",
+    "label": "{{trait}} sources"
+  },
+  "effects": {
+    "copies_one": "{{count, number}} copies",
+    "copies_other": "{{count, number}} copies",
+    "changes": "{{name}} changes",
+    "empty": "No effects to show.",
+    "label": "Effects",
+    "yourLabel": "Your effects",
+    "ownerLabel": "{{name}} effects"
+  },
+  "turn": "Turn {{number}}",
+  "actionList": {
+    "title": "Since Last Turn",
+    "onlyYou": "Only You",
+    "forTheAi_one": "{{count, number}} for the AI",
+    "forTheAi_other": "{{count, number}} for the AI",
+    "tell": "Tell the AI",
+    "hide": "Hide from the AI",
+    "undoOne": "Undo One",
+    "undo": "Undo",
+    "forTheAiHidden_one": "{{count, number}} for the AI · {{hidden, number}} hidden",
+    "forTheAiHidden_other": "{{count, number}} for the AI · {{hidden, number}} hidden"
+  },
+  "avatarEdit": {
+    "title": "Edit Avatar",
+    "description": "Change your Avatar's look",
+    "discardTitle": "Discard Changes?",
+    "discardDescription": "You'll lose the changes you made to your Avatar.",
+    "discard": "Discard",
+    "save": "Save"
+  },
+  "bodyDoll": {
+    "empty": "{{label}}: Empty",
+    "label": "Equipped"
+  },
+  "bubble": {
+    "more": "More"
+  },
+  "chat": {
+    "jumpToLatest": "Jump to Latest",
+    "newTextBelow": "New Text Below"
+  },
+  "choices": {
+    "or": "or"
+  },
+  "contribute": {
+    "title": "Help Improve Character Mentions?",
+    "body": "Your corrections help the model link names and quotes to the right speaker for everyone. Each correction shares the whole passage, and accepted passages are kept. You can change this in Settings.",
+    "no": "No Thanks",
+    "yes": "Contribute"
+  },
+  "demoAI": {
+    "title": "You're Playing on the Demo AI",
+    "description": "You're playing on Formamorph's free built-in AI. It's a small model, and it's here so you can try the app with no setup.",
+    "aiWrites": "The AI writes everything you read. A stronger model writes sharper narration, keeps each entity consistent, and remembers more of your story. Nothing else in Formamorph changes your game as much.",
+    "tryStronger": "If a world seems dull, try it on a stronger model before you judge it.",
+    "connectOwn": "For the full experience, connect your own AI in <strong>Settings</strong>. Any OpenAI-compatible endpoint works, local or hosted.",
+    "setUpLink": "How to set up your own AI",
+    "desktopOffer": "Want to run a model on your own PC? The desktop app has the AI engine built in, so there's nothing extra to install. The model you can run depends on your hardware.",
+    "hostedOffer": "Formamorph AI is a stronger AI with no setup. Your support on Patreon includes it and helps fund new updates.",
+    "seeLevels": "See Levels",
+    "keepPlaying": "Keep Playing",
+    "getDesktopApp": "Get the Desktop App",
+    "connect": "Connect an AI",
+    "entryLine": "You're on the Demo AI, a small free model. Select its badge to learn more.",
+    "badge": "Demo AI",
+    "badgeTip": "A small free model for trying Formamorph. For much better narration, connect a stronger AI in <strong>Settings</strong>.",
+    "badgeTipDesktop": "The desktop app can run one on your PC if your hardware allows."
+  },
+  "entity": {
+    "editAvatar": "Edit Avatar",
+    "noDescription": "No description provided."
+  },
+  "equipped": {
+    "title": "Equipped",
+    "nothing": "Nothing is equipped.",
+    "items": "Equipped Items"
+  },
+  "entityList": {
+    "following": "Following you",
+    "remove": "Remove {{name}}"
+  },
+  "item": {
+    "boundTip": "Bound: you can't drop or give it",
+    "bound": "Bound"
+  },
+  "lockMark": "Locked",
+  "locationTab": {
+    "location": "Location: {{name}}",
+    "currentLocation": "Current Location: {{name}}",
+    "unknown": "Unknown",
+    "description": "Description:",
+    "connected": "Connected Locations:"
+  },
+  "locationMap": {
+    "unknown_one": "{{count, number}} unknown",
+    "unknown_other": "{{count, number}} unknown"
+  },
+  "like": {
+    "capLogIn": "Log in from the main menu to add yours.",
+    "sendFailed": "That like didn't send. Try again on a later turn.",
+    "label": "Like this world",
+    "enjoying": "Enjoying {{world}}?",
+    "hint": "Give it a like so the author knows",
+    "notNow": "Not Now",
+    "like": "Like"
+  },
+  "memoryPanel": {
+    "manage": "Manage Memories",
+    "off": "Memory is off. Turn on <b>Memory Summaries</b> in <b>Settings</b> to build a long-term memory of the story, or write your own memories in <b>Manage Memories</b>.",
+    "empty": "No memories yet. Each turn adds one once it's summarized.",
+    "count": {
+      "all_one": "{{count, number}} Total Memories",
+      "all_other": "{{count, number}} Total Memories",
+      "verbatim_one": "{{shown, number}} of {{count, number}} Memories in Full",
+      "verbatim_other": "{{shown, number}} of {{count, number}} Memories in Full",
+      "summary_one": "{{shown, number}} of {{count, number}} Memories in Summary",
+      "summary_other": "{{shown, number}} of {{count, number}} Memories in Summary",
+      "held_one": "{{shown, number}} of {{count, number}} Memories Held Back",
+      "held_other": "{{shown, number}} of {{count, number}} Memories Held Back",
+      "letGo_one": "{{shown, number}} of {{count, number}} Memories Let Go",
+      "letGo_other": "{{shown, number}} of {{count, number}} Memories Let Go",
+      "edited_one": "{{shown, number}} of {{count, number}} Memories Edited",
+      "edited_other": "{{shown, number}} of {{count, number}} Memories Edited",
+      "custom_one": "{{shown, number}} of {{count, number}} Memories You Wrote",
+      "custom_other": "{{shown, number}} of {{count, number}} Memories You Wrote",
+      "deleted_one": "{{shown, number}} of {{count, number}} Memories Deleted",
+      "deleted_other": "{{shown, number}} of {{count, number}} Memories Deleted"
+    },
+    "noMatch": "No memories match that.",
+    "recentLabel": "Recent Memories",
+    "recent": "Recent",
+    "forget": "Forget This Memory",
+    "pin": "Pin This Memory"
+  },
+  "mentions": {
+    "wrongCharacter": "Wrong character?",
+    "whoSaid": "Who said this?",
+    "whoIs": "Who is this?",
+    "current": "Current",
+    "notListed": "Not Listed",
+    "notCharacter": "Not a Character"
+  },
+  "personaRow": {
+    "none": "None",
+    "change": "Change",
+    "title": "Change Persona",
+    "description": "Pick who you play. Memories written before the change keep the old name."
+  },
+  "rail": {
+    "changed": ", changed",
+    "dock": "Dock Panel",
+    "collapse": "Collapse Panel"
+  },
+  "statusRow": {
+    "seconds": "{{seconds, number}}s"
+  },
+  "sceneImage": {
+    "writingTags": "Writing tags…",
+    "drawing": "Drawing this scene…",
+    "stop": "Stop",
+    "drawingAlt": "Drawing…",
+    "hideTags": "Hide tags",
+    "tags": "Tags",
+    "tagsLabel": "Scene tags",
+    "tagsPlaceholder": "Comma-separated tags",
+    "rerollTip": "Write a new tag line from this turn",
+    "reroll": "Re-roll tags",
+    "drawTags": "Draw these tags",
+    "drawAgain": "Draw again",
+    "revert": "Revert",
+    "percent": "{{percent, number}}%"
+  },
+  "scenePlate": {
+    "alt": "Scene illustration",
+    "previous": "Previous image",
+    "next": "Next image",
+    "delete": "Delete this image",
+    "position": "{{index, number}}/{{count, number}}"
+  },
+  "statsActions": {
+    "edit": "Edit Stats",
+    "regenerate": "Regenerate Stats"
+  },
+  "clickToEnlarge": "Click to enlarge",
+  "tts": {
+    "muteTip": "Mute / unmute",
+    "title": "Text to Speech",
+    "model": "Model: {{model}}",
+    "vramUse": "Kokoro is using about {{mb, number}} MB of VRAM.",
+    "voice": "Voice Selection",
+    "voicePlaceholder": "Select a voice",
+    "voiceFemaleUs": "{{name}} (Female US)",
+    "voiceMaleUs": "{{name}} (Male US)",
+    "voiceFemaleUk": "{{name}} (Female UK)",
+    "voiceMaleUk": "{{name}} (Male UK)",
+    "speed": "Speed",
+    "speedValue": "{{speed}}×",
+    "speedHint": "Applies to new audio. Select ↻ to speak the current narration again at this speed.",
+    "stream": "Stream Narration Audio",
+    "streamHint": "Speaks each sentence as soon as it's written",
+    "streamInfo": "Audio starts sooner than when it waits for the whole narration. Text to Speech shares the GPU with your AI when both run on this machine.",
+    "highlight": "Highlight While Speaking",
+    "highlightHint": "Highlights the sentence being spoken",
+    "highlightInfo": "The highlight moves when you drag the playback bar. Some browsers can't show it.",
+    "generating": "Generating…",
+    "start": "Start",
+    "generatingSentence": "Generating sentence {{done, number}} of {{total, number}}…",
+    "unloading": "Unloading…",
+    "unload": "Unload Model",
+    "noWebGpu": "This browser doesn't support WebGPU, so Text to Speech can't run. Open Formamorph in a browser with WebGPU, such as Chrome or Edge.",
+    "lowVram": "Low VRAM: about {{needed, number}} MB needed, {{free, number}} MB free. Loading may fail.",
+    "loadFailed": "Couldn't load the Text to Speech model. Try again.",
+    "load": "Load Model"
+  },
+  "worldOptions": {
+    "betweenTurns": "Available between turns"
+  },
+  "entityVisual": {
+    "displayByDefault": "Display by Default",
+    "viewAvatar": "View Avatar",
+    "viewModel": "View 3D Model",
+    "viewImage": "View Image",
+    "modelTitle": "{{name}} — 3D Model",
+    "modelDescription": "Interactive 3D model. Drag to rotate, scroll to zoom.",
+    "avatarTitle": "{{name}} — Avatar",
+    "avatarDescription": "Interactive Avatar. Drag to rotate, scroll to zoom."
+  },
+  "traits": {
+    "ownerTrait": "{{owner}}'s {{trait}}",
+    "switchOn": "Switch on {{name}}",
+    "switchOff": "Switch off {{name}}",
+    "changes": "{{name}} changes",
+    "empty": "No traits to show.",
+    "filter": "Filter traits",
+    "active_one": "{{count, number}} active:",
+    "active_other": "{{count, number}} active:",
+    "noMatch": "No traits match “{{query}}”.",
+    "label": "Traits",
+    "sectionToggle_one": "{{name}}, {{count, number}} enabled",
+    "sectionToggle_other": "{{name}}, {{count, number}} enabled",
+    "sectionToggleYou_one": "{{name}}, You, {{count, number}} enabled",
+    "sectionToggleYou_other": "{{name}}, You, {{count, number}} enabled",
+    "disabled_one": "Disabled ({{count, number}})",
+    "disabled_other": "Disabled ({{count, number}})"
+  },
+  "inventory": {
+    "quantity": "Quantity",
+    "all": "All",
+    "ofMax": "of {{max, number}}",
+    "dropItem": "Drop {{name}}",
+    "pickUpItem": "Pick Up {{name}}",
+    "drop": "Drop",
+    "pickUp": "Pick Up",
+    "giveItem": "Give {{name}}",
+    "noEntities": "No entities are in the scene.",
+    "giveTo": "Give to",
+    "useSpent": "Use {{name}}: no uses left",
+    "useItem": "Use {{name}}",
+    "equipItem": "Equip {{name}}",
+    "equipIn": "Equip in",
+    "unequipItem": "Unequip {{name}}",
+    "yourLabel": "Your inventory",
+    "ownerLabel": "{{name}} inventory",
+    "money": "Money",
+    "carried": "Carried",
+    "carryNothing": "You carry nothing.",
+    "dropBound": "Drop {{name}}: Bound",
+    "giveBound": "Give {{name}}: Bound",
+    "here": "Here",
+    "nothingHere": "Nothing lies here.",
+    "lyingHere": "Lying here"
+  },
+  "storyWidth": {
+    "title": "Story Width",
+    "reading": "Reading Width",
+    "fullHeight": "Full Height",
+    "full": "Full Width"
+  },
+  "panels": {
+    "hideEntityView": "Hide Entity View",
+    "showEntityView": "Show Entity View",
+    "story": "Story",
+    "view": "View",
+    "logsCount_one": "Logs ({{count, number}})",
+    "logsCount_other": "Logs ({{count, number}})",
+    "inScene": "In Scene",
+    "alsoHere": "Also Here",
+    "removeTitle": "Remove {{name}}?",
+    "removeDescription": "Removing it takes it out of the scene, and the story won't bring it back.",
+    "notesNotRead": "The <b>Narration</b> prompt has no <b>Notes</b> chip, so the AI doesn't read these notes. Add the chip in <b>Settings</b> to send them.",
+    "notesPlaceholder": "Write notes the AI reads each turn",
+    "rewindTitle": "Rewind to Here?",
+    "rewindDescription": "The story goes back to this turn and deletes every later turn. Stats, your location, items and entities return to how they were at this turn. This can't be undone.",
+    "moreOptions": "More narration options",
+    "exportStory": "Export Story",
+    "choicesPreview": "Choices preview ({{command}})",
+    "markdownPreview": "Markdown preview ({{command}})",
+    "dismissPreview": "Dismiss preview",
+    "narrating": "Narrating {{done, number}}/{{total, number}}",
+    "regenerateAudio": "Regenerate the audio for this narration",
+    "actionPlaceholder": "Type your action. Text in [square brackets] directs the story as the author.",
+    "choices": "Choices",
+    "choicesHint": "Offers ready-made actions after each turn",
+    "memorySummaries": "Memory Summaries",
+    "memorySummariesHint": "Condenses older turns so long stories stay coherent",
+    "stop": "Stop generating",
+    "send": "Send",
+    "selectedEntity": "Selected entity",
+    "noEntity": "(None)",
+    "status": "Status",
+    "globalStats": "Global stats",
+    "global": "Global",
+    "ownerStats": "{{name}} stats",
+    "noStats": "No stats to show.",
+    "nothingEquipped": "Nothing equipped.",
+    "viewingTurn": "Viewing turn {{page}} of {{total, number}} — history",
+    "noEntitiesInScene": "No entities are in the scene."
+  },
+  "statusTabs": {
+    "stats": "Stats",
+    "traits": "Traits",
+    "effects": "Effects",
+    "inventory": "Inventory",
+    "location": "Location",
+    "options": "World Options"
+  },
+  "times_one": "×{{count, number}}",
+  "times_other": "×{{count, number}}"
+}

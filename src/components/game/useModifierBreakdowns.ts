@@ -91,6 +91,7 @@ export function useModifierBreakdowns() {
 
   /** The ledger keys the player's copies sit under: no persona's, the global stats', and the played entities'. */
   const playerHolders = React.useMemo(
+    // eslint-disable-next-line i18next/no-literal-string -- a ledger holder id
     () => ['you', GLOBAL_STATS_HOLDER, ...(personaRef ? playedEntityIds(personaRef, world.entities) : [])],
     [personaRef, world.entities],
   );

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { useGameDataOptional } from '@/contexts/GameDataContext';
 import { ItemRowArt } from '@/components/ItemIconArt';
@@ -21,6 +22,7 @@ import { PanelSubheader } from './PanelOwnerCard';
  * hidden Item Instances stay private. Draws nothing when the entity wears nothing the player can see.
  */
 export function EntityEquipped({ entity }: { entity: Entity }) {
+  const { t } = useTranslation('play');
   const { itemInstances, personaRef } = useGameplay();
   const data = useGameDataOptional();
   const resolveText = usePlaceholderResolver();
@@ -42,8 +44,8 @@ export function EntityEquipped({ entity }: { entity: Entity }) {
   const viewing = worn.find((instance) => instance.id === viewingId);
   const viewingItem = viewing && itemOf(viewing);
   return (
-    <section aria-label="Equipped" className="flex flex-col">
-      <PanelSubheader>Equipped</PanelSubheader>
+    <section aria-label={t(($) => $.play.equipped.title)} className="flex flex-col">
+      <PanelSubheader>{t(($) => $.play.equipped.title)}</PanelSubheader>
       <ul>
         {worn.map((instance) => {
           const item = itemOf(instance);

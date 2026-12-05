@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { forwardRef, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { BodyBackdropArt } from '@/components/BodyBackdropArt';
 import { ItemIconArt } from '@/components/ItemIconArt';
@@ -57,6 +58,7 @@ function FilledBox({ fill, label, box, aspect }: { fill: DollFill; label: string
 
 /** An empty box: a blank outline, with the slot name on hover or tap (Q9, Q22). */
 function EmptyBox({ slotName, label }: { slotName: string; label: string }) {
+  const { t } = useTranslation('play');
   const anchor = useRef<HTMLButtonElement>(null);
   const [taps, setTaps] = useState(0);
   return (
@@ -64,7 +66,7 @@ function EmptyBox({ slotName, label }: { slotName: string; label: string }) {
       <FrameButton
         ref={anchor}
         tip={slotName}
-        aria-label={`${label}: Empty`}
+        aria-label={t(($) => $.play.bodyDoll.empty, { label })}
         className={cn(BOX_BUTTON, 'pointer-events-auto h-full w-full hover:border-primary')}
         onClick={() => setTaps((n) => n + 1)}
       />
@@ -80,11 +82,12 @@ export function BodyDoll({ body, slotName, fills }: {
   slotName: (slotId: string) => string;
   fills: ReadonlyMap<string, DollFill>;
 }) {
+  const { t } = useTranslation('play');
   const order = stackOrder(body.entries);
   return (
     <div
       role="group"
-      aria-label="Equipped"
+      aria-label={t(($) => $.play.bodyDoll.label)}
       data-body-doll
       className="relative isolate mx-auto rounded-md border border-border bg-background/40"
       style={{ aspectRatio: body.aspect, width: `min(100%, ${DOLL_MAX_HEIGHT * body.aspect}px)` }}

@@ -55,6 +55,7 @@ function IconComponent({ size, ...props }: ThoughtCloudProps) {
   const { controls } = useAnimateIconContext();
   const variants = getVariants(animations);
   const reduce = useShouldReduceMotion();
+  // eslint-disable-next-line i18next/no-literal-string -- a motion variant name
   const part = (name: keyof typeof animations.default) => ({ variants: variants[name], initial: 'initial', animate: controls, custom: reduce });
 
   return (

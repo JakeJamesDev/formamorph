@@ -15,6 +15,7 @@ const BUBBLE = [
   // Staged wins over hover and focus, and the ring takes the fill's foreground.
   'data-[selected]:border-solid data-[selected]:bg-primary data-[selected]:text-primary-foreground',
   'data-[selected]:hover:bg-primary data-[selected]:focus-visible:bg-primary data-[selected]:focus-visible:ring-primary-foreground',
+  // eslint-disable-next-line no-restricted-syntax -- a class name
   '[&[data-selected]_.dialogue-quote]:!text-inherit',
   'disabled:pointer-events-none disabled:opacity-50',
 ].join(' ');

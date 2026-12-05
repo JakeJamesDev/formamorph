@@ -1,6 +1,9 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
+import { formatList } from '@/i18n/formatLocale';
+import { i18n } from '@/i18n/instance';
 import { cn } from '@/lib/utils';
-import { amountText, FACET_LABELS, toneClass } from './modifierText';
+import { amountText, boundStatName, toneClass } from './modifierText';
 import type { RegenUnit } from '@/types';
 import type { ChangeView, StatFacet } from './types';
 
@@ -28,6 +31,7 @@ function grouped(changes: readonly ChangeView[]): ChangeGroup[] {
   for (const change of changes) {
     const key = change.kind === 'stat' && change.owner
       ? JSON.stringify([change.statName, change.facet, Math.round(change.amount * 10), change.per])
+      // eslint-disable-next-line i18next/no-literal-string -- a map key the player never reads
       : `own:${change.key}`;
     const group = groups.get(key);
     if (!group) groups.set(key, { change, owners: change.kind === 'stat' && change.owner ? [change.owner] : [] });
@@ -38,20 +42,21 @@ function grouped(changes: readonly ChangeView[]): ChangeGroup[] {
 
 /** One change: "Max Health +10", "Trait: Night Vision", "Body: Wolf Form". */
 function changeText(change: ChangeView) {
-  if (change.kind === 'trait') return <>Trait: {change.traitName}</>;
-  if (change.kind === 'body') return <>Body: {change.bodyName}</>;
-  const name = change.facet === 'max' || change.facet === 'min' ? `${FACET_LABELS[change.facet]} ${change.statName}` : change.statName;
+  if (change.kind === 'trait') return i18n.t(($) => $.game.modifiers.changeTrait, { name: change.traitName });
+  if (change.kind === 'body') return i18n.t(($) => $.game.modifiers.changeBody, { name: change.bodyName });
+  const name = change.facet === 'max' || change.facet === 'min' ? boundStatName(change.facet, change.statName) : change.statName;
   return <>{name} <Amount amount={change.amount} facet={change.facet} per={change.per} /></>;
 }
 
 /** The owners a change applies to, the first {@link OWNER_CAP} shown until "+N more" opens the rest in place. */
 function Owners({ owners }: { owners: readonly string[] }) {
+  const { t } = useTranslation('game');
   const [open, setOpen] = React.useState(false);
   const shown = open ? owners : owners.slice(0, OWNER_CAP);
   const rest = owners.length - shown.length;
   return (
     <span className="text-muted-foreground">
-      {' · '}{shown.join(', ')}
+      {' · '}{formatList(shown, 'unit')}
       {rest > 0 && (
         <>
           {' '}
@@ -61,7 +66,7 @@ function Owners({ owners }: { owners: readonly string[] }) {
             onClick={() => setOpen(true)}
             className="rounded-sm underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
           >
-            +{rest} more
+            {t(($) => $.game.modifiers.moreOwners, { count: rest })}
           </button>
         </>
       )}

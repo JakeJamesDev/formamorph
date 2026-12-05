@@ -150,6 +150,7 @@ t(($) => $.game.loadGame.gameTime, { hours, minutes })
 - 🚫 Never write `{{count}}` alone: it shows the raw number, with no grouping.
 - ⚙️ `, number` takes no options.
 - 🔢 A value that is not a quantity, such as a year or an id, keeps a bare placeholder.
+- 🎯 A number with fixed decimals (`6.2s`, `1.0×`) cannot use `, number`. Format it with `formatNumber(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 })` and pass the result as a bare value (`"{{seconds}}s"` in `requestLineText.ts`).
 - 💥 The catalog test of each surface fails on `{{count}}` without `, number`. Other names it cannot tell from a year or an id, so review checks those.
 
 Some sentences are built from parts in code. Each part becomes a whole sentence:
@@ -187,6 +188,7 @@ const { t } = useTranslation('game');
 - 🏷️ A tag may hold a value: `"<site>{{site}}</site>"` with `values={{ site }}` and `components={{ site: <ExternalLink href={url} /> }}`. The element gets the tag's content as its children.
 - 🔗 A link the caller builds from its text (`account('your account')`) becomes a small component that passes the tag's children to the caller's slot: `components={{ account: <SlotLink slot={account} /> }}` in `EmailMarkerNotice`.
 - 📛 Proper names and license names (people, projects, websites, `CC BY 3.0`) stay in code as `fixedEnglish('…')` values. The sentence around them is a key.
+- 🧷 A value that author or player text fills, such as a trait name, goes in as the child of a self-closing tag, not as a placeholder inside a tag: `"Applied <value/>."` with `components={{ value: <strong>{name}</strong> }}`. `Trans` then never parses the value as markup (`SetupTraitList.tsx`).
 
 ### A list joined with commas
 
@@ -488,6 +490,7 @@ settingsCopy().theme.label; // a caller, where it used SETTINGS_COPY.theme.label
 
 - 🔑 A lookup by a caller's key (`settingsCopy()[key]`) is fine: every selector in the table is written out.
 - 🆔 Ids in the table (`value: 'light'`) stay as they are. The guard passes a `value` key.
+- 📌 A constant table that another area's file reads stays a constant: only its text fields become getters (`panelTabs.ts`, `glyphMap.ts`).
 
 ### A label that a prompt also reads
 
@@ -669,11 +672,14 @@ Text the player never reads passes by rule. Add to the lists in [`eslint.literal
 - 🆔 **An id array passes by its type too.** When the union behind it is not exported, type it from the prop that takes it: `ComponentProps<typeof LinkExplanation>['choices']`. An all-caps name skips this check, so name the array in camelCase.
 - 🧱 **A disable on one JSX attribute** goes on its own line inside the opening tag (`// eslint-disable-next-line … -- why`), or as `{/* … */}` above the element.
 - 🎯 **An event name passes by its type.** Give the list its event-map type (`readonly (keyof WindowEventMap)[]`) and the plugin's type check passes each name. No word list holds event names.
+- 🏷️ **`as const` is not a type.** An id array passes only with a declared union type (`const boundFacets: readonly Exclude<StatFacet, 'value'>[] = […]`), and a string passed to a function never passes by the parameter's type.
+- 🔀 **Two rules report.** The plugin reports as `i18next/no-literal-string`; the guard's own selectors (an all-caps name, a default value, a native element's attribute) report as `no-restricted-syntax`. A disable names the rule that fired, or the lint reports it unused.
 
 Whole paths stay out of the guard:
 
 - 🛠️ Developer-only screens and data: `DEV_ONLY` (the dev router, the design-system showcase, dev fixtures, dev-build tools).
 - 🤖 AI prompt text: `PROMPT_COPY`.
+- 📦 Third-party code copied into the repo, in which no string is text: `VENDORED` (animate-ui's icons).
 - 🛡️ Staff-only screens: `STAFF_ONLY`. The area that owns a staff screen adds it when it turns its line on.
 - 🧪 Tests.
 

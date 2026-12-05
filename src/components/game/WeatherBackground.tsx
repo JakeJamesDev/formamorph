@@ -45,6 +45,7 @@ export function useNaturalRatio(src: string | undefined): number | undefined {
   return ART_RATIOS.get(src) ?? (loaded?.src === src ? loaded.ratio : undefined);
 }
 
+// eslint-disable-next-line no-restricted-syntax -- a class name
 function WeatherCanvas({ kind, mode, plain, maskStyle, mask, layer = '-z-[9]' }: {
   kind: AllowedWeatherKind; mode: DrawMode; plain: boolean; maskStyle: CSSProperties | undefined; mask: string | undefined;
   /** The layer's stacking class: under the panels in play, over the picture in the brush editor. */
@@ -89,6 +90,7 @@ function WeatherCanvas({ kind, mode, plain, maskStyle, mask, layer = '-z-[9]' }:
     resize.observe(canvas);
     // The theme switches by class and style on the root, which changes the plain-background color.
     const theme = new MutationObserver(() => { colors = readColors(canvas, plain); });
+    // eslint-disable-next-line i18next/no-literal-string -- attribute names
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] });
     start();
     return () => {

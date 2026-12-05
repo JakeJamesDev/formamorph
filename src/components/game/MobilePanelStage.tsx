@@ -12,6 +12,7 @@ const EDGE_GIVE = 0.3; // the most the strip follows past the first or last pane
 const SLIDE_MS = 300;
 const STANDARD = 'cubic-bezier(0.2, 0, 0, 1)';
 // Targets that keep a sideways drag for themselves.
+// eslint-disable-next-line no-restricted-syntax -- a CSS selector
 const OWN_DRAG = 'input, textarea, select, canvas, [contenteditable="true"], [role="slider"], [data-no-swipe]';
 
 type Gesture = {
@@ -35,6 +36,7 @@ const Frozen = React.memo(
   (prev, next) => !prev.live && !next.live,
 );
 
+// eslint-disable-next-line i18next/no-literal-string -- a CSS transform
 const px = (offset: number) => `translateX(${offset}px)`;
 const restAt = (index: number) => `translateX(${-index * 100}%)`;
 
@@ -133,8 +135,7 @@ export function MobilePanelStage<V extends string>({ tabs, value, onValueChange,
     if (!placed.current) { placed.current = true; track.style.transform = restAt(index); return; }
     if (glideRef.current?.to === index || gesture.current?.axis === 'x') return;
     glide(index);
-    // `glide` reads refs only; the strip moves when the tab does.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `glide` reads refs only; the strip moves when the tab does
   }, [index]);
 
   // An unmount mid-glide stops it and leaves the pill at rest.

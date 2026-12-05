@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -33,6 +34,7 @@ export function OptionControl({ option, value, onChange, resolveText, disabled, 
   /** Lists each choice value's and boolean state's stat rows and Starting Items under it; absent lists none. */
   rows?: OptionRowsView;
 }) {
+  const { t } = useTranslation('game');
   const [drag, setDrag] = useState<number | null>(null);
   useEffect(() => setDrag(null), [value]);
   const name = resolveText(option.name);
@@ -50,8 +52,8 @@ export function OptionControl({ option, value, onChange, resolveText, disabled, 
         <span className="block min-w-0 flex-1">
           <strong className="block break-words text-label font-semibold">{name}</strong>
           {description && <Hint as="span" id={descriptionId} className="mt-1 block">{description}</Hint>}
-          <OptionStatRowList rows={option.onModifiers} items={option.onPlacements} view={rows} resolveText={resolveText} lead="When On" />
-          <OptionStatRowList rows={option.offModifiers} items={option.offPlacements} view={rows} resolveText={resolveText} lead="When Off" />
+          <OptionStatRowList rows={option.onModifiers} items={option.onPlacements} view={rows} resolveText={resolveText} lead={t(($) => $.game.setupOptions.whenOn)} />
+          <OptionStatRowList rows={option.offModifiers} items={option.offPlacements} view={rows} resolveText={resolveText} lead={t(($) => $.game.setupOptions.whenOff)} />
         </span>
       </label>
     );
@@ -148,11 +150,12 @@ export function PresetControl({ preset, selected, onPick, resolveText }: {
 
 /** The World Options page of the setup screen: every shown Option, each on its current value. */
 export function SetupWorldOptions({ options, values, onChange, presetMatch, onPreset, resolveText, rows }: SetupWorldOptionsProps) {
+  const { t } = useTranslation('game');
   return (
     <>
-      <Meta as="p" className="mb-1 font-medium tracking-wide">World Setup</Meta>
-      <h2 className="mb-3 text-heading font-semibold">World Options</h2>
-      <Hint className="mb-4">Choose how this world plays</Hint>
+      <Meta as="p" className="mb-1 font-medium tracking-wide">{t(($) => $.game.setupOptions.worldSetup)}</Meta>
+      <h2 className="mb-3 text-heading font-semibold">{t(($) => $.game.setupOptions.worldOptions)}</h2>
+      <Hint className="mb-4">{t(($) => $.game.setupOptions.hint)}</Hint>
       <div className="space-y-6">
         {options.map((option) => (option.type === 'preset' ? (
           <PresetControl

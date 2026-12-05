@@ -1,3 +1,4 @@
+import { withEndpointLine } from '@/lib/endpointTip';
 import React, { type ReactElement } from 'react';
 import { Loader2 } from 'lucide-react';
 import {
@@ -24,7 +25,7 @@ export function BubbleActionIcon({ action }: { action: BubbleAction }) {
 /** One action as a row icon button, with its label as tooltip and accessible name. */
 export function BubbleActionButton({ action, className }: { action: BubbleAction; className?: string }) {
   return (
-    <Tip tip={action.endpoint ? `${action.label}\n${action.endpoint}` : action.label}>
+    <Tip tip={withEndpointLine(action.label, action.endpoint ?? '')}>
       <Button
         variant="ghost"
         size="icon"

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 import { Heart } from 'lucide-react';
 import { toast } from 'react-toastify';
@@ -43,6 +44,7 @@ type PromptPhase = 'reading' | 'asking' | 'sending' | 'closed';
 export function LikePrompt({
   listingId, worldName, onClosed, readListing, className,
 }: LikePromptProps) {
+  const { t } = useTranslation('play');
   const [phase, setPhase] = useState<PromptPhase>('reading');
   // For the press handler, which outlives no effect of its own.
   const mountedRef = useRef(true);
@@ -92,8 +94,7 @@ export function LikePrompt({
     })();
 
     return () => { current = false; };
-    // The callbacks are stable for a given listing; re-reading on every render would loop the request.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the callbacks are stable for a given listing; re-reading on every render would loop the request
   }, [listingId]);
 
   if (!listingId || phase === 'reading' || phase === 'closed') return null;
@@ -117,7 +118,7 @@ export function LikePrompt({
             answer(listingId);
             return;
           case 'cap':
-            toast.info(`${ADDRESS_CAP_REACHED} Log in from the main menu to add yours.`);
+            toast.info(`${ADDRESS_CAP_REACHED} ${t(($) => $.play.like.capLogIn)}`);
             close();
             return;
           // The operator switched the feature off since the read. There is no sign-in here to send the
@@ -128,7 +129,7 @@ export function LikePrompt({
         }
       }
 
-      toastError(error, { headline: "That like didn't send. Try again on a later turn." });
+      toastError(error, { headline: t(($) => $.play.like.sendFailed) });
       close();
     }
   };
@@ -136,7 +137,7 @@ export function LikePrompt({
   return (
     <div
       role="group"
-      aria-label="Like this world"
+      aria-label={t(($) => $.play.like.label)}
       data-testid="like-prompt"
       className={cn(
         'flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg border bg-card px-4 py-3 shadow-sm',
@@ -148,14 +149,14 @@ export function LikePrompt({
         <Heart className="h-6 w-6" aria-hidden />
       </span>
       <span className="flex-1 min-w-0">
-        <span className="block text-label font-semibold truncate">Enjoying {worldName}?</span>
-        <Meta className="block">Give it a like so the author knows</Meta>
+        <span className="block text-label font-semibold truncate">{t(($) => $.play.like.enjoying, { world: worldName })}</span>
+        <Meta className="block">{t(($) => $.play.like.hint)}</Meta>
       </span>
       <div className="flex shrink-0 gap-2">
-        <Button variant="outline" size="sm" onClick={() => answer(listingId)}>Not Now</Button>
+        <Button variant="outline" size="sm" onClick={() => answer(listingId)}>{t(($) => $.play.like.notNow)}</Button>
         <Button size="sm" disabled={phase === 'sending'} onClick={like}>
           <Heart className="mr-2 h-4 w-4" aria-hidden />
-          Like
+          {t(($) => $.play.like.like)}
         </Button>
       </div>
     </div>

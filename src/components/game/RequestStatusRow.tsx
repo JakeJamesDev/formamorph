@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import IndeterminateProgress from "@/components/ui/indeterminate-progress";
@@ -52,6 +53,7 @@ function useDwell<T>(value: T, ms: number): T {
  * Carries no position of its own.
  */
 export function RequestStatusRow({ label, glyph, startedAt }: { label: string; glyph: StatusGlyphKey; startedAt?: number }) {
+  const { t } = useTranslation('play');
   const shownGlyph = useDwell(glyph, GLYPH_DWELL_MS);
   const seconds = useElapsedSeconds(startedAt);
   return (
@@ -75,7 +77,7 @@ export function RequestStatusRow({ label, glyph, startedAt }: { label: string; g
       <div className="flex-grow">
         <IndeterminateProgress />
       </div>
-      {seconds !== null && <Meta data-slot="status-timer" className="shrink-0 tabular-nums">{seconds}s</Meta>}
+      {seconds !== null && <Meta data-slot="status-timer" className="shrink-0 tabular-nums">{t(($) => $.play.statusRow.seconds, { seconds })}</Meta>}
     </div>
   );
 }

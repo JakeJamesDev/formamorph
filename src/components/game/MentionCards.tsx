@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 // Mention hover cards: a resolved mention or a quote's speaker opens a card for that entity, from the Player View.
 import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
@@ -63,6 +64,7 @@ function MentionBadge({ row, color }: { row: PlayerViewEntity; color?: string })
 export function MentionCard({ row, color, onWrong, focusWrong = false }: {
   row: PlayerViewEntity; color?: string; onWrong?: () => void; focusWrong?: boolean;
 }) {
+  const { t } = useTranslation('play');
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-start gap-3">
@@ -79,7 +81,7 @@ export function MentionCard({ row, color, onWrong, focusWrong = false }: {
           onClick={onWrong}
           className="self-start rounded-sm text-helper text-muted-foreground underline underline-offset-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          Wrong character?
+          {t(($) => $.play.mentions.wrongCharacter)}
         </button>
       )}
     </div>
@@ -100,12 +102,13 @@ export function MentionPickList({ role, rows, colors, current, focusFirst = fals
   /** Returns to the card; a list opened without a card has none. */
   onBack?: () => void;
 }) {
-  const title = role === 'speaker' ? 'Who said this?' : 'Who is this?';
+  const { t } = useTranslation(['play', 'shared']);
+  const title = role === 'speaker' ? t(($) => $.play.mentions.whoSaid) : t(($) => $.play.mentions.whoIs);
   return (
     <div className="flex flex-col gap-1" role="group" aria-label={title}>
       <div className="mb-1 flex items-center gap-1">
         {onBack && (
-          <Button variant="ghost" size="icon" className="h-6 w-6" aria-label="Back" onClick={onBack}>
+          <Button variant="ghost" size="icon" className="h-6 w-6" aria-label={t(($) => $.shared.buttons.back)} onClick={onBack}>
             <ChevronLeft className="h-4 w-4" />
           </Button>
         )}
@@ -117,17 +120,17 @@ export function MentionPickList({ role, rows, colors, current, focusFirst = fals
             ? <PictureImg crop src={row.image} alt="" className={cn('h-6 w-6 shrink-0 rounded-md', thumbFit('portrait'))} />
             : <Initial name={row.name} color={colors.get(row.id)} className="h-6 w-6 text-meta" />}
           <span className="flex-1">{row.name}</span>
-          {row.id === current && <Check aria-label="Current" className="h-4 w-4 text-muted-foreground" />}
+          {row.id === current && <Check aria-label={t(($) => $.play.mentions.current)} className="h-4 w-4 text-muted-foreground" />}
         </button>
       ))}
       <button type="button" autoFocus={focusFirst && rows.size === 0} onClick={() => onPick(null)} className={cn(MENU_ROW, 'text-muted-foreground')}>
         <Initial name={null} className="h-6 w-6 text-meta" />
-        <span className="flex-1">Not Listed</span>
+        <span className="flex-1">{t(($) => $.play.mentions.notListed)}</span>
       </button>
       {role === 'mention' && onNotCharacter && (
         <button type="button" onClick={onNotCharacter} className={cn(MENU_ROW, 'text-muted-foreground')}>
           <Initial name={null} className="h-6 w-6 text-meta" />
-          <span className="flex-1">Not a Character</span>
+          <span className="flex-1">{t(($) => $.play.mentions.notCharacter)}</span>
         </button>
       )}
     </div>
@@ -351,6 +354,7 @@ export function MentionCardsProvider({ colors, rows, onCorrect, pickable, askCon
       setAsking(target.turnId);
     }
     : undefined;
+  // eslint-disable-next-line i18next/no-literal-string -- correction kind ids
   const pickKind = card?.role === 'speaker' ? 'quote' : 'mention';
   return (
     <MentionCardsContext.Provider value={value}>

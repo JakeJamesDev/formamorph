@@ -3,6 +3,7 @@ import { enabledStats } from '@/lib/traitEffects';
 import type { ItemInstance, OwnedTraitState, PlayerStat, Trait } from '@/types';
 
 /** The right rail tabs that take a dot. */
+// eslint-disable-next-line no-restricted-syntax -- panel tab ids
 export const DOT_TABS = ['stats', 'traits', 'inventory'] as const;
 export type DotTab = typeof DOT_TABS[number];
 

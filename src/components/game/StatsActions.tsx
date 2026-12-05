@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Pencil, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
@@ -18,15 +19,16 @@ export function StatsActions({ past, busy, editing, onEditingChange, onRegenerat
   endpointLine?: string;
   className?: string;
 }) {
+  const { t } = useTranslation('play');
   return (
     <div className={cn('flex items-center gap-0.5', className)}>
-      <Tip tip="Edit Stats">
+      <Tip tip={t(($) => $.play.statsActions.edit)}>
         <Button
           variant="ghost"
           size="icon"
           onClick={() => onEditingChange(!editing)}
           disabled={past}
-          aria-label="Edit Stats"
+          aria-label={t(($) => $.play.statsActions.edit)}
           aria-pressed={editing}
           className="h-8 w-8 border-transparent"
         >
@@ -34,13 +36,13 @@ export function StatsActions({ past, busy, editing, onEditingChange, onRegenerat
         </Button>
       </Tip>
       {onRegenerate && (
-        <Tip tip={withEndpointLine('Regenerate Stats', endpointLine)} labelsChild={false}>
+        <Tip tip={withEndpointLine(t(($) => $.play.statsActions.regenerate), endpointLine)} labelsChild={false}>
           <Button
             variant="ghost"
             size="icon"
             onClick={onRegenerate}
             disabled={past || busy}
-            aria-label="Regenerate Stats"
+            aria-label={t(($) => $.play.statsActions.regenerate)}
             className="h-8 w-8 border-transparent"
           >
             <RefreshCw className="h-4 w-4" />

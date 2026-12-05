@@ -33,7 +33,7 @@ export const LITERAL_GUARD_AREAS = [
   { ticket: '05', on: true, files: ['src/components/*'], ignores: SHARED_COMPONENTS },
   { ticket: '06', on: true, files: SETTINGS_MODALS },
   { ticket: '07', on: true, files: ['src/components/modals/**'], ignores: [...SETTINGS_MODALS, ...PILOT_FILES] },
-  { ticket: '08', on: false, files: ['src/components/game/**', 'src/components/aiContext/**'] },
+  { ticket: '08', on: true, files: ['src/components/game/**', 'src/components/aiContext/**'] },
   { ticket: '09', on: false, files: ['src/views/GameViewer.tsx'] },
   { ticket: '10', on: false, files: ['src/views/MainMenu.tsx', 'src/components/menu/**'], ignores: COMMUNITY_MENU },
   { ticket: '11', on: false, files: [...COMMUNITY_VIEWS, 'src/components/community/**', 'src/components/events/**', ...COMMUNITY_MENU] },
@@ -84,6 +84,9 @@ export const DEV_ONLY = [
   'src/components/ViewportReadout.tsx',
 ]
 
+/** Third-party code copied into the repo: no string in it is text. */
+export const VENDORED = ['src/components/game/statusGlyphs/animate-ui/**']
+
 /** AI prompt text: it stays English (spec Q15). */
 export const PROMPT_COPY = ['src/components/game/GamePrompts.ts', 'src/components/game/ExperimentalPrompts.ts']
 
@@ -113,14 +116,14 @@ const DEVELOPER_CALLEES = [
 /** Attributes whose value is never text the player reads. */
 const DEVELOPER_ATTRIBUTES = [
   'className', 'class', 'style', 'id', 'key', 'ref', 'type', 'role', 'htmlFor', 'name', 'value', 'href', 'src', 'srcSet', 'rel', 'target',
-  'autoComplete', 'inputMode', 'enterKeyHint', 'method', 'accept', 'form', 'lang', 'dir', 'viewBox', 'd', 'fill', 'stroke',
+  'autoComplete', 'inputMode', 'enterKeyHint', 'method', 'accept', 'form', 'lang', 'dir', 'viewBox', 'd', 'fill', 'stroke', 'strokeLinecap', 'strokeLinejoin', 'overflow',
   'data-[\\w-]+', 'aria-(hidden|controls|describedby|labelledby|live|atomic|haspopup|expanded|current|orientation|autocomplete|owns|activedescendant|sort|relevant)',
   'variant', 'size', 'side', 'align', 'orientation', 'mode', 'tone', 'icon', 'as', 'layout', 'sizes', 'loading', 'decoding', 'crossOrigin',
   'position', 'placement',
 ]
 
 /** Layout props whose destructured default is never text: `({ align = 'center' })`. */
-const LAYOUT_PROPS = ['variant', 'size', 'side', 'align', 'orientation', 'position', 'placement', 'mode', 'tone']
+const LAYOUT_PROPS = ['variant', 'size', 'side', 'align', 'orientation', 'position', 'placement', 'mode', 'tone', 'layout', 'wrap']
 
 /** Bare Tailwind utilities: a class list may hold them after its first token. */
 const BARE_UTILITIES = [
@@ -142,9 +145,15 @@ const NOT_WORDS = [
   // Class lists: lowercase tokens, each later one with a dash, a variant, a bracket or a bare utility's name.
   new RegExp(`^[!a-z[-]${CLASS_CHARS}*(\\s+([!a-z0-9[-]${CLASS_CHARS}*[:[-]${CLASS_CHARS}*|${BARE_UTILITIES}))+$`),
   /^-{1,2}[a-z][a-z0-9-]*$/, // a negative utility, an id suffix, a CSS custom property
+  /^[a-z][a-z0-9]*(-[a-z0-9]+)*-$/, // an id prefix
   /^[a-z][\w-]*-\[[^\s\]]+\]$/, // one utility with an arbitrary value
+  /^\[[a-z-]+:[^\s]+\]$/, // one arbitrary property
   /^(var|calc|min|max|clamp)\($/, // the start of a CSS function
   /^(Formamorph|Patreon|CUDA|Vulkan)$/, // a brand or product name alone; a sentence that holds one still moves
+  // A CSS color, easing, filter or transform call with numeric arguments, whole or up to a value.
+  /^(rgba?|hsla?|cubic-bezier|blur|translate[XY]?)\(([\d\s.,%-]|px|rem|em|deg)*\)?$/,
+  /^m?s\s+cubic-bezier\([\d\s.,-]*\)$/, // a duration's unit and its easing
+  /^[Mm]\s*-?\d([\d\s.,-]|[AaCcHhLlMmQqSsTtVvZz](?![A-Za-z]))*$/, // SVG path data
   /^[\s,*+()-]*\d*\.?\d+(px|rem|em|dvh|vh|vw)[\s,*+()-]*$/, // a CSS length
 ]
 
@@ -156,7 +165,7 @@ const STYLE_PROPERTIES = [
 /** Object keys whose value is never text the player reads. */
 const DEVELOPER_PROPERTIES = [
   '[A-Z_]+', 'id', 'key', 'value', 'type', 'kind', 'className', 'variant', 'size', 'role', 'mode', 'tone', 'icon', 'route', 'path', 'href', 'src', 'url', 'namespace', 'ns', 'storageKey',
-  'displayName', '--[\\w-]+', ...STYLE_PROPERTIES,
+  'displayName', 'glyph', '--[\\w-]+', ...STYLE_PROPERTIES,
 ]
 
 export const LITERAL_GUARD_OPTIONS = {
@@ -267,7 +276,7 @@ export function literalGuardConfig(areas = LITERAL_GUARD_AREAS) {
     .flatMap((area) => {
       const block = {
         files: area.files,
-        ignores: [...(area.ignores ?? []), ...TESTS, ...DEV_ONLY, ...PROMPT_COPY, ...STAFF_ONLY],
+        ignores: [...(area.ignores ?? []), ...TESTS, ...DEV_ONLY, ...VENDORED, ...PROMPT_COPY, ...STAFF_ONLY],
         // Type info lets a string that a union type names (`variant="ghost"`) pass.
         languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
         plugins: { i18next, 'literal-guard': literalGuard },

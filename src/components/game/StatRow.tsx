@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React from 'react';
 import type { PlayerStat } from '@/types';
 import { statBarFrame, bandOrigin, formatStatDelta } from '@/lib/statBar';
@@ -167,6 +168,7 @@ export const StatRow = ({
   stat, change, barDelta, draining, page, isViewingPast, snap, fading, editable, locked = false,
   reserveDescriptorLine, onCommitValue, avatarInUse = false, breakdown, callout,
 }: StatRowProps) => {
+  const { t } = useTranslation('play');
   const reduce = usePrefersReducedMotion();
   const chipStill = useSnapped(`${page}-${change}`, snap);
   // Regen and stat code scale by the turn's measured hours, so values and deltas are often fractional. The
@@ -237,7 +239,7 @@ export const StatRow = ({
       <div
         role="button"
         tabIndex={0}
-        aria-label={`${stat.name} breakdown`}
+        aria-label={t(($) => $.play.statBreakdown.label, { stat: stat.name })}
         // A key on a control inside, such as the Avatar icon, is that control's own.
         onKeyDown={(event) => {
           if (event.target !== event.currentTarget) return;

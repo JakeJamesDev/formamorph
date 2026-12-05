@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useId, type ReactNode } from 'react';
 import { Footprints, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -37,6 +38,7 @@ export function EntityListRow({ label, you, following, selected = false, disable
   onClick?: () => void;
   onRemove?: () => void;
 }) {
+  const { t } = useTranslation('play');
   // Selected rows sit on the primary fill, so their chrome inverts with them.
   const chrome = selected ? 'text-primary-foreground' : 'text-muted-foreground';
   const name = (
@@ -73,14 +75,14 @@ export function EntityListRow({ label, you, following, selected = false, disable
       {(following || onRemove) && (
         <span className="flex items-center gap-1 shrink-0">
           {following && (
-            <Tip tip="Following you">
+            <Tip tip={t(($) => $.play.entityList.following)}>
               <span role="img" className={cn('flex h-6 w-6 items-center justify-center', chrome)}>
                 <Footprints className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
             </Tip>
           )}
           {onRemove && (
-            <Tip tip={`Remove ${label}`}>
+            <Tip tip={t(($) => $.play.entityList.remove, { name: label })}>
               <Button
                 variant="ghost"
                 size="icon"

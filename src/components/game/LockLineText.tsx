@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Lock } from 'lucide-react';
 import { lockLinePlain, type LockLine } from '@/lib/inPlayWorld';
 
@@ -7,4 +8,7 @@ export function LockLineText({ line, resolveText }: { line: LockLine; resolveTex
 }
 
 /** The lock beside a locked location's name. */
-export const LockMark = () => <Lock role="img" aria-label="Locked" className="h-3.5 w-3.5 shrink-0" />;
+export function LockMark() {
+  const { t } = useTranslation('play');
+  return <Lock role="img" aria-label={t(($) => $.play.lockMark)} className="h-3.5 w-3.5 shrink-0" />;
+}

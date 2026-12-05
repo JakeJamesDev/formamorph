@@ -1,5 +1,6 @@
 import { optionItemLines, optionRowLines, type OptionRowLinesWorld } from '@/lib/optionStatRowLines';
 import { cn } from '@/lib/utils';
+import { useTranslation } from 'react-i18next';
 import { ChangeList } from './modifiers/ChangeList';
 import type { OptionModifierRow, PersonaRef, Placement } from '@/types';
 
@@ -22,6 +23,7 @@ export function OptionStatRowList({ rows, items, view, resolveText, lead, classN
   lead?: string;
   className?: string;
 }) {
+  const { t } = useTranslation('game');
   if (!view) return null;
   const lines = optionRowLines(rows, view.world, { play: view.play, resolveText });
   const itemLines = view.play ? [] : optionItemLines(items, view.world, view.persona, resolveText);
@@ -31,7 +33,7 @@ export function OptionStatRowList({ rows, items, view, resolveText, lead, classN
       {lead && <span className="mt-2 block text-meta text-muted-foreground">{lead}</span>}
       <div className={cn('mt-1', className)} data-testid="option-stat-rows">
         <ChangeList
-          label="Changes"
+          label={t(($) => $.game.optionStatRows.changes)}
           changes={lines.map((line, index) => ({ key: String(index), kind: 'stat' as const, statName: line.label, ...(line.owner && { owner: line.owner }), facet: line.facet, amount: line.amount, ...(line.per && { per: line.per }) }))}
         />
         {itemLines.length > 0 && (

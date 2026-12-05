@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
 import { dollColumnWidth } from '@/lib/bodyLayout';
 import type { ShownItemIcon } from '@/lib/itemIcons';
@@ -20,6 +21,7 @@ export function EquippedSection({ body, boxes, listed, slotName, nameOf, shownIc
   listRow: (instance: ItemInstance) => ReactNode;
   popoverRow: (instance: ItemInstance) => ReactNode;
 }) {
+  const { t } = useTranslation('play');
   const doll = (
     <BodyDoll
       body={body}
@@ -33,11 +35,11 @@ export function EquippedSection({ body, boxes, listed, slotName, nameOf, shownIc
     />
   );
   const list = (className?: string) => (listed.length === 0
-    ? <p role="status" className={cn('px-2 py-2 text-label text-muted-foreground', className)}>Nothing is equipped.</p>
-    : <ul aria-label="Equipped Items" className={className}>{listed.map(listRow)}</ul>);
+    ? <p role="status" className={cn('px-2 py-2 text-label text-muted-foreground', className)}>{t(($) => $.play.equipped.nothing)}</p>
+    : <ul aria-label={t(($) => $.play.equipped.items)} className={className}>{listed.map(listRow)}</ul>);
   return (
     <>
-      <PanelSubheader>Equipped</PanelSubheader>
+      <PanelSubheader>{t(($) => $.play.equipped.title)}</PanelSubheader>
       {body.aspect > 1 ? (
         <div data-doll-layout="stacked" className="flex flex-col gap-3">
           {doll}

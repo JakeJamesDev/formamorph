@@ -1,3 +1,5 @@
+import { Trans, useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRequestKey } from '@/lib/surface/useRequestKey';
 import { useGameplay } from '@/contexts/GameplayContext';
@@ -140,17 +142,22 @@ import { useMediaList } from '@/lib/useMediaList';
 const ENTITY_VIEW_SLIDE_MS = 200;
 
 
-const STORY_WIDTHS: { value: StoryWidth; label: string }[] = [
-  { value: 'reading', label: 'Reading Width' },
-  { value: 'fullHeight', label: 'Full Height' },
-  { value: 'full', label: 'Full Width' },
-];
+const storyWidths: readonly StoryWidth[] = ['reading', 'fullHeight', 'full'];
+
+function storyWidthLabel(t: TFunction<'play'>, width: StoryWidth): string {
+  switch (width) {
+    case 'reading': return t(($) => $.play.storyWidth.reading);
+    case 'fullHeight': return t(($) => $.play.storyWidth.fullHeight);
+    case 'full': return t(($) => $.play.storyWidth.full);
+  }
+}
 
 /** What the entity view shows: an entity, or the played side when no entity is played. */
 type EntityViewSubject = { kind: 'entity'; entity: Entity } | { kind: 'played' };
 
-/** The played side's visual source, which shows the played side's Avatar and nothing else. */
-const PLAYED_SIDE: Pick<Entity, 'id' | 'name'> = { id: '__you', name: 'You' };
+/** The id of the played side's visual source, which shows the played side's Avatar and nothing else. */
+// eslint-disable-next-line no-restricted-syntax -- an entity id
+const PLAYED_SIDE_ID = '__you';
 
 
 export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrangerClick, onRegenerateMemory, onRegenerateDiary, narrationPrompt, requestedTab, requestKey, initialTab, onTabChange, memoriesRequest, onMemoriesOpened, placement = 'docked' }: {
@@ -181,6 +188,7 @@ export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrange
   /** The narration prompt this world actually sends: the world's own unless declined, else the preset's. */
   narrationPrompt: string;
 }) => {
+  const { t } = useTranslation('play');
   const placesNotes = templateChipKeys(narrationPrompt).has('<NOTES>');
   // The authored cast, separate from the `entities` prop (authored + runtime-discovered).
   // Resolved, not the authored context: a chip-bearing name compared against a resolved scene name would
@@ -241,11 +249,14 @@ export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrange
   const [showEntityView, setShowEntityView] = React.useState(true);
   const reducedMotion = usePrefersReducedMotion();
   const entityViewSlide = useSlidePresence(showEntityView, ENTITY_VIEW_SLIDE_MS, reducedMotion);
+  // eslint-disable-next-line i18next/no-literal-string -- a CSS transition
   const slideTransition = (property: string) => (reducedMotion ? 'none' : `${property} ${ENTITY_VIEW_SLIDE_MS}ms cubic-bezier(0.2, 0, 0, 1)`);
+  // eslint-disable-next-line i18next/no-literal-string -- tab ids
   const [leftTab, setLeftTab] = React.useState(requestedTab ?? initialTab ?? (isMobile ? "model" : "notes"));
   const landingKey = useRequestKey(requestKey);
   React.useEffect(() => { if (requestedTab) setLeftTab(requestedTab); }, [requestedTab, landingKey]);
   // Memories opens from inside the Memory tab, so the tab comes first; MemoryPanel then opens it.
+  // eslint-disable-next-line i18next/no-literal-string -- a tab id
   React.useEffect(() => { if (memoriesRequest) setLeftTab('memory'); }, [memoriesRequest]);
   React.useEffect(() => { onTabChange?.(leftTab); }, [leftTab, onTabChange]);
 
@@ -257,7 +268,7 @@ export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrange
     : youRow ? { kind: 'played' }
     : firstShowable && { kind: 'entity', entity: asSeen(firstShowable) };
   const entityViewEntity = entityViewSubject?.kind === 'entity' ? entityViewSubject.entity : undefined;
-  const entityViewSource = entityViewSubject && (entityViewEntity ?? PLAYED_SIDE);
+  const entityViewSource = entityViewSubject && (entityViewEntity ?? { id: PLAYED_SIDE_ID, name: t(($) => $.play.you) });
   const entityViewPreference = useEntityVisualPreference(entityViewEntity?.id);
   const entityViewGallery = useEntityGallery(entityViewSource);
   const entityViewMorphs = useEntityStatMorphs(entityViewSource);
@@ -303,6 +314,7 @@ export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrange
 
   // In landscape the view lives on top, not in a tab; leave the "model" tab.
   React.useEffect(() => {
+    // eslint-disable-next-line i18next/no-literal-string -- a tab id
     if (!isMobile && leftTab === "model") setLeftTab("notes");
   }, [isMobile, leftTab]);
 
@@ -367,7 +379,7 @@ export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrange
             {rowStart}
             <div className="flex-1" />
             {rowEnd}
-            <Tip tip={showEntityView ? "Hide Entity View" : "Show Entity View"}>
+            <Tip tip={showEntityView ? t(($) => $.play.panels.hideEntityView) : t(($) => $.play.panels.showEntityView)}>
               <Button
                 variant="ghost"
                 size="icon"
@@ -397,12 +409,12 @@ export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrange
         {/* In the drawer, the rail switches tabs. */}
         {placement !== 'drawer' && (
           <CollapsingTabsList
-            aria-label="Story"
+            aria-label={t(($) => $.play.panels.story)}
             value={leftTab}
             tabs={[
-              ...(isMobile ? [{ value: 'model', icon: AvatarIcon, label: 'View' }] : []),
+              ...(isMobile ? [{ value: 'model', icon: AvatarIcon, label: t(($) => $.play.panels.view) }] : []),
               ...LEFT_PANEL_TABS.map((tab) => (tab.value === 'logs'
-                ? { ...tab, label: `${tab.label} (${logEntries.reduce((sum, entry) => sum + 1 + (entry.repeat || 0), 0)})` }
+                ? { ...tab, label: t(($) => $.play.panels.logsCount, { count: logEntries.reduce((sum, entry) => sum + 1 + (entry.repeat || 0), 0) }) }
                 : tab)),
             ]}
           />
@@ -429,20 +441,20 @@ export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrange
               {/* No pick falls back to the played side, which is what selecting You means. */}
               {youRow && (
                 <EntityListRow
-                  label={PLAYED_SIDE.name}
+                  label={t(($) => $.play.you)}
                   selected={!selectedRowId && entityViewSubject?.kind === 'played'}
                   onClick={() => setSelectedEntityId(undefined)}
                 />
               )}
               </div>
               {/* Shown even when empty: an empty list is itself what prompts the question, so its `?` stays reachable. */}
-              <EntityListSection title="In Scene" topicId="game.entities.inScene">
+              <EntityListSection title={t(($) => $.play.panels.inScene)} topicId="game.entities.inScene">
                 {inSceneRows.length > 0 ? inSceneRows.map(lookAroundRow) : (
-                  <p className="p-2 text-label text-muted-foreground">No entities are in the scene.</p>
+                  <p className="p-2 text-label text-muted-foreground">{t(($) => $.play.panels.noEntitiesInScene)}</p>
                 )}
               </EntityListSection>
               {alsoHereRows.length > 0 && (
-                <EntityListSection title="Also Here" topicId="game.entities.alsoHere">
+                <EntityListSection title={t(($) => $.play.panels.alsoHere)} topicId="game.entities.alsoHere">
                   {alsoHereRows.map(lookAroundRow)}
                 </EntityListSection>
               )}
@@ -451,8 +463,8 @@ export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrange
           <ConfirmDialog
             open={pendingRemoval !== null}
             onOpenChange={(o) => { if (!o) setPendingRemoval(null); }}
-            title={`Remove ${pendingRemoval ?? ''}?`}
-            description="Removing it takes it out of the scene, and the story won't bring it back."
+            title={t(($) => $.play.panels.removeTitle, { name: pendingRemoval ?? '' })}
+            description={t(($) => $.play.panels.removeDescription)}
             onConfirm={() => { if (pendingRemoval) removeDiscovered(pendingRemoval); }}
             onCancel={() => setPendingRemoval(null)}
           />
@@ -462,14 +474,14 @@ export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrange
           <div className="h-full p-2 flex flex-col">
             {!placesNotes && (
               <div className="mb-2 p-2 bg-warning/20 border border-warning rounded  text-label">
-                The <b>Narration</b> prompt has no <b>Notes</b> chip, so the AI doesn&apos;t read these notes. Add the chip in <b>Settings</b> to send them.
+                <Trans t={t} i18nKey={($) => $.play.panels.notesNotRead} components={{ b: <b /> }} />
               </div>
             )}
             <textarea
               className="w-full flex-grow p-2 bg-background/80 border border-border rounded resize-none"
               value={playerNotes}
               onChange={(e) => setPlayerNotes(e.target.value)}
-              placeholder="Write notes the AI reads each turn"
+              placeholder={t(($) => $.play.panels.notesPlaceholder)}
               style={{ height: "calc(100% - 8px)" }}
             />
           </div>
@@ -568,11 +580,6 @@ const ActionInput = ({
   );
 };
 
-// The prompt of Rewind to Here, in both layouts.
-const ROLLBACK_CONFIRM = {
-  title: "Rewind to Here?",
-  description: "The story goes back to this turn and deletes every later turn. Stats, your location, items and entities return to how they were at this turn. This can't be undone.",
-};
 
 /** A slash-command preview's choices: the list so far, and whether its scripted turn has ended. */
 export interface CommandChoices {
@@ -708,6 +715,7 @@ export const MiddlePanel = ({
   /** Rescans a page's edited narration: rebuilds its scene list and returns who took part. */
   onRescanNarration: (page: number, narration: string) => string[];
 }) => {
+  const { t } = useTranslation('play');
   const {
     displayedMessages,
     setDisplayedMessages,
@@ -910,13 +918,14 @@ export const MiddlePanel = ({
   ), endpointTip);
   const pageChoicesActions = isViewingPast ? [] : regenChoicesActions((choices?.length ?? 0) > 0 || showContinue);
 
+  // eslint-disable-next-line i18next/no-literal-string -- class names
   const narrationFrame = `narration-text flex-grow border border-border p-2 bg-muted/80 min-h-0 ${isFlashing ? 'flash-animation' : ''} relative`;
   // The corner holds the whole-story items; the per-turn ones sit on each turn's card. Idle fade: `.narration-tool` in index.css.
   const optionsControl = (
     <div className="absolute top-2 right-2 z-10 flex gap-1">
       {narrationBadge}
       <Popover open={toolMenuOpen} onOpenChange={setToolMenuOpen}>
-        <Tip tip="More narration options">
+        <Tip tip={t(($) => $.play.panels.moreOptions)}>
           <PopoverTrigger asChild pressOpen>
             <Button
               variant="ghost"
@@ -936,14 +945,14 @@ export const MiddlePanel = ({
               onClick={() => { setToolMenuOpen(false); onExportStory(); }}
             >
               <ActionIcon.export className="h-4 w-4" />
-              Export Story
+              {t(($) => $.play.panels.exportStory)}
             </Button>
             {storyWidth && onStoryWidthChange && (
               <>
                 <div aria-hidden className="-mx-1 my-1 h-px bg-border" />
-                <p id="story-width-label" className="px-2 py-1 text-meta text-muted-foreground">Story Width</p>
+                <p id="story-width-label" className="px-2 py-1 text-meta text-muted-foreground">{t(($) => $.play.storyWidth.title)}</p>
                 <div role="radiogroup" aria-labelledby="story-width-label" className="flex flex-col">
-                  {STORY_WIDTHS.map(({ value, label }) => (
+                  {storyWidths.map((value) => (
                     <Button
                       key={value}
                       variant="ghost"
@@ -953,7 +962,7 @@ export const MiddlePanel = ({
                       onClick={() => onStoryWidthChange(value)}
                     >
                       <Check className={cn('h-4 w-4', storyWidth !== value && 'invisible')} />
-                      {label}
+                      {storyWidthLabel(t, value)}
                     </Button>
                   ))}
                 </div>
@@ -968,8 +977,12 @@ export const MiddlePanel = ({
   const commandPreviewHeader = (
     // Left-aligned: the narration options button holds the top-right corner.
     <div className="mb-2 flex shrink-0 items-center gap-1">
-      <Meta>{commandChoices ? 'Choices preview (/choices test)' : 'Markdown preview (/markdown test)'}</Meta>
-      <Tip tip="Dismiss preview">
+      <Meta>
+        {commandChoices
+          ? t(($) => $.play.panels.choicesPreview, { command: '/choices test' })
+          : t(($) => $.play.panels.markdownPreview, { command: '/markdown test' })}
+      </Meta>
+      <Tip tip={t(($) => $.play.panels.dismissPreview)}>
         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={onDismissCommandPreview}>
           <X className="h-5 w-5" />
         </Button>
@@ -1027,7 +1040,7 @@ export const MiddlePanel = ({
           <div className="flex items-center gap-2 px-1 pb-1">
             <Progress value={(ttsProgress.done / ttsProgress.total) * 100} className="h-1.5 flex-1" />
             <Meta className="whitespace-nowrap">
-              Narrating {Math.min(ttsProgress.done + 1, ttsProgress.total)}/{ttsProgress.total}
+              {t(($) => $.play.panels.narrating, { done: Math.min(ttsProgress.done + 1, ttsProgress.total), total: ttsProgress.total })}
             </Meta>
           </div>
         )}
@@ -1040,7 +1053,7 @@ export const MiddlePanel = ({
             <div className="flex items-center gap-2 shrink-0">
               <TtsPlaybackBar className="w-auto flex-grow" />
               {ttsLoaded && (
-                <Tip tip="Regenerate the audio for this narration">
+                <Tip tip={t(($) => $.play.panels.regenerateAudio)}>
                   <Button
                     variant="ghost"
                     size="icon"
@@ -1198,7 +1211,8 @@ export const MiddlePanel = ({
           <ConfirmDialog
             open={rewindPage !== null}
             onOpenChange={(open) => { if (!open) setRewindPage(null); }}
-            {...ROLLBACK_CONFIRM}
+            title={t(($) => $.play.panels.rewindTitle)}
+            description={t(($) => $.play.panels.rewindDescription)}
             onConfirm={() => { if (rewindPage !== null) handleRollback(rewindPage); }}
           />
           <EditTextModal
@@ -1323,7 +1337,7 @@ export const MiddlePanel = ({
                 value={playerInput}
                 setValue={setPlayerInput}
                 onKeyDown={handleKeyPress}
-                placeholder="Type your action. Text in [square brackets] directs the story as the author."
+                placeholder={t(($) => $.play.panels.actionPlaceholder)}
                 disabled={disabled}
                 onFocusedChange={setInputFocused}
               />
@@ -1337,8 +1351,8 @@ export const MiddlePanel = ({
                     <label className="flex items-center gap-3 rounded-md border p-3 text-label flex-shrink-0 cursor-pointer">
                       <Checkbox checked={choicesEnabled} onCheckedChange={(c: boolean | 'indeterminate') => setChoicesEnabled(c === true)} />
                       <span>
-                        <span className="font-medium">Choices</span>
-                        <Hint as="span" className="ml-2">Offers ready-made actions after each turn</Hint>
+                        <span className="font-medium">{t(($) => $.play.panels.choices)}</span>
+                        <Hint as="span" className="ml-2">{t(($) => $.play.panels.choicesHint)}</Hint>
                       </span>
                     </label>
                   ),
@@ -1346,8 +1360,8 @@ export const MiddlePanel = ({
                     <label className="flex items-center gap-3 rounded-md border p-3 text-label flex-shrink-0 cursor-pointer">
                       <Checkbox checked={memoryDigests} onCheckedChange={(c: boolean | 'indeterminate') => setMemoryDigests(c === true)} />
                       <span>
-                        <span className="font-medium">Memory Summaries</span>
-                        <Hint as="span" className="ml-2">Condenses older turns so long stories stay coherent</Hint>
+                        <span className="font-medium">{t(($) => $.play.panels.memorySummaries)}</span>
+                        <Hint as="span" className="ml-2">{t(($) => $.play.panels.memorySummariesHint)}</Hint>
                       </span>
                     </label>
                   ),
@@ -1359,18 +1373,18 @@ export const MiddlePanel = ({
                 <Button
                   onClick={abortGeneration}
                   variant="destructive"
-                  aria-label="Stop generating"
+                  aria-label={t(($) => $.play.panels.stop)}
                   className="border-dashed border-2 w-12 px-0"
                 >
                   <Square className="h-4 w-4" />
                 </Button>
               ) : (
                 // The narration's endpoint: the turn's other passes may route elsewhere, and their buttons name theirs.
-                <Tip tip={withEndpointLine('Send', endpointTip('narration'))} labelsChild={false}>
+                <Tip tip={withEndpointLine(t(($) => $.play.panels.send), endpointTip('narration'))} labelsChild={false}>
                   <Button
                     onClick={handleSendAction}
                     disabled={disabled || (!playerInput.trim() && emptySendHeld)}
-                    aria-label="Send"
+                    aria-label={t(($) => $.play.panels.send)}
                     className="border-dashed border-2 w-12 px-0"
                   >
                     <Send className="h-4 w-4" />
@@ -1387,6 +1401,7 @@ export const MiddlePanel = ({
 };
 
 /** The (None) item's value: Radix Select has no empty item value. */
+// eslint-disable-next-line no-restricted-syntax -- a Select value
 const NO_ENTITY = '__none';
 const NO_STAT_GROUPS: StatGroup[] = [];
 const NO_AUTHORED_STATS: Stat[] = [];
@@ -1428,6 +1443,7 @@ export const RightPanel = ({
   onRegenerateStats: (page: number) => void;
   sceneImageJob: 'tags' | 'image' | null;
 }) => {
+  const { t } = useTranslation('play');
   const { statUpdatesEnabled } = useSettings();
   const endpointTip = useEndpointTip();
   const {
@@ -1612,13 +1628,13 @@ export const RightPanel = ({
         value={shownEntity?.id ?? NO_ENTITY}
         onValueChange={(value) => setSelectedEntityId(value === NO_ENTITY ? null : value)}
       >
-        <SelectTrigger aria-label="Selected entity" className="h-8 w-full">
+        <SelectTrigger aria-label={t(($) => $.play.panels.selectedEntity)} className="h-8 w-full">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
           {entityItems(entityOptions)}
           <SelectSeparator />
-          <SelectItem value={NO_ENTITY}>(None)</SelectItem>
+          <SelectItem value={NO_ENTITY}>{t(($) => $.play.panels.noEntity)}</SelectItem>
         </SelectContent>
       </Select>
     </div>
@@ -1654,15 +1670,16 @@ export const RightPanel = ({
   );
   const shownTab = (!hasShownStats && activeTab === 'stats') || (!hasEffects && activeTab === 'effects') || (!hasInventory && activeTab === 'inventory')
     || (!hasOptions && activeTab === 'options')
+    // eslint-disable-next-line i18next/no-literal-string -- a tab id
     ? 'traits' : activeTab;
   // The rail lists the same tabs as the panel.
   const statusTabs: RailTab[] = [
-    ...(hasShownStats ? [{ value: 'stats', icon: StatIcon, label: 'Stats' }] : []),
-    { value: 'traits', icon: TraitIcon, label: 'Traits' },
-    ...(hasEffects ? [{ value: 'effects', icon: EffectIcon, label: 'Effects' }] : []),
-    ...(hasInventory ? [{ value: 'inventory', icon: ItemIcon, label: 'Inventory' }] : []),
-    { value: 'location', icon: LocationIcon, label: 'Location' },
-    ...(hasOptions ? [{ value: 'options', icon: SlidersHorizontal, label: 'World Options' }] : []),
+    ...(hasShownStats ? [{ value: 'stats', icon: StatIcon, label: t(($) => $.play.statusTabs.stats) }] : []),
+    { value: 'traits', icon: TraitIcon, label: t(($) => $.play.statusTabs.traits) },
+    ...(hasEffects ? [{ value: 'effects', icon: EffectIcon, label: t(($) => $.play.statusTabs.effects) }] : []),
+    ...(hasInventory ? [{ value: 'inventory', icon: ItemIcon, label: t(($) => $.play.statusTabs.inventory) }] : []),
+    { value: 'location', icon: LocationIcon, label: t(($) => $.play.statusTabs.location) },
+    ...(hasOptions ? [{ value: 'options', icon: SlidersHorizontal, label: t(($) => $.play.statusTabs.options) }] : []),
   ];
   const anyDescriptors = visibleStats.some(({ stat }) => (stat.descriptors?.length ?? 0) > 0);
   // The author's groups decide where each row sits, so a save made before a regrouping follows it.
@@ -1716,7 +1733,7 @@ export const RightPanel = ({
 
   if (collapsed) {
     return (
-      <PanelRail side="right" label="Status" tabs={statusTabs} openTab={railOpen ? shownTab : undefined} dots={railDots} onOpen={onRailOpen} onClose={onRailClose} />
+      <PanelRail side="right" label={t(($) => $.play.panels.status)} tabs={statusTabs} openTab={railOpen ? shownTab : undefined} dots={railDots} onOpen={onRailOpen} onClose={onRailClose} />
     );
   }
 
@@ -1751,7 +1768,7 @@ export const RightPanel = ({
         {/* In the drawer, the rail switches tabs. */}
         {!inDrawer && (
           <CollapsingTabsList
-            aria-label="Status"
+            aria-label={t(($) => $.play.panels.status)}
             value={shownTab}
             tabs={statusTabs}
           />
@@ -1763,7 +1780,7 @@ export const RightPanel = ({
             {/* pb-12 lets the last row scroll clear of the corner buttons. */}
             <div className="space-y-2 pb-12">
               {visibleStats.length > 0 && (
-                <PanelOwnerCard role="region" aria-label="Global stats" data-testid="global-stats" name="Global">
+                <PanelOwnerCard role="region" aria-label={t(($) => $.play.panels.globalStats)} data-testid="global-stats" name={t(($) => $.play.panels.global)}>
                   <StatGroupSections
                     nodes={playerLayout}
                     idOf={({ stat }) => stat.id}
@@ -1801,7 +1818,7 @@ export const RightPanel = ({
                 <PanelOwnerCard
                   key={owner.entity.id}
                   role="region"
-                  aria-label={`${owner.entity.name} stats`}
+                  aria-label={t(($) => $.play.panels.ownerStats, { name: owner.entity.name })}
                   data-testid="persona-stats"
                   name={owner.entity.name}
                   entity
@@ -1815,13 +1832,13 @@ export const RightPanel = ({
                   // Keyed by entity, so a new pick opens its card.
                   key={shownEntity.id}
                   role="region"
-                  aria-label={`${shownEntity.label} stats`}
+                  aria-label={t(($) => $.play.panels.ownerStats, { name: shownEntity.label })}
                   data-testid="entity-stats"
                   name={shownEntity.label}
                   entity
                 >
                   {entitySection.rows.length === 0 ? (
-                    <p role="status" className="py-4 text-center text-muted-foreground">No stats to show.</p>
+                    <p role="status" className="py-4 text-center text-muted-foreground">{t(($) => $.play.panels.noStats)}</p>
                   ) : ownerStatRows(entitySection)}
                 </PanelOwnerCard>
               )}
@@ -1897,14 +1914,14 @@ export const RightPanel = ({
                   <PanelOwnerCard
                     key={shownEntity.id}
                     role="region"
-                    aria-label={`${shownEntity.label} inventory`}
+                    aria-label={t(($) => $.play.inventory.ownerLabel, { name: shownEntity.label })}
                     name={shownEntity.label}
                     entity
                     className="mt-2"
                   >
                     <EntityBodySource entity={entitySection.entity} />
                     {visibleWorn(itemInstances, { kind: 'entity', id: entitySection.entity.id }).length === 0 ? (
-                      <p role="status" className="px-2 py-2 text-label text-muted-foreground">Nothing equipped.</p>
+                      <p role="status" className="px-2 py-2 text-label text-muted-foreground">{t(($) => $.play.panels.nothingEquipped)}</p>
                     ) : (
                       <div className="px-2 py-1"><EntityEquipped entity={entitySection.entity} /></div>
                     )}
@@ -1942,7 +1959,7 @@ export const RightPanel = ({
       </Tabs>
       {isViewingPast && (
         <p className="text-center text-meta font-medium text-primary bg-primary/10 rounded py-0.5 mt-2 flex-shrink-0">
-          Viewing turn {currentPage} of {totalPages} — history
+          {t(($) => $.play.panels.viewingTurn, { page: currentPage, total: totalPages })}
         </p>
       )}
     </CardContent>

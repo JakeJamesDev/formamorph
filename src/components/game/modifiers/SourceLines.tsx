@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Meta } from '@/components/ui/typography';
 import { sourceName, timeText } from './modifierText';
 import type { BodySourceView, TraitSourceView } from './types';
@@ -7,11 +8,12 @@ const joined = (...parts: (string | null)[]) => parts.filter((part): part is str
 
 /** What grants a trait, inside the trait's expansion: one line per source with its time left. */
 export function TraitSourceList({ sources, traitName }: { sources: readonly TraitSourceView[]; traitName: string }) {
+  const { t } = useTranslation('play');
   if (sources.length === 0) return null;
   return (
     <div className="mt-1">
-      <Meta as="p" className="font-medium">From</Meta>
-      <ul aria-label={`${traitName} sources`}>
+      <Meta as="p" className="font-medium">{t(($) => $.play.traitSources.from)}</Meta>
+      <ul aria-label={t(($) => $.play.traitSources.label, { trait: traitName })}>
         {sources.map(({ key, source, time }) => {
           const left = timeText(time);
           return (

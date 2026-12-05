@@ -1,3 +1,5 @@
+import { i18n } from '@/i18n/instance';
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { Box, Check, Image as ImageIcon, type LucideIcon } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -18,21 +20,28 @@ import { Tip } from '@/components/ui/tooltip';
 import { usePanelEverShown } from '@/lib/panelShown';
 
 /** The button each viewer carries, reading as pressed once this is the visual the entity opens on. */
-const DefaultToggle = ({ active, onClick }: { active: boolean; onClick: () => void }) => (
-  <Button variant={active ? 'default' : 'secondary'} aria-pressed={active} onClick={onClick}>
-    {active && <Check className="mr-2 h-4 w-4" />}
-    Display by Default
-  </Button>
-);
+const DefaultToggle = ({ active, onClick }: { active: boolean; onClick: () => void }) => {
+  const { t } = useTranslation('play');
+  return (
+    <Button variant={active ? 'default' : 'secondary'} aria-pressed={active} onClick={onClick}>
+      {active && <Check className="mr-2 h-4 w-4" />}
+      {t(($) => $.play.entityVisual.displayByDefault)}
+    </Button>
+  );
+};
 
 /** The default order, richest first. */
-const ORDER: readonly EntityVisualKind[] = ['avatar', 'model', 'image'];
+const order: readonly EntityVisualKind[] = ['avatar', 'model', 'image'];
 
-const VIEW: Record<EntityVisualKind, { label: string; icon: LucideIcon }> = {
-  avatar: { label: 'View Avatar', icon: AvatarIcon },
-  model: { label: 'View 3D Model', icon: Box },
-  image: { label: 'View Image', icon: ImageIcon },
-};
+const VIEW_ICON: Record<EntityVisualKind, LucideIcon> = { avatar: AvatarIcon, model: Box, image: ImageIcon };
+
+function viewLabel(kind: EntityVisualKind): string {
+  switch (kind) {
+    case 'avatar': return i18n.t(($) => $.play.entityVisual.viewAvatar);
+    case 'model': return i18n.t(($) => $.play.entityVisual.viewModel);
+    case 'image': return i18n.t(($) => $.play.entityVisual.viewImage);
+  }
+}
 
 /**
  * An entity's visual wherever one is shown in game: its Avatar, its 3D model or its image, the first it has
@@ -68,6 +77,7 @@ export const EntityVisual = ({ entity, className, images: inPlay, avatar, prefer
   /** Called once the model loads, with every shape-key name it carries. */
   onMorphNames?: (names: string[]) => void;
 }) => {
+  const { t } = useTranslation('play');
   const [open, setOpen] = useState<EntityVisualKind | null>(null);
   // A 3D view loads only once its panel has been on screen.
   const everShown = usePanelEverShown();
@@ -83,7 +93,7 @@ export const EntityVisual = ({ entity, className, images: inPlay, avatar, prefer
   const gallery = step && images.length > 1 ? { count: images.length, index, onStep: step } : undefined;
 
   const has: Record<EntityVisualKind, boolean> = { avatar: !!avatar, model: !!model, image: !!current };
-  const available = ORDER.filter((kind) => has[kind]);
+  const available = order.filter((kind) => has[kind]);
   if (!available.length) return null;
   const showing = preference && has[preference] ? preference : available[0];
   const others = available.filter((kind) => kind !== showing);
@@ -104,9 +114,9 @@ export const EntityVisual = ({ entity, className, images: inPlay, avatar, prefer
       {others.length > 0 && (
         <div className="absolute top-1 right-1 flex flex-col gap-1">
           {others.map((kind) => {
-            const { label, icon: Icon } = VIEW[kind];
+            const Icon = VIEW_ICON[kind];
             return (
-              <CornerButton key={kind} label={label} onClick={() => setOpen(kind)}>
+              <CornerButton key={kind} label={viewLabel(kind)} onClick={() => setOpen(kind)}>
                 <Icon className="h-4 w-4" />
               </CornerButton>
             );
@@ -125,12 +135,12 @@ export const EntityVisual = ({ entity, className, images: inPlay, avatar, prefer
         />
       )}
       {model && (
-        <ViewerDialog title={`${entity.name} — 3D Model`} description="Interactive 3D model. Drag to rotate, scroll to zoom." open={open === 'model'} onOpenChange={openChange('model')} footer={footer('model')}>
+        <ViewerDialog title={t(($) => $.play.entityVisual.modelTitle, { name: entity.name })} description={t(($) => $.play.entityVisual.modelDescription)} open={open === 'model'} onOpenChange={openChange('model')} footer={footer('model')}>
           {modelViewer('flex-grow')}
         </ViewerDialog>
       )}
       {avatar && (
-        <ViewerDialog title={`${entity.name} — Avatar`} description="Interactive Avatar. Drag to rotate, scroll to zoom." open={open === 'avatar'} onOpenChange={openChange('avatar')} footer={footer('avatar')}>
+        <ViewerDialog title={t(($) => $.play.entityVisual.avatarTitle, { name: entity.name })} description={t(($) => $.play.entityVisual.avatarDescription)} open={open === 'avatar'} onOpenChange={openChange('avatar')} footer={footer('avatar')}>
           <div className="relative flex-grow min-h-0">{avatar}</div>
         </ViewerDialog>
       )}
@@ -188,10 +198,11 @@ const GalleryPicture = ({ images, index, gallery, name, onZoom }: {
   name: string;
   onZoom: () => void;
 }) => {
+  const { t } = useTranslation('play');
   if (!gallery) {
     return (
       // The alt already names the picture; the tip only says it opens.
-      <Tip tip="Click to enlarge" labelsChild={false}>
+      <Tip tip={t(($) => $.play.clickToEnlarge)} labelsChild={false}>
         <PictureImg
           src={images[index]}
           alt={name}

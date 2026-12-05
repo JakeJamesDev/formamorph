@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { PictureImg } from '@/components/PictureImg';
 import type { Picture } from '@/lib/layeredImages';
@@ -29,6 +30,7 @@ export function SwipeImage({ images, index, onStep, alt, onZoom, className }: {
   onZoom: () => void;
   className?: string;
 }) {
+  const { t } = useTranslation('play');
   const frame = useRef<HTMLDivElement>(null);
   const startX = useRef<number | null>(null);
   // Non-null while a settle animation is running: the direction it will commit once the transition ends.
@@ -93,7 +95,7 @@ export function SwipeImage({ images, index, onStep, alt, onZoom, className }: {
         }}
         onTransitionEnd={onSettled}
       >
-        <Tip tip="Click to enlarge" labelsChild={false}>
+        <Tip tip={t(($) => $.play.clickToEnlarge)} labelsChild={false}>
           <PictureImg
             src={at(0)}
             alt={alt}

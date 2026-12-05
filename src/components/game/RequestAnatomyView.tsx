@@ -1,10 +1,12 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { cn } from '@/lib/utils';
 import type { AIRequestType } from '@/types';
 import { CHIP_BASE } from '@/components/Chip';
 import { TokenChip } from '@/components/prompt/TokenChip';
 import { promptVocabulary } from '@/lib/chipVocabulary';
-import { PROMPT_LABELS } from '@/lib/promptGroups';
+import type { PromptTab } from '@/lib/promptGroups';
 import { resolveChipJump, resolveContextJump, resolvePromptJump, type PromptJumpTarget } from '@/lib/promptJump';
 import {
   anatomyRegions,
@@ -63,11 +65,59 @@ const SOURCE_STYLES: Record<AnatomySource, { chip: string; mark: string; markHot
   effects: { chip: 'bg-orange-500/15 text-orange-700 dark:text-orange-300', mark: 'bg-orange-400/20', markHot: 'bg-orange-400/40', chipEdge: 'border-orange-500/40' },
 };
 
-const ROLE_LABELS: Record<AnatomyBlock['role'], string> = {
-  system: 'system',
-  user: 'user',
-  assistant: 'assistant',
-};
+/** The tip of a run or label that opens its source. */
+function openSourceTip(source: AnatomySource): string {
+  switch (source) {
+    case 'system-template': return i18n.t(($) => $.game.requestAnatomy.openSource.systemTemplate);
+    case 'user-template': return i18n.t(($) => $.game.requestAnatomy.openSource.userTemplate);
+    case 'recap': return i18n.t(($) => $.game.requestAnatomy.openSource.recap);
+    case 'now': return i18n.t(($) => $.game.requestAnatomy.openSource.now);
+    case 'recall': return i18n.t(($) => $.game.requestAnatomy.openSource.recall);
+    case 'direction': return i18n.t(($) => $.game.requestAnatomy.openSource.direction);
+    case 'action-list': return i18n.t(($) => $.game.requestAnatomy.openSource.actionList);
+    case 'effects': return i18n.t(($) => $.game.requestAnatomy.openSource.effects);
+  }
+}
+
+/** Where a chip's click leads: its placement in the source that holds it. */
+function showChipIn(source: AnatomySource): string {
+  switch (source) {
+    case 'system-template': return i18n.t(($) => $.game.requestAnatomy.showChip.systemTemplate);
+    case 'user-template': return i18n.t(($) => $.game.requestAnatomy.showChip.userTemplate);
+    case 'recap': return i18n.t(($) => $.game.requestAnatomy.showChip.recap);
+    case 'now': return i18n.t(($) => $.game.requestAnatomy.showChip.now);
+    case 'recall': return i18n.t(($) => $.game.requestAnatomy.showChip.recall);
+    case 'direction': return i18n.t(($) => $.game.requestAnatomy.showChip.direction);
+    case 'action-list': return i18n.t(($) => $.game.requestAnatomy.showChip.actionList);
+    case 'effects': return i18n.t(($) => $.game.requestAnatomy.showChip.effects);
+  }
+}
+
+/** An assembled run's hint, then the prompt its click opens. */
+function contextJumpText(tab: PromptTab, hint: string): string {
+  switch (tab) {
+    case 'narration': return i18n.t(($) => $.game.requestAnatomy.contextJump.narration, { hint });
+    case 'thinking': return i18n.t(($) => $.game.requestAnatomy.contextJump.thinking, { hint });
+    case 'choices': return i18n.t(($) => $.game.requestAnatomy.contextJump.choices, { hint });
+    case 'statupdates': return i18n.t(($) => $.game.requestAnatomy.contextJump.statupdates, { hint });
+    case 'inventory': return i18n.t(($) => $.game.requestAnatomy.contextJump.inventory, { hint });
+    case 'location': return i18n.t(($) => $.game.requestAnatomy.contextJump.location, { hint });
+    case 'narratedmove': return i18n.t(($) => $.game.requestAnatomy.contextJump.narratedmove, { hint });
+    case 'entitylocation': return i18n.t(($) => $.game.requestAnatomy.contextJump.entitylocation, { hint });
+    case 'summary': return i18n.t(($) => $.game.requestAnatomy.contextJump.summary, { hint });
+    case 'milestone': return i18n.t(($) => $.game.requestAnatomy.contextJump.milestone, { hint });
+    case 'timepassed': return i18n.t(($) => $.game.requestAnatomy.contextJump.timepassed, { hint });
+    case 'timeopening': return i18n.t(($) => $.game.requestAnatomy.contextJump.timeopening, { hint });
+    case 'weather': return i18n.t(($) => $.game.requestAnatomy.contextJump.weather, { hint });
+    case 'scenetags': return i18n.t(($) => $.game.requestAnatomy.contextJump.scenetags, { hint });
+    case 'diary': return i18n.t(($) => $.game.requestAnatomy.contextJump.diary, { hint });
+    case 'director': return i18n.t(($) => $.game.requestAnatomy.contextJump.director, { hint });
+    case 'character': return i18n.t(($) => $.game.requestAnatomy.contextJump.character, { hint });
+    case 'discover': return i18n.t(($) => $.game.requestAnatomy.contextJump.discover, { hint });
+    case 'storyboard': return i18n.t(($) => $.game.requestAnatomy.contextJump.storyboard, { hint });
+  }
+}
+
 
 export interface RequestAnatomyViewProps {
   blocks: AnatomyBlock[];
@@ -120,7 +170,7 @@ function AuthoredRun({
     return (
       <>
         {onJump ? (
-          <Tip tip={`Open the ${SOURCE_LABELS[source]}`}>
+          <Tip tip={openSourceTip(source)}>
             <button
               type="button"
               onClick={onJump}
@@ -164,7 +214,7 @@ function AuthoredRun({
   // one rectangle to the container edge instead of wrapping per line the way highlighted text must. At
   // rest a clickable run looks like any other; the pointer and the deepened tint are the hover signal.
   return (
-    <Tip tip={`Open the ${SOURCE_LABELS[source]}`} labelsChild={false}>
+    <Tip tip={openSourceTip(source)} labelsChild={false}>
       <mark
         role="button"
         tabIndex={0}
@@ -360,6 +410,7 @@ function Region({ title, hint, children }: { title: string; hint: string; childr
 }
 
 export function RequestAnatomyView({ blocks, mode, type, onJump, renderText, plain, className }: RequestAnatomyViewProps) {
+  const { t } = useTranslation('game');
   const jumpTo = useMemo(
     () => (onJump && type
       ? (source: AnatomySource) => {
@@ -377,14 +428,14 @@ export function RequestAnatomyView({ blocks, mode, type, onJump, renderText, pla
           if (run.chip) {
             const target = run.source && type ? resolveChipJump(run.source, type, run.chip) : null;
             if (!target || !run.source) return undefined;
-            return { go: () => onJump(target), destination: `Show this chip in the ${SOURCE_LABELS[run.source]}` };
+            return { go: () => onJump(target), destination: showChipIn(run.source) };
           }
           if (run.contextLabel) {
             const target = resolveContextJump(run.contextLabel);
             if (!target) return undefined;
             return {
               go: () => onJump(target),
-              destination: `${CONTEXT_HINTS[run.contextLabel]}. Click to open the ${PROMPT_LABELS[target.tab]} prompt.`,
+              destination: contextJumpText(target.tab, CONTEXT_HINTS[run.contextLabel]),
             };
           }
           return undefined;
@@ -406,14 +457,14 @@ export function RequestAnatomyView({ blocks, mode, type, onJump, renderText, pla
   const { system, messages } = anatomyRegions(blocks);
   return (
     <div className={cn('flex flex-col gap-3', className)}>
-      <Region title="System Prompt" hint="Sent first, as one block that sets the AI's rules">
+      <Region title={t(($) => $.game.requestAnatomy.systemPrompt)} hint={t(($) => $.game.requestAnatomy.systemPromptHint)}>
         {system.length === 0 ? (
-          <Meta as="p">This request had no system prompt.</Meta>
+          <Meta as="p">{t(($) => $.game.requestAnatomy.noSystemPrompt)}</Meta>
         ) : (
           system.map(([block, i]) => <div key={i}>{body(block, i)}</div>)
         )}
       </Region>
-      <Region title="Messages" hint="The conversation the AI continues">
+      <Region title={t(($) => $.game.requestAnatomy.messages)} hint={t(($) => $.game.requestAnatomy.messagesHint)}>
         <div className="flex flex-col gap-2">
           {messages.map(([block, i]) => (
             <div
@@ -429,7 +480,7 @@ export function RequestAnatomyView({ blocks, mode, type, onJump, renderText, pla
                   : 'ml-4 border-primary/40 bg-primary/10 sm:ml-6',
               )}
             >
-              <div className="mb-0.5 text-meta text-muted-foreground">{ROLE_LABELS[block.role]}</div>
+              <div className="mb-0.5 text-meta text-muted-foreground">{block.role}</div>
               {body(block, i)}
             </div>
           ))}

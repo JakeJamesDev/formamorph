@@ -1,5 +1,6 @@
 import { Checkbox } from "@/components/ui/checkbox";
 import { MarkdownModal } from "@/components/MarkdownModal";
+import { useTranslation } from 'react-i18next';
 
 /** One of a world's two readmes: the Introduction over the first setup screen, or the Gameplay readme on
  *  entering the game. Close via the X, click-outside, or Esc (Radix Dialog).
@@ -12,7 +13,7 @@ const ReadmeModal = ({
   onOpenChange,
   show,
   onShowChange,
-  title = 'Readme',
+  title,
 }: {
   readme: string;
   open: boolean;
@@ -21,11 +22,13 @@ const ReadmeModal = ({
   show: boolean;
   onShowChange: (show: boolean) => void;
   title?: string;
-}) => (
+}) => {
+  const { t } = useTranslation('game');
+  return (
   <MarkdownModal
     open={open}
     onOpenChange={onOpenChange}
-    title={title}
+    title={title ?? t(($) => $.game.readme.title)}
     text={readme}
     footer={
       <div className="flex items-center gap-2">
@@ -34,10 +37,11 @@ const ReadmeModal = ({
           checked={!show}
           onCheckedChange={(c) => onShowChange(c !== true)}
         />
-        <label htmlFor="readme-dont-show" className="text-label cursor-pointer">Don&apos;t Show This Again</label>
+        <label htmlFor="readme-dont-show" className="text-label cursor-pointer">{t(($) => $.game.readme.dontShowAgain)}</label>
       </div>
     }
   />
-);
+  );
+};
 
 export default ReadmeModal;

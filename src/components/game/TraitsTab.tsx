@@ -1,3 +1,5 @@
+import { formatList } from '@/i18n/formatLocale';
+import { useTranslation } from 'react-i18next';
 // The in-game Traits panel: the authored trait tree as collapsible sections, enabled traits on top and
 // everything switched off folded into a per-section Disabled block. A world with a hundred traits has to
 // stay readable in a quarter-width column, and the author's grouping is the structure that does it.
@@ -95,6 +97,7 @@ export const TraitsTab = ({
   traits, groups, entityNodes, playerEntityIds = NO_IDS, stats, ownerStats, isOff, readOnly, onToggleTrait, resolveTraitText, hiddenOwners, emptyOwner, view, setView,
   gates, cascade, onDismissCascade, avatarInUse, sourcesOf,
 }: TraitsTabProps) => {
+  const { t } = useTranslation('play');
   const entityNodeIds = React.useMemo(() => new Set(entityNodes?.keys() ?? []), [entityNodes]);
   const isPlayer = (entityId: string | null | undefined) => !!entityId && playerEntityIds.includes(entityId);
   const sections = React.useMemo(
@@ -162,7 +165,9 @@ export const TraitsTab = ({
   // A cast entity's trait carries its owner's name, as the log does; global and played traits read bare.
   const active = drawn.flatMap((s) => s.blocks.flatMap((b) => b.traits
     .filter((t) => !isHidden(t) && !isOff(t.id, ownerOf(b)))
-    .map((t) => (b.entityId && !isPlayer(b.entityId) ? `${entityNodes?.get(b.entityId)?.name ?? b.entityId}'s ${t.name}` : t.name))));
+    .map((trait) => (b.entityId && !isPlayer(b.entityId)
+      ? t(($) => $.play.traits.ownerTrait, { owner: entityNodes?.get(b.entityId)?.name ?? b.entityId, trait: trait.name })
+      : trait.name))));
 
   // Counted on the whole block: the view splits each block into enabled and disabled halves.
   const picks = new Map<string, GroupPickState>(sections.flatMap((s) => s.blocks.flatMap((b) => (b.group
@@ -186,7 +191,7 @@ export const TraitsTab = ({
     const expandable = changes.length > 0 || sources.length > 0;
     const isExpanded = view.expanded.has(rowKey);
     const description = describe(trait, ownerId).trim();
-    const toggleLabel = `${off ? 'Switch on' : 'Switch off'} ${trait.name}`;
+    const toggleLabel = off ? t(($) => $.play.traits.switchOn, { name: trait.name }) : t(($) => $.play.traits.switchOff, { name: trait.name });
     const gate = gates && gateOf(gates, ownerId, trait.id);
     const locked = gate?.unlocked === false;
     const line = gateLine(gate);
@@ -257,7 +262,7 @@ export const TraitsTab = ({
           {isExpanded && <TraitSourceList sources={sources} traitName={trait.name} />}
           {isExpanded && (
             <ChangeList
-              label={`${trait.name} changes`}
+              label={t(($) => $.play.traits.changes, { name: trait.name })}
               className="mt-1"
               changes={changes.map(({ change, stat }, i) => ({
                 key: String(i), kind: 'stat' as const, statName: resolveTraitText(trait, stat.name, ownerId),
@@ -286,15 +291,15 @@ export const TraitsTab = ({
       </div>
     ));
 
-  if (sections.length === 0) return <p>No traits to show.</p>;
+  if (sections.length === 0) return <p>{t(($) => $.play.traits.empty)}</p>;
 
   return (
     <div className="flex h-full flex-col">
       <SearchField
         value={query}
         onChange={(next) => patch({ query: next })}
-        aria-label="Filter traits"
-        placeholder="Filter traits"
+        aria-label={t(($) => $.play.traits.filter)}
+        placeholder={t(($) => $.play.traits.filter)}
         size="sm"
         className="mb-2 flex-shrink-0"
         inputClassName="text-label"
@@ -303,15 +308,15 @@ export const TraitsTab = ({
         <div className="space-y-2 pb-2">
           {active.length > 0 && (
             // The clipped list spelled out; the line already reads itself out in full to a screen reader.
-            <Tip tip={active.join(', ')} labelsChild={false}>
+            <Tip tip={formatList(active, 'unit')} labelsChild={false}>
               {/* A plain element: Tip hands its trigger ref to the child, and Hint doesn't forward refs. */}
               <p className={cn(textVariants({ role: 'hint' }), 'truncate px-1')}>
-                <span className="font-medium text-foreground/70">{active.length} active:</span>{' '}
-                {active.join(', ')}
+                <span className="font-medium text-foreground/70">{t(($) => $.play.traits.active, { count: active.length })}</span>{' '}
+                {formatList(active, 'unit')}
               </p>
             </Tip>
           )}
-          {filtering && views.length === 0 && <p className="px-1 text-label text-muted-foreground">No traits match “{query.trim()}”.</p>}
+          {filtering && views.length === 0 && <p className="px-1 text-label text-muted-foreground">{t(($) => $.play.traits.noMatch, { query: query.trim() })}</p>}
           {views.map(({ section, view }) => {
             // A filter that matched inside a collapsed section has to open it, or the result is invisible.
             const isOpen = section.name === null || filtering || open.has(section.key);
@@ -321,7 +326,7 @@ export const TraitsTab = ({
               <PanelOwnerCard
                 key={section.key}
                 role="group"
-                aria-label={section.name ?? 'Traits'}
+                aria-label={section.name ?? t(($) => $.play.traits.label)}
                 name={section.name}
                 entity={!!section.entityId}
                 you={played}
@@ -335,7 +340,9 @@ export const TraitsTab = ({
                 // A filter holds every matching section open, so the header would otherwise flip a
                 // state nothing on screen reflects — and spring it on the player when they clear it.
                 disabled={filtering}
-                toggleLabel={`${section.name}${played ? ', You' : ''}, ${view.enabledCount} enabled`}
+                toggleLabel={played
+                  ? t(($) => $.play.traits.sectionToggleYou, { name: section.name, count: view.enabledCount })
+                  : t(($) => $.play.traits.sectionToggle, { name: section.name, count: view.enabledCount })}
               >
                 {rows(view.enabled)}
                 {view.disabledCount > 0 && (
@@ -348,7 +355,7 @@ export const TraitsTab = ({
                       className="flex w-full items-center gap-1 text-label text-muted-foreground"
                     >
                       <ChevronDown className={cn('h-3 w-3 transition-transform', !disabledOpen && '-rotate-90')} />
-                      Disabled ({view.disabledCount})
+                      {t(($) => $.play.traits.disabled, { count: view.disabledCount })}
                     </button>
                     {disabledOpen && <div className="pt-1">{rows(view.disabled)}</div>}
                   </div>
@@ -358,7 +365,7 @@ export const TraitsTab = ({
           })}
           {emptyOwner && !filtering && (
             <PanelOwnerCard name={emptyOwner} entity>
-              <p role="status" className="py-4 text-center text-muted-foreground">No traits to show.</p>
+              <p role="status" className="py-4 text-center text-muted-foreground">{t(($) => $.play.traits.empty)}</p>
             </PanelOwnerCard>
           )}
           {cascade && onDismissCascade && <TraitCascadeNotice cascade={cascade} onDismiss={onDismissCascade} />}

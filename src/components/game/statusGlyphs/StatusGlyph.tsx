@@ -22,6 +22,7 @@ const STILL = { size: 14 } as const;
 
 type GlyphProps = typeof LOOP | typeof STILL;
 
+/* eslint-disable no-restricted-syntax -- animate-ui animation preset names */
 const GLYPHS: Record<StatusGlyphKey, (props: GlyphProps) => ReactElement> = {
   compass: (props) => <Compass {...props} animation="default-loop" />,
   chartColumnIncreasing: (props) => <ChartColumnIncreasing {...props} animation="default-loop" />,
@@ -35,6 +36,7 @@ const GLYPHS: Record<StatusGlyphKey, (props: GlyphProps) => ReactElement> = {
   masks: (props) => <Masks {...props} animation="default" />,
   split: (props) => <Split {...props} animation="default" />,
 };
+/* eslint-enable no-restricted-syntax */
 
 /** One looping status glyph at the label's size. */
 export function StatusGlyph({ glyph }: { glyph: StatusGlyphKey }) {

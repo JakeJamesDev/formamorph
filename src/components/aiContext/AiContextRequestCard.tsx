@@ -16,7 +16,8 @@ import type { AIRequestType } from '@/types';
 import { Hint } from '@/components/ui/typography';
 import { RequestStat } from './RequestStat';
 import { reasoningText, samplersText, secondsText, speedText } from './requestLineText';
-import { formatNumber } from '@/i18n/formatLocale';
+import { formatList, formatNumber } from '@/i18n/formatLocale';
+import { useTranslation } from 'react-i18next';
 
 /** The collapsibles of one card. `group` is the whole card. */
 export type AiContextCardSection = 'group' | 'input' | 'tools' | 'reasoning' | 'output';
@@ -53,6 +54,7 @@ function Chevron({ open }: { open: boolean }) {
 
 /** The endpoint chip, the one block on the line, then what the request sent. */
 function SentStats({ endpoint }: { endpoint: DebugEndpointInfo }) {
+  const { t } = useTranslation('game');
   const EndpointIcon = endpoint.routed ? Route : Server;
   const reasoning = reasoningText(endpoint);
   const samplers = samplersText(endpoint);
@@ -72,27 +74,51 @@ function SentStats({ endpoint }: { endpoint: DebugEndpointInfo }) {
           {endpoint.preset} · {endpoint.model}
         </span>
       </Tip>
-      {reasoning && <RequestStat icon={Brain} name="Reasoning" value={reasoning.value} tip={reasoning.tip} />}
+      {reasoning && <RequestStat icon={Brain} name={t(($) => $.game.aiContext.reasoning)} value={reasoning.value} tip={reasoning.tip} />}
       {endpoint.maxTokens !== undefined && (
-        <RequestStat icon={ArrowUpToLine} name="Max Output" value={formatNumber(endpoint.maxTokens)} tip={`Max Output · max_tokens: ${endpoint.maxTokens}`} />
+        <RequestStat
+          icon={ArrowUpToLine}
+          name={t(($) => $.game.aiContext.maxOutput)}
+          value={formatNumber(endpoint.maxTokens)}
+          tip={t(($) => $.game.aiContext.maxOutputTip, { maxTokens: endpoint.maxTokens })}
+        />
       )}
-      {samplers && <RequestStat icon={SlidersHorizontal} name="Samplers" value={samplers.value} tip={samplers.tip} />}
+      {samplers && <RequestStat icon={SlidersHorizontal} name={t(($) => $.game.aiContext.samplers)} value={samplers.value} tip={samplers.tip} />}
     </>
   );
 }
 
 /** What came back. From `sm` up the columns hold their width, so values line up from card to card. */
 function ResultStats({ stats }: { stats: AiRequestStats }) {
+  const { t } = useTranslation('game');
   const speed = speedText(stats);
+  const totalTime = secondsText(stats.totalMs);
   return (
     <span className="ml-auto flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
       {stats.finishReason === LENGTH_FINISH_REASON && (
-        <RequestStat icon={Info} name="Note" value="Reached Max Output" tip="The AI would have written more, but this reply reached its Max Output" />
+        <RequestStat
+          icon={Info}
+          name={t(($) => $.game.aiContext.note)}
+          value={t(($) => $.game.aiContext.reachedMaxOutput)}
+          tip={t(($) => $.game.aiContext.reachedMaxOutputTip)}
+        />
       )}
-      {speed && <RequestStat icon={Zap} name="Speed" value={speed.value} tip={speed.tip} className="justify-end sm:min-w-[4.75rem]" />}
-      <RequestStat icon={Timer} name="Total Time" value={secondsText(stats.totalMs)} tip={`Total time: ${secondsText(stats.totalMs)}`} className="justify-end sm:min-w-[3.75rem]" />
+      {speed && <RequestStat icon={Zap} name={t(($) => $.game.aiContext.speed)} value={speed.value} tip={speed.tip} className="justify-end sm:min-w-[4.75rem]" />}
+      <RequestStat
+        icon={Timer}
+        name={t(($) => $.game.aiContext.totalTime)}
+        value={totalTime}
+        tip={t(($) => $.game.aiContext.totalTimeTip, { time: totalTime })}
+        className="justify-end sm:min-w-[3.75rem]"
+      />
       {stats.firstTokenMs !== null && (
-        <RequestStat icon={TextCursor} name="First Token" value={secondsText(stats.firstTokenMs)} tip={`First token after ${secondsText(stats.firstTokenMs)}`} className="justify-end sm:min-w-[3.75rem]" />
+        <RequestStat
+          icon={TextCursor}
+          name={t(($) => $.game.aiContext.firstToken)}
+          value={secondsText(stats.firstTokenMs)}
+          tip={t(($) => $.game.aiContext.firstTokenTip, { time: secondsText(stats.firstTokenMs) })}
+          className="justify-end sm:min-w-[3.75rem]"
+        />
       )}
     </span>
   );
@@ -121,6 +147,7 @@ export function AiContextSection({ title, open, onOpenChange, children }: { titl
  * section that hides a hit, and `renderText` is the caller's highlighter; the card draws plain text without it.
  */
 export function AiContextRequestCard({ record, index, folded, isOpen, onOpenChange, renderText, chips }: AiContextRequestCardProps) {
+  const { t } = useTranslation('game');
   const text = (value: string, slot: AiContextTextSlot) => (renderText ? renderText(value, slot) : value);
   const groupOpen = isOpen('group');
   // A help request names itself, so its type is no request kind.
@@ -141,7 +168,7 @@ export function AiContextRequestCard({ record, index, folded, isOpen, onOpenChan
                   <span>
                     {REQUEST_LABELS[kind] ?? record.type}{' '}
                     <span className="font-normal text-muted-foreground">· #{index + 1}</span>
-                    {folded && <span className="font-normal text-muted-foreground"> · no matches</span>}
+                    {folded && <span className="font-normal text-muted-foreground"> · {t(($) => $.game.aiContext.noMatches)}</span>}
                   </span>
                 </span>
               </Tip>
@@ -154,7 +181,7 @@ export function AiContextRequestCard({ record, index, folded, isOpen, onOpenChan
         </button>
       </CollapsibleTrigger>
       <CollapsibleContent className="space-y-2 p-2 pt-0">
-        <AiContextSection title="Raw Input" open={isOpen('input')} onOpenChange={(o) => onOpenChange('input', o)}>
+        <AiContextSection title={t(($) => $.game.aiContext.rawInput)} open={isOpen('input')} onOpenChange={(o) => onOpenChange('input', o)}>
           {/* Every request gets the region/chat shape. A missing anatomy sidecar just means no runs, which
               `plain` never draws anyway. Provenance reading lives in the Settings anatomy hub. */}
           <RequestAnatomyView
@@ -165,36 +192,38 @@ export function AiContextRequestCard({ record, index, folded, isOpen, onOpenChan
           />
         </AiContextSection>
         {!!record.toolRounds?.length && (
-          <AiContextSection title="Tool Rounds" open={isOpen('tools')} onOpenChange={(o) => onOpenChange('tools', o)}>
+          <AiContextSection title={t(($) => $.game.aiContext.toolRounds)} open={isOpen('tools')} onOpenChange={(o) => onOpenChange('tools', o)}>
             <ToolRoundsView rounds={record.toolRounds} />
           </AiContextSection>
         )}
         {record.reasoning && (
-          <AiContextSection title="Raw Reasoning" open={isOpen('reasoning')} onOpenChange={(o) => onOpenChange('reasoning', o)}>
+          <AiContextSection title={t(($) => $.game.aiContext.rawReasoning)} open={isOpen('reasoning')} onOpenChange={(o) => onOpenChange('reasoning', o)}>
             <p className={TEXT_BLOCK}>{text(record.reasoning, { part: 'reasoning', blockIndex: 0, start: 0 })}</p>
           </AiContextSection>
         )}
         {typeof record.response === 'string' && (
-          <AiContextSection title="Raw Output" open={isOpen('output')} onOpenChange={(o) => onOpenChange('output', o)}>
+          <AiContextSection title={t(($) => $.game.aiContext.rawOutput)} open={isOpen('output')} onOpenChange={(o) => onOpenChange('output', o)}>
             {/* Same face as the Raw Input blocks: this is the same conversation, read top to bottom. */}
             <p className={TEXT_BLOCK}>
               {record.response ? (
                 text(record.response, { part: 'output', blockIndex: 0, start: 0 })
               ) : (
-                <span className="text-muted-foreground">(empty output)</span>
+                <span className="text-muted-foreground">{t(($) => $.game.aiContext.emptyOutput)}</span>
               )}
             </p>
             {record.statDiagnostics?.some(({ reason }) => reason === 'textPass') && (
-              <Hint className="mt-2">The stat reply was plain text instead of JSON</Hint>
+              <Hint className="mt-2">{t(($) => $.game.aiContext.statReplyPlainText)}</Hint>
             )}
             {skippedEntities.length > 0 && (
               <Hint className="mt-2 whitespace-pre-wrap break-words">
-                Skipped entity stats: {skippedEntities.map(({ name }) => name).join(', ')}
+                {t(($) => $.game.aiContext.skippedEntityStats, { names: formatList(skippedEntities.map(({ name }) => name), 'unit') })}
               </Hint>
             )}
             {skippedUpdates.length > 0 && (
               <Hint className="mt-2 whitespace-pre-wrap break-words">
-                Skipped stat updates: {skippedUpdates.map(({ name, reason }) => `${name} (${reason})`).join('; ')}
+                {t(($) => $.game.aiContext.skippedStatUpdates, {
+                  updates: skippedUpdates.map(({ name, reason }) => t(($) => $.game.aiContext.skippedStatUpdate, { name, reason })).join('; '),
+                })}
               </Hint>
             )}
           </AiContextSection>

@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { useGameplay } from '@/contexts/GameplayContext';
 import { useSettings } from '@/contexts/SettingsContext';
-import { buildMemoryLedger, matchesMemoryFilter, MEMORY_FILTER_LABELS, MEMORY_FILTER_COUNT_LABELS, memorySentTip, CLEAR_PIN_LABEL, type MemoryFilter } from '@/lib/memoryView';
+import { buildMemoryLedger, matchesMemoryFilter, MEMORY_FILTER_LABELS, memorySentTip, CLEAR_PIN_LABEL, type MemoryFilter } from '@/lib/memoryView';
 import { MemoryManagerModal } from '@/components/modals/MemoryManagerModal';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -21,7 +23,22 @@ import { Hint, Meta } from '@/components/ui/typography';
  */
 
 /** Ordered by how present a memory is. The Manager carries the rest. */
-const PANEL_FILTERS: MemoryFilter[] = ['all', 'verbatim', 'summary', 'held', 'custom'];
+const panelFilters: MemoryFilter[] = ['all', 'verbatim', 'summary', 'held', 'custom'];
+
+/** The header's count: a bare total under All, else how many of the total the filter shows. */
+function countLine(t: TFunction<'play'>, filter: MemoryFilter, shown: number, total: number): string {
+  switch (filter) {
+    case 'all': return t(($) => $.play.memoryPanel.count.all, { count: total });
+    case 'verbatim': return t(($) => $.play.memoryPanel.count.verbatim, { shown, count: total });
+    case 'summary': return t(($) => $.play.memoryPanel.count.summary, { shown, count: total });
+    case 'held': return t(($) => $.play.memoryPanel.count.held, { shown, count: total });
+    case 'letGo': return t(($) => $.play.memoryPanel.count.letGo, { shown, count: total });
+    case 'edited': return t(($) => $.play.memoryPanel.count.edited, { shown, count: total });
+    case 'custom': return t(($) => $.play.memoryPanel.count.custom, { shown, count: total });
+    case 'deleted': return t(($) => $.play.memoryPanel.count.deleted, { shown, count: total });
+  }
+}
+
 
 /** A request to open Memories, on a diary when `diary` names one. A new `key` asks again. */
 export interface MemoriesRequest {
@@ -36,6 +53,7 @@ export const MemoryPanel = ({ onRegenerateMemory, onRegenerateDiary, memoriesReq
   /** The request opened the manager; the host clears it, so a later visit to the tab doesn't open it again. */
   onMemoriesOpened?: () => void;
 }) => {
+  const { t } = useTranslation('play');
   const {
     fullMessageHistory,
     memoryPins, setMemoryPins,
@@ -62,8 +80,7 @@ export const MemoryPanel = ({ onRegenerateMemory, onRegenerateDiary, memoriesReq
     if (!memoriesRequest) return;
     openManager(memoriesRequest.diary);
     onMemoriesOpened?.();
-    // Keyed on the request alone; the callback changes identity each render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the request alone; the callback changes identity each render
   }, [requestKey]);
 
   const ledger = useMemo(
@@ -91,7 +108,7 @@ export const MemoryPanel = ({ onRegenerateMemory, onRegenerateDiary, memoriesReq
 
   const manageButton = (
     <Button variant="outline" size="sm" className="h-7 w-full text-meta" onClick={() => openManager()}>
-      <SlidersHorizontal className="mr-1 h-3.5 w-3.5" /> Manage Memories
+      <SlidersHorizontal className="mr-1 h-3.5 w-3.5" /> {t(($) => $.play.memoryPanel.manage)}
     </Button>
   );
   const manager = (
@@ -109,8 +126,7 @@ export const MemoryPanel = ({ onRegenerateMemory, onRegenerateDiary, memoriesReq
     return (
       <div className="space-y-2 p-2">
         <Hint>
-          Memory is off. Turn on <b>Memory Summaries</b> in <b>Settings</b> to build a long-term memory of the
-          story, or write your own memories in <b>Manage Memories</b>.
+          <Trans t={t} i18nKey={($) => $.play.memoryPanel.off} components={{ b: <b /> }} />
         </Hint>
         {manageButton}
         {manager}
@@ -120,7 +136,7 @@ export const MemoryPanel = ({ onRegenerateMemory, onRegenerateDiary, memoriesReq
   if (!anyRows) {
     return (
       <div className="space-y-2 p-2">
-        <Hint>No memories yet. Each turn adds one once it&apos;s summarized.</Hint>
+        <Hint>{t(($) => $.play.memoryPanel.empty)}</Hint>
         {manageButton}
         {manager}
       </div>
@@ -134,12 +150,10 @@ export const MemoryPanel = ({ onRegenerateMemory, onRegenerateDiary, memoriesReq
         <div className="flex-shrink-0 space-y-1 border-b border-border p-2">
           {manageButton}
           <Meta as="p">
-            {filter === 'all'
-              ? `${ledger.totalCount} ${MEMORY_FILTER_COUNT_LABELS.all}`
-              : `${rows.length} of ${ledger.totalCount} ${MEMORY_FILTER_COUNT_LABELS[filter]}`}
+            {countLine(t, filter, rows.length, ledger.totalCount)}
           </Meta>
           <div className="flex flex-wrap gap-1">
-            {PANEL_FILTERS.map((f) => (
+            {panelFilters.map((f) => (
               <Button
                 key={f}
                 size="sm"
@@ -155,14 +169,14 @@ export const MemoryPanel = ({ onRegenerateMemory, onRegenerateDiary, memoriesReq
         <ScrollArea className="min-h-0 flex-grow">
           <div className="p-2 space-y-1">
             {rows.length === 0 && (
-              <Meta as="p" className="p-1">No memories match that.</Meta>
+              <Meta as="p" className="p-1">{t(($) => $.play.memoryPanel.noMatch)}</Meta>
             )}
             {rows.map((row, i) => (
               <div key={row.id}>
                 {i === dividerAt && (
-                  <div className="flex items-center gap-2 py-1" aria-label="Recent Memories">
+                  <div className="flex items-center gap-2 py-1" aria-label={t(($) => $.play.memoryPanel.recentLabel)}>
                     <div className="h-hairline flex-grow bg-border" />
-                    <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Recent</span>
+                    <span className="text-[10px] uppercase tracking-wide text-muted-foreground">{t(($) => $.play.memoryPanel.recent)}</span>
                     <div className="h-hairline flex-grow bg-border" />
                   </div>
                 )}
@@ -203,7 +217,7 @@ export const MemoryPanel = ({ onRegenerateMemory, onRegenerateDiary, memoriesReq
                     )}
                     {/* Player-written memories are never judged, so there is nothing to pin against. */}
                     {!row.isNote && (
-                      <Tip tip={row.kept ? 'Forget This Memory' : 'Pin This Memory'}>
+                      <Tip tip={row.kept ? t(($) => $.play.memoryPanel.forget) : t(($) => $.play.memoryPanel.pin)}>
                         <Button
                           variant="ghost"
                           size="icon"

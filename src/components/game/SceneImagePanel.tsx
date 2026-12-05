@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 import { Dices, Loader2, Square, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -40,6 +41,7 @@ export const SceneImagePanel = ({
   onRegenerateTags: () => void;
   onCancel: () => void;
 }) => {
+  const { t } = useTranslation('play');
   const [draft, setDraft] = useState(tags);
   const [showTags, setShowTags] = useState(false);
   const busy = job !== null;
@@ -66,15 +68,15 @@ export const SceneImagePanel = ({
           {job === 'tags' || progress === null ? (
             <Meta className="flex items-center gap-2">
               <Loader2 className="h-4 w-4 animate-spin" />
-              {job === 'tags' ? 'Writing tags…' : 'Drawing this scene…'}
+              {job === 'tags' ? t(($) => $.play.sceneImage.writingTags) : t(($) => $.play.sceneImage.drawing)}
             </Meta>
           ) : (
             <>
               <Progress value={progress * 100} className="h-1.5 flex-1" />
-              <Meta className="whitespace-nowrap">{Math.round(progress * 100)}%</Meta>
+              <Meta className="whitespace-nowrap">{t(($) => $.play.sceneImage.percent, { percent: Math.round(progress * 100) })}</Meta>
             </>
           )}
-          <Tip tip="Stop">
+          <Tip tip={t(($) => $.play.sceneImage.stop)}>
             <Button variant="destructive" size="icon" className="h-7 w-7 shrink-0" onClick={onCancel}>
               <Square className="h-3.5 w-3.5" />
             </Button>
@@ -84,12 +86,12 @@ export const SceneImagePanel = ({
 
       {/* The finished image shows on the plate; the live frame shows here while the picture forms. */}
       {job === 'image' && preview && (
-        <img src={preview} alt="Drawing…" className="mx-auto max-h-72 rounded-md border opacity-90" />
+        <img src={preview} alt={t(($) => $.play.sceneImage.drawingAlt)} className="mx-auto max-h-72 rounded-md border opacity-90" />
       )}
 
       <div className="flex items-center justify-end">
         <Button variant="ghost" size="sm" className="text-meta" onClick={() => setShowTags((v) => !v)}>
-          {showTags ? 'Hide tags' : 'Tags'}
+          {showTags ? t(($) => $.play.sceneImage.hideTags) : t(($) => $.play.sceneImage.tags)}
         </Button>
       </div>
 
@@ -100,23 +102,23 @@ export const SceneImagePanel = ({
           <TagField
             value={draft}
             onChange={setDraft}
-            ariaLabel="Scene tags"
-            placeholder="Comma-separated tags"
+            ariaLabel={t(($) => $.play.sceneImage.tagsLabel)}
+            placeholder={t(($) => $.play.sceneImage.tagsPlaceholder)}
           />
           <div className="flex items-center gap-2">
             {/* Re-rolling the tags costs one small text request and no render — the loop for judging whether
                 the tags themselves are any good, before spending a picture on them. */}
-            <Tip tip="Write a new tag line from this turn" labelsChild={false}>
+            <Tip tip={t(($) => $.play.sceneImage.rerollTip)} labelsChild={false}>
               <Button variant="outline" size="sm" disabled={busy} onClick={onRegenerateTags}>
-                <Dices className="h-4 w-4" /> Re-roll tags
+                <Dices className="h-4 w-4" /> {t(($) => $.play.sceneImage.reroll)}
               </Button>
             </Tip>
             {/* An edited line is drawn exactly as written; an untouched one redraws the stored line. */}
             <Button variant="secondary" size="sm" disabled={busy} onClick={() => onGenerate(edited ? draft : undefined)}>
-              <Sparkles className="h-4 w-4" /> {edited ? 'Draw these tags' : 'Draw again'}
+              <Sparkles className="h-4 w-4" /> {edited ? t(($) => $.play.sceneImage.drawTags) : t(($) => $.play.sceneImage.drawAgain)}
             </Button>
             {edited && (
-              <Button variant="ghost" size="sm" onClick={() => setDraft(tags)}>Revert</Button>
+              <Button variant="ghost" size="sm" onClick={() => setDraft(tags)}>{t(($) => $.play.sceneImage.revert)}</Button>
             )}
           </div>
         </div>

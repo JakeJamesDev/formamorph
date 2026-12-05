@@ -5,6 +5,7 @@
  * "what did this author change", which a player's customized preset would muddy.
  */
 import { Fragment, useMemo, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { TokenChip } from '@/components/prompt/TokenChip';
 import { placeholderVocabulary, type ChipVocabulary } from '@/lib/chipVocabulary';
@@ -19,9 +20,6 @@ export type PromptDiffMode = 'changes' | 'raw';
 
 /** Shared `pre` treatment: the text as authored, prompt chips as their raw tokens, wrapped rather than scrolled. */
 const PROMPT_PRE_CLASS = 'text-label font-mono whitespace-pre-wrap';
-
-/** A placeholder chip whose definition the world no longer carries. */
-const UNKNOWN_PLACEHOLDER_LABEL = 'Placeholder';
 
 const NO_PLACEHOLDERS: readonly Placeholder[] = [];
 
@@ -46,6 +44,7 @@ export function PromptDiffModeToggle({
   mode: PromptDiffMode;
   onModeChange: (mode: PromptDiffMode) => void;
 }) {
+  const { t } = useTranslation('game');
   return (
     <ToggleGroup
       type="single"
@@ -55,8 +54,8 @@ export function PromptDiffModeToggle({
       // views is always showing, so an empty result is ignored rather than stored.
       onValueChange={(v) => { if (v) onModeChange(v as PromptDiffMode); }}
     >
-      <ToggleGroupItem value="changes" className="px-2 py-0.5 text-meta">Changes</ToggleGroupItem>
-      <ToggleGroupItem value="raw" className="px-2 py-0.5 text-meta">Raw</ToggleGroupItem>
+      <ToggleGroupItem value="changes" className="px-2 py-0.5 text-meta">{t(($) => $.game.promptDiff.changes)}</ToggleGroupItem>
+      <ToggleGroupItem value="raw" className="px-2 py-0.5 text-meta">{t(($) => $.game.promptDiff.raw)}</ToggleGroupItem>
     </ToggleGroup>
   );
 }
@@ -124,14 +123,16 @@ export function PromptDiff({
   placeholders?: readonly Placeholder[];
   owners?: PlaceholderOwners;
 }) {
+  const { t } = useTranslation('game');
   const vocab = useMemo<ChipVocabulary>(() => {
     const inner = placeholderVocabulary(placeholders, { owners });
     const known = new Set(placeholders.map((p) => p.id));
     return {
       ...inner,
-      display: (t) => (known.has(decodePlaceholderToken(t)?.id ?? '') ? inner.display?.(t) : UNKNOWN_PLACEHOLDER_LABEL),
+      // A placeholder chip whose definition the world no longer carries.
+      display: (token) => (known.has(decodePlaceholderToken(token)?.id ?? '') ? inner.display?.(token) : t(($) => $.game.promptDiff.unknownPlaceholder)),
     };
-  }, [placeholders, owners]);
+  }, [placeholders, owners, t]);
 
   return (
     <PromptDiffView

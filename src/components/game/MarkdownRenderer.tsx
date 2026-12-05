@@ -28,6 +28,7 @@ const REMARK_PLUGINS: RemarkPlugins = [
   remarkNoIndentedCode,
   remarkBreaks,
   remarkSubSuper,
+  // eslint-disable-next-line no-restricted-syntax -- a remark plugin option
   [remarkFlexibleMarkers, { actionForEmptyContent: 'remove' }],
   defaultRemarkPlugins.codeMeta,
 ];
@@ -73,6 +74,7 @@ export const LINK_MARK_PROPERTY = 'dataLinkMark';
 const anchorAttributes = (sanitizeSchema.attributes?.a ?? []) as unknown[];
 const MARK_SCHEMA: SanitizeSchema = {
   ...sanitizeSchema,
+  // eslint-disable-next-line no-restricted-syntax -- an HTML tag name
   tagNames: [...(sanitizeSchema.tagNames ?? []), 'mark'],
   attributes: { ...sanitizeSchema.attributes, mark: ['className'], a: [...anchorAttributes, LINK_MARK_PROPERTY] },
 };

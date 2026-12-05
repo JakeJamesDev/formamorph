@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -44,6 +45,7 @@ export function PanelRail({ side, label, tabs, top, openTab, dots, onOpen, onClo
   onOpen?: (tab: string) => void;
   onClose?: () => void;
 }) {
+  const { t } = useTranslation('play');
   // One pill marks the open tab and slides between tabs, as a segmented strip's does.
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const reducedMotion = usePrefersReducedMotion();
@@ -118,7 +120,7 @@ export function PanelRail({ side, label, tabs, top, openTab, dots, onOpen, onClo
           </span>
           <span className="text-meta leading-none">
             {tabLabel}
-            {dots?.has(value) && <span className="sr-only">, changed</span>}
+            {dots?.has(value) && <span className="sr-only">{t(($) => $.play.rail.changed)}</span>}
           </span>
         </button>
       ))}
@@ -151,6 +153,7 @@ export const GAME_VIEW_CONTAINER = '[container-type:inline-size]';
 
 /** A docked side's width: a quarter of the row, as the panels always took, with the right one's minimum. */
 const DOCKED_WIDTH: Record<PanelSide, string> = {
+  // eslint-disable-next-line no-restricted-syntax -- a CSS length
   left: '25cqw',
   right: 'max(25cqw, var(--game-right-column-min))',
 };
@@ -187,6 +190,7 @@ export function useSideMotion(collapsed: boolean, reducedMotion: boolean): SideM
 }
 
 const moveTransition = (motion: SideMotion, property: string) =>
+  // eslint-disable-next-line i18next/no-literal-string -- a CSS transition
   (motion.reducedMotion ? 'none' : `${property} ${MOVE_MS}ms ${EASE}`);
 
 /** The narrowest the story gets to stay centered; below it, it shifts toward the wider gap instead. */
@@ -200,6 +204,7 @@ export function useHeaderWidthVar() {
     observer.current = null;
     const view = el?.parentElement;
     if (!el || !view) return;
+    // eslint-disable-next-line i18next/no-literal-string -- a CSS length
     const set = () => view.style.setProperty('--game-header-width', `${el.offsetWidth}px`);
     set();
     if (typeof ResizeObserver === 'undefined') return;
@@ -209,6 +214,7 @@ export function useHeaderWidthVar() {
 }
 
 /** How far the header's buttons reach in from the view's right edge, with a gap before the story. */
+// eslint-disable-next-line no-restricted-syntax -- a CSS length
 const HEADER_REACH = 'calc(0.5rem + var(--window-buttons-width, 0px) + var(--game-header-width, 0px) + 0.5rem)';
 
 /**
@@ -226,7 +232,9 @@ export function NarrationColumn({ left, right, width, children }: {
   const l = sideWidth('left', left.docked);
   const r = sideWidth('right', right.docked);
   // The column between the sides: the row less both sides, both strips and both side margins.
+  // eslint-disable-next-line i18next/no-literal-string -- a CSS length
   const column = `(100cqw - ${l} - ${r} - 2 * ${STRIP_WIDTH} - 0.5rem)`;
+  // eslint-disable-next-line i18next/no-literal-string -- a CSS length
   const pad = (wider: string, narrower: string) => `clamp(0px, calc(${wider} - ${narrower}), calc(${column} - ${CENTERED_MIN}))`;
   // Where the column ends, measured in from the view's right edge: the view padding, the right side, its margin and strip.
   const columnEnd = `(${VIEW_PADDING} + ${r} + 0.25rem + ${STRIP_WIDTH})`;
@@ -234,6 +242,7 @@ export function NarrationColumn({ left, right, width, children }: {
   const beside = !right.docked;
   const padding: React.CSSProperties = width === 'reading'
     ? { paddingLeft: pad(r, l), paddingRight: pad(l, r) }
+    // eslint-disable-next-line i18next/no-literal-string -- a CSS length
     : { paddingLeft: 0, paddingRight: width === 'fullHeight' && beside ? `max(0px, calc(${HEADER_REACH} - ${columnEnd}))` : 0 };
   return (
     <div
@@ -261,6 +270,7 @@ export function SideColumn({ side, motion, rail, panel }: {
   panel: (docked: boolean) => React.ReactNode;
 }) {
   const { docked, moving, reducedMotion } = motion;
+  // eslint-disable-next-line i18next/no-literal-string -- a CSS animation
   const fade: React.CSSProperties = !reducedMotion && moving ? { animation: `side-fade-in ${MOVE_MS}ms ${EASE}` } : {};
   return (
     <div
@@ -289,7 +299,8 @@ export function EdgeToggle({ side, collapsed, onToggle, belowHeader = side === '
   /** Starts below the header line, as the right column does. */
   belowHeader?: boolean;
 }) {
-  const label = collapsed ? 'Dock Panel' : 'Collapse Panel';
+  const { t } = useTranslation('play');
+  const label = collapsed ? t(($) => $.play.rail.dock) : t(($) => $.play.rail.collapse);
   // The chevron points the way the side will move.
   const Icon = (side === 'left') !== collapsed ? ChevronLeft : ChevronRight;
   return (

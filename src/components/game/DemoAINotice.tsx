@@ -1,4 +1,5 @@
 import { forwardRef, useCallback, useImperativeHandle, useRef, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { badgeVariants } from '@/components/ui/badge';
@@ -15,6 +16,8 @@ import { wikiPageUrl } from '@/lib/helpTopics';
 import { markDemoAISeen } from './demoAISeen';
 
 const SITE_URL = 'https://formamorph.ai';
+// eslint-disable-next-line no-restricted-syntax -- a wiki page id
+const CONNECT_PAGE = 'Connect-Your-Own-AI';
 
 export interface DemoAINoticeHandle {
   /** Opens the dialog outside the entry path, whatever the seen-key says. */
@@ -23,6 +26,7 @@ export interface DemoAINoticeHandle {
 
 /** The Demo AI dialog, which the badge opens. */
 export const DemoAINotice = forwardRef<DemoAINoticeHandle>(function DemoAINotice(_, ref) {
+  const { t } = useTranslation('play');
   const { requestSettings } = useSettings();
   const [open, setOpen] = useState(false);
   const connectRef = useRef<HTMLButtonElement>(null);
@@ -48,45 +52,37 @@ export const DemoAINotice = forwardRef<DemoAINoticeHandle>(function DemoAINotice
       >
         {/* Left-aligned at every width: the description is the first of five paragraphs. */}
         <DialogHeader className="shrink-0 text-left">
-          <DialogTitle>You&apos;re Playing on the Demo AI</DialogTitle>
+          <DialogTitle>{t(($) => $.play.demoAI.title)}</DialogTitle>
         </DialogHeader>
         <ScrollArea data-testid="demo-ai-body" className="-mr-3 min-h-0 flex-1 pr-3">
           <div className="space-y-3 text-body">
             <DialogDescription className="text-body text-foreground">
-              You&apos;re playing on Formamorph&apos;s free built-in AI. It&apos;s a small model, and it&apos;s here so you
-              can try the app with no setup.
+              {t(($) => $.play.demoAI.description)}
             </DialogDescription>
+            <p>{t(($) => $.play.demoAI.aiWrites)}</p>
+            <p>{t(($) => $.play.demoAI.tryStronger)}</p>
             <p>
-              The AI writes everything you read. A stronger model writes sharper narration, keeps each entity
-              consistent, and remembers more of your story. Nothing else in Formamorph changes your game as much.
-            </p>
-            <p>If a world seems dull, try it on a stronger model before you judge it.</p>
-            <p>
-              For the full experience, connect your own AI in <strong>Settings</strong>. Any OpenAI-compatible
-              endpoint works, local or hosted.{' '}
+              <Trans t={t} i18nKey={($) => $.play.demoAI.connectOwn} components={{ strong: <strong /> }} />{' '}
               <a
-                href={wikiPageUrl('Connect-Your-Own-AI')}
+                href={wikiPageUrl(CONNECT_PAGE)}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(event) => {
-                  if (openDocsFromClick(event, { page: 'Connect-Your-Own-AI' })) close();
+                  if (openDocsFromClick(event, { page: CONNECT_PAGE })) close();
                 }}
                 className="text-primary underline underline-offset-4"
               >
-                How to set up your own AI
+                {t(($) => $.play.demoAI.setUpLink)}
               </a>
             </p>
             {desktopOffer && (
-              <p>
-                Want to run a model on your own PC? The desktop app has the AI engine built in, so there&apos;s
-                nothing extra to install. The model you can run depends on your hardware.
-              </p>
+              <p>{t(($) => $.play.demoAI.desktopOffer)}</p>
             )}
             {offerAvailable && (
               <div className="flex items-center justify-between gap-3">
-                <p>Formamorph AI is a stronger AI with no setup. Your support on Patreon includes it and helps fund new updates.</p>
+                <p>{t(($) => $.play.demoAI.hostedOffer)}</p>
                 <Button variant="outline" size="sm" className="shrink-0" onClick={() => { close(); openRoadScene('notice'); }}>
-                  See Levels
+                  {t(($) => $.play.demoAI.seeLevels)}
                 </Button>
               </div>
             )}
@@ -94,13 +90,13 @@ export const DemoAINotice = forwardRef<DemoAINoticeHandle>(function DemoAINotice
         </ScrollArea>
         {/* Negative first: the shared footer puts the last action on the right, and on top below `sm`. */}
         <DialogFooter className="shrink-0">
-          <Button variant="ghost" onClick={close}>Keep Playing</Button>
+          <Button variant="ghost" onClick={close}>{t(($) => $.play.demoAI.keepPlaying)}</Button>
           {desktopOffer && (
             <Button variant="outline" asChild>
-              <a href={SITE_URL} target="_blank" rel="noopener noreferrer">Get the Desktop App</a>
+              <a href={SITE_URL} target="_blank" rel="noopener noreferrer">{t(($) => $.play.demoAI.getDesktopApp)}</a>
             </Button>
           )}
-          <Button ref={connectRef} onClick={() => { close(); requestSettings('endpoints'); }}>Connect an AI</Button>
+          <Button ref={connectRef} onClick={() => { close(); requestSettings('endpoints'); }}>{t(($) => $.play.demoAI.connect)}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -109,16 +105,18 @@ export const DemoAINotice = forwardRef<DemoAINoticeHandle>(function DemoAINotice
 
 /** The short line a first game entry on the Demo AI shows in the narration area. */
 export function DemoAIEntryLine() {
+  const { t } = useTranslation('play');
   // The right padding keeps the text clear of the badge and options in the frame's corner.
   return (
     <Meta as="p" role="status" data-testid="demo-ai-entry-line" className="mb-2 shrink-0 pr-28">
-      You&apos;re on the Demo AI, a small free model. Select its badge to learn more.
+      {t(($) => $.play.demoAI.entryLine)}
     </Meta>
   );
 }
 
 /** The Demo AI status badge. It shows while narration resolves to the Demo AI, and a click opens the dialog. */
 export function DemoAIBadge({ onOpen }: { onOpen: () => void }) {
+  const { t } = useTranslation('play');
   const { narrationIsDemoAI } = useSettings();
   if (!narrationIsDemoAI) return null;
   return (
@@ -126,16 +124,15 @@ export function DemoAIBadge({ onOpen }: { onOpen: () => void }) {
       <TooltipTrigger
         render={
           <button type="button" onClick={onOpen} className={cn(badgeVariants({ variant: 'secondary' }), 'shrink-0 self-center')}>
-            Demo AI
+            {t(($) => $.play.demoAI.badge)}
           </button>
         }
       />
       <TooltipPortal>
         <TooltipPositioner side="bottom">
           <TooltipPopup>
-            A small free model for trying Formamorph. For much better narration, connect a stronger AI in{' '}
-            <strong>Settings</strong>.
-            {deviceCanRunDesktopApp() && ' The desktop app can run one on your PC if your hardware allows.'}
+            <Trans t={t} i18nKey={($) => $.play.demoAI.badgeTip} components={{ strong: <strong /> }} />
+            {deviceCanRunDesktopApp() && ` ${t(($) => $.play.demoAI.badgeTipDesktop)}`}
           </TooltipPopup>
         </TooltipPositioner>
       </TooltipPortal>

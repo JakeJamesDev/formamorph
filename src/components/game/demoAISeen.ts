@@ -3,6 +3,7 @@ import { useSettings } from '@/contexts/SettingsContext';
 import { entryLineDue } from '@/lib/firstTimeFlow';
 
 /** Set when the Demo AI entry line or dialog first shows. Never cleared, so the line shows once per install. */
+// eslint-disable-next-line no-restricted-syntax -- a storage key
 export const DEMO_AI_SEEN_KEY = 'FORMAMORPH_demoAIDialogSeen';
 
 export function isDemoAISeen(): boolean {

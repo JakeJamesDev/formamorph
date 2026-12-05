@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useMemo } from 'react';
 import type { OptionRowsView } from '@/components/game/OptionStatRowList';
 import { OptionControl } from '@/components/game/SetupWorldOptions';
@@ -18,6 +19,7 @@ export function WorldOptionsTab({ options, values, disabled, onChange, resolveTe
   /** The world the value rows read their stats from; the tab leaves starting rows out. */
   rows?: Omit<OptionRowsView, 'play'>;
 }) {
+  const { t } = useTranslation('play');
   const view = useMemo(() => (rows ? { ...rows, play: true } : undefined), [rows]);
   return (
     <ScrollArea className="h-[calc(100%-1rem)]">
@@ -28,7 +30,7 @@ export function WorldOptionsTab({ options, values, disabled, onChange, resolveTe
             onChange={(next) => onChange(option, next)} resolveText={resolveText} rows={view}
           />
         ))}
-        {disabled && <Hint>Available between turns</Hint>}
+        {disabled && <Hint>{t(($) => $.play.worldOptions.betweenTurns)}</Hint>}
       </div>
     </ScrollArea>
   );
