@@ -60,7 +60,7 @@ Each area of the Catalog Move writes into one namespace:
 - 🧭 A file in a group's area that shows outside every gate that waits for its group, or a plain module, writes into `game` instead. So does text that several groups show.
 - 🔎 Known case: the main menu shows `PromptDiff` and `MarkdownRenderer` from `src/components/game/`, so their text goes into `game`. Before a file takes a group's namespace, check every place that renders it.
 - 🧭 **The namespace follows where a file renders, not which ticket owns it.** Ticket 06 owns the Settings files, but the main menu, the game view, the World Editor and the dialog host also show some of them, so those write `game`. A copy module that several of them read splits per key: a key a `game` file reads goes to `game` (`game.settingsCopy.*`).
-- 🌐 A file that the account site imports writes into `shared`, whatever its area, because the site loads no `game`. Known cases: `EmailMarkerNotice`, `PatreonSection`, `RoleBadge`, `SupporterBadge`, `SupportersWall`, `UserAvatar`, `WorldDetails`, and the community browser with the feedback threads, whose site pages import them.
+- 🌐 A file that the account site imports writes into `shared`, whatever its area, because the site loads no `game`. Known cases: `EmailMarkerNotice`, `PatreonSection`, `RoleBadge`, `SupporterBadge`, `SupportersWall`, `UserAvatar`, `WorldDetails`, `DeleteAccountDialog`, `ProfileAvatarEditor`, `AvatarCropDialog`, `MyFeedbackSection`, `MyFeedbackTab`, `SimilarQuestions`, `feedbackTabs`, and the community browser with the feedback threads, whose site pages import them. Follow every import, not only the site's own: the site reaches `SimilarQuestions` through its feedback route.
 
 ### Screen groups load later
 
@@ -175,6 +175,10 @@ Some sentences are built from parts in code. Each part becomes a whole sentence:
 | A word beside a number that shows in its own element (`<span>12</span><span class="sr-only">followers</span>`) | A plural key with no number in its text (`followersWord_one`: `follower`). Pass `count` for the choice only (`ProfileStats`). |
 | A source word inside several sentences (`Drag ${name} from ${sourceLabel(source)}`) | One whole sentence per source, picked in one helper (`sourceSentences` in `EnterWorldLibrary.tsx`) |
 | A count sentence whose English uses the plural for one (`1 of 1 entities included`) | A plural key with both English forms as written. Report the `_one` form as a copy fault. |
+| A row of counts joined by a mark (`3 new · 1 kept`) | One plural key per part, and the mark as its own key that the code joins with (`profileMerge.separator`) |
+| A sentence with markup and a plural (`rewrites the prompt below … <strong>…</strong>`) | Plural keys with tags; pass `count` to `<Trans>` (`mainMenu.customPromptsDescription`) |
+| A component that renders itself inside a sentence: a user name, a listing button | A self-closing tag mapped to the element: `"<user/> updated their world <listing/>"` (`notificationsTab.updatedWorld`) |
+| A file name a skipped part lives in (`the lorebook in ${file}`) | A flag on the skipped entry (`lorebook: true`); the shared helper holds the whole sentence (`shared.import.couldNotImportLorebook`) |
 
 ### Bold text or a link inside a sentence
 
@@ -229,7 +233,7 @@ A shared helper never puts a caller's word into its own sentence. The caller pas
 - ➕ **A new kind** is a new member of the helper's kind type (`ImportNoun`) plus its sentences in `shared.json`. Typecheck then names every `switch` that lacks it.
 - 🔢 A count a helper adds goes in as a value of the helper's own plural key (`lorebooks` in `importReportToast`), never as text the caller joined.
 - 🔤 Defaults: a component's default label reads its own namespace when the caller passes nothing (`confirmLabel ?? t(($) => $.shared.buttons.confirm)`). Drop the default from the parameter list, since a default there runs outside the component's `t`.
-- 🧩 A component that names a caller's list in its sentence (`Collapse all {noun}`, `No {noun} yet.`) takes a kind union (`CollapseNoun`, `ListNoun`, `EmptyListNoun`), the same as a helper.
+- 🧩 A component that names a caller's list in its sentence (`Collapse all {noun}`, `No {noun} yet.`) takes a kind union (`CollapseNoun`, `ListNoun`, `EmptyListNoun`), the same as a helper. A prop that took a lowercase noun becomes a `kind` prop (`CompatibleWorldsSection`'s `CompatibleKind`); a type guard on the caller's check narrows its kind.
 - 🧱 The dialog buttons Close, Cancel and Confirm are one key each in `shared.buttons`. Read those keys; do not write a second copy.
 
 ### Bold, code or a link inside a sentence

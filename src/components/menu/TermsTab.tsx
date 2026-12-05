@@ -1,3 +1,5 @@
+import { i18n } from "@/i18n/instance";
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useState } from "react";
 import { toastError } from "@/lib/linkToast";
 import { Check, X } from "lucide-react";
@@ -23,6 +25,7 @@ interface TermsTabProps {
  * reader is bound by what they accepted and has to be able to look it up.
  */
 export function TermsTab({ active, onAnswered }: TermsTabProps) {
+  const { t } = useTranslation('game');
   const [gate, setGate] = useState<UploadGateState | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -35,7 +38,7 @@ export function TermsTab({ active, onAnswered }: TermsTabProps) {
       const state = await PolicyService.fetchPolicies();
       setGate(state.uploadGate);
     } catch (error) {
-      toastError(error, 'Failed to load the terms');
+      toastError(error, i18n.t(($) => $.game.termsTab.loadFailed));
       setGate(null);
     } finally {
       setIsLoading(false);
@@ -64,7 +67,7 @@ export function TermsTab({ active, onAnswered }: TermsTabProps) {
       setUploadTermsDeclined(!accepted);
       onAnswered?.();
     } catch (error) {
-      toastError(error, 'Failed to record your answer');
+      toastError(error, t(($) => $.game.termsTab.answerFailed));
     } finally {
       setIsSaving(false);
     }
@@ -80,42 +83,41 @@ export function TermsTab({ active, onAnswered }: TermsTabProps) {
   }
 
   if (!gate) {
-    return <Meta as="p" className="py-8 text-center">There are no terms to show.</Meta>;
+    return <Meta as="p" className="py-8 text-center">{t(($) => $.game.termsTab.none)}</Meta>;
   }
 
   return (
     <div className="py-4 space-y-4 min-w-0">
       <div>
         <h3 className="font-medium">{gate.title}</h3>
-        {gate.accepted && <p className="text-meta text-success">You have accepted these terms.</p>}
+        {gate.accepted && <p className="text-meta text-success">{t(($) => $.game.termsTab.accepted)}</p>}
       </div>
 
       <div className="text-label min-w-0"><MarkdownRenderer text={gate.body} /></div>
 
       {gate.accepted ? (
         <Meta as="p">
-          You can publish. If the terms change, you&apos;ll be asked to accept them again.
+          {t(($) => $.game.termsTab.canPublish)}
         </Meta>
       ) : (
         <div className="space-y-3 rounded-md border p-4">
           {justDeclined ? (
             <Meta as="p">
-              You declined these terms, so you can&apos;t publish. You can accept them here at any time.
-              Nothing else about your account changes.
+              {t(($) => $.game.termsTab.declined)}
             </Meta>
           ) : (
             <Hint>
-              You need to accept only to publish to Community Creations. Everything else works either way.
+              {t(($) => $.game.termsTab.acceptToPublish)}
             </Hint>
           )}
 
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => answer(true)} disabled={isSaving}>
-              <Check className="mr-2 h-4 w-4" /> Accept
+              <Check className="mr-2 h-4 w-4" /> {t(($) => $.game.termsTab.accept)}
             </Button>
             {!justDeclined && (
               <Button size="sm" variant="outline" onClick={() => answer(false)} disabled={isSaving}>
-                <X className="mr-2 h-4 w-4" /> Decline
+                <X className="mr-2 h-4 w-4" /> {t(($) => $.game.termsTab.decline)}
               </Button>
             )}
           </div>

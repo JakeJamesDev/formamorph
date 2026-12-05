@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -44,6 +45,7 @@ interface ContestEntryCardProps {
 export function ContestEntryCard({
   contest, checked, onCheckedChange, enteredName, onWithdraw, withdrawing, error, readOnly = false,
 }: ContestEntryCardProps) {
+  const { t } = useTranslation('game');
   const [rulesOpen, setRulesOpen] = useState(false);
   // Any of the three takes the switch away: there is nothing this publish can still opt into.
   const armed = !readOnly && !enteredName && !error;
@@ -63,22 +65,22 @@ export function ContestEntryCard({
         <div className="text-label font-semibold">{contest.title}</div>
         {readOnly ? (
           <div className="text-meta text-muted-foreground">
-            This listing is your entry. Updating it keeps the entry.
+            {t(($) => $.game.contestEntryCard.yourEntry)}
           </div>
         ) : enteredName ? (
           <div className="text-meta text-muted-foreground">
-            You already entered {enteredName}. Withdraw it first to enter something else.
+            {t(($) => $.game.contestEntryCard.alreadyEntered, { name: enteredName })}
           </div>
         ) : error ? (
           <div className="text-meta text-destructive">{error}</div>
         ) : (
           <div className="text-meta text-muted-foreground">
-            Enter this world · closes {formatServerDate(contest.endsAt)} · one entry per creator
+            {t(($) => $.game.contestEntryCard.enterThisWorld, { date: formatServerDate(contest.endsAt) })}
           </div>
         )}
         <div className="flex items-center gap-3">
           <Button variant="link" className="px-0 h-auto text-meta" onClick={() => setRulesOpen(true)}>
-            Contest Rules
+            {t(($) => $.game.contestEntryCard.rules)}
           </Button>
           {/* Beside the line that advises it, so "withdraw it first" is something to press rather than a
               trip to another screen. */}
@@ -89,7 +91,7 @@ export function ContestEntryCard({
               disabled={withdrawing}
               onClick={onWithdraw}
             >
-              {withdrawing ? 'Withdrawing…' : 'Withdraw Entry'}
+              {withdrawing ? t(($) => $.game.contestEntryCard.withdrawing) : t(($) => $.game.contestEntryCard.withdraw)}
             </Button>
           )}
         </div>
@@ -99,7 +101,7 @@ export function ContestEntryCard({
         <PublishOptionSwitch
           checked={checked}
           onCheckedChange={onCheckedChange}
-          label={`Enter into ${contest.title}`}
+          label={t(($) => $.game.contestEntryCard.enterInto, { title: contest.title })}
           onClassName="bg-warning"
         />
       )}

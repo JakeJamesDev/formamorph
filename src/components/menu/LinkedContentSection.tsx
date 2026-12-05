@@ -1,17 +1,27 @@
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Hint, Meta } from '@/components/ui/typography';
 import { OptionSwitcher } from '@/components/SettingsRows';
-import { KIND_LABELS } from '@/lib/catalogKinds';
 import { LISTING_OPTIONS, type LinkedContentRow } from '@/lib/publishLinks';
 import { Link2 } from 'lucide-react';
 
-/** What each row says about its source, beyond the kind. */
-const STATE_LINES: Record<LinkedContentRow['state'], string> = {
-  published: 'Already published',
-  unpublished: 'Will publish with this world',
-  unavailable: "Not in your library, so it can't be required",
-};
+/** The row's kind and what it says about its source. */
+function stateLine(t: TFunction<'game'>, row: LinkedContentRow): string {
+  if (row.kind === 'entity') {
+    switch (row.state) {
+      case 'published': return t(($) => $.game.linkedContent.entity.published);
+      case 'unpublished': return t(($) => $.game.linkedContent.entity.unpublished);
+      case 'unavailable': return t(($) => $.game.linkedContent.entity.unavailable);
+    }
+  }
+  switch (row.state) {
+    case 'published': return t(($) => $.game.linkedContent.dictionary.published);
+    case 'unpublished': return t(($) => $.game.linkedContent.dictionary.unpublished);
+    case 'unavailable': return t(($) => $.game.linkedContent.dictionary.unavailable);
+  }
+}
 
 /**
  * The world's Linked Content review: one row per source its content follows, with the author's choice of
@@ -25,6 +35,7 @@ export function LinkedContentSection({ rows, onChange, disabled }: {
   onChange: (rows: LinkedContentRow[]) => void;
   disabled?: boolean;
 }) {
+  const { t } = useTranslation('game');
   if (rows.length === 0) return null;
 
   const update = (libraryId: string, patch: Partial<LinkedContentRow>) => {
@@ -36,17 +47,16 @@ export function LinkedContentSection({ rows, onChange, disabled }: {
       <div className="flex items-start gap-2">
         <Link2 className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
         <div className="min-w-0">
-          <p className="text-label font-medium">Linked Content</p>
+          <p className="text-label font-medium">{t(($) => $.game.linkedContent.heading)}</p>
           <Hint>
-            A player who downloads this world also downloads and links each required source. Content you
-            don&apos;t require is included in the world with no source to follow.
+            {t(($) => $.game.linkedContent.hint)}
           </Hint>
         </div>
       </div>
 
       {/* The checkbox caption, said once for the list rather than on every row: each box carries the
           row's name, so repeating the caption per row would bury it. */}
-      <p className="text-meta font-medium">Include as required</p>
+      <p className="text-meta font-medium">{t(($) => $.game.linkedContent.includeAsRequired)}</p>
 
       <ul className="space-y-3">
         {rows.map((row) => {
@@ -61,13 +71,13 @@ export function LinkedContentSection({ rows, onChange, disabled }: {
                     checked={row.required}
                     disabled={disabled || row.state === 'unavailable'}
                     onCheckedChange={(checked) => update(row.libraryId, { required: checked === true })}
-                    aria-label={`Include ${row.name} as required`}
+                    aria-label={t(($) => $.game.linkedContent.includeNamed, { name: row.name })}
                   />
                 </span>
                 <div className="min-w-0">
                   <Label htmlFor={boxId} className="block truncate">{row.name}</Label>
                   <Meta as="p">
-                    {KIND_LABELS[row.kind].one} · {STATE_LINES[row.state]}
+                    {stateLine(t, row)}
                   </Meta>
                 </div>
               </div>
@@ -78,14 +88,14 @@ export function LinkedContentSection({ rows, onChange, disabled }: {
                 <div className="pl-6 space-y-1">
                   <Hint>
                     {row.visibility === 'unlisted'
-                      ? 'Keeps this out of Community Creations. It still downloads with this world.'
-                      : 'Lists this in Community Creations on its own'}
+                      ? t(($) => $.game.linkedContent.unlisted)
+                      : t(($) => $.game.linkedContent.public)}
                   </Hint>
                   <OptionSwitcher
                     value={row.visibility}
                     onChange={(visibility) => update(row.libraryId, { visibility })}
                     options={LISTING_OPTIONS}
-                    ariaLabel={`Listing for ${row.name}`}
+                    ariaLabel={t(($) => $.game.linkedContent.listingFor, { name: row.name })}
                   />
                 </div>
               )}

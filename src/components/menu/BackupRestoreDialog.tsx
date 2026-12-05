@@ -1,3 +1,6 @@
+import { i18n } from '@/i18n/instance';
+import type { TFunction } from 'i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { useEffect, useRef, useState } from 'react';
 import { useResetOnOpen } from '@/lib/useResetOnOpen';
 import { useMountedRef } from '@/lib/useMountedRef';
@@ -38,19 +41,20 @@ import { supportsWebp } from '@/lib/imageOptimWorkerClient';
 import { withOptimizeProgress } from '@/lib/optimizeProgress';
 import { targetAttribute } from '@/lib/surface/surfaceTargets';
 
-const OPTIMIZE_MODES: { value: OptimizeMode; label: string }[] = [
-  { value: 'off', label: 'Keep as-is' },
-  { value: 'optimize', label: 'Optimize' },
-  { value: 'downscale', label: 'Downscale' },
+const optimizeModes = (t: TFunction<'game'>): { value: OptimizeMode; label: string }[] => [
+  { value: 'off', label: t(($) => $.game.backupRestore.keepAsIs) },
+  { value: 'optimize', label: t(($) => $.game.backupRestore.optimize) },
+  { value: 'downscale', label: t(($) => $.game.backupRestore.downscale) },
 ];
 
 /** Compact 3-way image-handling selector for a data type on restore. */
-function OptimizeSelect({ label, value, onChange }: { label: string; value: OptimizeMode; onChange: (m: OptimizeMode) => void }) {
+function OptimizeSelect({ kind, value, onChange }: { kind: 'world' | 'entity'; value: OptimizeMode; onChange: (m: OptimizeMode) => void }) {
+  const { t } = useTranslation('game');
   return (
     <div className="flex items-center justify-between gap-2 text-label">
-      <span className="text-muted-foreground">{label} images</span>
+      <span className="text-muted-foreground">{kind === 'world' ? t(($) => $.game.backupRestore.worldImages) : t(($) => $.game.backupRestore.entityImages)}</span>
       <div className="flex rounded-md border p-0.5">
-        {OPTIMIZE_MODES.map((m) => (
+        {optimizeModes(t).map((m) => (
           <button
             key={m.value}
             type="button"
@@ -102,6 +106,7 @@ function CategoryTree({
   overwrite?: Record<BackupCategory, boolean>;
   onToggleOverwrite?: (c: BackupCategory, on: boolean) => void;
 }) {
+  const { t } = useTranslation('game');
   return (
     <ScrollArea className="max-h-[55dvh]">
       <div className="flex flex-col gap-2">
@@ -109,6 +114,7 @@ function CategoryTree({
           const sel = selected[category];
           const onCount = rows.filter((r) => sel.has(r.id)).length;
           const open = rows.filter((r) => !r.blocked).length;
+          // eslint-disable-next-line i18next/no-literal-string -- a checkbox state
           const parent = onCount === 0 ? false : onCount === open ? true : 'indeterminate';
           const hasConflicts = rows.some((r) => r.exists);
           return (
@@ -127,7 +133,7 @@ function CategoryTree({
                       checked={overwrite[category]}
                       onCheckedChange={(v) => onToggleOverwrite(category, v === true)}
                     />
-                    Overwrite existing
+                    {t(($) => $.game.backupRestore.overwriteExisting)}
                   </label>
                 )}
               </div>
@@ -146,7 +152,7 @@ function CategoryTree({
                       <BreadcrumbLabel name={r.label} breadcrumb={r.breadcrumb} />
                       {r.exists && (
                         <span className="ml-auto shrink-0 text-[10px] uppercase tracking-wide text-muted-foreground">
-                          exists
+                          {t(($) => $.game.backupRestore.exists)}
                         </span>
                       )}
                     </label>
@@ -187,6 +193,7 @@ export function BackupRestoreButtons({ onStart, backUpLabel, restoreLabel }: { o
  * its stored items.
  */
 export function BackupRestoreDialog({ open, start, onOpenChange }: { open: boolean; start: BackupStart; onOpenChange: (o: boolean) => void }) {
+  const { t } = useTranslation(['game', 'shared']);
   const [step, setStep] = useState<Step>(start.kind === 'backup' ? 'backup-what' : 'restore-reading');
   const [busy, setBusy] = useState(false);
   const mounted = useMountedRef();
@@ -287,15 +294,14 @@ export function BackupRestoreDialog({ open, start, onOpenChange }: { open: boole
         setStep('restore-what');
       } catch (err) {
         if (!live) return;
-        toastError(err, 'Failed to read the backup');
+        toastError(err, i18n.t(($) => $.game.backupRestore.readFailed));
         onOpenChange(false);
       }
     })();
     return () => {
       live = false;
     };
-    // onOpenChange is a fresh closure each render; the read belongs to the file alone.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- onOpenChange is a fresh closure each render; the read belongs to the file alone
   }, [restoreFile]);
 
   const handleSave = async () => {
@@ -304,7 +310,7 @@ export function BackupRestoreDialog({ open, start, onOpenChange }: { open: boole
       await saveBackup(await buildBackup(exportSel));
       if (mounted.current) setStep('backup-done');
     } catch (err) {
-      toastError(err, { headline: `Backup failed: ${(err as Error).message}` });
+      toastError(err, { headline: t(($) => $.game.backupRestore.backupFailed, { message: (err as Error).message }) });
     } finally {
       if (mounted.current) setBusy(false);
     }
@@ -335,7 +341,7 @@ export function BackupRestoreDialog({ open, start, onOpenChange }: { open: boole
       if (mounted.current) setStep('restore-done');
       setTimeout(() => window.location.reload(), 900);
     } catch (err) {
-      toastError(err, { headline: `Restore failed: ${(err as Error).message}` });
+      toastError(err, { headline: t(($) => $.game.backupRestore.restoreFailed, { message: (err as Error).message }) });
       if (mounted.current) setBusy(false);
     }
   };
@@ -344,24 +350,24 @@ export function BackupRestoreDialog({ open, start, onOpenChange }: { open: boole
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent surface="backup" className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><Archive className="h-4 w-4" /> Backup &amp; Restore</DialogTitle>
+          <DialogTitle className="flex items-center gap-2"><Archive className="h-4 w-4" /> {t(($) => $.game.backupRestore.title)}</DialogTitle>
           <DialogDescription>
-            {step.startsWith('backup') && 'Backup'}
-            {step.startsWith('restore') && 'Restore'}
+            {step.startsWith('backup') && t(($) => $.game.backupRestore.backup)}
+            {step.startsWith('restore') && t(($) => $.game.backupRestore.restore)}
           </DialogDescription>
         </DialogHeader>
 
         <div className="py-2">
-          {step === 'restore-reading' && <Meta as="p">Reading the backup…</Meta>}
+          {step === 'restore-reading' && <Meta as="p">{t(($) => $.game.backupRestore.reading)}</Meta>}
 
           {step === 'backup-what' &&
             (items === null ? (
-              <Meta as="p">Checking your library…</Meta>
+              <Meta as="p">{t(($) => $.game.backupRestore.checking)}</Meta>
             ) : exportGroups.length === 0 ? (
-              <Meta as="p">Nothing to back up yet</Meta>
+              <Meta as="p">{t(($) => $.game.backupRestore.nothingToBackUp)}</Meta>
             ) : (
               <div className="flex flex-col gap-2">
-                <Hint>Select what to back up</Hint>
+                <Hint>{t(($) => $.game.backupRestore.selectBackup)}</Hint>
                 <CategoryTree
                   groups={exportGroups}
                   selected={exportSel}
@@ -372,17 +378,16 @@ export function BackupRestoreDialog({ open, start, onOpenChange }: { open: boole
             ))}
 
           {step === 'backup-done' && (
-            <Meta as="p">Backup saved. Keep the file somewhere safe.</Meta>
+            <Meta as="p">{t(($) => $.game.backupRestore.saved)}</Meta>
           )}
 
           {step === 'restore-what' &&
             (restoreGroups.length === 0 ? (
-              <Meta as="p">This backup is empty, so there&apos;s nothing to restore.</Meta>
+              <Meta as="p">{t(($) => $.game.backupRestore.empty)}</Meta>
             ) : (
               <div className="flex flex-col gap-2">
                 <Hint>
-                  Select what to restore. An item tagged <span className="uppercase">exists</span> is already
-                  stored. Turn on <strong>Overwrite existing</strong> for its group to replace it.
+                  <Trans t={t} i18nKey={($) => $.game.backupRestore.selectRestore} components={{ tag: <span className="uppercase" />, strong: <strong /> }} />
                 </Hint>
                 <CategoryTree
                   groups={restoreGroups}
@@ -395,46 +400,46 @@ export function BackupRestoreDialog({ open, start, onOpenChange }: { open: boole
                 {restoreGroups.some((g) => g.category === 'worlds' || g.category === 'entities') && (
                   <div className="flex flex-col gap-1.5 rounded-md border p-2">
                     {restoreGroups.some((g) => g.category === 'worlds') && (
-                      <OptimizeSelect label="World" value={worldOpt} onChange={setWorldOpt} />
+                      <OptimizeSelect kind="world" value={worldOpt} onChange={setWorldOpt} />
                     )}
                     {restoreGroups.some((g) => g.category === 'entities') && (
-                      <OptimizeSelect label="Entity" value={entityOpt} onChange={setEntityOpt} />
+                      <OptimizeSelect kind="entity" value={entityOpt} onChange={setEntityOpt} />
                     )}
                   </div>
                 )}
               </div>
             ))}
 
-          {step === 'restore-done' && <Meta as="p">Backup restored. Reloading…</Meta>}
+          {step === 'restore-done' && <Meta as="p">{t(($) => $.game.backupRestore.restored)}</Meta>}
         </div>
 
         <DialogFooter>
           {step === 'restore-reading' && (
             <Button variant="ghost" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t(($) => $.shared.buttons.cancel)}
             </Button>
           )}
 
           {step === 'backup-what' && (
             <>
               <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>
-                Cancel
+                {t(($) => $.shared.buttons.cancel)}
               </Button>
               <Button onClick={handleSave} disabled={busy || exportCount === 0}>
-                Save backup
+                {t(($) => $.game.backupRestore.saveBackup)}
               </Button>
             </>
           )}
 
-          {step === 'backup-done' && <Button onClick={() => onOpenChange(false)}>Done</Button>}
+          {step === 'backup-done' && <Button onClick={() => onOpenChange(false)}>{t(($) => $.game.backupRestore.done)}</Button>}
 
           {step === 'restore-what' && (
             <>
               <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>
-                Cancel
+                {t(($) => $.shared.buttons.cancel)}
               </Button>
               <Button onClick={handleRestore} disabled={busy || restoreCount === 0}>
-                Restore
+                {t(($) => $.game.backupRestore.restore)}
               </Button>
             </>
           )}

@@ -73,6 +73,8 @@ export interface SkippedImport {
   cause: string;
   /** The raw parser or storage failure behind `cause`; it shows only in View Details. */
   error?: unknown;
+  /** The skipped part is the lorebook inside `fileName`, not the file. */
+  lorebook?: boolean;
 }
 
 /** The written cause for a file that could not be stored. */
@@ -101,8 +103,8 @@ export function worldFileCause(error: unknown): string {
     : i18n.t(($) => $.shared.import.cannotReadFile);
 }
 
-const skippedDetails = ({ fileName, cause, error }: SkippedImport): string =>
-  [fileName, cause, ...(error === undefined ? [] : [describeError(error, cause).details])].join('\n');
+const skippedDetails = ({ fileName, cause, error, lorebook }: SkippedImport): string =>
+  [lorebook ? i18n.t(($) => $.shared.import.lorebookIn, { fileName }) : fileName, cause, ...(error === undefined ? [] : [describeError(error, cause).details])].join('\n');
 
 /** One stored file and what its import could not keep. */
 export interface StoredImport {
@@ -130,7 +132,9 @@ export function importReportToast(
   const lines = skipped.length === 1
     ? [
       ...(ok ? [importedSentence(ok, noun, lorebooks, 0)] : []),
-      i18n.t(($) => $.shared.import.couldNotImport, { fileName: skipped[0].fileName }),
+      skipped[0].lorebook
+        ? i18n.t(($) => $.shared.import.couldNotImportLorebook, { fileName: skipped[0].fileName })
+        : i18n.t(($) => $.shared.import.couldNotImport, { fileName: skipped[0].fileName }),
       skipped[0].cause,
     ]
     : [importedSentence(ok, noun, lorebooks, skipped.length)];

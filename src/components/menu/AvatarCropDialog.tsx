@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ImagePlus, ZoomIn, ZoomOut } from "lucide-react";
 import {
@@ -33,6 +34,7 @@ interface AvatarCropDialogProps {
  * at the same proportions, so there is nothing to discover after pressing Save.
  */
 export function AvatarCropDialog({ open, onOpenChange, file, onCropped, onError, busy = false }: AvatarCropDialogProps) {
+  const { t } = useTranslation('shared');
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const [transform, setTransform] = useState<CropTransform>(IDENTITY_CROP);
   const [loading, setLoading] = useState(false);
@@ -123,7 +125,7 @@ export function AvatarCropDialog({ open, onOpenChange, file, onCropped, onError,
     try {
       onCropped(renderCrop(image, transform, FRAME));
     } catch (error) {
-      report.current((error as Error).message || "Couldn't prepare that image");
+      report.current((error as Error).message || t(($) => $.shared.avatarCrop.prepareFailed));
     }
   };
 
@@ -131,8 +133,10 @@ export function AvatarCropDialog({ open, onOpenChange, file, onCropped, onError,
   // first part; the zoom multiplies it and the offsets translate it.
   const style = image
     ? {
+      // eslint-disable-next-line i18next/no-literal-string -- an inline style value
       backgroundImage: `url(${image.src})`,
       backgroundSize: `${transform.zoom * 100}%`,
+      // eslint-disable-next-line i18next/no-literal-string -- an inline style value
       backgroundPosition: `calc(50% + ${transform.offsetX}px) calc(50% + ${transform.offsetY}px)`,
       backgroundRepeat: 'no-repeat',
     }
@@ -143,17 +147,17 @@ export function AvatarCropDialog({ open, onOpenChange, file, onCropped, onError,
       <DialogContent className="sm:max-w-[420px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <ImagePlus className="h-4 w-4" /> Position Your Profile Image
+            <ImagePlus className="h-4 w-4" /> {t(($) => $.shared.avatarCrop.title)}
           </DialogTitle>
           <DialogDescription>
-            Drag to move the image, and scroll or use the slider to zoom. Other players see what&apos;s inside the circle.
+            {t(($) => $.shared.avatarCrop.description)}
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex justify-center py-2">
           <div
             role="img"
-            aria-label="Profile image preview"
+            aria-label={t(($) => $.shared.avatarCrop.preview)}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={endDrag}
@@ -163,7 +167,7 @@ export function AvatarCropDialog({ open, onOpenChange, file, onCropped, onError,
             className="h-64 w-64 rounded-full border-2 border-border bg-muted touch-none cursor-grab active:cursor-grabbing"
           >
             {loading && (
-              <Meta className="flex h-full w-full items-center justify-center">Loading…</Meta>
+              <Meta className="flex h-full w-full items-center justify-center">{t(($) => $.shared.avatarCrop.loading)}</Meta>
             )}
           </div>
         </div>
@@ -175,7 +179,7 @@ export function AvatarCropDialog({ open, onOpenChange, file, onCropped, onError,
             min={MIN_ZOOM}
             max={MAX_ZOOM}
             step={0.01}
-            aria-label="Zoom"
+            aria-label={t(($) => $.shared.avatarCrop.zoom)}
             onValueChange={([zoom]) => apply({ ...transform, zoom })}
             disabled={!image}
           />
@@ -183,8 +187,8 @@ export function AvatarCropDialog({ open, onOpenChange, file, onCropped, onError,
         </div>
 
         <DialogFooter className="flex-col-reverse sm:flex-row gap-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancel</Button>
-          <Button onClick={save} disabled={!image || busy}>{busy ? 'Saving…' : 'Save'}</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>{t(($) => $.shared.buttons.cancel)}</Button>
+          <Button onClick={save} disabled={!image || busy}>{busy ? t(($) => $.shared.avatarCrop.saving) : t(($) => $.shared.avatarCrop.save)}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

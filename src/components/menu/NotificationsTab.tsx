@@ -1,3 +1,6 @@
+import type { ReactElement } from "react";
+import { i18n } from "@/i18n/instance";
+import { Trans, useTranslation } from "react-i18next";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import { toastError } from "@/lib/linkToast";
@@ -6,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/UserAvatar";
 import { UserName } from "@/components/UserName";
-import { KIND_LABELS, type CatalogKind } from "@/lib/catalogKinds";
+import type { CatalogKind } from "@/lib/catalogKinds";
 import { formatServerDateTime } from "@/lib/serverDate";
 import UserService from "@/services/UserService";
 import type { FeedItem, FollowedUser } from "@/types";
@@ -22,12 +25,35 @@ interface NotificationsTabProps {
   onOpenListing?: (item: FeedItem) => void;
 }
 
-/** One feed row's sentence. Kept here rather than inline so the wording is in one place. */
-const describe = (item: FeedItem): string => {
-  const noun = (KIND_LABELS[item.kind as CatalogKind]?.one ?? item.kind).toLowerCase();
-
-  return item.event === 'published' ? `published a new ${noun}` : `updated their ${noun}`;
-};
+/** One feed row's sentence, one per event and kind, with the author's name and the listing as tags. */
+function FeedSentence({ item, user, listing }: { item: FeedItem; user: ReactElement; listing: ReactElement }) {
+  const { t } = useTranslation('game');
+  const components = { user, listing };
+  const published = item.event === 'published';
+  switch (item.kind as CatalogKind) {
+    case 'world': return published
+      ? <Trans t={t} i18nKey={($) => $.game.notificationsTab.publishedWorld} components={components} />
+      : <Trans t={t} i18nKey={($) => $.game.notificationsTab.updatedWorld} components={components} />;
+    case 'entity': return published
+      ? <Trans t={t} i18nKey={($) => $.game.notificationsTab.publishedEntity} components={components} />
+      : <Trans t={t} i18nKey={($) => $.game.notificationsTab.updatedEntity} components={components} />;
+    case 'dictionary': return published
+      ? <Trans t={t} i18nKey={($) => $.game.notificationsTab.publishedDictionary} components={components} />
+      : <Trans t={t} i18nKey={($) => $.game.notificationsTab.updatedDictionary} components={components} />;
+    case 'model': return published
+      ? <Trans t={t} i18nKey={($) => $.game.notificationsTab.publishedModel} components={components} />
+      : <Trans t={t} i18nKey={($) => $.game.notificationsTab.updatedModel} components={components} />;
+    case 'mascot': return published
+      ? <Trans t={t} i18nKey={($) => $.game.notificationsTab.publishedMascot} components={components} />
+      : <Trans t={t} i18nKey={($) => $.game.notificationsTab.updatedMascot} components={components} />;
+    case 'prompt': return published
+      ? <Trans t={t} i18nKey={($) => $.game.notificationsTab.publishedPrompt} components={components} />
+      : <Trans t={t} i18nKey={($) => $.game.notificationsTab.updatedPrompt} components={components} />;
+    default: return published
+      ? <Trans t={t} i18nKey={($) => $.game.notificationsTab.publishedOther} values={{ kind: item.kind.toLowerCase() }} components={components} />
+      : <Trans t={t} i18nKey={($) => $.game.notificationsTab.updatedOther} values={{ kind: item.kind.toLowerCase() }} components={components} />;
+  }
+}
 
 /**
  * What the accounts you follow have been up to.
@@ -36,6 +62,7 @@ const describe = (item: FeedItem): string => {
  * could, since a row is a listing rather than a stored notification.
  */
 export function NotificationsTab({ active, onRead, onOpenListing }: NotificationsTabProps) {
+  const { t } = useTranslation('game');
   const [items, setItems] = useState<FeedItem[]>([]);
   const [following, setFollowing] = useState<FollowedUser[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -59,7 +86,7 @@ export function NotificationsTab({ active, onRead, onOpenListing }: Notification
       // The read has already landed by the time this resolves, so the badge outside is now stale.
       onReadRef.current?.();
     } catch (error) {
-      toastError(error, 'Failed to load your notifications');
+      toastError(error, i18n.t(($) => $.game.notificationsTab.loadFailed));
     } finally {
       setIsLoading(false);
     }
@@ -75,9 +102,9 @@ export function NotificationsTab({ active, onRead, onOpenListing }: Notification
       // Their rows go with them: the feed is a view over who you follow, not a stored list.
       setFollowing((prev) => prev.filter((u) => u.id !== user.id));
       setItems((prev) => prev.filter((item) => item.author.id !== user.id));
-      toast.success(`You no longer follow ${user.username}`);
+      toast.success(t(($) => $.game.notificationsTab.unfollowed, { name: user.username }));
     } catch (error) {
-      toastError(error, 'Failed to unfollow them');
+      toastError(error, t(($) => $.game.notificationsTab.unfollowFailed));
     }
   };
 
@@ -91,14 +118,14 @@ export function NotificationsTab({ active, onRead, onOpenListing }: Notification
           aria-expanded={showFollowing}
         >
           {showFollowing ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-          Following ({following.length})
+          {t(($) => $.game.notificationsTab.following, { following: following.length })}
         </button>
 
         {showFollowing && (
           <div className="border-t p-2 space-y-1">
             {following.length === 0 ? (
               <Meta as="p" className="px-1 py-2">
-                You don&apos;t follow anyone yet. Select a name in Community Creations, then select <strong>Follow</strong>.
+                <Trans t={t} i18nKey={($) => $.game.notificationsTab.followNobody} components={{ strong: <strong /> }} />
               </Meta>
             ) : following.map((user) => (
               <div key={user.id} className="flex items-center gap-2 rounded-md px-1 py-1 min-w-0">
@@ -108,7 +135,7 @@ export function NotificationsTab({ active, onRead, onOpenListing }: Notification
                 <div className="flex-1 min-w-0">
                   <UserName userId={user.id} username={user.username} role={user.role} supporter={user.supporter} className="text-label text-left" />
                 </div>
-                <Tip tip={`Unfollow ${user.username}`}>
+                <Tip tip={t(($) => $.game.notificationsTab.unfollow, { name: user.username })}>
                   <Button
                     variant="ghost"
                     size="icon"
@@ -132,8 +159,8 @@ export function NotificationsTab({ active, onRead, onOpenListing }: Notification
       ) : items.length === 0 ? (
         <Meta as="p" className="py-6 text-center">
           {following.length === 0
-            ? 'New work from the accounts you follow shows here.'
-            : 'Nothing new from anyone you follow.'}
+            ? t(($) => $.game.notificationsTab.emptyNoFollows)
+            : t(($) => $.game.notificationsTab.empty)}
         </Meta>
       ) : (
         <ul className="space-y-2">
@@ -142,20 +169,22 @@ export function NotificationsTab({ active, onRead, onOpenListing }: Notification
               <UserAvatar username={item.author.username} avatarUrl={item.author.avatarUrl} supporter={item.author.supporter} size="sm" />
               <div className="min-w-0 flex-1">
                 <p className="text-label min-w-0">
-                  <UserName userId={item.author.id} username={item.author.username} role={item.author.role} supporter={item.author.supporter} className="font-medium" />
-                  {' '}{describe(item)}{' '}
-                  {onOpenListing ? (
+                  <FeedSentence
+                    item={item}
+                    user={<UserName userId={item.author.id} username={item.author.username} role={item.author.role} supporter={item.author.supporter} className="font-medium" />}
+                    listing={onOpenListing ? (
                     <button
                       type="button"
                       onClick={() => onOpenListing(item)}
                       className="font-medium underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm"
-                      aria-label={`Open ${item.name} in Community Creations`}
+                      aria-label={t(($) => $.game.notificationsTab.openListing, { name: item.name })}
                     >
-                      &ldquo;{item.name}&rdquo;
+                      {t(($) => $.game.notificationsTab.quotedName, { name: item.name })}
                     </button>
                   ) : (
-                    <span className="font-medium">&ldquo;{item.name}&rdquo;</span>
+                    <span className="font-medium">{t(($) => $.game.notificationsTab.quotedName, { name: item.name })}</span>
                   )}
+                  />
                 </p>
                 <Meta as="p">{formatServerDateTime(item.at)}</Meta>
               </div>

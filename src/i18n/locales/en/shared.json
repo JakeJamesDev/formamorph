@@ -143,7 +143,9 @@
     },
     "invalidWorldFile": "This isn't a valid world file.",
     "invalidDictionaryFile": "This isn't a valid dictionary file.",
-    "cannotReadFile": "Formamorph cannot read this file."
+    "cannotReadFile": "Formamorph cannot read this file.",
+    "couldNotImportLorebook": "Couldn't import the lorebook in {{fileName}}.",
+    "lorebookIn": "the lorebook in {{fileName}}"
   },
   "saveFailure": {
     "saveFailed": "Formamorph cannot save the world.",
@@ -1224,5 +1226,78 @@
       "events": "Events",
       "eventsCount": "Events, {{events, number}}"
     }
+  },
+  "similarQuestions": {
+    "heading": "Similar Questions",
+    "votes_one": "{{count, number}} vote",
+    "votes_other": "{{count, number}} votes"
+  },
+  "avatarCrop": {
+    "prepareFailed": "Couldn't prepare that image",
+    "title": "Position Your Profile Image",
+    "description": "Drag to move the image, and scroll or use the slider to zoom. Other players see what's inside the circle.",
+    "preview": "Profile image preview",
+    "loading": "Loading…",
+    "zoom": "Zoom",
+    "saving": "Saving…",
+    "save": "Save"
+  },
+  "profileAvatar": {
+    "tooLarge": "That image is larger than {{megabytes, number}}MB",
+    "updated": "Profile image updated",
+    "saveFailed": "Failed to save the profile image",
+    "removed": "Profile image removed",
+    "removeFailed": "Failed to remove the profile image",
+    "change": "Change your profile image",
+    "add": "Add a profile image",
+    "file": "Profile image file",
+    "remove": "Remove your profile image"
+  },
+  "myFeedback": {
+    "bug": {
+      "emptyMine": "You haven’t reported anything yet.",
+      "emptyAll": "Nothing has been reported yet.",
+      "emptySearch": "No reports match this search.",
+      "button": "Report a Bug"
+    },
+    "suggestion": {
+      "emptyMine": "You haven’t suggested anything yet.",
+      "emptyAll": "Nothing has been suggested yet.",
+      "emptySearch": "No suggestions match this search.",
+      "button": "Suggest Something"
+    },
+    "question": {
+      "emptyMine": "You haven’t asked anything yet.",
+      "emptyAll": "Nothing has been asked yet.",
+      "emptySearch": "No questions match this search.",
+      "button": "Ask a Question"
+    }
+  },
+  "deleteAccount": {
+    "requestFailed": "Failed to request the deletion",
+    "title": "Delete Account",
+    "suspendedDescription": "The team deletes suspended accounts.",
+    "description": "Three steps: what happens, then your published work, then your password.",
+    "suspended": "Your account is suspended, so you can't delete it here.",
+    "askInFeedback": "Ask the team to delete it in Feedback.",
+    "askInGame": "Ask the team to delete it through Feedback in the game.",
+    "openFeedback": "Open Feedback",
+    "erasedInSevenDays": "Your account is erased seven days from now.",
+    "signInCancels": "Signing in during those seven days cancels the deletion.",
+    "untilThen": "Until then, your listings, comments and profile stay visible.",
+    "continue": "Continue",
+    "alsoDeleteWork": "Also delete everything you published?",
+    "deleteWork": "Delete My Work",
+    "deleteWorkHint": "Deletes your listings, their files and your comments with the account",
+    "keepWork": "Keep My Work",
+    "keepWorkHint": "Keeps your listings and comments under the name [deleted user]",
+    "password": "Password",
+    "workDeleted": "Your published work is deleted with the account.",
+    "workKept": "Your published work stays under the name [deleted user].",
+    "passwordPlaceholder": "Enter your password",
+    "deleteMyAccount": "Delete My Account",
+    "erasedOn": "Your account will be erased on {{date}}.",
+    "signInBeforeCancels": "Signing in before then cancels the deletion.",
+    "done": "Done"
   }
 }

@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
 import { FolderInput } from 'lucide-react';
 import {
@@ -32,20 +34,22 @@ interface ProfileMergeDialogProps {
 /** Whether the merge copied a settings key: the app reads those once at load. */
 const copiedSettings = (results: CategoryResult[]) => results.some((result) => result.key === MERGE_KEYS.settings && result.added > 0);
 
-const counts = (parts: [number, string, string][]) =>
-  parts.filter(([n]) => n > 0).map(([n, one, many]) => `${n} ${n === 1 ? one : many}`).join(' · ');
+/** The counts above zero, each a whole phrase, between the separator. */
+const counts = (t: TFunction<'game'>, parts: [number, (count: number) => string][]) =>
+  parts.filter(([n]) => n > 0).map(([n, phrase]) => phrase(n)).join(t(($) => $.game.profileMerge.separator));
 
 function OfferRows({ plans }: { plans: CategoryPlan[] }) {
+  const { t } = useTranslation('game');
   return (
     <ul className="flex flex-col divide-y rounded-md border">
       {plans.filter((plan) => plan.add.length + plan.replace.length + plan.keep.length > 0).map((plan) => (
         <li key={plan.key} className="flex items-baseline justify-between gap-4 px-3 py-2">
           <span className="font-medium">{plan.label}</span>
           <Meta>
-            {counts([
-              [plan.add.length, 'new', 'new'],
-              [plan.replace.length, 'replaces yours', 'replace yours'],
-              [plan.keep.length, 'kept', 'kept'],
+            {counts(t, [
+              [plan.add.length, (count) => t(($) => $.game.profileMerge.offerNew, { count })],
+              [plan.replace.length, (count) => t(($) => $.game.profileMerge.offerReplace, { count })],
+              [plan.keep.length, (count) => t(($) => $.game.profileMerge.offerKept, { count })],
             ])}
           </Meta>
         </li>
@@ -55,6 +59,7 @@ function OfferRows({ plans }: { plans: CategoryPlan[] }) {
 }
 
 function RunRows({ plans, progress }: { plans: CategoryPlan[]; progress: Record<string, MergeProgress> }) {
+  const { t } = useTranslation('game');
   return (
     <ul className="flex flex-col gap-3">
       {plans.filter((plan) => writesOf(plan).length > 0).map((plan) => {
@@ -66,9 +71,11 @@ function RunRows({ plans, progress }: { plans: CategoryPlan[]; progress: Record<
           <li key={plan.key} className="flex flex-col gap-1">
             <div className="flex items-baseline justify-between gap-4">
               <span className="font-medium">{plan.label}</span>
-              <Meta>{plan.unit === 'items' ? `${done} of ${total}` : `${formatModelSize(done)} of ${formatModelSize(total)}`}</Meta>
+              <Meta>{plan.unit === 'items'
+                ? t(($) => $.game.profileMerge.itemsOf, { done, total })
+                : t(($) => $.game.profileMerge.sizeOf, { done: formatModelSize(done), total: formatModelSize(total) })}</Meta>
             </div>
-            <Progress value={percent} className="h-2" aria-label={`${plan.label} merged`} />
+            <Progress value={percent} className="h-2" aria-label={t(($) => $.game.profileMerge.merged, { label: plan.label })} />
           </li>
         );
       })}
@@ -77,6 +84,7 @@ function RunRows({ plans, progress }: { plans: CategoryPlan[]; progress: Record<
 }
 
 function ResultRows({ results }: { results: CategoryResult[] }) {
+  const { t } = useTranslation('game');
   const skipped = results.flatMap((result) => result.skipped.map((item) => ({ ...item, category: result.label })));
   return (
     <div className="flex flex-col gap-3">
@@ -85,11 +93,11 @@ function ResultRows({ results }: { results: CategoryResult[] }) {
           <li key={result.key} className="flex items-baseline justify-between gap-4 px-3 py-2">
             <span className="font-medium">{result.label}</span>
             <Meta>
-              {counts([
-                [result.added, 'added', 'added'],
-                [result.replaced, 'replaced', 'replaced'],
-                [result.kept, 'kept', 'kept'],
-                [result.skipped.length, 'not merged', 'not merged'],
+              {counts(t, [
+                [result.added, (count) => t(($) => $.game.profileMerge.added, { count })],
+                [result.replaced, (count) => t(($) => $.game.profileMerge.replaced, { count })],
+                [result.kept, (count) => t(($) => $.game.profileMerge.kept, { count })],
+                [result.skipped.length, (count) => t(($) => $.game.profileMerge.notMerged, { count })],
               ])}
             </Meta>
           </li>
@@ -97,13 +105,13 @@ function ResultRows({ results }: { results: CategoryResult[] }) {
       </ul>
       {skipped.length > 0 && (
         <div className="flex flex-col gap-1.5">
-          <Hint>These items weren&apos;t merged:</Hint>
+          <Hint>{t(($) => $.game.profileMerge.notMergedHeading)}</Hint>
           <ScrollArea className="max-h-40 rounded-md border">
             <ul className="flex flex-col gap-1 p-3">
               {skipped.map((item, index) => (
                 <li key={`${item.category}-${index}`} className="text-label">
                   <span className="font-medium">{item.label}</span>{' '}
-                  <Meta>({item.category}): {item.reason}</Meta>
+                  <Meta>{t(($) => $.game.profileMerge.skipReason, { category: item.category, reason: item.reason })}</Meta>
                 </li>
               ))}
             </ul>
@@ -122,53 +130,52 @@ interface StepParts {
 }
 
 /** Each step's title, description, body and buttons. */
-function stepParts(view: ProfileMergeView, handlers: Omit<ProfileMergeDialogProps, 'view'>): StepParts {
+function stepParts(t: TFunction<'game'>, view: ProfileMergeView, handlers: Omit<ProfileMergeDialogProps, 'view'>): StepParts {
   const { onMerge, onNotNow, onDecline, onDone, onRestart } = handlers;
   switch (view.step) {
     case 'offer':
       return {
-        title: 'Merge Your Other Data',
-        description:
-          'You have data from an earlier start of Formamorph in another folder. Merge copies it here and moves your local models. Where both copies hold an item, the newer one stays.',
+        title: t(($) => $.game.profileMerge.offerTitle),
+        description: t(($) => $.game.profileMerge.offerDescription),
         body: <OfferRows plans={view.plans} />,
         footer: (
           <DialogFooter>
             <Button variant="ghost" className="sm:mr-auto" onClick={onDecline}>
-              Don&apos;t Merge
+              {t(($) => $.game.profileMerge.dontMerge)}
             </Button>
             <Button variant="outline" onClick={onNotNow}>
-              Not Now
+              {t(($) => $.game.profileMerge.notNow)}
             </Button>
-            <Button onClick={onMerge}>Merge</Button>
+            <Button onClick={onMerge}>{t(($) => $.game.profileMerge.merge)}</Button>
           </DialogFooter>
         ),
       };
     case 'run':
       return {
-        title: 'Merging Your Data',
-        description: 'Keep Formamorph open until the merge finishes.',
+        title: t(($) => $.game.profileMerge.runTitle),
+        description: t(($) => $.game.profileMerge.runDescription),
         body: <RunRows plans={view.plans} progress={view.progress} />,
         footer: null,
       };
     case 'result': {
       const needsRestart = !!onRestart && !view.error && copiedSettings(view.results);
       return {
-        title: view.error ? 'Merge Stopped' : 'Merge Finished',
+        title: view.error ? t(($) => $.game.profileMerge.stoppedTitle) : t(($) => $.game.profileMerge.finishedTitle),
         description: view.error
-          ? `The merge stopped: ${view.error}. You'll be asked again the next time you start Formamorph.`
+          ? t(($) => $.game.profileMerge.stopped, { error: view.error })
           : needsRestart
-            ? 'Your data is merged. Restart Formamorph to use the settings that came over.'
-            : 'Your data is merged.',
+            ? t(($) => $.game.profileMerge.mergedRestart)
+            : t(($) => $.game.profileMerge.mergedDone),
         body: <ResultRows results={view.results} />,
         footer: (
           <DialogFooter>
             {needsRestart ? (
               <>
-                <Button variant="outline" onClick={onDone}>Done</Button>
-                <Button onClick={onRestart}>Restart</Button>
+                <Button variant="outline" onClick={onDone}>{t(($) => $.game.profileMerge.done)}</Button>
+                <Button onClick={onRestart}>{t(($) => $.game.profileMerge.restart)}</Button>
               </>
             ) : (
-              <Button onClick={onDone}>Done</Button>
+              <Button onClick={onDone}>{t(($) => $.game.profileMerge.done)}</Button>
             )}
           </DialogFooter>
         ),
@@ -179,8 +186,9 @@ function stepParts(view: ProfileMergeView, handlers: Omit<ProfileMergeDialogProp
 
 /** The offer, the locked run, and the result of merging the AppData profile into the folder's profile. */
 export function ProfileMergeDialog({ view, ...handlers }: ProfileMergeDialogProps) {
+  const { t } = useTranslation('game');
   const running = view?.step === 'run';
-  const parts = view ? stepParts(view, handlers) : null;
+  const parts = view ? stepParts(t, view, handlers) : null;
   const handleOpenChange = (open: boolean) => {
     if (open || !view || running) return;
     if (view.step === 'offer') handlers.onNotNow();

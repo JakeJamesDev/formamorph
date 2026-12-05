@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import WorldStorageService, { type ListingDetails } from "@/services/WorldStorageService";
 import { type WorldRecord } from "@/components/WorldDetails";
-import { KIND_LABELS, type CatalogKind } from "@/lib/catalogKinds";
+import type { CatalogKind } from "@/lib/catalogKinds";
 import { publishedMessage } from "@/lib/listingModeration";
 import { PolicyDialog } from "@/components/menu/PolicyDialog";
 import { usePublishPolicies } from "@/lib/usePublishPolicies";
@@ -250,8 +250,6 @@ export function PublishModal({
   );
   const { t } = useTranslation(['game', 'shared']);
   const copy = kindCopy(kind);
-  // The Compatible Worlds section puts this word in its own sentences.
-  const noun = KIND_LABELS[kind].one.toLowerCase();
   // Whether this publish needs the target listing's relationships: a component or a prompt always does, and a world
   // does once its content follows a source. Read from the payload, so it is settled before the library
   // loads. A world that follows nothing states an empty required set without reading anything.
@@ -727,7 +725,7 @@ export function PublishModal({
                 rows={links.compatRows}
                 onRowsChange={links.setCompatRows}
                 disabled={isPublishing}
-                noun={noun}
+                kind={kind}
                 declared={kind === 'prompt'}
               />
             )}

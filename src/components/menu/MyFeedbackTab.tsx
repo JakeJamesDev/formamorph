@@ -1,3 +1,5 @@
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { FeedbackList } from "@/components/menu/FeedbackList";
 import { FeedbackThreadView } from "@/components/menu/FeedbackThreadView";
@@ -32,31 +34,28 @@ interface MyFeedbackTabProps {
 }
 
 /** What each tab's file button offers, and what it says when nothing matches. */
-const COPY: Record<FeedbackType, {
-  emptyMine: string;
-  emptyAll: string;
-  emptySearch: string;
-  button: string;
-}> = {
-  bug: {
-    emptyMine: 'You haven’t reported anything yet.',
-    emptyAll: 'Nothing has been reported yet.',
-    emptySearch: 'No reports match this search.',
-    button: 'Report a Bug',
-  },
-  suggestion: {
-    emptyMine: 'You haven’t suggested anything yet.',
-    emptyAll: 'Nothing has been suggested yet.',
-    emptySearch: 'No suggestions match this search.',
-    button: 'Suggest Something',
-  },
-  question: {
-    emptyMine: 'You haven’t asked anything yet.',
-    emptyAll: 'Nothing has been asked yet.',
-    emptySearch: 'No questions match this search.',
-    button: 'Ask a Question',
-  },
-};
+function tabCopy(t: TFunction<'shared'>, type: FeedbackType): { emptyMine: string; emptyAll: string; emptySearch: string; button: string } {
+  switch (type) {
+    case 'bug': return {
+      emptyMine: t(($) => $.shared.myFeedback.bug.emptyMine),
+      emptyAll: t(($) => $.shared.myFeedback.bug.emptyAll),
+      emptySearch: t(($) => $.shared.myFeedback.bug.emptySearch),
+      button: t(($) => $.shared.myFeedback.bug.button),
+    };
+    case 'suggestion': return {
+      emptyMine: t(($) => $.shared.myFeedback.suggestion.emptyMine),
+      emptyAll: t(($) => $.shared.myFeedback.suggestion.emptyAll),
+      emptySearch: t(($) => $.shared.myFeedback.suggestion.emptySearch),
+      button: t(($) => $.shared.myFeedback.suggestion.button),
+    };
+    case 'question': return {
+      emptyMine: t(($) => $.shared.myFeedback.question.emptyMine),
+      emptyAll: t(($) => $.shared.myFeedback.question.emptyAll),
+      emptySearch: t(($) => $.shared.myFeedback.question.emptySearch),
+      button: t(($) => $.shared.myFeedback.question.button),
+    };
+  }
+}
 
 /**
  * Feedback → Bugs / Suggestions / Questions. One branch of the tree from the reader's side: their own threads, or
@@ -66,6 +65,7 @@ const COPY: Record<FeedbackType, {
 export function MyFeedbackTab({
   active, type, onChanged, notify, capabilities = APP_FEEDBACK_CAPABILITIES, onGuestWrite, onOpenThread,
 }: MyFeedbackTabProps) {
+  const { t } = useTranslation('shared');
   const { page, setPage, openId, open, back, nonce, refresh, listRef } = useFeedbackListPlace();
   const filters = useFeedbackFilters(userFilterDefaults(type), USER_HIDDEN_FILTERS, () => setPage(1));
   const { search } = filters;
@@ -81,7 +81,7 @@ export function MyFeedbackTab({
     onChanged?.();
   };
 
-  const copy = COPY[type];
+  const copy = tabCopy(t, type);
   // A search names itself, a narrowed status says the filter hid the threads, and only the widest view can say none exist.
   const emptyLabel = search
     ? copy.emptySearch

@@ -1,17 +1,53 @@
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Hint, Meta } from '@/components/ui/typography';
 import { OptionSwitcher } from '@/components/SettingsRows';
 import type { CompatibleWorldRow, ReviewState } from '@/lib/compatibleWorlds';
 import { LISTING_OPTIONS, type ListingVisibility } from '@/lib/publishLinks';
+import type { CompatibleKind } from '@/lib/usePublishLinks';
 import { WorldIcon } from '@/lib/elementIcons';
 
+/** The sentences that name the kind being published, one set per kind. */
+type KindLines = Record<'hides' | 'lists' | 'unlistedNoAddon' | 'checkWorlds' | 'noLinkedCopy' | 'eachWorld', string>;
+function kindLines(t: TFunction<'game'>, kind: CompatibleKind): KindLines {
+  switch (kind) {
+    case 'entity': return {
+      hides: t(($) => $.game.compatibleWorlds.entity.hides),
+      lists: t(($) => $.game.compatibleWorlds.entity.lists),
+      unlistedNoAddon: t(($) => $.game.compatibleWorlds.entity.unlistedNoAddon),
+      checkWorlds: t(($) => $.game.compatibleWorlds.entity.checkWorlds),
+      noLinkedCopy: t(($) => $.game.compatibleWorlds.entity.noLinkedCopy),
+      eachWorld: t(($) => $.game.compatibleWorlds.entity.eachWorld),
+    };
+    case 'dictionary': return {
+      hides: t(($) => $.game.compatibleWorlds.dictionary.hides),
+      lists: t(($) => $.game.compatibleWorlds.dictionary.lists),
+      unlistedNoAddon: t(($) => $.game.compatibleWorlds.dictionary.unlistedNoAddon),
+      checkWorlds: t(($) => $.game.compatibleWorlds.dictionary.checkWorlds),
+      noLinkedCopy: t(($) => $.game.compatibleWorlds.dictionary.noLinkedCopy),
+      eachWorld: t(($) => $.game.compatibleWorlds.dictionary.eachWorld),
+    };
+    case 'prompt': return {
+      hides: t(($) => $.game.compatibleWorlds.prompt.hides),
+      lists: t(($) => $.game.compatibleWorlds.prompt.lists),
+      unlistedNoAddon: t(($) => $.game.compatibleWorlds.prompt.unlistedNoAddon),
+      checkWorlds: t(($) => $.game.compatibleWorlds.prompt.checkWorlds),
+      noLinkedCopy: t(($) => $.game.compatibleWorlds.prompt.noLinkedCopy),
+      eachWorld: t(($) => $.game.compatibleWorlds.prompt.eachWorld),
+    };
+  }
+}
+
 /** The world author's answer, in the words the add-on review uses. */
-const REVIEW_LABELS: Record<ReviewState, string> = {
-  unreviewed: 'Unreviewed',
-  approved: 'Approved',
-  declined: 'Declined',
-};
+function reviewLabel(t: TFunction<'game'>, state: ReviewState): string {
+  switch (state) {
+    case 'unreviewed': return t(($) => $.game.compatibleWorlds.review.unreviewed);
+    case 'approved': return t(($) => $.game.compatibleWorlds.review.approved);
+    case 'declined': return t(($) => $.game.compatibleWorlds.review.declined);
+  }
+}
 
 /**
  * The component's Listing choice and its Compatible Worlds review.
@@ -22,17 +58,19 @@ const REVIEW_LABELS: Record<ReviewState, string> = {
  *
  * A prompt has no linked copy and no Listing choice: its rows are every world that has a listing.
  */
-export function CompatibleWorldsSection({ visibility, onVisibilityChange, rows, onRowsChange, disabled, noun, declared = false }: {
+export function CompatibleWorldsSection({ visibility, onVisibilityChange, rows, onRowsChange, disabled, kind, declared = false }: {
   visibility: ListingVisibility;
   onVisibilityChange: (visibility: ListingVisibility) => void;
   rows: CompatibleWorldRow[];
   onRowsChange: (rows: CompatibleWorldRow[]) => void;
   disabled?: boolean;
-  /** The kind's own noun, lowercase, so each sentence names what is being published. */
-  noun: string;
+  /** The kind being published, so each sentence names it. */
+  kind: CompatibleKind;
   /** The rows are the author's declaration, not linked copies. Hides the Listing choice. */
   declared?: boolean;
 }) {
+  const { t } = useTranslation('game');
+  const lines = kindLines(t, kind);
   const unlisted = visibility === 'unlisted';
 
   const toggle = (listingId: string, offered: boolean) => {
@@ -45,41 +83,41 @@ export function CompatibleWorldsSection({ visibility, onVisibilityChange, rows, 
       <div className="flex items-start gap-2">
         <WorldIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
         <div className="min-w-0 w-full space-y-2">
-          <p className="text-label font-medium">Listing</p>
+          <p className="text-label font-medium">{t(($) => $.game.compatibleWorlds.listing)}</p>
           <Hint>
             {unlisted
-              ? `Hides this ${noun} from Community Creations. Players get it only inside a world that requires it.`
-              : `Lists this ${noun} in Community Creations`}
+              ? lines.hides
+              : lines.lists}
           </Hint>
           <OptionSwitcher
             value={visibility}
             onChange={onVisibilityChange}
             options={LISTING_OPTIONS}
-            ariaLabel="Listing"
+            ariaLabel={t(($) => $.game.compatibleWorlds.listing)}
           />
         </div>
       </div>
       )}
 
       <div className={declared ? 'space-y-2' : 'space-y-2 border-t pt-3'}>
-        <p className="text-label font-medium">Compatible Worlds</p>
+        <p className="text-label font-medium">{t(($) => $.game.compatibleWorlds.heading)}</p>
         {/* One line, not two: the empty state already says what the list would have held. */}
         <Hint>
           {unlisted
-            ? `An unlisted ${noun} can't be an add-on`
+            ? lines.unlistedNoAddon
             : declared
               ? rows.length === 0
-                ? 'No world has a listing of its own'
-                : `Check the worlds this ${noun} is made for. The world's author reviews each offer.`
+                ? t(($) => $.game.compatibleWorlds.noWorldListing)
+                : lines.checkWorlds
               : rows.length === 0
-                ? `No world has a linked copy of this ${noun} and a listing of its own`
-                : `Each world here has a linked copy of this ${noun} and its own listing. The world's author reviews each offer.`}
+                ? lines.noLinkedCopy
+                : lines.eachWorld}
         </Hint>
 
         {/* The checkbox caption, said once for the list rather than on every row. Hidden with the list
             itself, and while an unlisted listing offers nothing. */}
         {!unlisted && rows.length > 0 && (
-          <p className="text-meta font-medium text-foreground">Offer as add-on</p>
+          <p className="text-meta font-medium text-foreground">{t(($) => $.game.compatibleWorlds.offerAsAddon)}</p>
         )}
 
         {rows.length > 0 && (
@@ -94,15 +132,15 @@ export function CompatibleWorldsSection({ visibility, onVisibilityChange, rows, 
                       checked={row.offered}
                       disabled={disabled || unlisted || !row.linked}
                       onCheckedChange={(checked) => toggle(row.listingId, checked === true)}
-                      aria-label={`Offer as add-on for ${row.name}`}
+                      aria-label={t(($) => $.game.compatibleWorlds.offerFor, { name: row.name })}
                     />
                   </span>
                   <div className="min-w-0">
                     <Label htmlFor={boxId} className="block truncate">{row.name}</Label>
                     <Meta as="p">
                       {row.linked
-                        ? (row.reviewState ? REVIEW_LABELS[row.reviewState] : 'Not offered yet')
-                        : 'Pending removal. This world no longer has a linked copy.'}
+                        ? (row.reviewState ? reviewLabel(t, row.reviewState) : t(($) => $.game.compatibleWorlds.notOffered))
+                        : t(($) => $.game.compatibleWorlds.pendingRemoval)}
                     </Meta>
                   </div>
                 </li>

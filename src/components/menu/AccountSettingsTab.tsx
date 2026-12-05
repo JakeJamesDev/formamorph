@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from 'react-i18next';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Key, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -40,6 +41,7 @@ const QUESTIONS_BOARD_URL = `https://formamorph.ai${QUESTIONS_BOARD_PATH}`;
 
 /** The address password reset runs on. Setting one asks for the mail; only a resend is separate. */
 function EmailSection({ suspended, onOpenFeedback }: { suspended: boolean; onOpenFeedback?: () => void }) {
+  const { t } = useTranslation('game');
   const mounted = useMountedRef();
   const [account, setAccount] = useState(readEmail);
   const [typed, setTyped] = useState(() => readEmail().address ?? '');
@@ -72,11 +74,11 @@ function EmailSection({ suspended, onOpenFeedback }: { suspended: boolean; onOpe
 
     const address = typed.trim();
     if (!address) {
-      setNote({ kind: 'error', text: 'Enter an email address' });
+      setNote({ kind: 'error', text: t(($) => $.game.accountSettings.enterEmail) });
       return;
     }
     if (!AuthService.isValidEmail(address)) {
-      setNote({ kind: 'error', text: 'Enter a valid email address' });
+      setNote({ kind: 'error', text: t(($) => $.game.accountSettings.enterValidEmail) });
       return;
     }
 
@@ -92,15 +94,15 @@ function EmailSection({ suspended, onOpenFeedback }: { suspended: boolean; onOpe
       // The notice says it all for a marked address.
       if (undeliverable) return;
       if (emailVerified) {
-        setNote({ kind: 'success', text: 'That address is already saved and verified.' });
+        setNote({ kind: 'success', text: t(($) => $.game.accountSettings.alreadySavedVerified) });
       } else if (mailSent) {
-        setNote({ kind: 'success', text: `Verification email sent to ${address}. Open the link in it to finish.` });
+        setNote({ kind: 'success', text: t(($) => $.game.accountSettings.verificationSentTo, { address }) });
       } else {
-        setNote({ kind: 'error', text: "Address saved, but the verification email couldn't be sent. Select “Resend Verification Email” in a moment." });
+        setNote({ kind: 'error', text: t(($) => $.game.accountSettings.savedNotSent) });
       }
     } catch (failure) {
       if (!mounted.current) return;
-      setNote({ kind: 'error', text: failure instanceof Error && failure.message ? failure.message : 'Failed to save the email address' });
+      setNote({ kind: 'error', text: failure instanceof Error && failure.message ? failure.message : t(($) => $.game.accountSettings.saveFailed) });
     } finally {
       if (mounted.current) setBusy(null);
     }
@@ -118,30 +120,31 @@ function EmailSection({ suspended, onOpenFeedback }: { suspended: boolean; onOpe
 
       if (undeliverable) return;
       if (emailVerified) {
-        setNote({ kind: 'success', text: 'Your email address is already verified.' });
+        setNote({ kind: 'success', text: t(($) => $.game.accountSettings.alreadyVerified) });
       } else if (mailSent) {
-        setNote({ kind: 'success', text: 'Verification email sent. Open the link in it to finish.' });
+        setNote({ kind: 'success', text: t(($) => $.game.accountSettings.verificationSent) });
       } else {
-        setNote({ kind: 'error', text: "The verification email couldn't be sent. Try again in a moment." });
+        setNote({ kind: 'error', text: t(($) => $.game.accountSettings.notSent) });
       }
     } catch (failure) {
       if (!mounted.current) return;
-      setNote({ kind: 'error', text: failure instanceof Error && failure.message ? failure.message : 'Failed to send the verification email' });
+      setNote({ kind: 'error', text: failure instanceof Error && failure.message ? failure.message : t(($) => $.game.accountSettings.sendFailed) });
     } finally {
       if (mounted.current) setBusy(null);
     }
   };
 
   return (
-    <Section title="Email">
+    <Section title={t(($) => $.game.accountSettings.email)}>
       <Meta as="p">
         {account.address ? (
-          <>
-            On file: <span className="text-foreground">{account.address}</span>.{' '}
-            {account.marker ? 'Not verified.' : account.verified ? 'Verified.' : 'Not verified yet.'}
-          </>
+          account.marker
+            ? <Trans t={t} i18nKey={($) => $.game.accountSettings.onFileNotVerified} components={{ address: <span className="text-foreground">{account.address}</span> }} />
+            : account.verified
+              ? <Trans t={t} i18nKey={($) => $.game.accountSettings.onFileVerified} components={{ address: <span className="text-foreground">{account.address}</span> }} />
+              : <Trans t={t} i18nKey={($) => $.game.accountSettings.onFileNotVerifiedYet} components={{ address: <span className="text-foreground">{account.address}</span> }} />
         ) : (
-          'No email address on file. Add one so you can reset your password.'
+          t(($) => $.game.accountSettings.noEmail)
         )}
       </Meta>
 
@@ -161,13 +164,13 @@ function EmailSection({ suspended, onOpenFeedback }: { suspended: boolean; onOpe
       )}
 
       {suspended && (
-        <Hint>You can&rsquo;t change your email address while your account is suspended.</Hint>
+        <Hint>{t(($) => $.game.accountSettings.suspendedNoEmail)}</Hint>
       )}
 
       <form onSubmit={(event) => { void save(event); }} noValidate className="space-y-3">
         <div className="space-y-2">
-          <Label htmlFor="settings-email">Email Address</Label>
-          <Hint>You&apos;ll get a link to confirm the new address</Hint>
+          <Label htmlFor="settings-email">{t(($) => $.game.accountSettings.emailAddress)}</Label>
+          <Hint>{t(($) => $.game.accountSettings.emailHint)}</Hint>
           <Input
             id="settings-email"
             type="email"
@@ -187,7 +190,7 @@ function EmailSection({ suspended, onOpenFeedback }: { suspended: boolean; onOpe
         )}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" size="sm" disabled={busy !== null || suspended}>
-            {busy === 'save' ? 'Saving…' : 'Save Email'}
+            {busy === 'save' ? t(($) => $.game.accountSettings.saving) : t(($) => $.game.accountSettings.saveEmail)}
           </Button>
           {account.address && !account.verified && !account.marker && (
             <Button
@@ -197,7 +200,7 @@ function EmailSection({ suspended, onOpenFeedback }: { suspended: boolean; onOpe
               disabled={busy !== null || suspended}
               onClick={() => { void resend(); }}
             >
-              {busy === 'resend' ? 'Sending…' : 'Resend Verification Email'}
+              {busy === 'resend' ? t(($) => $.game.accountSettings.sending) : t(($) => $.game.accountSettings.resend)}
             </Button>
           )}
         </div>
@@ -215,6 +218,7 @@ export function AccountSettingsTab({ suspended, onChangePassword, onOpenFeedback
 }) {
   // Ending the account lives above the menu, because the privacy prompt raises the same flow.
   const { startDeletion } = useAccountDeletion();
+  const { t } = useTranslation('game');
 
   return (
     <div className="space-y-8 py-4">
@@ -222,17 +226,17 @@ export function AccountSettingsTab({ suspended, onChangePassword, onOpenFeedback
 
       <PatreonSection openAuthorize={openExternal} refreshOnFocus suspended={suspended} />
 
-      <Section title="Password">
+      <Section title={t(($) => $.game.accountSettings.password)}>
         <Button variant="outline" size="sm" onClick={onChangePassword}>
-          <Key className="mr-2 h-4 w-4" /> Change Password
+          <Key className="mr-2 h-4 w-4" /> {t(($) => $.game.accountSettings.changePassword)}
         </Button>
       </Section>
 
-      <Section title="Delete Account">
-        <Hint>Erases your account seven days after you ask. Signing in before then cancels it.</Hint>
+      <Section title={t(($) => $.game.accountSettings.deleteAccount)}>
+        <Hint>{t(($) => $.game.accountSettings.deleteHint)}</Hint>
         {/* Shown to a suspended account too: the flow's first step is where it learns the team does this one. */}
         <Button variant="destructive" size="sm" onClick={startDeletion}>
-          <Trash2 className="mr-2 h-4 w-4" /> Delete Account
+          <Trash2 className="mr-2 h-4 w-4" /> {t(($) => $.game.accountSettings.deleteAccount)}
         </Button>
       </Section>
     </div>

@@ -32,6 +32,7 @@ interface MyFeedbackSectionProps {
 /** The Feedback window's lists. Every branch under one tab, the same shape the Admin Panel uses —
  *  they are the same surface with different vocabularies, and side by side they would cost the strip three slots. */
 export function MyFeedbackSection({
+  // eslint-disable-next-line no-restricted-syntax -- a tab id
   active, initialTab: requestedTab = 'bugs', requestKey, onChanged, notify, capabilities = APP_FEEDBACK_CAPABILITIES, onGuestWrite,
   tabControl, onOpenThread,
 }: MyFeedbackSectionProps) {

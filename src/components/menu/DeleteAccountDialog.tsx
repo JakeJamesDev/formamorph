@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import {
@@ -42,6 +43,7 @@ interface DeleteAccountDialogProps {
  * them cancels the deletion.
  */
 export function DeleteAccountDialog({ open, onClose, suspended, onOpenFeedback }: DeleteAccountDialogProps) {
+  const { t } = useTranslation('shared');
   const [step, setStep] = useState<Step>('what');
   // Null until answered, which is what holds the flow at the choice.
   const [deleteContent, setDeleteContent] = useState<boolean | null>(null);
@@ -73,7 +75,7 @@ export function DeleteAccountDialog({ open, onClose, suspended, onOpenFeedback }
       AuthService.logout();
     } catch (requestError) {
       // Verbatim: a wrong password and a suspension are the two answers, and both are actionable.
-      setError((requestError as Error).message || 'Failed to request the deletion');
+      setError((requestError as Error).message || t(($) => $.shared.deleteAccount.requestFailed));
     } finally {
       setBusy(false);
     }
@@ -91,32 +93,32 @@ export function DeleteAccountDialog({ open, onClose, suspended, onOpenFeedback }
       <DialogContent surface="deleteAccount" className="sm:max-w-[480px]" hideClose>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 text-destructive" /> Delete Account
+            <AlertTriangle className="h-4 w-4 text-destructive" /> {t(($) => $.shared.deleteAccount.title)}
           </DialogTitle>
           <DialogDescription>
             {suspended
-              ? 'The team deletes suspended accounts.'
-              : 'Three steps: what happens, then your published work, then your password.'}
+              ? t(($) => $.shared.deleteAccount.suspendedDescription)
+              : t(($) => $.shared.deleteAccount.description)}
           </DialogDescription>
         </DialogHeader>
 
         {suspended && (
           <>
             <div className="space-y-2 py-2 text-label">
-              <p>Your account is suspended, so you can&apos;t delete it here.</p>
+              <p>{t(($) => $.shared.deleteAccount.suspended)}</p>
               {/* Named differently where there is no button to press. The site mounts this dialog with
                   no Feedback hub to open, and pointing at a control that is not on screen reads as a
                   missing button rather than as a different place to go. */}
               <p className="text-muted-foreground">
                 {onOpenFeedback
-                  ? 'Ask the team to delete it in Feedback.'
-                  : 'Ask the team to delete it through Feedback in the game.'}
+                  ? t(($) => $.shared.deleteAccount.askInFeedback)
+                  : t(($) => $.shared.deleteAccount.askInGame)}
               </p>
             </div>
 
             <DialogFooter className="flex-col-reverse sm:flex-row gap-2">
-              <Button variant="outline" onClick={onClose}>Close</Button>
-              {onOpenFeedback && <Button onClick={openFeedback}>Open Feedback</Button>}
+              <Button variant="outline" onClick={onClose}>{t(($) => $.shared.buttons.close)}</Button>
+              {onOpenFeedback && <Button onClick={openFeedback}>{t(($) => $.shared.deleteAccount.openFeedback)}</Button>}
             </DialogFooter>
           </>
         )}
@@ -124,16 +126,16 @@ export function DeleteAccountDialog({ open, onClose, suspended, onOpenFeedback }
         {!suspended && step === 'what' && (
           <>
             <div className="space-y-2 py-2 text-label">
-              <p>Your account is erased seven days from now.</p>
-              <p>Signing in during those seven days cancels the deletion.</p>
+              <p>{t(($) => $.shared.deleteAccount.erasedInSevenDays)}</p>
+              <p>{t(($) => $.shared.deleteAccount.signInCancels)}</p>
               <p className="text-muted-foreground">
-                Until then, your listings, comments and profile stay visible.
+                {t(($) => $.shared.deleteAccount.untilThen)}
               </p>
             </div>
 
             <DialogFooter className="flex-col-reverse sm:flex-row gap-2">
-              <Button variant="outline" onClick={onClose}>Cancel</Button>
-              <Button onClick={() => setStep('content')}>Continue</Button>
+              <Button variant="outline" onClick={onClose}>{t(($) => $.shared.buttons.cancel)}</Button>
+              <Button onClick={() => setStep('content')}>{t(($) => $.shared.deleteAccount.continue)}</Button>
             </DialogFooter>
           </>
         )}
@@ -141,7 +143,7 @@ export function DeleteAccountDialog({ open, onClose, suspended, onOpenFeedback }
         {!suspended && step === 'content' && (
           <>
             <div className="space-y-3 py-2">
-              <p className="text-label font-medium">Also delete everything you published?</p>
+              <p className="text-label font-medium">{t(($) => $.shared.deleteAccount.alsoDeleteWork)}</p>
 
               <RadioGroup
                 value={deleteContent === null ? undefined : String(deleteContent)}
@@ -150,25 +152,25 @@ export function DeleteAccountDialog({ open, onClose, suspended, onOpenFeedback }
                 <div className="flex items-start space-x-2 p-2 rounded-md hover:bg-accent">
                   <RadioGroupItem value="true" id="delete-content-yes" />
                   <div className="grid gap-1">
-                    <Label htmlFor="delete-content-yes">Delete My Work</Label>
-                    <Hint>Deletes your listings, their files and your comments with the account</Hint>
+                    <Label htmlFor="delete-content-yes">{t(($) => $.shared.deleteAccount.deleteWork)}</Label>
+                    <Hint>{t(($) => $.shared.deleteAccount.deleteWorkHint)}</Hint>
                   </div>
                 </div>
 
                 <div className="flex items-start space-x-2 p-2 rounded-md hover:bg-accent">
                   <RadioGroupItem value="false" id="delete-content-no" />
                   <div className="grid gap-1">
-                    <Label htmlFor="delete-content-no">Keep My Work</Label>
-                    <Hint>Keeps your listings and comments under the name [deleted user]</Hint>
+                    <Label htmlFor="delete-content-no">{t(($) => $.shared.deleteAccount.keepWork)}</Label>
+                    <Hint>{t(($) => $.shared.deleteAccount.keepWorkHint)}</Hint>
                   </div>
                 </div>
               </RadioGroup>
             </div>
 
             <DialogFooter className="flex-col-reverse sm:flex-row gap-2">
-              <Button variant="outline" onClick={() => setStep('what')}>Back</Button>
+              <Button variant="outline" onClick={() => setStep('what')}>{t(($) => $.shared.buttons.back)}</Button>
               <Button onClick={() => setStep('password')} disabled={deleteContent === null}>
-                Continue
+                {t(($) => $.shared.deleteAccount.continue)}
               </Button>
             </DialogFooter>
           </>
@@ -184,26 +186,26 @@ export function DeleteAccountDialog({ open, onClose, suspended, onOpenFeedback }
               )}
 
               <div className="space-y-2">
-                <Label htmlFor="delete-password" className="text-label font-medium">Password</Label>
+                <Label htmlFor="delete-password" className="text-label font-medium">{t(($) => $.shared.deleteAccount.password)}</Label>
                 <Hint>
                   {deleteContent
-                    ? 'Your published work is deleted with the account.'
-                    : 'Your published work stays under the name [deleted user].'}
+                    ? t(($) => $.shared.deleteAccount.workDeleted)
+                    : t(($) => $.shared.deleteAccount.workKept)}
                 </Hint>
                 <Input
                   id="delete-password"
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
+                  placeholder={t(($) => $.shared.deleteAccount.passwordPlaceholder)}
                 />
               </div>
             </div>
 
             <DialogFooter className="flex-col-reverse sm:flex-row gap-2">
-              <Button variant="outline" onClick={() => setStep('content')} disabled={busy}>Back</Button>
+              <Button variant="outline" onClick={() => setStep('content')} disabled={busy}>{t(($) => $.shared.buttons.back)}</Button>
               <Button variant="destructive" onClick={() => { void submit(); }} disabled={busy || !password}>
-                Delete My Account
+                {t(($) => $.shared.deleteAccount.deleteMyAccount)}
               </Button>
             </DialogFooter>
           </>
@@ -212,14 +214,14 @@ export function DeleteAccountDialog({ open, onClose, suspended, onOpenFeedback }
         {!suspended && step === 'done' && (
           <>
             <div className="space-y-2 py-2 text-label">
-              <p>Your account will be erased on {formatServerDate(scheduledFor)}.</p>
+              <p>{t(($) => $.shared.deleteAccount.erasedOn, { date: formatServerDate(scheduledFor) })}</p>
               <p className="text-muted-foreground">
-                Signing in before then cancels the deletion.
+                {t(($) => $.shared.deleteAccount.signInBeforeCancels)}
               </p>
             </div>
 
             <DialogFooter>
-              <Button onClick={onClose}>Done</Button>
+              <Button onClick={onClose}>{t(($) => $.shared.deleteAccount.done)}</Button>
             </DialogFooter>
           </>
         )}

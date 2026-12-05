@@ -33,7 +33,9 @@ export type PublishOne = (payload: PublishPayload) => Promise<{ _id?: string; id
 const isComponent = (kind: CatalogKind) => kind === 'entity' || kind === 'dictionary';
 /** Which kinds carry Compatible Worlds: the components, and a prompt, which offers itself but has no Listing
  *  choice. */
-export const offersCompatibility = (kind: CatalogKind) => isComponent(kind) || kind === 'prompt';
+export const offersCompatibility = (kind: CatalogKind): kind is CompatibleKind => isComponent(kind) || kind === 'prompt';
+/** A kind that carries Compatible Worlds. */
+export type CompatibleKind = Extract<CatalogKind, 'entity' | 'dictionary' | 'prompt'>;
 
 /**
  * The publish dialog's linked-content state: what a world declares as required, and what a component is

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useState } from "react";
 import { useRequestKey } from '@/lib/surface/useRequestKey';
 import { toast } from "react-toastify";
@@ -76,6 +77,7 @@ export function AuthModals({
     setAvatarUrl((currentUser?.avatarUrl as string | null) ?? null);
   }, [currentUser]);
   const [profileTab, setProfileTab] = useState<ProfileTab>(initialTab ?? 'messages');
+  const { t } = useTranslation(['game', 'shared']);
   const [showPasswordDialog, setShowPasswordDialog] = useState(false);
   // Whether an admin has authored a gate at all. Until one exists there is nothing to show or agree to,
   // so the tab is absent rather than empty. `null` while the answer is still unknown — falling back on
@@ -154,7 +156,7 @@ export function AuthModals({
     setPasswordError('');
 
     if (!currentPassword || !newPassword) {
-      setPasswordError('Enter your current password and a new password');
+      setPasswordError(t(($) => $.game.authModals.enterBothPasswords));
       return;
     }
 
@@ -162,9 +164,9 @@ export function AuthModals({
       await AuthService.changePassword(currentPassword, newPassword);
       setShowPasswordDialog(false);
       resetPasswordForm();
-      toast.success('Password changed');
+      toast.success(t(($) => $.game.authModals.passwordChanged));
     } catch (error) {
-      setPasswordError((error as Error).message || 'Failed to change password');
+      setPasswordError((error as Error).message || t(($) => $.game.authModals.passwordChangeFailed));
     }
   };
 
@@ -174,7 +176,7 @@ export function AuthModals({
       <Dialog open={showProfileDialog} onOpenChange={setShowProfileDialog}>
         <DialogContent surface="profile" aria-describedby={undefined} className="sm:max-w-[900px] h-[90dvh] flex flex-col overflow-hidden">
           <DialogHeader className="flex-shrink-0">
-            <DialogTitle>User Profile</DialogTitle>
+            <DialogTitle>{t(($) => $.game.authModals.profileTitle)}</DialogTitle>
           </DialogHeader>
 
           {/* Identity and the account actions. Frozen with the header: the actions belong to the account,
@@ -190,16 +192,16 @@ export function AuthModals({
               />
               <div className="min-w-0 space-y-1">
                 <h3 className="text-title font-semibold truncate">
-                  {currentUser?.username || 'User'}
+                  {currentUser?.username || t(($) => $.game.authModals.userFallback)}
                 </h3>
-                {memberSince && <Meta as="p">Member since {memberSince}</Meta>}
+                {memberSince && <Meta as="p">{t(($) => $.game.authModals.memberSince, { date: memberSince })}</Meta>}
                 {/* The same row a stranger reads on your profile popup. */}
                 {profileStats && <ProfileStats profile={profileStats} />}
               </div>
 
               <div className="ml-auto flex flex-wrap justify-end gap-2">
                 <Button variant="destructive" size="sm" onClick={onLogout}>
-                  <LogOut className="mr-2 h-4 w-4" /> Log Out
+                  <LogOut className="mr-2 h-4 w-4" /> {t(($) => $.game.authModals.logOut)}
                 </Button>
               </div>
             </div>
@@ -208,9 +210,11 @@ export function AuthModals({
               <div className="mb-4 p-3 bg-destructive/10 border border-destructive/30 rounded-md flex items-start">
                 <AlertTriangle className="h-5 w-5 text-destructive mr-2 flex-shrink-0 mt-0.5" />
                 <div className="text-label">
-                  <p className="font-bold text-destructive">Account Suspended</p>
+                  <p className="font-bold text-destructive">{t(($) => $.game.authModals.suspended)}</p>
                   <p className="text-muted-foreground">
-                    {suspensionEnd ? `Ends ${suspensionEnd}. ` : ''}Check your messages for details.
+                    {suspensionEnd
+                      ? t(($) => $.game.authModals.suspendedUntil, { date: suspensionEnd })
+                      : t(($) => $.game.authModals.suspendedDetails)}
                   </p>
                 </div>
               </div>
@@ -228,10 +232,10 @@ export function AuthModals({
           >
             {/* The terms tab is absent until an admin has authored a gate, so most installs see three. */}
             <TabsList className={`grid w-full flex-shrink-0 ${hasTerms ? 'grid-cols-4' : 'grid-cols-3'}`}>
-              <TabsTrigger value="messages">Messages</TabsTrigger>
-              <TabsTrigger value="notifications">Notifications</TabsTrigger>
-              {hasTerms && <TabsTrigger value="terms">Terms</TabsTrigger>}
-              <TabsTrigger value="settings">Settings</TabsTrigger>
+              <TabsTrigger value="messages">{t(($) => $.game.authModals.tabs.messages)}</TabsTrigger>
+              <TabsTrigger value="notifications">{t(($) => $.game.authModals.tabs.notifications)}</TabsTrigger>
+              {hasTerms && <TabsTrigger value="terms">{t(($) => $.game.authModals.tabs.terms)}</TabsTrigger>}
+              <TabsTrigger value="settings">{t(($) => $.game.authModals.tabs.settings)}</TabsTrigger>
             </TabsList>
 
             {/* Only the panel scrolls; the identity, actions and tab strip stay put. */}
@@ -277,15 +281,15 @@ export function AuthModals({
       >
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><Key className="h-4 w-4" /> Change Password</DialogTitle>
-            <DialogDescription>Enter your current password, then a new one</DialogDescription>
+            <DialogTitle className="flex items-center gap-2"><Key className="h-4 w-4" /> {t(($) => $.game.authModals.changePasswordTitle)}</DialogTitle>
+            <DialogDescription>{t(($) => $.game.authModals.changePasswordDescription)}</DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-2">
             {/* A suspended account can sign in and read, but the server refuses every write —
                 saying so here beats letting them fill the form and be rejected on submit. */}
             {isSuspended && (
-              <Hint>You can&rsquo;t change your password while your account is suspended.</Hint>
+              <Hint>{t(($) => $.game.authModals.suspendedNoPassword)}</Hint>
             )}
 
             {passwordError && (
@@ -295,33 +299,33 @@ export function AuthModals({
             )}
 
             <div className="space-y-2">
-              <label htmlFor="currentPassword" className="text-label font-medium">Current Password</label>
+              <label htmlFor="currentPassword" className="text-label font-medium">{t(($) => $.game.authModals.currentPassword)}</label>
               <Input
                 id="currentPassword"
                 type="password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder="Enter current password"
+                placeholder={t(($) => $.game.authModals.currentPasswordPlaceholder)}
                 disabled={isSuspended}
               />
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="newPassword" className="text-label font-medium">New Password</label>
+              <label htmlFor="newPassword" className="text-label font-medium">{t(($) => $.game.authModals.newPassword)}</label>
               <Input
                 id="newPassword"
                 type="password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Enter new password"
+                placeholder={t(($) => $.game.authModals.newPasswordPlaceholder)}
                 disabled={isSuspended}
               />
             </div>
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowPasswordDialog(false)}>Cancel</Button>
-            <Button onClick={handleChangePassword} disabled={isSuspended}>Update Password</Button>
+            <Button variant="outline" onClick={() => setShowPasswordDialog(false)}>{t(($) => $.shared.buttons.cancel)}</Button>
+            <Button onClick={handleChangePassword} disabled={isSuspended}>{t(($) => $.game.authModals.updatePassword)}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

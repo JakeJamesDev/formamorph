@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState } from "react";
 import { ChevronUp } from "lucide-react";
 import { FEEDBACK_SEARCH_DELAY_MS } from "@/components/menu/FeedbackSearchInput";
@@ -23,6 +24,7 @@ interface SimilarQuestionsProps {
 
 /** Questions that match the draft title, listed under the title field so a player can find an existing one. */
 export function SimilarQuestions({ title, onOpen, refreshKey = 0 }: SimilarQuestionsProps) {
+  const { t } = useTranslation('shared');
   const [matches, setMatches] = useState<FeedbackThread[]>([]);
   const mounted = useMountedRef();
   // Only the newest request may write the list; an older one that resolves late is dropped.
@@ -52,7 +54,7 @@ export function SimilarQuestions({ title, onOpen, refreshKey = 0 }: SimilarQuest
 
   return (
     <section aria-labelledby="similarQuestionsHeading" className="space-y-1">
-      <h3 id="similarQuestionsHeading" className="text-meta font-medium text-muted-foreground">Similar Questions</h3>
+      <h3 id="similarQuestionsHeading" className="text-meta font-medium text-muted-foreground">{t(($) => $.shared.similarQuestions.heading)}</h3>
       <ul className="divide-y rounded-md border">
         {matches.map((thread) => {
           const style = statusStyle(thread.status);
@@ -65,7 +67,7 @@ export function SimilarQuestions({ title, onOpen, refreshKey = 0 }: SimilarQuest
               >
                 <span
                   className={cn('flex shrink-0 items-center gap-0.5 text-meta tabular-nums text-muted-foreground', thread.voted && 'text-primary font-bold')}
-                  aria-label={thread.votes === 1 ? '1 vote' : `${thread.votes} votes`}
+                  aria-label={t(($) => $.shared.similarQuestions.votes, { count: thread.votes })}
                 >
                   <ChevronUp className={cn('h-3 w-3', thread.voted && 'fill-current')} />
                   {thread.votes}

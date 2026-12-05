@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useRef, useState } from "react";
 import { Camera, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ interface ProfileAvatarEditorProps {
  * control is separate and only present when there is something to remove.
  */
 export function ProfileAvatarEditor({ username, avatarUrl, onChanged, notify, disabled = false }: ProfileAvatarEditorProps) {
+  const { t } = useTranslation('shared');
   const input = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState<File | null>(null);
   const [cropping, setCropping] = useState(false);
@@ -42,7 +44,7 @@ export function ProfileAvatarEditor({ username, avatarUrl, onChanged, notify, di
     if (!file) return;
 
     if (file.size > MAX_AVATAR_UPLOAD_BYTES) {
-      notify(`That image is larger than ${Math.round(MAX_AVATAR_UPLOAD_BYTES / 1024 / 1024)}MB`, 'error');
+      notify(t(($) => $.shared.profileAvatar.tooLarge, { megabytes: Math.round(MAX_AVATAR_UPLOAD_BYTES / 1024 / 1024) }), 'error');
       return;
     }
 
@@ -57,9 +59,9 @@ export function ProfileAvatarEditor({ username, avatarUrl, onChanged, notify, di
       onChanged(url);
       setCropping(false);
       setPicked(null);
-      notify('Profile image updated', 'success');
+      notify(t(($) => $.shared.profileAvatar.updated), 'success');
     } catch (error) {
-      notify((error as Error).message || 'Failed to save the profile image', 'error');
+      notify((error as Error).message || t(($) => $.shared.profileAvatar.saveFailed), 'error');
     } finally {
       setBusy(false);
     }
@@ -70,9 +72,9 @@ export function ProfileAvatarEditor({ username, avatarUrl, onChanged, notify, di
     try {
       await AuthService.removeAvatar();
       onChanged(null);
-      notify('Profile image removed', 'success');
+      notify(t(($) => $.shared.profileAvatar.removed), 'success');
     } catch (error) {
-      notify((error as Error).message || 'Failed to remove the profile image', 'error');
+      notify((error as Error).message || t(($) => $.shared.profileAvatar.removeFailed), 'error');
     } finally {
       setBusy(false);
     }
@@ -85,7 +87,7 @@ export function ProfileAvatarEditor({ username, avatarUrl, onChanged, notify, di
           type="button"
           onClick={() => input.current?.click()}
           disabled={disabled || busy}
-          aria-label={avatarUrl ? 'Change your profile image' : 'Add a profile image'}
+          aria-label={avatarUrl ? t(($) => $.shared.profileAvatar.change) : t(($) => $.shared.profileAvatar.add)}
           className="group relative block rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
         >
           <UserAvatar username={username} avatarUrl={avatarUrl} size="xl" />
@@ -100,13 +102,13 @@ export function ProfileAvatarEditor({ username, avatarUrl, onChanged, notify, di
           type="file"
           accept={IMAGE_UPLOAD_ACCEPT}
           className="hidden"
-          aria-label="Profile image file"
+          aria-label={t(($) => $.shared.profileAvatar.file)}
           onChange={(event) => pick(filesFrom(event)[0])}
         />
       </div>
 
       {avatarUrl && (
-        <Tip tip="Remove your profile image">
+        <Tip tip={t(($) => $.shared.profileAvatar.remove)}>
           <Button
             variant="ghost"
             size="icon"

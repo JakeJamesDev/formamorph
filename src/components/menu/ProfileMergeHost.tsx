@@ -9,6 +9,7 @@ import { useProfileMerge } from './useProfileMerge';
 /** A launcher start offers to merge the AppData profile's data, on the menu. The dev route shows a canned step instead. */
 export function ProfileMergeHost({ onMerged, held }: { onMerged: () => void; held: boolean }) {
   const devRoute = useDevRoute();
+  // eslint-disable-next-line i18next/no-literal-string -- a dev route's step id
   const devMergeStep = import.meta.env.DEV && devRoute?.modal === 'profileMerge' ? devRoute.tab ?? 'offer' : null;
   const profileMerge = useProfileMerge({
     bridge: devMergeStep ? null : profileMergeBridge(),

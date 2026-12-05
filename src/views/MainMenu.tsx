@@ -1,3 +1,7 @@
+import { fixedEnglish } from '@/lib/fixedEnglish';
+import { i18n } from '@/i18n/instance';
+import type { TFunction } from 'i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { randomUUID } from "@/lib/uuid";
 import { newBlankWorld } from "@/lib/blankWorld";
 import { filledScripts, SCRIPT_TIMING_LABEL, type ScriptHome } from "@/lib/scripts";
@@ -12,7 +16,6 @@ import type { SegmentFold } from '@/lib/collapsingSegments';
 import { useHeaderFold } from '@/lib/useHeaderFold';
 import { leaveWindowFullScreen, useWindowFullScreen } from '@/lib/windowChrome';
 import { MEASURE_LAYER } from '@/lib/measureLayer';
-import { KIND_BY_CARD_TYPE, KIND_LABELS } from '@/lib/catalogKinds';
 import { MAIN_MENU_CARD_OPTIONS, MAIN_MENU_CARD_TABS, type MainMenuCardTab } from './mainMenuTabs';
 import { clearLibraryModelPicks, deleteModelDescription, findModelUsage, type ModelUsage } from '@/lib/libraryVrmDelete';
 import { clearUserDefaultAvatar, readUserDefaultAvatar, setUserDefaultAvatar } from '@/lib/defaultAvatar';
@@ -200,8 +203,10 @@ const DETAILED_GRID_CLASS = 'grid-cols-[repeat(auto-fill,minmax(236px,1fr))]';
 // Split cards put portrait art beside the text, so each needs about twice the width. The min() keeps a
 // phone to one full-width column.
 const DETAILED_SPLIT_GRID_CLASS = 'grid-cols-[repeat(auto-fill,minmax(min(100%,400px),1fr))]';
+// eslint-disable-next-line no-restricted-syntax -- a storage key
 const LAYOUT_MODE_KEY = 'FORMAMORPH_layoutMode';
 // Persisted preference to force the local world modal's single-column (portrait) layout at any width.
+// eslint-disable-next-line no-restricted-syntax -- a storage key
 const WORLD_MODAL_COLLAPSED_KEY = 'FORMAMORPH_worldModalCollapsed';
 
 
@@ -246,26 +251,32 @@ const statCodeBoxes = (home: ScriptHome) => filledScripts(home).map((script) => 
 
 /** The loaded world's scripts with code: the world's first, then each stat's. Its own hook so only its readers re-render on an edit. */
 function useWorldCode() {
+  const { t } = useTranslation('game');
   const { worldScripts, placeholders } = useGameData();
   // Unpinned: the code notice reads stat names outside any entry draft.
   const { stats } = useResolvedAuthoredWorld();
   const hasCode = statCodeBoxes({ scripts: worldScripts }).length > 0 || stats.some((stat) => statCodeBoxes(stat).length > 0);
   const text = () => [
-    ...statCodeBoxes({ scripts: worldScripts }).map(([timing, code]) => `# World — ${timing}\n${code}`),
-    ...stats.flatMap((stat) => statCodeBoxes(stat).map(([timing, code]) => (
-      `# ${describePlaceholders(stat.name, placeholders) || 'Unnamed Stat'} — ${timing}\n${code}`
-    ))),
+    ...statCodeBoxes({ scripts: worldScripts }).map(([timing, code]) => [t(($) => $.game.mainMenu.codeWorldHeader, { timing }), code].join('\n')),
+    ...stats.flatMap((stat) => statCodeBoxes(stat).map(([timing, code]) => {
+      const name = describePlaceholders(stat.name, placeholders);
+      const header = name
+        ? t(($) => $.game.mainMenu.codeStatHeader, { stat: name, timing })
+        : t(($) => $.game.mainMenu.codeStatHeaderUnnamed, { timing });
+      return [header, code].join('\n');
+    })),
   ].join('\n\n----\n\n');
   return { hasCode, text };
 }
 
 /** The warning that the loaded world runs scripts, unless the caller trusts it. */
 const WorldCodeNotice = ({ trusted, onExamine }: { trusted: boolean; onExamine: () => void }) => {
+  const { t } = useTranslation('game');
   const { hasCode } = useWorldCode();
   if (!hasCode || trusted) return null;
   return (
-    <WorldNotice tone="warning" icon={AlertTriangle} actionLabel="Examine Code" actionIcon={Code} onAction={onExamine}>
-      This world runs scripts. Play it only if you trust where it came from.
+    <WorldNotice tone="warning" icon={AlertTriangle} actionLabel={t(($) => $.game.mainMenu.examineCode)} actionIcon={Code} onAction={onExamine}>
+      {t(($) => $.game.mainMenu.runsScripts)}
     </WorldNotice>
   );
 };
@@ -276,10 +287,33 @@ const WorldCodeText = ({ devSample }: { devSample: string | null }) => {
   return <>{devSample && !hasCode ? devSample : text()}</>;
 };
 
+/** The New button's label on each library tab. */
+function newLabel(t: TFunction<'game'>, tab: MainMenuCardTab): string {
+  switch (tab) {
+    case 'worlds': return t(($) => $.game.mainMenu.newWorld);
+    case 'entities': return t(($) => $.game.mainMenu.newEntity);
+    case 'dictionaries': return t(($) => $.game.mainMenu.newDictionary);
+    // Avatars are import-only, so their tab shows no New button.
+    case 'models': return '';
+  }
+}
+
+/** The Import button's label on each library tab. */
+function importLabel(t: TFunction<'game'>, tab: MainMenuCardTab): string {
+  switch (tab) {
+    case 'worlds': return t(($) => $.game.mainMenu.importWorld);
+    case 'entities': return t(($) => $.game.mainMenu.importEntity);
+    case 'dictionaries': return t(($) => $.game.mainMenu.importDictionary);
+    case 'models': return t(($) => $.game.mainMenu.importAvatar);
+  }
+}
+
 /** The Help tab's note sits on the screen side of the tab, whichever edge the tab is on. */
+// eslint-disable-next-line no-restricted-syntax -- side names
 const HELP_NOTE_SIDE = { right: 'left', left: 'right', top: 'bottom', bottom: 'top' } as const;
 
 const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
+  const { t } = useTranslation(['game', 'shared']);
   const isMountedRef = useRef(true);
   useEffect(() => {
     isMountedRef.current = true;
@@ -331,6 +365,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
   const promptPlaceholders = useMemo(() => (promptWorldData ? allPlaceholders(promptWorldData) : undefined), [promptWorldData]);
   const promptPlaceholderOwners = useMemo(() => (promptWorldData ? placeholderOwners(promptWorldData) : undefined), [promptWorldData]);
   // Falls back to whichever kind the world does customize, so the viewer never opens on an empty tab.
+  // eslint-disable-next-line i18next/no-literal-string -- a prompt kind id
   const [promptTab, setPromptTab] = useState<string>('narration');
   const shownPromptTab = customPromptKinds.includes(promptTab as WorldPromptKind)
     ? promptTab
@@ -342,11 +377,21 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
   // beneath). Kept per tab and persisted: the four libraries hold different-shaped things, and wanting
   // worlds as big cards says nothing about wanting the same of a hundred characters. Worlds keep the
   // original key, so an existing preference carries over rather than resetting to the default.
+  // eslint-disable-next-line i18next/no-literal-string -- layout ids
   const layoutCodec = { parse: (r: string) => (r === 'detailed' ? 'detailed' as const : 'grid' as const), serialize: (v: 'grid' | 'detailed') => v };
   const [worldsLayout, setWorldsLayout] = usePersistentState<'grid' | 'detailed'>(LAYOUT_MODE_KEY, 'grid', layoutCodec);
-  const [entitiesLayout, setEntitiesLayout] = usePersistentState<'grid' | 'detailed'>(`${LAYOUT_MODE_KEY}_entities`, 'grid', layoutCodec);
-  const [dictionariesLayout, setDictionariesLayout] = usePersistentState<'grid' | 'detailed'>(`${LAYOUT_MODE_KEY}_dictionaries`, 'grid', layoutCodec);
-  const [modelsLayout, setModelsLayout] = usePersistentState<'grid' | 'detailed'>(`${LAYOUT_MODE_KEY}_models`, 'grid', layoutCodec);
+  const [entitiesLayout, setEntitiesLayout] = usePersistentState<'grid' | 'detailed'>(
+    // eslint-disable-next-line i18next/no-literal-string -- a layout id
+    `${LAYOUT_MODE_KEY}_entities`, 'grid', layoutCodec,
+  );
+  const [dictionariesLayout, setDictionariesLayout] = usePersistentState<'grid' | 'detailed'>(
+    // eslint-disable-next-line i18next/no-literal-string -- a layout id
+    `${LAYOUT_MODE_KEY}_dictionaries`, 'grid', layoutCodec,
+  );
+  const [modelsLayout, setModelsLayout] = usePersistentState<'grid' | 'detailed'>(
+    // eslint-disable-next-line i18next/no-literal-string -- a layout id
+    `${LAYOUT_MODE_KEY}_models`, 'grid', layoutCodec,
+  );
   const [entityFilter, setEntityFilter] = usePersistentState<EntityLibraryFilter>(
     ENTITY_LIBRARY_FILTER_KEY, 'all', entityLibraryFilterCodec,
   );
@@ -424,9 +469,9 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
     if (devRoute?.modal === 'entityEditor') {
       if (devRoute.fixture === 'gallery') {
         void import('@/lib/devPaneSamples').then(({ devGalleryEntity }) => setDraftEntity(devGalleryEntity(randomUUID())));
-      } else setDraftEntity({ id: randomUUID(), name: 'New Entity' });
+      } else setDraftEntity({ id: randomUUID(), name: i18n.t(($) => $.game.mainMenu.newEntityName) });
     }
-    if (devRoute?.modal === 'dictionaryEditor') setDraftDictionary({ id: randomUUID(), name: 'New Dictionary', enabled: true, entries: [] });
+    if (devRoute?.modal === 'dictionaryEditor') setDraftDictionary({ id: randomUUID(), name: i18n.t(($) => $.game.mainMenu.newDictionaryName), enabled: true, entries: [] });
     // The publish dialog names itself from a payload, so it opens on a canned world rather than on
     // whatever the library happens to hold — it is reachable on an empty profile that way.
     if (devRoute?.modal === 'publish') {
@@ -479,7 +524,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       onLoadSaveGame(saveId);
     } catch (error) {
       console.error('Cold-load failed:', error);
-      if (!offerNewerContentUpdate(error)) toastError(error, { headline: "Couldn't load that save's world." });
+      if (!offerNewerContentUpdate(error)) toastError(error, { headline: t(($) => $.game.mainMenu.coldLoadFailed) });
     }
   };
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -601,7 +646,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
 
   const openImageViewer = (src: string | undefined, alt: string | undefined) => {
     if (!src) return;
-    setViewerImage({ src, alt: alt || 'World image' });
+    setViewerImage({ src, alt: alt || t(($) => $.game.mainMenu.worldImage) });
     setImageViewerOpen(true);
   };
 
@@ -611,7 +656,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
   const {
     unreadMessages, messageSeverity, unreadBugs, unreadFollows, staffWork, queuesChanged, activeEvents, contests,
   } = useCommunityCounts();
-  const feedbackLabel = unreadBugs > 0 ? `Feedback (${unreadBugs} unread)` : 'Feedback';
+  const feedbackLabel = unreadBugs > 0 ? t(($) => $.game.mainMenu.feedbackUnread, { count: unreadBugs }) : t(($) => $.game.mainMenu.feedback);
   // What the profile circle counts: the two channels behind it. Feedback replies wear their own badge.
   const unreadWaiting = unreadMessages + unreadFollows;
   // ...colored by the loudest thing in it.
@@ -725,8 +770,8 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
           try {
             const data = mode === 'off' ? world : await applyWorldOptimize(world, mode, (done) => tick(base + done));
             data.id = id;
-            const name = data.worldOverview?.name || 'Uploaded World';
-            const description = data.worldOverview?.description || 'Custom uploaded world';
+            const name = data.worldOverview?.name || t(($) => $.game.mainMenu.uploadedWorldName);
+            const description = data.worldOverview?.description || t(($) => $.game.mainMenu.uploadedWorldDescription);
             await WorldStorageService.storeWorld({ id, name, description, thumbnail: coverData(data.worldOverview), data });
             setWorlds(prev => [...prev, { id, name, description, thumbnail: coverData(data.worldOverview), tags: data.worldOverview?.tags || [], createdAt: now, lastAccessed: now, isLoading: false }]);
             stored++;
@@ -744,7 +789,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       if (files.length === 1 && last) {
         const d = last.data;
         loadWorldData(d, true, { stored: true });
-        setSelectedWorld({ id: last.id, name: d.worldOverview?.name || 'Uploaded World', description: d.worldOverview?.description || 'Custom uploaded world', thumbnail: coverData(d.worldOverview), createdAt: now, lastAccessed: now, data: d });
+        setSelectedWorld({ id: last.id, name: d.worldOverview?.name || t(($) => $.game.mainMenu.uploadedWorldName), description: d.worldOverview?.description || t(($) => $.game.mainMenu.uploadedWorldDescription), thumbnail: coverData(d.worldOverview), createdAt: now, lastAccessed: now, data: d });
         setDetailsOpen(true);
       }
     }
@@ -814,7 +859,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       try { parsed.push({ ...(await importCharacterFile(file)), fileName: file.name }); }
       catch (error) {
         console.error('Error importing character:', file.name, error);
-        skipped.push({ fileName: file.name, cause: writtenCause(error, 'Formamorph cannot read this file.'), error });
+        skipped.push({ fileName: file.name, cause: writtenCause(error, t(($) => $.game.mainMenu.cannotReadFile)), error });
       }
     }
 
@@ -862,7 +907,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
               cardReport = mergeImportReports(cardReport, bookReport);
             } catch (error) {
               console.error('Error adding lorebook for:', entity.name, error);
-              skipped.push({ fileName: `the lorebook in ${fileName}`, cause: storageCause(error, 'dictionary'), error });
+              skipped.push({ fileName, lorebook: true, cause: storageCause(error, 'dictionary'), error });
             }
           }
           reports.push({ fileName, report: cardReport });
@@ -879,14 +924,14 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
   // Import a SillyTavern persona backup. The other picked files are its avatars, matched by filename.
   const importStPersonas = async (backups: File[], images: File[]) => {
     if (backups.length > 1) {
-      toast.error('Pick one persona backup at a time.');
+      toast.error(t(($) => $.game.mainMenu.onePersonaBackup));
       return;
     }
     let backup: Awaited<ReturnType<typeof readStPersonaFiles>>;
     try {
       backup = await readStPersonaFiles(backups[0], images);
     } catch (err) {
-      toastError(err, 'Could not read that persona backup.');
+      toastError(err, t(($) => $.game.mainMenu.personaBackupUnreadable));
       return;
     }
     const mode = await promptImagesBatch(backup.personas.flatMap((p) => embeddedImageFiles(p.entity)), IMAGE_CAPS.entity);
@@ -917,7 +962,9 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
     }
 
     const stored = backup.personas.length - failed.size;
-    const summary = `Imported ${stored} persona${stored === 1 ? '' : 's'}${nextDefault ? ', and set the default persona' : ''}.`;
+    const summary = nextDefault
+      ? t(($) => $.game.mainMenu.personasImportedDefault, { count: stored })
+      : t(($) => $.game.mainMenu.personasImported, { count: stored });
     const report = stPersonaReport(backup, failed);
     if (!report.length) {
       toast.success(summary);
@@ -925,7 +972,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
     }
     toast.warning(
       <div>
-        <p>{summary} Check these:</p>
+        <p>{t(($) => $.game.mainMenu.checkThese, { summary })}</p>
         <ul className="mt-1 list-disc pl-4">
           {report.map((line, i) => <li key={i}>{line}</li>)}
         </ul>
@@ -946,7 +993,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       try {
         const duplicate = await ModelStorageService.findDuplicate(file);
         // Declining a duplicate is the player's choice: the file is neither imported nor skipped.
-        if (duplicate && !window.confirm(`"${duplicate.name}" is already in your library, and this file is identical.\n\nAdd it again anyway?`)) continue;
+        if (duplicate && !window.confirm(t(($) => $.game.mainMenu.duplicateModel, { name: duplicate.name }))) continue;
         await ModelStorageService.addModel(file);
         stored++;
       } catch (error) {
@@ -960,12 +1007,12 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
 
   // Open the editor on a blank character DRAFT — nothing is stored until the user hits Save in the editor.
   const handleCreateNewEntity = () => {
-    setDraftEntity({ id: randomUUID(), name: 'New Entity' });
+    setDraftEntity({ id: randomUUID(), name: t(($) => $.game.mainMenu.newEntityName) });
   };
 
   // Open the editor on a blank dictionary DRAFT — nothing is stored until the user hits Save in the editor.
   const handleCreateNewDictionary = () => {
-    setDraftDictionary({ id: randomUUID(), name: 'New Dictionary', enabled: true, entries: [] });
+    setDraftDictionary({ id: randomUUID(), name: t(($) => $.game.mainMenu.newDictionaryName), enabled: true, entries: [] });
   };
 
   const devEntryActions = useRef({ select: selectWorld, start: startEntry });
@@ -1039,16 +1086,16 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       const { cached, failed } = await withOptimizeProgress(
         urls.length,
         (tick) => warmCachedImages(urls, (done) => tick(done)),
-        'Saving images for offline',
+        t(($) => $.game.mainMenu.savingOffline),
       );
       if (failed) {
         // Named as the host's choice rather than a fault of the world: the images still show online.
-        toast.warning(`${cached} of ${urls.length} images saved. ${failed} couldn't be downloaded and still need a connection.`);
+        toast.warning(t(($) => $.game.mainMenu.offlinePartial, { cached, total: urls.length, failed }));
       } else {
-        toast.success(`This world's ${cached} linked image${cached === 1 ? '' : 's'} are available offline.`);
+        toast.success(t(($) => $.game.mainMenu.offlineDone, { count: cached }));
       }
     } catch (error) {
-      toastError(error, { headline: 'Could not save the images for offline use' });
+      toastError(error, { headline: t(($) => $.game.mainMenu.offlineFailed) });
     } finally {
       setWarmingOffline(false);
     }
@@ -1057,7 +1104,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
   const handleDuplicateWorld = async () => {
     try {
       if (!selectedWorld) {
-        toast.error('No world selected to duplicate');
+        toast.error(t(($) => $.game.mainMenu.noWorldToDuplicate));
         return;
       }
       if (supporterCopyBlock(selectedWorld, 'duplicate')) return;
@@ -1075,7 +1122,9 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
         id: worldId,
         worldOverview: {
           ...worldToDuplicate.worldOverview,
-          name: `${worldToDuplicate.worldOverview.name || 'World'} (Copy)`,
+          name: worldToDuplicate.worldOverview.name
+            ? t(($) => $.game.mainMenu.copyName, { name: worldToDuplicate.worldOverview.name })
+            : t(($) => $.game.mainMenu.copyNameUnnamed),
         }
       };
 
@@ -1083,7 +1132,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       await WorldStorageService.storeWorld({
         id: worldId,
         name: duplicatedWorld.worldOverview.name,
-        description: duplicatedWorld.worldOverview.description || 'Duplicated world',
+        description: duplicatedWorld.worldOverview.description || t(($) => $.game.mainMenu.duplicatedWorldDescription),
         thumbnail: coverData(duplicatedWorld.worldOverview),
         data: duplicatedWorld
       });
@@ -1092,7 +1141,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       setWorlds(prev => [...prev, {
         id: worldId,
         name: duplicatedWorld.worldOverview.name,
-        description: duplicatedWorld.worldOverview.description || 'Duplicated world',
+        description: duplicatedWorld.worldOverview.description || t(($) => $.game.mainMenu.duplicatedWorldDescription),
         thumbnail: coverData(duplicatedWorld.worldOverview),
         tags: duplicatedWorld.worldOverview.tags || [],
         isLoading: false
@@ -1102,10 +1151,10 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       // Close the world modal
       setDetailsOpen(false);
 
-      toast.success('World duplicated');
+      toast.success(t(($) => $.game.mainMenu.worldDuplicated));
     } catch (error) {
       console.error('Error duplicating world:', error);
-      toastError(error, { headline: 'Failed to duplicate world' });
+      toastError(error, { headline: t(($) => $.game.mainMenu.duplicateWorldFailed) });
     }
   };
 
@@ -1120,9 +1169,9 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       await EntityStorageService.storeEntity({ ...copy, createdAt: now, lastAccessed: now });
       await refreshEntities();
       if (folder) entityTiles.addTo(copy.id, folder.id);
-      toast.success('Entity duplicated');
+      toast.success(t(($) => $.game.mainMenu.entityDuplicated));
     } catch (error) {
-      toastError(error, { headline: 'Failed to duplicate entity' });
+      toastError(error, { headline: t(($) => $.game.mainMenu.duplicateEntityFailed) });
     }
   };
 
@@ -1136,9 +1185,9 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       await DictionaryStorageService.storeDictionary({ ...copy, createdAt: now, lastAccessed: now });
       await refreshDictionaries();
       if (folder) dictionaryTiles.addTo(copy.id, folder.id);
-      toast.success('Dictionary duplicated');
+      toast.success(t(($) => $.game.mainMenu.dictionaryDuplicated));
     } catch (error) {
-      toastError(error, { headline: 'Failed to duplicate dictionary' });
+      toastError(error, { headline: t(($) => $.game.mainMenu.duplicateDictionaryFailed) });
     }
   };
 
@@ -1152,7 +1201,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       openWorldEditor({ newWorld: true, tour });
     } catch (error) {
       console.error('Error creating new world:', error);
-      toastError(error, { headline: 'Failed to create new world' });
+      toastError(error, { headline: t(($) => $.game.mainMenu.createWorldFailed) });
     }
   };
 
@@ -1221,13 +1270,12 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
   const effectivePresetNote = selectedWorld
     && !presetName(worldPreset(selectedWorld.id))
     && selectedGroupPreset
-    ? `From group “${selectedGroupPreset.group.name}”: ${selectedGroupPreset.name}`
+    ? t(($) => $.game.mainMenu.fromGroup, { group: selectedGroupPreset.group.name, preset: selectedGroupPreset.name })
     : null;
 
   // The menu's action buttons, shared between the full row and the right-side menu.
   // New/Import are contextual to the card type. A `measuring` copy is inert and carries no landing target.
   const renderActionButtons = (tab: MainMenuCardTab, measuring = false) => {
-    const cardNoun = KIND_LABELS[KIND_BY_CARD_TYPE[tab]].one;
     return (
     <>
       {COMMUNITY_ENABLED && (
@@ -1235,7 +1283,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
           tone="indigo"
           onClick={measuring ? undefined : () => openCommunity()}
         >
-          <Globe className="mr-2 h-4 w-4" /> Community Creations
+          <Globe className="mr-2 h-4 w-4" /> {t(($) => $.game.mainMenu.communityCreations)}
         </GradientButton>
       )}
 
@@ -1249,7 +1297,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
             else if (cardType === 'dictionaries') handleCreateNewDictionary();
           }}
         >
-          <FilePlus2 className="mr-2 h-4 w-4" /> New {cardNoun}
+          <FilePlus2 className="mr-2 h-4 w-4" /> {newLabel(t, tab)}
         </GradientButton>
       )}
 
@@ -1263,7 +1311,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
           else if (cardType === 'models') modelImportRef.current?.click();
         }}
       >
-        <ActionIcon.import className="mr-2 h-4 w-4" /> Import {cardNoun}
+        <ActionIcon.import className="mr-2 h-4 w-4" /> {importLabel(t, tab)}
       </GradientButton>
 
       {isAuthenticated && isStaff(currentUser) && (
@@ -1271,6 +1319,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
           tone="purple"
           onClick={measuring ? undefined : () => setShowAdminPanel(true)}
         >
+          {/* eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9) */}
           <Shield className="mr-2 h-4 w-4" /> Admin Panel
           {/* Reports and the review queue are the things in this panel that wait on somebody. The count
               rides the button rather than the profile circle: that badge is what is waiting for *you*, and
@@ -1291,10 +1340,10 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       {actionButtons}
       <div className="h-hairline bg-border my-1" />
       <Button variant="ghost" className="justify-start" onClick={() => setShowLoadDialog(true)}>
-        <FolderOpen className="mr-2 h-4 w-4" /> Load Game
+        <FolderOpen className="mr-2 h-4 w-4" /> {t(($) => $.game.mainMenu.loadGame)}
       </Button>
       <Button variant="ghost" className="justify-start" onClick={() => openSettings()}>
-        <Settings className="mr-2 h-4 w-4" /> Settings
+        <Settings className="mr-2 h-4 w-4" /> {t(($) => $.game.mainMenu.settings)}
       </Button>
     </>
   );
@@ -1317,7 +1366,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
         {/* Card-type switcher, at the step the bar picks. Hidden on mobile, where the bottom tab bar takes
             over. No min-w-0: the cell keeps the switcher's width, which pushes the center off center. */}
         <div data-fold-left="" className="flex-1 hidden md:flex items-center justify-start">
-          <CollapsingToggleGroup options={CARD_TABS} value={cardType} onValueChange={setCardType} aria-label="Library" fold={topBarFold.tabs} onStepWidths={setTabSteps} />
+          <CollapsingToggleGroup options={CARD_TABS} value={cardType} onValueChange={setCardType} aria-label={t(($) => $.game.mainMenu.library)} fold={topBarFold.tabs} onStepWidths={setTabSteps} />
         </div>
 
         {/* Action buttons: a row, until the bar folds them into a menu. */}
@@ -1328,7 +1377,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
         <div className={topBarFold.center === 'menu' ? 'flex md:hidden' : 'hidden'}>
           <Popover>
             <PopoverTrigger asChild pressOpen>
-              <GradientButton tone="purple" aria-label="Menu">
+              <GradientButton tone="purple" aria-label={t(($) => $.game.mainMenu.menu)}>
                 <Menu className="h-5 w-5" />
               </GradientButton>
             </PopoverTrigger>
@@ -1352,24 +1401,24 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
             // Clicking the active item again would otherwise clear the layout mode, which has no empty state.
             onValueChange={(v) => { if (v) setLayoutMode(v as 'grid' | 'detailed'); }}
           >
-            <Tip tip="Grid view">
+            <Tip tip={t(($) => $.game.mainMenu.gridView)}>
               <ToggleGroupItem value="grid">
                 <LayoutGrid className="h-5 w-5" />
               </ToggleGroupItem>
             </Tip>
-            <Tip tip="Detailed view">
+            <Tip tip={t(($) => $.game.mainMenu.detailedView)}>
               <ToggleGroupItem value="detailed">
                 <GalleryThumbnails className="h-5 w-5" />
               </ToggleGroupItem>
             </Tip>
           </ToggleGroup>
           <div className={topBarFold.center === 'full' ? 'flex shrink-0 gap-2' : 'hidden'}>
-            <Tip tip="Load Game">
+            <Tip tip={t(($) => $.game.mainMenu.loadGame)}>
               <button className={TOP_BAR_ROUND_BUTTON} onClick={() => setShowLoadDialog(true)}>
                 <FolderOpen className="h-5 w-5" />
               </button>
             </Tip>
-            <Tip tip="Settings">
+            <Tip tip={t(($) => $.game.mainMenu.settings)}>
               <button className={TOP_BAR_ROUND_BUTTON} onClick={() => openSettings()}>
                 <Settings className="h-5 w-5" />
               </button>
@@ -1378,7 +1427,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
           {/* Full screen hides the window buttons, so the menu shows at every width to hold Exit Full Screen. */}
           <div className={windowFullScreen ? 'block shrink-0' : topBarFold.center === 'menu' ? 'hidden md:block shrink-0' : 'hidden'}>
             <Popover open={moreOpen} onOpenChange={setMoreOpen}>
-              <Tip tip="More Actions">
+              <Tip tip={t(($) => $.game.mainMenu.moreActions)}>
                 <PopoverTrigger asChild pressOpen>
                   <button className={TOP_BAR_ROUND_BUTTON}>
                     <MoreHorizontal className="h-5 w-5" />
@@ -1389,7 +1438,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
                 {topBarFold.center === 'menu' && foldedMenuItems}
                 {windowFullScreen && (
                   <Button variant="ghost" className="justify-start" onClick={() => { setMoreOpen(false); leaveWindowFullScreen(); }}>
-                    <Minimize2 className="mr-2 h-4 w-4" /> Exit Full Screen
+                    <Minimize2 className="mr-2 h-4 w-4" /> {t(($) => $.game.mainMenu.exitFullScreen)}
                   </Button>
                 )}
               </PopoverContent>
@@ -1479,18 +1528,18 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
             // A plain .glb carries no VRM metadata, so it has no license and its morph targets
             // aren't guaranteed — say so on the card rather than letting it pass as a full VRM.
             const glb = model.license?.metaVersion === null ? (
-              <Tip tip="Plain glTF file. It has no license information, and its morph targets might not work.">
+              <Tip tip={t(($) => $.game.mainMenu.plainGltf)}>
                 <span
                   tabIndex={0}
                   className="self-start rounded bg-overlay/70 px-1.5 py-0.5 text-[10px] font-semibold text-white"
                 >
-                  GLB
+                  {fixedEnglish('GLB')}
                 </span>
               </Tip>
             ) : undefined;
             const isDefault = model.id === defaultAvatar;
             const badge = isDefault || glb ? <div className="flex gap-1">{isDefault && <DefaultBadge />}{glb}</div> : undefined;
-            const note = isDefault || glb ? <span className="flex items-center gap-1">{isDefault && 'Default Avatar'}{glb}</span> : undefined;
+            const note = isDefault || glb ? <span className="flex items-center gap-1">{isDefault && t(($) => $.game.mainMenu.defaultAvatar)}{glb}</span> : undefined;
             return (
               <SortableWorldCard
                 world={{ id: model.id, name: model.name, description: creditLine(model.license?.authors), thumbnail: model.thumbnail }}
@@ -1547,19 +1596,19 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
               aria-pressed={entityFilter === 'personas'}
               onClick={() => setEntityFilter(entityFilter === 'personas' ? 'all' : 'personas')}
             >
-              <PersonaIcon className="h-4 w-4 mr-2" /> Personas
+              <PersonaIcon className="h-4 w-4 mr-2" /> {t(($) => $.game.mainMenu.personas)}
             </Button>
           )}
           emptyState={isLoadingEntities ? undefined : entityPredicate ? (
             <div className="flex items-center justify-center py-16 px-4 select-none">
               <Hint className="max-w-md text-center">
-                No personas yet. Open an entity and select the <span className="font-semibold">Persona</span> checkbox on its <span className="font-semibold">Profile</span> tab.
+                <Trans t={t} i18nKey={($) => $.game.mainMenu.noPersonas} components={{ b: <span className="font-semibold" /> }} />
               </Hint>
             </div>
           ) : (
             <div className="flex items-center justify-center py-16 px-4 select-none">
               <Hint className="max-w-md text-center">
-                No entities yet. Use <span className="font-semibold">New Entity</span> or <span className="font-semibold">Import Entity</span> to add one.
+                <Trans t={t} i18nKey={($) => $.game.mainMenu.noEntities} components={{ b: <span className="font-semibold" /> }} />
               </Hint>
             </div>
           )}
@@ -1574,7 +1623,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
                 ? { placeholder: <EntityPlaceholderArt id={entity.id} sourceId={entity.sourceId} name={entity.name} />, onSelect: setEditingEntityId }
                 : lockedTileProps('entity', entity.lockedFormat, compact))}
               badge={entity.id === defaultPersona && entity.persona ? <DefaultBadge /> : undefined}
-              note={entity.id === defaultPersona && entity.persona ? 'Default persona' : undefined}
+              note={entity.id === defaultPersona && entity.persona ? t(($) => $.game.mainMenu.defaultPersona) : undefined}
             />
           )}
           onCheckUpdates={(id) => { checkUnlessLocked('entity', id, entities.find((e) => e.id === id)?.lockedFormat); }}
@@ -1609,7 +1658,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
           emptyState={!isLoadingDictionaries ? (
             <div className="flex items-center justify-center py-16 px-4 select-none">
               <Hint className="max-w-md text-center">
-                No dictionaries yet. Use <span className="font-semibold">New Dictionary</span> or <span className="font-semibold">Import Dictionary</span> to add one.
+                <Trans t={t} i18nKey={($) => $.game.mainMenu.noDictionaries} components={{ b: <span className="font-semibold" /> }} />
               </Hint>
             </div>
           ) : undefined}
@@ -1649,7 +1698,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
           groupPresetName={(groupId) => presetName(worldTiles.group(groupId)?.settings.promptPreset)}
           groupSettings={(groupId) => (
             <div className="flex items-center gap-2">
-              <label htmlFor="group-preset" className="text-helper text-muted-foreground">Prompts</label>
+              <label htmlFor="group-preset" className="text-helper text-muted-foreground">{t(($) => $.game.mainMenu.prompts)}</label>
               <Select
                 value={worldTiles.group(groupId)?.settings.promptPreset || GLOBAL_PRESET_VALUE}
                 onValueChange={(v) =>
@@ -1658,7 +1707,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
               >
                 <SelectTrigger id="group-preset" className="h-8 w-[210px]"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={GLOBAL_PRESET_VALUE}>No group preset</SelectItem>
+                  <SelectItem value={GLOBAL_PRESET_VALUE}>{t(($) => $.game.mainMenu.noGroupPreset)}</SelectItem>
                   {[...builtinPresets, ...promptPresets].map((p) => (
                     <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
                   ))}
@@ -1741,8 +1790,8 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
               }}
               aria-label={
                 isAuthenticated
-                  ? unreadWaiting > 0 ? `User Profile (${unreadWaiting} unread)` : "User Profile"
-                  : "Login"
+                  ? unreadWaiting > 0 ? t(($) => $.game.mainMenu.profileUnread, { count: unreadWaiting }) : t(($) => $.game.mainMenu.userProfile)
+                  : t(($) => $.game.mainMenu.login)
               }
             >
               {isAuthenticated ? (
@@ -1814,28 +1863,25 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
         {/* Center: copyright + origin and the Credits line (original is MIT — see THIRD-PARTY-NOTICES / legal/). The
             credit lines collapse into the ⋯ menu on mobile; the © stays (it replays the intro). */}
         <div className="min-w-0 text-center text-meta text-muted-foreground/60 whitespace-nowrap leading-tight">
-          <Tip tip="Replay intro">
+          <Tip tip={t(($) => $.game.mainMenu.replayIntro)}>
             <button
               type="button"
               onClick={() => onReplayIntro?.()}
               className="cursor-pointer hover:text-muted-foreground transition-colors"
             >
-              © 2026 Jake James
+              {t(($) => $.game.mainMenu.copyright, { owner: fixedEnglish('Jake James') })}
             </button>
           </Tip>
           {!isMobile && (
             <div>
-              Based on{' '}
-              <a
-                href="https://github.com/FieryLionite/formamorph"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:underline"
-              >
-                Formamorph by FieryLionite
-              </a>
+              <Trans
+                t={t}
+                i18nKey={($) => $.game.mainMenu.basedOn}
+                values={{ project: fixedEnglish('Formamorph'), author: fixedEnglish('FieryLionite') }}
+                components={{ ext: <a href="https://github.com/FieryLionite/formamorph" target="_blank" rel="noopener noreferrer" className="hover:underline" /> }}
+              />
               <div>
-                <button type="button" onClick={() => setShowCredits(true)} className="whitespace-normal hover:underline">Credits</button>
+                <button type="button" onClick={() => setShowCredits(true)} className="whitespace-normal hover:underline">{t(($) => $.game.mainMenu.credits)}</button>
               </div>
             </div>
           )}
@@ -1848,7 +1894,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
               <PopoverTrigger asChild pressOpen>
                 <button
                   className="p-3 bg-secondary text-secondary-foreground rounded-full shadow-lg hover:bg-secondary/80 transition-colors"
-                  aria-label="More"
+                  aria-label={t(($) => $.game.mainMenu.more)}
                 >
                   <MoreHorizontal className="h-6 w-6" />
                 </button>
@@ -1869,7 +1915,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
                   rel="noopener noreferrer"
                   className="flex items-center gap-2 rounded px-2 py-1.5 text-label hover:bg-accent"
                 >
-                  <GithubIcon className="h-4 w-4" /> GitHub
+                  <GithubIcon className="h-4 w-4" /> {fixedEnglish('GitHub')}
                 </a>
                 <a
                   href="https://github.com/FieryLionite/formamorph"
@@ -1877,14 +1923,14 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
                   rel="noopener noreferrer"
                   className="rounded px-2 py-1.5 text-meta text-muted-foreground hover:bg-accent"
                 >
-                  Based on Formamorph by FieryLionite
+                  {t(($) => $.game.mainMenu.basedOnPlain, { project: fixedEnglish('Formamorph'), author: fixedEnglish('FieryLionite') })}
                 </a>
                 <button
                   type="button"
                   onClick={() => setShowCredits(true)}
                   className="rounded px-2 py-1.5 text-left text-meta text-muted-foreground hover:bg-accent"
                 >
-                  Credits
+                  {t(($) => $.game.mainMenu.credits)}
                 </button>
               </PopoverContent>
             </Popover>
@@ -1904,7 +1950,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="p-3 bg-secondary text-secondary-foreground rounded-full shadow-lg hover:bg-secondary/80 transition-colors"
-                aria-label="GitHub Repository"
+                aria-label={t(($) => $.game.mainMenu.githubRepository)}
               >
                 <GithubIcon className="h-6 w-6" />
               </a>
@@ -1920,7 +1966,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
               {/* `truncate` clips to the line box, and DialogTitle's `leading-none` leaves it exactly one
                   em tall — descenders fall outside and crop. Fits within the row's existing height. */}
               <span className="truncate leading-normal">{selectedWorld?.name}</span>
-              <Tip tip={worldModalCollapsed ? "Expand to two columns" : "Collapse to single column"}>
+              <Tip tip={worldModalCollapsed ? t(($) => $.game.mainMenu.expandColumns) : t(($) => $.game.mainMenu.collapseColumns)}>
                 <Button
                   variant="ghost"
                   size="icon"
@@ -1944,7 +1990,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
               meta={
                 <div className="grid grid-cols-2 gap-4">
                   <div className="col-span-2">
-                    <h3 className="text-helper font-semibold text-muted-foreground">Author</h3>
+                    <h3 className="text-helper font-semibold text-muted-foreground">{t(($) => $.game.mainMenu.author)}</h3>
                     <p>
                       <UserName
                         userId={selectedWorld?.sourceAuthorId}
@@ -1959,7 +2005,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
                     const id: string = selectedWorld?.id ?? '';
                     const isDefault = isDefaultWorldId(id);
                     const isImported = id.startsWith('uploaded-');
-                    const label = selectedWorld?.downloadedAt ? "Downloaded" : isImported ? "Imported" : "Created";
+                    const label = selectedWorld?.downloadedAt ? t(($) => $.game.mainMenu.downloaded) : isImported ? t(($) => $.game.mainMenu.imported) : t(($) => $.game.mainMenu.created);
                     const value = isDefault ? undefined : (selectedWorld?.downloadedAt ?? selectedWorld?.createdAt);
                     return (
                       <div>
@@ -1970,13 +2016,13 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
                   })()}
 
                   <div>
-                    <h3 className="text-helper font-semibold text-muted-foreground">Edited</h3>
+                    <h3 className="text-helper font-semibold text-muted-foreground">{t(($) => $.game.mainMenu.edited)}</h3>
                     <p><DateTimeText value={selectedWorld?.editedAt} /></p>
                   </div>
                 </div>
               }
               thumbnail={
-                <Tip tip="Click to enlarge" labelsChild={false}>
+                <Tip tip={t(($) => $.game.mainMenu.clickToEnlarge)} labelsChild={false}>
                   <div
                     className={cn('hidden sm:block relative w-full cursor-zoom-in', THUMB_FRAME.landscape)}
                     onClick={() => openImageViewer(selectedWorld?.thumbnail, selectedWorld?.name)}
@@ -2001,7 +2047,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
                         className="h-6 px-2 text-meta"
                         onClick={() => openWorldEditor()}
                       >
-                        Repair Sources
+                        {t(($) => $.game.mainMenu.repairSources)}
                       </Button>
                     </div>
                   )}
@@ -2012,7 +2058,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
                       disabled={!!sourceBlock}
                       onClick={startEntry}
                     >
-                      <DoorOpen className="mr-2 h-4 w-4" /> Enter World
+                      <DoorOpen className="mr-2 h-4 w-4" /> {t(($) => $.game.mainMenu.enterWorld)}
                     </WorldActionButton>
 
                     <WorldActionButton
@@ -2022,7 +2068,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
                       onClick={quickStart}
                     >
                       <ChevronLast className="h-4 w-4 landscape:mr-2" />
-                      <span className="hidden landscape:inline">Quick Start</span>
+                      <span className="hidden landscape:inline">{t(($) => $.game.mainMenu.quickStart)}</span>
                     </WorldActionButton>
                   </div>
 
@@ -2030,7 +2076,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
                     tone="orangeSoft"
                     onClick={() => openWorldEditor()}
                   >
-                    <Pencil className="mr-2 h-4 w-4" /> Edit World
+                    <Pencil className="mr-2 h-4 w-4" /> {t(($) => $.game.mainMenu.editWorld)}
                   </WorldActionButton>
 
                   <BlockedActionTip reason={duplicateBlock}>
@@ -2039,7 +2085,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
                       disabled={!!duplicateBlock}
                       onClick={() => handleDuplicateWorld()}
                     >
-                      <ActionIcon.copy className="mr-2 h-4 w-4" /> Duplicate World
+                      <ActionIcon.copy className="mr-2 h-4 w-4" /> {t(($) => $.game.mainMenu.duplicateWorld)}
                     </WorldActionButton>
                   </BlockedActionTip>
 
@@ -2049,7 +2095,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
                       disabled={!!exportBlock}
                       onClick={() => { if (selectedWorld) void exportWorld(selectedWorld.data); }}
                     >
-                      <ActionIcon.export className="mr-2 h-4 w-4" /> Export World
+                      <ActionIcon.export className="mr-2 h-4 w-4" /> {t(($) => $.game.mainMenu.exportWorld)}
                     </WorldActionButton>
                   </BlockedActionTip>
 
@@ -2061,7 +2107,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
                       disabled={warmingOffline}
                       onClick={() => handleMakeAvailableOffline()}
                     >
-                      <ActionIcon.availableOffline className="mr-2 h-4 w-4" /> Make Available Offline
+                      <ActionIcon.availableOffline className="mr-2 h-4 w-4" /> {t(($) => $.game.mainMenu.makeOffline)}
                     </WorldActionButton>
                   )}
 
@@ -2072,7 +2118,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
                         disabled={!!sourceBlock || !!publishBlock}
                         onClick={() => { if (selectedWorld) publishWorld(selectedWorld); }}
                       >
-                        <ActionIcon.publish className="mr-2 h-4 w-4" /> Publish World
+                        <ActionIcon.publish className="mr-2 h-4 w-4" /> {t(($) => $.game.mainMenu.publishWorld)}
                       </WorldActionButton>
                     </BlockedActionTip>
                   )}
@@ -2097,11 +2143,11 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
               <WorldNotice
                 tone="info"
                 icon={ScrollText}
-                actionLabel="View"
+                actionLabel={t(($) => $.game.mainMenu.view)}
                 actionIcon={BookOpen}
                 onAction={() => setShowWorldPrompts(true)}
               >
-                This world uses {promptKindsPhrase(customPromptKinds)}.
+                {t(($) => $.game.mainMenu.worldUses, { prompts: promptKindsPhrase(customPromptKinds) })}
               </WorldNotice>
             )}
           </div>
@@ -2110,7 +2156,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
               the preset pin picks which prompts this world runs on, the checkboxes are entry options. */}
           <div className="shrink-0 flex flex-wrap items-center gap-x-6 gap-y-2 pt-2">
             <div className="flex items-center gap-2">
-              <label htmlFor="world-preset" className="text-helper text-muted-foreground">Prompts</label>
+              <label htmlFor="world-preset" className="text-helper text-muted-foreground">{t(($) => $.game.mainMenu.prompts)}</label>
               <Select
                 value={(selectedWorld && worldPreset(selectedWorld.id)) || GLOBAL_PRESET_VALUE}
                 onValueChange={(v) =>
@@ -2120,7 +2166,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
                 <SelectTrigger id="world-preset" className="h-8 w-[210px]"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value={GLOBAL_PRESET_VALUE}>
-                    {selectedGroupPreset ? 'Use group preset' : 'Use global preset'}
+                    {selectedGroupPreset ? t(($) => $.game.mainMenu.useGroupPreset) : t(($) => $.game.mainMenu.useGlobalPreset)}
                   </SelectItem>
                   {[...builtinPresets, ...promptPresets].map((p) => (
                     <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
@@ -2158,7 +2204,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
                     onCheckedChange={(c) => setApplyWorldPrompt(selectedWorld.id, c === true)}
                   />
                   <label htmlFor="use-world-prompts" className="text-label cursor-pointer">
-                    Use this world&apos;s {customPromptKinds.length > 1 ? 'prompts' : 'prompt'}
+                    {t(($) => $.game.mainMenu.useWorldPrompts, { count: customPromptKinds.length })}
                   </label>
                 </div>
               )}
@@ -2173,7 +2219,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
                     checked={showReadme(selectedWorld.id)}
                     onCheckedChange={(c) => setShowReadme(selectedWorld.id, c === true)}
                   />
-                  <label htmlFor="show-readme" className="text-label cursor-pointer">Show Readme on entry</label>
+                  <label htmlFor="show-readme" className="text-label cursor-pointer">{t(($) => $.game.mainMenu.showReadme)}</label>
                 </div>
               )}
             </div>
@@ -2184,8 +2230,8 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       <ConfirmDialog
         open={!!worldToDelete}
         onOpenChange={(open) => !open && setWorldToDelete(null)}
-        title="Delete World"
-        description="This world is deleted. You can't undo this."
+        title={t(($) => $.game.mainMenu.deleteWorldTitle)}
+        description={t(($) => $.game.mainMenu.deleteWorld)}
         onConfirm={async () => {
           // A run that finishes would write the world straight back.
           if (isWorldOptimizing(worldToDelete!)) return;
@@ -2202,8 +2248,8 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       <ConfirmDialog
         open={!!dictionaryToDelete}
         onOpenChange={(open) => !open && setDictionaryToDelete(null)}
-        title="Delete Dictionary"
-        description="This dictionary is deleted from your library. You can't undo this."
+        title={t(($) => $.game.mainMenu.deleteDictionaryTitle)}
+        description={t(($) => $.game.mainMenu.deleteDictionary)}
         onConfirm={async () => {
           try {
             await DictionaryStorageService.deleteDictionary(dictionaryToDelete!);
@@ -2245,16 +2291,16 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       <ConfirmDialog
         open={!!modelToDelete}
         onOpenChange={(open) => !open && setModelToDelete(null)}
-        title="Delete Avatar"
+        title={t(($) => $.game.mainMenu.deleteAvatarTitle)}
         description={deleteModelDescription(modelUsage)}
         onConfirm={async () => {
           try {
             await ModelStorageService.deleteModel(modelToDelete!);
             setModels(prev => prev.filter(m => m.id !== modelToDelete));
             await clearLibraryModelPicks(modelToDelete!)
-              .catch((error: unknown) => toastError(error, 'Could not clear the Avatar from your library entities.'));
+              .catch((error: unknown) => toastError(error, t(($) => $.game.mainMenu.clearAvatarFailed)));
           } catch (error) {
-            toastError(error, "Couldn't delete that Avatar.");
+            toastError(error, t(($) => $.game.mainMenu.deleteAvatarFailed));
           } finally {
             setModelToDelete(null);
           }
@@ -2279,11 +2325,11 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       <Dialog open={showCodeModal} onOpenChange={setShowCodeModal}>
         <DialogContent className="sm:max-w-[500px] h-[85dvh] flex flex-col">
           <DialogHeader>
-            <DialogTitle>Custom Code Execution</DialogTitle>
+            <DialogTitle>{t(($) => $.game.mainMenu.customCodeTitle)}</DialogTitle>
           </DialogHeader>
 
           <DialogDescription>
-            Scripts on this world and its stats
+            {t(($) => $.game.mainMenu.customCodeDescription)}
           </DialogDescription>
 
           <ScrollArea className="flex-1 min-h-0 bg-muted rounded-md" focusable>
@@ -2294,7 +2340,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
 
           <div className="flex justify-end">
             <Button onClick={() => setShowCodeModal(false)}>
-              Close
+              {t(($) => $.shared.buttons.close)}
             </Button>
           </div>
         </DialogContent>
@@ -2327,6 +2373,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       <ConnectReferencesModal
         rows={devReferences}
         choices={devReferenceAnswers}
+        // eslint-disable-next-line i18next/no-literal-string -- a dev route's sample label
         confirmLabel="Connect & Add"
         onChoose={(key, value) => setDevReferenceAnswers((prev) => ({ ...prev, [key]: value }))}
         onBack={() => setDevReferences(null)}
@@ -2345,19 +2392,22 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
                 doubles as the legend — its "added"/"removed" carry the diff's actual colors — so the
                 chrome costs no row of its own. */}
             <div className={cn(dialogTitleRow, 'justify-between gap-3')}>
-              <DialogTitle>Custom Prompts</DialogTitle>
+              <DialogTitle>{t(($) => $.game.mainMenu.customPromptsTitle)}</DialogTitle>
               <PromptDiffModeToggle mode={promptView} onModeChange={setPromptView} />
             </div>
           </DialogHeader>
 
           <DialogDescription className="shrink-0">
-            This world rewrites the {customPromptKinds.length > 1 ? 'prompts' : 'prompt'} below. Text
-            it <span className="bg-emerald-500/25 rounded-[2px] px-0.5 text-foreground">added</span> to the
-            default prompt is tinted, and text it{' '}
-            <span className="bg-red-500/10 text-red-600 dark:text-red-400 line-through decoration-red-500/70 rounded-[2px] px-0.5">removed</span>{' '}
-            is struck through. To use your own, clear <strong>Use this
-            world&apos;s{customPromptKinds.length > 1 ? ' prompts' : ' prompt'}</strong> in the world&apos;s
-            window.
+            <Trans
+              t={t}
+              i18nKey={($) => $.game.mainMenu.customPromptsDescription}
+              count={customPromptKinds.length}
+              components={{
+                added: <span className="bg-emerald-500/25 rounded-[2px] px-0.5 text-foreground" />,
+                removed: <span className="bg-red-500/10 text-red-600 dark:text-red-400 line-through decoration-red-500/70 rounded-[2px] px-0.5" />,
+                strong: <strong />,
+              }}
+            />
           </DialogDescription>
 
           <Tabs
@@ -2389,7 +2439,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
           </Tabs>
 
           <div className="shrink-0 flex justify-end">
-            <Button onClick={() => setShowWorldPrompts(false)}>Close</Button>
+            <Button onClick={() => setShowWorldPrompts(false)}>{t(($) => $.shared.buttons.close)}</Button>
           </div>
         </DialogContent>
       </Dialog>

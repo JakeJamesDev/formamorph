@@ -71,3 +71,7 @@ One line per fault: `<ticket> · <key> · <sentence> · <fault>`
 - 11 · `game:publish.publishing` · `Publishing...` · three dots, not an ellipsis.
 - 11 · `game:eventAck.seeResults` · `See The Results` · "The" in title case.
 - 11 · `game:publish.unnamedEntry`, `unnamedEntryStart` · `a world`, `That world` · fragments for another file's sentences.
+- 12 · `game:enterWorld.library.entitiesIncluded_one`, `dictionariesEnabled_one` · `1 of 1 entities included`, `1 of 1 dictionaries enabled` · plural noun for one.
+- 12 · `game:road.checklistRows.doneMark` · `, done` · a fragment appended to a row title for screen readers.
+- 12 · `game:library.groupNameField` · `Group name` · the same field reads `Group Name` in the create dialog.
+- 12 · `game:enterWorld.workspace.categoriesNav` · `World setup categories` · label not in title case.

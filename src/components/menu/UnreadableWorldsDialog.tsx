@@ -1,3 +1,6 @@
+import { i18n } from '@/i18n/instance';
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { toast } from 'react-toastify';
 import { getAllSaveRecords } from '@/components/modals/dbUtils';
@@ -19,29 +22,33 @@ const NOTICE_TOAST = 'world-library-unreadable';
 
 type Repair = 'restore' | 'download' | 'remove';
 
-const COPY: Record<Repair, { action: string; hint: string; title: string; consequence: string; confirm: string }> = {
-  restore: {
-    action: 'Restore',
-    hint: 'Restore replaces it with the original world. Your edits to it are lost.',
-    title: 'Restore World',
-    consequence: "This replaces the world with the original. You can't undo this.",
-    confirm: 'Restore',
-  },
-  download: {
-    action: 'Download Again',
-    hint: 'Download Again removes this copy and opens its listing.',
-    title: 'Download Again',
-    consequence: "This removes your copy and opens its listing. You can't undo this.",
-    confirm: 'Remove and Open Listing',
-  },
-  remove: {
-    action: 'Remove',
-    hint: 'If you have a backup of this world, use Backup & Restore. Otherwise, remove it.',
-    title: 'Remove World',
-    consequence: "This removes the world from your library. You can't undo this.",
-    confirm: 'Remove',
-  },
-};
+type RepairCopy = { action: string; hint: string; title: string; consequence: string; confirm: string };
+
+function copyOf(t: TFunction<'game'>, repair: Repair): RepairCopy {
+  switch (repair) {
+    case 'restore': return {
+      action: t(($) => $.game.unreadableWorlds.restore.action),
+      hint: t(($) => $.game.unreadableWorlds.restore.hint),
+      title: t(($) => $.game.unreadableWorlds.restore.title),
+      consequence: t(($) => $.game.unreadableWorlds.restore.consequence),
+      confirm: t(($) => $.game.unreadableWorlds.restore.confirm),
+    };
+    case 'download': return {
+      action: t(($) => $.game.unreadableWorlds.download.action),
+      hint: t(($) => $.game.unreadableWorlds.download.hint),
+      title: t(($) => $.game.unreadableWorlds.download.title),
+      consequence: t(($) => $.game.unreadableWorlds.download.consequence),
+      confirm: t(($) => $.game.unreadableWorlds.download.confirm),
+    };
+    case 'remove': return {
+      action: t(($) => $.game.unreadableWorlds.remove.action),
+      hint: t(($) => $.game.unreadableWorlds.remove.hint),
+      title: t(($) => $.game.unreadableWorlds.remove.title),
+      consequence: t(($) => $.game.unreadableWorlds.remove.consequence),
+      confirm: t(($) => $.game.unreadableWorlds.remove.confirm),
+    };
+  }
+}
 
 const seedOf = (id: string) => DEFAULT_WORLDS.find((world) => world.id === id);
 
@@ -51,8 +58,8 @@ const repairOf = (world: UnreadableWorld): Repair => {
 };
 
 const noticeOf = (count: number) => (count === 1
-  ? "A world in your library can't be read. Your other worlds still load."
-  : `${count} worlds in your library can't be read. Your other worlds still load.`);
+  ? i18n.t(($) => $.game.unreadableWorlds.noticeOne)
+  : i18n.t(($) => $.game.unreadableWorlds.notice, { count }));
 
 /** The names saves remember for these worlds. */
 async function savedNames(worlds: readonly UnreadableWorld[]): Promise<Record<string, string>> {
@@ -76,6 +83,7 @@ export function UnreadableWorldsDialog({ onChanged, onOpenListing }: {
   onChanged: () => void;
   onOpenListing: (listing: { id: string; kind: string }) => void;
 }) {
+  const { t } = useTranslation('game');
   const worlds = useSyncExternalStore(subscribeUnreadableWorlds, getUnreadableWorlds);
   const [open, setOpen] = useState(false);
   const [names, setNames] = useState<Record<string, string>>({});
@@ -93,7 +101,7 @@ export function UnreadableWorldsDialog({ onChanged, onOpenListing }: {
       return;
     }
     if (takeUnannouncedWorlds() > 0) {
-      linkToast(noticeOf(worlds.length), 'Review →', () => {
+      linkToast(noticeOf(worlds.length), i18n.t(($) => $.game.unreadableWorlds.review), () => {
         toast.dismiss(NOTICE_TOAST);
         setOpen(true);
       }, { toastId: NOTICE_TOAST, autoClose: false });
@@ -105,13 +113,14 @@ export function UnreadableWorldsDialog({ onChanged, onOpenListing }: {
   useEffect(() => {
     if (!import.meta.env.DEV || devRoute?.modal !== 'unreadableWorlds') return;
     reportUnreadableWorld({ id: DEFAULT_WORLDS[0].id });
+    // eslint-disable-next-line i18next/no-literal-string -- a dev route's sample world
     reportUnreadableWorld({ id: 'dev-listing-copy', name: 'Listing Copy', sourceId: 'dev-listing' });
     reportUnreadableWorld({ id: 'dev-unnamed' });
     setOpen(true);
   }, [devRoute?.modal]);
 
   const nameOf = (world: UnreadableWorld) => (
-    world.name || seedOf(world.id)?.defaultName || names[world.id] || 'Unnamed World'
+    world.name || seedOf(world.id)?.defaultName || names[world.id] || t(($) => $.game.unreadableWorlds.unnamed)
   );
 
   const repair = async (world: UnreadableWorld) => {
@@ -128,23 +137,23 @@ export function UnreadableWorldsDialog({ onChanged, onOpenListing }: {
       onChanged();
       if (removed && !seed && world.sourceId) onOpenListing({ id: world.sourceId, kind: 'world' });
     } catch (error) {
-      if (mounted.current) toastError(error, { headline: `Couldn't repair "${nameOf(world)}".` });
+      if (mounted.current) toastError(error, { headline: t(($) => $.game.unreadableWorlds.repairFailed, { name: nameOf(world) }) });
     }
   };
 
-  const pendingCopy = pending ? COPY[repairOf(pending)] : null;
+  const pendingCopy = pending ? copyOf(t, repairOf(pending)) : null;
 
   return (
     <>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent surface="unreadableWorlds" className="sm:max-w-[520px]">
           <DialogHeader>
-            <DialogTitle>Worlds That Can&apos;t Be Read</DialogTitle>
-            <DialogDescription>Formamorph can&apos;t read these worlds. Your other worlds still load.</DialogDescription>
+            <DialogTitle>{t(($) => $.game.unreadableWorlds.title)}</DialogTitle>
+            <DialogDescription>{t(($) => $.game.unreadableWorlds.description)}</DialogDescription>
           </DialogHeader>
           <ul className="space-y-2">
             {worlds.map((world) => {
-              const copy = COPY[repairOf(world)];
+              const copy = copyOf(t, repairOf(world));
               return (
                 <li key={world.id} className="flex items-center justify-between gap-3 rounded-md border p-3">
                   <div className="min-w-0 space-y-1">
