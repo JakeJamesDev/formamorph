@@ -58,6 +58,7 @@ The author sees a Test Bench that runs the chain play runs. The player sees no c
 - **Q26.** Ticket 03 rulings, from Q4 and Out of Scope. The view keeps the replay's sequence of runs, as it keeps the live turn's; the per-run set-up and the quiet settle move into the replay mode. Each replay run's read takes the values the replay set-up puts in refs today. The view keeps writing those refs until ticket 04, so the runs that ticket owns read as today. The module names the differences between a live and a replayed run in one record, and a two-mode test asserts them exactly.
 - **Q30.** Ticket 04 and 07 rulings. Every caller that reaches the commit-then-fire path uses the between-turns mode; an Option change between turns is a sixth. "Two inventory panel actions" means the panel's one commit in two cases: with its own events, and with a settle that unequips. A replay ref goes only where a test or a read from source shows its reader gets the same value at the same time; a leftover ref with a named reader is an accepted result. A Settings Try It during a re-roll keeps reading the replay's place and cast. Ticket 07's proof is a mounted test plus one module test, as ticket 08's is (Q29). Tickets 07 and 08 each add only their own key to the replay view.
 - **Q31.** Ticket 04 evidence, accepted under Q30. The Tool-script source reads all seven replay refs through the same set-up as a turn's run, so every replay ref write stays and the frame is written as today. The four forward references become one: a reference to the latest render's between-turns port, read where the four were read. React needs that one late binding, because the set-up and the commits call each other.
+- **Q32.** Ticket 10 rulings, from Q28 and Q2. The fix is one key on the replay view that only the replay callers set; the module builds the text pins from the run's base. A run of the live turn or between turns keeps its resolvers, because changing them moves a read point with no ruling. The names in log lines and callouts keep the render's resolvers.
 - **Q29.** Ticket 08 rulings, from Q15, Q16 and Q18. The replay's cast is the pre-turn membership that still has a live record. A pre-turn character the player deleted since the turn is absent from the replay; that is the player's later word, as with Notes. A character the turn discovered is absent. The proof is a new mounted re-roll test, because the fault is in the view's wiring; it goes on ticket 09's keep-list.
 - **Q28.** Ruled by the user on ticket 03's evidence. Fix. A choices re-roll resolves a replayed script's text under the pins the turn started with, as the live turn and the stat re-roll do. Ticket 10, which starts with a test that reproduces the fault. Ticket 09 waits for it.
 - **Q27.** Ticket 06 ruling, from Q11 and Q23. Three Test Code view-test expectations gain the Body member that the persona and each entity now carry in the sandbox. The matcher stays exact.
@@ -205,14 +206,14 @@ Rules:
 | Read | Verdict | Note |
 |---|---|---|
 | Script weather | Fixed (Q14, ticket 07) | A replayed run before the Turn Landing's weather step reads the pre-turn weather, as the replay's stat gates do. Each Turn reads the landed weather. Tests: the Q14 block in `GameViewer.rerollStatGates.test.tsx`; the replay-view weather case in `scriptLanding.replay.test.ts`. |
-| Discovered cast | Real drift | A character the narration introduced on the turn is in a replayed script's entity map. The first run did not have it. No ruling, no test. |
+| Discovered cast | Fixed (Q15, ticket 08) | A replayed script before the discoveries step reads the turn's starting cast as its live records. The listed-action path reads the cast at send. `GameViewer.rerollCast.test.tsx`. |
 | Notes | Real drift, player-caused | A replayed script reads Notes as the player left them after the turn. Unverified: whether an AI pass writes Notes mid-turn. |
 | Memories, location, scene, met ids, turn number, places, generic media, Effect clock | Not real | Each replay caller sets the value first. Turn Landing Q13, Q17, Q32 and Q41 cover them; tests pin memories and places. |
 | Opening | Not real | Fixed for the playthrough. |
 | Body picks in a quiet replay | Recorded gap | Script Run Order Q52 accepts it. Unverified for the stat re-roll: whether a render lands the pre-turn traits before the first run. |
 | Entity in-force check; the inventory step's gated world | Recorded gap | Turn Landing Q40 and Q47: trait gates in a replay read the clock, weather and gates from after the turn. |
 | The dependency list | Not real | The value the body reads is a memo of the listed one. |
-| Text pins in a replay | Real drift, choices re-roll only | Read from source by ticket 03, not run. A replayed script's text resolves under the pins the turn ended with. The stat re-roll lays the pre-turn pins first and matches the live turn. Fix ruled in Q28, ticket 10. |
+| Text pins in a replay | Fixed (Q28, Q33, ticket 10) | A replayed script's text resolves under its base's pins, through the replay view's `textAtBase`. Both re-rolls read the turn-end pins before: the stat re-roll's After batch runs before the render commits the pins it laid. `GameViewer.rerollTextPins.test.tsx`; `scriptLanding.textPins.test.ts`. |
 
 The two recorded gaps stay as they are. Turn Landing Q45 and Q47 closed them, and a recorded gap needs an independent review before it gets a ticket.
 
@@ -254,12 +255,12 @@ The two recorded gaps stay as they are. Turn Landing Q45 and Q47 closed them, an
 | `places` | Live-only: the turn's book ref, else the live book | Same | Same | Ref, then render |
 | `generics` | Live-only | Same | Same | Ref, then render |
 | `effectNow` | Live-only: the Effect start time, else the clock | Same | Same | Ref, then render |
-| `discovered` | Live-only (Q15) | Same | Same | Render |
+| `discovered` | The live cast | A replay before the discoveries step: the live records of the turn's starting cast (Q15) | The live cast | Render; a replay sets it through `ReplayView` |
 | `worldOptionValues`, `persona` | Live-only | Same | Same | Render |
 | `optionsNow` | Read when `optionValues` is absent | Same | Same | Render; reads the re-roll Options ref |
 | `gatedWorld` | Live-only: entity in-force and gated worlds (recorded gap, Turn Landing Q40, Q47) | Same | Same | Render, called at assembly and at `writtenBy` |
 | `pinsFor`, `inForceOn`, `entityInForceUnder`, `entityOwnersOf`, `libraryIn` | Render functions over the values passed | Same | Same | Render |
-| `resolvePH`, `resolveFor`, `resolveEntityText`, `resolveEntityFor`, `resolveTraitText` | Live pins for text when the run's Options match the render's (text pins: unverified, Q10 table) | Same | Same | Render |
+| `resolvePH`, `resolveFor`, `resolveEntityText`, `resolveEntityFor`, `resolveTraitText` | Live pins for text when the run's Options match the render's; a replay's text reads its base's pins (`textAtBase`, Q28) | Same | Same | Render |
 | `prompts` | The play prompt host | Same; a quiet replay swaps in the silent host after assembly | Same | Render; stop signals read at the call |
 | `inventoryAt` | The latest render's world, the live traits, items and Effect time | Same, over the replay's `items` when set | Same | At write |
 

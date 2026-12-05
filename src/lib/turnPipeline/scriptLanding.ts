@@ -209,6 +209,8 @@ export interface PlaythroughRead extends RunReads {
   discovered: Entity[];
   /** Live-only: the render's World Option values, which decide whether text reads the render's pins. */
   worldOptionValues: WorldOptionValues;
+  /** Set by a replay (Q28): text resolves under the pins the run starts with, not the render's. */
+  textAtBase?: true;
   /** Live-only: who the player is. */
   persona: PersonaRef | undefined;
   /** The Option values a run with none passed reads. */
@@ -365,16 +367,18 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
   // The run's stat text resolves under the pins its `placeholders` read, so the two agree.
   const runPins = preTurn ? read.pinsFor(basePins, { locationId: pinsAt, optionValues: latestOptions }).world : live.pins;
   const sentOptions = optionValues ?? read.optionsNow();
-  // Text reads the render's own pins, as `resolvePH` does, under the run's Options.
-  const textPins = sentOptions === read.worldOptionValues ? null : read.pinsFor(live.codePins, { optionValues: sentOptions });
   const ownersUnder = (owned: OwnedTraitStates) => read.entityInForceUnder(owned, worldHolding(read.gatedWorld(), undefined, optionValues));
   const resolveRun = (text: string) => read.resolveFor(runPins, text);
   const stats = resolveStatText(refreshSavedStats(regenStats, world.stats), resolveRun);
   // `previous` reads its bands under the pins the turn started with: its own stats' bands, traits and code pins.
-  const startPins = read.pinsFor(basePins, {
+  const startSet = read.pinsFor(basePins, {
     traits: [...held.acquired], disabledTraitIds: [...held.disabledTraitIds], ownedTraits: held.ownedTraits, stats: before,
     entityStats: entityBase, locationId: pinsAt, optionValues,
-  }).world;
+  });
+  const startPins = startSet.world;
+  // Text reads the render's own pins, as `resolvePH` does, under the run's Options; a replay's reads its start pins.
+  const textPins = read.textAtBase ? startSet
+    : sentOptions === read.worldOptionValues ? null : read.pinsFor(live.codePins, { optionValues: sentOptions });
   const resolveStart = (text: string) => read.resolveFor(startPins, text);
   const ownerRows = entityCodeTurns(
     read.entityOwnersOf(entityBase, runWorld), readsTurnStart(timing) ? null : clock.deltaHours ?? FLAT_HOURS_PER_TURN,
@@ -539,7 +543,7 @@ export const SCRIPT_MODE_STEPS: Record<ScriptLandingMode | 'quietReplay', Script
 };
 
 /** The values a replay's caller sets for its runs, which replace the read's own (Q26). */
-export type ReplayView = Partial<Pick<PlaythroughRead, 'location' | 'weather' | 'inSceneIds' | 'metIds' | 'memories' | 'turn' | 'places' | 'generics' | 'effectNow'>>;
+export type ReplayView = Partial<Pick<PlaythroughRead, 'location' | 'weather' | 'inSceneIds' | 'metIds' | 'memories' | 'turn' | 'places' | 'generics' | 'effectNow' | 'textAtBase'>>;
 
 /** `read` with the fields `view` sets. */
 export const withReplayView = (read: PlaythroughRead, view: ReplayView | undefined): PlaythroughRead => (view ? { ...read, ...view } : read);

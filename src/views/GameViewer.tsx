@@ -2293,8 +2293,10 @@ const GameViewer = ({
     if ('memories' in patch) turnMemoriesRef.current = patch.memories ?? null;
     if ('effectTime' in patch) effectTimeRef.current = patch.effectTime ?? null;
   };
-  /** The read fields `frame` sets, less those `landingWrites` names: the Turn Landing writes them to the refs. */
+  /** The read fields `frame` sets, less those `landingWrites` names: the Turn Landing writes them to the refs. Text
+   *  resolves at the run's base. */
   const replayViewOf = (frame: ReplayFrame, landingWrites: { book?: boolean; effectTime?: boolean } = {}): ReplayView => ({
+    textAtBase: true,
     ...(frame.location !== undefined && { location: frame.location ?? currentLocation }),
     ...(frame.weather && { weather: frame.weather }),
     ...(frame.scene && { inSceneIds: frame.scene }),
