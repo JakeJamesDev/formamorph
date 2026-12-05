@@ -344,6 +344,8 @@ Found by a ticket and not fixed there. Each names its owner.
 - **Server sentences that read poorly** (ticket 06): "Send voted as true or false.", "No correction with that id.", "…is not a string state.", and the raw status word in the not-pending refusal. The client catalog must copy them. Owner: the user decides on a server copy pass; no ticket has it.
 - **The choice step will show more often** (ticket 08). The Catalog Move work added a second key that reads "Load Game" and a second delete confirm, so those two picks now open the choice between keys first. As more text moves, more sentences will have two keys. Owner: the user decides whether the pick should prefer the key of the open screen; no ticket has it.
 - **A real touch screen** (ticket 08). Long-press ran on Chromium's touch events only. Owner: the user's device check.
+- **A test run that held after its report** (ticket 07). One gate run of the node test project took 366 s while Vitest reported 104 s; the run before held about 24 s. Other sessions' gates were queued at the time. Owner: the close run times the suite again and reports the gap.
+- **Removing a reviewer moves the rows below it** (ticket 07), in the staff panel's Reviewers tab. It is a list edit. Owner: none; accepted as it is unless the user says otherwise.
 - **Undo beside a newer equal text** (ticket 04). An undo can return a declined correction to the queue beside a newer pending one with the same text. The queue shows both. Owner: none; accepted as it is.
 
 ## Prototype

@@ -165,8 +165,8 @@ export const PATH_TRIGGERS = {
   // The shell reads its catalogs by path; its tests read main.cjs and the preload as text.
   'src/i18n/{locales,testLocales}/*/shell.json': ['electron/shellLanguage.cjs'],
   // The catalog tooling reads every catalog and status file by path, the real ones and its fixtures.
-  'src/i18n/{locales,testLocales}/*/*.json': ['scripts/catalog/catalogTools.mjs', 'scripts/catalog/catalogTools.test.ts', 'scripts/catalog/exportCorrections.test.ts'],
-  'scripts/fixtures/catalog/**': ['scripts/catalog/catalogTools.mjs', 'scripts/catalog/catalogTools.test.ts', 'scripts/catalog/exportCorrections.test.ts'],
+  'src/i18n/{locales,testLocales}/*/*.json': ['scripts/catalog/catalogTools.mjs', 'scripts/catalog/catalogTools.test.ts', 'scripts/catalog/exportCorrections.test.ts', 'scripts/catalog/draftStep.test.ts'],
+  'scripts/fixtures/catalog/**': ['scripts/catalog/catalogTools.mjs', 'scripts/catalog/catalogTools.test.ts', 'scripts/catalog/exportCorrections.test.ts', 'scripts/catalog/draftStep.test.ts'],
   // The wrapper test runs the CLI as a child process, so no import reaches it.
   'scripts/catalog/{cli,server}.mjs': ['scripts/catalog/exportCorrections.test.ts'],
   // Its test reads the catalog loaders' globs as text.

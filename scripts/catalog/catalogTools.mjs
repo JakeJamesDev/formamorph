@@ -1,4 +1,4 @@
-// Catalog tooling for translation corrections: string states, language summaries, the snapshot body.
+// Catalog tooling for translation corrections: string states, language summaries, the snapshot body, drafts, the export.
 // Plain functions over catalog folders (`<folder>/<namespace>.json`); `cli.mjs` wraps them. No app code imports this.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -132,6 +132,11 @@ export function languageSummary(englishFolder, folder) {
 export function termsIn(englishText, englishFolder, folder) {
   const terms = readStrings(englishFolder)[TERMS_NAMESPACE] ?? {};
   const translations = folder === englishFolder ? terms : (readStrings(folder)[TERMS_NAMESPACE] ?? {});
+  return matchTerms(englishText, terms, translations);
+}
+
+/** `termsIn` over a term list already read. */
+function matchTerms(englishText, terms, translations) {
   const texts = typeof englishText === 'string' ? [englishText] : Object.values(englishText);
   return Object.entries(terms)
     .filter(([, entry]) => {
@@ -377,4 +382,97 @@ export function languagesIn(root) {
       .filter((entry) => entry.isDirectory() && entry.name !== 'en')
       .map((entry) => [entry.name, join(root, entry.name)]),
   );
+}
+
+/** The plural forms a string still lacks (`[]` for a plain string with no text), or null when it lacks nothing. */
+const absentFormsOf = (englishEntry, current, needed) => {
+  if (!current) return 'forms' in englishEntry ? needed : [];
+  if (!('forms' in englishEntry) || !('forms' in current)) return null;
+  const absent = needed.filter((form) => typeof current.forms[form] !== 'string' || !current.forms[form].trim());
+  return absent.length ? absent : null;
+};
+
+/** English namespaces with the term list first, so drafts of the other strings can follow its terms. */
+const draftOrder = (english) => Object.keys(english).sort((a, b) => Number(b === TERMS_NAMESPACE) - Number(a === TERMS_NAMESPACE) || a.localeCompare(b));
+
+/** The strings a language lacks, term list first: English, the forms to write, the forms it keeps, and its terms. */
+export function missingStrings(englishFolder, folder, language) {
+  const { english, strings } = readLanguage(englishFolder, folder);
+  const needed = pluralFormsOf(language);
+  const terms = english[TERMS_NAMESPACE] ?? {};
+  const translations = strings[TERMS_NAMESPACE] ?? {};
+  const missing = [];
+  for (const namespace of draftOrder(english)) {
+    for (const [key, entry] of Object.entries(english[namespace])) {
+      const current = strings[namespace]?.[key];
+      const absent = absentFormsOf(entry, current, needed);
+      if (!absent) continue;
+      const source = 'forms' in entry ? entry.forms : entry.text;
+      const found = matchTerms(source, terms, translations).filter((term) => namespace !== TERMS_NAMESPACE || term.key !== key);
+      missing.push({
+        namespace,
+        key,
+        english: source,
+        ...('forms' in entry && { forms: absent }),
+        ...(current?.forms && { present: current.forms }),
+        terms: found,
+      });
+    }
+  }
+  return missing;
+}
+
+/** Writes drafts for strings with no translation (absent plural forms only) and marks them `draft`; the rest fail with a reason. */
+export function writeDrafts({ englishFolder, folder, language, drafts }) {
+  if (folder === englishFolder) throw new Error('English takes no drafts.');
+  const { english, strings } = readLanguage(englishFolder, folder);
+  const needed = pluralFormsOf(language);
+  const englishRaw = Object.fromEntries(namespacesIn(englishFolder).map((namespace) => [namespace, readJson(join(englishFolder, `${namespace}.json`))]));
+  const raw = {};
+  const written = [];
+  const failed = [];
+  for (const draft of drafts) {
+    const { namespace, key } = isObject(draft) ? draft : {};
+    const fail = (reason) => failed.push({ namespace, key, reason });
+    const englishEntry = english[namespace]?.[key];
+    if (!englishEntry) {
+      fail('English holds no such string');
+      continue;
+    }
+    const current = strings[namespace]?.[key];
+    if (!absentFormsOf(englishEntry, current, needed)) {
+      fail('the string already has a translation');
+      continue;
+    }
+    const drafted = 'forms' in draft ? { forms: isObject(draft.forms) && current?.forms ? { ...draft.forms, ...current.forms } : draft.forms } : { text: draft.text };
+    const problem = placeholderProblem(englishEntry, drafted, language);
+    if (problem) {
+      fail(problemText(problem));
+      continue;
+    }
+    if ('forms' in drafted) drafted.forms = Object.fromEntries(Object.entries(drafted.forms).sort(([a], [b]) => formRank(a) - formRank(b)));
+    const file = join(folder, `${namespace}.json`);
+    raw[namespace] ??= existsSync(file) ? readJson(file) : {};
+    setEntry(raw[namespace], englishRaw[namespace], key, drafted);
+    (strings[namespace] ??= {})[key] = drafted;
+    written.push({ namespace, key });
+  }
+  for (const [namespace, catalog] of Object.entries(raw)) writeJson(join(folder, `${namespace}.json`), catalog);
+  if (written.length) markStrings(englishFolder, folder, written, 'draft');
+  return { written, failed };
+}
+
+/** Whether a change report entry takes a back-translation: a written change in a language other than English. */
+export const needsBackTranslation = (entry) => entry?.outcome === 'changed' && entry.language !== 'en';
+
+/** Fills back-translations into a change report in place, by entry id; returns the ids that still lack one. */
+export function fillBackTranslations(report, texts) {
+  const open = new Map(report.entries.filter(needsBackTranslation).map((entry) => [String(entry.id), entry]));
+  const unknown = Object.keys(texts).filter((id) => !open.has(id));
+  if (unknown.length) throw new Error(`No change outside English has the id ${unknown.join(', ')}.`);
+  for (const [id, text] of Object.entries(texts)) {
+    if (typeof text !== 'string' || !text.trim()) throw new Error(`The back-translation of ${id} is empty.`);
+    open.get(id).backTranslation = text.trim();
+  }
+  return { missing: [...open.values()].filter((entry) => !entry.backTranslation?.trim()).map((entry) => entry.id) };
 }

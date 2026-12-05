@@ -284,12 +284,53 @@ The tooling lives in [`scripts/catalog/catalogTools.mjs`](../../scripts/catalog/
 | `node scripts/catalog/cli.mjs snapshot --out .scratch/snapshot.json` | Writes the server's upload body for the shipped catalogs |
 | `node scripts/catalog/cli.mjs export` | Writes the accepted corrections into the catalogs and writes a change report. See [Release the corrections](#release-the-corrections). |
 | `node scripts/catalog/cli.mjs upload` | Uploads the snapshot of the committed catalogs and prints how many corrections shipped |
+| `node scripts/catalog/cli.mjs missing` | Prints, per open language, the strings with no translation: English text, the plural forms to write, and the term list entries each one contains |
+| `node scripts/catalog/cli.mjs draft de --from .scratch/catalog-drafts/de.json` | Writes drafted text and marks each string `draft`. A draft that fails a check is not written and is listed. |
+| `node scripts/catalog/cli.mjs backtranslate` | Prints the report's changes that still need a back-translation. `--from <file>` fills them. |
+
+`missing` and `draft` take `--english <folder>` and `--folder <folder>` to work on a copy instead of the repo's catalogs.
+
+### Open a language
+
+Only staff opens a language. To open one, add three files under `src/i18n/locales/<code>/`:
+
+| File | Holds |
+|---|---|
+| 📁 the folder | Named by the language code, for example `de` |
+| 📚 `terms.json` | `{}`, an empty term list. The draft step drafts the terms first, from the English `terms.json`. |
+| 🔢 `status.json` | `{}`, an empty status file. The tooling fills it. |
+
+Every folder under `locales/` except `en` is an **open language**: the next draft step drafts it. The test language `qaa` lives under `testLocales/`, so a release never drafts it.
+
+### Draft the missing strings
+
+Before each release, a Claude Code session drafts every string that has no translation, in each open language. It needs no API key.
+
+1. **Read the missing list:** `node scripts/catalog/cli.mjs missing`.
+2. **Write the drafts** into a file, one list per language, then write them:
+
+   ```json
+   [
+     { "namespace": "terms", "key": "save", "text": "Spielstand" },
+     { "namespace": "game", "key": "loadGame.folderSaves", "forms": { "one": "{{count}} Spielstand", "other": "{{count}} Spielstände" } }
+   ]
+   ```
+
+   ```powershell
+   node scripts/catalog/cli.mjs draft de --from .scratch/catalog-drafts/de.json
+   ```
+
+   - ✏️ Each written string is marked `draft`.
+   - 🔣 A plural string lists the forms to write. A string that has some forms gets only the absent ones; the present ones stay.
+   - 🚫 A string that has text is never drafted and never overwritten, whatever its state.
+   - ❌ A draft that drops a placeholder of the English, or lacks a form the language needs, is not written. The command lists it with the reason and exits with 1.
+3. **Run `missing` again.** It prints an empty list for each language when every draft was written.
 
 ### Release the corrections
 
 Accepted corrections reach players in the next release. Run these steps in order before the build:
 
-1. **Draft.** Draft the strings that have no translation yet.
+1. **Draft.** Draft the strings that have no translation yet. See [Draft the missing strings](#draft-the-missing-strings).
 2. **Export.** Write the accepted corrections into the catalogs:
 
    ```powershell
@@ -301,7 +342,17 @@ Accepted corrections reach players in the next release. Run these steps in order
    - `--skip 12,31` leaves those corrections out. The report lists them as skipped.
    - `--from <file>` reads a saved list instead of the server.
    - `--report <file>` moves the report. It goes to `.scratch/catalog-export/report.json` by default.
-3. **Read the report.** It has one entry per accepted correction:
+3. **Back-translate.** A Claude Code session writes an English back-translation for each `changed` entry outside English:
+
+   ```powershell
+   node scripts/catalog/cli.mjs backtranslate
+   node scripts/catalog/cli.mjs backtranslate --from .scratch/catalog-export/back.json
+   ```
+
+   - The first line prints the changes that need one. The file maps each entry's `id` to its back-translation.
+   - An English change gets none: its new text is already English, so its `backTranslation` stays empty.
+   - The command exits with 1 and names the ids while any change still lacks one.
+4. **Read the report.** It has one entry per accepted correction:
 
    | Outcome | Meaning |
    |---|---|
@@ -311,10 +362,10 @@ Accepted corrections reach players in the next release. Run these steps in order
    | `skipped` | You left it out with `--skip`. |
 
    ⚠️ A translation decided against other English is never written. It stays accepted on the server until the server returns it to the reviewers. That return is not built yet.
-4. **Update the named tests.** A changed English sentence lists the tests that its key reaches. Fix any test that asserts on the old text.
-5. **Commit** the catalogs and status files.
-6. **Build** the release.
-7. **Upload the snapshot:**
+5. **Update the named tests.** A changed English sentence lists the tests that its key reaches. Fix any test that asserts on the old text.
+6. **Commit** the catalogs and status files.
+7. **Build** the release.
+8. **Upload the snapshot:**
 
    ```powershell
    node scripts/catalog/cli.mjs upload

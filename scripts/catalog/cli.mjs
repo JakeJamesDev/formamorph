@@ -5,11 +5,28 @@
 //   node scripts/catalog/cli.mjs mark <language> <draft|reviewed> (--all | <namespace>:<key> ...)
 //   node scripts/catalog/cli.mjs export [--from <file>] [--skip <id>,...] [--report <file>]
 //   node scripts/catalog/cli.mjs upload
+//   node scripts/catalog/cli.mjs missing [<language>] [--english <folder>] [--folder <folder>]
+//   node scripts/catalog/cli.mjs draft <language> --from <file> [--english <folder>] [--folder <folder>]
+//   node scripts/catalog/cli.mjs backtranslate [--report <file>] [--from <file>]
 // `export` without `--from` and `upload` read FORMAMORPH_API_BASE and FORMAMORPH_STAFF_TOKEN.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { CATALOG_ROOTS, ENGLISH_FOLDER, catalogSnapshot, exportCorrections, languageStatus, languageSummary, languagesIn, markStrings, translatedKeys } from './catalogTools.mjs';
+import {
+  CATALOG_ROOTS,
+  ENGLISH_FOLDER,
+  catalogSnapshot,
+  exportCorrections,
+  fillBackTranslations,
+  languageStatus,
+  languageSummary,
+  languagesIn,
+  markStrings,
+  missingStrings,
+  needsBackTranslation,
+  translatedKeys,
+  writeDrafts,
+} from './catalogTools.mjs';
 import { testsForKeys } from './keyTests.mjs';
 import { fetchAccepted, serverFrom, uploadSnapshot } from './server.mjs';
 
@@ -54,6 +71,20 @@ const refuseTrackedReport = (file) => {
   }
 };
 
+/** The English and language folders of a draft command: the repo's, or the ones `--english` and `--folder` name. */
+const draftFolders = (language, args) => {
+  if (!language || language.startsWith('--')) throw new Error('Name the language.');
+  if (language === 'en') throw new Error('English takes no drafts.');
+  const folder = optionOf(args, '--folder') ?? languagesIn(CATALOG_ROOTS[0])[language];
+  if (!folder) throw new Error(`"${language}" is no open language. Pass --folder to work on a copy.`);
+  return { englishFolder: optionOf(args, '--english') ?? ENGLISH_FOLDER, folder };
+};
+
+const readReport = (file) => {
+  if (!existsSync(file)) throw new Error(`No change report at ${file}; run the export first.`);
+  return JSON.parse(readFileSync(file, 'utf8'));
+};
+
 const commands = {
   status: ([language]) => print(languageStatus(ENGLISH_FOLDER, folderOf(language))),
   summary: () => {
@@ -95,6 +126,41 @@ const commands = {
     console.log(`Exported ${items.length} accepted corrections: ${Object.entries(counts).map(([outcome, count]) => `${count} ${outcome}`).join(', ') || 'none'}.`);
     console.log(`Report: ${reportFile}`);
   },
+  // The open languages are the shipped ones; the test language is drafted only through --folder.
+  missing: ([language, ...args]) => {
+    if (language && !language.startsWith('--')) {
+      const { englishFolder, folder } = draftFolders(language, args);
+      print(missingStrings(englishFolder, folder, language));
+      return;
+    }
+    if (language) throw new Error('Name the language before --english or --folder.');
+    const open = languagesIn(CATALOG_ROOTS[0]);
+    print(Object.fromEntries(Object.entries(open).map(([code, folder]) => [code, missingStrings(ENGLISH_FOLDER, folder, code)])));
+  },
+  draft: ([language, ...args]) => {
+    const { englishFolder, folder } = draftFolders(language, args);
+    const from = optionOf(args, '--from');
+    if (!from) throw new Error('draft needs --from <file>.');
+    const drafts = JSON.parse(readFileSync(from, 'utf8'));
+    if (!Array.isArray(drafts)) throw new Error(`${from} holds no list of drafts.`);
+    const { written, failed } = writeDrafts({ englishFolder, folder, language, drafts });
+    console.log(`Wrote ${written.length} ${language} drafts; ${failed.length} failed.`);
+    for (const { namespace, key, reason } of failed) console.log(`  ${namespace}:${key}: ${reason}`);
+    if (failed.length) process.exitCode = 1;
+  },
+  backtranslate: (args) => {
+    const reportFile = optionOf(args, '--report') ?? DEFAULT_REPORT;
+    const report = readReport(reportFile);
+    const from = optionOf(args, '--from');
+    if (!from) {
+      print(report.entries.filter(needsBackTranslation).filter((entry) => !entry.backTranslation?.trim()));
+      return;
+    }
+    const { missing } = fillBackTranslations(report, JSON.parse(readFileSync(from, 'utf8')));
+    writeFileSync(reportFile, `${JSON.stringify(report, null, 2)}\n`);
+    console.log(missing.length ? `${missing.length} changes still lack a back-translation: ${missing.join(', ')}.` : 'Every change outside English has a back-translation.');
+    if (missing.length) process.exitCode = 1;
+  },
   upload: async () => {
     const server = serverFrom(process.env);
     refuseUncommittedCatalogs();
@@ -106,7 +172,7 @@ const commands = {
 const [command, ...args] = process.argv.slice(2);
 if (!(command in commands)) {
   console.error(
-    'Usage: node scripts/catalog/cli.mjs status <language> | summary | snapshot [--out <file>] | mark <language> <draft|reviewed> (--all | <namespace>:<key> ...) | export [--from <file>] [--skip <id>,...] [--report <file>] | upload',
+    'Usage: node scripts/catalog/cli.mjs status <language> | summary | snapshot [--out <file>] | mark <language> <draft|reviewed> (--all | <namespace>:<key> ...) | export [--from <file>] [--skip <id>,...] [--report <file>] | upload | missing [<language>] [--english <folder>] [--folder <folder>] | draft <language> --from <file> [--english <folder>] [--folder <folder>] | backtranslate [--report <file>] [--from <file>]',
   );
   process.exit(1);
 }
