@@ -9,7 +9,7 @@ Formamorph shows text through [i18next](https://www.i18next.com/). Code names a 
 | 🇬🇧 English catalog | [`locales/en/<namespace>.json`](./locales/en/game.json) |
 | 🌍 Other languages | `locales/<language>/<namespace>.json`, loaded when a player picks the language |
 | 🔧 The shared instance | [`instance.ts`](./instance.ts) |
-| 🚀 The app's start | [`app.ts`](./app.ts), imported first by `src/main.tsx` |
+| 🚀 The app's start | [`app.ts`](./app.ts), imported by `src/main.tsx` ahead of the app code |
 | 🌐 The account site's start | [`site.ts`](./site.ts), imported first by `site/main.tsx` |
 | 🔑 Key types | [`i18next.d.ts`](./i18next.d.ts) |
 | 🧪 Test-only language `qaa` | [`testLocales/qaa/`](./testLocales/qaa/game.json), loaded by tests and dev builds only |
@@ -83,7 +83,7 @@ t(($) => $.game.library.worldCount, { count: worlds.length })
 
 ## Format a date, a number or a list
 
-[`formatLocale.ts`](./formatLocale.ts) is the only way to format a date, a number or a list. Never call `toLocaleString`, `toLocaleDateString`, `toLocaleTimeString` or a `new Intl.*Format` yourself, with a locale or without one.
+[`formatLocale.ts`](./formatLocale.ts) is the only way to format a date, a number or a list. Never call `toLocaleString`, `toLocaleDateString`, `toLocaleTimeString` or a `new Intl.*Format` yourself, with a locale or without one. This holds for `src/` and `site/`. The desktop shell's main process cannot load the module, so `electron/` keeps its own calls.
 
 ```ts
 import { formatDate, formatList, formatNumber } from '@/i18n/formatLocale';
