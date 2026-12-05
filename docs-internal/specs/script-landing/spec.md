@@ -52,13 +52,17 @@ The author sees a Test Bench that runs the chain play runs. The player sees no c
 - **Q19.** The Test Bench work comes after the module, as in the order of work. No first slice.
 - **Q20.** Nine tickets, as published.
 - **Q21.** Ticket 01 rulings, from Q2. The assembly takes the base path whenever a run has a base, as today; the source tag does not pick the path. The inventory step and the helpers it needs move into the module in ticket 01, and the view's landing sites call the module's export until tickets 02 to 04 move them. The ticket writes the read-point table at the end of Further Notes on its own branch; the spec session does not edit that part meanwhile.
+- **Q22.** Ticket 02 rulings. A port entry is added by the ticket that first calls it: the wait between Effect ticks comes with ticket 04, and the per-turn settle stays a Turn Landing port key. Replay's landed path lands through the module in the live mode until ticket 03 gives it the replay mode. The log lines and callouts of a switch, item or Effect run stay in the view beside the module's copy until ticket 04.
+- **Q23.** Ticket 06 rulings, from Q11. Test Code takes the same turn-one read as the Test Bench, so the two still hand a script the same run options, as the glossary's Sandbox Snapshot entry says. The bench's memories read empty, because it has no history; the existing test for that stands. The bundled-world harness maps its inputs onto the read so that no expected value moves; a value that still changes is a finding, and its expectation is not edited.
+- **Q24.** Ruled by the user on ticket 06's evidence. Test Code and the Test Bench apply regen before an After the AI run, as play does. Before, their After run read the opening values under a clock that already said one hour. Three Test Code expectations change to the regenerated values; the changelog names it.
+- **Q25.** Ruled by the user on ticket 06's evidence. Two slime-world tests fed a Panic value that the hour's decay takes under the script's threshold, which the old harness skipped. Their inputs rise by the decay so each still proves the threshold at the value the script reads, as play gives it; the expected results stay. This narrows Q23's harness rule for these two tests only. The world finding goes to the user: the threshold is checked after the decay.
 - **Q13.** Three test seams: the Script Landing's interface with a recording fake port and the real sandbox; the mounted game-view tests, one for each mode; the Test Bench's check interface and the bundled-world harness.
 
 ## User Stories
 
 1. As a world author, I want the Test Bench to apply the automatic unequip after a script's inventory write, so that the next script reads the Item Instances play would give it.
 2. As a world author, I want the Test Bench to give a script the Body world, so that a script that reads Body picks reports what play reports.
-3. As a world author, I want the Test Bench to give a script the turn-one memories, pins and lore toggles, so that a script that reads them does not fail only on the bench.
+3. As a world author, I want the Test Bench and Test Code to give a script the turn-one pins and lore toggles, so that a script that reads them does not fail only there. Memories read empty there, because no history exists.
 4. As a world author, I want the Test Bench to run scripts in the Scripts tab's row order for each Timing, so that a chain reads the writes above it as in play.
 5. As a world author, I want a Test Bench finding to mean the same thing after this change, so that I do not relearn the report.
 6. As a world author, I want each bundled world's changed findings listed once, so that I know which reports moved and why.

@@ -3,95 +3,9 @@
  * (No DOM needed; node keeps the QuickJS WASM engine loading through its filesystem path.)
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { assembleScriptRun, type InventoryReads, type PlaythroughRead, type PreTurnCodeState, type AuthoredData } from './scriptLanding';
+import { assembleScriptRun, type PlaythroughRead, type PreTurnCodeState } from './scriptLanding';
+import { authoredData, bold, held, livePlaythrough, scripts, strength, worn } from '@/test/scriptLandingFixture';
 import { runStatCodeTurn, type SandboxState } from '@/lib/statCodeTurn';
-import { inPlayOwners } from '@/lib/ownedTraitsInPlay';
-import { withPersonaEntry } from '@/lib/persona';
-import { silentPrompts } from '@/lib/scriptPrompts';
-import type { TraitRuntimeState, TraitWorld } from '@/lib/traitRuntime';
-import { bodyFixture } from '@/test/bodyFixture';
-import type { Entity, Item, ItemInstance, PersonaRef, PlayerStat, Script, Slot, Trait, TraitRequirementRow } from '@/types';
-
-const stat = (over: Partial<PlayerStat>): PlayerStat => ({
-  id: 'x', name: 'Stat', type: 'number', description: '', min: 0, max: 1000, value: 0, regen: 0, descriptors: [],
-  baseMin: 0, baseMax: 1000, baseRegen: 0, ...over,
-});
-const strength = (value: number) => stat({ id: 'strength', name: 'Strength', value });
-
-const mira: Entity = { id: 'mira', name: 'Mira', persona: true, traits: [] };
-const rook: Entity = { id: 'rook', name: 'Rook', traits: [] };
-const asMira: PersonaRef = { source: 'world', entityId: 'mira' };
-const bold: Trait = { id: 'bold', name: 'Bold', modifiers: [] };
-
-const needs = (statId: string, value: number): TraitRequirementRow[] =>
-  [{ all: [{ kind: 'stat', id: statId, operator: '>=', value, unit: 'raw' }] }];
-const hand: Slot = { id: 'hand', name: 'Hand' };
-const humanoid = bodyFixture({ id: 'humanoid', name: 'Humanoid', entries: [{ slotId: 'hand' }] });
-const sword: Item = {
-  id: 'sword', name: 'Strong Sword', stackable: false, modifiers: [], equipRequires: needs('strength', 5), slotRule: { mode: 'either', slotIds: ['hand'] },
-};
-const gem: Item = { id: 'gem', name: 'Gem', stackable: false, modifiers: [], equipRequires: [] };
-const items = [sword, gem];
-const instance = (id: string, itemId: string, over: Partial<ItemInstance> = {}): ItemInstance =>
-  ({ id, item: { kind: 'item', itemId }, where: { kind: 'you' }, quantity: 1, visibility: 'visible', ...over });
-const worn = instance('c-sword', 'sword', { equipped: { slotId: 'hand', order: 1 } });
-
-const scripts = (...codes: string[]): Script[] => codes.map((code, i) => ({ id: `after${i}`, timing: 'after', code }));
-
-const traitWorld = (instances: readonly ItemInstance[]): TraitWorld => {
-  const entered = [...withPersonaEntry([rook, mira], asMira, undefined)];
-  return {
-    traits: [bold], groups: [], entities: entered, persona: asMira, items, itemInstances: instances,
-    ...inPlayOwners({ traits: [bold], traitGroups: [], entities: entered }, asMira, []),
-  };
-};
-
-const authoredData = (worldScripts: Script[] = []): AuthoredData => ({
-  traits: [bold], stats: [strength(0)], statEntities: [], entities: { world: [rook, mira], library: [] },
-  scripts: worldScripts, scriptTab: { scripts: worldScripts, stats: [], statGroups: [], traits: [], traitGroups: [], entities: [], placeholders: [] },
-  placeholders: { placeholders: [], rolls: {} }, locations: [], connections: [], mediaList: undefined, music: undefined, weather: undefined,
-  items, slots: [hand], effects: undefined, currencies: [], placements: [],
-  inventoryWorld: { items, slots: [hand], bodies: [humanoid], entities: [] },
-});
-
-const held = (instances: readonly ItemInstance[]) => ({ instances, effects: {}, modifierCopies: {}, bodies: { base: {} } });
-
-/** The live playthrough: one source of truth for every live read, so two reads of it differ only by source. */
-function livePlaythrough(stats: PlayerStat[], instances: readonly ItemInstance[]) {
-  const traitState: TraitRuntimeState = { stats, traits: [], disabledTraitIds: [], appliedValues: {}, cascadeOffTraitIds: {}, ownedTraits: {}, entityStats: {} };
-  const gatedWorld = () => traitWorld(instances);
-  const inventory: InventoryReads = {
-    traits: [bold], world: { items, slots: [hand], bodies: [humanoid], entities: [] }, items, effects: undefined, persona: asMira, gameTime: 0,
-    gatedWorld, settleWorldOf: (world) => ({ items, traits: world, bodies: { items, slots: [hand], bodies: [humanoid], entities: [] } }),
-    liveTraits: () => traitState, liveItems: () => held(instances), effectTime: () => null,
-  };
-  const read: PlaythroughRead = {
-    source: 'live',
-    statEnabled: {}, entityStats: {},
-    code: {
-      codePins: { mood: 'calm' }, loreToggles: { lore: { enabled: false } }, mediaOverrides: {}, pins: { mood: 'calm' },
-      chosenTraits: [], disabledTraitIds: [], appliedTraitValues: {}, cascadeOffTraitIds: {}, ownedTraits: {}, statTraits: [],
-    },
-    liveItems: held(instances), traitState,
-    location: { id: 'dock', name: 'Dock' } as PlaythroughRead['location'], // The run reads only the id and the name.
-    weather: 'rain', inSceneIds: ['rook'], metIds: ['rook'],
-    memories: [], notes: 'Rook owes me.', turn: { action: 'wait', number: 3, narration: '', choices: [] }, opening: null,
-    // No one placed: the places are not under test.
-    places: { positions: {}, genericPositions: {}, followers: [], waiting: [], routineNow: {} } as unknown as PlaythroughRead['places'],
-    generics: undefined, effectNow: 0, discovered: [], worldOptionValues: {}, persona: asMira,
-    optionsNow: () => ({}), gatedWorld,
-    // Each Code Pin as the world pin of its id; no owner copies, so the binders pass through.
-    pinsFor: (codePins) => {
-      const world = Object.fromEntries(Object.entries(codePins).map(([id, value]) => [id, String(value)]));
-      return { world, of: () => world, bind: (trait: Trait) => trait, copies: () => () => undefined } as unknown as ReturnType<PlaythroughRead['pinsFor']>;
-    },
-    inForceOn: (traits) => [...traits.acquired], entityInForceUnder: () => () => [], entityOwnersOf: () => [], libraryIn: () => [],
-    resolvePH: (text) => text, resolveFor: (_pins, text) => text, resolveEntityText: (_e, text) => text, resolveEntityFor: (_p, _e, text) => text,
-    resolveTraitText: (_t, text) => text, prompts: () => silentPrompts,
-    inventoryAt: () => inventory,
-  };
-  return read;
-}
 
 /** The state the turn was sent from: other pins, lore, traits and Item Instances than live play holds now. */
 const preTurn: PreTurnCodeState = {

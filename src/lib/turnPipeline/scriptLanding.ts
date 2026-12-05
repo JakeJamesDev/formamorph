@@ -6,17 +6,18 @@ import { randomUUID } from '@/lib/uuid';
 import { applyInventoryOps, bodyPicksInPlay, equipRequirement, settleInventory, type InventoryOp, type InventoryWorld } from '@/lib/inventory';
 import type { InventorySettleWorld } from '@/lib/inventory/settle';
 import {
-  changedAnyStat, overlayStatCodeResult, splitOwnerTurns, stateInventory, withPinWrites,
-  type InventoryStep, type SandboxState, type ScriptTrigger, type StatCodeTurn, type StatCodeTurnResult,
+  changedAnyStat, overlayStatCodeResult, runStatCodeTurn, splitOwnerTurns, stateInventory, withoutBodies, withoutInventory, withPinWrites,
+  type ActionTotals, type ChainedItems, type InventoryStep, type SandboxState, type ScriptTrigger, type StatCodeTraitResult, type StatCodeTurn,
+  type StatCodeTurnResult,
 } from '@/lib/statCodeTurn';
 import { entityCodeTurns, withOwnerCodeResults, type statOwnerEntities } from '@/lib/entityStats';
 import { readsTurnStart, type RunTiming } from '@/lib/statCodeTiming';
 import { savedTraits } from '@/lib/statCodeTraits';
 import { gateStatsOf, traitGateInput, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
 import { activeStatEnabled, refreshChosenTraits, refreshSavedStats } from '@/lib/traitEffects';
-import { applyRegen } from '@/lib/statChanges';
+import { appliedStatDeltas, applyRegen, sumDeltas } from '@/lib/statChanges';
 import { starvationLoss } from '@/lib/starvation';
-import { resolveStatText } from '@/lib/resolveWorldNames';
+import { resolveStatNames, resolveStatText } from '@/lib/resolveWorldNames';
 import { sandboxMediaOf } from '@/lib/sandboxMedia';
 import { personaEntityId, withMediaWrites } from '@/lib/mediaOverrides';
 import { withLoreWrites } from '@/lib/loreToggles';
@@ -24,9 +25,12 @@ import { allowedWeatherKinds } from '@/lib/weather';
 import { FLAT_HOURS_PER_TURN } from '@/lib/gameClock';
 import type { PinSet } from '@/lib/ownedTraitsInPlay';
 import { runRowKeys } from '@/lib/worldScripts';
-import { baseWritesOf } from '@/lib/worldWrites';
+import { baseWritesOf, withoutEffects } from '@/lib/worldWrites';
+import { effectLog, type EffectCodeWrite, type EffectEvent } from '@/lib/modifierSettle';
+import { withOptionWrites } from '@/lib/worldOptions';
+import type { GateStats } from '@/lib/traitGates';
 import type { ScriptPromptHost } from '@/lib/scriptPrompts';
-import type { StatClock } from '@/lib/statCodeExecutor';
+import type { StatClock, WorldWrites } from '@/lib/statCodeExecutor';
 import type { LiveSnapshot } from '@/lib/globalSaveFields';
 import type { TurnStatGates } from '@/lib/statGates';
 import type {
@@ -281,6 +285,11 @@ export interface ScriptAssembly {
   entityPrevious: EntityStatValues;
   world: TraitWorld;
   ownersUnder: (owned: OwnedTraitStates) => (ownerId: string) => Trait[];
+  /** The world's traits, which chosen traits refresh from. */
+  traits: Trait[];
+  /** Resolves a name as the player reads it. */
+  resolvePH: (text: string) => string;
+  timing: RunTiming;
 }
 
 /** Script inventory writes through the Inventory module, checked against `over`, else the live state, and the
@@ -486,5 +495,127 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
   };
   return {
     turn, writtenBy, stats, held, inForce, basePins, baseLore, baseMedia, entityBase, entityPrevious, world: runWorld, ownersUnder,
+    traits: world.traits, resolvePH: read.resolvePH, timing,
   };
+}
+
+/** How a run lands: the live turn's runs. */
+export type ScriptLandingMode = 'live';
+
+type Update<T> = (update: (prev: T) => T) => void;
+
+/**
+ * The trusted callbacks a run's landing commits through (ADR-0020). An updater commit lands onto the latest
+ * value, since play can move it while a run waits. The module decides when each runs.
+ */
+export interface ScriptLandingPort {
+  /** The trait state play stands at now. */
+  readTraitState: () => TraitRuntimeState;
+  /** The totals of a run that is its own action. */
+  startTotals: () => ActionTotals;
+  log: (line: string) => void;
+  callouts: (events: readonly EffectEvent[]) => void;
+  // The view's land helpers; each settles and commits at once.
+  landInventory: (ops: readonly InventoryOp[], items: ChainedItems, totals: ActionTotals, over?: TraitRuntimeState, baseWrites?: Record<string, BodyPick>) => void;
+  landEffects: (writes: readonly EffectCodeWrite[], totals: ActionTotals, over?: TraitRuntimeState) => void;
+  settleBodies: (totals: ActionTotals, baseWrites?: Record<string, BodyPick>) => void;
+  loreToggles: Update<NonNullable<LiveSnapshot['loreToggles']>>;
+  mediaOverrides: Update<NonNullable<LiveSnapshot['mediaOverrides']>>;
+  optionValues: Update<WorldOptionValues>;
+  entityStats: Update<EntityStatValues>;
+  codePins: Update<CodePins>;
+  traits: (traits: StatCodeTraitResult) => void;
+  stats: Update<PlayerStat[]>;
+  barDeltas: (changes: Record<string, number>) => void;
+  /** The share of the runs before the AI, which the commit lays over the bars again. */
+  beforeBoxShare: Update<Record<string, number>>;
+  // Stop inputs: a run that ends after one fired lands nothing.
+  mounted: () => boolean;
+  playSignal: () => { readonly aborted: boolean };
+}
+
+/** What a landed run left, for the caller's next step. */
+export interface LandedScriptRun {
+  written: TurnCodeState | null;
+  gateStats: GateStats;
+  world?: WorldWrites;
+  optionWrites?: StatCodeTurnResult['optionWrites'];
+  /** `written` with what its item, Effect and Body writes settled; absent when they moved no trait or stat. */
+  settled?: TurnCodeState;
+  /** The choices an After the AI batch's scripts left; absent when none changed them. */
+  choices?: readonly string[];
+}
+
+/** Lands what `run`'s chain left through `port`, in the one order a run's writes land. */
+export function landScriptRun(
+  port: ScriptLandingPort, run: ScriptAssembly, ran: StatCodeTurnResult,
+  { totals = port.startTotals() }: { mode: ScriptLandingMode; totals?: ActionTotals },
+): LandedScriptRun {
+  const { writtenBy, stats, held, inForce, basePins, baseLore, baseMedia, ownersUnder, traits, resolvePH } = run;
+  let result = ran;
+  for (const line of effectLog({ events: result.statEvents ?? [], playerDiagnostics: [] }, resolvePH)) port.log(line);
+  port.callouts(result.statEvents ?? []);
+  const baseWrites = baseWritesOf(result.worldWrites);
+  const traitsBefore = port.readTraitState();
+  // A script's inventory writes apply here, once; the turn's other world writes ride on.
+  const inventory = result.worldWrites?.inventory;
+  if (inventory?.length && result.items) {
+    // The stats and traits apply below, and the settle reads them already.
+    port.landInventory(inventory, result.items, totals, codeStateOver(writtenBy(result), port.readTraitState(), traits), baseWrites);
+    result = { ...result, worldWrites: withoutInventory(result.worldWrites) };
+  }
+  // A script's Effect writes land here, once, through the Effect settle.
+  const effectWrites = result.worldWrites?.effects;
+  if (effectWrites?.length) {
+    port.landEffects(effectWrites, totals, codeStateOver(writtenBy(result), port.readTraitState(), traits));
+    result = { ...result, worldWrites: withoutEffects(result.worldWrites) };
+  }
+  // A script's Body writes apply here, once, and settle at once (Q56). They apply after the inventory writes the
+  // chain checked under them, or this settle would fire the chain's unequips again.
+  if (baseWrites) {
+    port.settleBodies(totals, baseWrites);
+    result = { ...result, worldWrites: withoutBodies(result.worldWrites) };
+  }
+  const traitsSettled = port.readTraitState();
+  const settled = traitsSettled === traitsBefore ? undefined
+    : codeStateOf(traitsSettled, { codePins: basePins, loreToggles: baseLore, mediaOverrides: baseMedia });
+  const { loreWrites, mediaWrites, optionWrites, owners, pinWrites } = result;
+  port.loreToggles((prev) => withLoreWrites(prev, loreWrites));
+  port.mediaOverrides((prev) => withMediaWrites(prev, mediaWrites));
+  port.optionValues((prev) => withOptionWrites(prev, optionWrites));
+  // Onto the latest values, as the player's stats below: the regen tick can apply while the run awaits.
+  const ownersInForce = ownersUnder(result.traits?.ownedTraits ?? held.ownedTraits ?? {});
+  port.entityStats((prev) => withOwnerCodeResults(prev, owners, ownersInForce));
+  port.codePins((prev) => withPinWrites(prev, pinWrites));
+  if (result.traits) {
+    port.traits(result.traits);
+    for (const line of result.traits.log) port.log(line);
+  }
+  const landed = { written: writtenBy(result), gateStats: result.gateStats, world: result.worldWrites, choices: result.choices, settled, optionWrites };
+  if (!result.traits && !changedAnyStat(result)) return landed;
+  // The bars are keyed by the name the player reads, so the run's stats resolve theirs here.
+  const codeChanges = appliedStatDeltas(stats, resolveStatNames(result.stats, resolvePH));
+  // Onto the LATEST stats: the run read the pre-`await` baseline, and anything applied meanwhile must survive.
+  const final = result;
+  port.stats((prev) => overlayStatCodeResult(prev, final, inForce));
+  // Into the live delta feedback, so a code stat's bar animates as the history view's diff shows it.
+  port.barDeltas(codeChanges);
+  // The commit resets the bar deltas mid-turn, so the share of the runs before the AI is laid over that again.
+  // The start scripts, the before box and the output scripts can move one stat, so their shares add.
+  if (readsTurnStart(run.timing)) port.beforeBoxShare((prev) => sumDeltas(prev, codeChanges));
+  return landed;
+}
+
+/** Runs `run`'s chain and lands it; null when the run failed or a stop input fired while it ran. */
+export async function runScriptRun(
+  port: ScriptLandingPort, run: ScriptAssembly, { mode, signal }: { mode: ScriptLandingMode; signal?: { readonly aborted: boolean } },
+): Promise<LandedScriptRun | null> {
+  const play = port.playSignal();
+  try {
+    const result = await runStatCodeTurn(run.turn);
+    return !port.mounted() || play.aborted || signal?.aborted ? null : landScriptRun(port, run, result, { mode });
+  } catch (error) {
+    console.error("Error processing stat code:", error);
+    return null;
+  }
 }
