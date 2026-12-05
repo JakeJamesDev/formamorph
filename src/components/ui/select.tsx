@@ -123,6 +123,6 @@ export {
   SelectLabel,
   SelectItem,
   SelectSeparator,
-  // eslint-disable-next-line react-refresh/only-export-components
+  // eslint-disable-next-line react-refresh/only-export-components -- the class recipe is shared with non-component callers
   selectTriggerVariants,
 }

@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { Search, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button, type ButtonProps } from '@/components/ui/button';
 import { FieldWithTrailing } from '@/components/ui/field-with-trailing';
 import { Input, type InputProps } from '@/components/ui/input';
@@ -19,19 +20,22 @@ interface ClearSearchButtonProps extends Omit<ButtonProps, 'size' | 'children'> 
 
 /** The X that empties a search box. Hosts with their own trailing cells place it innermost, after the text. */
 export const ClearSearchButton = React.forwardRef<HTMLButtonElement, ClearSearchButtonProps>(
-  ({ size = 'default', className, ...props }, ref) => (
-    <Button
-      ref={ref}
-      type="button"
-      variant="ghost"
-      size="icon"
-      aria-label="Clear Search"
-      className={cn(SIZES[size].clear, 'shrink-0 border-transparent text-muted-foreground hover:text-foreground', className)}
-      {...props}
-    >
-      <X aria-hidden className={SIZES[size].icon} />
-    </Button>
-  ),
+  ({ size = 'default', className, ...props }, ref) => {
+    const { t } = useTranslation('shared');
+    return (
+      <Button
+        ref={ref}
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label={t(($) => $.shared.searchField.clear)}
+        className={cn(SIZES[size].clear, 'shrink-0 border-transparent text-muted-foreground hover:text-foreground', className)}
+        {...props}
+      >
+        <X aria-hidden className={SIZES[size].icon} />
+      </Button>
+    );
+  },
 );
 ClearSearchButton.displayName = 'ClearSearchButton';
 

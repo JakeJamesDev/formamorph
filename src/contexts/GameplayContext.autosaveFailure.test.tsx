@@ -8,8 +8,10 @@ import { GameDataProvider } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
 import { STORE_NAME } from '@/components/modals/dbUtils';
 import { showErrorDetails } from '@/lib/errorDetails';
-import { AUTOSAVE_FAILED, AUTOSAVE_STORAGE_FULL } from '@/lib/saveFailureToast';
 import { failWritesOnQuota } from '@/test/quotaAbort';
+
+const AUTOSAVE_FAILED = 'Formamorph cannot autosave the game.';
+const AUTOSAVE_STORAGE_FULL = 'Formamorph cannot autosave the game. The storage is full. Delete saves you no longer need to free space.';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 vi.mock('react-toastify', () => ({ toast: { info: vi.fn(), success: vi.fn(), error: vi.fn(), dismiss: vi.fn() } }));

@@ -1,4 +1,5 @@
 import { type ReactNode } from "react"
+import { useTranslation } from "react-i18next"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,7 +20,7 @@ import type { SurfaceIdName } from "@/components/ui/surface"
  * or trigger-driven (pass `children` as the trigger); both `onConfirm`/`onCancel` are optional.
  */
 export function ConfirmDialog({
-  title = "Are you sure?",
+  title,
   description,
   icon,
   onConfirm,
@@ -28,7 +29,7 @@ export function ConfirmDialog({
   open,
   onOpenChange,
   onCloseAutoFocus,
-  confirmLabel = "Confirm",
+  confirmLabel,
   destructive = false,
   surface,
 }: {
@@ -50,6 +51,7 @@ export function ConfirmDialog({
   /** The surface id this prompt reports while it is open. */
   surface?: SurfaceIdName
 }) {
+  const { t } = useTranslation("shared")
   const handleConfirm = () => {
     onConfirm?.()
   }
@@ -60,7 +62,7 @@ export function ConfirmDialog({
 
   // Hold the title/description shown while open so a controlled dialog keeps them through its fade-out, even
   // as the parent clears the state that drove them (e.g. `pendingDelete?.name` going undefined on close).
-  const shown = useClosingSnapshot(open, { title, description, icon })
+  const shown = useClosingSnapshot(open, { title: title === undefined ? t(($) => $.shared.confirmDialog.title) : title, description, icon })
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -75,12 +77,12 @@ export function ConfirmDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={handleCancel}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel onClick={handleCancel}>{t(($) => $.shared.buttons.cancel)}</AlertDialogCancel>
           <AlertDialogAction
             onClick={handleConfirm}
             className={destructive ? buttonVariants({ variant: "destructive" }) : undefined}
           >
-            {confirmLabel}
+            {confirmLabel ?? t(($) => $.shared.buttons.confirm)}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

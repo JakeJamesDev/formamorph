@@ -1,5 +1,6 @@
 import { lazy, Suspense, useId, useMemo, useState, type ReactNode } from 'react';
 import { CalendarDays, Clock } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Button } from '@/components/ui/button';
@@ -54,6 +55,10 @@ function formatDay(day: string): string {
 
 /** An event scheduled for a day nobody named an hour for opens at midnight. */
 const DEFAULT_TIME = '00:00';
+
+/** Join a day and a time into one `YYYY-MM-DDTHH:mm` value. */
+// eslint-disable-next-line i18next/no-literal-string -- the ISO 8601 date-time separator
+const joinLocal = (day: string, time: string) => `${day}T${time}`;
 
 function parseTime(time: string): { hour: number; minute: number } {
   const [hour = 0, minute = 0] = time.split(':').map(Number);
@@ -131,6 +136,7 @@ function TimeCell({ selected, label, onClick, disabled = false }: { selected: bo
 function TimeColumns({ time, hour12, onCommit, hourDisabled }: {
   time: string; hour12: boolean; onCommit: (next: string) => void; hourDisabled?: (hour: number) => boolean;
 }) {
+  const { t } = useTranslation('shared');
   const { hour, minute } = parseTime(time || DEFAULT_TIME);
   const isPM = hour >= 12;
   const shownHour = hour12 ? (hour % 12 === 0 ? 12 : hour % 12) : hour;
@@ -173,8 +179,8 @@ function TimeColumns({ time, hour12, onCommit, hourDisabled }: {
           value={isPM ? 'pm' : 'am'}
           onValueChange={(next) => next && pickMeridiem(next === 'pm')}
         >
-          <ToggleGroupItem value="am" className="h-8 w-12">AM</ToggleGroupItem>
-          <ToggleGroupItem value="pm" className="h-8 w-12">PM</ToggleGroupItem>
+          <ToggleGroupItem value="am" className="h-8 w-12">{t(($) => $.shared.dateTime.am)}</ToggleGroupItem>
+          <ToggleGroupItem value="pm" className="h-8 w-12">{t(($) => $.shared.dateTime.pm)}</ToggleGroupItem>
         </ToggleGroup>
       )}
     </div>
@@ -217,6 +223,7 @@ interface DateTimeFieldProps {
 export function DateTimeField({
   value, onChange, label, readOnly = false, dateOnly = false, timeOnly = false, hourDisabled, id, className,
 }: DateTimeFieldProps) {
+  const { t } = useTranslation('shared');
   const generatedId = useId();
   const buttonId = id ?? generatedId;
   const [dateOpen, setDateOpen] = useState(false);
@@ -230,12 +237,12 @@ export function DateTimeField({
 
   // A day-only field has no second half to wait for and writes the bare day.
   const emitDay = (nextDay: string) =>
-    onChange(dateOnly ? nextDay : `${nextDay}T${time || DEFAULT_TIME}`);
+    onChange(dateOnly ? nextDay : joinLocal(nextDay, time || DEFAULT_TIME));
 
   // An hour alone is not a moment either, but in a visual picker a click that writes nothing reads as a
   // broken control — so the first one starts at today and the calendar corrects it from there.
   const emitTime = (nextTime: string) =>
-    onChange(timeOnly ? nextTime || DEFAULT_TIME : `${day || dateToDay(new Date())}T${nextTime || DEFAULT_TIME}`);
+    onChange(timeOnly ? nextTime || DEFAULT_TIME : joinLocal(day || dateToDay(new Date()), nextTime || DEFAULT_TIME));
 
   return (
     <div className={cn('flex flex-wrap items-center gap-2', className)}>
@@ -246,7 +253,7 @@ export function DateTimeField({
           <button
             type="button"
             id={buttonId}
-            aria-label={`${label} date`}
+            aria-label={t(($) => $.shared.dateTime.dateLabel, { label })}
             disabled={readOnly}
             onPointerEnter={prefetchCalendar}
             onFocus={prefetchCalendar}
@@ -260,13 +267,13 @@ export function DateTimeField({
             )}
           >
             <CalendarDays className="h-4 w-4 shrink-0" aria-hidden />
-            {day ? formatDay(day) : 'Pick a date'}
+            {day ? formatDay(day) : t(($) => $.shared.dateTime.pickDate)}
           </button>
         </PopoverTrigger>
         {/* portal={false}: inside a modal Dialog, the scroll lock swallows wheel events on body-portaled content. */}
         <PopoverContent portal={false} className="w-auto p-3" align="start">
           {/* The calendar's own size, so a cold first open holds its place rather than growing the popover. */}
-          <LoadFailureBoundary fallback={<p role="alert" className="w-[17.5rem] text-label text-destructive">{"Couldn't load the calendar."}</p>}>
+          <LoadFailureBoundary fallback={<p role="alert" className="w-[17.5rem] text-label text-destructive">{t(($) => $.shared.dateTime.calendarLoadFailed)}</p>}>
             <Suspense fallback={<div data-calendar-loading="" className="h-[19rem] w-[17.5rem]" />}>
               <Calendar
                 selected={selected}
@@ -286,7 +293,7 @@ export function DateTimeField({
         <div className="relative">
           <Input
             type="time"
-            aria-label={`${label} time`}
+            aria-label={t(($) => $.shared.dateTime.timeLabel, { label })}
             // The native indicator opens the browser's own picker, which is the chrome this replaces.
             className="w-[7.5rem] pr-9 [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none"
             value={time || DEFAULT_TIME}
@@ -301,7 +308,7 @@ export function DateTimeField({
                   variant="ghost"
                   size="sm"
                   className="h-8 w-8 p-0"
-                  aria-label={`${label} time picker`}
+                  aria-label={t(($) => $.shared.dateTime.timePickerLabel, { label })}
                   disabled={readOnly}
                 >
                   <Clock className="h-4 w-4" aria-hidden />

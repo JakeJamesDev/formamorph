@@ -38,6 +38,9 @@ describe('the literal guard in a covered file', () => {
     ['a lowercase word with dots', `export const note = 'loading...';\n`],
     ['a status message', `export const a = { status: 'Saving your game' };\n`],
     ['a value passed to set', `export const a = (m: Map<string, string>) => m.set('note', 'Saved to disk');\n`],
+    ['a lowercase phrase with a word that is no utility', `export const a = 'flex the muscle';\n`],
+    ['a plural suffix', `export const a = (n: number) => \`option\${n === 1 ? '' : 's'}\`;\n`],
+    ['a unit with no number', `export const a = 'px';\n`],
   ])('fails on %s', (_form, code) => {
     expect(lint(code, PILOT)).toContain(GUARD);
   });
@@ -53,6 +56,14 @@ describe('the literal guard in a covered file', () => {
     ['the marked helper for fixed English', `import { fixedEnglish } from '@/lib/fixedEnglish';\nexport const PROMPT_LINE = fixedEnglish('The player opens the save list.');\n`],
     ['punctuation and numbers', `export const a = [' · ', '…', '100%', '—'];\n`],
     ['a disable with a reason', `// eslint-disable-next-line ${GUARD} -- a fixture name the player never reads\nexport const a = 'Fixture save';\n`],
+    ['a display name', `export const SaveRow = () => null;\nSaveRow.displayName = 'SaveRow';\n`],
+    ['inline style writes', `export const a = (el: HTMLElement) => { el.style.transform = 'translateX(4px)'; el.style.transition = 'none'; };\n`],
+    ['a class list with arbitrary values and bare utilities', `export const a = 'max-sm:top-[calc(var(--app-top,0px)+env(safe-area-inset-top))] relative flex [&>:not(h2)]:-my-4';\n`],
+    ['a negative utility and an id suffix', `export const a = (id: string) => ['-my-4', \`\${id}-listbox\`];\n`],
+    ['one utility with an arbitrary value', `export const a = 'leading-[2.75rem]';\n`],
+    ['a CSS value', `export const a = (v: string) => [\`var(\${v}, 0px)\`, \`calc(\${v} * -1)\`, '200px'];\n`],
+    ['a style element', 'export const Spin = () => <style>{`@keyframes spin { to { transform: rotate(1turn) } }`}</style>;\n'],
+    ['a field path and a property descriptor', `export const a = [fieldPath('rows', 'enabled'), Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')];\n`],
   ])('passes %s', (_form, code) => {
     expect(lint(code, PILOT)).toEqual([]);
   });
@@ -76,6 +87,9 @@ describe('the literal guard in a covered file', () => {
     ['an all-caps label table', `const LABELS = { load: 'Load', remove: \`Delete save “\${n}”\` };\nexport { LABELS };\n`],
     ['JSX text under an all-caps const', `export const EMPTY = <p>No saves</p>;\n`],
     ['a default value', `export const Row = ({ title = 'Load Game' }: { title?: string }) => title;\n`],
+    ['a parameter default named like an attribute', `export function row(align = 'Center the row') { return align; }\n`],
+    ['a destructured default of a text prop', `export const Row = ({ name = 'New Character' }: { name?: string }) => name;\n`],
+    ['a sentence under a style key outside an all-caps name', `export const LABELS = { cssText: 'ok', note: 'Saved to disk' };\n`],
     ['a default parameter', `export function row(title = 'Load Game') { return title; }\n`],
     ['a handler on a native element', `export const SaveRow = () => <button onClick={() => setMessage('Loading the save…')} />;\n`],
     ['a native element attribute', `export const SaveRow = () => <span aria-description="Your newest save" />;\n`],
@@ -95,6 +109,10 @@ describe('the literal guard in a covered file', () => {
     ['a default class name', `export const Row = ({ className = 'flex items-center' }: { className?: string }) => className;\n`],
     ['a native element with developer attributes', `export const SaveRow = () => <button type="button" className="flex gap-2" onClick={() => go('#dev?modal=menu')} />;\n`],
     ['a default comparison', `export const row = (key: string, done = key === 'Escape') => done;\n`],
+    ['a CSS custom property table', `export const THEME = { '--rdp-accent-color': 'hsl(var(--primary))', '--rdp-day-height': '2.25rem' };\n`],
+    ['a destructured default named like an attribute', `export const Row = ({ align = 'center', placement = 'centered' }: { align?: string; placement?: string }) => align + placement;\n`],
+    ['a live region on a native element', `export const Live = () => <div aria-live="polite" aria-atomic="true" />;\n`],
+    ['an all-caps style object', `export const NO_BOX = { display: 'contents' };\n`],
   ])('passes %s', (_form, code) => {
     expect(lint(code, PILOT)).toEqual([]);
   });
@@ -128,9 +146,10 @@ describe('the literal guard outside the covered files', () => {
     expect(lint(code, file)).toEqual([]);
   });
 
+  // Only the named lines are on, whichever lines the repo config has on.
   const withOn = (...tickets: string[]) => [
-    ...(config as Linter.Config[]),
-    ...(literalGuardConfig(LITERAL_GUARD_AREAS.map((area) => (tickets.includes(area.ticket) ? { ...area, on: true } : area))) as Linter.Config[]),
+    ...(config as Linter.Config[]).filter((block) => !block.name?.startsWith('literal-guard/')),
+    ...(literalGuardConfig(LITERAL_GUARD_AREAS.map((area) => ({ ...area, on: tickets.includes(area.ticket) }))) as Linter.Config[]),
   ];
   const covered = (file: string, configs: Linter.Config[]) => lint(code, file, { configs }).includes(GUARD);
 

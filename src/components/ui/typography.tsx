@@ -24,24 +24,25 @@ type TextProps = React.HTMLAttributes<HTMLElement> & { as?: React.ElementType }
 function makeText(
   defaultTag: React.ElementType,
   role: NonNullable<VariantProps<typeof textVariants>["role"]>,
-  displayName: string,
-) {
-  const Component = ({ as, className, ...props }: TextProps) => {
+): React.FC<TextProps> {
+  return function Text({ as, className, ...props }: TextProps) {
     const Tag = as ?? defaultTag
     return <Tag className={cn(textVariants({ role }), className)} {...props} />
   }
-  Component.displayName = displayName
-  return Component
 }
 
 /** Secondary explanatory text under a field's label or a heading, above the control it explains. */
-const Hint = makeText("p", "hint", "Hint")
+const Hint = makeText("p", "hint")
+Hint.displayName = "Hint"
 /** A validation message tied to the field above it. */
-const FieldError = makeText("p", "error", "FieldError")
+const FieldError = makeText("p", "error")
+FieldError.displayName = "FieldError"
 /** The header of a group of controls inside a panel or modal. */
-const SectionTitle = makeText("h3", "section", "SectionTitle")
+const SectionTitle = makeText("h3", "section")
+SectionTitle.displayName = "SectionTitle"
 /** Incidental data — counts, timestamps, keyboard hints. */
-const Meta = makeText("span", "meta", "Meta")
+const Meta = makeText("span", "meta")
+Meta.displayName = "Meta"
 
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- textVariants is shared with non-component callers
 export { Hint, FieldError, SectionTitle, Meta, textVariants }

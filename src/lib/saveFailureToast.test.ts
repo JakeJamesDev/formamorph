@@ -3,12 +3,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { toast } from 'react-toastify';
 import { linkToast, toastError } from './linkToast';
 import {
-  toastAutosaveFailure, toastDownloadFailure, toastSaveFailure, isDiskWriteError, DISK_WRITE_CAUSE, SAVE_FAILED, STORAGE_FULL,
+  toastAutosaveFailure, toastDownloadFailure, toastSaveFailure, isDiskWriteError,
 } from './saveFailureToast';
 import type { World } from '@/types';
 
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn() } }));
 vi.mock('./linkToast', () => ({ linkToast: vi.fn(), toastError: vi.fn() }));
+
+const SAVE_FAILED = 'Formamorph cannot save the world.';
+const STORAGE_FULL = 'Formamorph cannot save the world. The storage is full.';
+const DISK_WRITE_CAUSE = 'The disk may be full, or security software blocked the file.';
 
 const quota = Object.assign(new Error('full'), { name: 'QuotaExceededError' });
 /** Chromium's blob-file write failure, as the save in report 253 rejected with. */

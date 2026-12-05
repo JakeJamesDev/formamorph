@@ -2,7 +2,7 @@ import SortableWorldCard from '@/components/SortableWorldCard';
 import { PlaceBadges } from '@/components/PlaceBadges';
 import { PatreonMark } from '@/components/PatreonMark';
 import { NeedsVersion } from '@/components/NeedsVersion';
-import { SUPPORTER_WORLD_TIP } from '@/lib/supporterCopy';
+import { supporterWorldTip } from '@/lib/supporterCopy';
 import { placementsBy } from '@/lib/contests';
 import { useWorldOptimizeProgress } from '@/lib/worldOptimizeProgress';
 import type { WorldRecord } from '@/components/WorldDetails';
@@ -33,7 +33,7 @@ export function LibraryWorldCard({ world, contests, layout, onSelect, fill, comp
   const placements = loading ? [] : placementsBy(world, contests);
   const progress = useWorldOptimizeProgress(world.id);
   const supporter = !loading && world.supporterCopy
-    ? <PatreonMark label="Supporter world" tip={SUPPORTER_WORLD_TIP} />
+    ? <PatreonMark label="Supporter world" tip={supporterWorldTip()} />
     : null;
   // A locked world shows only its name and what it needs; the grid's menu still deletes it.
   const lockedFormat = loading ? undefined : world.lockedFormat as number | undefined;

@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { VariantProps } from 'class-variance-authority';
 import { Check, ChevronDown, ChevronLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -130,6 +131,7 @@ function PickerCommand<V>({
   onInputKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
   focusOnMount?: boolean;
 }) {
+  const { t } = useTranslation('shared');
   const render = renderText ?? same;
   const plain = plainText ?? same;
   const checks = value !== undefined;
@@ -149,7 +151,7 @@ function PickerCommand<V>({
           <CommandItem
             key={`page:${page.key}`}
             value={`page:${page.key}`}
-            aria-label={`${plain(page.heading)}, ${count} available, opens a page`}
+            aria-label={t(($) => $.shared.picker.pageOption, { heading: plain(page.heading), available: count })}
             className={cn('gap-2', checks && 'pl-8')}
             onSelect={() => openPage(page.key)}
           >
@@ -186,13 +188,13 @@ function PickerCommand<V>({
     return groups.map((g) => g.items.length > 0 && (
       <CommandGroup key={g.key} heading={g.heading === undefined ? undefined : render(g.heading)}>{g.items.map(item)}</CommandGroup>
     ));
-  }, [groups, value, checks, render, plain, pickRow, openPage]);
+  }, [groups, value, checks, render, plain, pickRow, openPage, t]);
 
   return (
     <Command filter={filterRows}>
       <CommandInput ref={inputRef} placeholder={searchPlaceholder} value={search} onValueChange={onSearch} onKeyDown={onInputKeyDown} />
       <CommandList>
-        <CommandEmpty>{empty ? 'Nothing to pick' : 'No matches'}</CommandEmpty>
+        <CommandEmpty>{empty ? t(($) => $.shared.picker.nothingToPick) : t(($) => $.shared.picker.noMatches)}</CommandEmpty>
         {rows}
       </CommandList>
     </Command>
@@ -314,15 +316,16 @@ const browseGroups = <V,>({ nodes, path }: Level<V>) => {
 };
 
 /** A page's header: a back arrow when `onBack` is given, then the title. */
-export function BreadcrumbPickerHeader({ backLabel = 'Back', onBack, children }: {
+export function BreadcrumbPickerHeader({ backLabel, onBack, children }: {
   backLabel?: string;
   onBack?: () => void;
   children: ReactNode;
 }) {
+  const { t } = useTranslation('shared');
   return (
     <div className="flex min-h-10 items-center gap-1 border-b px-2 py-1.5 text-label">
       {onBack && (
-        <Button type="button" variant="ghost" size="xs" className="h-7 w-7 shrink-0 p-0" aria-label={backLabel} onClick={onBack}>
+        <Button type="button" variant="ghost" size="xs" className="h-7 w-7 shrink-0 p-0" aria-label={backLabel ?? t(($) => $.shared.buttons.back)} onClick={onBack}>
           <ChevronLeft className="h-4 w-4" aria-hidden />
         </Button>
       )}

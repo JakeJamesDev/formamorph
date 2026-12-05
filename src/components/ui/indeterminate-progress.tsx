@@ -1,9 +1,12 @@
+import { useTranslation } from "react-i18next"
+
 const IndeterminateProgress = () => {
+  const { t } = useTranslation("shared")
   return (
     <div className="relative w-full h-1">
       <div
         role="progressbar"
-        aria-label="Loading"
+        aria-label={t(($) => $.shared.progress.loading)}
         aria-valuemin={0}
         aria-valuemax={1}
         className="absolute inset-0 overflow-hidden bg-secondary"

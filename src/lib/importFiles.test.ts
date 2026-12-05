@@ -3,7 +3,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { ChangeEvent, ReactElement } from 'react';
 import { fireEvent, render } from '@testing-library/react';
 import { getErrorDetailsState } from './errorDetails';
-import { DISK_WRITE_CAUSE } from './saveFailureToast';
 import { filesFrom, importPackFile, importReportToast, importSummaryToast, storageCause } from './importFiles';
 
 vi.mock('react-toastify', () => ({
@@ -80,7 +79,7 @@ describe('importPackFile', () => {
 });
 
 describe('importSummaryToast', () => {
-  const noun = { one: 'world', many: 'worlds' };
+  const noun = 'world';
   beforeEach(() => vi.clearAllMocks());
 
   it('reports a clean import as a success', () => {
@@ -105,14 +104,14 @@ describe('importSummaryToast', () => {
     expect(toast.warning).toHaveBeenCalledWith('Imported 0 worlds (2 skipped).');
   });
 
-  it('appends extra before the skipped count', () => {
-    importSummaryToast(1, 1, noun, ' and 2 dictionaries');
-    expect(toast.warning).toHaveBeenCalledWith('Imported 1 world and 2 dictionaries (1 skipped).');
+  it('appends lorebooks to an entity count before the skipped count', () => {
+    importSummaryToast(1, 1, 'entity', 2);
+    expect(toast.warning).toHaveBeenCalledWith('Imported 1 entity, 2 lorebooks (1 skipped).');
   });
 });
 
 describe('importReportToast', () => {
-  const noun = { one: 'dictionary', many: 'dictionaries' };
+  const noun = 'dictionary';
   beforeEach(() => vi.clearAllMocks());
 
   /** The toast's lines, and the Error Details its link opens. */
@@ -137,9 +136,9 @@ describe('importReportToast', () => {
     expect(entry?.details).toBe('a.json\nImport it from the Worlds tab.');
   });
 
-  it('keeps the extra in the summary line of a partial import', () => {
-    importReportToast(1, [{ fileName: 'a.json', cause: 'Bad file.' }], noun, ', 2 lorebooks');
-    expect(report(toast.warning).lines).toEqual(['Imported 1 dictionary, 2 lorebooks.', "Couldn't import a.json.", 'Bad file.']);
+  it('keeps the lorebooks in the summary line of a partial import', () => {
+    importReportToast(3, [{ fileName: 'a.json', cause: 'Bad file.' }], 'entity', 1);
+    expect(report(toast.warning).lines).toEqual(['Imported 3 entities, 1 lorebook.', "Couldn't import a.json.", 'Bad file.']);
   });
 
   it('keeps every raw failure out of the toast when several files were skipped', () => {
@@ -157,9 +156,9 @@ describe('importReportToast', () => {
 describe('storageCause', () => {
   it('names full storage from the error name, and writes a general line for the rest', () => {
     const full = Object.assign(new Error('raw'), { name: 'QuotaExceededError' });
-    expect(storageCause(full, { one: 'entity', many: 'entities' })).toBe('The storage is full.');
-    expect(storageCause(new Error('raw'), { one: 'entity', many: 'entities' })).toBe('Formamorph cannot save the entity.');
+    expect(storageCause(full, 'entity')).toBe('The storage is full.');
+    expect(storageCause(new Error('raw'), 'entity')).toBe('Formamorph cannot save the entity.');
     const diskWrite = Object.assign(new Error('Failed to write blobs (IOError)'), { name: 'DataError' });
-    expect(storageCause(diskWrite, { one: 'entity', many: 'entities' })).toBe(DISK_WRITE_CAUSE);
+    expect(storageCause(diskWrite, 'entity')).toBe('The disk may be full, or security software blocked the file.');
   });
 });

@@ -1,5 +1,6 @@
 import * as React from "react"
 import { ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import { cn } from "@/lib/utils"
 import { buttonVariants, Button, type ButtonProps } from "@/components/ui/button";
@@ -12,13 +13,16 @@ import { Meta } from "@/components/ui/typography"
 const Pagination = ({
   className,
   ...props
-}: React.ComponentProps<"nav">) => (
-  <nav
-    role="navigation"
-    aria-label="pagination"
-    className={cn("mx-auto flex w-full justify-center", className)}
-    {...props} />
-)
+}: React.ComponentProps<"nav">) => {
+  const { t } = useTranslation("shared")
+  return (
+    <nav
+      role="navigation"
+      aria-label={t(($) => $.shared.pagination.label)}
+      className={cn("mx-auto flex w-full justify-center", className)}
+      {...props} />
+  )
+}
 Pagination.displayName = "Pagination"
 
 const PaginationContent = React.forwardRef<
@@ -65,45 +69,54 @@ PaginationLink.displayName = "PaginationLink"
 const PaginationPrevious = ({
   className,
   ...props
-}: React.ComponentProps<typeof PaginationLink>) => (
-  <PaginationLink
-    aria-label="Go to previous page"
-    size="default"
-    className={cn("gap-1 pl-2.5", className)}
-    {...props}>
-    <ChevronLeft className="h-4 w-4" />
-    <span className="hidden md:inline">Previous</span>
-  </PaginationLink>
-)
+}: React.ComponentProps<typeof PaginationLink>) => {
+  const { t } = useTranslation("shared")
+  return (
+    <PaginationLink
+      aria-label={t(($) => $.shared.pagination.previousLabel)}
+      size="default"
+      className={cn("gap-1 pl-2.5", className)}
+      {...props}>
+      <ChevronLeft className="h-4 w-4" />
+      <span className="hidden md:inline">{t(($) => $.shared.pagination.previous)}</span>
+    </PaginationLink>
+  )
+}
 PaginationPrevious.displayName = "PaginationPrevious"
 
 const PaginationNext = ({
   className,
   ...props
-}: React.ComponentProps<typeof PaginationLink>) => (
-  <PaginationLink
-    aria-label="Go to next page"
-    size="default"
-    className={cn("gap-1 pr-2.5", className)}
-    {...props}>
-    <span className="hidden md:inline">Next</span>
-    <ChevronRight className="h-4 w-4" />
-  </PaginationLink>
-)
+}: React.ComponentProps<typeof PaginationLink>) => {
+  const { t } = useTranslation("shared")
+  return (
+    <PaginationLink
+      aria-label={t(($) => $.shared.pagination.nextLabel)}
+      size="default"
+      className={cn("gap-1 pr-2.5", className)}
+      {...props}>
+      <span className="hidden md:inline">{t(($) => $.shared.pagination.next)}</span>
+      <ChevronRight className="h-4 w-4" />
+    </PaginationLink>
+  )
+}
 PaginationNext.displayName = "PaginationNext"
 
 const PaginationEllipsis = ({
   className,
   ...props
-}: React.ComponentProps<"span">) => (
-  <span
-    aria-hidden
-    className={cn("flex h-9 w-9 items-center justify-center", className)}
-    {...props}>
-    <MoreHorizontal className="h-4 w-4" />
-    <span className="sr-only">More pages</span>
-  </span>
-)
+}: React.ComponentProps<"span">) => {
+  const { t } = useTranslation("shared")
+  return (
+    <span
+      aria-hidden
+      className={cn("flex h-9 w-9 items-center justify-center", className)}
+      {...props}>
+      <MoreHorizontal className="h-4 w-4" />
+      <span className="sr-only">{t(($) => $.shared.pagination.morePages)}</span>
+    </span>
+  )
+}
 PaginationEllipsis.displayName = "PaginationEllipsis"
 
 /** The "go to page" form shown in the jump popover: a number field prefilled with the current page (clamped
@@ -113,6 +126,7 @@ function JumpToPageForm({ page, pageCount, onSubmit }: {
   pageCount: number
   onSubmit: (page: number) => void
 }) {
+  const { t } = useTranslation("shared")
   const [value, setValue] = React.useState(String(page))
   React.useEffect(() => setValue(String(page)), [page])
   const go = () => {
@@ -121,7 +135,7 @@ function JumpToPageForm({ page, pageCount, onSubmit }: {
   }
   return (
     <div className="flex items-center gap-2">
-      <Meta className="whitespace-nowrap">Page (1–{pageCount})</Meta>
+      <Meta className="whitespace-nowrap">{t(($) => $.shared.pagination.pageRange, { pages: pageCount })}</Meta>
       <Input
         type="number"
         min={1}
@@ -131,9 +145,9 @@ function JumpToPageForm({ page, pageCount, onSubmit }: {
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); go() } }}
         className="h-8 w-16"
-        aria-label="Page number"
+        aria-label={t(($) => $.shared.pagination.pageNumber)}
       />
-      <Button size="sm" className="h-8" onClick={go}>Go</Button>
+      <Button size="sm" className="h-8" onClick={go}>{t(($) => $.shared.pagination.go)}</Button>
     </div>
   )
 }
@@ -173,6 +187,7 @@ function Pager({
   onPageChange: (page: number) => void
   className?: string
 }) {
+  const { t } = useTranslation("shared")
   const atStart = pageCount === 0 || page <= 1
   const atEnd = pageCount === 0 || page >= pageCount
 
@@ -187,7 +202,7 @@ function Pager({
             <button
               type="button"
               aria-current="page"
-              aria-label={`Page ${p} of ${pageCount}, jump to a page`}
+              aria-label={t(($) => $.shared.pagination.currentPage, { page: p, pages: pageCount })}
               className={cn(buttonVariants({ variant: "default", size: "icon" }))}
             >
               {p}
@@ -247,7 +262,7 @@ function Pager({
               <JumpPopover page={page} pageCount={pageCount} onPageChange={onPageChange}>
                 <button
                   type="button"
-                  aria-label="Jump to a page"
+                  aria-label={t(($) => $.shared.pagination.jump)}
                   className="rounded-md hover:bg-accent hover:text-accent-foreground"
                 >
                   <PaginationEllipsis />

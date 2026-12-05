@@ -338,8 +338,6 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
   };
 
   const handleImport = async (files: File[]) => {
-    // eslint-disable-next-line i18next/no-literal-string -- the import helpers put this noun in their own sentences; it moves with them (catalog-move ticket 04)
-    const saveNoun = { one: 'save', many: 'saves' };
     let ok = 0;
     const skipped: SkippedImport[] = [];
     let lastKey: string | null = null;
@@ -377,7 +375,7 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
         try { await putSaveRecord(record); }
         catch (error) {
           console.error('Error storing save:', file.name, error);
-          skipped.push({ fileName: file.name, cause: storageCause(error, saveNoun), error });
+          skipped.push({ fileName: file.name, cause: storageCause(error, 'save'), error });
           continue;
         }
         lastKey = folderRefFor(recordToRow(record), nameToId, idToName).key;
@@ -388,7 +386,7 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
       }
     }
     if (ok) { await loadData(); if (lastKey) setActiveKey(lastKey); }
-    if (ok || skipped.length) importReportToast(ok, skipped, saveNoun);
+    if (ok || skipped.length) importReportToast(ok, skipped, 'save');
   };
 
   const busy = isLoading || isExporting;

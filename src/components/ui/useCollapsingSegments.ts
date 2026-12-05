@@ -95,7 +95,7 @@ export function useCollapsingSegments({ labels, active, fold: hostFold, onStepWi
   const fullWidths = full ?? [];
   const iconWidths = icon ?? [];
   const room = measured?.room ?? 0;
-  const ownFold = ready && room > 0 ? segmentFold(fullWidths, iconWidths, room, SEGMENT_INSET) : 'full';
+  const ownFold: SegmentFold = ready && room > 0 ? segmentFold(fullWidths, iconWidths, room, SEGMENT_INSET) : 'full';
   const fold = hostFold ?? ownFold;
   const layout = segmentLayout(fullWidths, iconWidths, active, fold, SEGMENT_INSET, fill && room > 0 ? room : undefined);
   // A host-chosen step holds its own width open, so the host's row can push the cells beside it.

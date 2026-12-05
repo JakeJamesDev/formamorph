@@ -1,4 +1,5 @@
 import { Lock } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { ContentKind } from '@/lib/contentFormat';
@@ -22,6 +23,8 @@ export function NeedsVersion({ kind, format, minVersion, subject, compact, inlin
   inline?: boolean;
   className?: string;
 }) {
+  const { t } = useTranslation('shared');
+  const text = needsVersionText(kind, format, minVersion);
   return (
     <div
       className={cn('flex items-center justify-center', inline ? 'flex-row gap-3' : 'flex-col gap-2 p-2 text-center', className)}
@@ -30,10 +33,10 @@ export function NeedsVersion({ kind, format, minVersion, subject, compact, inlin
       <p className="flex items-center gap-1.5 text-label text-muted-foreground">
         <Lock className="h-4 w-4 shrink-0" aria-hidden />
         <span className={cn('min-w-0', compact && 'sr-only')}>
-          {subject ? `${subject}: ` : ''}{needsVersionText(kind, format, minVersion)}
+          {subject ? t(($) => $.shared.needsVersion.withSubject, { subject, text }) : text}
         </span>
       </p>
-      <Button size="sm" variant="outline" onClick={() => offerContentUpdate(kind, format, minVersion)}>Update</Button>
+      <Button size="sm" variant="outline" onClick={() => offerContentUpdate(kind, format, minVersion)}>{t(($) => $.shared.buttons.update)}</Button>
     </div>
   );
 }

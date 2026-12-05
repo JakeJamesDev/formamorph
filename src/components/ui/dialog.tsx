@@ -1,12 +1,19 @@
 import * as React from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { X } from "lucide-react"
+import { useTranslation } from "react-i18next"
 
 import { cn } from "@/lib/utils"
 import { ignoreLayerDismiss, keepLayerFocus } from "@/components/ui/shielded-layer"
 import { SurfaceLayer, type SurfaceIdName } from "@/components/ui/surface"
 
 const Dialog = DialogPrimitive.Root
+
+/** The close button's name for screen readers. */
+function CloseText() {
+  const { t } = useTranslation("shared")
+  return <span className="sr-only">{t(($) => $.shared.buttons.close)}</span>
+}
 
 const DialogTrigger = DialogPrimitive.Trigger
 
@@ -121,7 +128,7 @@ const DialogContent = React.forwardRef<
       {!hideClose && (
         <DialogPrimitive.Close className={dialogCloseButton}>
           <X className="h-5 w-5" />
-          <span className="sr-only">Close</span>
+          <CloseText />
         </DialogPrimitive.Close>
       )}
     </DialogPrimitive.Content>

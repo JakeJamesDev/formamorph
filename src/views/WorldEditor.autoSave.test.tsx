@@ -2,12 +2,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { benchEditorWorld, renderWorldEditorBench } from '@/test/worldEditorBench';
 import { toastTexts } from '@/test/toastText';
-import { STORAGE_FULL } from '@/lib/saveFailureToast';
 import { AUTO_SAVE_IDLE_MS } from '@/lib/autoSaveScheduler';
 import { clearTourRecord, writeTourRecord } from '@/lib/authoringTour/progress';
 import { TOUR_STEPS } from '@/lib/authoringTour/steps';
 import type { Stat } from '@/types';
 import WorldStorageService from '../services/WorldStorageService';
+
+const STORAGE_FULL = 'Formamorph cannot save the world. The storage is full.';
 
 /**
  * The World Editor saves on its own once enough has changed, or once a change sits through the idle pause.

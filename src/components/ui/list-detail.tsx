@@ -1,5 +1,6 @@
 import { useContext, useMemo, type ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
@@ -19,10 +20,11 @@ export function ListDetailBackProvider({ value, children }: { value: ListDetailB
  * `onStrip` gives it the strip's fill, for a row it shares with a segmented strip.
  */
 export function ListDetailBack({ onStrip = false }: { onStrip?: boolean }) {
+  const { t } = useTranslation('shared');
   const back = useContext(ListDetailBackContext);
   if (!back) return null;
   return (
-    <Tip tip={`Back to ${back.label}`}>
+    <Tip tip={t(($) => $.shared.list.backTo, { label: back.label })}>
       <Button variant="ghost" size="icon" onClick={back.onBack} className={cn('shrink-0', onStrip && 'bg-muted')}>
         <ArrowLeft className="h-4 w-4" />
       </Button>

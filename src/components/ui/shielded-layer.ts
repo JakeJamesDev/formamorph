@@ -33,7 +33,7 @@ const COVERED_Z_INDEX = 40;
 const DIALOG_EXIT_MS = 200;
 
 /** Events the dialog library reads on `document` and must not see from inside the layer. */
-const SHIELDED_EVENTS = ['focusin', 'wheel', 'touchmove'] as const;
+const shieldedEvents: readonly (keyof HTMLElementEventMap)[] = ['focusin', 'wheel', 'touchmove'];
 
 const layers = new Map<ShieldedLayerName, { host: HTMLDivElement; mount: HTMLDivElement }>();
 
@@ -80,6 +80,7 @@ export function keepLayerFocus(handler?: (event: Event) => void): (event: Event)
 }
 
 /** The element to portal into. The first call makes the layer; later calls return the same element. */
+// eslint-disable-next-line no-restricted-syntax -- a layer name, which the union type names
 export function ensureShieldedLayer(name: ShieldedLayerName = 'window'): HTMLDivElement {
   let layer = layers.get(name);
   if (!layer) {
@@ -89,7 +90,7 @@ export function ensureShieldedLayer(name: ShieldedLayerName = 'window'): HTMLDiv
     host.style.cssText = `position:fixed;top:0;left:0;width:0;height:0;z-index:${LAYER_Z_INDEX[name]};`;
     const mount = document.createElement('div');
     host.append(mount);
-    for (const type of SHIELDED_EVENTS) host.addEventListener(type, stopAtLayer);
+    for (const type of shieldedEvents) host.addEventListener(type, stopAtLayer);
     if (layers.size === 0) document.body.addEventListener('focusout', stopFocusOutIntoLayer);
     layer = { host, mount };
     layers.set(name, layer);

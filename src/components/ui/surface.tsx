@@ -19,7 +19,7 @@ export interface SurfaceReporter {
  * The names a report accepts. The app narrows `id` to its surface ids and `ledger` to its tab ledgers
  * in `src/lib/surface/surfaceNames.ts`; with no narrowing, any text is accepted.
  */
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- each surface module extends this interface by declaration merging
 export interface SurfaceNames {}
 export type SurfaceIdName = SurfaceNames extends { id: infer Id extends string } ? Id : string;
 export type SurfaceLedgerName = SurfaceNames extends { ledger: infer Ledger extends string } ? Ledger : string;
@@ -54,7 +54,7 @@ export function SurfaceLayer({ id, screen = false, children }: { id?: SurfaceIdN
 }
 
 /** Reports the active tab of a tabbed surface. No tab, or a tab the ledger does not list, reports nothing. */
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- a hook that belongs beside the surface layer
 export function useSurfaceTab(ledger: SurfaceLedgerName | undefined, tab: string | null | undefined): void {
   const layer = useContext(LayerContext);
   // A tab outside every screen and dialog has no place in the stack.

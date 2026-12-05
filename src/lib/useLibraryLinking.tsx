@@ -16,7 +16,7 @@ import { carryMap, placedIn, withCarriedRoutine } from '@/lib/entityPresence';
 import { namedPlacesOf, withMembership } from '@/lib/entityPlaces';
 import { adoptCardVrm, importCharacterFile, type CardVrmFields } from '@/lib/entityFile';
 import { parseJsonText } from '@/lib/jsonFileWorkerUtils';
-import { importReportToast, type ImportNoun } from '@/lib/importFiles';
+import { importReportToast } from '@/lib/importFiles';
 import { isEmptyImportReport, type ImportReport } from '@/lib/importReport';
 import type { LiveWorld } from '@/lib/componentUpdateRun';
 import { useComponentUpdates } from '@/lib/useComponentUpdates';
@@ -54,10 +54,6 @@ const NO_VRMS: ReadonlyMap<string, LibraryVrm> = new Map();
 const NO_HASHES: ReadonlyMap<string, string> = new Map();
 
 const HELP_TOPIC = 'library.linkedContent';
-const IMPORT_NOUNS: Record<LibraryKind, ImportNoun> = {
-  entity: { one: 'entity', many: 'entities' },
-  dictionary: { one: 'dictionary', many: 'dictionaries' },
-};
 
 /** One entry in the selected item's dropdown. */
 export interface LinkMenuItem {
@@ -671,7 +667,7 @@ export function useLibraryLinking(options: LibraryLinkingOptions) {
       }
     }
     beginAdd([entry]);
-    if (!isEmptyImportReport(report)) importReportToast(1, [], IMPORT_NOUNS[kind], '', [{ fileName, report }]);
+    if (!isEmptyImportReport(report)) importReportToast(1, [], kind, 0, [{ fileName, report }]);
   }, [beginAdd, importReview, locations, mounted, placeholders]);
 
   /** The world was saved or rolled back, so nothing is waiting on it any more. */

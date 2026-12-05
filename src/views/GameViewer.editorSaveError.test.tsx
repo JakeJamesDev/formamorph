@@ -5,8 +5,9 @@ import { renderGameViewer } from '@/test/gameViewer';
 import { failWritesOnQuota } from '@/test/quotaAbort';
 import { toastTexts } from '@/test/toastText';
 import { WORLD_STORE } from '@/lib/worldLibrary';
-import { STORAGE_FULL } from '@/lib/saveFailureToast';
 import type { World } from '@/types';
+
+const STORAGE_FULL = 'Formamorph cannot save the world. The storage is full.';
 
 /** The in-play editor's exit prompt, when Save & Exit runs out of space. */
 

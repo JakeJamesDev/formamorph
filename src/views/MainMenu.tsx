@@ -168,9 +168,6 @@ const TOP_BAR_ROUND_BUTTON = 'flex h-10 w-10 items-center justify-center rounded
 /** The menu a folded top bar opens: the action buttons, then Load Game and Settings. */
 const FOLDED_MENU = 'flex flex-col gap-2 w-72 [&>button]:w-full [&_svg]:shrink-0';
 
-/** The import toasts' noun for a dictionary, a bare file or a card's lorebook. */
-const DICTIONARY_NOUN = { one: 'dictionary', many: 'dictionaries' };
-
 /** A library tile this app cannot read: the needs-version line and Update over the empty art, and no select. */
 const lockedTileProps = (kind: 'entity' | 'dictionary', format: number, compact?: boolean) => ({
   placeholder: <NeedsVersion kind={kind} format={format} compact={compact} className="h-full w-full" />,
@@ -694,7 +691,6 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
     const files = filesFrom(event);
     if (!files.length) return;
 
-    const worldNoun = { one: 'world', many: 'worlds' };
     const parsed: { world: World; id: string; fileName: string }[] = [];
     const skipped: SkippedImport[] = [];
     let stored = 0;
@@ -737,7 +733,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
             last = { id, data };
           } catch (error) {
             console.error('Error storing world:', world.worldOverview?.name, error);
-            skipped.push({ fileName, cause: storageCause(error, worldNoun), error });
+            skipped.push({ fileName, cause: storageCause(error, 'world'), error });
           }
           base += totals[i];
         }
@@ -753,7 +749,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       }
     }
     // A lone success needs no toast — the details modal above already shows what landed.
-    if (files.length > 1 || skipped.length) importReportToast(stored, skipped, worldNoun);
+    if (files.length > 1 || skipped.length) importReportToast(stored, skipped, 'world');
   };
 
   // Import one or more dictionary files: `.json`, or a NovelAI lorebook `.png`. Bad files are skipped. `parseDictionaryImport`
@@ -790,11 +786,11 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
         reports.push({ fileName, report });
       } catch (error) {
         console.error('Error importing dictionary:', book.name, error);
-        skipped.push({ fileName, cause: storageCause(error, DICTIONARY_NOUN), error });
+        skipped.push({ fileName, cause: storageCause(error, 'dictionary'), error });
       }
     }
     await refreshDictionaries();
-    if (ok || skipped.length) importReportToast(ok, skipped, DICTIONARY_NOUN, '', reports);
+    if (ok || skipped.length) importReportToast(ok, skipped, 'dictionary', 0, reports);
   };
 
   // Import one or more character images (our WebP cards or SillyTavern PNGs) into the library. One combined
@@ -810,7 +806,6 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       if (!files.length) return;
     }
 
-    const entityNoun = { one: 'entity', many: 'entities' };
     const parsed: (Awaited<ReturnType<typeof importCharacterFile>> & { fileName: string })[] = [];
     const skipped: SkippedImport[] = [];
     const reports: StoredImport[] = [];
@@ -856,7 +851,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
             stored++;
           } catch (error) {
             console.error('Error storing character:', entity.name, error);
-            skipped.push({ fileName, cause: storageCause(error, entityNoun), error });
+            skipped.push({ fileName, cause: storageCause(error, 'entity'), error });
             continue; // the card never landed, so its lorebook has nothing to attach to
           }
           if (book) {
@@ -867,7 +862,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
               cardReport = mergeImportReports(cardReport, bookReport);
             } catch (error) {
               console.error('Error adding lorebook for:', entity.name, error);
-              skipped.push({ fileName: `the lorebook in ${fileName}`, cause: storageCause(error, DICTIONARY_NOUN), error });
+              skipped.push({ fileName: `the lorebook in ${fileName}`, cause: storageCause(error, 'dictionary'), error });
             }
           }
           reports.push({ fileName, report: cardReport });
@@ -875,9 +870,9 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       };
       if (total) await withOptimizeProgress(total, storeAll);
       else await storeAll(() => {});
-      importReportToast(stored, skipped, entityNoun, lorebooks ? `, ${lorebooks} lorebook${lorebooks === 1 ? '' : 's'}` : '', reports);
+      importReportToast(stored, skipped, 'entity', lorebooks, reports);
     } else if (skipped.length) {
-      importReportToast(0, skipped, entityNoun);
+      importReportToast(0, skipped, 'entity');
     }
   };
 
@@ -945,7 +940,6 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
     const files = filesFrom(event);
     if (!files.length) return;
 
-    const avatarNoun = { one: 'player avatar', many: 'player avatars' };
     const skipped: SkippedImport[] = [];
     let stored = 0;
     for (const file of files) {
@@ -957,11 +951,11 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
         stored++;
       } catch (error) {
         console.error('Error importing model:', file.name, error);
-        skipped.push({ fileName: file.name, cause: storageCause(error, avatarNoun), error });
+        skipped.push({ fileName: file.name, cause: storageCause(error, 'avatar'), error });
       }
     }
     await refreshModels();
-    if (stored || skipped.length) importReportToast(stored, skipped, avatarNoun);
+    if (stored || skipped.length) importReportToast(stored, skipped, 'avatar');
   };
 
   // Open the editor on a blank character DRAFT — nothing is stored until the user hits Save in the editor.

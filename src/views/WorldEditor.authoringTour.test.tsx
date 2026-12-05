@@ -11,8 +11,10 @@ import { WORLD_EDITOR_TABS } from './worldEditorTabs';
 import WorldStorageService from '../services/WorldStorageService';
 import { toast } from 'react-toastify';
 import { toastTexts } from '@/test/toastText';
-import { SAVE_FAILED, STORAGE_FULL } from '@/lib/saveFailureToast';
 import type { World } from '@/types';
+
+const SAVE_FAILED = 'Formamorph cannot save the world.';
+const STORAGE_FULL = 'Formamorph cannot save the world. The storage is full.';
 
 /**
  * The Authoring Tour, driven through the real editor the way an author takes it: the offer on a new world,

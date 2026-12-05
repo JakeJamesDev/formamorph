@@ -2,6 +2,7 @@ import { type DragEndEvent } from '@dnd-kit/core';
 import { useSortable, arrayMove, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Copy, X } from 'lucide-react';
 import { EditorRow, EditorRowList, type EditorRowProps } from '@/components/EditorRow';
 import { fieldPath } from '@/lib/historyField';
@@ -61,21 +62,22 @@ export function SortableRow({
   enabled?: boolean;
   onToggleEnabled?: (id: string, enabled: boolean) => void;
 }) {
+  const { t } = useTranslation('shared');
   return (
     <SortableEditorRow
       id={item.id}
       faded={!!onToggleEnabled && enabled === false}
       selected={selected}
       onSelect={() => onSelect(item.id)}
-      selectionLabel={`Select ${item.name}`}
+      selectionLabel={t(($) => $.shared.list.selectItem, { name: item.name })}
       checkbox={onToggleEnabled ? { checked: enabled !== false, onChange: (v) => onToggleEnabled(item.id, v), field: fieldPath('rows', item.id, 'enabled') } : undefined}
       icon={icon}
       label={label ?? item.name}
       meta={meta?.text}
       metaTitle={meta?.title}
       actions={[
-        { icon: <Copy className="h-4 w-4" />, title: 'Duplicate', onClick: () => onDuplicate(item.id) },
-        { icon: <X className="h-4 w-4" />, destructive: true, title: 'Delete', onClick: () => onRemove(item.id) },
+        { icon: <Copy className="h-4 w-4" />, title: t(($) => $.shared.buttons.duplicate), onClick: () => onDuplicate(item.id) },
+        { icon: <X className="h-4 w-4" />, destructive: true, title: t(($) => $.shared.buttons.delete), onClick: () => onRemove(item.id) },
       ]}
     />
   );

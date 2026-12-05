@@ -26,7 +26,7 @@ function cancelHoverOpenWhileHeld(next: boolean, details: TooltipPrimitive.Root.
 const WINDOW_LISTENER = { capture: true, passive: true }
 
 /** Adds each listener to the window and returns the remover. */
-function listenOnWindow(listeners: readonly (readonly [type: string, handler: (event: Event) => void])[]) {
+function listenOnWindow(listeners: readonly (readonly [type: keyof WindowEventMap | keyof DocumentEventMap, handler: (event: Event) => void])[]) {
   listeners.forEach(([type, handler]) => window.addEventListener(type, handler, WINDOW_LISTENER))
   return () => listeners.forEach(([type, handler]) => window.removeEventListener(type, handler, WINDOW_LISTENER))
 }
@@ -48,7 +48,7 @@ function useTipDismissal(close: () => void) {
   React.useEffect(() => {
     const dismiss = () => closeRef.current()
     return listenOnWindow([
-      ...["scroll", "pointerdown", "contextmenu", "dragstart"].map((type) => [type, dismiss] as const),
+      ...(["scroll", "pointerdown", "contextmenu", "dragstart"] satisfies (keyof WindowEventMap)[]).map((type) => [type, dismiss] as const),
       ["blur", (event) => { if (isWindowBlur(event)) dismiss() }],
       ["visibilitychange", () => { if (document.visibilityState === "hidden") dismiss() }],
       // Capture runs before the newly focused tip's own open, so a tab to another tipped control still opens it.
@@ -245,7 +245,7 @@ function FlashTip({ anchor, tip, open, cycle, side = "top" }: {
 }
 
 export {
-  // eslint-disable-next-line react-refresh/only-export-components
+  // eslint-disable-next-line react-refresh/only-export-components -- the tooltip handle factory belongs beside the tooltip parts
   createTooltipHandle,
   FlashTip,
   Tip,

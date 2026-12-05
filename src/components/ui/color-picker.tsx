@@ -1,6 +1,7 @@
 import * as React from "react"
 import { HexColorPicker } from "react-colorful"
 import { Pipette } from "lucide-react"
+import { useTranslation } from "react-i18next"
 import { Tip } from "@/components/ui/tooltip"
 
 import { cn } from "@/lib/utils"
@@ -39,13 +40,14 @@ export function ColorPicker({
   value,
   onChange,
   onReset,
-  resetLabel = "Reset",
+  resetLabel,
   onPickStart,
   onPickEnd,
   id,
   "aria-label": ariaLabel,
   "aria-describedby": ariaDescribedBy,
 }: ColorPickerProps) {
+  const { t } = useTranslation("shared")
   const valueId = React.useId()
   const startGesture = useGestureStart()
   const [draft, setDraft] = React.useState(value)
@@ -192,7 +194,7 @@ export function ColorPicker({
         </div>
         <div className="flex items-center gap-2">
           <Input
-            aria-label="Hex Color"
+            aria-label={t(($) => $.shared.colorPicker.hexColor)}
             value={draft}
             spellCheck={false}
             className="h-9 w-28 font-mono"
@@ -203,15 +205,15 @@ export function ColorPicker({
             }}
           />
           {Dropper && (
-            <Tip tip="Pick From Screen">
-              <Button type="button" variant="outline" size="icon" className="h-9 w-9" aria-label="Pick From Screen" onClick={() => void pick()}>
+            <Tip tip={t(($) => $.shared.colorPicker.pickFromScreen)}>
+              <Button type="button" variant="outline" size="icon" className="h-9 w-9" aria-label={t(($) => $.shared.colorPicker.pickFromScreen)} onClick={() => void pick()}>
                 <Pipette className="h-4 w-4" />
               </Button>
             </Tip>
           )}
           {onReset && (
             <Button type="button" variant="ghost" size="sm" onClick={onReset}>
-              {resetLabel}
+              {resetLabel ?? t(($) => $.shared.colorPicker.reset)}
             </Button>
           )}
         </div>

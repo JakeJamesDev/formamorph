@@ -4,7 +4,7 @@ import { Meta, SectionTitle } from '@/components/ui/typography';
 import { PATREON_TONE, PatreonIcon, PatreonMark } from '@/components/PatreonMark';
 import { WorldActionButton } from '@/components/WorldActionButton';
 import { WorldCardFace } from '@/components/WorldCardFace';
-import { SUPPORTER_WORLD_TIP as TIP } from '@/lib/supporterCopy';
+import { supporterWorldTip } from '@/lib/supporterCopy';
 
 const SAMPLE_WORLD = { id: 'sample-supporter-world', name: 'Sedge Landing', description: 'A fen town at the edge of the marsh.', thumbnail: '' };
 
@@ -23,14 +23,14 @@ function ThemePanel({ mode, children }: { mode: 'light' | 'dark'; children: Reac
 }
 
 function Sample() {
-  const mark = <PatreonMark label="Supporter world" tip={TIP} />;
+  const mark = <PatreonMark label="Supporter world" tip={supporterWorldTip()} />;
   return (
     <div className="space-y-5">
       <div className="space-y-2">
         <Meta>Sizes</Meta>
         <div className="flex items-center gap-3">
-          <PatreonMark label="Supporter world" tip={TIP} />
-          <PatreonMark label="Supporter world" tip={TIP} size="md" />
+          <PatreonMark label="Supporter world" tip={supporterWorldTip()} />
+          <PatreonMark label="Supporter world" tip={supporterWorldTip()} size="md" />
         </div>
       </div>
       <div className="space-y-2">

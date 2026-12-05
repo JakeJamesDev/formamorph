@@ -1,5 +1,6 @@
 import * as React from "react"
 import * as ScrollAreaPrimitive from "@radix-ui/react-scroll-area"
+import { useTranslation } from "react-i18next"
 
 import { Tip } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
@@ -76,7 +77,9 @@ const ScrollBar = React.forwardRef<
     marks?: ScrollMark[]
     onMarkSelect?: (index: number) => void
   }
->(({ className, orientation = "vertical", marks, onMarkSelect, ...props }, ref) => (
+>(({ className, orientation = "vertical", marks, onMarkSelect, ...props }, ref) => {
+  const { t } = useTranslation("shared")
+  return (
   <ScrollAreaPrimitive.ScrollAreaScrollbar
     ref={ref}
     orientation={orientation}
@@ -99,7 +102,7 @@ const ScrollBar = React.forwardRef<
           type="button"
           data-scroll-mark={i}
           data-current={mark.current ? "" : undefined}
-          aria-label={mark.label ?? `Jump to mark ${i + 1}`}
+          aria-label={mark.label ?? t(($) => $.shared.scrollArea.jumpToMark, { mark: i + 1 })}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={() => onMarkSelect?.(i)}
           style={{ top: `calc(${mark.fraction} * (100% - ${MARK_HEIGHT}px))` }}
@@ -111,7 +114,8 @@ const ScrollBar = React.forwardRef<
       </Tip>
     ))}
   </ScrollAreaPrimitive.ScrollAreaScrollbar>
-))
+  )
+})
 ScrollBar.displayName = ScrollAreaPrimitive.ScrollAreaScrollbar.displayName
 
 export { ScrollArea, ScrollBar }

@@ -159,7 +159,22 @@ Some sentences are built from parts in code. Each part becomes a whole sentence:
 | A value with units: `` `${hours}h ${minutes}m` `` | Its own key (`gameTime`). Pass its result as a value into the sentence that shows it. |
 | A label with and without the item's name: the `Export save` tooltip, the `Export save “…”` button name | Two keys. The named one ends in `Named` (`exportSave`, `exportSaveNamed`). |
 | A dialog title beside its sentence | The title key ends in `Title` (`worldNotInstalledTitle`, `worldNotInstalled`) |
-| A noun a shared helper puts in its own sentences (the `ImportNoun` of `importReportToast`) | Nothing yet. The noun moves with that helper, so the catalog never holds a sentence fragment. |
+| A noun a shared helper puts in its own sentences (`Imported 3 worlds.`) | One whole sentence per kind, held by the helper (`import.imported.world`). See [Pass a noun or a sentence to a shared helper](#pass-a-noun-or-a-sentence-to-a-shared-helper). |
+| Punctuation around a caller's text (`${reason}.`, `${subject}: `) | One key that wraps the value (`"{{reason}}."`), so a language can change the mark |
+
+### Pass a noun or a sentence to a shared helper
+
+A shared helper never puts a caller's word into its own sentence. The caller passes one of two things:
+
+| The caller passes | When | Example |
+|---|---|---|
+| 🏷️ A kind | The helper builds the sentence. It holds one whole sentence per kind, chosen in a `switch`. | `importReportToast(ok, skipped, 'save')` reads `shared.import.imported.save` |
+| 📝 A finished sentence | The caller owns the words. It reads its own key and passes the result. | `<ConfirmDialog title={t(($) => $.game.loadGame.deleteSaveTitle)} … />` |
+
+- ➕ **A new kind** is a new member of the helper's kind type (`ImportNoun`) plus its sentences in `shared.json`. Typecheck then names every `switch` that lacks it.
+- 🔢 A count a helper adds goes in as a value of the helper's own plural key (`lorebooks` in `importReportToast`), never as text the caller joined.
+- 🔤 Defaults: a shared component's default label reads `shared` when the caller passes nothing (`confirmLabel ?? t(($) => $.shared.buttons.confirm)`).
+- 🧱 The dialog buttons Close, Cancel and Confirm are one key each in `shared.buttons`. Read those keys; do not write a second copy.
 
 ## Write a plural
 
@@ -394,11 +409,14 @@ Text the player never reads passes by rule. Add to the lists in [`eslint.literal
 
 | Exemption | Passes | List |
 |---|---|---|
-| 📞 Callee | `console.*`, `logger.*`, thrown `Error`s, `t()`, `cn()`, storage and DOM calls | `DEVELOPER_CALLEES` |
-| 🏷️ Attribute | `className`, `id`, `key`, `data-*`, `href`, `variant`, `size` | `DEVELOPER_ATTRIBUTES` |
-| 🗝️ Object key | `id`, `type`, `kind`, `status`, `route`, all-caps keys | `DEVELOPER_PROPERTIES` |
-| 🔤 Word pattern | No letter, camelCase and dotted keys, routes, paths, URLs, MIME types, class lists | `NOT_WORDS` |
+| 📞 Callee | `console.*`, `logger.*`, thrown `Error`s, `t()`, `cn()`, `fieldPath()`, storage and DOM calls | `DEVELOPER_CALLEES` |
+| 🏷️ Attribute | `className`, `id`, `key`, `data-*`, `href`, `variant`, `size`, `placement`; a destructured layout prop's default (`({ align = 'center' })`) passes too | `DEVELOPER_ATTRIBUTES` |
+| 🗝️ Object key | `id`, `type`, `kind`, `status`, `route`, `displayName`, all-caps keys, `--` custom properties, inline-style properties (`el.style.width = …`) | `DEVELOPER_PROPERTIES` |
+| 🔤 Word pattern | No letter, camelCase and dotted keys, routes, paths, URLs, MIME types, class lists, CSS lengths and functions | `NOT_WORDS` |
+| 🏷️ Element | The text of `code`, `pre`, `kbd` and `style` | `jsx-components` |
 | 📌 Marked helper | `fixedEnglish('…')` from [`fixedEnglish.ts`](../lib/fixedEnglish.ts): text that stays English by ruling, such as a prompt's copy of a sentence | |
+
+- 🎯 **An event name passes by its type.** Give the list its event-map type (`readonly (keyof WindowEventMap)[]`) and the plugin's type check passes each name. No word list holds event names.
 
 Whole paths stay out of the guard:
 

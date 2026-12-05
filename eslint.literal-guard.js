@@ -27,7 +27,7 @@ export const LITERAL_GUARD_AREAS = [
   { ticket: 'pilot', on: true, files: PILOT_FILES },
   {
     ticket: '04',
-    on: false,
+    on: true,
     files: ['src/components/ui/**', 'src/components/dnd/**', ...SHARED_COMPONENTS, ...SHARED_LIB_A_TO_L, ...SHARED_LIB_M_TO_Z],
   },
   { ticket: '05', on: false, files: ['src/components/*'], ignores: SHARED_COMPONENTS },
@@ -104,6 +104,7 @@ const DEVELOPER_CALLEES = [
   '(local|session)Storage\\.\\w+', 'getItem', 'setItem', 'removeItem',
   'includes', 'indexOf', 'lastIndexOf', 'startsWith', 'endsWith', 'split', 'replace(All)?', 'match(All)?', 'search', 'padStart', 'padEnd',
   'JSON\\.\\w+', 'RegExp', 'URL', 'URLSearchParams', 'Intl\\.\\w+', 'Symbol', 'Symbol\\.for', 'fetch\\w*', 'matchMedia',
+  'Object\\.getOwnPropertyDescriptor', 'fieldPath',
   // Event names and lookup keys; `set` and `emit` stay checked, since their values can be player text.
   'on', 'off', 'once', 'has', 'get', 'delete',
 ]
@@ -112,9 +113,22 @@ const DEVELOPER_CALLEES = [
 const DEVELOPER_ATTRIBUTES = [
   'className', 'class', 'style', 'id', 'key', 'ref', 'type', 'role', 'htmlFor', 'name', 'value', 'href', 'src', 'srcSet', 'rel', 'target',
   'autoComplete', 'inputMode', 'enterKeyHint', 'method', 'accept', 'form', 'lang', 'dir', 'viewBox', 'd', 'fill', 'stroke',
-  'data-[\\w-]+', 'aria-(hidden|controls|describedby|labelledby|live|haspopup|expanded|current|orientation|autocomplete|owns|activedescendant|sort|relevant)',
+  'data-[\\w-]+', 'aria-(hidden|controls|describedby|labelledby|live|atomic|haspopup|expanded|current|orientation|autocomplete|owns|activedescendant|sort|relevant)',
   'variant', 'size', 'side', 'align', 'orientation', 'mode', 'tone', 'icon', 'as', 'layout', 'sizes', 'loading', 'decoding', 'crossOrigin',
+  'position', 'placement',
 ]
+
+/** Layout props whose destructured default is never text: `({ align = 'center' })`. */
+const LAYOUT_PROPS = ['variant', 'size', 'side', 'align', 'orientation', 'position', 'placement', 'mode', 'tone']
+
+/** Bare Tailwind utilities: a class list may hold them after its first token. */
+const BARE_UTILITIES = [
+  'flex', 'grid', 'block', 'inline', 'contents', 'hidden', 'relative', 'absolute', 'fixed', 'sticky', 'static', 'rounded', 'border', 'underline',
+  'truncate', 'italic', 'uppercase', 'lowercase', 'capitalize', 'shadow', 'outline', 'ring', 'grow', 'shrink', 'transform', 'transition', 'invisible',
+  'visible', 'isolate', 'group', 'peer', 'container', 'antialiased',
+].join('|')
+/** One class token: word characters, variants, arbitrary values in brackets. */
+const CLASS_CHARS = '[\\w:[\\]/.%#!&>(),+*=-]'
 
 /** Strings that are never words: no letter, keys, routes, ids, class lists, protocol values. */
 const NOT_WORDS = [
@@ -124,11 +138,24 @@ const NOT_WORDS = [
   /^[#/.]\S*$/, // routes, hashes, paths, file extensions
   /^[\w+.-]+:\/\/\S*$/, // URLs
   /^(application|text|image|audio|video|font)\/[\w.+-]+$/, // MIME types
-  /^[!a-z][\w:[\]/.%#-]*(\s+[!a-z0-9[][\w[\]/.%#]*[:-][\w:[\]/.%#-]*)+$/, // class lists: lowercase tokens, each later one with a dash or a variant
+  // Class lists: lowercase tokens, each later one with a dash, a variant, a bracket or a bare utility's name.
+  new RegExp(`^[!a-z[-]${CLASS_CHARS}*(\\s+([!a-z0-9[-]${CLASS_CHARS}*[:[-]${CLASS_CHARS}*|${BARE_UTILITIES}))+$`),
+  /^-{1,2}[a-z][a-z0-9-]*$/, // a negative utility, an id suffix, a CSS custom property
+  /^[a-z][\w-]*-\[[^\s\]]+\]$/, // one utility with an arbitrary value
+  /^(var|calc|min|max|clamp)\($/, // the start of a CSS function
+  /^[\s,*+()-]*\d*\.?\d+(px|rem|em|dvh|vh|vw)[\s,*+()-]*$/, // a CSS length
+]
+
+/** Inline-style properties; the plugin reads only the name of an assigned property (`el.style.width = …`). */
+const STYLE_PROPERTIES = [
+  'cssText', 'display', 'width', 'minWidth', 'maxWidth', 'height', 'paddingLeft', 'transform', 'transition', 'outline', 'outlineOffset', 'animationDuration',
 ]
 
 /** Object keys whose value is never text the player reads. */
-const DEVELOPER_PROPERTIES = ['[A-Z_]+', 'id', 'key', 'type', 'kind', 'className', 'variant', 'size', 'role', 'mode', 'tone', 'icon', 'route', 'path', 'href', 'src', 'url', 'namespace', 'ns', 'storageKey']
+const DEVELOPER_PROPERTIES = [
+  '[A-Z_]+', 'id', 'key', 'type', 'kind', 'className', 'variant', 'size', 'role', 'mode', 'tone', 'icon', 'route', 'path', 'href', 'src', 'url', 'namespace', 'ns', 'storageKey',
+  'displayName', '--[\\w-]+', ...STYLE_PROPERTIES,
+]
 
 export const LITERAL_GUARD_OPTIONS = {
   framework: 'react',
@@ -136,7 +163,7 @@ export const LITERAL_GUARD_OPTIONS = {
   'should-validate-template': true,
   message: 'Inline player-facing text: move it to the catalog, or exempt it by name (src/i18n/README.md, "The literal guard")',
   words: { exclude: NOT_WORDS },
-  'jsx-components': { include: [], exclude: ['Trans', 'code', 'pre', 'kbd'] },
+  'jsx-components': { include: [], exclude: ['Trans', 'code', 'pre', 'kbd', 'style'] },
   'jsx-attributes': { include: [], exclude: DEVELOPER_ATTRIBUTES },
   callees: { include: [], exclude: DEVELOPER_CALLEES },
   'object-properties': { include: [], exclude: DEVELOPER_PROPERTIES },
@@ -159,6 +186,9 @@ const EXEMPT_CONTEXTS = [
   `JSXAttribute[name.name=${esRegex(anyOf(DEVELOPER_ATTRIBUTES))}] *`,
   `JSXElement[openingElement.name.name=${esRegex(anyOf(LITERAL_GUARD_OPTIONS['jsx-components'].exclude))}] *`,
   `Property[key.name=${esRegex(anyOf(DEVELOPER_PROPERTIES))}] *`,
+  `Property[key.value=${esRegex(anyOf(DEVELOPER_PROPERTIES))}] *`,
+  // A destructured layout prop's default: `({ align = 'center' })`.
+  `Property[key.name=${esRegex(anyOf(LAYOUT_PROPS))}] > AssignmentPattern *`,
   'Property > Literal.key',
   'BinaryExpression[operator!="+"] *',
   'SwitchCase > Literal',

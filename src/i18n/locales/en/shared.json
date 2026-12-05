@@ -1,1 +1,189 @@
-{}
+{
+  "buttons": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "back": "Back",
+    "duplicate": "Duplicate",
+    "delete": "Delete",
+    "update": "Update"
+  },
+  "confirmDialog": {
+    "title": "Are you sure?"
+  },
+  "list": {
+    "selectItem": "Select {{name}}",
+    "backTo": "Back to {{label}}"
+  },
+  "picker": {
+    "pageOption": "{{heading}}, {{available, number}} available, opens a page",
+    "nothingToPick": "Nothing to pick",
+    "noMatches": "No matches"
+  },
+  "colorPicker": {
+    "reset": "Reset",
+    "hexColor": "Hex Color",
+    "pickFromScreen": "Pick From Screen"
+  },
+  "command": {
+    "palette": "Command Palette"
+  },
+  "dateTime": {
+    "am": "AM",
+    "pm": "PM",
+    "dateLabel": "{{label}} date",
+    "timeLabel": "{{label}} time",
+    "timePickerLabel": "{{label}} time picker",
+    "pickDate": "Pick a date",
+    "calendarLoadFailed": "Couldn't load the calendar."
+  },
+  "progress": {
+    "loading": "Loading"
+  },
+  "modeSelect": {
+    "simple": "Simple",
+    "advanced": "Advanced"
+  },
+  "multiSelect": {
+    "placeholder": "Select options",
+    "clear": "Clear",
+    "addedOne": "{{label}} selected. {{selected, number}} of {{total, number}} options selected.",
+    "addedMany": "{{added, number}} options selected. {{selected, number}} of {{total, number}} total selected.",
+    "removed": "Option removed. {{selected, number}} of {{total, number}} options selected.",
+    "opened": "Dropdown opened. {{total, number}} options available. Use arrow keys to navigate.",
+    "closed": "Dropdown closed.",
+    "found_one": "{{count, number}} option found for \"{{search}}\"",
+    "found_other": "{{count, number}} options found for \"{{search}}\"",
+    "triggerHelp": "Multi-select dropdown. Use arrow keys to navigate, Enter to select, and Escape to close.",
+    "noneSelected": "No options selected",
+    "selectedList_one": "{{count, number}} option selected: {{labels}}",
+    "selectedList_other": "{{count, number}} options selected: {{labels}}",
+    "triggerLabel": "Multi-select: {{selected, number}} of {{total, number}} options selected. {{placeholder}}",
+    "remove": "Remove {{label}} from selection",
+    "more": "+ {{more, number}} more",
+    "clearAll": "Clear all {{selected, number}} selected options",
+    "availableOptions": "Available options",
+    "searchPlaceholder": "Search options",
+    "searchLabel": "Search through available options",
+    "searchHelp": "Type to filter options. Use arrow keys to navigate results.",
+    "noResults": "No results found.",
+    "selectAllLabel": "Select all {{total, number}} options",
+    "selectAll": "Select All",
+    "optionSelected": "{{label}}, selected",
+    "optionNotSelected": "{{label}}, not selected",
+    "optionSelectedDisabled": "{{label}}, selected, disabled",
+    "optionNotSelectedDisabled": "{{label}}, not selected, disabled"
+  },
+  "pagination": {
+    "label": "pagination",
+    "previousLabel": "Go to previous page",
+    "previous": "Previous",
+    "nextLabel": "Go to next page",
+    "next": "Next",
+    "morePages": "More pages",
+    "pageRange": "Page (1–{{pages, number}})",
+    "pageNumber": "Page number",
+    "go": "Go",
+    "currentPage": "Page {{page, number}} of {{pages, number}}, jump to a page",
+    "jump": "Jump to a page"
+  },
+  "scrollArea": {
+    "jumpToMark": "Jump to mark {{mark, number}}"
+  },
+  "searchField": {
+    "clear": "Clear Search"
+  },
+  "needsVersion": {
+    "withSubject": "{{subject}}: {{text}}"
+  },
+  "toast": {
+    "viewDetails": "View Details →"
+  },
+  "import": {
+    "imported": {
+      "save_one": "Imported {{count, number}} save.",
+      "save_other": "Imported {{count, number}} saves.",
+      "world_one": "Imported {{count, number}} world.",
+      "world_other": "Imported {{count, number}} worlds.",
+      "dictionary_one": "Imported {{count, number}} dictionary.",
+      "dictionary_other": "Imported {{count, number}} dictionaries.",
+      "entity_one": "Imported {{count, number}} entity.",
+      "entity_other": "Imported {{count, number}} entities.",
+      "entityLorebooks_one": "Imported {{count, number}} entity, {{lorebooks}}.",
+      "entityLorebooks_other": "Imported {{count, number}} entities, {{lorebooks}}.",
+      "avatar_one": "Imported {{count, number}} player avatar.",
+      "avatar_other": "Imported {{count, number}} player avatars."
+    },
+    "importedSkipped": {
+      "save_one": "Imported {{count, number}} save ({{skipped, number}} skipped).",
+      "save_other": "Imported {{count, number}} saves ({{skipped, number}} skipped).",
+      "world_one": "Imported {{count, number}} world ({{skipped, number}} skipped).",
+      "world_other": "Imported {{count, number}} worlds ({{skipped, number}} skipped).",
+      "dictionary_one": "Imported {{count, number}} dictionary ({{skipped, number}} skipped).",
+      "dictionary_other": "Imported {{count, number}} dictionaries ({{skipped, number}} skipped).",
+      "entity_one": "Imported {{count, number}} entity ({{skipped, number}} skipped).",
+      "entity_other": "Imported {{count, number}} entities ({{skipped, number}} skipped).",
+      "entityLorebooks_one": "Imported {{count, number}} entity, {{lorebooks}} ({{skipped, number}} skipped).",
+      "entityLorebooks_other": "Imported {{count, number}} entities, {{lorebooks}} ({{skipped, number}} skipped).",
+      "avatar_one": "Imported {{count, number}} player avatar ({{skipped, number}} skipped).",
+      "avatar_other": "Imported {{count, number}} player avatars ({{skipped, number}} skipped)."
+    },
+    "lorebooks_one": "{{count, number}} lorebook",
+    "lorebooks_other": "{{count, number}} lorebooks",
+    "couldNotImport": "Couldn't import {{fileName}}.",
+    "partsNotImported": "Parts of {{fileName}} didn't import: {{parts}}.",
+    "partsNotImportedFiles": "Parts of {{files, number}} files didn't import.",
+    "storageFull": "The storage is full.",
+    "cannotSave": {
+      "save": "Formamorph cannot save the save.",
+      "world": "Formamorph cannot save the world.",
+      "dictionary": "Formamorph cannot save the dictionary.",
+      "entity": "Formamorph cannot save the entity.",
+      "avatar": "Formamorph cannot save the player avatar."
+    },
+    "invalidWorldFile": "This isn't a valid world file.",
+    "invalidDictionaryFile": "This isn't a valid dictionary file.",
+    "cannotReadFile": "Formamorph cannot read this file."
+  },
+  "saveFailure": {
+    "saveFailed": "Formamorph cannot save the world.",
+    "storageFull": "Formamorph cannot save the world. The storage is full.",
+    "exportToKeep": "Select “Export World” to keep your changes.",
+    "diskWriteCause": "The disk may be full, or security software blocked the file.",
+    "autosaveFailed": "Formamorph cannot autosave the game.",
+    "autosaveStorageFull": "Formamorph cannot autosave the game. The storage is full. Delete saves you no longer need to free space.",
+    "autosaveDiskWrite": "Formamorph cannot autosave the game. The disk may be full, or security software blocked the file.",
+    "spaceUsed": "Formamorph uses {{used}}. {{available}} is available.",
+    "downloadFailed": "Failed to download world",
+    "downloadStorageFull": "Formamorph cannot download the world. The storage is full.",
+    "freeSpace": "Delete worlds or saves you no longer need to free space.",
+    "downloadDiskWrite": "Formamorph cannot download the world. The disk may be full, or security software blocked the file.",
+    "exportFailed": "Formamorph cannot export the world.",
+    "exportWorld": "Export World",
+    "blockedReason": "{{reason}}."
+  },
+  "supporterCopy": {
+    "world": {
+      "exportWorld": "You can't export a Supporter world",
+      "exportEntity": "You can't export entities from a Supporter world",
+      "exportDictionary": "You can't export dictionaries from a Supporter world",
+      "exportSave": "You can't export saves of a Supporter world",
+      "exportAiContext": "You can't export the AI context of a Supporter world",
+      "duplicate": "You can't duplicate a Supporter world",
+      "publish": "You can't publish a Supporter world",
+      "downloadMedia": "You can't download files from a Supporter world",
+      "backup": "You can't back up a Supporter world",
+      "optimizeImages": "You can't optimize images in a Supporter world"
+    },
+    "entry": {
+      "exportContent": "You can't export content saved from a Supporter world",
+      "duplicate": "You can't duplicate content saved from a Supporter world",
+      "publish": "You can't publish content saved from a Supporter world",
+      "downloadMedia": "You can't download files saved from a Supporter world",
+      "backup": "You can't back up content saved from a Supporter world"
+    },
+    "addElsewhere": "You can only add this to the Supporter world it came from",
+    "worldTip": "Supporter world. You can play and edit it, but not export or share it.",
+    "reading": "Checking this world"
+  }
+}
