@@ -64,6 +64,11 @@ describe('the format locale', () => {
     expect(formatNumber(1234.5, {}, 'en-US')).toBe('1,234.5');
     expect(formatList(['a', 'b', 'c'], 'disjunction', 'en-US')).toBe('a, b, or c');
   });
+
+  it('gives a date it cannot read as text, without a throw', () => {
+    expect(formatDate(new Date('not a date'))).toBe('Invalid Date');
+    expect(formatDate(NaN)).toBe('Invalid Date');
+  });
 });
 
 describe('the device region', () => {

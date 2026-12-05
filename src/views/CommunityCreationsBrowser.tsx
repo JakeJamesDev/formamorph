@@ -1757,7 +1757,7 @@ const CommunityCreationsBrowser = ({
             <RadioGroup value={overwriteSelectedId ?? undefined} onValueChange={setOverwriteSelectedId}>
               {(shownAction ? overwriteCopiesForWorld(shownAction.world) : []).map((copy) => {
                 const radioId = `overwrite-${copy.id}`;
-                const edited = copy.lastAccessed ? formatDate(copy.lastAccessed, DATE_AND_TIME) : 'Unknown';
+                const edited = copy.lastAccessed ? formatDate(new Date(copy.lastAccessed), DATE_AND_TIME) : 'Unknown';
                 // In the update flow only, flag copies that already hold the current source version
                 // (not out of date vs the server). Irrelevant when re-downloading a current world.
                 const upToDate = shownAction?.mode === 'update'

@@ -85,8 +85,13 @@ export function dateFormat(options: Intl.DateTimeFormatOptions = {}, locale = fo
   return cached('date', locale, options, () => new Intl.DateTimeFormat(locale, options));
 }
 
-/** A date, or a date and time, in the format locale. With no options, the date alone in numbers. */
+/**
+ * A date, or a date and time, in the format locale. With no options, the date alone in numbers.
+ * A date that cannot be read gives the platform's own "Invalid Date" text, never a throw.
+ */
 export function formatDate(date: Date | number, options: Intl.DateTimeFormatOptions = {}, locale = formatLocale()): string {
+  // `Intl` throws on an invalid time, and a stored or server date can be unreadable.
+  if (Number.isNaN(new Date(date).getTime())) return String(new Date(NaN));
   return dateFormat(options, locale).format(date);
 }
 
