@@ -1,7 +1,7 @@
 # Spec: Translation Corrections
 
 Status: done
-Status note: Closed 2026-12-05. Tickets 01 to 11, last landing 5b1b60dc0; four of them in FormamorphServer (87fce39, 45ac7b9, a04112a, 8fd3f31, not deployed). Review: one fix in d89e8beab and one spec line corrected; 9 gaps and 3 groups of mutant survivors deferred to the backlog. Closed red: `src/managers/SortableTree.test.tsx`, a file of another effort that passes alone; lint green.
+Status note: Closed 2026-12-05. Tickets 01 to 12, last landing 73e4cac48; four of them in FormamorphServer (87fce39, 45ac7b9, a04112a, 8fd3f31, not deployed). Review: one fix in d89e8beab and one spec line corrected; 9 gaps and 3 groups of mutant survivors deferred to the backlog. The close run was red on `src/managers/SortableTree.test.tsx`, a file of another effort; ticket 12 found the cause in test state and fixed it in 73e4cac48. Gates green on 2026-12-05 after it: lint, and the full test run again with 42,058 passed.
 Spec session: translation-corrections — spec
 
 ## Problem Statement

@@ -1,6 +1,6 @@
 # 12: Sortable Tree Test Fails In The Full Run
 
-Status: ready-for-human
+Status: done
 Source: close gates 2026-12-05: `src/managers/SortableTree.test.tsx` failed in the full test run on main
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
