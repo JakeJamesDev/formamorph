@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, it, expect } from 'vitest';
-import { BUDGET_MS, basePaths, classify, loadFactor, newTests, overBudget, recordRun } from './slowTestReporter.mjs';
+import { BUDGET_MS, basePaths, classify, loadFactor, loadReport, newTests, overBudget, recordRun } from './slowTestReporter.mjs';
 
 // The idle loop takes 10 ms; from t=10 000 on, the machine runs three times slower.
 const REFERENCE = 10;
@@ -30,6 +30,16 @@ describe('loadFactor', () => {
 
   it('never reports a machine faster than idle', () => {
     expect(loadFactor([{ at: 0, ms: 5 }], 0, 1, REFERENCE)).toBe(1);
+  });
+});
+
+describe('loadReport', () => {
+  it('gives each failed test its duration and the load over its own window, beside the run\'s load', () => {
+    const failed = [{ key: 'quiet', startTime: 0, duration: 5_000.4 }, { key: 'starved', startTime: 10_000, duration: 10_000 }];
+    expect(loadReport(failed, samples, REFERENCE)).toEqual({
+      load: 3,
+      tests: { quiet: { durationMs: 5000, load: 1 }, starved: { durationMs: 10_000, load: 3 } },
+    });
   });
 });
 

@@ -134,9 +134,15 @@ describe('rerunRecords', () => {
   it('names each failed test, its file and its result, and keeps the context', () => {
     const rerun = report(suite('src/a.test.ts', [['group &gt; starved'], ['group &gt; red alone', 'Test timed out in 5000ms.'], ['group &gt; green']]));
     expect(rerunRecords(first, rerun, false, ['src/a.test.ts'], { source: 'local' })).toEqual([
-      { test: 'src/a.test.ts > group > starved', file: 'src/a.test.ts', result: 'passed-alone', message: 'Test timed out in 5000ms.', source: 'local' },
-      { test: 'src/a.test.ts > group > red alone', file: 'src/a.test.ts', result: 'failed-alone', message: 'Test timed out in 5000ms.', source: 'local' },
+      { test: 'src/a.test.ts > group > starved', file: 'src/a.test.ts', result: 'passed-alone', message: 'Test timed out in 5000ms.', durationMs: null, load: null, source: 'local' },
+      { test: 'src/a.test.ts > group > red alone', file: 'src/a.test.ts', result: 'failed-alone', message: 'Test timed out in 5000ms.', durationMs: null, load: null, source: 'local' },
     ]);
+  });
+
+  it('carries each test\'s duration and load from the first run, and the run\'s load for a test the report does not name', () => {
+    const load = { load: 2.5, tests: { 'src/a.test.ts > group > starved': { durationMs: 5003, load: 4.2 } } };
+    const records = rerunRecords(first, '', false, ['src/a.test.ts'], {}, load);
+    expect(records.map(({ durationMs, load: at }) => [durationMs, at])).toEqual([[5003, 4.2], [null, 2.5]]);
   });
 
   it('counts a test a red rerun lost as failed', () => {
@@ -154,7 +160,7 @@ describe('rerunRecords', () => {
     const hook = report(suite('src/h.test.ts', [['group', 'Hook timed out in 10000ms', 'failure']]));
     const green = report(suite('src/h.test.ts', [['group &gt; one']]));
     expect(rerunRecords(hook, green, true, ['src/h.test.ts'], {})).toEqual([
-      { test: 'src/h.test.ts > group', file: 'src/h.test.ts', result: 'passed-alone', message: 'Hook timed out in 10000ms' },
+      { test: 'src/h.test.ts > group', file: 'src/h.test.ts', result: 'passed-alone', message: 'Hook timed out in 10000ms', durationMs: null, load: null },
     ]);
   });
 

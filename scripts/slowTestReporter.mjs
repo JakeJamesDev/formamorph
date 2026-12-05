@@ -82,6 +82,17 @@ export function overBudget(tests, samples, reference, alwaysRun = ALWAYS_RUN) {
   });
 }
 
+const hundredths = (value) => Math.round(value * 100) / 100;
+
+/** The run's load, and each failed test's duration and the load over its own window, keyed like the rerun log. */
+export function loadReport(failed, samples, reference) {
+  const tests = {};
+  for (const t of failed) {
+    tests[t.key] = { durationMs: Math.round(t.duration), load: hundredths(loadFactor(samples, t.startTime, t.startTime + t.duration, reference)) };
+  }
+  return { load: hundredths(loadFactor(samples, -Infinity, Infinity, reference)), tests };
+}
+
 /**
  * The tests that are new against the base: `baseText` maps each test file changed since the base to its text there,
  * or null when the file is new. A file missing from the map is unchanged. A title absent from the base text is new.
@@ -163,6 +174,7 @@ function printCapped(lines) {
 export default class SlowTestReporter {
   samples = [];
   tests = [];
+  failed = [];
   threshold = 2000;
   timer;
 
@@ -175,9 +187,11 @@ export default class SlowTestReporter {
 
   onTestCaseResult(testCase) {
     const { duration, startTime } = testCase.diagnostic() ?? {};
-    if (typeof duration !== 'number' || testCase.result().state !== 'passed') return;
+    const { state } = testCase.result();
+    if (typeof duration !== 'number' || (state !== 'passed' && state !== 'failed')) return;
     const file = path.relative(process.cwd(), testCase.module.moduleId).replace(/\\/g, '/');
-    this.tests.push({ key: testKey(file, testCase.fullName), file, title: testCase.name, duration, startTime });
+    const row = { key: testKey(file, testCase.fullName), file, title: testCase.name, duration, startTime };
+    (state === 'passed' ? this.tests : this.failed).push(row);
   }
 
   /** Warns about each new test past its level's budget; reads git only when some test is past one. */
@@ -198,6 +212,8 @@ export default class SlowTestReporter {
     const reference = cache.calibrationMs === undefined ? fastest : Math.min(cache.calibrationMs, fastest);
     const { regressed, loaded, heavy } = classify(this.tests, this.samples, reference, this.threshold, cache.tests);
     writeCache({ calibrationMs: reference, tests: recordRun(cache.tests, this.tests, this.samples, reference) });
+    // scripts/runTests.mjs names this file and copies it into the rerun log.
+    if (process.env.RUN_TESTS_LOAD) writeFileSync(process.env.RUN_TESTS_LOAD, JSON.stringify(loadReport(this.failed, this.samples, reference)));
     this.reportNewOverBudget(reference);
 
     const total = regressed.length + loaded.length + heavy;

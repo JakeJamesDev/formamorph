@@ -76,10 +76,17 @@ export function testCases(junit) {
 /**
  * One rerun record per test that failed in the retried files. A green rerun passed them all, including a failed
  * hook's suite, which a green report does not list. In a red rerun only a test that ran and passed counts as passed.
+ * `load` is the first run's `loadReport`: a test it does not name, such as a failed hook's suite, takes the run's load.
  */
-export function rerunRecords(firstJunit, rerunJunit, rerunGreen, files, context) {
+export function rerunRecords(firstJunit, rerunJunit, rerunGreen, files, context, load) {
   const passedAlone = new Set(testCases(rerunJunit).filter(({ failed, ran }) => ran && !failed).map(({ test }) => test));
-  return testCases(firstJunit).filter(({ failed, file }) => failed && files.includes(file)).map(({ test, file, message }) => (
-    { test, file, result: rerunGreen || passedAlone.has(test) ? 'passed-alone' : 'failed-alone', message, ...context }
-  ));
+  return testCases(firstJunit).filter(({ failed, file }) => failed && files.includes(file)).map(({ test, file, message }) => ({
+    test,
+    file,
+    result: rerunGreen || passedAlone.has(test) ? 'passed-alone' : 'failed-alone',
+    message,
+    durationMs: load?.tests?.[test]?.durationMs ?? null,
+    load: load?.tests?.[test]?.load ?? load?.load ?? null,
+    ...context,
+  }));
 }

@@ -145,6 +145,9 @@ describe('runTests', () => {
       message: expect.stringMatching(/^Test timed out in 500ms/),
       source: 'local',
     })]);
+    // The timeout is 500 ms, so the first run's own duration and load are the ones recorded.
+    expect(records[0].durationMs).toBeGreaterThanOrEqual(500);
+    expect(records[0].load).toBeGreaterThanOrEqual(1);
   }, 120_000);
 
   it('stays red when the rerun times out again, and ties a CI record to its run and shard', () => {

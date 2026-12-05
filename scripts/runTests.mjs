@@ -27,15 +27,17 @@ export const capLines = (lines, cap = FAILED_CAP) => (lines.length > cap ? [...l
 export function runTests(args, { cwd = process.cwd(), env = process.env } = {}) {
   const reportDir = mkdtempSync(path.join(os.tmpdir(), 'run-tests-'));
   const outcomeFile = path.join(reportDir, 'outcome.json');
+  const loadFile = path.join(reportDir, 'load.json');
   const vitestRun = (vitestArgs, name) => {
     const report = path.join(reportDir, name);
     rmSync(outcomeFile, { force: true });
+    rmSync(loadFile, { force: true });
     const { status } = spawnSync(
       process.execPath,
       [vitest, ...vitestArgs, ...reporters, '--reporter=junit', `--outputFile.junit=${report}`],
-      { stdio: 'inherit', cwd, env: { ...env, RUN_TESTS_OUTCOME: outcomeFile } },
+      { stdio: 'inherit', cwd, env: { ...env, RUN_TESTS_OUTCOME: outcomeFile, RUN_TESTS_LOAD: loadFile } },
     );
-    return { status: status ?? 1, junit: readText(report), outcome: readOutcome(outcomeFile) };
+    return { status: status ?? 1, junit: readText(report), outcome: readJson(outcomeFile), load: readJson(loadFile) };
   };
   const first = vitestRun(args, 'report.xml');
   let { status } = first;
@@ -50,7 +52,7 @@ export function runTests(args, { cwd = process.cwd(), env = process.env } = {}) 
       rerun = { ...vitestRun(['run', ...files], 'rerun.xml'), files };
       status = rerun.status;
       console.log(status === 0 ? '⚠ Green alone: the first run was starved, not red.' : 'Still red alone.');
-      const records = rerunRecords(first.junit, rerun.junit, status === 0, files, runContext(args, cwd, env));
+      const records = rerunRecords(first.junit, rerun.junit, status === 0, files, runContext(args, cwd, env), first.load);
       rerun.logged = appendRecords(records, cwd, env);
       if (!rerun.logged) {
         status = 1;
@@ -91,7 +93,7 @@ function readText(file) {
   }
 }
 
-function readOutcome(file) {
+function readJson(file) {
   try {
     return JSON.parse(readFileSync(file, 'utf8'));
   } catch {
