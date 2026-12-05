@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { generatedCatalog } from '../../electron/generatedLanguage.cjs';
 import { TEST_LANGUAGE } from '@/test/testLanguage';
 import { APP_START_NAMESPACES, i18n, LAZY_NAMESPACES } from './instance';
-import { catalogKeysRead, missingPluralForms, unreadKeys, unresolvedReads, type Catalog } from '@/test/catalogCheck';
+import { catalogKeysRead, missingPluralForms, unformattedCounts, unreadKeys, unresolvedReads, type Catalog } from '@/test/catalogCheck';
 
 /** The client surfaces: the folders whose code reads each surface's namespaces. */
 const SURFACES = [
@@ -45,6 +45,10 @@ describe.each(SURFACES)('the catalog of $name', ({ roots, namespaces }) => {
 
   it('has every plural form of each plural key', () => {
     expect(namespaces.flatMap((namespace) => missingPluralForms(namespace, english(namespace)))).toEqual([]);
+  });
+
+  it('formats every count it shows in the region format', () => {
+    expect(namespaces.flatMap((namespace) => unformattedCounts(namespace, english(namespace)))).toEqual([]);
   });
 
   it('holds no key that no code reads', () => {

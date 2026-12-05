@@ -131,6 +131,25 @@ Put each value in the text as a named placeholder, never by joining strings. A t
 t(($) => $.game.listing.byAuthor, { author: listing.authorName })
 ```
 
+### A number in a sentence
+
+Write `, number` after a placeholder that holds a quantity. Pass the raw number; the catalog formats it.
+
+```json
+{ "loadGame": { "gameTime": "{{hours, number}}h {{minutes, number}}m" } }
+```
+
+```tsx
+t(($) => $.game.loadGame.gameTime, { hours, minutes })
+```
+
+- 🌍 The number takes the [format locale](#format-a-date-a-number-or-a-list): `1,000` for English on a US device, `1.000` on a German one.
+- 🚫 Never pass a number you formatted yourself: a string loses the plural choice.
+- 🚫 Never write `{{count}}` alone: it shows the raw number, with no grouping.
+- ⚙️ `, number` takes no options.
+- 🔢 A value that is not a quantity, such as a year or an id, keeps a bare placeholder.
+- 💥 The catalog test of each surface fails on `{{count}}` without `, number`. Other names it cannot tell from a year or an id, so review checks those.
+
 Some sentences are built from parts in code. Each part becomes a whole sentence:
 
 | In the code | In the catalog |
@@ -144,10 +163,10 @@ Some sentences are built from parts in code. Each part becomes a whole sentence:
 
 ## Write a plural
 
-Write one key per plural form with the `_one` and `_other` suffixes. Pass `count`, and read the key without a suffix. Each language holds the forms its own plural rules need.
+Write one key per plural form with the `_one` and `_other` suffixes. Pass `count`, and read the key without a suffix. Each language holds the forms its own plural rules need. The count shows as `{{count, number}}`: the plural form reads the raw number, and the sentence shows it in the region's format.
 
 ```json
-{ "library": { "worldCount_one": "{{count}} world", "worldCount_other": "{{count}} worlds" } }
+{ "library": { "worldCount_one": "{{count, number}} world", "worldCount_other": "{{count, number}} worlds" } }
 ```
 
 ```tsx
@@ -192,6 +211,8 @@ formatDate(joined, { dateStyle: 'medium' });   // 4 Dec 2026
 formatNumber(tokens);                          // 1.234
 formatList(names, 'disjunction');              // a, b or c
 ```
+
+- 🔢 A number inside a catalog sentence goes through the same module: write `{{value, number}}` in the sentence (see [A number in a sentence](#a-number-in-a-sentence)).
 
 The **format locale** takes its words from the UI Language and its patterns from the device region:
 

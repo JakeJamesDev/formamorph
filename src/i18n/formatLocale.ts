@@ -60,9 +60,14 @@ export function pinFormatLocale(locale: string | undefined): void {
   pinned = locale;
 }
 
+/** The format locale of a text in `language`: that language with the device region. */
+export function formatLocaleFor(language: string): string {
+  return pinned ?? formatLocaleOf(language, deviceRegion());
+}
+
 /** The locale every date, number and list on screen is formatted in: the UI Language with the device region. */
 export function formatLocale(): string {
-  return pinned ?? formatLocaleOf(i18n.language || ENGLISH, deviceRegion());
+  return formatLocaleFor(i18n.language || ENGLISH);
 }
 
 const formatters = new Map<string, Intl.DateTimeFormat | Intl.NumberFormat | Intl.ListFormat>();

@@ -2,11 +2,11 @@
   "errors": {
     "NEW_PASSWORD_TOO_SHORT": {
       "state": "draft",
-      "hash": "b8c96d10c395e671"
+      "hash": "faf1aaef6f135556"
     },
     "PASSWORD_TOO_SHORT": {
       "state": "draft",
-      "hash": "ca68fd11805ab71c"
+      "hash": "9f8e1ad6f959b08d"
     }
   },
   "game": {
@@ -84,15 +84,15 @@
     },
     "loadGame.folderSaves": {
       "state": "draft",
-      "hash": "b65bd02fc48d81ee"
+      "hash": "1fc5946ba8e3d4d5"
     },
     "loadGame.folderSavesLastPlayed": {
       "state": "draft",
-      "hash": "95eec0752e0641cc"
+      "hash": "352fda9f55b429ad"
     },
     "loadGame.gameTime": {
       "state": "draft",
-      "hash": "f35242f6ebba66f2"
+      "hash": "6f5d6c58514efcd4"
     },
     "loadGame.import": {
       "state": "draft",

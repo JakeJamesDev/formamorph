@@ -40,11 +40,14 @@ export function unresolvedReads(reads: readonly KeyRead[], catalogs: Record<stri
     .map(({ file, path }) => `${file}: ${path.join('.')}`);
 }
 
-/** Every text's dotted key in a catalog. */
-const leafKeys = (node: Catalog, prefix = ''): string[] => Object.entries(node).flatMap(([key, value]) => {
+/** Every text in a catalog, with its dotted key. */
+const leafTexts = (node: Catalog, prefix = ''): [key: string, text: string][] => Object.entries(node).flatMap(([key, value]) => {
   const path = prefix ? `${prefix}.${key}` : key;
-  return typeof value === 'string' ? [path] : leafKeys(value, path);
+  return typeof value === 'string' ? [[path, value] as [string, string]] : leafTexts(value, path);
 });
+
+/** Every text's dotted key in a catalog. */
+const leafKeys = (node: Catalog): string[] => leafTexts(node).map(([key]) => key);
 
 /** Each plural form an English plural key lacks, as `namespace.key_form`. */
 export function missingPluralForms(namespace: string, catalog: Catalog): string[] {
@@ -55,6 +58,14 @@ export function missingPluralForms(namespace: string, catalog: Catalog): string[
     if (match) plurals.set(`${match[1]}${match[2] ?? ''}`, Boolean(match[2]));
   }
   return [...plurals].flatMap(([base, ordinal]) => categories(ordinal).filter((form) => !keys.has(`${base}_${form}`)).map((form) => `${namespace}.${base}_${form}`));
+}
+
+// A plural key's count is always a quantity; a placeholder of another name can hold a year or an id, so only review sees those.
+const RAW_COUNT = /\{\{\s*count\s*\}\}/;
+
+/** Each text that shows `{{count}}` without `, number`, as `namespace.key`. */
+export function unformattedCounts(namespace: string, catalog: Catalog): string[] {
+  return leafTexts(catalog).filter(([, text]) => RAW_COUNT.test(text)).map(([key]) => `${namespace}.${key}`);
 }
 
 /** Each key of a namespace that no read names, itself, as a plural or through a group read whole. */

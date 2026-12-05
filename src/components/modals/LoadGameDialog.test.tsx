@@ -49,6 +49,15 @@ const expectToast = (headline: string, cause: string) => {
   expect(openLatestDetails(toast.error)?.details).toContain(cause);
 };
 
+describe('the folder list', () => {
+  it('shows a folder of 1,000 saves with the count in the region format', async () => {
+    db.getAllSaveRecords.mockResolvedValue(Array.from({ length: 1000 }, (_, index) => ({ ...save, id: `s${index}` })));
+    render(<LoadGameDialog open onOpenChange={() => {}} onLoad={vi.fn()} />);
+
+    expect(await screen.findByText(/^1,000 saves · Last played /)).toBeInTheDocument();
+  });
+});
+
 describe('importing saves', () => {
   const importSave = async (...files: File[]) => {
     await renderDialog();

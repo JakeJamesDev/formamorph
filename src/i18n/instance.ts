@@ -1,5 +1,6 @@
 import i18next, { type BackendModule, type ResourceKey, type ResourceLanguage } from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import { formatLocaleFor, formatNumber } from './formatLocale';
 
 /** The game app's namespaces that load at start; any screen and any plain module may read them. */
 export const APP_START_NAMESPACES = ['shared', 'game', 'errors'] as const;
@@ -45,6 +46,14 @@ const onDemand = (load: CatalogLoader): BackendModule => ({
   },
 });
 
+/**
+ * `{{value, number}}` in a catalog sentence: the format module's number, in the sentence's language with the device region.
+ * It takes no options, because i18next mixes every `t()` value into them.
+ */
+function formatCatalogNumber(value: unknown, language: string | undefined): string {
+  return typeof value === 'number' ? formatNumber(value, {}, formatLocaleFor(language ?? ENGLISH)) : String(value);
+}
+
 /** Starts the instance with English in memory; text is readable as soon as this returns. */
 export function startI18n({ english, namespaces, load }: { english: ResourceLanguage; namespaces: readonly Namespace[]; load: CatalogLoader }): void {
   if (i18n.isInitialized) return;
@@ -61,4 +70,6 @@ export function startI18n({ english, namespaces, load }: { english: ResourceLang
     interpolation: { escapeValue: false },
     react: { useSuspense: false },
   });
+  // The built-in `number` reads the UI Language alone, so it would miss the device region.
+  i18n.services.formatter?.add('number', formatCatalogNumber);
 }

@@ -214,6 +214,6 @@ describe('the snapshot', () => {
     const states = Object.values(body.languages[TEST_LANGUAGE]).flatMap((entries) => Object.values(entries).map((entry) => entry.state));
     expect(states.length).toBeGreaterThan(40);
     expect(new Set(states)).toEqual(new Set(['draft']));
-    expect(body.languages.en.game['loadGame.folderSaves']).toEqual({ forms: { one: '{{count}} save', other: '{{count}} saves' } });
+    expect(body.languages.en.game['loadGame.folderSaves']).toEqual({ forms: { one: '{{count, number}} save', other: '{{count, number}} saves' } });
   });
 });
