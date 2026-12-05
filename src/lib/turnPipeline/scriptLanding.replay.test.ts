@@ -4,12 +4,12 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  assembleScriptRun, replayQuietly, runScriptRun, SCRIPT_MODE_STEPS, withReplayView, type PlaythroughRead, type ScriptRunInput, type TurnCodeState,
+  assembleScriptRun, castAtStart, replayQuietly, runScriptRun, SCRIPT_MODE_STEPS, withReplayView, type PlaythroughRead, type ScriptRunInput, type TurnCodeState,
 } from './scriptLanding';
 import { authoredData, held, instance, livePlaythrough, strength, worn } from '@/test/scriptLandingFixture';
 import { fakeScriptLandingPort } from './scriptLandingFakePort';
 import { phValues } from '@/test/placeholderValues';
-import type { Placeholder, Script, ScriptTiming } from '@/types';
+import type { Entity, Placeholder, Script, ScriptTiming } from '@/types';
 
 const mood: Placeholder = { id: 'mood', name: 'Mood', values: phValues(['calm', 'angry']) };
 const script = (timing: ScriptTiming, code: string, i = 0): Script => ({ id: `${timing}${i}`, timing, code });
@@ -98,6 +98,20 @@ describe('the replay mode', () => {
     // The live playthrough stands in the rain.
     expect(await strengthUnder(preTurnRead())).toBe(2);
     expect(await strengthUnder(withReplayView(preTurnRead(), { weather: 'clear' }))).toBe(1);
+  });
+
+  it('reads the discovered cast the turn started with, each as its live record (Q15, Q29)', async () => {
+    // Tor was discovered before the turn and edited since; Mira the turn discovered; Ash the player deleted since.
+    const liveCast: Entity[] = [{ id: 'tor', name: 'Tor', aiDescription: 'A retired smith.' }, { id: 'mira', name: 'Mira', aiDescription: 'An innkeeper.' }];
+    const discovered = castAtStart(liveCast, ['tor', 'ash']);
+    expect(discovered.map((entity) => entity.id)).toEqual(['tor']);
+    const code = 'stats.Strength.value = Object.keys(entities).length * 10 + (entities.Tor?.description === "A retired smith." ? 1 : 0);';
+    const read = async (cast: Entity[]) => {
+      const run = assembleScriptRun(world(script('before', code)), withReplayView(preTurnRead(), { discovered: cast }), inputOf('before'));
+      return (await replayQuietly(fakeScriptLandingPort().port, run, { over: preTurn }))?.left?.globalStats?.[0].value ?? NaN;
+    };
+    // One entity more than the authored cast, and it reads Tor's edit.
+    expect(await read(discovered) - await read([])).toBe(11);
   });
 });
 

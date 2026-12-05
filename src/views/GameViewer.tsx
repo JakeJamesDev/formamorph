@@ -48,7 +48,7 @@ import {
 import { landSwitchRun } from "@/lib/switchRunLanding";
 import {
   applyScriptOps as applyScriptInventoryOps, assembleScriptRun, codeStateOf, codeStateOver, executeReplayRun, heldItemsOf, landScriptRun, replayQuietly,
-  runScriptRun, withReplayView, worldHolding,
+  castAtStart, runScriptRun, withReplayView, worldHolding,
   type HeldItems, type LandedScriptRun, type QuietReplayInput, type QuietReplayRun, type ReplayRunInput, type ReplayView, type ScriptLandingMode, type ScriptLandingPort, type InventoryReads, type PlaythroughRead, type PreTurnCodeState, type QuietReplay, type RunReads, type AuthoredData, type TurnCodeState,
 } from "@/lib/turnPipeline/scriptLanding";
 import { openOutputRun, type OutputRun } from "@/lib/outputRun";
@@ -445,6 +445,8 @@ interface ReplayFrame {
   effectTime?: number;
   /** The turn's start weather; no ref holds it, so later runs read the landed one (Q14). */
   weather?: WeatherKind;
+  /** The discovered characters' ids at the turn's start. */
+  discoveredIds?: readonly string[];
 }
 
 /** What a Regenerate Choices rerun of the After the AI batch answers: not started, no change, or the scripts' list. */
@@ -2307,6 +2309,7 @@ const GameViewer = ({
     ...(frame.memories && { memories: frame.memories }),
     ...(frame.met && { metIds: metIdsOf(frame.met) }),
     ...(frame.effectTime !== undefined && !landingWrites.effectTime && { effectNow: frame.effectTime }),
+    ...(frame.discoveredIds && { discovered: castAtStart(laterDiscovered(discoveredInPlay), frame.discoveredIds) }),
   });
 
   /** The cast the latest turn's After the AI batch and item scripts read (Q13), and that cast as the stored turn keeps
@@ -2415,6 +2418,8 @@ const GameViewer = ({
       // Every run of the live turn read who was in scene as the turn was sent.
       scene: inSceneBeforeTurn(pinsAt, view.startBook),
       turn: { action: rerolledAction(action), number: closedTurns(fullMessageHistoryRef.current), ...(rerolledId && { id: rerolledId }), ...EMPTY_REPLY },
+      // Every run before the discoveries step read the cast the turn started with (Q15).
+      discoveredIds: (preTurnState.discoveredEntities ?? []).map((d) => d.entity.id),
     });
     const clock = { deltaHours: 0, elapsedHours: gameTime - turnHours, calendar };
     const stats = preTurn.globalStats ?? [];

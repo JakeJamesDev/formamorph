@@ -205,7 +205,7 @@ export interface PlaythroughRead extends RunReads {
   generics: Parameters<typeof sandboxMediaOf>[0]['generics'];
   /** Live-only: the story time the Effects read. */
   effectNow: number;
-  /** Live-only: the runtime characters in play. */
+  /** The runtime characters in play; a replay's are those the turn started with (Q15). */
   discovered: Entity[];
   /** Live-only: the render's World Option values, which decide whether text reads the render's pins. */
   worldOptionValues: WorldOptionValues;
@@ -543,7 +543,13 @@ export const SCRIPT_MODE_STEPS: Record<ScriptLandingMode | 'quietReplay', Script
 };
 
 /** The values a replay's caller sets for its runs, which replace the read's own (Q26). */
-export type ReplayView = Partial<Pick<PlaythroughRead, 'location' | 'weather' | 'inSceneIds' | 'metIds' | 'memories' | 'turn' | 'places' | 'generics' | 'effectNow' | 'textAtBase'>>;
+export type ReplayView = Partial<Pick<PlaythroughRead, 'location' | 'weather' | 'inSceneIds' | 'metIds' | 'memories' | 'turn' | 'places' | 'generics' | 'effectNow' | 'textAtBase' | 'discovered'>>;
+
+/** The live records of the characters discovered by the turn's start (Q15): a later edit stays, a later deletion leaves. */
+export const castAtStart = (live: readonly Entity[], startIds: readonly string[]): Entity[] => {
+  const atStart = new Set(startIds);
+  return live.filter((entity) => atStart.has(entity.id));
+};
 
 /** `read` with the fields `view` sets. */
 export const withReplayView = (read: PlaythroughRead, view: ReplayView | undefined): PlaythroughRead => (view ? { ...read, ...view } : read);
