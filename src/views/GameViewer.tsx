@@ -45,7 +45,7 @@ import {
   type ScriptTrigger, type StatCodeTurn, type StatCodeTurnResult,
 } from "@/lib/statCodeTurn";
 import {
-  fireSwitchRuns, landEffectWrites, landInventoryWrites, runCommittedEvents, runEffectTickRuns, runItemEventRuns, runPanelCommit, runTurnSettleRuns,
+  fireSwitchRuns, landEffectWrites, landInventoryWrites, runCommittedEvents, runPanelCommit, runTurnSettleRuns,
   sameInstances, settleBodyWrites, type BetweenTurnsPort, type ItemCommit, type SwitchRunPort,
 } from "@/lib/turnPipeline/scriptLandingBetweenTurns";
 import {
@@ -55,7 +55,7 @@ import {
 } from "@/lib/turnPipeline/scriptLanding";
 import { openOutputRun, type OutputRun } from "@/lib/outputRun";
 import {
-  applyEntityStatResponse, entityStatOwners, personaEntities, personaStatOwners, statOwnerEntities,
+  entityStatOwners, personaEntities, personaStatOwners, statOwnerEntities,
   statRequestOwners, withEntityRegen,
 } from "@/lib/entityStats";
 import type { RunTiming } from "@/lib/statCodeTiming";
@@ -237,6 +237,7 @@ import { readNarration, presentSceneEntities, splitParticipants } from "../lib/t
 import { aiChoicesOf, choicesPatch, startedTurn, turnReply } from "../lib/turnPipeline/storedTurn";
 import { scriptBookDifference, snapshotBook, withScriptBook } from "../lib/turnPipeline/scriptBook";
 import { landTurn, statRerollInput, type ScriptBook, type TurnLandingPort } from "../lib/turnPipeline/turnLanding";
+import { askedOver, turnScripts, type LiveOutputSource, type ReplayedOutputSource, type TurnScripts } from "../lib/turnPipeline/scriptLandingTurn";
 import { planTurn, planHasPass } from "../lib/turnPipeline/planTurn";
 import { runTurn, type TurnAdvance, type TurnRequestAdapter } from "../lib/turnPipeline/turnRunner";
 import { createPendingRequests } from "../lib/turnPipeline/pendingRequests";
@@ -286,7 +287,7 @@ import { appliedStatDeltas, applyRegen, sumDeltas } from "../lib/statChanges";
 import { currenciesSettle } from "../lib/currency";
 import type { OwnerId } from "../lib/scope";
 
-import { applyStatResponse, createStatRequest, keyedScene, readStatResponse, replayedStatResponse, type StatRequestSnapshot, type StatResponse } from "../lib/statRequest";
+import { createStatRequest, keyedScene, readStatResponse, replayedStatResponse, type StatRequestSnapshot } from "../lib/statRequest";
 import { resolveDictionaryEntryNames, resolveEntityTexts, resolveStatGroupTexts, resolveStatNames } from "../lib/resolveWorldNames";
 import { loreEntries, withLoreToggles } from "../lib/loreToggles";
 import { AiContextRequestCard, type AiContextCardSection, type AiContextTextSlot } from "@/components/aiContext/AiContextRequestCard";
@@ -497,6 +498,17 @@ type StatCodeReads = RunReads & {
   /** Present ⇒ the run is a replay, reading these values in place of the turn refs (Q26). */
   replayView?: ReplayView;
 };
+
+/** How the Turn Landing's script runs read. A stat re-roll's runs land nothing once `signal` aborts. */
+interface TurnScriptReads {
+  signal?: AbortSignal;
+  /** The After the AI batch's `latestOptions` over a base. */
+  latestOptions?: (base: TurnCodeState | null) => WorldOptionValues | undefined;
+  /** The script runs' read source. Absent ⇒ `live`. */
+  source?: RunReads["source"];
+  /** A stat re-roll's After the AI batch: its replay fields, read as it starts. */
+  replayView?: () => ReplayView;
+}
 
 /** The traits in force on one slice of saved trait state, and the stats live under the stat gates. The live
  *  pair is derived in two steps because `statEnabled` is read on its own; a paged-back turn and a turn's own
@@ -2749,10 +2761,27 @@ const GameViewer = ({
         let outputLeft: TurnCodeState | null = null;
         // What their settle left, when the writes themselves moved no stat or trait.
         let outputSettled: TurnCodeState | null = null;
-        const port = turnLandingPort(() => afterTriggers, preTurnRuntimeItems, {
+        const port = turnLandingPort(() => afterTriggers, preTurnRuntimeItems, signal);
+        const scripts = turnScriptsOf({
           signal, source: 'preTurn', replayView: () => replayViewOf(frame, { book: true, effectTime: true }),
           // An output run or an Inventory pass that moved anything leaves another base.
           ...(optionValues && !replay.overCode && { latestOptions: (base) => (base === replay.base ? replay.optionValues : undefined) }),
+        }, {
+          replayed: {
+            awaitLandedWrites,
+            assembleOutput: () => {
+              const start = gameTime - turnHours;
+              return prepareTurnStartCode(replay.outputBase, 'output', {
+                source: 'preTurn', replayView: replayViewOf(frame, { effectTime: true }), gates, optionValues: replay.outputOptions,
+              }, advancedClock(start, replay.world) ?? start)?.assembly ?? null;
+            },
+            prompts: replayedCallPrompts,
+            // The memory part is on the turn's record, and a re-roll keeps the scene.
+            landed: (finished, base) => {
+              outputLeft = finished.written ?? base;
+              outputSettled = finished.written ? null : finished.settled ?? null;
+            },
+          },
         });
         landed = await landTurn(statRerollInput(prev, {
           signal, gameTime, calendar, thresholdStats: thresholdStatsOf(preTurn, view.startLocation?.id, optionValues), startLocationId: view.startLocation?.id,
@@ -2768,24 +2797,6 @@ const GameViewer = ({
           // The pass commits its base whole, so it starts from the settle too, as the live pass reads the live state.
           landInventoryPass: (ops, location, owners, base, totals, told, turnGates) =>
             port.landInventoryPass(ops, location, owners, (base === outputLeft && outputSettled) || base, totals, told, turnGates),
-          landOutputRun: async (saved) => {
-            if (!saved) return { written: replay.base };
-            // The writes' settles read the live state, so it must hold what the reset and the replay queued.
-            await awaitLandedWrites();
-            const start = gameTime - turnHours;
-            const prepared = signal.aborted ? null
-              : prepareTurnStartCode(replay.outputBase, 'output', {
-                source: 'preTurn', replayView: replayViewOf(frame, { effectTime: true }), gates, optionValues: replay.outputOptions,
-              }, advancedClock(start, replay.world) ?? start);
-            if (!prepared) return { written: saved.base };
-            const result = await prepared.executeReplay({ prompts: replayedCallPrompts, outputWrites: saved.writes });
-            if (signal.aborted) return { written: saved.base };
-            // The memory part is on the turn's record, and a re-roll keeps the scene.
-            const finished = prepared.finish(result);
-            outputLeft = finished.written ?? saved.base;
-            outputSettled = finished.written ? null : finished.settled ?? null;
-            return { written: outputLeft };
-          },
           requestStats: async (base) => {
             // The request reads the state ahead of the output writes and the runs' settles, as the turn's own did (Q42).
             const asked = replay.outputBase;
@@ -2815,7 +2826,7 @@ const GameViewer = ({
           },
           landNamedWrites: (id, writes) => setMemoryNotes((now) =>
             addNamedWrites(now, deletedIdsRef.current, id, writes, fullMessageHistoryRef.current.length)),
-        }) !== null;
+        }, scripts) !== null;
       } finally {
         // A Stop restored at the press, and can have a newer turn after it by now.
         if (!landed && rerollRef.current === reroll) reroll.restore();
@@ -3722,19 +3733,58 @@ const GameViewer = ({
     setMemoryNotes((prev) => notesWith(prev, rows));
   }, [heldMemory, holdMemory, setMemoryPins, setTurnTextEdits, setMemoryNotes]);
 
+  /** The Script Landing for the Turn Landing to call, over this render's reads. */
+  const turnScriptsOf = (
+    { signal, latestOptions, source, replayView }: TurnScriptReads,
+    /** The live turn's held output run, or a stat re-roll's replay of the saved one. */
+    output: { live: LiveOutputSource } | { replayed: ReplayedOutputSource },
+  ): TurnScripts<TurnCodeState> => turnScripts({
+    port: {
+      ...scriptLandingPort,
+      readStats: () => rawGlobalStatsRef.current,
+      readEntityStats: () => entityStatsRef.current,
+      statDiagnostics: (requestId, diagnostics) => setDebugTurns((turns) => turns.map((turn) => ({ ...turn, requests: turn.requests.map((request) =>
+        request.statRequestId === requestId ? { ...request, statDiagnostics: [...diagnostics] } : request,
+      ) }))),
+      // The chips show the changes for 10 s; the bands take them over the per-turn reset, so AI changes and regen
+      // combine into one turn delta.
+      showStatDeltas: (changes) => showStatDeltas(null, changes),
+    },
+    betweenTurns: betweenTurnsPort,
+    // The starvation check reads the same stats as the regen tick's, so the run's stat snapshot holds the penalty.
+    assemblerOver: (base) => {
+      const reads = { source, replayView: replayView?.(), latestOptions: latestOptions?.(base) };
+      return ({ before, afterAsks, asks, clock, timing, entityTurn, thresholdStats, gates, triggers }) => prepareStatCode(
+        before, afterAsks, asks, clock, base ?? undefined, timing, { ...reads, entityTurn, thresholdStats, gates, triggers },
+      )?.assembly ?? null;
+    },
+    signal,
+    resolvePH,
+    ...('live' in output ? { mode: 'live', live: output.live } : { mode: 'replay', replayed: output.replayed }),
+  });
+
+  /** The live turn's During AI Output run, whose writes land once, ahead of the After batch. */
+  const liveOutputSource: LiveOutputSource = {
+    takeOutputRun: () => {
+      const held = outputRunRef.current;
+      outputRunRef.current = null;
+      // The reply landed, so its images join the turn's saved list.
+      const shows = held?.run.shows() ?? [];
+      const turnId = currentTurnIdRef.current;
+      if (shows.length) setScriptTells((prev) => shows.reduce((map, show) => addTell(map, turnId, show), prev));
+      setLiveShows(NO_SHOWS);
+      return held && { landing: () => held.run.landing(), assembly: held.prepared.assembly };
+    },
+    readOnCallState: () => onCallStateRef.current,
+    assembleOutput: (base) => prepareTurnStartCode(base, 'output')?.assembly ?? null,
+    holdBeforeBoxUndo: () => { if (!beforeBoxUndoRef.current) beforeBoxUndoRef.current = turnPreBoxRef.current; },
+  };
+
   /** The effects port: this render's domain operations, for the Turn Landing to call in its order. */
   const turnLandingPort = (
     afterTriggers: () => readonly ScriptTrigger[], runtimeItemsBefore: typeof runtimeItems,
-    /** A stat re-roll's, whose runs land nothing once `signal` aborts. */
-    { signal, latestOptions, source, replayView }: {
-      signal?: AbortSignal;
-      /** The After the AI batch's `latestOptions` over a base. */
-      latestOptions?: (base: TurnCodeState | null) => WorldOptionValues | undefined;
-      /** The script runs' read source. Absent ⇒ `live`. */
-      source?: RunReads["source"];
-      /** A stat re-roll's After the AI batch: its replay fields, read as it starts. */
-      replayView?: () => ReplayView;
-    } = {},
+    /** A stat re-roll's, whose settle stops once it aborts. */
+    signal?: AbortSignal,
     play = playSignal(),
   ): TurnLandingPort<TurnCodeState> => ({
     setEffectTime: (at) => { effectTimeRef.current = at; },
@@ -3749,8 +3799,6 @@ const GameViewer = ({
     patchTurnRead: (patch) => { if (turnReadRef.current) turnReadRef.current = { ...turnReadRef.current, ...patch }; },
     // Null reads downstream as the shipped DEFAULT_START_HOUR.
     seedOpeningHour: (hour) => setStartHour(hour),
-    // Its bar share joins the before box's; the On Call runs' state is already live, and the output run's lands over it.
-    landOutputRun,
     readAfterTriggers: afterTriggers,
     positionWorldAt,
     inventoryOwnersAt,
@@ -3761,13 +3809,6 @@ const GameViewer = ({
     resetBarDeltas: () => holdStatDeltas(null, beforeBoxDeltasRef.current),
     // The player's stats read the latest render, and entity stats the one the turn was sent from (Q36).
     readStatGates: () => ({ player: statsOffFor(statsOffRef.current, null), sent: inPlay.offStats }),
-    // The starvation check reads the same stats as the regen tick's, so the run's stat snapshot holds the penalty.
-    applyStatChanges: (response, clock, base, triggers, thresholdStats, gates) =>
-      applyStatChanges(response, clock, base, triggers, thresholdStats, gates, { source, replayView: replayView?.(), signal, latestOptions: latestOptions?.(base) }),
-    runStatCode: (clock, base, triggers, thresholdStats, gates) => runStatCode(
-      base?.globalStats ?? rawGlobalStatsRef.current, base?.globalStats ?? rawGlobalStatsRef.current, [], clock,
-      base ?? undefined, 'after', { source, replayView: replayView?.(), thresholdStats, gates, triggers, signal, latestOptions: latestOptions?.(base) },
-    ),
     passTime: handleTimePassed,
     tickRegen: applyRegenTick,
     choicesEnabled: () => choicesEnabledRef.current,
@@ -3827,9 +3868,7 @@ const GameViewer = ({
     }),
     landEffectExpiry,
     awaitLandedWrites,
-    runEffectTicks: (...args) => runEffectTickRuns(betweenTurnsPort, ...args),
     settle: (gateStats, totals) => settleTurn(gateStats, totals, signal ?? play),
-    runItemEvents: (events, totals) => runItemEventRuns(betweenTurnsPort, events, totals),
     armSnapshot: armTurnSnapshot,
     clearBeforeBoxUndo: () => {
       beforeBoxUndoRef.current = null;
@@ -3889,7 +3928,7 @@ const GameViewer = ({
     const landed = await landTurn({
       mode: 'live', commit, signal, location: turn.location, thresholdStats: globalStats, context: turn.context, entityMove: turn.entityMove,
       prose: turn.prose, told: turn.told, onCallWorld: turn.onCallWorld, entities, allEntities, locations,
-    }, turnLandingPort(() => toolCalls?.armed("after") ?? [], runtimeItems));
+    }, turnLandingPort(() => toolCalls?.armed("after") ?? [], runtimeItems), turnScriptsOf({}, { live: liveOutputSource }));
     if (landingControllerRef.current?.signal === signal) landingControllerRef.current = null;
     if (!landed) return;
     const { final, location } = landed;
@@ -4830,6 +4869,38 @@ const GameViewer = ({
     placeholders: worldPlaceholders, owners: placeholderOwners, dictionaries, libraryDictionaries, runtimeDictionaries, rolls: sessionRolls,
   }), [worldPlaceholders, placeholderOwners, dictionaries, libraryDictionaries, runtimeDictionaries, sessionRolls]);
 
+  // What a script run's landing commits through, this render's.
+  const scriptLandingPort = useMemo<ScriptLandingPort>(() => {
+    const helpers = () => betweenTurnsPortRef.current;
+    return {
+      readTraitState: () => liveTraitStateRef.current,
+      startTotals: startActionTotals,
+      log: addLogEntry,
+      callouts: announceCallouts,
+      landInventory: (...args) => { const at = helpers(); if (at) landInventoryWrites(at, ...args); },
+      landEffects: (...args) => { const at = helpers(); if (at) landEffectWrites(at, ...args); },
+      settleBodies: (...args) => { const at = helpers(); if (at) settleBodyWrites(at, ...args); },
+      loreToggles: setLoreToggles,
+      mediaOverrides: setMediaOverrides,
+      optionValues: setWorldOptionValues,
+      entityStats: setEntityStats,
+      codePins: setCodePins,
+      traits: (next) => {
+        setGlobalTraits(next.acquired);
+        setDisabledTraitIds(next.disabledTraitIds);
+        setAppliedTraitValues(next.appliedValues);
+        setCascadeOffTraitIds(next.cascadeOffTraitIds);
+        setOwnedTraits(next.ownedTraits);
+      },
+      stats: setGlobalStats,
+      barDeltas: (changes) => addStatDeltas(null, changes),
+      beforeBoxShare: (update) => { beforeBoxDeltasRef.current = update(beforeBoxDeltasRef.current); },
+      mounted: () => mounted.current,
+      playSignal,
+    };
+  }, [startActionTotals, addLogEntry, announceCallouts, setLoreToggles, setMediaOverrides, setWorldOptionValues, setEntityStats, setCodePins,
+    setGlobalTraits, setDisabledTraitIds, setAppliedTraitValues, setCascadeOffTraitIds, setOwnedTraits, setGlobalStats, addStatDeltas, mounted, playSignal]);
+
   // Set up one timing's scripts over this turn, regen included: the run's turn, and `finish`, which folds the
   // result into live state and the delta feedback. A re-roll passes the pre-turn state, so code reads
   // placeholders and traits as the turn it replaces did. `finish` hands back what the run left, for the before
@@ -4880,49 +4951,22 @@ const GameViewer = ({
         };
         const assembly = assembleScriptRun(authoredData, read, { before, afterAsks, asks, clock, timing, triggers, entityTurn, thresholdStats });
         const { turn, writtenBy } = assembly;
-        const helpers = () => betweenTurnsPortRef.current;
-        const port: ScriptLandingPort = {
-          readTraitState: () => liveTraitStateRef.current,
-          startTotals: startActionTotals,
-          log: addLogEntry,
-          callouts: announceCallouts,
-          landInventory: (...args) => { const at = helpers(); if (at) landInventoryWrites(at, ...args); },
-          landEffects: (...args) => { const at = helpers(); if (at) landEffectWrites(at, ...args); },
-          settleBodies: (...args) => { const at = helpers(); if (at) settleBodyWrites(at, ...args); },
-          loreToggles: setLoreToggles,
-          mediaOverrides: setMediaOverrides,
-          optionValues: setWorldOptionValues,
-          entityStats: setEntityStats,
-          codePins: setCodePins,
-          traits: (next) => {
-            setGlobalTraits(next.acquired);
-            setDisabledTraitIds(next.disabledTraitIds);
-            setAppliedTraitValues(next.appliedValues);
-            setCascadeOffTraitIds(next.cascadeOffTraitIds);
-            setOwnedTraits(next.ownedTraits);
-          },
-          stats: setGlobalStats,
-          barDeltas: (changes) => addStatDeltas(null, changes),
-          beforeBoxShare: (update) => { beforeBoxDeltasRef.current = update(beforeBoxDeltasRef.current); },
-          mounted: () => mounted.current,
-          playSignal,
-        };
         /** Lays the run's result onto live state and hands back what it left. */
-        const finish = (result: StatCodeTurnResult, totals: ActionTotals = startActionTotals()) => landScriptRun(port, assembly, result, { mode, totals });
+        const finish = (result: StatCodeTurnResult, totals: ActionTotals = startActionTotals()) => landScriptRun(scriptLandingPort, assembly, result, { mode, totals });
         return {
           turn, assembly, finish, writtenBy,
-          runAndLand: (signal) => runScriptRun(port, assembly, { mode, signal }),
+          runAndLand: (signal) => runScriptRun(scriptLandingPort, assembly, { mode, signal }),
           executeReplay: (input) => executeReplayRun(assembly, input),
-          quiet: (input) => replayQuietly(port, assembly, input),
+          quiet: (input) => replayQuietly(scriptLandingPort, assembly, input),
         };
       } catch (error) {
         console.error("Error processing stat code:", error);
         return null;
       }
     },
-    [setGlobalStats, setEntityStats, entityOwnersOf, entityInForceUnder, addStatDeltas, setCodePins, setLoreToggles, setMediaOverrides, worldOverview?.mediaList, worldOverview?.bgm, currentBook, resolvePH, resolveFor, statCodePlaceholders, pinsFor, traits, authoredStats, worldScripts, scriptTabWorld, resolveTraitText, gatedWorld, codeEntities, statEntities, inForceOn, optionsRead, worldOptionValues, liveScene, presence, libraryIn, locations, currentLocation, discoveredEntities,
-      scriptPlacesNow, resolveEntityText, resolveEntityFor, setGlobalTraits, setDisabledTraitIds, setAppliedTraitValues, setCascadeOffTraitIds, setOwnedTraits, addLogEntry, playPrompts, commitTraitState,
-      worldItems, worldSlots, inventoryWorld, personaRef, startActionTotals, worldEffects, gameTime, announceCallouts, mounted, playSignal],
+    [entityOwnersOf, entityInForceUnder, worldOverview?.mediaList, worldOverview?.bgm, currentBook, resolvePH, resolveFor, statCodePlaceholders, pinsFor, traits, authoredStats, worldScripts, scriptTabWorld, resolveTraitText, gatedWorld, codeEntities, statEntities, inForceOn, optionsRead, worldOptionValues, liveScene, presence, libraryIn, locations, currentLocation, discoveredEntities,
+      scriptPlacesNow, resolveEntityText, resolveEntityFor, playPrompts, commitTraitState,
+      worldItems, worldSlots, inventoryWorld, personaRef, startActionTotals, worldEffects, gameTime, scriptLandingPort],
   );
 
   // Runs one timing's scripts over this turn and lays the result: a turn with no stat response runs it directly.
@@ -5051,71 +5095,6 @@ const GameViewer = ({
       settled: before?.settled ?? (before?.written ? undefined : start?.settled),
     };
   };
-
-  // A stat response laid over a turn's stats and its entities' stats, with the asks the After batch reads, by owner.
-  const askedOver = useCallback(
-    (response: StatResponse, baseStats: PlayerStat[], entityBase: EntityStatValues, gates: TurnStatGates) => {
-      const live = new Set(enabledStats(baseStats, activeStatEnabled(baseStats, gates.player)).map((s) => s.id));
-      const applied = applyStatResponse(baseStats, response, live, null);
-      const entityApplied = applyEntityStatResponse(entityBase, response, (ownerId) => statsOffFor(gates.sent, ownerId));
-      const asksOf = (ownerId: OwnerId) => response.updates.filter((update) => update.ownerId === ownerId);
-      const entityTurn = {
-        values: entityApplied.values,
-        asks: Object.fromEntries(Object.keys(entityApplied.values).map((id) => [id, asksOf(id)])),
-      };
-      return { applied, entityApplied, asks: asksOf(null), entityTurn };
-    },
-    [],
-  );
-
-  // Apply request identities to authored state; resolved names are only for code and display feedback.
-  const applyStatChanges = useCallback(
-    // `base` is the pre-turn snapshot a stat regeneration starts from (defaults to the live state), so
-    // repeated re-rolls don't stack on already-applied changes or Code Pins.
-    async (
-      response: StatResponse,
-      clock: StatClock,
-      base: TurnCodeState | null,
-      // The turn's armed After the AI World Tool calls; a re-roll passes the saved ones (Q39).
-      triggers: readonly ScriptTrigger[],
-      // The pre-turn stats the regen tick's starvation check reads.
-      thresholdStats: readonly PlayerStat[],
-      // The Stat Enabled gates the turn lands under (Q36).
-      gates: TurnStatGates,
-      // A stat re-roll's, as in `turnLandingPort`.
-      reroll: Pick<StatCodeReads, "source" | "optionValues" | "latestOptions" | "replayView"> & { signal?: AbortSignal } = {},
-    ) => {
-      const baseStats = base?.globalStats ?? rawGlobalStatsRef.current;
-      const entityBase = base ? base.entityStats ?? {} : entityStatsRef.current;
-      const { applied, entityApplied, asks, entityTurn } = askedOver(response, baseStats, entityBase, gates);
-      const directApplied = applied.stats;
-      const diagnostics = [...applied.diagnostics, ...entityApplied.diagnostics];
-      setDebugTurns((turns) => turns.map((turn) => ({ ...turn, requests: turn.requests.map((request) =>
-        request.statRequestId === response.requestId ? { ...request, statDiagnostics: diagnostics } : request,
-      ) })));
-      for (const line of effectLog({ events: [...applied.events, ...entityApplied.events], playerDiagnostics: [] }, resolvePH)) addLogEntry(line);
-      // Onto the latest values, owner by owner: regen and code land on these the same way.
-      if (entityApplied.values !== entityBase) {
-        setEntityStats((prev) => ({ ...prev, ...Object.fromEntries(
-          Object.entries(entityApplied.values).filter(([id, stats]) => stats !== entityBase[id] && prev[id]),
-        ) }));
-      }
-
-      // Show the *actual* applied change (clamped to min/max and honoring noIncrease/noDecrease), not the
-      // raw request — so a stat pinned at its cap shows no delta, and the live bar/text match the history
-      // view's value-diff deltas (`pageStatDeltas`) instead of diverging from them.
-      const resolvedApplied = resolveStatNames(directApplied, resolvePH);
-      const actualChanges = appliedStatDeltas(resolveStatNames(baseStats, resolvePH), resolvedApplied);
-
-      // The chips show the changes for 10 s; the bands take them over the caller's per-turn reset, so AI
-      // changes and regen combine into one turn delta.
-      showStatDeltas(null, actualChanges);
-
-      setGlobalStats(directApplied);
-      return runStatCode(baseStats, directApplied, asks, clock, base ?? undefined, 'after', { entityTurn, thresholdStats, gates, triggers, ...reroll });
-    },
-    [runStatCode, setGlobalStats, setEntityStats, showStatDeltas, resolvePH, askedOver, ownedTraits, addLogEntry],
-  );
 
   // Discard a turn's dangling, unpaired user message. The failure exits (empty narration, request error)
   // and user-initiated Stop can all leave the user message with no assistant reply; left in place it
@@ -5462,32 +5441,6 @@ const GameViewer = ({
     });
     outputRunRef.current = prepared && run ? { run, prepared } : null;
     return run;
-  };
-
-  /**
-   * Lays the output run's writes onto live state, once, ahead of the After batch. Answers the state it left,
-   * which the After batch then starts from, null when the run wrote nothing or never ran, its world writes,
-   * which the commit lays on, and the writes the turn saves.
-   */
-  const landOutputRun = async (): ReturnType<TurnLandingPort<TurnCodeState>["landOutputRun"]> => {
-    const held = outputRunRef.current;
-    outputRunRef.current = null;
-    // The reply landed, so its images join the turn's saved list.
-    const shows = held?.run.shows() ?? [];
-    const turnId = currentTurnIdRef.current;
-    if (shows.length) setScriptTells((prev) => shows.reduce((map, show) => addTell(map, turnId, show), prev));
-    setLiveShows(NO_SHOWS);
-    const play = playSignal();
-    const result = await held?.run.landing();
-    // The On Call runs landed after the run opened, so the run's writes go on over theirs.
-    const onCalled = onCallStateRef.current;
-    if (!held || !result || !mounted.current || play.aborted) return { written: onCalled };
-    const landing = onCalled ? prepareTurnStartCode(onCalled, 'output') : held.prepared;
-    if (!landing) return { written: onCalled };
-    const { written, world } = landing.finish(result);
-    // A turn that never commits puts the writes back with the before box's.
-    if (written && !beforeBoxUndoRef.current) beforeBoxUndoRef.current = turnPreBoxRef.current;
-    return { written: written ?? onCalled, world, writes: result.outputWrites };
   };
 
   /** A run over the turn's start as code has left it: `base`, else the live state; no asks, no regen. */

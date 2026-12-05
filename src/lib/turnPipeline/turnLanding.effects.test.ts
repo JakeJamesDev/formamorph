@@ -46,8 +46,8 @@ async function land(
   });
   const facts = landingInput(landingCommit({ turnHours: hours, clock: { deltaHours: hours, elapsedHours: 10 + hours } }));
   const final = codeHours ?? hours;
-  if (mode === 'live') await landTurn(facts, fake.port);
-  else await landTurn(rerollLandingInput(facts, { outputWrites: [{ name: 'Ink', writes: {} }], landed: { turnHours: final, clock: { deltaHours: final, elapsedHours: 10 + final } } }), fake.port);
+  if (mode === 'live') await landTurn(facts, fake.port, fake.scripts);
+  else await landTurn(rerollLandingInput(facts, { outputWrites: [{ name: 'Ink', writes: {} }], landed: { turnHours: final, clock: { deltaHours: final, elapsedHours: 10 + final } } }), fake.port, fake.scripts);
   return fake;
 }
 

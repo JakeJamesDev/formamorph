@@ -3,7 +3,7 @@
  * writes to the armed snapshot. The view passes one effects port; the order lives here.
  */
 import { commitEntityMoves, withCodeWrites, type TurnCommit, type TurnCommitContext, type TurnDiscovery } from './computeTurnCommit';
-import { turnEffectsAt, type EffectTickCopy, type TurnEffects, type TurnEffectStep } from './turnEffects';
+import { turnEffectsAt, type TurnEffects, type TurnEffectStep } from './turnEffects';
 import { aiChoicesOf, choicesPatch, turnReply } from './storedTurn';
 import { selectVisitorAdditions } from './narrationReading';
 import { memoryPart, remadeMemory, turnScriptMemory, type PlayerChanges } from '@/lib/scriptMemory';
@@ -15,8 +15,9 @@ import { placeAll, reseatForOpening, withPlayerAt, type PositionWorld } from '@/
 import { EMPTY_BOOK } from '@/lib/positionEngine';
 import { NO_ENTITY_MOVES, type EntityMoveOffer, type FollowerState } from '@/lib/entityFollowing';
 import { scriptBookDifference } from './scriptBook';
+import type { OutputLanding, TurnScripts } from './scriptLandingTurn';
 import type { NamedWrite } from '@/lib/namedMemories';
-import type { MemoryWrite, SandboxTurn, StatClock, WorldWrites } from '@/lib/statCodeExecutor';
+import type { MemoryWrite, SandboxTurn, WorldWrites } from '@/lib/statCodeExecutor';
 import type { ActionTotals, ReplayedTrigger, ScriptTrigger } from '@/lib/statCodeTurn';
 import type { TurnStatGates } from '@/lib/statGates';
 import type { GateStats } from '@/lib/traitGates';
@@ -24,14 +25,6 @@ import type { ToldAction } from '@/lib/actionList';
 import type { ItemScriptEvent } from '@/lib/inventory';
 import { savedStatAsks, statResponseChanges, type StatResponse } from '@/lib/statRequest';
 import type { AITurnResult, Entity, GameLocation, InventoryOwner, InventoryPassOp, ModifierLedger, PlayerStat, WeatherKind } from '@/types';
-
-/** What one stat-code run left for the landing. */
-export interface StatCodeLanding {
-  gateStats: GateStats;
-  world?: WorldWrites;
-  /** The choices an After the AI batch's scripts left; absent when none changed them. */
-  choices?: readonly string[];
-}
 
 /** The book a running turn's scripts read, and the story minute it was placed at. */
 export interface ScriptBook {
@@ -41,7 +34,8 @@ export interface ScriptBook {
 
 /**
  * The view's domain operations, as trusted callbacks with one production implementation. `S` is the code
- * state the view's runs pass along. Reads are entries too, because their values change across an await.
+ * state the script runs pass along. Reads are entries too, because their values change across an await. The
+ * script runs go through the Script Landing.
  */
 export interface TurnLandingPort<S> {
   setEffectTime(at: number): void;
@@ -54,10 +48,6 @@ export interface TurnLandingPort<S> {
   showChoices(choices: string[]): void;
   patchTurnRead(patch: Partial<SandboxTurn>): void;
   seedOpeningHour(hour: number): void;
-  /** Lands the During AI Output run: the live one, or a saved turn's writes over `base` with no script run. A live one
-   *  hands back the writes the turn saves. */
-  landOutputRun(saved?: { base: S; writes: readonly ReplayedTrigger[] }):
-    Promise<{ written: S | null; world?: WorldWrites; writes?: readonly ReplayedTrigger[] }>;
   readAfterTriggers(): readonly ScriptTrigger[];
   positionWorldAt(now: number, playerAt: string | undefined): PositionWorld;
   inventoryOwnersAt(location: GameLocation | null, discovered: readonly InventoryOwner[], standings?: FollowerState): InventoryOwner[];
@@ -71,15 +61,6 @@ export interface TurnLandingPort<S> {
   resetBarDeltas(): void;
   /** The gates as they stand, which a live turn lands under. */
   readStatGates(): TurnStatGates;
-  /** `thresholdStats` as in `LandingFacts`. */
-  applyStatChanges(
-    response: StatResponse, clock: StatClock, base: S | null, triggers: readonly ScriptTrigger[], thresholdStats: readonly PlayerStat[],
-    gates: TurnStatGates,
-  ): PromiseLike<StatCodeLanding | null>;
-  /** Stat code over zero asks. */
-  runStatCode(
-    clock: StatClock, base: S | null, triggers: readonly ScriptTrigger[], thresholdStats: readonly PlayerStat[], gates: TurnStatGates,
-  ): PromiseLike<StatCodeLanding | null>;
   /** Advances the clock and ticks regen. */
   passTime(hours: number, thresholdStats: readonly PlayerStat[], gates: TurnStatGates): void;
   /** Ticks regen alone. */
@@ -110,9 +91,7 @@ export interface TurnLandingPort<S> {
   landEffectExpiry(expiry: TurnEffectStep['expiry'], now: number): void;
   /** Resolves once a later step reads every write the landing queued so far. */
   awaitLandedWrites(): Promise<void>;
-  runEffectTicks(ticks: readonly EffectTickCopy[], hours: number, now: number, totals: ActionTotals): Promise<void>;
   settle(gateStats: GateStats | null, totals: ActionTotals): Promise<void>;
-  runItemEvents(events: readonly ItemScriptEvent[], totals: ActionTotals): Promise<void>;
   armSnapshot(): void;
   clearBeforeBoxUndo(): void;
   /** The player left the game, so nothing more lands. */
@@ -305,9 +284,11 @@ export function statRerollInput<S>(
 }
 
 /** Lands one turn. Null when the player left, or a Stop ended a stat re-roll. */
-export async function landTurn<S>(input: LiveLandingInput, port: TurnLandingPort<S>): Promise<TurnLanded | null>;
-export async function landTurn<S>(input: StatRerollLandingInput<S>, port: StatRerollLandingPort<S>): Promise<TurnLanded | null>;
-export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInput<S>, port: TurnLandingPort<S> | StatRerollLandingPort<S>): Promise<TurnLanded | null> {
+export async function landTurn<S>(input: LiveLandingInput, port: TurnLandingPort<S>, scripts: TurnScripts<S>): Promise<TurnLanded | null>;
+export async function landTurn<S>(input: StatRerollLandingInput<S>, port: StatRerollLandingPort<S>, scripts: TurnScripts<S>): Promise<TurnLanded | null>;
+export async function landTurn<S>(
+  input: LiveLandingInput | StatRerollLandingInput<S>, port: TurnLandingPort<S> | StatRerollLandingPort<S>, scripts: TurnScripts<S>,
+): Promise<TurnLanded | null> {
   const { commit, signal, context, entities, allEntities, saved, thresholdStats } = input;
   const steps = input.mode === 'live' ? LIVE_STEPS : STAT_REROLL_STEPS;
   const stopped = () => port.hasLeft() || (!steps.landsAfterStop && signal.aborted);
@@ -329,8 +310,8 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
   }
 
   // What the narration's During AI Output scripts wrote lands now, so the After batch starts from it.
-  const output: Awaited<ReturnType<typeof port.landOutputRun>> = !saved ? await port.landOutputRun()
-    : saved.outputWrites.length ? await port.landOutputRun({ base: saved.base, writes: saved.outputWrites })
+  const output: OutputLanding<S> = !saved ? await scripts.landOutputRun()
+    : saved.outputWrites.length ? await scripts.landOutputRun({ base: saved.base, writes: saved.outputWrites })
       : { written: saved.base };
   if (stopped()) return null;
   const { written: outputWritten, world: outputWorld, writes: outputWrites } = output;
@@ -386,8 +367,8 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
   // Stat code runs inside and is awaited after time passes, so the snapshot holds its writes. A turn with no
   // stat response still runs code, over zero asks.
   const statCode = statResponse
-    ? port.applyStatChanges(statResponse, commit.clock, outputBase, afterTriggers, thresholdStats, gates)
-    : port.runStatCode(commit.clock, outputBase, afterTriggers, thresholdStats, gates);
+    ? scripts.applyStatChanges(statResponse, commit.clock, outputBase, afterTriggers, thresholdStats, gates)
+    : scripts.runStatCode(commit.clock, outputBase, afterTriggers, thresholdStats, gates);
 
   // Advance the clock by what this turn actually took (the flat hour when unmeasured).
   if (steps.advanceClock) port.passTime(commit.turnHours, thresholdStats, gates);
@@ -502,12 +483,12 @@ export async function landTurn<S>(input: LiveLandingInput | StatRerollLandingInp
     await port.awaitLandedWrites();
     if (stopped()) return null;
   }
-  await port.runEffectTicks(effectStep.ticks, final.turnHours, turnEnd, totals);
+  await scripts.runEffectTicks(effectStep.ticks, final.turnHours, turnEnd, totals);
   if (stopped()) return null;
   await port.settle(run?.gateStats ?? null, totals);
   if (stopped()) return null;
   // The pass's item scripts run over the committed turn, and the snapshot holds their writes.
-  await port.runItemEvents(inventory?.events ?? [], totals);
+  await scripts.runItemEvents(inventory?.events ?? [], totals);
   if (stopped()) return null;
   // The end-of-turn placement is live for every later run.
   port.setScriptBook(null);

@@ -1,11 +1,13 @@
 /**
- * A recording fake of the Turn Landing's effects port, for tests at the module's interface. Every call is
- * recorded in order with its arguments; reads answer from the options.
+ * A recording fake of the Turn Landing's effects port and of the Script Landing it calls, for tests at the
+ * module's interface. Every call to either is recorded in one order with its arguments; reads answer from the
+ * options.
  */
 import { positionWorld } from '@/lib/positionPlay';
 import { EMPTY_BOOK } from '@/lib/positionEngine';
 import { NO_ENTITY_MOVES } from '@/lib/entityFollowing';
-import type { LandingFacts, LiveLandingInput, StatCodeLanding, StatRerollLandingInput, StatRerollLandingPort } from './turnLanding';
+import type { LandingFacts, LiveLandingInput, StatRerollLandingInput, StatRerollLandingPort } from './turnLanding';
+import type { StatCodeLanding, TurnScripts } from './scriptLandingTurn';
 import type { TurnCommit } from './computeTurnCommit';
 import type { TurnEffects } from './turnEffects';
 import type { WorldWrites } from '@/lib/statCodeExecutor';
@@ -21,7 +23,7 @@ export interface FakeCodeState {
 }
 
 export interface RecordedCall {
-  name: keyof StatRerollLandingPort<FakeCodeState> | 'statCode:wait';
+  name: keyof StatRerollLandingPort<FakeCodeState> | keyof TurnScripts<FakeCodeState> | 'statCode:wait';
   args: unknown[];
 }
 
@@ -63,6 +65,8 @@ export interface FakePortOptions {
 
 export interface FakePort {
   port: StatRerollLandingPort<FakeCodeState>;
+  /** A Script Landing that answers with a canned landing. */
+  scripts: TurnScripts<FakeCodeState>;
   calls: RecordedCall[];
   /** The step names in call order, geometry reads left out. */
   steps(): string[];
@@ -107,11 +111,6 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
     showChoices: (...args) => record('showChoices', args, undefined),
     patchTurnRead: (...args) => record('patchTurnRead', args, undefined),
     seedOpeningHour: (...args) => record('seedOpeningHour', args, undefined),
-    landOutputRun: async (...args) => {
-      if (options.copiesAfterOutput) copies = options.copiesAfterOutput;
-      options.whileOutputLands?.();
-      return record('landOutputRun', args, options.output ?? { written: args[0]?.base ?? null });
-    },
     readAfterTriggers: () => record('readAfterTriggers', [], options.afterTriggers ?? []),
     positionWorldAt: (...args) => record('positionWorldAt', args, positionWorld([], args[0], args[1], [], [], () => 0)),
     inventoryOwnersAt: (...args) => record('inventoryOwnersAt', args, []),
@@ -128,8 +127,6 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
       return options.statResponse ?? { requestId: 'req-1', updates: [], diagnostics: [] };
     },
     readStatGates: () => record('readStatGates', [], gates),
-    applyStatChanges: (...args) => statCode('applyStatChanges', args),
-    runStatCode: (...args) => statCode('runStatCode', args),
     passTime: (...args) => record('passTime', args, undefined),
     tickRegen: (...args) => record('tickRegen', args, undefined),
     choicesEnabled: () => record('choicesEnabled', [], options.choicesEnabled ?? true),
@@ -155,16 +152,26 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
     landDiscoveries: (...args) => record('landDiscoveries', args, undefined),
     landEffectExpiry: (...args) => record('landEffectExpiry', args, undefined),
     awaitLandedWrites: async () => record('awaitLandedWrites', [], undefined),
-    runEffectTicks: async (...args) => record('runEffectTicks', args, undefined),
     settle: async (...args) => record('settle', args, undefined),
-    runItemEvents: async (...args) => record('runItemEvents', args, undefined),
     armSnapshot: (...args) => record('armSnapshot', args, undefined),
     // Not recorded: it changes nothing and the landing reads it at every await.
     hasLeft: () => options.hasLeft?.() ?? false,
     clearBeforeBoxUndo: (...args) => record('clearBeforeBoxUndo', args, undefined),
   };
+  const scripts: TurnScripts<FakeCodeState> = {
+    landOutputRun: async (...args) => {
+      if (options.copiesAfterOutput) copies = options.copiesAfterOutput;
+      options.whileOutputLands?.();
+      return record('landOutputRun', args, options.output ?? { written: args[0]?.base ?? null });
+    },
+    applyStatChanges: (...args) => statCode('applyStatChanges', args),
+    runStatCode: (...args) => statCode('runStatCode', args),
+    runEffectTicks: async (...args) => record('runEffectTicks', args, undefined),
+    runItemEvents: async (...args) => record('runItemEvents', args, undefined),
+  };
   return {
     port,
+    scripts,
     calls,
     steps: () => calls.filter((call) => call.name !== 'positionWorldAt').map((call) => call.name),
     argsOf: (name) => calls.find((call) => call.name === name)?.args,

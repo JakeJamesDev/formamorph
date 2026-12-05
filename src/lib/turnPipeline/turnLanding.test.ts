@@ -8,7 +8,8 @@ import { castCourses, ungatedPick } from '@/lib/entityKind';
 import { oneRoutine } from '@/test/routines';
 import { withScriptBook } from './scriptBook';
 import type { FollowerState } from '@/lib/entityFollowing';
-import type { LiveLandingInput, ScriptBook, StatCodeLanding } from './turnLanding';
+import type { LiveLandingInput, ScriptBook } from './turnLanding';
+import type { StatCodeLanding } from './scriptLandingTurn';
 import type { TurnCommit } from './computeTurnCommit';
 import type { ReplayedTrigger } from '@/lib/statCodeTurn';
 import type { TurnStatGates } from '@/lib/statGates';
@@ -60,7 +61,7 @@ const hungerAt = (value: number): PlayerStat[] => [
 const PRE_TURN_STATS = hungerAt(20);
 
 /** A live landing that the player stayed for. */
-const landLive = async (...args: [LiveLandingInput, FakePort['port']]) => {
+const landLive = async (...args: [LiveLandingInput, FakePort['port'], FakePort['scripts']]) => {
   const landed = await landTurn(...args);
   if (!landed) throw new Error('the landing ended early');
   return landed;
@@ -79,7 +80,7 @@ const storedTurnOf = (args: unknown[] | undefined) => args?.[0] as AITurnResult;
 describe('landTurn — live mode', () => {
   it('lands every step in the live order', async () => {
     const fake = fakeTurnLandingPort(fullOptions());
-    await landTurn(fullInput(fullCommit()), fake.port);
+    await landTurn(fullInput(fullCommit()), fake.port, fake.scripts);
     expect(fake.steps()).toEqual([
       // What the Effect step reads, and the Effect time set to the turn's first end.
       'readEffects', 'setEffectTime',
@@ -107,7 +108,7 @@ describe('landTurn — live mode', () => {
 
   it('passes each step what the turn landed', async () => {
     const fake = fakeTurnLandingPort(fullOptions());
-    const landed = await landLive(fullInput(fullCommit()), fake.port);
+    const landed = await landLive(fullInput(fullCommit()), fake.port, fake.scripts);
     expect(landed.location).toBe(HALL);
     expect(fake.argsOf('seedOpeningHour')).toEqual([8]);
     expect(fake.calls.filter((call) => call.name === 'passTime').map((call) => call.args)).toEqual([
@@ -127,7 +128,7 @@ describe('landTurn — live mode', () => {
 
   it('skips the steps a plain turn has nothing for', async () => {
     const fake = fakeTurnLandingPort();
-    await landTurn(landingInput(landingCommit()), fake.port);
+    await landTurn(landingInput(landingCommit()), fake.port, fake.scripts);
     expect(fake.steps()).toEqual([
       'readEffects', 'setEffectTime', 'choicesHeldForScripts', 'readTurnSeq', 'showChoices', 'patchTurnRead',
       'landOutputRun', 'readAfterTriggers', 'setScriptBook', 'startActionTotals', 'landInventoryPass', 'resetBarDeltas',
@@ -139,7 +140,7 @@ describe('landTurn — live mode', () => {
 
   it('waits for stat code after time passes and before the code writes merge', async () => {
     const fake = fakeTurnLandingPort(fullOptions());
-    await landTurn(fullInput(fullCommit()), fake.port);
+    await landTurn(fullInput(fullCommit()), fake.port, fake.scripts);
     const steps = fake.steps();
     const wait = steps.indexOf('statCode:wait');
     expect(steps.indexOf('passTime')).toBeLessThan(wait);
@@ -151,11 +152,11 @@ describe('landTurn — live mode', () => {
 
   it('lands every step when Stop is raised during the landing, and only gates the held choices', async () => {
     const plain = fakeTurnLandingPort(fullOptions({ holdForScripts: true }));
-    await landTurn(fullInput(fullCommit()), plain.port);
+    await landTurn(fullInput(fullCommit()), plain.port, plain.scripts);
 
     const controller = new AbortController();
     const stopped = fakeTurnLandingPort(fullOptions({ holdForScripts: true, whileStatCodeRuns: () => controller.abort() }));
-    await landTurn(fullInput(fullCommit(), controller.signal), stopped.port);
+    await landTurn(fullInput(fullCommit(), controller.signal), stopped.port, stopped.scripts);
 
     // The scripted list never reaches the turn read; every other step lands as it would.
     const scriptedRead = plain.steps().indexOf('patchTurnRead', plain.steps().indexOf('statCode:wait'));
@@ -168,14 +169,14 @@ describe('landTurn — live mode', () => {
   it('shows the scripted choices of a turn that held none, even after a Stop', async () => {
     const controller = new AbortController();
     const fake = fakeTurnLandingPort(fullOptions({ whileStatCodeRuns: () => controller.abort() }));
-    await landTurn(fullInput(fullCommit(), controller.signal), fake.port);
+    await landTurn(fullInput(fullCommit(), controller.signal), fake.port, fake.scripts);
     expect(fake.calls.filter((call) => call.name === 'showChoices').map((call) => call.args[0])).toEqual([['Wave', 'Walk on'], ['Run for the hall']]);
     expect(fake.steps()).toContain('armSnapshot');
   });
 
   it('leaves the choices to a newer turn that started during the landing', async () => {
     const fake = fakeTurnLandingPort(fullOptions({ holdForScripts: true, supersededDuringStatCode: true }));
-    await landTurn(fullInput(fullCommit()), fake.port);
+    await landTurn(fullInput(fullCommit()), fake.port, fake.scripts);
     expect(fake.steps()).not.toContain('releaseHeldChoices');
     expect(fake.steps()).toContain('clearBeforeBoxUndo');
   });
@@ -204,7 +205,7 @@ const OUTPUT_WRITES: readonly ReplayedTrigger[] = [
 /** `fullInput` and its fake, landed as a stat re-roll of a turn with output writes. */
 const landReroll = async (over: FakePortOptions = {}, commit = fullCommit()): Promise<FakePort> => {
   const fake = fakeTurnLandingPort(fullOptions({ statResponse: REROLLED, copiesDuringStatCode: APPLIED, ...over }));
-  await landTurn(rerollLandingInput(fullInput(commit), { landed: LANDED, outputWrites: OUTPUT_WRITES }), fake.port);
+  await landTurn(rerollLandingInput(fullInput(commit), { landed: LANDED, outputWrites: OUTPUT_WRITES }), fake.port, fake.scripts);
   return fake;
 };
 
@@ -227,7 +228,7 @@ describe('landTurn — stat re-roll mode', () => {
     const discovery = { entity: { id: 'ent-7', name: 'Oriel' }, sourceTurnId: 'turn-1' } as TurnCommit['discoveries'][number];
     const commit = { ...fullCommit(), discoveries: [discovery], codeMove: HALL.id, codeWrites: { weather: 'storm' as const, entities: [{ kind: 'meet' as const, entity: 'ent-9' }] } };
     const live = fakeTurnLandingPort(fullOptions({ earlyGo: HALL }));
-    await landTurn(fullInput(commit), live.port);
+    await landTurn(fullInput(commit), live.port, live.scripts);
     const reroll = await landReroll({ earlyGo: HALL }, commit);
     for (const step of [
       'moveByCode', 'takeEarlyGo', 'passTime', 'readWeather', 'landWeather', 'landDiscoveries', 'offerEntityMoves', 'placeFollowers', 'clearMoveOffer',
@@ -239,18 +240,18 @@ describe('landTurn — stat re-roll mode', () => {
     // Code that shortens the turn moves the live clock back.
     const shorter: FakePortOptions = { statRun: { gateStats: scoped({}), world: { minutes: 30 } } };
     const shortLive = fakeTurnLandingPort(fullOptions(shorter));
-    await landTurn(fullInput(fullCommit()), shortLive.port);
+    await landTurn(fullInput(fullCommit()), shortLive.port, shortLive.scripts);
     expect(shortLive.steps()).toContain('moveClock');
     const shortened = fakeTurnLandingPort(fullOptions(shorter));
     const halfHour = { turnHours: 0.5, clock: { deltaHours: 0.5, elapsedHours: 10.5 } };
-    await landTurn(rerollLandingInput(fullInput(fullCommit()), { landed: halfHour }), shortened.port);
+    await landTurn(rerollLandingInput(fullInput(fullCommit()), { landed: halfHour }), shortened.port, shortened.scripts);
     expect(shortened.steps()).not.toContain('moveClock');
   });
 
   it('lands nothing past the request when a Stop ends it', async () => {
     const controller = new AbortController();
     const fake = fakeTurnLandingPort(fullOptions({ whileStatsRequested: () => controller.abort() }));
-    const landed = await landTurn(rerollLandingInput(fullInput(fullCommit(), controller.signal)), fake.port);
+    const landed = await landTurn(rerollLandingInput(fullInput(fullCommit(), controller.signal)), fake.port, fake.scripts);
     expect(landed).toBeNull();
     expect(fake.steps().at(-1)).toBe('requestStats');
   });
@@ -258,7 +259,7 @@ describe('landTurn — stat re-roll mode', () => {
   it('lands nothing more when a Stop comes during stat code', async () => {
     const controller = new AbortController();
     const fake = fakeTurnLandingPort(fullOptions({ whileStatCodeRuns: () => controller.abort() }));
-    const landed = await landTurn(rerollLandingInput(fullInput(fullCommit(), controller.signal)), fake.port);
+    const landed = await landTurn(rerollLandingInput(fullInput(fullCommit(), controller.signal)), fake.port, fake.scripts);
     expect(landed).toBeNull();
     expect(fake.steps().at(-1)).toBe('statCode:wait');
   });
@@ -266,17 +267,18 @@ describe('landTurn — stat re-roll mode', () => {
   it.each(['runEffectTicks', 'settle', 'runItemEvents'] as const)('lands nothing past %s when a Stop comes during it, where the live turn lands on', async (step) => {
     const stopAt = (controller: AbortController) => {
       const fake = fakeTurnLandingPort(fullOptions({ statResponse: REROLLED }));
-      const run = fake.port[step] as (...args: unknown[]) => Promise<void>;
-      Object.assign(fake.port, { [step]: async (...args: unknown[]) => { await run(...args); controller.abort(); } });
+      const owner = step === 'settle' ? fake.port : fake.scripts;
+      const run = (owner as unknown as Record<typeof step, (...args: unknown[]) => Promise<void>>)[step];
+      Object.assign(owner, { [step]: async (...args: unknown[]) => { await run(...args); controller.abort(); } });
       return fake;
     };
     const rerollStop = new AbortController();
     const reroll = stopAt(rerollStop);
-    expect(await landTurn(rerollLandingInput(fullInput(fullCommit(), rerollStop.signal)), reroll.port)).toBeNull();
+    expect(await landTurn(rerollLandingInput(fullInput(fullCommit(), rerollStop.signal)), reroll.port, reroll.scripts)).toBeNull();
     expect(reroll.steps().at(-1)).toBe(step);
     const liveStop = new AbortController();
     const live = stopAt(liveStop);
-    await landTurn(fullInput(fullCommit(), liveStop.signal), live.port);
+    await landTurn(fullInput(fullCommit(), liveStop.signal), live.port, live.scripts);
     expect(live.steps()).toContain('armSnapshot');
   });
 
@@ -321,7 +323,7 @@ describe('landTurn — parity of the two modes', () => {
 
   const bothModes = async () => {
     const live = fakeTurnLandingPort(fullOptions());
-    await landTurn(fullInput(fullCommit()), live.port);
+    await landTurn(fullInput(fullCommit()), live.port, live.scripts);
     return { live, reroll: await landReroll() };
   };
 
@@ -376,7 +378,7 @@ describe('landTurn — parity of the two modes', () => {
   it('Q10: both modes start the rest of the landing from the state the output run left', async () => {
     const output = { written: { label: 'after the output run' } };
     const live = fakeTurnLandingPort(fullOptions({ output }));
-    await landTurn(fullInput(fullCommit()), live.port);
+    await landTurn(fullInput(fullCommit()), live.port, live.scripts);
     for (const fake of [live, await landReroll({ output })]) {
       expect(fake.argsOf('landInventoryPass')?.[3]).toEqual(output.written);
       expect(fake.argsOf('applyStatChanges')?.[2]).toEqual(output.written);
@@ -388,7 +390,7 @@ describe('landTurn — parity of the two modes', () => {
     statRun: StatCodeLanding, strip = (turn: AITurnResult) => turn, rerun = statRun, output?: FakePortOptions['output'],
   ) => {
     const live = fakeTurnLandingPort(fullOptions({ statRun, ...(output && { output }) }));
-    const landed = await landLive(fullInput(fullCommit()), live.port);
+    const landed = await landLive(fullInput(fullCommit()), live.port, live.scripts);
     const stored = storedTurnOf(live.argsOf('writeStoredTurn'));
     const reroll = fakeTurnLandingPort(fullOptions({ statResponse: REROLLED, statRun: rerun, copiesDuringStatCode: APPLIED }));
     const rerolled = await landTurn(statRerollInput(strip(stored), {
@@ -398,7 +400,7 @@ describe('landTurn — parity of the two modes', () => {
         base: { label: 'replayed' }, owners: stored.inventoryOwners ?? [], gates: OPEN_GATES, book: EMPTY_BOOK,
         bookDifference: undefined, playerChanges: { pins: [], untouched: [], names: [], rows: [] },
       },
-    }), reroll.port);
+    }), reroll.port, reroll.scripts);
     return { live, reroll, stored, rerolled };
   };
 
@@ -422,11 +424,11 @@ describe('landTurn — parity of the two modes', () => {
   it('lands nothing past the output writes when a Stop comes during them, where the live turn lands on', async () => {
     const stop = new AbortController();
     const reroll = fakeTurnLandingPort(fullOptions({ whileOutputLands: () => stop.abort() }));
-    expect(await landTurn(rerollLandingInput(fullInput(fullCommit(), stop.signal), { outputWrites: OUTPUT_WRITES }), reroll.port)).toBeNull();
+    expect(await landTurn(rerollLandingInput(fullInput(fullCommit(), stop.signal), { outputWrites: OUTPUT_WRITES }), reroll.port, reroll.scripts)).toBeNull();
     expect(reroll.steps().at(-1)).toBe('landOutputRun');
     const liveStop = new AbortController();
     const live = fakeTurnLandingPort(fullOptions({ whileOutputLands: () => liveStop.abort() }));
-    await landTurn(fullInput(fullCommit(), liveStop.signal), live.port);
+    await landTurn(fullInput(fullCommit(), liveStop.signal), live.port, live.scripts);
     expect(live.steps()).toContain('armSnapshot');
   });
 
@@ -485,7 +487,7 @@ describe('landTurn — parity of the two modes', () => {
     const fake = fakeTurnLandingPort(fullOptions({ output: { written: null, world: { minutes: 180 } }, statRun: { gateStats: scoped({}) } }));
     // An On Call write already set the commit to two hours.
     const onCall = { turnHours: 2, clock: { deltaHours: 2, elapsedHours: 12 }, codeWrites: { minutes: 120 } };
-    await landTurn(fullInput({ ...fullCommit(), ...onCall }), fake.port);
+    await landTurn(fullInput({ ...fullCommit(), ...onCall }), fake.port, fake.scripts);
     const stored = storedTurnOf(fake.argsOf('writeStoredTurn'));
     expect(stored.timeDeltaBeforeCode).toBe(2);
     expect(stored.timeDelta).toBeGreaterThan(2);
@@ -531,7 +533,7 @@ describe('landTurn — the cast and the places a turn\'s scripts read', () => {
     const live = withCast(fakeTurnLandingPort({ statRun }));
     await landTurn(landingInput(commit, {
       location: HALL, locations: [PIER, HALL], thresholdStats: PRE_TURN_STATS, entityMove: { start: START, from: PIER.id, applied: START },
-    }), live.port);
+    }), live.port, live.scripts);
     const stored = storedTurnOf(live.argsOf('writeStoredTurn'));
     const landed = live.argsOf('placeFollowers')?.[0] as FollowerState;
     const reroll = withCast(fakeTurnLandingPort({ statRun, statResponse: REROLLED }));
@@ -542,7 +544,7 @@ describe('landTurn — the cast and the places a turn\'s scripts read', () => {
         base: { label: 'replayed' }, owners: [], gates: OPEN_GATES,
         book: withScriptBook(landed, stored.scriptBook), bookDifference: stored.scriptBook,
       },
-    }), reroll.port);
+    }), reroll.port, reroll.scripts);
     return { live, reroll, stored, landed };
   };
 
@@ -580,7 +582,7 @@ describe('landTurn — the cast and the places a turn\'s scripts read', () => {
 
   it('keeps the difference a re-roll hands it on the stored turn', async () => {
     const fake = fakeTurnLandingPort({ statResponse: REROLLED });
-    await landTurn(rerollLandingInput(landingInput(landingCommit()), { bookDifference: { positions: { bram: null } } }), fake.port);
+    await landTurn(rerollLandingInput(landingInput(landingCommit()), { bookDifference: { positions: { bram: null } } }), fake.port, fake.scripts);
     expect(storedTurnOf(fake.argsOf('writeStoredTurn')).scriptBook).toEqual({ positions: { bram: null } });
   });
 });
@@ -597,9 +599,9 @@ describe('landTurn — the starvation threshold', () => {
   it.each(crossings)('reads the pre-turn stats in both modes when %s moves a stat across it', async (_name, { base, pass }) => {
     const options = fullOptions({ statResponse: REROLLED, inventory: pass });
     const live = fakeTurnLandingPort(options);
-    await landTurn(fullInput(fullCommit()), live.port);
+    await landTurn(fullInput(fullCommit()), live.port, live.scripts);
     const reroll = fakeTurnLandingPort(options);
-    await landTurn(rerollLandingInput(fullInput(fullCommit()), { base }), reroll.port);
+    await landTurn(rerollLandingInput(fullInput(fullCommit()), { base }), reroll.port, reroll.scripts);
     // The re-roll lands its asks over the crossed stats, and still thresholds on the pre-turn ones.
     expect(reroll.argsOf('applyStatChanges')?.[2]).toBe(fed);
     for (const fake of [live, reroll]) expect(fake.argsOf('applyStatChanges')?.[4]).toBe(PRE_TURN_STATS);
@@ -609,7 +611,7 @@ describe('landTurn — the starvation threshold', () => {
 
   it('passes the pre-turn stats to stat code over zero asks', async () => {
     const fake = fakeTurnLandingPort();
-    await landTurn(landingInput(landingCommit(), { thresholdStats: PRE_TURN_STATS }), fake.port);
+    await landTurn(landingInput(landingCommit(), { thresholdStats: PRE_TURN_STATS }), fake.port, fake.scripts);
     expect(fake.argsOf('runStatCode')?.[3]).toBe(PRE_TURN_STATS);
   });
 });
@@ -619,7 +621,7 @@ describe('landTurn — the stat gates (Q36)', () => {
 
   it('passes both modes the gates the turn landed under, to the stat step and every regen tick', async () => {
     const live = fakeTurnLandingPort(fullOptions({ gates: TURNS }));
-    const landed = await landLive(fullInput(fullCommit()), live.port);
+    const landed = await landLive(fullInput(fullCommit()), live.port, live.scripts);
     const stored = storedTurnOf(live.argsOf('writeStoredTurn'));
     // The live gates moved with the turn.
     const reroll = fakeTurnLandingPort(fullOptions({ statResponse: REROLLED, gates: OPEN_GATES }));
@@ -627,7 +629,7 @@ describe('landTurn — the stat gates (Q36)', () => {
       signal: new AbortController().signal, location: PIER, gameTime: 10 + landed.final.turnHours, calendar: undefined, thresholdStats: PRE_TURN_STATS,
       startLocationId: PIER.id,
       saved: { base: { label: 'replayed' }, owners: [], gates: TURNS, book: EMPTY_BOOK, bookDifference: undefined },
-    }), reroll.port);
+    }), reroll.port, reroll.scripts);
     for (const fake of [live, reroll]) expect(fake.argsOf('applyStatChanges')?.[5]).toBe(TURNS);
     expect(argsOfEvery(live, 'passTime')).toEqual([[1, PRE_TURN_STATS, TURNS], [1, PRE_TURN_STATS, TURNS]]);
     expect(argsOfEvery(reroll, 'tickRegen')).toEqual(argsOfEvery(live, 'passTime'));
@@ -635,13 +637,13 @@ describe('landTurn — the stat gates (Q36)', () => {
 
   it('passes them to stat code over zero asks', async () => {
     const fake = fakeTurnLandingPort({ gates: TURNS });
-    await landTurn(landingInput(landingCommit()), fake.port);
+    await landTurn(landingInput(landingCommit()), fake.port, fake.scripts);
     expect(fake.argsOf('runStatCode')?.[4]).toBe(TURNS);
   });
 
   it('ticks the extra hours under the gates of the first tick when the rendered gates moved during stat code (Q40)', async () => {
     const fake = fakeTurnLandingPort(fullOptions({ gates: TURNS, gatesAfterStatCode: OPEN_GATES }));
-    await landTurn(fullInput(fullCommit()), fake.port);
+    await landTurn(fullInput(fullCommit()), fake.port, fake.scripts);
     expect(argsOfEvery(fake, 'passTime').map(([, , gates]) => gates)).toEqual([TURNS, TURNS]);
   });
 });
@@ -649,7 +651,7 @@ describe('landTurn — the stat gates (Q36)', () => {
 describe('landTurn — scripted choices reach the later scripts (Q16)', () => {
   const landBoth = async (options: FakePortOptions) => {
     const live = fakeTurnLandingPort(fullOptions(options));
-    await landTurn(fullInput(fullCommit()), live.port);
+    await landTurn(fullInput(fullCommit()), live.port, live.scripts);
     return { live, reroll: await landReroll(options) };
   };
 
@@ -685,7 +687,7 @@ describe('the Each Turn step of a landing', () => {
     return mode === 'live' ? facts : rerollLandingInput(facts);
   };
   // The overloads take one mode each, so the union narrows first.
-  const land = (input: ReturnType<typeof inputOf>, fake: FakePort) => (input.mode === 'live' ? landTurn(input, fake.port) : landTurn(input, fake.port));
+  const land = (input: ReturnType<typeof inputOf>, fake: FakePort) => (input.mode === 'live' ? landTurn(input, fake.port, fake.scripts) : landTurn(input, fake.port, fake.scripts));
 
   /** A port whose writes queue until the landing waits for them, as a view's do until it renders. The tick takes 1 and
    *  commits the whole state it read. */
@@ -695,13 +697,15 @@ describe('the Each Turn step of a landing', () => {
     const queued: ((s: typeof state) => typeof state)[] = [];
     const flush = () => { for (const write of queued.splice(0)) state = write(state); };
     const regen = async () => { queued.push((s) => ({ ...s, vigor: s.vigor + 1 })); };
-    Object.assign(fake.port, {
+    Object.assign(fake.scripts, {
       applyStatChanges: async () => { queued.push((s) => ({ vigor: s.vigor - 9, brave: true })); return null; },
       runStatCode: async () => { queued.push((s) => ({ vigor: s.vigor - 9, brave: true })); return null; },
+      runEffectTicks: async () => { const read = state; queued.push(() => ({ ...read, vigor: read.vigor - 1 })); },
+    });
+    Object.assign(fake.port, {
       passTime: regen,
       tickRegen: regen,
       awaitLandedWrites: async () => flush(),
-      runEffectTicks: async () => { const read = state; queued.push(() => ({ ...read, vigor: read.vigor - 1 })); },
     });
     return { fake, landed: () => { flush(); return state; } };
   };

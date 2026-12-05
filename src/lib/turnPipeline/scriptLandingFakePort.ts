@@ -6,10 +6,11 @@ import { actionTotals } from '@/lib/statCodeTurn';
 import type { TraitRuntimeState } from '@/lib/traitRuntime';
 import type { LiveSnapshot } from '@/lib/globalSaveFields';
 import type { ScriptLandingPort } from './scriptLanding';
+import type { TurnScriptsPort } from './scriptLandingTurn';
 import type { CodePins, EntityStatValues, PlayerStat, WorldOptionValues } from '@/types';
 
 export interface ScriptLandingCall {
-  name: keyof ScriptLandingPort;
+  name: keyof TurnScriptsPort;
   args: unknown[];
 }
 
@@ -44,7 +45,7 @@ export interface FakeScriptPort {
   steps(): string[];
 }
 
-const READS = new Set<keyof ScriptLandingPort>(['readTraitState', 'startTotals', 'mounted', 'playSignal']);
+const READS = new Set<keyof TurnScriptsPort>(['readTraitState', 'startTotals', 'mounted', 'playSignal', 'readStats', 'readEntityStats']);
 
 export function fakeScriptLandingPort(options: FakeScriptPortOptions = {}): FakeScriptPort {
   const calls: ScriptLandingCall[] = [];
@@ -82,4 +83,19 @@ export function fakeScriptLandingPort(options: FakeScriptPortOptions = {}): Fake
     playSignal: () => (record('playSignal', []), play),
   };
   return { port, calls, state, steps: () => calls.filter((call) => !READS.has(call.name)).map((call) => call.name) };
+}
+
+/** The fake with what the stat response's landing reads and commits; reads answer from the fake's own state. */
+export function fakeTurnScriptsPort(options: FakeScriptPortOptions & { entityStats?: EntityStatValues } = {}): FakeScriptPort & { port: TurnScriptsPort } {
+  const fake = fakeScriptLandingPort(options);
+  fake.state.entityStats = options.entityStats ?? {};
+  const record = (name: keyof TurnScriptsPort, args: unknown[]) => fake.calls.push({ name, args });
+  const port: TurnScriptsPort = {
+    ...fake.port,
+    readStats: () => (record('readStats', []), fake.state.stats),
+    readEntityStats: () => (record('readEntityStats', []), fake.state.entityStats),
+    statDiagnostics: (...args) => record('statDiagnostics', args),
+    showStatDeltas: (changes) => record('showStatDeltas', [changes]),
+  };
+  return { ...fake, port };
 }
