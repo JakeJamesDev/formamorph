@@ -504,10 +504,10 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
   };
 }
 
-/** How a run lands: the live turn's runs, or a re-roll's replay of them. */
-export type ScriptLandingMode = 'live' | 'replay';
+/** How a run lands: the live turn's runs, a re-roll's replay of them, or a switch, item or Effect run between turns. */
+export type ScriptLandingMode = 'live' | 'replay' | 'betweenTurns';
 
-/** What one form of a run does; the live turn does each. */
+/** What one form of a run does. */
 export interface ScriptModeSteps {
   /** The run's writes commit through the port. */
   commits: boolean;
@@ -519,15 +519,32 @@ export interface ScriptModeSteps {
   asksPlayer: boolean;
   /** The run executes as assembled, never with a replay's run inputs. */
   assembledOnly: boolean;
+  /** The run lands all it left; else only what it changed, onto the state play reached meanwhile. */
+  landsWhole: boolean;
+  /** The run reads the action of the turn in progress. */
+  readsAction: boolean;
+  /** The run's weather, memory and pin writes land on the latest turn. */
+  writesLatestTurn: boolean;
 }
 
-/** Each difference between a replay and the live run it replays (Q4, Q26). */
+const TURN_RUN = { landsWhole: true, readsAction: true, writesLatestTurn: false } as const;
+
+/** Each difference between the modes (Q4, Q26). */
 export const SCRIPT_MODE_STEPS: Record<ScriptLandingMode | 'quietReplay', ScriptModeSteps> = {
-  live: { commits: true, stopInputs: true, portSettle: true, asksPlayer: true, assembledOnly: true },
+  live: { commits: true, stopInputs: true, portSettle: true, asksPlayer: true, assembledOnly: true, ...TURN_RUN },
   replay: {
-    commits: true, stopInputs: true, portSettle: true, asksPlayer: true,
+    commits: true, stopInputs: true, portSettle: true, asksPlayer: true, ...TURN_RUN,
     // A replayed On Call or output run takes the saved answers and writes; a replayed before box runs as assembled.
     assembledOnly: false,
+  },
+  betweenTurns: {
+    commits: true, stopInputs: true, portSettle: true, asksPlayer: true, assembledOnly: true,
+    // Play can move while the run executes, so a write lands only where the run changed something.
+    landsWhole: false,
+    // No action caused the run, even while a turn runs.
+    readsAction: false,
+    // No turn takes the run's held writes, so the latest turn does.
+    writesLatestTurn: true,
   },
   quietReplay: {
     // Nothing lands; the run hands back what it left.
@@ -539,6 +556,7 @@ export const SCRIPT_MODE_STEPS: Record<ScriptLandingMode | 'quietReplay', Script
     // Every `player` call answers silent (Script Run Order Q20).
     asksPlayer: false,
     assembledOnly: false,
+    ...TURN_RUN,
   },
 };
 
@@ -651,7 +669,7 @@ export interface ScriptLandingPort {
   startTotals: () => ActionTotals;
   log: (line: string) => void;
   callouts: (events: readonly EffectEvent[]) => void;
-  // The view's land helpers; each settles and commits at once.
+  // The between-turns land helpers; each settles and commits at once.
   landInventory: (ops: readonly InventoryOp[], items: ChainedItems, totals: ActionTotals, over?: TraitRuntimeState, baseWrites?: Record<string, BodyPick>) => void;
   landEffects: (writes: readonly EffectCodeWrite[], totals: ActionTotals, over?: TraitRuntimeState) => void;
   settleBodies: (totals: ActionTotals, baseWrites?: Record<string, BodyPick>) => void;
@@ -682,6 +700,12 @@ export interface LandedScriptRun {
   choices?: readonly string[];
 }
 
+/** The log lines and callouts of a run's stat events. */
+export function landStatEvents(port: Pick<ScriptLandingPort, 'log' | 'callouts'>, events: readonly EffectEvent[] | undefined, resolvePH: (text: string) => string): void {
+  for (const line of effectLog({ events: events ?? [], playerDiagnostics: [] }, resolvePH)) port.log(line);
+  port.callouts(events ?? []);
+}
+
 /** Lands what `run`'s chain left through `port`, in the one order a run's writes land. */
 export function landScriptRun(
   port: ScriptLandingPort, run: ScriptAssembly, ran: StatCodeTurnResult,
@@ -689,8 +713,7 @@ export function landScriptRun(
 ): LandedScriptRun {
   const { writtenBy, stats, held, inForce, basePins, baseLore, baseMedia, ownersUnder, traits, resolvePH } = run;
   let result = ran;
-  for (const line of effectLog({ events: result.statEvents ?? [], playerDiagnostics: [] }, resolvePH)) port.log(line);
-  port.callouts(result.statEvents ?? []);
+  landStatEvents(port, result.statEvents, resolvePH);
   const baseWrites = baseWritesOf(result.worldWrites);
   const traitsBefore = port.readTraitState();
   // A script's inventory writes apply here, once; the turn's other world writes ride on.
