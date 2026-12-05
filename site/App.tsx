@@ -23,6 +23,12 @@ const FeedbackPage = lazy(async () => {
   return { default: module.FeedbackPage };
 });
 
+// The corrections screen carries the shared correction components, so it is its own chunk too.
+const TranslatePage = lazy(async () => {
+  const module = await import('./pages/TranslatePage');
+  return { default: module.TranslatePage };
+});
+
 /** Every fixed path this entry serves, and the tab title that goes with it. */
 const ROUTES = {
   '/login': { title: 'Sign In · Formamorph', page: LoginPage },
@@ -45,6 +51,7 @@ export function App() {
   const path = normalize(pathname);
   const community = underPath(path, '/community');
   const feedback = underPath(path, '/feedback');
+  const translate = path === '/translate' || path === '/translate/mine';
 
   const fixed = ROUTES[path as keyof typeof ROUTES];
   const username = fixed ? null : profileUsername(path);
@@ -53,13 +60,16 @@ export function App() {
   // profile is the exception: it names an account that may turn out not to exist, so it titles itself
   // once the server has answered and this leaves it the plain name until then.
   useEffect(() => {
+    // The corrections page titles itself from the catalog.
+    if (translate) return;
     document.title = community ? 'Community Creations · Formamorph'
       : feedback ? 'Feedback · Formamorph'
         : fixed?.title ?? 'Formamorph';
-  }, [community, feedback, fixed]);
+  }, [community, feedback, translate, fixed]);
 
   if (community) return <Suspense fallback={null}><CommunityPage /></Suspense>;
   if (feedback) return <Suspense fallback={null}><FeedbackPage /></Suspense>;
+  if (translate) return <Suspense fallback={null}><TranslatePage pathname={path} /></Suspense>;
 
   if (fixed) {
     const Page = fixed.page;

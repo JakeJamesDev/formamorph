@@ -1,5 +1,8 @@
-import { MessageSquarePlus } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Languages, MessageSquarePlus } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, dialogTitleRow } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { MyFeedbackSection } from "@/components/menu/MyFeedbackSection";
 import { type FeedbackTab as MyFeedbackTabKey } from "@/components/menu/feedbackTabs";
@@ -20,6 +23,8 @@ interface FeedbackHubDialogProps {
   capabilities?: FeedbackCapabilities;
   /** Set for a guest: Vote, Reply and New call it instead of the service. */
   onGuestWrite?: () => void;
+  /** Opens the text corrections screen. */
+  onOpenCorrections?: () => void;
 }
 
 /**
@@ -31,17 +36,25 @@ interface FeedbackHubDialogProps {
  * deciding what happens to it are different jobs, even for the person who can do both.
  */
 export function FeedbackHubDialog({
-  open, onOpenChange, initialTab, requestKey, onChanged, notify, capabilities, onGuestWrite,
+  open, onOpenChange, initialTab, requestKey, onChanged, notify, capabilities, onGuestWrite, onOpenCorrections,
 }: FeedbackHubDialogProps) {
+  const { t } = useTranslation('game');
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* No description: the tab labels say what each list is. `aria-describedby={undefined}` is Radix's
           opt-out, otherwise it warns about the missing one. */}
       <DialogContent surface="feedbackHub" aria-describedby={undefined} className="sm:max-w-[900px] h-[90dvh] flex flex-col overflow-hidden">
         <DialogHeader className="flex-shrink-0">
-          <DialogTitle className="flex items-center gap-2">
-            <MessageSquarePlus className="h-4 w-4" /> Feedback
-          </DialogTitle>
+          <div className={cn(dialogTitleRow, 'justify-between gap-4')}>
+            <DialogTitle className="flex items-center gap-2">
+              <MessageSquarePlus className="h-4 w-4" /> Feedback
+            </DialogTitle>
+            {onOpenCorrections && (
+              <Button type="button" size="sm" variant="outline" className="gap-2" onClick={onOpenCorrections}>
+                <Languages aria-hidden className="h-4 w-4" /> {t(($) => $.game.feedbackHub.correctText)}
+              </Button>
+            )}
+          </div>
         </DialogHeader>
 
         {/* `min-w-0`: DialogContent is a grid, and a grid item's `min-width: auto` lets a wide thread

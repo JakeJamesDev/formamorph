@@ -255,6 +255,54 @@ Accepted corrections reach players in the next release. Run these steps in order
 
 🔒 `Read-Host` keeps the token out of your PowerShell history. The wrappers read it from the environment only, and never print it or write it to the report.
 
+## The contributor screens
+
+A player corrects catalog text on **Correct Formamorph's Text**. It has two tabs: **All Text**, a list of every string with the selected one beside it, and **My Corrections**, each correction the player sent with its outcome.
+
+| Where | How to open it |
+|---|---|
+| 🎮 The app | The **Correct Text** button in the Feedback window |
+| 🌐 formamorph.ai | `/translate` and `/translate/mine`, by address only for now |
+| 🧪 Dev route | `#dev?modal=corrections&tab=strings` (or `mine`). Add `fixture=corrections` for canned text and corrections. |
+
+### Where the code is
+
+| What | Where |
+|---|---|
+| 🔌 Every server call | [`CorrectionService.ts`](../services/CorrectionService.ts) |
+| 🧩 The shared screens | [`components/corrections/`](../components/corrections/CorrectionsScreen.tsx) |
+| 👍 The vote button | [`CorrectionVoteButton.tsx`](../components/corrections/CorrectionVoteButton.tsx) |
+| 📋 Other people's corrections | [`OtherCorrectionsList.tsx`](../components/corrections/OtherCorrectionsList.tsx) |
+| 🚪 The steps before an action | [`correctionAccess.ts`](../components/corrections/correctionAccess.ts) and [`CorrectionAccessStep.tsx`](../components/corrections/CorrectionAccessStep.tsx) |
+| 🎮 The app's dialog | [`CorrectionsDialog.tsx`](../components/menu/CorrectionsDialog.tsx) |
+| 🌐 The site's page | [`TranslatePage.tsx`](../../site/pages/TranslatePage.tsx) |
+
+- 🧱 The screens hold no game code. The site loads them as a lazy chunk, and [`site/bundleBoundary.test.ts`](../../site/bundleBoundary.test.ts) keeps that chunk to its allow list.
+- 🔤 Their text is in `shared` (`shared.corrections.*`). Each server refusal code has its sentence in `errors`.
+- 🔁 Import a file of the folder with an `@/` path, not a relative one. The boundary test follows `@/` imports only.
+- 🛡️ The hardcoded-string check covers the folder, the app's dialog and the site's page. The literal guard's area list admits only Catalog Move lines.
+
+### The steps before an action
+
+An action that needs an account goes through up to three steps first:
+
+1. 🔑 **Sign in**, when no session is held. The surface opens its own sign-in.
+2. 🔒 **Privacy Policy**, when the account has not accepted the current one.
+3. 📝 **Contributor agreement**, before a send only, when the account has not accepted the current version.
+
+- ✅ A step passed once is not asked again in the same session, so a second send goes out at once.
+- 🛑 A send refused for a step goes back through the steps one time. A second refusal shows the server's sentence.
+- 🎮 In the app, the app's own Privacy Policy prompt answers a refusal, so the screens draw no second prompt.
+- 🔗 The agreement's relative `LICENSE` link opens the license of the public repository.
+
+### A refused send
+
+| The server says | The screen offers |
+|---|---|
+| `CORRECTION_ALREADY_PENDING` | **Replace It**: withdraw the pending correction, then send. When it has votes, the line says they don't move to the new text. |
+| `CORRECTION_DUPLICATE` | **Vote for It** on the correction with the same text |
+| Any other code | Its sentence from `errors`, with its values |
+
 ## Format a date, a number or a list
 
 [`formatLocale.ts`](./formatLocale.ts) is the only way to format a date, a number or a list. Never call `toLocaleString`, `toLocaleDateString`, `toLocaleTimeString` or a `new Intl.*Format` yourself, with a locale or without one. This holds for `src/` and `site/`. The desktop shell's main process cannot load the module, so `electron/` keeps its own calls.
@@ -478,7 +526,7 @@ For one string that fits no rule, use a disable comment with its reason.
 
 ## Check for hardcoded strings
 
-> ℹ️ The literal guard replaces this check. No area is listed here now, so it does not run.
+> ℹ️ The literal guard replaces this check. It lists only the Translation Corrections screens now, which the guard's Catalog Move lines do not hold.
 
 Once an area's text lives in the catalog, a check keeps new English from slipping back in. It runs the [i18next-cli](https://github.com/i18next/i18next-cli) lint inside `npm run lint` and the ticket gates' changed-file lint, through [`scripts/hardcodedStrings.mjs`](../../scripts/hardcodedStrings.mjs).
 

@@ -57,6 +57,7 @@ const USER_PROFILE = account('the-user-profile-dialog');
 const ACCOUNT_DELETION = account('account-deletion');
 const THE_FORMAMORPH_AI_OFFER: Required<DocTarget> = { page: 'How-to-Play', anchor: 'the-formamorph-ai-offer' };
 const THE_FEEDBACK_WINDOW: Required<DocTarget> = { page: 'Feedback', anchor: 'the-feedback-window' };
+const CORRECT_TEXT: Required<DocTarget> = { page: 'Feedback', anchor: 'correct-formamorphs-text' };
 const THE_LIBRARY_TABS: Required<DocTarget> = { page: 'Library', anchor: 'the-library-tabs' };
 const THE_GROUP_DIALOGS: Required<DocTarget> = { page: 'Library', anchor: 'the-group-dialogs' };
 const formaquestionSettings = (anchor: string): Required<DocTarget> => ({ page: 'Formaquestion-Settings', anchor });
@@ -188,6 +189,8 @@ export const SURFACE_MAP: Partial<Record<SurfaceId, Required<DocTarget>>> = {
   deletionCancelled: ACCOUNT_DELETION,
   feedbackHub: THE_FEEDBACK_WINDOW,
   ...Object.fromEntries(tabsOf('feedbackHub').map((id) => [id, THE_FEEDBACK_WINDOW])),
+  corrections: CORRECT_TEXT,
+  ...Object.fromEntries(tabsOf('corrections').map((id) => [id, CORRECT_TEXT])),
 
   'worldEditor.overview': { page: 'World-Editor-Overview', anchor: '-world-editor-overview' },
   'worldEditorOverview.details': { page: 'World-Editor-Overview', anchor: 'the-right-column-details' },

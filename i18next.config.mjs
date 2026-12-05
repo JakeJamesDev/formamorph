@@ -2,7 +2,11 @@
 // Imports nothing, so reading the area list never loads the CLI.
 
 /** Globs of the areas whose text lives in the catalog. A hardcoded string inside one fails the lint. */
-export const hardcodedStringAreas = [];
+export const hardcodedStringAreas = [
+  'src/components/corrections/**/*.tsx',
+  'src/components/menu/CorrectionsDialog.tsx',
+  'site/pages/TranslatePage.tsx',
+];
 
 export default {
   // The linter reads the primary language from these two, even with every catalog check off.

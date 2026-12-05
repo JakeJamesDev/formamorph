@@ -1,4 +1,7 @@
 {
+  "feedbackHub": {
+    "correctText": "Correct Text"
+  },
   "library": {
     "enterGroupName": "Enter a group name.",
     "groupNameTaken": "A group already has this name."

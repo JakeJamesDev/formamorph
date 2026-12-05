@@ -19,6 +19,8 @@ const DIRECTORIES = [
   'src/components/ui/',
   // The community page is lazy, but it reuses the browser's component family as one route chunk.
   'src/components/community/',
+  // The lazy corrections route: the screens the app's corrections dialog shares.
+  'src/components/corrections/',
 ]
 
 const COMMUNITY_FILES = [

@@ -22,6 +22,8 @@
 /community/*       /site-app/              200
 /feedback          /site-app/              200
 /feedback/*        /site-app/              200
+/translate         /site-app/              200
+/translate/mine    /site-app/              200
 /u/*               /site-app/              200
 
 # The same paths with a trailing slash. Pages matches this file before it looks for an asset, so
@@ -37,3 +39,5 @@
 /supporters/       /supporters             301
 /community/        /community              301
 /feedback/         /feedback               301
+/translate/        /translate              301
+/translate/mine/   /translate/mine         301

@@ -14,6 +14,13 @@ import { DIRECTORIES, FILES } from '../tailwind.site.content.cjs';
 const SITE = resolve(__dirname);
 const COMMUNITY_PAGE = resolve(SITE, 'pages', 'CommunityPage.tsx');
 const FEEDBACK_PAGE = resolve(SITE, 'pages', 'FeedbackPage.tsx');
+const TRANSLATE_PAGE = resolve(SITE, 'pages', 'TranslatePage.tsx');
+
+/** What the lazy corrections route may name inside `src/`: the shared correction screens and the session. */
+const TRANSLATE_ALLOWED = [
+  '@/components/corrections/CorrectionsScreen',
+  '@/services/AuthService',
+];
 
 /** What the lazy feedback route may name inside `src/`: the app's feedback components and their seams. */
 const FEEDBACK_ALLOWED = [
@@ -116,8 +123,9 @@ const sourceFiles = (dir: string): string[] =>
     return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : [];
   });
 
-/** The community and feedback pages are lazy by design; this boundary protects the account entry chunk, not their route chunks. */
-const accountSourceFiles = () => sourceFiles(SITE).filter((path) => path !== COMMUNITY_PAGE && path !== FEEDBACK_PAGE);
+/** The community, feedback and corrections pages are lazy by design; this boundary protects the account entry chunk, not their route chunks. */
+const LAZY_PAGES = [COMMUNITY_PAGE, FEEDBACK_PAGE, TRANSLATE_PAGE];
+const accountSourceFiles = () => sourceFiles(SITE).filter((path) => !LAZY_PAGES.includes(path));
 
 /** A relative or `@/` specifier's file, or null for a package or nothing readable. */
 const resolveSpecifier = (specifier: string, from: string): string | null => {
@@ -347,6 +355,50 @@ describe('the site entry stays out of the game bundle', () => {
 
     expect(app).toContain("import('./pages/FeedbackPage')");
     expect(app).not.toMatch(/from ['"]\.\/pages\/FeedbackPage['"]/);
+  });
+
+  it('keeps the corrections route to its own allow list', () => {
+    const strays = appImports(readFileSync(TRANSLATE_PAGE, 'utf-8'))
+      .filter((specifier) => !TRANSLATE_ALLOWED.some((prefix) => specifier.startsWith(prefix)));
+
+    expect(strays).toEqual([]);
+  });
+
+  it('does not reach the game through the corrections route', () => {
+    const strays = [...reachableFrom([TRANSLATE_PAGE])]
+      .filter(([specifier]) => FORBIDDEN_DOWNSTREAM.some((prefix) => specifier.startsWith(prefix)))
+      .map(([specifier, via]) => `${via} → ${specifier}`);
+
+    expect(strays).toEqual([]);
+  });
+
+  it('reaches a countable number of app modules from the corrections route', () => {
+    // Raise the ceiling deliberately, having looked at what moved.
+    // 46: the correction screens, their service and the policy service, the list-detail and dialog
+    // wrappers, the confirm dialog, and the markdown renderer.
+    expect(reachableFrom([TRANSLATE_PAGE]).size).toBeLessThanOrEqual(46);
+  });
+
+  it('scans every shared component the lazy corrections route reaches', () => {
+    const root = resolve(SITE, '..');
+    const scanned = (path: string) =>
+      FILES.includes(path) || DIRECTORIES.some((directory) => path.startsWith(directory));
+
+    const unscanned = [...reachableFrom([TRANSLATE_PAGE]).keys()]
+      .map((specifier) => resolveApp(specifier))
+      .filter((file): file is string => !!file)
+      .filter((file) => /(?:className|class)\s*[:=]/.test(readFileSync(file, 'utf-8')))
+      .map((file) => file.slice(root.length + 1).replace(/\\/g, '/'))
+      .filter((path) => !scanned(path));
+
+    expect(unscanned).toEqual([]);
+  });
+
+  it('keeps the corrections route behind a lazy import', () => {
+    const app = readFileSync(resolve(SITE, 'App.tsx'), 'utf-8');
+
+    expect(app).toContain("import('./pages/TranslatePage')");
+    expect(app).not.toMatch(/from ['"]\.\/pages\/TranslatePage['"]/);
   });
 
   it('bundles no world file through any route, lazy ones included', () => {

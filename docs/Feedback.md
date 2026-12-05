@@ -130,6 +130,23 @@ Each post can mention a limited number of players:
 
 A repeat of one name counts once, and a mention of yourself counts for nothing. A post over the limit is refused with a message that names the limit. Your text stays in the box, so remove a name and send it again.
 
+## Correct Formamorph's Text
+<!-- route: corrections -->
+
+Send a better version of any Formamorph text that has a typo or reads wrong.
+
+Select **Correct Text** at the top of the **Feedback** window, or go to [formamorph.ai/translate](https://formamorph.ai/translate).
+
+| Tab | What it holds |
+|---|---|
+| **All Text** | Every text of Formamorph. Search by text or key, or turn on **Has Corrections**. Select a text to see its English, write your version and select **Send Correction**. |
+| **My Corrections** | Each correction you sent: **Pending**, **Accepted**, **Declined** with the reason, **In a Release**, or **Closed**. You can withdraw a pending one. |
+
+- 👍 Under **Other People's Corrections**, vote for a version you agree with. Select the button again to take your vote back.
+- 🔑 Sending and voting need an account. Before your first correction, you accept the contributor agreement.
+- 🚀 Accepted text comes with the next release.
+- 🌍 Text in worlds, stories and community posts is not open to corrections.
+
 ## Related
 
 - [👤 Your Account](Account): log in, your profile and account deletion

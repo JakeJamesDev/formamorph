@@ -17,6 +17,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 #### ➕ Added
 
 - **👤 User-facing**
+  - **Translation Corrections:**
+    - **You can now correct Formamorph's English text and vote for other people's corrections.** Open Correct Text in the Feedback window, or go to formamorph.ai/translate. My Corrections shows whether each one was accepted. Your first correction asks you to accept the contributor agreement.
   - **Dates, times and numbers in the app and on formamorph.ai now follow your device's region.** With English text on a device set to Germany, a date reads 4 Dec 2026 and a number reads 1.234,5.
   - **Save counts and game time in Load Game now follow your device's region, so 1000 saves reads 1,000 saves.** On a device set to Germany it reads 1.000 saves. Password length messages follow it as well.
 - **🛠️ Developer tooling**

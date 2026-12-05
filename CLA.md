@@ -45,11 +45,15 @@ Unless required by law or agreed in writing, You provide Your Contributions **"A
 
 ## 8. How to accept
 
-Acceptance is handled by the **CLA Assistant bot**. When you open your first pull request, the bot comments with a link to this Agreement and asks you to sign by replying with the exact phrase:
+You can accept this Agreement in either of two ways.
+
+**By pull request comment.** Acceptance is handled by the **CLA Assistant bot**. When you open your first pull request, the bot comments with a link to this Agreement and asks you to sign by replying with the exact phrase:
 
 > I have read the CLA Document and I hereby sign the CLA
 
-Posting that comment from your GitHub account constitutes your acceptance of this Agreement and is recorded against your username (in `signatures/cla.json`). You will not be asked to sign again for subsequent Contributions.
+Posting that comment from your GitHub account constitutes your acceptance of this Agreement and is recorded against your username (in `signatures/cla.json`). You will not be asked to sign again for subsequent pull requests.
+
+**On your Formamorph account.** Before your first correction, you can accept this Agreement in the Formamorph app or on formamorph.ai. Accepting it there constitutes your acceptance of this Agreement and is recorded on your Formamorph account with the date and the version of the Agreement. When a new version is published, you will be asked to accept it before your next correction.
 
 ---
 

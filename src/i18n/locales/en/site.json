@@ -17,5 +17,10 @@
     "dark": "Dark",
     "system": "System",
     "signOut": "Sign Out"
+  },
+  "translate": {
+    "title": "Correct Formamorph's Text",
+    "intro": "Find text in Formamorph that reads wrong, send a better version, and vote for other people's corrections.",
+    "tabTitle": "Correct Text · Formamorph"
   }
 }

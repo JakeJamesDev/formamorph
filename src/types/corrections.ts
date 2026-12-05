@@ -1,0 +1,105 @@
+/** A string's text: one `text`, or one text per plural form. */
+export type CorrectionEntry = { text: string; forms?: never } | { forms: Record<string, string>; text?: never };
+
+/** A string's review state in a language that is not the source; `missing` has no translation yet. */
+export type TranslationState = 'draft' | 'reviewed' | 'needs-review' | 'missing';
+
+/** A language the server holds strings for. English is the source. */
+export interface TranslationLanguage {
+  language: string;
+  source: boolean;
+  draft: boolean;
+  reviewedShare: number;
+}
+
+/** One string of a language as the list shows it. */
+export interface TranslationStringRow {
+  namespace: string;
+  key: string;
+  english: CorrectionEntry;
+  /** Null when the language has no translation. On the source it equals `english`. */
+  current: CorrectionEntry | null;
+  /** Null on the source language. */
+  state: TranslationState | null;
+  /** Pending corrections for the string. */
+  pending: number;
+}
+
+/** A term list entry the string's English holds. */
+export interface TranslationTerm {
+  key: string;
+  english: string;
+  translation: string | null;
+}
+
+/** Another person's pending correction. The author and the note stay with reviewers. */
+export interface PublicCorrection {
+  id: string;
+  proposed: CorrectionEntry;
+  votes: number;
+  mine: boolean;
+  voted: boolean;
+  olderEnglish: boolean;
+  /** The English it was written for, set only when `olderEnglish`. */
+  writtenAgainst: CorrectionEntry | null;
+  createdAt: string;
+}
+
+/** One string with its fixed terms and its pending corrections, most votes first. */
+export interface TranslationStringDetail extends TranslationStringRow {
+  terms: TranslationTerm[];
+  corrections: PublicCorrection[];
+  /** The accepted text that comes with the next release. */
+  accepted: CorrectionEntry | null;
+}
+
+export type CorrectionStatus = 'pending' | 'accepted' | 'declined' | 'withdrawn' | 'closed' | 'shipped';
+
+/** A correction the caller sent. */
+export interface OwnCorrection {
+  id: string;
+  language: string;
+  namespace: string;
+  key: string;
+  proposed: CorrectionEntry;
+  note: string | null;
+  status: CorrectionStatus;
+  /** The reviewer's reason, on a declined correction only. */
+  reason: string | null;
+  closedReason: 'text-removed' | 'blocked' | null;
+  votes: number;
+  olderEnglish: boolean;
+  writtenAgainst: CorrectionEntry | null;
+  createdAt: string;
+  decidedAt: string | null;
+  shippedRelease: string | null;
+  /** The author's text when a reviewer edited it on accept; `proposed` is then the accepted text. */
+  editedFrom: CorrectionEntry | null;
+}
+
+/** The filters of the strings list. */
+export interface TranslationStringQuery {
+  state?: TranslationState;
+  pending?: boolean;
+  q?: string;
+  limit?: number;
+  offset?: number;
+}
+
+/** A correction to send. */
+export interface CorrectionDraft {
+  language: string;
+  namespace: string;
+  key: string;
+  proposed: CorrectionEntry;
+  note?: string;
+}
+
+/** The contributor agreement and the caller's newest acceptance of it. */
+export interface ContributorAgreement {
+  /** The whole agreement as markdown. */
+  body: string;
+  version: number;
+  bodyHash: string;
+  acceptance: { version: number; acceptedAt: string } | null;
+}

@@ -99,3 +99,53 @@ describe('coded errors', () => {
     expect((await responseError(failed({ code: 'NEW_PASSWORD_TOO_SHORT', params: {} }), 'Fallback')).message).toBe('Fallback');
   });
 });
+
+// The translation routes' codes, each with the values its server sentence names.
+const CORRECTION_CODES: [code: string, params: Record<string, unknown> | undefined, sentence: string][] = [
+  ['ADDRESS_BLOCKED', undefined, 'Some actions from your network are paused. Try again later.'],
+  ['TRANSLATION_LANGUAGE_UNKNOWN', { language: 'zz' }, 'There is no translation language "zz".'],
+  ['TRANSLATION_STRING_UNKNOWN', { namespace: 'game', key: 'loadGame.title' }, 'There is no text game:loadGame.title.'],
+  ['TRANSLATION_STATE_INVALID', { state: 'odd' }, '"odd" is not a string state.'],
+  ['CORRECTION_ALREADY_PENDING', { correctionId: 'c1' }, 'You already have a pending correction for this text. Withdraw it to send another.'],
+  ['CORRECTION_NOTE_INVALID', {}, 'The note must be text.'],
+  ['CORRECTION_NOTE_TOO_LONG', { count: 500 }, 'The note can be at most 500 characters.'],
+  ['CORRECTION_TEXT_REQUIRED', {}, 'Write the corrected text.'],
+  ['CORRECTION_FORMS_REQUIRED', {}, 'Write the text for each plural form.'],
+  ['CORRECTION_UNKNOWN_FORM', { form: 'two' }, 'This language has no "two" form.'],
+  ['CORRECTION_FORM_MISSING', { form: 'few' }, 'Write the "few" form.'],
+  ['CORRECTION_TOO_LONG', { count: 2000 }, 'The text can be at most 2,000 characters.'],
+  ['CORRECTION_PLACEHOLDER_MISSING', { placeholder: '{{name}}' }, 'The text must keep {{name}} from the English text.'],
+  ['CORRECTION_FORM_PLACEHOLDER_MISSING', { placeholder: '<guide>', form: 'one' }, 'The "one" form must keep <guide> from the English text.'],
+  ['CORRECTION_UNCHANGED', {}, 'The text is the same as the current text.'],
+  ['CORRECTION_DUPLICATE', { correctionId: 'c1' }, 'This text was already sent.'],
+  ['CORRECTION_RATE_LIMITED', {}, 'Too many corrections at once. Try again later.'],
+  ['CORRECTION_NOT_FOUND', {}, 'No correction with that id.'],
+  ['CORRECTION_NOT_YOURS', {}, 'Only the author can withdraw a correction.'],
+  ['CORRECTION_NOT_PENDING', { status: 'accepted' }, 'The correction is accepted, not pending.'],
+  ['CORRECTION_VOTE_INVALID', {}, 'Send voted as true or false.'],
+  ['CORRECTION_OWN_VOTE', {}, 'You cannot vote for your own correction.'],
+  ['CORRECTION_VOTE_RATE_LIMITED', {}, 'Too many votes at once. Try again later.'],
+  ['AGREEMENT_REQUIRED', { version: 2 }, 'Accept the contributor agreement before you send text.'],
+  ['AGREEMENT_VERSION_OUTDATED', { version: 3 }, 'The contributor agreement is at version 3. Read it again to accept.'],
+  ['AGREEMENT_TEXT_CHANGED', { version: 3 }, 'The text of the contributor agreement changed. Read it again to accept.'],
+];
+
+describe('the translation codes', () => {
+  it.each(CORRECTION_CODES)('%s reads as its catalog sentence with its values', async (code, params, sentence) => {
+    // The server's own sentence is replaced, so only the catalog can give the expected text.
+    const body = { success: false, code, error: 'server words', ...(params ? { params } : {}) };
+    expect((await responseError(failed(body), 'Fallback')).message).toBe(sentence);
+  });
+
+  it('keeps a value as written in the test language', async () => {
+    await i18n.changeLanguage(TEST_LANGUAGE);
+    const body = { code: 'CORRECTION_PLACEHOLDER_MISSING', error: 'server words', params: { placeholder: '{{name}}' } };
+    const message = (await responseError(failed(body), 'Fallback')).message;
+    expect(message).toContain('{{name}}');
+    expect(message).not.toBe('The text must keep {{name}} from the English text.');
+  });
+
+  it('keeps the server’s sentence when a code that needs a value arrives without params', async () => {
+    expect((await responseError(failed({ code: 'CORRECTION_FORM_MISSING', error: 'server words' }), 'Fallback')).message).toBe('server words');
+  });
+});

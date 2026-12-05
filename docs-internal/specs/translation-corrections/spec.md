@@ -265,6 +265,7 @@ The two wrappers that talk to the server use a staff sign-in. They never use a p
 
 ### The draft and back-translation step
 
+- **Rulings from ticket 11's questions:** an open language is every folder of the shipped catalogs except English; the test language is never drafted by a release run. Term list entries with no translation are drafted first and marked `draft`. A string with text is never drafted or overwritten, whatever its state; a plural string gets only the forms it lacks. A back-translation goes on every changed entry of a language other than English. The Q14 check drafts the Load Game group into German, outside the tracked files.
 - A project skill, run by a Claude Code session in the release steps. It reads the missing list, writes drafts through the tooling, then adds a back-translation to each line of the export's change report.
 - The skill writes text for players, so it follows the Writing Guide's voice in the target language as far as that applies, and the term list always.
 - The first run compares one namespace against a local model by back-translation and records the result in its ticket (Q14).

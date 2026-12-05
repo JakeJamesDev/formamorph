@@ -1078,6 +1078,39 @@
       "titles": [
         "Load Game"
       ]
+    },
+    "corrections": {
+      "screen": "mainMenu",
+      "dialog": "corrections",
+      "tabs": [
+        "corrections.strings"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Correct Formamorph's Text"
+      ]
+    },
+    "corrections.mine": {
+      "screen": "mainMenu",
+      "dialog": "corrections",
+      "tabs": [
+        "corrections.mine"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Correct Formamorph's Text"
+      ]
+    },
+    "corrections.strings": {
+      "screen": "mainMenu",
+      "dialog": "corrections",
+      "tabs": [
+        "corrections.strings"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Correct Formamorph's Text"
+      ]
     }
   },
   "gameViewer": {
@@ -2261,6 +2294,39 @@
       ],
       "leavePrompt": false,
       "titles": []
+    },
+    "corrections": {
+      "screen": "gameViewer",
+      "dialog": "corrections",
+      "tabs": [
+        "corrections.strings"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Correct Formamorph's Text"
+      ]
+    },
+    "corrections.mine": {
+      "screen": "gameViewer",
+      "dialog": "corrections",
+      "tabs": [
+        "corrections.mine"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Correct Formamorph's Text"
+      ]
+    },
+    "corrections.strings": {
+      "screen": "gameViewer",
+      "dialog": "corrections",
+      "tabs": [
+        "corrections.strings"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Correct Formamorph's Text"
+      ]
     }
   }
 }

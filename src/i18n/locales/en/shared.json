@@ -185,5 +185,110 @@
     "addElsewhere": "You can only add this to the Supporter world it came from",
     "worldTip": "Supporter world. You can play and edit it, but not export or share it.",
     "reading": "Checking this world"
+  },
+  "corrections": {
+    "title": "Correct Formamorph's Text",
+    "loading": "Loading…",
+    "tryAgain": "Try Again",
+    "tabs": {
+      "strings": "All Text",
+      "mine": "My Corrections"
+    },
+    "failure": {
+      "load": "Couldn't load this. Try again.",
+      "save": "Couldn't save your change. Try again."
+    },
+    "filter": {
+      "language": "Language",
+      "state": "State",
+      "allStates": "All States",
+      "pending": "Has Corrections",
+      "search": "Search Text or Key"
+    },
+    "state": {
+      "draft": "AI Draft",
+      "reviewed": "Reviewed",
+      "needsReview": "English Changed",
+      "missing": "Not Translated"
+    },
+    "row": {
+      "pending_one": "{{count, number}} pending correction",
+      "pending_other": "{{count, number}} pending corrections"
+    },
+    "list": {
+      "empty": "No text matches.",
+      "more": "Show More",
+      "pick": "Pick a text to correct it."
+    },
+    "form": {
+      "zero": "Zero",
+      "one": "One",
+      "two": "Two",
+      "few": "Few",
+      "many": "Many",
+      "other": "Other"
+    },
+    "detail": {
+      "english": "English",
+      "yourText": "Your Text",
+      "notTranslated": "Not translated yet",
+      "terms": "Fixed terms:",
+      "send": "Send Correction",
+      "sent": "Correction sent.",
+      "alreadyPending": "You already have a pending correction for this text.",
+      "votesStay_one": "Its {{count, number}} vote doesn't move to the new text.",
+      "votesStay_other": "Its {{count, number}} votes don't move to the new text.",
+      "replace": "Replace It",
+      "duplicate": "Someone already sent this text.",
+      "alreadyAccepted": "This text is already accepted. It comes with the next release.",
+      "nextRelease": "Next release:",
+      "voteForIt": "Vote for It"
+    },
+    "others": {
+      "title": "Other People's Corrections",
+      "none": "No one has sent a correction for this text yet.",
+      "yours": "Your correction",
+      "olderEnglish": "Written for older English:"
+    },
+    "vote": {
+      "add": "Vote for this correction",
+      "takeBack": "Take back your vote",
+      "own": "You can't vote for your own correction",
+      "label_one": "Vote for this correction, {{count, number}} vote",
+      "label_other": "Vote for this correction, {{count, number}} votes"
+    },
+    "access": {
+      "signIn": "Sign In",
+      "cancel": "Cancel",
+      "accept": "Accept",
+      "signInToSend": "Sign in to send a correction.",
+      "signInToVote": "Sign in to vote.",
+      "signInToSeeMine": "Sign in to see your corrections.",
+      "signInToWithdraw": "Sign in to withdraw a correction.",
+      "policyLead": "Accept the Privacy Policy to continue.",
+      "agreementTitle": "Contributor Agreement",
+      "agreementLead": "Read the agreement and accept it before your first correction.",
+      "agreementChanged": "The agreement changed. Read the new text, then accept it.",
+      "agreementFullText": "Open the Agreement on GitHub"
+    },
+    "mine": {
+      "empty": "You haven't sent a correction yet.",
+      "status": {
+        "pending": "Pending",
+        "accepted": "Accepted",
+        "declined": "Declined",
+        "shipped": "In a Release",
+        "closed": "Closed"
+      },
+      "reason": "Reviewer's reason: {{reason}}",
+      "release": "In release {{release}}",
+      "closedTextRemoved": "This text is no longer in Formamorph.",
+      "closedBlocked": "Closed by staff.",
+      "votes_one": "{{count, number}} vote",
+      "votes_other": "{{count, number}} votes",
+      "withdraw": "Withdraw",
+      "withdrawTitle": "Withdraw Correction?",
+      "withdrawBody": "This removes your correction and its votes. You can't undo this."
+    }
   }
 }

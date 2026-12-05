@@ -29,10 +29,42 @@ const counted = (sentence: (count: number) => string): KnownCode => ({
   sentence: (values) => sentence(values.count as number),
 });
 
+/** An entry whose sentence needs no value. */
+const fixed = (sentence: () => string): KnownCode => ({ needs: [], sentence });
+
+/** An entry whose sentence needs the named values. */
+const valued = (needs: readonly string[], sentence: (values: ErrorValues) => string): KnownCode => ({ needs, sentence });
+
 // One static selector per code: the test selector finds a key's sources by its written name.
 const KNOWN_CODES = new Map<string, KnownCode>([
   ['NEW_PASSWORD_TOO_SHORT', counted((count) => i18n.t(($) => $.errors.NEW_PASSWORD_TOO_SHORT, { count }))],
   ['PASSWORD_TOO_SHORT', counted((count) => i18n.t(($) => $.errors.PASSWORD_TOO_SHORT, { count }))],
+  ['ADDRESS_BLOCKED', fixed(() => i18n.t(($) => $.errors.ADDRESS_BLOCKED))],
+  ['TRANSLATION_LANGUAGE_UNKNOWN', valued(['language'], (v) => i18n.t(($) => $.errors.TRANSLATION_LANGUAGE_UNKNOWN, { language: v.language }))],
+  ['TRANSLATION_STRING_UNKNOWN', valued(['namespace', 'key'], (v) => i18n.t(($) => $.errors.TRANSLATION_STRING_UNKNOWN, { namespace: v.namespace, key: v.key }))],
+  ['TRANSLATION_STATE_INVALID', valued(['state'], (v) => i18n.t(($) => $.errors.TRANSLATION_STATE_INVALID, { state: v.state }))],
+  ['CORRECTION_ALREADY_PENDING', fixed(() => i18n.t(($) => $.errors.CORRECTION_ALREADY_PENDING))],
+  ['CORRECTION_NOTE_INVALID', fixed(() => i18n.t(($) => $.errors.CORRECTION_NOTE_INVALID))],
+  ['CORRECTION_NOTE_TOO_LONG', counted((count) => i18n.t(($) => $.errors.CORRECTION_NOTE_TOO_LONG, { count }))],
+  ['CORRECTION_TEXT_REQUIRED', fixed(() => i18n.t(($) => $.errors.CORRECTION_TEXT_REQUIRED))],
+  ['CORRECTION_FORMS_REQUIRED', fixed(() => i18n.t(($) => $.errors.CORRECTION_FORMS_REQUIRED))],
+  ['CORRECTION_UNKNOWN_FORM', valued(['form'], (v) => i18n.t(($) => $.errors.CORRECTION_UNKNOWN_FORM, { form: v.form }))],
+  ['CORRECTION_FORM_MISSING', valued(['form'], (v) => i18n.t(($) => $.errors.CORRECTION_FORM_MISSING, { form: v.form }))],
+  ['CORRECTION_TOO_LONG', counted((count) => i18n.t(($) => $.errors.CORRECTION_TOO_LONG, { count }))],
+  ['CORRECTION_PLACEHOLDER_MISSING', valued(['placeholder'], (v) => i18n.t(($) => $.errors.CORRECTION_PLACEHOLDER_MISSING, { placeholder: v.placeholder }))],
+  ['CORRECTION_FORM_PLACEHOLDER_MISSING', valued(['placeholder', 'form'], (v) => i18n.t(($) => $.errors.CORRECTION_FORM_PLACEHOLDER_MISSING, { placeholder: v.placeholder, form: v.form }))],
+  ['CORRECTION_UNCHANGED', fixed(() => i18n.t(($) => $.errors.CORRECTION_UNCHANGED))],
+  ['CORRECTION_DUPLICATE', fixed(() => i18n.t(($) => $.errors.CORRECTION_DUPLICATE))],
+  ['CORRECTION_RATE_LIMITED', fixed(() => i18n.t(($) => $.errors.CORRECTION_RATE_LIMITED))],
+  ['CORRECTION_NOT_FOUND', fixed(() => i18n.t(($) => $.errors.CORRECTION_NOT_FOUND))],
+  ['CORRECTION_NOT_YOURS', fixed(() => i18n.t(($) => $.errors.CORRECTION_NOT_YOURS))],
+  ['CORRECTION_NOT_PENDING', valued(['status'], (v) => i18n.t(($) => $.errors.CORRECTION_NOT_PENDING, { status: v.status }))],
+  ['CORRECTION_VOTE_INVALID', fixed(() => i18n.t(($) => $.errors.CORRECTION_VOTE_INVALID))],
+  ['CORRECTION_OWN_VOTE', fixed(() => i18n.t(($) => $.errors.CORRECTION_OWN_VOTE))],
+  ['CORRECTION_VOTE_RATE_LIMITED', fixed(() => i18n.t(($) => $.errors.CORRECTION_VOTE_RATE_LIMITED))],
+  ['AGREEMENT_REQUIRED', fixed(() => i18n.t(($) => $.errors.AGREEMENT_REQUIRED))],
+  ['AGREEMENT_VERSION_OUTDATED', valued(['version'], (v) => i18n.t(($) => $.errors.AGREEMENT_VERSION_OUTDATED, { version: v.version }))],
+  ['AGREEMENT_TEXT_CHANGED', fixed(() => i18n.t(($) => $.errors.AGREEMENT_TEXT_CHANGED))],
 ]);
 
 const isValue = (name: string, value: unknown): value is string | number =>
@@ -44,7 +76,9 @@ const isValue = (name: string, value: unknown): value is string | number =>
 function translatedReason(code: unknown, params: unknown): string | undefined {
   const known = typeof code === 'string' ? KNOWN_CODES.get(code) : undefined;
   // A worker has no started instance; the server's sentence stands there.
-  if (!known || !i18n.isInitialized || typeof params !== 'object' || params === null) return undefined;
+  if (!known || !i18n.isInitialized) return undefined;
+  // A sentence with no value reads the same whether or not the body sent `params`.
+  if (known.needs.length > 0 && (typeof params !== 'object' || params === null)) return undefined;
   const values: Record<string, string | number> = {};
   for (const name of known.needs) {
     const value: unknown = (params as Record<string, unknown>)[name];
@@ -129,10 +163,16 @@ export async function responseError(response: Response, fallback: string, fields
   return new DetailedError(message, details, response.status);
 }
 
-/** A {@link responseError} that also carries the server's refusal `code`, for callers that branch on it. */
-export async function codedResponseError(response: Response, fallback: string, fields = ERROR_FIRST): Promise<DetailedError & { code?: string }> {
+/** A failed response's error with the server's refusal `code` and its flat `params`. */
+export type CodedError = DetailedError & { code?: string; params?: Readonly<Record<string, unknown>> };
+
+/** A {@link responseError} that also carries the server's refusal `code` and `params`, for callers that branch on them. */
+export async function codedResponseError(response: Response, fallback: string, fields = ERROR_FIRST): Promise<CodedError> {
   const { body, message, details } = await readFailure(response, fallback, fields);
-  const failure: DetailedError & { code?: string } = new DetailedError(message, details, response.status);
+  const failure: CodedError = new DetailedError(message, details, response.status);
   if (typeof body.code === 'string' && body.code) failure.code = body.code;
+  if (typeof body.params === 'object' && body.params !== null && !Array.isArray(body.params)) {
+    failure.params = body.params as Record<string, unknown>;
+  }
   return failure;
 }

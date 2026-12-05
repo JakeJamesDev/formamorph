@@ -8,3 +8,4 @@ export * from './feedback';
 export * from './audit';
 export * from './users';
 export * from './supporter';
+export * from './corrections';

@@ -32,6 +32,8 @@ import type { ServerEvent } from '@/types';
 import { AuthModals } from '@/components/menu/AuthModals';
 import type { ProfileTab } from '@/components/menu/profileTabs';
 import { FeedbackHubDialog } from '@/components/menu/FeedbackHubDialog';
+import { CorrectionsDialog } from '@/components/menu/CorrectionsDialog';
+import { isCorrectionsTab } from '@/components/corrections/CorrectionsScreen';
 import type { FeedbackTab } from '@/components/menu/feedbackTabs';
 import { toastFeedbackNotify } from '@/lib/feedbackToast';
 import { WhatsNewHost } from '@/components/whatsNew/WhatsNewHost';
@@ -80,7 +82,7 @@ interface DialogHostState {
 /** The bundled world the first-run step starts. */
 const FIRST_RUN_WORLD_ID = 'emberwatch';
 
-const HOST_DIALOGS: ReadonlySet<string> = new Set(['settings', 'backup', 'aiSetup', 'profile', 'auth', 'feedbackHub']);
+const HOST_DIALOGS: ReadonlySet<string> = new Set(['settings', 'backup', 'aiSetup', 'profile', 'auth', 'feedbackHub', 'corrections']);
 const isHostDialog = (steps: SurfaceSteps) => steps.dialog !== null && HOST_DIALOGS.has(steps.dialog);
 
 const ActionsContext = createContext<DialogHostActions | null>(null);
@@ -197,6 +199,12 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
     else requestSignIn();
   }, [isAuthenticated]);
   const openFeedbackHub = useCallback(() => setFeedbackOpen(true), []);
+  const [correctionsOpen, setCorrectionsOpen] = useState(false);
+  // The corrections screen takes the Feedback window's place, so two modal dialogs never share the focus.
+  const openCorrections = useCallback(() => {
+    setFeedbackOpen(false);
+    setCorrectionsOpen(true);
+  }, []);
   const logout = () => {
     AuthService.logout();
     toast.success('Logged out');
@@ -280,6 +288,7 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
       case 'profile': nav.land(steps); openProfile(); return;
       case 'auth': if (!isAuthenticated) requestSignIn(); return;
       case 'feedbackHub': nav.land(steps); openFeedbackHub(); return;
+      case 'corrections': nav.land(steps); openCorrections(); return;
       // The entry owner asks the age gate, then leaves another screen.
       case 'community': nav.land(steps); openCommunity(stepTab(steps, 'community')); return;
     }
@@ -339,6 +348,7 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
     if (modal === 'aiSetup') setGate('firstRun');
     if (modal === 'profile') setProfileOpen(true);
     if (modal === 'feedbackHub') setFeedbackOpen(true);
+    if (modal === 'corrections') setCorrectionsOpen(true);
     if (modal === 'backup') setSettingsTab('data');
     if (modal !== 'backup') return;
     // Backup opens with Settings closed. It waits a task, so Settings hides the page before it opens and
@@ -413,6 +423,12 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
           requestKey={nav.key}
           onChanged={bugsChanged}
           notify={toastFeedbackNotify}
+          onOpenCorrections={openCorrections}
+        />
+        <CorrectionsDialog
+          open={correctionsOpen}
+          onOpenChange={setCorrectionsOpen}
+          initialTab={nav.tab('corrections') ?? (devRoute?.modal === 'corrections' && isCorrectionsTab(devRoute.tab) ? devRoute.tab : undefined)}
         />
         <ProfileMergeHost onMerged={onMerged} held={view !== 'mainMenu' || screenInFront} />
         <LazyNamespaceGate namespaces={['settings']}>
