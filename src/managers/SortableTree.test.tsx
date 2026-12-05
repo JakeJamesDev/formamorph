@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { encodePlaceholderToken } from '@/lib/placeholders';
 import { phValues } from '@/test/placeholderValues';
+import { letDropClickGuardEnd } from '@/test/dropClickGuard';
 import type { Entity, EntityGroup, GameLocation, Placeholder, Trait } from '@/types';
 import { NO_ACTIVE } from '@/lib/traitGates';
 import { TraitStoreContext, type TraitStore } from '@/contexts/TraitStoreContext';
@@ -274,6 +275,7 @@ describe('a drag move in the tree', () => {
   }
 
   beforeEach(() => { calls.visible = 0; calls.rowSpec = 0; calls.project = 0; });
+  afterEach(letDropClickGuardEnd);
 
   it('leaves the rows alone while the projected depth holds', async () => {
     const user = userEvent.setup();
@@ -440,6 +442,7 @@ describe('a long tree', () => {
     if (realHeight) Object.defineProperty(HTMLElement.prototype, 'offsetHeight', realHeight);
     if (realWidth) Object.defineProperty(HTMLElement.prototype, 'offsetWidth', realWidth);
   });
+  afterEach(letDropClickGuardEnd);
 
   function LongTree({ scrolls = true, selectedId = null }: { scrolls?: boolean; selectedId?: string | null }) {
     world.entities = names.map((n) => entity(n, n));
