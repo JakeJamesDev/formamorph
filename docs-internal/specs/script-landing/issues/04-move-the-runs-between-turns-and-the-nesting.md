@@ -16,6 +16,8 @@ Switch scripts, item scripts and Effect ticks run and land inside the Script Lan
 - The held writes of a run outside a turn (weather, memory, pins) land on the latest turn through the port.
 - The five callers outside a script run use the mode: the two inventory panel actions, the Traits tab toggle, the Inventory pass, and the persona or Body change.
 - The view's forward references for these calls go away.
+- From ticket 02's landing: the stat-event log lines and the callouts run once in the module and once in the view's switch branch. This ticket removes the view's copy with the switch landing. This ticket also adds the wait between Effect ticks to the effects port (Q22).
+- From ticket 03 (Q26): the replay set-up still writes its values into the view's refs so that Effect ticks, item events, switch runs and the Tool-script source read as today. Those runs take the values as fields of their read here, and the ref writes go. Ticket 03's Landed section lists each ref and its readers.
 
 ## Acceptance criteria
 

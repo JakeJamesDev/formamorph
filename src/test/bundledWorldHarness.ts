@@ -7,7 +7,9 @@ import { inPlayOwners } from '@/lib/ownedTraitsInPlay';
 import { applyOwnedStatTraits, seedNewGameStats, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
 import { ownedTraitStatesFrom } from '@/lib/ownedTraitState';
 import { seedEntityStats } from '@/lib/entityStatSeed';
-import { stateInventory, type SandboxState, type StatCodeTurn, type StatCodeTurnResult } from '@/lib/statCodeTurn';
+import type { SandboxState, StatCodeTurn, StatCodeTurnResult } from '@/lib/statCodeTurn';
+import { assembleScriptRun, type PlaythroughRead } from '@/lib/turnPipeline/scriptLanding';
+import { turnOneRead } from '@/lib/turnPipeline/turnOneRead';
 import type { Daypart, Entity, GameLocation, PersonaRef, PlayerStat, Trait, World } from '@/types';
 
 /** Stat name → value. */
@@ -79,20 +81,25 @@ export function bundledWorldHarness(raw: string) {
     return applyOwnedStatTraits(seeded, traitWorld).entityStats![persona.id];
   }
 
-  /** One turn over the persona's build, as the script runner takes it. */
+  /** One After the AI turn over the persona's build, through the Script Landing's assembly over the turn-one read
+   *  (Script Landing Q3). The input's stats, enabled map and clock replace the read's; no hours pass unless set. */
   function turn(state: SettleResult, { stats, previous = stats, globals = [], globalPrevious = globals, enabled = {}, clock = {} }: TurnInput): StatCodeTurn {
-    return {
-      state: {
-        stats: globals, enabled: {}, clock,
-        ownerTraits: {
-          acquired: [], disabledTraitIds: [], appliedValues: {}, entities: world.entities, world: traitWorld, ownedTraits: ownedOf(state),
-        },
-        owners: [{ id: persona.id, stats, enabled }],
+    const { read, authored } = turnOneRead(world, 'after');
+    const ownedTraits = ownedOf(state);
+    const off = new Set(Object.entries(enabled).filter(([, on]) => !on).map(([id]) => id));
+    const held = { ...read.traitState, traits: [], disabledTraitIds: [], appliedValues: {}, ownedTraits };
+    const at: PlaythroughRead = {
+      ...read, statEnabled: {}, entityStats: { [persona.id]: previous }, traitState: held,
+      code: {
+        ...read.code, chosenTraits: [], disabledTraitIds: [], appliedTraitValues: {}, ownedTraits,
+        statTraits: read.inForceOn({ acquired: [], disabledTraitIds: [], ownedTraits }, { [persona.id]: previous }),
       },
-      previous: globalPrevious, asks: [], regenApplied: {}, switchRowOrder: [], inventory: stateInventory({}),
-      ownerTurns: { [persona.id]: { previous, regenApplied: {} } },
-      statNameOf: (s) => s.name, traitNameOf: (t) => t.name,
+      worldOverride: { ...read.gatedWorld(), statGatesOff: scoped<ReadonlySet<string>>(new Set(), { [persona.id]: off }) },
     };
+    return assembleScriptRun(authored, at, {
+      before: globalPrevious, afterAsks: globals, asks: [], clock: { deltaHours: 0, ...clock }, timing: 'after',
+      entityTurn: { values: { [persona.id]: stats }, asks: {} },
+    }).turn;
   }
 
   /** The persona's stats out of a script run. Throws when the run left them out, so a script that never ran

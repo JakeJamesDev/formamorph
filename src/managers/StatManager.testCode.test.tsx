@@ -41,7 +41,9 @@ const BASES = { baseMin: 0, baseMax: 10, baseRegen: 0 };
 const SEEDED = [{ ...stats[0], starting: 7, ...BASES }, { ...stats[1], starting: 3, ...BASES }];
 
 /** The executor's `persona` when none plays. */
-const NO_PERSONA = { id: '', name: '', type: '', pronouns: '', inScene: false, met: false, traits: [] };
+// No Body world in this fixture, so each entry holds no Body and none is locked (Script Landing Q27).
+const NO_BODY = { id: null, locked: false };
+const NO_PERSONA = { id: '', name: '', type: '', pronouns: '', inScene: false, met: false, traits: [], body: NO_BODY };
 
 const updateStat = vi.fn();
 /** What a case adds to the mocked world, such as Blueprint stats. */
@@ -477,7 +479,7 @@ describe('what Test Code reports', () => {
     // Turn one's cast entries, built by the opening fold as play builds them (Q3).
     const unheld = { enabled: false, acquired: false, available: true, group: '', mode: 'optional', playerToggle: false };
     // No authored text and no location, so each entity reads blank text and stands nowhere.
-    const unplaced = { description: '', summary: '', aliases: [], locationIds: [] };
+    const unplaced = { description: '', summary: '', aliases: [], locationIds: [], body: NO_BODY };
     expect(executeStatCode.mock.calls[0][3].entities).toEqual([
       { id: 'e1', name: 'Mira', type: '', pronouns: '', inScene: false, met: true, ...unplaced, traits: [{ id: 't4', name: 'Scarred', ...unheld }] },
       {

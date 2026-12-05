@@ -16,22 +16,19 @@ import { droppedLine, readOnlyWritesLines } from '@/lib/droppedWrites';
 import { statCodeName, statCodeNamed } from '@/lib/statCodeNames';
 import { blueprintItemIds } from '@/lib/traitTree';
 import { placeholderPathExpression, placeholderPathLabel } from '@/lib/statCodePaths';
-import { turnOneClock } from '@/lib/statCodeTiming';
-import { sampleTurn } from '@/lib/scriptTestSamples';
 import { isEffectTiming, isItemTiming } from '@/lib/scripts';
 import { SAMPLE_EACH_TURN_ARGS } from '@/lib/triggerArgs';
 import type { ScriptPromptHost } from '@/lib/scriptPrompts';
 import type { ToolArgs } from '@/lib/tools/toolRunner';
-import {
-  authoringStateOf, liveStateOf, openingHomeOf, type LivePlaces, type OpeningFoldWorld, type OpeningPersona,
-} from '@/lib/openingState';
+import { openingHomeOf, type LivePlaces, type OpeningFoldWorld, type OpeningPersona } from '@/lib/openingState';
+import { turnOneTurn } from '@/lib/turnPipeline/turnOneRead';
 import {
   ownerOfHome, PENDING_PERSONA_ID, snapshotOf, type SandboxSnapshot, type ScriptRunUnit, type SnapshotOptions, type UnitHome,
 } from '@/lib/sandboxSnapshot';
 import type { MediaList, ScriptTiming, Stat, Trait, World } from '@/types';
 import { isLayerWrite, type MediaWrite } from '@/lib/mediaOverrides';
 import type { EffectCodeWrite } from '@/lib/modifierSettle';
-import { drawnOpeningSourcesOf, withDrawnOpening, type OpeningKey } from '@/lib/drawnOpening';
+import type { OpeningKey } from '@/lib/drawnOpening';
 
 /** Test Code names each bound a run wrote with its Details field label. */
 const BOUND_LABELS: Record<CodeBoundField, string> = { min: 'Min', max: 'Max', regen: 'Regen' };
@@ -262,15 +259,13 @@ const paymentLines = (
   });
 };
 
-/** Test Code's snapshot of `world` at turn one for a `timing` run. No playthrough: no picks, no persona and no
- *  rolls (Q3). The editor holds no discovered cast, so a `diary` name it lacks is a warning (Q46). */
+/** Test Code's snapshot of `world` at turn one for a `timing` run, through the Script Landing's assembly over the
+ *  turn-one read (Script Landing Q23). No playthrough: no picks and no rolls (Q3). The editor holds no discovered
+ *  cast, so a `diary` name it lacks is a warning (Q46). */
 export const testCodeSnapshotOf = (
   world: OpeningFoldWorld & LivePlacesWorld, timing: ScriptTiming,
   { persona, opening, ...overlays }: Pick<SnapshotOptions, 'pendingPersona' | 'assumedStats'> & { persona?: OpeningPersona; opening?: OpeningKey | null } = {},
-): SandboxSnapshot => snapshotOf(withDrawnOpening({
-  ...(world.livePlaces ? liveStateOf(world, persona, world.livePlaces) : authoringStateOf(world, undefined, persona)),
-  clock: turnOneClock(timing), turn: sampleTurn(world.worldOverview, timing),
-}, opening, drawnOpeningSourcesOf(world)), { openCast: true, ...overlays });
+): SandboxSnapshot => snapshotOf(turnOneTurn(world, timing, { persona, opening }).state, { openCast: true, ...overlays });
 
 /**
  * Runs `code` from the `timing` box of `home` on `world` at turn one. Applies nothing. With `pendingPersona`, a

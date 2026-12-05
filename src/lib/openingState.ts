@@ -8,7 +8,7 @@ import { inPlayLibrary, inPlayOwners } from './ownedTraitsInPlay';
 import { allPlaceholders, placeholderOwners } from './placeholderHomes';
 import { startsMet } from './presence';
 import { positionedCast } from './entityPresence';
-import { EMPTY_BOOK } from './positionEngine';
+import { EMPTY_BOOK, type PositionBook } from './positionEngine';
 import { openingWorld, placeAll, scriptPlaces } from './positionPlay';
 import { sampleStart } from './startingLocation';
 import { playStatWorld } from './statLinks';
@@ -198,14 +198,24 @@ export const openingStateOf = (world: OpeningFoldWorld, picks?: OpeningPicks, pe
 /** The `SandboxState` an authoring run reads: turn one with the cast as `openingBook` places it (Q210). Play never
  *  reads it, since New Game rolls its own book (Q215). */
 export function authoringStateOf(world: OpeningFoldWorld, picks?: OpeningPicks, persona?: OpeningPersona): SandboxState {
+  return authoringFoldOf(world, picks, persona).state;
+}
+
+/** {@link authoringStateOf} with the fold under it and the book that places the cast. */
+export function authoringFoldOf(world: OpeningFoldWorld, picks?: OpeningPicks, persona?: OpeningPersona): {
+  fold: OpeningFold; state: SandboxState; book: PositionBook;
+} {
   const fold = openingFold(world, picks, persona);
   const { state } = fold;
   const cast = positionedCast(state.ownerTraits.entities ?? [], persona?.ref);
   const placed = openingWorld(cast, world.locations ?? [], world.connections ?? [], state.places?.location?.id, gatePick(fold.gate));
   const book = placeAll(EMPTY_BOOK, placed);
   return {
-    ...state, ...scriptPlaces(book, placed),
-    ...(state.media && { media: { ...state.media, instances: genericInstancesOf(book.generics) } }),
+    fold, book,
+    state: {
+      ...state, ...scriptPlaces(book, placed),
+      ...(state.media && { media: { ...state.media, instances: genericInstancesOf(book.generics) } }),
+    },
   };
 }
 

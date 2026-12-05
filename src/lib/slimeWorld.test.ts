@@ -71,14 +71,15 @@ describe('the infection spread script', () => {
   });
 
   it('spreads faster at half of max Panic or more', async () => {
-    expect(await spread(DOCK_WORKER, { from: 10, hours: 1, panic: 50 })).toBe(13);
+    // Panic decays before the script reads it (Script Landing Q25): 4 an hour with the default Steady Hands, so 54 reads 50 and 49 reads 45.
+    expect(await spread(DOCK_WORKER, { from: 10, hours: 1, panic: 54 })).toBe(13);
     expect(await spread(DOCK_WORKER, { from: 10, hours: 1, panic: 49 })).toBe(12);
   });
 
   it('reads Panic against its max, which Morbid Curiosity raises', async () => {
-    // Morbid Curiosity takes Panic's max to 125, so 60 is under half.
+    // Morbid Curiosity takes Panic's max to 125, so 60, read as 58 after the hour's decay, is under half; 65 reads 63.
     expect(await spread(build('Dock Worker', 'Morbid Curiosity'), { from: 10, hours: 1, panic: 60 })).toBe(12);
-    expect(await spread(build('Dock Worker', 'Morbid Curiosity'), { from: 10, hours: 1, panic: 63 })).toBe(13);
+    expect(await spread(build('Dock Worker', 'Morbid Curiosity'), { from: 10, hours: 1, panic: 65 })).toBe(13);
   });
 
   it("slows a point an hour for the Night-Shift Nurse", async () => {

@@ -64,6 +64,94 @@ describe('the on-demand script check', () => {
     expect(found?.ruleId).toBe(SCRIPT_EXECUTION.id);
   });
 
+  describe('the world play gives a script at turn one (Script Landing Q11)', () => {
+    const world = (code: string): RuleWorld => ({
+      ...base([]),
+      placeholders: [{ id: 'mood', name: 'Mood', values: [{ id: 'wild', text: 'wild' }, { id: 'calm', text: 'calm' }] }],
+      locations: [{ id: 'harbor', name: 'Harbor Steps', isStarting: true, placeholderPins: [{ placeholderId: 'mood', value: 'calm', valueId: 'calm' }] }],
+      entities: [{ id: 'tor', name: 'Tor', description: '' } as Entity],
+      slots: [{ id: 'hand', name: 'Hand' }],
+      bodies: [{ id: 'human', name: 'Human', entries: [{ slotId: 'hand', boxes: [] }], backdrop: { kind: 'plain' }, aspect: 1 }],
+      dictionaries: [{ id: 'lore', name: 'Lore', entries: [{ id: 'pact', name: 'Pact', key: ['pact'], value: 'The pact.', enabled: false }] }],
+      scripts: [{ id: 'w', timing: 'after', code }],
+    });
+    const reads = (body: string) => `if (entities.Tor.body?.name !== "${body}") throw new Error("body " + JSON.stringify(entities.Tor.body));`
+      + ' if (placeholders.Mood.text !== "calm") throw new Error("pin " + placeholders.Mood.text);'
+      + ' if (memories.length !== 0) throw new Error("memories");'
+      + ' if (dictionaries.Lore.entries.Pact.enabled !== false) throw new Error("lore");';
+
+    it('reads a Body pick, the start’s pins, the memories and the lore toggles, and reports none', async () => {
+      expect(await checkScripts(world(reads('Human')))).toEqual([]);
+      // The control: the same reads throw on a Body the entity does not hold, so the clean run above did read it.
+      expect((await checkScripts(world(reads('Wolf')))).map((f) => f.ruleId)).toEqual([SCRIPT_EXECUTION.id]);
+    });
+  });
+
+  describe('an inventory write’s automatic unequips (Script Landing Q17)', () => {
+    const seen = stat({ id: 'seen', name: 'Seen' });
+    // Tor wields the Sword while he owns the Charm, and Armed holds while the Sword is equipped.
+    const world = (second: string, timing: 'after' | 'output' = 'after'): RuleWorld => ({
+      ...base([seen]),
+      entities: [{
+        id: 'tor', name: 'Tor', description: '',
+        traits: [{
+          id: 'armed', name: 'Armed', modifiers: [], mode: 'alwaysOn',
+          requires: [{ all: [{ kind: 'item', id: 'sword', status: 'equipped' }] }],
+          scripts: [{ id: 'sw', timing: 'switch', code: 'stats.Seen.value = 2;' }],
+        }],
+      } as Entity],
+      slots: [{ id: 'hand', name: 'Hand' }],
+      bodies: [{ id: 'human', name: 'Human', entries: [{ slotId: 'hand', boxes: [] }], backdrop: { kind: 'plain' }, aspect: 1 }],
+      items: [
+        { id: 'charm', name: 'Charm', modifiers: [], equipRequires: [] },
+        {
+          id: 'sword', name: 'Sword', modifiers: [], slotRule: { mode: 'either', slotIds: ['hand'] },
+          equipRequires: [{ all: [{ kind: 'item', id: 'charm', status: 'owned' }] }],
+          scripts: [{ id: 'off', timing: 'unequipped', code: 'stats.Seen.value = 1;' }],
+        },
+      ],
+      placements: [
+        { id: 'p1', where: { kind: 'entity', id: 'tor' }, quantity: 1, source: { kind: 'item', itemId: 'charm' } },
+        { id: 'p2', where: { kind: 'entity', id: 'tor' }, quantity: 1, equipped: true, source: { kind: 'item', itemId: 'sword' } },
+      ],
+      scripts: [
+        {
+          id: 'w1', timing,
+          code: 'if (!items.Sword.instances[0].equipped || !entities.Tor.traits.Armed.enabled) throw new Error("setup"); items.Charm.instances[0].lose();',
+        },
+        { id: 'w2', timing, code: second },
+      ],
+    });
+
+    it('reads the item as unequipped once the write breaks its requirement, and fires no item or switch run', async () => {
+      expect(await checkScripts(world(
+        'if (items.Sword.instances[0].equipped) throw new Error("equipped"); if (stats.Seen.value !== 0) throw new Error("fired " + stats.Seen.value);',
+      ))).toEqual([]);
+      // The control: the same read throws while the Sword is off, so the clean run above did read it.
+      const [found] = await checkScripts(world('if (!items.Sword.instances[0].equipped) throw new Error("off");'));
+      expect(found?.ruleId).toBe(SCRIPT_EXECUTION.id);
+    });
+
+    it('holds a During AI Output write’s unequips for the After batch, as play does (Q36)', async () => {
+      expect(await checkScripts(world('if (!items.Sword.instances[0].equipped) throw new Error("off");', 'output'))).toEqual([]);
+      // The control: the next output script did read the Charm's loss.
+      const [found] = await checkScripts(world('if (items.Charm.instances.length === 0) throw new Error("lost");', 'output'));
+      expect(found?.ruleId).toBe(SCRIPT_EXECUTION.id);
+    });
+  });
+
+  it('leaves the world it checks as it was', async () => {
+    const world: RuleWorld = {
+      ...base([stat({ id: 'luck', name: 'Luck', value: 3, regen: 1, scripts: boxScripts({ after: 'self.value = 9; self.max = 20; return 9;' }) })]),
+      items: [{ id: 'gem', name: 'Gem', modifiers: [], equipRequires: [] }],
+      scripts: [{ id: 'w', timing: 'after', code: 'items.Gem.give(persona); placeholders.Mood.pin("calm"); memories.pin("Kept.");' }],
+      placeholders: [{ id: 'mood', name: 'Mood', values: [{ id: 'wild', text: 'wild' }] }],
+    };
+    const before = JSON.stringify(world);
+    await checkScripts(world);
+    expect(JSON.stringify(world)).toBe(before);
+  });
+
   it('reads the world’s Currencies', async () => {
     const credits = { id: 'credits', name: 'Credits', backing: { kind: 'stat' as const, statId: 'funds' } };
     const world: RuleWorld = {

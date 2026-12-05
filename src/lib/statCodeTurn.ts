@@ -1233,14 +1233,32 @@ export function playedScripts(turn: StatCodeTurn): ReadonlyMap<string, PlannedUn
   return played;
 }
 
-/** `turn` as the next script finds it after `played` ran clean with `result`. */
-export function afterScript(turn: StatCodeTurn, { unit, run }: PlannedUnit, result: StatCodeResult): StatCodeTurn {
+/** A check's walk of one timing, which a settle reads as the runs so far. */
+export interface CheckWalk {
+  root: StatCodeTurn;
+  turn: StatCodeTurn;
+  steps: readonly StatCodeTurnResult[];
+  itemUses: readonly ItemUse[];
+}
+
+/** A check's walk that starts at `turn`. */
+export const checkWalkOf = (turn: StatCodeTurn): CheckWalk => ({ root: turn, turn, steps: [], itemUses: [] });
+
+/** `walk` as the next script finds it after `played` ran clean with `result`. An inventory write's settle applies its
+ *  automatic unequips, and no item or switch run fires (Script Run Order Q38, Q47; Script Landing Q17). */
+export function afterScript(walk: CheckWalk, { unit, run }: PlannedUnit, result: StatCodeResult): CheckWalk {
+  const { root, turn } = walk;
   const writes = scriptWritesFrom(unit.stat, result, run.owner.id);
-  const { next } = afterWrites(turn, beganOf(turn), unit, writes, snapshotOf(turn.state));
+  const { step, next } = afterWrites(turn, beganOf(turn), unit, writes, snapshotOf(turn.state));
+  const steps = [...walk.steps, step];
   const ops = writes.world?.inventory;
-  if (!ops?.length) return next;
-  // A check fires no nested run (Q38).
-  return { ...next, state: { ...next.state, itemInstances: next.inventory.apply(next.state.itemInstances ?? [], ops).instances } };
+  if (!ops?.length) return { ...walk, turn: next, steps };
+  const applied = next.inventory.apply(next.state.itemInstances ?? [], ops, chainedResult(root, steps, next));
+  const itemUses = [...walk.itemUses, ...applied.itemUses];
+  const at: StatCodeTurn = { ...next, state: { ...next.state, itemInstances: applied.instances } };
+  // A During AI Output write settles with the After batch, as in play (Q36).
+  const settled = next.timing === 'output' ? undefined : next.inventory.settle?.(applied.instances, itemUses, chainedResult(root, steps, at));
+  return { root, steps, itemUses, turn: settled ? { ...at, state: { ...at.state, itemInstances: settled.instances } } : at };
 }
 
 /**

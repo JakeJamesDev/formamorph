@@ -9,20 +9,21 @@
  */
 import type { StatCodeFailure, StatCodeResult } from '@/lib/statCodeExecutor';
 import { allPlaceholders } from '@/lib/placeholderHomes';
-import { SAMPLE_SENTENCE, sampleTurn } from '@/lib/scriptTestSamples';
+import { SAMPLE_SENTENCE } from '@/lib/scriptTestSamples';
 import { askedBy, type ScriptPromptHost } from '@/lib/scriptPrompts';
 import {
   ruleScripts, scriptFinding, scriptTreeWorldOf, SCRIPT_EXECUTION, SCRIPT_UNKNOWN_NAME, type Finding, type FindingItem, type RuleWorld,
 } from './rules';
 import { boxHomeOf } from '@/lib/codeBoxOwner';
-import { authoringStateOf, openingHomeOf, type OpeningPersona } from '@/lib/openingState';
+import { openingHomeOf, type OpeningPersona } from '@/lib/openingState';
 import { snapshotOf, type SandboxSnapshot, type UnitHome } from '@/lib/sandboxSnapshot';
-import { drawnOpeningSourcesOf, withDrawnOpening, type OpeningKey } from '@/lib/drawnOpening';
+import type { OpeningKey } from '@/lib/drawnOpening';
 import { SCRIPT_TIMINGS } from '@/lib/scripts';
-import { turnOneClock, type RunTiming } from '@/lib/statCodeTiming';
-import { afterScript, chainSnapshotOf, playedScripts, stateInventory, type SandboxState, type StatCodeTurn } from '@/lib/statCodeTurn';
-import { runRowKeys, runRowPlace } from '@/lib/worldScripts';
-import type { Script, ScriptTiming } from '@/types';
+import type { RunTiming } from '@/lib/statCodeTiming';
+import { afterScript, chainSnapshotOf, checkWalkOf, playedScripts } from '@/lib/statCodeTurn';
+import { turnOneTurn } from '@/lib/turnPipeline/turnOneRead';
+import { runRowPlace } from '@/lib/worldScripts';
+import type { Script } from '@/types';
 
 export { SCRIPT_EXECUTION, SCRIPT_UNKNOWN_NAME } from './rules';
 
@@ -110,17 +111,10 @@ export interface BenchRun {
   opening?: OpeningKey | null;
 }
 
-/** The Bench's state of `world` at turn one for a `timing` run: Test Code's clock and the authored enabled map. */
-const benchStateOf = (world: RuleWorld, timing: RunTiming, { persona, opening }: BenchRun): SandboxState => withDrawnOpening({
-  ...authoringStateOf(world, undefined, persona), clock: turnOneClock(timing), turn: sampleTurn(world.worldOverview, timing),
-  items: world.items ?? [], slots: world.slots ?? [],
-  ...(world.currencies?.length ? { money: { currencies: world.currencies, placements: world.placements ?? [] } } : {}),
-}, opening, drawnOpeningSourcesOf(world));
-
-/** The Bench's snapshot of `world` at turn one for a `timing` run: its state and the open cast, with no editor
- *  overlays (Q2, Q6). */
+/** The Bench's snapshot of `world` at turn one for a `timing` run: the Script Landing's assembly over the turn-one
+ *  read, and the open cast, with no editor overlays (Q2, Q6; Script Landing Q11). */
 export const benchSnapshotOf = (world: RuleWorld, timing: RunTiming, run: BenchRun = {}): SandboxSnapshot =>
-  snapshotOf(benchStateOf(world, timing, run), { openCast: true });
+  snapshotOf(turnOneTurn(world, timing, run).state, { openCast: true });
 
 /** What a run of `unit` reports, or null when it ran clean and every write named something. */
 function findingOf(unit: ScriptUnit, result: StatCodeResult): Finding | null {
@@ -138,15 +132,6 @@ function findingOf(unit: ScriptUnit, result: StatCodeResult): Finding | null {
   if (maybes.length) return scriptFinding(SCRIPT_UNKNOWN_NAME, maybes.map((part, i) => `${i ? 'It also writes' : `${ref} writes`} ${part}`).join(' '), item);
   return null;
 }
-
-/** The turn a check walks one timing with, from the world at turn one. */
-const benchTurnOf = (world: RuleWorld, timing: ScriptTiming, run: BenchRun): StatCodeTurn => {
-  const state = benchStateOf(world, timing, run);
-  return {
-    state, timing, worldScripts: world.scripts, switchRowOrder: runRowKeys(scriptTreeWorldOf(world), 'switch'), inventory: stateInventory(state), previous: state.stats, asks: [], regenApplied: {},
-    statNameOf: (stat) => stat.name, traitNameOf: (trait) => trait.name,
-  };
-};
 
 /** A Blueprint box runs once under its own Owner, not under the first owner a play run reaches it through. */
 const isBlueprintHome = ({ kind }: UnitHome) => kind === 'blueprintStat' || kind === 'blueprintTrait';
@@ -170,12 +155,12 @@ export async function checkScripts(
     const placeOf = runRowPlace(treeWorld, timing);
     const rows = units.filter((unit) => unit.script.timing === timing).sort((a, b) => placeOf(a.key) - placeOf(b.key));
     if (!rows.length) continue;
-    let now = benchTurnOf(world, timing, run);
+    let walk = checkWalkOf(turnOneTurn(world, timing, run));
     let sentence = SAMPLE_SENTENCE;
     let choices: readonly string[] | undefined;
     for (const unit of rows) {
-      const played = playedScripts(now).get(unit.key);
-      const result = await chainSnapshotOf(now, { openCast: true }).run({
+      const played = playedScripts(walk.turn).get(unit.key);
+      const result = await chainSnapshotOf(walk.turn, { openCast: true }).run({
         // A script in play reads its own stat as the chain left it.
         home: played && !isBlueprintHome(unit.home) ? played.unit.home : unit.home, timing, code: unit.script.code,
         ...(prompts && { prompts: askedBy(prompts, unit.label) }),
@@ -185,7 +170,7 @@ export async function checkScripts(
       });
       found.set(unit, findingOf(unit, result));
       if (!played || result.error) continue;
-      now = afterScript(now, played, result);
+      walk = afterScript(walk, played, result);
       sentence = result.sentence ?? sentence;
       choices = result.choices ?? choices;
     }

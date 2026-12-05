@@ -37,6 +37,9 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 
 #### 🔧 Fixed
 
+- **👤 User-facing**
+  - **World Editor:**
+    - **The Test Bench's Check Scripts and Test Code now run scripts in the world play gives at turn one.** Scripts read each character's Body and the placeholder values the starting location sets. After the AI scripts read stats after the hour's regen, and an item unequips when an earlier script breaks its requirement.
 - **🛠️ Developer tooling**
   - **`npm run gen-notices` now runs without a `NODE_ENV` setting.** Its builds use production mode, so they pass the bundled world check.
 

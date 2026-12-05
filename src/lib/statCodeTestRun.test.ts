@@ -46,8 +46,9 @@ describe('runTestCode writes to other stats', () => {
     const report = await runTestCode(code, 'after', HEALTH, hubWorld);
     expect(report.error).toBeNull();
     expect(report.value).toBe(40);
+    // Luck starts at 3, and its regen of 1 an hour applies before an After run's code (Script Landing Q24).
     expect(report.writes).toEqual([
-      'Max: 60', 'stats.Luck.value = 5', 'stats.Luck.max = 12', 'stats.Luck.regen = 0.5',
+      'Max: 60', 'stats.Luck.value = 6', 'stats.Luck.max = 12', 'stats.Luck.regen = 0.5',
     ]);
     expect(report.dropped).toEqual([]);
   });
@@ -73,10 +74,10 @@ describe('runTestCode writes to other stats', () => {
   it('drops and names a write to a stat that does not exist, and to one whose gate fails', async () => {
     const off: Stat = { ...luck, id: 'o', name: 'Dusk', enabledWhen: [{ all: [{ kind: 'opening', openings: [] }] }] };
     const report = await runTestCode(
-      'stats.Helth.value = 1; stats.Dusk.value = 2; stats.Luck.value = 4;', 'after', HEALTH,
+      'stats.Helth.value = 1; stats.Dusk.value = 2; stats.Luck.value = 7;', 'after', HEALTH,
       { ...world, stats: [health, luck, off] },
     );
-    expect(report.writes).toEqual(['stats.Luck.value = 4']);
+    expect(report.writes).toEqual(['stats.Luck.value = 7']);
     expect(report.dropped).toEqual([
       'Unknown stat names. Writes ignored: stats.Helth.value.',
       'Switched-off stats. Writes ignored: stats.Dusk.value.',
@@ -93,7 +94,8 @@ describe('runTestCode at turn one (Q3)', () => {
   };
 
   it('applies no entity trait, since nothing is picked', async () => {
-    expect((await runTestCode('return stats.Luck.value;', 'after', HEALTH, turnOne)).value).toBe(3);
+    // 3, and the hour's regen of 1 (Script Landing Q24); Boast would add 2 more.
+    expect((await runTestCode('return stats.Luck.value;', 'after', HEALTH, turnOne)).value).toBe(4);
   });
 
   it('casts only the entities a new game with no persona casts', async () => {

@@ -295,7 +295,7 @@ A stat that a hub set shows the change on its bar, as with any code change. The 
 **Test Code** lists each write to another stat, such as `stats.Health.value = 30`. It applies none of them to your world.
 
 - A write to an entity's stat shows with the owner, the stat, the field and the number.
-- Every target stat starts at its starting value.
+- Every target stat starts at its starting value. In an After the AI box, one hour of its regen applies first, as in play.
 - In a Blueprint stat's box, `owner.stats` holds only the stats of that Blueprint's group.
 
 #### Two Scripts, One Field
@@ -707,7 +707,7 @@ Which scripts read an entity write before the turn ends:
 | 🌅 **Before the AI** | The next Before the AI scripts and the After the AI scripts read it. The script that wrote it, During AI Output and a Tool's script don't. |
 | ✅ **After the AI** | The next After the AI scripts read it. |
 
-**Test Code** lists every authored entity except persona-only ones. No trait is chosen, and each stat is at its starting value. A switch or a stat write that it makes is reported and never applied.
+**Test Code** lists every authored entity except persona-only ones. No trait is chosen, and each stat is at its starting value, after one hour of regen in an After the AI box. A switch or a stat write that it makes is reported and never applied.
 
 ### Dictionaries
 <!-- keywords: book variables, disabled book, lore owned values, unlock a book, switch a book on, switch a book off, hidden book -->

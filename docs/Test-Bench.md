@@ -104,6 +104,7 @@ The **Issues** tab is the World Doctor. It checks your world's structure: broken
 Some checks run only when you ask:
 
 - **Check Scripts** runs every script of the world, every stat and every trait, entities' included. Each runs once, in its own timing, in the order of the **Scripts** tab, and reads what the scripts above it wrote. A script on a trait that is off still runs, but later scripts don't read its writes. The list shows what fails. Each finding names the script by its name, or by its owner and timing. It shows prompts as it runs: each `player` question shows, one after another, for you to answer. It shows in Advanced mode when the world has a script with code.
+- **Check Scripts** reads the world as play gives it at turn one: each character's Body, the placeholder values the starting location sets, and no memories yet. After the AI scripts read the stats after one hour of regen. When a script's item change breaks another item's equip requirement, the scripts below it read that item as unequipped. That item's scripts are skipped.
 - **Check Sources** asks the server whether the library items this world's copies follow still exist. It shows when a copy follows a published item. A copy whose source is gone gets a repair list and **Apply**. The repairs are **Replace from Library**, **Unlink and Keep Content** and **Remove from World**. When the server can't be reached, **Retry Check** asks again.
 
 After a run, each button reads **Check Again**.
