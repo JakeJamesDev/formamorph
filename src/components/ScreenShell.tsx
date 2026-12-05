@@ -30,7 +30,7 @@ export function ScreenShell({ id, label, phase, onZoomEnd, onBack, openedFrom, c
   children: ReactNode;
 }) {
   const box = useRef<HTMLElement>(null);
-  const state = phase === 'closing' ? 'closed' : 'open';
+  const state: 'open' | 'closed' = phase === 'closing' ? 'closed' : 'open';
 
   // Bubble phase, after Radix's own Escape: a layer above the screen marks the press handled, closing or not.
   const back = useRef(onBack);

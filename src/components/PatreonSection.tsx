@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -30,12 +32,23 @@ export interface PatreonReturn {
   token: string | null;
 }
 
-const MESSAGES = {
-  taken: 'That Patreon account is linked to another Formamorph account. Unlink it there, then try again.',
-  denied: 'You didn’t approve the request on Patreon. Select Link Patreon to try again.',
-  expired: 'The link request expired. Select Link Patreon to start again.',
-  failed: 'Patreon didn’t respond. Try again in a moment.',
-} as const;
+/** The redirect results that carry their own message. */
+type ReturnMessage = 'taken' | 'denied' | 'expired' | 'failed';
+const returnMessages: readonly ReturnMessage[] = ['taken', 'denied', 'expired', 'failed'];
+const isReturnMessage = (result: string): result is ReturnMessage => (returnMessages as readonly string[]).includes(result);
+
+/** The result a `confirm` without a token reads as. */
+const expiredResult: ReturnMessage = 'expired';
+
+/** The section's sentence for a redirect result. */
+const returnMessage = (result: ReturnMessage): string => {
+  switch (result) {
+    case 'taken': return i18n.t(($) => $.shared.patreonSection.taken);
+    case 'denied': return i18n.t(($) => $.shared.patreonSection.denied);
+    case 'expired': return i18n.t(($) => $.shared.patreonSection.expired);
+    case 'failed': return i18n.t(($) => $.shared.patreonSection.failed);
+  }
+};
 
 type Notice = { kind: 'success' | 'error'; text: string } | null;
 
@@ -45,14 +58,14 @@ const errorText = (failure: unknown, fallback: string): string =>
 
 /** What a failed confirm says. The two codes the server uses for a refused or taken link get this section's own copy. */
 const confirmFailure = (failure: unknown): string => {
-  if (failure instanceof PatreonError && failure.code === 'PATREON_TAKEN') return MESSAGES.taken;
-  if (failure instanceof PatreonError && failure.code === 'PATREON_CONFIRM_REFUSED') return MESSAGES.expired;
-  return failure instanceof PatreonError ? failure.message : MESSAGES.failed;
+  if (failure instanceof PatreonError && failure.code === 'PATREON_TAKEN') return returnMessage('taken');
+  if (failure instanceof PatreonError && failure.code === 'PATREON_CONFIRM_REFUSED') return returnMessage('expired');
+  return failure instanceof PatreonError ? failure.message : returnMessage('failed');
 };
 
 /** The notice a redirect result states without a call, or null when the result needs one or is unknown. */
 const patreonReturnNotice = (result: string): Notice =>
-  result in MESSAGES ? { kind: 'error', text: MESSAGES[result as keyof typeof MESSAGES] } : null;
+  isReturnMessage(result) ? { kind: 'error', text: returnMessage(result) } : null;
 
 interface PatreonSectionProps {
   /** Sends the browser to Patreon's approval page. The site navigates; the app opens the system browser. */
@@ -75,6 +88,7 @@ interface PatreonSectionProps {
 export function PatreonSection({ openAuthorize, returned = null, suspended = false, refreshOnFocus = false, className }: PatreonSectionProps) {
   const mounted = useMountedRef();
   const tierNameOf = useTierName();
+  const { t } = useTranslation('shared');
   // `undefined` while the first read is out, `null` when it failed.
   const [status, setStatus] = useState<PatreonStatus | null | undefined>(undefined);
   const [notice, setNotice] = useState<Notice>(null);
@@ -98,14 +112,14 @@ export function PatreonSection({ openAuthorize, returned = null, suspended = fal
       const arrival = attempt === 0 ? returned : null;
       const held = arrival?.result === 'confirm' && arrival.token ? arrival.token : null;
       // A `confirm` with no token cannot finish a link, so it reads as an expired request.
-      const stated = arrival ? patreonReturnNotice(arrival.result === 'confirm' && !held ? 'expired' : arrival.result) : null;
+      const stated = arrival ? patreonReturnNotice(arrival.result === 'confirm' && !held ? expiredResult : arrival.result) : null;
 
       const mine = ++latest.current;
       try {
         const next = held ? await PatreonService.confirm(held) : await PatreonService.getStatus();
         if (!mounted.current) return;
         if (mine === latest.current) setStatus(next);
-        if (held) setNotice({ kind: 'success', text: 'Patreon is linked. You can return to the app.' });
+        if (held) setNotice({ kind: 'success', text: i18n.t(($) => $.shared.patreonSection.linked) });
         // A `taken`, `denied`, `expired` or `failed` redirect stored no link; its message still applies.
         if (stated) setNotice(stated);
       } catch (failure) {
@@ -114,7 +128,7 @@ export function PatreonSection({ openAuthorize, returned = null, suspended = fal
           // A newer read or write owns the status now; its answer stands.
           if (mine !== latest.current) return;
           setStatus(null);
-          setNotice({ kind: 'error', text: errorText(failure, 'Could not read your Patreon status.') });
+          setNotice({ kind: 'error', text: errorText(failure, i18n.t(($) => $.shared.patreonSection.couldNotReadStatus)) });
           return;
         }
 
@@ -182,14 +196,14 @@ export function PatreonSection({ openAuthorize, returned = null, suspended = fal
       if (refreshOnFocus) setBusy(false);
     } catch (error) {
       if (!mounted.current) return;
-      setNotice({ kind: 'error', text: errorText(error, 'Could not start the link.') });
+      setNotice({ kind: 'error', text: errorText(error, t(($) => $.shared.patreonSection.couldNotStartLink)) });
       setBusy(false);
     }
   };
 
   const unlink = async () => {
     setConfirmingUnlink(false);
-    await write(() => PatreonService.unlink(), 'Could not unlink Patreon.');
+    await write(() => PatreonService.unlink(), t(($) => $.shared.patreonSection.couldNotUnlink));
   };
 
   const become = (
@@ -199,7 +213,7 @@ export function PatreonSection({ openAuthorize, returned = null, suspended = fal
       rel="noopener noreferrer"
       className="text-label text-primary underline underline-offset-2"
     >
-      Become a Supporter
+      {t(($) => $.shared.patreonSection.becomeSupporter)}
     </a>
   );
 
@@ -210,13 +224,13 @@ export function PatreonSection({ openAuthorize, returned = null, suspended = fal
       rel="noopener noreferrer"
       className="text-label text-primary underline underline-offset-2"
     >
-      See the Supporters wall
+      {t(($) => $.shared.patreonSection.seeWall)}
     </a>
   );
 
   const unlinkButton = (
     <Button variant="outline" disabled={busy || suspended} onClick={() => setConfirmingUnlink(true)}>
-      Unlink
+      {t(($) => $.shared.patreonSection.unlink)}
     </Button>
   );
 
@@ -226,23 +240,23 @@ export function PatreonSection({ openAuthorize, returned = null, suspended = fal
     <section className={cn('space-y-3', className)}>
       <h2 className="text-title font-semibold">Patreon</h2>
 
-      {status === undefined && <Meta as="p">Checking your Patreon link…</Meta>}
+      {status === undefined && <Meta as="p">{t(($) => $.shared.patreonSection.checking)}</Meta>}
 
       {status === null && (
         <Button
           variant="outline"
           onClick={() => { setNotice(null); setStatus(undefined); setAttempt((count) => count + 1); }}
         >
-          Try Again
+          {t(($) => $.shared.patreonSection.tryAgain)}
         </Button>
       )}
 
       {status && !status.linked && (
         <>
-          <Hint>Link your Patreon account to get Supporter Flair next to your name</Hint>
+          <Hint>{t(($) => $.shared.patreonSection.linkHint)}</Hint>
           <div className="flex flex-wrap items-center gap-3">
             <Button disabled={busy || suspended} onClick={() => { void link(); }}>
-              {busy ? 'Opening Patreon…' : 'Link Patreon'}
+              {busy ? t(($) => $.shared.patreonSection.opening) : t(($) => $.shared.patreonSection.link)}
             </Button>
             {become}
           </div>
@@ -252,7 +266,7 @@ export function PatreonSection({ openAuthorize, returned = null, suspended = fal
 
       {status?.linked && !status.tier && (
         <>
-          <p className="text-body">Not supporting right now</p>
+          <p className="text-body">{t(($) => $.shared.patreonSection.notSupporting)}</p>
           <div className="flex flex-wrap items-center gap-3">
             {unlinkButton}
             {become}
@@ -265,7 +279,7 @@ export function PatreonSection({ openAuthorize, returned = null, suspended = fal
         <>
           <p className="text-body">
             <span className="font-semibold">{tierNameOf(status.tier)}</span>
-            {tenure && <span className="text-muted-foreground"> · Supporting for {tenure}</span>}
+            {tenure && <span className="text-muted-foreground"> · {t(($) => $.shared.patreonSection.supportingFor, { tenure })}</span>}
           </p>
           <div className="flex items-start gap-2">
             <Checkbox
@@ -274,12 +288,12 @@ export function PatreonSection({ openAuthorize, returned = null, suspended = fal
               checked={status.showFlair}
               disabled={busy || suspended}
               onCheckedChange={(next) => {
-                void write(() => PatreonService.setShowFlair(next === true), 'Could not save the flair setting.');
+                void write(() => PatreonService.setShowFlair(next === true), t(($) => $.shared.patreonSection.couldNotSaveFlair));
               }}
             />
             <div>
-              <label htmlFor="patreon-show-flair" className="text-label">Show Supporter Flair</label>
-              <Hint>Shows your badge, name color, Profile Image ring, and place on the Supporters wall</Hint>
+              <label htmlFor="patreon-show-flair" className="text-label">{t(($) => $.shared.patreonSection.showFlair)}</label>
+              <Hint>{t(($) => $.shared.patreonSection.showFlairHint)}</Hint>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -301,14 +315,14 @@ export function PatreonSection({ openAuthorize, returned = null, suspended = fal
       <AlertDialog open={confirmingUnlink} onOpenChange={setConfirmingUnlink}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Unlink Patreon?</AlertDialogTitle>
+            <AlertDialogTitle>{t(($) => $.shared.patreonSection.unlinkTitle)}</AlertDialogTitle>
             <AlertDialogDescription>
-              Your Supporter Flair is removed at once. You can then link this Patreon account to another Formamorph account.
+              {t(($) => $.shared.patreonSection.unlinkDescription)}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => { void unlink(); }}>Unlink</AlertDialogAction>
+            <AlertDialogCancel>{t(($) => $.shared.buttons.cancel)}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { void unlink(); }}>{t(($) => $.shared.patreonSection.unlink)}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

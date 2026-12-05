@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Award, Heart, Scale, type LucideIcon } from 'lucide-react';
-import { SUPPORTERS_THANKS, SupportersWall } from '@/components/SupportersWall';
+import { supportersThanks, SupportersWall } from '@/components/SupportersWall';
 import { CollapsingTabsList } from '@/components/ui/collapsing-tabs-list';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -162,7 +162,7 @@ function CreditsTabs() {
         <TabsContent value="supporters" className="min-h-0 flex-1">
           <ScrollArea className="h-full">
             <div className="space-y-4">
-              <Hint>{SUPPORTERS_THANKS}</Hint>
+              <Hint>{supportersThanks()}</Hint>
               <SupportersWall
                 load={devSupporters && devRoute?.fixture === 'supporters' ? loadDevSupporters : undefined}
                 renderName={(supporter, className) => (

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { cn } from "@/lib/utils";
 import { RoleBadge } from "@/components/RoleBadge";
 import { SupporterBadge } from "@/components/SupporterBadge";
@@ -28,9 +29,10 @@ interface UserNameProps {
  * control goes, and a screen reader announcing "Mod View wren_hallow's profile" would be reading the
  * two as one thing.
  */
-export function UserName({ userId, username, fallback = 'Unknown', role, supporter, className }: UserNameProps) {
+export function UserName({ userId, username, fallback, role, supporter, className }: UserNameProps) {
   const { openProfile } = useUserProfile();
-  const label = username || fallback;
+  const { t } = useTranslation('game');
+  const label = username || (fallback ?? t(($) => $.game.userName.unknown));
   const tier = flairTier(supporter);
   const nameStyle = tier ? SUPPORTER_NAME_STYLES[tier] : undefined;
   const badge = (
@@ -55,7 +57,7 @@ export function UserName({ userId, username, fallback = 'Unknown', role, support
         type="button"
         // These names sit inside cards and rows that are themselves clickable.
         onClick={(e) => { e.stopPropagation(); openProfile(userId, username); }}
-        aria-label={`View ${username}'s profile`}
+        aria-label={t(($) => $.game.userName.viewProfile, { username })}
         className={cn(
           'truncate rounded-sm underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring',
           nameStyle,

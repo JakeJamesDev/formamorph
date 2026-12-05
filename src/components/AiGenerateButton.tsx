@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Sparkles, Loader2 } from 'lucide-react';
 import { useSettings } from '@/contexts/SettingsContext';
 import { summarizeDescription } from '@/lib/summarize';
@@ -21,18 +22,35 @@ const REQUEST: Record<GenerateMode, EditorRequestType> = {
   aiDesc: 'descriptionBridge',
 };
 
-const NOUN: Record<GenerateMode, string> = {
-  summary: 'summary',
-  tags: 'image tags',
-  playerDesc: 'player-facing description',
-  aiDesc: 'AI-facing description',
-};
-
-const SOURCE_NOUN: Record<GenerateMode, string> = {
-  summary: 'the description',
-  tags: 'the description',
-  playerDesc: 'the AI-facing description',
-  aiDesc: 'the player-facing description',
+/** The four sentences of one mode, each written out whole. */
+const useModeCopy = (mode: GenerateMode) => {
+  const { t } = useTranslation('game');
+  switch (mode) {
+    case 'summary': return {
+      failed: t(($) => $.game.aiGenerate.summary.failed),
+      generating: t(($) => $.game.aiGenerate.summary.generating),
+      generateFrom: t(($) => $.game.aiGenerate.summary.generateFrom),
+      generate: t(($) => $.game.aiGenerate.summary.generate),
+    };
+    case 'tags': return {
+      failed: t(($) => $.game.aiGenerate.tags.failed),
+      generating: t(($) => $.game.aiGenerate.tags.generating),
+      generateFrom: t(($) => $.game.aiGenerate.tags.generateFrom),
+      generate: t(($) => $.game.aiGenerate.tags.generate),
+    };
+    case 'playerDesc': return {
+      failed: t(($) => $.game.aiGenerate.playerDesc.failed),
+      generating: t(($) => $.game.aiGenerate.playerDesc.generating),
+      generateFrom: t(($) => $.game.aiGenerate.playerDesc.generateFrom),
+      generate: t(($) => $.game.aiGenerate.playerDesc.generate),
+    };
+    case 'aiDesc': return {
+      failed: t(($) => $.game.aiGenerate.aiDesc.failed),
+      generating: t(($) => $.game.aiGenerate.aiDesc.generating),
+      generateFrom: t(($) => $.game.aiGenerate.aiDesc.generateFrom),
+      generate: t(($) => $.game.aiGenerate.aiDesc.generate),
+    };
+  }
 };
 
 /**
@@ -56,7 +74,7 @@ const AiGenerateButton = ({ mode, source, onChange, kind }: {
   // Cancel any in-flight request if the editor switches items (managers remount per id).
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  const noun = NOUN[mode];
+  const copy = useModeCopy(mode);
 
   const generate = async () => {
     const text = source?.trim();
@@ -77,20 +95,20 @@ const AiGenerateButton = ({ mode, source, onChange, kind }: {
       onChange(result);
     } catch (error) {
       if ((error as Error).name === 'AbortError') return;
-      toastError(error, { headline: `Failed to generate ${noun}.` });
+      toastError(error, { headline: copy.failed });
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Tip tip={loading ? `Generating ${noun}…` : withEndpointLine(`Generate ${noun} from ${SOURCE_NOUN[mode]}`, endpointTip(REQUEST[mode]))}>
+    <Tip tip={loading ? copy.generating : withEndpointLine(copy.generateFrom, endpointTip(REQUEST[mode]))}>
       <button
         type="button"
         className={TOOLBAR_BTN}
         onClick={generate}
         disabled={loading || !source?.trim()}
-        aria-label={`Generate ${noun}`}
+        aria-label={copy.generate}
       >
         {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
       </button>

@@ -38,7 +38,6 @@ const EXEMPTIONS: HelpExemption[] = [
   { file: 'src/managers/useWorldStatsAdapter.tsx', source: 'emptyHint', reason: 'empty state: an EmptyListHint' },
   { file: 'src/managers/useWorldToolsAdapter.tsx', source: '{clash}', reason: 'warning: the Tool clashes with another' },
   { file: 'src/managers/useWorldToolsAdapter.tsx', source: '{tool.description}', reason: "authored text: the Tool's description" },
-  { file: 'src/components/editor/CodeRenameOffer.tsx', source: '{whereText(reference.box, reference.line)}', reason: 'status: where the reference is' },
   { file: 'src/components/editor/ImageRuleCog.tsx', source: '{text}', reason: "status: the image's rule in words" },
   { file: 'src/components/TransitionControls.tsx', source: '{copy.reducedMotion}', reason: 'status: reduced motion overrides the transition' },
   { file: 'src/components/modals/AddFromLibraryModal.tsx', source: '{emptyMessage}', reason: "empty state: the caller's words" },

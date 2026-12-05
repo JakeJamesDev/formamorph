@@ -19,6 +19,7 @@ interface StatusPillProps {
  * the user table and in the likers of a listing, and staff never have to learn a second color.
  */
 export function StatusPill({ status, className }: StatusPillProps) {
+  // eslint-disable-next-line i18next/no-literal-string -- an account status code; the pill shows only on staff screens, which stay English (Q9)
   const value = status || 'active';
 
   return (

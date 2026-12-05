@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { MascotPiece } from '@/components/formaquestion/MascotPiece';
@@ -22,6 +23,7 @@ interface FirstRunStepProps {
  */
 export function FirstRunStep({ open, canPlay, onPlay, onBrowse }: FirstRunStepProps) {
   const [base, setBase] = useState<MascotSize | null>(null);
+  const { t } = useTranslation('game');
   // Always the stock Morphie, whatever Mascot the player picks later.
   const images = useMemo(() => composeMascot(DEFAULT_MASCOT_RIG, 'initial', null), []);
   return (
@@ -35,16 +37,16 @@ export function FirstRunStep({ open, canPlay, onPlay, onBrowse }: FirstRunStepPr
           />
         </div>
         <DialogHeader>
-          <DialogTitle>Welcome to Formamorph</DialogTitle>
+          <DialogTitle>{t(($) => $.game.firstRun.title)}</DialogTitle>
           <DialogDescription>
             {canPlay
-              ? 'Emberwatch is a fantasy world that is ready to play. Start there, or look through the other worlds first.'
-              : 'Look through the worlds to find one to play.'}
+              ? t(($) => $.game.firstRun.canPlay)
+              : t(($) => $.game.firstRun.browseOnly)}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onBrowse}>Browse Worlds</Button>
-          {canPlay && <Button onClick={onPlay}>Play Emberwatch</Button>}
+          <Button variant="outline" onClick={onBrowse}>{t(($) => $.game.firstRun.browse)}</Button>
+          {canPlay && <Button onClick={onPlay}>{t(($) => $.game.firstRun.play)}</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>

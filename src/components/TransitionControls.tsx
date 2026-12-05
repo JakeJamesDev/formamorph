@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { Play } from 'lucide-react';
 import { WidgetLabel, WidgetRow } from '@/components/formaquestion/WidgetRow';
 import { OptionSwitcher, ValueSlider } from '@/components/SettingsRows';
@@ -21,7 +22,7 @@ export interface TransitionCopy {
   readonly play?: LabelCopy;
 }
 
-const ms = (value: number) => `${value} ms`;
+const ms = (value: number) => i18n.t(($) => $.game.transitionControls.milliseconds, { value });
 const percent = (value: number) => `${Math.round(value * 100)}%`;
 
 const JELLY_FORMATS: { readonly [K in keyof JellyTuning]: (value: number) => string } = {
@@ -104,6 +105,7 @@ export function TransitionControls({ transition, copy, idPrefix, readOnly, onTra
           value={transition.jelly[key]}
           format={JELLY_FORMATS[key]}
           disabled={readOnly}
+          // eslint-disable-next-line i18next/no-literal-string -- a change id
           onChange={(value) => onTransition(withJelly(key, value), `jelly-${key}`)}
           onCommit={onCommit && ((value) => onCommit(withJelly(key, value)))}
         />

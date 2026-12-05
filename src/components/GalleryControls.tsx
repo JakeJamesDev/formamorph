@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 export interface GalleryControlsProps {
@@ -15,6 +16,7 @@ export interface GalleryControlsProps {
 // resting opacity there instead of never appearing.
 const FADE =
   'opacity-0 transition-opacity duration-200 group-hover:opacity-100 focus-visible:opacity-100 ' +
+  // eslint-disable-next-line no-restricted-syntax -- a class list
   'motion-reduce:transition-none [@media(hover:none)]:opacity-60';
 
 /**
@@ -22,10 +24,11 @@ const FADE =
  * absolutely, so the host must be `relative` and carry `group` for the hover fade to reach them.
  */
 export function GalleryControls({ count, index, onStep, counterClassName = 'bottom-1' }: GalleryControlsProps) {
+  const { t } = useTranslation('game');
   const arrow = (dir: -1 | 1) => (
     <button
       type="button"
-      aria-label={dir < 0 ? 'Previous image' : 'Next image'}
+      aria-label={dir < 0 ? t(($) => $.game.gallery.previousImage) : t(($) => $.game.gallery.nextImage)}
       onClick={(e) => { e.stopPropagation(); onStep(dir); }}
       className={`absolute top-1/2 -translate-y-1/2 ${dir < 0 ? 'left-1' : 'right-1'} z-10 rounded-full bg-overlay/50 p-1 text-white hover:bg-overlay/70 ${FADE}`}
     >

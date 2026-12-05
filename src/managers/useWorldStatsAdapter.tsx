@@ -120,7 +120,7 @@ export function useWorldStatsAdapter({ selectedId, onSelect, collapse, navigate,
     setPending({ id, name: group?.name ?? '', isGroup: true, description });
   };
 
-  const emptyHint = <EmptyListHint noun="stats" action={advanced ? 'add a group or stat' : 'add one'} />;
+  const emptyHint = <EmptyListHint noun="stats" grouped={advanced} />;
   const base = statListAdapter({
     stats,
     groups: statGroups,

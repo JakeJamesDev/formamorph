@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { HelpCircle } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { MarkdownModal } from '@/components/MarkdownModal';
 import { HELP_TOPICS, helpWikiUrl } from '@/lib/helpTopics';
@@ -26,6 +27,7 @@ export function HelpTopicModal({ topicId, open, onOpenChange, tabExtras, initial
 }) {
   const topic = HELP_TOPICS[topicId];
   const isMobile = useIsMobile();
+  const { t } = useTranslation('game');
   useEffect(() => { if (open) markHelpSeen(topicId); }, [open, topicId]);
   if (!topic) return null;
   const wikiUrl = helpWikiUrl(topic);
@@ -53,7 +55,7 @@ export function HelpTopicModal({ topicId, open, onOpenChange, tabExtras, initial
           }}
           className="text-meta text-muted-foreground hover:text-foreground hover:underline"
         >
-          Learn more →
+          {t(($) => $.game.helpButton.learnMore)}
         </a>
       )}
     />
@@ -79,6 +81,7 @@ export function HelpButton({ topicId, className, iconClassName = 'h-4 w-4', skip
 }) {
   const topic = HELP_TOPICS[topicId];
   const [open, setOpen] = useState(false);
+  const { t } = useTranslation('game');
   // Read once on mount. A host that shows different topics on one button (the World Editor, per tab) must
   // give it `key={topicId}` so each topic gets a fresh mount — otherwise this keeps the first topic's state.
   const [seen, setSeen] = useState(() => isHelpSeen(topicId));
@@ -95,7 +98,7 @@ export function HelpButton({ topicId, className, iconClassName = 'h-4 w-4', skip
         variant="outline"
         size="icon"
         onClick={openHelp}
-        aria-label={`About ${topic.title}`}
+        aria-label={t(($) => $.game.helpButton.about, { title: topic.title })}
         className={cn('flex-shrink-0', !seen && !skipFirstTimeTint && 'border-primary text-primary', className)}
       >
         <HelpCircle className={iconClassName} />

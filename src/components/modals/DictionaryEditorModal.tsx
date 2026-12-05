@@ -59,8 +59,6 @@ function LibraryEntriesEditor({ selectedId, onSelect, entryTab, onEntryTabChange
 }) {
   const { t } = useTranslation('game');
   const { dictionaries } = useDictionaryStore();
-  // The list helpers put this noun into their own sentences.
-  const entriesNoun = t(($) => $.game.dictionaryEditor.entriesNoun);
   // The modal holds the folds, so a search or a tab switch, which unmounts the tree, keeps them.
   const collapse = useDictionaryCollapse(collapseState);
   // The tree hides the book row, so only the zones fold.
@@ -70,10 +68,10 @@ function LibraryEntriesEditor({ selectedId, onSelect, entryTab, onEntryTabChange
   const selectedEntry = book?.entries.find((e) => e.id === selectedId);
   const adapter: ListEditorAdapter = {
     tree: <DictionaryTree selectedId={selectedId} onSelect={onSelect} hideBookRow collapse={collapse} />,
-    collapse: { noun: entriesNoun, parents, state: collapseState },
+    collapse: { noun: 'entries', parents, state: collapseState },
     rows: () => dictionarySearchRows(dictionaries, actions, false),
     names: { placeholders: bookPlaceholders, letters },
-    noun: entriesNoun,
+    noun: 'entries',
     detail: () => (
       <FieldColumn fill>
         {selectedEntry ? (
@@ -108,7 +106,7 @@ function LibraryEntriesEditor({ selectedId, onSelect, entryTab, onEntryTabChange
           selectedId={selectedId}
           onSelect={onSelect}
           backLabel={t(($) => $.game.dictionaryEditor.backLabel)}
-          toolbarChildren={book?.entries.length === 0 && <EmptyListHint noun={entriesNoun} />}
+          toolbarChildren={book?.entries.length === 0 && <EmptyListHint noun="entries" />}
           detailHeader={<PlaceholderPaletteBar placeholders={bookPlaceholders} className={DETAIL_PALETTE_CLASS} />}
         />
       </ChipInsertTargetProvider>

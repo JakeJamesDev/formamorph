@@ -3,12 +3,20 @@ import { createHelpLineScan, helpCapFailures, type HelpLine } from './helpLineSc
 
 const words = (n: number) => Array.from({ length: n }, (_, i) => `w${i}`).join(' ');
 
+/** English text by selector path. */
+const CATALOG: Record<string, string> = {
+  'game.list.empty': 'No stats yet. Use the + button to add one.',
+  'game.list.match': 'No {{noun}} match “{{search}}”.',
+  'game.list.link': 'Open <link>the settings</link> to fix it.',
+};
+
 /** The slots of a panel, beside the modules it imports. */
 const scan = (panel: string, modules: Record<string, string> = {}) => {
   const files: Record<string, string> = { 'Panel.tsx': panel, ...modules };
   return createHelpLineScan({
     read: (file) => files[file] ?? null,
     resolve: (_from, specifier) => [`${specifier.slice(2)}.ts`, `${specifier.slice(2)}.tsx`].find((file) => file in files) ?? null,
+    catalog: (path) => CATALOG[path.join('.')] ?? null,
   })('Panel.tsx');
 };
 const counts = (panel: string, modules?: Record<string, string>) => scan(panel, modules).map((l) => l.words);
@@ -50,6 +58,28 @@ describe('the slots the scan reads', () => {
     expect(scan('const P = () => (\n  <Hint>\n    See <b>Slots</b>\n  </Hint>\n);')).toEqual([
       { file: 'Panel.tsx', line: 2, source: 'See <b>Slots</b>', words: 2, text: 'See Slots' },
     ]);
+  });
+});
+
+describe('catalog text', () => {
+  it('reads a selector call from the English catalog, a value as one word and a tag by its words', () => {
+    expect(counts('const P = () => <><Hint>{t(($) => $.game.list.empty)}</Hint><Hint>{i18n.t(($) => $.game.list.match, { noun })}</Hint><Hint>{t((x) => x.game.list.link)}</Hint></>;'))
+      .toEqual([9, 4, 6]);
+  });
+
+  it('leaves a missing key, a built key and another callee unreadable', () => {
+    expect(counts('const P = () => <><Hint>{t(($) => $.game.list.gone)}</Hint><Hint>{t(($) => $.game.list[k])}</Hint><Hint>{tr(($) => $.game.list.empty)}</Hint></>;'))
+      .toEqual([null, null, null]);
+  });
+
+  it('reads every return of a local function, a declared one and one called in place', () => {
+    expect(counts(`function pick(k: K) { switch (k) { case 'a': return t(($) => $.game.list.empty); default: return 'a b'; } }
+const P = ({ k }: Q) => { const text = (() => { if (k) return 'a b c'; return '${words(13)}'; })(); return <><Hint>{pick(k)}</Hint><Hint>{text}</Hint></>; };`))
+      .toEqual([9, 13]);
+  });
+
+  it('leaves a call it cannot see into unreadable', () => {
+    expect(counts('const P = () => <Hint>{useHint()}</Hint>;')).toEqual([null]);
   });
 });
 

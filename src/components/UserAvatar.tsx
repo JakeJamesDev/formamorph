@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { avatarHue, avatarInitial } from "@/lib/avatar";
 import { serverAssetSrc } from "@/lib/serverAssets";
@@ -38,6 +39,7 @@ export function UserAvatar({ username, avatarUrl, size = 'sm', supporter, classN
   // A broken image would otherwise leave a torn-page icon where a face should be. Keyed on the URL so a
   // replacement gets its own chance rather than inheriting the last one's failure.
   const [failed, setFailed] = useState<string | null>(null);
+  const { t } = useTranslation('shared');
 
   const src = serverAssetSrc(avatarUrl, API_BASE_URL);
   const showImage = Boolean(src) && failed !== src;
@@ -56,7 +58,7 @@ export function UserAvatar({ username, avatarUrl, size = 'sm', supporter, classN
       src={src}
       // Read out as the person, not as "avatar" — the name beside it is often the same word, and a
       // screen reader saying it twice is noise.
-      alt={username || 'Profile image'}
+      alt={username || t(($) => $.shared.userAvatar.profileImage)}
       loading="lazy"
       onError={() => setFailed(src)}
       className={face}

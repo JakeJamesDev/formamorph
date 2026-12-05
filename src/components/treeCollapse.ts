@@ -18,10 +18,15 @@ export type TreeCollapse = {
   update: (next: (prev: TreeCollapseState) => TreeCollapseState) => void;
 };
 
+/** What a list with a Collapse All button holds. */
+export type CollapseNoun =
+  | 'bodies' | 'connections' | 'effects' | 'entities' | 'entries' | 'groups' | 'items'
+  | 'locations' | 'openings' | 'placeholders' | 'scripts' | 'stats' | 'traits' | 'values';
+
 /** What a List Editor adapter offers its toolbar's Collapse All button. */
 export type ListCollapse = {
-  /** What the tree lists, plural: "locations" reads "Collapse all locations". */
-  noun: string;
+  /** What the tree lists: `locations` reads "Collapse all locations". */
+  noun: CollapseNoun;
   /** Every parent row of the full tree, or null while no tree is shown. */
   parents: readonly string[] | null;
   state: TreeCollapse;

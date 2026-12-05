@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState, type ChangeEvent, type ClipboardEvent, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { type DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, rectSortingStrategy } from '@dnd-kit/sortable';
@@ -30,8 +31,8 @@ const NO_MODIFIERS: never[] = [];
 export function KeywordChips({
   keywords,
   onChange,
-  placeholder = 'e.g. dragon',
-  addPlaceholder = 'Add keyword',
+  placeholder,
+  addPlaceholder,
   offerCommaSplit = true,
   onChipClick,
   chipSuffix,
@@ -71,6 +72,9 @@ export function KeywordChips({
    *  button). */
   chipAside?: (value: string) => ReactNode;
 }) {
+  const { t } = useTranslation('game');
+  const emptyPlaceholder = placeholder ?? t(($) => $.game.keywordChips.placeholder);
+  const addMorePlaceholder = addPlaceholder ?? t(($) => $.game.keywordChips.addPlaceholder);
   const [inputValue, setInputValue] = useState('');
   const chipsEnabled = !!placeholders?.length;
   // A stable empty list, so a tag list with no placeholders doesn't rebuild its vocabulary every render.
@@ -229,8 +233,8 @@ export function KeywordChips({
             trigger={PLACEHOLDER_TRIGGER}
             onSubmit={() => { addKeyword(inputValue); setInputValue(''); }}
             onBlur={() => { if (inputValue.trim()) { addKeyword(inputValue); setInputValue(''); } }}
-            placeholder={placeholderHint(keywords.length === 0 ? placeholder : addPlaceholder, true)}
-            ariaLabel={keywords.length === 0 ? placeholder : addPlaceholder}
+            placeholder={placeholderHint(keywords.length === 0 ? emptyPlaceholder : addMorePlaceholder, true)}
+            ariaLabel={keywords.length === 0 ? emptyPlaceholder : addMorePlaceholder}
             // Sits inside the chip box, so it drops the bordered-input shell; the width comes from the wrapper.
             className="min-h-0 w-full border-0 bg-transparent px-0 py-0 focus-visible:ring-0"
           />
@@ -248,7 +252,7 @@ export function KeywordChips({
               }
             }}
             enterKeyHint="enter"
-            placeholder={keywords.length === 0 ? placeholder : addPlaceholder}
+            placeholder={keywords.length === 0 ? emptyPlaceholder : addMorePlaceholder}
             className="flex-grow min-w-[8rem] bg-transparent text-label outline-none"
           />
         )}
@@ -259,9 +263,9 @@ export function KeywordChips({
           // Handle on mousedown: clicking blurs the input, which would commit and re-render first.
           onMouseDown={(e) => { e.preventDefault(); acceptSplit(); }}
           className="text-meta text-muted-foreground underline underline-offset-2 hover:text-foreground"
-          aria-label={`Split “${splitOffer.chip}” into ${splitOffer.parts.length} keywords`}
+          aria-label={t(($) => $.game.keywordChips.splitLabel, { chip: splitOffer.chip, count: splitOffer.parts.length })}
         >
-          Split “{splitOffer.chip}” into {splitOffer.parts.length}?
+          {t(($) => $.game.keywordChips.splitOffer, { chip: splitOffer.chip, parts: splitOffer.parts.length })}
         </button>
       )}
     </div>

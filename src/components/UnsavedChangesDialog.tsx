@@ -8,6 +8,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "./ui/alert-dialog";
+import { useTranslation } from "react-i18next";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -27,26 +28,27 @@ export function UnsavedChangesDialog({
   /** An autosave wrote the world during this visit, so Exit drops only the changes since the last save. */
   autoSaved?: boolean;
 }) {
+  const { t } = useTranslation(['game', 'shared']);
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Unsaved changes</AlertDialogTitle>
+          <AlertDialogTitle>{t(($) => $.game.unsavedChanges.title)}</AlertDialogTitle>
           <AlertDialogDescription>
             {autoSaved
-              ? 'You have unsaved changes. “Exit Without Saving” discards only the changes since the last save. Autosave kept the rest.'
-              : 'You have unsaved changes. “Exit Without Saving” discards them.'}
+              ? t(($) => $.game.unsavedChanges.descriptionAutoSaved)
+              : t(($) => $.game.unsavedChanges.description)}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t(($) => $.shared.buttons.cancel)}</AlertDialogCancel>
           <AlertDialogAction
             className={cn(buttonVariants({ variant: "destructive" }))}
             onClick={onExit}
           >
-            Exit Without Saving
+            {t(($) => $.game.unsavedChanges.exitWithoutSaving)}
           </AlertDialogAction>
-          <AlertDialogAction onClick={onSave}>Save &amp; Exit</AlertDialogAction>
+          <AlertDialogAction onClick={onSave}>{t(($) => $.game.unsavedChanges.saveAndExit)}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

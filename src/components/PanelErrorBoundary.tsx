@@ -1,5 +1,7 @@
 import { Component, Fragment, type ErrorInfo, type ReactNode } from 'react';
+import { i18n } from '@/i18n/instance';
 import { describeError, showErrorDetails } from '@/lib/errorDetails';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import { PanelCrashCard } from './PanelCrashCard';
 
 interface Props {
@@ -38,9 +40,10 @@ export class PanelErrorBoundary extends Component<Props, State> {
   private viewDetails = () => {
     const { failure } = this.state;
     if (!failure) return;
-    const entry = describeError(failure.error, 'This panel stopped working.');
+    const entry = describeError(failure.error, i18n.t(($) => $.game.panelErrorBoundary.stopped));
     const stack = failure.componentStack.trim();
-    showErrorDetails(stack ? { ...entry, details: `${entry.details}\n\nComponent stack:\n${stack}` } : entry);
+    // The copied details are developer text, so their stack header stays English.
+    showErrorDetails(stack ? { ...entry, details: [entry.details, '', fixedEnglish('Component stack:'), stack].join('\n') } : entry);
   };
 
   render() {

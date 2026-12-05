@@ -316,7 +316,7 @@ const TraitTree = ({ selectedId, onSelect, collapse }: {
 
   if (!tree.traits.length && !tree.groups.length) {
     // Simple mode has no groups, so its + adds the item directly.
-    return <EmptyListHint noun="traits" action={advanced ? "add a group or trait" : "add one"} />;
+    return <EmptyListHint noun="traits" grouped={advanced} />;
   }
 
   return (

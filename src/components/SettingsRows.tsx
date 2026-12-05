@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 // Shared label+control rows for the settings surfaces (SettingsModal tabs, LocalModelPanel).
 // All build on the same two-column `grid grid-cols-[minmax(0,1fr)_minmax(0,3fr)]` (a fixed 1:3 with a 0
 // floor so a wide control can't squeeze the label column; stacked to one column below `sm`) with a
@@ -39,12 +40,13 @@ export function SettingsNote({ text }: { text: string }) {
  *  Click-to-open so it works on touch. `field` names it for a screen reader, where a panel holds several. */
 export function HintInfo({ children, field }: { children: string; field?: string }) {
   const wheelRef = useWheelScroll<HTMLDivElement>();
+  const { t } = useTranslation('game');
   return (
     <Popover>
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={field ? `More about ${field}` : 'More info'}
+          aria-label={field ? t(($) => $.game.settingsRows.moreAbout, { field }) : t(($) => $.game.settingsRows.moreInfo)}
           data-hint-info
           className="shrink-0 text-muted-foreground hover:text-foreground focus-visible:text-foreground outline-none"
         >
@@ -145,10 +147,11 @@ export function RowLabel({ htmlFor, align = 'center', muted, info, experimental,
  *  reads as louder than the caveat is. The tip is the only carrier of the wording; it's a caveat, not
  *  something you need in order to operate the setting. */
 function ExperimentalBadge() {
+  const { t } = useTranslation('game');
   return (
     // The tip is the only carrier of the wording, so the marker takes a tab stop and keyboard focus shows it too.
-    <Tip tip="May change or be removed in a later version">
-      <span tabIndex={0} aria-label="Experimental" className="shrink-0 text-muted-foreground">
+    <Tip tip={t(($) => $.game.settingsRows.experimentalTip)}>
+      <span tabIndex={0} aria-label={t(($) => $.game.settingsRows.experimental)} className="shrink-0 text-muted-foreground">
         <FlaskConical className="h-4 w-4" />
       </span>
     </Tip>
@@ -158,9 +161,10 @@ function ExperimentalBadge() {
 /** Marks the option a row recommends, on the item itself so the recommendation is visible before you
  *  pick it. Matched to the experimental flask so the two markers read as one family. */
 export function RecommendedMark() {
+  const { t } = useTranslation('game');
   return (
-    <Tip tip="Recommended">
-      <span tabIndex={0} aria-label="Recommended" className="ml-1.5 inline-flex shrink-0 text-muted-foreground">
+    <Tip tip={t(($) => $.game.settingsRows.recommended)}>
+      <span tabIndex={0} aria-label={t(($) => $.game.settingsRows.recommended)} className="ml-1.5 inline-flex shrink-0 text-muted-foreground">
         <Sparkles className="h-3.5 w-3.5" />
       </span>
     </Tip>

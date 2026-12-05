@@ -60,6 +60,7 @@ Each area of the Catalog Move writes into one namespace:
 - 🧭 A file in a group's area that shows outside every gate that waits for its group, or a plain module, writes into `game` instead. So does text that several groups show.
 - 🔎 Known case: the main menu shows `PromptDiff` and `MarkdownRenderer` from `src/components/game/`, so their text goes into `game`. Before a file takes a group's namespace, check every place that renders it.
 - 🧭 **The namespace follows where a file renders, not which ticket owns it.** Ticket 06 owns the Settings files, but the main menu, the game view, the World Editor and the dialog host also show some of them, so those write `game`. A copy module that several of them read splits per key: a key a `game` file reads goes to `game` (`game.settingsCopy.*`).
+- 🌐 A file that the account site imports writes into `shared`, whatever its area, because the site loads no `game`. Known cases: `EmailMarkerNotice`, `PatreonSection`, `RoleBadge`, `SupporterBadge`, `SupportersWall`, `UserAvatar`, `WorldDetails`.
 
 ### Screen groups load later
 
@@ -165,6 +166,8 @@ Some sentences are built from parts in code. Each part becomes a whole sentence:
 | An exact-one sentence that uses a word, not the number (`Updated one world.`) | Its own key beside the plural key (`updatedOneWorld`, `updatedWorlds`). Never put the word in `_one`: some languages' `one` form also covers 21 and 31. |
 | A label with a colon and a space before a value (`This world: `) | The key holds the colon (`"{{side}}:"`); the space stays in the JSX |
 | Code syntax that holds `{{…}}` (`{{name:type=default}}`) inside a sentence | Pass it as a value (`{{slotSyntax}}`). Written into the catalog, i18next reads it as a placeholder. |
+| A component that reads its own namespace and `shared.buttons` | `useTranslation(['game', 'shared'])` |
+| A table of labels (`const LABELS = { allow: 'Allowed' }`) | Each entry holds a written-out selector function: `allow: (t) => t(($) => $.game.vrmFileDetails.allowed)` |
 
 ### Bold text or a link inside a sentence
 
@@ -182,6 +185,7 @@ const { t } = useTranslation('game');
 ```
 
 - 🏷️ A tag may hold a value: `"<site>{{site}}</site>"` with `values={{ site }}` and `components={{ site: <ExternalLink href={url} /> }}`. The element gets the tag's content as its children.
+- 🔗 A link the caller builds from its text (`account('your account')`) becomes a small component that passes the tag's children to the caller's slot: `components={{ account: <SlotLink slot={account} /> }}` in `EmailMarkerNotice`.
 - 📛 Proper names and license names (people, projects, websites, `CC BY 3.0`) stay in code as `fixedEnglish('…')` values. The sentence around them is a key.
 
 ### A list joined with commas
@@ -216,7 +220,8 @@ A shared helper never puts a caller's word into its own sentence. The caller pas
 
 - ➕ **A new kind** is a new member of the helper's kind type (`ImportNoun`) plus its sentences in `shared.json`. Typecheck then names every `switch` that lacks it.
 - 🔢 A count a helper adds goes in as a value of the helper's own plural key (`lorebooks` in `importReportToast`), never as text the caller joined.
-- 🔤 Defaults: a shared component's default label reads `shared` when the caller passes nothing (`confirmLabel ?? t(($) => $.shared.buttons.confirm)`).
+- 🔤 Defaults: a component's default label reads its own namespace when the caller passes nothing (`confirmLabel ?? t(($) => $.shared.buttons.confirm)`). Drop the default from the parameter list, since a default there runs outside the component's `t`.
+- 🧩 A component that names a caller's list in its sentence (`Collapse all {noun}`, `No {noun} yet.`) takes a kind union (`CollapseNoun`, `ListNoun`, `EmptyListNoun`), the same as a helper.
 - 🧱 The dialog buttons Close, Cancel and Confirm are one key each in `shared.buttons`. Read those keys; do not write a second copy.
 
 ### Bold, code or a link inside a sentence
@@ -406,6 +411,8 @@ export const groupNameTakenMessage = (): string => i18n.t(($) => $.game.library.
 
 A component that shows such text calls `useTranslation()`, so it renders again when the language changes.
 
+- ⏱️ Text that an effect builds when it fires (a toast, a stored error) reads `i18n.t`. Never add `t` to an effect's dependencies: the effect then runs on renders it did not run on before, and the timing of what it starts changes. `AiSetupGate` is the example: a `t` dependency moved a capability probe and broke the byte-equal request test.
+
 ### A table of copy
 
 A module that holds a table of sentences (labels, descriptions, options) keeps its shape. The table becomes a function, and each text field becomes a getter with its own written-out selector. Only the fields a caller reads resolve, so a row that reads one label does not read the whole table.
@@ -594,12 +601,12 @@ Text the player never reads passes by rule. Add to the lists in [`eslint.literal
 
 | Exemption | Passes | List |
 |---|---|---|
-| 📞 Callee | `console.*`, `logger.*`, thrown `Error`s, `t()`, `cn()`, `fieldPath()`, storage and DOM calls | `DEVELOPER_CALLEES` |
+| 📞 Callee | `console.*`, `logger.*`, thrown `Error`s, `t()`, `cn()`, `fieldPath()`, storage and DOM calls, a clipboard format (`getData('text')`) | `DEVELOPER_CALLEES` |
 | 🏷️ Attribute | `className`, `id`, `key`, `data-*`, `href`, `variant`, `size`, `placement`; a destructured layout prop's default (`({ align = 'center' })`) passes too | `DEVELOPER_ATTRIBUTES` |
 | 🗝️ Object key | `id`, `value`, `type`, `kind`, `status`, `route`, `displayName`, all-caps keys, `--` custom properties, inline-style properties (`el.style.width = …`) | `DEVELOPER_PROPERTIES` |
-| 🔤 Word pattern | No letter, camelCase and dotted keys, routes, paths, URLs, MIME types, class lists, CSS lengths and functions | `NOT_WORDS` |
+| 🔤 Word pattern | No letter, camelCase and dotted keys, routes, paths, URLs, MIME types, class lists, CSS lengths and functions, a brand or product name alone (`Patreon`, `CUDA`) | `NOT_WORDS` |
 | 🏷️ Element | The text of `code`, `pre`, `kbd` and `style` | `jsx-components` |
-| 📌 Marked helper | `fixedEnglish('…')` from [`fixedEnglish.ts`](../lib/fixedEnglish.ts): text that stays English by ruling, such as a prompt's copy of a sentence | |
+| 📌 Marked helper | `fixedEnglish('…')` from [`fixedEnglish.ts`](../lib/fixedEnglish.ts): text that stays English by ruling, such as a prompt's copy of a sentence, or a path segment a server stores (`'library'` in an image's save path) | |
 
 - 🆔 **An id array passes by its type too.** When the union behind it is not exported, type it from the prop that takes it: `ComponentProps<typeof LinkExplanation>['choices']`. An all-caps name skips this check, so name the array in camelCase.
 - 🧱 **A disable on one JSX attribute** goes on its own line inside the opening tag (`// eslint-disable-next-line … -- why`), or as `{/* … */}` above the element.
@@ -613,6 +620,9 @@ Whole paths stay out of the guard:
 - 🧪 Tests.
 
 For one string that fits no rule, use a disable comment with its reason.
+
+- 🏷️ A brand or product name passes only alone. A sentence that holds one moves, with the name inside the sentence. Add a new name to its `NOT_WORDS` pattern with a test row.
+- 📝 Sample text that is no language, such as the lorem ipsum of the theme preview, stays inline. Put one reasoned `eslint-disable` / `eslint-enable` pair around a block of it, not a comment per line; in JSX, write each as `{/* eslint-disable … -- reason */}`. A line that mixes sample text with an instruction the player reads moves as one key.
 
 ### Turn on an area
 

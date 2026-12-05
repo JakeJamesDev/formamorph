@@ -365,7 +365,6 @@
     "addEntry": "Add entry",
     "searchOrAdd": "Search or add new entries",
     "backLabel": "Dictionary",
-    "entriesNoun": "entries",
     "untitledName": "Dictionary",
     "loadFailed": "Could not load dictionary.",
     "saved": "Dictionary saved",
@@ -772,5 +771,545 @@
     "notShareable": "Not shareable",
     "needsToPublish": "Needs {{requirements}} to publish to Community Creations.",
     "drawerTrigger": "Details & sliders"
+  },
+  "aiSetupGate": {
+    "leadTitle": "Better Narration, Nothing to Download",
+    "leadBody": "Formamorph AI writes better narration and keeps characters more consistent than the models that fit your computer. Your support also helps fund new updates.",
+    "recommended": "Recommended",
+    "reasoning": "Reasoning",
+    "vision": "Vision",
+    "download": "Download",
+    "engineLoadFailed": "The engine couldn’t load that model.",
+    "setupStopped": "Setup stopped: {{error}}",
+    "loadingNamed": "Loading {{name}}…",
+    "loadingUnnamed": "Loading your model…",
+    "downloadingNamed": "Downloading {{name}}…",
+    "downloadingUnnamed": "Downloading your model…",
+    "downloadCompleteLoading": "Download complete · loading into your GPU…",
+    "modelReady": "Your model is ready",
+    "loadedAnsweringNamed": "{{name}} is loaded and answering.",
+    "loadedAnsweringUnnamed": "Your model is loaded and answering.",
+    "openSettings": "Open Settings",
+    "detected": "Detected: {{gpu}} · {{gb}} GB VRAM",
+    "detectedWithClass": "Detected: {{gpu}} · {{gb}} GB VRAM · {{tier}} class",
+    "titleDownloadingNamed": "Downloading {{name}}",
+    "titleDownloadingUnnamed": "Downloading your model",
+    "titleLoading": "Loading your model",
+    "titleReady": "You’re ready",
+    "titleUnknownModel": "No model loaded on your server",
+    "titleEmbedBlocked": "This site’s embed is blocking your server",
+    "titleUnreachable": "Can’t reach your endpoint",
+    "titleEngineDown": "Your model didn’t load",
+    "titleSetUp": "Set up your AI",
+    "descriptionDownloading": "The model saves to your models folder and loads on its own when the download finishes.",
+    "descriptionLoadingNamed": "{{name}} is loading into your GPU. This can take a minute on the first load.",
+    "descriptionLoadingUnnamed": "your model is loading into your GPU. This can take a minute on the first load.",
+    "descriptionReadyNamed": "{{name}} is loaded and answering on your machine.",
+    "descriptionReadyUnnamed": "Your model is loaded and answering on your machine.",
+    "descriptionUnknownModel": "Your endpoint answers, but it has no model loaded and doesn’t know the model name in your settings, so every turn fails. Load a model, or set “Model Name” to one your server lists.",
+    "descriptionEmbedBlocked": "Formamorph is running inside another site’s page. Browsers don’t let an embedded page reach servers on your machine or local network. A tab of its own can ask your browser for that permission.",
+    "descriptionUnreachable": "Formamorph couldn’t get a response from your custom endpoint. Check that the server is running and the URL is right.",
+    "descriptionEngineDown": "A model is installed, but the engine couldn’t load it. It may not fit in VRAM at the current settings.",
+    "descriptionPick": "Pick a model for your machine. Bigger models write better and run slower.",
+    "descriptionIntro": "Formamorph runs its AI on your own machine. Download a model to start playing. You need no account and no endpoint.",
+    "pause": "Pause",
+    "closeWhileDownloading": "You can close this window. The download continues, and a notification shows its progress.",
+    "closeWhileLoading": "You can close this window. A notification tells you when the model is ready.",
+    "runsLocally": "Everything runs on your machine. You need no account and no internet to play.",
+    "unknownModelHint": "Load a model on your server, and this window continues on its own. You don't need to reload.",
+    "embedBlockedHint": "A new tab can connect after you allow your browser's prompt. The new tab has its own storage, so export the worlds and saves you want to keep, then import them there. For regular play, use the desktop app with a local model, or a cloud endpoint here.",
+    "unreachableHint": "Start your server, and this window continues on its own. You don't need to reload.",
+    "showAllModels": "Show all models",
+    "bestForGpu": "Best for Your GPU",
+    "alsoFits": "Also Fits",
+    "alsoFitsHelper": "Smaller models. Faster turns, simpler writing.",
+    "tooBig": "Too Big for Your GPU",
+    "tooBigHelper": "These need more video memory than your GPU has. They run very slowly, if at all.",
+    "continue": "Continue",
+    "startPlaying": "Start Playing",
+    "showFewerModels": "Show fewer models",
+    "openInNewTab": "Open in a New Tab",
+    "checking": "Checking…",
+    "tryAgain": "Try again",
+    "continueAnyway": "Continue anyway",
+    "later": "Later",
+    "setUpAnytime": "You can set this up anytime in <strong>Settings → Endpoints</strong>"
+  },
+  "listEditor": {
+    "collapseAll": {
+      "bodies": "Collapse all Bodies",
+      "connections": "Collapse all connections",
+      "effects": "Collapse all Effects",
+      "entities": "Collapse all entities",
+      "entries": "Collapse all entries",
+      "groups": "Collapse all groups",
+      "items": "Collapse all items",
+      "locations": "Collapse all locations",
+      "openings": "Collapse all openings",
+      "placeholders": "Collapse all placeholders",
+      "scripts": "Collapse all scripts",
+      "stats": "Collapse all stats",
+      "traits": "Collapse all traits",
+      "values": "Collapse all values"
+    },
+    "expandAll": {
+      "bodies": "Expand all Bodies",
+      "connections": "Expand all connections",
+      "effects": "Expand all Effects",
+      "entities": "Expand all entities",
+      "entries": "Expand all entries",
+      "groups": "Expand all groups",
+      "items": "Expand all items",
+      "locations": "Expand all locations",
+      "openings": "Expand all openings",
+      "placeholders": "Expand all placeholders",
+      "scripts": "Expand all scripts",
+      "stats": "Expand all stats",
+      "traits": "Expand all traits",
+      "values": "Expand all values"
+    },
+    "noMatch": {
+      "dictionaries": "No dictionaries match “{{search}}”.",
+      "effects": "No Effects match “{{search}}”.",
+      "entities": "No entities match “{{search}}”.",
+      "entries": "No entries match “{{search}}”.",
+      "items": "No items match “{{search}}”.",
+      "locations": "No locations match “{{search}}”.",
+      "options": "No options match “{{search}}”.",
+      "placeholders": "No placeholders match “{{search}}”.",
+      "scripts": "No scripts match “{{search}}”.",
+      "stats": "No stats match “{{search}}”.",
+      "tools": "No tools match “{{search}}”.",
+      "traits": "No traits match “{{search}}”."
+    },
+    "selectRow": "Select {{name}}"
+  },
+  "emptyList": {
+    "dictionaries": "No dictionaries yet. Use the + button to add one.",
+    "entities": "No entities yet. Use the + button to add one.",
+    "entitiesGrouped": "No entities yet. Use the + button to add a group or entity.",
+    "entries": "No entries yet. Use the + button to add one.",
+    "locations": "No locations yet. Use the + button to add one.",
+    "placeholders": "No placeholders yet. Use the + button to add one.",
+    "stats": "No stats yet. Use the + button to add one.",
+    "statsGrouped": "No stats yet. Use the + button to add a group or stat.",
+    "traits": "No traits yet. Use the + button to add one.",
+    "traitsGrouped": "No traits yet. Use the + button to add a group or trait."
+  },
+  "generateImage": {
+    "alwaysSent": "Always Sent: {{prompt}}",
+    "generatedPreview": "Generated preview",
+    "generating": "Generating…",
+    "appearsHere": "The image appears here.",
+    "enterPromptFirst": "Enter a prompt first.",
+    "failed": "Image generation failed.",
+    "generateWithAi": "Generate with AI",
+    "title": "Generate image",
+    "description": "Uses the image provider you set up in Settings",
+    "openSettings": "Open Settings",
+    "preset": "Preset",
+    "prompt": "Prompt",
+    "promptPlaceholder": "comma-separated visual tags",
+    "negativePrompt": "Negative prompt",
+    "negativePlaceholder": "tags to avoid",
+    "stopGenerating": "Stop generating",
+    "stop": "Stop",
+    "regenerate": "Regenerate",
+    "generate": "Generate",
+    "useImage": "Use image"
+  },
+  "aiGenerate": {
+    "summary": {
+      "failed": "Failed to generate summary.",
+      "generating": "Generating summary…",
+      "generateFrom": "Generate summary from the description",
+      "generate": "Generate summary"
+    },
+    "tags": {
+      "failed": "Failed to generate image tags.",
+      "generating": "Generating image tags…",
+      "generateFrom": "Generate image tags from the description",
+      "generate": "Generate image tags"
+    },
+    "playerDesc": {
+      "failed": "Failed to generate player-facing description.",
+      "generating": "Generating player-facing description…",
+      "generateFrom": "Generate player-facing description from the AI-facing description",
+      "generate": "Generate player-facing description"
+    },
+    "aiDesc": {
+      "failed": "Failed to generate AI-facing description.",
+      "generating": "Generating AI-facing description…",
+      "generateFrom": "Generate AI-facing description from the player-facing description",
+      "generate": "Generate AI-facing description"
+    }
+  },
+  "attachImages": {
+    "label": "Attach images"
+  },
+  "avatarEmptyState": {
+    "hint": "No Avatars yet. Import a .vrm file to add one. Games run without an Avatar.",
+    "import": "Import Avatar"
+  },
+  "hereMark": {
+    "names": "Names {{location}}"
+  },
+  "tagHistory": {
+    "undo": "Undo",
+    "redo": "Redo"
+  },
+  "tagsField": {
+    "label": "Tags",
+    "placeholder": "Add tags"
+  },
+  "contentLinkStatus": {
+    "moreActions": "More library actions"
+  },
+  "chip": {
+    "remove": "Remove {{name}}"
+  },
+  "editorRow": {
+    "dragToReorder": "Drag to reorder",
+    "expand": "Expand",
+    "collapse": "Collapse",
+    "enabledTip": "Enabled. Click to disable.",
+    "disabledTip": "Disabled. Click to enable."
+  },
+  "keywordChips": {
+    "placeholder": "e.g. dragon",
+    "addPlaceholder": "Add keyword",
+    "splitLabel_one": "Split “{{chip}}” into {{count, number}} keyword",
+    "splitLabel_other": "Split “{{chip}}” into {{count, number}} keywords",
+    "splitOffer": "Split “{{chip}}” into {{parts, number}}?"
+  },
+  "localModelStatus": {
+    "originAuto": "Auto",
+    "originChosen": "Chosen",
+    "originFallbackAuto": "Auto, chosen device not found",
+    "engineReady": "Engine: <status>ready, {{model}}</status>",
+    "engineLoading": "Engine: <status>loading {{model}}…</status>",
+    "engineLoadingPercent": "Engine: <status>loading {{model}}, {{percent, number}}%…</status>",
+    "engineError": "Engine: <status>error: {{error}}</status>",
+    "engineNoModel": "Engine: no model loaded",
+    "engineDevice": "Engine device: ",
+    "deviceNames": ", {{devices}}",
+    "deviceOrigin": " ({{origin}})",
+    "vramFreeAtLoad": " · {{free}} / {{total}} GB free at load",
+    "gpuMemory": "GPU memory",
+    "backendMetal": "Metal",
+    "backendCpu": "CPU"
+  },
+  "editableChip": {
+    "edit": "Edit {{name}}",
+    "openOrSwitchMultiline": "Click to open. To edit the text, switch to \"Multiline\".",
+    "switchMultiline": "To edit this value, switch to \"Multiline\"",
+    "openOrRename": "Click to open, double-click to rename",
+    "tapToEdit": "Tap or double-click to edit"
+  },
+  "vrmFileDetails": {
+    "unknown": "Unknown",
+    "commercialAllow": "Allowed",
+    "commercialDisallow": "Not allowed",
+    "commercialPersonalNonProfit": "Personal, non-profit only",
+    "commercialPersonalProfit": "Personal, profit allowed",
+    "commercialCorporation": "Allowed, including commercial",
+    "author": "Author",
+    "format": "Format",
+    "formatGltf": "glTF (no VRM data)",
+    "formatVrm": "VRM {{version}}",
+    "size": "Size",
+    "license": "License",
+    "redistribution": "Redistribution",
+    "allowed": "Allowed",
+    "notAllowed": "Not allowed",
+    "commercialUse": "Commercial use",
+    "credit": "Credit",
+    "required": "Required",
+    "notRequired": "Not required",
+    "gltfHint": "A plain glTF file has no license data. It may not pose or morph like a VRM file.",
+    "creditHint": "The author asks for credit wherever this model appears."
+  },
+  "fontTune": {
+    "sample": "The lantern guttered as you stepped into the hollow.",
+    "title": "Customize {{font}}",
+    "description": "Changes how this font looks wherever you use it. Each font keeps its own settings.",
+    "fontSize": "Font Size",
+    "boldWeight": "Bold Weight",
+    "boldWeightHint": "Bold Weight sets the semibold weight, the first number beside the slider. Bold is 100 heavier, up to this font's heaviest weight.",
+    "italicSlant": "Italic Slant",
+    "slantNone": "None",
+    "lineHeight": "Line Height",
+    "letterSpacing": "Letter Spacing",
+    "letterSpacingValue": "{{value}}em",
+    "resetToDefaults": "Reset to Defaults",
+    "save": "Save",
+    "customize": "Customize…"
+  },
+  "revealAnimation": {
+    "narration": {
+      "title": "Narration reveal",
+      "srDescription": "Preview the narration reveal and adjust its animation",
+      "noEffects": "No effects. Narration types in one character at a time, at the model’s speed, so this preview can’t show it.",
+      "speedHint": "<label>Speed limit.</label> In play, narration follows the model’s speed but never reveals faster than these limits. Set 0 for no limit. The preview plays at these values, or at a default when a value is 0.",
+      "resetDescription": "Every narration reveal setting returns to its default."
+    },
+    "answer": {
+      "title": "Answer Reveal",
+      "srDescription": "Preview the answer reveal and adjust its animation",
+      "noEffects": "No effects. Answers show with no animation.",
+      "speedHint": "<label>Speed limit.</label> Answers reveal at a default pace but never faster than these limits. Set 0 for no limit. The preview plays at these values, or at a default when a value is 0.",
+      "resetDescription": "Every answer reveal setting returns to its default."
+    },
+    "sample": "The lantern guttered as you stepped into the hollow. Cold air pressed close, and somewhere ahead water dripped in the dark. You are not alone here.",
+    "description": "Combine these effects to set how each sentence appears. Changes save at once and play in the preview above.",
+    "fade": "Fade",
+    "fadeHint": "Fades each sentence in",
+    "reducedMotion": "Your system’s <strong>Reduce Motion</strong> setting is on, so <strong>Move in</strong> and <strong>Scale</strong> are off. <strong>Fade</strong> and <strong>Blur</strong> still apply. To use Move in and Scale, turn off Reduce Motion in your system’s accessibility settings.",
+    "moveIn": "Move in",
+    "moveInHint": "Slides each sentence in from one side",
+    "direction": "Direction",
+    "distance": "Distance: {{distance}}em",
+    "scale": "Scale",
+    "scaleHint": "Grows each sentence into place",
+    "mode": "Mode",
+    "startScale": "Start scale: {{amount}}",
+    "blur": "Blur",
+    "blurHint": "Starts blurred, then sharpens",
+    "blurAmount": "Amount: {{amount, number}}px",
+    "easing": "Easing for all effects",
+    "minFadeDuration": "Min fade duration: {{ms, number}}ms",
+    "minFadeDurationUnlimited": "Min fade duration: Unlimited",
+    "minWordStagger": "Min word stagger: {{ms, number}}ms",
+    "minWordStaggerUnlimited": "Min word stagger: Unlimited",
+    "loopPreview": "Loop preview",
+    "resetTitle": "Reset reveal animation",
+    "resetToDefaults": "Reset to defaults",
+    "replay": "Replay",
+    "done": "Done",
+    "choose": "Choose reveal animation…"
+  },
+  "rootCrash": {
+    "title": "Formamorph Stopped Working",
+    "copied": "Copied",
+    "couldNotCopy": "Couldn't copy the text. Select the text below and copy it.",
+    "couldNotExport": "Couldn't export the world",
+    "reload": "Reload the app to continue.",
+    "blocked": "{{block}}, so your unsaved edits will be lost. Reload the app to continue.",
+    "exportFirst": "Export your world to keep your unsaved edits, then reload the app.",
+    "copyDetails": "Copy Error Details",
+    "exportWorld": "Export World",
+    "reloadButton": "Reload",
+    "detailsLabel": "Error details"
+  },
+  "panelCrash": {
+    "title": "This Panel Stopped Working",
+    "body": "Your unsaved edits are kept. Try again, or view the details to report the problem.",
+    "viewDetails": "View Details",
+    "tryAgain": "Try Again"
+  },
+  "panelErrorBoundary": {
+    "stopped": "This panel stopped working."
+  },
+  "errorDetails": {
+    "title": "Error Details",
+    "reportBug": "Report Bug",
+    "copy": "Copy"
+  },
+  "unsavedChanges": {
+    "title": "Unsaved changes",
+    "descriptionAutoSaved": "You have unsaved changes. “Exit Without Saving” discards only the changes since the last save. Autosave kept the rest.",
+    "description": "You have unsaved changes. “Exit Without Saving” discards them.",
+    "exitWithoutSaving": "Exit Without Saving",
+    "saveAndExit": "Save & Exit"
+  },
+  "firstRun": {
+    "title": "Welcome to Formamorph",
+    "canPlay": "Emberwatch is a fantasy world that is ready to play. Start there, or look through the other worlds first.",
+    "browseOnly": "Look through the worlds to find one to play.",
+    "browse": "Browse Worlds",
+    "play": "Play Emberwatch"
+  },
+  "bundledContent": {
+    "linked": "This world's bundled content is in your library.",
+    "embedded": "This world's bundled content is embedded.",
+    "couldNotChange": "Could not change the link.",
+    "tip": "Saves this world's bundled entities and dictionaries as library items and links the world's copies to them. Other worlds can then use them too.",
+    "label": "Link bundled content to my library"
+  },
+  "worldCard": {
+    "optimizing": "Optimizing images",
+    "byAuthor": "By {{author}}",
+    "noDescription": "No description available."
+  },
+  "libraryWorldCard": {
+    "supporterWorld": "Supporter world"
+  },
+  "libraryAuthor": {
+    "label": "Author"
+  },
+  "userName": {
+    "unknown": "Unknown",
+    "viewProfile": "View {{username}}'s profile"
+  },
+  "changelog": {
+    "fullLink": "Full changelog →"
+  },
+  "helpButton": {
+    "learnMore": "Learn more →",
+    "about": "About {{title}}"
+  },
+  "tutorial": {
+    "previous": "Previous",
+    "next": "Next",
+    "gotIt": "Got It"
+  },
+  "settingsRows": {
+    "moreAbout": "More about {{field}}",
+    "moreInfo": "More info",
+    "experimentalTip": "May change or be removed in a later version",
+    "experimental": "Experimental",
+    "recommended": "Recommended"
+  },
+  "navRail": {
+    "expand": "Expand",
+    "collapse": "Collapse"
+  },
+  "fullscreen": {
+    "closeTip": "Close (Esc)",
+    "exit": "Exit full screen",
+    "closeNamed": "Close {{title}}"
+  },
+  "mobileControls": {
+    "customize": "Customize",
+    "shrink": "Shrink panel",
+    "expand": "Expand panel",
+    "close": "Close panel"
+  },
+  "themePreview": {
+    "groups": {
+      "surfaces": "Surfaces",
+      "brand": "Brand & neutrals",
+      "status": "Status",
+      "storyText": "Story text",
+      "chrome": "Chrome",
+      "charts": "Charts"
+    },
+    "tokens": {
+      "background": "Background",
+      "foreground": "Foreground",
+      "card": "Card",
+      "cardForeground": "Card text",
+      "popover": "Popover",
+      "popoverForeground": "Popover text",
+      "primary": "Primary",
+      "primaryForeground": "Primary text",
+      "secondary": "Secondary",
+      "secondaryForeground": "Secondary text",
+      "accent": "Accent",
+      "accentForeground": "Accent text",
+      "muted": "Muted",
+      "mutedForeground": "Muted text",
+      "destructive": "Destructive",
+      "destructiveForeground": "Destructive text",
+      "destructiveFill": "Destructive fill",
+      "success": "Success",
+      "successForeground": "Success text",
+      "warning": "Warning",
+      "warningForeground": "Warning text",
+      "info": "Info",
+      "infoForeground": "Info text",
+      "overlay": "Overlay",
+      "dialogue": "Dialogue",
+      "border": "Border",
+      "input": "Input",
+      "ring": "Ring",
+      "chart1": "Chart 1",
+      "chart2": "Chart 2",
+      "chart3": "Chart 3",
+      "chart4": "Chart 4",
+      "chart5": "Chart 5"
+    },
+    "sampleTags": {
+      "adventure": "adventure",
+      "mystery": "mystery",
+      "romance": "romance"
+    },
+    "sampleGenres": {
+      "adventure": "Adventure",
+      "mystery": "Mystery",
+      "romance": "Romance",
+      "horror": "Horror"
+    },
+    "tabGeneral": "General",
+    "tabAppearance": "Appearance",
+    "tabAdvanced": "Advanced",
+    "enableFeature": "Enable feature",
+    "enableFeatureHint": "A checkbox with helper text.",
+    "mode": "Mode",
+    "modeHint": "Pick one option.",
+    "preset": "Preset",
+    "categories": "Categories",
+    "categoriesHint": "Multiselect with chips.",
+    "select": "Select…",
+    "amount": "Amount",
+    "name": "Name",
+    "notes": "Notes",
+    "tags": "Tags",
+    "tagsHint": "Double-click to edit, drag to reorder.",
+    "buttonPrimary": "Primary",
+    "buttonSecondary": "Secondary",
+    "buttonDestructive": "Destructive",
+    "buttonOutline": "Outline",
+    "buttonGhost": "Ghost",
+    "badgeSuccess": "Success",
+    "badgeWarning": "Warning",
+    "badgeInfo": "Info",
+    "alertTitle": "Heads up",
+    "byAnonymous": "by anonymous",
+    "title": "Theme preview",
+    "srDescription": "Edit theme colors and see them on sample controls",
+    "notSaved": "Changes here aren't saved. Starts from your current {{theme}} theme and resets when you reopen it.",
+    "reset": "Reset",
+    "done": "Done",
+    "previewTheme": "Preview theme…",
+    "sampleTabHint": "Lorem ipsum dolor sit amet — switch tabs to see the active-tab treatment.",
+    "sampleAlert": "Aliquip ex ea commodo consequat — destructive alert styling."
+  },
+  "imageConvert": {
+    "convertingImageOf": "Converting image {{current, number}} of {{total, number}}",
+    "convertingImage": "Converting image",
+    "convertingOf": "Converting {{current, number}} of {{total, number}}…",
+    "converting": "Converting…"
+  },
+  "imageZoom": {
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "fitToScreen": "Fit to screen",
+    "imageViewer": "Image viewer"
+  },
+  "gallery": {
+    "previousImage": "Previous image",
+    "nextImage": "Next image"
+  },
+  "itemIconPicker": {
+    "otherGroup": "Other",
+    "searchIcons": "Search Icons",
+    "autoTip": "Picks an icon from the item's name, then its slots",
+    "auto": "Auto",
+    "noneTip": "Shows the item's image",
+    "none": "None",
+    "noMatches": "No matches"
+  },
+  "canvasControls": {
+    "zoomIn": "Zoom In",
+    "zoomOut": "Zoom Out",
+    "fitView": "Fit View"
+  },
+  "transitionControls": {
+    "milliseconds": "{{value, number}} ms"
+  },
+  "intro": {
+    "welcomeTo": "Welcome To…",
+    "gettingReady": "Getting Ready…"
   }
 }

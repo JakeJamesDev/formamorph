@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useRef, type ReactNode } from 'react';
 import { Minimize2, X } from 'lucide-react';
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, dialogCornerButton, dialogFullHeight, dialogSafeArea } from '@/components/ui/dialog';
@@ -39,6 +40,7 @@ export function FullscreenShell({ morph, title, showTitle = false, returnFocus, 
   children: ReactNode;
 }) {
   const returnFocusTo = useRef<HTMLElement | null>(null);
+  const { t } = useTranslation('game');
   return (
     <Dialog open={morph.mounted} onOpenChange={(next) => { if (!next) morph.close(); }}>
       <DialogContent
@@ -90,8 +92,8 @@ export function FullscreenShell({ morph, title, showTitle = false, returnFocus, 
           </DialogHeader>
           {children}
         </div>
-        <Tip tip={closes ? 'Close (Esc)' : 'Exit full screen'}>
-          <DialogClose aria-label={closes ? `Close ${title}` : 'Exit full screen'} className={cn(dialogCornerButton, 'z-[5]')}>
+        <Tip tip={closes ? t(($) => $.game.fullscreen.closeTip) : t(($) => $.game.fullscreen.exit)}>
+          <DialogClose aria-label={closes ? t(($) => $.game.fullscreen.closeNamed, { title }) : t(($) => $.game.fullscreen.exit)} className={cn(dialogCornerButton, 'z-[5]')}>
             {closes ? <X aria-hidden className="h-5 w-5" /> : <Minimize2 aria-hidden className="h-5 w-5" />}
           </DialogClose>
         </Tip>

@@ -1,12 +1,17 @@
 import type { ReactNode } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { Trans, useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import type { EmailNoticeReason } from '@/services/AuthService';
 
-const CAUSE: Record<EmailNoticeReason, string> = {
-  bounce: 'Email to this address bounced, so no more email goes to it.',
-  complaint: 'This mailbox marked an email from Formamorph as spam, so no more email goes to it.',
-  unknown: 'Email to this address bounced or was marked as spam, so no more email goes to it.',
-};
+/** Why no more email goes to the address. */
+function cause(t: TFunction<'shared'>, reason: EmailNoticeReason): string {
+  switch (reason) {
+    case 'bounce': return t(($) => $.shared.emailMarker.causeBounce);
+    case 'complaint': return t(($) => $.shared.emailMarker.causeComplaint);
+    case 'unknown': return t(($) => $.shared.emailMarker.causeUnknown);
+  }
+}
 
 /** The website's Questions board, which staff read. */
 export const QUESTIONS_BOARD_PATH = '/feedback?board=questions';
@@ -22,14 +27,23 @@ interface EmailMarkerLinesProps {
   account?: LinkSlot;
 }
 
+/** One link of a catalog sentence: the slot builds it from the text the sentence wraps in its tag. */
+function SlotLink({ slot, children }: { slot: LinkSlot; children?: ReactNode }) {
+  const text = Array.isArray(children) ? children.join('') : String(children ?? '');
+  return <>{slot(text)}</>;
+}
+
 /** The notice's sentences, for a page that supplies its own heading. */
 export function EmailMarkerLines({ reason, feedback, account }: EmailMarkerLinesProps) {
+  const { t } = useTranslation('shared');
   return (
     <>
-      <p>{CAUSE[reason]} Password reset won&rsquo;t work until you verify an address.</p>
+      <p>{cause(t, reason)} {t(($) => $.shared.emailMarker.passwordReset)}</p>
       <p>
-        {account ? <>Save a different address on {account('your account')} to fix this.</> : 'Save a different address to fix this.'}
-        {' '}If this address is correct, {feedback('ask staff in Feedback')} to turn email back on.
+        {account
+          ? <Trans t={t} i18nKey={($) => $.shared.emailMarker.saveOnAccount} components={{ account: <SlotLink slot={account} /> }} />
+          : t(($) => $.shared.emailMarker.saveDifferent)}
+        {' '}<Trans t={t} i18nKey={($) => $.shared.emailMarker.askStaff} components={{ feedback: <SlotLink slot={feedback} /> }} />
       </p>
     </>
   );
@@ -37,11 +51,12 @@ export function EmailMarkerLines({ reason, feedback, account }: EmailMarkerLines
 
 /** The marked-address callout in an account's email section. */
 export function EmailMarkerNotice(props: EmailMarkerLinesProps) {
+  const { t } = useTranslation('shared');
   return (
     <div role="status" className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 p-3">
       <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" aria-hidden />
       <div className="space-y-1 text-label text-muted-foreground">
-        <p className="font-bold text-destructive">Email Stopped</p>
+        <p className="font-bold text-destructive">{t(($) => $.shared.emailMarker.title)}</p>
         <EmailMarkerLines {...props} />
       </div>
     </div>

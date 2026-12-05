@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tip } from '@/components/ui/tooltip';
@@ -28,6 +29,7 @@ export interface BundledContentChoiceProps {
  */
 export function BundledContentChoice({ worldId, data, onApplied }: BundledContentChoiceProps) {
   const [busy, setBusy] = useState(false);
+  const { t } = useTranslation('game');
   const linked = data ? bundledContentLinked(data) : null;
   if (linked === null || !data) return null;
 
@@ -39,10 +41,10 @@ export function BundledContentChoice({ worldId, data, onApplied }: BundledConten
       await WorldStorageService.updateWorldContent(worldId, () => revised as unknown as Record<string, unknown>);
       onApplied(revised);
       toast.success(next
-        ? 'This world\'s bundled content is in your library.'
-        : 'This world\'s bundled content is embedded.');
+        ? t(($) => $.game.bundledContent.linked)
+        : t(($) => $.game.bundledContent.embedded));
     } catch (error) {
-      toastError(error, 'Could not change the link.');
+      toastError(error, t(($) => $.game.bundledContent.couldNotChange));
     } finally {
       setBusy(false);
     }
@@ -56,9 +58,9 @@ export function BundledContentChoice({ worldId, data, onApplied }: BundledConten
         disabled={busy}
         onCheckedChange={(checked) => { void apply(checked === true); }}
       />
-      <Tip tip="Saves this world's bundled entities and dictionaries as library items and links the world's copies to them. Other worlds can then use them too.">
+      <Tip tip={t(($) => $.game.bundledContent.tip)}>
         <label htmlFor="link-bundled-content" className="text-label cursor-pointer">
-          Link bundled content to my library
+          {t(($) => $.game.bundledContent.label)}
         </label>
       </Tip>
     </div>

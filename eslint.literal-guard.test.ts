@@ -41,6 +41,9 @@ describe('the literal guard in a covered file', () => {
     ['a lowercase phrase with a word that is no utility', `export const a = 'flex the muscle';\n`],
     ['a plural suffix', `export const a = (n: number) => \`option\${n === 1 ? '' : 's'}\`;\n`],
     ['a unit with no number', `export const a = 'px';\n`],
+    ['a sentence that holds a brand name', `export const a = 'Patreon is linked.';\n`],
+    ['a brand name inside a longer label', `export const a = 'Link Patreon';\n`],
+    ['a common word that also names a product', `export const a = ['Metal', 'CPU'];\n`],
   ])('fails on %s', (_form, code) => {
     expect(lint(code, PILOT)).toContain(GUARD);
   });
@@ -64,6 +67,8 @@ describe('the literal guard in a covered file', () => {
     ['one utility with an arbitrary value', `export const a = 'leading-[2.75rem]';\n`],
     ['a CSS value', `export const a = (v: string) => [\`var(\${v}, 0px)\`, \`calc(\${v} * -1)\`, '200px'];\n`],
     ['a style element', 'export const Spin = () => <style>{`@keyframes spin { to { transform: rotate(1turn) } }`}</style>;\n'],
+    ['a clipboard format', `export const a = (e: ClipboardEvent) => e.clipboardData?.getData('text');\n`],
+    ['a brand or product name alone', `export const a = ['Formamorph', 'Patreon', 'CUDA', 'Vulkan'];\n`],
     ['a field path and a property descriptor', `export const a = [fieldPath('rows', 'enabled'), Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')];\n`],
   ])('passes %s', (_form, code) => {
     expect(lint(code, PILOT)).toEqual([]);

@@ -22,6 +22,7 @@ const containBox = (ratio: number): CSSProperties => ({
 /** Each canvas's width over height once loaded, so a remounted picture places its stack on the first paint. */
 const CANVAS_RATIOS = new Map<string, number>();
 
+// eslint-disable-next-line no-restricted-syntax -- CSS mix-blend-mode values
 const BLEND_CSS ={ normal: undefined, multiply: 'multiply', screen: 'screen', add: 'plus-lighter' } as const;
 
 /** A filter that multiplies an image's color by `tint` in sRGB and leaves its alpha as it is. */

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { createContext, forwardRef, Fragment, useContext, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
 import { GripVertical, ChevronRight, ChevronDown, FolderOpen } from 'lucide-react';
 import { GroupIcon } from '@/lib/elementIcons';
@@ -153,7 +154,7 @@ export function EditorRow({
   style,
   depth = 0,
   gripProps,
-  gripTitle = 'Drag to reorder',
+  gripTitle,
   grip = true,
   guidesGripless,
   selected,
@@ -162,7 +163,7 @@ export function EditorRow({
   lead,
   collapsed,
   onToggleCollapse,
-  collapseLabels = ['Expand', 'Collapse'],
+  collapseLabels,
   checkbox,
   icon,
   label,
@@ -177,6 +178,7 @@ export function EditorRow({
   className,
   testId,
 }: EditorRowProps) {
+  const { t } = useTranslation('game');
   // Selected rows sit on the primary fill, so their chrome has to invert with them.
   const chrome = selected ? 'text-primary-foreground' : 'text-muted-foreground';
   // A parent row draws the divider rule after its name, so the rule grows in place of the label.
@@ -195,14 +197,14 @@ export function EditorRow({
       type="button"
       onClick={(e) => { e.stopPropagation(); onToggleCollapse?.(); }}
       className="shrink-0"
-      aria-label={collapsed ? collapseLabels[0] : collapseLabels[1]}
+      aria-label={collapsed ? collapseLabels?.[0] ?? t(($) => $.game.editorRow.expand) : collapseLabels?.[1] ?? t(($) => $.game.editorRow.collapse)}
     >
       {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
     </button>
   ) : null;
   // The grip takes its tab stop from the caller's drag attributes, so it is already reachable.
   const gripSlot = grip === 'none' ? null : grip ? (
-    <Tip tip={gripTitle}>
+    <Tip tip={gripTitle ?? t(($) => $.game.editorRow.dragToReorder)}>
       <span
         {...gripProps}
         onClick={(e) => e.stopPropagation()}
@@ -249,7 +251,7 @@ export function EditorRow({
       {gripSlot}
       {leadSlot}
       {checkbox && (
-        <Tip tip={checkbox.checked ? 'Enabled. Click to disable.' : 'Disabled. Click to enable.'}>
+        <Tip tip={checkbox.checked ? t(($) => $.game.editorRow.enabledTip) : t(($) => $.game.editorRow.disabledTip)}>
           <Checkbox
             checked={checkbox.checked}
             disabled={checkbox.disabled}

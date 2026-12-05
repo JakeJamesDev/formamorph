@@ -30,7 +30,7 @@ export const LITERAL_GUARD_AREAS = [
     on: true,
     files: ['src/components/ui/**', 'src/components/dnd/**', ...SHARED_COMPONENTS, ...SHARED_LIB_A_TO_L, ...SHARED_LIB_M_TO_Z],
   },
-  { ticket: '05', on: false, files: ['src/components/*'], ignores: SHARED_COMPONENTS },
+  { ticket: '05', on: true, files: ['src/components/*'], ignores: SHARED_COMPONENTS },
   { ticket: '06', on: true, files: SETTINGS_MODALS },
   { ticket: '07', on: true, files: ['src/components/modals/**'], ignores: [...SETTINGS_MODALS, ...PILOT_FILES] },
   { ticket: '08', on: false, files: ['src/components/game/**', 'src/components/aiContext/**'] },
@@ -81,6 +81,7 @@ export const DEV_ONLY = [
   'src/lib/dev/**',
   'src/lib/devFixtures/**',
   'src/lib/dev[A-Z]*',
+  'src/components/ViewportReadout.tsx',
 ]
 
 /** AI prompt text: it stays English (spec Q15). */
@@ -104,7 +105,7 @@ const DEVELOPER_CALLEES = [
   '(local|session)Storage\\.\\w+', 'getItem', 'setItem', 'removeItem',
   'includes', 'indexOf', 'lastIndexOf', 'startsWith', 'endsWith', 'split', 'replace(All)?', 'match(All)?', 'search', 'padStart', 'padEnd',
   'JSON\\.\\w+', 'RegExp', 'URL', 'URLSearchParams', 'Intl\\.\\w+', 'Symbol', 'Symbol\\.for', 'fetch\\w*', 'matchMedia',
-  'Object\\.getOwnPropertyDescriptor', 'fieldPath',
+  'Object\\.getOwnPropertyDescriptor', 'fieldPath', 'getData',
   // Event names and lookup keys; `set` and `emit` stay checked, since their values can be player text.
   'on', 'off', 'once', 'has', 'get', 'delete',
 ]
@@ -143,6 +144,7 @@ const NOT_WORDS = [
   /^-{1,2}[a-z][a-z0-9-]*$/, // a negative utility, an id suffix, a CSS custom property
   /^[a-z][\w-]*-\[[^\s\]]+\]$/, // one utility with an arbitrary value
   /^(var|calc|min|max|clamp)\($/, // the start of a CSS function
+  /^(Formamorph|Patreon|CUDA|Vulkan)$/, // a brand or product name alone; a sentence that holds one still moves
   /^[\s,*+()-]*\d*\.?\d+(px|rem|em|dvh|vh|vw)[\s,*+()-]*$/, // a CSS length
 ]
 

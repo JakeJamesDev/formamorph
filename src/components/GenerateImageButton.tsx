@@ -1,4 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import { toast } from 'react-toastify';
 import { toastImageFailure } from '@/lib/imageGen/failureToast';
 import { Sparkles, Loader2, SlidersHorizontal, Square } from 'lucide-react';
@@ -26,7 +29,7 @@ import { imageReachabilityTarget } from '@/lib/imageGen/probe';
 /** The preset's own prefix as hint text. Labelled, because an empty box showing tags reads as "nothing is
  *  being sent" rather than "this is what you already get on top of whatever you type". */
 const alwaysSent = (presetPrompt: string) =>
-  (presetPrompt.trim() ? `Always Sent: ${presetPrompt.trim()}` : undefined);
+  (presetPrompt.trim() ? i18n.t(($) => $.game.generateImage.alwaysSent, { prompt: presetPrompt.trim() }) : undefined);
 
 /** The shape the picture will come out as — the same split that picks the generation's dimensions. The
  *  frame is grown along whichever axis the pane binds on (a tall pane for a portrait, a wide one for a
@@ -52,6 +55,7 @@ const PreviewPane = ({ shape, generating, progress, frame, preview, onZoom }: {
   preview: string | null;
   onZoom: () => void;
 }) => {
+  const { t } = useTranslation('game');
   // The finished picture wins; until it arrives, whatever the provider last sent.
   const shown = preview ?? (generating ? frame : null);
   return (
@@ -67,7 +71,7 @@ const PreviewPane = ({ shape, generating, progress, frame, preview, onZoom }: {
         // `object-contain` fits it inside those bounds whatever shape it is, without cropping or distorting.
         <img
           src={shown}
-          alt={preview ? 'Generated preview' : 'Generating…'}
+          alt={preview ? t(($) => $.game.generateImage.generatedPreview) : t(($) => $.game.generateImage.generating)}
           onClick={preview ? onZoom : undefined}
           className={cn(
             'absolute inset-0 h-full w-full object-contain',
@@ -79,10 +83,10 @@ const PreviewPane = ({ shape, generating, progress, frame, preview, onZoom }: {
         <div className={cn('flex max-h-full items-center justify-center rounded border border-dashed p-4 text-center', EMPTY_FRAME[shape])}>
           {generating ? (
             <Meta className="flex items-center gap-2">
-              <Loader2 className="h-4 w-4 animate-spin" /> Generating…
+              <Loader2 className="h-4 w-4 animate-spin" /> {t(($) => $.game.generateImage.generating)}
             </Meta>
           ) : (
-            <Meta>The image appears here.</Meta>
+            <Meta>{t(($) => $.game.generateImage.appearsHere)}</Meta>
           )}
         </div>
       )}
@@ -117,6 +121,7 @@ export function GenerateImageButton({ subject, cap, onChange, tags, onTagsChange
   /** Persist prompt edits back to the authored tags field. Absent ⇒ prompt stays local (world thumbnail). */
   onTagsChange?: (t: string) => void;
 }) {
+  const { t } = useTranslation(['game', 'shared']);
   const settings = useSettings();
   const gameData = useGameDataOptional();
   const {
@@ -160,10 +165,10 @@ export function GenerateImageButton({ subject, cap, onChange, tags, onTagsChange
   };
 
   // Prompt edits write back to the authored tags field when wired; otherwise stay local (world thumbnail).
-  const handlePrompt = useCallback((t: string) => { setPrompt(t); onTagsChange?.(t); }, [onTagsChange]);
+  const handlePrompt = useCallback((text: string) => { setPrompt(text); onTagsChange?.(text); }, [onTagsChange]);
 
   const generate = async () => {
-    if (!prompt.trim()) { toast.info('Enter a prompt first.'); return; }
+    if (!prompt.trim()) { toast.info(t(($) => $.game.generateImage.enterPromptFirst)); return; }
     setGenerating(true);
     setPreview(null);
     setPreviewFrame(null);
@@ -175,7 +180,7 @@ export function GenerateImageButton({ subject, cap, onChange, tags, onTagsChange
       const { provider, params, opts } = buildImageRequest(settings, {
         prompt, negative, width: genWidth, height: genHeight,
         // Saved under the world, named for who or what it shows.
-        file: { world: gameData?.worldOverview?.name || 'library', subject: subject.name || (subject.kind === 'character' ? 'entity' : subject.kind) },
+        file: { world: gameData?.worldOverview?.name || fixedEnglish('library'), subject: subject.name || (subject.kind === 'character' ? fixedEnglish('entity') : subject.kind) },
       });
       const dataUrl = await generateImage(provider, params, {
         ...opts,
@@ -188,7 +193,7 @@ export function GenerateImageButton({ subject, cap, onChange, tags, onTagsChange
       });
       if (abortRef.current === controller) setPreview(dataUrl); // ignore a superseded run; optimize on accept
     } catch (error) {
-      if ((error as Error).name !== 'AbortError') toastImageFailure(error, 'Image generation failed.');
+      if ((error as Error).name !== 'AbortError') toastImageFailure(error, t(($) => $.game.generateImage.failed));
     } finally {
       if (abortRef.current === controller) { setGenerating(false); setProgress(null); setPreviewFrame(null); }
     }
@@ -224,7 +229,7 @@ export function GenerateImageButton({ subject, cap, onChange, tags, onTagsChange
     <>
       {downscaleDialog}
       <Button type="button" variant="outline" size="sm" className={cn('gap-1.5', className)} onClick={openDialog}>
-        <Sparkles className="h-4 w-4" /> Generate with AI
+        <Sparkles className="h-4 w-4" /> {t(($) => $.game.generateImage.generateWithAi)}
       </Button>
 
       <Dialog open={open} onOpenChange={closeDialog}>
@@ -232,9 +237,9 @@ export function GenerateImageButton({ subject, cap, onChange, tags, onTagsChange
             something definite to stretch against. */}
         <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-[900px]">
           <DialogHeader>
-            <DialogTitle>Generate image</DialogTitle>
+            <DialogTitle>{t(($) => $.game.generateImage.title)}</DialogTitle>
             <div className="flex items-center justify-between gap-3">
-              <DialogDescription>Uses the image provider you set up in Settings</DialogDescription>
+              <DialogDescription>{t(($) => $.game.generateImage.description)}</DialogDescription>
               <Button
                 type="button"
                 variant="outline"
@@ -242,7 +247,7 @@ export function GenerateImageButton({ subject, cap, onChange, tags, onTagsChange
                 className="gap-1.5 flex-shrink-0"
                 onClick={() => requestSettings('endpoints', 'img-endpoint')}
               >
-                <SlidersHorizontal className="h-4 w-4" /> Open Settings
+                <SlidersHorizontal className="h-4 w-4" /> {t(($) => $.game.generateImage.openSettings)}
               </Button>
             </div>
           </DialogHeader>
@@ -254,7 +259,7 @@ export function GenerateImageButton({ subject, cap, onChange, tags, onTagsChange
           <ScrollArea className="min-h-0">
             <div className="grid content-start gap-3">
               <div className="grid gap-1.5">
-                <Label htmlFor="gen-preset">Preset</Label>
+                <Label htmlFor="gen-preset">{t(($) => $.game.generateImage.preset)}</Label>
                 <Select value={activeImageEndpointPresetId} onValueChange={selectImageEndpointPreset}>
                   <SelectTrigger id="gen-preset">
                     <SelectValue />
@@ -270,19 +275,19 @@ export function GenerateImageButton({ subject, cap, onChange, tags, onTagsChange
               {/* The placeholder is the preset's own prefix, so an empty field reads as "this is what you
                   already get" rather than "nothing is being sent". */}
               <TagField
-                label="Prompt"
+                label={t(($) => $.game.generateImage.prompt)}
                 value={prompt}
                 onChange={handlePrompt}
-                placeholder={alwaysSent(imagePositivePrompt) ?? 'comma-separated visual tags'}
+                placeholder={alwaysSent(imagePositivePrompt) ?? t(($) => $.game.generateImage.promptPlaceholder)}
                 aside={<AiGenerateButton mode="tags" kind={subject.kind} source={subject.description} onChange={handlePrompt} />}
               />
               {/* No generate button: the model writes what a picture should contain, never what it
                   shouldn't — that list is the author's taste and the preset's shared negatives. */}
               <TagField
-                label="Negative prompt"
+                label={t(($) => $.game.generateImage.negativePrompt)}
                 value={negative}
                 onChange={setNegative}
-                placeholder={alwaysSent(imageNegativePrompt) ?? 'tags to avoid'}
+                placeholder={alwaysSent(imageNegativePrompt) ?? t(($) => $.game.generateImage.negativePlaceholder)}
               />
 
             </div>
@@ -297,22 +302,22 @@ export function GenerateImageButton({ subject, cap, onChange, tags, onTagsChange
             onZoom={() => setZoomOpen(true)}
           />
           </div>
-          {preview && <ImageZoomViewer src={preview} alt="Generated preview" open={zoomOpen} onOpenChange={setZoomOpen} />}
+          {preview && <ImageZoomViewer src={preview} alt={t(($) => $.game.generateImage.generatedPreview)} open={zoomOpen} onOpenChange={setZoomOpen} />}
 
           <DialogFooter className="flex flex-col sm:flex-row gap-2">
-            <Button type="button" variant="outline" onClick={() => closeDialog(false)}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={() => closeDialog(false)}>{t(($) => $.shared.buttons.cancel)}</Button>
             {generating ? (
-              <Tip tip="Stop generating" labelsChild={false}>
+              <Tip tip={t(($) => $.game.generateImage.stopGenerating)} labelsChild={false}>
                 <Button type="button" variant="destructive" onClick={stop}>
-                  <Square className="h-4 w-4" /> Stop
+                  <Square className="h-4 w-4" /> {t(($) => $.game.generateImage.stop)}
                 </Button>
               </Tip>
             ) : (
               <Button type="button" variant="secondary" onClick={generate} disabled={placing}>
-                <Sparkles className="h-4 w-4" /> {preview ? 'Regenerate' : 'Generate'}
+                <Sparkles className="h-4 w-4" /> {preview ? t(($) => $.game.generateImage.regenerate) : t(($) => $.game.generateImage.generate)}
               </Button>
             )}
-            <Button type="button" onClick={accept} disabled={!preview || placing}>Use image</Button>
+            <Button type="button" onClick={accept} disabled={!preview || placing}>{t(($) => $.game.generateImage.useImage)}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

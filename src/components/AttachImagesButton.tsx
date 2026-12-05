@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useRef } from 'react';
 import { ImagePlus, Loader2 } from 'lucide-react';
 import { Button, type ButtonProps } from '@/components/ui/button';
@@ -11,6 +12,7 @@ export function AttachImagesButton({ attaching, disabled, onFiles, variant, clas
   variant?: ButtonProps['variant'];
   className?: string;
 }) {
+  const { t } = useTranslation('game');
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
@@ -28,12 +30,12 @@ export function AttachImagesButton({ attaching, disabled, onFiles, variant, clas
           onFiles(files);
         }}
       />
-      <Tip tip="Attach images">
+      <Tip tip={t(($) => $.game.attachImages.label)}>
         <Button
           size="icon"
           variant={variant}
           className={className}
-          aria-label="Attach images"
+          aria-label={t(($) => $.game.attachImages.label)}
           disabled={disabled || attaching}
           onClick={() => input.current?.click()}
         >

@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import {
   Dialog,
   DialogContent,
@@ -42,30 +43,29 @@ export type RevealAnimationSource = Pick<ReturnType<typeof useSettings>,
   | 'revealMinStagger' | 'setRevealMinStagger' | 'prefersReducedMotion'
 >;
 
-/** The text the dialog reads, by the surface whose reveal it sets. */
-const COPY = {
-  narration: {
-    title: 'Narration reveal',
-    srDescription: 'Preview the narration reveal and adjust its animation',
-    noEffects: 'No effects. Narration types in one character at a time, at the model’s speed, so this preview can’t show it.',
-    speed: 'In play, narration follows the model’s speed but never reveals faster than these limits.',
-    resetDescription: 'Every narration reveal setting returns to its default.',
-  },
-  answer: {
-    title: 'Answer Reveal',
-    srDescription: 'Preview the answer reveal and adjust its animation',
-    noEffects: 'No effects. Answers show with no animation.',
-    speed: 'Answers reveal at a default pace but never faster than these limits.',
-    resetDescription: 'Every answer reveal setting returns to its default.',
-  },
-} as const;
-
 /** The surface whose reveal the dialog sets. */
-export type RevealKind = keyof typeof COPY;
+export type RevealKind = 'narration' | 'answer';
 
-const SAMPLE =
-  'The lantern guttered as you stepped into the hollow. Cold air pressed close, and somewhere ahead water dripped in the dark. You are not alone here.';
-const WORDS = SAMPLE.split(' ');
+/** The text the dialog reads, by the surface whose reveal it sets. */
+function useRevealCopy(kind: RevealKind) {
+  const { t } = useTranslation('game');
+  switch (kind) {
+    case 'narration': return {
+      title: t(($) => $.game.revealAnimation.narration.title),
+      srDescription: t(($) => $.game.revealAnimation.narration.srDescription),
+      noEffects: t(($) => $.game.revealAnimation.narration.noEffects),
+      speedHint: <Trans t={t} i18nKey={($) => $.game.revealAnimation.narration.speedHint} components={{ label: <span className="font-medium text-foreground" /> }} />,
+      resetDescription: t(($) => $.game.revealAnimation.narration.resetDescription),
+    };
+    case 'answer': return {
+      title: t(($) => $.game.revealAnimation.answer.title),
+      srDescription: t(($) => $.game.revealAnimation.answer.srDescription),
+      noEffects: t(($) => $.game.revealAnimation.answer.noEffects),
+      speedHint: <Trans t={t} i18nKey={($) => $.game.revealAnimation.answer.speedHint} components={{ label: <span className="font-medium text-foreground" /> }} />,
+      resetDescription: t(($) => $.game.revealAnimation.answer.resetDescription),
+    };
+  }
+}
 
 function DirectionSelect({ value, onChange }: { value: RevealDirection; onChange: (v: RevealDirection) => void }) {
   return (
@@ -79,7 +79,9 @@ function DirectionSelect({ value, onChange }: { value: RevealDirection; onChange
 }
 
 export function RevealAnimationDialog({ open, onOpenChange, source, kind }: { open: boolean; onOpenChange: (v: boolean) => void; source?: RevealAnimationSource; kind: RevealKind }) {
-  const copy = COPY[kind];
+  const { t } = useTranslation('game');
+  const copy = useRevealCopy(kind);
+  const words = t(($) => $.game.revealAnimation.sample).split(' ');
   const {
     revealSpec,
     revealFade, setRevealFade,
@@ -106,13 +108,14 @@ export function RevealAnimationDialog({ open, onOpenChange, source, kind }: { op
   const previewStagger = revealMinStagger || DEFAULT_PREVIEW_STAGGER;
 
   const active = revealActive(revealSpec);
+  // eslint-disable-next-line i18next/no-literal-string -- a CSS keyframe name
   const keyframe = `sd-${revealAnimName(revealSpec)}`;
 
   useEffect(() => {
     setPlayKey((k) => k + 1);
   }, [revealSpec, revealEasing, previewDuration, previewStagger, open]);
 
-  const totalMs = previewDuration + (WORDS.length - 1) * previewStagger;
+  const totalMs = previewDuration + (words.length - 1) * previewStagger;
   const loopRef = useRef<ReturnType<typeof setInterval> | null>(null);
   useEffect(() => {
     if (loopRef.current) clearInterval(loopRef.current);
@@ -172,7 +175,7 @@ export function RevealAnimationDialog({ open, onOpenChange, source, kind }: { op
           {!active ? (
             <span className="text-muted-foreground">{copy.noEffects}</span>
           ) : (
-            WORDS.map((w, i) => (
+            words.map((w, i) => (
               <Fragment key={`${playKey}-${i}`}>
                 <span
                   style={{
@@ -188,7 +191,7 @@ export function RevealAnimationDialog({ open, onOpenChange, source, kind }: { op
                 >
                   {w}
                 </span>
-                {i < WORDS.length - 1 ? ' ' : ''}
+                {i < words.length - 1 ? ' ' : ''}
               </Fragment>
             ))
           )}
@@ -196,25 +199,20 @@ export function RevealAnimationDialog({ open, onOpenChange, source, kind }: { op
 
         <ScrollArea className="flex-1 min-h-0">
           <div className="space-y-4">
-          <DialogDescription>
-            Combine these effects to set how each sentence appears. Changes save at once and play in the
-            preview above.
-          </DialogDescription>
+          <DialogDescription>{t(($) => $.game.revealAnimation.description)}</DialogDescription>
 
           {/* Effects */}
           <div className="space-y-3">
             {/* Fade */}
             <label className="flex items-center gap-2 text-label">
               <Checkbox checked={revealFade} onCheckedChange={(c) => setRevealFade(c === true)} />
-              <span className="font-medium">Fade</span>
-              <Hint as="span">Fades each sentence in</Hint>
+              <span className="font-medium">{t(($) => $.game.revealAnimation.fade)}</span>
+              <Hint as="span">{t(($) => $.game.revealAnimation.fadeHint)}</Hint>
             </label>
 
             {prefersReducedMotion && (
               <p className="text-helper text-warning">
-                Your system’s <strong>Reduce Motion</strong> setting is on, so <strong>Move in</strong> and{' '}
-                <strong>Scale</strong> are off. <strong>Fade</strong> and <strong>Blur</strong> still apply. To
-                use Move in and Scale, turn off Reduce Motion in your system’s accessibility settings.
+                <Trans t={t} i18nKey={($) => $.game.revealAnimation.reducedMotion} components={{ strong: <strong /> }} />
               </p>
             )}
 
@@ -222,17 +220,17 @@ export function RevealAnimationDialog({ open, onOpenChange, source, kind }: { op
             <div className={`space-y-2 ${prefersReducedMotion ? 'opacity-50' : ''}`}>
               <label className="flex items-center gap-2 text-label">
                 <Checkbox checked={revealMove} disabled={prefersReducedMotion} onCheckedChange={(c) => setRevealMove(c === true)} />
-                <span className="font-medium">Move in</span>
-                <Hint as="span">Slides each sentence in from one side</Hint>
+                <span className="font-medium">{t(($) => $.game.revealAnimation.moveIn)}</span>
+                <Hint as="span">{t(($) => $.game.revealAnimation.moveInHint)}</Hint>
               </label>
               {revealMove && !prefersReducedMotion && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-6">
                   <label className="flex flex-col gap-1 text-label">
-                    <span className="text-muted-foreground">Direction</span>
+                    <span className="text-muted-foreground">{t(($) => $.game.revealAnimation.direction)}</span>
                     <DirectionSelect value={revealMoveDirection} onChange={setRevealMoveDirection} />
                   </label>
                   <label className="flex flex-col gap-1 text-label">
-                    <span className="text-muted-foreground">Distance: {revealMoveDistance.toFixed(2)}em</span>
+                    <span className="text-muted-foreground">{t(($) => $.game.revealAnimation.distance, { distance: revealMoveDistance.toFixed(2) })}</span>
                     <Slider value={[revealMoveDistance]} {...REVEAL_RANGES.moveDistance} onValueChange={(v) => setRevealMoveDistance(v[0])} />
                   </label>
                 </div>
@@ -243,13 +241,13 @@ export function RevealAnimationDialog({ open, onOpenChange, source, kind }: { op
             <div className={`space-y-2 ${prefersReducedMotion ? 'opacity-50' : ''}`}>
               <label className="flex items-center gap-2 text-label">
                 <Checkbox checked={revealScale} disabled={prefersReducedMotion} onCheckedChange={(c) => setRevealScale(c === true)} />
-                <span className="font-medium">Scale</span>
-                <Hint as="span">Grows each sentence into place</Hint>
+                <span className="font-medium">{t(($) => $.game.revealAnimation.scale)}</span>
+                <Hint as="span">{t(($) => $.game.revealAnimation.scaleHint)}</Hint>
               </label>
               {revealScale && !prefersReducedMotion && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-6">
                   <label className="flex flex-col gap-1 text-label">
-                    <span className="text-muted-foreground">Mode</span>
+                    <span className="text-muted-foreground">{t(($) => $.game.revealAnimation.mode)}</span>
                     <Select value={revealScaleMode} onValueChange={(v) => setRevealScaleMode(v as RevealScaleMode)}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
@@ -259,12 +257,12 @@ export function RevealAnimationDialog({ open, onOpenChange, source, kind }: { op
                   </label>
                   {revealScaleMode === 'axis' && (
                     <label className="flex flex-col gap-1 text-label">
-                      <span className="text-muted-foreground">Direction</span>
+                      <span className="text-muted-foreground">{t(($) => $.game.revealAnimation.direction)}</span>
                       <DirectionSelect value={revealScaleDirection} onChange={setRevealScaleDirection} />
                     </label>
                   )}
                   <label className="flex flex-col gap-1 text-label">
-                    <span className="text-muted-foreground">Start scale: {revealScaleAmount.toFixed(2)}</span>
+                    <span className="text-muted-foreground">{t(($) => $.game.revealAnimation.startScale, { amount: revealScaleAmount.toFixed(2) })}</span>
                     <Slider value={[revealScaleAmount]} {...REVEAL_RANGES.scaleAmount} onValueChange={(v) => setRevealScaleAmount(v[0])} />
                   </label>
                 </div>
@@ -275,13 +273,13 @@ export function RevealAnimationDialog({ open, onOpenChange, source, kind }: { op
             <div className="space-y-2">
               <label className="flex items-center gap-2 text-label">
                 <Checkbox checked={revealBlur} onCheckedChange={(c) => setRevealBlur(c === true)} />
-                <span className="font-medium">Blur</span>
-                <Hint as="span">Starts blurred, then sharpens</Hint>
+                <span className="font-medium">{t(($) => $.game.revealAnimation.blur)}</span>
+                <Hint as="span">{t(($) => $.game.revealAnimation.blurHint)}</Hint>
               </label>
               {revealBlur && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pl-6">
                   <label className="flex flex-col gap-1 text-label">
-                    <span className="text-muted-foreground">Amount: {revealBlurAmount}px</span>
+                    <span className="text-muted-foreground">{t(($) => $.game.revealAnimation.blurAmount, { amount: revealBlurAmount })}</span>
                     <Slider value={[revealBlurAmount]} {...REVEAL_RANGES.blurAmount} onValueChange={(v) => setRevealBlurAmount(v[0])} />
                   </label>
                 </div>
@@ -292,7 +290,7 @@ export function RevealAnimationDialog({ open, onOpenChange, source, kind }: { op
           {/* Shared easing */}
           {active && (
             <label className="flex flex-col gap-1 text-label sm:max-w-xs">
-              <span className="text-muted-foreground">Easing for all effects</span>
+              <span className="text-muted-foreground">{t(($) => $.game.revealAnimation.easing)}</span>
               <Select value={revealEasing} onValueChange={setRevealEasing}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -305,23 +303,28 @@ export function RevealAnimationDialog({ open, onOpenChange, source, kind }: { op
           {/* Speed limit — floors the in-game reveal so a fast model stays readable; 0 = unlimited. */}
           {active && (
             <div className="rounded-md border border-dashed border-border p-3 space-y-3">
-              <Hint>
-                <span className="font-medium text-foreground">Speed limit.</span> {copy.speed} Set 0 for no
-                limit. The preview plays at these values, or at a default when a value is 0.
-              </Hint>
+              <Hint>{copy.speedHint}</Hint>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <label className="flex flex-col gap-1 text-label">
-                  <span className="text-muted-foreground">Min fade duration: {revealMinDuration === 0 ? 'Unlimited' : `${revealMinDuration}ms`}</span>
+                  <span className="text-muted-foreground">
+                    {revealMinDuration === 0
+                      ? t(($) => $.game.revealAnimation.minFadeDurationUnlimited)
+                      : t(($) => $.game.revealAnimation.minFadeDuration, { ms: revealMinDuration })}
+                  </span>
                   <Slider value={[revealMinDuration]} {...REVEAL_RANGES.minDuration} onValueChange={(v) => setRevealMinDuration(v[0])} />
                 </label>
                 <label className="flex flex-col gap-1 text-label">
-                  <span className="text-muted-foreground">Min word stagger: {revealMinStagger === 0 ? 'Unlimited' : `${revealMinStagger}ms`}</span>
+                  <span className="text-muted-foreground">
+                    {revealMinStagger === 0
+                      ? t(($) => $.game.revealAnimation.minWordStaggerUnlimited)
+                      : t(($) => $.game.revealAnimation.minWordStagger, { ms: revealMinStagger })}
+                  </span>
                   <Slider value={[revealMinStagger]} {...REVEAL_RANGES.minStagger} onValueChange={(v) => setRevealMinStagger(v[0])} />
                 </label>
               </div>
               <label className="flex items-center gap-2 text-helper text-muted-foreground">
                 <Checkbox checked={loop} onCheckedChange={(c) => setLoop(c === true)} />
-                Loop preview
+                {t(($) => $.game.revealAnimation.loopPreview)}
               </label>
             </div>
           )}
@@ -330,15 +333,15 @@ export function RevealAnimationDialog({ open, onOpenChange, source, kind }: { op
 
         <DialogFooter className="shrink-0 flex-row items-center justify-between sm:justify-between">
           <ConfirmDialog
-            title="Reset reveal animation"
+            title={t(($) => $.game.revealAnimation.resetTitle)}
             description={copy.resetDescription}
             onConfirm={reset}
           >
-            <Button variant="ghost" disabled={atDefaults}>Reset to defaults</Button>
+            <Button variant="ghost" disabled={atDefaults}>{t(($) => $.game.revealAnimation.resetToDefaults)}</Button>
           </ConfirmDialog>
           <div className="flex items-center gap-2">
-            {active && <Button variant="secondary" onClick={() => setPlayKey((k) => k + 1)}>Replay</Button>}
-            <Button onClick={() => onOpenChange(false)}>Done</Button>
+            {active && <Button variant="secondary" onClick={() => setPlayKey((k) => k + 1)}>{t(($) => $.game.revealAnimation.replay)}</Button>}
+            <Button onClick={() => onOpenChange(false)}>{t(($) => $.game.revealAnimation.done)}</Button>
           </div>
         </DialogFooter>
       </DialogContent>
@@ -348,11 +351,12 @@ export function RevealAnimationDialog({ open, onOpenChange, source, kind }: { op
 
 /** Button + dialog to compose and preview a reveal animation, narration's unless `kind` names another. */
 export function RevealAnimationDemoButton({ source, kind = 'narration' }: { source?: RevealAnimationSource; kind?: RevealKind }) {
+  const { t } = useTranslation('game');
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
-        Choose reveal animation…
+        {t(($) => $.game.revealAnimation.choose)}
       </Button>
       <RevealAnimationDialog open={open} onOpenChange={setOpen} source={source} kind={kind} />
     </>

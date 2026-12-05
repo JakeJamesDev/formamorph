@@ -19,6 +19,7 @@ let observer: MutationObserver | null = null;
 function readSurroundings(): Surroundings {
   const html = document.documentElement;
   const font = getComputedStyle(html).getPropertyValue('--app-font').trim() || 'sans-serif';
+  // eslint-disable-next-line i18next/no-literal-string -- a class name
   const dark = html.classList.contains('dark');
   if (!surroundings || surroundings.font !== font || surroundings.dark !== dark) surroundings = { font, dark };
   return surroundings;
@@ -32,6 +33,7 @@ function subscribe(onChange: () => void): () => void {
       const before = surroundings;
       if (readSurroundings() !== before) listeners.forEach((listener) => listener());
     });
+    // eslint-disable-next-line i18next/no-literal-string -- attribute names
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
     readSurroundings();
   }
@@ -52,6 +54,7 @@ const ART_CACHE_LIMIT = 256;
 const artCache = new Map<string, MorphArt>();
 
 function artFor(idSeed: string, name: string, letter: string, font: string): MorphArt {
+  // eslint-disable-next-line i18next/no-literal-string -- a cache key
   const key = `${idSeed}\u0000${name}\u0000${font}`;
   const known = artCache.get(key);
   if (known) {
@@ -73,6 +76,7 @@ const { width: W, height: H } = MORPH_FRAME;
 const GOO_MATRIX = `1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 ${MORPH_GOO.alphaScale} ${MORPH_GOO.alphaOffset}`;
 
 const pathOf = (points: Array<[number, number]>) =>
+  // eslint-disable-next-line i18next/no-literal-string -- SVG path data
   `${points.map(([x, y], k) => `${k ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')}Z`;
 
 /** One shape: drawn in white inside a goo-filtered mask, and filled by one gradient sized to it. */
@@ -109,12 +113,14 @@ export function EntityPlaceholderArt({ id, sourceId, name, className }: {
   name: string;
   className?: string;
 }) {
+  // eslint-disable-next-line i18next/no-literal-string -- an SVG id
   const uid = `morph${useId().replace(/:/g, '')}`;
   const { font, dark } = useSyncExternalStore(subscribe, getSurroundings);
   const idSeed = sourceId || id;
   const letter = morphLetter(name);
 
   // The mask reads the letter's real pixels, so nothing is measured until the font can draw it.
+  // eslint-disable-next-line i18next/no-literal-string -- a cache key
   const fontKey = `${letter}\u0000${font}`;
   const [loaded, setLoaded] = useState<string | null>(null);
   const ready = loaded === fontKey || fontReady(letter, font);
@@ -132,6 +138,7 @@ export function EntityPlaceholderArt({ id, sourceId, name, className }: {
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
+      // eslint-disable-next-line no-restricted-syntax -- an SVG attribute value
       preserveAspectRatio="xMidYMid slice"
       className={cn('block h-full w-full select-none', className)}
       aria-hidden
@@ -150,6 +157,7 @@ export function EntityPlaceholderArt({ id, sourceId, name, className }: {
       <rect width={W} height={H} fill={`url(#${uid}bg)`} />
       {art && (
         <>
+          {/* eslint-disable-next-line i18next/no-literal-string -- SVG ids */}
           <Shape id={`${uid}L`} goo={`${uid}goo`} gradient={art.letter.gradient} body={palette.body} edge={palette.edge}>
             <text
               x={x}
@@ -172,6 +180,7 @@ export function EntityPlaceholderArt({ id, sourceId, name, className }: {
             <Shape
               key={k}
               id={`${uid}C${k}`}
+              // eslint-disable-next-line i18next/no-literal-string -- an SVG id
               goo={`${uid}goo`}
               gradient={cluster.gradient}
               body={palette.body}

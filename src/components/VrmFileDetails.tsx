@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Tip } from '@/components/ui/tooltip';
 import { Hint, Meta } from '@/components/ui/typography';
 import { formatBytes } from '@/lib/imageOptim';
@@ -16,16 +18,21 @@ export function Row({ label, children }: { label: string; children: ReactNode })
 }
 
 /** Stands in wherever a model told us nothing — absent metadata is unknown, never permission. */
-const Unknown = () => <span className="text-muted-foreground italic">Unknown</span>;
+const Unknown = () => {
+  const { t } = useTranslation('game');
+  return <span className="text-muted-foreground italic">{t(($) => $.game.vrmFileDetails.unknown)}</span>;
+};
 
 /** VRM 1.0's commercial-use options are finer than 0.0's allow/disallow; name each in the author's terms. */
-const COMMERCIAL_LABELS: Record<NonNullable<VrmLicense['commercialUse']>, string> = {
-  allow: 'Allowed',
-  disallow: 'Not allowed',
-  personalNonProfit: 'Personal, non-profit only',
-  personalProfit: 'Personal, profit allowed',
-  corporation: 'Allowed, including commercial',
-};
+function commercialLabel(t: TFunction<'game'>, use: NonNullable<VrmLicense['commercialUse']>): string {
+  switch (use) {
+    case 'allow': return t(($) => $.game.vrmFileDetails.commercialAllow);
+    case 'disallow': return t(($) => $.game.vrmFileDetails.commercialDisallow);
+    case 'personalNonProfit': return t(($) => $.game.vrmFileDetails.commercialPersonalNonProfit);
+    case 'personalProfit': return t(($) => $.game.vrmFileDetails.commercialPersonalProfit);
+    case 'corporation': return t(($) => $.game.vrmFileDetails.commercialCorporation);
+  }
+}
 
 const TONE_CLASS = { good: 'text-success', bad: 'text-destructive' } as const;
 
@@ -58,18 +65,19 @@ export function VrmFileDetails({ license, size, children }: {
   size?: number;
   children?: ReactNode;
 }) {
+  const { t } = useTranslation('game');
   const authors = license?.authors?.length ? license.authors.join(', ') : null;
 
   return (
     <div>
-      <Row label="Author">{authors ?? <Unknown />}</Row>
-      <Row label="Format">
+      <Row label={t(($) => $.game.vrmFileDetails.author)}>{authors ?? <Unknown />}</Row>
+      <Row label={t(($) => $.game.vrmFileDetails.format)}>
         {license?.metaVersion === null
-          ? 'glTF (no VRM data)'
-          : `VRM ${license?.metaVersion === '0' ? '0.0' : '1.0'}`}
+          ? t(($) => $.game.vrmFileDetails.formatGltf)
+          : t(($) => $.game.vrmFileDetails.formatVrm, { version: license?.metaVersion === '0' ? '0.0' : '1.0' })}
       </Row>
-      {size !== undefined && <Row label="Size">{formatBytes(size)}</Row>}
-      <Row label="License">
+      {size !== undefined && <Row label={t(($) => $.game.vrmFileDetails.size)}>{formatBytes(size)}</Row>}
+      <Row label={t(($) => $.game.vrmFileDetails.license)}>
         {license?.licenseName ?? (license?.licenseUrl
           ? (
             <Tip tip={license.licenseUrl} labelsChild={false}>
@@ -78,27 +86,23 @@ export function VrmFileDetails({ license, size, children }: {
           )
           : <Unknown />)}
       </Row>
-      <Row label="Redistribution">
-        <Flag value={license?.allowRedistribution} yes={{ label: 'Allowed', tone: 'good' }} no={{ label: 'Not allowed', tone: 'bad' }} />
+      <Row label={t(($) => $.game.vrmFileDetails.redistribution)}>
+        <Flag value={license?.allowRedistribution} yes={{ label: t(($) => $.game.vrmFileDetails.allowed), tone: 'good' }} no={{ label: t(($) => $.game.vrmFileDetails.notAllowed), tone: 'bad' }} />
       </Row>
-      <Row label="Commercial use">
-        {license?.commercialUse ? COMMERCIAL_LABELS[license.commercialUse] : <Unknown />}
+      <Row label={t(($) => $.game.vrmFileDetails.commercialUse)}>
+        {license?.commercialUse ? commercialLabel(t, license.commercialUse) : <Unknown />}
       </Row>
-      <Row label="Credit">
-        <Flag value={license?.creditRequired} yes={{ label: 'Required' }} no={{ label: 'Not required', tone: 'good' }} />
+      <Row label={t(($) => $.game.vrmFileDetails.credit)}>
+        <Flag value={license?.creditRequired} yes={{ label: t(($) => $.game.vrmFileDetails.required) }} no={{ label: t(($) => $.game.vrmFileDetails.notRequired), tone: 'good' }} />
       </Row>
 
       {children}
 
       {license?.metaVersion === null && (
-        <Hint className="mt-3">
-          A plain glTF file has no license data. It may not pose or morph like a VRM file.
-        </Hint>
+        <Hint className="mt-3">{t(($) => $.game.vrmFileDetails.gltfHint)}</Hint>
       )}
       {license?.creditRequired && (
-        <Hint className="mt-3">
-          The author asks for credit wherever this model appears.
-        </Hint>
+        <Hint className="mt-3">{t(($) => $.game.vrmFileDetails.creditHint)}</Hint>
       )}
     </div>
   );

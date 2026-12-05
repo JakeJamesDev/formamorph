@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { forwardRef } from "react";
 import { cn } from "@/lib/utils";
 import { CardTags, type WorldRecord } from "@/components/WorldDetails";
@@ -42,14 +43,16 @@ export type WorldCardFaceProps = WorldCardFaceOwnProps
  *  grid thumbnail's top-left, and `note` is the same thing said as a line in the detailed layout, which has
  *  no thumbnail to overlay. The remaining props go to the frame, which is where a board attaches its drag. */
 export const WorldCardFace = forwardRef<HTMLDivElement, WorldCardFaceProps>(function WorldCardFace(
+  // eslint-disable-next-line no-restricted-syntax -- `aspect` is a layout value of its union type, not text
   { world, onSelect, layout, aspect = 'landscape', badge, note, placeholder, omitEmptyDescription, omitEmptyTags, fill, compact, loading, progress, ...frame },
   ref,
 ) {
+  const { t } = useTranslation('game');
   const busy = progress !== undefined;
   const select = loading || busy ? undefined : onSelect;
   const progressOverlay = busy && (
     <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/60">
-      <Progress value={progress * 100} aria-label="Optimizing images" className="h-2 w-3/4" />
+      <Progress value={progress * 100} aria-label={t(($) => $.game.worldCard.optimizing)} className="h-2 w-3/4" />
     </div>
   );
 
@@ -74,7 +77,7 @@ export const WorldCardFace = forwardRef<HTMLDivElement, WorldCardFaceProps>(func
         omitEmptyDescription={omitEmptyDescription}
         // Omitted rather than "By Unknown" when there is none: a character or a book in your own library
         // has no byline to print, and the shell drops the line entirely when it gets nothing.
-        author={world.author ? `By ${world.author}` : undefined}
+        author={world.author ? t(($) => $.game.worldCard.byAuthor, { author: world.author }) : undefined}
         note={note}
         thumbnailOverlay={progressOverlay || undefined}
         thumbnail={world.thumbnail

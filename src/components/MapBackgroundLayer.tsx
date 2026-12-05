@@ -7,6 +7,7 @@ import type { MapFrame } from '@/types';
 
 export type MapGesture = 'move' | 'resize';
 
+// eslint-disable-next-line no-restricted-syntax -- corner ids
 const CORNERS: readonly MapCorner[] = ['nw', 'ne', 'sw', 'se'];
 const CORNER_CURSOR: Record<MapCorner, string> = {
   nw: 'cursor-nwse-resize', se: 'cursor-nwse-resize', ne: 'cursor-nesw-resize', sw: 'cursor-nesw-resize',
@@ -77,6 +78,7 @@ export function MapBackgroundLayer({ src, frame, opacity, adjust }: {
         data-map-background={adjust ? 'adjust' : 'locked'}
         className={cn('absolute left-0 top-0', adjust && 'nodrag nopan cursor-move')}
         style={{ ...placed, zIndex: -1, pointerEvents: adjust ? 'auto' : 'none' }}
+        // eslint-disable-next-line no-restricted-syntax -- a gesture id
         onPointerDown={(e) => begin(e, 'move')}
         onClick={(e) => e.stopPropagation()}
       >
@@ -100,6 +102,7 @@ export function MapBackgroundLayer({ src, frame, opacity, adjust }: {
                 [corner.startsWith('n') ? 'top' : 'bottom']: -handle / 2,
                 [corner.endsWith('w') ? 'left' : 'right']: -handle / 2,
               }}
+              // eslint-disable-next-line no-restricted-syntax -- a gesture id
               onPointerDown={(e) => begin(e, 'resize', corner)}
               onClick={(e) => e.stopPropagation()}
             />

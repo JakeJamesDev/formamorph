@@ -99,7 +99,7 @@ export function useWorldEffectsAdapter({ selectedId, onSelect, collapse, tab, on
     tree: (
       <EffectTree selectedId={selectedId} onSelect={onSelect} collapse={collapse} onDuplicate={duplicate} onRemoveEffect={remove} effectMeta={durationMeta} />
     ),
-    collapse: { noun: 'Effects', parents, state: collapse },
+    collapse: { noun: 'effects', parents, state: collapse },
     // The search results, in tree order. They don't drag: only the tree reorders.
     rows: () => tree.flatMap(({ leaf }) => (leaf ? [{
       id: leaf.id,
@@ -111,7 +111,7 @@ export function useWorldEffectsAdapter({ selectedId, onSelect, collapse, tab, on
       ],
     }] : [])),
     names: { placeholders, letters: placementLetters, owners: placeholderOwners },
-    noun: 'Effects',
+    noun: 'effects',
     detail,
     // The tabbed Effect panel keeps its strip above a body that scrolls itself.
     fills: (id) => byId.has(id),

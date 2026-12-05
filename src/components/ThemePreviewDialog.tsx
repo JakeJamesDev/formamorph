@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import {
   Dialog,
   DialogContent,
@@ -43,82 +45,90 @@ import { Hint } from '@/components/ui/typography';
 /** The theme the preview seeds from; the live contexts unless a caller supplies its own. */
 export type ThemePreviewSource = Pick<ReturnType<typeof useSettings>, 'themeColor'> & Pick<ReturnType<typeof useTheme>, 'resolvedTheme'>;
 
+type GameT = TFunction<'game'>;
+
 interface TokenDef {
   token: string;
-  label: string;
+  label: (t: GameT) => string;
 }
 
-const TOKEN_GROUPS: { title: string; tokens: TokenDef[] }[] = [
+const TOKEN_GROUPS: { id: string; title: (t: GameT) => string; tokens: TokenDef[] }[] = [
   {
-    title: 'Surfaces',
+    id: 'surfaces',
+    title: (t) => t(($) => $.game.themePreview.groups.surfaces),
     tokens: [
-      { token: '--background', label: 'Background' },
-      { token: '--foreground', label: 'Foreground' },
-      { token: '--card', label: 'Card' },
-      { token: '--card-foreground', label: 'Card text' },
-      { token: '--popover', label: 'Popover' },
-      { token: '--popover-foreground', label: 'Popover text' },
+      { token: '--background', label: (t) => t(($) => $.game.themePreview.tokens.background) },
+      { token: '--foreground', label: (t) => t(($) => $.game.themePreview.tokens.foreground) },
+      { token: '--card', label: (t) => t(($) => $.game.themePreview.tokens.card) },
+      { token: '--card-foreground', label: (t) => t(($) => $.game.themePreview.tokens.cardForeground) },
+      { token: '--popover', label: (t) => t(($) => $.game.themePreview.tokens.popover) },
+      { token: '--popover-foreground', label: (t) => t(($) => $.game.themePreview.tokens.popoverForeground) },
     ],
   },
   {
-    title: 'Brand & neutrals',
+    id: 'brand',
+    title: (t) => t(($) => $.game.themePreview.groups.brand),
     tokens: [
-      { token: '--primary', label: 'Primary' },
-      { token: '--primary-foreground', label: 'Primary text' },
-      { token: '--secondary', label: 'Secondary' },
-      { token: '--secondary-foreground', label: 'Secondary text' },
-      { token: '--accent', label: 'Accent' },
-      { token: '--accent-foreground', label: 'Accent text' },
-      { token: '--muted', label: 'Muted' },
-      { token: '--muted-foreground', label: 'Muted text' },
+      { token: '--primary', label: (t) => t(($) => $.game.themePreview.tokens.primary) },
+      { token: '--primary-foreground', label: (t) => t(($) => $.game.themePreview.tokens.primaryForeground) },
+      { token: '--secondary', label: (t) => t(($) => $.game.themePreview.tokens.secondary) },
+      { token: '--secondary-foreground', label: (t) => t(($) => $.game.themePreview.tokens.secondaryForeground) },
+      { token: '--accent', label: (t) => t(($) => $.game.themePreview.tokens.accent) },
+      { token: '--accent-foreground', label: (t) => t(($) => $.game.themePreview.tokens.accentForeground) },
+      { token: '--muted', label: (t) => t(($) => $.game.themePreview.tokens.muted) },
+      { token: '--muted-foreground', label: (t) => t(($) => $.game.themePreview.tokens.mutedForeground) },
     ],
   },
   {
-    title: 'Status',
+    id: 'status',
+    title: (t) => t(($) => $.game.themePreview.groups.status),
     tokens: [
-      { token: '--destructive', label: 'Destructive' },
-      { token: '--destructive-foreground', label: 'Destructive text' },
-      { token: '--destructive-fill', label: 'Destructive fill' },
-      { token: '--success', label: 'Success' },
-      { token: '--success-foreground', label: 'Success text' },
-      { token: '--warning', label: 'Warning' },
-      { token: '--warning-foreground', label: 'Warning text' },
-      { token: '--info', label: 'Info' },
-      { token: '--info-foreground', label: 'Info text' },
-      { token: '--overlay', label: 'Overlay' },
+      { token: '--destructive', label: (t) => t(($) => $.game.themePreview.tokens.destructive) },
+      { token: '--destructive-foreground', label: (t) => t(($) => $.game.themePreview.tokens.destructiveForeground) },
+      { token: '--destructive-fill', label: (t) => t(($) => $.game.themePreview.tokens.destructiveFill) },
+      { token: '--success', label: (t) => t(($) => $.game.themePreview.tokens.success) },
+      { token: '--success-foreground', label: (t) => t(($) => $.game.themePreview.tokens.successForeground) },
+      { token: '--warning', label: (t) => t(($) => $.game.themePreview.tokens.warning) },
+      { token: '--warning-foreground', label: (t) => t(($) => $.game.themePreview.tokens.warningForeground) },
+      { token: '--info', label: (t) => t(($) => $.game.themePreview.tokens.info) },
+      { token: '--info-foreground', label: (t) => t(($) => $.game.themePreview.tokens.infoForeground) },
+      { token: '--overlay', label: (t) => t(($) => $.game.themePreview.tokens.overlay) },
     ],
   },
   {
-    title: 'Story text',
-    tokens: [{ token: '--dialogue', label: 'Dialogue' }],
+    id: 'storyText',
+    title: (t) => t(($) => $.game.themePreview.groups.storyText),
+    tokens: [{ token: '--dialogue', label: (t) => t(($) => $.game.themePreview.tokens.dialogue) }],
   },
   {
-    title: 'Chrome',
+    id: 'chrome',
+    title: (t) => t(($) => $.game.themePreview.groups.chrome),
     tokens: [
-      { token: '--border', label: 'Border' },
-      { token: '--input', label: 'Input' },
-      { token: '--ring', label: 'Ring' },
+      { token: '--border', label: (t) => t(($) => $.game.themePreview.tokens.border) },
+      { token: '--input', label: (t) => t(($) => $.game.themePreview.tokens.input) },
+      { token: '--ring', label: (t) => t(($) => $.game.themePreview.tokens.ring) },
     ],
   },
   {
-    title: 'Charts',
+    id: 'charts',
+    title: (t) => t(($) => $.game.themePreview.groups.charts),
     tokens: [
-      { token: '--chart-1', label: 'Chart 1' },
-      { token: '--chart-2', label: 'Chart 2' },
-      { token: '--chart-3', label: 'Chart 3' },
-      { token: '--chart-4', label: 'Chart 4' },
-      { token: '--chart-5', label: 'Chart 5' },
+      { token: '--chart-1', label: (t) => t(($) => $.game.themePreview.tokens.chart1) },
+      { token: '--chart-2', label: (t) => t(($) => $.game.themePreview.tokens.chart2) },
+      { token: '--chart-3', label: (t) => t(($) => $.game.themePreview.tokens.chart3) },
+      { token: '--chart-4', label: (t) => t(($) => $.game.themePreview.tokens.chart4) },
+      { token: '--chart-5', label: (t) => t(($) => $.game.themePreview.tokens.chart5) },
     ],
   },
 ];
 
-const ALL_TOKENS = TOKEN_GROUPS.flatMap((g) => g.tokens.map((t) => t.token));
+const ALL_TOKENS = TOKEN_GROUPS.flatMap((g) => g.tokens.map((def) => def.token));
 
 /** Snapshot the live theme's token values off `<html>` (reflects the active light/dark + data-theme). */
 function readTokens(): Record<string, string> {
   const cs = getComputedStyle(document.documentElement);
   const out: Record<string, string> = {};
-  for (const t of ALL_TOKENS) out[t] = cs.getPropertyValue(t).trim();
+  for (const token of ALL_TOKENS) out[token] = cs.getPropertyValue(token).trim();
   return out;
 }
 
@@ -135,15 +145,9 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
   );
 }
 
-const TAGS = ['adventure', 'mystery', 'romance'];
 const noRemove = (_label: string) => { /* viewer: chips are display-only */ };
 const noop = () => { /* viewer: display-only */ };
-const MULTI_OPTIONS = [
-  { value: 'a', label: 'Adventure' },
-  { value: 'b', label: 'Mystery' },
-  { value: 'c', label: 'Romance' },
-  { value: 'd', label: 'Horror' },
-];
+// eslint-disable-next-line no-restricted-syntax -- lorem ipsum sample text, not a language
 const LIST_ROWS = ['Lorem ipsum', 'Dolor sit amet', 'Consectetur'];
 
 /**
@@ -151,8 +155,21 @@ const LIST_ROWS = ['Lorem ipsum', 'Dolor sit amet', 'Consectetur'];
  * no duplicates), so every token can be judged in context. Controls are uncontrolled/display-only.
  */
 function PreviewPanel() {
+  const { t } = useTranslation('game');
+  const tags = [
+    t(($) => $.game.themePreview.sampleTags.adventure),
+    t(($) => $.game.themePreview.sampleTags.mystery),
+    t(($) => $.game.themePreview.sampleTags.romance),
+  ];
+  const multiOptions = [
+    { value: 'genre-a', label: t(($) => $.game.themePreview.sampleGenres.adventure) },
+    { value: 'genre-b', label: t(($) => $.game.themePreview.sampleGenres.mystery) },
+    { value: 'genre-c', label: t(($) => $.game.themePreview.sampleGenres.romance) },
+    { value: 'genre-d', label: t(($) => $.game.themePreview.sampleGenres.horror) },
+  ];
   return (
     <div className="space-y-5 rounded-md border border-border bg-background p-5 text-foreground">
+      {/* eslint-disable i18next/no-literal-string -- lorem ipsum sample text, not a language */}
       <div>
         <h3 className="text-title font-semibold">Lorem ipsum dolor</h3>
         <p className="text-helper text-muted-foreground">
@@ -168,29 +185,32 @@ function PreviewPanel() {
         </span>{' '}
         Tempor incididunt ut labore et dolore magna aliqua.
       </p>
+      {/* eslint-enable i18next/no-literal-string */}
 
+      {/* eslint-disable-next-line i18next/no-literal-string -- a tab id */}
       <Tabs defaultValue="general">
         <TabsList>
-          <TabsTrigger value="general">General</TabsTrigger>
-          <TabsTrigger value="appearance">Appearance</TabsTrigger>
-          <TabsTrigger value="advanced">Advanced</TabsTrigger>
+          <TabsTrigger value="general">{t(($) => $.game.themePreview.tabGeneral)}</TabsTrigger>
+          <TabsTrigger value="appearance">{t(($) => $.game.themePreview.tabAppearance)}</TabsTrigger>
+          <TabsTrigger value="advanced">{t(($) => $.game.themePreview.tabAdvanced)}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="general" className="space-y-4 pt-3">
-          <Row label="Enable feature" hint="A checkbox with helper text.">
+          {/* eslint-disable i18next/no-literal-string -- lorem ipsum sample text, not a language */}
+          <Row label={t(($) => $.game.themePreview.enableFeature)} hint={t(($) => $.game.themePreview.enableFeatureHint)}>
             <label className="flex items-center gap-2 text-label">
               <Checkbox defaultChecked /> Consectetur adipiscing
             </label>
           </Row>
 
-          <Row label="Mode" hint="Pick one option.">
+          <Row label={t(($) => $.game.themePreview.mode)} hint={t(($) => $.game.themePreview.modeHint)}>
             <RadioGroup defaultValue="a" className="gap-1">
               <label className="flex items-center gap-2 text-label"><RadioGroupItem value="a" /> Tempor incididunt</label>
               <label className="flex items-center gap-2 text-label"><RadioGroupItem value="b" /> Labore et dolore</label>
             </RadioGroup>
           </Row>
 
-          <Row label="Preset">
+          <Row label={t(($) => $.game.themePreview.preset)}>
             <Select defaultValue="one">
               <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -199,46 +219,51 @@ function PreviewPanel() {
               </SelectContent>
             </Select>
           </Row>
+          {/* eslint-enable i18next/no-literal-string */}
 
-          <Row label="Categories" hint="Multiselect with chips.">
-            <MultiSelect options={MULTI_OPTIONS} defaultValue={['a', 'b']} onValueChange={noop} placeholder="Select…" className="w-full" />
+          <Row label={t(($) => $.game.themePreview.categories)} hint={t(($) => $.game.themePreview.categoriesHint)}>
+            <MultiSelect options={multiOptions} defaultValue={['genre-a', 'genre-b']} onValueChange={noop} placeholder={t(($) => $.game.themePreview.select)} className="w-full" />
           </Row>
 
-          <Row label="Amount" hint="Sed do eiusmod.">
+          {/* eslint-disable i18next/no-literal-string -- lorem ipsum sample text, not a language */}
+          <Row label={t(($) => $.game.themePreview.amount)} hint="Sed do eiusmod.">
             <Slider defaultValue={[60]} min={0} max={100} step={1} />
           </Row>
 
-          <Row label="Name">
+          <Row label={t(($) => $.game.themePreview.name)}>
             <Input placeholder="Duis aute irure" />
           </Row>
 
-          <Row label="Notes">
+          <Row label={t(($) => $.game.themePreview.notes)}>
             <Textarea rows={2} placeholder="Excepteur sint occaecat cupidatat non proident." />
           </Row>
+          {/* eslint-enable i18next/no-literal-string */}
 
-          <Row label="Tags" hint="Double-click to edit, drag to reorder.">
+          <Row label={t(($) => $.game.themePreview.tags)} hint={t(($) => $.game.themePreview.tagsHint)}>
             <div className="flex flex-wrap gap-1">
-              {TAGS.map((t) => <Chip key={t} label={t} onRemove={noRemove} grabbable />)}
+              {tags.map((tag) => <Chip key={tag} label={tag} onRemove={noRemove} grabbable />)}
             </div>
           </Row>
         </TabsContent>
 
         <TabsContent value="appearance" className="pt-3 text-helper text-muted-foreground">
-          Lorem ipsum dolor sit amet — switch tabs to see the active-tab treatment.
+          {t(($) => $.game.themePreview.sampleTabHint)}
         </TabsContent>
         <TabsContent value="advanced" className="pt-3 text-helper text-muted-foreground">
+          {/* eslint-disable i18next/no-literal-string -- lorem ipsum sample text, not a language */}
           Consectetur adipiscing elit, sed do eiusmod tempor.
+          {/* eslint-enable i18next/no-literal-string */}
         </TabsContent>
       </Tabs>
 
       <Separator />
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm">Primary</Button>
-        <Button size="sm" variant="secondary">Secondary</Button>
-        <Button size="sm" variant="destructive">Destructive</Button>
-        <Button size="sm" variant="outline">Outline</Button>
-        <Button size="sm" variant="ghost">Ghost</Button>
+        <Button size="sm">{t(($) => $.game.themePreview.buttonPrimary)}</Button>
+        <Button size="sm" variant="secondary">{t(($) => $.game.themePreview.buttonSecondary)}</Button>
+        <Button size="sm" variant="destructive">{t(($) => $.game.themePreview.buttonDestructive)}</Button>
+        <Button size="sm" variant="outline">{t(($) => $.game.themePreview.buttonOutline)}</Button>
+        <Button size="sm" variant="ghost">{t(($) => $.game.themePreview.buttonGhost)}</Button>
         {/* Circular icon buttons (the floating settings-cog style). */}
         <span className="p-2 rounded-full bg-secondary text-secondary-foreground shadow-lg"><Settings className="h-5 w-5" /></span>
         <span className="p-2 rounded-full bg-primary text-primary-foreground shadow-lg"><Plus className="h-5 w-5" /></span>
@@ -260,14 +285,14 @@ function PreviewPanel() {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <span className="rounded px-2 py-0.5 text-meta font-medium bg-success text-success-foreground">Success</span>
-        <span className="rounded px-2 py-0.5 text-meta font-medium bg-warning text-warning-foreground">Warning</span>
-        <span className="rounded px-2 py-0.5 text-meta font-medium bg-info text-info-foreground">Info</span>
+        <span className="rounded px-2 py-0.5 text-meta font-medium bg-success text-success-foreground">{t(($) => $.game.themePreview.badgeSuccess)}</span>
+        <span className="rounded px-2 py-0.5 text-meta font-medium bg-warning text-warning-foreground">{t(($) => $.game.themePreview.badgeWarning)}</span>
+        <span className="rounded px-2 py-0.5 text-meta font-medium bg-info text-info-foreground">{t(($) => $.game.themePreview.badgeInfo)}</span>
       </div>
 
       <Alert variant="destructive">
-        <AlertTitle>Heads up</AlertTitle>
-        <AlertDescription>Aliquip ex ea commodo consequat — destructive alert styling.</AlertDescription>
+        <AlertTitle>{t(($) => $.game.themePreview.alertTitle)}</AlertTitle>
+        <AlertDescription>{t(($) => $.game.themePreview.sampleAlert)}</AlertDescription>
       </Alert>
 
       <div className="space-y-2">
@@ -277,13 +302,15 @@ function PreviewPanel() {
 
       {/* A real world card: placeholder-image background + tags on the card surface. */}
       <div className="max-w-[260px]">
+        {/* eslint-disable i18next/no-literal-string -- lorem ipsum sample text, not a language */}
         <WorldCardShell
           frameClassName="bg-card"
           name="Lorem Ipsum"
           description="Dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor."
-          author="by anonymous"
+          author={t(($) => $.game.themePreview.byAnonymous)}
         >
-          <CardTags tags={TAGS} onHide={noRemove} />
+          {/* eslint-enable i18next/no-literal-string */}
+          <CardTags tags={tags} onHide={noRemove} />
         </WorldCardShell>
       </div>
     </div>
@@ -291,6 +318,7 @@ function PreviewPanel() {
 }
 
 function ThemePreviewDialog({ open, onOpenChange, source }: { open: boolean; onOpenChange: (v: boolean) => void; source?: ThemePreviewSource }) {
+  const { t } = useTranslation('game');
   const { themeColor } = useSettingsSource(source);
   const liveTheme = useTheme();
   const resolvedTheme = source?.resolvedTheme ?? liveTheme.resolvedTheme;
@@ -311,8 +339,8 @@ function ThemePreviewDialog({ open, onOpenChange, source }: { open: boolean; onO
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[min(96vw,1080px)] max-w-none h-[640px] max-h-[90dvh] flex flex-col">
         <DialogHeader className="shrink-0">
-          <DialogTitle>Theme preview</DialogTitle>
-          <DialogDescription className="sr-only">Edit theme colors and see them on sample controls</DialogDescription>
+          <DialogTitle>{t(($) => $.game.themePreview.title)}</DialogTitle>
+          <DialogDescription className="sr-only">{t(($) => $.game.themePreview.srDescription)}</DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-1 min-h-0 gap-4">
@@ -320,9 +348,10 @@ function ThemePreviewDialog({ open, onOpenChange, source }: { open: boolean; onO
           <ScrollArea className="w-[320px] shrink-0">
             <div className="space-y-4">
             {TOKEN_GROUPS.map((group) => (
-              <div key={group.title} className="space-y-1.5">
-                <div className="text-meta font-semibold uppercase tracking-wide text-muted-foreground">{group.title}</div>
-                {group.tokens.map(({ token, label }) => {
+              <div key={group.id} className="space-y-1.5">
+                <div className="text-meta font-semibold uppercase tracking-wide text-muted-foreground">{group.title(t)}</div>
+                {group.tokens.map(({ token, label: tokenLabel }) => {
+                  const label = tokenLabel(t);
                   const value = values[token] ?? '';
                   const hex = value ? hslTripleToHex(value) : '#000000';
                   return (
@@ -345,12 +374,10 @@ function ThemePreviewDialog({ open, onOpenChange, source }: { open: boolean; onO
         </div>
 
         <DialogFooter className="shrink-0 flex-row items-center justify-between sm:justify-between">
-          <Hint as="span">
-            Changes here aren&apos;t saved. Starts from your current {resolvedTheme} theme and resets when you reopen it.
-          </Hint>
+          <Hint as="span">{t(($) => $.game.themePreview.notSaved, { theme: resolvedTheme })}</Hint>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" onClick={() => setValues(readTokens())}>Reset</Button>
-            <Button onClick={() => onOpenChange(false)}>Done</Button>
+            <Button variant="ghost" onClick={() => setValues(readTokens())}>{t(($) => $.game.themePreview.reset)}</Button>
+            <Button onClick={() => onOpenChange(false)}>{t(($) => $.game.themePreview.done)}</Button>
           </div>
         </DialogFooter>
       </DialogContent>
@@ -360,11 +387,12 @@ function ThemePreviewDialog({ open, onOpenChange, source }: { open: boolean; onO
 
 /** Button + dialog to inspect and live-edit every theme token; drop into settings beside Theme Color. */
 export function ThemePreviewButton({ source }: { source?: ThemePreviewSource }) {
+  const { t } = useTranslation('game');
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
-        Preview theme…
+        {t(($) => $.game.themePreview.previewTheme)}
       </Button>
       <ThemePreviewDialog open={open} onOpenChange={setOpen} source={source} />
     </>

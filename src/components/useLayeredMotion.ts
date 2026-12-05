@@ -161,7 +161,7 @@ export function useLayeredMotion(picture: LayeredPicture) {
     cancelAnimationFrame(frame.current);
     if (runs.current.size || squash.current) tick();
     // A run starts on a new picture only; the rest is read as it stands then.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a run starts on a new picture only
   }, [picture]);
 
   useEffect(() => () => cancelAnimationFrame(frame.current), []);

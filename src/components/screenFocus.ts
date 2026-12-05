@@ -1,11 +1,13 @@
 import { inShieldedLayer } from '@/components/ui/shielded-layer';
 import { openModals } from '@/lib/openModals';
 
+/* eslint-disable no-restricted-syntax -- CSS selectors, not text */
 const MAIN_MENU = '[data-main-menu]';
 /** A screen that is not closing. */
 const OPEN_SCREEN = '[data-screen-box][data-state="open"]';
 
 const FIRST_CONTROL = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+/* eslint-enable no-restricted-syntax */
 
 /** A box's first control, or the box itself. */
 export function firstControl(box: HTMLElement): HTMLElement {

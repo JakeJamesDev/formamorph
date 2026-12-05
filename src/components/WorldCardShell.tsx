@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import React, { forwardRef, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { WorldIcon } from '@/lib/elementIcons';
 import { cn } from '@/lib/utils';
@@ -44,7 +45,9 @@ export function OverlayTitle({ name, className, onOpen }: { name: string; classN
       // scrollHeight sees past the clamp, so this is the full wrapped height. The measured
       // endpoints go into the max-height vars, so the slide covers the exact distance and every
       // name plays the full easing curve; the clamp still draws the line boundaries and ellipsis.
+      // eslint-disable-next-line i18next/no-literal-string -- a CSS length, not text
       el.style.setProperty('--title-collapsed', `${lineHeight}px`);
+      // eslint-disable-next-line i18next/no-literal-string -- a CSS length, not text
       el.style.setProperty('--title-expanded', `${Math.min(el.scrollHeight, lineHeight * TITLE_MAX_LINES)}px`);
       setClipped(el.scrollHeight > lineHeight * TITLE_MAX_LINES + 1);
     };
@@ -133,9 +136,11 @@ interface WorldCardShellProps extends React.HTMLAttributes<HTMLDivElement> {
  * Forwards a ref + spreads the rest onto the frame so a caller can attach dnd-kit listeners / `onClick`.
  */
 export const WorldCardShell = forwardRef<HTMLDivElement, WorldCardShellProps>(function WorldCardShell(
+  // eslint-disable-next-line no-restricted-syntax -- `layout` is a value of its union type, not text
   { thumbnail, thumbnailOverlay, cornerAction, onOpen, name, description, omitEmptyDescription, author, note, frameClassName, className, loading, layout = 'stacked', children, ...rest },
   ref,
 ) {
+  const { t } = useTranslation('game');
   const split = layout === 'split';
   return (
     <div
@@ -181,7 +186,7 @@ export const WorldCardShell = forwardRef<HTMLDivElement, WorldCardShellProps>(fu
           <div className="text-helper text-muted-foreground mb-2 max-h-20 overflow-hidden">
             {loading
               ? <div className="space-y-1.5"><Skeleton className="h-3 w-full" /><Skeleton className="h-3 w-4/5" /></div>
-              : <MarkdownRenderer text={description || 'No description available.'} />}
+              : <MarkdownRenderer text={description || t(($) => $.game.worldCard.noDescription)} />}
           </div>
         )}
         {note}

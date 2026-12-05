@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
 
@@ -8,6 +9,7 @@ import { cn } from '@/lib/utils';
  * The bar is only determinate when several images were handed over at once. One image encodes in a single
  * worker call that reports nothing in between, so a percentage there would be invented.
  */
+// eslint-disable-next-line no-restricted-syntax -- an object-fit value
 export const ImageConvertOverlay = ({ thumb, done, total, objectFit = 'contain', className }: {
   /** The picture being converted, shown dimmed. Must be an object URL, never the data URL being encoded:
    *  handing an `<img>` a multi-megabyte base64 string costs a long main-thread block, which delayed this
@@ -19,12 +21,14 @@ export const ImageConvertOverlay = ({ thumb, done, total, objectFit = 'contain',
   /** Match the slot's own fit, or the picture jumps to a different crop for the length of the encode. */
   objectFit?: 'contain' | 'cover';
   className?: string;
-}) => (
+}) => {
+  const { t } = useTranslation('game');
+  return (
   <div
     className={cn('absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-md bg-overlay/60 p-3', className)}
     role="status"
     aria-live="polite"
-    aria-label={total > 1 ? `Converting image ${done + 1} of ${total}` : 'Converting image'}
+    aria-label={total > 1 ? t(($) => $.game.imageConvert.convertingImageOf, { current: done + 1, total }) : t(($) => $.game.imageConvert.convertingImage)}
   >
     <img
       src={thumb}
@@ -44,8 +48,9 @@ export const ImageConvertOverlay = ({ thumb, done, total, objectFit = 'contain',
         </div>
       )}
       <span className="mt-1 block text-center text-meta text-white drop-shadow">
-        {total > 1 ? `Converting ${done + 1} of ${total}…` : 'Converting…'}
+        {total > 1 ? t(($) => $.game.imageConvert.convertingOf, { current: done + 1, total }) : t(($) => $.game.imageConvert.converting)}
       </span>
     </div>
   </div>
-);
+  );
+};

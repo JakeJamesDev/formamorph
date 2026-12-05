@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Fragment, useState, type CSSProperties } from 'react';
 import * as TabsPrimitive from '@radix-ui/react-tabs';
 import { PanelLeftClose, PanelLeftOpen, type LucideIcon } from 'lucide-react';
@@ -38,6 +39,7 @@ export interface NavRailProps {
 
 const COLLAPSED_PX = 52;
 const EXPANDED_PX = 192;
+// eslint-disable-next-line no-restricted-syntax -- a CSS timing value, not text
 const MOTION = '200ms cubic-bezier(0.2, 0, 0, 1)';
 
 function readExpanded(key: string, fallback: boolean): boolean {
@@ -61,6 +63,7 @@ export function NavRail({
   const [stored, setStored] = useState(() => readExpanded(storageKey, defaultExpanded));
   const expanded = stored && !autoCollapsed;
   const reducedMotion = usePrefersReducedMotion();
+  const { t } = useTranslation('game');
 
   const toggle = () => {
     const next = !stored;
@@ -68,6 +71,7 @@ export function NavRail({
     writeStorageJson('local', storageKey, next);
   };
 
+  // eslint-disable-next-line i18next/no-literal-string -- a CSS transition value, not text
   const transition = (property: string) => (reducedMotion ? 'none' : `${property} ${MOTION}`);
   const fade: CSSProperties = { opacity: expanded ? 1 : 0, transition: transition('opacity') };
   const drawn = groups.filter((group) => group.tabs.length > 0);
@@ -107,19 +111,19 @@ export function NavRail({
       </TabsPrimitive.List>
       </ScrollArea>
       {/* The tip sits on a wrapper, so the toggle still names itself while disabled. */}
-      <Tip tip="Expand" side="right" labelsChild={false} disabled={expanded}>
+      <Tip tip={t(($) => $.game.navRail.expand)} side="right" labelsChild={false} disabled={expanded}>
         <span className="mt-auto flex">
           <button
             type="button"
             onClick={toggle}
             disabled={autoCollapsed}
-            aria-label={expanded ? 'Collapse' : 'Expand'}
+            aria-label={expanded ? t(($) => $.game.navRail.collapse) : t(($) => $.game.navRail.expand)}
             aria-expanded={expanded}
             className={cn(ROW, NAV_IDLE)}
           >
             <ToggleIcon aria-hidden className="h-[18px] w-[18px] shrink-0" />
             {/* Seen only while expanded; it fades out rather than swapping text mid-fade. */}
-            <span aria-hidden className="min-w-0 flex-1 overflow-hidden whitespace-nowrap text-left" style={fade}>Collapse</span>
+            <span aria-hidden className="min-w-0 flex-1 overflow-hidden whitespace-nowrap text-left" style={fade}>{t(($) => $.game.navRail.collapse)}</span>
           </button>
         </span>
       </Tip>

@@ -68,7 +68,7 @@ const EntityTree = ({ selectedId, onSelect, onDuplicate, pendingLinks, collapse 
 
   if (!entities.length && !entityGroups.length) {
     // Simple mode has no groups, so its + adds the item directly.
-    return <EmptyListHint noun="entities" action={advanced ? "add a group or entity" : "add one"} />;
+    return <EmptyListHint noun="entities" grouped={advanced} />;
   }
 
   return (

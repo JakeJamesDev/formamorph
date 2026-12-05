@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useState, type ReactNode } from 'react';
 import { SlidersHorizontal, ChevronUp, ChevronDown, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -18,13 +19,14 @@ const HEIGHTS = { short: 'h-[40dvh]', tall: 'h-[90dvh]' } as const;
  * the sheet to orbit/inspect the model. Must be rendered inside a full-screen (viewport-filling) context so
  * the fixed trigger anchors to the screen bottom.
  */
-export function MobileControlsDrawer({ title, triggerLabel = 'Customize', children }: {
+export function MobileControlsDrawer({ title, triggerLabel, children }: {
   title: ReactNode;
   triggerLabel?: ReactNode;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const { t } = useTranslation('game');
 
   return (
     <>
@@ -33,7 +35,7 @@ export function MobileControlsDrawer({ title, triggerLabel = 'Customize', childr
           onClick={() => { setExpanded(false); setOpen(true); }}
           className="fixed inset-x-0 bottom-0 z-40 mx-4 gap-2 mb-[calc(1rem+env(safe-area-inset-bottom))]"
         >
-          <SlidersHorizontal className="h-4 w-4" /> {triggerLabel}
+          <SlidersHorizontal className="h-4 w-4" /> {triggerLabel ?? t(($) => $.game.mobileControls.customize)}
         </Button>
       )}
       <Drawer open={open} onOpenChange={setOpen}>
@@ -47,13 +49,13 @@ export function MobileControlsDrawer({ title, triggerLabel = 'Customize', childr
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label={expanded ? 'Shrink panel' : 'Expand panel'}
+                aria-label={expanded ? t(($) => $.game.mobileControls.shrink) : t(($) => $.game.mobileControls.expand)}
                 onClick={() => setExpanded((v) => !v)}
               >
                 {expanded ? <ChevronDown className="h-5 w-5" /> : <ChevronUp className="h-5 w-5" />}
               </Button>
               <DrawerClose asChild>
-                <Button variant="ghost" size="icon" aria-label="Close panel">
+                <Button variant="ghost" size="icon" aria-label={t(($) => $.game.mobileControls.close)}>
                   <X className="h-5 w-5" />
                 </Button>
               </DrawerClose>

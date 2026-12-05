@@ -60,7 +60,7 @@ const BodiesSection = () => {
     <div className="space-y-2" {...fieldFrame('bodies')}>
       <div className="flex items-center justify-between gap-2">
         <InfoLabel id="world-bodies-label" field="Bodies" info={BODIES_INFO} />
-        {bodies.length > 1 && <CollapseAllButton anyOpen={collapse.anyOpen} noun="Bodies" onClick={collapse.toggleAll} />}
+        {bodies.length > 1 && <CollapseAllButton anyOpen={collapse.anyOpen} noun="bodies" onClick={collapse.toggleAll} />}
       </div>
       {!bodies.length && <Hint>Without a Body, an entity has no slots</Hint>}
       {bodies.length > 0 && (

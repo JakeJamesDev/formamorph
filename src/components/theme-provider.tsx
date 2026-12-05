@@ -16,6 +16,7 @@ const ThemeProviderContext = createContext<ThemeProviderState | undefined>(undef
  *  `prefers-color-scheme` media query) and persists the choice to `localStorage` under `storageKey`. */
 export function ThemeProvider({
   children,
+  // eslint-disable-next-line no-restricted-syntax -- a theme id of the `Theme` union, not text
   defaultTheme = "system",
   storageKey = "vite-ui-theme",
 }: {
@@ -36,6 +37,7 @@ export function ThemeProvider({
   useEffect(() => {
     const root = window.document.documentElement
     const apply = (resolved: ResolvedTheme) => {
+      // eslint-disable-next-line i18next/no-literal-string -- theme class names, not text
       root.classList.remove("light", "dark")
       root.classList.add(resolved)
       setResolvedTheme(resolved)
@@ -80,7 +82,7 @@ export function ThemeProvider({
 }
 
 /** Reads the current theme and setter from `ThemeProviderContext`; throws if used outside a `ThemeProvider`. */
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- the hook belongs beside its provider
 export const useTheme = () => {
   const context = useContext(ThemeProviderContext)
 

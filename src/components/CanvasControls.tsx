@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
 import { Controls, useReactFlow, useStore } from '@xyflow/react';
 import { Minus, Plus, Scan } from 'lucide-react';
@@ -12,6 +13,7 @@ import { Tip } from '@/components/ui/tooltip';
  * the ref a tooltip trigger needs. These are native buttons wearing its class instead, which is all
  * `ControlButton` ever was — the panel, the styling, and the placement stay xyflow's.
  */
+// eslint-disable-next-line no-restricted-syntax -- a class name
 const CONTROL_BUTTON = 'react-flow__controls-button';
 
 /** One tipped control. The tip is the button's only name: these carry an icon and nothing else. */
@@ -35,6 +37,7 @@ function CanvasControlButton({ tip, onClick, disabled, children }: {
  * editor hangs its full-screen toggle off the end.
  */
 export function CanvasControls({ children }: { children?: ReactNode }) {
+  const { t } = useTranslation('game');
   const { zoomIn, zoomOut, fitView } = useReactFlow();
   // Two boolean selectors rather than one object, so the store needs no equality function to stay still.
   const atMinZoom = useStore((s) => s.transform[2] <= s.minZoom);
@@ -42,13 +45,13 @@ export function CanvasControls({ children }: { children?: ReactNode }) {
 
   return (
     <Controls showZoom={false} showFitView={false} showInteractive={false}>
-      <CanvasControlButton tip="Zoom In" onClick={() => zoomIn()} disabled={atMaxZoom}>
+      <CanvasControlButton tip={t(($) => $.game.canvasControls.zoomIn)} onClick={() => zoomIn()} disabled={atMaxZoom}>
         <Plus />
       </CanvasControlButton>
-      <CanvasControlButton tip="Zoom Out" onClick={() => zoomOut()} disabled={atMinZoom}>
+      <CanvasControlButton tip={t(($) => $.game.canvasControls.zoomOut)} onClick={() => zoomOut()} disabled={atMinZoom}>
         <Minus />
       </CanvasControlButton>
-      <CanvasControlButton tip="Fit View" onClick={() => fitView()}>
+      <CanvasControlButton tip={t(($) => $.game.canvasControls.fitView)} onClick={() => fitView()}>
         <Scan />
       </CanvasControlButton>
       {children}

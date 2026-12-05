@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Dialog,
   DialogContent,
@@ -20,8 +21,6 @@ import {
 
 /** The settings the dialog reads and saves; the live context unless a caller supplies its own. */
 export type FontTuneSource = Pick<ReturnType<typeof useSettings>, 'fontTunings' | 'setFontTuning'>;
-
-const SAMPLE = 'The lantern guttered as you stepped into the hollow.';
 
 /** One labeled slider over a numeric field of the draft. */
 function TuneSlider({
@@ -54,14 +53,14 @@ function TuneSlider({
  * sample text until Save — a game in progress must not reflow while the sliders move.
  */
 export function FontTuneDialog({ font, open, onOpenChange, source }: { font: FontChoice; open: boolean; onOpenChange: (v: boolean) => void; source?: FontTuneSource }) {
+  const { t } = useTranslation(['game', 'shared']);
   const { fontTunings, setFontTuning } = useSettingsSource(source);
   const [draft, setDraft] = useState<FontTuning>(() => resolveFontTuning(font, fontTunings));
 
   // Reopening — or opening from the other selector, on a different font — starts from the current settings.
   useEffect(() => {
     if (open) setDraft(resolveFontTuning(font, fontTunings));
-    // Reading the stored map on open only; a later store change while open would discard the draft.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reads the stored map on open only; a later store change while open would discard the draft
   }, [open, font]);
 
   const set = <K extends keyof FontTuning>(key: K) => (v: FontTuning[K]) => setDraft((d) => ({ ...d, [key]: v }));
@@ -78,12 +77,14 @@ export function FontTuneDialog({ font, open, onOpenChange, source }: { font: Fon
     // invalid enough that the declaration never applies and the sample stops resizing.
     fontSizeAdjust: String(fontSizeAdjust(font) * draft.scale),
     lineHeight: 1.5 * draft.lineHeight,
+    // eslint-disable-next-line i18next/no-literal-string -- a CSS length
     letterSpacing: `${draft.letterSpacing}em`,
   };
   const skew: CSSProperties = draft.italicSkew > 0
     ? { display: 'inline-block', transform: `skewX(-${draft.italicSkew}deg)` }
     : {};
 
+  const sample = t(($) => $.game.fontTune.sample);
   const save = () => {
     setFontTuning(font, draft);
     onOpenChange(false);
@@ -93,57 +94,52 @@ export function FontTuneDialog({ font, open, onOpenChange, source }: { font: Fon
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90dvh] flex flex-col">
         <DialogHeader className="shrink-0">
-          <DialogTitle>Customize {label}</DialogTitle>
-          <DialogDescription>
-            Changes how this font looks wherever you use it. Each font keeps its own settings.
-          </DialogDescription>
+          <DialogTitle>{t(($) => $.game.fontTune.title, { font: label })}</DialogTitle>
+          <DialogDescription>{t(($) => $.game.fontTune.description)}</DialogDescription>
         </DialogHeader>
 
         <div className="shrink-0 rounded-md border border-border bg-muted/80 p-4 text-body space-y-1" style={sampleStyle}>
-          <p>{SAMPLE}</p>
-          <p style={{ fontWeight: bold }}>{SAMPLE}</p>
-          <p style={{ fontStyle: 'italic' }}><span style={skew}>{SAMPLE}</span></p>
+          <p>{sample}</p>
+          <p style={{ fontWeight: bold }}>{sample}</p>
+          <p style={{ fontStyle: 'italic' }}><span style={skew}>{sample}</span></p>
         </div>
 
         <ScrollArea className="flex-1 min-h-0">
           <div className="space-y-4 pt-1">
             <TuneSlider
-              label="Font Size"
+              label={t(($) => $.game.fontTune.fontSize)}
               value={draft.scale}
               {...FONT_TUNING_RANGES.scale}
               format={(v) => `${Math.round(v * 100)}%`}
               onChange={set('scale')}
             />
             <TuneSlider
-              label="Bold Weight"
+              label={t(($) => $.game.fontTune.boldWeight)}
               value={draft.boldWeight}
               {...boldRange}
               format={(v) => `${v} / ${bold}`}
               onChange={set('boldWeight')}
-              hint={<>
-                Bold Weight sets the semibold weight, the first number beside the slider. Bold is 100
-                heavier, up to this font&apos;s heaviest weight.
-              </>}
+              hint={t(($) => $.game.fontTune.boldWeightHint)}
             />
             <TuneSlider
-              label="Italic Slant"
+              label={t(($) => $.game.fontTune.italicSlant)}
               value={draft.italicSkew}
               {...FONT_TUNING_RANGES.italicSkew}
-              format={(v) => (v === 0 ? 'None' : `${v}°`)}
+              format={(v) => (v === 0 ? t(($) => $.game.fontTune.slantNone) : `${v}°`)}
               onChange={set('italicSkew')}
             />
             <TuneSlider
-              label="Line Height"
+              label={t(($) => $.game.fontTune.lineHeight)}
               value={draft.lineHeight}
               {...FONT_TUNING_RANGES.lineHeight}
               format={(v) => `${Math.round(v * 100)}%`}
               onChange={set('lineHeight')}
             />
             <TuneSlider
-              label="Letter Spacing"
+              label={t(($) => $.game.fontTune.letterSpacing)}
               value={draft.letterSpacing}
               {...FONT_TUNING_RANGES.letterSpacing}
-              format={(v) => `${v > 0 ? '+' : ''}${v.toFixed(3)}em`}
+              format={(v) => t(($) => $.game.fontTune.letterSpacingValue, { value: `${v > 0 ? '+' : ''}${v.toFixed(3)}` })}
               onChange={set('letterSpacing')}
             />
           </div>
@@ -155,11 +151,11 @@ export function FontTuneDialog({ font, open, onOpenChange, source }: { font: Fon
             disabled={isFontTuningDefault(font, draft)}
             onClick={() => setDraft(fontTuningDefaults(font))}
           >
-            Reset to Defaults
+            {t(($) => $.game.fontTune.resetToDefaults)}
           </Button>
           <div className="flex items-center gap-2">
-            <Button variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button onClick={save}>Save</Button>
+            <Button variant="secondary" onClick={() => onOpenChange(false)}>{t(($) => $.shared.buttons.cancel)}</Button>
+            <Button onClick={save}>{t(($) => $.game.fontTune.save)}</Button>
           </div>
         </DialogFooter>
       </DialogContent>
@@ -169,11 +165,12 @@ export function FontTuneDialog({ font, open, onOpenChange, source }: { font: Fon
 
 /** Button + dialog to tune one font; drop beside a font selector, passing that selector's active font. */
 export function FontTuneButton({ font, source }: { font: FontChoice; source?: FontTuneSource }) {
+  const { t } = useTranslation('game');
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
-        Customize…
+        {t(($) => $.game.fontTune.customize)}
       </Button>
       {open && <FontTuneDialog font={font} open={open} onOpenChange={setOpen} source={source} />}
     </>

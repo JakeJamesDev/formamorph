@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { Bug, Copy } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -18,6 +19,7 @@ import AuthService from '@/services/AuthService';
 /** The dialog a toast's View Details link opens; mounted once, beside the toast container. */
 export function ErrorDetailsHost() {
   const { open, entry } = useSyncExternalStore(subscribeErrorDetails, getErrorDetailsState);
+  const { t } = useTranslation('game');
 
   // DEV: `#dev?modal=errorDetails` raises a canned ComfyUI rejection toast.
   const devRoute = useDevRoute();
@@ -44,7 +46,7 @@ export function ErrorDetailsHost() {
     <Dialog open={open} onOpenChange={(next) => { if (!next) closeErrorDetails(); }}>
       <DialogContent surface="errorDetails" className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Error Details</DialogTitle>
+          <DialogTitle>{t(($) => $.game.errorDetails.title)}</DialogTitle>
           <DialogDescription>{entry?.message}</DialogDescription>
         </DialogHeader>
         <pre className="max-h-[50vh] overflow-auto whitespace-pre-wrap break-words rounded-md border bg-muted/40 p-3 font-mono text-meta">
@@ -55,12 +57,12 @@ export function ErrorDetailsHost() {
           {COMMUNITY_ENABLED && (
             <Button variant="outline" onClick={reportBug}>
               <Bug className="mr-2 h-4 w-4" />
-              Report Bug
+              {t(($) => $.game.errorDetails.reportBug)}
             </Button>
           )}
           <Button onClick={() => { if (entry) copyWithToast(errorDetailsText(entry)); }}>
             <Copy className="mr-2 h-4 w-4" />
-            Copy
+            {t(($) => $.game.errorDetails.copy)}
           </Button>
         </DialogFooter>
       </DialogContent>

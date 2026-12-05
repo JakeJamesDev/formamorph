@@ -2,6 +2,7 @@
    WorldRecord type and the splitColumnClasses helper alongside its presentation components. */
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { flushSync } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import { parseServerDate } from "@/lib/serverDate"
 import { cn } from "@/lib/utils";
 import { CHIP_BASE } from "@/components/Chip";
@@ -50,9 +51,10 @@ export function splitColumnClasses(collapsed: boolean) {
 
 /** The labeled tag chips of a details view. */
 export function DetailTags({ tags }: { tags: string[] }) {
+  const { t } = useTranslation('shared');
   return (
     <div>
-      <h3 className="text-helper font-semibold text-muted-foreground">Tags</h3>
+      <h3 className="text-helper font-semibold text-muted-foreground">{t(($) => $.shared.worldDetails.tags)}</h3>
       <div className="flex flex-wrap gap-2 mt-1">
         {tags.length > 0 ? (
           tags.map((tag, index) => (
@@ -64,7 +66,7 @@ export function DetailTags({ tags }: { tags: string[] }) {
             </span>
           ))
         ) : (
-          <span className="text-muted-foreground text-helper">No tags</span>
+          <span className="text-muted-foreground text-helper">{t(($) => $.shared.worldDetails.noTags)}</span>
         )}
       </div>
     </div>
@@ -88,13 +90,14 @@ export function WorldDetailsColumn({ thumbnail, actions, description, omitEmptyD
   // When set (with split), force the single-column layout regardless of viewport width.
   collapsed?: boolean;
 }) {
+  const { t } = useTranslation('shared');
   const info = (
     <div className="space-y-4">
       {(description || !omitEmptyDescription) && (
         <div>
-          <h3 className="text-title font-semibold">Description</h3>
+          <h3 className="text-title font-semibold">{t(($) => $.shared.worldDetails.description)}</h3>
           <div className="text-muted-foreground mt-1">
-            <MarkdownRenderer text={description || "No description available."} />
+            <MarkdownRenderer text={description || t(($) => $.shared.worldDetails.noDescription)} />
           </div>
         </div>
       )}
@@ -141,6 +144,7 @@ const MAX_MEASURED_CHIPS = 40;
  * clickable to hide that tag. `omitEmpty` draws nothing for an empty set instead of "No tags".
  */
 export function CardTags({ tags, onHide, omitEmpty }: { tags: string[]; onHide?: (tag: string) => void; omitEmpty?: boolean }) {
+  const { t } = useTranslation('shared');
   const ref = useRef<HTMLDivElement>(null);
   const measuredFrom = Math.min(tags.length, MAX_MEASURED_CHIPS);
   const [count, setCount] = useState(measuredFrom); // visible chips before the link
@@ -176,11 +180,11 @@ export function CardTags({ tags, onHide, omitEmpty }: { tags: string[]; onHide?:
   }, [count, tags, fitRun]);
 
   if (!tags || tags.length === 0) {
-    return omitEmpty ? null : <span className="text-muted-foreground text-meta italic">No tags</span>;
+    return omitEmpty ? null : <span className="text-muted-foreground text-meta italic">{t(($) => $.shared.worldDetails.noTags)}</span>;
   }
 
   const chip = (tag: string, i: number) => (
-    <Tip key={i} tip={onHide ? `Hide everything tagged "${tag}"` : undefined} labelsChild={false}>
+    <Tip key={i} tip={onHide ? t(($) => $.shared.worldDetails.hideTagged, { tag }) : undefined} labelsChild={false}>
       <span
         onClick={onHide ? (e) => { e.stopPropagation(); onHide(tag); } : undefined}
         className={cn(
@@ -208,7 +212,7 @@ export function CardTags({ tags, onHide, omitEmpty }: { tags: string[]; onHide?:
         {tags.slice(0, count).map(chip)}
         {truncated && (
           <span className="self-center whitespace-nowrap px-1 text-meta font-medium text-primary">
-            (Show More)
+            {t(($) => $.shared.worldDetails.showMore)}
           </span>
         )}
       </div>

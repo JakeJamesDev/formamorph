@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import SortableWorldCard from '@/components/SortableWorldCard';
 import { PlaceBadges } from '@/components/PlaceBadges';
 import { PatreonMark } from '@/components/PatreonMark';
@@ -29,11 +30,12 @@ export function LibraryWorldCard({ world, contests, layout, onSelect, fill, comp
   compact?: boolean;
 }) {
   // A blank tile has no download link to match against the archive, so it is badged with nothing.
+  const { t } = useTranslation('game');
   const loading = !!world.isLoading;
   const placements = loading ? [] : placementsBy(world, contests);
   const progress = useWorldOptimizeProgress(world.id);
   const supporter = !loading && world.supporterCopy
-    ? <PatreonMark label="Supporter world" tip={supporterWorldTip()} />
+    ? <PatreonMark label={t(($) => $.game.libraryWorldCard.supporterWorld)} tip={supporterWorldTip()} />
     : null;
   // A locked world shows only its name and what it needs; the grid's menu still deletes it.
   const lockedFormat = loading ? undefined : world.lockedFormat as number | undefined;

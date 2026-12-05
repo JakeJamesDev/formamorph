@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components -- this module intentionally exports the chip
    components alongside the shared CHIP_BASE constant and paste helpers. */
+import { useTranslation } from 'react-i18next';
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useSortable } from "@dnd-kit/sortable";
@@ -65,6 +66,7 @@ export function Chip({ label, removeLabel, onRemove, className, innerRef, style,
   /** Hover text — what the chip is, when its label shows something else. */
   tip?: string;
 }) {
+  const { t } = useTranslation('game');
   // A node label has no string form to name the remove button with, so `removeLabel` carries it.
   const name = removeLabel ?? (typeof label === 'string' ? label : '');
   return (
@@ -94,7 +96,7 @@ export function Chip({ label, removeLabel, onRemove, className, innerRef, style,
             // by the click that removed its anchor appears in the corner of the screen.
             onClick={(e) => { e.stopPropagation(); onRemove(name); }}
             className="hover:text-destructive"
-            aria-label={`Remove ${name}`}
+            aria-label={t(($) => $.game.chip.remove, { name })}
           >
             <X className="h-3 w-3" />
           </button>

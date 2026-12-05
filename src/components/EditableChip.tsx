@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { cn } from "@/lib/utils";
@@ -41,6 +42,7 @@ export function EditableChip({ value, onCommit, onRemove, sortable = false, getS
   /** The host field's vocabulary, so the chip editor refuses what the field refuses. */
   vocabulary?: ChipVocabulary;
 }) {
+  const { t } = useTranslation('game');
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(value);
   const [active, setActive] = useState(0);
@@ -99,7 +101,7 @@ export function EditableChip({ value, onCommit, onRemove, sortable = false, getS
           onSubmit={() => finish(text)}
           onBlur={() => finish(text)}
           onCancel={cancel}
-          ariaLabel={`Edit ${accessibleName}`}
+          ariaLabel={t(($) => $.game.editableChip.edit, { name: accessibleName })}
           // `w-auto` beats ChipInput's own `w-full`: this one sits inline among chips and should be as wide
           // as what is in it — the chips it may contain rule out measuring it as plain text. The 3ch floor
           // is the same one the plain text input it replaces used, so an empty field is still big enough to
@@ -124,7 +126,7 @@ export function EditableChip({ value, onCommit, onRemove, sortable = false, getS
           onKeyDown={onKeyDown}
           onBlur={() => finish(text)}
           className={cn(CHIP_BASE, "col-start-1 row-start-1 w-full min-w-0 border bg-secondary text-secondary-foreground outline-none ring-1 ring-ring")}
-          aria-label={`Edit ${accessibleName}`}
+          aria-label={t(($) => $.game.editableChip.edit, { name: accessibleName })}
         />
         {suggestions.length > 0 && (
           <SuggestionList items={suggestions} active={active} onPick={finish} onHover={setActive} className="left-0 top-full min-w-[160px]" />
@@ -168,8 +170,8 @@ export function EditableChip({ value, onCommit, onRemove, sortable = false, getS
         },
       }}
       tip={!renameable
-        ? (onActivate ? "Click to open. To edit the text, switch to \"Multiline\"." : "To edit this value, switch to \"Multiline\"")
-        : onActivate ? "Click to open, double-click to rename" : "Tap or double-click to edit"}
+        ? (onActivate ? t(($) => $.game.editableChip.openOrSwitchMultiline) : t(($) => $.game.editableChip.switchMultiline))
+        : onActivate ? t(($) => $.game.editableChip.openOrRename) : t(($) => $.game.editableChip.tapToEdit)}
       grabbable={sortable}
     />
   );

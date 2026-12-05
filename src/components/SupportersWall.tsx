@@ -1,4 +1,6 @@
 import { useEffect, useState, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { PATREON_PAGE_URL } from '@/components/PatreonSection';
 import { SupporterBadge } from '@/components/SupporterBadge';
 import { UserAvatar } from '@/components/UserAvatar';
@@ -11,7 +13,8 @@ import { PatreonService, type Supporter } from '@/services/PatreonService';
 import type { SupporterTier } from '@/types';
 
 /** The line that thanks the people on the wall. Each host places it. */
-export const SUPPORTERS_THANKS = "Our Supporters help fund Formamorph's development. Thank you!";
+// eslint-disable-next-line react-refresh/only-export-components -- the wall's copy stays beside the wall; a reload costs nothing here
+export const supportersThanks = (): string => i18n.t(($) => $.shared.supportersWall.thanks);
 
 type State =
   | { status: 'loading' }
@@ -19,7 +22,7 @@ type State =
   | { status: 'failed'; error: string };
 
 /** The sections in display order. The server sends the rows already sorted; the wall only splits them. */
-const SECTIONS: SupporterTier[] = ['supporter_top', 'supporter_plus', 'supporter'];
+const sections: SupporterTier[] = ['supporter_top', 'supporter_plus', 'supporter'];
 
 interface SupportersWallProps {
   /** Draws one name as a single element, so the host decides what selecting it does. */
@@ -37,6 +40,7 @@ interface SupportersWallProps {
 export function SupportersWall({ renderName, load = PatreonService.getSupporters }: SupportersWallProps) {
   const [state, setState] = useState<State>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
+  const { t } = useTranslation('shared');
 
   useEffect(() => {
     let canceled = false;
@@ -49,7 +53,7 @@ export function SupportersWall({ renderName, load = PatreonService.getSupporters
   }, [attempt, load]);
 
   if (state.status === 'loading') {
-    return <Hint>Loading supporters…</Hint>;
+    return <Hint>{t(($) => $.shared.supportersWall.loading)}</Hint>;
   }
 
   if (state.status === 'failed') {
@@ -64,7 +68,7 @@ export function SupportersWall({ renderName, load = PatreonService.getSupporters
             setAttempt((current) => current + 1);
           }}
         >
-          Try Again
+          {t(($) => $.shared.supportersWall.tryAgain)}
         </Button>
       </div>
     );
@@ -73,14 +77,14 @@ export function SupportersWall({ renderName, load = PatreonService.getSupporters
   if (state.supporters.length === 0) {
     return (
       <p className="text-body text-muted-foreground">
-        No supporters are listed yet.{' '}
+        {t(($) => $.shared.supportersWall.none)}{' '}
         <a
           href={PATREON_PAGE_URL}
           target="_blank"
           rel="noopener noreferrer"
           className="text-primary hover:underline"
         >
-          Become a Supporter
+          {t(($) => $.shared.supportersWall.becomeSupporter)}
         </a>
       </p>
     );
@@ -88,7 +92,7 @@ export function SupportersWall({ renderName, load = PatreonService.getSupporters
 
   return (
     <div className="space-y-6">
-      {SECTIONS.map((tier) => {
+      {sections.map((tier) => {
         const rows = state.supporters.filter((row) => row.tier === tier);
         if (rows.length === 0) return null;
 

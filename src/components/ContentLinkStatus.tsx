@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Link2 } from 'lucide-react';
 import { SplitButton, type SplitButtonAction } from '@/components/ui/split-button';
 import { Tip } from '@/components/ui/tooltip';
@@ -39,6 +40,7 @@ export function SelectedContentActions({ faceLabel, faceTip, menu, onFace, disab
   onFace: () => void;
   disabled?: boolean;
 }) {
+  const { t } = useTranslation('game');
   const button = (
     <SplitButton
       icon={<Link2 className="h-4 w-4 mr-2 shrink-0" />}
@@ -46,7 +48,7 @@ export function SelectedContentActions({ faceLabel, faceTip, menu, onFace, disab
       menu={menu}
       onClick={onFace}
       disabled={disabled}
-      menuLabel="More library actions"
+      menuLabel={t(($) => $.game.contentLinkStatus.moreActions)}
     />
   );
   if (!faceTip) return button;

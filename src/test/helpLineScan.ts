@@ -160,6 +160,25 @@ export function createHelpLineScan(sources: HelpLineSources): (file: string) => 
     return texts.length ? unique(texts.map((text) => text.replace(/\{\{[^}]*\}\}/g, HOLE).replace(/<\/?\w+\s*\/?>/g, ''))) : null;
   };
 
+  /** What a call to a local function can return: every `return` of its own body. */
+  const returnsOf = (call: ts.CallExpression): ts.Expression[] | null => {
+    const callee = unwrap(call.expression);
+    const declaration = ts.isIdentifier(callee) ? lookUp(callee, callee.text) : callee;
+    const fn = declaration && ts.isFunctionDeclaration(declaration) ? declaration
+      : declaration && (ts.isArrowFunction(declaration) || ts.isFunctionExpression(declaration)) ? declaration
+      : constantOf(declaration);
+    if (!fn || !(ts.isFunctionDeclaration(fn) || ts.isArrowFunction(fn) || ts.isFunctionExpression(fn)) || !fn.body) return null;
+    if (!ts.isBlock(fn.body)) return [fn.body];
+    const found: ts.Expression[] = [];
+    const walk = (node: ts.Node): void => {
+      if (ts.isFunctionLike(node)) return;
+      if (ts.isReturnStatement(node) && node.expression) found.push(node.expression);
+      ts.forEachChild(node, walk);
+    };
+    ts.forEachChild(fn.body, walk);
+    return found.length ? found : null;
+  };
+
   const read = (node: ts.Node, seen: Set<ts.Node>): Arms => {
     const bare = ts.isExpression(node) ? unwrap(node) : node;
     if (seen.has(bare)) return [HOLE];
@@ -191,6 +210,10 @@ export function createHelpLineScan(sources: HelpLineSources): (file: string) => 
       return members ? either(...members) : [HOLE];
     }
     if (ts.isCallExpression(bare) && /^(?:\w+\.)?t$/.test(bare.expression.getText())) return catalogArms(bare.arguments[0]) ?? [HOLE];
+    if (ts.isCallExpression(bare)) {
+      const returns = returnsOf(bare);
+      if (returns) return either(...returns);
+    }
     if (ts.isJsxFragment(bare)) return readChildren(bare.children, next);
     if (ts.isJsxElement(bare)) {
       const inner = readChildren(bare.children, next);

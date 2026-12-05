@@ -46,7 +46,7 @@ const LibraryPlaceholdersEditor = ({ ownerName, carriedBlueprints, detailHeader,
     addLabel: 'Add Placeholder',
     onSelect: setSelectedId,
   });
-  const adapter = collapse ? { ...listAdapter, collapse: { noun: 'placeholders', parents, state: collapse } } : listAdapter;
+  const adapter = collapse ? { ...listAdapter, collapse: { noun: 'placeholders' as const, parents, state: collapse } } : listAdapter;
   return (
     <>
       <ListEditor adapter={adapter} layout="sideBySide" selectedId={selectedId} onSelect={setSelectedId} backLabel="Placeholders" detailHeader={detailHeader} />

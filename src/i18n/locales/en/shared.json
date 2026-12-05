@@ -290,5 +290,58 @@
       "withdrawTitle": "Withdraw Correction?",
       "withdrawBody": "This removes your correction and its votes. You can't undo this."
     }
+  },
+  "emailMarker": {
+    "title": "Email Stopped",
+    "causeBounce": "Email to this address bounced, so no more email goes to it.",
+    "causeComplaint": "This mailbox marked an email from Formamorph as spam, so no more email goes to it.",
+    "causeUnknown": "Email to this address bounced or was marked as spam, so no more email goes to it.",
+    "passwordReset": "Password reset won’t work until you verify an address.",
+    "saveOnAccount": "Save a different address on <account>your account</account> to fix this.",
+    "saveDifferent": "Save a different address to fix this.",
+    "askStaff": "If this address is correct, <feedback>ask staff in Feedback</feedback> to turn email back on."
+  },
+  "userAvatar": {
+    "profileImage": "Profile image"
+  },
+  "supportersWall": {
+    "thanks": "Our Supporters help fund Formamorph's development. Thank you!",
+    "loading": "Loading supporters…",
+    "tryAgain": "Try Again",
+    "none": "No supporters are listed yet.",
+    "becomeSupporter": "Become a Supporter"
+  },
+  "worldDetails": {
+    "tags": "Tags",
+    "noTags": "No tags",
+    "description": "Description",
+    "noDescription": "No description available.",
+    "hideTagged": "Hide everything tagged \"{{tag}}\"",
+    "showMore": "(Show More)"
+  },
+  "patreonSection": {
+    "taken": "That Patreon account is linked to another Formamorph account. Unlink it there, then try again.",
+    "denied": "You didn’t approve the request on Patreon. Select Link Patreon to try again.",
+    "expired": "The link request expired. Select Link Patreon to start again.",
+    "failed": "Patreon didn’t respond. Try again in a moment.",
+    "linked": "Patreon is linked. You can return to the app.",
+    "couldNotReadStatus": "Could not read your Patreon status.",
+    "couldNotStartLink": "Could not start the link.",
+    "couldNotUnlink": "Could not unlink Patreon.",
+    "couldNotSaveFlair": "Could not save the flair setting.",
+    "becomeSupporter": "Become a Supporter",
+    "seeWall": "See the Supporters wall",
+    "unlink": "Unlink",
+    "checking": "Checking your Patreon link…",
+    "tryAgain": "Try Again",
+    "linkHint": "Link your Patreon account to get Supporter Flair next to your name",
+    "opening": "Opening Patreon…",
+    "link": "Link Patreon",
+    "notSupporting": "Not supporting right now",
+    "supportingFor": "Supporting for {{tenure}}",
+    "showFlair": "Show Supporter Flair",
+    "showFlairHint": "Shows your badge, name color, Profile Image ring, and place on the Supporters wall",
+    "unlinkTitle": "Unlink Patreon?",
+    "unlinkDescription": "Your Supporter Flair is removed at once. You can then link this Patreon account to another Formamorph account."
   }
 }

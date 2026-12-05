@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MarkdownPanel } from '@/components/MarkdownPanel';
 import { WIKI_CHANGELOG_URL } from '@/services/UpdateService';
 
 // The release-notes box and the "Full changelog" link that What's New shows.
 
 /** Normalize a version to the `v`-prefixed form the heading text uses (`2.2.2` and `v2.2.2` → `v2.2.2`). */
+// eslint-disable-next-line i18next/no-literal-string -- a version tag matched against the changelog's headings, not text
 const vtag = (v?: string): string | null => (v ? (v.startsWith('v') ? v : `v${v}`) : null);
 
 /** The scrollable, de-emphasized release-notes box: renders markdown, or the placeholder when there's none.
@@ -40,6 +42,7 @@ export function ChangelogBody({ text, placeholder, currentVersion }: {
 
 /** Link to the full (verbose) changelog on the wiki, opened in the system browser. */
 export function FullChangelogLink() {
+  const { t } = useTranslation('game');
   return (
     <a
       href={WIKI_CHANGELOG_URL}
@@ -47,7 +50,7 @@ export function FullChangelogLink() {
       rel="noopener noreferrer"
       className="text-meta text-muted-foreground hover:text-foreground hover:underline"
     >
-      Full changelog →
+      {t(($) => $.game.changelog.fullLink)}
     </a>
   );
 }

@@ -6,11 +6,13 @@ import type { MorphFullscreen } from '@/lib/useMorphFullscreen';
  * Where focus goes after the window closes, best first: a full-screen toggle, the rail row on screen when
  * the panel closed on a view with no toggle, then the narrow header's ⋯ menu that holds the toggle there.
  */
+/* eslint-disable no-restricted-syntax -- CSS selectors, not text */
 const RETURN_TARGETS = [
   'button[aria-label="Edit full screen"], button[aria-label="View full screen"]',
   '[aria-current="true"]',
   'button[aria-label="Preset Actions"]',
 ];
+/* eslint-enable no-restricted-syntax */
 
 /** False for a control the breakpoint hides; true where the browser cannot tell. */
 const shown = (element: HTMLElement) => element.checkVisibility?.() ?? true;

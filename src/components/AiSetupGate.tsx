@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { CheckCircle2, Loader2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -7,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
+import { i18n } from '@/i18n/instance';
 import { FieldError, Hint, Meta } from '@/components/ui/typography';
 import { toastError } from '@/lib/linkToast';
 import {
@@ -32,6 +34,7 @@ import {
 
 /** The Formamorph AI lead. Its first show on this device writes its seen record and shown step. */
 function SetupLead({ className }: { className?: string }) {
+  const { t } = useTranslation('game');
   useEffect(() => {
     if (isSetupLeadSeen()) return;
     markSetupLeadSeen();
@@ -41,8 +44,8 @@ function SetupLead({ className }: { className?: string }) {
     <StoryCard
       testId="ai-setup-lead"
       className={className}
-      title="Better Narration, Nothing to Download"
-      body="Formamorph AI writes better narration and keeps characters more consistent than the models that fit your computer. Your support also helps fund new updates."
+      title={t(($) => $.game.aiSetupGate.leadTitle)}
+      body={t(($) => $.game.aiSetupGate.leadBody)}
       onAction={() => openRoadScene('setup')}
     />
   );
@@ -70,6 +73,7 @@ function ModelRow({ model, recommended, dimmed, onDownload }: {
   dimmed?: boolean;
   onDownload: () => void;
 }) {
+  const { t } = useTranslation('game');
   return (
     <div className={cn(
       'flex items-start justify-between gap-3 rounded-md border border-border p-3',
@@ -80,9 +84,9 @@ function ModelRow({ model, recommended, dimmed, onDownload }: {
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-label font-medium">{model.name}</span>
-          {recommended && <Badge>Recommended</Badge>}
-          {model.reasoning && <Badge variant="outline">Reasoning</Badge>}
-          {model.projector && <Badge variant="outline">Vision</Badge>}
+          {recommended && <Badge>{t(($) => $.game.aiSetupGate.recommended)}</Badge>}
+          {model.reasoning && <Badge variant="outline">{t(($) => $.game.aiSetupGate.reasoning)}</Badge>}
+          {model.projector && <Badge variant="outline">{t(($) => $.game.aiSetupGate.vision)}</Badge>}
         </div>
         <div className="text-meta text-muted-foreground">
           {model.params} · {model.quant} · {formatModelSize(downloadBytes(model))}
@@ -90,7 +94,7 @@ function ModelRow({ model, recommended, dimmed, onDownload }: {
         <Hint className="mt-1">{model.note}</Hint>
       </div>
       <Button size="sm" variant={recommended ? 'default' : 'outline'} className="shrink-0" onClick={onDownload}>
-        Download
+        {t(($) => $.game.aiSetupGate.download)}
       </Button>
     </div>
   );
@@ -149,6 +153,7 @@ export function AiSetupGate({ open, reason, mode, blocker, reachable, recheck, o
   /** Fired when the player takes the success step's action, or when a custom endpoint starts answering. */
   onReady: () => void;
 }) {
+  const { t } = useTranslation(['game', 'shared']);
   const engine = useLocalLlmStatus();
   // Read from context rather than taken as a prop: it must be the exact URL the probe used, and a
   // caller passing its own copy is how the two would drift apart.
@@ -198,7 +203,7 @@ export function AiSetupGate({ open, reason, mode, blocker, reachable, recheck, o
   useEffect(() => {
     if (mode !== 'local' || engine.status !== 'error') return;
     setPhase((p) => (p === 'loading' ? 'choose' : p));
-    setError(engine.error ?? 'The engine couldn’t load that model.');
+    setError(engine.error ?? i18n.t(($) => $.game.aiSetupGate.engineLoadFailed));
   }, [mode, engine.status, engine.error]);
 
   // A custom endpoint has no status to subscribe to, so poll it while the gate is up. This is what lets
@@ -229,8 +234,8 @@ export function AiSetupGate({ open, reason, mode, blocker, reachable, recheck, o
   const groups = useMemo(() => groupModelsByFit(tier), [tier]);
   const recommended = groups.recommended;
   const pct = progress && progress.total ? Math.round((progress.received / progress.total) * 100) : 0;
-  const workingName = picked?.name ?? 'your model';
-  const readyName = picked?.name ?? engine.modelId ?? 'Your model';
+  const workingName = picked?.name;
+  const readyName = picked?.name ?? engine.modelId;
 
   // Only this gate updates the bar, and "Open Settings" opens its view's Settings, so both leave with it.
   useEffect(() => () => { toast.dismiss(PROGRESS_TOAST); toast.dismiss(READY_TOAST); }, []);
@@ -245,17 +250,17 @@ export function AiSetupGate({ open, reason, mode, blocker, reachable, recheck, o
       // the toast up would claim work that ended, and hide why it ended.
       if (progressToastRef.current) { toast.dismiss(PROGRESS_TOAST); progressToastRef.current = false; }
       setHandedOff(false);
-      if (error) toastError(error, { headline: `Setup stopped: ${error}` });
+      if (error) toastError(error, { headline: i18n.t(($) => $.game.aiSetupGate.setupStopped, { error }) });
       return;
     }
     const body = phase === 'loading' ? (
       <div>
-        <div>Loading {workingName}…</div>
-        <Meta as="div">Download complete · loading into your GPU…</Meta>
+        <div>{workingName != null ? i18n.t(($) => $.game.aiSetupGate.loadingNamed, { name: workingName }) : i18n.t(($) => $.game.aiSetupGate.loadingUnnamed)}</div>
+        <Meta as="div">{i18n.t(($) => $.game.aiSetupGate.downloadCompleteLoading)}</Meta>
       </div>
     ) : (
       <div>
-        <div>Downloading {workingName}…</div>
+        <div>{workingName != null ? i18n.t(($) => $.game.aiSetupGate.downloadingNamed, { name: workingName }) : i18n.t(($) => $.game.aiSetupGate.downloadingUnnamed)}</div>
         <Meta as="div">
           {formatModelSize(progress?.received ?? 0)} / {formatModelSize(progress?.total ?? 0)} ({pct}%)
         </Meta>
@@ -280,11 +285,13 @@ export function AiSetupGate({ open, reason, mode, blocker, reachable, recheck, o
     toast(
       <div className="space-y-2">
         <div>
-          <div>Your model is ready</div>
-          <Meta as="div">{readyName} is loaded and answering.</Meta>
+          <div>{i18n.t(($) => $.game.aiSetupGate.modelReady)}</div>
+          <Meta as="div">
+            {readyName != null ? i18n.t(($) => $.game.aiSetupGate.loadedAnsweringNamed, { name: readyName }) : i18n.t(($) => $.game.aiSetupGate.loadedAnsweringUnnamed)}
+          </Meta>
         </div>
         <Button size="sm" variant="outline" onClick={() => { toast.dismiss(READY_TOAST); onOpenSettings(); }}>
-          Open Settings
+          {i18n.t(($) => $.game.aiSetupGate.openSettings)}
         </Button>
       </div>,
       { toastId: READY_TOAST, autoClose: false },
@@ -337,42 +344,44 @@ export function AiSetupGate({ open, reason, mode, blocker, reachable, recheck, o
   const tierLabel = VRAM_TIERS.find((t) => t.value === tier)?.label;
   const detected = gpu?.name && gpu.totalMB ? (
     <Meta as="p">
-      Detected: {gpu.name} · {fmtGB(gpu.totalMB)} GB VRAM{tierLabel ? ` · ${tierLabel} class` : ''}
+      {tierLabel
+        ? t(($) => $.game.aiSetupGate.detectedWithClass, { gpu: gpu.name, gb: fmtGB(gpu.totalMB), tier: tierLabel })
+        : t(($) => $.game.aiSetupGate.detected, { gpu: gpu.name, gb: fmtGB(gpu.totalMB) })}
     </Meta>
   ) : null;
 
   const title = phase === 'downloading' && inFlow
-    ? `Downloading ${workingName}`
+    ? (workingName != null ? t(($) => $.game.aiSetupGate.titleDownloadingNamed, { name: workingName }) : t(($) => $.game.aiSetupGate.titleDownloadingUnnamed))
     : phase === 'loading' && inFlow
-    ? 'Loading your model'
+    ? t(($) => $.game.aiSetupGate.titleLoading)
     : phase === 'ready' && inFlow
-    ? 'You’re ready'
+    ? t(($) => $.game.aiSetupGate.titleReady)
     : blocker === 'unknownModel'
-    ? 'No model loaded on your server'
+    ? t(($) => $.game.aiSetupGate.titleUnknownModel)
     : embedBlocked
-    ? 'This site’s embed is blocking your server'
+    ? t(($) => $.game.aiSetupGate.titleEmbedBlocked)
     : custom
-    ? 'Can’t reach your endpoint'
+    ? t(($) => $.game.aiSetupGate.titleUnreachable)
     : blocker === 'engineDown'
-    ? 'Your model didn’t load'
-    : 'Set up your AI';
+    ? t(($) => $.game.aiSetupGate.titleEngineDown)
+    : t(($) => $.game.aiSetupGate.titleSetUp);
   const description = phase === 'downloading' && inFlow
-    ? 'The model saves to your models folder and loads on its own when the download finishes.'
+    ? t(($) => $.game.aiSetupGate.descriptionDownloading)
     : phase === 'loading' && inFlow
-    ? `${workingName} is loading into your GPU. This can take a minute on the first load.`
+    ? (workingName != null ? t(($) => $.game.aiSetupGate.descriptionLoadingNamed, { name: workingName }) : t(($) => $.game.aiSetupGate.descriptionLoadingUnnamed))
     : phase === 'ready' && inFlow
-    ? `${readyName} is loaded and answering on your machine.`
+    ? (readyName != null ? t(($) => $.game.aiSetupGate.descriptionReadyNamed, { name: readyName }) : t(($) => $.game.aiSetupGate.descriptionReadyUnnamed))
     : blocker === 'unknownModel'
-    ? 'Your endpoint answers, but it has no model loaded and doesn’t know the model name in your settings, so every turn fails. Load a model, or set “Model Name” to one your server lists.'
+    ? t(($) => $.game.aiSetupGate.descriptionUnknownModel)
     : embedBlocked
-    ? 'Formamorph is running inside another site’s page. Browsers don’t let an embedded page reach servers on your machine or local network. A tab of its own can ask your browser for that permission.'
+    ? t(($) => $.game.aiSetupGate.descriptionEmbedBlocked)
     : custom
-    ? 'Formamorph couldn’t get a response from your custom endpoint. Check that the server is running and the URL is right.'
+    ? t(($) => $.game.aiSetupGate.descriptionUnreachable)
     : blocker === 'engineDown'
-    ? 'A model is installed, but the engine couldn’t load it. It may not fit in VRAM at the current settings.'
+    ? t(($) => $.game.aiSetupGate.descriptionEngineDown)
     : localFlow && showAll
-    ? 'Pick a model for your machine. Bigger models write better and run slower.'
-    : 'Formamorph runs its AI on your own machine. Download a model to start playing. You need no account and no endpoint.';
+    ? t(($) => $.game.aiSetupGate.descriptionPick)
+    : t(($) => $.game.aiSetupGate.descriptionIntro);
 
   /** Close the dialog, handing an in-flight download or load to the toast on the way out. */
   const dismiss = () => {
@@ -401,43 +410,29 @@ export function AiSetupGate({ open, reason, mode, blocker, reachable, recheck, o
               <span>
                 {formatModelSize(progress?.received ?? 0)} / {formatModelSize(progress?.total ?? 0)} ({pct}%)
               </span>
-              <Button size="sm" variant="ghost" onClick={() => cancelLocalDownload()}>Pause</Button>
+              <Button size="sm" variant="ghost" onClick={() => cancelLocalDownload()}>{t(($) => $.game.aiSetupGate.pause)}</Button>
             </div>
-            <Hint>
-              You can close this window. The download continues, and a notification shows its progress.
-            </Hint>
+            <Hint>{t(($) => $.game.aiSetupGate.closeWhileDownloading)}</Hint>
           </div>
         ) : inFlow && phase === 'loading' ? (
           <div className="space-y-2">
             <div className="flex items-center gap-3 rounded-md border border-border p-3">
               <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-              <Hint as="div">Download complete · loading into your GPU…</Hint>
+              <Hint as="div">{t(($) => $.game.aiSetupGate.downloadCompleteLoading)}</Hint>
             </div>
-            <Hint>
-              You can close this window. A notification tells you when the model is ready.
-            </Hint>
+            <Hint>{t(($) => $.game.aiSetupGate.closeWhileLoading)}</Hint>
           </div>
         ) : inFlow && phase === 'ready' ? (
           <div className="flex items-center gap-3 rounded-md border border-border p-3">
             <CheckCircle2 className="h-5 w-5 text-success" />
-            <Hint as="div">
-              Everything runs on your machine. You need no account and no internet to play.
-            </Hint>
+            <Hint as="div">{t(($) => $.game.aiSetupGate.runsLocally)}</Hint>
           </div>
         ) : blocker === 'unknownModel' ? (
-          <Hint>
-            Load a model on your server, and this window continues on its own. You don&apos;t need to reload.
-          </Hint>
+          <Hint>{t(($) => $.game.aiSetupGate.unknownModelHint)}</Hint>
         ) : embedBlocked ? (
-          <Hint>
-            A new tab can connect after you allow your browser&apos;s prompt. The new tab has its own storage, so
-            export the worlds and saves you want to keep, then import them there. For regular play, use the
-            desktop app with a local model, or a cloud endpoint here.
-          </Hint>
+          <Hint>{t(($) => $.game.aiSetupGate.embedBlockedHint)}</Hint>
         ) : custom ? (
-          <Hint>
-            Start your server, and this window continues on its own. You don&apos;t need to reload.
-          </Hint>
+          <Hint>{t(($) => $.game.aiSetupGate.unreachableHint)}</Hint>
         ) : blocker === 'engineDown' ? null : !showAll ? (
           <div className="space-y-3">
             {detected}
@@ -445,7 +440,7 @@ export function AiSetupGate({ open, reason, mode, blocker, reachable, recheck, o
               <ModelRow model={recommended} recommended onDownload={() => startDownload(recommended)} />
             )}
             <Button variant="link" className="h-auto p-0 text-helper" onClick={() => setShowAll(true)}>
-              Show all models
+              {t(($) => $.game.aiSetupGate.showAllModels)}
             </Button>
           </div>
         ) : (
@@ -456,20 +451,20 @@ export function AiSetupGate({ open, reason, mode, blocker, reachable, recheck, o
             <ScrollArea data-testid="model-list-scroll" className="-mr-3 min-h-0 flex-1 pr-3">
               <div className="space-y-5">
                 <Section
-                  title="Best for Your GPU"
+                  title={t(($) => $.game.aiSetupGate.bestForGpu)}
                   models={groups.bestFit}
                   recommendedId={recommended?.id}
                   onDownload={startDownload}
                 />
                 <Section
-                  title="Also Fits"
-                  helper="Smaller models. Faster turns, simpler writing."
+                  title={t(($) => $.game.aiSetupGate.alsoFits)}
+                  helper={t(($) => $.game.aiSetupGate.alsoFitsHelper)}
                   models={groups.alsoFits}
                   onDownload={startDownload}
                 />
                 <Section
-                  title="Too Big for Your GPU"
-                  helper="These need more video memory than your GPU has. They run very slowly, if at all."
+                  title={t(($) => $.game.aiSetupGate.tooBig)}
+                  helper={t(($) => $.game.aiSetupGate.tooBigHelper)}
                   models={groups.tooBig}
                   dimmed
                   onDownload={startDownload}
@@ -482,37 +477,37 @@ export function AiSetupGate({ open, reason, mode, blocker, reachable, recheck, o
         <DialogFooter className={cn('gap-2 sm:justify-start', expanded && 'shrink-0')}>
           {inFlow && phase === 'ready' ? (
             <>
-              <Button onClick={onReady}>{reason === 'play' ? 'Continue' : 'Start Playing'}</Button>
-              <Button variant="outline" onClick={onOpenSettings}>Open Settings</Button>
+              <Button onClick={onReady}>{reason === 'play' ? t(($) => $.game.aiSetupGate.continue) : t(($) => $.game.aiSetupGate.startPlaying)}</Button>
+              <Button variant="outline" onClick={onOpenSettings}>{t(($) => $.game.aiSetupGate.openSettings)}</Button>
             </>
           ) : inFlow ? (
-            <Button variant="ghost" onClick={dismiss}>Close</Button>
+            <Button variant="ghost" onClick={dismiss}>{t(($) => $.shared.buttons.close)}</Button>
           ) : (
             <>
               {expanded && (
                 <Button variant="link" className="h-auto p-0 text-helper" onClick={() => setShowAll(false)}>
-                  Show fewer models
+                  {t(($) => $.game.aiSetupGate.showFewerModels)}
                 </Button>
               )}
               {/* Same origin but NOT the same storage: partitioning keys the embed's data under the embedding
                   site, so the tab starts fresh — the copy above says so. The tab's value is being top-level page
                   the browser will offer its local-network prompt for. */}
-              {embedBlocked && <Button onClick={openInOwnTab}>Open in a New Tab</Button>}
+              {embedBlocked && <Button onClick={openInOwnTab}>{t(($) => $.game.aiSetupGate.openInNewTab)}</Button>}
               {/* The poll gets there on its own; this is for people who'd rather not wait for the next tick. */}
               {custom && (
                 <Button variant={embedBlocked ? 'outline' : 'default'} onClick={recheck} disabled={reachable === null}>
-                  {reachable === null ? 'Checking…' : 'Try again'}
+                  {reachable === null ? t(($) => $.game.aiSetupGate.checking) : t(($) => $.game.aiSetupGate.tryAgain)}
                 </Button>
               )}
-              <Button variant="outline" onClick={onOpenSettings}>Open Settings</Button>
+              <Button variant="outline" onClick={onOpenSettings}>{t(($) => $.game.aiSetupGate.openSettings)}</Button>
               {/* Always skippable: at first run they can look around before committing to a download; in a world
                   they can read and explore, and the turn simply fails until the AI answers. */}
               <Button variant="ghost" onClick={dismiss}>
-                {reason === 'play' ? 'Continue anyway' : 'Later'}
+                {reason === 'play' ? t(($) => $.game.aiSetupGate.continueAnyway) : t(($) => $.game.aiSetupGate.later)}
               </Button>
               {localFlow && !showAll && (
                 <Hint as="span" className="self-center">
-                  You can set this up anytime in <strong>Settings → Endpoints</strong>
+                  <Trans t={t} i18nKey={($) => $.game.aiSetupGate.setUpAnytime} components={{ strong: <strong /> }} />
                 </Hint>
               )}
             </>

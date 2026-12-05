@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { useEffect, useRef, useState } from 'react';
 import { INTRO_FONT_BASE64, INTRO_FONT_FAMILY } from '@/lib/introFont';
 import { useBackStop } from '@/hooks/useBackStop';
@@ -26,6 +28,7 @@ const NEVER_OPAQUE = 0.999;
  * reduced-motion (static final frame). Not skippable — both passes are short enough not to warrant it.
  */
 export function IntroSequence({
+  // eslint-disable-next-line no-restricted-syntax -- a pace id
   pace = 'cine',
   ready = true,
   onComplete,
@@ -35,6 +38,7 @@ export function IntroSequence({
   ready?: boolean;
   onComplete: () => void;
 }) {
+  const { t } = useTranslation('game');
   const readyRef = useRef(ready);
   readyRef.current = ready;
   // The boot bar in index.html was on screen, so this bar takes over from it at once. Read once, then cleared.
@@ -72,6 +76,7 @@ export function IntroSequence({
     if (!ctx || !gooCtx) return;
 
     const WORD = 'Formamorph';
+    const welcome = i18n.t(($) => $.game.intro.welcomeTo);
     const PACE = pace;
     let cancelled = false;
 
@@ -81,6 +86,7 @@ export function IntroSequence({
       const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
       if (!raw) return fallback;
       const parts = raw.split(/\s+/);
+      // eslint-disable-next-line i18next/no-literal-string -- a CSS color
       return parts.length === 3 ? `hsl(${parts[0]}, ${parts[1]}, ${parts[2]})` : raw;
     };
     const readColors = () => {
@@ -112,6 +118,7 @@ export function IntroSequence({
     let blobs: Blob[] = [];
     let titleBox = { y: 0, font: '', glyphs: [] as { ch: string; x: number }[] };
     const fontOf = (px: number) =>
+      // eslint-disable-next-line i18next/no-literal-string -- a CSS font
       `700 ${px}px '${INTRO_FONT_FAMILY}','Cascadia Code',ui-monospace,Consolas,monospace`;
 
     const buildTargets = () => {
@@ -237,7 +244,7 @@ export function IntroSequence({
       background();
 
       if (PACE === 'cine') {
-        kickerText.textContent = 'Welcome To…'.slice(0, Math.round(clamp01(t / 1000) * 11));
+        kickerText.textContent = welcome.slice(0, Math.round(clamp01(t / 1000) * welcome.length));
         caret.style.opacity = t < 1000 ? '1' : '0';
         const up = clamp01((t - 1000) / 400);
         kicker.style.transform = `translateY(${up * -H * 0.16}px)`;
@@ -298,7 +305,7 @@ export function IntroSequence({
       background();
       kicker.style.transform = `translateY(${-H * 0.16}px)`;
       kicker.style.opacity = '0.7';
-      kickerText.textContent = 'Welcome To…';
+      kickerText.textContent = welcome;
       caret.style.opacity = '0';
       gooCtx.fillStyle = COL.accent;
       for (const b of blobs) drawGoo(b.x, b.y, b.r * 0.8);
@@ -343,6 +350,7 @@ export function IntroSequence({
       }
       rafId = requestAnimationFrame(settle);
     };
+    // eslint-disable-next-line i18next/no-literal-string -- a font data URL
     new FontFace(INTRO_FONT_FAMILY, `url(data:font/woff2;base64,${INTRO_FONT_BASE64})`, { weight: '700' })
       .load()
       .then((f) => { document.fonts.add(f); })
@@ -392,7 +400,7 @@ export function IntroSequence({
         className="pointer-events-none absolute inset-x-0 bottom-[22%] mx-auto flex w-48 flex-col items-center gap-2 transition-opacity duration-300"
         style={{ opacity: bootWaitShown ? 1 : 0 }}
       >
-        <span className="text-meta text-muted-foreground">Getting Ready…</span>
+        <span className="text-meta text-muted-foreground">{t(($) => $.game.intro.gettingReady)}</span>
         <IndeterminateProgress />
       </div>
     </div>
