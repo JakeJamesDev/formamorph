@@ -1,6 +1,7 @@
 {
   "feedbackHub": {
-    "correctText": "Correct Text"
+    "correctText": "Correct Text",
+    "title": "Feedback"
   },
   "library": {
     "enterGroupName": "Enter a group name.",
@@ -1575,5 +1576,139 @@
     "notes": "Notes",
     "memory": "Memory",
     "logs": "Logs"
+  },
+  "publish": {
+    "kinds": {
+      "world": {
+        "title": "Publish World",
+        "description": "Shares your world with other players on Community Creations",
+        "publishAsNew": "Publish as new world",
+        "updateExisting": "Or update existing world:",
+        "loadFailed": "Failed to load your published worlds",
+        "publishFailed": "Failed to publish world",
+        "entryNotSaved": "World updated, but the changelog entry did not save. Add it from the listing's Changelog.",
+        "notPublished": "World not published. Required content failed."
+      },
+      "entity": {
+        "title": "Publish Entity",
+        "description": "Shares your entity with other players on Community Creations",
+        "publishAsNew": "Publish as new entity",
+        "updateExisting": "Or update existing entity:",
+        "loadFailed": "Failed to load your published entities",
+        "publishFailed": "Failed to publish entity",
+        "entryNotSaved": "Entity updated, but the changelog entry did not save. Add it from the listing's Changelog.",
+        "notPublished": "Entity not published. Required content failed."
+      },
+      "dictionary": {
+        "title": "Publish Dictionary",
+        "description": "Shares your dictionary with other players on Community Creations",
+        "publishAsNew": "Publish as new dictionary",
+        "updateExisting": "Or update existing dictionary:",
+        "loadFailed": "Failed to load your published dictionaries",
+        "publishFailed": "Failed to publish dictionary",
+        "entryNotSaved": "Dictionary updated, but the changelog entry did not save. Add it from the listing's Changelog.",
+        "notPublished": "Dictionary not published. Required content failed."
+      },
+      "model": {
+        "title": "Publish Avatar",
+        "description": "Shares your avatar with other players on Community Creations",
+        "publishAsNew": "Publish as new avatar",
+        "updateExisting": "Or update existing avatar:",
+        "loadFailed": "Failed to load your published avatars",
+        "publishFailed": "Failed to publish avatar",
+        "entryNotSaved": "Avatar updated, but the changelog entry did not save. Add it from the listing's Changelog.",
+        "notPublished": "Avatar not published. Required content failed."
+      },
+      "prompt": {
+        "title": "Publish Prompt",
+        "description": "Shares your prompt with other players on Community Creations",
+        "publishAsNew": "Publish as new prompt",
+        "updateExisting": "Or update existing prompt:",
+        "loadFailed": "Failed to load your published prompts",
+        "publishFailed": "Failed to publish prompt",
+        "entryNotSaved": "Prompt updated, but the changelog entry did not save. Add it from the listing's Changelog.",
+        "notPublished": "Prompt not published. Required content failed."
+      },
+      "mascot": {
+        "title": "Publish Mascot",
+        "description": "Shares your mascot with other players on Community Creations",
+        "publishAsNew": "Publish as new mascot",
+        "updateExisting": "Or update existing mascot:",
+        "loadFailed": "Failed to load your published mascots",
+        "publishFailed": "Failed to publish mascot",
+        "entryNotSaved": "Mascot updated, but the changelog entry did not save. Add it from the listing's Changelog.",
+        "notPublished": "Mascot not published. Required content failed."
+      }
+    },
+    "expressionDrawFailed": "Couldn't draw that expression.",
+    "unnamedEntry": "a world",
+    "unnamedEntryStart": "That world",
+    "contestClosed": "This contest is not taking entries.",
+    "acceptanceFailed": "Failed to record your acceptance",
+    "termsDeclined": "You declined these terms, so you can't publish.",
+    "reviewTerms": "Review the terms",
+    "selectOption": "Select Publish Option",
+    "listingOption": "{{name}} ({{shortId}}, {{downloads, number}} downloads)",
+    "inContest": "In {{contest}}",
+    "changelogEntry": "Changelog Entry",
+    "changelogEntryHint": "Optional. Tells players who have a copy what this update changes.",
+    "editEntry": "Edit",
+    "removeEntry": "Remove",
+    "describeChanges": "Describe What Changed",
+    "thumbnail": "Thumbnail",
+    "thumbnailHint": "Shows the Initial Look. Pick an expression or upload an image to replace it.",
+    "expression": "Expression",
+    "initialLookOwn": "Initial Look's Own",
+    "useInitialLook": "Use Initial Look",
+    "sourceFailure": "{{name}}: {{message}}",
+    "selectRetry": "Select <strong>Retry</strong>. Content that already published is skipped.",
+    "expiringOneImage": "One image uses a Discord link that will stop working. Anyone who downloads this will see it disappear.",
+    "expiringImages_one": "{{count, number}} image uses a Discord link that will stop working. Anyone who downloads this will see it disappear.",
+    "expiringImages_other": "{{count, number}} images use a Discord link that will stop working. Anyone who downloads this will see them disappear.",
+    "publishing": "Publishing...",
+    "retry": "Retry",
+    "publishAndEnter": "Publish & Enter",
+    "publishSupporterOnly": "Publish Supporter-Only",
+    "publish": "Publish",
+    "accept": "Accept",
+    "decline": "Decline",
+    "continue": "Continue",
+    "attachToUpdate": "Attach to Update",
+    "attachDescription": "Optional. Adds this to the listing's changelog when the update publishes."
+  },
+  "messagesTab": {
+    "loadFailed": "Failed to load messages",
+    "dismissFailed": "Failed to dismiss the message",
+    "noMessages": "No messages.",
+    "showingCapped": "Showing {{shown, number}} of {{total, number}}. Dismiss one to show the next.",
+    "unread": "Unread",
+    "teamSender": "Formamorph Team",
+    "edited": "· Edited {{date}}",
+    "sentToEveryone": "Sent to everyone",
+    "pinnedTip": "Pinned by an admin, so you can’t dismiss it",
+    "pinned": "Pinned by an admin",
+    "dismissNamed": "Dismiss {{subject}}"
+  },
+  "community": {
+    "profile": {
+      "followFailed": "Failed to follow",
+      "unfollowFailed": "Failed to unfollow",
+      "titleFallback": "Profile",
+      "unknownName": "Unknown",
+      "memberSince": "Member since {{date}}",
+      "following": "Following",
+      "follow": "Follow",
+      "reportProfile": "Report Profile"
+    }
+  },
+  "eventAck": {
+    "winner": "“{{world}}” by {{author}}",
+    "resultsAnnounced": "Results Announced",
+    "eventEnded": "This Event Has Ended",
+    "contestStarted": "A Contest Has Started",
+    "announcement": "An Announcement",
+    "seeResults": "See The Results",
+    "viewEntries": "View Entries",
+    "gotIt": "Got It"
   }
 }

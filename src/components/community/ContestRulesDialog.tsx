@@ -1,4 +1,5 @@
 import { Trophy } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { MarkdownRenderer } from '@/components/game/MarkdownRenderer';
 import { EventPosterBand } from '@/components/events/EventPosterBand';
@@ -26,6 +27,7 @@ export function ContestRulesDialog({ contest: row, open, onOpenChange }: Contest
   // opens this — the one moment anyone wants them. The dialog opens on what it already knows and fills
   // the rules in behind: unlike the poster, nothing here is answered once and gone.
   const { event: contest } = useEventProse(row, open);
+  const { t } = useTranslation('shared');
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -33,7 +35,7 @@ export function ContestRulesDialog({ contest: row, open, onOpenChange }: Contest
         <EventPosterBand
           event={contest}
           icon={Trophy}
-          eyebrow="Contest Rules"
+          eyebrow={t(($) => $.shared.community.contest.rulesTitle)}
           title={<DialogTitle className="text-display font-semibold text-balance">{contest.title}</DialogTitle>}
         />
         <div className="flex flex-col gap-3 px-6 py-5">

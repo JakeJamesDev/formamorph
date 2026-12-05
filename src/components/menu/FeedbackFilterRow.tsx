@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { Bug, Lightbulb, ListFilter, MessageCircleQuestion, RotateCcw } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -25,9 +26,10 @@ function SortSelect({ type, value, onValueChange, className }: {
   onValueChange: (value: FeedbackSort) => void;
   className?: string;
 }) {
+  const { t } = useTranslation('shared');
   return (
     <Select value={value} onValueChange={(next) => onValueChange(next as FeedbackSort)}>
-      <SelectTrigger className={cn('w-40', className)} aria-label="Sort by"><SelectValue /></SelectTrigger>
+      <SelectTrigger className={cn('w-40', className)} aria-label={t(($) => $.shared.feedback.filters.sortBy)}><SelectValue /></SelectTrigger>
       <SelectContent>
         {sortsFor(type).map((sort) => <SelectItem key={sort} value={sort}>{SORT_LABELS[sort]}</SelectItem>)}
       </SelectContent>
@@ -40,11 +42,12 @@ function CategorySelect({ type, value, onValueChange }: {
   value: CategoryFilter;
   onValueChange: (value: CategoryFilter) => void;
 }) {
+  const { t } = useTranslation('shared');
   return (
     <Select value={value} onValueChange={(next) => onValueChange(next as CategoryFilter)}>
-      <SelectTrigger className="w-full" aria-label="Filter by category"><SelectValue /></SelectTrigger>
+      <SelectTrigger className="w-full" aria-label={t(($) => $.shared.feedback.filters.filterByCategory)}><SelectValue /></SelectTrigger>
       <SelectContent>
-        <SelectItem value={ANY_CATEGORY}>All categories</SelectItem>
+        <SelectItem value={ANY_CATEGORY}>{t(($) => $.shared.feedback.filters.allCategories)}</SelectItem>
         {CATEGORY_OPTIONS[type].map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
       </SelectContent>
     </Select>
@@ -70,6 +73,7 @@ interface FeedbackFiltersButtonProps {
 
 /** The Filters button: a popover with the filters the row leaves out, and a Reset for every filter. */
 function FeedbackFiltersButton({ filters, children }: FeedbackFiltersButtonProps) {
+  const { t } = useTranslation('shared');
   const changed = filters.hiddenChanged;
   return (
     <Popover>
@@ -77,10 +81,12 @@ function FeedbackFiltersButton({ filters, children }: FeedbackFiltersButtonProps
         <Button
           variant="outline"
           className="relative shrink-0 gap-2 px-3"
-          aria-label={changed ? `More Filters, ${changed} changed` : 'More Filters'}
+          aria-label={changed
+            ? t(($) => $.shared.feedback.filters.moreFiltersChanged, { changed })
+            : t(($) => $.shared.feedback.filters.moreFilters)}
         >
           <ListFilter className="h-4 w-4" aria-hidden />
-          <span className="hidden sm:inline">Filters</span>
+          <span className="hidden sm:inline">{t(($) => $.shared.feedback.filters.filters)}</span>
           {changed > 0 && (
             <span
               aria-hidden
@@ -97,7 +103,7 @@ function FeedbackFiltersButton({ filters, children }: FeedbackFiltersButtonProps
         <div className="h-hairline bg-border" />
         <div className="flex">
           <Button variant="ghost" size="sm" disabled={!filters.anyChanged} onClick={filters.reset}>
-            <RotateCcw className="mr-2 h-4 w-4" aria-hidden /> Reset Filters
+            <RotateCcw className="mr-2 h-4 w-4" aria-hidden /> {t(($) => $.shared.feedback.filters.resetFilters)}
           </Button>
         </div>
       </PopoverContent>
@@ -122,6 +128,7 @@ export function StaffFilterRow({ type, filters }: StaffFilterRowProps) {
         <SortSelect type={type} value={values.sort} onValueChange={set('sort')} className="w-full min-w-0 sm:w-40" />
       </div>
       <FeedbackFiltersButton filters={filters}>
+        {/* eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the staff queue's filter */}
         <FilterField label="Category">
           <CategorySelect type={type} value={values.category} onValueChange={set('category')} />
         </FilterField>
@@ -145,6 +152,7 @@ interface UserFilterRowProps {
 
 /** A Feedback window tab's filter row: search and scope, then Filters with Status, Category and Sort, then the file button. */
 export function UserFilterRow({ type, filters, fileLabel, onFile, showScope = true }: UserFilterRowProps) {
+  const { t } = useTranslation('shared');
   const { values, set } = filters;
   const FileIcon = FILE_ICONS[type];
   return (
@@ -152,20 +160,20 @@ export function UserFilterRow({ type, filters, fileLabel, onFile, showScope = tr
       <FeedbackSearchInput value={filters.search} onSearch={filters.setSearch} label={SEARCH_LABELS[type]} className={SEARCH_CLASS} />
       {showScope && (
         <Select value={values.scope} onValueChange={(next) => set('scope')(next as FeedbackScope)}>
-          <SelectTrigger className="min-w-0 flex-1 sm:w-36 sm:flex-none" aria-label="Which threads"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="min-w-0 flex-1 sm:w-36 sm:flex-none" aria-label={t(($) => $.shared.feedback.filters.whichThreads)}><SelectValue /></SelectTrigger>
           <SelectContent>
             {FEEDBACK_SCOPES.map((scope) => <SelectItem key={scope} value={scope}>{SCOPE_LABELS[type][scope]}</SelectItem>)}
           </SelectContent>
         </Select>
       )}
       <FeedbackFiltersButton filters={filters}>
-        <FilterField label="Status">
+        <FilterField label={t(($) => $.shared.feedback.filters.status)}>
           <FeedbackStatusSelect type={type} value={values.status} onValueChange={set('status')} className="w-full" />
         </FilterField>
-        <FilterField label="Category">
+        <FilterField label={t(($) => $.shared.feedback.filters.category)}>
           <CategorySelect type={type} value={values.category} onValueChange={set('category')} />
         </FilterField>
-        <FilterField label="Sort">
+        <FilterField label={t(($) => $.shared.feedback.filters.sort)}>
           <SortSelect type={type} value={values.sort} onValueChange={set('sort')} className="w-full" />
         </FilterField>
       </FeedbackFiltersButton>

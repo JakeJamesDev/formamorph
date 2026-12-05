@@ -232,6 +232,20 @@ describe('the literal guard outside the covered files', () => {
     'src/components/game/GamePrompts.ts',
     'src/components/game/ExperimentalPrompts.ts',
     'src/components/game/statusGlyphs/animate-ui/motion.tsx',
+    'src/components/menu/EventsTab.tsx',
+    'src/components/menu/PodiumDialog.tsx',
+    'src/components/menu/MentionsTab.tsx',
+    'src/components/menu/FeedbackTab.tsx',
+    'src/components/menu/FeedbackQueueTab.tsx',
+    'src/components/events/PosterPositionDialog.tsx',
+    'src/components/community/ModerationMenu.tsx',
+    'src/components/community/QuarantineDialog.tsx',
+    'src/components/community/PinnedReviewGroup.tsx',
+    'src/components/community/useReviewDecision.tsx',
+    'src/components/community/LikersDialog.tsx',
+    'src/components/community/SupporterScheduleDialog.tsx',
+    'src/components/community/UserLikesTab.tsx',
+    'src/components/community/LikesMarker.tsx',
   ])('exempts %s with every line on', (file) => {
     expect(existsSync(file), file).toBe(true);
     expect(covered(file, withOn(...LITERAL_GUARD_AREAS.map((area) => area.ticket)))).toBe(false);

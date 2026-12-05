@@ -50,3 +50,10 @@ One line per fault: `<ticket> · <key> · <sentence> · <fault>`
 - 08 · `game:vramReadout.helperNotRunning` · `…Start it with npm run vram-helper.` · a developer command in player text.
 - 08 · `play:panels.viewingTurn` · `Viewing turn 3 of 9 — history` · an em dash aside.
 - 08 · `game:aiContext.maxOutputTip` · `Max Output · max_tokens: 4096` · the wire value stays a bare number.
+- 09 · `play:gameView.aiContext.matchedIn.*` · `Matched “x” in location nearby (summary).` · a noun phrase filled into a sentence; `location here` has no article.
+- 09 · `play:gameView.aiContext.expandAll`, `collapseAll`, `currentContextOnly`, `memorySummary`, `play:gameView.storyExport.title`, `plainText`, `play:gameView.contextWindow.reservedOutput`, `turnsKept`, `heading` · `Expand all`, `Export story`, `Reserved output:` · labels not in title case.
+- 09 · `play:gameView.contextWindow.tokens`, `heading` · `1,024 tok (12%)` · the abbreviation `tok`.
+- 09 · `play:gameView.aiContext.unnamed` · `unnamed` · lowercase fallback name.
+- 09 · `play:gameView.log.sceneTagsFailed`, `sceneImageFailed`, `unequippedNoFit`, `rewoundToTurn` · `Scene image failed` · no closing period, unlike the other log lines.
+- 09 · `play:gameView.aiContext.turnOfAction` · `Turn 2 of 5 — "look around"` · an em dash aside; straight quotes.
+- 09 · `play:gameView.turnError.notFound`, `badRequest` · `Request failed (404). …` · a status code in player text.

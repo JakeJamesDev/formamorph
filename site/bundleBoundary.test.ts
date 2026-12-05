@@ -335,7 +335,8 @@ describe('the site entry stays out of the game bundle', () => {
     // 105: the staff Copy button's thread text and the clipboard helper.
     // 106: `pressOpen`, the popovers' open-on-press and pick-on-release.
     // 107: `formatLocale`, which the server dates read.
-    expect(reachableFrom([FEEDBACK_PAGE]).size).toBeLessThanOrEqual(107);
+    // 108: `i18n/instance` by its `@/` path, which the feedback toasts read; `formatLocale` already bundled it.
+    expect(reachableFrom([FEEDBACK_PAGE]).size).toBeLessThanOrEqual(108);
   });
 
   it('scans every shared component the lazy feedback route reaches', () => {

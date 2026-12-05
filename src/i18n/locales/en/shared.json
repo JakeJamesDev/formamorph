@@ -445,5 +445,784 @@
     "showFlairHint": "Shows your badge, name color, Profile Image ring, and place on the Supporters wall",
     "unlinkTitle": "Unlink Patreon?",
     "unlinkDescription": "Your Supporter Flair is removed at once. You can then link this Patreon account to another Formamorph account."
+  },
+  "community": {
+    "browser": {
+      "title": "Community Creations",
+      "sections": "Community Sections",
+      "contestSection": "Contest",
+      "refresh": "Refresh catalog",
+      "sort": {
+        "updated": "Last Updated",
+        "created": "Creation Date",
+        "downloads": "Downloads",
+        "likes": "Likes",
+        "descending": "Descending",
+        "ascending": "Ascending"
+      },
+      "hiddenGemsTip": "Places a few well-liked worlds with few downloads on page 1",
+      "hiddenGems": "Hidden Gems",
+      "hidden": "Hidden",
+      "hiddenCount": "Hidden ({{hidden, number}})",
+      "hiddenTags": "Tags",
+      "hideTag": "Hide a tag",
+      "hiddenAuthors": "Authors",
+      "hideAuthor": "Hide an author",
+      "hiddenListings": "Listings",
+      "unhide": "Unhide {{name}}",
+      "resetAll": "Reset all",
+      "updatesFirst": "Updates first",
+      "thatWorld": "That world",
+      "logInToAddYours": "Log in to add yours.",
+      "login": "Login",
+      "noLongerListed": "That listing is no longer in Community Creations",
+      "filters": "Filters",
+      "filtersOn": "Filters, {{active, number}} on",
+      "contestNoEntries": "No entries yet. To enter, turn on <strong>Enter into <contest/></strong> when you publish a world.",
+      "contestEndedEmpty": "This contest ended with no entries.",
+      "replaceEntityTitle": "Replace your edited entity?",
+      "replaceDictionaryTitle": "Replace your edited dictionary?",
+      "replacePresetTitle": "Replace your edited preset?",
+      "replaceMascotTitle": "Replace your edited Mascot?",
+      "replaceEditedDescription": "You've edited your copy of \"{{name}}\". Downloading again replaces it with the published version, and your changes are lost.",
+      "pending": {
+        "partialTitle": "Some add-ons did not download",
+        "unfinishedTitle": "Download not finished",
+        "partialDescription": "\"{{world}}\" is in your library. These add-ons are not.",
+        "unfinishedDescription": "\"{{world}}\" needs content that did not download. It is not in your library yet. What already downloaded is kept.",
+        "retry": "Retry",
+        "retryAll": "Retry All"
+      },
+      "redownload": {
+        "updateTitle": "Update available",
+        "redownloadTitle": "Re-download world",
+        "updateDescription": "A newer version of this world is available. Update an existing copy in place, or download the new version as a separate copy.",
+        "redownloadDescription": "You already have this world. Download another copy, or overwrite an existing copy with a fresh download.",
+        "downloadCopy": "Download a copy",
+        "updateExisting": "Update an existing copy",
+        "overwriteExisting": "Overwrite an existing copy"
+      },
+      "overwrite": {
+        "updateTitle": "Choose a copy to update",
+        "overwriteTitle": "Choose a copy to overwrite",
+        "description": "You have several copies of this world. Pick the one to replace with the new download. An edited copy loses its changes.",
+        "unknown": "Unknown",
+        "upToDate": "• up to date",
+        "edited": "• edited",
+        "lastEdited": "Last edited: {{date}}",
+        "overwrite": "Overwrite"
+      },
+      "worldImage": "World image",
+      "tab": {
+        "world": {
+          "search": "Search worlds…",
+          "searchPrefixes": "Search worlds… or type author:, tag:, status:",
+          "noneQuarantined": "No worlds are quarantined.",
+          "noneFlagged": "No worlds have flagged likes.",
+          "noMatch": "No worlds match your filters. Clear them to see everything.",
+          "noneYet": "No worlds yet. Publish one to be the first.",
+          "deleteTitle": "Delete Published World?",
+          "deleteDescription": "This deletes the world from the server, and no one can download it again. You can't undo this."
+        },
+        "entity": {
+          "search": "Search entities…",
+          "searchPrefixes": "Search entities… or type author:, tag:, status:",
+          "noneQuarantined": "No entities are quarantined.",
+          "noneFlagged": "No entities have flagged likes.",
+          "noMatch": "No entities match your filters. Clear them to see everything.",
+          "noneYet": "No entities yet. Publish one to be the first.",
+          "deleteTitle": "Delete Published Entity?",
+          "deleteDescription": "This deletes the entity from the server, and no one can download it again. You can't undo this."
+        },
+        "dictionary": {
+          "search": "Search dictionaries…",
+          "searchPrefixes": "Search dictionaries… or type author:, tag:, status:",
+          "noneQuarantined": "No dictionaries are quarantined.",
+          "noneFlagged": "No dictionaries have flagged likes.",
+          "noMatch": "No dictionaries match your filters. Clear them to see everything.",
+          "noneYet": "No dictionaries yet. Publish one to be the first.",
+          "deleteTitle": "Delete Published Dictionary?",
+          "deleteDescription": "This deletes the dictionary from the server, and no one can download it again. You can't undo this."
+        },
+        "model": {
+          "search": "Search avatars…",
+          "searchPrefixes": "Search avatars… or type author:, tag:, status:",
+          "noneQuarantined": "No avatars are quarantined.",
+          "noneFlagged": "No avatars have flagged likes.",
+          "noMatch": "No avatars match your filters. Clear them to see everything.",
+          "noneYet": "No avatars yet. Publish one to be the first.",
+          "deleteTitle": "Delete Published Avatar?",
+          "deleteDescription": "This deletes the avatar from the server, and no one can download it again. You can't undo this."
+        },
+        "prompt": {
+          "search": "Search prompts…",
+          "searchPrefixes": "Search prompts… or type author:, tag:, model:, status:",
+          "noneQuarantined": "No prompts are quarantined.",
+          "noneFlagged": "No prompts have flagged likes.",
+          "noMatch": "No prompts match your filters. Clear them to see everything.",
+          "noneYet": "No prompts yet. Publish one to be the first.",
+          "deleteTitle": "Delete Published Prompt?",
+          "deleteDescription": "This deletes the prompt from the server, and no one can download it again. You can't undo this."
+        },
+        "mascot": {
+          "search": "Search mascots…",
+          "searchPrefixes": "Search mascots… or type author:, tag:, status:",
+          "noneQuarantined": "No mascots are quarantined.",
+          "noneFlagged": "No mascots have flagged likes.",
+          "noMatch": "No mascots match your filters. Clear them to see everything.",
+          "noneYet": "No mascots yet. Publish one to be the first.",
+          "deleteTitle": "Delete Published Mascot?",
+          "deleteDescription": "This deletes the mascot from the server, and no one can download it again. You can't undo this."
+        },
+        "contest": {
+          "search": "Search entries…",
+          "searchPrefixes": "Search entries… or type author:, tag:, status:",
+          "noneQuarantined": "No entries are quarantined.",
+          "noneFlagged": "No entries have flagged likes.",
+          "noMatch": "No entries match your filters. Clear them to see everything.",
+          "noneYet": "No entries yet. Publish one to be the first.",
+          "deleteTitle": "Delete Published World?",
+          "deleteDescription": "This deletes the world from the server, and no one can download it again. You can't undo this."
+        }
+      },
+      "kind": {
+        "world": {
+          "deleted": "World deleted",
+          "deleteFailed": "Failed to delete world"
+        },
+        "entity": {
+          "deleted": "Entity deleted",
+          "deleteFailed": "Failed to delete entity"
+        },
+        "dictionary": {
+          "deleted": "Dictionary deleted",
+          "deleteFailed": "Failed to delete dictionary"
+        },
+        "model": {
+          "deleted": "Avatar deleted",
+          "deleteFailed": "Failed to delete avatar"
+        },
+        "prompt": {
+          "deleted": "Prompt deleted",
+          "deleteFailed": "Failed to delete prompt"
+        },
+        "mascot": {
+          "deleted": "Mascot deleted",
+          "deleteFailed": "Failed to delete mascot"
+        }
+      }
+    },
+    "filterBar": {
+      "addFilter": "Add Filter",
+      "status": "Status",
+      "authors": "Authors",
+      "addAuthor": "Add an author",
+      "filterByAuthor": "Filter by author",
+      "tags": "Tags",
+      "matchTip": "Switch between matching any tag and all tags",
+      "matchAny": "Match Any",
+      "matchAll": "Match All",
+      "addTag": "Add a tag",
+      "filterByTag": "Filter by tag",
+      "models": "Models",
+      "addModel": "Add a model",
+      "filterByModel": "Filter by model",
+      "statusChipTip": "Status filter: {{facet}}",
+      "byAuthor": "by {{author}}",
+      "authorChipTip": "Author filter: {{author}}",
+      "anyOf": "any of",
+      "allOf": "all of",
+      "tagChipTip": "Tag filter: {{tag}}",
+      "modelChip": "model: {{model}}",
+      "modelChipTip": "Model filter: {{model}}",
+      "clear": "Clear"
+    },
+    "contest": {
+      "rulesTitle": "Contest Rules",
+      "contest": "Contest",
+      "resultsAnnounced": "Results announced",
+      "winner": "Winner: {{world}} by {{author}}",
+      "winnerMorePlaced": "Winner: {{world}} by {{author}} · {{more, number}} more placed",
+      "tiedMorePlaced": "{{tied}} · {{more, number}} more placed",
+      "closedJudging": "Closed {{date}} · Judging",
+      "openForEntries": "Open for entries",
+      "daysLeftToEnter_one": "{{count, number}} day left to enter",
+      "daysLeftToEnter_other": "{{count, number}} days left to enter",
+      "dates": "{{start}} – {{end}}",
+      "entries_one": "{{count, number}} entry",
+      "entries_other": "{{count, number}} entries",
+      "rules": "Rules",
+      "byAuthor": "by {{author}}"
+    },
+    "marks": {
+      "hiddenGem": "Hidden Gem",
+      "hiddenGemTip": "Gets many likes for how few players have downloaded it",
+      "pinned": "Pinned",
+      "deletedOn": "Deleted on {{date}}",
+      "deletedOnDaysLeft_one": "Deleted on {{date}} · {{count, number}} day left",
+      "deletedOnDaysLeft_other": "Deleted on {{date}} · {{count, number}} days left"
+    },
+    "changelog": {
+      "editTitle": "Edit Changelog Entry",
+      "addTitle": "Add Changelog Entry",
+      "dialogDescription": "Tell players what changed. Entries show newest first, under the date you set.",
+      "titleLabel": "Title",
+      "titlePlaceholder": "Update 1",
+      "dateLabel": "Date",
+      "dateHint": "Set an earlier date to record an update you made in the past",
+      "whatChanged": "What Changed",
+      "bodyPlaceholder": "Added the drowned quarter, and fixed the ferry never arriving",
+      "saveFailed": "Failed to save the entry",
+      "saving": "Saving…",
+      "saveEntry": "Save Entry",
+      "addEntry": "Add Entry",
+      "deleteFailed": "Failed to delete the entry",
+      "full_one": "A changelog holds {{count, number}} entry. Delete one to add another.",
+      "full_other": "A changelog holds {{count, number}} entries. Delete one to add another.",
+      "emptyEditable": "No entries yet. Add one for each update, including updates you made before now.",
+      "empty": "No changelog yet.",
+      "pending": "Pending",
+      "editNamed": "Edit {{title}}",
+      "deleteNamed": "Delete {{title}}",
+      "deleteTitle": "Delete this entry?",
+      "deleteDescription": "This deletes the entry from the listing's changelog. You can't undo this."
+    },
+    "pendingUpdate": {
+      "discarded": "Update discarded",
+      "noLongerWaiting": "This update is no longer waiting for review",
+      "discardFailed": "Failed to discard the update",
+      "heading": "Pending Update",
+      "discardUpdate": "Discard Update",
+      "compare": "Compare",
+      "compareNamed": "Compare: {{name}}",
+      "compareDescriptionAuthor": "What players see now, beside what your update changes",
+      "compareDescription": "What players see now, beside what the update changes",
+      "discardTitle": "Discard your update?",
+      "discardDescription": "Players keep the live version. You can't undo this.",
+      "ops": {
+        "create": "Add",
+        "edit": "Edit",
+        "delete": "Delete"
+      },
+      "visibility": {
+        "public": "Public",
+        "unlisted": "Unlisted"
+      },
+      "none": "None",
+      "removedMark": " (removed)",
+      "addedMark": " (added)",
+      "licenseSet": "Set",
+      "loading": "Loading…",
+      "hiddenListing": "Hidden listing",
+      "removedListing": "Removed listing",
+      "liveThumbnail": "Live thumbnail",
+      "pendingThumbnail": "Pending thumbnail",
+      "currentFile": "Current file",
+      "newFile": "New file",
+      "yes": "Yes",
+      "no": "No",
+      "changedFields": "Changed Fields",
+      "columns": {
+        "field": "Field",
+        "live": "Live",
+        "pending": "Pending"
+      },
+      "changelog": "Changelog",
+      "changelogChanges": "Changelog Changes",
+      "anEntry": "An entry"
+    },
+    "compatibleWorlds": {
+      "title": "Compatible Worlds",
+      "installsOnly": {
+        "world": "Download installs this world only. Each world below is a separate download.",
+        "entity": "Download installs this entity only. Each world below is a separate download.",
+        "dictionary": "Download installs this dictionary only. Each world below is a separate download.",
+        "model": "Download installs this avatar only. Each world below is a separate download.",
+        "prompt": "Download installs this prompt only. Each world below is a separate download.",
+        "mascot": "Download installs this mascot only. Each world below is a separate download."
+      },
+      "openNamed": "Open {{name}}",
+      "approved_one": "Approved ({{count, number}})",
+      "approved_other": "Approved ({{count, number}})",
+      "unreviewed_one": "Unreviewed ({{count, number}})",
+      "unreviewed_other": "Unreviewed ({{count, number}})"
+    },
+    "linkedContent": {
+      "title": "Linked Content",
+      "intro": "Required content downloads with the world. Add-ons download only when you pick them.",
+      "notes": {
+        "required": "Downloads and links with the world. The world author requires it.",
+        "approved": "The world author recommends these add-ons. Pick the ones you want.",
+        "community": "Other authors offer these add-ons for this world. The world author hasn't reviewed them."
+      },
+      "tabs": {
+        "required_one": "Required ({{count, number}})",
+        "required_other": "Required ({{count, number}})",
+        "approved_one": "Approved Add-ons ({{count, number}})",
+        "approved_other": "Approved Add-ons ({{count, number}})",
+        "community_one": "Community Add-ons ({{count, number}})",
+        "community_other": "Community Add-ons ({{count, number}})"
+      },
+      "anotherAuthor": "Another author",
+      "untitled": "Untitled",
+      "included": "Included",
+      "sourceGone": "This source is no longer on the server.",
+      "kindDetail": "{{kind}} · {{detail}}",
+      "kindAuthor": "{{kind}} · {{author}}",
+      "kindAuthorNeed": "{{kind}} · {{author}} · {{need}}",
+      "noAddons": "No add-ons yet.",
+      "requiresNothing": "This world requires nothing."
+    },
+    "card": {
+      "kinds": {
+        "world": {
+          "hide": "Hide this world",
+          "download": "Download this world",
+          "redownload": "Re-download this world",
+          "downloadShort": "Download world",
+          "withdraw": "Withdraw world from the contest",
+          "delete": "Delete world"
+        },
+        "entity": {
+          "hide": "Hide this entity",
+          "download": "Download this entity",
+          "redownload": "Re-download this entity",
+          "downloadShort": "Download entity",
+          "withdraw": "Withdraw entity from the contest",
+          "delete": "Delete entity"
+        },
+        "dictionary": {
+          "hide": "Hide this dictionary",
+          "download": "Download this dictionary",
+          "redownload": "Re-download this dictionary",
+          "downloadShort": "Download dictionary",
+          "withdraw": "Withdraw dictionary from the contest",
+          "delete": "Delete dictionary"
+        },
+        "model": {
+          "hide": "Hide this avatar",
+          "download": "Download this avatar",
+          "redownload": "Re-download this avatar",
+          "downloadShort": "Download avatar",
+          "withdraw": "Withdraw avatar from the contest",
+          "delete": "Delete avatar"
+        },
+        "prompt": {
+          "hide": "Hide this prompt",
+          "download": "Download this prompt",
+          "redownload": "Re-download this prompt",
+          "downloadShort": "Download prompt",
+          "withdraw": "Withdraw prompt from the contest",
+          "delete": "Delete prompt"
+        },
+        "mascot": {
+          "hide": "Hide this mascot",
+          "download": "Download this mascot",
+          "redownload": "Re-download this mascot",
+          "downloadShort": "Download mascot",
+          "withdraw": "Withdraw mascot from the contest",
+          "delete": "Delete mascot"
+        }
+      },
+      "downloadNewer": "Download the newer version",
+      "updateAvailable": "Update available",
+      "hideAuthor": "Hide everything by {{author}}",
+      "byAuthor": "By {{author}}",
+      "byUnknown": "By Unknown",
+      "downloads_one": "{{count, number}} download",
+      "downloads_other": "{{count, number}} downloads",
+      "comments_one": "{{count, number}} comment",
+      "comments_other": "{{count, number}} comments",
+      "manageAddonsTip": "Review the add-ons other authors offer for this world",
+      "manageAddonsNamed": "Manage add-ons for {{name}}",
+      "manageAddonsUnnamed": "Manage add-ons for world",
+      "withdrawTip": "Withdraw it from the contest. The listing stays published.",
+      "withdrawNamed": "Withdraw {{name}} from the contest"
+    },
+    "details": {
+      "kinds": {
+        "world": {
+          "title": "World Details",
+          "download": "Download World",
+          "redownload": "Re-download World",
+          "unlisted": "This world is unlisted. Other players receive it only inside a world that requires it.",
+          "report": "Report This World"
+        },
+        "entity": {
+          "title": "Entity Details",
+          "download": "Download Entity",
+          "redownload": "Re-download Entity",
+          "unlisted": "This entity is unlisted. Other players receive it only inside a world that requires it.",
+          "report": "Report This Entity"
+        },
+        "dictionary": {
+          "title": "Dictionary Details",
+          "download": "Download Dictionary",
+          "redownload": "Re-download Dictionary",
+          "unlisted": "This dictionary is unlisted. Other players receive it only inside a world that requires it.",
+          "report": "Report This Dictionary"
+        },
+        "model": {
+          "title": "Avatar Details",
+          "download": "Download Avatar",
+          "redownload": "Re-download Avatar",
+          "unlisted": "This avatar is unlisted. Other players receive it only inside a world that requires it.",
+          "report": "Report This Avatar"
+        },
+        "prompt": {
+          "title": "Prompt Details",
+          "download": "Download Prompt",
+          "redownload": "Re-download Prompt",
+          "unlisted": "This prompt is unlisted. Other players receive it only inside a world that requires it.",
+          "report": "Report This Prompt"
+        },
+        "mascot": {
+          "title": "Mascot Details",
+          "download": "Download Mascot",
+          "redownload": "Re-download Mascot",
+          "unlisted": "This mascot is unlisted. Other players receive it only inside a world that requires it.",
+          "report": "Report This Mascot"
+        }
+      },
+      "loadCommentsFailed": "Failed to load the comments",
+      "postCommentFailed": "Failed to post comment",
+      "saveCommentFailed": "Failed to save the comment",
+      "deleteCommentFailed": "Failed to delete the comment",
+      "clickToEnlarge": "Click to enlarge",
+      "updateAvailable": "Update Available",
+      "withExtras_one": "{{label}} + {{count, number}} Item",
+      "withExtras_other": "{{label}} + {{count, number}} Items",
+      "presetInUse": "Preset In Use",
+      "useThisPreset": "Use This Preset",
+      "author": "Author",
+      "downloads": "Downloads",
+      "likes": "Likes",
+      "created": "Created",
+      "updated": "Updated",
+      "unknown": "Unknown",
+      "expandColumns": "Expand to two columns",
+      "collapseColumns": "Collapse to single column",
+      "unlisted": "Unlisted",
+      "models": "Models",
+      "madeFor": "Made for Formamorph {{version}}",
+      "avatarFile": "Avatar File",
+      "changelogTab": "Changelog",
+      "commentsTab": "Comments",
+      "commentsCount_one": "Comments ({{count, number}})",
+      "commentsCount_other": "Comments ({{count, number}})",
+      "comment": "Comment",
+      "writeComment": "Write a comment",
+      "posting": "Posting…",
+      "postComment": "Post Comment",
+      "logInToComment": "Log in to leave a comment.",
+      "commentsReadOnly": "Comments are read-only on the website.",
+      "edited": "· edited",
+      "reportComment": "Report comment",
+      "editComment": "Edit comment",
+      "deleteComment": "Delete comment",
+      "commentText": "Comment text",
+      "saving": "Saving…",
+      "save": "Save",
+      "noComments": "No comments yet.",
+      "loading": "Loading…",
+      "loadMore": "Load more",
+      "deleteCommentTitle": "Delete this comment?",
+      "deleteCommentDescription": "This deletes the comment from the thread. You can't undo this."
+    },
+    "likeButton": {
+      "hiddenTip": "You'll see likes after staff announce the winners",
+      "privateTip": "Only the author and staff see this count until staff announce the winners",
+      "likesHidden": "likes hidden",
+      "likes_one": "{{count, number}} like",
+      "likes_other": "{{count, number}} likes",
+      "withWhy": "{{tip}}. {{why}}.",
+      "removeLike": "Remove your like",
+      "likeListing": "Like this listing",
+      "unlikeLabel": "Unlike — {{label}}",
+      "likeLabel": "Like — {{label}}",
+      "seeWhoLiked": "See who liked this",
+      "showWhoLikedLabel": "Show who liked this — {{label}}",
+      "updateFailed": "Failed to update your like"
+    },
+    "profileStats": {
+      "followers_one": "{{count, number}} follower",
+      "followers_other": "{{count, number}} followers",
+      "followersWord_one": "follower",
+      "followersWord_other": "followers",
+      "likes_one": "{{count, number}} like",
+      "likes_other": "{{count, number}} likes",
+      "likesWord_one": "like",
+      "likesWord_other": "likes",
+      "downloads_one": "{{count, number}} download",
+      "downloads_other": "{{count, number}} downloads",
+      "downloadsWord_one": "download",
+      "downloadsWord_other": "downloads"
+    },
+    "ageGate": {
+      "title": "Adult Content Ahead",
+      "description": "Community Creations holds worlds, entities, dictionaries, avatars, mascots and prompts that other players publish. Some of it is adult content.",
+      "attestation": "By choosing Accept, you confirm that you are at least 18 years old and of legal age to view adult content where you live.",
+      "decline": "Decline",
+      "accept": "Accept"
+    },
+    "supporterUntil": {
+      "stage": "{{name}}: {{when}}"
+    },
+    "supporterListing": {
+      "labels": {
+        "signIn": "Sign In",
+        "checking": "Checking…",
+        "install": "Install",
+        "installed": "Installed",
+        "download": "Download",
+        "update": "Update Available",
+        "redownload": "Re-download",
+        "unsupported": "Not Supported Yet",
+        "upgrade": "Upgrade"
+      },
+      "tips": {
+        "signIn": "Sign in to install Supporter content",
+        "checking": "Checking your Supporter status",
+        "install": "Install this Supporter-only listing",
+        "installed": "You've installed this",
+        "download": "Download this Supporter-only world",
+        "update": "Download the newer version",
+        "redownload": "Re-download this world",
+        "unsupported": "You can't install this kind of listing yet",
+        "patreon": "Become a Supporter on Patreon to install this",
+        "upgrade": "Your tier can't get this yet. Upgrade on Patreon to get it now."
+      },
+      "downloading": "Downloading…",
+      "installing": "Installing…",
+      "installedNamed": "{{name}} installed",
+      "installedUnnamed": "Listing installed",
+      "installFailed": "Failed to install this"
+    },
+    "addons": {
+      "rowMeta": "{{kind}} · {{author}}",
+      "rowMetaWaited": "{{kind}} · {{author}} · {{waited}}",
+      "updatedSinceReview": "Updated since review",
+      "pendingChange": "Pending change",
+      "reviewNamed": "Review {{name}}",
+      "markReviewed": "Mark Reviewed",
+      "savedDecisions_one": "Saved {{count, number}} decision.",
+      "savedDecisions_other": "Saved {{count, number}} decisions.",
+      "couldNotSave": "Could not save: {{names}}. Try again.",
+      "title": "Manage Add-ons",
+      "description": "Other authors offer these add-ons for {{name}}. Approve an add-on to recommend it to players. Decline it to hide it from them.",
+      "descriptionUnnamed": "Other authors offer these add-ons for this world. Approve an add-on to recommend it to players. Decline it to hide it from them.",
+      "show": "Show",
+      "sort": "Sort",
+      "tryAgain": "Try Again",
+      "noneOffered": "No add-ons are offered for this world.",
+      "noneMatch": "No add-on matches this filter. Set <strong>Show</strong> to <strong>Everything</strong> to see them all.",
+      "discardChanges": "Discard Changes",
+      "saving": "Saving…",
+      "saveChanges": "Save Changes",
+      "saveChangesCount": "Save Changes ({{changes, number}})",
+      "closeTitle": "Close without saving?",
+      "loseDecisions_one": "You'll lose {{count, number}} unsaved decision.",
+      "loseDecisions_other": "You'll lose {{count, number}} unsaved decisions.",
+      "discard": "Discard"
+    },
+    "report": {
+      "titleContent": "Report This Content",
+      "titleListing": "Report This Listing",
+      "titleComment": "Report This Comment",
+      "titleProfile": "Report Profile",
+      "reportingComment": "Reporting <author/>’s comment on <name/>",
+      "reportingCommentAnonymous": "Reporting a comment on <name/>",
+      "reportingListing": "Reporting the listing <name/>",
+      "reportingProfile": "Reporting the profile <name/>",
+      "privacy": "Only staff see your report, and the author never learns who sent it. You'll get a message when staff review it.",
+      "sent": "Report sent. You'll get a message when staff review it.",
+      "sendFailed": "Failed to send this report",
+      "whatIsWrong": "What is wrong with it",
+      "anythingElse": "Anything else",
+      "detailsLength": "{{length, number}} / {{max, number}}",
+      "optional": "Optional",
+      "detailsPlaceholder": "Anything the reason above doesn't say",
+      "sending": "Sending…",
+      "send": "Send Report",
+      "listingKinds": {
+        "world": {
+          "title": "Report This World",
+          "reporting": "Reporting the World <name/>"
+        },
+        "entity": {
+          "title": "Report This Entity",
+          "reporting": "Reporting the Entity <name/>"
+        },
+        "dictionary": {
+          "title": "Report This Dictionary",
+          "reporting": "Reporting the Dictionary <name/>"
+        },
+        "model": {
+          "title": "Report This Avatar",
+          "reporting": "Reporting the Avatar <name/>"
+        },
+        "mascot": {
+          "title": "Report This Mascot",
+          "reporting": "Reporting the Mascot <name/>"
+        },
+        "prompt": {
+          "title": "Report This Prompt",
+          "reporting": "Reporting the Prompt <name/>"
+        }
+      }
+    },
+    "creations": {
+      "nothingPublished": "{{name}} hasn't published anything yet.",
+      "nothingPublishedUnnamed": "This account hasn't published anything yet.",
+      "kindCount": "{{kind}} ({{total, number}})",
+      "openListing": "Open {{name}} in Community Creations",
+      "downloads": "downloads",
+      "comments": "comments",
+      "hidden": "Hidden"
+    }
+  },
+  "feedback": {
+    "thread": {
+      "edited": "· edited",
+      "loadFailed": "Failed to load the thread",
+      "postFailed": "Failed to post the comment",
+      "saveFailed": "Failed to save the comment",
+      "deleteCommentFailed": "Failed to delete the comment",
+      "answerFailed": "Failed to update the answer",
+      "voteFailed": "Failed to record your vote",
+      "didNotLoad": "This thread didn’t load.",
+      "lockedReason": "This thread is locked. You can still read it.",
+      "bugReplyClosed": "Only the reporter and staff can reply to a bug.",
+      "locked": "Locked",
+      "editThread": "Edit this thread",
+      "vote": "Vote · {{votes, number}}",
+      "voted": "Voted · {{votes, number}}",
+      "acceptedAnswer": "Accepted Answer",
+      "noReplies": "No replies yet.",
+      "accepted": "Accepted",
+      "clearAnswer": "Clear Answer",
+      "acceptAnswer": "Accept Answer",
+      "editComment": "Edit comment",
+      "deleteComment": "Delete comment",
+      "commentText": "Comment text",
+      "saving": "Saving…",
+      "save": "Save",
+      "characterCount": "{{length, number}} / {{max, number}}",
+      "signInToReply": "Sign In to Reply",
+      "reply": "Reply",
+      "writeReply": "Write a reply",
+      "sending": "Sending…",
+      "sendReply": "Send Reply",
+      "deleteCommentTitle": "Delete this comment?",
+      "deleteCommentBody": "This deletes the comment. The rest of the thread stays."
+    },
+    "dialog": {
+      "bug": {
+        "description": "Filed under your account, so staff can ask you follow-up questions.",
+        "descriptionFollow": "Filed under your account, so staff can ask you follow-up questions. Replies show on the “Bugs” tab in Feedback.",
+        "titlePlaceholder": "What went wrong, in a line",
+        "bodyLabel": "What Happened",
+        "bodyPlaceholder": "What you did, what you expected, what happened instead",
+        "submit": "Send Report",
+        "sent": "Report filed",
+        "sentFollow": "Report filed. Follow it on the “Bugs” tab in Feedback."
+      },
+      "suggestion": {
+        "description": "Everyone can read and vote on suggestions. Check whether yours is already there.",
+        "descriptionFollow": "Everyone can read and vote on suggestions. Check whether yours is already there. Replies show on the “Suggestions” tab in Feedback.",
+        "titlePlaceholder": "What you’d like, in a line",
+        "bodyLabel": "What You Have in Mind",
+        "bodyPlaceholder": "What it would do, and what it would let you do that you can’t today",
+        "submit": "Send Suggestion",
+        "sent": "Suggestion filed",
+        "sentFollow": "Suggestion filed. Follow it on the “Suggestions” tab in Feedback."
+      },
+      "question": {
+        "description": "Everyone can read, answer and vote on questions. Similar questions show as you type a title.",
+        "descriptionFollow": "Everyone can read, answer and vote on questions. Similar questions show as you type a title. Replies show on the “Questions” tab in Feedback.",
+        "titlePlaceholder": "What you want to know, in a line",
+        "bodyLabel": "What You Tried",
+        "bodyPlaceholder": "Where you got stuck, and what you tried already",
+        "submit": "Post Question",
+        "sent": "Question posted",
+        "sentFollow": "Question posted. Follow it on the “Questions” tab in Feedback."
+      },
+      "sentWithReport": "Sent with your report",
+      "nothingElseIncluded": "Nothing about your worlds or saves is included.",
+      "titleRequired": "A title is required",
+      "descriptionRequired": "A description is required",
+      "sendFailed": "Failed to send",
+      "title": "Send Feedback",
+      "restoredDraft": "This is your unsent draft. Select <strong>Discard Draft</strong> to start over.",
+      "titleLabel": "Title",
+      "category": "Category",
+      "characterCount": "{{length, number}} / {{max, number}}",
+      "bugInApp": "To report a bug, <anchor>open the app</anchor>. Bug reports include details about your device.",
+      "discardDraft": "Discard Draft",
+      "sending": "Sending…",
+      "replaceDraftTitle": "Replace Unsent Draft?",
+      "replaceDraft": "This deletes your unsent draft.",
+      "keepDraft": "Keep Draft",
+      "replace": "Replace"
+    },
+    "edit": {
+      "saved": "Saved",
+      "saveFailed": "Failed to save the changes",
+      "title": "Edit This Thread",
+      "ownTextDescription": "Edit your text. Readers see that it was edited.",
+      "titleLabel": "Title",
+      "description": "Description",
+      "characterCount": "{{length, number}} / {{max, number}}",
+      "saving": "Saving…",
+      "save": "Save"
+    },
+    "list": {
+      "loadFailed": "Failed to load these",
+      "voteFailed": "Failed to record your vote",
+      "didNotLoad": "These threads didn’t load.",
+      "tryAgain": "Try Again",
+      "empty": "Nothing here yet.",
+      "removeVote": "Remove your vote for {{title}}",
+      "voteFor": "Vote for {{title}}",
+      "newReplies": "New replies",
+      "locked": "Locked",
+      "unknownReporter": "Unknown",
+      "replies_one": "{{count, number}} reply",
+      "replies_other": "{{count, number}} replies",
+      "pageOf": "Page {{page, number}} of {{pages, number}}"
+    },
+    "filters": {
+      "sortBy": "Sort by",
+      "filterByCategory": "Filter by category",
+      "allCategories": "All categories",
+      "moreFilters": "More Filters",
+      "moreFiltersChanged": "More Filters, {{changed, number}} changed",
+      "filters": "Filters",
+      "resetFilters": "Reset Filters",
+      "whichThreads": "Which threads",
+      "status": "Status",
+      "category": "Category",
+      "sort": "Sort"
+    },
+    "markdown": {
+      "unavailableThread": "{{ref}} · Unavailable thread",
+      "unavailableListing": "Unavailable listing",
+      "unknownUser": "Unknown user"
+    },
+    "status": {
+      "filterByStatus": "Filter by status",
+      "allStatuses": "All statuses"
+    }
+  },
+  "events": {
+    "banner": {
+      "results": "Results announced",
+      "resultsWinner": "Results announced: {{world}} by {{author}}",
+      "resultsTied": "Results announced: {{tie}}",
+      "dismiss": "Dismiss",
+      "viewEntries": "View Entries",
+      "events": "Events",
+      "eventsCount": "Events, {{events, number}}"
+    }
   }
 }

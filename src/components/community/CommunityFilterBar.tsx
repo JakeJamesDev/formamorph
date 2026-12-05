@@ -1,4 +1,5 @@
 import { ListFilter, RotateCcw } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Chip } from "@/components/Chip";
@@ -51,8 +52,10 @@ export function CommunityFilterBar({
   statusFilter, toggleStatus, clearFilters, allAuthors, allTags, models, signedIn, children,
   centered, trailing, addFilterTutorial, tutorialNav,
 }: CommunityFilterBarProps) {
+  const { t } = useTranslation('shared');
   const facets = availableFacets(signedIn);
   const modelFilter = models?.filter ?? [];
+  const otherTagMode: CommunityFilterBarProps['tagMode'] = tagMode === 'any' ? 'all' : 'any';
   const activeCount = statusFilter.length + authorFilter.length + tagFilter.length + modelFilter.length;
 
   const addFilter = (
@@ -60,7 +63,7 @@ export function CommunityFilterBar({
         <PopoverTrigger asChild>
           <Button variant="outline" size="sm" className="shrink-0 gap-1">
             <ListFilter className="h-4 w-4" />
-            Add Filter
+            {t(($) => $.shared.community.filterBar.addFilter)}
           </Button>
         </PopoverTrigger>
         {/* Focus stays on the trigger: the first field inside opens its suggestion list on focus, which
@@ -73,7 +76,7 @@ export function CommunityFilterBar({
           onOpenAutoFocus={(event) => event.preventDefault()}
         >
           <div className="space-y-1">
-            <span className="text-meta font-medium text-muted-foreground">Status</span>
+            <span className="text-meta font-medium text-muted-foreground">{t(($) => $.shared.community.filterBar.status)}</span>
             <div className="grid grid-cols-2 gap-1">
               {facets.map((facet) => (
                 <label key={facet} className="flex items-center gap-2 cursor-pointer text-label select-none">
@@ -88,28 +91,28 @@ export function CommunityFilterBar({
           </div>
 
           <div className="space-y-1">
-            <span className="text-meta font-medium text-muted-foreground">Authors</span>
+            <span className="text-meta font-medium text-muted-foreground">{t(($) => $.shared.community.filterBar.authors)}</span>
             <TokenAutocomplete
               values={authorFilter}
               onChange={setAuthorFilter}
               options={allAuthors}
-              placeholder="Add an author"
-              ariaLabel="Filter by author"
+              placeholder={t(($) => $.shared.community.filterBar.addAuthor)}
+              ariaLabel={t(($) => $.shared.community.filterBar.filterByAuthor)}
               openOnFocus
             />
           </div>
 
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-meta font-medium text-muted-foreground">Tags</span>
-              <Tip tip="Switch between matching any tag and all tags" labelsChild={false}>
+              <span className="text-meta font-medium text-muted-foreground">{t(($) => $.shared.community.filterBar.tags)}</span>
+              <Tip tip={t(($) => $.shared.community.filterBar.matchTip)} labelsChild={false}>
                 <Button
                   variant="outline"
                   size="sm"
                   className="h-6 px-2 text-meta"
-                  onClick={() => setTagMode(tagMode === 'any' ? 'all' : 'any')}
+                  onClick={() => setTagMode(otherTagMode)}
                 >
-                  Match {tagMode === 'any' ? 'Any' : 'All'}
+                  {tagMode === 'any' ? t(($) => $.shared.community.filterBar.matchAny) : t(($) => $.shared.community.filterBar.matchAll)}
                 </Button>
               </Tip>
             </div>
@@ -117,21 +120,21 @@ export function CommunityFilterBar({
               values={tagFilter}
               onChange={setTagFilter}
               options={allTags}
-              placeholder="Add a tag"
-              ariaLabel="Filter by tag"
+              placeholder={t(($) => $.shared.community.filterBar.addTag)}
+              ariaLabel={t(($) => $.shared.community.filterBar.filterByTag)}
               openOnFocus
             />
           </div>
 
           {models && (
             <div className="space-y-1">
-              <span className="text-meta font-medium text-muted-foreground">Models</span>
+              <span className="text-meta font-medium text-muted-foreground">{t(($) => $.shared.community.filterBar.models)}</span>
               <TokenAutocomplete
                 values={models.filter}
                 onChange={models.setFilter}
                 options={models.options}
-                placeholder="Add a model"
-                ariaLabel="Filter by model"
+                placeholder={t(($) => $.shared.community.filterBar.addModel)}
+                ariaLabel={t(($) => $.shared.community.filterBar.filterByModel)}
                 openOnFocus
               />
             </div>
@@ -161,27 +164,27 @@ export function CommunityFilterBar({
               label={STATUS_FACET_LABELS[facet]}
               removeLabel={STATUS_FACET_LABELS[facet]}
               className="border-primary/40 bg-primary/10 text-foreground"
-              tip={`Status filter: ${STATUS_FACET_LABELS[facet]}`}
+              tip={t(($) => $.shared.community.filterBar.statusChipTip, { facet: STATUS_FACET_LABELS[facet] })}
               onRemove={() => toggleStatus(facet)}
             />
           ))}
           {authorFilter.map((author) => (
             <Chip
               key={`author-${author}`}
-              label={`by ${author}`}
+              label={t(($) => $.shared.community.filterBar.byAuthor, { author })}
               removeLabel={author}
-              tip={`Author filter: ${author}`}
+              tip={t(($) => $.shared.community.filterBar.authorChipTip, { author })}
               onRemove={() => setAuthorFilter(authorFilter.filter((a) => a !== author))}
             />
           ))}
           {tagFilter.length > 0 && (
-            <Tip tip="Switch between matching any tag and all tags" labelsChild={false}>
+            <Tip tip={t(($) => $.shared.community.filterBar.matchTip)} labelsChild={false}>
               <button
                 type="button"
-                onClick={() => setTagMode(tagMode === 'any' ? 'all' : 'any')}
+                onClick={() => setTagMode(otherTagMode)}
                 className="text-meta text-muted-foreground underline-offset-2 hover:underline"
               >
-                {tagMode === 'any' ? 'any of' : 'all of'}
+                {tagMode === 'any' ? t(($) => $.shared.community.filterBar.anyOf) : t(($) => $.shared.community.filterBar.allOf)}
               </button>
             </Tip>
           )}
@@ -190,21 +193,21 @@ export function CommunityFilterBar({
               key={`tag-${tag}`}
               label={`#${tag}`}
               removeLabel={tag}
-              tip={`Tag filter: ${tag}`}
-              onRemove={() => setTagFilter(tagFilter.filter((t) => t !== tag))}
+              tip={t(($) => $.shared.community.filterBar.tagChipTip, { tag })}
+              onRemove={() => setTagFilter(tagFilter.filter((other) => other !== tag))}
             />
           ))}
           {modelFilter.map((model) => (
             <Chip
               key={`model-${model}`}
-              label={`model: ${model}`}
+              label={t(($) => $.shared.community.filterBar.modelChip, { model })}
               removeLabel={model}
-              tip={`Model filter: ${model}`}
+              tip={t(($) => $.shared.community.filterBar.modelChipTip, { model })}
               onRemove={() => models?.setFilter(modelFilter.filter((m) => m !== model))}
             />
           ))}
           <Button variant="ghost" size="sm" className="h-7 px-2 text-meta" onClick={clearFilters}>
-            <RotateCcw className="h-3 w-3 mr-1" /> Clear
+            <RotateCcw className="h-3 w-3 mr-1" /> {t(($) => $.shared.community.filterBar.clear)}
           </Button>
         </div>
       )}

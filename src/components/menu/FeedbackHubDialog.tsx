@@ -47,7 +47,7 @@ export function FeedbackHubDialog({
         <DialogHeader className="flex-shrink-0">
           <div className={cn(dialogTitleRow, 'justify-between gap-4')}>
             <DialogTitle className="flex items-center gap-2">
-              <MessageSquarePlus className="h-4 w-4" /> Feedback
+              <MessageSquarePlus className="h-4 w-4" /> {t(($) => $.game.feedbackHub.title)}
             </DialogTitle>
             {onOpenCorrections && (
               <Button type="button" size="sm" variant="outline" className="gap-2" onClick={onOpenCorrections}>

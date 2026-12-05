@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Megaphone, Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -37,6 +38,7 @@ function EventBannerCard(
   { event, onOpenEvent, onDismiss, className }:
   { event: ServerEvent; onOpenEvent?: (event: ServerEvent) => void; onDismiss: () => void; className?: string },
 ) {
+  const { t } = useTranslation('shared');
   const contest = isContestEvent(event);
   const Icon = bannerIcon(event);
 
@@ -44,11 +46,13 @@ function EventBannerCard(
   // A shared 1st place is counted rather than listed: this line truncates on a narrow card, so two names
   // in it are two names nobody reads the end of.
   const first = firstPlaceOf(event);
-  const winner = first.length > 1
-    ? tiedForFirstLine(first.length)
-    : (first[0] ? `${first[0].worldName} by ${first[0].authorName}` : '');
+  const results = () => {
+    if (first.length > 1) return t(($) => $.shared.events.banner.resultsTied, { tie: tiedForFirstLine(first.length) });
+    if (first[0]) return t(($) => $.shared.events.banner.resultsWinner, { world: first[0].worldName, author: first[0].authorName });
+    return t(($) => $.shared.events.banner.results);
+  };
   const line = eventPhase(event) === 'end' && resultsAnnounced(event)
-    ? `Results announced${winner ? `: ${winner}` : ''}`
+    ? results()
     : `${dateRange} · ${event.bannerText}`;
 
   // The whole card leads where its own action does: a contest's entries. An announcement has nowhere to
@@ -71,9 +75,9 @@ function EventBannerCard(
         </span>
       </button>
       <div className="flex shrink-0 gap-2">
-        <Button variant="outline" size="sm" onClick={onDismiss}>Dismiss</Button>
+        <Button variant="outline" size="sm" onClick={onDismiss}>{t(($) => $.shared.events.banner.dismiss)}</Button>
         {contest && onOpenEvent && (
-          <Button size="sm" onClick={() => onOpenEvent(event)}>View Entries</Button>
+          <Button size="sm" onClick={() => onOpenEvent(event)}>{t(($) => $.shared.events.banner.viewEntries)}</Button>
         )}
       </div>
     </div>
@@ -155,17 +159,18 @@ export function EventBannerChips({ banners, onOpenEvent, className }: SurfacePro
  * It opens the chips in a list.
  */
 export function EventBannerCount({ banners, onOpenEvent, className }: SurfaceProps) {
+  const { t } = useTranslation('shared');
   const count = banners.chips.length;
   if (count === 0) return null;
   const Icon = banners.chips.some(isContestEvent) ? Trophy : Megaphone;
 
   return (
     <Popover>
-      <Tip tip="Events">
+      <Tip tip={t(($) => $.shared.events.banner.events)}>
         <PopoverTrigger asChild pressOpen>
           <button
             type="button"
-            aria-label={`Events, ${count}`}
+            aria-label={t(($) => $.shared.events.banner.eventsCount, { events: count })}
             className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-label font-medium shadow-sm hover:bg-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset', className)}
           >
             <Icon className={cn('h-4 w-4 shrink-0', Icon === Trophy ? 'text-warning' : 'text-info')} aria-hidden />

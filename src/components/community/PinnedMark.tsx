@@ -1,4 +1,5 @@
 import { Pin } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { isPinned, type PinnableListing } from "@/lib/pinning";
 
@@ -12,11 +13,12 @@ interface PinnedMarkProps {
 
 /** The chip that says staff pinned a listing. Renders nothing for any other listing. */
 export function PinnedMark({ listing, className }: PinnedMarkProps) {
+  const { t } = useTranslation('shared');
   if (!isPinned(listing)) return null;
 
   return (
     <span className={cn(MARK_CHIP_CLASS, className)}>
-      <Pin className="h-3 w-3 shrink-0" aria-hidden /> Pinned
+      <Pin className="h-3 w-3 shrink-0" aria-hidden /> {t(($) => $.shared.community.marks.pinned)}
     </span>
   );
 }

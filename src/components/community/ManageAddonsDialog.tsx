@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
+import { Trans, useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
+import { formatList } from '@/i18n/formatLocale';
 import { toastError } from '@/lib/linkToast';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -30,6 +33,7 @@ function AddonReviewRow({ row, now, disabled, onDecide, onAcknowledge }: {
   onDecide: (row: ReviewRow, next: ReviewState) => void;
   onAcknowledge: (row: ReviewRow) => void;
 }) {
+  const { t } = useTranslation('shared');
   const waited = waitingLabel(row, now);
   return (
     <li className="space-y-2 rounded-md border p-3">
@@ -37,12 +41,14 @@ function AddonReviewRow({ row, now, disabled, onDecide, onAcknowledge }: {
         <div className="min-w-0">
           <p className="truncate text-label font-medium">{row.name}</p>
           <Meta as="p">
-            {row.kindLabel} · {row.author}{waited && ` · ${waited}`}
+            {waited
+              ? t(($) => $.shared.community.addons.rowMetaWaited, { kind: row.kindLabel, author: row.author, waited })
+              : t(($) => $.shared.community.addons.rowMeta, { kind: row.kindLabel, author: row.author })}
           </Meta>
         </div>
         <div className="flex shrink-0 flex-wrap justify-end gap-1">
-          {row.showUpdatedBadge && <Badge variant="secondary">Updated since review</Badge>}
-          {row.pending && <Badge variant="secondary">Pending change</Badge>}
+          {row.showUpdatedBadge && <Badge variant="secondary">{t(($) => $.shared.community.addons.updatedSinceReview)}</Badge>}
+          {row.pending && <Badge variant="secondary">{t(($) => $.shared.community.addons.pendingChange)}</Badge>}
         </div>
       </div>
 
@@ -50,14 +56,14 @@ function AddonReviewRow({ row, now, disabled, onDecide, onAcknowledge }: {
         value={row.state}
         onChange={(next) => onDecide(row, next)}
         options={REVIEW_CHOICES}
-        ariaLabel={`Review ${row.name}`}
+        ariaLabel={t(($) => $.shared.community.addons.reviewNamed, { name: row.name })}
       />
 
       {/* Only where an update is unacknowledged. A changed decision acknowledges it too, so this is the
           control that keeps the decision. */}
       {row.showUpdatedBadge && (
         <Button variant="outline" size="sm" disabled={disabled} onClick={() => onAcknowledge(row)}>
-          Mark Reviewed
+          {t(($) => $.shared.community.addons.markReviewed)}
         </Button>
       )}
     </li>
@@ -101,6 +107,7 @@ export interface ManageAddonsDialogProps {
  * answers the list and Save Changes writes every answer at once.
  */
 export function ManageAddonsDialog({ open, onOpenChange, world }: ManageAddonsDialogProps) {
+  const { t } = useTranslation('shared');
   const [addons, setAddons] = useState<AddonRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -180,11 +187,15 @@ export function ManageAddonsDialog({ open, onOpenChange, world }: ManageAddonsDi
     await load(worldId);
 
     const saved = Object.keys(sent).length - refused.length;
-    if (saved > 0) toast.success(`Saved ${saved} decision${saved === 1 ? '' : 's'}.`);
+    if (saved > 0) toast.success(i18n.t(($) => $.shared.community.addons.savedDecisions, { count: saved }));
     if (refused.length) {
       toastError(
         new AggregateError(refused, 'Add-on reviews failed'),
-        { headline: `Could not save: ${refused.map((error) => error.message).join(', ')}. Try again.` },
+        {
+          headline: i18n.t(($) => $.shared.community.addons.couldNotSave, {
+            names: formatList(refused.map((error) => error.message), 'unit'),
+          }),
+        },
       );
     }
   };
@@ -203,18 +214,19 @@ export function ManageAddonsDialog({ open, onOpenChange, world }: ManageAddonsDi
     <Dialog open={open} onOpenChange={requestClose}>
       <DialogContent surface="manageAddons" className="flex h-[85dvh] flex-col sm:max-w-[640px]">
         <DialogHeader className="shrink-0">
-          <DialogTitle>Manage Add-ons</DialogTitle>
+          <DialogTitle>{t(($) => $.shared.community.addons.title)}</DialogTitle>
           <DialogDescription>
-            Other authors offer these add-ons for {world?.name || 'this world'}. Approve an add-on to
-            recommend it to players. Decline it to hide it from them.
+            {world?.name
+              ? t(($) => $.shared.community.addons.description, { name: world.name })
+              : t(($) => $.shared.community.addons.descriptionUnnamed)}
           </DialogDescription>
         </DialogHeader>
 
         {/* Side by side at every width. Stacked, the two fill a phone's dialog and leave the list no
             height. */}
         <div className="grid shrink-0 grid-cols-2 gap-3">
-          <ListControl id="addon-show" label="Show" value={filter} onChange={setFilter} options={SHOW_FILTERS} />
-          <ListControl id="addon-sort" label="Sort" value={sort} onChange={setSort} options={SORT_ORDERS} />
+          <ListControl id="addon-show" label={t(($) => $.shared.community.addons.show)} value={filter} onChange={setFilter} options={SHOW_FILTERS} />
+          <ListControl id="addon-sort" label={t(($) => $.shared.community.addons.sort)} value={sort} onChange={setSort} options={SORT_ORDERS} />
         </div>
 
         <ScrollArea className="-mx-1 min-h-0 flex-1 px-1">
@@ -226,13 +238,13 @@ export function ManageAddonsDialog({ open, onOpenChange, world }: ManageAddonsDi
           ) : error ? (
             <div className="space-y-3 py-6 text-center">
               <FieldError>{error}</FieldError>
-              <Button variant="outline" size="sm" onClick={() => worldId && void load(worldId)}>Try Again</Button>
+              <Button variant="outline" size="sm" onClick={() => worldId && void load(worldId)}>{t(($) => $.shared.community.addons.tryAgain)}</Button>
             </div>
           ) : shown.length === 0 ? (
             <Hint className="py-6 text-center">
               {rows.length === 0
-                ? 'No add-ons are offered for this world.'
-                : <>No add-on matches this filter. Set <strong>Show</strong> to <strong>Everything</strong> to see them all.</>}
+                ? t(($) => $.shared.community.addons.noneOffered)
+                : <Trans t={t} i18nKey={($) => $.shared.community.addons.noneMatch} components={{ strong: <strong /> }} />}
             </Hint>
           ) : (
             <ul className="space-y-3 pr-1">
@@ -252,10 +264,14 @@ export function ManageAddonsDialog({ open, onOpenChange, world }: ManageAddonsDi
 
         <DialogFooter className="shrink-0">
           <Button variant="outline" disabled={!changes || saving} onClick={() => setPending({})}>
-            Discard Changes
+            {t(($) => $.shared.community.addons.discardChanges)}
           </Button>
           <Button disabled={!changes || saving} onClick={() => void save()}>
-            {saving ? 'Saving…' : `Save Changes${changes ? ` (${changes})` : ''}`}
+            {saving
+              ? t(($) => $.shared.community.addons.saving)
+              : changes
+                ? t(($) => $.shared.community.addons.saveChangesCount, { changes })
+                : t(($) => $.shared.community.addons.saveChanges)}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -263,9 +279,9 @@ export function ManageAddonsDialog({ open, onOpenChange, world }: ManageAddonsDi
       <ConfirmDialog
         open={confirmingClose}
         onOpenChange={setConfirmingClose}
-        title="Close without saving?"
-        description={`You'll lose ${changes} unsaved decision${changes === 1 ? '' : 's'}.`}
-        confirmLabel="Discard"
+        title={t(($) => $.shared.community.addons.closeTitle)}
+        description={t(($) => $.shared.community.addons.loseDecisions, { count: changes })}
+        confirmLabel={t(($) => $.shared.community.addons.discard)}
         onConfirm={() => { setConfirmingClose(false); onOpenChange(false); }}
         onCancel={() => setConfirmingClose(false)}
       />

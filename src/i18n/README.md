@@ -44,7 +44,7 @@ Each area of the Catalog Move writes into one namespace:
 | `src/components/game/`, `src/components/aiContext/` | 08 | `play` |
 | `src/views/GameViewer.tsx` | 09 | `play` |
 | The main menu, `src/components/menu/` | 10 | `game` |
-| The community browser, `src/components/community/`, `src/components/events/`, publishing | 11 | `game` |
+| The community browser, `src/components/community/`, `src/components/events/`, publishing | 11 | `shared` for the files the account site reaches (`shared.community`, `shared.feedback`, `shared.events`); `game` for the rest |
 | The other views, `src/components/library/`, `road/`, `whatsNew/`, `presetHeader/` | 12 | `game` |
 | `src/views/WorldEditor.tsx`, `src/components/editor/` | 13 | `editor` |
 | `src/managers/` | 14, 15 | `editor` |
@@ -60,7 +60,7 @@ Each area of the Catalog Move writes into one namespace:
 - 🧭 A file in a group's area that shows outside every gate that waits for its group, or a plain module, writes into `game` instead. So does text that several groups show.
 - 🔎 Known case: the main menu shows `PromptDiff` and `MarkdownRenderer` from `src/components/game/`, so their text goes into `game`. Before a file takes a group's namespace, check every place that renders it.
 - 🧭 **The namespace follows where a file renders, not which ticket owns it.** Ticket 06 owns the Settings files, but the main menu, the game view, the World Editor and the dialog host also show some of them, so those write `game`. A copy module that several of them read splits per key: a key a `game` file reads goes to `game` (`game.settingsCopy.*`).
-- 🌐 A file that the account site imports writes into `shared`, whatever its area, because the site loads no `game`. Known cases: `EmailMarkerNotice`, `PatreonSection`, `RoleBadge`, `SupporterBadge`, `SupportersWall`, `UserAvatar`, `WorldDetails`.
+- 🌐 A file that the account site imports writes into `shared`, whatever its area, because the site loads no `game`. Known cases: `EmailMarkerNotice`, `PatreonSection`, `RoleBadge`, `SupporterBadge`, `SupportersWall`, `UserAvatar`, `WorldDetails`, and the community browser with the feedback threads, whose site pages import them.
 
 ### Screen groups load later
 
@@ -171,6 +171,8 @@ Some sentences are built from parts in code. Each part becomes a whole sentence:
 | Several optional parts joined inside one line (`12 (8 full, 4 summarized, 1 dropped)`) | One key per part and one key for the frame (`"{{total, number}} ({{parts}})"`). Join the parts that show with `formatList(parts, 'unit')` (`contextWindow.turnsBreakdown`). |
 | A whole-number percent rounded with `toFixed(0)` | Pass `Number(value.toFixed(0))` to a `, number` placeholder, so the rounding stays the same (`contextWindow.tokens`) |
 | A table of labels (`const LABELS = { allow: 'Allowed' }`) | Each entry holds a written-out selector function: `allow: (t) => t(($) => $.game.vrmFileDetails.allowed)` |
+| Several sentences in one component that splice the same kind word (`Download ${noun}`, `Hide this ${noun}`) | One function switches over the kind and returns a table of getters, one written-out selector each (`kindLines(t, kind).download` in `RemoteWorldCard`, `kindCopy(kind)` in `PublishModal`). Keys: `<group>.kinds.<kind>.<sentence>`. |
+| A word beside a number that shows in its own element (`<span>12</span><span class="sr-only">followers</span>`) | A plural key with no number in its text (`followersWord_one`: `follower`). Pass `count` for the choice only (`ProfileStats`). |
 
 ### Bold text or a link inside a sentence
 
@@ -748,7 +750,8 @@ Whole paths stay out of the guard:
 - 🛠️ Developer-only screens and data: `DEV_ONLY` (the dev router, the design-system showcase, dev fixtures, dev-build tools).
 - 🤖 AI prompt text: `PROMPT_COPY`.
 - 📦 Third-party code copied into the repo, in which no string is text: `VENDORED` (animate-ui's icons).
-- 🛡️ Staff-only screens: `STAFF_ONLY`. The area that owns a staff screen adds it when it turns its line on.
+- 🛡️ Staff-only screens: `STAFF_ONLY`. The area that owns a staff screen adds it when it turns its line on, once every place that renders it checks for staff.
+  - A staff control inside a player file stays inline with a disable whose reason starts `staff-only text (Q9)`. Around a block of JSX, use one `{/* eslint-disable … -- staff-only text (Q9): … */}` / `{/* eslint-enable … */}` pair.
 - 🧪 Tests.
 
 For one string that fits no rule, use a disable comment with its reason.

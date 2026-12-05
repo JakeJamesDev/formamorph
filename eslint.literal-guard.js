@@ -41,7 +41,7 @@ export const LITERAL_GUARD_AREAS = [
   { ticket: '08', on: true, files: ['src/components/game/**', 'src/components/aiContext/**'] },
   { ticket: '09', on: true, files: ['src/views/GameViewer.tsx'] },
   { ticket: '10', on: false, files: ['src/views/MainMenu.tsx', 'src/components/menu/**'], ignores: [...COMMUNITY_MENU, ...CORRECTIONS_MENU] },
-  { ticket: '11', on: false, files: [...COMMUNITY_VIEWS, 'src/components/community/**', 'src/components/events/**', ...COMMUNITY_MENU] },
+  { ticket: '11', on: true, files: [...COMMUNITY_VIEWS, 'src/components/community/**', 'src/components/events/**', ...COMMUNITY_MENU] },
   {
     ticket: '12',
     on: false,
@@ -102,7 +102,22 @@ export const VENDORED = ['src/components/game/statusGlyphs/animate-ui/**']
 export const PROMPT_COPY = ['src/components/game/GamePrompts.ts', 'src/components/game/ExperimentalPrompts.ts']
 
 /** Screens only staff can open: they stay English (spec Q9). A ticket adds its staff screens when it turns its line on. */
-export const STAFF_ONLY = []
+export const STAFF_ONLY = [
+  'src/components/menu/EventsTab.tsx',
+  'src/components/menu/PodiumDialog.tsx',
+  'src/components/menu/MentionsTab.tsx',
+  'src/components/menu/FeedbackTab.tsx',
+  'src/components/menu/FeedbackQueueTab.tsx',
+  'src/components/events/PosterPositionDialog.tsx',
+  'src/components/community/ModerationMenu.tsx',
+  'src/components/community/QuarantineDialog.tsx',
+  'src/components/community/PinnedReviewGroup.tsx',
+  'src/components/community/useReviewDecision.tsx',
+  'src/components/community/LikersDialog.tsx',
+  'src/components/community/SupporterScheduleDialog.tsx',
+  'src/components/community/UserLikesTab.tsx',
+  'src/components/community/LikesMarker.tsx',
+]
 
 const TESTS = ['**/*.test.*', '**/*.spec.*', 'src/test/**']
 

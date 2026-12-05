@@ -1,4 +1,5 @@
 import { createContext, memo, useContext, useMemo, useState, type ComponentPropsWithoutRef, type ComponentType, type MouseEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { defaultComponents, type ExtraProps } from 'streamdown';
 import { Bug, CircleHelp, ImageOff, Lightbulb, User } from 'lucide-react';
 import { LINK_MARK_PROPERTY, MarkdownRenderer, type MarkdownComponents, type RemarkPlugin } from '@/components/game/MarkdownRenderer';
@@ -15,6 +16,7 @@ import type { FeedbackLinkTarget, FeedbackType } from '@/types';
 
 /** The app's addresses: every board, each link on the website. */
 export const APP_FEEDBACK_LINK_PLACE: FeedbackLinkPlace = {
+  // eslint-disable-next-line no-restricted-syntax -- board ids
   boards: ['bug', 'suggestion', 'question'],
   threadHref: feedbackThreadChipHref,
   listingHref: feedbackListingUrl,
@@ -23,6 +25,7 @@ export const APP_FEEDBACK_LINK_PLACE: FeedbackLinkPlace = {
 
 export const FeedbackLinkContext = createContext<FeedbackLinkPlace>(APP_FEEDBACK_LINK_PLACE);
 
+// eslint-disable-next-line no-restricted-syntax -- anchor attribute values
 const NEW_TAB = { target: '_blank', rel: 'noopener noreferrer' };
 
 /** An address on another host, or any address over a draft, opens in a new tab when it has no opener here. */
@@ -47,13 +50,14 @@ const opensInPlace = (event: MouseEvent) =>
   event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 
 function ThreadChip({ linkRef, target }: FeedbackChipProps) {
+  const { t } = useTranslation('shared');
   const place = useContext(FeedbackLinkContext);
 
   if (target?.kind !== 'thread' || !target.available || !place.boards.includes(target.type)) {
     return (
       <span className={cn(CHIP_CLASS, UNAVAILABLE_CHIP_CLASS)}>
         <span className={CHIP_SLOT_CLASS}><CircleHelp className="h-3 w-3" /></span>
-        {linkRef} · Unavailable thread
+        {t(($) => $.shared.feedback.markdown.unavailableThread, { ref: linkRef })}
       </span>
     );
   }
@@ -92,6 +96,7 @@ function ThreadChip({ linkRef, target }: FeedbackChipProps) {
 }
 
 function ListingChip({ target }: FeedbackChipProps) {
+  const { t } = useTranslation('shared');
   const place = useContext(FeedbackLinkContext);
   const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
 
@@ -99,7 +104,7 @@ function ListingChip({ target }: FeedbackChipProps) {
     return (
       <span className={cn(CHIP_CLASS, UNAVAILABLE_CHIP_CLASS)}>
         <span className={CHIP_SLOT_CLASS}><ImageOff className="h-3 w-3" /></span>
-        Unavailable listing
+        {t(($) => $.shared.feedback.markdown.unavailableListing)}
       </span>
     );
   }
@@ -133,6 +138,7 @@ function ListingChip({ target }: FeedbackChipProps) {
 }
 
 function UserChip({ target }: FeedbackChipProps) {
+  const { t } = useTranslation('shared');
   const place = useContext(FeedbackLinkContext);
   const { openProfile, profileLeavesPage } = useUserProfile();
 
@@ -141,7 +147,7 @@ function UserChip({ target }: FeedbackChipProps) {
     return (
       <span className={cn(CHIP_CLASS, UNAVAILABLE_CHIP_CLASS)}>
         <span className={CHIP_SLOT_CLASS}><User className="h-3 w-3" /></span>
-        Unknown user
+        {t(($) => $.shared.feedback.markdown.unknownUser)}
       </span>
     );
   }

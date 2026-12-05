@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { i18n } from "@/i18n/instance";
 import {
   Dialog,
   DialogContent,
@@ -48,6 +50,7 @@ interface ChangelogEntryDialogProps {
 export function ChangelogEntryDialog({
   open, onOpenChange, entry = null, onSubmit, submitLabel, description,
 }: ChangelogEntryDialogProps) {
+  const { t } = useTranslation('shared');
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [date, setDate] = useState(todayForDateInput());
@@ -81,7 +84,7 @@ export function ChangelogEntryDialog({
     } catch (failure) {
       // Kept in the popup rather than thrown at a toast: what the author wrote is still on screen, and a
       // refusal they can act on belongs beside the field it is about.
-      setError((failure as Error).message || 'Failed to save the entry');
+      setError((failure as Error).message || i18n.t(($) => $.shared.community.changelog.saveFailed));
     } finally {
       setSaving(false);
     }
@@ -91,46 +94,46 @@ export function ChangelogEntryDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[600px] max-h-[85dvh] flex flex-col">
         <DialogHeader>
-          <DialogTitle>{editing ? 'Edit Changelog Entry' : 'Add Changelog Entry'}</DialogTitle>
+          <DialogTitle>{editing ? t(($) => $.shared.community.changelog.editTitle) : t(($) => $.shared.community.changelog.addTitle)}</DialogTitle>
           <DialogDescription>
-            {description ?? 'Tell players what changed. Entries show newest first, under the date you set.'}
+            {description ?? t(($) => $.shared.community.changelog.dialogDescription)}
           </DialogDescription>
         </DialogHeader>
 
         <ScrollArea className="flex-1 min-h-0">
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="changelogTitle">Title</Label>
+              <Label htmlFor="changelogTitle">{t(($) => $.shared.community.changelog.titleLabel)}</Label>
               <Input
                 id="changelogTitle"
                 value={title}
                 maxLength={CHANGELOG_TITLE_MAX}
                 onChange={(event) => setTitle(event.target.value)}
-                placeholder="Update 1"
+                placeholder={t(($) => $.shared.community.changelog.titlePlaceholder)}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="changelogDate">Date</Label>
+              <Label htmlFor="changelogDate">{t(($) => $.shared.community.changelog.dateLabel)}</Label>
               {/* The reason the field is here at all: a history written after the fact should carry the days
                   it happened on, not the day it was typed up. */}
-              <Hint>Set an earlier date to record an update you made in the past</Hint>
+              <Hint>{t(($) => $.shared.community.changelog.dateHint)}</Hint>
               {/* The app's own calendar, not the browser's — which follows the operating system's theme and
                   cannot be styled. Day-only: an entry is dated to the day, and an hour on it would be a
                   control that changes nothing. */}
-              <DateTimeField id="changelogDate" label="Date" value={date} onChange={setDate} dateOnly />
+              <DateTimeField id="changelogDate" label={t(($) => $.shared.community.changelog.dateLabel)} value={date} onChange={setDate} dateOnly />
             </div>
 
             {/* Lexical renders a div, so the caption names the field through `ariaLabel` rather than `htmlFor`. */}
             <div className="space-y-2 min-w-0">
-              <Label>What Changed</Label>
+              <Label>{t(($) => $.shared.community.changelog.whatChanged)}</Label>
               <PromptField
                 value={body}
                 onChange={(next) => setBody(next.slice(0, CHANGELOG_BODY_MAX))}
                 vocabulary={plainVocabulary()}
                 markdown
-                ariaLabel="What Changed"
-                placeholder="Added the drowned quarter, and fixed the ferry never arriving"
+                ariaLabel={t(($) => $.shared.community.changelog.whatChanged)}
+                placeholder={t(($) => $.shared.community.changelog.bodyPlaceholder)}
               />
               <Meta as="p" className="text-right">
                 {body.length} / {CHANGELOG_BODY_MAX}
@@ -145,10 +148,10 @@ export function ChangelogEntryDialog({
 
         <DialogFooter className="flex flex-col sm:flex-row gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
-            Cancel
+            {t(($) => $.shared.buttons.cancel)}
           </Button>
           <Button onClick={handleSubmit} disabled={saving}>
-            {saving ? 'Saving…' : submitLabel ?? (editing ? 'Save Entry' : 'Add Entry')}
+            {saving ? t(($) => $.shared.community.changelog.saving) : submitLabel ?? (editing ? t(($) => $.shared.community.changelog.saveEntry) : t(($) => $.shared.community.changelog.addEntry))}
           </Button>
         </DialogFooter>
       </DialogContent>

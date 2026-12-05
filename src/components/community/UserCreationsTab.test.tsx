@@ -1,7 +1,6 @@
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { UserCreationsTab } from './UserCreationsTab';
-import { HIDDEN_LIKES_TIP } from './LikeButton';
 import UserService from '@/services/UserService';
 import type { ProfileCreation } from '@/types';
 
@@ -67,7 +66,7 @@ describe('what somebody has published', () => {
     render(<UserCreationsTab userId="u1" username="wren_hallow" />);
     await screen.findByText('Sedge Landing');
 
-    expect(screen.getByLabelText(HIDDEN_LIKES_TIP).textContent).toContain('—');
+    expect(screen.getByLabelText("You'll see likes after staff announce the winners").textContent).toContain('—');
   });
 
   it('fetches nothing until it is pointed at somebody', () => {

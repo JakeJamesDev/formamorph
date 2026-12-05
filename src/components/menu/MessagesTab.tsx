@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { i18n } from "@/i18n/instance";
 import { toastError } from "@/lib/linkToast";
 import { ChevronDown, Inbox, Megaphone, Pin, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -23,6 +25,7 @@ interface MessagesTabProps {
 
 /** Notices from the administrators. Read-only: there is no reply channel, by design. */
 export function MessagesTab({ active, onUnreadChange }: MessagesTabProps) {
+  const { t } = useTranslation('game');
   const [messages, setMessages] = useState<InboxMessage[]>([]);
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
@@ -59,7 +62,7 @@ export function MessagesTab({ active, onUnreadChange }: MessagesTabProps) {
       .catch((error: unknown) => {
         // Inline rather than a toast: the server being unreachable is the common case here, and a
         // toast for it would fire every time the dialog opens offline.
-        if (current) setLoadError((error as Error).message || 'Failed to load messages');
+        if (current) setLoadError((error as Error).message || i18n.t(($) => $.game.messagesTab.loadFailed));
       })
       .finally(() => {
         if (current) setIsLoading(false);
@@ -108,7 +111,7 @@ export function MessagesTab({ active, onUnreadChange }: MessagesTabProps) {
       });
       setTotal((prev) => Math.max(prev - 1, 0));
     } catch (error) {
-      toastError(error, 'Failed to dismiss the message');
+      toastError(error, i18n.t(($) => $.game.messagesTab.dismissFailed));
     }
   };
 
@@ -134,7 +137,7 @@ export function MessagesTab({ active, onUnreadChange }: MessagesTabProps) {
     return (
       <div className="py-10 flex flex-col items-center gap-2 text-muted-foreground">
         <Inbox className="h-8 w-8" />
-        <p className="text-label">No messages.</p>
+        <p className="text-label">{t(($) => $.game.messagesTab.noMessages)}</p>
       </div>
     );
   }
@@ -144,7 +147,7 @@ export function MessagesTab({ active, onUnreadChange }: MessagesTabProps) {
       {/* The fetch is capped, so say so rather than letting the oldest quietly not exist. */}
       {total > messages.length && (
         <Meta as="p" className="pb-1">
-          Showing {messages.length} of {total}. Dismiss one to show the next.
+          {t(($) => $.game.messagesTab.showingCapped, { shown: messages.length, total })}
         </Meta>
       )}
 
@@ -178,19 +181,19 @@ export function MessagesTab({ active, onUnreadChange }: MessagesTabProps) {
                       </span>
                     </Tip>
                     {!message.readAt && (
-                      <UnreadDot label="Unread" kind={kindOfSeverity(message.severity)} />
+                      <UnreadDot label={t(($) => $.game.messagesTab.unread)} kind={kindOfSeverity(message.severity)} />
                     )}
                   </span>
 
                   <Meta className="flex flex-wrap items-center gap-x-2">
-                    <span className="truncate min-w-0">{message.senderAs === 'username' && message.senderName ? message.senderName : 'Formamorph Team'}</span>
+                    <span className="truncate min-w-0">{message.senderAs === 'username' && message.senderName ? message.senderName : t(($) => $.game.messagesTab.teamSender)}</span>
                     <span>·</span>
                     <span>{formatMessageDate(message.createdAt)}</span>
                     {message.editedAt && (
-                      <span>· Edited {formatMessageDate(message.editedAt)}</span>
+                      <span>{t(($) => $.game.messagesTab.edited, { date: formatMessageDate(message.editedAt) })}</span>
                     )}
                     {message.broadcast && (
-                      <Megaphone className="h-3 w-3 shrink-0" aria-label="Sent to everyone" />
+                      <Megaphone className="h-3 w-3 shrink-0" aria-label={t(($) => $.game.messagesTab.sentToEveryone)} />
                     )}
                   </Meta>
                 </span>
@@ -202,11 +205,11 @@ export function MessagesTab({ active, onUnreadChange }: MessagesTabProps) {
 
               {message.scope === 'pinned' ? (
                 // A marker whose tip is the whole of it, so it takes a tab stop and reaches a keyboard.
-                <Tip tip="Pinned by an admin, so you can’t dismiss it" labelsChild={false}>
+                <Tip tip={t(($) => $.game.messagesTab.pinnedTip)} labelsChild={false}>
                   <span
                     className="h-7 w-7 shrink-0 flex items-center justify-center text-muted-foreground"
                     tabIndex={0}
-                    aria-label="Pinned by an admin"
+                    aria-label={t(($) => $.game.messagesTab.pinned)}
                   >
                     <Pin className="h-4 w-4" />
                   </span>
@@ -217,7 +220,7 @@ export function MessagesTab({ active, onUnreadChange }: MessagesTabProps) {
                   size="sm"
                   className="h-7 w-7 p-0 shrink-0"
                   onClick={() => dismiss(message)}
-                  aria-label={`Dismiss ${message.subject}`}
+                  aria-label={t(($) => $.game.messagesTab.dismissNamed, { subject: message.subject })}
                 >
                   <X className="h-5 w-5" />
                 </Button>

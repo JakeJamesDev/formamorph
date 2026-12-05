@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import { i18n } from "@/i18n/instance";
 import { toast } from "react-toastify";
 import { toastError } from "@/lib/linkToast";
 import {
@@ -16,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import WorldStorageService, { type ListingDetails } from "@/services/WorldStorageService";
 import { type WorldRecord } from "@/components/WorldDetails";
-import { KIND_LABELS } from "@/lib/catalogKinds";
+import { KIND_LABELS, type CatalogKind } from "@/lib/catalogKinds";
 import { publishedMessage } from "@/lib/listingModeration";
 import { PolicyDialog } from "@/components/menu/PolicyDialog";
 import { usePublishPolicies } from "@/lib/usePublishPolicies";
@@ -49,7 +51,86 @@ import { blobToDataUrl } from "@/lib/imageSource";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 /** The Expression select's value for the Initial pick's own expression. */
+// eslint-disable-next-line no-restricted-syntax -- select value id
 const INITIAL_EXPRESSION = '__initial__';
+
+/** The dialog's sentences that name the kind being published. */
+interface KindCopy {
+  readonly title: string;
+  readonly description: string;
+  readonly publishAsNew: string;
+  readonly updateExisting: string;
+  readonly loadFailed: string;
+  readonly publishFailed: string;
+  readonly entryNotSaved: string;
+  readonly notPublished: string;
+}
+
+/** One whole sentence per kind, read at call time. */
+function kindCopy(kind: CatalogKind): KindCopy {
+  switch (kind) {
+    case 'world': return {
+      get title() { return i18n.t(($) => $.game.publish.kinds.world.title); },
+      get description() { return i18n.t(($) => $.game.publish.kinds.world.description); },
+      get publishAsNew() { return i18n.t(($) => $.game.publish.kinds.world.publishAsNew); },
+      get updateExisting() { return i18n.t(($) => $.game.publish.kinds.world.updateExisting); },
+      get loadFailed() { return i18n.t(($) => $.game.publish.kinds.world.loadFailed); },
+      get publishFailed() { return i18n.t(($) => $.game.publish.kinds.world.publishFailed); },
+      get entryNotSaved() { return i18n.t(($) => $.game.publish.kinds.world.entryNotSaved); },
+      get notPublished() { return i18n.t(($) => $.game.publish.kinds.world.notPublished); },
+    };
+    case 'entity': return {
+      get title() { return i18n.t(($) => $.game.publish.kinds.entity.title); },
+      get description() { return i18n.t(($) => $.game.publish.kinds.entity.description); },
+      get publishAsNew() { return i18n.t(($) => $.game.publish.kinds.entity.publishAsNew); },
+      get updateExisting() { return i18n.t(($) => $.game.publish.kinds.entity.updateExisting); },
+      get loadFailed() { return i18n.t(($) => $.game.publish.kinds.entity.loadFailed); },
+      get publishFailed() { return i18n.t(($) => $.game.publish.kinds.entity.publishFailed); },
+      get entryNotSaved() { return i18n.t(($) => $.game.publish.kinds.entity.entryNotSaved); },
+      get notPublished() { return i18n.t(($) => $.game.publish.kinds.entity.notPublished); },
+    };
+    case 'dictionary': return {
+      get title() { return i18n.t(($) => $.game.publish.kinds.dictionary.title); },
+      get description() { return i18n.t(($) => $.game.publish.kinds.dictionary.description); },
+      get publishAsNew() { return i18n.t(($) => $.game.publish.kinds.dictionary.publishAsNew); },
+      get updateExisting() { return i18n.t(($) => $.game.publish.kinds.dictionary.updateExisting); },
+      get loadFailed() { return i18n.t(($) => $.game.publish.kinds.dictionary.loadFailed); },
+      get publishFailed() { return i18n.t(($) => $.game.publish.kinds.dictionary.publishFailed); },
+      get entryNotSaved() { return i18n.t(($) => $.game.publish.kinds.dictionary.entryNotSaved); },
+      get notPublished() { return i18n.t(($) => $.game.publish.kinds.dictionary.notPublished); },
+    };
+    case 'model': return {
+      get title() { return i18n.t(($) => $.game.publish.kinds.model.title); },
+      get description() { return i18n.t(($) => $.game.publish.kinds.model.description); },
+      get publishAsNew() { return i18n.t(($) => $.game.publish.kinds.model.publishAsNew); },
+      get updateExisting() { return i18n.t(($) => $.game.publish.kinds.model.updateExisting); },
+      get loadFailed() { return i18n.t(($) => $.game.publish.kinds.model.loadFailed); },
+      get publishFailed() { return i18n.t(($) => $.game.publish.kinds.model.publishFailed); },
+      get entryNotSaved() { return i18n.t(($) => $.game.publish.kinds.model.entryNotSaved); },
+      get notPublished() { return i18n.t(($) => $.game.publish.kinds.model.notPublished); },
+    };
+    case 'prompt': return {
+      get title() { return i18n.t(($) => $.game.publish.kinds.prompt.title); },
+      get description() { return i18n.t(($) => $.game.publish.kinds.prompt.description); },
+      get publishAsNew() { return i18n.t(($) => $.game.publish.kinds.prompt.publishAsNew); },
+      get updateExisting() { return i18n.t(($) => $.game.publish.kinds.prompt.updateExisting); },
+      get loadFailed() { return i18n.t(($) => $.game.publish.kinds.prompt.loadFailed); },
+      get publishFailed() { return i18n.t(($) => $.game.publish.kinds.prompt.publishFailed); },
+      get entryNotSaved() { return i18n.t(($) => $.game.publish.kinds.prompt.entryNotSaved); },
+      get notPublished() { return i18n.t(($) => $.game.publish.kinds.prompt.notPublished); },
+    };
+    case 'mascot': return {
+      get title() { return i18n.t(($) => $.game.publish.kinds.mascot.title); },
+      get description() { return i18n.t(($) => $.game.publish.kinds.mascot.description); },
+      get publishAsNew() { return i18n.t(($) => $.game.publish.kinds.mascot.publishAsNew); },
+      get updateExisting() { return i18n.t(($) => $.game.publish.kinds.mascot.updateExisting); },
+      get loadFailed() { return i18n.t(($) => $.game.publish.kinds.mascot.loadFailed); },
+      get publishFailed() { return i18n.t(($) => $.game.publish.kinds.mascot.publishFailed); },
+      get entryNotSaved() { return i18n.t(($) => $.game.publish.kinds.mascot.entryNotSaved); },
+      get notPublished() { return i18n.t(($) => $.game.publish.kinds.mascot.notPublished); },
+    };
+  }
+}
 
 /** A Mascot's expression layers, and a renderer for its Initial look with one of them in place. */
 export interface MascotThumbnailLooks {
@@ -139,7 +220,7 @@ export function PublishModal({
       const rendered = await mascotLooks.render(expression);
       if (mountedRef.current && request === expressionRequest.current) setExpressionThumbnail(rendered);
     } catch (error) {
-      if (mountedRef.current) toastError(error, "Couldn't draw that expression.");
+      if (mountedRef.current) toastError(error, i18n.t(($) => $.game.publish.expressionDrawFailed));
     }
   };
   /** The answer, once one listing has given it. Null until then, and again on the next opening. */
@@ -167,6 +248,9 @@ export function PublishModal({
       : 0),
     [payload],
   );
+  const { t } = useTranslation(['game', 'shared']);
+  const copy = kindCopy(kind);
+  // The Compatible Worlds section puts this word in its own sentences.
   const noun = KIND_LABELS[kind].one.toLowerCase();
   // Whether this publish needs the target listing's relationships: a component or a prompt always does, and a world
   // does once its content follows a source. Read from the payload, so it is settled before the library
@@ -197,7 +281,7 @@ export function PublishModal({
   // The author's own listings are already on hand for the overwrite list, and they carry the column — so
   // an entry that would be refused is known before the upload rather than after it.
   const existingEntry = contest ? entriesOf(userWorlds, contest.id)[0] ?? null : null;
-  const enteredName = existingEntry ? String(existingEntry.name ?? 'a world') : null;
+  const enteredName = existingEntry ? String(existingEntry.name ?? t(($) => $.game.publish.unnamedEntry)) : null;
   const enteredId = existingEntry ? String(existingEntry._id || existingEntry.id) : null;
   // Updating the entered listing is not a decision about entering — the entry rides along whatever
   // happens here — so the card stays as context rather than vanishing the moment that row is picked.
@@ -233,7 +317,7 @@ export function PublishModal({
     } catch (error) {
       console.error('Error fetching user listings:', error);
       if (kindRef.current !== kind) return;
-      setPublishError(`Failed to load your published ${KIND_LABELS[kind].many.toLowerCase()}`);
+      setPublishError(kindCopy(kind).loadFailed);
     }
   };
 
@@ -317,7 +401,7 @@ export function PublishModal({
           entryHeld = (await WorldStorageService.createChangelogEntry(targetId, draft)).pending === true;
         } catch (error) {
           toastError(error, {
-            headline: `${KIND_LABELS[kind].one} updated, but the changelog entry did not save. Add it from the listing's Changelog.`,
+            headline: kindCopy(kind).entryNotSaved,
           });
           console.error('Failed to attach the changelog entry:', error);
         }
@@ -335,7 +419,7 @@ export function PublishModal({
       // A contest refusal is about the switch, so it is answered where the switch is — the card keeps the
       // contest's name beside it, and losing the whole publish to a toast would take that with it.
       if (code === CONTEST_ALREADY_ENTERED || code === CONTEST_NOT_ACTIVE) {
-        setContestError((error as Error).message || 'This contest is not taking entries.');
+        setContestError((error as Error).message || i18n.t(($) => $.game.publish.contestClosed));
         setEnterContest(false);
         return;
       }
@@ -348,7 +432,7 @@ export function PublishModal({
         return;
       }
 
-      setPublishError((error as Error).message || `Failed to publish ${noun}`);
+      setPublishError((error as Error).message || kindCopy(kind).publishFailed);
     } finally {
       setIsPublishing(false);
     }
@@ -395,7 +479,7 @@ export function PublishModal({
       setShowGate(false);
       await withTagNotice(pendingTarget);
     } catch (error) {
-      setPublishError((error as Error).message || 'Failed to record your acceptance');
+      setPublishError((error as Error).message || i18n.t(($) => $.game.publish.acceptanceFailed));
       setShowGate(false);
     } finally {
       setIsAccepting(false);
@@ -453,6 +537,7 @@ export function PublishModal({
     // outlives a close: a target picked for a previous publish would otherwise still be selected — and
     // selectable — until the network resolved, or forever if it failed. Publishing in that window PUT the
     // new content over the old target, across kinds.
+    // eslint-disable-next-line i18next/no-literal-string -- the new-listing radio value
     setSelectedWorldToOverride('new');
     setUserWorlds([]);
     setPublishError('');
@@ -470,7 +555,7 @@ export function PublishModal({
     changelogSupportRef.current = null;
     void fetchUserWorlds({ preselect: true });
     // Fetch only when the modal opens, auth changes, or the kind changes — not on fetchUserWorlds identity.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetches on open, auth or kind only
   }, [open, isAuthenticated, kind]);
 
   return (
@@ -482,10 +567,8 @@ export function PublishModal({
       <DialogContent surface="publish" className="sm:max-w-[500px] max-h-[85dvh] flex flex-col">
         <SurfaceTab ledger="publish" tab={kind} />
         <DialogHeader>
-          <DialogTitle>Publish {KIND_LABELS[kind].one}</DialogTitle>
-          <DialogDescription>
-            Shares your {noun} with other players on Community Creations
-          </DialogDescription>
+          <DialogTitle>{copy.title}</DialogTitle>
+          <DialogDescription>{copy.description}</DialogDescription>
         </DialogHeader>
 
         <ScrollArea className="flex-1 min-h-0">
@@ -499,28 +582,26 @@ export function PublishModal({
             {policies.showBlockedNotice && (
               <div className="mb-4 p-3 bg-muted border rounded-md text-label">
                 <p className="font-medium">{policies.gate?.title}</p>
-                <p className="text-muted-foreground mt-1">
-                  You declined these terms, so you can&apos;t publish.
-                </p>
+                <p className="text-muted-foreground mt-1">{t(($) => $.game.publish.termsDeclined)}</p>
                 <Button
                   variant="link"
                   className="px-0 h-auto mt-1"
                   onClick={() => { policies.reopen(); setShowGate(true); }}
                 >
-                  Review the terms
+                  {t(($) => $.game.publish.reviewTerms)}
                 </Button>
               </div>
             )}
 
             <div className="space-y-4">
-              <h3 className="text-label font-medium">Select Publish Option</h3>
+              <h3 className="text-label font-medium">{t(($) => $.game.publish.selectOption)}</h3>
 
               <RadioGroup value={selectedWorldToOverride ?? undefined} onValueChange={setSelectedWorldToOverride}>
                 {/* Publish as new option */}
                 <div className="flex items-start space-x-2 p-2 rounded-md hover:bg-accent">
                   <RadioGroupItem value="new" id="publish-new" />
                   <div className="grid gap-1">
-                    <Label htmlFor="publish-new">Publish as new {noun}</Label>
+                    <Label htmlFor="publish-new">{copy.publishAsNew}</Label>
                   </div>
                 </div>
 
@@ -528,7 +609,7 @@ export function PublishModal({
                 {userWorlds.length > 0 && (
                   <>
                     <div className="mt-4 mb-2">
-                      <h4 className="text-label font-medium">Or update existing {noun}:</h4>
+                      <h4 className="text-label font-medium">{copy.updateExisting}</h4>
                     </div>
 
                     {userWorlds.map(world => {
@@ -549,14 +630,14 @@ export function PublishModal({
                           <RadioGroupItem value={worldId} id={radioId} />
                           <div className="grid gap-1">
                             <Label htmlFor={radioId}>
-                              {world.name} ({shortId}, {downloads} downloads)
+                              {t(($) => $.game.publish.listingOption, { name: world.name ?? '', shortId, downloads })}
                             </Label>
                             {/* Which listing carries the entry, said on the row where it is picked —
                                 otherwise an author updating a world has no way to know it is the one. */}
                             {contest && worldId === enteredId && (
                               <span className="inline-flex w-fit items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 text-meta text-warning">
                                 <Trophy className="h-3 w-3" aria-hidden />
-                                In {contest.title}
+                                {t(($) => $.game.publish.inContest, { contest: contest.title })}
                               </span>
                             )}
                           </div>
@@ -575,8 +656,8 @@ export function PublishModal({
                 <div className="flex items-start gap-2">
                   <ScrollText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                   <div className="min-w-0">
-                    <p className="text-label font-medium">Changelog Entry</p>
-                    <Hint>Optional. Tells players who have a copy what this update changes.</Hint>
+                    <p className="text-label font-medium">{t(($) => $.game.publish.changelogEntry)}</p>
+                    <Hint>{t(($) => $.game.publish.changelogEntryHint)}</Hint>
                   </div>
                 </div>
 
@@ -584,15 +665,15 @@ export function PublishModal({
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="min-w-0 truncate text-label">{changelogDraft.title}</span>
                     <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setEntryOpen(true)}>
-                      Edit
+                      {t(($) => $.game.publish.editEntry)}
                     </Button>
                     <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>
-                      Remove
+                      {t(($) => $.game.publish.removeEntry)}
                     </Button>
                   </div>
                 ) : (
                   <Button size="sm" variant="outline" onClick={() => setEntryOpen(true)}>
-                    Describe What Changed
+                    {t(($) => $.game.publish.describeChanges)}
                   </Button>
                 )}
               </div>
@@ -600,18 +681,18 @@ export function PublishModal({
 
             {kind === 'mascot' && (
               <div className="mt-4 space-y-2" data-testid="mascot-publish-thumbnail">
-                <p className="text-label font-medium">Thumbnail</p>
-                <Hint>Shows the Initial Look. Pick an expression or upload an image to replace it.</Hint>
+                <p className="text-label font-medium">{t(($) => $.game.publish.thumbnail)}</p>
+                <Hint>{t(($) => $.game.publish.thumbnailHint)}</Hint>
                 {mascotLooks && mascotLooks.expressions.length > 0 && (
                   <div className="space-y-1">
-                    <Label htmlFor="publish-mascot-expression" className="text-label">Expression</Label>
+                    <Label htmlFor="publish-mascot-expression" className="text-label">{t(($) => $.game.publish.expression)}</Label>
                     <Select
                       value={thumbnailExpression ?? INITIAL_EXPRESSION}
                       onValueChange={(value) => { void chooseExpression(value === INITIAL_EXPRESSION ? null : value); }}
                     >
                       <SelectTrigger id="publish-mascot-expression" className="w-56"><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value={INITIAL_EXPRESSION}>Initial Look&apos;s Own</SelectItem>
+                        <SelectItem value={INITIAL_EXPRESSION}>{t(($) => $.game.publish.initialLookOwn)}</SelectItem>
                         {mascotLooks.expressions.map((expression) => (
                           <SelectItem key={expression.id} value={expression.id}>{expression.name}</SelectItem>
                         ))}
@@ -626,7 +707,7 @@ export function PublishModal({
                   onChange={(value) => { if (value === '') setThumbnailOverride(null); }}
                 />
                 {thumbnailOverride && (
-                  <Button size="sm" variant="ghost" onClick={() => setThumbnailOverride(null)}>Use Initial Look</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setThumbnailOverride(null)}>{t(($) => $.game.publish.useInitialLook)}</Button>
                 )}
               </div>
             )}
@@ -674,7 +755,7 @@ export function PublishModal({
             enteredName={enteredName}
             readOnly={updatingEntry}
             onWithdraw={existingEntry && enteredId
-              ? () => withdrawal.ask({ id: enteredId, name: enteredName ?? 'That world' })
+              ? () => withdrawal.ask({ id: enteredId, name: enteredName ?? t(($) => $.game.publish.unnamedEntryStart) })
               : undefined}
             withdrawing={withdrawal.busy}
             error={contestError || null}
@@ -685,15 +766,15 @@ export function PublishModal({
             scrolling list, because the button beside it is what acts on this. */}
         {links.sourceFailures.length > 0 && (
           <div className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-label space-y-1">
-            <p className="font-medium">
-              {noun.charAt(0).toUpperCase()}{noun.slice(1)} not published. Required content failed.
-            </p>
+            <p className="font-medium">{copy.notPublished}</p>
             <ul className="text-meta text-muted-foreground space-y-0.5">
               {links.sourceFailures.map((failure) => (
-                <li key={failure.name}>{failure.name}: {failure.message}</li>
+                <li key={failure.name}>{t(($) => $.game.publish.sourceFailure, { name: failure.name, message: failure.message })}</li>
               ))}
             </ul>
-            <Meta as="p">Select <strong>Retry</strong>. Content that already published is skipped.</Meta>
+            <Meta as="p">
+              <Trans t={t} i18nKey={($) => $.game.publish.selectRetry} components={{ strong: <strong /> }} />
+            </Meta>
           </div>
         )}
 
@@ -703,15 +784,16 @@ export function PublishModal({
           <div className="flex items-start gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-label">
             <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-600 dark:text-amber-500" />
             <p>
-              {expiringCount === 1 ? 'One image uses' : `${expiringCount} images use`} a Discord link that will
-              stop working. Anyone who downloads this will see {expiringCount === 1 ? 'it' : 'them'} disappear.
+              {expiringCount === 1
+                ? t(($) => $.game.publish.expiringOneImage)
+                : t(($) => $.game.publish.expiringImages, { count: expiringCount })}
             </p>
           </div>
         )}
 
         <DialogFooter className="flex flex-col sm:flex-row gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isPublishing}>
-            Cancel
+            {t(($) => $.shared.buttons.cancel)}
           </Button>
 
           <Button
@@ -721,11 +803,11 @@ export function PublishModal({
             disabled={isPublishing || !payload || policies.showBlockedNotice || !links.ready || supporterDaysInvalid}
           >
             {isPublishing
-              ? 'Publishing...'
+              ? t(($) => $.game.publish.publishing)
               : links.sourceFailures.length > 0
-                ? 'Retry'
-                : showContestCard && enterContest ? 'Publish & Enter'
-                  : publishesSupporterOnly ? 'Publish Supporter-Only' : 'Publish'}
+                ? t(($) => $.game.publish.retry)
+                : showContestCard && enterContest ? t(($) => $.game.publish.publishAndEnter)
+                  : publishesSupporterOnly ? t(($) => $.game.publish.publishSupporterOnly) : t(($) => $.game.publish.publish)}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -738,8 +820,8 @@ export function PublishModal({
           open={showGate}
           title={policies.gate.title}
           body={policies.gate.body}
-          confirmLabel="Accept"
-          cancelLabel="Decline"
+          confirmLabel={t(($) => $.game.publish.accept)}
+          cancelLabel={t(($) => $.game.publish.decline)}
           busy={isAccepting}
           onConfirm={handleGateAccept}
           onCancel={handleGateDecline}
@@ -751,8 +833,8 @@ export function PublishModal({
           open={tagNoticeOpen}
           title={policies.tagNotice.title}
           body={policies.tagNotice.body}
-          confirmLabel="Continue"
-          cancelLabel="Cancel"
+          confirmLabel={t(($) => $.game.publish.continue)}
+          cancelLabel={t(($) => $.shared.buttons.cancel)}
           busy={isPublishing}
           onConfirm={() => { setTagNoticeOpen(false); publish(pendingTarget); }}
           // Backing out abandons this upload only — nothing is blocked and the acceptance stands.
@@ -766,8 +848,8 @@ export function PublishModal({
         open={changelogOpen}
         onOpenChange={setEntryOpen}
         entry={changelogDraft}
-        submitLabel="Attach to Update"
-        description="Optional. Adds this to the listing's changelog when the update publishes."
+        submitLabel={t(($) => $.game.publish.attachToUpdate)}
+        description={t(($) => $.game.publish.attachDescription)}
         onSubmit={setDraft}
       />
 

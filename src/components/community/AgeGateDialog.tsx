@@ -1,4 +1,5 @@
 import { ShieldAlert } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
   Dialog,
   DialogContent,
@@ -28,8 +29,8 @@ interface AgeGateDialogProps {
  * Both buttons are meaningful answers, so — like the publish policy gate it is modeled on — a stray
  * click or an Escape is neither one: no backdrop dismiss, no Escape, no close button.
  *
- * The copy is versioned in `ageGate.ts`. Changing what a player is agreeing to means raising
- * `AGE_GATE_VERSION` in the same edit, so everyone is asked again against the new wording.
+ * The copy is `shared.community.ageGate`, versioned in `ageGate.ts`. Changing what a player is agreeing
+ * to means raising `AGE_GATE_VERSION` in the same edit, so everyone is asked again against the new wording.
  */
 export function AgeGateDialog({
   open,
@@ -38,8 +39,10 @@ export function AgeGateDialog({
   declineNote,
   busy = false,
   error = null,
-  acceptLabel = 'Accept',
+  acceptLabel,
 }: AgeGateDialogProps) {
+  const { t } = useTranslation('shared');
+
   return (
     <Dialog open={open}>
       <DialogContent
@@ -52,19 +55,17 @@ export function AgeGateDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-500" aria-hidden />
-            Adult Content Ahead
+            {t(($) => $.shared.community.ageGate.title)}
           </DialogTitle>
           <DialogDescription>
-            Community Creations holds worlds, entities, dictionaries, avatars, mascots and prompts that other
-            players publish. Some of it is adult content.
+            {t(($) => $.shared.community.ageGate.description)}
           </DialogDescription>
         </DialogHeader>
 
         <ScrollArea className="flex-1 min-h-0" focusable>
           <div className="space-y-4">
             <p className="text-label font-medium text-balance py-2">
-              By choosing Accept, you confirm that you are at least 18 years old and of legal age to view
-              adult content where you live.
+              {t(($) => $.shared.community.ageGate.attestation)}
             </p>
 
             <Hint>{declineNote}</Hint>
@@ -74,8 +75,8 @@ export function AgeGateDialog({
         </ScrollArea>
 
         <DialogFooter className="flex-col-reverse sm:flex-row gap-2">
-          <Button variant="outline" onClick={onDecline} disabled={busy}>Decline</Button>
-          <Button onClick={onAccept} disabled={busy}>{acceptLabel}</Button>
+          <Button variant="outline" onClick={onDecline} disabled={busy}>{t(($) => $.shared.community.ageGate.decline)}</Button>
+          <Button onClick={onAccept} disabled={busy}>{acceptLabel ?? t(($) => $.shared.community.ageGate.accept)}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

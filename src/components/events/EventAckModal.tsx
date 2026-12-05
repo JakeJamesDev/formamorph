@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Megaphone, Trophy } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -40,6 +41,7 @@ interface EventAckModalProps {
  * they just read.
  */
 export function EventAckModal({ events, isAuthenticated, onOpenEvent, held = false }: EventAckModalProps) {
+  const { t } = useTranslation('game');
   // Acknowledgments made in this session, alongside the ones this device already had: keeping both
   // means answering one poster reveals the next rather than emptying the queue.
   const [acknowledged, setAcknowledged] = useState<string[]>([]);
@@ -70,11 +72,11 @@ export function EventAckModal({ events, isAuthenticated, onOpenEvent, held = fal
   const first = firstPlaceOf(event);
   const result = first.length > 1
     ? tiedForFirstTitle(first.length)
-    : (first[0] ? `“${first[0].worldName}” by ${first[0].authorName}` : null);
+    : (first[0] ? t(($) => $.game.eventAck.winner, { world: first[0].worldName, author: first[0].authorName }) : null);
 
   const eyebrow = phase === 'end'
-    ? (decided ? 'Results Announced' : 'This Event Has Ended')
-    : (contest ? 'A Contest Has Started' : 'An Announcement');
+    ? (decided ? t(($) => $.game.eventAck.resultsAnnounced) : t(($) => $.game.eventAck.eventEnded))
+    : (contest ? t(($) => $.game.eventAck.contestStarted) : t(($) => $.game.eventAck.announcement));
 
   const title = phase === 'end' && decided && result ? result : event.title;
 
@@ -126,10 +128,10 @@ export function EventAckModal({ events, isAuthenticated, onOpenEvent, held = fal
                 variant="outline"
                 onClick={() => { acknowledge(); onOpenEvent(event); }}
               >
-                {decided ? 'See The Results' : 'View Entries'}
+                {decided ? t(($) => $.game.eventAck.seeResults) : t(($) => $.game.eventAck.viewEntries)}
               </Button>
             )}
-            <Button onClick={acknowledge}>Got It</Button>
+            <Button onClick={acknowledge}>{t(($) => $.game.eventAck.gotIt)}</Button>
           </div>
         </div>
       </DialogContent>

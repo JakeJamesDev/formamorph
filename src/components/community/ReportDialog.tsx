@@ -1,5 +1,8 @@
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import { toast } from "react-toastify";
+import { Trans, useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
+import { i18n } from "@/i18n/instance";
 import { toastError } from "@/lib/linkToast";
 import { Flag } from "lucide-react";
 import {
@@ -17,15 +20,15 @@ import {
   type ReportCategory,
   type ReportTargetKind,
 } from "@/lib/contentReports";
+import type { CatalogKind } from "@/lib/catalogKinds";
 import ReportService, { AlreadyReportedError } from "@/services/ReportService";
 import { Hint, Meta } from "@/components/ui/typography";
 
 /**
  * What a report is aimed at.
  *
- * `noun` is what the surface that opened this calls the thing — a listing is a World, an Entity or a
- * Dictionary depending on where you are, and the dialog saying "listing" over a button that said
- * "World" reads as two different things. Omit it for the kind's own word.
+ * `listingKind` names a listing by its kind, as the button that opened this did, so the dialog never
+ * says "listing" over a button that said "World". Omit it for the generic word.
  *
  * For comments, `name` is the listing the comment sits on and `author` is who wrote the comment —
  * comments have no name of their own, so the line names both instead.
@@ -34,7 +37,7 @@ export interface ReportTarget {
   kind: ReportTargetKind;
   id: string;
   name?: string | null;
-  noun?: string;
+  listingKind?: CatalogKind;
   author?: string | null;
 }
 
@@ -45,12 +48,53 @@ interface ReportDialogProps {
   target: ReportTarget | null;
 }
 
-/** What each kind of target is called when the surface that opened this offers no word of its own. */
-const TARGET_NOUNS: Record<ReportTargetKind, string> = {
-  listing: 'listing',
-  comment: 'comment',
-  profile: 'profile',
-};
+/** The dialog's title: the listing's kind when the caller named it, else the target's own word. */
+function reportTitle(t: TFunction<'shared'>, target: ReportTarget | null): string {
+  if (!target) return t(($) => $.shared.community.report.titleContent);
+  if (target.kind === 'listing' && target.listingKind) {
+    switch (target.listingKind) {
+      case 'world': return t(($) => $.shared.community.report.listingKinds.world.title);
+      case 'entity': return t(($) => $.shared.community.report.listingKinds.entity.title);
+      case 'dictionary': return t(($) => $.shared.community.report.listingKinds.dictionary.title);
+      case 'model': return t(($) => $.shared.community.report.listingKinds.model.title);
+      case 'mascot': return t(($) => $.shared.community.report.listingKinds.mascot.title);
+      case 'prompt': return t(($) => $.shared.community.report.listingKinds.prompt.title);
+    }
+  }
+  switch (target.kind) {
+    case 'listing': return t(($) => $.shared.community.report.titleListing);
+    case 'comment': return t(($) => $.shared.community.report.titleComment);
+    case 'profile': return t(($) => $.shared.community.report.titleProfile);
+  }
+}
+
+/** The line that names a listing by its kind. */
+function listingKindLine(t: TFunction<'shared'>, kind: CatalogKind, name: ReactElement) {
+  switch (kind) {
+    case 'world': return <Trans t={t} i18nKey={($) => $.shared.community.report.listingKinds.world.reporting} components={{ name }} />;
+    case 'entity': return <Trans t={t} i18nKey={($) => $.shared.community.report.listingKinds.entity.reporting} components={{ name }} />;
+    case 'dictionary': return <Trans t={t} i18nKey={($) => $.shared.community.report.listingKinds.dictionary.reporting} components={{ name }} />;
+    case 'model': return <Trans t={t} i18nKey={($) => $.shared.community.report.listingKinds.model.reporting} components={{ name }} />;
+    case 'mascot': return <Trans t={t} i18nKey={($) => $.shared.community.report.listingKinds.mascot.reporting} components={{ name }} />;
+    case 'prompt': return <Trans t={t} i18nKey={($) => $.shared.community.report.listingKinds.prompt.reporting} components={{ name }} />;
+  }
+}
+
+/** The line that names what is reported. */
+function ReportingLine({ target, name }: { target: ReportTarget; name: string }) {
+  const { t } = useTranslation('shared');
+  const strong = (text: string) => <span className="font-medium text-foreground">{text}</span>;
+
+  if (target.kind === 'comment') {
+    return target.author
+      ? <Trans t={t} i18nKey={($) => $.shared.community.report.reportingComment} components={{ author: strong(target.author), name: strong(name) }} />
+      : <Trans t={t} i18nKey={($) => $.shared.community.report.reportingCommentAnonymous} components={{ name: strong(name) }} />;
+  }
+  if (target.kind === 'listing' && target.listingKind) return listingKindLine(t, target.listingKind, strong(name));
+  return target.kind === 'profile'
+    ? <Trans t={t} i18nKey={($) => $.shared.community.report.reportingProfile} components={{ name: strong(name) }} />
+    : <Trans t={t} i18nKey={($) => $.shared.community.report.reportingListing} components={{ name: strong(name) }} />;
+}
 
 /**
  * Report something to staff.
@@ -60,6 +104,7 @@ const TARGET_NOUNS: Record<ReportTargetKind, string> = {
  * the confirmation here says where to expect it.
  */
 export function ReportDialog({ open, onOpenChange, target }: ReportDialogProps) {
+  const { t } = useTranslation('shared');
   const [category, setCategory] = useState<ReportCategory | null>(null);
   const [details, setDetails] = useState('');
   const [isSending, setIsSending] = useState(false);
@@ -72,10 +117,6 @@ export function ReportDialog({ open, onOpenChange, target }: ReportDialogProps) 
     setDetails('');
     setPending(null);
   });
-
-  const noun = target ? (target.noun ?? TARGET_NOUNS[target.kind]) : 'content';
-  // Title Case for the heading, because it is a label rather than a sentence.
-  const titleNoun = noun.replace(/\b\w/g, (letter) => letter.toUpperCase());
 
   const submit = async () => {
     if (!target) return;
@@ -95,7 +136,7 @@ export function ReportDialog({ open, onOpenChange, target }: ReportDialogProps) 
         details: details.trim() || undefined,
       });
 
-      toast.success("Report sent. You'll get a message when staff review it.");
+      toast.success(i18n.t(($) => $.shared.community.report.sent));
       onOpenChange(false);
     } catch (e) {
       if (e instanceof AlreadyReportedError) {
@@ -103,7 +144,7 @@ export function ReportDialog({ open, onOpenChange, target }: ReportDialogProps) 
         return;
       }
 
-      toastError(e, 'Failed to send this report');
+      toastError(e, i18n.t(($) => $.shared.community.report.sendFailed));
     } finally {
       setIsSending(false);
     }
@@ -114,12 +155,11 @@ export function ReportDialog({ open, onOpenChange, target }: ReportDialogProps) 
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Flag className="h-4 w-4" /> Report {target?.kind === 'profile' ? titleNoun : `This ${titleNoun}`}
+            <Flag className="h-4 w-4" /> {reportTitle(t, target)}
           </DialogTitle>
           <DialogDescription>
             {/* Said up front, because it is the question that decides whether somebody reports at all. */}
-            Only staff see your report, and the author never learns who sent it. You&apos;ll get a message
-            when staff review it.
+            {t(($) => $.shared.community.report.privacy)}
           </DialogDescription>
         </DialogHeader>
 
@@ -129,24 +169,14 @@ export function ReportDialog({ open, onOpenChange, target }: ReportDialogProps) 
           <div className="space-y-4 py-2">
             {target?.name && (
               <Hint className="truncate">
-                {target.kind === 'comment' ? (
-                  <>
-                    Reporting{' '}
-                    {target.author
-                      ? <><span className="font-medium text-foreground">{target.author}</span>&rsquo;s</>
-                      : 'a'}{' '}
-                    comment on <span className="font-medium text-foreground">{target.name}</span>
-                  </>
-                ) : (
-                  <>Reporting the {noun} <span className="font-medium text-foreground">{target.name}</span></>
-                )}
+                <ReportingLine target={target} name={target.name} />
               </Hint>
             )}
 
             {/* All six at once rather than behind a dropdown: picking the right one *is* the triage
                 signal, and the reasons only separate when they can be read against each other. */}
             <fieldset className="space-y-2">
-              <legend className="text-label font-medium mb-2">What is wrong with it</legend>
+              <legend className="text-label font-medium mb-2">{t(($) => $.shared.community.report.whatIsWrong)}</legend>
               <RadioGroup
                 value={category ?? ''}
                 onValueChange={(value) => setCategory(value as ReportCategory)}
@@ -165,18 +195,18 @@ export function ReportDialog({ open, onOpenChange, target }: ReportDialogProps) 
             <div className="space-y-2">
               <div className="flex items-baseline justify-between">
                 <label htmlFor="reportDetails" className="text-label font-medium">
-                  Anything else
+                  {t(($) => $.shared.community.report.anythingElse)}
                 </label>
                 <Meta>
-                  {details.length} / {REPORT_DETAILS_MAX}
+                  {t(($) => $.shared.community.report.detailsLength, { length: details.length, max: REPORT_DETAILS_MAX })}
                 </Meta>
               </div>
-              <Hint>Optional</Hint>
+              <Hint>{t(($) => $.shared.community.report.optional)}</Hint>
               <Textarea
                 id="reportDetails"
                 value={details}
                 onChange={(e) => setDetails(e.target.value.slice(0, REPORT_DETAILS_MAX))}
-                placeholder="Anything the reason above doesn't say"
+                placeholder={t(($) => $.shared.community.report.detailsPlaceholder)}
                 className="h-28"
               />
             </div>
@@ -185,11 +215,11 @@ export function ReportDialog({ open, onOpenChange, target }: ReportDialogProps) 
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSending}>
-            {pending ? 'Close' : 'Cancel'}
+            {pending ? t(($) => $.shared.buttons.close) : t(($) => $.shared.buttons.cancel)}
           </Button>
           {!pending && (
             <Button onClick={submit} disabled={isSending || !category}>
-              {isSending ? 'Sending…' : 'Send Report'}
+              {isSending ? t(($) => $.shared.community.report.sending) : t(($) => $.shared.community.report.send)}
             </Button>
           )}
         </DialogFooter>

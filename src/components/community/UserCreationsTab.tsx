@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Clock, Download, EyeOff, MessageSquare } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { MODERATION_LABELS, type ModerationStatus } from "@/lib/listingModeration";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -18,7 +19,7 @@ import { thumbAspectFor, thumbFit } from "@/lib/thumbAspect";
 import { parseServerDate } from "@/lib/serverDate";
 
 /** The kind filter's order: the content kinds, then Prompts apart, as in Community Creations. */
-const PROFILE_KIND_ORDER: readonly CatalogKind[] = [...CATALOG_KINDS.filter((k) => k !== 'prompt'), 'prompt'];
+const profileKindOrder: readonly CatalogKind[] = [...CATALOG_KINDS.filter((k) => k !== 'prompt'), 'prompt'];
 
 /** The review states the row marks, and the tone of each. A resubmitted listing shows this, not Hidden. */
 const REVIEW_TONES: Partial<Record<ModerationStatus, string>> = {
@@ -64,6 +65,7 @@ interface UserCreationsTabProps {
  * same rows, and the counts on the filter need the whole set regardless.
  */
 export function UserCreationsTab({ userId, username, onOpenListing, listingHref, layout = 'dialog' }: UserCreationsTabProps) {
+  const { t } = useTranslation('shared');
   const [creations, setCreations] = useState<ProfileCreation[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -120,7 +122,9 @@ export function UserCreationsTab({ userId, username, onOpenListing, listingHref,
   if (creations.length === 0) {
     return (
       <Hint className="py-6 text-center">
-        {username || 'This account'} hasn&apos;t published anything yet.
+        {username
+          ? t(($) => $.shared.community.creations.nothingPublished, { name: username })
+          : t(($) => $.shared.community.creations.nothingPublishedUnnamed)}
       </Hint>
     );
   }
@@ -137,7 +141,7 @@ export function UserCreationsTab({ userId, username, onOpenListing, listingHref,
           // shown, so an empty result is ignored rather than stored.
           onValueChange={(v) => { if (v) setKind(v as CatalogKind); }}
         >
-          {PROFILE_KIND_ORDER.map((k) => {
+          {profileKindOrder.map((k) => {
             const Icon = KIND_TAB_ICONS[k];
 
             return (
@@ -154,7 +158,7 @@ export function UserCreationsTab({ userId, username, onOpenListing, listingHref,
                     // moves the kind you wanted under the cursor of the one you didn't.
                     disabled={counts[k] === 0}
                     className="gap-1.5"
-                    aria-label={`${KIND_LABELS[k].many} (${counts[k]})`}
+                    aria-label={t(($) => $.shared.community.creations.kindCount, { kind: KIND_LABELS[k].many, total: counts[k] })}
                   >
                     <Icon className="h-4 w-4" />
                     <span className="text-meta tabular-nums">{counts[k]}</span>
@@ -206,7 +210,7 @@ export function UserCreationsTab({ userId, username, onOpenListing, listingHref,
                     type="button"
                     onClick={() => onOpenListing({ id: item.id, kind: item.kind })}
                     className="block w-full truncate text-left text-label font-medium underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded-sm"
-                    aria-label={`Open ${item.name} in Community Creations`}
+                    aria-label={t(($) => $.shared.community.creations.openListing, { name: item.name })}
                   >
                     {item.name}
                   </button>
@@ -219,12 +223,12 @@ export function UserCreationsTab({ userId, username, onOpenListing, listingHref,
                   <span className="inline-flex items-center gap-1">
                     <Download className="h-3 w-3" aria-hidden />
                     <span className="tabular-nums">{item.downloads}</span>
-                    <span className="sr-only">downloads</span>
+                    <span className="sr-only">{t(($) => $.shared.community.creations.downloads)}</span>
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <MessageSquare className="h-3 w-3" aria-hidden />
                     <span className="tabular-nums">{item.commentCount}</span>
-                    <span className="sr-only">comments</span>
+                    <span className="sr-only">{t(($) => $.shared.community.creations.comments)}</span>
                   </span>
                   {/* Only ever reaches its own author or the staff — everybody else isn't shown the row. */}
                   {item.moderation in REVIEW_TONES ? (
@@ -235,7 +239,7 @@ export function UserCreationsTab({ userId, username, onOpenListing, listingHref,
                   ) : item.quarantined && (
                     <span className="inline-flex items-center gap-1 text-destructive">
                       <EyeOff className="h-3 w-3" aria-hidden />
-                      Hidden
+                      {t(($) => $.shared.community.creations.hidden)}
                     </span>
                   )}
                 </p>

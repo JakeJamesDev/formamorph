@@ -1,26 +1,28 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
+import { i18n } from "@/i18n/instance";
 import { toastError } from "@/lib/linkToast";
 import { Heart } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Tip } from "@/components/ui/tooltip";
 import type { LikeCount } from "@/lib/likeCount";
 
-export const HIDDEN_LIKES_TIP = "You'll see likes after staff announce the winners";
-export const PRIVATE_LIKES_TIP = 'Only the author and staff see this count until staff announce the winners';
-
 /**
  * What each visibility shows: the text beside the heart, its accessible label, the tip on a plain count,
  * and why the count is limited.
  */
-function display(count: LikeCount): { shown: string | number; label: string; plainTip: string; why: string | null } {
+function display(t: TFunction<'shared'>, count: LikeCount): { shown: string | number; label: string; plainTip: string; why: string | null } {
   if (count.visibility === 'hidden') {
-    return { shown: '—', label: 'likes hidden', plainTip: HIDDEN_LIKES_TIP, why: HIDDEN_LIKES_TIP };
+    const hidden = t(($) => $.shared.community.likeButton.hiddenTip);
+    return { shown: '—', label: t(($) => $.shared.community.likeButton.likesHidden), plainTip: hidden, why: hidden };
   }
 
-  const label = `${count.likes} ${count.likes === 1 ? 'like' : 'likes'}`;
-  return count.visibility === 'private'
-    ? { shown: count.likes, label, plainTip: `${label}. ${PRIVATE_LIKES_TIP}.`, why: PRIVATE_LIKES_TIP }
-    : { shown: count.likes, label, plainTip: label, why: null };
+  const label = t(($) => $.shared.community.likeButton.likes, { count: count.likes });
+  if (count.visibility !== 'private') return { shown: count.likes, label, plainTip: label, why: null };
+
+  const why = t(($) => $.shared.community.likeButton.privateTip);
+  return { shown: count.likes, label, plainTip: t(($) => $.shared.community.likeButton.withWhy, { tip: label, why }), why };
 }
 
 interface LikeButtonProps {
@@ -51,14 +53,20 @@ interface LikeButtonProps {
  * exactly the thing neither number tells you alone.
  */
 export function LikeButton({ count, liked, onToggle, onOpenLikers, size = 'sm', className }: LikeButtonProps) {
+  const { t } = useTranslation('shared');
   const [isBusy, setIsBusy] = useState(false);
 
-  const { shown, label, plainTip, why } = display(count);
+  const { shown, label, plainTip, why } = display(t, count);
   const iconClass = cn(size === 'sm' ? 'h-3 w-3' : 'h-4 w-4', liked && 'fill-like text-like');
   const body = <><Heart className={iconClass} /> {shown}</>;
   // A count others can't see says so after whatever the tip already says.
-  const withWhy = (tip: string) => (why ? `${tip}. ${why}.` : tip);
-  const pressTip = withWhy(liked ? 'Remove your like' : 'Like this listing');
+  const withWhy = (tip: string) => (why ? t(($) => $.shared.community.likeButton.withWhy, { tip, why }) : tip);
+  const pressTip = withWhy(liked
+    ? t(($) => $.shared.community.likeButton.removeLike)
+    : t(($) => $.shared.community.likeButton.likeListing));
+  const pressLabel = liked
+    ? t(($) => $.shared.community.likeButton.unlikeLabel, { label })
+    : t(($) => $.shared.community.likeButton.likeLabel, { label });
 
   const toggle = async () => {
     if (!onToggle) return;
@@ -67,7 +75,7 @@ export function LikeButton({ count, liked, onToggle, onOpenLikers, size = 'sm', 
     try {
       await onToggle(!liked);
     } catch (error) {
-      toastError(error, 'Failed to update your like');
+      toastError(error, i18n.t(($) => $.shared.community.likeButton.updateFailed));
     } finally {
       setIsBusy(false);
     }
@@ -87,7 +95,7 @@ export function LikeButton({ count, liked, onToggle, onOpenLikers, size = 'sm', 
               onClick={(e) => { e.stopPropagation(); toggle(); }}
               disabled={isBusy}
               aria-pressed={Boolean(liked)}
-              aria-label={liked ? `Unlike — ${label}` : `Like — ${label}`}
+              aria-label={pressLabel}
               className="flex items-center rounded-sm transition-colors hover:text-like focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-60"
             >
               <Heart className={iconClass} />
@@ -97,11 +105,11 @@ export function LikeButton({ count, liked, onToggle, onOpenLikers, size = 'sm', 
           <Heart className={iconClass} aria-hidden />
         )}
 
-        <Tip tip={withWhy('See who liked this')}>
+        <Tip tip={withWhy(t(($) => $.shared.community.likeButton.seeWhoLiked))}>
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); onOpenLikers(); }}
-            aria-label={`Show who liked this — ${label}`}
+            aria-label={t(($) => $.shared.community.likeButton.showWhoLikedLabel, { label })}
             className="rounded-sm tabular-nums underline underline-offset-2 decoration-dotted transition-colors hover:text-like focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             {shown}
@@ -128,7 +136,7 @@ export function LikeButton({ count, liked, onToggle, onOpenLikers, size = 'sm', 
         onClick={(e) => { e.stopPropagation(); toggle(); }}
         disabled={isBusy}
         aria-pressed={Boolean(liked)}
-        aria-label={liked ? `Unlike — ${label}` : `Like — ${label}`}
+        aria-label={pressLabel}
         className={cn(
           'flex items-center gap-1 rounded-sm transition-colors hover:text-like focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-60',
           className

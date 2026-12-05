@@ -89,7 +89,7 @@ describe('filing a report', () => {
   it('calls the thing what the surface that opened it calls it', async () => {
     // A listing is a World, an Entity or a Dictionary depending on where you are. A dialog saying
     // "Listing" over a button that said "World" reads as two different things.
-    render(<ReportDialog open onOpenChange={vi.fn()} target={{ ...listing, noun: 'Entity' }} />);
+    render(<ReportDialog open onOpenChange={vi.fn()} target={{ ...listing, listingKind: 'entity' }} />);
 
     expect(screen.getByRole('heading', { name: /Report This Entity/ })).toBeTruthy();
     expect(screen.getByText(/Reporting the Entity/)).toBeTruthy();

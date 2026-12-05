@@ -1,6 +1,8 @@
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { WorldIcon } from '@/lib/elementIcons';
 import { cn } from '@/lib/utils';
-import { KIND_LABELS, type CatalogKind } from '@/lib/catalogKinds';
+import type { CatalogKind } from '@/lib/catalogKinds';
 import {
   ASSOCIATION_NOTES, NOT_RECOMMENDED,
   hasAssociations, type AssociationGroups, type AssociationRow,
@@ -15,14 +17,27 @@ interface ListingCompatibleWorldsProps {
   onOpenWorld?: (worldId: string) => void;
 }
 
+/** The note under the heading, one whole sentence per kind. */
+function installsOnlyNote(t: TFunction<'shared'>, kind: CatalogKind): string {
+  switch (kind) {
+    case 'world': return t(($) => $.shared.community.compatibleWorlds.installsOnly.world);
+    case 'entity': return t(($) => $.shared.community.compatibleWorlds.installsOnly.entity);
+    case 'dictionary': return t(($) => $.shared.community.compatibleWorlds.installsOnly.dictionary);
+    case 'model': return t(($) => $.shared.community.compatibleWorlds.installsOnly.model);
+    case 'prompt': return t(($) => $.shared.community.compatibleWorlds.installsOnly.prompt);
+    case 'mascot': return t(($) => $.shared.community.compatibleWorlds.installsOnly.mascot);
+  }
+}
+
 function WorldRow({ row, onOpenWorld }: { row: AssociationRow; onOpenWorld?: (worldId: string) => void }) {
+  const { t } = useTranslation('shared');
   return (
     <li className="min-w-0">
       {onOpenWorld ? (
         <button
           type="button"
           className="block w-full truncate text-left text-label text-sky-600 hover:underline dark:text-sky-400"
-          aria-label={`Open ${row.name}`}
+          aria-label={t(($) => $.shared.community.compatibleWorlds.openNamed, { name: row.name })}
           onClick={() => onOpenWorld(row.id)}
         >
           {row.name}
@@ -63,31 +78,27 @@ function WorldGroup({ heading, note, rows, onOpenWorld, className }: {
  * carries the world author's answer in words rather than as a state name.
  */
 export function ListingCompatibleWorlds({ groups, kind, onOpenWorld }: ListingCompatibleWorldsProps) {
+  const { t } = useTranslation('shared');
   if (!hasAssociations(groups)) return null;
-
-  // Lowercased: the labels are Title Case as controls, and these two sit inside a sentence.
-  const noun = KIND_LABELS[kind].one.toLowerCase();
 
   return (
     <div className="col-span-2 rounded-md border p-3">
       <div className="flex items-start gap-2">
         <WorldIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
         <div className="min-w-0">
-          <h3 className="text-label font-medium">Compatible Worlds</h3>
-          <Meta as="p">
-            Download installs this {noun} only. Each world below is a separate download.
-          </Meta>
+          <h3 className="text-label font-medium">{t(($) => $.shared.community.compatibleWorlds.title)}</h3>
+          <Meta as="p">{installsOnlyNote(t, kind)}</Meta>
         </div>
       </div>
 
       <WorldGroup
-        heading={`Approved (${groups.approved.length})`}
+        heading={t(($) => $.shared.community.compatibleWorlds.approved, { count: groups.approved.length })}
         note={ASSOCIATION_NOTES.approved}
         rows={groups.approved}
         {...(onOpenWorld ? { onOpenWorld } : {})}
       />
       <WorldGroup
-        heading={`Unreviewed (${groups.community.length})`}
+        heading={t(($) => $.shared.community.compatibleWorlds.unreviewed, { count: groups.community.length })}
         note={ASSOCIATION_NOTES.community}
         rows={groups.community}
         {...(onOpenWorld ? { onOpenWorld } : {})}

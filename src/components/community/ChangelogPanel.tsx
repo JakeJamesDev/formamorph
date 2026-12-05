@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
+import { i18n } from "@/i18n/instance";
 import { toastError } from "@/lib/linkToast";
 import { useMountedRef } from "@/lib/useMountedRef";
 import { Pencil, Plus, Trash2 } from "lucide-react";
@@ -51,6 +53,7 @@ const asEntry = (worldId: string, entry: HeldChangelogEntry): ChangelogEntry => 
 export function ChangelogPanel({
   worldId, entries, onEntriesChange, canEdit, held = [], pendingUpdate, onPendingUpdateChange,
 }: ChangelogPanelProps) {
+  const { t } = useTranslation('shared');
   const [editing, setEditing] = useState<ChangelogEntry | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<ChangelogEntry | null>(null);
@@ -97,7 +100,7 @@ export function ChangelogPanel({
       if (update) heldWrite(update, entry.id);
       else onEntriesChange(entries.filter((e) => e.id !== entry.id));
     } catch (error) {
-      if (mounted.current) toastError(error, 'Failed to delete the entry');
+      if (mounted.current) toastError(error, i18n.t(($) => $.shared.community.changelog.deleteFailed));
     }
   };
 
@@ -106,11 +109,11 @@ export function ChangelogPanel({
       {canEdit && (
         <div className="space-y-1">
           <Button size="sm" variant="outline" onClick={openAdd} disabled={full}>
-            <Plus className="mr-2 h-4 w-4" /> Add Entry
+            <Plus className="mr-2 h-4 w-4" /> {t(($) => $.shared.community.changelog.addEntry)}
           </Button>
           {full && (
             <Meta as="p">
-              A changelog holds {CHANGELOG_MAX_ENTRIES} entries. Delete one to add another.
+              {t(($) => $.shared.community.changelog.full, { count: CHANGELOG_MAX_ENTRIES })}
             </Meta>
           )}
         </div>
@@ -119,8 +122,8 @@ export function ChangelogPanel({
       {shown.length === 0 ? (
         <Hint>
           {canEdit
-            ? 'No entries yet. Add one for each update, including updates you made before now.'
-            : 'No changelog yet.'}
+            ? t(($) => $.shared.community.changelog.emptyEditable)
+            : t(($) => $.shared.community.changelog.empty)}
         </Hint>
       ) : (
         shown.map((entry) => (
@@ -129,7 +132,7 @@ export function ChangelogPanel({
               <span className="flex min-w-0 items-center gap-2">
                 <span className="min-w-0 truncate text-title font-semibold">{entry.title}</span>
                 {heldIds.has(entry.id) && (
-                  <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-meta">Pending</span>
+                  <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-meta">{t(($) => $.shared.community.changelog.pending)}</span>
                 )}
               </span>
               <span className="flex shrink-0 items-center gap-1 text-meta text-muted-foreground">
@@ -140,7 +143,7 @@ export function ChangelogPanel({
                       variant="ghost"
                       size="icon"
                       className="h-7 w-7"
-                      aria-label={`Edit ${entry.title}`}
+                      aria-label={t(($) => $.shared.community.changelog.editNamed, { title: entry.title })}
                       onClick={() => openEdit(entry)}
                     >
                       <Pencil className="h-3.5 w-3.5" />
@@ -149,7 +152,7 @@ export function ChangelogPanel({
                       variant="ghost"
                       size="icon"
                       className="h-7 w-7 text-destructive hover:text-destructive/80"
-                      aria-label={`Delete ${entry.title}`}
+                      aria-label={t(($) => $.shared.community.changelog.deleteNamed, { title: entry.title })}
                       onClick={() => setPendingDelete(entry)}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -173,9 +176,9 @@ export function ChangelogPanel({
       <ConfirmDialog
         open={!!pendingDelete}
         onOpenChange={(isOpen) => { if (!isOpen) setPendingDelete(null); }}
-        title="Delete this entry?"
-        description="This deletes the entry from the listing's changelog. You can't undo this."
-        confirmLabel="Delete"
+        title={t(($) => $.shared.community.changelog.deleteTitle)}
+        description={t(($) => $.shared.community.changelog.deleteDescription)}
+        confirmLabel={t(($) => $.shared.buttons.delete)}
         onConfirm={() => {
           const entry = pendingDelete;
           setPendingDelete(null);

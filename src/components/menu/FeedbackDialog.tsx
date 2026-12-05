@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import { i18n } from "@/i18n/instance";
 import { MessageSquarePlus } from "lucide-react";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
@@ -39,47 +41,51 @@ import { cn } from "@/lib/utils";
 import type { BugDiagnostics, FeedbackCategory, FeedbackThread, FeedbackType } from "@/types";
 
 /** What each branch asks for, in its own words. */
-const COPY: Record<FeedbackType, {
+interface BranchCopy {
   description: string;
-  /** Appended where the Feedback window lists the reader's threads. */
-  followNote: string;
+  /** Said where the Feedback window lists the reader's threads. */
+  descriptionFollow: string;
   titlePlaceholder: string;
   bodyLabel: string;
   bodyPlaceholder: string;
   submit: string;
   sent: string;
-  sentFollowNote: string;
-}> = {
-  bug: {
-    description: 'Filed under your account, so staff can ask you follow-up questions.',
-    followNote: ' Replies show on the “Bugs” tab in Feedback.',
-    titlePlaceholder: 'What went wrong, in a line',
-    bodyLabel: 'What Happened',
-    bodyPlaceholder: 'What you did, what you expected, what happened instead',
-    submit: 'Send Report',
-    sent: 'Report filed',
-    sentFollowNote: '. Follow it on the “Bugs” tab in Feedback.',
-  },
-  suggestion: {
-    description: 'Everyone can read and vote on suggestions. Check whether yours is already there.',
-    followNote: ' Replies show on the “Suggestions” tab in Feedback.',
-    titlePlaceholder: 'What you’d like, in a line',
-    bodyLabel: 'What You Have in Mind',
-    bodyPlaceholder: 'What it would do, and what it would let you do that you can’t today',
-    submit: 'Send Suggestion',
-    sent: 'Suggestion filed',
-    sentFollowNote: '. Follow it on the “Suggestions” tab in Feedback.',
-  },
-  question: {
-    description: 'Everyone can read, answer and vote on questions. Similar questions show as you type a title.',
-    followNote: ' Replies show on the “Questions” tab in Feedback.',
-    titlePlaceholder: 'What you want to know, in a line',
-    bodyLabel: 'What You Tried',
-    bodyPlaceholder: 'Where you got stuck, and what you tried already',
-    submit: 'Post Question',
-    sent: 'Question posted',
-    sentFollowNote: '. Follow it on the “Questions” tab in Feedback.',
-  },
+  sentFollow: string;
+}
+
+const branchCopy = (type: FeedbackType): BranchCopy => {
+  switch (type) {
+    case 'bug': return {
+      get description() { return i18n.t(($) => $.shared.feedback.dialog.bug.description); },
+      get descriptionFollow() { return i18n.t(($) => $.shared.feedback.dialog.bug.descriptionFollow); },
+      get titlePlaceholder() { return i18n.t(($) => $.shared.feedback.dialog.bug.titlePlaceholder); },
+      get bodyLabel() { return i18n.t(($) => $.shared.feedback.dialog.bug.bodyLabel); },
+      get bodyPlaceholder() { return i18n.t(($) => $.shared.feedback.dialog.bug.bodyPlaceholder); },
+      get submit() { return i18n.t(($) => $.shared.feedback.dialog.bug.submit); },
+      get sent() { return i18n.t(($) => $.shared.feedback.dialog.bug.sent); },
+      get sentFollow() { return i18n.t(($) => $.shared.feedback.dialog.bug.sentFollow); },
+    };
+    case 'suggestion': return {
+      get description() { return i18n.t(($) => $.shared.feedback.dialog.suggestion.description); },
+      get descriptionFollow() { return i18n.t(($) => $.shared.feedback.dialog.suggestion.descriptionFollow); },
+      get titlePlaceholder() { return i18n.t(($) => $.shared.feedback.dialog.suggestion.titlePlaceholder); },
+      get bodyLabel() { return i18n.t(($) => $.shared.feedback.dialog.suggestion.bodyLabel); },
+      get bodyPlaceholder() { return i18n.t(($) => $.shared.feedback.dialog.suggestion.bodyPlaceholder); },
+      get submit() { return i18n.t(($) => $.shared.feedback.dialog.suggestion.submit); },
+      get sent() { return i18n.t(($) => $.shared.feedback.dialog.suggestion.sent); },
+      get sentFollow() { return i18n.t(($) => $.shared.feedback.dialog.suggestion.sentFollow); },
+    };
+    case 'question': return {
+      get description() { return i18n.t(($) => $.shared.feedback.dialog.question.description); },
+      get descriptionFollow() { return i18n.t(($) => $.shared.feedback.dialog.question.descriptionFollow); },
+      get titlePlaceholder() { return i18n.t(($) => $.shared.feedback.dialog.question.titlePlaceholder); },
+      get bodyLabel() { return i18n.t(($) => $.shared.feedback.dialog.question.bodyLabel); },
+      get bodyPlaceholder() { return i18n.t(($) => $.shared.feedback.dialog.question.bodyPlaceholder); },
+      get submit() { return i18n.t(($) => $.shared.feedback.dialog.question.submit); },
+      get sent() { return i18n.t(($) => $.shared.feedback.dialog.question.sent); },
+      get sentFollow() { return i18n.t(($) => $.shared.feedback.dialog.question.sentFollow); },
+    };
+  }
 };
 
 interface FeedbackDialogProps {
@@ -104,6 +110,12 @@ interface FeedbackDialogProps {
   capabilities?: FeedbackCapabilities;
 }
 
+/** An empty required field and what to say next to it. */
+interface FieldNote {
+  field: 'title' | 'body';
+  text: string;
+}
+
 /** A fill that waits on the Replace-draft confirm. */
 interface PendingFill {
   type: FeedbackType;
@@ -113,13 +125,14 @@ interface PendingFill {
 
 /** The reporter's diagnostics, shown before sending — nothing about them leaves silently. */
 function DiagnosticsPanel({ diagnostics }: { diagnostics: BugDiagnostics }) {
+  const { t } = useTranslation('shared');
   const rows = (Object.keys(DIAGNOSTIC_LABELS) as (keyof BugDiagnostics)[])
     .map((key) => [DIAGNOSTIC_LABELS[key], diagnostics[key]] as const)
     .filter(([, value]) => Boolean(value));
 
   return (
     <div className="rounded-md border bg-muted/40 px-3 py-2 text-meta text-muted-foreground min-w-0">
-      <p className="font-medium text-foreground">Sent with your report</p>
+      <p className="font-medium text-foreground">{t(($) => $.shared.feedback.dialog.sentWithReport)}</p>
       <dl className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
         {rows.map(([label, value]) => (
           <div key={label} className="contents">
@@ -128,7 +141,7 @@ function DiagnosticsPanel({ diagnostics }: { diagnostics: BugDiagnostics }) {
           </div>
         ))}
       </dl>
-      <p className="mt-1">Nothing about your worlds or saves is included.</p>
+      <p className="mt-1">{t(($) => $.shared.feedback.dialog.nothingElseIncluded)}</p>
     </div>
   );
 }
@@ -141,9 +154,11 @@ function DiagnosticsPanel({ diagnostics }: { diagnostics: BugDiagnostics }) {
  * about the machine goes with it, which is not two dialogs' worth of difference.
  */
 export function FeedbackDialog({
+  // eslint-disable-next-line no-restricted-syntax -- a feedback type id
   open, onOpenChange, initialType: requestedType = 'bug', onFiled, onOpenThread, initialTitle, initialBody, initialThread, returnFocus, notify,
   capabilities = APP_FEEDBACK_CAPABILITIES,
 }: FeedbackDialogProps) {
+  const { t } = useTranslation('shared');
   const { fileTypes } = capabilities;
   // A type this surface cannot file, asked for or left in a draft, falls back to the first it can.
   const fileable = (wanted: FeedbackType) => (fileTypes.includes(wanted) ? wanted : fileTypes[0]);
@@ -160,7 +175,7 @@ export function FeedbackDialog({
   const [similarRefresh, setSimilarRefresh] = useState(0);
   const [sendError, setSendError] = useState<string | null>(null);
   // An empty required field, said next to it where the surface shows notes inline.
-  const [fieldNote, setFieldNote] = useState<{ field: 'title' | 'body'; text: string } | null>(null);
+  const [fieldNote, setFieldNote] = useState<FieldNote | null>(null);
   const mounted = useMountedRef();
 
   // No chip family: this is prose, and an authored world's placeholders mean nothing here.
@@ -232,12 +247,12 @@ export function FeedbackDialog({
     setCategory(DEFAULT_CATEGORY[next]);
   };
 
-  const copy = COPY[type];
+  const copy = branchCopy(type);
 
   const submit = async () => {
-    const missing = !title.trim()
-      ? { field: 'title' as const, text: 'A title is required' }
-      : !body.trim() ? { field: 'body' as const, text: 'A description is required' } : null;
+    const missing: FieldNote | null = !title.trim()
+      ? { field: 'title', text: i18n.t(($) => $.shared.feedback.dialog.titleRequired) }
+      : !body.trim() ? { field: 'body', text: i18n.t(($) => $.shared.feedback.dialog.descriptionRequired) } : null;
     if (missing) {
       if (capabilities.inlineNotes) setFieldNote(missing);
       else notify(missing.text, 'error');
@@ -253,11 +268,11 @@ export function FeedbackDialog({
       // show through the dialog's fade-out — and the mirror is muted so it can't write the sent text back.
       filedRef.current = true;
       clearFeedbackDraft();
-      notify(capabilities.followThreads ? copy.sent + copy.sentFollowNote : copy.sent, 'success');
+      notify(capabilities.followThreads ? copy.sentFollow : copy.sent, 'success');
       onFiled?.(filed);
       onOpenChange(false);
     } catch (error) {
-      const failure = 'Failed to send';
+      const failure = i18n.t(($) => $.shared.feedback.dialog.sendFailed);
       // Inline surfaces say it once, in the form; a 401 goes to `notify` alone, which owns the session.
       const unauthorized = error instanceof DetailedError && error.status === 401;
       const inline = capabilities.inlineNotes && !unauthorized;
@@ -283,10 +298,10 @@ export function FeedbackDialog({
       >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <MessageSquarePlus className="h-4 w-4" /> Send Feedback
+            <MessageSquarePlus className="h-4 w-4" /> {t(($) => $.shared.feedback.dialog.title)}
           </DialogTitle>
           <DialogDescription>
-            {capabilities.followThreads ? copy.description + copy.followNote : copy.description}
+            {capabilities.followThreads ? copy.descriptionFollow : copy.description}
           </DialogDescription>
         </DialogHeader>
 
@@ -306,7 +321,7 @@ export function FeedbackDialog({
           <div className="space-y-4" hidden={openThreadId !== null}>
             {restored && (
               <Meta as="p" className="rounded-md border bg-muted/40 px-3 py-2">
-                This is your unsent draft. Select <strong>Discard Draft</strong> to start over.
+                <Trans t={t} i18nKey={($) => $.shared.feedback.dialog.restoredDraft} components={{ strong: <strong /> }} />
               </Meta>
             )}
 
@@ -319,7 +334,7 @@ export function FeedbackDialog({
             </Tabs>
 
             <div className="space-y-2">
-              <label htmlFor="feedbackTitle" className="text-label font-medium">Title</label>
+              <label htmlFor="feedbackTitle" className="text-label font-medium">{t(($) => $.shared.feedback.dialog.titleLabel)}</label>
               <Input
                 id="feedbackTitle"
                 value={title}
@@ -348,9 +363,9 @@ export function FeedbackDialog({
             )}
 
             <div className="space-y-2">
-              <label className="text-label font-medium">Category</label>
+              <label className="text-label font-medium">{t(($) => $.shared.feedback.dialog.category)}</label>
               <Select value={category} onValueChange={(value) => setCategory(value as FeedbackCategory)}>
-                <SelectTrigger aria-label="Category"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label={t(($) => $.shared.feedback.dialog.category)}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {CATEGORY_OPTIONS[type].map((option) => (
                     <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
@@ -362,7 +377,7 @@ export function FeedbackDialog({
             <div className="space-y-2">
               <div className="flex items-baseline justify-between">
                 <span className="text-label font-medium">{copy.bodyLabel}</span>
-                <Meta>{body.length} / {FEEDBACK_BODY_MAX}</Meta>
+                <Meta>{t(($) => $.shared.feedback.dialog.characterCount, { length: body.length, max: FEEDBACK_BODY_MAX })}</Meta>
               </div>
               <FeedbackLinkContext.Provider value={capabilities.linkPlace ?? APP_FEEDBACK_LINK_PLACE}>
                 <PromptField
@@ -389,8 +404,11 @@ export function FeedbackDialog({
 
             {!fileTypes.includes('bug') && (
               <Meta as="p">
-                To report a bug, <a href="/play/" className="underline underline-offset-2 hover:text-foreground">open the app</a>.
-                Bug reports include details about your device.
+                <Trans
+                  t={t}
+                  i18nKey={($) => $.shared.feedback.dialog.bugInApp}
+                  components={{ anchor: <a href="/play/" className="underline underline-offset-2 hover:text-foreground" /> }}
+                />
               </Meta>
             )}
           </div>
@@ -406,11 +424,11 @@ export function FeedbackDialog({
               onClick={discardDraft}
               disabled={isSending || !hasDraftContent({ title, body })}
             >
-              Discard Draft
+              {t(($) => $.shared.feedback.dialog.discardDraft)}
             </Button>
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSending}>Close</Button>
-              <Button onClick={submit} disabled={isSending}>{isSending ? 'Sending…' : copy.submit}</Button>
+              <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSending}>{t(($) => $.shared.buttons.close)}</Button>
+              <Button onClick={submit} disabled={isSending}>{isSending ? t(($) => $.shared.feedback.dialog.sending) : copy.submit}</Button>
             </div>
           </DialogFooter>
         )}
@@ -424,13 +442,13 @@ export function FeedbackDialog({
             }}
           >
             <AlertDialogHeader>
-              <AlertDialogTitle>Replace Unsent Draft?</AlertDialogTitle>
-              <AlertDialogDescription>This deletes your unsent draft.</AlertDialogDescription>
+              <AlertDialogTitle>{t(($) => $.shared.feedback.dialog.replaceDraftTitle)}</AlertDialogTitle>
+              <AlertDialogDescription>{t(($) => $.shared.feedback.dialog.replaceDraft)}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Keep Draft</AlertDialogCancel>
+              <AlertDialogCancel>{t(($) => $.shared.feedback.dialog.keepDraft)}</AlertDialogCancel>
               <AlertDialogAction className={buttonVariants({ variant: 'destructive' })} onClick={replaceDraft}>
-                Replace
+                {t(($) => $.shared.feedback.dialog.replace)}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

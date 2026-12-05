@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { i18n } from "@/i18n/instance";
 import { toastError } from "@/lib/linkToast";
 import { UserPlus, UserMinus, Flag } from "lucide-react";
 import {
@@ -42,6 +44,7 @@ interface UserProfileDialogProps {
  * reply are three different shapes, and none of them should have to grow a signup date to make this work.
  */
 export function UserProfileDialog({ userId, onOpenChange, fallbackUsername, onOpenListing }: UserProfileDialogProps) {
+  const { t } = useTranslation('game');
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -94,7 +97,9 @@ export function UserProfileDialog({ userId, onOpenChange, fallbackUsername, onOp
       // disagree about what just happened.
       setProfile({ ...profile, ...next });
     } catch (e) {
-      toastError(e, profile.following ? 'Failed to unfollow' : 'Failed to follow');
+      toastError(e, profile.following
+        ? i18n.t(($) => $.game.community.profile.unfollowFailed)
+        : i18n.t(($) => $.game.community.profile.followFailed));
     } finally {
       setIsFollowBusy(false);
     }
@@ -105,17 +110,18 @@ export function UserProfileDialog({ userId, onOpenChange, fallbackUsername, onOp
   const canSeeLikes = isStaff(me);
   // Clearing them is a further step up the ladder, checked against this account rather than against staff
   // in general — the profile carries the role, so this is honest before the server answers.
+  // eslint-disable-next-line i18next/no-literal-string -- account role id
   const canClearLikes = canModerate(me, profile ? { id: profile.id, accountType: profile.role ?? 'normal' } : null);
   // Whether this account's likes have been asked for, and which tab that leaves on show.
   const likesOpened = userId !== null && likesOpenedFor === userId;
-  const activeTab = likesOpened ? tab : 'creations';
+  const activeTab: 'creations' | 'likes' = likesOpened ? tab : 'creations';
 
   return (
     <Dialog open={userId !== null} onOpenChange={onOpenChange}>
       {/* No description: a profile is the person, and a line explaining that would say nothing. */}
       <DialogContent aria-describedby={undefined} className="gap-3 pb-3 sm:max-w-[460px] md:max-w-2xl">
         <DialogHeader className="sr-only">
-          <DialogTitle>{name || 'Profile'}</DialogTitle>
+          <DialogTitle>{name || t(($) => $.game.community.profile.titleFallback)}</DialogTitle>
         </DialogHeader>
 
         <div className="flex flex-col items-center gap-3 text-center min-w-0">
@@ -128,14 +134,14 @@ export function UserProfileDialog({ userId, onOpenChange, fallbackUsername, onOp
               supporter={profile?.supporter}
               size="xl"
               // An avatar's initial scales with its circle, not with the type scale, so no role fits.
-              // eslint-disable-next-line no-restricted-syntax
+              // eslint-disable-next-line no-restricted-syntax -- avatar initial scales with its circle
               className="h-24 w-24 text-4xl"
             />
           )}
 
           <div className="min-w-0 space-y-1">
             <div className="flex items-center justify-center gap-2 min-w-0">
-              <h3 className={cn("text-title font-semibold truncate", tier && SUPPORTER_NAME_STYLES[tier])}>{name || 'Unknown'}</h3>
+              <h3 className={cn("text-title font-semibold truncate", tier && SUPPORTER_NAME_STYLES[tier])}>{name || t(($) => $.game.community.profile.unknownName)}</h3>
               {tier && <SupporterBadge tier={tier} since={profile?.supporter?.since} beatKey={userId} />}
               <RoleBadge role={profile?.role} />
             </div>
@@ -143,7 +149,7 @@ export function UserProfileDialog({ userId, onOpenChange, fallbackUsername, onOp
             {error ? (
               <FieldError>{error}</FieldError>
             ) : memberSince ? (
-              <Hint>Member since {memberSince}</Hint>
+              <Hint>{t(($) => $.game.community.profile.memberSince, { date: memberSince })}</Hint>
             ) : (
               <Skeleton className="mx-auto h-5 w-32" />
             )}
@@ -162,8 +168,8 @@ export function UserProfileDialog({ userId, onOpenChange, fallbackUsername, onOp
               onClick={toggleFollow}
             >
               {profile?.following
-                ? <><UserMinus className="h-4 w-4" /> Following</>
-                : <><UserPlus className="h-4 w-4" /> Follow</>}
+                ? <><UserMinus className="h-4 w-4" /> {t(($) => $.game.community.profile.following)}</>
+                : <><UserPlus className="h-4 w-4" /> {t(($) => $.game.community.profile.follow)}</>}
             </Button>
           )}
         </div>
@@ -180,7 +186,9 @@ export function UserProfileDialog({ userId, onOpenChange, fallbackUsername, onOp
             }}
           >
             <TabsList className="grid w-full grid-cols-2">
+              {/* eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): profile tab strip */}
               <TabsTrigger value="creations">Creations</TabsTrigger>
+              {/* eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): profile tab strip */}
               <TabsTrigger value="likes">Likes</TabsTrigger>
             </TabsList>
 
@@ -220,7 +228,7 @@ export function UserProfileDialog({ userId, onOpenChange, fallbackUsername, onOp
             className="mx-auto gap-1.5 text-muted-foreground hover:text-destructive"
             onClick={() => setReporting(true)}
           >
-            <Flag className="h-3.5 w-3.5" /> Report Profile
+            <Flag className="h-3.5 w-3.5" /> {t(($) => $.game.community.profile.reportProfile)}
           </Button>
         )}
 

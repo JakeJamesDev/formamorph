@@ -91,7 +91,7 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WorldCardShell } from "@/components/WorldCardShell";
-import { cardLayoutFor, thumbAspectFor } from "@/lib/thumbAspect";
+import { cardLayoutFor, thumbAspectFor, type CardLayout } from "@/lib/thumbAspect";
 import { SearchField } from "@/components/ui/search-field";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useIsMobile } from "@/lib/useIsMobile";
@@ -115,10 +115,14 @@ import { useTutorial } from "@/lib/tutorials";
 import { likeStateOf, optimisticLikeState, type LikeState } from "@/lib/likeCount";
 import type { LikesMarkerReason } from "@/types";
 import { formatDate, DATE_AND_TIME } from '@/i18n/formatLocale';
+import { i18n } from '@/i18n/instance';
+import { Trans, useTranslation } from 'react-i18next';
 
 // Persisted preference to force the single-column (portrait) layout of the details modal at any width.
 // Key string kept as-is so an existing user's saved preference survives the rename.
+// eslint-disable-next-line no-restricted-syntax -- storage key
 const COMMUNITY_BROWSER_MODAL_COLLAPSED_KEY = 'FORMAMORPH_discoverModalCollapsed';
+// eslint-disable-next-line no-restricted-syntax -- storage key
 const SHOW_PENDING_KEY = 'FORMAMORPH_communityShowPending';
 
 /** One shared empty list, so a closed browser hands the grid the same identity every render. */
@@ -133,6 +137,112 @@ const NO_PROMPT_LIBRARY: LibraryTarget<PromptListingContent> = {
 const NO_MASCOT_LIBRARY: LibraryTarget<MascotListingContent> = {
   kind: 'mascot', records: [], store: async () => {}, refresh: () => {},
 };
+
+/** The sentences that name what a tab holds, one set per tab. */
+function tabCopy(tab: BrowseTab) {
+  switch (tab) {
+    case 'world': return {
+      get search() { return i18n.t(($) => $.shared.community.browser.tab.world.search); },
+      get searchPrefixes() { return i18n.t(($) => $.shared.community.browser.tab.world.searchPrefixes); },
+      get noneQuarantined() { return i18n.t(($) => $.shared.community.browser.tab.world.noneQuarantined); },
+      get noneFlagged() { return i18n.t(($) => $.shared.community.browser.tab.world.noneFlagged); },
+      get noMatch() { return i18n.t(($) => $.shared.community.browser.tab.world.noMatch); },
+      get noneYet() { return i18n.t(($) => $.shared.community.browser.tab.world.noneYet); },
+      get deleteTitle() { return i18n.t(($) => $.shared.community.browser.tab.world.deleteTitle); },
+      get deleteDescription() { return i18n.t(($) => $.shared.community.browser.tab.world.deleteDescription); },
+    };
+    case 'entity': return {
+      get search() { return i18n.t(($) => $.shared.community.browser.tab.entity.search); },
+      get searchPrefixes() { return i18n.t(($) => $.shared.community.browser.tab.entity.searchPrefixes); },
+      get noneQuarantined() { return i18n.t(($) => $.shared.community.browser.tab.entity.noneQuarantined); },
+      get noneFlagged() { return i18n.t(($) => $.shared.community.browser.tab.entity.noneFlagged); },
+      get noMatch() { return i18n.t(($) => $.shared.community.browser.tab.entity.noMatch); },
+      get noneYet() { return i18n.t(($) => $.shared.community.browser.tab.entity.noneYet); },
+      get deleteTitle() { return i18n.t(($) => $.shared.community.browser.tab.entity.deleteTitle); },
+      get deleteDescription() { return i18n.t(($) => $.shared.community.browser.tab.entity.deleteDescription); },
+    };
+    case 'dictionary': return {
+      get search() { return i18n.t(($) => $.shared.community.browser.tab.dictionary.search); },
+      get searchPrefixes() { return i18n.t(($) => $.shared.community.browser.tab.dictionary.searchPrefixes); },
+      get noneQuarantined() { return i18n.t(($) => $.shared.community.browser.tab.dictionary.noneQuarantined); },
+      get noneFlagged() { return i18n.t(($) => $.shared.community.browser.tab.dictionary.noneFlagged); },
+      get noMatch() { return i18n.t(($) => $.shared.community.browser.tab.dictionary.noMatch); },
+      get noneYet() { return i18n.t(($) => $.shared.community.browser.tab.dictionary.noneYet); },
+      get deleteTitle() { return i18n.t(($) => $.shared.community.browser.tab.dictionary.deleteTitle); },
+      get deleteDescription() { return i18n.t(($) => $.shared.community.browser.tab.dictionary.deleteDescription); },
+    };
+    case 'model': return {
+      get search() { return i18n.t(($) => $.shared.community.browser.tab.model.search); },
+      get searchPrefixes() { return i18n.t(($) => $.shared.community.browser.tab.model.searchPrefixes); },
+      get noneQuarantined() { return i18n.t(($) => $.shared.community.browser.tab.model.noneQuarantined); },
+      get noneFlagged() { return i18n.t(($) => $.shared.community.browser.tab.model.noneFlagged); },
+      get noMatch() { return i18n.t(($) => $.shared.community.browser.tab.model.noMatch); },
+      get noneYet() { return i18n.t(($) => $.shared.community.browser.tab.model.noneYet); },
+      get deleteTitle() { return i18n.t(($) => $.shared.community.browser.tab.model.deleteTitle); },
+      get deleteDescription() { return i18n.t(($) => $.shared.community.browser.tab.model.deleteDescription); },
+    };
+    case 'prompt': return {
+      get search() { return i18n.t(($) => $.shared.community.browser.tab.prompt.search); },
+      get searchPrefixes() { return i18n.t(($) => $.shared.community.browser.tab.prompt.searchPrefixes); },
+      get noneQuarantined() { return i18n.t(($) => $.shared.community.browser.tab.prompt.noneQuarantined); },
+      get noneFlagged() { return i18n.t(($) => $.shared.community.browser.tab.prompt.noneFlagged); },
+      get noMatch() { return i18n.t(($) => $.shared.community.browser.tab.prompt.noMatch); },
+      get noneYet() { return i18n.t(($) => $.shared.community.browser.tab.prompt.noneYet); },
+      get deleteTitle() { return i18n.t(($) => $.shared.community.browser.tab.prompt.deleteTitle); },
+      get deleteDescription() { return i18n.t(($) => $.shared.community.browser.tab.prompt.deleteDescription); },
+    };
+    case 'mascot': return {
+      get search() { return i18n.t(($) => $.shared.community.browser.tab.mascot.search); },
+      get searchPrefixes() { return i18n.t(($) => $.shared.community.browser.tab.mascot.searchPrefixes); },
+      get noneQuarantined() { return i18n.t(($) => $.shared.community.browser.tab.mascot.noneQuarantined); },
+      get noneFlagged() { return i18n.t(($) => $.shared.community.browser.tab.mascot.noneFlagged); },
+      get noMatch() { return i18n.t(($) => $.shared.community.browser.tab.mascot.noMatch); },
+      get noneYet() { return i18n.t(($) => $.shared.community.browser.tab.mascot.noneYet); },
+      get deleteTitle() { return i18n.t(($) => $.shared.community.browser.tab.mascot.deleteTitle); },
+      get deleteDescription() { return i18n.t(($) => $.shared.community.browser.tab.mascot.deleteDescription); },
+    };
+    case 'contest': return {
+      get search() { return i18n.t(($) => $.shared.community.browser.tab.contest.search); },
+      get searchPrefixes() { return i18n.t(($) => $.shared.community.browser.tab.contest.searchPrefixes); },
+      get noneQuarantined() { return i18n.t(($) => $.shared.community.browser.tab.contest.noneQuarantined); },
+      get noneFlagged() { return i18n.t(($) => $.shared.community.browser.tab.contest.noneFlagged); },
+      get noMatch() { return i18n.t(($) => $.shared.community.browser.tab.contest.noMatch); },
+      get noneYet() { return i18n.t(($) => $.shared.community.browser.tab.contest.noneYet); },
+      get deleteTitle() { return i18n.t(($) => $.shared.community.browser.tab.contest.deleteTitle); },
+      get deleteDescription() { return i18n.t(($) => $.shared.community.browser.tab.contest.deleteDescription); },
+    };
+  }
+}
+
+/** The sentences that name a listing's kind, one set per kind. */
+function kindCopy(kind: CatalogKind) {
+  switch (kind) {
+    case 'world': return {
+      get deleted() { return i18n.t(($) => $.shared.community.browser.kind.world.deleted); },
+      get deleteFailed() { return i18n.t(($) => $.shared.community.browser.kind.world.deleteFailed); },
+    };
+    case 'entity': return {
+      get deleted() { return i18n.t(($) => $.shared.community.browser.kind.entity.deleted); },
+      get deleteFailed() { return i18n.t(($) => $.shared.community.browser.kind.entity.deleteFailed); },
+    };
+    case 'dictionary': return {
+      get deleted() { return i18n.t(($) => $.shared.community.browser.kind.dictionary.deleted); },
+      get deleteFailed() { return i18n.t(($) => $.shared.community.browser.kind.dictionary.deleteFailed); },
+    };
+    case 'model': return {
+      get deleted() { return i18n.t(($) => $.shared.community.browser.kind.model.deleted); },
+      get deleteFailed() { return i18n.t(($) => $.shared.community.browser.kind.model.deleteFailed); },
+    };
+    case 'prompt': return {
+      get deleted() { return i18n.t(($) => $.shared.community.browser.kind.prompt.deleted); },
+      get deleteFailed() { return i18n.t(($) => $.shared.community.browser.kind.prompt.deleteFailed); },
+    };
+    case 'mascot': return {
+      get deleted() { return i18n.t(($) => $.shared.community.browser.kind.mascot.deleted); },
+      get deleteFailed() { return i18n.t(($) => $.shared.community.browser.kind.mascot.deleteFailed); },
+    };
+  }
+}
 
 /** A row in the section switcher: one per catalog kind, plus Contest while a contest exists. */
 type SwitcherSection = { key: BrowseTab; label: string; icon: LucideIcon };
@@ -186,10 +296,11 @@ const BrowserShell = ({ presentation, open, onOpenChange, screen, children }: {
   // The other presentations are not Radix layers, so the Android back button cannot see them and closes them here.
   const closing = screen?.phase === 'closing';
   useBackStop(presentation !== 'dialog' && open && !closing ? () => onOpenChange(false) : undefined);
+  const { t } = useTranslation('shared');
   if (presentation === 'screen') {
     if (!screen) return null;
     return (
-      <ScreenShell id="community" label="Community Creations" phase={screen.phase} onZoomEnd={screen.onZoomEnd} onBack={screen.onBack} openedFrom={screen.openedFrom}>
+      <ScreenShell id="community" label={t(($) => $.shared.community.browser.title)} phase={screen.phase} onZoomEnd={screen.onZoomEnd} onBack={screen.onBack} openedFrom={screen.openedFrom}>
         {children}
       </ScreenShell>
     );
@@ -285,12 +396,14 @@ interface CommunityCreationsBrowserProps {
 // The Community Creations browser: browse/search/filter/sort the published catalog, view world details
 // and comments, and download/refresh/update copies to the local library.
 const CommunityCreationsBrowser = ({
+  // eslint-disable-next-line no-restricted-syntax -- presentation id, not text
   open, onOpenChange, presentation = 'dialog', screen, capabilities = APP_COMMUNITY_CAPABILITIES, filterPreferences, worlds, setWorlds, entities, dictionaries, models,
   refreshEntities, refreshDictionaries, refreshModels,
   isAuthenticated, currentUser: signedInUser, onGuestLike, openImageViewer, initialTab, requestKey: landingKey, openListing, onListingOpened, listing: controlledListing,
   onListingChange, onListingUnavailable, detailsAction, promptLibrary, mascotLibrary,
   events = [], onOpenEvent, openLikersOnMount = false, openManageAddonsOnMount = false,
 }: CommunityCreationsBrowserProps) => {
+  const { t } = useTranslation('shared');
   const currentUser = useDevReviewViewer(signedInUser);
   const devModerationOpen = useDevModerationOpen();
   const requestKey = useRequestKey(landingKey);
@@ -422,7 +535,7 @@ const CommunityCreationsBrowser = ({
     if (kind === 'world') return downloadStateForWorld(record);
     // A kind with no library holds no copy, so it is never downloaded and never out of date.
     return downloadFor(kind)?.downloadStateFor(record) ?? 'none';
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the copy maps are what downloadFor reads
   }, [localCopiesBySource, entityDownload.copyBySource, dictionaryDownload.copyBySource, modelDownload.copyBySource, promptDownload.copyBySource, mascotDownload.copyBySource]);
 
   // Every in-flight bar, keyed by listing id — unique across kinds, so the four sources merge cleanly.
@@ -564,7 +677,7 @@ const CommunityCreationsBrowser = ({
   }, [setRemoteWorlds]));
 
   // Contest entries are worlds, so the contest tab keeps the stacked grid.
-  const gridLayout = browseTab === 'contest' ? 'stacked' : cardLayoutFor(thumbAspectFor(browseTab));
+  const gridLayout: CardLayout = browseTab === 'contest' ? 'stacked' : cardLayoutFor(thumbAspectFor(browseTab));
 
   const contestEntries = browseTab === 'contest' ? entriesOf(remoteWorlds, shownContest?.id) : [];
   const catalogInView = browseTab === 'contest'
@@ -629,26 +742,32 @@ const CommunityCreationsBrowser = ({
   const moderationChoices: ModerationChoice[] = [
     {
       value: 'all',
+      // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): moderation view
       label: 'All Listings',
       applies: moderationHere,
+      // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): moderation view
       help: 'Show every listing',
     },
     {
       value: 'quarantined',
+      // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): moderation view
       label: 'Quarantined',
       icon: ShieldAlert,
       count: quarantinedCount,
       applies: staffHere,
       disabled: quarantinedCount === 0 && !quarantinedOnly,
+      // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): moderation view
       help: 'Show only quarantined listings',
     },
     {
       value: 'flaggedLikes',
+      // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): moderation view
       label: 'Flagged Likes',
       icon: Flag,
       count: flaggedCount,
       applies: moderationHere,
       disabled: flaggedCount === 0 && !flaggedOnly,
+      // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): moderation view
       help: 'Show only listings marked for a burst or many flagged likes',
     },
   ];
@@ -661,6 +780,7 @@ const CommunityCreationsBrowser = ({
         applies: staffHere,
         checked: showPending,
         disabled: quarantinedOnly,
+        // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): review pin option
         help: 'Show listings that wait for review above the other results',
         onChange: setShowPending,
       }}
@@ -702,7 +822,7 @@ const CommunityCreationsBrowser = ({
   const handleRemoteWorldDelete = async (worldId: string) => {
     // Every kind is served by the /worlds route; only the wording differs, so name it from the record.
     const record = remoteWorlds.find((w) => (w._id || w.id) === worldId) ?? {};
-    const noun = KIND_LABELS[kindOf(record)].one;
+    const copy = kindCopy(kindOf(record));
     try {
       const response = await fetch(`${API_BASE_URL}/worlds/${worldId}`, {
         method: 'DELETE',
@@ -711,17 +831,17 @@ const CommunityCreationsBrowser = ({
         }
       });
 
-      if (!response.ok) throw await responseError(response, `Failed to delete ${noun.toLowerCase()}`, ['message']);
+      if (!response.ok) throw await responseError(response, copy.deleteFailed, ['message']);
 
       setRemoteWorlds(prev => prev.filter(w => (w._id || w.id) !== worldId));
       setRemoteWorldToDelete(null);
-      toast.success(`${noun} deleted`);
+      toast.success(copy.deleted);
 
       // Someone else's work: offer to tell them why it went. Their own needs no explanation.
       setTakedown(takedownTargetFor(record, currentUser?.id));
     } catch (error) {
       console.error('Error deleting remote item:', error);
-      toastError(error, `Failed to delete ${noun.toLowerCase()}`);
+      toastError(error, copy.deleteFailed);
     }
   };
 
@@ -743,11 +863,13 @@ const CommunityCreationsBrowser = ({
       };
       setRemoteWorlds((prev) => prev.map((w) => ((w._id || w.id) === worldId ? updated : w)));
       setQuarantining(null);
+      // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): quarantine toast
       toast.success(`${noun} quarantined`);
 
       // Someone else's work: they are owed an explanation of what to fix, and by when.
       setQuarantineNotice(quarantineTargetFor(updated, currentUser?.id));
     } catch (error) {
+      // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): quarantine toast
       toastError(error, `Failed to quarantine the ${noun.toLowerCase()}`);
     } finally {
       setIsQuarantiningNow(false);
@@ -804,9 +926,11 @@ const CommunityCreationsBrowser = ({
         case 'cap':
           toast.info(
             <div className="flex flex-col items-start gap-2">
-              <span>{ADDRESS_CAP_REACHED} Log in to add yours.</span>
+              <span>{ADDRESS_CAP_REACHED} {i18n.t(($) => $.shared.community.browser.logInToAddYours)}</span>
               {onGuestLike && (
-                <Button size="sm" variant="secondary" onClick={() => onGuestLike(world)}>Login</Button>
+                <Button size="sm" variant="secondary" onClick={() => onGuestLike(world)}>
+                  {i18n.t(($) => $.shared.community.browser.login)}
+                </Button>
               )}
             </div>,
           );
@@ -862,8 +986,10 @@ const CommunityCreationsBrowser = ({
       setRemoteWorlds((prev) => prev.map((w) => ((w._id || w.id) === worldId
         ? { ...w, quarantined_at: null, quarantine_expires_at: null, quarantine_extended: 0 }
         : w)));
+      // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): release toast
       toast.success(`${noun} released`);
     } catch (error) {
+      // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): release toast
       toastError(error, `Failed to release the ${noun.toLowerCase()}`);
     }
   };
@@ -883,8 +1009,10 @@ const CommunityCreationsBrowser = ({
       const patch = (w: WorldRecord) => ({ ...w, pinned_at: pinnedAt });
       setRemoteWorlds((prev) => prev.map((w) => ((w._id || w.id) === worldId ? patch(w) : w)));
       setSelectedRemoteWorld((prev) => (prev && (prev._id || prev.id) === worldId ? patch(prev) : prev));
+      // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): pin toast
       toast.success(`${noun} ${pin ? 'pinned' : 'unpinned'}`);
     } catch (error) {
+      // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): pin toast
       toastError(error, `Failed to ${pin ? 'pin' : 'unpin'} the ${noun.toLowerCase()}`);
     } finally {
       pinning.current.delete(worldId);
@@ -910,10 +1038,12 @@ const CommunityCreationsBrowser = ({
       setRemoteWorlds((prev) => prev.map((w) => ((w._id || w.id) === worldId ? patch(w) : w)));
       setSelectedRemoteWorld((prev) => (prev && (prev._id || prev.id) === worldId ? patch(prev) : prev));
       setEditingEnd(null);
+      // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): Supporter schedule toast
       toast.success(held.until ? `${noun} opens to everyone on ${formatSupporterDate(new Date(held.until))}` : `${noun} has no end date`);
 
       return null;
     } catch (error) {
+      // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): Supporter schedule error
       return describeError(error, `Failed to change the schedule of the ${noun.toLowerCase()}`).message;
     } finally {
       if (mounted.current) setSavingEnd(false);
@@ -934,8 +1064,10 @@ const CommunityCreationsBrowser = ({
       const patch = (w: WorldRecord) => ({ ...w, supporter_only: held });
       setRemoteWorlds((prev) => prev.map((w) => ((w._id || w.id) === worldId ? patch(w) : w)));
       setSelectedRemoteWorld((prev) => (prev && (prev._id || prev.id) === worldId ? patch(prev) : prev));
+      // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): Supporter-only toast
       toast.success(`${noun} ${held ? 'limited to Supporters' : 'open to everyone'}`);
     } catch (error) {
+      // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): Supporter-only toast
       toastError(error, `Failed to change who can download the ${noun.toLowerCase()}`);
     } finally {
       markingSupporterOnly.current.delete(worldId);
@@ -978,7 +1110,7 @@ const CommunityCreationsBrowser = ({
   const handleOpenNamedListing = (named: CommunityListing) => {
     const found = remoteWorlds.find((w) => listingId(w) === named.id && kindOf(w) === named.kind);
     if (!found) {
-      toast.info('That listing is no longer in Community Creations');
+      toast.info(i18n.t(($) => $.shared.community.browser.noLongerListed));
       return;
     }
     setBrowseTab(kindOf(found));
@@ -1025,7 +1157,7 @@ const CommunityCreationsBrowser = ({
       return;
     } else {
       // Deleted or quarantined between the feed being read and the row being clicked.
-      toast.info('That listing is no longer in Community Creations');
+      toast.info(i18n.t(($) => $.shared.community.browser.noLongerListed));
       if (controlledListing) onListingUnavailable?.(controlledListing);
     }
 
@@ -1061,7 +1193,7 @@ const CommunityCreationsBrowser = ({
     icon: KIND_TAB_ICONS[kind],
   }));
   const sections: SwitcherSection[] = contests.length > 0
-    ? [...kindSections, { key: 'contest', label: 'Contest', icon: Trophy }]
+    ? [...kindSections, { key: 'contest', label: t(($) => $.shared.community.browser.contestSection), icon: Trophy }]
     : kindSections;
 
   // Landscape: the Nav Rail beside the results, below the header.
@@ -1080,7 +1212,7 @@ const CommunityCreationsBrowser = ({
   }, []);
   const landscapeRail = (
     <div ref={findRailTabs}className="flex shrink-0" onPointerDownCapture={() => dismissIfShowing('community-kind-tabs')}>
-      <NavRail label="Community Sections" groups={railGroups} value={browseTab} storageKey={COMMUNITY_NAV_RAIL_KEY} />
+      <NavRail label={t(($) => $.shared.community.browser.sections)} groups={railGroups} value={browseTab} storageKey={COMMUNITY_NAV_RAIL_KEY} />
       <TutorialPopover
         entry={tutorial?.id === 'community-kind-tabs' && railTabs ? tutorial : null}
         nav={tutorialNav}
@@ -1101,7 +1233,7 @@ const CommunityCreationsBrowser = ({
     <div className="shrink-0" onPointerDownCapture={() => dismissIfShowing('community-kind-tabs')}>
       <EditorSectionsBar
         groups={railGroups}
-        label="Community Sections"
+        label={t(($) => $.shared.community.browser.sections)}
         bodyId="community-sections"
         value={browseTab}
         open={sectionsOpen}
@@ -1122,9 +1254,7 @@ const CommunityCreationsBrowser = ({
         typed text only; the chips stay. */}
     <SearchField
       // The prefix hint is desktop-only: on mobile it outruns the field and hides the word "Search".
-      placeholder={isMobile
-        ? `Search ${BROWSE_TAB_LABELS[browseTab].many.toLowerCase()}…`
-        : `Search ${BROWSE_TAB_LABELS[browseTab].many.toLowerCase()}… or type author:, tag:, ${browseTab === 'prompt' ? 'model:, ' : ''}status:`}
+      placeholder={isMobile ? tabCopy(browseTab).search : tabCopy(browseTab).searchPrefixes}
       className="flex-grow min-w-[200px]"
       value={searchQuery}
       onChange={(next) => { dismissIfShowing('community-search-prefixes'); applySearchInput(next); }}
@@ -1140,7 +1270,7 @@ const CommunityCreationsBrowser = ({
   );
 
   const refreshControl = (
-    <Tip tip="Refresh catalog">
+    <Tip tip={t(($) => $.shared.community.browser.refresh)}>
       <Button
         variant="outline"
         size="icon"
@@ -1168,17 +1298,18 @@ const CommunityCreationsBrowser = ({
       <Select value={sortField} onValueChange={(v) => { setSortField(v); setCurrentPage(1); }}>
         <SelectTrigger className={cn('h-9', isMobile ? 'min-w-0 flex-1' : 'w-[160px]')}><SelectValue /></SelectTrigger>
         <SelectContent>
-          <SelectItem value="updated_at">Last Updated</SelectItem>
-          <SelectItem value="created_at">Creation Date</SelectItem>
-          <SelectItem value="downloads">Downloads</SelectItem>
-          <SelectItem value="likes">Likes</SelectItem>
+          <SelectItem value="updated_at">{t(($) => $.shared.community.browser.sort.updated)}</SelectItem>
+          <SelectItem value="created_at">{t(($) => $.shared.community.browser.sort.created)}</SelectItem>
+          <SelectItem value="downloads">{t(($) => $.shared.community.browser.sort.downloads)}</SelectItem>
+          <SelectItem value="likes">{t(($) => $.shared.community.browser.sort.likes)}</SelectItem>
         </SelectContent>
       </Select>
-      <Tip tip={sortOrder === 'desc' ? 'Descending' : 'Ascending'}>
+      <Tip tip={sortOrder === 'desc' ? t(($) => $.shared.community.browser.sort.descending) : t(($) => $.shared.community.browser.sort.ascending)}>
         <Button
           variant="outline"
           size="icon"
           className="h-9 w-9 shrink-0"
+          // eslint-disable-next-line i18next/no-literal-string -- sort order ids
           onClick={() => { setSortOrder((o) => (o === 'desc' ? 'asc' : 'desc')); setCurrentPage(1); }}
         >
           {sortOrder === 'desc' ? <ArrowDownWideNarrow className="h-4 w-4" /> : <ArrowUpNarrowWide className="h-4 w-4" />}
@@ -1188,17 +1319,18 @@ const CommunityCreationsBrowser = ({
   );
 
   const hiddenGemsControl = browseTab !== 'world' ? null : (
-    <Tip tip="Places a few well-liked worlds with few downloads on page 1" labelsChild={false}>
+    <Tip tip={t(($) => $.shared.community.browser.hiddenGemsTip)} labelsChild={false}>
       <label className="flex items-center gap-2 shrink-0 cursor-pointer text-label leading-4 select-none">
         <Checkbox
           checked={showHiddenGems}
           onCheckedChange={(c) => setShowHiddenGems(c === true)}
         />
-        Hidden Gems
+        {t(($) => $.shared.community.browser.hiddenGems)}
       </label>
     </Tip>
   );
 
+  const hiddenCount = hiddenWorldIds.length + hiddenTags.length + hiddenAuthors.length;
   const hiddenControl = capabilities.hiddenFilters ? (
     // The tutorial wraps the Hidden popover rather than sitting inside it: its own Popover would otherwise
     // become the context the trigger below binds to.
@@ -1212,7 +1344,7 @@ const CommunityCreationsBrowser = ({
           className="shrink-0"
           onPointerDownCapture={() => dismissIfShowing('community-hidden')}
         >
-          Hidden{hiddenWorldIds.length + hiddenTags.length + hiddenAuthors.length > 0 ? ` (${hiddenWorldIds.length + hiddenTags.length + hiddenAuthors.length})` : ''}
+          {hiddenCount > 0 ? t(($) => $.shared.community.browser.hiddenCount, { hidden: hiddenCount }) : t(($) => $.shared.community.browser.hidden)}
         </Button>
       </PopoverTrigger>
       {/* Radix focuses the first thing it finds on open, which here is a field that opens its suggestion
@@ -1227,31 +1359,31 @@ const CommunityCreationsBrowser = ({
       >
         {/* Type to hide tags/authors (autocompletes over the catalog); chips are the hidden items. */}
         <div className="space-y-1">
-          <span className="text-meta font-medium text-muted-foreground">Tags</span>
-          <TokenAutocomplete values={hiddenTags} onChange={setHiddenTagsList} options={allTags} placeholder="Hide a tag" openOnFocus />
+          <span className="text-meta font-medium text-muted-foreground">{t(($) => $.shared.community.browser.hiddenTags)}</span>
+          <TokenAutocomplete values={hiddenTags} onChange={setHiddenTagsList} options={allTags} placeholder={t(($) => $.shared.community.browser.hideTag)} openOnFocus />
         </div>
         <div className="space-y-1">
-          <span className="text-meta font-medium text-muted-foreground">Authors</span>
-          <TokenAutocomplete values={hiddenAuthors} onChange={setHiddenAuthorsList} options={allAuthors} placeholder="Hide an author" openOnFocus />
+          <span className="text-meta font-medium text-muted-foreground">{t(($) => $.shared.community.browser.hiddenAuthors)}</span>
+          <TokenAutocomplete values={hiddenAuthors} onChange={setHiddenAuthorsList} options={allAuthors} placeholder={t(($) => $.shared.community.browser.hideAuthor)} openOnFocus />
         </div>
         {hiddenWorldIds.length > 0 && (
           <div className="space-y-1">
-            <span className="text-meta font-medium text-muted-foreground">Listings</span>
+            <span className="text-meta font-medium text-muted-foreground">{t(($) => $.shared.community.browser.hiddenListings)}</span>
             <ScrollArea className="max-h-48">
               <div className="flex flex-wrap gap-1">
                 {hiddenWorldIds.map((id) => (
                   <span key={`w-${id}`} className={cn(CHIP_BASE, "bg-secondary text-secondary-foreground")}>
                     {hiddenWorldName(id)}
-                    <button onClick={() => unhideWorld(id)} className="hover:text-destructive" aria-label={`Unhide ${hiddenWorldName(id)}`}><X className="h-3 w-3" /></button>
+                    <button onClick={() => unhideWorld(id)} className="hover:text-destructive" aria-label={t(($) => $.shared.community.browser.unhide, { name: hiddenWorldName(id) })}><X className="h-3 w-3" /></button>
                   </span>
                 ))}
               </div>
             </ScrollArea>
           </div>
         )}
-        {hiddenWorldIds.length + hiddenTags.length + hiddenAuthors.length > 0 && (
+        {hiddenCount > 0 && (
           <Button variant="ghost" size="sm" className="h-7 px-2 text-meta" onClick={resetHiddenWorlds}>
-            <RotateCcw className="h-3 w-3 mr-1" /> Reset all
+            <RotateCcw className="h-3 w-3 mr-1" /> {t(($) => $.shared.community.browser.resetAll)}
           </Button>
         )}
       </PopoverContent>
@@ -1266,7 +1398,7 @@ const CommunityCreationsBrowser = ({
         checked={sortUpdatesFirst}
         onCheckedChange={(c) => { setSortUpdatesFirst(c === true); setCurrentPage(1); }}
       />
-      Updates first
+      {t(($) => $.shared.community.browser.updatesFirst)}
     </label>
   );
 
@@ -1325,7 +1457,7 @@ const CommunityCreationsBrowser = ({
   const supporterEndCard = useStableCallback((world: WorldRecord) => setEditingEnd(world));
   const withdrawCard = useStableCallback((entry: WorldRecord) => withdrawal.ask({
     id: String(entry._id || entry.id),
-    name: String(entry.name ?? 'That world'),
+    name: String(entry.name ?? t(($) => $.shared.community.browser.thatWorld)),
   }));
   const manageCardAddons = useStableCallback((own: WorldRecord) => setManagingAddons(listingRef(own)));
   // Kept per row object, so an unchanged row keeps its placements too.
@@ -1420,32 +1552,32 @@ const CommunityCreationsBrowser = ({
       <ConfirmDialog
         open={!!entityDownload.dirtyConfirm}
         onOpenChange={(v) => { if (!v) entityDownload.setDirtyConfirm(null); }}
-        title="Replace your edited entity?"
-        description={`You've edited your copy of "${entityDownload.dirtyConfirm?.name ?? ''}". Downloading again replaces it with the published version, and your changes are lost.`}
+        title={t(($) => $.shared.community.browser.replaceEntityTitle)}
+        description={t(($) => $.shared.community.browser.replaceEditedDescription, { name: entityDownload.dirtyConfirm?.name ?? '' })}
         onConfirm={entityDownload.confirmDirtyDownload}
       />
 
       <ConfirmDialog
         open={!!dictionaryDownload.dirtyConfirm}
         onOpenChange={(v) => { if (!v) dictionaryDownload.setDirtyConfirm(null); }}
-        title="Replace your edited dictionary?"
-        description={`You've edited your copy of "${dictionaryDownload.dirtyConfirm?.name ?? ''}". Downloading again replaces it with the published version, and your changes are lost.`}
+        title={t(($) => $.shared.community.browser.replaceDictionaryTitle)}
+        description={t(($) => $.shared.community.browser.replaceEditedDescription, { name: dictionaryDownload.dirtyConfirm?.name ?? '' })}
         onConfirm={dictionaryDownload.confirmDirtyDownload}
       />
 
       <ConfirmDialog
         open={!!promptDownload.dirtyConfirm}
         onOpenChange={(v) => { if (!v) promptDownload.setDirtyConfirm(null); }}
-        title="Replace your edited preset?"
-        description={`You've edited your copy of "${promptDownload.dirtyConfirm?.name ?? ''}". Downloading again replaces it with the published version, and your changes are lost.`}
+        title={t(($) => $.shared.community.browser.replacePresetTitle)}
+        description={t(($) => $.shared.community.browser.replaceEditedDescription, { name: promptDownload.dirtyConfirm?.name ?? '' })}
         onConfirm={promptDownload.confirmDirtyDownload}
       />
 
       <ConfirmDialog
         open={!!mascotDownload.dirtyConfirm}
         onOpenChange={(v) => { if (!v) mascotDownload.setDirtyConfirm(null); }}
-        title="Replace your edited Mascot?"
-        description={`You've edited your copy of "${mascotDownload.dirtyConfirm?.name ?? ''}". Downloading again replaces it with the published version, and your changes are lost.`}
+        title={t(($) => $.shared.community.browser.replaceMascotTitle)}
+        description={t(($) => $.shared.community.browser.replaceEditedDescription, { name: mascotDownload.dirtyConfirm?.name ?? '' })}
         onConfirm={mascotDownload.confirmDirtyDownload}
       />
 
@@ -1454,8 +1586,11 @@ const CommunityCreationsBrowser = ({
       <ConfirmDialog
         open={!!openingToAll}
         onOpenChange={(v) => { if (!v) setOpeningToAll(null); }}
+        // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): open to all
         title="Open to everyone?"
+        // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): open to all
         description={`Anyone can download "${openingToAll?.name ?? ''}", without a watermark. You can't take back a copy someone downloads.`}
+        // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): open to all
         confirmLabel="Open to All"
         destructive
         onConfirm={() => {
@@ -1488,7 +1623,7 @@ const CommunityCreationsBrowser = ({
                 <>
                   <div className="flex items-center gap-2">
                     <BackButton onClick={() => onOpenChange(false)} />
-                    <Heading className="sr-only">Community Creations</Heading>
+                    <Heading className="sr-only">{t(($) => $.shared.community.browser.title)}</Heading>
                     {searchControl}
                     <TutorialPopover entry={filtersToggleTutorial} nav={tutorialNav} align="end">
                     <CollapsibleTrigger asChild>
@@ -1496,7 +1631,7 @@ const CommunityCreationsBrowser = ({
                         variant="outline"
                         size="sm"
                         className="relative h-9 shrink-0 gap-1 px-2"
-                        aria-label={activeFilterCount > 0 ? `Filters, ${activeFilterCount} on` : 'Filters'}
+                        aria-label={activeFilterCount > 0 ? t(($) => $.shared.community.browser.filtersOn, { active: activeFilterCount }) : t(($) => $.shared.community.browser.filters)}
                         onPointerDownCapture={() => {
                           dismissIfShowing('community-filters');
                           dismissIfShowing('community-hidden');
@@ -1522,7 +1657,7 @@ const CommunityCreationsBrowser = ({
                   <div className="flex min-w-0 flex-1 flex-wrap items-center gap-4">
                     <div className="flex items-center gap-1">
                       <BackButton onClick={() => onOpenChange(false)} />
-                      <Heading className="ml-1 whitespace-nowrap text-title font-semibold">Community Creations</Heading>
+                      <Heading className="ml-1 whitespace-nowrap text-title font-semibold">{t(($) => $.shared.community.browser.title)}</Heading>
                     </div>
                     {searchControl}
                     {moderationControl}
@@ -1589,13 +1724,18 @@ const CommunityCreationsBrowser = ({
                       empty catalog. */}
                   {browseTab === 'contest' && !anyFilterApplied && !flaggedOnly ?
                     (shownContest && contestPhase(shownContest) === 'live'
-                      ? <>No entries yet. To enter, turn on <strong>Enter into {shownContest.title}</strong> when you publish a world.</>
-                      : 'This contest ended with no entries.') :
-                    quarantinedOnly || flaggedOnly ?
-                    `No ${BROWSE_TAB_LABELS[browseTab].many.toLowerCase()} ${quarantinedOnly ? 'are quarantined' : 'have flagged likes'}.` :
-                    anyFilterApplied ?
-                      `No ${BROWSE_TAB_LABELS[browseTab].many.toLowerCase()} match your filters. Clear them to see everything.` :
-                      `No ${BROWSE_TAB_LABELS[browseTab].many.toLowerCase()} yet. Publish one to be the first.`}
+                      ? (
+                        <Trans
+                          t={t}
+                          i18nKey={($) => $.shared.community.browser.contestNoEntries}
+                          components={{ strong: <strong />, contest: <>{shownContest.title}</> }}
+                        />
+                      )
+                      : t(($) => $.shared.community.browser.contestEndedEmpty)) :
+                    quarantinedOnly ? tabCopy(browseTab).noneQuarantined :
+                    flaggedOnly ? tabCopy(browseTab).noneFlagged :
+                    anyFilterApplied ? tabCopy(browseTab).noMatch :
+                    tabCopy(browseTab).noneYet}
                 </div>
               )) : (
                 deferredRows.map((world) => renderCard(world))
@@ -1668,12 +1808,12 @@ const CommunityCreationsBrowser = ({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {shownPending?.worldReady ? 'Some add-ons did not download' : 'Download not finished'}
+              {shownPending?.worldReady ? t(($) => $.shared.community.browser.pending.partialTitle) : t(($) => $.shared.community.browser.pending.unfinishedTitle)}
             </DialogTitle>
             <DialogDescription>
               {shownPending?.worldReady
-                ? `"${shownPending?.worldName}" is in your library. These add-ons are not.`
-                : `"${shownPending?.worldName}" needs content that did not download. It is not in your library yet. What already downloaded is kept.`}
+                ? t(($) => $.shared.community.browser.pending.partialDescription, { world: shownPending?.worldName ?? '' })
+                : t(($) => $.shared.community.browser.pending.unfinishedDescription, { world: shownPending?.worldName ?? '' })}
             </DialogDescription>
           </DialogHeader>
           <ul className="py-2 space-y-2">
@@ -1688,16 +1828,16 @@ const CommunityCreationsBrowser = ({
                     source cannot be installed until every one of them is in. */}
                 {shownPending?.worldReady && (
                   <Button size="sm" variant="secondary" onClick={() => retryDownload(failure.id)}>
-                    Retry
+                    {t(($) => $.shared.community.browser.pending.retry)}
                   </Button>
                 )}
               </li>
             ))}
           </ul>
           <DialogFooter className="flex flex-col sm:flex-row gap-2">
-            <Button variant="outline" onClick={dismissPendingDownload}>Close</Button>
+            <Button variant="outline" onClick={dismissPendingDownload}>{t(($) => $.shared.buttons.close)}</Button>
             <Button onClick={() => retryDownload()}>
-              {shownPending?.worldReady ? 'Retry All' : 'Retry'}
+              {shownPending?.worldReady ? t(($) => $.shared.community.browser.pending.retryAll) : t(($) => $.shared.community.browser.pending.retry)}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1719,23 +1859,23 @@ const CommunityCreationsBrowser = ({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{shownAction?.mode === 'update' ? 'Update available' : 'Re-download world'}</DialogTitle>
+            <DialogTitle>{shownAction?.mode === 'update' ? t(($) => $.shared.community.browser.redownload.updateTitle) : t(($) => $.shared.community.browser.redownload.redownloadTitle)}</DialogTitle>
             <DialogDescription>
               {shownAction?.mode === 'update'
-                ? 'A newer version of this world is available. Update an existing copy in place, or download the new version as a separate copy.'
-                : 'You already have this world. Download another copy, or overwrite an existing copy with a fresh download.'}
+                ? t(($) => $.shared.community.browser.redownload.updateDescription)
+                : t(($) => $.shared.community.browser.redownload.redownloadDescription)}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex flex-col sm:flex-row gap-2">
-            <Button variant="outline" onClick={() => setContextualAction(null)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setContextualAction(null)}>{t(($) => $.shared.buttons.cancel)}</Button>
             <Button
               variant="secondary"
               onClick={() => { if (contextualAction) handleDownloadWorld(contextualAction.world); setContextualAction(null); }}
             >
-              Download a copy
+              {t(($) => $.shared.community.browser.redownload.downloadCopy)}
             </Button>
             <Button onClick={handleChooseOverwrite}>
-              {shownAction?.mode === 'update' ? 'Update an existing copy' : 'Overwrite an existing copy'}
+              {shownAction?.mode === 'update' ? t(($) => $.shared.community.browser.redownload.updateExisting) : t(($) => $.shared.community.browser.redownload.overwriteExisting)}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1748,16 +1888,16 @@ const CommunityCreationsBrowser = ({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{shownAction?.mode === 'update' ? 'Choose a copy to update' : 'Choose a copy to overwrite'}</DialogTitle>
+            <DialogTitle>{shownAction?.mode === 'update' ? t(($) => $.shared.community.browser.overwrite.updateTitle) : t(($) => $.shared.community.browser.overwrite.overwriteTitle)}</DialogTitle>
             <DialogDescription>
-              You have several copies of this world. Pick the one to replace with the new download. An edited copy loses its changes.
+              {t(($) => $.shared.community.browser.overwrite.description)}
             </DialogDescription>
           </DialogHeader>
           <div className="py-2">
             <RadioGroup value={overwriteSelectedId ?? undefined} onValueChange={setOverwriteSelectedId}>
               {(shownAction ? overwriteCopiesForWorld(shownAction.world) : []).map((copy) => {
                 const radioId = `overwrite-${copy.id}`;
-                const edited = copy.lastAccessed ? formatDate(new Date(copy.lastAccessed), DATE_AND_TIME) : 'Unknown';
+                const edited = copy.lastAccessed ? formatDate(new Date(copy.lastAccessed), DATE_AND_TIME) : t(($) => $.shared.community.browser.overwrite.unknown);
                 // In the update flow only, flag copies that already hold the current source version
                 // (not out of date vs the server). Irrelevant when re-downloading a current world.
                 const upToDate = shownAction?.mode === 'update'
@@ -1768,10 +1908,10 @@ const CommunityCreationsBrowser = ({
                     <Label htmlFor={radioId} className="flex-1 grid gap-1 cursor-pointer font-normal">
                       <span className="font-medium">
                         {copy.name}
-                        {upToDate && <span className="ml-2 font-normal text-success">• up to date</span>}
-                        {copy.dirty && <span className="ml-2 font-normal text-warning">• edited</span>}
+                        {upToDate && <span className="ml-2 font-normal text-success">{t(($) => $.shared.community.browser.overwrite.upToDate)}</span>}
+                        {copy.dirty && <span className="ml-2 font-normal text-warning">{t(($) => $.shared.community.browser.overwrite.edited)}</span>}
                       </span>
-                      <Meta>Last edited: {edited}</Meta>
+                      <Meta>{t(($) => $.shared.community.browser.overwrite.lastEdited, { date: edited })}</Meta>
                     </Label>
                   </div>
                 );
@@ -1783,10 +1923,10 @@ const CommunityCreationsBrowser = ({
               variant="outline"
               onClick={() => { setShowOverwriteSelect(false); setContextualAction(null); setOverwriteSelectedId(null); }}
             >
-              Cancel
+              {t(($) => $.shared.buttons.cancel)}
             </Button>
             <Button onClick={handleConfirmOverwrite} disabled={!overwriteSelectedId}>
-              {shownAction?.mode === 'update' ? 'Update' : 'Overwrite'}
+              {shownAction?.mode === 'update' ? t(($) => $.shared.buttons.update) : t(($) => $.shared.community.browser.overwrite.overwrite)}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1796,9 +1936,9 @@ const CommunityCreationsBrowser = ({
       <ConfirmDialog
         open={!!remoteWorldToDelete}
         onOpenChange={(o) => !o && setRemoteWorldToDelete(null)}
-        title={`Delete Published ${BROWSE_TAB_LABELS[browseTab].one}?`}
-        description={`This deletes the ${BROWSE_TAB_LABELS[browseTab].one.toLowerCase()} from the server, and no one can download it again. You can't undo this.`}
-        confirmLabel="Delete"
+        title={tabCopy(browseTab).deleteTitle}
+        description={tabCopy(browseTab).deleteDescription}
+        confirmLabel={t(($) => $.shared.buttons.delete)}
         onConfirm={() => handleRemoteWorldDelete(remoteWorldToDelete!)}
       />
 
@@ -1807,10 +1947,13 @@ const CommunityCreationsBrowser = ({
       <ConfirmDialog
         open={takedown !== null}
         onOpenChange={(o) => { if (!o) setTakedown(null); }}
+        // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): takedown notice
         title="Send a takedown notice?"
         description={takedown
+          // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): takedown notice
           ? `${takedown.author.username}'s ${KIND_LABELS[takedown.kind].one.toLowerCase()} "${takedown.name}" has been removed. Send them a message explaining why?`
           : ''}
+        // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): takedown notice
         confirmLabel="Write Message"
         onConfirm={() => { setNotifyAuthor(takedown); setTakedown(null); }}
         onCancel={() => setTakedown(null)}
@@ -1833,6 +1976,7 @@ const CommunityCreationsBrowser = ({
         open={quarantining !== null}
         onOpenChange={(o) => { if (!o) setQuarantining(null); }}
         what={quarantining
+          // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): quarantine dialog
           ? `The ${KIND_LABELS[kindOf(quarantining)].one.toLowerCase()} “${quarantining.name}”`
           : ''}
         willNotifyAuthor={Boolean(quarantining && quarantining.author?.id !== currentUser?.id)}
@@ -1848,6 +1992,7 @@ const CommunityCreationsBrowser = ({
           open
           onOpenChange={(o) => { if (!o) setQuarantineNotice(null); }}
           target={{ broadcast: false, recipients: [quarantineNotice.author] }}
+          // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): admin message sender
           adminUsername={String(currentUser?.username || 'Admin')}
           initialSubject={quarantineTemplate(quarantineNotice).subject}
           initialBody={quarantineTemplate(quarantineNotice).body}
@@ -1861,6 +2006,7 @@ const CommunityCreationsBrowser = ({
           open
           onOpenChange={(o) => { if (!o) setNotifyAuthor(null); }}
           target={{ broadcast: false, recipients: [notifyAuthor.author] }}
+          // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): admin message sender
           adminUsername={String(currentUser?.username || 'Admin')}
           initialSubject={takedownTemplate(notifyAuthor).subject}
           initialBody={takedownTemplate(notifyAuthor).body}

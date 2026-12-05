@@ -1,8 +1,9 @@
 import { Clock, ShieldAlert } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import type { WorldRecord } from "@/components/WorldDetails";
 import { isQuarantined, quarantineDaysLeft, quarantineDeadline } from "@/lib/quarantine";
-import { MODERATION_LABELS, PENDING_REVIEW_HINT, UPDATE_PENDING_HINT, moderationStatus } from "@/lib/listingModeration";
+import { MODERATION_LABELS, PENDING_REVIEW_HINT, UPDATE_PENDING_HINT, moderationStatus, type ModerationStatus } from "@/lib/listingModeration";
 
 interface ModerationMarkerProps {
   listing: WorldRecord;
@@ -20,6 +21,7 @@ interface ModerationMarkerProps {
  * Only the author and the staff receive these listings, so the deadline is stated plainly.
  */
 export function ModerationMarker({ listing, showStaffQuarantine = true, titleOnly = false, className }: ModerationMarkerProps) {
+  const { t } = useTranslation('shared');
   const status = moderationStatus(listing);
 
   if (status === 'pending' || status === 'updatePending') {
@@ -41,15 +43,18 @@ export function ModerationMarker({ listing, showStaffQuarantine = true, titleOnl
   const deadline = quarantineDeadline(listing);
   const daysLeft = quarantineDaysLeft(listing);
   const Icon = resubmitted ? Clock : ShieldAlert;
+  const shown: ModerationStatus = resubmitted ? 'resubmitted' : 'rejected';
 
   return (
     <div className={cn("rounded-md border border-warning/40 bg-warning/10 px-2 py-1 text-meta", className)}>
       <p className="flex items-center gap-1 font-medium text-warning">
-        <Icon className="h-3 w-3 shrink-0" aria-hidden /> {MODERATION_LABELS[resubmitted ? 'resubmitted' : 'rejected']}
+        <Icon className="h-3 w-3 shrink-0" aria-hidden /> {MODERATION_LABELS[shown]}
       </p>
       {deadline && !titleOnly && (
         <p className="text-muted-foreground">
-          Deleted on {deadline}{daysLeft !== null && ` · ${daysLeft} day${daysLeft === 1 ? '' : 's'} left`}
+          {daysLeft !== null
+            ? t(($) => $.shared.community.marks.deletedOnDaysLeft, { date: deadline, count: daysLeft })
+            : t(($) => $.shared.community.marks.deletedOn, { date: deadline })}
         </p>
       )}
     </div>

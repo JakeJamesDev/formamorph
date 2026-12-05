@@ -1,4 +1,5 @@
 import { Users, Heart, Download } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { Tip } from "@/components/ui/tooltip";
 import type { PublicProfile } from "@/types";
@@ -10,13 +11,14 @@ import type { PublicProfile } from "@/types";
  * The word stays a real `sr-only` node rather than becoming the tip's `aria-label`: this span has no
  * role, and ARIA does not allow a label on a generic element.
  */
-function ProfileStat({ icon: Icon, value, label }: {
+function ProfileStat({ icon: Icon, value, label, tip }: {
   icon: typeof Users;
   value: number;
   label: string;
+  tip: string;
 }) {
   return (
-    <Tip tip={`${value} ${label}`} labelsChild={false}>
+    <Tip tip={tip} labelsChild={false}>
       <span className="flex items-center gap-1.5" tabIndex={0}>
         <Icon className="h-4 w-4" aria-hidden />
         <span className="tabular-nums">{value}</span>
@@ -40,22 +42,27 @@ export function ProfileStats({ profile, className }: {
   profile: Pick<PublicProfile, 'followers' | 'likes' | 'downloads'>;
   className?: string;
 }) {
+  const { t } = useTranslation('shared');
+
   return (
     <div className={cn('flex items-center gap-5 text-helper text-muted-foreground', className)}>
       <ProfileStat
         icon={Users}
         value={profile.followers}
-        label={profile.followers === 1 ? 'follower' : 'followers'}
+        label={t(($) => $.shared.community.profileStats.followersWord, { count: profile.followers })}
+        tip={t(($) => $.shared.community.profileStats.followers, { count: profile.followers })}
       />
       <ProfileStat
         icon={Heart}
         value={profile.likes}
-        label={profile.likes === 1 ? 'like' : 'likes'}
+        label={t(($) => $.shared.community.profileStats.likesWord, { count: profile.likes })}
+        tip={t(($) => $.shared.community.profileStats.likes, { count: profile.likes })}
       />
       <ProfileStat
         icon={Download}
         value={profile.downloads}
-        label={profile.downloads === 1 ? 'download' : 'downloads'}
+        label={t(($) => $.shared.community.profileStats.downloadsWord, { count: profile.downloads })}
+        tip={t(($) => $.shared.community.profileStats.downloads, { count: profile.downloads })}
       />
     </div>
   );

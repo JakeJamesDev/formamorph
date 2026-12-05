@@ -11,6 +11,7 @@ import EntityStorageService from '@/services/EntityStorageService';
 import DictionaryStorageService from '@/services/DictionaryStorageService';
 import ModelStorageService from '@/services/ModelStorageService';
 import AuthService from '@/services/AuthService';
+import { i18n } from '@/i18n/instance';
 import type { BrowseTab } from '@/lib/browseTabs';
 import type { WorldRecord } from '@/components/WorldDetails';
 import type { EntityMetadata, DictionaryMetadata, ModelMetadata, ServerEvent } from '@/types';
@@ -73,6 +74,7 @@ export interface CommunityBrowserHostProps {
  * coordinator's own optimistic writes, entities, dictionaries, and models through the refreshers below.
  */
 export const CommunityBrowserHost = ({
+  // eslint-disable-next-line no-restricted-syntax -- presentation id, not text
   open, onOpenChange, presentation = 'dialog', screen, capabilities = APP_COMMUNITY_CAPABILITIES, filterPreferences, initialTab, requestKey, openListing, onListingOpened,
   listing, onListingChange, onListingUnavailable, onGuestLike,
   detailsAction, promptLibrary, mascotLibrary,
@@ -200,7 +202,7 @@ export const CommunityBrowserHost = ({
 
   const openImageViewer = useCallback((src: string | undefined, alt: string | undefined) => {
     if (!src) return;
-    setViewerImage({ src, alt: alt || 'World image' });
+    setViewerImage({ src, alt: alt || i18n.t(($) => $.shared.community.browser.worldImage) });
     setImageViewerOpen(true);
   }, []);
 

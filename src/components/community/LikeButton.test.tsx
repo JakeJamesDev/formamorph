@@ -1,9 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { LikeButton, HIDDEN_LIKES_TIP, PRIVATE_LIKES_TIP } from './LikeButton';
+import { LikeButton } from './LikeButton';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import type { LikeCount } from '@/lib/likeCount';
+
+const HIDDEN_LIKES_TIP = "You'll see likes after staff announce the winners";
+const PRIVATE_LIKES_TIP = 'Only the author and staff see this count until staff announce the winners';
 
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn() } }));
 

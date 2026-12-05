@@ -1,4 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
+import { i18n } from "@/i18n/instance";
 import { toastError } from "@/lib/linkToast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, dialogTitleControl, dialogTitleRow } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -15,7 +18,7 @@ import { listingNeed, offeredState, requiredSourceNeed } from "@/lib/listingForm
 import { isPinned } from "@/lib/pinning";
 import { WorldIcon } from '@/lib/elementIcons';
 import { ActionIcon } from "@/lib/actionIcons";
-import { THUMB_FRAME, thumbAspectFor, thumbFit } from "@/lib/thumbAspect";
+import { THUMB_FRAME, thumbAspectFor, thumbFit, type ThumbAspect } from "@/lib/thumbAspect";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { MarkdownRenderer } from "@/components/game/MarkdownRenderer";
 import { openFeedbackThread } from "@/lib/feedbackOpener";
@@ -26,13 +29,13 @@ import PromptField from "@/components/prompt/PromptField";
 import { FeedbackPreview } from "@/components/menu/FeedbackPreview";
 import { FeedbackSuggestPlugin } from "@/components/menu/FeedbackSuggestPlugin";
 import { plainVocabulary } from "@/lib/chipVocabulary";
-import { canModerate, isAdmin, isStaff } from "@/lib/roles";
+import { canModerate, isAdmin, isStaff, type Role } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 import { useCachedThumbnail } from "@/lib/useCachedThumbnail";
 import { WorldDetailsColumn, DetailTags, DateTimeText, splitColumnClasses, type WorldRecord } from "@/components/WorldDetails";
 import { formatServerDateTime } from "@/lib/serverDate";
 import { type DownloadState } from "@/lib/downloadState";
-import { KIND_LABELS, kindOf, kindHasMorphArt, kindHasThumbnail, listingAppVersion, listingModels, showsMorphArt, type CatalogKind } from "@/lib/catalogKinds";
+import { kindOf, kindHasMorphArt, kindHasThumbnail, listingAppVersion, listingModels, showsMorphArt, type CatalogKind } from "@/lib/catalogKinds";
 import { KindArt } from "@/components/community/KindArt";
 import { EntityPlaceholderArt } from "@/components/EntityPlaceholderArt";
 import { CHIP_BASE } from "@/components/Chip";
@@ -146,6 +149,54 @@ const APP_DETAILS_CAPABILITIES: Pick<CommunityBrowserCapabilities, 'localLibrary
   localLibrary: true, deviceDownloads: false, likes: true, comments: true, moderation: true, reports: true,
 };
 
+/** The window's sentences that name the listing's kind, one whole sentence per kind. */
+function kindLines(t: TFunction<'shared'>, kind: CatalogKind) {
+  switch (kind) {
+    case 'world': return {
+      get title() { return t(($) => $.shared.community.details.kinds.world.title); },
+      get download() { return t(($) => $.shared.community.details.kinds.world.download); },
+      get redownload() { return t(($) => $.shared.community.details.kinds.world.redownload); },
+      get unlisted() { return t(($) => $.shared.community.details.kinds.world.unlisted); },
+      get report() { return t(($) => $.shared.community.details.kinds.world.report); },
+    };
+    case 'entity': return {
+      get title() { return t(($) => $.shared.community.details.kinds.entity.title); },
+      get download() { return t(($) => $.shared.community.details.kinds.entity.download); },
+      get redownload() { return t(($) => $.shared.community.details.kinds.entity.redownload); },
+      get unlisted() { return t(($) => $.shared.community.details.kinds.entity.unlisted); },
+      get report() { return t(($) => $.shared.community.details.kinds.entity.report); },
+    };
+    case 'dictionary': return {
+      get title() { return t(($) => $.shared.community.details.kinds.dictionary.title); },
+      get download() { return t(($) => $.shared.community.details.kinds.dictionary.download); },
+      get redownload() { return t(($) => $.shared.community.details.kinds.dictionary.redownload); },
+      get unlisted() { return t(($) => $.shared.community.details.kinds.dictionary.unlisted); },
+      get report() { return t(($) => $.shared.community.details.kinds.dictionary.report); },
+    };
+    case 'model': return {
+      get title() { return t(($) => $.shared.community.details.kinds.model.title); },
+      get download() { return t(($) => $.shared.community.details.kinds.model.download); },
+      get redownload() { return t(($) => $.shared.community.details.kinds.model.redownload); },
+      get unlisted() { return t(($) => $.shared.community.details.kinds.model.unlisted); },
+      get report() { return t(($) => $.shared.community.details.kinds.model.report); },
+    };
+    case 'prompt': return {
+      get title() { return t(($) => $.shared.community.details.kinds.prompt.title); },
+      get download() { return t(($) => $.shared.community.details.kinds.prompt.download); },
+      get redownload() { return t(($) => $.shared.community.details.kinds.prompt.redownload); },
+      get unlisted() { return t(($) => $.shared.community.details.kinds.prompt.unlisted); },
+      get report() { return t(($) => $.shared.community.details.kinds.prompt.report); },
+    };
+    case 'mascot': return {
+      get title() { return t(($) => $.shared.community.details.kinds.mascot.title); },
+      get download() { return t(($) => $.shared.community.details.kinds.mascot.download); },
+      get redownload() { return t(($) => $.shared.community.details.kinds.mascot.redownload); },
+      get unlisted() { return t(($) => $.shared.community.details.kinds.mascot.unlisted); },
+      get report() { return t(($) => $.shared.community.details.kinds.mascot.report); },
+    };
+  }
+}
+
 /** The remote-world details modal: metadata + download action (left) and comments (right). Owns its own
  *  comment state/paging; download state is supplied by the parent's download coordinator via props. */
 export function RemoteWorldDetailsModal({
@@ -156,6 +207,7 @@ export function RemoteWorldDetailsModal({
   capabilities = APP_DETAILS_CAPABILITIES,
   detailsAction, onOpenListing, presetUse,
 }: RemoteWorldDetailsModalProps) {
+  const { t } = useTranslation('shared');
   const [comments, setComments] = useState<WorldRecord[]>([]);
   const [commentsTotal, setCommentsTotal] = useState(0);
   const [commentsShown, setCommentsShown] = useState(COMMENTS_PAGE);
@@ -273,7 +325,7 @@ export function RemoteWorldDetailsModal({
       // A failed read leaves the count and rows in hand; it never reads as a listing with no comments.
       setCommentsLoading(false);
       setCommentsFailedFor(worldId);
-      toastError(error, 'Failed to load the comments');
+      toastError(error, i18n.t(($) => $.shared.community.details.loadCommentsFailed));
       return;
     }
     if (!current()) return; // superseded by a newer world's fetch
@@ -298,7 +350,7 @@ export function RemoteWorldDetailsModal({
       setCommentsTotal((n) => n + 1);
       setCommentText('');
     } catch (error) {
-      toastError(error, 'Failed to post comment');
+      toastError(error, i18n.t(($) => $.shared.community.details.postCommentFailed));
     } finally {
       setPostingComment(false);
     }
@@ -316,7 +368,7 @@ export function RemoteWorldDetailsModal({
       setComments((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
       setEditingId(null);
     } catch (error) {
-      toastError(error, 'Failed to save the comment');
+      toastError(error, i18n.t(($) => $.shared.community.details.saveCommentFailed));
     } finally {
       setSavingEdit(false);
     }
@@ -330,7 +382,7 @@ export function RemoteWorldDetailsModal({
       // The edit box would otherwise stay open over a comment that no longer exists.
       if (editingId === commentId) setEditingId(null);
     } catch (error) {
-      toastError(error, 'Failed to delete the comment');
+      toastError(error, i18n.t(($) => $.shared.community.details.deleteCommentFailed));
     }
   };
 
@@ -412,7 +464,7 @@ export function RemoteWorldDetailsModal({
       setTab(seededChangelog === undefined ? 'comments' : defaultTabForCount(seededChangelog, downloadStateForWorld(world)));
       setReportTarget(null);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- resets once per listing opened, not per prop change
   }, [open, world?._id, world?.id]);
 
   // Fetch comments and the changelog whenever the detail modal opens for a world.
@@ -422,7 +474,7 @@ export function RemoteWorldDetailsModal({
       loadComments(worldId, COMMENTS_PAGE, takePrefetchedComments(worldId));
       void showListingDetails(worldId, world);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reads once per listing opened, not per prop change
   }, [open, world?._id, world?.id]);
 
   // A kind with no cover art, and an entity or Avatar drawn as Morph art, never ask for the server's stand-in file.
@@ -435,7 +487,7 @@ export function RemoteWorldDetailsModal({
   // An entity or Avatar with no picture at all draws it too, as its card does.
   const showMorphArt = flagged || (world ? kindHasMorphArt(kindOf(world)) && !thumbUrl : false);
   // Tall art sits beside the author and counts, as on the split card.
-  const aspect = world ? thumbAspectFor(kindOf(world)) : 'landscape';
+  const aspect: ThumbAspect = world ? thumbAspectFor(kindOf(world)) : 'landscape';
   const portrait = aspect === 'portrait';
   const models = world ? listingModels(world) : [];
   const madeFor = world ? listingAppVersion(world) : null;
@@ -503,12 +555,12 @@ export function RemoteWorldDetailsModal({
    */
   const mayDelete = (comment: WorldRecord) =>
     isOwnComment(comment) || isOwnListing ||
-    canModerate(currentUser, { id: comment.author?.id, accountType: comment.author?.role ?? 'normal' });
+    canModerate(currentUser, { id: comment.author?.id, accountType: comment.author?.role ?? ('normal' satisfies Role) });
 
   // Click opens the pan/zoom viewer on the resolved src. No tip without a picture: the tip is the whole
   // hint that it opens.
   const art = world && (
-    <Tip tip={thumbSrc ? "Click to enlarge" : undefined} labelsChild={false}>
+    <Tip tip={thumbSrc ? t(($) => $.shared.community.details.clickToEnlarge) : undefined} labelsChild={false}>
       <div
         className={cn(
           "relative w-full rounded-lg overflow-hidden",
@@ -572,24 +624,24 @@ export function RemoteWorldDetailsModal({
         ? <IndeterminateProgress />
         : <Progress value={progress * 100} className="h-2" />;
     }
-    const noun = KIND_LABELS[kindOf(world)].one;
+    const lines = kindLines(t, kindOf(world));
     const [Icon, label] = dlState === 'update'
-      ? [ActionIcon.cloudUpdate, 'Update Available'] as const
+      ? [ActionIcon.cloudUpdate, t(($) => $.shared.community.details.updateAvailable)] as const
       : dlState === 'refresh'
-        ? [ActionIcon.cloudRefresh, `Re-download ${noun}`] as const
-        : [ActionIcon.cloudDownload, `Download ${noun}`] as const;
+        ? [ActionIcon.cloudRefresh, lines.redownload] as const
+        : [ActionIcon.cloudDownload, lines.download] as const;
     // What this press installs beyond the world itself, so the count answers the review
     // above it rather than making the player add it up.
-    const extras = downloadPlan.count
-      ? ` + ${downloadPlan.count} ${downloadPlan.count === 1 ? 'Item' : 'Items'}`
-      : '';
+    const buttonText = downloadPlan.count
+      ? t(($) => $.shared.community.details.withExtras, { label, count: downloadPlan.count })
+      : label;
     const download = (
       <WorldActionButton
         tone="sky"
         disabled={Boolean(need)}
         onClick={() => onContextualDownload?.(world, dlState, downloadPlan.plan)}
       >
-        <Icon className="mr-2 h-4 w-4" /> {label}{extras}
+        <Icon className="mr-2 h-4 w-4" /> {buttonText}
       </WorldActionButton>
     );
     return capabilities.localLibrary && onContextualDownload ? (
@@ -598,21 +650,21 @@ export function RemoteWorldDetailsModal({
           {download}
           <WorldActionButton tone="amberSoft" disabled={presetUse.active} onClick={presetUse.onUse}>
             {presetUse.active
-              ? <><Check className="mr-2 h-4 w-4" /> Preset In Use</>
-              : <><Play className="mr-2 h-4 w-4" /> Use This Preset</>}
+              ? <><Check className="mr-2 h-4 w-4" /> {t(($) => $.shared.community.details.presetInUse)}</>
+              : <><Play className="mr-2 h-4 w-4" /> {t(($) => $.shared.community.details.useThisPreset)}</>}
           </WorldActionButton>
         </div>
       ) : download
     ) : capabilities.deviceDownloads && onDeviceDownload ? (
       <WorldActionButton tone="sky" onClick={() => onDeviceDownload(world)}>
-        <ActionIcon.cloudDownload className="mr-2 h-4 w-4" /> Download {noun}
+        <ActionIcon.cloudDownload className="mr-2 h-4 w-4" /> {lines.download}
       </WorldActionButton>
     ) : null;
   })();
 
   const authorCell = world && (
     <>
-      <h3 className="text-helper font-semibold text-muted-foreground">Author</h3>
+      <h3 className="text-helper font-semibold text-muted-foreground">{t(($) => $.shared.community.details.author)}</h3>
       <p className="flex items-center gap-2 min-w-0">
         <UserAvatar username={world.author?.username} avatarUrl={world.author?.avatarUrl} supporter={world.author?.supporter} size="sm" />
         <UserName userId={world.author?.id} username={world.author?.username} role={world.author?.role} supporter={world.author?.supporter} />
@@ -623,12 +675,12 @@ export function RemoteWorldDetailsModal({
   const countCells = world && (
     <>
       <div>
-        <h3 className="text-helper font-semibold text-muted-foreground">Downloads</h3>
+        <h3 className="text-helper font-semibold text-muted-foreground">{t(($) => $.shared.community.details.downloads)}</h3>
         <p>{world.downloads || 0}</p>
       </div>
 
       <div>
-        <h3 className="text-helper font-semibold text-muted-foreground">Likes</h3>
+        <h3 className="text-helper font-semibold text-muted-foreground">{t(($) => $.shared.community.details.likes)}</h3>
         <LikeButton
           count={likeCountOf(world)}
           liked={world.liked}
@@ -647,13 +699,13 @@ export function RemoteWorldDetailsModal({
       </div>
 
       <div>
-        <h3 className="text-helper font-semibold text-muted-foreground">Created</h3>
-        <p>{world.created_at ? <DateTimeText value={world.created_at} /> : "Unknown"}</p>
+        <h3 className="text-helper font-semibold text-muted-foreground">{t(($) => $.shared.community.details.created)}</h3>
+        <p>{world.created_at ? <DateTimeText value={world.created_at} /> : t(($) => $.shared.community.details.unknown)}</p>
       </div>
 
       <div>
-        <h3 className="text-helper font-semibold text-muted-foreground">Updated</h3>
-        <p>{world.updated_at ? <DateTimeText value={world.updated_at} /> : "Unknown"}</p>
+        <h3 className="text-helper font-semibold text-muted-foreground">{t(($) => $.shared.community.details.updated)}</h3>
+        <p>{world.updated_at ? <DateTimeText value={world.updated_at} /> : t(($) => $.shared.community.details.unknown)}</p>
       </div>
     </>
   );
@@ -666,34 +718,50 @@ export function RemoteWorldDetailsModal({
             <DialogTitle className="min-w-0 flex-1">
               {/* `leading-normal` overrides DialogTitle's `leading-none`, whose one-em line box crops
                   descenders under `truncate`'s overflow clip. */}
-              <span className={cn('block truncate leading-normal', dialogTitleControl)}>{world?.name || `${KIND_LABELS[world ? kindOf(world) : 'world'].one} Details`}</span>
+              <span className={cn('block truncate leading-normal', dialogTitleControl)}>{world?.name || kindLines(t, world ? kindOf(world) : 'world').title}</span>
             </DialogTitle>
             {detailsAction && <div className="shrink-0">{detailsAction}</div>}
             {world && onTogglePin && capabilities.moderation && isStaff(currentUser) && (
-              <Tip tip={isPinned(world) ? "Remove it from the top of its section" : "Keep it at the top of its section"}>
+              <Tip
+                // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): pin action
+                tip={isPinned(world) ? "Remove it from the top of its section" : "Keep it at the top of its section"}
+              >
                 <Button variant="ghost" size="sm" className="shrink-0" onClick={() => onTogglePin(world)}>
                   {isPinned(world) ? <PinOff className="h-4 w-4" /> : <Pin className="h-4 w-4" />}
+                  {/* eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): pin action */}
                   {isPinned(world) ? 'Unpin' : 'Pin'}
                 </Button>
               </Tip>
             )}
             {world && onEditSupporterEnd && isSupporterOnly(world) && canHaveEndDate(kindOf(world)) && capabilities.moderation && isAdmin(currentUser) && (
-              <Tip tip="Change when each tier gets it">
+              <Tip
+                // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): Supporter-only schedule action
+                tip="Change when each tier gets it"
+              >
                 <Button variant="ghost" size="sm" className="shrink-0" onClick={() => onEditSupporterEnd(world)}>
                   <CalendarClock className="h-4 w-4" />
-                  Schedule
+                  {/* eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): Supporter-only schedule action */}
+                  {'Schedule'}
                 </Button>
               </Tip>
             )}
             {world && onToggleSupporterOnly && capabilities.moderation && isAdmin(currentUser) && (
-              <Tip tip={isSupporterOnly(world) ? "Let everyone download it" : "Limit the download to Supporters"}>
+              <Tip
+                // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): Supporter-only toggle
+                tip={isSupporterOnly(world) ? "Let everyone download it" : "Limit the download to Supporters"}
+              >
                 <Button variant="ghost" size="sm" className="shrink-0" onClick={() => onToggleSupporterOnly(world)}>
                   {isSupporterOnly(world) ? <HeartOff className="h-4 w-4" /> : <Heart className="h-4 w-4" />}
+                  {/* eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): Supporter-only toggle */}
                   {isSupporterOnly(world) ? 'Open to All' : 'Limit to Supporters'}
                 </Button>
               </Tip>
             )}
-            <Tip tip={collapsed ? "Expand to two columns" : "Collapse to single column"}>
+            <Tip
+              tip={collapsed
+                ? t(($) => $.shared.community.details.expandColumns)
+                : t(($) => $.shared.community.details.collapseColumns)}
+            >
               <Button
                 variant="ghost"
                 size="icon"
@@ -746,12 +814,9 @@ export function RemoteWorldDetailsModal({
                     {unlisted && (
                       <div className="col-span-2 rounded-md border border-warning/40 bg-warning/10 px-2 py-1 text-meta">
                         <p className="flex items-center gap-1 font-medium text-warning">
-                          <EyeOff className="h-3 w-3 shrink-0" /> Unlisted
+                          <EyeOff className="h-3 w-3 shrink-0" /> {t(($) => $.shared.community.details.unlisted)}
                         </p>
-                        <p className="text-muted-foreground">
-                          This {KIND_LABELS[kindOf(world)].one.toLowerCase()} is unlisted.
-                          Other players receive it only inside a world that requires it.
-                        </p>
+                        <p className="text-muted-foreground">{kindLines(t, kindOf(world)).unlisted}</p>
                       </div>
                     )}
 
@@ -778,7 +843,7 @@ export function RemoteWorldDetailsModal({
                       <div className="col-span-2">
                         {models.length > 0 && (
                           <>
-                            <h3 className="text-helper font-semibold text-muted-foreground">Models</h3>
+                            <h3 className="text-helper font-semibold text-muted-foreground">{t(($) => $.shared.community.details.models)}</h3>
                             <div className="flex flex-wrap gap-2 mt-1">
                               {models.map((model) => (
                                 <span key={model} className={cn(CHIP_BASE, "bg-secondary text-secondary-foreground")}>{model}</span>
@@ -787,7 +852,7 @@ export function RemoteWorldDetailsModal({
                           </>
                         )}
                         {madeFor && (
-                          <Meta as="p" className="mt-2">Made for Formamorph {madeFor}</Meta>
+                          <Meta as="p" className="mt-2">{t(($) => $.shared.community.details.madeFor, { version: madeFor })}</Meta>
                         )}
                       </div>
                     )}
@@ -798,7 +863,7 @@ export function RemoteWorldDetailsModal({
                         what they may do with an Avatar, before they take it. */}
                     {modelLicense && (
                       <div className="col-span-2">
-                        <h3 className="text-helper font-semibold text-muted-foreground">Avatar File</h3>
+                        <h3 className="text-helper font-semibold text-muted-foreground">{t(($) => $.shared.community.details.avatarFile)}</h3>
                         {modelLicense.title && <p className="text-meta">{modelLicense.title}</p>}
                         <VrmFileDetails license={modelLicense} />
                       </div>
@@ -817,10 +882,10 @@ export function RemoteWorldDetailsModal({
                             id: world._id || world.id,
                             name: world.name,
                             // The same word the button uses, so the dialog is visibly about this thing.
-                            noun: KIND_LABELS[kindOf(world)].one,
+                            listingKind: kindOf(world),
                           })}
                         >
-                          <Flag className="h-3.5 w-3.5" /> Report This {KIND_LABELS[kindOf(world)].one}
+                          <Flag className="h-3.5 w-3.5" /> {kindLines(t, kindOf(world)).report}
                         </Button>
                       </div>
                     )}
@@ -870,9 +935,9 @@ export function RemoteWorldDetailsModal({
                   className="flex-1"
                   disabled={!changelogUsable}
                 >
-                  Changelog
+                  {t(($) => $.shared.community.details.changelogTab)}
                 </ToggleGroupItem>
-                <ToggleGroupItem value="comments" className="flex-1">Comments</ToggleGroupItem>
+                <ToggleGroupItem value="comments" className="flex-1">{t(($) => $.shared.community.details.commentsTab)}</ToggleGroupItem>
               </ToggleGroup>
 
               {shownTab === 'changelog' && !changelog ? (
@@ -894,7 +959,9 @@ export function RemoteWorldDetailsModal({
                 />
               ) : (
                 <FeedbackLinkContext.Provider value={commentLinkPlace}>
-              <h3 className="text-helper font-semibold text-muted-foreground">Comments ({commentsCount})</h3>
+              <h3 className="text-helper font-semibold text-muted-foreground">
+                {t(($) => $.shared.community.details.commentsCount, { count: commentsCount })}
+              </h3>
 
               {capabilities.comments && isAuthenticated ? (
                 <div className="space-y-2 min-w-0">
@@ -903,8 +970,8 @@ export function RemoteWorldDetailsModal({
                     onChange={(next) => setCommentText(next.slice(0, COMMENT_MAX))}
                     vocabulary={plainVocab}
                     markdown
-                    ariaLabel="Comment"
-                    placeholder="Write a comment"
+                    ariaLabel={t(($) => $.shared.community.details.comment)}
+                    placeholder={t(($) => $.shared.community.details.writeComment)}
                     markdownPreview={FeedbackPreview}
                   >
                     <FeedbackSuggestPlugin threadTypes={null} />
@@ -915,7 +982,9 @@ export function RemoteWorldDetailsModal({
                       disabled={postingComment || !commentText.trim()}
                       onClick={handlePostComment}
                     >
-                      {postingComment ? 'Posting…' : 'Post Comment'}
+                      {postingComment
+                        ? t(($) => $.shared.community.details.posting)
+                        : t(($) => $.shared.community.details.postComment)}
                     </Button>
                     <Meta className="ml-auto">
                       {commentText.length} / {COMMENT_MAX}
@@ -924,7 +993,9 @@ export function RemoteWorldDetailsModal({
                 </div>
               ) : (
                 <Hint>
-                  {capabilities.comments ? 'Log in to leave a comment.' : 'Comments are read-only on the website.'}
+                  {capabilities.comments
+                    ? t(($) => $.shared.community.details.logInToComment)
+                    : t(($) => $.shared.community.details.commentsReadOnly)}
                 </Hint>
               )}
 
@@ -939,7 +1010,7 @@ export function RemoteWorldDetailsModal({
                       <span className="flex shrink-0 items-center gap-1 text-meta text-muted-foreground">
                         {c.created_at ? formatServerDateTime(c.created_at) : ''}
                         {/* Said plainly, so a reader can tell a comment changed after the replies to it. */}
-                        {c.edited_at && <span className="italic">· edited</span>}
+                        {c.edited_at && <span className="italic">{t(($) => $.shared.community.details.edited)}</span>}
                         {capabilities.comments && editingId !== c.id && (isOwnComment(c) || mayDelete(c) || (reportsEnabled && !isOwnComment(c))) && (
                           <span className="flex items-center">
                             {/* Per comment rather than per thread: an abusive reply under a listing that
@@ -949,7 +1020,7 @@ export function RemoteWorldDetailsModal({
                                 variant="ghost"
                                 size="icon"
                                 className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                                aria-label="Report comment"
+                                aria-label={t(($) => $.shared.community.details.reportComment)}
                                 onClick={() => setReportTarget({
                                   kind: 'comment',
                                   id: c.id,
@@ -967,7 +1038,7 @@ export function RemoteWorldDetailsModal({
                                 variant="ghost"
                                 size="icon"
                                 className="h-7 w-7"
-                                aria-label="Edit comment"
+                                aria-label={t(($) => $.shared.community.details.editComment)}
                                 onClick={() => { setEditingId(c.id); setEditDraft(c.content || ''); }}
                               >
                                 <Pencil className="h-3.5 w-3.5" />
@@ -978,7 +1049,7 @@ export function RemoteWorldDetailsModal({
                                 variant="ghost"
                                 size="icon"
                                 className="h-7 w-7 text-destructive hover:text-destructive/80"
-                                aria-label="Delete comment"
+                                aria-label={t(($) => $.shared.community.details.deleteComment)}
                                 onClick={() => setPendingDelete(c.id)}
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -996,17 +1067,19 @@ export function RemoteWorldDetailsModal({
                           onChange={(next) => setEditDraft(next.slice(0, COMMENT_MAX))}
                           vocabulary={plainVocab}
                           markdown
-                          ariaLabel="Comment text"
+                          ariaLabel={t(($) => $.shared.community.details.commentText)}
                           markdownPreview={FeedbackPreview}
                         >
                           <FeedbackSuggestPlugin threadTypes={null} />
                         </PromptField>
                         <div className="flex items-center gap-2">
                           <Button size="sm" onClick={handleSaveEdit} disabled={savingEdit || !editDraft.trim()}>
-                            {savingEdit ? 'Saving…' : 'Save'}
+                            {savingEdit
+                              ? t(($) => $.shared.community.details.saving)
+                              : t(($) => $.shared.community.details.save)}
                           </Button>
                           <Button variant="ghost" size="sm" onClick={() => setEditingId(null)}>
-                            <X className="mr-2 h-4 w-4" /> Cancel
+                            <X className="mr-2 h-4 w-4" /> {t(($) => $.shared.buttons.cancel)}
                           </Button>
                           <Meta className="ml-auto">
                             {editDraft.length} / {COMMENT_MAX}
@@ -1029,7 +1102,7 @@ export function RemoteWorldDetailsModal({
                   <Skeleton key={i} className="h-14 w-full" data-testid="comment-placeholder" />
                 ))}
                 {comments.length === 0 && (commentsAnswered ? !commentsLoading : seededComments === 0) && (
-                  <Hint>No comments yet.</Hint>
+                  <Hint>{t(($) => $.shared.community.details.noComments)}</Hint>
                 )}
                 {commentsHasMore && (
                   <Button
@@ -1038,7 +1111,9 @@ export function RemoteWorldDetailsModal({
                     disabled={commentsLoading}
                     onClick={() => loadComments(world._id || world.id, commentsShown + COMMENTS_PAGE)}
                   >
-                    {commentsLoading ? 'Loading…' : 'Load more'}
+                    {commentsLoading
+                      ? t(($) => $.shared.community.details.loading)
+                      : t(($) => $.shared.community.details.loadMore)}
                   </Button>
                 )}
               </div>
@@ -1074,9 +1149,9 @@ export function RemoteWorldDetailsModal({
         {capabilities.comments && <ConfirmDialog
           open={!!pendingDelete}
           onOpenChange={(isOpen) => { if (!isOpen) setPendingDelete(null); }}
-          title="Delete this comment?"
-          description="This deletes the comment from the thread. You can't undo this."
-          confirmLabel="Delete"
+          title={t(($) => $.shared.community.details.deleteCommentTitle)}
+          description={t(($) => $.shared.community.details.deleteCommentDescription)}
+          confirmLabel={t(($) => $.shared.buttons.delete)}
           onConfirm={() => {
             const commentId = pendingDelete;
             setPendingDelete(null);

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { Link2 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -10,19 +12,25 @@ import { needsVersionText } from '@/lib/needsVersion';
 import { listingId, type AddonRow, type DependencyRow } from '@/lib/worldDependencies';
 import type { WorldDownloadPlan } from '@/lib/useWorldDownloadPlan';
 
-/** What each tab is called, and what its list means. */
-const TAB_NOTES = {
-  required: 'Downloads and links with the world. The world author requires it.',
-  approved: 'The world author recommends these add-ons. Pick the ones you want.',
-  community: "Other authors offer these add-ons for this world. The world author hasn't reviewed them.",
-} as const;
+type LinkedTab = 'required' | 'approved' | 'community';
+
+/** What each tab's list means. */
+function tabNote(t: TFunction<'shared'>, tab: LinkedTab): string {
+  switch (tab) {
+    case 'required': return t(($) => $.shared.community.linkedContent.notes.required);
+    case 'approved': return t(($) => $.shared.community.linkedContent.notes.approved);
+    case 'community': return t(($) => $.shared.community.linkedContent.notes.community);
+  }
+}
 
 const needText = (need: ListingNeed): string => needsVersionText(need.kind, need.format, need.minVersion);
 
 /** Who published a listing, for the line under its name. */
-const authorOf = (listing: AddonRow): string => listing.author?.username || 'Another author';
+const authorOf = (t: TFunction<'shared'>, listing: AddonRow): string =>
+  listing.author?.username || t(($) => $.shared.community.linkedContent.anotherAuthor);
 
 function RequiredRow({ row }: { row: DependencyRow }) {
+  const { t } = useTranslation('shared');
   const listing = row.listing;
   const name = listing?.name || row.id;
   const need = listing && listingNeed(listing);
@@ -31,8 +39,11 @@ function RequiredRow({ row }: { row: DependencyRow }) {
       <p className="truncate text-label font-medium">{name}</p>
       <Meta as="p">
         {row.status === 'ok' && listing
-          ? `${KIND_LABELS[kindOf(listing)].one} · ${need ? needText(need) : 'Included'}`
-          : 'This source is no longer on the server.'}
+          ? t(($) => $.shared.community.linkedContent.kindDetail, {
+            kind: KIND_LABELS[kindOf(listing)].one,
+            detail: need ? needText(need) : t(($) => $.shared.community.linkedContent.included),
+          })
+          : t(($) => $.shared.community.linkedContent.sourceGone)}
       </Meta>
     </li>
   );
@@ -43,6 +54,7 @@ function AddonCheckbox({ addon, checked, onChange }: {
   checked: boolean;
   onChange: (on: boolean) => void;
 }) {
+  const { t } = useTranslation('shared');
   const id = listingId(addon);
   const boxId = `addon-${id}`;
   const need = listingNeed(addon);
@@ -55,13 +67,19 @@ function AddonCheckbox({ addon, checked, onChange }: {
           checked={checked}
           disabled={Boolean(need)}
           onCheckedChange={(next) => onChange(next === true)}
-          aria-label={addon.name || 'Untitled'}
+          aria-label={addon.name || t(($) => $.shared.community.linkedContent.untitled)}
         />
       </span>
       <div className="min-w-0">
-        <Label htmlFor={boxId} className="block truncate">{addon.name || 'Untitled'}</Label>
+        <Label htmlFor={boxId} className="block truncate">{addon.name || t(($) => $.shared.community.linkedContent.untitled)}</Label>
         <Meta as="p">
-          {KIND_LABELS[kindOf(addon)].one} · {authorOf(addon)}{need ? ` · ${needText(need)}` : ''}
+          {need
+            ? t(($) => $.shared.community.linkedContent.kindAuthorNeed, {
+              kind: KIND_LABELS[kindOf(addon)].one, author: authorOf(t, addon), need: needText(need),
+            })
+            : t(($) => $.shared.community.linkedContent.kindAuthor, {
+              kind: KIND_LABELS[kindOf(addon)].one, author: authorOf(t, addon),
+            })}
         </Meta>
       </div>
     </li>
@@ -75,11 +93,12 @@ function AddonCheckbox({ addon, checked, onChange }: {
  * separate so an author's recommendation is never confused with a compatibility claim anyone can make.
  */
 export function DownloadLinkedContent({ review }: { review: WorldDownloadPlan }) {
+  const { t } = useTranslation('shared');
   const { dependencies, tabs, toggle, plan } = review;
   const selected = new Set(plan.addons.map((addon) => addon.id));
   // Always Required first. Choosing a tab from the data would move it under the player as the two reads
   // land at different moments.
-  const [tab, setTab] = useState('required');
+  const [tab, setTab] = useState<LinkedTab>('required');
 
   if (!review.hasLinkedContent) return null;
 
@@ -94,12 +113,12 @@ export function DownloadLinkedContent({ review }: { review: WorldDownloadPlan })
               key={listingId(addon)}
               addon={addon}
               checked={isSelected(addon)}
-              onChange={(on) => toggle({ id: listingId(addon), name: addon.name || 'Untitled' }, on)}
+              onChange={(on) => toggle({ id: listingId(addon), name: addon.name || t(($) => $.shared.community.linkedContent.untitled) }, on)}
             />
           ))}
         </ul>
       ) : (
-        <Meta as="p" className="mt-2">No add-ons yet.</Meta>
+        <Meta as="p" className="mt-2">{t(($) => $.shared.community.linkedContent.noAddons)}</Meta>
       )}
     </>
   );
@@ -109,33 +128,37 @@ export function DownloadLinkedContent({ review }: { review: WorldDownloadPlan })
       <div className="flex items-start gap-2">
         <Link2 className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
         <div className="min-w-0">
-          <h3 className="text-label font-medium">Linked Content</h3>
-          <Meta as="p">
-            Required content downloads with the world. Add-ons download only when you pick them.
-          </Meta>
+          <h3 className="text-label font-medium">{t(($) => $.shared.community.linkedContent.title)}</h3>
+          <Meta as="p">{t(($) => $.shared.community.linkedContent.intro)}</Meta>
         </div>
       </div>
 
-      <Tabs value={tab} onValueChange={setTab} className="mt-3">
+      <Tabs value={tab} onValueChange={(value) => setTab(value as LinkedTab)} className="mt-3">
         <TabsList className="h-auto flex-wrap">
-          <TabsTrigger value="required">Required ({dependencies.length})</TabsTrigger>
-          <TabsTrigger value="approved">Approved Add-ons ({tabs.approved.length})</TabsTrigger>
-          <TabsTrigger value="community">Community Add-ons ({tabs.community.length})</TabsTrigger>
+          <TabsTrigger value="required">
+            {t(($) => $.shared.community.linkedContent.tabs.required, { count: dependencies.length })}
+          </TabsTrigger>
+          <TabsTrigger value="approved">
+            {t(($) => $.shared.community.linkedContent.tabs.approved, { count: tabs.approved.length })}
+          </TabsTrigger>
+          <TabsTrigger value="community">
+            {t(($) => $.shared.community.linkedContent.tabs.community, { count: tabs.community.length })}
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="required">
-          <Meta as="p">{TAB_NOTES.required}</Meta>
+          <Meta as="p">{tabNote(t, 'required')}</Meta>
           {dependencies.length ? (
             <ul className="mt-2 space-y-2">
               {dependencies.map((row) => <RequiredRow key={row.id} row={row} />)}
             </ul>
           ) : (
-            <Meta as="p" className="mt-2">This world requires nothing.</Meta>
+            <Meta as="p" className="mt-2">{t(($) => $.shared.community.linkedContent.requiresNothing)}</Meta>
           )}
         </TabsContent>
 
-        <TabsContent value="approved">{addonList(tabs.approved, TAB_NOTES.approved)}</TabsContent>
-        <TabsContent value="community">{addonList(tabs.community, TAB_NOTES.community)}</TabsContent>
+        <TabsContent value="approved">{addonList(tabs.approved, tabNote(t, 'approved'))}</TabsContent>
+        <TabsContent value="community">{addonList(tabs.community, tabNote(t, 'community'))}</TabsContent>
       </Tabs>
     </div>
   );

@@ -1,4 +1,5 @@
 import { CalendarClock } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { MARK_CHIP_CLASS } from "@/components/community/PinnedMark";
 import { supporterEndLabel } from "@/lib/supporterEndDate";
@@ -12,6 +13,7 @@ interface SupporterUntilMarkProps {
 
 /** The chip that says when a Supporter-only listing opens to each tier and to everyone. Renders nothing for any other listing. */
 export function SupporterUntilMark({ listing, className }: SupporterUntilMarkProps) {
+  const { t } = useTranslation('shared');
   useTierName(); // Re-renders when the server's tier names arrive.
   const stages = scheduleStages(listing);
   const label = stages.length === 0 ? supporterEndLabel(listing) : null;
@@ -23,7 +25,7 @@ export function SupporterUntilMark({ listing, className }: SupporterUntilMarkPro
       {stages.length > 0 ? (
         <span className="flex flex-col">
           {stages.map((stage) => (
-            <span key={stage.key}>{stage.name}: {stage.when}</span>
+            <span key={stage.key}>{t(($) => $.shared.community.supporterUntil.stage, { name: stage.name, when: stage.when })}</span>
           ))}
         </span>
       ) : label}

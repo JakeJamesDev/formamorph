@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { i18n } from "@/i18n/instance";
 import { ArrowLeft, Check, ChevronUp, CircleCheck, Copy, Lock, LockOpen, Pencil, Send, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -88,6 +90,7 @@ function Diagnostics({ diagnostics }: { diagnostics: BugDiagnostics }) {
 
 /** Who wrote a reply and when. Shared by the thread's replies and the pinned accepted answer. */
 function ReplyByline({ comment }: { comment: FeedbackComment }) {
+  const { t } = useTranslation('shared');
   return (
     <Meta as="p" className="flex items-center gap-1.5">
       {/* Everyone signs with their own name and face; the badge says who they answer for. */}
@@ -95,7 +98,7 @@ function ReplyByline({ comment }: { comment: FeedbackComment }) {
       <UserName userId={comment.author.id} username={comment.author.username} role={comment.author.role} supporter={comment.author.supporter} />
       {' · '}{formatFeedbackDate(comment.createdAt)}
       {/* Said plainly, so the other reader can tell a reply changed after they read it. */}
-      {comment.editedAt && <span className="italic"> · edited</span>}
+      {comment.editedAt && <span className="italic"> {t(($) => $.shared.feedback.thread.edited)}</span>}
     </Meta>
   );
 }
@@ -131,6 +134,7 @@ function ThreadPane({
   threadId, onBack, isAdmin: callerIsAdmin = false, showTriage: callerShowsTriage = false, onChanged, onDeleted,
   notify, capabilities = APP_FEEDBACK_CAPABILITIES, onGuestWrite, onLoaded, onUnavailable,
 }: FeedbackThreadViewProps) {
+  const { t } = useTranslation('shared');
   const [detail, setDetail] = useState<FeedbackDetail | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [reply, setReply] = useState('');
@@ -182,12 +186,12 @@ function ThreadPane({
         onUnavailable();
         return;
       }
-      notify('Failed to load the thread', 'error', error);
+      notify(i18n.t(($) => $.shared.feedback.thread.loadFailed), 'error', error);
     } finally {
       if (mounted.current) setIsLoading(false);
     }
     // The callbacks are the caller's and `capabilities` is a module constant; depending on them would reload the thread on every parent render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reloads on the thread id only
   }, [threadId]);
 
   useEffect(() => { load(); }, [load]);
@@ -217,7 +221,8 @@ function ThreadPane({
       onChanged?.();
     } catch (error) {
       if (!mounted.current) return;
-      fail('reply', 'Failed to post the comment', error);
+      // eslint-disable-next-line i18next/no-literal-string -- a control id
+      fail('reply', i18n.t(($) => $.shared.feedback.thread.postFailed), error);
     } finally {
       if (mounted.current) setIsSending(false);
     }
@@ -240,7 +245,7 @@ function ThreadPane({
       if (detail?.thread.acceptedAnswer?.id === updated.id) void load();
     } catch (error) {
       if (!mounted.current) return;
-      fail(editingId, 'Failed to save the comment', error);
+      fail(editingId, i18n.t(($) => $.shared.feedback.thread.saveFailed), error);
     } finally {
       if (mounted.current) setIsSavingEdit(false);
     }
@@ -259,7 +264,7 @@ function ThreadPane({
       // Deleting the accepted reply reopens the question, so the pin and the status come from the server.
       if (detail?.thread.acceptedAnswer?.id === commentId) void load();
     } catch (error) {
-      if (mounted.current) fail(commentId, 'Failed to delete the comment', error);
+      if (mounted.current) fail(commentId, i18n.t(($) => $.shared.feedback.thread.deleteCommentFailed), error);
     }
   };
 
@@ -270,6 +275,7 @@ function ThreadPane({
       setDetail((prev) => (prev ? { ...prev, thread: updated } : prev));
       onChanged?.();
     } catch (error) {
+      // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): a triage status change
       if (mounted.current) notify('Failed to update the status', 'error', error);
     }
   };
@@ -281,7 +287,7 @@ function ThreadPane({
       setDetail((prev) => (prev ? { ...prev, thread: updated } : prev));
       onChanged?.();
     } catch (error) {
-      if (mounted.current) notify('Failed to update the answer', 'error', error);
+      if (mounted.current) notify(i18n.t(($) => $.shared.feedback.thread.answerFailed), 'error', error);
     }
   };
 
@@ -292,6 +298,7 @@ function ThreadPane({
       setDetail((prev) => (prev ? { ...prev, thread: updated } : prev));
       onChanged?.();
     } catch (error) {
+      // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): a triage lock
       if (mounted.current) notify(locked ? 'Failed to lock the thread' : 'Failed to unlock the thread', 'error', error);
     }
   };
@@ -312,7 +319,8 @@ function ThreadPane({
       onChanged?.();
     } catch (error) {
       if (!mounted.current) return;
-      fail('vote', 'Failed to record your vote', error);
+      // eslint-disable-next-line i18next/no-literal-string -- a control id
+      fail('vote', i18n.t(($) => $.shared.feedback.thread.voteFailed), error);
     } finally {
       if (mounted.current) setIsVoting(false);
     }
@@ -321,10 +329,12 @@ function ThreadPane({
   const remove = async () => {
     try {
       await FeedbackService.remove(uuid);
+      // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): a triage delete
       notify('Thread deleted', 'success');
       onChanged?.();
       onDeleted?.();
     } catch (error) {
+      // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): a triage delete
       if (mounted.current) notify('Failed to delete the thread', 'error', error);
     }
   };
@@ -341,8 +351,8 @@ function ThreadPane({
   if (!detail) {
     return (
       <div className="py-4 space-y-3">
-        <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft className="mr-2 h-4 w-4" /> Back</Button>
-        <Meta as="p">This thread didn’t load.</Meta>
+        <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft className="mr-2 h-4 w-4" /> {t(($) => $.shared.buttons.back)}</Button>
+        <Meta as="p">{t(($) => $.shared.feedback.thread.didNotLoad)}</Meta>
       </div>
     );
   }
@@ -364,17 +374,18 @@ function ThreadPane({
 
   /** Why the reply box is absent, in the reader's terms. */
   const closedReason = thread.locked
-    ? 'This thread is locked. You can still read it.'
-    : 'Only the reporter and staff can reply to a bug.';
+    ? t(($) => $.shared.feedback.thread.lockedReason)
+    : t(($) => $.shared.feedback.thread.bugReplyClosed);
 
   return (
     <div className="py-4 space-y-4 min-w-0">
       <div className="flex items-center justify-between gap-2">
-        <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft className="mr-2 h-4 w-4" /> Back</Button>
+        <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft className="mr-2 h-4 w-4" /> {t(($) => $.shared.buttons.back)}</Button>
 
         {showTriage && (
           <div className="flex items-center gap-2">
             <Select value={thread.status} onValueChange={(value) => changeStatus(value as FeedbackStatus)}>
+              {/* eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the triage status control */}
               <SelectTrigger className="w-40" aria-label="Status"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {/* Every status reads, so the control is never blank; only the ones staff can set are live.
@@ -391,12 +402,14 @@ function ThreadPane({
               </SelectContent>
             </Select>
             <Tip
+              // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the triage lock
               tip={thread.locked ? 'Allows replies again' : 'Stops replies from everyone but staff'}
               labelsChild={false}
             >
               <Button
                 variant="ghost"
                 size="icon"
+                // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the triage lock
                 aria-label={thread.locked ? 'Unlock thread' : 'Lock thread'}
                 onClick={() => toggleLock(!thread.locked)}
               >
@@ -407,6 +420,7 @@ function ThreadPane({
               variant="ghost"
               size="icon"
               className="text-destructive hover:text-destructive/80"
+              // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the triage delete
               aria-label="Delete thread"
               onClick={() => setConfirmDelete(true)}
             >
@@ -424,7 +438,7 @@ function ThreadPane({
           <div className="flex items-center gap-2">
             {thread.locked && (
               <Meta className="inline-flex items-center gap-1">
-                <Lock className="h-3 w-3" /> Locked
+                <Lock className="h-3 w-3" /> {t(($) => $.shared.feedback.thread.locked)}
               </Meta>
             )}
             <span className={cn('px-2 inline-flex text-meta leading-5 font-semibold rounded-full', status.badge)}>
@@ -433,6 +447,7 @@ function ThreadPane({
             {/* Only when there is something this reader may change: an inert control reads as a
                 permission they have lost rather than as one they never had. */}
             {isStaff(viewer) && (
+              // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): copies the thread for triage
               <Tip tip="Copy this thread">
                 <Button
                   variant="ghost"
@@ -445,7 +460,7 @@ function ThreadPane({
               </Tip>
             )}
             {(canEditProse || canRefile) && (
-              <Tip tip="Edit this thread">
+              <Tip tip={t(($) => $.shared.feedback.thread.editThread)}>
                 <Button
                   variant="ghost"
                   size="icon"
@@ -463,7 +478,7 @@ function ThreadPane({
           <UserName userId={thread.reporter.id} username={thread.reporter.username} role={thread.reporter.role} supporter={thread.reporter.supporter} /> ·{' '}
           {formatFeedbackDate(thread.createdAt)}
           {/* Said plainly: somebody may already have read the earlier wording. */}
-          {thread.editedAt && <span className="italic"> · edited</span>}
+          {thread.editedAt && <span className="italic"> {t(($) => $.shared.feedback.thread.edited)}</span>}
         </Meta>
         <div className="text-label min-w-0"><FeedbackMarkdown text={thread.body} targets={thread.targets} /></div>
 
@@ -479,9 +494,12 @@ function ThreadPane({
             onClick={toggleVote}
           >
             <ChevronUp className="h-4 w-4" />
-            {thread.voted ? 'Voted' : 'Vote'} · {thread.votes}
+            {thread.voted
+              ? t(($) => $.shared.feedback.thread.voted, { votes: thread.votes })
+              : t(($) => $.shared.feedback.thread.vote, { votes: thread.votes })}
           </Button>
         )}
+        {/* eslint-disable-next-line i18next/no-literal-string -- a control id */}
         {noteAt('vote')}
 
         <Diagnostics diagnostics={thread.diagnostics} />
@@ -489,7 +507,7 @@ function ThreadPane({
         {accepted && (
           <div className="space-y-1 rounded-md border border-success/40 bg-success/5 p-3 min-w-0" data-testid="accepted-answer">
             <p className="flex items-center gap-1.5 text-meta font-medium text-success">
-              <CircleCheck className="h-3.5 w-3.5" /> Accepted Answer
+              <CircleCheck className="h-3.5 w-3.5" /> {t(($) => $.shared.feedback.thread.acceptedAnswer)}
             </p>
             <ReplyByline comment={accepted} />
             <div className="text-label min-w-0"><FeedbackMarkdown text={accepted.body} targets={accepted.targets} /></div>
@@ -499,7 +517,7 @@ function ThreadPane({
 
       <div className="space-y-2 min-w-0">
         {comments.length === 0 ? (
-          <Meta as="p" className="py-4 text-center">No replies yet.</Meta>
+          <Meta as="p" className="py-4 text-center">{t(($) => $.shared.feedback.thread.noReplies)}</Meta>
         ) : (
           comments.map((comment) => {
             // Admins may remove anyone's comment — the only lever there is when an open thread goes bad
@@ -523,7 +541,7 @@ function ThreadPane({
                     <ReplyByline comment={comment} />
                     {isAccepted && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 text-meta font-semibold leading-5 text-success">
-                        <Check className="h-3 w-3" /> Accepted
+                        <Check className="h-3 w-3" /> {t(($) => $.shared.feedback.thread.accepted)}
                       </span>
                     )}
                   </div>
@@ -535,7 +553,9 @@ function ThreadPane({
                       className="h-7 shrink-0 px-2 text-meta"
                       onClick={() => setAnswer(isAccepted ? null : comment.id)}
                     >
-                      {isAccepted ? 'Clear Answer' : 'Accept Answer'}
+                      {isAccepted
+                        ? t(($) => $.shared.feedback.thread.clearAnswer)
+                        : t(($) => $.shared.feedback.thread.acceptAnswer)}
                     </Button>
                   )}
 
@@ -546,7 +566,7 @@ function ThreadPane({
                           variant="ghost"
                           size="icon"
                           className="h-7 w-7"
-                          aria-label="Edit comment"
+                          aria-label={t(($) => $.shared.feedback.thread.editComment)}
                           onClick={() => { setEditingId(comment.id); setEditDraft(comment.body); }}
                         >
                           <Pencil className="h-3.5 w-3.5" />
@@ -557,7 +577,7 @@ function ThreadPane({
                           variant="ghost"
                           size="icon"
                           className="h-7 w-7 text-destructive hover:text-destructive/80"
-                          aria-label="Delete comment"
+                          aria-label={t(($) => $.shared.feedback.thread.deleteComment)}
                           onClick={() => setPendingCommentDelete(comment.id)}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -575,20 +595,20 @@ function ThreadPane({
                       vocabulary={plainVocab}
                       markdown
                       markdownPreview={FeedbackPreview}
-                      ariaLabel="Comment text"
+                      ariaLabel={t(($) => $.shared.feedback.thread.commentText)}
                       className="h-[280px]"
                     >
                       <FeedbackSuggestPlugin thread={thread.id} threadTypes={capabilities.threadSearchTypes} />
                     </PromptField>
                     <div className="flex items-center gap-2">
                       <Button size="sm" onClick={saveEdit} disabled={isSavingEdit || !editDraft.trim()}>
-                        {isSavingEdit ? 'Saving…' : 'Save'}
+                        {isSavingEdit ? t(($) => $.shared.feedback.thread.saving) : t(($) => $.shared.feedback.thread.save)}
                       </Button>
                       <Button variant="ghost" size="sm" onClick={() => setEditingId(null)}>
-                        <X className="mr-2 h-4 w-4" /> Cancel
+                        <X className="mr-2 h-4 w-4" /> {t(($) => $.shared.buttons.cancel)}
                       </Button>
                       <Meta className="ml-auto">
-                        {editDraft.length} / {COMMENT_MAX}
+                        {t(($) => $.shared.feedback.thread.characterCount, { length: editDraft.length, max: COMMENT_MAX })}
                       </Meta>
                     </div>
                   </div>
@@ -604,7 +624,7 @@ function ThreadPane({
 
       {onGuestWrite && votable && !thread.locked ? (
         <Button size="sm" onClick={onGuestWrite}>
-          <Send className="mr-2 h-4 w-4" /> Sign In to Reply
+          <Send className="mr-2 h-4 w-4" /> {t(($) => $.shared.feedback.thread.signInToReply)}
         </Button>
       ) : !canWrite ? (
         // The server refuses the post either way, so an empty box here would just be an error waiting
@@ -615,8 +635,8 @@ function ThreadPane({
       ) : (
       <div className="space-y-2 min-w-0">
         <div className="flex items-baseline justify-between">
-          <span className="text-label font-medium">Reply</span>
-          <Meta>{reply.length} / {COMMENT_MAX}</Meta>
+          <span className="text-label font-medium">{t(($) => $.shared.feedback.thread.reply)}</span>
+          <Meta>{t(($) => $.shared.feedback.thread.characterCount, { length: reply.length, max: COMMENT_MAX })}</Meta>
         </div>
         <PromptField
           value={reply}
@@ -624,15 +644,16 @@ function ThreadPane({
           vocabulary={plainVocab}
           markdown
           markdownPreview={FeedbackPreview}
-          ariaLabel="Reply"
-          placeholder="Write a reply"
+          ariaLabel={t(($) => $.shared.feedback.thread.reply)}
+          placeholder={t(($) => $.shared.feedback.thread.writeReply)}
           className="h-[280px]"
         >
           <FeedbackSuggestPlugin thread={thread.id} threadTypes={capabilities.threadSearchTypes} />
         </PromptField>
         <Button size="sm" onClick={send} disabled={isSending || !reply.trim()}>
-          <Send className="mr-2 h-4 w-4" /> {isSending ? 'Sending…' : 'Send Reply'}
+          <Send className="mr-2 h-4 w-4" /> {isSending ? t(($) => $.shared.feedback.thread.sending) : t(($) => $.shared.feedback.thread.sendReply)}
         </Button>
+        {/* eslint-disable-next-line i18next/no-literal-string -- a control id */}
         {noteAt('reply')}
       </div>
       )}
@@ -640,9 +661,9 @@ function ThreadPane({
       <ConfirmDialog
         open={!!pendingCommentDelete}
         onOpenChange={(isOpen) => { if (!isOpen) setPendingCommentDelete(null); }}
-        title="Delete this comment?"
-        description="This deletes the comment. The rest of the thread stays."
-        confirmLabel="Delete"
+        title={t(($) => $.shared.feedback.thread.deleteCommentTitle)}
+        description={t(($) => $.shared.feedback.thread.deleteCommentBody)}
+        confirmLabel={t(($) => $.shared.buttons.delete)}
         onConfirm={() => {
           const commentId = pendingCommentDelete;
           setPendingCommentDelete(null);
@@ -673,9 +694,11 @@ function ThreadPane({
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={(isOpen) => { if (!isOpen) setConfirmDelete(false); }}
+        // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the triage delete
         title="Delete this thread?"
+        // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the triage delete
         description="This deletes the thread and all its replies. Its author isn’t told."
-        confirmLabel="Delete"
+        confirmLabel={t(($) => $.shared.buttons.delete)}
         onConfirm={() => { remove(); setConfirmDelete(false); }}
         onCancel={() => setConfirmDelete(false)}
       />

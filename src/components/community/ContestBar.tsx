@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Calendar, Trophy } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Meta } from '@/components/ui/typography';
@@ -33,16 +35,22 @@ function statusLine(contest: ServerEvent, phase: ContestPhase | null): string {
     // the same argument one step further — a count stands in for the names there too.
     const podium = placementsOf(contest);
     const first = firstPlaceOf(contest);
-    if (first.length === 0) return 'Results announced';
+    if (first.length === 0) return i18n.t(($) => $.shared.community.contest.resultsAnnounced);
     const runnersUp = podium.length - first.length;
-    const lead = first.length > 1
-      ? tiedForFirstLine(first.length)
-      : `Winner: ${first[0].worldName} by ${first[0].authorName}`;
-    return lead + (runnersUp > 0 ? ` · ${runnersUp} more placed` : '');
+    if (first.length > 1) {
+      const tied = tiedForFirstLine(first.length);
+      return runnersUp > 0 ? i18n.t(($) => $.shared.community.contest.tiedMorePlaced, { tied, more: runnersUp }) : tied;
+    }
+    const winner = { world: first[0].worldName, author: first[0].authorName };
+    return runnersUp > 0
+      ? i18n.t(($) => $.shared.community.contest.winnerMorePlaced, { ...winner, more: runnersUp })
+      : i18n.t(($) => $.shared.community.contest.winner, winner);
   }
-  if (phase === 'judging') return `Closed ${formatServerDate(contest.endsAt)} · Judging`;
+  if (phase === 'judging') return i18n.t(($) => $.shared.community.contest.closedJudging, { date: formatServerDate(contest.endsAt) });
   const days = daysRemaining(contest);
-  return days === null ? 'Open for entries' : `${days} day${days === 1 ? '' : 's'} left to enter`;
+  return days === null
+    ? i18n.t(($) => $.shared.community.contest.openForEntries)
+    : i18n.t(($) => $.shared.community.contest.daysLeftToEnter, { count: days });
 }
 
 /**
@@ -56,9 +64,12 @@ function statusLine(contest: ServerEvent, phase: ContestPhase | null): string {
  * the tab is fair, not something a player is asked to think about.
  */
 export function ContestBar({ contest, contests, onSelect, entryCount }: ContestBarProps) {
+  const { t } = useTranslation('shared');
   const [rulesOpen, setRulesOpen] = useState(false);
   const phase = contestPhase(contest);
-  const dates = `${formatServerDate(contest.startsAt)} – ${formatServerDate(contest.endsAt)}`;
+  const dates = t(($) => $.shared.community.contest.dates, {
+    start: formatServerDate(contest.startsAt), end: formatServerDate(contest.endsAt),
+  });
   // The archive is permanent, so this list is a calendar rather than a menu: what has not concluded sits
   // on top and everything else is filed under the year it ran.
   const sections = useMemo(() => contestSections(contests), [contests]);
@@ -69,7 +80,7 @@ export function ContestBar({ contest, contests, onSelect, entryCount }: ContestB
 
       {contests.length > 1 ? (
         <Select value={contest.id} onValueChange={onSelect}>
-          <SelectTrigger className="h-8 w-[16rem] max-w-full font-semibold" aria-label="Contest">
+          <SelectTrigger className="h-8 w-[16rem] max-w-full font-semibold" aria-label={t(($) => $.shared.community.contest.contest)}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -91,12 +102,10 @@ export function ContestBar({ contest, contests, onSelect, entryCount }: ContestB
       <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-secondary text-secondary-foreground px-2 py-0.5 text-meta font-semibold">
         <Calendar className="h-3 w-3" aria-hidden /> {dates}
       </span>
-      <Meta>
-        {entryCount} {entryCount === 1 ? 'entry' : 'entries'}
-      </Meta>
+      <Meta>{t(($) => $.shared.community.contest.entries, { count: entryCount })}</Meta>
 
       <Button variant="outline" size="sm" className="ml-auto shrink-0" onClick={() => setRulesOpen(true)}>
-        Rules
+        {t(($) => $.shared.community.contest.rules)}
       </Button>
 
       <ContestRulesDialog contest={contest} open={rulesOpen} onOpenChange={setRulesOpen} />
@@ -121,6 +130,7 @@ interface ContestPodiumProps {
  * and tied cards are deliberately identical.
  */
 export function ContestPodium({ contest }: ContestPodiumProps) {
+  const { t } = useTranslation('shared');
   const podium = placementsOf(contest);
   if (podium.length === 0) return null;
 
@@ -138,7 +148,7 @@ export function ContestPodium({ contest }: ContestPodiumProps) {
           <div className="min-w-0">
             <div className={cn('text-meta font-semibold', PLACE_COLORS[place])}>{PLACE_LABELS[place]}</div>
             <div className="text-label font-semibold truncate">{worldName}</div>
-            <div className="text-meta text-muted-foreground truncate">by {authorName}</div>
+            <div className="text-meta text-muted-foreground truncate">{t(($) => $.shared.community.contest.byAuthor, { author: authorName })}</div>
           </div>
         </div>
       ))}

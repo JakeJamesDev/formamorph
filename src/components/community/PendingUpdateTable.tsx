@@ -1,4 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import { CHIP_BASE } from "@/components/Chip";
 import { MarkdownRenderer } from "@/components/game/MarkdownRenderer";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,11 +23,29 @@ interface PendingUpdateTableProps {
 /** The fields whose values are listing ids, shown by name. */
 const ID_LIST_FIELDS = new Set(['required_dependencies', 'compatible_worlds']);
 
-const OP_LABELS: Record<PendingChangelogOp['op'], string> = { create: 'Add', edit: 'Edit', delete: 'Delete' };
+function opLabel(t: TFunction<'shared'>, op: PendingChangelogOp['op']): string {
+  switch (op) {
+    case 'create': return t(($) => $.shared.community.pendingUpdate.ops.create);
+    case 'edit': return t(($) => $.shared.community.pendingUpdate.ops.edit);
+    case 'delete': return t(($) => $.shared.community.pendingUpdate.ops.delete);
+  }
+}
 
-const VISIBILITY_LABELS: Record<string, string> = { public: 'Public', unlisted: 'Unlisted' };
+/** A visibility value's label; a value this build does not know shows as sent. */
+function visibilityLabel(t: TFunction<'shared'>, visibility: string): string {
+  switch (visibility) {
+    case 'public': return t(($) => $.shared.community.pendingUpdate.visibility.public);
+    case 'unlisted': return t(($) => $.shared.community.pendingUpdate.visibility.unlisted);
+    default: return visibility;
+  }
+}
 
-const none = <span className="text-muted-foreground">None</span>;
+function None() {
+  const { t } = useTranslation('shared');
+  return <span className="text-muted-foreground">{t(($) => $.shared.community.pendingUpdate.none)}</span>;
+}
+
+const none = <None />;
 
 /** What a listing id shows as: its name, or why the reader can't see one. */
 type ListingName = string | { gone: 'removed' | 'hidden' };
@@ -62,6 +82,7 @@ function ChipList({ items, other, side, nameOf }: {
   side: 'live' | 'pending';
   nameOf?: (item: string) => ReactNode;
 }) {
+  const { t } = useTranslation('shared');
   if (items.length === 0) return none;
 
   return (
@@ -78,7 +99,9 @@ function ChipList({ items, other, side, nameOf }: {
             )}
           >
             {nameOf ? nameOf(item) : item}
-            {only && <span className="sr-only">{side === 'live' ? ' (removed)' : ' (added)'}</span>}
+            {only && <span className="sr-only">{side === 'live'
+              ? t(($) => $.shared.community.pendingUpdate.removedMark)
+              : t(($) => $.shared.community.pendingUpdate.addedMark)}</span>}
           </span>
         );
       })}
@@ -89,12 +112,12 @@ function ChipList({ items, other, side, nameOf }: {
 const asList = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
 
-function licenseText(value: unknown): ReactNode {
+function licenseText(t: TFunction<'shared'>, value: unknown): ReactNode {
   if (!value || typeof value !== 'object') return none;
   const license = value as { title?: unknown; licenseName?: unknown };
   const parts = [license.title, license.licenseName].filter((part): part is string => typeof part === 'string' && part !== '');
 
-  return parts.length ? parts.join(' · ') : 'Set';
+  return parts.length ? parts.join(' · ') : t(($) => $.shared.community.pendingUpdate.licenseSet);
 }
 
 function Thumb({ src, alt, loading }: { src?: string; alt: string; loading?: boolean }) {
@@ -109,6 +132,7 @@ function Thumb({ src, alt, loading }: { src?: string; alt: string; loading?: boo
  * changelog operations in the order the author made them.
  */
 export function PendingUpdateTable({ update, liveThumbnail, approvedChangelog }: PendingUpdateTableProps) {
+  const { t } = useTranslation('shared');
   const fields = changedFields(update);
   const pendingThumb = usePendingThumbnail(update.thumbnail_url);
   const idValues = fields
@@ -119,23 +143,33 @@ export function PendingUpdateTable({ update, liveThumbnail, approvedChangelog }:
 
   const nameOf = (id: string): ReactNode => {
     const name = names.get(id);
-    if (name === undefined) return <span className="text-muted-foreground">Loading…</span>;
+    if (name === undefined) return <span className="text-muted-foreground">{t(($) => $.shared.community.pendingUpdate.loading)}</span>;
     if (typeof name === 'string') return name;
 
-    return <span className="italic">{name.gone === 'hidden' ? 'Hidden listing' : 'Removed listing'}</span>;
+    return (
+      <span className="italic">
+        {name.gone === 'hidden'
+          ? t(($) => $.shared.community.pendingUpdate.hiddenListing)
+          : t(($) => $.shared.community.pendingUpdate.removedListing)}
+      </span>
+    );
   };
 
   const value = (name: string, side: 'live' | 'pending'): ReactNode => {
     if (name === 'thumbnail') {
       return side === 'live'
-        ? <Thumb src={liveThumbnail} alt="Live thumbnail" />
+        ? <Thumb src={liveThumbnail} alt={t(($) => $.shared.community.pendingUpdate.liveThumbnail)} />
         : <Thumb
             src={pendingThumb.status === 'ready' ? pendingThumb.src : undefined}
-            alt="Pending thumbnail"
+            alt={t(($) => $.shared.community.pendingUpdate.pendingThumbnail)}
             loading={pendingThumb.status === 'loading'}
           />;
     }
-    if (name === 'content') return side === 'live' ? 'Current file' : 'New file';
+    if (name === 'content') {
+      return side === 'live'
+        ? t(($) => $.shared.community.pendingUpdate.currentFile)
+        : t(($) => $.shared.community.pendingUpdate.newFile);
+    }
 
     const change = update.fields?.[name];
     const raw = side === 'live' ? change?.approved : change?.pending;
@@ -143,9 +177,11 @@ export function PendingUpdateTable({ update, liveThumbnail, approvedChangelog }:
 
     if (ID_LIST_FIELDS.has(name)) return <ChipList items={asList(raw)} other={asList(other)} side={side} nameOf={nameOf} />;
     if (name === 'tags' || name === 'models') return <ChipList items={asList(raw)} other={asList(other)} side={side} />;
-    if (name === 'spoiler') return raw ? 'Yes' : 'No';
-    if (name === 'visibility') return typeof raw === 'string' ? VISIBILITY_LABELS[raw] ?? raw : none;
-    if (name === 'model_license') return licenseText(raw);
+    if (name === 'spoiler') {
+      return raw ? t(($) => $.shared.community.pendingUpdate.yes) : t(($) => $.shared.community.pendingUpdate.no);
+    }
+    if (name === 'visibility') return typeof raw === 'string' ? visibilityLabel(t, raw) : none;
+    if (name === 'model_license') return licenseText(t, raw);
     if (typeof raw === 'string') return raw ? <span className="whitespace-pre-wrap break-words">{raw}</span> : none;
 
     return raw === null || raw === undefined ? none : JSON.stringify(raw);
@@ -156,18 +192,42 @@ export function PendingUpdateTable({ update, liveThumbnail, approvedChangelog }:
   return (
     <div className="space-y-4 min-w-0">
       {fields.length > 0 && (
-        <table className="w-full table-fixed border-collapse text-helper" aria-label="Changed Fields">
+        <table className="w-full table-fixed border-collapse text-helper" aria-label={t(($) => $.shared.community.pendingUpdate.changedFields)}>
           <thead>
             <tr className="border-b border-border text-left text-meta text-muted-foreground">
-              <th scope="col" className="w-28 py-1.5 pr-3 font-semibold">Field</th>
-              <th scope="col" className="py-1.5 pr-3 font-semibold">Live</th>
-              <th scope="col" className="py-1.5 font-semibold">Pending</th>
+              <th
+                // eslint-disable-next-line no-restricted-syntax -- HTML scope keyword
+                scope="col"
+                className="w-28 py-1.5 pr-3 font-semibold"
+              >
+                {t(($) => $.shared.community.pendingUpdate.columns.field)}
+              </th>
+              <th
+                // eslint-disable-next-line no-restricted-syntax -- HTML scope keyword
+                scope="col"
+                className="py-1.5 pr-3 font-semibold"
+              >
+                {t(($) => $.shared.community.pendingUpdate.columns.live)}
+              </th>
+              <th
+                // eslint-disable-next-line no-restricted-syntax -- HTML scope keyword
+                scope="col"
+                className="py-1.5 font-semibold"
+              >
+                {t(($) => $.shared.community.pendingUpdate.columns.pending)}
+              </th>
             </tr>
           </thead>
           <tbody>
             {fields.map((name) => (
               <tr key={name} className="border-b border-border/50 align-top last:border-0">
-                <th scope="row" className="py-2 pr-3 text-left font-medium">{fieldLabel(name)}</th>
+                <th
+                  // eslint-disable-next-line no-restricted-syntax -- HTML scope keyword
+                  scope="row"
+                  className="py-2 pr-3 text-left font-medium"
+                >
+                  {fieldLabel(name)}
+                </th>
                 <td className="py-2 pr-3 text-muted-foreground min-w-0">{value(name, 'live')}</td>
                 <td className="py-2 min-w-0">{value(name, 'pending')}</td>
               </tr>
@@ -178,15 +238,17 @@ export function PendingUpdateTable({ update, liveThumbnail, approvedChangelog }:
 
       {ops.length > 0 && (
         <div className="space-y-2 min-w-0">
-          <h3 className="text-helper font-semibold text-muted-foreground">Changelog</h3>
-          <ol className="space-y-2" aria-label="Changelog Changes">
+          <h3 className="text-helper font-semibold text-muted-foreground">{t(($) => $.shared.community.pendingUpdate.changelog)}</h3>
+          <ol className="space-y-2" aria-label={t(($) => $.shared.community.pendingUpdate.changelogChanges)}>
             {ops.map((op, index) => (
               <li key={`${op.id}-${index}`} className="border-b border-border/50 pb-2 last:border-0 min-w-0">
                 <div className="flex items-center justify-between gap-2">
                   <span className="min-w-0 truncate">
-                    <span className="mr-1.5 rounded bg-muted px-1.5 py-0.5 text-meta">{OP_LABELS[op.op]}</span>
+                    <span className="mr-1.5 rounded bg-muted px-1.5 py-0.5 text-meta">{opLabel(t, op.op)}</span>
                     <span className="font-medium">
-                      {op.op === 'delete' ? approvedTitle(op.id) ?? 'An entry' : op.title}
+                      {op.op === 'delete'
+                        ? approvedTitle(op.id) ?? t(($) => $.shared.community.pendingUpdate.anEntry)
+                        : op.title}
                     </span>
                   </span>
                   {op.op !== 'delete' && (

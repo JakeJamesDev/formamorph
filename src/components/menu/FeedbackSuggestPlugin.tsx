@@ -24,6 +24,7 @@ type Row =
   | { kind: 'user'; user: FeedbackUserSuggestion }
   | { kind: 'thread'; thread: FeedbackThreadSuggestion };
 
+// eslint-disable-next-line i18next/no-literal-string -- row keys
 const rowKey = (row: Row) => (row.kind === 'user' ? `user:${row.user.id}` : `thread:${row.thread.number}`);
 
 function RowLabel({ row }: { row: Row }) {
