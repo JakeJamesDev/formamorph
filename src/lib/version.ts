@@ -921,12 +921,15 @@ export type WorldStepEntityClass =
     /** The record the counterpart takes. */
     record: 'entity' | 'dictionaryEntry';
     /** Does this step's change to one entity or dictionary entry, with no world. */
-    counterpart: (record: Record<string, unknown>) => unknown;
+    counterpart: WorldStepCounterpart;
     /** The part of the step that needs the world, which a lone record goes without. */
     worldPart?: string;
   }
   | { kind: 'worldOnly'; reason: string }
   | { kind: 'none' };
+
+/** A lone step's change to one entity or dictionary entry. */
+type WorldStepCounterpart = (record: Record<string, unknown>) => unknown;
 
 /** One step of {@link migrateWorld}: it reshapes the raw world in place. */
 export interface WorldStep {
@@ -973,18 +976,23 @@ export const WORLD_STEPS: readonly WorldStep[] = [
   { run: migrateStatToggles, entity: { kind: 'lone', record: 'entity', counterpart: migrateEntityStatToggles, worldPart: 'pulls world trait and Option toggles' } },
 ];
 
-/** The counterparts of {@link WORLD_STEPS} that take `record`, in the world's order, as one function. */
-function loneSteps(record: 'entity' | 'dictionaryEntry'): (raw: unknown) => unknown {
+/** The counterparts of {@link WORLD_STEPS} that take `record`, in the world's order, as one function. `skip` leaves
+ *  those counterparts out. */
+function loneSteps(record: 'entity' | 'dictionaryEntry', skip: readonly WorldStepCounterpart[] = []): (raw: unknown) => unknown {
   const steps = WORLD_STEPS.flatMap((step) =>
-    (step.entity.kind === 'lone' && step.entity.record === record ? [step.entity.counterpart] : []));
+    (step.entity.kind === 'lone' && step.entity.record === record && !skip.includes(step.entity.counterpart) ? [step.entity.counterpart] : []));
   return (raw) => steps.reduce((out, step) => step(out as Record<string, unknown>), raw);
 }
-
-const libraryEntitySteps = loneSteps('entity');
 
 /** A Library record with its carried and shared defs' values as records. */
 const withDefValueRecords = (raw: unknown): unknown =>
   withField(withField(raw, 'placeholders', defListWithValueRecords), 'sharedPlaceholders', defListWithValueRecords);
+
+/** An entity entry: `steps`, then the carried and shared defs' values as records; anything not a record as it is. */
+const entityEntry = (steps: (raw: unknown) => unknown) => <T>(record: T): T =>
+  (isRecordLike(record) ? withDefValueRecords(steps(record)) as T : record);
+
+const libraryEntityEntry = entityEntry(loneSteps('entity'));
 
 /**
  * One Library entity in its current shape: the entity counterpart of each {@link WORLD_STEPS} step, in the
@@ -996,9 +1004,12 @@ const withDefValueRecords = (raw: unknown): unknown =>
  * converted on read get new ids on every read until something stores the result.
  */
 export function migrateLibraryEntity<T>(record: T): T {
-  if (!isRecordLike(record)) return record;
-  return withDefValueRecords(libraryEntitySteps(record)) as T;
+  return libraryEntityEntry(record);
 }
+
+/** A save's entity copy in its current shape: the Library entry without the routine, which would invent a kind for a
+ *  copy bound to its world. */
+const migrateSaveEntity = entityEntry(loneSteps('entity', [migrateEntityRoutine]));
 
 /** Each entry of a book through the dictionary-entry steps; the same list when no entry changes. */
 const entriesInCurrentShape = mapList(loneSteps('dictionaryEntry'));
@@ -1229,15 +1240,15 @@ export function migrateSnapshotAiMax(state: GameState): GameState {
 /** A snapshot that keeps its trait records in `appliedTraitValues`. */
 type PreModifierTraitSnapshot = GameState & { appliedTraitValues?: SavedAppliedValues };
 
-/** A snapshot with its saved traits' Stat Changes as Modifier rows, its discovered entities' too, and its trait
- *  records as trait copies in the Modifier ledger, and its Body trait order as Body sources. The same snapshot when
+/** A snapshot with its saved traits' Stat Changes as Modifier rows, its discovered entities in the save form, and its
+ *  trait records as trait copies in the Modifier ledger, and its Body trait order as Body sources. The same snapshot when
  *  none needs it. Idempotent. */
 export const migrateSnapshotTraitRows = (state: GameState): GameState => migrateSnapshotBodySources(migrateSnapshotModifierRows(state));
 
 function migrateSnapshotModifierRows(state: GameState): GameState {
   const { appliedTraitValues: saved, ...rest }: PreModifierTraitSnapshot = state;
   const globalTraits = migrateTraitListRows(state.globalTraits);
-  const discoveredEntities = state.discoveredEntities && mapList((d) => withField(d, 'entity', (entity) => migrateEntityStatToggles(migrateEntityTraitRows(entity))))(state.discoveredEntities) as GameState['discoveredEntities'];
+  const discoveredEntities = state.discoveredEntities && mapList((d) => withField(d, 'entity', migrateSaveEntity))(state.discoveredEntities) as GameState['discoveredEntities'];
   if (saved === undefined && globalTraits === state.globalTraits && discoveredEntities === state.discoveredEntities) return state;
   const copies = savedRecordCopies(saved);
   const modifiers = { ...rest.modifiers };
@@ -1262,6 +1273,10 @@ function migrateMemoryChanges(save: SaveObject): SaveObject {
   return Object.keys(turnTextEdits).length ? { ...others, turnTextEdits } : others;
 }
 
+/** A save's copy of one book through the Library dictionary entry, with a missing entry list read as empty. */
+const bookInSaveShape = (book: unknown): unknown =>
+  migrateLibraryDictionary(isRecordLike(book) && book.entries == null ? { ...book, entries: [] } : book);
+
 export function migrateSave(input: SaveObject): SaveObject {
   const save = migrateMemoryChanges(input);
   const isLegacy = typeof save.version === 'number';
@@ -1276,12 +1291,8 @@ export function migrateSave(input: SaveObject): SaveObject {
     ? appendCurrentToHistory(migratedHistory.map(stripSnapshotHistory), currentState)
     : migratedHistory.map(stripSnapshotHistory);
   const stateHistory = history.map(normalizeSnapshot);
-  // The save carries its own copy of the playthrough's books, so it needs the keyword-array migration too —
-  // ungated for the same reason as the world's (a save stamped APP_VERSION can still predate the change).
-  const dictionaries = save.dictionaries?.map((book) => ({
-    ...book,
-    entries: (book.entries ?? []).map(migrateEntryKeys),
-  }));
+  // The save's own copies of the playthrough's books take the Library dictionary entry, ungated like the world's.
+  const dictionaries = mapList(bookInSaveShape)(save.dictionaries) as SaveObject['dictionaries'];
   const actionList = migrateActionListKeys(save.actionList);
   const sentActions = migrateSentActionKeys(save.sentActions);
   return {

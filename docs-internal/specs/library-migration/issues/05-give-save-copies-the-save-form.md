@@ -1,6 +1,6 @@
 # 05: Give Save Copies The Save Form
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: 03, 06
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
@@ -20,14 +20,31 @@ Ticket 01 found the fault this fixes. A save from 2.2.2 to 2.15.2 can hold a Lib
 
 ## Acceptance criteria
 
-- [ ] The save load calls the save function and imports no single entity step.
-- [ ] A snapshot whose copies are current comes back as the same object; the test fails when a step spreads without need.
-- [ ] A follower copy with several locations and no kind keeps its locations and gets no routine.
-- [ ] A copy with old trait rows and old stat toggles migrates as it does today; the existing save migration tests pass unedited.
-- [ ] A test loads an old-shape save, takes the format the save stamp would get on the next write, and records it. The Landed section states the before and after values.
-- [ ] The Landed section carries the export-shape reminder.
-- [ ] A 2.15-shaped save with a Library character copy and a Library book, each with string-form carried placeholders, loads with both converted; text that uses the placeholder resolves to a value in a sandbox or prompt read. The test fails when either conversion is removed.
-- [ ] A save whose books are current returns the same book objects.
-- [ ] A changelog fragment under Fixed states the fix for a player with an old save.
+- [x] The save load calls the save function and imports no single entity step. `migrateSnapshotModifierRows` calls `migrateSaveEntity`; all three load paths reach it (spec review traced `migrateSave`, `migrateLegacySaveState`, GameplayContext's raw path).
+- [x] A snapshot whose copies are current comes back as the same object; the test fails when a step spreads without need. `src/lib/libraryMigration.save.test.ts` "keeps a current follower copy…" (Q30 fixture: `mediaId` images, a kind, a routine); a planted spread turns it red.
+- [x] A follower copy with several locations and no kind keeps its locations and gets no routine. "keeps the locations of a follower copy…"; red with the routine step put back.
+- [x] A copy with old trait rows and old stat toggles migrates as it does today; the existing save migration tests pass unedited. 13 migration test files, 155 tests, no test edited; the gates' affected tests passed.
+- [x] A test loads an old-shape save, takes the format the save stamp would get on the next write, and records it. The Landed section states the before and after values. "rises from 7 to 12…".
+- [x] The Landed section carries the export-shape reminder. See below.
+- [x] A 2.15-shaped save with a Library character copy and a Library book, each with string-form carried placeholders, loads with both converted; text that uses the placeholder resolves to a value in a sandbox or prompt read. The test fails when either conversion is removed. "string-form carried placeholders in a 2.15 save", resolved through `libraryPlaceholderSet` and `resolvePlaceholders`; each half red with its conversion removed.
+- [x] A save whose books are current returns the same book objects. "keep their objects and their list when current"; red under the old per-book spread.
+- [x] A changelog fragment under Fixed states the fix for a player with an old save. `docs-internal/changelog.d/library-migration-05.md`.
 
 For you: load a save from 3.4 to 3.6 that has a follower, and check the follower is where it was and the save still loads after you save it again.
+
+## Landed
+
+> ⚠️ **Export-shape reminder.** An old save that is loaded and saved again now writes its character copies in the current form. A 3.4 save with a follower copy stamps save format **7 before, 12 after**. The rise comes from the copy's stat bindings, which become `{ name }` records (the 3.7.0 "stat binding objects" signal). Without the routine step left out, it would be 13.
+
+**Not verified**
+
+- None.
+
+**For you**
+
+- load a save from 3.4 to 3.6 that has a follower, and check the follower is where it was and the save still loads after you save it again.
+
+Notes:
+- `migrateSaveEntity` and `migrateLibraryEntity` share one `entityEntry` factory in `src/lib/version.ts`; only the step list differs.
+- A save's book with a missing or null entry list still reads as empty, as before.
+- Converted value ids differ per snapshot. Rolls store the value text (`src/lib/placeholders.ts:725`), so no roll is lost.

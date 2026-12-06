@@ -47,6 +47,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Regenerate Stats and Regenerate Choices now give scripts the characters the turn started with.** Before, a character the turn's story introduced already showed in `entities`. A character you edited since keeps your edit, and one you deleted stays gone.
     - **After the AI scripts now see a placeholder value that a Before the AI script set in the same turn.** When the AI answered quickly, a dictionary entry, place name or item worth could show the value from before that change.
     - **Regenerate Stats and Regenerate Choices now show the script text the turn showed.** A choice a script built from a dictionary entry could show a placeholder value the script set later in that turn.
+    - **Placeholders in a Library entity or dictionary now show their values in saves from before 2.16.** Before, an entity you added when you entered the world, or a dictionary you picked, showed blank text where its placeholder was.
   - **Library:**
     - **Importing a character file now keeps each trait's Mode, scripts, Sliders and Colors.** A trait link also keeps its own scripts. Before, the import dropped them with no message.
   - **The Test Bench's Check Scripts and Test Code now run scripts in the world play gives at turn one.** Scripts read each character's Body and the placeholder values the starting location sets. After the AI scripts read stats after the hour's regen, and an item unequips when an earlier script breaks its requirement.
