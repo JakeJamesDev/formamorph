@@ -910,7 +910,8 @@ export function LibraryTileGrid<T>({
             style={style}
             data-tile-id={id}
             data-group-target={id === preview.folderTarget ? '' : undefined}
-            data-season-cap={seasonCaps ? '' : undefined}
+            // The carried tile's empty slot wears no cap.
+            data-season-cap={seasonCaps && id !== activeId ? '' : undefined}
             className={cn(
               'relative min-w-0',
               layout === 'detailed' && 'h-full',

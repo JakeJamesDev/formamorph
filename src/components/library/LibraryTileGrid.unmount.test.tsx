@@ -19,9 +19,10 @@ const seed = () => {
   saveSeenTiles('worlds', items.map((item) => item.id));
 };
 
-function Grid() {
+function Grid({ seasonCaps = false }: { seasonCaps?: boolean }) {
   const tiles = useLibraryTiles('worlds', items.map((item) => item.id), true);
   return <TooltipProvider><LibraryTileGrid
+    seasonCaps={seasonCaps}
     items={items} idOf={(item) => item.id} nameOf={(item) => item.name} tiles={tiles}
     layout="grid" aspect="landscape" minMediumWidth={200} detailedColumnsClass="grid-cols-1"
     thumbnailOf={(item) => `/art/${item.id}.webp`} renderCard={(item) => <button>{item.name}</button>}
@@ -79,5 +80,16 @@ describe('a drag the grid never sees the end of', () => {
     expect(vi.getTimerCount()).toBeGreaterThan(idle);
     unmount();
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('takes the snow-cap marker off the carried tile and keeps it on the others', () => {
+    const { unmount } = render(<Grid seasonCaps />);
+    const capped = () => [...document.querySelectorAll('[data-season-cap]')].map((tile) => tile.getAttribute('data-tile-id'));
+    expect(capped()).toEqual(['loose', 'gF']);
+    carry();
+    expect(document.querySelector('[data-drag-overlay]')).not.toBeNull();
+    expect(capped()).toEqual(['loose']);
+    expect(document.querySelector('[data-drag-overlay] [data-season-cap]')).toBeNull();
+    unmount();
   });
 });
