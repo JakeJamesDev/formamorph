@@ -45,9 +45,25 @@ The migration module exports one entry for each Library kind: an old record in, 
 - **Q14.** No tester build went out between 2026-09-26 and 09-29, or between 10-10 and 10-14. Owned trait groups with the exclusive flag, and the `player` row target, are unreleased shapes.
 - **Q15.** `migrateWorld`'s body becomes an ordered step array, same steps, same order. Each step carries a typed entity class. No step moves and no behavior changes. A parity fixture stays as a second check.
 - **Q16.** Character copies inside a save run the entry without the routine step. The lone routine step invents a kind where the others reshape, and a save copy is bound to a world. The save form returns the same object when nothing changes.
-- **Q17.** The trait round trip through the character file is a confirmed fault and is fixed in its own ticket outside this spec: the import must keep a trait's mode, scripts, morph pins and color pins, and a link's scripts override.
+- **Q17.** The trait round trip through the character file is a confirmed fault and is fixed in ticket 09 of this spec, by the user's ruling. It is a reader fault, not a migration, and it does not depend on the entry: the import must keep a trait's mode, scripts, morph pins and color pins, and a link's scripts override.
 - **Q18.** This effort deletes the compatibility code for unreleased shapes that it meets: the entity branch of the exclusive group step, the readers of the `player` row target, and the Blueprint conversion in the file import. Each deletion needs the Q3 proof. A test that pins a deleted branch is named in chat before it is removed.
 - **Q19.** The first ticket checks if a 2.x world can hold placeholders on its entities and dictionaries in the old string form. `migrateWorld` converts only the world's own. If it is real, the step array gets the missing step, with a changelog line.
+- **Q22.** Ticket 02 rulings, from Q15, Q14 and Out of Scope.
+  - A step with a lone counterpart that also does work that needs the world carries a second reason for that part. The test asserts it is present on those steps.
+  - The start-location drop is world-only in ticket 02, with a reason that names ticket 03. Ticket 03 builds the per-record function and changes the class.
+  - The exclusive group step is world-only, because owned exclusive groups never shipped. Ticket 07 removes its entity branch and the step then is not an entity step.
+  - The content-link guard is world-only: a Library item has no link field.
+  - The fold of the flat dictionary into books is not an entity step. The entry-key step's counterpart works on one entry; ticket 06 wraps it for a whole book.
+  - A characterization case exists only for a shape with its release proof. A shape that fails the proof gets no case and is reported to the spec session as a candidate for ticket 07. The `player` row target is such a shape. No case asserts the start-location field, because ticket 03 changes it.
+- **Q23.** Ticket 09 rulings, from Q17.
+  - The reader validates the new list fields at the grain it uses for pins: a bad element is dropped, and the field is dropped when nothing is left.
+  - A validator carries every field of the type it reads. The round trip is equal for a valid record.
+  - The trait scripts and the link scripts override get the script text rewrite on import, as the stats do. Ticket 09 adds that call in the reader. Ticket 04 removes it with the other inline step calls, because the entry then does it.
+  - The list of fields the reader does not carry covers traits, link overrides and trait groups. It is a list; ticket 09 fixes only the five fields of Q17.
+- **Q24.** Ticket 01 rulings, from Q7 and Q19.
+  - The diary check reports one verdict for each bind case: the home world that holds the named entity under that id, and a world that holds it only by name.
+  - A test that describes correct behavior stays in the suite. A test that pins a fault does not land; its code and output go in the report.
+  - The placeholder check also covers a save. A 2.15 play start could put a Library character copy and a Library book into a save with carried placeholders in the string form. The ticket reports what each reads as today. The user rules on the result with the rest of Q19.
 - **Q20.** The review's other amendments are applied as recommended. They are folded into the rulings above and the sections below.
 
 ## User Stories
@@ -142,7 +158,6 @@ A good test here passes an old-shape record through a public seam and reads the 
 ## Out of Scope
 
 - A change to the steps of `migrateWorld` or their order.
-- The trait round trip through the character file (Q17). It has its own ticket.
 - A full migration of Library grid rows (Q11).
 - Backup export, restore, profile merge and the device download. They copy raw records by design; the read migrates them later.
 - A write-back of the migrated form on read.
