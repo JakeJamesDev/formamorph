@@ -49,7 +49,7 @@ Each area of the Catalog Move writes into one namespace:
 | `src/views/WorldEditor.tsx`, `src/components/editor/` | 13 | `editor` |
 | `src/managers/` | 14, 15 | `editor` |
 | `src/components/prompt/`, `src/lib/chipValues/` | 16 | `game`; `editor` for `PlaceholderField` and `PlaceholderPaletteBar` |
-| Formaquestion, the authoring tours, `src/lib/docs/` | 17 | `help` |
+| Formaquestion, the authoring tours, `src/lib/docs/` | 17 | `help`; `game` (`game.formaquestion`, `game.modelDownloadBar`) for the files an import path reaches outside the help gates |
 | `src/lib/testBench/` | 18 | `editor`; `game` for `openingPick.ts`, which the code area and the Library also read |
 | `src/lib/` | 19, 20, 21 | `game`; `shared` for a file the account site imports (`hostedAi/unconfirmedCopy`) |
 | `src/services/`, `src/contexts/`, `src/hooks/`, the entry files | 22 | `game` |
@@ -57,7 +57,8 @@ Each area of the Catalog Move writes into one namespace:
 | `electron/` | 24 | `shell` |
 
 - 🚪 Only code behind a group's gate reads `play`, `editor`, `settings` or `help`.
-- 🧭 A file in a group's area that shows outside every gate that waits for its group, or a plain module, writes into `game` instead. So does text that several groups show.
+- 🧭 A file writes a group's namespace only when an import trace from `src/main.tsx` proves that every path to it passes a gate that waits for the group. Any other file of the area writes into `game`: a plain module counts like a component. So does text that several groups show.
+- 🔎 Known case: Formaquestion's plain modules (`helpSpeaker`, the help presets, the mascot store and card) are imported by the app shell, the game view and the main menu, so their text goes into `game.formaquestion`. The window's components and the authoring tour write `help`.
 - 🔎 Known case: the main menu shows `PromptDiff` and `MarkdownRenderer` from `src/components/game/`, so their text goes into `game`. Before a file takes a group's namespace, check every place that renders it.
 - 🔎 Known case: the prompt editor (`PromptField`, the chips, Chip Options, the code area) also renders in Settings, Formaquestion, the game view and the main menu's feedback dialogs, so its text goes into `game.promptEditor`. Only the two files that every path reaches through the World Editor or the Library's editor dialogs write `editor`.
 - 🧭 **The namespace follows where a file renders, not which ticket owns it.** Ticket 06 owns the Settings files, but the main menu, the game view, the World Editor and the dialog host also show some of them, so those write `game`. A copy module that several of them read splits per key: a key a `game` file reads goes to `game` (`game.settingsCopy.*`).
@@ -184,6 +185,9 @@ Some sentences are built from parts in code. Each part becomes a whole sentence:
 | A file name a skipped part lives in (`the lorebook in ${file}`) | A flag on the skipped entry (`lorebook: true`); the shared helper holds the whole sentence (`shared.import.couldNotImportLorebook`) |
 | Verbs and pronouns that agree with a joined list's length and a second count (`{names} stay … because {uses} use them`) | One whole key per combination, not a plural: some languages' `one` form also covers 21 (`intoOneUseMany` in `BlueprintRefusalNotice`) |
 | An undo History label with a name, and a fallback when it has none (`Add Avatar: ${name \|\| 'Unnamed'}`) | Two keys per label (`addAvatar`, `addAvatarUnnamed`), picked in one `switch` helper and read with `i18n.t` when the step is recorded (`stepLabel` in `AvatarStore`) |
+| A default object the app builds from code and copies into storage (the default mascot rig) | A function that builds it at the call and keeps one copy per UI Language (`defaultMascotRig()`), so a stored copy holds the names of the moment (Q8) |
+| A registry whose English title the help prompt reads and whose screen shows it (the tour steps) | The entry keeps `title: fixedEnglish(…)` and gains `heading: () => i18n.t(…)`; one test pins them equal in English (`steps.labels.test.ts`) |
+| Example content a button writes into the player's data (Use Example) | Getters read at the click, one whole key per name and description (`TIDEWELL.name`) |
 | A display helper that bakes a fallback into its result, which a sentence now needs raw | A twin that returns the name or `undefined`, so code picks the named or unnamed key (`entryNamed` beside `entryName` in `layeredRig.ts`) |
 | A sentence built from interactive tokens (`Modify [Stat] by [Amount]`) | One `<Trans>` key per sentence shape, one self-closing tag per token: `"<lead/>modify <stat/> by <amount/> <duration/>."` with `components={{ stat: <SentenceToken …/> }}`. A phrase shown as token text is its own whole key. When the English word order changes with the tokens that show, each shape is its own key (`modifierSentence`, `routineRow`). |
 | A clause shared by several reasons (`${stays}, because …`) | One whole sentence per pair, under one group per clause (`worldStatTree.ownerStat.readBy`), never the clause passed into the reason as a tag |
@@ -804,7 +808,7 @@ Text the player never reads passes by rule. Add to the lists in [`eslint.literal
 Whole paths stay out of the guard:
 
 - 🛠️ Developer-only screens and data: `DEV_ONLY` (the dev router, the design-system showcase, dev fixtures, dev-build tools).
-- 🤖 AI prompt text: `PROMPT_COPY`.
+- 🤖 AI prompt text: `PROMPT_COPY`. It holds Formaquestion's prompt modules too, whose tool descriptions and tool results only the model reads.
 - 🌊 The sample world that fills the chip preview: `SAMPLE_WORLD`. It is world content, so it stays English like the bundled worlds. Labels around the preview still move.
 - 📦 Third-party code copied into the repo, in which no string is text: `VENDORED` (animate-ui's icons).
 - 🗣️ Rules, word lists, tokenizers and probe text of the English-only speech and mention models: `ENGLISH_MODEL_DATA`. They follow the model's language, not the UI Language. A status or error sentence in those folders still moves.

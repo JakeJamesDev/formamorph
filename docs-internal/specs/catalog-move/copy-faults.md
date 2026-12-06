@@ -138,3 +138,13 @@ One line per fault: `<ticket> · <key> · <sentence> · <fault>`
 - 19 · `game:hostedCopy.reasons.*`, `aiRequest.unreachable`, `extraParamsError`, `imagesDropped`, `raiseMaxOutputHelp`, `imageGen.unreachable.*`, `comfyRefused`, `toolValidation.problem.notATool`, `inventoryLog.body.entity*`, `op.cantUse`, `op.cantGoIn`, `pass.notMoney`, `refusal.cantMake*`, `refusal.itemsCover` · straight apostrophe.
 - 19 · `game:inventoryLog.body.none` · `Body: None` · a fallback word in the place of a value.
 - 19 · `game:imageGen.invokeai.unreachableSetup`, `unreachableBrowserSetup` · `(Settings → How to Set Up).` · the hint is inside the closing period.
+- 18 · `editor:bench.scriptCheck.thenAlso` with `diary.also*`, `memory.also*` · `… can appear during play.. It also writes …` · the joined sentence doubles the period.
+- 18 · `editor:bench.scriptCheck.unknown.*` · `… Writes ignored: no placeholder is named “x”` · no closing period.
+- 18 · `editor:bench.rules.placeholderReferenceCycle.self` · `“X” references itself, so every chip of them shows nothing` · "them" for one placeholder.
+- 18 · `editor:bench.semantic.capped_one` · `… but only the closest 1 activate.` · plural verb for one.
+- 18 · `editor:bench.rules.traitRequirementGlobalSameOwner.summary`, `blueprintRefusedField.ownedTrait` · `an entity's item`, `{{owner}}'s {{trait}}` · straight apostrophe.
+- 18 · `editor:bench.rules.*.message` with `“{{name}}”’s` · a possessive after a closing quote, which other languages cannot form.
+- 18 · `editor:bench.rules.weatherNotAllowed.*`, `weatherConditionNotAllowed.*` · `does not allow` · every other finding contracts.
+- 18 · `editor:bench.rules.*` · messages mix sentences with and without a closing period.
+- 18 · `editor:bench.rules.aliasLowercaseNoTwin.message` · code upper-cases the alias's first letter, which is English casing.
+- 18 · `editor:bench.rules.*.summary_one` · `1 aliases …` · not a fault in English; a headline shows only for two or more.

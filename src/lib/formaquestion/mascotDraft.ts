@@ -2,7 +2,7 @@
  * The Mascot tab's draft: one immutable copy of the selected mascot's rig that only Save writes to the
  * store. Images leave the image store only at Save or Cancel, and only when no mascot references them.
  */
-import { DEFAULT_MASCOT_RIG, type MascotRig } from './mascot';
+import { defaultMascotRig, type MascotRig } from './mascot';
 import { mascotImageIds } from './mascotRigEdits';
 import { activeMascotPreset, saveMascotRig, unreferencedMascotImages, type MascotPresetStore } from './mascotPresets';
 
@@ -30,7 +30,7 @@ export const touchMascotDraft = (draft: MascotDraft, ids: Iterable<string>): Mas
   ({ ...draft, touched: new Set([...draft.touched, ...ids]) });
 
 /** The draft with the Default mascot's rig. */
-export const resetMascotDraft = (draft: MascotDraft): MascotDraft => editMascotDraft(draft, DEFAULT_MASCOT_RIG);
+export const resetMascotDraft = (draft: MascotDraft): MascotDraft => editMascotDraft(draft, defaultMascotRig());
 
 /** Structural equality of plain data: rigs are JSON-shaped. */
 function same(a: unknown, b: unknown): boolean {

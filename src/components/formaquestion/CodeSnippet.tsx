@@ -1,5 +1,7 @@
 import { cloneElement, isValidElement, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Copy } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import type { ExtraProps } from 'streamdown';
 import { Button } from '@/components/ui/button';
 import { FlashTip, Tip } from '@/components/ui/tooltip';
@@ -47,6 +49,7 @@ const FLASH_MS = 1200;
 
 /** Copy, confirmed by a tip at the button rather than a toast. */
 export function CopyButton({ code }: { code: string }) {
+  const { t } = useTranslation('help');
   const button = useRef<HTMLButtonElement>(null);
   const mounted = useMountedRef();
   // `shown` counts presses, so a second copy restarts the timer even with the same text.
@@ -59,12 +62,13 @@ export function CopyButton({ code }: { code: string }) {
   const copy = () => {
     void copyText(code).then((copied) => {
       if (!mounted.current) return;
-      setFlash((prev) => ({ tip: copied ? 'Copied' : "Couldn't copy", open: true, shown: prev.shown + 1 }));
+      const tip = copied ? i18n.t(($) => $.help.code.copied) : i18n.t(($) => $.help.code.copyFailed);
+      setFlash((prev) => ({ tip, open: true, shown: prev.shown + 1 }));
     });
   };
   return (
     <>
-      <Tip tip="Copy">
+      <Tip tip={t(($) => $.help.code.copy)}>
         <Button ref={button} variant="ghost" size="icon" className="h-6 w-6" onClick={copy}>
           <Copy aria-hidden className="h-3.5 w-3.5" />
         </Button>
@@ -80,6 +84,7 @@ export function CopyButton({ code }: { code: string }) {
  */
 export function CodeSnippet({ node, children, actions, card }: { node?: HastElement; children?: ReactNode; actions?: SnippetActions; card?: SnippetCard }) {
   // Streamdown's own `pre` marks its child as a block; the `code` renderer reads that mark.
+  // eslint-disable-next-line i18next/no-literal-string -- data attribute value
   const body = isValidElement(children) ? cloneElement(children, { 'data-block': 'true' } as Record<string, unknown>) : children;
   const block = snippetBlock(node);
   if (!block) return <>{body}</>;

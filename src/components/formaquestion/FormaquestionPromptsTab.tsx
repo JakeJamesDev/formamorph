@@ -1,4 +1,7 @@
 import { Fragment, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { formatList } from '@/i18n/formatLocale';
+import { i18n } from '@/i18n/instance';
 import { toast } from 'react-toastify';
 import { PresetNameDialog } from '@/components/modals/PresetNameDialog';
 import { PanelShell } from '@/components/PanelShell';
@@ -14,7 +17,7 @@ import { downloadBlob } from '@/lib/downloadBlob';
 import { helpChipPreview, helpChipValues, helpChipVocabulary } from '@/lib/formaquestion/helpChips';
 import { buildHelpPresetFile, helpPresetFileName, importHelpPresetFile, parseHelpPresetFile } from '@/lib/formaquestion/helpPresetFile';
 import {
-  activeHelpPreset, DEFAULT_HELP_PRESET_ID, DEFAULT_HELP_PRESET_NAME, deleteHelpPreset, duplicateHelpPreset, editHelpOptions, editHelpPrompt, isDefaultHelpPresetActive,
+  activeHelpPreset, DEFAULT_HELP_PRESET_ID, defaultHelpPresetName, deleteHelpPreset, duplicateHelpPreset, editHelpOptions, editHelpPrompt, isDefaultHelpPresetActive,
   renameHelpPreset, resetHelpPreset, resetHelpPrompt, selectHelpPreset, type HelpPresetStore,
 } from '@/lib/formaquestion/helpPresets';
 import { DEFAULT_HELP_PROMPTS, HELP_PROMPT_CHIPS, HELP_PROMPT_KEYS, isHelpRequestKey, type HelpPromptKey } from '@/lib/formaquestion/helpPrompt';
@@ -31,6 +34,7 @@ import { APP_VERSION } from '@/lib/version';
 import { PROMPTS_COPY } from './formaquestionSettingsTabs';
 import { RequestOptions } from './RequestOptions';
 
+// eslint-disable-next-line no-restricted-syntax -- select value id
 const ADD_PRESET = '__add__';
 
 /** One chip family per prompt, made once: the palette of each is fixed. */
@@ -46,6 +50,7 @@ const VOCABULARIES: Record<HelpPromptKey, ChipVocabulary> = {
 };
 
 /** The select value of a prompt's Options row. */
+// eslint-disable-next-line i18next/no-literal-string -- select value id
 const optionsValue = (key: HelpPromptKey) => `${key}:options`;
 
 /** The prompt a select value names, and whether it is that prompt's Options row. */
@@ -63,6 +68,7 @@ type Pending = { kind: 'add' } | { kind: 'rename' } | null;
  * exports to a help preset file, and a file imports as a new preset. Full screen lifts the whole tab.
  */
 export function PromptsTab({ settings, onChange }: { settings: HelpSettings; onChange: (change: HelpSettingsChange) => void }) {
+  const { t } = useTranslation('help');
   const store = settings.presets;
   const active = activeHelpPreset(store);
   const readOnly = isDefaultHelpPresetActive(store);
@@ -72,9 +78,9 @@ export function PromptsTab({ settings, onChange }: { settings: HelpSettings; onC
   const open = (next: HelpPromptKey, options: boolean) => { setKey(next); setShowOptions(options); };
   const setStore = (next: HelpPresetStore) => onChange({ presets: next });
   const duplicate = (name: string) => setStore(duplicateHelpPreset(store, active.id, randomUUID(), name));
-  const copyName = `${active.name} (copy)`;
+  const copyName = () => i18n.t(($) => $.help.prompts.copyName, { name: active.name });
   const prompt = PROMPTS_COPY.prompts[key];
-  const promptName = `${prompt.label} Prompt`;
+  const promptName = prompt.editorTitle;
   const fileRef = useRef<HTMLInputElement>(null);
   const mounted = useMountedRef();
   // The import reads the settings after the file text arrives, not as they were at the click.
@@ -98,32 +104,32 @@ export function PromptsTab({ settings, onChange }: { settings: HelpSettings; onC
       if (!mounted.current) return;
       const { change, presetName, skipped, scriptOn } = importHelpPresetFile(latest.current, parseHelpPresetFile(text), randomUUID);
       onChange(change);
-      toast.success(`Imported the “${presetName}” preset`);
-      if (skipped.length) toast.info(`Already in My Tools: ${skipped.join(', ')}`);
+      toast.success(i18n.t(($) => $.help.prompts.imported, { name: presetName }));
+      if (skipped.length) toast.info(i18n.t(($) => $.help.prompts.alreadyInMyTools, { names: formatList(skipped, 'unit') }));
       if (scriptOn) toast.warn(presetScriptToolWarning());
     } catch (error) {
-      toastError(error, 'Couldn’t import that preset');
+      toastError(error, i18n.t(($) => $.help.prompts.importFailed));
     }
   };
 
   const presetActions = presetHeaderActions(readOnly, {
-    duplicate: () => duplicate(copyName),
+    duplicate: () => duplicate(copyName()),
     rename: () => setPending({ kind: 'rename' }),
     import: () => fileRef.current?.click(),
     export: exportPreset,
     reset: {
       run: () => setStore(resetHelpPreset(store, active.id)),
-      description: `Reset every prompt and option in the "${active.name}" preset to its default value? This can't be undone.`,
+      description: t(($) => $.help.prompts.resetBody, { name: active.name }),
     },
     delete: {
       run: () => setStore(deleteHelpPreset(store, active.id)),
-      description: `Delete the "${active.name}" preset? This can't be undone.`,
+      description: t(($) => $.help.prompts.deleteBody, { name: active.name }),
     },
   });
 
   return (
     <div ref={panelRef} className="flex min-h-0 flex-1 flex-col gap-4 pt-4">
-      <PanelShell morph={morph} sourceRef={panelRef} title="Prompts" showTitle={false}>
+      <PanelShell morph={morph} sourceRef={panelRef} title={t(($) => $.help.settings.tabs.prompts)} showTitle={false}>
       <PresetHeader
         label={PROMPTS_COPY.preset.label}
         actions={presetActions}
@@ -136,10 +142,10 @@ export function PromptsTab({ settings, onChange }: { settings: HelpSettings; onC
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={DEFAULT_HELP_PRESET_ID}>{DEFAULT_HELP_PRESET_NAME}</SelectItem>
+              <SelectItem value={DEFAULT_HELP_PRESET_ID}>{defaultHelpPresetName()}</SelectItem>
               {store.presets.map((preset) => <SelectItem key={preset.id} value={preset.id}>{preset.name}</SelectItem>)}
               <SelectSeparator />
-              <SelectItem value={ADD_PRESET}>Add New Preset…</SelectItem>
+              <SelectItem value={ADD_PRESET}>{t(($) => $.help.prompts.addNewPreset)}</SelectItem>
             </SelectContent>
           </Select>
         )}
@@ -149,19 +155,19 @@ export function PromptsTab({ settings, onChange }: { settings: HelpSettings; onC
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 md:flex-row">
         <Select value={showOptions ? optionsValue(key) : key} onValueChange={(value) => { const next = selectionOf(value); if (next) open(next.key, next.options); }}>
-          <SelectTrigger aria-label="Prompt" className="md:hidden">
+          <SelectTrigger aria-label={t(($) => $.help.prompts.promptSelect)} className="md:hidden">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {HELP_PROMPT_KEYS.map((id) => (
               <Fragment key={id}>
                 <SelectItem value={id}>{PROMPTS_COPY.prompts[id].label}</SelectItem>
-                {isHelpRequestKey(id) && <SelectItem value={optionsValue(id)}>{`${PROMPTS_COPY.prompts[id].label} ${PROMPTS_COPY.options.title}`}</SelectItem>}
+                {isHelpRequestKey(id) && <SelectItem value={optionsValue(id)}>{PROMPTS_COPY.prompts[id].options}</SelectItem>}
               </Fragment>
             ))}
           </SelectContent>
         </Select>
-        <nav aria-label="Prompts" className="hidden w-[160px] shrink-0 flex-col border-r pr-3 md:flex">
+        <nav aria-label={t(($) => $.help.settings.tabs.prompts)} className="hidden w-[160px] shrink-0 flex-col border-r pr-3 md:flex">
           {HELP_PROMPT_KEYS.map((id) => (
             <Fragment key={id}>
               <CompactSelectionRow selected={key === id && !showOptions} showCheck={false} aria-pressed={undefined} aria-current={key === id && !showOptions ? 'true' : undefined} onClick={() => open(id, false)}>
@@ -170,7 +176,7 @@ export function PromptsTab({ settings, onChange }: { settings: HelpSettings; onC
               {isHelpRequestKey(id) && (
                 <CompactSelectionRow
                   className="pl-6" selected={key === id && showOptions} showCheck={false} aria-pressed={undefined}
-                  aria-label={`${PROMPTS_COPY.prompts[id].label} ${PROMPTS_COPY.options.title}`}
+                  aria-label={PROMPTS_COPY.prompts[id].options}
                   aria-current={key === id && showOptions ? 'true' : undefined} onClick={() => open(id, true)}
                 >
                   {PROMPTS_COPY.options.title}
@@ -187,7 +193,7 @@ export function PromptsTab({ settings, onChange }: { settings: HelpSettings; onC
               options={active.options[key]}
               readOnly={readOnly}
               readOnlyReason={readOnly ? PROMPTS_COPY.readOnly(active.name) : undefined}
-              onRequestEdit={() => duplicate(copyName)}
+              onRequestEdit={() => duplicate(copyName())}
               onChange={(change) => setStore(editHelpOptions(store, active.id, key, change))}
             />
           ) : (
@@ -202,7 +208,7 @@ export function PromptsTab({ settings, onChange }: { settings: HelpSettings; onC
               previewValues={preview}
               readOnly={readOnly}
               readOnlyReason={readOnly ? PROMPTS_COPY.readOnly(active.name) : undefined}
-              onRequestEdit={() => duplicate(copyName)}
+              onRequestEdit={() => duplicate(copyName())}
               fullscreen={morph.contentInOverlay}
               onRequestFullscreen={morph.toggle}
               className="min-h-0 flex-1"
@@ -226,7 +232,7 @@ export function PromptsTab({ settings, onChange }: { settings: HelpSettings; onC
       <PresetNameDialog
         open={pending?.kind === 'add' || pending?.kind === 'rename'}
         mode={pending?.kind === 'rename' ? 'rename' : 'add'}
-        initialName={pending?.kind === 'rename' ? active.name : copyName}
+        initialName={pending?.kind === 'rename' ? active.name : copyName()}
         onOpenChange={(open) => { if (!open) setPending(null); }}
         onSubmit={(name) => (pending?.kind === 'rename' ? setStore(renameHelpPreset(store, active.id, name)) : duplicate(name))}
       />

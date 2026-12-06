@@ -52,6 +52,7 @@ function findingOf(code: string, { from, to, message }: CodeDiagnostic): CodeTes
 }
 
 /** The path root each owner global takes. */
+// eslint-disable-next-line no-restricted-syntax -- owner kind ids
 const OWNER_ROOT = { entities: 'entity', dictionaries: 'dictionary', persona: 'persona' } as const;
 const isOwnerRoot = (root: MissingName['root']): root is keyof typeof OWNER_ROOT => root in OWNER_ROOT;
 

@@ -5,7 +5,7 @@ import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_HELP_SETTINGS, helpSettingsOf, type HelpSettings } from '@/lib/formaquestion/helpSettings';
-import { DEFAULT_MASCOT_RIG } from '@/lib/formaquestion/mascot';
+import { defaultMascotRig } from '@/lib/formaquestion/mascot';
 import { LANDING_PULSE_CLASS } from '@/lib/landingPulse';
 import { ringOn } from '@/test/landing';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
@@ -46,7 +46,7 @@ function Host({ initial }: { initial: HelpSettings }) {
 }
 
 const mount = (fields: Partial<HelpSettings> = {}) =>
-  renderReporting(<Host initial={{ ...DEFAULT_HELP_SETTINGS, mascotPresets: mascotStoreOf(DEFAULT_MASCOT_RIG), ...fields }} />);
+  renderReporting(<Host initial={{ ...DEFAULT_HELP_SETTINGS, mascotPresets: mascotStoreOf(defaultMascotRig()), ...fields }} />);
 const dialog = () => screen.getByRole('dialog', { name: 'Formaquestion Settings', hidden: true });
 /** Hidden too: an open prompt hides the dialog behind it from the accessibility tree. */
 const tab = (name: string) => within(dialog()).getByRole('tab', { name, hidden: true });

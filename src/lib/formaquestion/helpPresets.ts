@@ -4,6 +4,7 @@
  * preset. A custom preset stores its own texts and an option block per request prompt. The store is a device
  * setting, apart from the gameplay prompt presets.
  */
+import { i18n } from '@/i18n/instance';
 import { HELP_INTENT_MAX_TOKENS } from './helpIntent';
 import { HELP_PICK_MAX_TOKENS } from './helpPicks';
 import { DEFAULT_HELP_PROMPTS, readHelpPromptTexts, type HelpPromptKey, type HelpPromptTexts, type HelpRequestKey } from './helpPrompt';
@@ -45,14 +46,17 @@ export interface HelpPresetStore {
   readonly presets: readonly HelpPreset[];
 }
 
+// eslint-disable-next-line no-restricted-syntax -- preset id
 export const DEFAULT_HELP_PRESET_ID = 'default';
-export const DEFAULT_HELP_PRESET_NAME = 'Default';
+
+/** The Default preset's name, in the UI Language: it is built from code on each read, never stored. */
+export const defaultHelpPresetName = (): string => i18n.t(($) => $.game.formaquestion.defaultPresetName);
 
 /** The store of a player who has made no preset. */
 export const EMPTY_HELP_PRESET_STORE: HelpPresetStore = { activeId: DEFAULT_HELP_PRESET_ID, presets: [] };
 
 /** The Default preset, from the code of this build. */
-export const defaultHelpPreset = (): HelpPreset => ({ id: DEFAULT_HELP_PRESET_ID, name: DEFAULT_HELP_PRESET_NAME, prompts: DEFAULT_HELP_PROMPTS, options: DEFAULT_HELP_OPTIONS });
+export const defaultHelpPreset = (): HelpPreset => ({ id: DEFAULT_HELP_PRESET_ID, name: defaultHelpPresetName(), prompts: DEFAULT_HELP_PROMPTS, options: DEFAULT_HELP_OPTIONS });
 
 /** One block per prompt, each made by `block`. */
 export const mapHelpOptions = (block: (key: HelpRequestKey) => HelpRequestOptions): HelpPresetOptions => ({ answer: block('answer'), pick: block('pick'), intent: block('intent'), create: block('create'), lookup: block('lookup') });

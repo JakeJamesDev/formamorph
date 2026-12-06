@@ -11,6 +11,7 @@ import { useAiReachable } from '@/lib/useAiReachable';
 import { useImageAttachments } from '@/lib/useImageAttachments';
 
 /** The owner name of Formaquestion's claim on the bundled engine. */
+// eslint-disable-next-line no-restricted-syntax -- engine owner id
 const ENGINE_OWNER = 'formaquestion';
 
 /** What a help question needs from the app's AI settings, and the window's one way into the app's navigation. */

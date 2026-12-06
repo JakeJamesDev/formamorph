@@ -155,6 +155,7 @@ export function useHelpChat(index: DocsIndex | null, ai: HelpAi, settings: HelpS
       } catch (error) {
         restoreEntityAdds(added);
         if (!mountedRef.current) return;
+        // eslint-disable-next-line i18next/no-literal-string -- wiki page id
         toastAiRequestFailure(error, () => { openDocs({ page: 'Connect-Your-Own-AI' }); });
         change({ status: 'failed' });
       } finally {

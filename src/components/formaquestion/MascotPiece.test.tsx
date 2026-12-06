@@ -2,7 +2,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { act, cleanup, render, waitFor } from '@testing-library/react';
-import { DEFAULT_MASCOT_RIG, composeMascot, type MascotImageRef, type MascotRig } from '@/lib/formaquestion/mascot';
+import { defaultMascotRig, composeMascot, type MascotImageRef, type MascotRig } from '@/lib/formaquestion/mascot';
 import { mascotImageUrl } from '@/lib/formaquestion/mascotAssets';
 import { DEFAULT_MASCOT_TRANSITION, type MascotTransition } from '@/lib/formaquestion/mascotTransition';
 import { addMascotImage, clearMascotImages } from '@/lib/formaquestion/mascotImageStore';
@@ -36,9 +36,9 @@ async function storedRig(): Promise<MascotRig> {
   const base = await addMascotImage(new Blob(['base'], { type: 'image/png' }));
   const hand = await addMascotImage(new Blob(['hand'], { type: 'image/png' }));
   return {
-    ...DEFAULT_MASCOT_RIG,
+    ...defaultMascotRig(),
     base: { kind: 'stored', id: base },
-    layers: DEFAULT_MASCOT_RIG.layers.map((row) => (row.id === 'thinking' ? { ...row, images: [{ kind: 'stored', id: hand }] } : row)),
+    layers: defaultMascotRig().layers.map((row) => (row.id === 'thinking' ? { ...row, images: [{ kind: 'stored', id: hand }] } : row)),
   };
 }
 
@@ -77,10 +77,10 @@ describe('MascotPiece', () => {
 describe('MascotPiece transition', () => {
   const JELLY = DEFAULT_MASCOT_TRANSITION;
   const DISSOLVE: MascotTransition = { ...DEFAULT_MASCOT_TRANSITION, mode: 'dissolve' };
-  const lookOf = (phase: 'initial' | 'thinking' | 'answering', face: string | null = null) => composeMascot(DEFAULT_MASCOT_RIG, phase, face);
+  const lookOf = (phase: 'initial' | 'thinking' | 'answering', face: string | null = null) => composeMascot(defaultMascotRig(), phase, face);
   const urls = (images: readonly MascotImageRef[]) => images.map(mascotImageUrl);
   const moving = (images: readonly MascotImageRef[], transition?: MascotTransition) => (
-    <MascotPiece images={images} hold={mascotImageRefs(DEFAULT_MASCOT_RIG)} transition={transition} size={{ w: 300, h: 400 }} onBase={() => undefined} />
+    <MascotPiece images={images} hold={mascotImageRefs(defaultMascotRig())} transition={transition} size={{ w: 300, h: 400 }} onBase={() => undefined} />
   );
   const pieceEl = () => document.querySelector<HTMLElement>('[data-fq-piece="mascot"]')!;
   /** Each look on screen, bottom first: its images and its opacity. */

@@ -315,7 +315,8 @@ export function computeInPlay(
       return { prompt: reader.prompt, state: 'reads', text, marks, readsField };
     };
     if (reader.reads === 'testLine') {
-      const position = tourEntry(world, items)?.position === 'before' ? 'before' : 'after';
+      // eslint-disable-next-line i18next/no-literal-string -- entry position id
+  const position = tourEntry(world, items)?.position === 'before' ? 'before' : 'after';
       const chip = blockChipPlacedIn(template, 'dictionary', position);
       if (chip === undefined || !read) return never;
       if (!read.fired) return only('noKeyword');

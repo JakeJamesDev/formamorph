@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { AlertTriangle, Plus } from 'lucide-react';
+import { i18n } from '@/i18n/instance';
 import { Button } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
 import { Meta } from '@/components/ui/typography';
@@ -9,13 +10,11 @@ import { useHelpWorld } from '@/lib/formaquestion/helpWorld';
 import { entityNamesOf } from '@/lib/formaquestion/worldIndex';
 import { CopyButton, type SnippetBlock, type SnippetCard } from './CodeSnippet';
 
-const NO_EDITOR_TIP = 'Open the World Editor to add this entity';
-
 /** The text of the entity fence the answer is still writing, or null: that fence shows as a card while it arrives. */
 export const OpenEntityFence = createContext<string | null>(null);
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-const duplicateTip = (name: string) => `Your world already has an entity named ${name.trim()}`;
+const duplicateTip = (name: string) => i18n.t(($) => $.help.entity.duplicate, { name: name.trim() });
 
 /** Add: writes the draft into the open World Editor's world. A duplicate name keeps it on, with the warning as its tip. */
 function AddButton({ draft, duplicate, onAdded }: { draft: EntityDraft | null; duplicate: boolean; onAdded: () => void }) {
@@ -25,10 +24,10 @@ function AddButton({ draft, duplicate, onAdded }: { draft: EntityDraft | null; d
     const button = (
       <Button variant="outline" size="xs" aria-disabled className="cursor-not-allowed gap-1 opacity-50">
         <Plus aria-hidden className="h-3.5 w-3.5" />
-        Add
+        {i18n.t(($) => $.help.entity.add)}
       </Button>
     );
-    return draft ? <Tip tip={NO_EDITOR_TIP} labelsChild={false}>{button}</Tip> : button;
+    return draft ? <Tip tip={i18n.t(($) => $.help.entity.noEditor)} labelsChild={false}>{button}</Tip> : button;
   }
   return (
     <Tip tip={duplicate ? duplicateTip(draft.name) : null} labelsChild={false}>
@@ -43,7 +42,7 @@ function AddButton({ draft, duplicate, onAdded }: { draft: EntityDraft | null; d
         }}
       >
         <Plus aria-hidden className="h-3.5 w-3.5" />
-        Add
+        {i18n.t(($) => $.help.entity.add)}
       </Button>
     </Tip>
   );
@@ -70,9 +69,9 @@ export function EntityCard({ code, draft, partial }: { code: string; draft: Enti
   const aiDescription = draft?.aiDescription ?? partial.aiDescription ?? '';
   const duplicate = draft !== null && world?.world !== undefined && entityNamesOf(world.world()).some((taken) => sameName(taken, draft.name));
   return (
-    <div role="group" aria-label={name ? `Entity: ${name}` : 'Entity'} data-entity-card className="my-4 flex flex-col gap-1.5 rounded-md border bg-muted/40 p-3">
+    <div role="group" aria-label={name ? i18n.t(($) => $.help.entity.named, { name }) : i18n.t(($) => $.help.entity.label)} data-entity-card className="my-4 flex flex-col gap-1.5 rounded-md border bg-muted/40 p-3">
       <div className="flex items-center gap-2">
-        <Meta className="shrink-0">Entity</Meta>
+        <Meta className="shrink-0">{i18n.t(($) => $.help.entity.label)}</Meta>
         <span className="min-w-0 truncate font-medium">{name}</span>
         {duplicate && <DuplicateMark name={name} />}
         <div className="ml-auto flex shrink-0 items-center gap-1">

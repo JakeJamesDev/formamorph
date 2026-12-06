@@ -1,4 +1,5 @@
 import { useId, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CompactSelectionRow } from '@/components/ui/compact-selection-row';
 import { Meta } from '@/components/ui/typography';
 import type { Guide } from '@/lib/formaquestion/guide';
@@ -17,6 +18,7 @@ export function SurfaceHelpRow({ guide, current, onOpen, className }: {
   onOpen: (id: string) => void;
   className?: string;
 }) {
+  const { t } = useTranslation('help');
   const labelId = useId();
   const surface = useSurface();
   const section = useMemo(() => {
@@ -26,7 +28,7 @@ export function SurfaceHelpRow({ guide, current, onOpen, className }: {
   if (!section) return null;
   return (
     <div role="group" aria-labelledby={labelId} className={cn('flex shrink-0 flex-col gap-1 border-b p-3', className)}>
-      <Meta id={labelId}>Help for This Screen</Meta>
+      <Meta id={labelId}>{t(($) => $.help.guide.helpForThisScreen)}</Meta>
       <CompactSelectionRow selected={current === section.id} onClick={() => onOpen(section.id)}>
         {section.label}
       </CompactSelectionRow>

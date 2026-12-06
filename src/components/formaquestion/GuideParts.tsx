@@ -1,4 +1,6 @@
 import { useContext, useLayoutEffect, useMemo, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { ArrowLeft, ChevronDown, type LucideIcon } from 'lucide-react';
 import { MarkdownRenderer } from '@/components/game/MarkdownRenderer';
 import { Button } from '@/components/ui/button';
@@ -22,13 +24,14 @@ const RESULT_LIMIT = 20;
 
 /** What the Guide shows until the docs load: a loading line, or a retry after a failed load. */
 export function GuideUnavailable({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
+  const { t } = useTranslation('help');
   return failed ? (
     <div role="alert" className="flex flex-col items-start gap-2 p-3">
-      <Hint>The guide did not load</Hint>
-      <Button variant="outline" size="sm" onClick={onRetry}>Try Again</Button>
+      <Hint>{t(($) => $.help.guide.didNotLoad)}</Hint>
+      <Button variant="outline" size="sm" onClick={onRetry}>{t(($) => $.help.guide.tryAgain)}</Button>
     </div>
   ) : (
-    <Hint role="status" className="p-3">Loading the guide…</Hint>
+    <Hint role="status" className="p-3">{t(($) => $.help.guide.loading)}</Hint>
   );
 }
 
@@ -39,12 +42,13 @@ export function GuideSearchField({ value, onChange, takesFocus = true, className
   takesFocus?: boolean;
   className?: string;
 }) {
+  const { t } = useTranslation('help');
   return (
     <div className={className} {...targetAttribute('formaquestion.search', 'search-field')}>
       <SearchField
         data-fq-autofocus={takesFocus ? '' : undefined}
-        aria-label="Search the Guide"
-        placeholder="Search the Guide"
+        aria-label={t(($) => $.help.guide.searchField)}
+        placeholder={t(($) => $.help.guide.searchField)}
         value={value}
         onChange={onChange}
       />
@@ -61,10 +65,11 @@ export function SearchResults({ guide, query, semantic, onOpen, compact = false 
   /** Leaves out the excerpt, for the wide layout's rail. */
   compact?: boolean;
 }) {
+  const { t } = useTranslation('help');
   const text = query.trim();
   const results = useGuideSearch(guide, text, semantic, RESULT_LIMIT);
-  if (!isSearchable(text)) return <Hint className="p-3">Type two or more letters</Hint>;
-  if (results.length === 0) return <Hint role="status" className="p-3">No sections match “{text}”</Hint>;
+  if (!isSearchable(text)) return <Hint className="p-3">{t(($) => $.help.guide.typeMore)}</Hint>;
+  if (results.length === 0) return <Hint role="status" className="p-3">{t(($) => $.help.guide.noMatch, { text })}</Hint>;
   return <SectionRows guide={guide} sections={results} onOpen={onOpen} compact={compact} className="p-1" />;
 }
 
@@ -76,8 +81,9 @@ export function SectionRows({ guide, sections, onOpen, compact = false, classNam
   compact?: boolean;
   className?: string;
 }) {
+  const { t } = useTranslation('help');
   return (
-    <ul className={cn('flex flex-col', className)} aria-label="Search Results">
+    <ul className={cn('flex flex-col', className)} aria-label={t(($) => $.help.guide.searchResults)}>
       {sections.map((section) => (
         <li key={section.id}>
           <button
@@ -97,7 +103,7 @@ export function SectionRows({ guide, sections, onOpen, compact = false, classNam
 
 /** The name of a section in a list under its page. The page's own heading holds its introduction. */
 function rowLabel(section: DocsContentsPage['sections'][number]): string {
-  return section.level <= 1 ? 'Introduction' : section.label;
+  return section.level <= 1 ? i18n.t(($) => $.help.guide.introduction) : section.label;
 }
 
 export function ContentsList({ guide, current, openPages, onPageOpenChange, onOpen }: {
@@ -108,8 +114,9 @@ export function ContentsList({ guide, current, openPages, onPageOpenChange, onOp
   onPageOpenChange: (page: string, open: boolean) => void;
   onOpen: (id: string) => void;
 }) {
+  const { t } = useTranslation('help');
   return (
-    <nav aria-label="Guide Contents" className="flex flex-col p-3">
+    <nav aria-label={t(($) => $.help.guide.contentsLabel)} className="flex flex-col p-3">
       {guide.contents.map(({ page, title, sections }) => (
         <Collapsible key={page} open={openPages.includes(page)} onOpenChange={(open) => onPageOpenChange(page, open)}>
           {/* The whole row toggles. The chevron is a plain mark, so the row does not read as a button. */}
@@ -156,6 +163,7 @@ export function Reader({ guide, sectionId, onOpen }: {
   sectionId: string;
   onOpen: (id: string) => void;
 }) {
+  const { t } = useTranslation('help');
   const section = guide.section(sectionId);
   const scroll = useContext(ReaderScrollContext);
   const viewport = useRef<HTMLDivElement>(null);
@@ -168,7 +176,7 @@ export function Reader({ guide, sectionId, onOpen }: {
     () => (section ? withReaderLinks(sectionBody(section), section.page, guide.resolve) : ''),
     [section, guide],
   );
-  if (!section) return <Hint className="p-3">This section is not in the guide</Hint>;
+  if (!section) return <Hint className="p-3">{t(($) => $.help.guide.sectionMissing)}</Hint>;
   const siblings = guide.contents.find((entry) => entry.page === section.page)?.sections ?? [];
   const title = guide.titleOf(section.page);
   return (
@@ -177,9 +185,10 @@ export function Reader({ guide, sectionId, onOpen }: {
       key={`${section.id}:${scroll?.entryId ?? ''}`}
       className="min-h-0 flex-1"
       viewportRef={viewport}
+      // eslint-disable-next-line i18next/no-literal-string -- data attribute value
       viewportProps={{ 'data-fq-scroll': 'reader', onScroll: (event) => scroll?.set(event.currentTarget.scrollTop) }}
     >
-      <article className="flex flex-col gap-3 p-3 text-label" aria-label={`${title}: ${section.label}`}>
+      <article className="flex flex-col gap-3 p-3 text-label" aria-label={t(($) => $.help.guide.articleLabel, { page: title, section: section.label })}>
         {/* A page's introduction is named after the page, so the page line would repeat it. */}
         {section.label !== title && <Meta>{title}</Meta>}
         <h3 className="text-title font-semibold">{section.label}</h3>
@@ -188,7 +197,7 @@ export function Reader({ guide, sectionId, onOpen }: {
         </div>
         {siblings.length > 1 && (
           <div className="flex flex-col gap-1 border-t pt-3">
-            <Meta>On This Page</Meta>
+            <Meta>{t(($) => $.help.guide.onThisPage)}</Meta>
             {siblings.map((sibling) => (
               <CompactSelectionRow key={sibling.id} selected={sibling.id === section.id} onClick={() => onOpen(sibling.id)}>
                 {rowLabel(sibling)}

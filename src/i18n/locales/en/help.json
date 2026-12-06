@@ -1,1 +1,782 @@
-{}
+{
+  "settings": {
+    "tabs": {
+      "general": "General",
+      "endpoint": "Endpoint",
+      "prompts": "Prompts",
+      "tools": "Tools",
+      "mascot": "Mascot"
+    },
+    "general": {
+      "mascot": {
+        "label": "Mascot",
+        "hint": "Shows the Mascot with the chat and answers in its Voice"
+      },
+      "chatStyle": {
+        "label": "Chat Style",
+        "hint": "Sets how the window looks. Auto uses Bubble with the Mascot on.",
+        "info": "In the **Bubble** style, the Mascot speaks each answer from a speech bubble. With the Mascot off, **Auto** uses **Full**.",
+        "auto": "Auto",
+        "minimal": "Minimal",
+        "full": "Full"
+      },
+      "mascotScale": {
+        "label": "Mascot Scale",
+        "hint": "Sizes the Mascot. Auto fits the chat's height.",
+        "auto": "Auto"
+      },
+      "mascotPosition": {
+        "label": "Mascot Position",
+        "hint": "Sets where the Mascot appears around the chat",
+        "info": "- **Above** puts the Mascot over the chat, and **Below** under it. Both limit the chat to {{percent, number}}% of the screen height.\n- **Inside** puts it beside the chat, toward the middle of the screen.\n- **Outside** puts it beside the chat, toward the nearer edge of the screen.\n- Under **Bubble**, only **Inside** and **Outside** apply.",
+        "above": "Above",
+        "below": "Below",
+        "inside": "Inside",
+        "outside": "Outside"
+      },
+      "scrimOpacity": {
+        "label": "Backdrop",
+        "hint": "Shades the screen behind the chat so the text stands out"
+      },
+      "wikiConfirm": {
+        "label": "Confirm Before Opening the Wiki",
+        "hint": "Asks before “Open Wiki” opens your browser"
+      },
+      "reasoning": {
+        "label": "Reasoning",
+        "hint": "Lets your AI reason before it answers. Answers take longer.",
+        "info": "Applies only to models with native reasoning.\n- **Global** uses the **Native Reasoning** row under Settings → Output, including its checkbox\n- **Model Default** sends no hint"
+      },
+      "answerReveal": {
+        "label": "Answer Reveal",
+        "hint": "Sets how each answer appears as it streams"
+      },
+      "keyword": {
+        "label": "Keyword Search",
+        "hint": "Matches the words in your question to guide sections"
+      },
+      "aiPicks": {
+        "label": "AI Search",
+        "hint": "Asks your AI to choose guide sections first. Adds one request."
+      },
+      "semantic": {
+        "label": "Semantic Search",
+        "hint": "Finds guide sections by meaning. Downloads a small model once."
+      },
+      "sortQuestions": {
+        "label": "Sort Questions",
+        "hint": "Sends each question only the help it needs. Adds one request."
+      },
+      "openScreen": {
+        "label": "Use the Open Screen",
+        "hint": "Sends the open screen, your selected item, and its guide section"
+      },
+      "readWorld": {
+        "label": "Read the World",
+        "hint": "Sends the parts of the open world that match your question"
+      },
+      "creation": {
+        "label": "Creation",
+        "hint": "Lets you ask for entities in the World Editor and add them"
+      },
+      "historyLength": {
+        "label": "History Length",
+        "hint": "Sets how many earlier questions and answers each request holds"
+      },
+      "sections": {
+        "window": "Window",
+        "answer": "Answer",
+        "search": "Search",
+        "request": "Request"
+      }
+    },
+    "wikiConfirm": {
+      "title": "Open Wiki",
+      "descriptionHome": "Open the wiki home page in your browser?",
+      "description": "Open the “{{page}}” page of the wiki in your browser?",
+      "dontAsk": "Don’t Ask Again",
+      "open": "Open"
+    },
+    "mascot": {
+      "title": "Mascot",
+      "off": "The Mascot is off. Enable it in “<general>General</general>” to customize it.",
+      "voice": {
+        "label": "Voice",
+        "hint": "Tells your AI how the Mascot’s answers sound"
+      },
+      "preview": {
+        "label": "Preview",
+        "hint": "Shows the Idle look, or the layer or overlay you select",
+        "info": "Drag the Mask's edges, corners or middle to choose the head, or drag outside it to draw a new Mask. Press an arrow key to move a focused handle one pixel, or ten with Shift. **Head View** shows it as you drag."
+      },
+      "mask": {
+        "label": "Mask",
+        "move": "Move Mask",
+        "grips": {
+          "nw": "Top-Left Corner",
+          "n": "Top Edge",
+          "ne": "Top-Right Corner",
+          "e": "Right Edge",
+          "se": "Bottom-Right Corner",
+          "s": "Bottom Edge",
+          "sw": "Bottom-Left Corner",
+          "w": "Left Edge"
+        }
+      },
+      "idleShown": "Idle Look",
+      "overlayShown": "{{layer}} · Overlay {{n}}",
+      "showOverlay": "Show overlay {{n}}",
+      "showLayerOverlay": "Show {{layer}} overlay {{n}}",
+      "headView": "Head View",
+      "base": {
+        "label": "Base Image",
+        "hint": "Draws under every layer. Remove yours to go back to the default."
+      },
+      "layers": {
+        "label": "Layers",
+        "hint": "Draws each enabled layer in list order. Drag a row to move it."
+      },
+      "addLayer": "Add Layer",
+      "layerName": "Name",
+      "kind": {
+        "expression": "Expression",
+        "state": "State"
+      },
+      "overlays": "Overlays",
+      "bundledOverlay": "Default Image",
+      "storedOverlay": "Your Image",
+      "supporterOverlay": "Supporter Image",
+      "locked": {
+        "label": "(Locked)",
+        "checking": "(Checking…)",
+        "installFailed": "Couldn't install this Supporter Mascot."
+      },
+      "supporterMark": "Supporter Mascot",
+      "removeLayer": "Remove layer",
+      "removeOverlay": "Remove overlay",
+      "preset": {
+        "label": "Preset",
+        "hint": "Picks the mascot that Formaquestion shows. {{name}} updates with each release.",
+        "readOnly": "{{name}} is read-only",
+        "supporterReadOnly": "{{name}} is Supporter content. You can't edit, duplicate, export or publish it.",
+        "tips": {
+          "duplicate": "Make an editable copy of this mascot",
+          "rename": "Rename this mascot",
+          "delete": "Delete this mascot and its images",
+          "import": "Add a mascot from a card",
+          "export": "Save this mascot as a card",
+          "publish": "Share this mascot in Community Creations",
+          "reset": "Reset this mascot to {{name}}"
+        },
+        "deleteTitle": "Delete Mascot",
+        "deleteBody": "Delete the \"{{name}}\" mascot and its images? You can't undo it."
+      },
+      "card": {
+        "importFailed": "Couldn't import that mascot card",
+        "exportFailed": "Couldn't export the mascot"
+      },
+      "footer": {
+        "save": "Save",
+        "undo": {
+          "label": "Undo",
+          "tip": "Undo the last change (Ctrl+Z)"
+        },
+        "redo": {
+          "label": "Redo",
+          "tip": "Redo the change you undid (Ctrl+Shift+Z)"
+        }
+      },
+      "saveFailed": "Couldn't save that image. Try again.",
+      "picks": {
+        "initial": {
+          "label": "Initial Look",
+          "hint": "Shows the first time the mascot appears after the app starts"
+        },
+        "idle": {
+          "label": "Idle Look",
+          "hint": "Shows with an answer when your AI picks no face"
+        },
+        "thinking": {
+          "label": "Thinking Look",
+          "hint": "Shows while your AI works on an answer"
+        }
+      },
+      "noLayer": "None",
+      "missingLayer": "Missing Layer",
+      "pickWarning": "These looks use a layer that's off or deleted, so they show nothing. Pick another layer or turn it on:",
+      "transition": {
+        "mode": {
+          "label": "Transition",
+          "hint": "Sets how the mascot moves when its look changes"
+        },
+        "modes": {
+          "none": "None",
+          "dissolve": "Dissolve",
+          "jelly": "Jelly"
+        },
+        "reducedMotion": "Swaps looks at once while your system's reduced-motion setting is on",
+        "jelly": {
+          "durationMs": {
+            "label": "Duration",
+            "hint": "Sets how long the bounce takes"
+          },
+          "squash": {
+            "label": "Squash",
+            "hint": "Sets how far the mascot squashes before the new look"
+          },
+          "overshoot": {
+            "label": "Overshoot",
+            "hint": "Sets how far the new look stretches past full height"
+          },
+          "settle": {
+            "label": "Settle Count",
+            "hint": "Sets how many times the mascot bounces before it rests"
+          }
+        },
+        "dissolveDuration": {
+          "label": "Duration",
+          "hint": "Sets how long the new look takes to fade in"
+        },
+        "play": {
+          "label": "Play",
+          "hint": "Switches the preview to the Thinking look, or back, with the transition"
+        }
+      },
+      "sections": {
+        "mascot": "Mascot",
+        "rig": "Rig"
+      },
+      "kindOf": "Kind of {{name}}",
+      "expandLayer": "Expand {{name}}",
+      "enableLayer": "Enable {{name}}",
+      "pickSlots": {
+        "initialExpression": "Initial Look Expression",
+        "initialState": "Initial Look State",
+        "idleExpression": "Idle Look Expression",
+        "idleState": "Idle Look State",
+        "thinkingExpression": "Thinking Look Expression",
+        "thinkingState": "Thinking Look State"
+      },
+      "pickWarningRow": "{{slot}}: {{layer}}"
+    },
+    "aiContext": {
+      "title": "AI Context",
+      "export": "Download every question's trace as JSON",
+      "collapseAll": "Collapse all",
+      "expandAll": "Expand all",
+      "empty": "Your AI hasn’t received a question yet. Ask one, then open AI Context again.",
+      "bare": "No search ran. The request holds only the question.",
+      "search": "Search",
+      "query": "Query",
+      "preset": "Preset",
+      "intent": "Sorted as",
+      "noIntent": "none, so the full request was sent",
+      "sourcesOn": "Sources on",
+      "none": "none",
+      "noScreen": "No open screen",
+      "focus": "Selected",
+      "lead": "Lead",
+      "merged": "Merged",
+      "sentList": "Sent",
+      "noRanking": "no ranking",
+      "sent": "sent",
+      "route": "Take Me There",
+      "customPrompt": {
+        "label": "Custom Prompt",
+        "tip": "Differs from the default text"
+      },
+      "sources": {
+        "keyword": "Keyword Search",
+        "aiPicks": "AI Search",
+        "semantic": "Semantic Search"
+      },
+      "labeled": "{{label}}:",
+      "noRankingLine": "{{label}}: no ranking",
+      "switchOn": "{{label}} on",
+      "switchOff": "{{label}} off",
+      "questionLine": "Question {{n, number}} of {{total, number}} — <question/>"
+    },
+    "endpoint": {
+      "answer": {
+        "label": "Answer Endpoint",
+        "description": "Sends your questions to this endpoint for answers"
+      },
+      "pick": {
+        "label": "Search Endpoint",
+        "description": "Runs the search request. A small, fast model is enough."
+      },
+      "followsActive": "Uses the endpoint picked on the **Endpoints** tab of Settings. It changes when you switch endpoints there.",
+      "sameAsAnswer": "Goes to the **Answer Endpoint**, and follows it when you change it",
+      "sort": {
+        "label": "Sorting Endpoint",
+        "description": "Runs the sorting request. A small, fast model is enough."
+      },
+      "sameAsSearch": "Goes to the **Search Endpoint**, and follows it when you change it",
+      "create": {
+        "label": "Creating Endpoint",
+        "description": "Runs the request that makes entities in the World Editor"
+      },
+      "presetHint": "Edits the “Answer Endpoint” preset. The game uses the same presets."
+    },
+    "prompts": {
+      "preset": {
+        "label": "Preset",
+        "hint": "Picks the preset that help questions use. Default updates with each release."
+      },
+      "prompts": {
+        "answer": {
+          "label": "Answer",
+          "hint": "Tells your AI how to answer from the guide sections",
+          "options": "Answer Options",
+          "editorTitle": "Answer Prompt"
+        },
+        "pick": {
+          "label": "Search",
+          "hint": "Tells your AI how to choose guide sections from the heading list",
+          "options": "Search Options",
+          "editorTitle": "Search Prompt"
+        },
+        "intent": {
+          "label": "Sorting",
+          "hint": "Tells your AI how to sort questions by the help they need",
+          "options": "Sorting Options",
+          "editorTitle": "Sorting Prompt"
+        },
+        "create": {
+          "label": "Creating",
+          "hint": "Tells your AI how to make entities in the World Editor",
+          "options": "Creating Options",
+          "editorTitle": "Creating Prompt"
+        },
+        "lookup": {
+          "label": "Lookup",
+          "hint": "Tells your AI how to answer with the lookup function",
+          "options": "Lookup Options",
+          "editorTitle": "Lookup Prompt"
+        },
+        "code": {
+          "label": "Code",
+          "hint": "Tells your AI how to write scripts on questions about code",
+          "editorTitle": "Code Prompt"
+        },
+        "worldEditor": {
+          "label": "Editor World",
+          "hint": "Tells your AI how to explain your world in the World Editor",
+          "editorTitle": "Editor World Prompt"
+        },
+        "worldGame": {
+          "label": "Game World",
+          "hint": "Tells your AI how to answer in game without spoilers",
+          "editorTitle": "Game World Prompt"
+        }
+      },
+      "options": {
+        "title": "Options",
+        "temperature": "Custom Temperature",
+        "repetitionPenalty": "Custom Repetition Penalty",
+        "prompts": {
+          "answer": {
+            "hint": "Sets how this preset runs the answer request",
+            "temperature": "Sets how freely the answer words its steps",
+            "repetitionPenalty": "Sets how hard the answer avoids repeated words"
+          },
+          "pick": {
+            "hint": "Sets how this preset runs the search request",
+            "temperature": "Sets how freely your AI chooses guide sections",
+            "repetitionPenalty": "Sets how hard the search reply avoids repeated words"
+          },
+          "intent": {
+            "hint": "Sets how this preset runs the sorting request",
+            "temperature": "Sets how freely your AI sorts each question",
+            "repetitionPenalty": "Sets how hard the sorting reply avoids repeated words"
+          },
+          "create": {
+            "hint": "Sets how this preset runs the creating request",
+            "temperature": "Sets how freely your AI writes new entities",
+            "repetitionPenalty": "Sets how hard the creating reply avoids repeated words"
+          },
+          "lookup": {
+            "hint": "Sets how this preset runs the answer request with the lookup function",
+            "temperature": "Sets how freely the answer words its steps",
+            "repetitionPenalty": "Sets how hard the answer avoids repeated words"
+          }
+        }
+      },
+      "readOnly": "{{name}} is read-only"
+    },
+    "tools": {
+      "lookupSummary": "Reads guide sections on function-calling endpoints. Roughly quadruples input tokens per question.",
+      "rollSummary": "Rolls the dice you name, and returns each die and the total",
+      "codeTestSummary": "Tests scripts before your AI answers. Sends your open world's names.",
+      "unsupported": "Your Answer Endpoint won't receive these functions. Its model doesn't support them, or support isn't confirmed yet.",
+      "worldText": "Sends text from the world you have open when a Tool is on"
+    },
+    "title": "Formaquestion Settings",
+    "sectionsLabel": "Formaquestion Settings Sections"
+  },
+  "semantic": {
+    "downloadFailed": "Model download failed: {{error}}",
+    "retry": "Retry",
+    "offerLabel": "Semantic Search Offer",
+    "title": "Semantic Search",
+    "recommended": "Recommended",
+    "turnOn": "Turn On",
+    "noThanks": "No Thanks",
+    "dismiss": "Dismiss",
+    "downloadFailedFallback": "The download failed"
+  },
+  "chat": {
+    "scrollToEnd": "Scroll to End",
+    "notFromGuide": "This answer is not from the guide. It can be wrong about Formamorph.",
+    "thinking": "Thinking",
+    "takeMeThere": "Take Me There",
+    "askTheCommunity": "Ask the Community",
+    "stopped": "Stopped",
+    "conversation": "Conversation",
+    "askField": "Ask a Question",
+    "stop": "Stop",
+    "send": "Send",
+    "previousAnswer": "Previous Answer",
+    "nextAnswer": "Next Answer",
+    "newAnswerWriting": "A new answer is writing",
+    "yourQuestion": "Your Question",
+    "showFullMascot": "Show Full Mascot",
+    "showHeadOnly": "Show Head Only",
+    "nearestSections": "Nearest Sections",
+    "sources": "Sources",
+    "held": "Wait for the game turn to finish to send a question"
+  },
+  "guide": {
+    "helpForThisScreen": "Help for This Screen",
+    "reader": "Guide Reader",
+    "closeReader": "Close Reader",
+    "readerHistory": "Reader History",
+    "back": "Back",
+    "backTip": "Back (Alt+Left)",
+    "forward": "Forward",
+    "forwardTip": "Forward (Alt+Right)",
+    "title": "Guide",
+    "openWiki": "Open Wiki",
+    "contents": "Contents",
+    "selectSection": "Select a section to read",
+    "backToConversation": "Back to Conversation",
+    "didNotLoad": "The guide did not load",
+    "tryAgain": "Try Again",
+    "loading": "Loading the guide…",
+    "searchField": "Search the Guide",
+    "typeMore": "Type two or more letters",
+    "noMatch": "No sections match “{{text}}”",
+    "searchResults": "Search Results",
+    "introduction": "Introduction",
+    "contentsLabel": "Guide Contents",
+    "sectionMissing": "This section is not in the guide",
+    "articleLabel": "{{page}}: {{section}}",
+    "onThisPage": "On This Page"
+  },
+  "window": {
+    "tabs": {
+      "ask": "Ask",
+      "search": "Search",
+      "guide": "Guide"
+    },
+    "parts": "Formaquestion Parts",
+    "edgeTab": "Help",
+    "edgeTabTip": "Opens or closes Formaquestion (F1). Drag the tab to move it.",
+    "edgeTabHint": "Press the arrow keys to move this tab",
+    "wideView": "Wide View",
+    "openGuide": "Open Guide",
+    "close": "Close",
+    "closeF1": "Close (F1)",
+    "closeLabel": "Close Formaquestion"
+  },
+  "code": {
+    "noPanel": "Switch the World Editor to Advanced and open a stat's Scripts tab, a trait's Scripts tab or the world's Scripts tab",
+    "insert": "Insert",
+    "insertInto": "Insert into {{home}}",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Couldn't copy"
+  },
+  "entity": {
+    "noEditor": "Open the World Editor to add this entity",
+    "duplicate": "Your world already has an entity named {{name}}",
+    "add": "Add",
+    "label": "Entity",
+    "named": "Entity: {{name}}"
+  },
+  "menu": {
+    "moreActions": "More Actions",
+    "clearConversation": "Clear Conversation",
+    "aiContext": "AI Context",
+    "settings": "Settings"
+  },
+  "endpoint": {
+    "alwaysGoesTo": "Always goes to {{preset}}, even when you switch endpoints in Settings",
+    "editPreset": "Edit {{preset}}",
+    "editActive": "Edit {{preset}} (Active Endpoint)",
+    "sameAsAnswerRow": "Same as Answer ({{preset}})",
+    "sameAsSearchRow": "Same as Search ({{preset}})"
+  },
+  "prompts": {
+    "copyName": "{{name}} (copy)",
+    "imported": "Imported the “{{name}}” preset",
+    "alreadyInMyTools": "Already in My Tools: {{names}}",
+    "importFailed": "Couldn’t import that preset",
+    "resetBody": "Reset every prompt and option in the \"{{name}}\" preset to its default value? This can't be undone.",
+    "deleteBody": "Delete the \"{{name}}\" preset? This can't be undone.",
+    "addNewPreset": "Add New Preset…",
+    "promptSelect": "Prompt"
+  },
+  "mascotPublish": {
+    "prepareFailed": "Couldn’t prepare the Mascot for publishing.",
+    "refusedTitle": "Can't Publish This Mascot",
+    "ok": "OK",
+    "baseImage": "Base Image",
+    "bundledArt": "This Mascot uses art that ships with Formamorph. Replace it in: {{parts}}.",
+    "tooLarge": "{{refusal}} Compress the layers, then publish again."
+  },
+  "tour": {
+    "name": "Authoring Tour",
+    "barProgress": "Authoring Tour · {{step, number}} / {{total, number}}",
+    "backToTour": "Back to Tour",
+    "endTour": "End Tour",
+    "savedTitle": "Your World Is Saved",
+    "savedBody": "Each step saves your world for you. After the tour, save your changes with this button.",
+    "gotIt": "Got It",
+    "showEffect": "Show Effect",
+    "previous": "Previous",
+    "useExample": "Use Example",
+    "finish": "Finish",
+    "next": "Next",
+    "play": "Play",
+    "steps": {
+      "editorMode": {
+        "title": "More Fields in Advanced",
+        "body": "Advanced mode shows more fields for each part of your world. Switch to it any time after the tour."
+      },
+      "play": {
+        "title": "Play Your World",
+        "body": "Press the Play button to try what you built. Use the Test Bench here any time to check your world for problems."
+      },
+      "worldName": {
+        "title": "World Name",
+        "body": "Type the name players see in their library"
+      },
+      "worldAiDescription": {
+        "title": "AI-Facing Description",
+        "body": "Tell the AI what your world is like. The AI reads this every turn, and players never see it."
+      },
+      "worldThumbnail": {
+        "title": "Thumbnail",
+        "body": "Add an image for the library card. Players see it beside the name, and the AI never reads it."
+      },
+      "addLocation": {
+        "title": "Add a Location",
+        "body": "Press the + button to add your first location"
+      },
+      "locationName": {
+        "title": "Location Name",
+        "body": "Name the place. Players see the name while they’re here, and the AI reads it."
+      },
+      "locationPlayerDescription": {
+        "title": "Player-Facing Description",
+        "body": "Describe what players see here. The AI never reads this field."
+      },
+      "locationAiDescription": {
+        "title": "AI-Facing Description",
+        "body": "Tell the AI what this place is like. The AI builds every scene here from it, and players never see it."
+      },
+      "locationImage": {
+        "title": "Background Image",
+        "body": "Add an image of the place. Players see it behind the story while they’re here, and the AI never reads it."
+      },
+      "locationStarting": {
+        "title": "Starting Location",
+        "body": "Check the box so a new game starts here"
+      },
+      "addSecondLocation": {
+        "title": "Add a Second Location",
+        "body": "Press the + button again to add a place to travel to"
+      },
+      "secondLocationName": {
+        "title": "Second Location Name",
+        "body": "Name this place too. Players see the name while they’re here, and the AI reads it. Use Example also fills in its descriptions and picture."
+      },
+      "locationConnection": {
+        "title": "Connection",
+        "body": "Connect this place to your first one so players can travel between them. A Travel Hint tells the AI how the trip goes."
+      },
+      "addEntity": {
+        "title": "Add an Entity",
+        "body": "Select Add Entity in the + menu to add an entity for players to meet"
+      },
+      "entityName": {
+        "title": "Entity Name",
+        "body": "Name the entity. Players see the name in their entity list, and the AI reads it."
+      },
+      "entityLocations": {
+        "title": "Presence",
+        "body": "Pick where the entity starts. The AI reads an entity only where it stands."
+      },
+      "entityPronouns": {
+        "title": "Pronouns",
+        "body": "Tell the AI how to refer to this entity. Players never see this field."
+      },
+      "entityImage": {
+        "title": "Image",
+        "body": "Add an image of the entity. Players see it on the entity’s card, and the AI never reads it."
+      },
+      "entityPlayerDescription": {
+        "title": "Player-Facing Description",
+        "body": "Describe what players see when they open this entity. The AI never reads this field."
+      },
+      "entityAiDescription": {
+        "title": "AI-Facing Description",
+        "body": "Tell the AI who this entity is, secrets and motives included. Players never see it."
+      },
+      "addStat": {
+        "title": "Add a Stat",
+        "body": "Press the + button to add a stat the story can change"
+      },
+      "statName": {
+        "title": "Stat Name",
+        "body": "Name the stat. \"Base Value\" sets where it starts, and \"Min\" and \"Max\" set its range. Players see the name and the number, and the Narration Prompt never reads the number."
+      },
+      "statDescription": {
+        "title": "Description",
+        "body": "Tell the AI what this stat measures and what changes it. The Stat Updates Prompt uses it to decide how the value changes. Players never see it, and the Narration Prompt never reads it."
+      },
+      "addTrait": {
+        "title": "Add a Trait",
+        "body": "Press the + button to add a trait players can pick when a new game starts"
+      },
+      "traitName": {
+        "title": "Name and Player-Facing Description",
+        "body": "Name the trait, then describe it in \"Player-Facing Description\". Players read both when they pick traits, and the AI never reads the description."
+      },
+      "traitAiDescription": {
+        "title": "AI-Facing Description",
+        "body": "Tell the AI what this trait means for the player. The AI reads it every turn while the trait is active, and players never see it."
+      },
+      "traitStatChange": {
+        "title": "Stat Change",
+        "body": "Press \"Add a modifier…\", then \"Add Stat\". Select \"a stat\" and pick your stat. A Value row moves the stat while the trait is on."
+      },
+      "addDictionaryEntry": {
+        "title": "Add a Dictionary Entry",
+        "body": "Press the Add entry button on your dictionary to add an entry"
+      },
+      "dictionaryNameKeywords": {
+        "title": "Name and Trigger Keywords",
+        "body": "Name the entry, then add the words that activate it. The AI reads the entry only when a message has one."
+      },
+      "dictionaryValue": {
+        "title": "Value",
+        "body": "Write what the AI learns when a message has a keyword. Change the test line in the In Game pane to try it."
+      }
+    },
+    "examples": {
+      "world": {
+        "name": "Brinewell",
+        "aiDescription": "Brinewell is a quiet fishing village on a cold northern coast. At its heart lies the Tidewell, a stone spring that fills with seawater at high tide. Anyone who bathes in it slowly takes on traits of the sea: webbed fingers, gill lines, a scatter of scales. The villagers treat the change as ordinary and a little sacred. Outsiders find it unsettling. Keep the tone warm and curious, never horror."
+      },
+      "tidewell": {
+        "name": "The Tidewell",
+        "playerDescription": "A ring of worn stone around a pool that rises and falls with the sea.",
+        "aiDescription": "A round stone basin in the village square. Seawater floods in through a carved channel at high tide and drains away at low tide. Bathers feel a tingling warmth that lingers for hours. Shells and sea glass line the rim as offerings."
+      },
+      "saltLantern": {
+        "name": "The Salt Lantern",
+        "playerDescription": "The village inn, warm and smelling of peat smoke and fried fish.",
+        "aiDescription": "A two-story inn on the harbor. The common room has a peat fire, long scarred tables, and a window that looks out on the Tidewell. Fishers gather here at dusk to trade gossip and tall tales."
+      },
+      "travelHint": "down the lane past the net sheds",
+      "maren": {
+        "name": "Maren",
+        "pronouns": "she/her",
+        "playerDescription": "The keeper of the Tidewell, with a warm laugh and faint silver scales along her jaw.",
+        "aiDescription": "Maren tends the Tidewell and has bathed in it every week for twenty years. Silver scales now trace her jaw and forearms, and her fingers are lightly webbed. She is kind, nosy and fiercely protective of newcomers. She secretly fears the spring's pull on her is growing stronger."
+      },
+      "seaChange": {
+        "name": "Sea Change",
+        "description": "How far the Tidewell has reshaped your body. At 0 you are fully human. At 100 you belong to the sea. Raise it when the player bathes in the Tidewell or drinks its water."
+      },
+      "tideTouched": {
+        "name": "Tide-Touched",
+        "playerDescription": "You bathed in the Tidewell once as a child, and it remembers you.",
+        "aiDescription": "The player bathed in the Tidewell as a child. Faint gill lines mark their neck, and they can breathe underwater for short stretches. Villagers greet them as one of their own."
+      },
+      "drownedBell": {
+        "name": "The Drowned Bell",
+        "keywordShort": "bell",
+        "keywordLong": "drowned bell",
+        "value": "A bronze bell that sank in the harbor long ago. Villagers say it rings beneath the water on the night before someone changes completely."
+      }
+    },
+    "exampleFailed": "Could not load the example."
+  },
+  "inGame": {
+    "title": "In Game",
+    "starts": {
+      "here": "A new game starts here",
+      "elsewhere": "A new game starts at another location",
+      "anywhere": "A new game starts at a random location"
+    },
+    "states": {
+      "notInScene": "The AI never reads an entity with no location",
+      "noKeyword": "Nothing reaches the AI on this line",
+      "noValue": "The entry activates, but adds nothing until it has a Value"
+    },
+    "reads": {
+      "narration": "Narration Prompt Reads",
+      "locationChange": "Location Change Prompt Reads",
+      "statUpdates": "Stat Updates Prompt Reads"
+    },
+    "meetOnceLocated": "Players meet this entity once it has a location",
+    "whileAt": "While players are at {{place}}",
+    "whenNewGameStarts": "When a new game starts",
+    "neverSeeDictionary": "Players never see dictionary entries",
+    "playerSees": "Player Sees",
+    "playersNeverSee": "Players never see the {{field}}",
+    "aiNeverReads": "The AI never reads the {{field}}",
+    "quoted": "“{{text}}”",
+    "activatesOn": "Activates on {{keywords}}",
+    "activatesOnEveryLine": "Activates on every line",
+    "doesNotActivateReason": "Doesn’t activate: {{reason}}",
+    "doesNotActivateNoKeywords": "Doesn’t activate: the entry has no keywords yet",
+    "doesNotActivateMiss": "Doesn’t activate: the line has none of this entry’s keywords",
+    "testLine": "Test Line",
+    "testLineHint": "Type a player message to test whether the entry activates",
+    "tryMiss": "Try a Miss",
+    "tryHit": "Try a Hit",
+    "keywords": "Keywords",
+    "sampleHitNamed": "You ask {{who}} about the {{keyword}}.",
+    "sampleHit": "You ask about the {{keyword}}.",
+    "sampleMissNamed": "You ask {{who}} how the day went.",
+    "sampleMiss": "You ask how the day went."
+  },
+  "trace": {
+    "search": "AI Search",
+    "worldSearch": "AI World Search",
+    "sorting": "Sorting",
+    "creating": "Creating",
+    "answer": "Answer"
+  },
+  "worldKinds": {
+    "entity": "Entity",
+    "location": "Location",
+    "item": "Item",
+    "trait": "Trait",
+    "stat": "Stat",
+    "script": "Script",
+    "tool": "Tool",
+    "dictionary": "Dictionary Entry",
+    "prompt": "World Prompt",
+    "option": "World Option"
+  },
+  "presetFile": {
+    "presetFileFallback": "preset",
+    "presetFileBadField": "That preset file has a missing or bad field: {{field}}.",
+    "numberedName": "{{name}} ({{n}})"
+  }
+}

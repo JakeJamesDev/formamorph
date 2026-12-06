@@ -5,7 +5,7 @@ import { createDocsIndex } from '@/lib/docs/docsIndex';
 import { HELP_CHIP } from '@/lib/formaquestion/helpChips';
 import { DEFAULT_HELP_PRESET_ID, duplicateHelpPreset, editHelpPrompt, EMPTY_HELP_PRESET_STORE } from '@/lib/formaquestion/helpPresets';
 import { HELP_PICK_SYSTEM_PROMPT, HELP_SYSTEM_PROMPT } from '@/lib/formaquestion/helpPrompt';
-import { DEFAULT_MASCOT_RIG } from '@/lib/formaquestion/mascot';
+import { defaultMascotRig } from '@/lib/formaquestion/mascot';
 import { helpSettingsCodec, helpSettingsOf } from '@/lib/formaquestion/helpSettings';
 import { addPreset, emptyStore, presetStoreCodec, PROMPT_TEXT_KEYS, type PromptValues } from '@/lib/promptPresets';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
@@ -67,7 +67,7 @@ describe('the help preset on the device', () => {
     expect(systemOf(spy, 1)).toBe(VOICED_HELP_PROMPT);
   });
 
-  const captain = { ...DEFAULT_MASCOT_RIG, voice: 'Speak like a ship captain.' };
+  const captain = { ...defaultMascotRig(), voice: 'Speak like a ship captain.' };
 
   it("sends the stored rig's Voice with the Mascot on", async () => {
     localStorage.setItem('FORMAMORPH_helpSettings', helpSettingsCodec.serialize(helpSettingsOf({ mascotPresets: mascotStoreOf(captain) })));

@@ -3,6 +3,7 @@
  * Images sit once each in a table and the rig names them by index. Parse is strict: one bad field refuses
  * the card and names that field. No DOM here; `mascotCardFile` reads and writes the image file.
  */
+import { i18n } from '@/i18n/instance';
 import { assertReadable } from '@/lib/contentFormat';
 import { smallKindStamp } from '@/lib/smallKindFormat';
 import { isRecord } from '@/lib/tools/toolValidation';
@@ -12,9 +13,10 @@ import {
 } from './mascot';
 import { MASCOT_TRANSITION_MODES, parseMascotTransition, type MascotTransition, type MascotTransitionMode } from './mascotTransition';
 
+// eslint-disable-next-line no-restricted-syntax -- card ids and field paths
 export const MASCOT_CARD_KIND = 'mascot' as const;
 
-export const NOT_A_MASCOT_CARD = "This image isn't a Formamorph mascot card.";
+export const notAMascotCard = (): string => i18n.t(($) => $.game.formaquestion.card.notACard);
 
 /** A layer whose images are indexes into the card's image table. */
 export interface MascotCardLayer extends Omit<MascotLayer, 'images'> {
@@ -62,7 +64,7 @@ export function buildMascotCardData(name: string, rig: MascotRig, dataOf: (ref: 
 
 /** The name an imported card's mascot takes before a clash is numbered: the card's, else the file's without its extension. */
 export const mascotCardName = (card: MascotCardData, fileName: string): string =>
-  card.name ?? (fileName.replace(/\.[^.]*$/, '').trim() || 'Mascot');
+  card.name ?? (fileName.replace(/\.[^.]*$/, '').trim() || i18n.t(($) => $.game.formaquestion.card.fallbackName));
 
 /** The rig a card gives once its images are stored: `ids[n]` is the store id of the card's image `n`. */
 export function mascotRigFromCard(card: MascotCardData, ids: readonly string[]): MascotRig {
@@ -71,7 +73,7 @@ export function mascotRigFromCard(card: MascotCardData, ids: readonly string[]):
   return { ...rest, base: ref(base), layers: layers.map((layer) => ({ ...layer, images: layer.images.map(ref) })) };
 }
 
-const refusal = (field: string) => new Error(`This mascot card has a missing or bad field: ${field}.`);
+const refusal = (field: string) => new Error(i18n.t(($) => $.game.formaquestion.card.badField, { field }));
 
 const IMAGE_DATA = /^data:image\/[a-z0-9.+-]+;base64,([A-Za-z0-9+/]*={0,2})$/;
 
@@ -100,6 +102,7 @@ function listAt(parent: Record<string, unknown>, key: string, field: string): un
 
 function readImages(raw: unknown[]): string[] {
   return raw.map((data, index) => {
+    // eslint-disable-next-line i18next/no-literal-string -- card ids and field paths
     if (typeof data !== 'string' || !isMascotCardImage(data)) throw refusal(`images.${index}`);
     return data;
   });
@@ -113,6 +116,7 @@ function readIndex(value: unknown, count: number, field: string): number {
 function readLayers(raw: unknown[], count: number): MascotCardLayer[] {
   const seen = new Set<string>();
   return raw.map((entry, index) => {
+    // eslint-disable-next-line i18next/no-literal-string -- card ids and field paths
     const field = `rig.layers.${index}`;
     if (!isRecord(entry)) throw refusal(field);
     const { id, name, kind, enabled } = entry;
@@ -121,6 +125,7 @@ function readLayers(raw: unknown[], count: number): MascotCardLayer[] {
     if (typeof name !== 'string') throw refusal(`${field}.name`);
     if (!isLayerKind(kind)) throw refusal(`${field}.kind`);
     if (typeof enabled !== 'boolean') throw refusal(`${field}.enabled`);
+    // eslint-disable-next-line i18next/no-literal-string -- card ids and field paths
     const images = listAt(entry, 'images', `${field}.images`).map((image, at) => readIndex(image, count, `${field}.images.${at}`));
     return { id, name, kind, enabled, images };
   });
@@ -136,11 +141,14 @@ function readMask(value: unknown): MascotMask | null {
 
 /** The picks. A slot may name a layer the card lacks; the tab warns about it. */
 function readPicks(rig: Record<string, unknown>): { [K in MascotPickName]: MascotPick } {
+  // eslint-disable-next-line i18next/no-literal-string -- card ids and field paths
   const picks = recordAt(rig, 'picks', 'rig.picks');
   const read = (name: MascotPickName): MascotPick => {
+    // eslint-disable-next-line i18next/no-literal-string -- card ids and field paths
     const pick = recordAt(picks, name, `rig.picks.${name}`);
     const slot = (key: keyof MascotPick) => {
       const value = pick[key];
+      // eslint-disable-next-line i18next/no-literal-string -- card ids and field paths
       if (value !== null && !isId(value)) throw refusal(`rig.picks.${name}.${key}`);
       return value;
     };
@@ -151,11 +159,15 @@ function readPicks(rig: Record<string, unknown>): { [K in MascotPickName]: Masco
 
 /** The transition, every tuning within its range and on its step, as the settings codec holds it. */
 function readTransition(rig: Record<string, unknown>): MascotTransition {
+  // eslint-disable-next-line i18next/no-literal-string -- card ids and field paths
   const transition = recordAt(rig, 'transition', 'rig.transition');
   if (!isMode(transition.mode)) throw refusal('rig.transition.mode');
   const held = parseMascotTransition(transition);
+  // eslint-disable-next-line i18next/no-literal-string -- card ids and field paths
   for (const mode of ['jelly', 'dissolve'] as const) {
+    // eslint-disable-next-line i18next/no-literal-string -- card ids and field paths
     const stored = recordAt(transition, mode, `rig.transition.${mode}`);
+    // eslint-disable-next-line i18next/no-literal-string -- card ids and field paths
     for (const [key, value] of Object.entries(held[mode])) if (stored[key] !== value) throw refusal(`rig.transition.${mode}.${key}`);
   }
   return held;
@@ -164,19 +176,24 @@ function readTransition(rig: Record<string, unknown>): MascotTransition {
 /** Every table image is drawn from somewhere, so an import stores nothing the rig leaves unreferenced. */
 function checkImagesUsed(count: number, base: number, layers: readonly MascotCardLayer[]): void {
   const used = new Set([base, ...layers.flatMap((layer) => layer.images)]);
+  // eslint-disable-next-line i18next/no-literal-string -- card ids and field paths
   for (let index = 0; index < count; index++) if (!used.has(index)) throw refusal(`images.${index}`);
 }
 
 /** Reads a card's metadata. Throws, naming the problem, on anything but a whole card this app reads. */
 export function parseMascotCardData(raw: unknown): MascotCardData {
-  if (!isRecord(raw) || raw.formamorphKind !== MASCOT_CARD_KIND) throw new Error(NOT_A_MASCOT_CARD);
+  if (!isRecord(raw) || raw.formamorphKind !== MASCOT_CARD_KIND) throw new Error(notAMascotCard());
   assertReadable('mascot', raw);
   if (typeof raw.appVersion !== 'string') throw refusal('appVersion');
+  // eslint-disable-next-line i18next/no-literal-string -- card ids and field paths
   if (raw.name !== undefined && typeof raw.name !== 'string') throw refusal('name');
   const name = typeof raw.name === 'string' && raw.name.trim() !== '' ? raw.name.trim() : undefined;
+  // eslint-disable-next-line i18next/no-literal-string -- card ids and field paths
   const images = readImages(listAt(raw, 'images', 'images'));
+  // eslint-disable-next-line i18next/no-literal-string -- card ids and field paths
   const rig = recordAt(raw, 'rig', 'rig');
   const base = readIndex(rig.base, images.length, 'rig.base');
+  // eslint-disable-next-line i18next/no-literal-string -- card ids and field paths
   const layers = readLayers(listAt(rig, 'layers', 'rig.layers'), images.length);
   checkImagesUsed(images.length, base, layers);
   const mask = readMask(rig.mask);

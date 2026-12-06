@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDocsIndex } from '@/lib/docs/docsIndex';
 import { HELP_FACE } from '@/lib/formaquestion/helpFace';
-import { composeMascot, DEFAULT_MASCOT_RIG, type MascotImageRef, type MascotPhase } from '@/lib/formaquestion/mascot';
+import { composeMascot, defaultMascotRig, type MascotImageRef, type MascotPhase } from '@/lib/formaquestion/mascot';
 import { mascotImageUrl } from '@/lib/formaquestion/mascotAssets';
 import { buildMascotCardData } from '@/lib/formaquestion/mascotCard';
 import { DEFAULT_MASCOT_ID, supporterMascotId, type MascotPresetStore } from '@/lib/formaquestion/mascotPresets';
@@ -37,7 +37,7 @@ const LISTING = 'listing-7';
 const ACCOUNT = 'account-1';
 
 /** The exclusive: the default rig's shape under its own art, one scrambled layer per bundled image. */
-const card = buildMascotCardData('Nova', DEFAULT_MASCOT_RIG, (ref) => `data:image/png;base64,${btoa(ref.kind === 'bundled' ? `nova-${ref.name}` : 'x')}`, '3.0.1');
+const card = buildMascotCardData('Nova', defaultMascotRig(), (ref) => `data:image/png;base64,${btoa(ref.kind === 'bundled' ? `nova-${ref.name}` : 'x')}`, '3.0.1');
 const content = {
   ...card,
   images: card.images.map((dataUrl, index): ScrambledLayer => ({ dataUrl, seed: index, version: 1, sourceWidth: 888, sourceHeight: 1184 })),
@@ -126,7 +126,7 @@ describe('an installed Supporter Mascot in the window', () => {
     await act(() => sync.sync());
 
     expect(currentHelpSettings().mascotPresets).toEqual({ activeId: DEFAULT_MASCOT_ID, mascots: [] });
-    await waitFor(() => expect(drawnImages()).toEqual(composeMascot(DEFAULT_MASCOT_RIG, 'initial', null).map(mascotImageUrl)));
+    await waitFor(() => expect(drawnImages()).toEqual(composeMascot(defaultMascotRig(), 'initial', null).map(mascotImageUrl)));
     expect(drawnLayers()).toEqual([]);
     expect(mascot()).toHaveAccessibleName('Morphie');
   });

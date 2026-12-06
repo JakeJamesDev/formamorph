@@ -75,9 +75,11 @@ export function moveBox(start: WindowBox, dx: number, dy: number, viewport: View
 /** A resize handle: a side holds one edge, a corner holds two. */
 export type ResizeHandle = 'n' | 'e' | 's' | 'w' | 'nw' | 'ne' | 'sw' | 'se';
 /** Every handle, corners first and the bottom right first of all, as the window draws them. */
+// eslint-disable-next-line no-restricted-syntax -- handle, placement and side ids
 export const RESIZE_HANDLES: readonly ResizeHandle[] = ['se', 'sw', 'ne', 'nw', 'n', 'e', 's', 'w'];
 
 /** The box a handle drag of (dx, dy) gives. The edges the handle holds move; the opposite edges stay put. */
+// eslint-disable-next-line no-restricted-syntax -- handle, placement and side ids
 export function resizeBox(start: WindowBox, dx: number, dy: number, viewport: Viewport, handle: ResizeHandle = 'se', maxW = Infinity): WindowBox {
   const right = start.x + start.w;
   const bottom = start.y + start.h;
@@ -106,7 +108,9 @@ export type MascotSide = 'left' | 'right';
 
 /** Where the Mascot stands: over the column, under it, or beside it on the side toward the screen's middle (inside) or toward the nearer edge (outside). */
 export type MascotPlacement = 'above' | 'below' | 'inside' | 'outside';
+// eslint-disable-next-line no-restricted-syntax -- handle, placement and side ids
 export const MASCOT_PLACEMENTS: readonly MascotPlacement[] = ['above', 'below', 'inside', 'outside'];
+// eslint-disable-next-line no-restricted-syntax -- handle, placement and side ids
 export const DEFAULT_MASCOT_PLACEMENT: MascotPlacement = 'outside';
 /** The placements that stand her over or under the column. The Bubble chrome offers the other two. */
 export const isVerticalPlacement = (placement: MascotPlacement): placement is 'above' | 'below' => placement === 'above' || placement === 'below';
@@ -156,6 +160,7 @@ function widerSide(x: number, w: number, viewport: Viewport, current: MascotSide
 }
 
 /** The side she stands on for a placement, from a piece's center: outside faces the nearer screen edge, inside the middle. Over or under the column the reader takes the wider gap. */
+// eslint-disable-next-line no-restricted-syntax -- handle, placement and side ids
 export function sideFor(placement: MascotPlacement, centerX: number, viewport: Viewport, current: MascotSide = 'left'): MascotSide {
   if (isVerticalPlacement(placement)) return widerSide(centerX, 0, viewport, current);
   const nearer: MascotSide = centerX < viewport.width / 2 ? 'left' : 'right';
@@ -172,6 +177,7 @@ export function sideFor(placement: MascotPlacement, centerX: number, viewport: V
  * the cap's height instead.
  */
 export function windowLayout(chrome: BoxChrome, box: WindowBox, viewport: Viewport, pieces: WindowPieces): WindowLayout {
+  // eslint-disable-next-line no-restricted-syntax -- handle, placement and side ids
   const { mascotAspect, showReader = false, side: kept, scale = 'auto', baseHeight, placement = DEFAULT_MASCOT_PLACEMENT } = pieces;
   const w = clamp(chrome === 'minimal' ? Math.min(box.w, NARROW_WIDTH) : box.w, MIN_WIDTH, viewport.width - SCREEN_MARGIN * 2);
   const h = clamp(box.h, MIN_HEIGHT, viewport.height - SCREEN_MARGIN * 2);
@@ -338,6 +344,7 @@ export function moveMascotPieces(chrome: BoxChrome, start: WindowBox, dx: number
  * The column or frame a handle drag of (dx, dy) gives. An edge the handle does not hold never moves: when the
  * pieces lack room and the layout would push it, the growth that pushed it gives back and the drag stops there.
  */
+// eslint-disable-next-line no-restricted-syntax -- handle, placement and side ids
 export function dragHandle(chrome: BoxChrome, start: WindowBox, dx: number, dy: number, viewport: Viewport, pieces: WindowPieces, handle: ResizeHandle = 'se'): Dragged {
   // The minimal column never grows past the narrow width, so its width stops there instead of pulling the far edge.
   const maxW = chrome === 'minimal' ? NARROW_WIDTH : Infinity;
@@ -346,7 +353,9 @@ export function dragHandle(chrome: BoxChrome, start: WindowBox, dx: number, dy: 
   const held = (edge: string) => handle.includes(edge);
   const same = (a: number, b: number) => Math.abs(a - b) < 1e-3;
   const keeps = ({ column: box }: WindowLayout) =>
+    // eslint-disable-next-line i18next/no-literal-string -- handle, placement and side ids
     (held('n') || same(box.y, start.y)) && (held('w') || same(box.x, start.x))
+    // eslint-disable-next-line i18next/no-literal-string -- handle, placement and side ids
     && (held('s') || same(box.y + box.h, start.y + start.h)) && (held('e') || same(box.x + box.w, start.x + start.w));
   const whole = laidAt(1, 1);
   if (keeps(whole)) return whole;
@@ -369,6 +378,7 @@ export function dragHandle(chrome: BoxChrome, start: WindowBox, dx: number, dy: 
 }
 
 /** The column or frame a handle drag of (dx, dy) gives. */
+// eslint-disable-next-line no-restricted-syntax -- handle, placement and side ids
 export function resizePieces(chrome: BoxChrome, start: WindowBox, dx: number, dy: number, viewport: Viewport, pieces: WindowPieces, handle: ResizeHandle = 'se'): WindowBox {
   return dragHandle(chrome, start, dx, dy, viewport, pieces, handle).column;
 }

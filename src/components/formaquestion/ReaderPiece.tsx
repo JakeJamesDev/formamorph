@@ -1,4 +1,5 @@
 import { X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Tip } from '@/components/ui/tooltip';
 import type { Guide } from '@/lib/formaquestion/guide';
 import { READER_GAP } from '@/lib/formaquestion/windowBox';
@@ -16,18 +17,19 @@ export function ReaderPiece({ guide, sectionId, size, onOpen, onClose }: {
   onOpen: (id: string) => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation('help');
   return (
     <section
-      aria-label="Guide Reader"
+      aria-label={t(($) => $.help.guide.reader)}
       data-fq-piece="reader"
       className="pointer-events-auto flex shrink-0 flex-col overflow-hidden rounded-2xl border bg-popover text-popover-foreground shadow-md"
       style={{ width: size.w, height: size.h, marginLeft: READER_GAP }}
     >
       <div className="flex shrink-0 items-center justify-end border-b p-0.5">
-        <Tip tip="Close Reader">
+        <Tip tip={t(($) => $.help.guide.closeReader)}>
           <button
             type="button"
-            aria-label="Close Reader"
+            aria-label={t(($) => $.help.guide.closeReader)}
             onClick={onClose}
             className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >

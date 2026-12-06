@@ -7,10 +7,12 @@ import { createDocsIndex, type DocsIndex } from './docsIndex';
 import { pageNameOf, type DocsPages } from './docsChecks';
 
 // Glob patterns must be literals; `isNonGuidePage` names the same pages and a test keeps them equal.
+/* eslint-disable no-restricted-syntax -- docs glob and import query; a comment inside the call hides the glob from buildDecision */
 const FILES = import.meta.glob<string>(
   ['../../../docs/*.md', '!**/_Sidebar.md', '!**/Design-System.md', '!**/Writing-Guide.md', '!**/StatCodeGuide.md', '!**/Changelog-v*.md'],
   { query: '?docs-index', import: 'default', eager: true },
 );
+/* eslint-enable no-restricted-syntax */
 
 /** The bundled docs pages by wiki page name. */
 export const BUNDLED_DOCS: DocsPages = Object.fromEntries(

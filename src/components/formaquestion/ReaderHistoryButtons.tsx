@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
 import { canStep, type FullScreenView, type ReaderHistory } from '@/lib/formaquestion/readerHistory';
@@ -10,24 +11,43 @@ export function ReaderHistoryButtons({ history, fullScreen, onStep }: {
   fullScreen?: FullScreenView;
   onStep: (delta: -1 | 1) => void;
 }) {
+  const { t } = useTranslation('help');
   return (
-    <div role="group" aria-label="Reader History" className="flex items-center">
-      <StepButton label="Back" shortcut="Alt+ArrowLeft" icon={ChevronLeft} disabled={!canStep(history, -1, fullScreen)} onClick={() => onStep(-1)} />
-      <StepButton label="Forward" shortcut="Alt+ArrowRight" icon={ChevronRight} disabled={!canStep(history, 1, fullScreen)} onClick={() => onStep(1)} />
+    <div role="group" aria-label={t(($) => $.help.guide.readerHistory)} className="flex items-center">
+      <StepButton
+        label={t(($) => $.help.guide.back)}
+        tip={t(($) => $.help.guide.backTip)}
+        // eslint-disable-next-line i18next/no-literal-string -- aria-keyshortcuts key names
+        shortcut="Alt+ArrowLeft"
+        icon={ChevronLeft}
+        disabled={!canStep(history, -1, fullScreen)}
+        onClick={() => onStep(-1)}
+      />
+      <StepButton
+        label={t(($) => $.help.guide.forward)}
+        tip={t(($) => $.help.guide.forwardTip)}
+        // eslint-disable-next-line i18next/no-literal-string -- aria-keyshortcuts key names
+        shortcut="Alt+ArrowRight"
+        icon={ChevronRight}
+        disabled={!canStep(history, 1, fullScreen)}
+        onClick={() => onStep(1)}
+      />
     </div>
   );
 }
 
-function StepButton({ label, shortcut, icon: Icon, disabled, onClick }: {
+function StepButton({ label, tip, shortcut, icon: Icon, disabled, onClick }: {
   label: string;
-  /** The shortcut as `aria-keyshortcuts` names it. The tip drops the "Arrow". */
+  /** The label with its shortcut, as the tip shows it. */
+  tip: string;
+  /** The shortcut as `aria-keyshortcuts` names it. */
   shortcut: string;
   icon: LucideIcon;
   disabled: boolean;
   onClick: () => void;
 }) {
   return (
-    <Tip tip={`${label} (${shortcut.replace('Arrow', '')})`}>
+    <Tip tip={tip}>
       <Button variant="ghost" size="icon" aria-label={label} aria-keyshortcuts={shortcut} disabled={disabled} onClick={onClick} className="h-8 w-8">
         <Icon aria-hidden className="h-4 w-4" />
       </Button>

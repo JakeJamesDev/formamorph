@@ -54,7 +54,7 @@ export const LITERAL_GUARD_AREAS = [
   { ticket: '16', on: true, files: ['src/components/prompt/**', 'src/lib/chipValues/**'] },
   {
     ticket: '17',
-    on: false,
+    on: true,
     files: ['src/components/formaquestion/**', 'src/components/authoringTour/**', 'src/lib/formaquestion/**', 'src/lib/authoringTour/**', 'src/lib/docs/**'],
   },
   { ticket: '18', on: true, files: ['src/lib/testBench/**'] },
@@ -101,6 +101,12 @@ export const DEV_ONLY = [
 /** Third-party code copied into the repo: no string in it is text. */
 export const VENDORED = ['src/components/game/statusGlyphs/animate-ui/**']
 
+/** Formaquestion's prompt text, tool descriptions and tool results: only the model reads them (spec Q7, Q15). */
+const HELP_PROMPT_COPY = [
+  'src/lib/formaquestion/{helpPrompt,helpCodeRider,helpWorldRules,helpIntent,helpPicks,helpRoll,helpFace,helpCodeTest}.ts',
+  'src/lib/formaquestion/{docsLookup,gameWorld,storySoFar,helpCreate,surfaceHint,generalKnowledge,entityBlock,worldIndex}.ts',
+]
+
 /**
  * AI prompt text: it stays English (spec Q15). The surface labels feed only Formaquestion's prompt; the built-in Tools
  * are definitions the model reads.
@@ -111,6 +117,7 @@ export const PROMPT_COPY = [
   'src/lib/surface/surfaceLabels.ts',
   'src/lib/tools/{toolCatalog,rollTool}.ts',
   'src/lib/turnPipeline/turnPasses.ts',
+  ...HELP_PROMPT_COPY,
 ]
 
 /** Rewrites of script code: every string in them is code. */
@@ -236,7 +243,7 @@ const NOT_WORDS = [
   /^[a-z][\w-]*-\[[^\s\]]+\]$/, // one utility with an arbitrary value
   /^\[[a-z-]+:[^\s]+\]$/, // one arbitrary property
   /^(var|calc|min|max|clamp)\($/, // the start of a CSS function
-  /^(Formamorph( AI)?|Patreon|CUDA|Vulkan|HTTP)$/, // a brand or product name alone; a sentence that holds one still moves
+  /^(Formamorph( AI)?|Formaquestion|Patreon|CUDA|Vulkan|HTTP)$/, // a brand or product name alone; a sentence that holds one still moves
   /^(\\([nrt0]|u[\da-fA-F]{4}|u\{[\da-fA-F]+\})|[^\p{L}\\])*$/u, // escapes and marks only: a template's raw `\n` or `\u0000`
   /^FORMAMORPH_[a-zA-Z0-9]+$/, // a storage key
   /^X-Formamorph-[A-Za-z-]+$/, // a request or response header of our own

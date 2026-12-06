@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_MASCOT_RIG, type MascotImageRef, type MascotLayer, type MascotLayerKind, type MascotRig } from './mascot';
+import { defaultMascotRig, type MascotImageRef, type MascotLayer, type MascotLayerKind, type MascotRig } from './mascot';
 import { buildMascotCardData, mascotCardName, mascotRigFromCard, parseMascotCardData } from './mascotCard';
 
 const img = (id: string): MascotImageRef => ({ kind: 'stored', id });
@@ -68,7 +68,7 @@ describe('the mascot card data', () => {
   });
 
   it('carries bundled images in full, so the default rig travels without its assets', () => {
-    const card = build(DEFAULT_MASCOT_RIG);
+    const card = build(defaultMascotRig());
     expect(card.images).toContain(dataOf({ kind: 'bundled', name: 'arms-wave' }));
     expect(JSON.stringify(card.rig)).not.toContain('bundled');
   });

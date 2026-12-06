@@ -22,11 +22,13 @@ interface FixedRow {
   limitKey: 'lookupCallLimit' | 'rollCallLimit' | 'codeTestCallLimit';
 }
 
+/* eslint-disable no-restricted-syntax -- settings keys */
 const FIXED_ROWS: readonly FixedRow[] = [
-  { fn: DOCS_LOOKUP, summary: TOOLS_COPY.lookupSummary, defaultCallLimit: DOCS_LOOKUP_CALL_LIMIT, switchKey: 'lookup', limitKey: 'lookupCallLimit' },
-  { fn: HELP_ROLL, summary: TOOLS_COPY.rollSummary, defaultCallLimit: HELP_ROLL_CALL_LIMIT, switchKey: 'roll', limitKey: 'rollCallLimit' },
-  { fn: HELP_CODE_TEST, summary: TOOLS_COPY.codeTestSummary, defaultCallLimit: HELP_CODE_TEST_CALL_LIMIT, switchKey: 'codeTest', limitKey: 'codeTestCallLimit' },
+  { fn: DOCS_LOOKUP, get summary() { return TOOLS_COPY.lookupSummary; }, defaultCallLimit: DOCS_LOOKUP_CALL_LIMIT, switchKey: 'lookup', limitKey: 'lookupCallLimit' },
+  { fn: HELP_ROLL, get summary() { return TOOLS_COPY.rollSummary; }, defaultCallLimit: HELP_ROLL_CALL_LIMIT, switchKey: 'roll', limitKey: 'rollCallLimit' },
+  { fn: HELP_CODE_TEST, get summary() { return TOOLS_COPY.codeTestSummary; }, defaultCallLimit: HELP_CODE_TEST_CALL_LIMIT, switchKey: 'codeTest', limitKey: 'codeTestCallLimit' },
 ];
+/* eslint-enable no-restricted-syntax */
 
 const rowOf = (id: string): FixedRow | undefined => FIXED_ROWS.find((row) => row.fn.id === id);
 

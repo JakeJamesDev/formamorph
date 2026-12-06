@@ -111,6 +111,22 @@ Rulings that stay from Translation Setup: the bundled guide and help topics, the
   - Test support with no production reader joins the tests list; text of release tooling takes a reasoned disable.
   - In an Error Details dump the sentences move, and the raw field lines stay fixed English, because staff read them.
   - A codec's fallback name comes from the catalog when it repairs a stored record (Q8).
+- **Work that ticket 19 left for its owners.**
+  - Ticket 20: the code world lookup reads the old facet label table on screen; change it to `facetLabel`. The code surface's `label` noun (`a Tool script`) becomes a kind, with whole sentences in the readers. The reasoning level label in an Error Details field line.
+  - Ticket 21: the request labels of the prompt groups, which the usage rows and the cut-thought errors take as a value; the stat code analysis sentences that take the surface noun; the modifier settle's source label and its log line (change it to `facetLabel`); the trait switch log; the tier-not-open message; the rule text clauses, which an equip refusal shows as a value; the stat code surface help; `This listing is not a prompt preset.`
+  - A money refusal that a script reads stays fixed English; the Logs panel shows a catalog copy per kind, and a test pins the two equal in English.
+- **Work that ticket 18 left for its owners.**
+  - Ticket 20: the image format label, the byte format and the kept-images sentence, which reach finding sentences as values.
+  - Ticket 21: the stat code timing labels and the weather labels, which the Test Bench rules index by key, so they stay indexable tables of getters; the rule and row text of a trait gate; the stat descriptor threshold texts; the pin row labels; the publish byte format; the script label; the copy name; the opening label; the placeholder label fallbacks.
+  - The Test Bench worker holds its own copy of the English `shared`, `game` and `editor` text. A library module that the worker reaches reads the catalog there with no further work.
+- **Rulings from ticket 18.** The user picked the catalog in the Test Bench worker over findings that carry keys: the page sends the UI Language with each message, and the worker waits for the language and its text before it replies, so no reply holds raw keys. The seen record of findings stores its UI Language; after a switch the first pass gives each known finding its new wording with no "new" mark. Opening pick labels that the code editor and the Library reach write `game`; the Test Bench tab labels keep fixed English copies for the Formaquestion prompt, pinned by a test.
+- **Rulings from ticket 17.**
+  - A file writes `help` only when an import trace proves that every path to it passes a gate that waits for `help`; this holds for a plain module also.
+  - Tour step titles and bodies move; a title that the Formaquestion prompt reads keeps a fixed English copy with a pin test.
+  - **User ruling (Q8):** the tour's Use Example values are written in the UI Language, from the catalog at the click.
+  - **User ruling (Q8):** the default mascot layer names come from the catalog. The default mascot is built at each read, so it follows the UI Language until a copy is stored. The help AI reads the same names as the player. The mascot's voice text is prompt copy and stays English.
+  - The mascot name `Morphie` is a proper name. The built-in preset name `Default` shows from the catalog. Fallback names written into stored data come from the catalog at creation.
+  - The guide search's stopwords and the `(Part N)` label suffix belong to the English guide (Q15).
 - **Rulings from ticket 14.** A shape test over many help sentences calls the getter and keeps its assertions; the literal rule of ticket 04 is for a test that asserts one sentence. A history label for an unnamed thing is a whole sentence of its own, not a fallback name passed as the value.
 - **Staff text (Q9), from ticket 11.** A file goes on the staff list as a whole file only when every path that renders it is behind a staff check; the ticket's report gives that proof per file. A staff control inside a player file stays inline with a reasoned disable whose reason starts with "staff-only text (Q9)". The staff list holds one path per line.
 - **Findings from ticket 05, for every later ticket.**

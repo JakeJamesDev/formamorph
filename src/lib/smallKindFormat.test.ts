@@ -8,7 +8,7 @@ import { buildHelpPresetFile, parseHelpPresetFile } from './formaquestion/helpPr
 import { DEFAULT_HELP_PRESET_ID } from './formaquestion/helpPresets';
 import { DEFAULT_HELP_SETTINGS } from './formaquestion/helpSettings';
 import { buildMascotCardData, parseMascotCardData } from './formaquestion/mascotCard';
-import { DEFAULT_MASCOT_RIG } from './formaquestion/mascot';
+import { defaultMascotRig } from './formaquestion/mascot';
 import { buildTemplatePack, parseTemplatePack } from '@/services/StatTemplateStorageService';
 
 interface KindCase {
@@ -25,7 +25,7 @@ interface KindCase {
 const CASES: KindCase[] = [
   {
     kind: 'mascot', counter: 'version', releasedMarks: { formamorphKind: 'mascot' }, releasedCounts: [1],
-    write: () => buildMascotCardData('Captain', DEFAULT_MASCOT_RIG, (ref) => `data:image/png;base64,${btoa(JSON.stringify(ref))}`, '9.9.9'),
+    write: () => buildMascotCardData('Captain', defaultMascotRig(), (ref) => `data:image/png;base64,${btoa(JSON.stringify(ref))}`, '9.9.9'),
     read: (data) => parseMascotCardData(data),
   },
   {

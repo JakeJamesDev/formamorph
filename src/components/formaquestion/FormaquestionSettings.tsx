@@ -35,7 +35,8 @@ import { ModelDownloadBar } from './ModelDownloadBar';
 import { isMascotPlacement, isVerticalPlacement, type MascotPlacement, type WindowChrome } from '@/lib/formaquestion/windowBox';
 import { useMascotDraft } from './useMascotDraft';
 import type { SemanticSearch } from './useSemanticSearch';
-import { FORMAQUESTION_SETTINGS_TAB_GROUPS, GENERAL_COPY, placementOptions, type FormaquestionSettingsTab } from './formaquestionSettingsTabs';
+import { formaquestionSettingsTabGroups, GENERAL_COPY, placementOptions, type FormaquestionSettingsTab } from './formaquestionSettingsTabs';
+import { useTranslation } from 'react-i18next';
 
 /** The placement the dropdown marks: Bubble draws a stored Above or Below as Outside, so the dropdown says so. */
 const shownPlacement = (placement: MascotPlacement, chrome: WindowChrome): MascotPlacement =>
@@ -43,6 +44,7 @@ const shownPlacement = (placement: MascotPlacement, chrome: WindowChrome): Masco
 
 /** The progress bar of the model download, and the failed state with its retry. */
 function SemanticStatus({ semantic }: { semantic: SemanticSearch }) {
+  const { t } = useTranslation('help');
   const { progress, error, downloading } = semantic;
   if (downloading) {
     return (
@@ -55,8 +57,8 @@ function SemanticStatus({ semantic }: { semantic: SemanticSearch }) {
   return (
     <Row>
       <div className="flex items-center gap-2">
-        <span className="text-helper text-destructive">Model download failed: {error}</span>
-        <Button variant="outline" size="sm" onClick={() => semantic.setOn(true)}>Retry</Button>
+        <span className="text-helper text-destructive">{t(($) => $.help.semantic.downloadFailed, { error })}</span>
+        <Button variant="outline" size="sm" onClick={() => semantic.setOn(true)}>{t(($) => $.help.semantic.retry)}</Button>
       </div>
     </Row>
   );
@@ -103,10 +105,11 @@ function GeneralTab({ settings, onChange, semantic, answerTarget }: {
   semantic: SemanticSearch;
   answerTarget: ReasoningFieldTarget;
 }) {
+  const { t } = useTranslation('help');
   const placement = useMascotPlacement();
   return (
     <div className="grid gap-6 py-4">
-      <Section title="Window">
+      <Section title={t(($) => $.help.settings.general.sections.window)}>
         <CheckRow
           htmlFor="fq-mascot"
           checked={settings.mascot}
@@ -164,11 +167,11 @@ function GeneralTab({ settings, onChange, semantic, answerTarget }: {
           {...GENERAL_COPY.wikiConfirm}
         />
       </Section>
-      <Section title="Answer">
+      <Section title={t(($) => $.help.settings.general.sections.answer)}>
         <ReasoningRow settings={settings} onChange={onChange} target={answerTarget} />
         <AnswerRevealRow settings={settings} onChange={onChange} />
       </Section>
-      <Section title="Search">
+      <Section title={t(($) => $.help.settings.general.sections.search)}>
         <CheckRow
           htmlFor="fq-keyword"
           target={targetAttribute('formaquestionSettings.general', 'keyword-search')}
@@ -191,7 +194,7 @@ function GeneralTab({ settings, onChange, semantic, answerTarget }: {
         />
         <SemanticStatus semantic={semantic} />
       </Section>
-      <Section title="Request">
+      <Section title={t(($) => $.help.settings.general.sections.request)}>
         <CheckRow
           htmlFor="fq-sort-questions"
           checked={settings.intentClassifier}
@@ -247,6 +250,7 @@ export function FormaquestionSettings({ open, onOpenChange, tab, onTabChange, se
   /** The endpoint answers resolve to, which the Reasoning row and the Tools tab read. */
   answerTarget: ReasoningFieldTarget;
 }) {
+  const { t } = useTranslation('help');
   const mascotDraft = useMascotDraft(settings, onChange);
   const changeTab = (next: FormaquestionSettingsTab) => mascotDraft.guard(() => onTabChange(next));
   const sectionTabs = useSectionTabsRoot();
@@ -271,7 +275,7 @@ export function FormaquestionSettings({ open, onOpenChange, tab, onTabChange, se
           className={SETTINGS_DIALOG_SIZE}
         >
           <DialogHeader className="flex-shrink-0">
-            <DialogTitle className="flex items-center gap-2"><Settings className="h-4 w-4" /> Formaquestion Settings</DialogTitle>
+            <DialogTitle className="flex items-center gap-2"><Settings className="h-4 w-4" /> {t(($) => $.help.settings.title)}</DialogTitle>
           </DialogHeader>
           <Tabs
             {...sectionTabs.rootProps}
@@ -282,9 +286,9 @@ export function FormaquestionSettings({ open, onOpenChange, tab, onTabChange, se
           >
             <SectionTabs
               isMobile={sectionTabs.isMobile}
-              groups={FORMAQUESTION_SETTINGS_TAB_GROUPS}
+              groups={formaquestionSettingsTabGroups()}
               value={tab}
-              label="Formaquestion Settings Sections"
+              label={t(($) => $.help.settings.sectionsLabel)}
               bodyId="formaquestion-settings-sections"
             />
             <TabsContent value="general" className="min-h-0 flex-1 px-2 data-[state=active]:flex flex-col">

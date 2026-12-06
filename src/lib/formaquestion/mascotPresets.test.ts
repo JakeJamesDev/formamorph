@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_MASCOT_RIG, type MascotImageRef, type MascotRig } from './mascot';
+import { defaultMascotRig, type MascotImageRef, type MascotRig } from './mascot';
 import {
   DEFAULT_MASCOT_ID, EMPTY_MASCOT_PRESET_STORE, activeMascotRig, addMascotPreset, deleteMascotPreset, duplicateMascotPreset, isDefaultMascot,
   parseMascotPresetStore, putDownloadedMascot, renameMascotPreset, saveMascotRig, selectMascotPreset, uniqueMascotName, unreferencedMascotImages, type MascotPreset, type MascotPresetStore,
@@ -7,7 +7,7 @@ import {
 
 const stored = (id: string): MascotImageRef => ({ kind: 'stored', id });
 const rigWith = (base: string, ...overlays: string[]): MascotRig => ({
-  ...DEFAULT_MASCOT_RIG,
+  ...defaultMascotRig(),
   base: stored(base),
   layers: [{ id: 'hi', name: 'Hi', kind: 'state', enabled: true, images: overlays.map(stored) }],
 });
@@ -15,7 +15,7 @@ const storeOf = (...mascots: MascotPreset[]): MascotPresetStore => ({ activeId: 
 
 describe('the mascot preset store', () => {
   it('starts on the Default, which draws the code rig and refuses edits', () => {
-    expect(activeMascotRig(EMPTY_MASCOT_PRESET_STORE)).toBe(DEFAULT_MASCOT_RIG);
+    expect(activeMascotRig(EMPTY_MASCOT_PRESET_STORE)).toBe(defaultMascotRig());
     expect(isDefaultMascot(EMPTY_MASCOT_PRESET_STORE, DEFAULT_MASCOT_ID)).toBe(true);
     expect(saveMascotRig(EMPTY_MASCOT_PRESET_STORE, DEFAULT_MASCOT_ID, rigWith('a'))).toBe(EMPTY_MASCOT_PRESET_STORE);
     expect(renameMascotPreset(EMPTY_MASCOT_PRESET_STORE, DEFAULT_MASCOT_ID, 'Mine')).toBe(EMPTY_MASCOT_PRESET_STORE);
@@ -44,19 +44,19 @@ describe('the mascot preset store', () => {
   });
 
   it('keeps the active mascot when another one is deleted', () => {
-    const store = selectMascotPreset(storeOf({ id: 'one', name: 'One', rig: DEFAULT_MASCOT_RIG }, { id: 'two', name: 'Two', rig: DEFAULT_MASCOT_RIG }), 'two');
+    const store = selectMascotPreset(storeOf({ id: 'one', name: 'One', rig: defaultMascotRig() }, { id: 'two', name: 'Two', rig: defaultMascotRig() }), 'two');
     expect(deleteMascotPreset(store, 'one').activeId).toBe('two');
   });
 
   it('numbers a name already in use, the Default included', () => {
-    const store = addMascotPreset(storeOf({ id: 'one', name: 'Friend', rig: DEFAULT_MASCOT_RIG }), { id: 'two', name: 'Friend 2', rig: DEFAULT_MASCOT_RIG });
+    const store = addMascotPreset(storeOf({ id: 'one', name: 'Friend', rig: defaultMascotRig() }), { id: 'two', name: 'Friend 2', rig: defaultMascotRig() });
     expect(uniqueMascotName(store, 'Captain')).toBe('Captain');
     expect(uniqueMascotName(store, 'Friend')).toBe('Friend 3');
     expect(uniqueMascotName(store, 'Morphie')).toBe('Morphie 2');
   });
 
   it('selects the Default for an id no mascot holds', () => {
-    expect(selectMascotPreset(storeOf({ id: 'one', name: 'One', rig: DEFAULT_MASCOT_RIG }), 'gone').activeId).toBe(DEFAULT_MASCOT_ID);
+    expect(selectMascotPreset(storeOf({ id: 'one', name: 'One', rig: defaultMascotRig() }), 'gone').activeId).toBe(DEFAULT_MASCOT_ID);
   });
 });
 
@@ -84,8 +84,8 @@ describe('a mascot that follows a listing', () => {
   it('keeps its link through JSON, and drops link fields that have no source', () => {
     const store = storeOf({ ...followed, dirty: true });
     expect(parseMascotPresetStore(JSON.parse(JSON.stringify(store)))).toEqual(store);
-    const loose = { activeId: 'x', mascots: [{ id: 'x', name: 'X', rig: DEFAULT_MASCOT_RIG, dirty: true, downloadedAt: 'then' }] };
-    expect(parseMascotPresetStore(loose).mascots[0]).toEqual({ id: 'x', name: 'X', rig: DEFAULT_MASCOT_RIG });
+    const loose = { activeId: 'x', mascots: [{ id: 'x', name: 'X', rig: defaultMascotRig(), dirty: true, downloadedAt: 'then' }] };
+    expect(parseMascotPresetStore(loose).mascots[0]).toEqual({ id: 'x', name: 'X', rig: defaultMascotRig() });
   });
 
   it('is replaced in place by a download, which adds a new one and never changes the selection', () => {
@@ -102,7 +102,7 @@ describe('a mascot that follows a listing', () => {
 
 describe('parseMascotPresetStore', () => {
   it('round-trips a store through JSON', () => {
-    const store = selectMascotPreset(storeOf({ id: 'one', name: 'One', rig: rigWith('a', 'b') }, { id: 'two', name: 'Two', rig: DEFAULT_MASCOT_RIG }), 'two');
+    const store = selectMascotPreset(storeOf({ id: 'one', name: 'One', rig: rigWith('a', 'b') }, { id: 'two', name: 'Two', rig: defaultMascotRig() }), 'two');
     expect(parseMascotPresetStore(JSON.parse(JSON.stringify(store)))).toEqual(store);
   });
 
@@ -114,12 +114,12 @@ describe('parseMascotPresetStore', () => {
     const value = {
       activeId: 'broken',
       mascots: [
-        { id: 'one', name: 'One', rig: DEFAULT_MASCOT_RIG },
-        { id: 'broken', name: 5, rig: DEFAULT_MASCOT_RIG },
-        { id: 'one', name: 'Again', rig: DEFAULT_MASCOT_RIG },
-        { id: DEFAULT_MASCOT_ID, name: 'Morphie', rig: DEFAULT_MASCOT_RIG },
+        { id: 'one', name: 'One', rig: defaultMascotRig() },
+        { id: 'broken', name: 5, rig: defaultMascotRig() },
+        { id: 'one', name: 'Again', rig: defaultMascotRig() },
+        { id: DEFAULT_MASCOT_ID, name: 'Morphie', rig: defaultMascotRig() },
       ],
     };
-    expect(parseMascotPresetStore(value)).toEqual({ activeId: DEFAULT_MASCOT_ID, mascots: [{ id: 'one', name: 'One', rig: DEFAULT_MASCOT_RIG }] });
+    expect(parseMascotPresetStore(value)).toEqual({ activeId: DEFAULT_MASCOT_ID, mascots: [{ id: 'one', name: 'One', rig: defaultMascotRig() }] });
   });
 });

@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { ENDPOINT_COPY, GENERAL_COPY } from './formaquestionSettingsTabs';
+import { FORMAQUESTION_TABS, formaquestionTabLabel } from './formaquestionTabs';
+import {
+  ENDPOINT_COPY, FORMAQUESTION_SETTINGS_TABS, GENERAL_COPY, WIKI_CONFIRM_COPY, formaquestionSettingsTabLabel,
+} from './formaquestionSettingsTabs';
+
+// The fixed English labels feed the surface labels and the help prompt; the catalog names are what the player reads.
+describe('Formaquestion tab names', () => {
+  it.each(FORMAQUESTION_SETTINGS_TABS.map((tab) => [tab.value, tab.label] as const))('settings tab %s reads its fixed label in English', (value, label) => {
+    expect(formaquestionSettingsTabLabel(value)).toBe(label);
+  });
+
+  it.each(FORMAQUESTION_TABS.map((tab) => [tab.value, tab.label] as const))('window tab %s reads its fixed label in English', (value, label) => {
+    expect(formaquestionTabLabel(value)).toBe(label);
+  });
+
+  it('gives the Open Wiki confirm its fixed title in English', () => {
+    expect(WIKI_CONFIRM_COPY.heading).toBe(WIKI_CONFIRM_COPY.title);
+  });
+});
 
 describe('the Backdrop setting', () => {
   it('has the Q48 label and hint', () => {

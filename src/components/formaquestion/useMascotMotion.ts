@@ -108,7 +108,7 @@ export function useMascotMotion(images: readonly MascotImageRef[], transition: M
     lastKey.current = key;
     run(shown, images, transition);
     // A run starts on a new look or a new replay only; the rest is read as it stands then.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on a new look or replay only
   }, [key, replay?.id]);
 
   useEffect(() => () => cancelAnimationFrame(frame.current), []);

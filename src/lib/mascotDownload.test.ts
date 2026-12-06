@@ -4,7 +4,7 @@ import { renderHook, act, waitFor } from '@testing-library/react';
 import { toast } from 'react-toastify';
 import { useLibraryDownload } from './useLibraryDownload';
 import { mascotLibraryTarget } from './mascotDownload';
-import { DEFAULT_MASCOT_RIG, type MascotImageRef, type MascotRig } from './formaquestion/mascot';
+import { defaultMascotRig, type MascotImageRef, type MascotRig } from './formaquestion/mascot';
 import { buildMascotCardData, mascotRigFromCard } from './formaquestion/mascotCard';
 import { DEFAULT_MASCOT_ID, saveMascotRig, type MascotPresetStore } from './formaquestion/mascotPresets';
 import { mascotImageIds } from './formaquestion/mascotRigEdits';
@@ -16,7 +16,7 @@ const listing = (updatedAt = STAMP) =>
 
 const stored = (id: string): MascotImageRef => ({ kind: 'stored', id });
 const rigOf = (...ids: string[]): MascotRig => ({
-  ...DEFAULT_MASCOT_RIG,
+  ...defaultMascotRig(),
   base: stored(ids[0]),
   layers: [{ id: 'hi', name: 'Hi', kind: 'state', enabled: true, images: ids.slice(1).map(stored) }],
 });

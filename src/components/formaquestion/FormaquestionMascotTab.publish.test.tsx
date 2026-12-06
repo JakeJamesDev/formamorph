@@ -6,7 +6,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Blob as NodeBlob } from 'node:buffer';
 import { DEFAULT_HELP_SETTINGS, helpSettingsOf, type HelpSettings } from '@/lib/formaquestion/helpSettings';
-import { DEFAULT_MASCOT_RIG, MASCOT_PICK_NAMES, type MascotLayer, type MascotRig } from '@/lib/formaquestion/mascot';
+import { defaultMascotRig, MASCOT_PICK_NAMES, type MascotLayer, type MascotRig } from '@/lib/formaquestion/mascot';
 import { addMascotImage, clearMascotImages } from '@/lib/formaquestion/mascotImageStore';
 import { bytesToDataUrl } from '@/lib/imageBytes';
 import { mascotStoreOf } from '@/test/helpFixtures';
@@ -55,7 +55,7 @@ async function ownRig(art: Uint8Array = tinyWebp()): Promise<MascotRig> {
   const stored = async (bytes: Uint8Array) => ({ kind: 'stored' as const, id: await addMascotImage(new NodeBlob([bytes as Uint8Array<ArrayBuffer>],{ type: 'image/webp' }) as unknown as Blob) });
   const wave: MascotLayer = { id: 'wave', name: 'Wave', kind: 'state', enabled: true, images: [await stored(art)] };
   return {
-    ...DEFAULT_MASCOT_RIG,
+    ...defaultMascotRig(),
     base: await stored(tinyWebp()),
     layers: [wave],
     mask: null,
@@ -190,7 +190,7 @@ describe('publishing from the Mascot tab', () => {
   });
 
   it('refuses a Mascot that holds bundled art and names the layers', async () => {
-    await mount(Promise.resolve(DEFAULT_MASCOT_RIG));
+    await mount(Promise.resolve(defaultMascotRig()));
     await openPublish();
 
     expect(await screen.findByText(/Replace it in: Base Image, /)).toBeInTheDocument();

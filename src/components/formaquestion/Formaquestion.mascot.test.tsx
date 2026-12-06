@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDocsIndex } from '@/lib/docs/docsIndex';
-import { composeMascot, DEFAULT_MASCOT_RIG, type MascotPhase } from '@/lib/formaquestion/mascot';
+import { composeMascot, defaultMascotRig, type MascotPhase } from '@/lib/formaquestion/mascot';
 import { mascotImageUrl } from '@/lib/formaquestion/mascotAssets';
 import { MASCOT_BELOW_CAP, NARROW_WIDTH, READER_GAP } from '@/lib/formaquestion/windowBox';
 import { DOCS_LOOKUP } from '@/lib/formaquestion/docsLookup';
@@ -45,7 +45,7 @@ const drawn = () => [...mascot()!.querySelectorAll('[data-fq-look="new"] img')].
 /** Every look on screen, bottom first. */
 const lookImages = () => [...mascot()!.querySelectorAll('[data-fq-look]')].map((look) => [...look.querySelectorAll('img')].map((image) => image.getAttribute('src')));
 /** The default rig's images for a phase with no AI expression. Answering with none is the Idle look. */
-const look = (phase: MascotPhase) => composeMascot(DEFAULT_MASCOT_RIG, phase, null).map(mascotImageUrl);
+const look = (phase: MascotPhase) => composeMascot(defaultMascotRig(), phase, null).map(mascotImageUrl);
 
 /** An answer stream that stays open until the test pushes its frames. */
 function heldReply() {
@@ -380,7 +380,7 @@ describe('the Mascot switch', () => {
     expect(mascot()).toHaveAttribute('role', 'img');
     expect(mascot()).toHaveAccessibleName('Morphie');
     view.unmount();
-    localStorage.setItem('FORMAMORPH_helpSettings', JSON.stringify({ mascotPresets: mascotStoreOf(DEFAULT_MASCOT_RIG) }));
+    localStorage.setItem('FORMAMORPH_helpSettings', JSON.stringify({ mascotPresets: mascotStoreOf(defaultMascotRig()) }));
     await openWindow();
     expect(mascot()).toHaveAccessibleName('Mine');
   });
@@ -866,7 +866,7 @@ describe('the Mascot phases', () => {
     ];
     let request = 0;
     stubHelpStream(() => replies[request++]());
-    const faceLook = (id: string) => composeMascot(DEFAULT_MASCOT_RIG, 'answering', id).map(mascotImageUrl);
+    const faceLook = (id: string) => composeMascot(defaultMascotRig(), 'answering', id).map(mascotImageUrl);
     const { field } = await openWindow();
     await send(field, 'How do I add a trait?');
     await waitFor(() => expect(request).toBe(2));
@@ -944,7 +944,7 @@ describe('the Mascot phases', () => {
 
 describe('the mascot draft', () => {
   /** "Mine" smiles at rest, so its Idle look differs from the Default's. */
-  const mine = { ...DEFAULT_MASCOT_RIG, picks: { ...DEFAULT_MASCOT_RIG.picks, idle: { expression: 'happy', state: 'rest' } } };
+  const mine = { ...defaultMascotRig(), picks: { ...defaultMascotRig().picks, idle: { expression: 'happy', state: 'rest' } } };
   const IDLE = composeMascot(mine, 'answering', null).map(mascotImageUrl);
   /** Mine's Idle look with the Rest layer off. */
   const RESTLESS = composeMascot({ ...mine, layers: mine.layers.map((layer) => (layer.id === 'rest' ? { ...layer, enabled: false } : layer)) }, 'answering', null)

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type UIEvent } from 'react';
+import { i18n } from '@/i18n/instance';
 import { showsScrollArrow } from '@/lib/formaquestion/windowBox';
 import { edgeFadeShare } from '@/lib/scrollEdgeFade';
 import type { HelpChat, HelpExchange } from './useHelpChat';
@@ -78,4 +79,4 @@ export function useAskSend(draft: string, onDraftChange: (text: string) => void,
 }
 
 /** The line under the ask field while a game turn holds it. */
-export const HELD_LINE = 'Wait for the game turn to finish to send a question';
+export const heldLine = (): string => i18n.t(($) => $.help.chat.held);

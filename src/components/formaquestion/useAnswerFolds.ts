@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import type { HelpSettings, HelpSettingsChange } from '@/lib/formaquestion/helpSettings';
 import { useFoldRule } from './useFoldRule';
 import type { HelpExchange } from './useHelpChat';
@@ -12,8 +13,8 @@ export interface AnswerFolds {
 
 /** The sections listed under an answer: a flagged answer lists the nearest sections in place of its sources. */
 export const answerList = ({ flagged, nearest, sources }: HelpExchange) => (flagged
-  ? { listed: nearest, listLabel: 'Nearest Sections' }
-  : { listed: sources, listLabel: 'Sources' });
+  ? { listed: nearest, listLabel: i18n.t(($) => $.help.chat.nearestSections) }
+  : { listed: sources, listLabel: i18n.t(($) => $.help.chat.sources) });
 
 /** The folds of one answer, or of none yet. Each takes its default when its content arrives. */
 export function useAnswerFolds(exchange: HelpExchange | undefined, settings: HelpSettings, onSettingsChange: (change: HelpSettingsChange) => void): AnswerFolds {

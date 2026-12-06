@@ -246,10 +246,12 @@ export function Formaquestion({ suspended = false, loadIndex = loadDocsIndex }: 
   const windowMotion = still(WINDOW_MOTION);
   const sheetMotion = still(SHEET_MOTION[origin?.edge ?? 'right']);
   /** The zoom's fixed point, the Help tab, from a box's top left corner. */
+  // eslint-disable-next-line i18next/no-literal-string -- CSS transform origin
   const originFrom = (x: number, y: number) => (origin ? `${origin.x - x}px ${origin.y - y}px` : undefined);
   const aimAtTab = useCallback(() => {
     const tab = layer.querySelector<HTMLElement>('[data-fq-launcher]');
     const rect = tab?.getBoundingClientRect();
+    // eslint-disable-next-line i18next/no-literal-string -- edge id
     const edge = isEdge(tab?.dataset.fqEdge) ? tab.dataset.fqEdge : 'right';
     setOrigin(rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, edge } : null);
   }, [layer]);
@@ -481,6 +483,7 @@ export function Formaquestion({ suspended = false, loadIndex = loadDocsIndex }: 
     if (!import.meta.env.DEV || devRoute?.modal !== 'formaquestionAiContext' || !index) return;
     setOpen(true);
     setDialog('aiContext');
+    // eslint-disable-next-line i18next/no-literal-string -- dev-only sample trace
     void import('@/lib/devHelpTraceSample').then(({ devHelpTraceSample }) => { if (mountedRef.current) setDevTrace([devHelpTraceSample(index), devHelpTraceSample(index, 'And how do I remove one?', 'dev-trace-2')]); });
   }, [devRoute, index, mountedRef]);
   const tracedExchanges = devTrace ?? chat.exchanges;
@@ -732,6 +735,7 @@ export function Formaquestion({ suspended = false, loadIndex = loadDocsIndex }: 
           ref={windowRef}
           id={WINDOW_ID}
           role="dialog"
+          // eslint-disable-next-line no-restricted-syntax -- ARIA value
           aria-modal="false"
           aria-label="Formaquestion"
           tabIndex={-1}
@@ -788,6 +792,7 @@ export function Formaquestion({ suspended = false, loadIndex = loadDocsIndex }: 
           ref={windowRef}
           id={WINDOW_ID}
           role="dialog"
+          // eslint-disable-next-line no-restricted-syntax -- ARIA value
           aria-modal="false"
           aria-label="Formaquestion"
           tabIndex={-1}
@@ -921,6 +926,7 @@ export function Formaquestion({ suspended = false, loadIndex = loadDocsIndex }: 
         onOpenChange={(next) => (next ? setDialog('aiContext') : closeDialog())}
         exchanges={tracedExchanges}
       />
+      {/* eslint-disable i18next/no-literal-string -- dev-only compare sample */}
       {import.meta.env.DEV && (
         <PromptCompareDialog
           open={devCompare}
@@ -933,6 +939,7 @@ ${DEFAULT_HELP_PROMPTS.answer.replace(HELP_CHIP.marker, '')}`}
           surface="formaquestionCompare"
         />
       )}
+      {/* eslint-enable i18next/no-literal-string */}
     </>,
     layer,
   );

@@ -2,8 +2,9 @@
  * The Mascot tab's edits to a rig, as pure functions, and the store ids a rig references. A layer edit never
  * touches the picks: a pick that names a removed layer stays and warns.
  */
+import { i18n } from '@/i18n/instance';
 import {
-  DEFAULT_MASCOT_RIG, type MascotImageRef, type MascotLayer, type MascotLayerKind, type MascotPick, type MascotPickName,
+  defaultMascotRig, type MascotImageRef, type MascotLayer, type MascotLayerKind, type MascotPick, type MascotPickName,
   type MascotRig,
 } from './mascot';
 
@@ -24,7 +25,7 @@ function moved<T>(items: readonly T[], from: number, to: number): T[] {
 }
 
 export const addMascotLayer = (rig: MascotRig, id: string): MascotRig =>
-  withLayers(rig, [...rig.layers, { id, name: 'New Layer', kind: 'expression', enabled: true, images: [] }]);
+  withLayers(rig, [...rig.layers, { id, name: i18n.t(($) => $.game.formaquestion.newLayer), kind: 'expression', enabled: true, images: [] }]);
 
 export const updateMascotLayer = (rig: MascotRig, id: string, patch: MascotLayerPatch): MascotRig =>
   mapLayer(rig, id, (row) => ({ ...row, ...patch }));
@@ -59,7 +60,7 @@ export const mascotPickOptions = (rig: MascotRig, kind: MascotLayerKind): readon
 export const setMascotBase = (rig: MascotRig, base: MascotImageRef): MascotRig => ({ ...rig, base });
 
 /** The base goes back to the default rig's bundled one. */
-export const removeMascotBase = (rig: MascotRig): MascotRig => setMascotBase(rig, DEFAULT_MASCOT_RIG.base);
+export const removeMascotBase = (rig: MascotRig): MascotRig => setMascotBase(rig, defaultMascotRig().base);
 
 /** Every image a rig draws from: its base, then each layer's overlays. */
 export const mascotImageRefs = (rig: MascotRig): readonly MascotImageRef[] => [rig.base, ...rig.layers.flatMap((row) => row.images)];

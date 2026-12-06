@@ -43,6 +43,7 @@ const GRIP_EDGES: { readonly [G in Exclude<MaskGrip, 'move'>]: { readonly x: -1 
   se: { x: 1, y: 1 }, s: { x: 0, y: 1 }, sw: { x: -1, y: 1 }, w: { x: -1, y: 0 },
 };
 
+// eslint-disable-next-line no-restricted-syntax -- grip ids and key names
 export const MASK_GRIPS: readonly Exclude<MaskGrip, 'move'>[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
 
 export const isMaskGrip = (name: string): name is MaskGrip => name === 'move' || (MASK_GRIPS as readonly string[]).includes(name);
@@ -76,6 +77,7 @@ export function moveMaskGrip(mask: MascotMask, grip: MaskGrip, delta: MascotPoin
 }
 
 const ARROWS: ReadonlyMap<string, MascotPoint> = new Map([
+  // eslint-disable-next-line no-restricted-syntax -- grip ids and key names
   ['ArrowLeft', { x: -1, y: 0 }], ['ArrowRight', { x: 1, y: 0 }], ['ArrowUp', { x: 0, y: -1 }], ['ArrowDown', { x: 0, y: 1 }],
 ]);
 

@@ -6,6 +6,7 @@ import { cachedConnection, clearStore, promisifyRequest } from '@/lib/idb';
 import { randomUUID } from '@/lib/uuid';
 
 const DB_NAME = 'FORMAMORPH_MASCOT_DB';
+// eslint-disable-next-line no-restricted-syntax -- database store names
 const STORE_NAME = 'images';
 const DB_VERSION = 1;
 
@@ -14,6 +15,7 @@ interface MascotImageRecord {
   blob: Blob;
 }
 
+// eslint-disable-next-line i18next/no-literal-string -- database store names
 const openDB = cachedConnection(DB_NAME, DB_VERSION, [{ name: STORE_NAME, keyPath: 'id' }]);
 
 const objectStore = async (mode: IDBTransactionMode): Promise<IDBObjectStore> =>

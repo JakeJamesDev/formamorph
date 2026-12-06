@@ -1,4 +1,5 @@
 import { ArrowDown } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { targetAttribute } from '@/lib/surface/surfaceTargets';
 import { usePrefersReducedMotion } from '@/lib/usePrefersReducedMotion';
@@ -6,6 +7,7 @@ import { cn } from '@/lib/utils';
 
 /** The round button at the bottom center of a conversation. It shows while the player is away from the end. */
 export function ScrollArrow({ shown, onClick }: { shown: boolean; onClick: () => void }) {
+  const { t } = useTranslation('help');
   const reduceMotion = usePrefersReducedMotion();
   if (!shown) return null;
   // The wrapper centers the button, so the entry animation's own transform never moves it.
@@ -14,7 +16,7 @@ export function ScrollArrow({ shown, onClick }: { shown: boolean; onClick: () =>
       <Button
         variant="outline"
         size="icon"
-        aria-label="Scroll to End"
+        aria-label={t(($) => $.help.chat.scrollToEnd)}
         {...targetAttribute('formaquestion.ask', 'scroll-to-end')}
         onClick={onClick}
         className={cn('pointer-events-auto size-8 rounded-full bg-background shadow-md', !reduceMotion && 'animate-in fade-in zoom-in-95')}

@@ -1,4 +1,7 @@
 import { useId, useMemo, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { formatList } from '@/i18n/formatLocale';
+import { i18n } from '@/i18n/instance';
 import { Check, X } from 'lucide-react';
 import { useGameData } from '@/contexts/GameDataContext';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -19,7 +22,7 @@ import { StatRow } from '@/components/game/StatRow';
 import { SetupTraitList } from '@/components/game/SetupTraitList';
 import {
   computeInPlay, type InPlayReader, type InPlaySlice, type MarkSpan, type PlayerSurface, type ReaderState,
-  type SetupTraitCategory, type StartsAt, type TourPromptTemplates, usesTestLine,
+  type SetupTraitCategory, type StartsAt, type TourPrompt, type TourPromptTemplates, usesTestLine,
 } from '@/lib/authoringTour/inPlay';
 import type { PlayerStat, Trait } from '@/types';
 import { useTourRecord } from '@/lib/authoringTour/progress';
@@ -28,16 +31,25 @@ import { sampleMissLine, sampleTestLine, type TestLineScan } from '@/lib/authori
 import { useMediaList } from '@/lib/useMediaList';
 
 const STARTS_LINES: Record<StartsAt, string> = {
-  here: 'A new game starts here',
-  elsewhere: 'A new game starts at another location',
-  anywhere: 'A new game starts at a random location',
+  get here() { return i18n.t(($) => $.help.inGame.starts.here); },
+  get elsewhere() { return i18n.t(($) => $.help.inGame.starts.elsewhere); },
+  get anywhere() { return i18n.t(($) => $.help.inGame.starts.anywhere); },
 };
 
 const STATE_LINES: Record<Exclude<ReaderState, 'reads' | 'neverReads'>, string> = {
-  notInScene: 'The AI never reads an entity with no location',
-  noKeyword: 'Nothing reaches the AI on this line',
-  noValue: 'The entry activates, but adds nothing until it has a Value',
+  get notInScene() { return i18n.t(($) => $.help.inGame.states.notInScene); },
+  get noKeyword() { return i18n.t(($) => $.help.inGame.states.noKeyword); },
+  get noValue() { return i18n.t(($) => $.help.inGame.states.noValue); },
 };
+
+/** The heading of a prompt's block, one whole title per prompt. */
+function readsTitle(prompt: TourPrompt): string {
+  switch (prompt) {
+    case 'Narration Prompt': return i18n.t(($) => $.help.inGame.reads.narration);
+    case 'Location Change Prompt': return i18n.t(($) => $.help.inGame.reads.locationChange);
+    case 'Stat Updates Prompt': return i18n.t(($) => $.help.inGame.reads.statUpdates);
+  }
+}
 
 /** The reader text with each of the author's own runs marked. */
 function markedText(text: string, marks: readonly MarkSpan[]): ReactNode[] {
@@ -69,10 +81,10 @@ function EntitySurface({ surface }: { surface: Extract<PlayerSurface, { entity: 
   const card = kind !== 'entityRow';
   return (
     <div className="space-y-3">
-      {!at && <Muted>Players meet this entity once it has a location</Muted>}
+      {!at && <Muted>{i18n.t(($) => $.help.inGame.meetOnceLocated)}</Muted>}
       {row && (
         <div className="space-y-1">
-          {at && <Muted>{`While players are at ${at}`}</Muted>}
+          {at && <Muted>{i18n.t(($) => $.help.inGame.whileAt, { place: at })}</Muted>}
           <div className="rounded-md border p-1"><EntityListRow label={entity.name} /></div>
         </div>
       )}
@@ -157,14 +169,14 @@ function Surface({ surface }: { surface: Exclude<PlayerSurface, { kind: 'none' }
           {surface.category && <SetupTraitSurface category={surface.category} />}
           {surface.stat && (
             <div className="space-y-1">
-              <Muted>When a new game starts</Muted>
+              <Muted>{i18n.t(($) => $.help.inGame.whenNewGameStarts)}</Muted>
               <StatSurface stat={surface.stat} />
             </div>
           )}
         </div>
       );
     case 'neverDictionary':
-      return <Muted>Players never see dictionary entries</Muted>;
+      return <Muted>{i18n.t(($) => $.help.inGame.neverSeeDictionary)}</Muted>;
   }
 }
 
@@ -172,8 +184,8 @@ function Surface({ surface }: { surface: Exclude<PlayerSurface, { kind: 'none' }
 function PlayerSees({ surface, hidden, field }: { surface: PlayerSurface; hidden: boolean; field: string }) {
   if (surface.kind === 'none') return null;
   return (
-    <Section title="Player Sees">
-      {hidden && <Muted>{`Players never see the ${field}`}</Muted>}
+    <Section title={i18n.t(($) => $.help.inGame.playerSees)}>
+      {hidden && <Muted>{i18n.t(($) => $.help.inGame.playersNeverSee, { field })}</Muted>}
       <Surface surface={surface} />
     </Section>
   );
@@ -181,8 +193,8 @@ function PlayerSees({ surface, hidden, field }: { surface: PlayerSurface; hidden
 
 /** The block as the prompt reads it so far. A field it never reads is named above it, so the block reads as the rest. */
 const Reader = ({ reader, field }: { reader: InPlayReader; field: string }) => (
-  <Section title={`${reader.prompt} Reads`}>
-    {(reader.state === 'neverReads' || !reader.readsField) && <Muted>{`The AI never reads the ${field}`}</Muted>}
+  <Section title={readsTitle(reader.prompt)}>
+    {(reader.state === 'neverReads' || !reader.readsField) && <Muted>{i18n.t(($) => $.help.inGame.aiNeverReads, { field })}</Muted>}
     {reader.state === 'reads' && (
       <pre className="whitespace-pre-wrap break-words rounded-md border bg-muted/30 p-2 text-meta leading-relaxed">
         {markedText(reader.text, reader.marks)}
@@ -200,16 +212,18 @@ export interface TestLineInput {
   samples: { hit: string; miss: string };
 }
 
-const quote = (text: string) => `“${text}”`;
+const quote = (text: string) => i18n.t(($) => $.help.inGame.quoted, { text });
 
 /** One line on whether the entry activates, and on which keyword. */
 function scanStatus(scan: TestLineScan): string {
   if (scan.fired) {
-    return scan.hitKeywords.length ? `Activates on ${scan.hitKeywords.map(quote).join(', ')}` : 'Activates on every line';
+    return scan.hitKeywords.length
+      ? i18n.t(($) => $.help.inGame.activatesOn, { keywords: formatList(scan.hitKeywords.map(quote), 'unit') })
+      : i18n.t(($) => $.help.inGame.activatesOnEveryLine);
   }
-  if (scan.reason) return `Doesn’t activate: ${scan.reason}`;
-  if (!scan.keywords.length) return 'Doesn’t activate: the entry has no keywords yet';
-  return 'Doesn’t activate: the line has none of this entry’s keywords';
+  if (scan.reason) return i18n.t(($) => $.help.inGame.doesNotActivateReason, { reason: scan.reason });
+  if (!scan.keywords.length) return i18n.t(($) => $.help.inGame.doesNotActivateNoKeywords);
+  return i18n.t(($) => $.help.inGame.doesNotActivateMiss);
 }
 
 function TestLine({ value, onChange, samples, scan }: TestLineInput & { scan?: TestLineScan }) {
@@ -217,20 +231,20 @@ function TestLine({ value, onChange, samples, scan }: TestLineInput & { scan?: T
   const tryLine = scan?.fired ? samples.miss : samples.hit;
   return (
     <div className="space-y-2">
-      <Label htmlFor={id}>Test Line</Label>
-      <Hint>Type a player message to test whether the entry activates</Hint>
+      <Label htmlFor={id}>{i18n.t(($) => $.help.inGame.testLine)}</Label>
+      <Hint>{i18n.t(($) => $.help.inGame.testLineHint)}</Hint>
       <div className="flex gap-2">
         <Input id={id} value={value} onChange={(e) => onChange(e.target.value)} />
         {tryLine && (
           <Button size="sm" variant="outline" className="shrink-0" onClick={() => onChange(tryLine)}>
-            {scan?.fired ? 'Try a Miss' : 'Try a Hit'}
+            {scan?.fired ? i18n.t(($) => $.help.inGame.tryMiss) : i18n.t(($) => $.help.inGame.tryHit)}
           </Button>
         )}
       </div>
       {scan && (
         <>
           {scan.keywords.length > 0 && (
-            <ul className="flex flex-wrap gap-1" aria-label="Keywords">
+            <ul className="flex flex-wrap gap-1" aria-label={i18n.t(($) => $.help.inGame.keywords)}>
               {scan.keywords.map((keyword) => {
                 const hit = scan.hitKeywords.includes(keyword);
                 return (
@@ -267,9 +281,10 @@ function TestLine({ value, onChange, samples, scan }: TestLineInput & { scan?: T
  * `field` names the step's field, as its captions say it.
  */
 export function InPlayPane({ slice, field, testLine }: { slice: InPlaySlice; field: string; testLine?: TestLineInput }) {
+  const { t } = useTranslation('help');
   return (
     <section aria-labelledby="in-play-title" className="flex h-full flex-col">
-      <h2 id="in-play-title" className="flex-shrink-0 border-b px-3 py-2 text-heading font-semibold">In Game</h2>
+      <h2 id="in-play-title" className="flex-shrink-0 border-b px-3 py-2 text-heading font-semibold">{t(($) => $.help.inGame.title)}</h2>
       <ScrollArea className="min-h-0 flex-grow">
         <div className="space-y-4 p-3">
           <PlayerSees surface={slice.playerSees} hidden={slice.playerHidden} field={field} />
@@ -309,7 +324,7 @@ export function TourInPlay({ worldId, step, testLineEdit, onTestLineEdit }: {
   return (
     <InPlayPane
       slice={slice}
-      field={step.title}
+      field={step.heading()}
       testLine={testLine === null ? undefined : {
         value: testLine,
         onChange: onTestLineEdit,

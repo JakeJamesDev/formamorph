@@ -30,6 +30,7 @@ function excludeAll(ids: readonly SurfaceId[], reason: SurfaceExclusionReason) {
   return Object.fromEntries(ids.map((id) => [id, reason])) as Partial<Record<SurfaceId, SurfaceExclusionReason>>;
 }
 
+/* eslint-disable no-restricted-syntax, i18next/no-literal-string -- surface ids, exclusion reasons, wiki page and anchor ids */
 /** Surfaces players never see. They need no docs section. */
 export const SURFACE_EXCLUSIONS: Partial<Record<SurfaceId, SurfaceExclusionReason>> = {
   ...excludeAll(['adminPanel', 'likers'], 'staff'),
@@ -289,3 +290,4 @@ export const SURFACE_MAP: Partial<Record<SurfaceId, Required<DocTarget>>> = {
   avatar: { page: 'Avatars', anchor: 'avatar-customization' },
   modelDetails: { page: 'Avatars', anchor: 'the-avatar-details-dialog' },
 };
+/* eslint-enable no-restricted-syntax, i18next/no-literal-string */

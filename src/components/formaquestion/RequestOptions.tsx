@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MaxOutputControl } from '@/components/modals/PromptOptionFields';
 import { SamplerControl } from '@/components/modals/SamplerControl';
 import { ReadOnlyNotice } from '@/components/prompt/ReadOnlyNotice';
@@ -21,6 +22,7 @@ export function RequestOptions({ prompt, options, readOnly, readOnlyReason, onRe
   onRequestEdit?: () => void;
   onChange: (change: Partial<HelpRequestOptions>) => void;
 }) {
+  useTranslation('help');
   const defaults = DEFAULT_HELP_OPTIONS[prompt];
   const [on, setOn] = useState({
     temperature: options.temperature !== defaults.temperature,
@@ -34,7 +36,7 @@ export function RequestOptions({ prompt, options, readOnly, readOnlyReason, onRe
     if (!custom) onChange({ [key]: defaults[key] });
   };
   return (
-    <section aria-label={`${PROMPTS_COPY.prompts[prompt].label} ${copy.title}`} className="space-y-4" data-testid={`help-${prompt}-options`}>
+    <section aria-label={PROMPTS_COPY.prompts[prompt].options} className="space-y-4" data-testid={`help-${prompt}-options`}>
       {readOnly && readOnlyReason && <ReadOnlyNotice reason={readOnlyReason} onRequestEdit={onRequestEdit} />}
       <div>
         <h3 className="text-label font-medium">{copy.title}</h3>

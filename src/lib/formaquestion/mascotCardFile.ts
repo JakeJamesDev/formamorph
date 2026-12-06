@@ -3,13 +3,14 @@
  * metadata, as the entity card does. Import reads the data back, stores every image, and only then gives the
  * rig, so a failure leaves the store as it was.
  */
+import { i18n } from '@/i18n/instance';
 import { embedEntityCard, readEntityCard } from '@/lib/entityCard';
 import { bytesToDataUrl, dataUrlMime, dataUrlToBuffer } from '@/lib/imageBytes';
 import { APP_VERSION } from '@/lib/version';
 import { composeInitialWith, mascotImageKey, type MascotImageRef, type MascotRig } from './mascot';
 import { mascotAssetUrl } from './mascotAssets';
 import {
-  NOT_A_MASCOT_CARD, buildMascotCardData, isMascotCardImage, mascotRigFromCard, parseMascotCardData, type MascotCardData,
+  notAMascotCard, buildMascotCardData, isMascotCardImage, mascotRigFromCard, parseMascotCardData, type MascotCardData,
 } from './mascotCard';
 import { addMascotImage, deleteMascotImage, getMascotImage } from './mascotImageStore';
 import { mascotImageRefs } from './mascotRigEdits';
@@ -35,27 +36,27 @@ export interface MascotCardStore {
   readonly remove: (id: string) => Promise<void>;
 }
 
-const MISSING_IMAGE = "One of your mascot images is missing. Replace it, then export again.";
-const SUPPORTER_IMAGE = "Supporter content can't be exported.";
-const UNREADABLE_IMAGE = "One of your mascot images isn't an image file. Replace it, then export again.";
+const missingImage = () => i18n.t(($) => $.game.formaquestion.card.missingImage);
+const supporterImage = () => i18n.t(($) => $.game.formaquestion.card.supporterImage);
+const unreadableImage = () => i18n.t(($) => $.game.formaquestion.card.unreadableImage);
 
 async function readRigImage(ref: MascotImageRef): Promise<Blob> {
   // Supporter layers never become a Blob, so a card can't carry them.
-  if (ref.kind === 'supporter') throw new Error(SUPPORTER_IMAGE);
+  if (ref.kind === 'supporter') throw new Error(supporterImage());
   if (ref.kind === 'stored') {
     const blob = await getMascotImage(ref.id);
-    if (!blob) throw new Error(MISSING_IMAGE);
+    if (!blob) throw new Error(missingImage());
     return blob;
   }
   const response = await fetch(mascotAssetUrl(ref.name));
-  if (!response.ok) throw new Error(MISSING_IMAGE);
+  if (!response.ok) throw new Error(missingImage());
   return response.blob();
 }
 
 function decodeImage(blob: Blob): Promise<HTMLImageElement> {
   const url = URL.createObjectURL(blob);
   const image = new Image();
-  const origin = new Error(UNREADABLE_IMAGE);
+  const origin = new Error(unreadableImage());
   return new Promise<HTMLImageElement>((resolve, reject) => {
     image.onload = () => resolve(image);
     image.onerror = () => reject(origin);
@@ -68,7 +69,7 @@ export async function renderMascotLayers(layers: readonly Blob[]): Promise<Rende
   const images = await Promise.all(layers.map(decodeImage));
   const width = images[0]?.naturalWidth ?? 0;
   const height = images[0]?.naturalHeight ?? 0;
-  if (width === 0 || height === 0) throw new Error(UNREADABLE_IMAGE);
+  if (width === 0 || height === 0) throw new Error(unreadableImage());
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -94,7 +95,7 @@ export async function buildMascotCardWithLook(
   const distinct = [...new Map(mascotImageRefs(rig).map((ref) => [mascotImageKey(ref), ref])).values()];
   const blobs = new Map(await Promise.all(distinct.map(async (ref) => [mascotImageKey(ref), await readRigImage(ref)] as const)));
   const data = new Map(await Promise.all([...blobs].map(async ([key, blob]) => [key, bytesToDataUrl(new Uint8Array(await blob.arrayBuffer()), blob.type)] as const)));
-  if (![...data.values()].every(isMascotCardImage)) throw new Error(UNREADABLE_IMAGE);
+  if (![...data.values()].every(isMascotCardImage)) throw new Error(unreadableImage());
   const card = buildMascotCardData(name, rig, (ref) => data.get(mascotImageKey(ref))!, deps.appVersion);
   const look = await deps.render(composeInitialWith(rig, expression).map((ref) => blobs.get(mascotImageKey(ref))!));
   return { card, look };
@@ -120,7 +121,7 @@ export async function mascotCardFileFromData(card: MascotCardData, overrides: Pa
 /** The card data a file carries. Throws, naming the problem, on any file that is not a whole card. */
 export async function readMascotCard(file: Blob): Promise<MascotCardData> {
   const json = readEntityCard(new Uint8Array(await file.arrayBuffer()));
-  if (json === null) throw new Error(NOT_A_MASCOT_CARD);
+  if (json === null) throw new Error(notAMascotCard());
   let raw: unknown;
   try {
     raw = JSON.parse(json);

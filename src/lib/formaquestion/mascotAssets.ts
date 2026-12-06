@@ -1,6 +1,7 @@
 /** The URLs of the default rig's bundled images. */
 import type { MascotAssetName, MascotImageRef } from './mascot';
 
+// eslint-disable-next-line no-restricted-syntax -- asset glob
 const URLS = import.meta.glob<string>('./mascotAssets/*.webp', { eager: true, import: 'default', query: '?url' });
 
 const nameOf = (path: string): string => path.slice(path.lastIndexOf('/') + 1, -'.webp'.length);

@@ -4,7 +4,7 @@ import { i18n } from '@/i18n/instance';
 import { MascotPiece } from '@/components/formaquestion/MascotPiece';
 import { Button } from '@/components/ui/button';
 import { Meta } from '@/components/ui/typography';
-import { composeMascot, DEFAULT_MASCOT_RIG } from '@/lib/formaquestion/mascot';
+import { composeMascot, defaultMascotRig } from '@/lib/formaquestion/mascot';
 import type { MascotSize } from '@/lib/formaquestion/mascotMask';
 import { cn } from '@/lib/utils';
 
@@ -43,7 +43,7 @@ export function StoryCard({
   const { t } = useTranslation('game');
   const [base, setBase] = useState<MascotSize | null>(null);
   // Always the stock Morphie, whatever Mascot the player picks.
-  const images = useMemo(() => composeMascot(DEFAULT_MASCOT_RIG, 'initial', null), []);
+  const images = useMemo(() => composeMascot(defaultMascotRig(), 'initial', null), []);
   return (
     <div
       role="group"

@@ -1,4 +1,6 @@
+import { useTranslation } from 'react-i18next';
 import { Row } from '@/components/SettingsRows';
+import { i18n } from '@/i18n/instance';
 import { Slider } from '@/components/ui/slider';
 import { targetAttribute } from '@/lib/surface/surfaceTargets';
 import { MASCOT_SCALE_MAX, MASCOT_SCALE_MIN, type MascotScale } from '@/lib/formaquestion/windowBox';
@@ -11,10 +13,11 @@ const AUTO_STOP = MASCOT_SCALE_MIN - STEP;
 
 const stopOf = (scale: MascotScale): number => (scale === 'auto' ? AUTO_STOP : scale);
 const scaleAt = (stop: number): MascotScale => (stop <= AUTO_STOP ? 'auto' : stop);
-const labelOf = (scale: MascotScale): string => (scale === 'auto' ? 'Auto' : `${scale}%`);
+const labelOf = (scale: MascotScale): string => (scale === 'auto' ? i18n.t(($) => $.help.settings.general.mascotScale.auto) : `${scale}%`);
 
 /** The Mascot Scale row of the General tab: Auto, then a percent of the base's pixel size. It sizes the window's Mascot, on this device. */
 export function MascotScaleRow() {
+  useTranslation('help');
   const scale = useMascotScale();
   const { label, hint } = GENERAL_COPY.mascotScale;
   return (

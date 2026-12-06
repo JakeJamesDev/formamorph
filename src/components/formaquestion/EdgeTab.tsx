@@ -3,6 +3,7 @@ import {
   type ComponentPropsWithoutRef, type CSSProperties, type KeyboardEvent, type MouseEvent,
 } from 'react';
 import { CircleHelp } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
 import {
@@ -17,17 +18,21 @@ import { usePointerDrag } from './usePointerDrag';
 const DRAG_THRESHOLD = 4;
 
 /** Shape and label direction per edge: flat against the edge, and the label never upside down. */
+/* eslint-disable no-restricted-syntax -- class names and tooltip sides */
 const EDGE_SHAPE: Record<Edge, { tab: string; label: string; tip: 'left' | 'right' | 'top' | 'bottom' }> = {
   right: { tab: 'flex-col rounded-r-none border-r-0 px-1.5 py-3', label: '[writing-mode:vertical-rl]', tip: 'left' },
   left: { tab: 'flex-col-reverse rounded-l-none border-l-0 px-1.5 py-3', label: 'rotate-180 [writing-mode:vertical-rl]', tip: 'right' },
   top: { tab: 'flex-row rounded-t-none border-t-0 px-3 py-1.5', label: '', tip: 'bottom' },
   bottom: { tab: 'flex-row rounded-b-none border-b-0 px-3 py-1.5', label: '', tip: 'top' },
 };
+/* eslint-enable no-restricted-syntax */
 
 /** The Help tab's look on one edge, with no place of its own. */
 export const EdgeTabButton = forwardRef<HTMLButtonElement,
   ComponentPropsWithoutRef<typeof Button> & { edge: Edge; open: boolean }
->(({ edge, open, className, ...props }, ref) => (
+>(({ edge, open, className, ...props }, ref) => {
+  const { t } = useTranslation('help');
+  return (
   <Button
     ref={ref}
     variant="outline"
@@ -37,9 +42,10 @@ export const EdgeTabButton = forwardRef<HTMLButtonElement,
     {...props}
   >
     <CircleHelp aria-hidden className="h-4 w-4 shrink-0" />
-    <span className={EDGE_SHAPE[edge].label}>Help</span>
+    <span className={EDGE_SHAPE[edge].label}>{t(($) => $.help.window.edgeTab)}</span>
   </Button>
-));
+  );
+});
 EdgeTabButton.displayName = 'EdgeTabButton';
 
 /** The Formaquestion launcher: a tab on the nearest edge of the visible area that opens the window and moves by drag or arrow key. */
@@ -51,6 +57,7 @@ export function EdgeTab({ open, concealed = false, controls, onToggle }: {
   controls: string;
   onToggle: () => void;
 }) {
+  const { t } = useTranslation('help');
   const ref = useRef<HTMLButtonElement>(null);
   const areaRef = useRef<HTMLDivElement>(null);
   const hintId = useId();
@@ -139,13 +146,14 @@ export function EdgeTab({ open, concealed = false, controls, onToggle }: {
 
   return (
     <div ref={areaRef} className="app-viewport pointer-events-none">
-      <Tip tip="Opens or closes Formaquestion (F1). Drag the tab to move it." side={EDGE_SHAPE[place.edge].tip} labelsChild={false}>
+      <Tip tip={t(($) => $.help.window.edgeTabTip)} side={EDGE_SHAPE[place.edge].tip} labelsChild={false}>
         <EdgeTabButton
           ref={ref}
           edge={place.edge}
           open={open}
           aria-controls={controls}
           aria-describedby={hintId}
+          // eslint-disable-next-line i18next/no-literal-string -- aria-keyshortcuts key name
           aria-keyshortcuts="F1"
           data-fq-launcher=""
           onClick={onClick}
@@ -155,7 +163,7 @@ export function EdgeTab({ open, concealed = false, controls, onToggle }: {
           className="pointer-events-auto absolute cursor-grab touch-none active:cursor-grabbing"
         />
       </Tip>
-      <span id={hintId} className="sr-only">Press the arrow keys to move this tab</span>
+      <span id={hintId} className="sr-only">{t(($) => $.help.window.edgeTabHint)}</span>
     </div>
   );
 }

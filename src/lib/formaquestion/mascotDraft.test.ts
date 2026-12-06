@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_MASCOT_RIG, type MascotImageRef, type MascotRig } from './mascot';
+import { defaultMascotRig, type MascotImageRef, type MascotRig } from './mascot';
 import {
   cancelMascotDraft, editMascotDraft, isMascotDraftDirty, openMascotDraft, resetMascotDraft, saveMascotDraft, touchMascotDraft,
 } from './mascotDraft';
@@ -8,7 +8,7 @@ import { removeMascotLayer, setMascotBase } from './mascotRigEdits';
 
 const stored = (id: string): MascotImageRef => ({ kind: 'stored', id });
 const mine: MascotRig = {
-  ...DEFAULT_MASCOT_RIG,
+  ...defaultMascotRig(),
   base: stored('body'),
   layers: [
     { id: 'hi', name: 'Hi', kind: 'state', enabled: true, images: [stored('arm')] },
@@ -55,7 +55,7 @@ describe('the mascot draft', () => {
 
   it('resets to the Default rig, and the old images go only at Save', () => {
     const draft = resetMascotDraft(openMascotDraft(store));
-    expect(draft.rig).toBe(DEFAULT_MASCOT_RIG);
+    expect(draft.rig).toBe(defaultMascotRig());
     expect(cancelMascotDraft(store, draft)).toEqual([]);
     expect(saveMascotDraft(store, draft).orphans.sort()).toEqual(['arm', 'tear']);
   });

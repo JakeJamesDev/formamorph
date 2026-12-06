@@ -2,7 +2,9 @@
  * The chips of the help prompts: the parts the app reads back or names elsewhere, so a power user cannot
  * retype them by accident. Each chip stands for one text, and a prompt with no chip gets none of it.
  */
+import { i18n } from '@/i18n/instance';
 import type { ChipVocabulary } from '@/lib/chipVocabulary';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import { plainVocabulary } from '@/lib/chipVocabulary';
 import { HIGHLIGHT_PALETTE } from '@/lib/highlightUtils';
 import type { PromptSegment } from '@/lib/promptTemplate';
@@ -14,6 +16,7 @@ import type { HelpSettings } from './helpSettings';
 import { activeMascotPreset } from './mascotPresets';
 
 /** A help chip's token in the stored text. */
+/* eslint-disable no-restricted-syntax -- chip tokens */
 export const HELP_CHIP = {
   marker: '<NOT_IN_GUIDE>',
   lookupFunction: '<LOOKUP_FUNCTION>',
@@ -22,6 +25,7 @@ export const HELP_CHIP = {
   intentFormat: '<INTENT_FORMAT>',
   voice: '<VOICE>',
 } as const;
+/* eslint-enable no-restricted-syntax */
 
 export type HelpChipToken = (typeof HELP_CHIP)[keyof typeof HELP_CHIP];
 
@@ -47,38 +51,39 @@ type HelpChipEntry = { label: string; hint: string } & ({ text: string } | { val
 
 /** The Mascot's name and Voice, with the lines that keep the guide's steps and names above its tone. */
 export const frameVoice = (voice: string, name: string): string =>
+  // eslint-disable-next-line i18next/no-literal-string -- prompt text (Q7)
   `You are ${name}. Speak in this voice: ${voice}\nKeep that voice. Start with the answer, and write each step and control name as the guide writes it.`;
 
 /** Each chip: its label on the chip, its tooltip, and the text it sends. */
 export const HELP_CHIPS: Record<HelpChipToken, HelpChipEntry> = {
   [HELP_CHIP.marker]: {
-    label: 'Not in Guide Marker',
-    hint: 'Marks an answer the guide doesn’t cover, so the notice shows',
+    get label() { return i18n.t(($) => $.game.formaquestion.chips.marker.label); },
+    get hint() { return i18n.t(($) => $.game.formaquestion.chips.marker.hint); },
     text: GENERAL_KNOWLEDGE_MARKER,
   },
   [HELP_CHIP.lookupFunction]: {
-    label: 'Lookup Function',
-    hint: 'Names the function your AI calls to read more guide sections',
+    get label() { return i18n.t(($) => $.game.formaquestion.chips.lookupFunction.label); },
+    get hint() { return i18n.t(($) => $.game.formaquestion.chips.lookupFunction.hint); },
     text: DOCS_LOOKUP.name,
   },
   [HELP_CHIP.pickLimit]: {
-    label: 'Search Limit',
-    hint: 'Sets the most sections one search reply can name',
+    get label() { return i18n.t(($) => $.game.formaquestion.chips.pickLimit.label); },
+    get hint() { return i18n.t(($) => $.game.formaquestion.chips.pickLimit.hint); },
     text: String(HELP_PICK_LIMIT),
   },
   [HELP_CHIP.replyFormat]: {
-    label: 'Reply Format',
-    hint: 'Sets how the search reply is written, so the app can read it',
-    text: '- Reply with the lines of your picks alone, one on each line, each copied as the list writes it.',
+    get label() { return i18n.t(($) => $.game.formaquestion.chips.replyFormat.label); },
+    get hint() { return i18n.t(($) => $.game.formaquestion.chips.replyFormat.hint); },
+    text: fixedEnglish('- Reply with the lines of your picks alone, one on each line, each copied as the list writes it.'),
   },
   [HELP_CHIP.intentFormat]: {
-    label: 'Sorting Format',
-    hint: 'Sets how the reply names the kind of help, so the app can read it',
-    text: '- Reply with two lines: "Intent:" and the kind, then "Second ask:" and yes or no.',
+    get label() { return i18n.t(($) => $.game.formaquestion.chips.intentFormat.label); },
+    get hint() { return i18n.t(($) => $.game.formaquestion.chips.intentFormat.hint); },
+    text: fixedEnglish('- Reply with two lines: "Intent:" and the kind, then "Second ask:" and yes or no.'),
   },
   [HELP_CHIP.voice]: {
-    label: 'Mascot Voice',
-    hint: "Names your mascot and sends its Voice while the mascot is on",
+    get label() { return i18n.t(($) => $.game.formaquestion.chips.voice.label); },
+    get hint() { return i18n.t(($) => $.game.formaquestion.chips.voice.hint); },
     value: 'voice',
     frame: ({ voice, name }) => frameVoice(voice, name),
   },

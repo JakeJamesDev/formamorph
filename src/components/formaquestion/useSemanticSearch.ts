@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { i18n } from '@/i18n/instance';
 import { isEmbeddingModelCached, isEmbeddingModelReady, loadEmbeddingModel, type EmbeddingLoadProgress } from '@/lib/embeddingWorkerClient';
 import { useMountedRef } from '@/lib/useMountedRef';
 import type { HelpSettings, HelpSettingsChange } from '@/lib/formaquestion/helpSettings';
@@ -77,7 +78,7 @@ export function useSemanticSearch(settings: HelpSettings, change: (next: HelpSet
         if (!current()) return;
         change({ sources: { semantic: true } });
       } catch (failure) {
-        if (current()) setError(failure instanceof Error ? failure.message : 'The download failed');
+        if (current()) setError(failure instanceof Error ? failure.message : i18n.t(($) => $.help.semantic.downloadFailedFallback));
       } finally {
         if (current()) {
           setDownloading(false);

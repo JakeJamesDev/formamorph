@@ -1,21 +1,36 @@
 import { MessageSquareText, Plug, SlidersHorizontal, Wrench } from 'lucide-react';
+import { i18n } from '@/i18n/instance';
 import { ELEMENT_ICONS } from '@/lib/elementIcons';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import { MASCOT_BELOW_CAP, isVerticalPlacement, type MascotPlacement, type WindowChrome } from '@/lib/formaquestion/windowBox';
 import { DEFAULT_MASCOT_NAME } from '@/lib/formaquestion/mascotPresets';
 
 /** The tabs of Formaquestion Settings, in order. Guarded against the dev-router ledger by `devRouter.test.ts`. */
 export const FORMAQUESTION_SETTINGS_TABS = [
-  { value: 'general', label: 'General', icon: SlidersHorizontal },
-  { value: 'endpoint', label: 'Endpoint', icon: Plug },
-  { value: 'prompts', label: 'Prompts', icon: MessageSquareText },
-  { value: 'tools', label: 'Tools', icon: Wrench },
-  { value: 'mascot', label: 'Mascot', icon: ELEMENT_ICONS.mascot },
+  { value: 'general', label: fixedEnglish('General'), icon: SlidersHorizontal },
+  { value: 'endpoint', label: fixedEnglish('Endpoint'), icon: Plug },
+  { value: 'prompts', label: fixedEnglish('Prompts'), icon: MessageSquareText },
+  { value: 'tools', label: fixedEnglish('Tools'), icon: Wrench },
+  { value: 'mascot', label: fixedEnglish('Mascot'), icon: ELEMENT_ICONS.mascot },
 ] as const;
 
-/** The Sections bar's groups: one, so the short list draws no splits. */
-export const FORMAQUESTION_SETTINGS_TAB_GROUPS = [{ id: 'all', tabs: FORMAQUESTION_SETTINGS_TABS }];
-
 export type FormaquestionSettingsTab = (typeof FORMAQUESTION_SETTINGS_TABS)[number]['value'];
+
+/** The tab's name as the player reads it; the table's `label` stays English for the help prompt. */
+export function formaquestionSettingsTabLabel(tab: FormaquestionSettingsTab): string {
+  switch (tab) {
+    case 'general': return i18n.t(($) => $.help.settings.tabs.general);
+    case 'endpoint': return i18n.t(($) => $.help.settings.tabs.endpoint);
+    case 'prompts': return i18n.t(($) => $.help.settings.tabs.prompts);
+    case 'tools': return i18n.t(($) => $.help.settings.tabs.tools);
+    case 'mascot': return i18n.t(($) => $.help.settings.tabs.mascot);
+  }
+}
+
+/** The Sections bar's groups: one, so the short list draws no splits. Labels read the catalog at call time. */
+export const formaquestionSettingsTabGroups = () => [
+  { id: 'all', tabs: FORMAQUESTION_SETTINGS_TABS.map((tab) => ({ ...tab, label: formaquestionSettingsTabLabel(tab.value) })) },
+];
 
 /** Narrows a dev-router `tab=…` to a tab, or nothing. */
 export function asFormaquestionSettingsTab(value: string | undefined): FormaquestionSettingsTab | undefined {
@@ -24,252 +39,403 @@ export function asFormaquestionSettingsTab(value: string | undefined): Formaques
 
 /** The label and the description of each General row. */
 export const GENERAL_COPY = {
-  mascot: { label: 'Mascot', hint: 'Shows the Mascot with the chat and answers in its Voice' },
+  mascot: {
+    get label() { return i18n.t(($) => $.help.settings.general.mascot.label); },
+    get hint() { return i18n.t(($) => $.help.settings.general.mascot.hint); },
+  },
   chatStyle: {
-    label: 'Chat Style',
-    hint: 'Sets how the window looks. Auto uses Bubble with the Mascot on.',
-    info: 'In the **Bubble** style, the Mascot speaks each answer from a speech bubble. With the Mascot off, **Auto** uses **Full**.',
+    get label() { return i18n.t(($) => $.help.settings.general.chatStyle.label); },
+    get hint() { return i18n.t(($) => $.help.settings.general.chatStyle.hint); },
+    get info() { return i18n.t(($) => $.help.settings.general.chatStyle.info); },
     options: [
-      { value: 'auto', label: 'Auto' },
-      { value: 'minimal', label: 'Minimal' },
-      { value: 'full', label: 'Full' },
+      { value: 'auto', get label() { return i18n.t(($) => $.help.settings.general.chatStyle.auto); } },
+      { value: 'minimal', get label() { return i18n.t(($) => $.help.settings.general.chatStyle.minimal); } },
+      { value: 'full', get label() { return i18n.t(($) => $.help.settings.general.chatStyle.full); } },
     ],
   },
-  mascotScale: { label: 'Mascot Scale', hint: "Sizes the Mascot. Auto fits the chat's height." },
+  mascotScale: {
+    get label() { return i18n.t(($) => $.help.settings.general.mascotScale.label); },
+    get hint() { return i18n.t(($) => $.help.settings.general.mascotScale.hint); },
+  },
   mascotPosition: {
-    label: 'Mascot Position',
-    hint: 'Sets where the Mascot appears around the chat',
-    info: `- **Above** puts the Mascot over the chat, and **Below** under it. Both limit the chat to ${Math.round(MASCOT_BELOW_CAP * 100)}% of the screen height.\n`
-      + '- **Inside** puts it beside the chat, toward the middle of the screen.\n'
-      + '- **Outside** puts it beside the chat, toward the nearer edge of the screen.\n'
-      + '- Under **Bubble**, only **Inside** and **Outside** apply.',
+    get label() { return i18n.t(($) => $.help.settings.general.mascotPosition.label); },
+    get hint() { return i18n.t(($) => $.help.settings.general.mascotPosition.hint); },
+    get info() {
+      return i18n.t(($) => $.help.settings.general.mascotPosition.info, { percent: Math.round(MASCOT_BELOW_CAP * 100) });
+    },
     options: [
-      { value: 'above', label: 'Above' },
-      { value: 'below', label: 'Below' },
-      { value: 'inside', label: 'Inside' },
-      { value: 'outside', label: 'Outside' },
+      { value: 'above', get label() { return i18n.t(($) => $.help.settings.general.mascotPosition.above); } },
+      { value: 'below', get label() { return i18n.t(($) => $.help.settings.general.mascotPosition.below); } },
+      { value: 'inside', get label() { return i18n.t(($) => $.help.settings.general.mascotPosition.inside); } },
+      { value: 'outside', get label() { return i18n.t(($) => $.help.settings.general.mascotPosition.outside); } },
     ],
   },
   scrimOpacity: {
-    label: 'Backdrop',
-    hint: 'Shades the screen behind the chat so the text stands out',
+    get label() { return i18n.t(($) => $.help.settings.general.scrimOpacity.label); },
+    get hint() { return i18n.t(($) => $.help.settings.general.scrimOpacity.hint); },
   },
-  wikiConfirm: { label: 'Confirm Before Opening the Wiki', hint: 'Asks before “Open Wiki” opens your browser' },
+  wikiConfirm: {
+    get label() { return i18n.t(($) => $.help.settings.general.wikiConfirm.label); },
+    get hint() { return i18n.t(($) => $.help.settings.general.wikiConfirm.hint); },
+  },
   reasoning: {
-    label: 'Reasoning',
-    hint: 'Lets your AI reason before it answers. Answers take longer.',
-    info: 'Applies only to models with native reasoning.\n'
-      + '- **Global** uses the **Native Reasoning** row under Settings → Output, including its checkbox\n'
-      + '- **Model Default** sends no hint',
+    get label() { return i18n.t(($) => $.help.settings.general.reasoning.label); },
+    get hint() { return i18n.t(($) => $.help.settings.general.reasoning.hint); },
+    get info() { return i18n.t(($) => $.help.settings.general.reasoning.info); },
   },
-  answerReveal: { label: 'Answer Reveal', hint: 'Sets how each answer appears as it streams' },
-  keyword: { label: 'Keyword Search', hint: 'Matches the words in your question to guide sections' },
-  aiPicks: { label: 'AI Search', hint: 'Asks your AI to choose guide sections first. Adds one request.' },
-  semantic: { label: 'Semantic Search', hint: 'Finds guide sections by meaning. Downloads a small model once.' },
-  sortQuestions: { label: 'Sort Questions', hint: 'Sends each question only the help it needs. Adds one request.' },
-  openScreen: { label: 'Use the Open Screen', hint: 'Sends the open screen, your selected item, and its guide section' },
-  readWorld: { label: 'Read the World', hint: 'Sends the parts of the open world that match your question' },
-  creation: { label: 'Creation', hint: 'Lets you ask for entities in the World Editor and add them' },
-  historyLength: { label: 'History Length', hint: 'Sets how many earlier questions and answers each request holds' },
+  answerReveal: {
+    get label() { return i18n.t(($) => $.help.settings.general.answerReveal.label); },
+    get hint() { return i18n.t(($) => $.help.settings.general.answerReveal.hint); },
+  },
+  keyword: {
+    get label() { return i18n.t(($) => $.help.settings.general.keyword.label); },
+    get hint() { return i18n.t(($) => $.help.settings.general.keyword.hint); },
+  },
+  aiPicks: {
+    get label() { return i18n.t(($) => $.help.settings.general.aiPicks.label); },
+    get hint() { return i18n.t(($) => $.help.settings.general.aiPicks.hint); },
+  },
+  semantic: {
+    get label() { return i18n.t(($) => $.help.settings.general.semantic.label); },
+    get hint() { return i18n.t(($) => $.help.settings.general.semantic.hint); },
+  },
+  sortQuestions: {
+    get label() { return i18n.t(($) => $.help.settings.general.sortQuestions.label); },
+    get hint() { return i18n.t(($) => $.help.settings.general.sortQuestions.hint); },
+  },
+  openScreen: {
+    get label() { return i18n.t(($) => $.help.settings.general.openScreen.label); },
+    get hint() { return i18n.t(($) => $.help.settings.general.openScreen.hint); },
+  },
+  readWorld: {
+    get label() { return i18n.t(($) => $.help.settings.general.readWorld.label); },
+    get hint() { return i18n.t(($) => $.help.settings.general.readWorld.hint); },
+  },
+  creation: {
+    get label() { return i18n.t(($) => $.help.settings.general.creation.label); },
+    get hint() { return i18n.t(($) => $.help.settings.general.creation.hint); },
+  },
+  historyLength: {
+    get label() { return i18n.t(($) => $.help.settings.general.historyLength.label); },
+    get hint() { return i18n.t(($) => $.help.settings.general.historyLength.hint); },
+  },
 } as const;
 
-/** The copy of the Open Wiki confirm. `page` is the docs page's title, or null for the wiki home. */
+/** The copy of the Open Wiki confirm. `title` stays English for the help prompt; the dialog shows `heading`. */
 export const WIKI_CONFIRM_COPY = {
-  title: 'Open Wiki',
-  description: (page: string | null) => (page === null ? 'Open the wiki home page in your browser?' : `Open the “${page}” page of the wiki in your browser?`),
-  dontAsk: 'Don’t Ask Again',
-  cancel: 'Cancel',
-  open: 'Open',
+  title: fixedEnglish('Open Wiki'),
+  get heading() { return i18n.t(($) => $.help.settings.wikiConfirm.title); },
+  /** `page` is the docs page's title, or null for the wiki home. */
+  description: (page: string | null) => (page === null
+    ? i18n.t(($) => $.help.settings.wikiConfirm.descriptionHome)
+    : i18n.t(($) => $.help.settings.wikiConfirm.description, { page })),
+  get dontAsk() { return i18n.t(($) => $.help.settings.wikiConfirm.dontAsk); },
+  get open() { return i18n.t(($) => $.help.settings.wikiConfirm.open); },
 } as const;
 
 /** The copy of the Mascot tab. */
 export const MASCOT_COPY = {
-  title: 'Mascot',
-  /** The status line of the off state. The link is the General tab's name, quoted like a control label. */
-  off: { before: 'The Mascot is off. Enable it in “', link: 'General', after: '” to customize it.' },
-  voice: { label: 'Voice', hint: 'Tells your AI how the Mascot’s answers sound' },
+  get title() { return i18n.t(($) => $.help.settings.mascot.title); },
+  voice: {
+    get label() { return i18n.t(($) => $.help.settings.mascot.voice.label); },
+    get hint() { return i18n.t(($) => $.help.settings.mascot.voice.hint); },
+  },
   preview: {
-    label: 'Preview',
-    hint: 'Shows the Idle look, or the layer or overlay you select',
-    info: "Drag the Mask's edges, corners or middle to choose the head, or drag outside it to draw a new Mask. "
-      + 'Press an arrow key to move a focused handle one pixel, or ten with Shift. **Head View** shows it as you drag.',
+    get label() { return i18n.t(($) => $.help.settings.mascot.preview.label); },
+    get hint() { return i18n.t(($) => $.help.settings.mascot.preview.hint); },
+    get info() { return i18n.t(($) => $.help.settings.mascot.preview.info); },
   },
   mask: {
-    label: 'Mask',
-    move: 'Move Mask',
+    get label() { return i18n.t(($) => $.help.settings.mascot.mask.label); },
+    get move() { return i18n.t(($) => $.help.settings.mascot.mask.move); },
     grips: {
-      nw: 'Top-Left Corner', n: 'Top Edge', ne: 'Top-Right Corner', e: 'Right Edge',
-      se: 'Bottom-Right Corner', s: 'Bottom Edge', sw: 'Bottom-Left Corner', w: 'Left Edge',
+      get nw() { return i18n.t(($) => $.help.settings.mascot.mask.grips.nw); },
+      get n() { return i18n.t(($) => $.help.settings.mascot.mask.grips.n); },
+      get ne() { return i18n.t(($) => $.help.settings.mascot.mask.grips.ne); },
+      get e() { return i18n.t(($) => $.help.settings.mascot.mask.grips.e); },
+      get se() { return i18n.t(($) => $.help.settings.mascot.mask.grips.se); },
+      get s() { return i18n.t(($) => $.help.settings.mascot.mask.grips.s); },
+      get sw() { return i18n.t(($) => $.help.settings.mascot.mask.grips.sw); },
+      get w() { return i18n.t(($) => $.help.settings.mascot.mask.grips.w); },
     },
   },
-  idleShown: 'Idle Look',
-  overlayShown: (layer: string, n: number) => `${layer} · Overlay ${n}`,
-  showOverlay: (n: number) => `Show overlay ${n}`,
-  showLayerOverlay: (layer: string, n: number) => `Show ${layer} overlay ${n}`,
-  headView: 'Head View',
-  base: { label: 'Base Image', hint: 'Draws under every layer. Remove yours to go back to the default.' },
-  layers: { label: 'Layers', hint: 'Draws each enabled layer in list order. Drag a row to move it.' },
-  addLayer: 'Add Layer',
-  layerName: 'Name',
-  kind: { expression: 'Expression', state: 'State' },
-  overlays: 'Overlays',
-  bundledOverlay: 'Default Image',
-  storedOverlay: 'Your Image',
-  supporterOverlay: 'Supporter Image',
+  get idleShown() { return i18n.t(($) => $.help.settings.mascot.idleShown); },
+  overlayShown: (layer: string, n: number) => i18n.t(($) => $.help.settings.mascot.overlayShown, { layer, n }),
+  showOverlay: (n: number) => i18n.t(($) => $.help.settings.mascot.showOverlay, { n }),
+  showLayerOverlay: (layer: string, n: number) => i18n.t(($) => $.help.settings.mascot.showLayerOverlay, { layer, n }),
+  get headView() { return i18n.t(($) => $.help.settings.mascot.headView); },
+  base: {
+    get label() { return i18n.t(($) => $.help.settings.mascot.base.label); },
+    get hint() { return i18n.t(($) => $.help.settings.mascot.base.hint); },
+  },
+  layers: {
+    get label() { return i18n.t(($) => $.help.settings.mascot.layers.label); },
+    get hint() { return i18n.t(($) => $.help.settings.mascot.layers.hint); },
+  },
+  get addLayer() { return i18n.t(($) => $.help.settings.mascot.addLayer); },
+  get layerName() { return i18n.t(($) => $.help.settings.mascot.layerName); },
+  kind: {
+    get expression() { return i18n.t(($) => $.help.settings.mascot.kind.expression); },
+    get state() { return i18n.t(($) => $.help.settings.mascot.kind.state); },
+  },
+  get overlays() { return i18n.t(($) => $.help.settings.mascot.overlays); },
+  get bundledOverlay() { return i18n.t(($) => $.help.settings.mascot.bundledOverlay); },
+  get storedOverlay() { return i18n.t(($) => $.help.settings.mascot.storedOverlay); },
+  get supporterOverlay() { return i18n.t(($) => $.help.settings.mascot.supporterOverlay); },
   /** A Supporter-only Mascot this account hasn't installed. */
-  locked: { label: '(Locked)', checking: '(Checking…)', installFailed: "Couldn't install this Supporter Mascot." },
+  locked: {
+    get label() { return i18n.t(($) => $.help.settings.mascot.locked.label); },
+    get checking() { return i18n.t(($) => $.help.settings.mascot.locked.checking); },
+    get installFailed() { return i18n.t(($) => $.help.settings.mascot.locked.installFailed); },
+  },
   /** The Patreon Mark's name on a Supporter Mascot's row. */
-  supporterMark: 'Supporter Mascot',
-  removeLayer: 'Remove layer',
-  removeOverlay: 'Remove overlay',
+  get supporterMark() { return i18n.t(($) => $.help.settings.mascot.supporterMark); },
+  get removeLayer() { return i18n.t(($) => $.help.settings.mascot.removeLayer); },
+  get removeOverlay() { return i18n.t(($) => $.help.settings.mascot.removeOverlay); },
   preset: {
-    label: 'Preset',
-    hint: `Picks the mascot that Formaquestion shows. ${DEFAULT_MASCOT_NAME} updates with each release.`,
-    readOnly: (name: string) => `${name} is read-only`,
-    supporterReadOnly: (name: string) => `${name} is Supporter content. You can't edit, duplicate, export or publish it.`,
+    get label() { return i18n.t(($) => $.help.settings.mascot.preset.label); },
+    get hint() { return i18n.t(($) => $.help.settings.mascot.preset.hint, { name: DEFAULT_MASCOT_NAME }); },
+    readOnly: (name: string) => i18n.t(($) => $.help.settings.mascot.preset.readOnly, { name }),
+    supporterReadOnly: (name: string) => i18n.t(($) => $.help.settings.mascot.preset.supporterReadOnly, { name }),
     /** The header actions' tooltips, by action key. */
     tips: {
-      duplicate: 'Make an editable copy of this mascot',
-      rename: 'Rename this mascot',
-      delete: 'Delete this mascot and its images',
-      import: 'Add a mascot from a card',
-      export: 'Save this mascot as a card',
-      publish: 'Share this mascot in Community Creations',
-      reset: `Reset this mascot to ${DEFAULT_MASCOT_NAME}`,
+      get duplicate() { return i18n.t(($) => $.help.settings.mascot.preset.tips.duplicate); },
+      get rename() { return i18n.t(($) => $.help.settings.mascot.preset.tips.rename); },
+      get delete() { return i18n.t(($) => $.help.settings.mascot.preset.tips.delete); },
+      get import() { return i18n.t(($) => $.help.settings.mascot.preset.tips.import); },
+      get export() { return i18n.t(($) => $.help.settings.mascot.preset.tips.export); },
+      get publish() { return i18n.t(($) => $.help.settings.mascot.preset.tips.publish); },
+      get reset() { return i18n.t(($) => $.help.settings.mascot.preset.tips.reset, { name: DEFAULT_MASCOT_NAME }); },
     },
-    deleteTitle: 'Delete Mascot',
-    deleteBody: (name: string) => `Delete the "${name}" mascot and its images? You can't undo it.`,
+    get deleteTitle() { return i18n.t(($) => $.help.settings.mascot.preset.deleteTitle); },
+    deleteBody: (name: string) => i18n.t(($) => $.help.settings.mascot.preset.deleteBody, { name }),
   },
   card: {
-    importFailed: "Couldn't import that mascot card",
-    exportFailed: "Couldn't export the mascot",
+    get importFailed() { return i18n.t(($) => $.help.settings.mascot.card.importFailed); },
+    get exportFailed() { return i18n.t(($) => $.help.settings.mascot.card.exportFailed); },
   },
   footer: {
-    save: 'Save',
-    cancel: 'Cancel',
-    undo: { label: 'Undo', tip: 'Undo the last change (Ctrl+Z)' },
-    redo: { label: 'Redo', tip: 'Redo the change you undid (Ctrl+Shift+Z)' },
-  },
-  saveFailed: "Couldn't save that image. Try again.",
-  picks: {
-    initial: { label: 'Initial Look', hint: 'Shows the first time the mascot appears after the app starts' },
-    idle: { label: 'Idle Look', hint: 'Shows with an answer when your AI picks no face' },
-    thinking: { label: 'Thinking Look', hint: 'Shows while your AI works on an answer' },
-  },
-  noLayer: 'None',
-  missingLayer: 'Missing Layer',
-  pickWarning: "These looks use a layer that's off or deleted, so they show nothing. Pick another layer or turn it on:",
-  transition: {
-    mode: { label: 'Transition', hint: 'Sets how the mascot moves when its look changes' },
-    modes: { none: 'None', dissolve: 'Dissolve', jelly: 'Jelly' },
-    reducedMotion: "Swaps looks at once while your system's reduced-motion setting is on",
-    jelly: {
-      durationMs: { label: 'Duration', hint: 'Sets how long the bounce takes' },
-      squash: { label: 'Squash', hint: 'Sets how far the mascot squashes before the new look' },
-      overshoot: { label: 'Overshoot', hint: 'Sets how far the new look stretches past full height' },
-      settle: { label: 'Settle Count', hint: 'Sets how many times the mascot bounces before it rests' },
+    get save() { return i18n.t(($) => $.help.settings.mascot.footer.save); },
+    undo: {
+      get label() { return i18n.t(($) => $.help.settings.mascot.footer.undo.label); },
+      get tip() { return i18n.t(($) => $.help.settings.mascot.footer.undo.tip); },
     },
-    dissolveDuration: { label: 'Duration', hint: 'Sets how long the new look takes to fade in' },
-    play: { label: 'Play', hint: 'Switches the preview to the Thinking look, or back, with the transition' },
+    redo: {
+      get label() { return i18n.t(($) => $.help.settings.mascot.footer.redo.label); },
+      get tip() { return i18n.t(($) => $.help.settings.mascot.footer.redo.tip); },
+    },
+  },
+  get saveFailed() { return i18n.t(($) => $.help.settings.mascot.saveFailed); },
+  picks: {
+    initial: {
+      get label() { return i18n.t(($) => $.help.settings.mascot.picks.initial.label); },
+      get hint() { return i18n.t(($) => $.help.settings.mascot.picks.initial.hint); },
+    },
+    idle: {
+      get label() { return i18n.t(($) => $.help.settings.mascot.picks.idle.label); },
+      get hint() { return i18n.t(($) => $.help.settings.mascot.picks.idle.hint); },
+    },
+    thinking: {
+      get label() { return i18n.t(($) => $.help.settings.mascot.picks.thinking.label); },
+      get hint() { return i18n.t(($) => $.help.settings.mascot.picks.thinking.hint); },
+    },
+  },
+  get noLayer() { return i18n.t(($) => $.help.settings.mascot.noLayer); },
+  get missingLayer() { return i18n.t(($) => $.help.settings.mascot.missingLayer); },
+  get pickWarning() { return i18n.t(($) => $.help.settings.mascot.pickWarning); },
+  transition: {
+    mode: {
+      get label() { return i18n.t(($) => $.help.settings.mascot.transition.mode.label); },
+      get hint() { return i18n.t(($) => $.help.settings.mascot.transition.mode.hint); },
+    },
+    modes: {
+      get none() { return i18n.t(($) => $.help.settings.mascot.transition.modes.none); },
+      get dissolve() { return i18n.t(($) => $.help.settings.mascot.transition.modes.dissolve); },
+      get jelly() { return i18n.t(($) => $.help.settings.mascot.transition.modes.jelly); },
+    },
+    get reducedMotion() { return i18n.t(($) => $.help.settings.mascot.transition.reducedMotion); },
+    jelly: {
+      durationMs: {
+        get label() { return i18n.t(($) => $.help.settings.mascot.transition.jelly.durationMs.label); },
+        get hint() { return i18n.t(($) => $.help.settings.mascot.transition.jelly.durationMs.hint); },
+      },
+      squash: {
+        get label() { return i18n.t(($) => $.help.settings.mascot.transition.jelly.squash.label); },
+        get hint() { return i18n.t(($) => $.help.settings.mascot.transition.jelly.squash.hint); },
+      },
+      overshoot: {
+        get label() { return i18n.t(($) => $.help.settings.mascot.transition.jelly.overshoot.label); },
+        get hint() { return i18n.t(($) => $.help.settings.mascot.transition.jelly.overshoot.hint); },
+      },
+      settle: {
+        get label() { return i18n.t(($) => $.help.settings.mascot.transition.jelly.settle.label); },
+        get hint() { return i18n.t(($) => $.help.settings.mascot.transition.jelly.settle.hint); },
+      },
+    },
+    dissolveDuration: {
+      get label() { return i18n.t(($) => $.help.settings.mascot.transition.dissolveDuration.label); },
+      get hint() { return i18n.t(($) => $.help.settings.mascot.transition.dissolveDuration.hint); },
+    },
+    play: {
+      get label() { return i18n.t(($) => $.help.settings.mascot.transition.play.label); },
+      get hint() { return i18n.t(($) => $.help.settings.mascot.transition.play.hint); },
+    },
   },
 } as const;
 
 /** The copy of the AI Context dialog. */
 export const AI_CONTEXT_COPY = {
-  title: 'AI Context',
-  export: "Download every question's trace as JSON",
-  // Lower case after the first word, as the game view's AI Context writes them.
-  collapseAll: 'Collapse all',
-  expandAll: 'Expand all',
-  empty: 'Your AI hasn’t received a question yet. Ask one, then open AI Context again.',
-  bare: 'No search ran. The request holds only the question.',
-  search: 'Search',
-  question: 'Question',
-  query: 'Query',
-  preset: 'Preset',
-  intent: 'Sorted as',
-  noIntent: 'none, so the full request was sent',
-  sourcesOn: 'Sources on',
-  none: 'none',
-  noScreen: 'No open screen',
-  focus: 'Selected',
-  lead: 'Lead',
-  merged: 'Merged',
-  sentList: 'Sent',
-  noRanking: 'no ranking',
-  sent: 'sent',
-  route: 'Take Me There',
-  customPrompt: { label: 'Custom Prompt', tip: 'Differs from the default text' },
-  sources: { keyword: 'Keyword Search', aiPicks: 'AI Search', semantic: 'Semantic Search' },
+  get title() { return i18n.t(($) => $.help.settings.aiContext.title); },
+  get export() { return i18n.t(($) => $.help.settings.aiContext.export); },
+  get collapseAll() { return i18n.t(($) => $.help.settings.aiContext.collapseAll); },
+  get expandAll() { return i18n.t(($) => $.help.settings.aiContext.expandAll); },
+  get empty() { return i18n.t(($) => $.help.settings.aiContext.empty); },
+  get bare() { return i18n.t(($) => $.help.settings.aiContext.bare); },
+  get search() { return i18n.t(($) => $.help.settings.aiContext.search); },
+  get query() { return i18n.t(($) => $.help.settings.aiContext.query); },
+  get preset() { return i18n.t(($) => $.help.settings.aiContext.preset); },
+  get intent() { return i18n.t(($) => $.help.settings.aiContext.intent); },
+  get noIntent() { return i18n.t(($) => $.help.settings.aiContext.noIntent); },
+  get sourcesOn() { return i18n.t(($) => $.help.settings.aiContext.sourcesOn); },
+  get none() { return i18n.t(($) => $.help.settings.aiContext.none); },
+  get noScreen() { return i18n.t(($) => $.help.settings.aiContext.noScreen); },
+  get focus() { return i18n.t(($) => $.help.settings.aiContext.focus); },
+  get lead() { return i18n.t(($) => $.help.settings.aiContext.lead); },
+  get merged() { return i18n.t(($) => $.help.settings.aiContext.merged); },
+  get sentList() { return i18n.t(($) => $.help.settings.aiContext.sentList); },
+  get noRanking() { return i18n.t(($) => $.help.settings.aiContext.noRanking); },
+  get sent() { return i18n.t(($) => $.help.settings.aiContext.sent); },
+  get route() { return i18n.t(($) => $.help.settings.aiContext.route); },
+  customPrompt: {
+    get label() { return i18n.t(($) => $.help.settings.aiContext.customPrompt.label); },
+    get tip() { return i18n.t(($) => $.help.settings.aiContext.customPrompt.tip); },
+  },
+  sources: {
+    get keyword() { return i18n.t(($) => $.help.settings.aiContext.sources.keyword); },
+    get aiPicks() { return i18n.t(($) => $.help.settings.aiContext.sources.aiPicks); },
+    get semantic() { return i18n.t(($) => $.help.settings.aiContext.sources.semantic); },
+  },
 } as const;
 
 /** The copy of the Endpoint tab. */
 export const ENDPOINT_COPY = {
-  answer: { label: 'Answer Endpoint', description: 'Sends your questions to this endpoint for answers' },
-  pick: { label: 'Search Endpoint', description: 'Runs the search request. A small, fast model is enough.' },
-  followsActive: 'Uses the endpoint picked on the **Endpoints** tab of Settings. It changes when you switch endpoints there.',
-  sameAsAnswer: 'Goes to the **Answer Endpoint**, and follows it when you change it',
-  sort: { label: 'Sorting Endpoint', description: 'Runs the sorting request. A small, fast model is enough.' },
-  sameAsSearch: 'Goes to the **Search Endpoint**, and follows it when you change it',
-  create: { label: 'Creating Endpoint', description: 'Runs the request that makes entities in the World Editor' },
-  presetHint: 'Edits the “Answer Endpoint” preset. The game uses the same presets.',
+  answer: {
+    get label() { return i18n.t(($) => $.help.settings.endpoint.answer.label); },
+    get description() { return i18n.t(($) => $.help.settings.endpoint.answer.description); },
+  },
+  pick: {
+    get label() { return i18n.t(($) => $.help.settings.endpoint.pick.label); },
+    get description() { return i18n.t(($) => $.help.settings.endpoint.pick.description); },
+  },
+  get followsActive() { return i18n.t(($) => $.help.settings.endpoint.followsActive); },
+  get sameAsAnswer() { return i18n.t(($) => $.help.settings.endpoint.sameAsAnswer); },
+  sort: {
+    get label() { return i18n.t(($) => $.help.settings.endpoint.sort.label); },
+    get description() { return i18n.t(($) => $.help.settings.endpoint.sort.description); },
+  },
+  get sameAsSearch() { return i18n.t(($) => $.help.settings.endpoint.sameAsSearch); },
+  create: {
+    get label() { return i18n.t(($) => $.help.settings.endpoint.create.label); },
+    get description() { return i18n.t(($) => $.help.settings.endpoint.create.description); },
+  },
+  get presetHint() { return i18n.t(($) => $.help.settings.endpoint.presetHint); },
 } as const;
 
 /** The copy of the Prompts tab. */
 export const PROMPTS_COPY = {
-  preset: { label: 'Preset', hint: 'Picks the preset that help questions use. Default updates with each release.' },
+  preset: {
+    get label() { return i18n.t(($) => $.help.settings.prompts.preset.label); },
+    get hint() { return i18n.t(($) => $.help.settings.prompts.preset.hint); },
+  },
   prompts: {
-    answer: { label: 'Answer', hint: 'Tells your AI how to answer from the guide sections' },
-    pick: { label: 'Search', hint: 'Tells your AI how to choose guide sections from the heading list' },
-    intent: { label: 'Sorting', hint: 'Tells your AI how to sort questions by the help they need' },
-    create: { label: 'Creating', hint: 'Tells your AI how to make entities in the World Editor' },
-    lookup: { label: 'Lookup', hint: 'Tells your AI how to answer with the lookup function' },
-    code: { label: 'Code', hint: 'Tells your AI how to write scripts on questions about code' },
-    worldEditor: { label: 'Editor World', hint: 'Tells your AI how to explain your world in the World Editor' },
-    worldGame: { label: 'Game World', hint: 'Tells your AI how to answer in game without spoilers' },
+    answer: {
+      get label() { return i18n.t(($) => $.help.settings.prompts.prompts.answer.label); },
+      get hint() { return i18n.t(($) => $.help.settings.prompts.prompts.answer.hint); },
+      get options() { return i18n.t(($) => $.help.settings.prompts.prompts.answer.options); },
+      get editorTitle() { return i18n.t(($) => $.help.settings.prompts.prompts.answer.editorTitle); },
+    },
+    pick: {
+      get label() { return i18n.t(($) => $.help.settings.prompts.prompts.pick.label); },
+      get hint() { return i18n.t(($) => $.help.settings.prompts.prompts.pick.hint); },
+      get options() { return i18n.t(($) => $.help.settings.prompts.prompts.pick.options); },
+      get editorTitle() { return i18n.t(($) => $.help.settings.prompts.prompts.pick.editorTitle); },
+    },
+    intent: {
+      get label() { return i18n.t(($) => $.help.settings.prompts.prompts.intent.label); },
+      get hint() { return i18n.t(($) => $.help.settings.prompts.prompts.intent.hint); },
+      get options() { return i18n.t(($) => $.help.settings.prompts.prompts.intent.options); },
+      get editorTitle() { return i18n.t(($) => $.help.settings.prompts.prompts.intent.editorTitle); },
+    },
+    create: {
+      get label() { return i18n.t(($) => $.help.settings.prompts.prompts.create.label); },
+      get hint() { return i18n.t(($) => $.help.settings.prompts.prompts.create.hint); },
+      get options() { return i18n.t(($) => $.help.settings.prompts.prompts.create.options); },
+      get editorTitle() { return i18n.t(($) => $.help.settings.prompts.prompts.create.editorTitle); },
+    },
+    lookup: {
+      get label() { return i18n.t(($) => $.help.settings.prompts.prompts.lookup.label); },
+      get hint() { return i18n.t(($) => $.help.settings.prompts.prompts.lookup.hint); },
+      get options() { return i18n.t(($) => $.help.settings.prompts.prompts.lookup.options); },
+      get editorTitle() { return i18n.t(($) => $.help.settings.prompts.prompts.lookup.editorTitle); },
+    },
+    code: {
+      get label() { return i18n.t(($) => $.help.settings.prompts.prompts.code.label); },
+      get hint() { return i18n.t(($) => $.help.settings.prompts.prompts.code.hint); },
+      get editorTitle() { return i18n.t(($) => $.help.settings.prompts.prompts.code.editorTitle); },
+    },
+    worldEditor: {
+      get label() { return i18n.t(($) => $.help.settings.prompts.prompts.worldEditor.label); },
+      get hint() { return i18n.t(($) => $.help.settings.prompts.prompts.worldEditor.hint); },
+      get editorTitle() { return i18n.t(($) => $.help.settings.prompts.prompts.worldEditor.editorTitle); },
+    },
+    worldGame: {
+      get label() { return i18n.t(($) => $.help.settings.prompts.prompts.worldGame.label); },
+      get hint() { return i18n.t(($) => $.help.settings.prompts.prompts.worldGame.hint); },
+      get editorTitle() { return i18n.t(($) => $.help.settings.prompts.prompts.worldGame.editorTitle); },
+    },
   },
   options: {
-    title: 'Options',
-    temperature: 'Custom Temperature',
-    repetitionPenalty: 'Custom Repetition Penalty',
+    get title() { return i18n.t(($) => $.help.settings.prompts.options.title); },
+    get temperature() { return i18n.t(($) => $.help.settings.prompts.options.temperature); },
+    get repetitionPenalty() { return i18n.t(($) => $.help.settings.prompts.options.repetitionPenalty); },
     prompts: {
       answer: {
-        hint: 'Sets how this preset runs the answer request',
-        temperature: 'Sets how freely the answer words its steps',
-        repetitionPenalty: 'Sets how hard the answer avoids repeated words',
+        get hint() { return i18n.t(($) => $.help.settings.prompts.options.prompts.answer.hint); },
+        get temperature() { return i18n.t(($) => $.help.settings.prompts.options.prompts.answer.temperature); },
+        get repetitionPenalty() { return i18n.t(($) => $.help.settings.prompts.options.prompts.answer.repetitionPenalty); },
       },
       pick: {
-        hint: 'Sets how this preset runs the search request',
-        temperature: 'Sets how freely your AI chooses guide sections',
-        repetitionPenalty: 'Sets how hard the search reply avoids repeated words',
+        get hint() { return i18n.t(($) => $.help.settings.prompts.options.prompts.pick.hint); },
+        get temperature() { return i18n.t(($) => $.help.settings.prompts.options.prompts.pick.temperature); },
+        get repetitionPenalty() { return i18n.t(($) => $.help.settings.prompts.options.prompts.pick.repetitionPenalty); },
       },
       intent: {
-        hint: 'Sets how this preset runs the sorting request',
-        temperature: 'Sets how freely your AI sorts each question',
-        repetitionPenalty: 'Sets how hard the sorting reply avoids repeated words',
+        get hint() { return i18n.t(($) => $.help.settings.prompts.options.prompts.intent.hint); },
+        get temperature() { return i18n.t(($) => $.help.settings.prompts.options.prompts.intent.temperature); },
+        get repetitionPenalty() { return i18n.t(($) => $.help.settings.prompts.options.prompts.intent.repetitionPenalty); },
       },
       create: {
-        hint: 'Sets how this preset runs the creating request',
-        temperature: 'Sets how freely your AI writes new entities',
-        repetitionPenalty: 'Sets how hard the creating reply avoids repeated words',
+        get hint() { return i18n.t(($) => $.help.settings.prompts.options.prompts.create.hint); },
+        get temperature() { return i18n.t(($) => $.help.settings.prompts.options.prompts.create.temperature); },
+        get repetitionPenalty() { return i18n.t(($) => $.help.settings.prompts.options.prompts.create.repetitionPenalty); },
       },
       lookup: {
-        hint: 'Sets how this preset runs the answer request with the lookup function',
-        temperature: 'Sets how freely the answer words its steps',
-        repetitionPenalty: 'Sets how hard the answer avoids repeated words',
+        get hint() { return i18n.t(($) => $.help.settings.prompts.options.prompts.lookup.hint); },
+        get temperature() { return i18n.t(($) => $.help.settings.prompts.options.prompts.lookup.temperature); },
+        get repetitionPenalty() { return i18n.t(($) => $.help.settings.prompts.options.prompts.lookup.repetitionPenalty); },
       },
     },
   },
-  readOnly: (name: string) => `${name} is read-only`,
+  readOnly: (name: string) => i18n.t(($) => $.help.settings.prompts.readOnly, { name }),
 } as const;
 
 /** The copy of the Tools tab. */
 export const TOOLS_COPY = {
-  lookupSummary: 'Reads guide sections on function-calling endpoints. Roughly quadruples input tokens per question.',
-  rollSummary: 'Rolls the dice you name, and returns each die and the total',
-  codeTestSummary: "Tests scripts before your AI answers. Sends your open world's names.",
-  unsupported: "Your Answer Endpoint won't receive these functions. Its model doesn't support them, or support isn't confirmed yet.",
-  worldText: 'Sends text from the world you have open when a Tool is on',
+  get lookupSummary() { return i18n.t(($) => $.help.settings.tools.lookupSummary); },
+  get rollSummary() { return i18n.t(($) => $.help.settings.tools.rollSummary); },
+  get codeTestSummary() { return i18n.t(($) => $.help.settings.tools.codeTestSummary); },
+  get unsupported() { return i18n.t(($) => $.help.settings.tools.unsupported); },
+  get worldText() { return i18n.t(($) => $.help.settings.tools.worldText); },
 } as const;
 
 /** The Mascot Position choices a chrome offers: Bubble has no over or under, so it offers Inside and Outside alone. */

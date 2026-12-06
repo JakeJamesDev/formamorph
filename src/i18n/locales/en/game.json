@@ -2973,5 +2973,94 @@
     "world": "World",
     "unnamed": "Unnamed",
     "untitledLocation": "Untitled location"
+  },
+  "modelDownloadBar": {
+    "label": "Model Download",
+    "megabytes": "{{loaded, number}} / {{total, number}} MB",
+    "preparing": "Preparing…"
+  },
+  "formaquestion": {
+    "defaultPresetName": "Default",
+    "chips": {
+      "marker": {
+        "label": "Not in Guide Marker",
+        "hint": "Marks an answer the guide doesn’t cover, so the notice shows"
+      },
+      "lookupFunction": {
+        "label": "Lookup Function",
+        "hint": "Names the function your AI calls to read more guide sections"
+      },
+      "pickLimit": {
+        "label": "Search Limit",
+        "hint": "Sets the most sections one search reply can name"
+      },
+      "replyFormat": {
+        "label": "Reply Format",
+        "hint": "Sets how the search reply is written, so the app can read it"
+      },
+      "intentFormat": {
+        "label": "Sorting Format",
+        "hint": "Sets how the reply names the kind of help, so the app can read it"
+      },
+      "voice": {
+        "label": "Mascot Voice",
+        "hint": "Names your mascot and sends its Voice while the mascot is on"
+      }
+    },
+    "stage": {
+      "checking": "Checking your AI…",
+      "searching": "Searching the guide…",
+      "picking": "Searching with your AI…",
+      "waiting": "Waiting for your AI…",
+      "lookingUp": "Looking up…",
+      "checkingNamed": "{{who}} is getting ready…",
+      "pickingNamed": "{{who}} is choosing guide sections…",
+      "lookingUpNamed": "{{who}} is reading the guide…"
+    },
+    "fallback": {
+      "noAi": "No AI is connected, and no guide section matches your question",
+      "noAiMatched": "No AI is connected. These guide sections match your question.",
+      "unfinished": "The answer did not finish, and no guide section matches your question",
+      "unfinishedMatched": "The answer did not finish. These guide sections match your question.",
+      "unfinishedNamed": "{{who}} did not finish, and no guide section matches your question",
+      "unfinishedNamedMatched": "{{who}} did not finish. These guide sections match your question.",
+      "noAnswer": "The AI did not answer, and no guide section matches your question",
+      "noAnswerMatched": "The AI did not answer. These guide sections match your question.",
+      "noAnswerNamed": "{{who}} did not answer, and no guide section matches your question",
+      "noAnswerNamedMatched": "{{who}} did not answer. These guide sections match your question."
+    },
+    "emptyRoom": "Ask how to do something in Formamorph",
+    "emptyRoomNamed": "Ask {{who}} how to do something in Formamorph",
+    "thinking": "Thinking…",
+    "thinkingNamed": "{{who}} is thinking…",
+    "thoughtFor": "Thought for {{seconds, number}}s",
+    "thoughtForNamed": "{{who}} thought for {{seconds, number}}s",
+    "layers": {
+      "wave": "Wave",
+      "rest": "Rest",
+      "thinking": "Thinking",
+      "happy": "Happy",
+      "excited": "Blushing",
+      "surprised": "Surprised",
+      "pondering": "Pondering",
+      "confused": "Confused",
+      "sad": "Crying",
+      "smitten": "Smitten",
+      "dizzy": "Dizzy",
+      "wink": "Wink",
+      "flustered": "Slighted",
+      "unimpressed": "Unimpressed"
+    },
+    "card": {
+      "notACard": "This image isn't a Formamorph mascot card.",
+      "fallbackName": "Mascot",
+      "badField": "This mascot card has a missing or bad field: {{field}}.",
+      "missingImage": "One of your mascot images is missing. Replace it, then export again.",
+      "supporterImage": "Supporter content can't be exported.",
+      "unreadableImage": "One of your mascot images isn't an image file. Replace it, then export again."
+    },
+    "newLayer": "New Layer",
+    "supporterFallbackName": "Supporter Mascot",
+    "numberedMascotName": "{{name}} {{n}}"
   }
 }

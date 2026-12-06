@@ -107,6 +107,7 @@ export const SCRIM_OPACITY_MIN = 0;
 export const SCRIM_OPACITY_MAX = 100;
 export const SCRIM_OPACITY_STEP = 5;
 
+// eslint-disable-next-line no-restricted-syntax -- setting ids
 export const CHAT_STYLES = ['auto', 'minimal', 'full'] as const;
 export type ChatStyle = (typeof CHAT_STYLES)[number];
 export const isChatStyle = (value: unknown): value is ChatStyle => CHAT_STYLES.some((style) => style === value);
@@ -119,6 +120,7 @@ export function chatChrome({ chatStyle, mascot }: Pick<HelpSettings, 'chatStyle'
 /** The settings of a player who has changed nothing. The help bar run measures these. */
 export const DEFAULT_HELP_SETTINGS: HelpSettings = {
   sources: { keyword: true, aiPicks: true, semantic: false },
+  // eslint-disable-next-line no-restricted-syntax -- setting ids
   semanticOffer: 'undecided',
   answerEndpoint: null,
   pickEndpoint: SAME_AS_ANSWER,
@@ -138,7 +140,9 @@ export const DEFAULT_HELP_SETTINGS: HelpSettings = {
   // Off until the hand grade of the Create probe passes its bar (Q43).
   creation: false,
   historyLength: 4,
+  // eslint-disable-next-line no-restricted-syntax -- setting ids
   reasoning: defaultPromptReasoningSetting('help'),
+  // eslint-disable-next-line no-restricted-syntax -- setting ids
   reasoningBudget: defaultReasoningBudgetPct('help'),
   sourcesOpen: true,
   thinkingOpen: false,
@@ -148,6 +152,7 @@ export const DEFAULT_HELP_SETTINGS: HelpSettings = {
   toolSwitches: {},
   mascot: true,
   mascotPresets: EMPTY_MASCOT_PRESET_STORE,
+  // eslint-disable-next-line no-restricted-syntax -- setting ids
   chatStyle: 'auto',
   scrimOpacity: 60,
   wikiConfirm: true,

@@ -11,7 +11,9 @@ import type { TraitPanelTab } from '@/views/traitPanelTabs';
 import type {
   Connection, DictionaryEntry, Entity, GalleryLink, GameLocation, MediaList, Stat, Trait, WorldOverview, World,
 } from '@/types';
+import { i18n } from '@/i18n/instance';
 import { hasValue } from '@/lib/editorMode';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import {
   NEW_ENTITY_NAME, NEW_LOCATION_NAME, NEW_STAT_NAME, NEW_TRAIT_NAME, NEW_WORLD_NAME, entityRootCount, newEntity,
   newLocation, newStat, newTrait, traitRootCount, withDefaultDescriptors,
@@ -95,8 +97,11 @@ export interface TourStep {
   item: TourItem | null;
   /** The item panel's tab that holds the field, when it is not the panel's first tab. */
   panelTab?: LocationPanelTab | EntityPanelTab | TraitPanelTab;
+  /** The title in English, which the surface labels and the help prompt read. */
   title: string;
-  body: string;
+  /** The title as the author reads it. */
+  heading: () => string;
+  body: () => string;
   isComplete: (world: TourWorld, items: TourItems) => boolean;
   /**
    * Makes the step's item the way its Add button does, and returns its id. Only an add step has it: the step
@@ -114,6 +119,7 @@ export interface TourStep {
 }
 
 /** The In Game slice of a step that points at no field, such as an ending step. */
+// eslint-disable-next-line no-restricted-syntax -- surface id
 export const NO_IN_PLAY: InPlaySpec = { sees: 'none', readers: [] };
 
 /** Whether the author chose `name`: the untouched name the editor gave does not count. */
@@ -190,6 +196,7 @@ export function tourEntityPresence(world: TourWorld, items: TourItems): readonly
 /** The tour locations the tour entity is in, the first location first. */
 export function tourEntityPlaces(world: TourWorld, items: TourItems): string[] {
   const at = new Set(tourEntityPresence(world, items));
+  // eslint-disable-next-line i18next/no-literal-string -- tour item ids
   return (['location', 'secondLocation'] as const)
     .map((item) => liveTourItem(world, items, item))
     .filter((id): id is string => !!id && at.has(id));
@@ -272,17 +279,18 @@ function tourConnectionHint(world: TourWorld, items: TourItems): string {
 
 /** The record with the example hint on every leg it has. */
 const withExampleHint = (connection: Connection): Connection =>
-  connectionLegs(connection).reduce((next, { key }) => withHint(next, key, TRAVEL_HINT_EXAMPLE), connection);
+  connectionLegs(connection).reduce((next, { key }) => withHint(next, key, travelHintExample()), connection);
 
 /** The steps that close the tour. They stay after every tab step. */
-const ENDING_STEPS: readonly TourStep[] = [
+const endingSteps: readonly TourStep[] = [
   {
     id: 'editor-mode',
     tab: null,
     anchor: 'editor-mode',
     item: null,
-    title: 'More Fields in Advanced',
-    body: 'Advanced mode shows more fields for each part of your world. Switch to it any time after the tour.',
+    title: fixedEnglish('More Fields in Advanced'),
+    heading: () => i18n.t(($) => $.help.tour.steps.editorMode.title),
+    body: () => i18n.t(($) => $.help.tour.steps.editorMode.body),
     isComplete: () => true,
     // This step explains the switch, so the switch's own one-time note has nothing left to say.
     onReach: () => markTutorialSeen(EDITOR_MODE_TUTORIAL_ID),
@@ -293,60 +301,56 @@ const ENDING_STEPS: readonly TourStep[] = [
     tab: null,
     anchor: 'test-bench',
     item: null,
-    title: 'Play Your World',
-    body: 'Press the Play button to try what you built. Use the Test Bench here any time to check your world for problems.',
+    title: fixedEnglish('Play Your World'),
+    heading: () => i18n.t(($) => $.help.tour.steps.play.title),
+    body: () => i18n.t(($) => $.help.tour.steps.play.body),
     isComplete: () => true,
     inPlay: NO_IN_PLAY,
   },
 ];
 
-const WORLD_NAME_EXAMPLE = 'Brinewell';
-const WORLD_AI_DESCRIPTION_EXAMPLE = 'Brinewell is a quiet fishing village on a cold northern coast. At its heart lies '
-  + 'the Tidewell, a stone spring that fills with seawater at high tide. Anyone who bathes in it slowly takes on '
-  + 'traits of the sea: webbed fingers, gill lines, a scatter of scales. The villagers treat the change as ordinary '
-  + 'and a little sacred. Outsiders find it unsettling. Keep the tone warm and curious, never horror.';
+// The example world's text, read in the UI Language when the author clicks Use Example (Q8).
+const BRINEWELL = {
+  get name() { return i18n.t(($) => $.help.tour.examples.world.name); },
+  get aiDescription() { return i18n.t(($) => $.help.tour.examples.world.aiDescription); },
+};
 const TIDEWELL = {
-  name: 'The Tidewell',
-  playerDescription: 'A ring of worn stone around a pool that rises and falls with the sea.',
-  aiDescription: 'A round stone basin in the village square. Seawater floods in through a carved channel at high '
-    + 'tide and drains away at low tide. Bathers feel a tingling warmth that lingers for hours. Shells and sea '
-    + 'glass line the rim as offerings.',
+  get name() { return i18n.t(($) => $.help.tour.examples.tidewell.name); },
+  get playerDescription() { return i18n.t(($) => $.help.tour.examples.tidewell.playerDescription); },
+  get aiDescription() { return i18n.t(($) => $.help.tour.examples.tidewell.aiDescription); },
 };
 const SALT_LANTERN = {
-  name: 'The Salt Lantern',
-  playerDescription: 'The village inn, warm and smelling of peat smoke and fried fish.',
-  aiDescription: 'A two-story inn on the harbor. The common room has a peat fire, long scarred tables, and a window '
-    + 'that looks out on the Tidewell. Fishers gather here at dusk to trade gossip and tall tales.',
+  get name() { return i18n.t(($) => $.help.tour.examples.saltLantern.name); },
+  get playerDescription() { return i18n.t(($) => $.help.tour.examples.saltLantern.playerDescription); },
+  get aiDescription() { return i18n.t(($) => $.help.tour.examples.saltLantern.aiDescription); },
 };
-const TRAVEL_HINT_EXAMPLE = 'down the lane past the net sheds';
+const travelHintExample = () => i18n.t(($) => $.help.tour.examples.travelHint);
 const MAREN = {
-  name: 'Maren',
-  pronouns: 'she/her',
-  playerDescription: 'The keeper of the Tidewell, with a warm laugh and faint silver scales along her jaw.',
-  aiDescription: 'Maren tends the Tidewell and has bathed in it every week for twenty years. Silver scales now trace '
-    + 'her jaw and forearms, and her fingers are lightly webbed. She is kind, nosy and fiercely protective of '
-    + 'newcomers. She secretly fears the spring\'s pull on her is growing stronger.',
+  get name() { return i18n.t(($) => $.help.tour.examples.maren.name); },
+  get pronouns() { return i18n.t(($) => $.help.tour.examples.maren.pronouns); },
+  get playerDescription() { return i18n.t(($) => $.help.tour.examples.maren.playerDescription); },
+  get aiDescription() { return i18n.t(($) => $.help.tour.examples.maren.aiDescription); },
 };
 
 const SEA_CHANGE = {
-  name: 'Sea Change',
+  get name() { return i18n.t(($) => $.help.tour.examples.seaChange.name); },
   min: 0,
   max: 100,
   value: 0,
-  description: 'How far the Tidewell has reshaped your body. At 0 you are fully human. At 100 you belong to the '
-    + 'sea. Raise it when the player bathes in the Tidewell or drinks its water.',
+  get description() { return i18n.t(($) => $.help.tour.examples.seaChange.description); },
 };
 
-const OVERVIEW_STEPS: readonly TourStep[] = [
+const overviewSteps: readonly TourStep[] = [
   {
     id: 'world-name',
     tab: 'overview',
     anchor: 'world-name',
     item: null,
-    title: 'World Name',
-    body: 'Type the name players see in their library',
+    title: fixedEnglish('World Name'),
+    heading: () => i18n.t(($) => $.help.tour.steps.worldName.title),
+    body: () => i18n.t(($) => $.help.tour.steps.worldName.body),
     isComplete: (world) => isChosenName(world.worldOverview.name, NEW_WORLD_NAME),
-    useExample: (api) => api.updateWorldOverview({ name: WORLD_NAME_EXAMPLE }),
+    useExample: (api) => api.updateWorldOverview({ name: BRINEWELL.name }),
     inPlay: { sees: 'libraryCard', readers: [{ prompt: 'Narration Prompt', reads: 'world' }] },
   },
   {
@@ -354,10 +358,11 @@ const OVERVIEW_STEPS: readonly TourStep[] = [
     tab: 'overview',
     anchor: 'world-ai-description',
     item: null,
-    title: 'AI-Facing Description',
-    body: 'Tell the AI what your world is like. The AI reads this every turn, and players never see it.',
+    title: fixedEnglish('AI-Facing Description'),
+    heading: () => i18n.t(($) => $.help.tour.steps.worldAiDescription.title),
+    body: () => i18n.t(($) => $.help.tour.steps.worldAiDescription.body),
     isComplete: (world) => hasValue((world.worldOverview.systemPrompt ?? '').trim()),
-    useExample: (api) => api.updateWorldOverview({ systemPrompt: WORLD_AI_DESCRIPTION_EXAMPLE }),
+    useExample: (api) => api.updateWorldOverview({ systemPrompt: BRINEWELL.aiDescription }),
     inPlay: {
       sees: 'libraryCard',
       playerHidden: true,
@@ -371,8 +376,9 @@ const OVERVIEW_STEPS: readonly TourStep[] = [
     tab: 'overview',
     anchor: 'world-thumbnail',
     item: null,
-    title: 'Thumbnail',
-    body: 'Add an image for the library card. Players see it beside the name, and the AI never reads it.',
+    title: fixedEnglish('Thumbnail'),
+    heading: () => i18n.t(($) => $.help.tour.steps.worldThumbnail.title),
+    body: () => i18n.t(($) => $.help.tour.steps.worldThumbnail.body),
     isComplete: (world) => !!coverData(world.worldOverview),
     useExample: async (api, world) => {
       const example = linkSingle(world.worldOverview.mediaList, { data: await loadTourImage('brinewell') }, COVER_SUBJECT);
@@ -382,13 +388,14 @@ const OVERVIEW_STEPS: readonly TourStep[] = [
   },
 ];
 
-const LOCATION_STEPS: readonly TourStep[] = [
+const locationSteps: readonly TourStep[] = [
   addStep({
     id: 'add-location',
     tab: 'locations',
     item: 'location',
-    title: 'Add a Location',
-    body: 'Press the + button to add your first location',
+    title: fixedEnglish('Add a Location'),
+    heading: () => i18n.t(($) => $.help.tour.steps.addLocation.title),
+    body: () => i18n.t(($) => $.help.tour.steps.addLocation.body),
     add: addLocationItem,
   }),
   {
@@ -396,8 +403,9 @@ const LOCATION_STEPS: readonly TourStep[] = [
     tab: 'locations',
     anchor: 'location-name',
     item: 'location',
-    title: 'Location Name',
-    body: 'Name the place. Players see the name while they’re here, and the AI reads it.',
+    title: fixedEnglish('Location Name'),
+    heading: () => i18n.t(($) => $.help.tour.steps.locationName.title),
+    body: () => i18n.t(($) => $.help.tour.steps.locationName.body),
     isComplete: (world, items) => isChosenName(tourLocation(world, items, 'location')?.name, NEW_LOCATION_NAME),
     useExample: (api, world, items) => patchLocation(api, world, items, 'location', { name: TIDEWELL.name }),
     inPlay: {
@@ -413,8 +421,9 @@ const LOCATION_STEPS: readonly TourStep[] = [
     tab: 'locations',
     anchor: 'location-player-description',
     item: 'location',
-    title: 'Player-Facing Description',
-    body: 'Describe what players see here. The AI never reads this field.',
+    title: fixedEnglish('Player-Facing Description'),
+    heading: () => i18n.t(($) => $.help.tour.steps.locationPlayerDescription.title),
+    body: () => i18n.t(($) => $.help.tour.steps.locationPlayerDescription.body),
     isComplete: (world, items) => hasValue((tourLocation(world, items, 'location')?.playerDescription ?? '').trim()),
     useExample: (api, world, items) => patchLocation(api, world, items, 'location', {
       playerDescription: TIDEWELL.playerDescription,
@@ -426,8 +435,9 @@ const LOCATION_STEPS: readonly TourStep[] = [
     tab: 'locations',
     anchor: 'location-ai-description',
     item: 'location',
-    title: 'AI-Facing Description',
-    body: 'Tell the AI what this place is like. The AI builds every scene here from it, and players never see it.',
+    title: fixedEnglish('AI-Facing Description'),
+    heading: () => i18n.t(($) => $.help.tour.steps.locationAiDescription.title),
+    body: () => i18n.t(($) => $.help.tour.steps.locationAiDescription.body),
     isComplete: (world, items) => hasValue((tourLocation(world, items, 'location')?.aiDescription ?? '').trim()),
     useExample: (api, world, items) => patchLocation(api, world, items, 'location', {
       aiDescription: TIDEWELL.aiDescription,
@@ -447,8 +457,9 @@ const LOCATION_STEPS: readonly TourStep[] = [
     anchor: 'location-image',
     item: 'location',
     panelTab: 'media',
-    title: 'Background Image',
-    body: 'Add an image of the place. Players see it behind the story while they’re here, and the AI never reads it.',
+    title: fixedEnglish('Background Image'),
+    heading: () => i18n.t(($) => $.help.tour.steps.locationImage.title),
+    body: () => i18n.t(($) => $.help.tour.steps.locationImage.body),
     isComplete: (world, items) => locationImages(tourLocation(world, items, 'location'), world.worldOverview.mediaList).length > 0,
     useExample: async (api, world, items) => {
       const example = await importExample(world, 'tidewell', tourLocation(world, items, 'location')?.name ?? '');
@@ -461,8 +472,9 @@ const LOCATION_STEPS: readonly TourStep[] = [
     tab: 'locations',
     anchor: 'location-starting',
     item: 'location',
-    title: 'Starting Location',
-    body: 'Check the box so a new game starts here',
+    title: fixedEnglish('Starting Location'),
+    heading: () => i18n.t(($) => $.help.tour.steps.locationStarting.title),
+    body: () => i18n.t(($) => $.help.tour.steps.locationStarting.body),
     isComplete: (world, items) => !!tourLocation(world, items, 'location')?.isStarting,
     replay: (api, world, items) => patchLocation(api, world, items, 'location', { isStarting: true }),
     inPlay: { sees: 'startsHere', readers: [{ prompt: 'Narration Prompt', reads: 'location' }] },
@@ -471,8 +483,9 @@ const LOCATION_STEPS: readonly TourStep[] = [
     id: 'add-second-location',
     tab: 'locations',
     item: 'secondLocation',
-    title: 'Add a Second Location',
-    body: 'Press the + button again to add a place to travel to',
+    title: fixedEnglish('Add a Second Location'),
+    heading: () => i18n.t(($) => $.help.tour.steps.addSecondLocation.title),
+    body: () => i18n.t(($) => $.help.tour.steps.addSecondLocation.body),
     add: addLocationItem,
   }),
   {
@@ -480,9 +493,9 @@ const LOCATION_STEPS: readonly TourStep[] = [
     tab: 'locations',
     anchor: 'location-name',
     item: 'secondLocation',
-    title: 'Second Location Name',
-    body: 'Name this place too. Players see the name while they’re here, and the AI reads it. Use Example also '
-      + 'fills in its descriptions and picture.',
+    title: fixedEnglish('Second Location Name'),
+    heading: () => i18n.t(($) => $.help.tour.steps.secondLocationName.title),
+    body: () => i18n.t(($) => $.help.tour.steps.secondLocationName.body),
     isComplete: (world, items) => isChosenName(tourLocation(world, items, 'secondLocation')?.name, NEW_LOCATION_NAME),
     useExample: async (api, world, items) => {
       const example = await importExample(world, 'saltLantern', SALT_LANTERN.name);
@@ -508,8 +521,9 @@ const LOCATION_STEPS: readonly TourStep[] = [
     anchor: 'location-connections',
     item: 'secondLocation',
     panelTab: 'connections',
-    title: 'Connection',
-    body: 'Connect this place to your first one so players can travel between them. A Travel Hint tells the AI how the trip goes.',
+    title: fixedEnglish('Connection'),
+    heading: () => i18n.t(($) => $.help.tour.steps.locationConnection.title),
+    body: () => i18n.t(($) => $.help.tour.steps.locationConnection.body),
     isComplete: (world, items) => !!tourConnection(world, items),
     useExample: (api, world, items) => {
       const existing = tourConnection(world, items);
@@ -533,13 +547,14 @@ const LOCATION_STEPS: readonly TourStep[] = [
   },
 ];
 
-const ENTITY_STEPS: readonly TourStep[] = [
+const entitySteps: readonly TourStep[] = [
   addStep({
     id: 'add-entity',
     tab: 'entities',
     item: 'entity',
-    title: 'Add an Entity',
-    body: 'Select Add Entity in the + menu to add an entity for players to meet',
+    title: fixedEnglish('Add an Entity'),
+    heading: () => i18n.t(($) => $.help.tour.steps.addEntity.title),
+    body: () => i18n.t(($) => $.help.tour.steps.addEntity.body),
     add: addEntityItem,
   }),
   {
@@ -548,8 +563,9 @@ const ENTITY_STEPS: readonly TourStep[] = [
     anchor: 'entity-name',
     item: 'entity',
     panelTab: 'profile',
-    title: 'Entity Name',
-    body: 'Name the entity. Players see the name in their entity list, and the AI reads it.',
+    title: fixedEnglish('Entity Name'),
+    heading: () => i18n.t(($) => $.help.tour.steps.entityName.title),
+    body: () => i18n.t(($) => $.help.tour.steps.entityName.body),
     isComplete: (world, items) => isChosenName(tourEntity(world, items)?.name, NEW_ENTITY_NAME),
     useExample: (api, world, items) => patchEntity(api, world, items, { name: MAREN.name }),
     inPlay: {
@@ -566,8 +582,9 @@ const ENTITY_STEPS: readonly TourStep[] = [
     anchor: 'entity-locations',
     item: 'entity',
     panelTab: 'presence',
-    title: 'Presence',
-    body: 'Pick where the entity starts. The AI reads an entity only where it stands.',
+    title: fixedEnglish('Presence'),
+    heading: () => i18n.t(($) => $.help.tour.steps.entityLocations.title),
+    body: () => i18n.t(($) => $.help.tour.steps.entityLocations.body),
     isComplete: (world, items) => tourEntityPlaces(world, items).length > 0,
     useExample: (api, world, items) => {
       const entity = tourEntity(world, items);
@@ -592,8 +609,9 @@ const ENTITY_STEPS: readonly TourStep[] = [
     anchor: 'entity-pronouns',
     item: 'entity',
     panelTab: 'profile',
-    title: 'Pronouns',
-    body: 'Tell the AI how to refer to this entity. Players never see this field.',
+    title: fixedEnglish('Pronouns'),
+    heading: () => i18n.t(($) => $.help.tour.steps.entityPronouns.title),
+    body: () => i18n.t(($) => $.help.tour.steps.entityPronouns.body),
     isComplete: (world, items) => hasValue((tourEntity(world, items)?.pronouns ?? '').trim()),
     useExample: (api, world, items) => patchEntity(api, world, items, { pronouns: MAREN.pronouns }),
     inPlay: {
@@ -612,8 +630,9 @@ const ENTITY_STEPS: readonly TourStep[] = [
     anchor: 'entity-image',
     item: 'entity',
     panelTab: 'profile',
-    title: 'Image',
-    body: 'Add an image of the entity. Players see it on the entity’s card, and the AI never reads it.',
+    title: fixedEnglish('Image'),
+    heading: () => i18n.t(($) => $.help.tour.steps.entityImage.title),
+    body: () => i18n.t(($) => $.help.tour.steps.entityImage.body),
     isComplete: (world, items) => entityImages(tourEntity(world, items), world.worldOverview.mediaList).length > 0,
     useExample: async (api, world, items) => {
       const example = await importExample(world, 'maren', tourEntity(world, items)?.name ?? '');
@@ -627,8 +646,9 @@ const ENTITY_STEPS: readonly TourStep[] = [
     anchor: 'entity-player-description',
     item: 'entity',
     panelTab: 'descriptions',
-    title: 'Player-Facing Description',
-    body: 'Describe what players see when they open this entity. The AI never reads this field.',
+    title: fixedEnglish('Player-Facing Description'),
+    heading: () => i18n.t(($) => $.help.tour.steps.entityPlayerDescription.title),
+    body: () => i18n.t(($) => $.help.tour.steps.entityPlayerDescription.body),
     isComplete: (world, items) => hasValue((tourEntity(world, items)?.playerDescription ?? '').trim()),
     useExample: (api, world, items) => patchEntity(api, world, items, {
       playerDescription: MAREN.playerDescription,
@@ -641,8 +661,9 @@ const ENTITY_STEPS: readonly TourStep[] = [
     anchor: 'entity-ai-description',
     item: 'entity',
     panelTab: 'descriptions',
-    title: 'AI-Facing Description',
-    body: 'Tell the AI who this entity is, secrets and motives included. Players never see it.',
+    title: fixedEnglish('AI-Facing Description'),
+    heading: () => i18n.t(($) => $.help.tour.steps.entityAiDescription.title),
+    body: () => i18n.t(($) => $.help.tour.steps.entityAiDescription.body),
     isComplete: (world, items) => hasValue((tourEntity(world, items)?.aiDescription ?? '').trim()),
     useExample: (api, world, items) => patchEntity(api, world, items, { aiDescription: MAREN.aiDescription }),
     inPlay: {
@@ -663,13 +684,14 @@ const statField = (field: (stat: Stat) => string) => (world: TourWorld, items: T
   return stat ? field(stat) : '';
 };
 
-const STAT_STEPS: readonly TourStep[] = [
+const statSteps: readonly TourStep[] = [
   addStep({
     id: 'add-stat',
     tab: 'stats',
     item: 'stat',
-    title: 'Add a Stat',
-    body: 'Press the + button to add a stat the story can change',
+    title: fixedEnglish('Add a Stat'),
+    heading: () => i18n.t(($) => $.help.tour.steps.addStat.title),
+    body: () => i18n.t(($) => $.help.tour.steps.addStat.body),
     add: addStatItem,
   }),
   {
@@ -677,9 +699,9 @@ const STAT_STEPS: readonly TourStep[] = [
     tab: 'stats',
     anchor: 'stat-name',
     item: 'stat',
-    title: 'Stat Name',
-    body: 'Name the stat. "Base Value" sets where it starts, and "Min" and "Max" set its range. Players see the name '
-      + 'and the number, and the Narration Prompt never reads the number.',
+    title: fixedEnglish('Stat Name'),
+    heading: () => i18n.t(($) => $.help.tour.steps.statName.title),
+    body: () => i18n.t(($) => $.help.tour.steps.statName.body),
     isComplete: (world, items) => isChosenName(tourStat(world, items)?.name, NEW_STAT_NAME),
     useExample: (api, world, items) => patchStat(api, world, items, {
       name: SEA_CHANGE.name, min: SEA_CHANGE.min, max: SEA_CHANGE.max, value: SEA_CHANGE.value,
@@ -697,9 +719,9 @@ const STAT_STEPS: readonly TourStep[] = [
     tab: 'stats',
     anchor: 'stat-description',
     item: 'stat',
-    title: 'Description',
-    body: 'Tell the AI what this stat measures and what changes it. The Stat Updates Prompt uses it to decide how '
-      + 'the value changes. Players never see it, and the Narration Prompt never reads it.',
+    title: fixedEnglish('Description'),
+    heading: () => i18n.t(($) => $.help.tour.steps.statDescription.title),
+    body: () => i18n.t(($) => $.help.tour.steps.statDescription.body),
     isComplete: (world, items) => hasValue((tourStat(world, items)?.description ?? '').trim()),
     useExample: (api, world, items) => patchStat(api, world, items, { description: SEA_CHANGE.description }),
     inPlay: {
@@ -714,10 +736,9 @@ const STAT_STEPS: readonly TourStep[] = [
 ];
 
 const TIDE_TOUCHED = {
-  name: 'Tide-Touched',
-  playerDescription: 'You bathed in the Tidewell once as a child, and it remembers you.',
-  aiDescription: 'The player bathed in the Tidewell as a child. Faint gill lines mark their neck, and they can '
-    + 'breathe underwater for short stretches. Villagers greet them as one of their own.',
+  get name() { return i18n.t(($) => $.help.tour.examples.tideTouched.name); },
+  get playerDescription() { return i18n.t(($) => $.help.tour.examples.tideTouched.playerDescription); },
+  get aiDescription() { return i18n.t(($) => $.help.tour.examples.tideTouched.aiDescription); },
   seaChange: 15,
 };
 
@@ -733,13 +754,14 @@ function traitReader(field: (trait: Trait) => string): ReaderSpec {
   };
 }
 
-const TRAIT_STEPS: readonly TourStep[] = [
+const traitSteps: readonly TourStep[] = [
   addStep({
     id: 'add-trait',
     tab: 'traits',
     item: 'trait',
-    title: 'Add a Trait',
-    body: 'Press the + button to add a trait players can pick when a new game starts',
+    title: fixedEnglish('Add a Trait'),
+    heading: () => i18n.t(($) => $.help.tour.steps.addTrait.title),
+    body: () => i18n.t(($) => $.help.tour.steps.addTrait.body),
     add: addTraitItem,
   }),
   {
@@ -748,9 +770,9 @@ const TRAIT_STEPS: readonly TourStep[] = [
     anchor: 'trait-name',
     item: 'trait',
     panelTab: 'details',
-    title: 'Name and Player-Facing Description',
-    body: 'Name the trait, then describe it in "Player-Facing Description". Players read both when they pick '
-      + 'traits, and the AI never reads the description.',
+    title: fixedEnglish('Name and Player-Facing Description'),
+    heading: () => i18n.t(($) => $.help.tour.steps.traitName.title),
+    body: () => i18n.t(($) => $.help.tour.steps.traitName.body),
     isComplete: (world, items) => {
       const trait = tourTrait(world, items);
       return !!trait && isChosenName(trait.name, NEW_TRAIT_NAME) && hasValue((trait.playerDescription ?? '').trim());
@@ -766,9 +788,9 @@ const TRAIT_STEPS: readonly TourStep[] = [
     anchor: 'trait-ai-description',
     item: 'trait',
     panelTab: 'details',
-    title: 'AI-Facing Description',
-    body: 'Tell the AI what this trait means for the player. The AI reads it every turn while the trait is '
-      + 'active, and players never see it.',
+    title: fixedEnglish('AI-Facing Description'),
+    heading: () => i18n.t(($) => $.help.tour.steps.traitAiDescription.title),
+    body: () => i18n.t(($) => $.help.tour.steps.traitAiDescription.body),
     isComplete: (world, items) => hasValue((tourTrait(world, items)?.aiDescription ?? '').trim()),
     useExample: (api, world, items) => patchTrait(api, world, items, { aiDescription: TIDE_TOUCHED.aiDescription }),
     inPlay: {
@@ -781,8 +803,9 @@ const TRAIT_STEPS: readonly TourStep[] = [
     anchor: 'trait-stat-changes',
     item: 'trait',
     panelTab: 'stats',
-    title: 'Stat Change',
-    body: 'Press "Add a modifier…", then "Add Stat". Select "a stat" and pick your stat. A Value row moves the stat while the trait is on.',
+    title: fixedEnglish('Stat Change'),
+    heading: () => i18n.t(($) => $.help.tour.steps.traitStatChange.title),
+    body: () => i18n.t(($) => $.help.tour.steps.traitStatChange.body),
     isComplete: (world, items) => {
       const stat = liveTourItem(world, items, 'stat');
       return !!stat && !!tourTrait(world, items)?.modifiers.some((row) => row.kind === 'stat' && row.statId === stat);
@@ -792,6 +815,7 @@ const TRAIT_STEPS: readonly TourStep[] = [
       const stat = liveTourItem(world, items, 'stat');
       if (!trait || !stat) return;
       const at = trait.modifiers.findIndex((row) => row.kind === 'stat' && row.statId === stat);
+      // eslint-disable-next-line i18next/no-literal-string -- modifier kind and facet ids
       const row = { id: trait.modifiers[at]?.id ?? randomUUID(), kind: 'stat' as const, statId: stat, facet: 'value' as const, amount: TIDE_TOUCHED.seaChange };
       api.updateTrait({
         ...trait,
@@ -804,20 +828,22 @@ const TRAIT_STEPS: readonly TourStep[] = [
 ];
 
 const DROWNED_BELL = {
-  name: 'The Drowned Bell',
-  key: ['bell', 'drowned bell'],
-  value: 'A bronze bell that sank in the harbor long ago. Villagers say it rings beneath the water on the night '
-    + 'before someone changes completely.',
+  get name() { return i18n.t(($) => $.help.tour.examples.drownedBell.name); },
+  get key() {
+    return [i18n.t(($) => $.help.tour.examples.drownedBell.keywordShort), i18n.t(($) => $.help.tour.examples.drownedBell.keywordLong)];
+  },
+  get value() { return i18n.t(($) => $.help.tour.examples.drownedBell.value); },
 };
 
-const DICTIONARY_STEPS: readonly TourStep[] = [
+const dictionarySteps: readonly TourStep[] = [
   addStep({
     id: 'add-dictionary-entry',
     tab: 'dictionary',
     anchor: 'dictionary-add-entry',
     item: 'entry',
-    title: 'Add a Dictionary Entry',
-    body: 'Press the Add entry button on your dictionary to add an entry',
+    title: fixedEnglish('Add a Dictionary Entry'),
+    heading: () => i18n.t(($) => $.help.tour.steps.addDictionaryEntry.title),
+    body: () => i18n.t(($) => $.help.tour.steps.addDictionaryEntry.body),
     add: addEntryItem,
   }),
   {
@@ -825,8 +851,9 @@ const DICTIONARY_STEPS: readonly TourStep[] = [
     tab: 'dictionary',
     anchor: 'dictionary-name',
     item: 'entry',
-    title: 'Name and Trigger Keywords',
-    body: 'Name the entry, then add the words that activate it. The AI reads the entry only when a message has one.',
+    title: fixedEnglish('Name and Trigger Keywords'),
+    heading: () => i18n.t(($) => $.help.tour.steps.dictionaryNameKeywords.title),
+    body: () => i18n.t(($) => $.help.tour.steps.dictionaryNameKeywords.body),
     isComplete: (world, items) => {
       const entry = tourEntry(world, items);
       return !!entry && hasValue((entry.name ?? '').trim()) && parseKeywords(entry).length > 0;
@@ -842,8 +869,9 @@ const DICTIONARY_STEPS: readonly TourStep[] = [
     tab: 'dictionary',
     anchor: 'dictionary-value',
     item: 'entry',
-    title: 'Value',
-    body: 'Write what the AI learns when a message has a keyword. Change the test line in the In Game pane to try it.',
+    title: fixedEnglish('Value'),
+    heading: () => i18n.t(($) => $.help.tour.steps.dictionaryValue.title),
+    body: () => i18n.t(($) => $.help.tour.steps.dictionaryValue.body),
     isComplete: (world, items) => hasValue((tourEntry(world, items)?.value ?? '').trim()),
     useExample: (api, world, items) => patchEntry(api, world, items, { value: DROWNED_BELL.value }),
     inPlay: {
@@ -854,8 +882,8 @@ const DICTIONARY_STEPS: readonly TourStep[] = [
 ];
 
 export const TOUR_STEPS: readonly TourStep[] = [
-  ...OVERVIEW_STEPS, ...LOCATION_STEPS, ...ENTITY_STEPS, ...STAT_STEPS, ...TRAIT_STEPS, ...DICTIONARY_STEPS,
-  ...ENDING_STEPS,
+  ...overviewSteps, ...locationSteps, ...entitySteps, ...statSteps, ...traitSteps, ...dictionarySteps,
+  ...endingSteps,
 ];
 
 /** The step with this id, or the first step for an id the registry no longer has. */

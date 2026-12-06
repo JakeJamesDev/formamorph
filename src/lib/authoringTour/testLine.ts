@@ -2,6 +2,7 @@
  * The Dictionary steps' test line: a player message In Game scans for the tour entry's keywords. The scan is
  * the Activation Tester's own, so an entry fires here exactly when it would fire during the game.
  */
+import { i18n } from '@/i18n/instance';
 import { parseKeywords } from '@/lib/dictionaryUtils';
 import { buildTriggerReport, describeNearMiss, type NearMiss } from '@/lib/testBench/triggers';
 import { tourEntity, tourEntry, type TourItems, type TourWorld } from './steps';
@@ -12,13 +13,15 @@ export function sampleTestLine(world: TourWorld, items: TourItems): string {
   const keyword = entry ? parseKeywords(entry)[0]?.trim() : undefined;
   if (!keyword) return '';
   const who = tourEntity(world, items)?.name.trim();
-  return who ? `You ask ${who} about the ${keyword}.` : `You ask about the ${keyword}.`;
+  return who
+    ? i18n.t(($) => $.help.inGame.sampleHitNamed, { who, keyword })
+    : i18n.t(($) => $.help.inGame.sampleHit, { keyword });
 }
 
 /** A player action with none of the entry's keywords, the counterpart of `sampleTestLine`. */
 export function sampleMissLine(world: TourWorld, items: TourItems): string {
   const who = tourEntity(world, items)?.name.trim();
-  return who ? `You ask ${who} how the day went.` : 'You ask how the day went.';
+  return who ? i18n.t(($) => $.help.inGame.sampleMissNamed, { who }) : i18n.t(($) => $.help.inGame.sampleMiss);
 }
 
 /** What the scan made of the tour entry for one test line, and how the pane shows it. */
@@ -61,6 +64,7 @@ export function readTestLine(
     ...(row && !row.fired && !NO_KEYWORD.has(row.nearMiss) ? { reason: describeNearMiss(row) } : {}),
   };
   if (!entry || !row?.fired) return { fired: false, scan };
+  // eslint-disable-next-line i18next/no-literal-string -- entry position id
   const position = entry.position === 'before' ? 'before' : 'after';
   const text = report.rendered.find((b) => b.position === position)?.text ?? '';
   // The game's renderer drops an entry with no Value, so a firing can add nothing to the block.

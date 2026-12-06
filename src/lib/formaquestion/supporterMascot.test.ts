@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_MASCOT_RIG, type MascotImageRef, type MascotRig } from './mascot';
+import { defaultMascotRig, type MascotImageRef, type MascotRig } from './mascot';
 import { buildMascotCardData } from './mascotCard';
 import {
   DEFAULT_MASCOT_ID, deleteMascotPreset, duplicateMascotPreset, linkMascotPreset, mascotAllows, mascotPresetKind, parseMascotPresetStore,
   reconcileSupporterMascots, renameMascotPreset, saveMascotRig, selectMascotPreset, supporterMascotId, type MascotPreset, type MascotPresetStore,
 } from './mascotPresets';
 import { NewerContentError } from '@/lib/contentFormat';
-import { SUPPORTER_MASCOT_FALLBACK_NAME, supporterLayerOf, supporterMascotFromContent } from './supporterMascot';
+import { supporterLayerOf, supporterMascotFromContent } from './supporterMascot';
 
 const ITEM = { listingId: 'listing-7', revision: 3, accountId: 'account-1' };
 
@@ -14,12 +14,12 @@ const layer = (n: number) => ({ dataUrl: `data:image/png;base64,${btoa(`layer-${
 
 /** A Mascot card whose image table holds scrambled layers, as the gated route serves it. */
 function contentOf(name: string | null = 'Nova') {
-  const card = buildMascotCardData(name ?? '', DEFAULT_MASCOT_RIG, (ref) => `data:image/png;base64,${btoa(ref.kind === 'bundled' ? ref.name : 'x')}`, '3.0.1');
+  const card = buildMascotCardData(name ?? '', defaultMascotRig(), (ref) => `data:image/png;base64,${btoa(ref.kind === 'bundled' ? ref.name : 'x')}`, '3.0.1');
   const { name: _name, ...rest } = card;
   return { ...(name === null ? rest : card), images: card.images.map((_, index) => layer(index)) };
 }
 
-const mine: MascotPreset = { id: 'mine', name: 'Mine', rig: DEFAULT_MASCOT_RIG };
+const mine: MascotPreset = { id: 'mine', name: 'Mine', rig: defaultMascotRig() };
 const nova = supporterMascotFromContent(ITEM, contentOf());
 
 describe('supporterMascotFromContent', () => {
@@ -34,13 +34,13 @@ describe('supporterMascotFromContent', () => {
     const refs: MascotImageRef[] = [nova.rig.base, ...nova.rig.layers.flatMap((row) => row.images)];
     expect(refs.every((ref) => ref.kind === 'supporter' && ref.id === 'listing-7' && ref.revision === 3)).toBe(true);
     const { base: _b, layers: rows, ...rest } = nova.rig;
-    const { base: _db, layers: defaultRows, ...defaultRest } = DEFAULT_MASCOT_RIG;
+    const { base: _db, layers: defaultRows, ...defaultRest } = defaultMascotRig();
     expect(rest).toEqual(defaultRest);
     expect(rows.map((row) => row.name)).toEqual(defaultRows.map((row) => row.name));
   });
 
   it('takes a fallback name when the card has none', () => {
-    expect(supporterMascotFromContent(ITEM, contentOf(null)).name).toBe(SUPPORTER_MASCOT_FALLBACK_NAME);
+    expect(supporterMascotFromContent(ITEM, contentOf(null)).name).toBe('Supporter Mascot');
   });
 
   it('refuses a card whose table holds a plain data URL, naming the layer', () => {
@@ -61,7 +61,7 @@ describe('supporterMascotFromContent', () => {
 
 describe('a Supporter mascot in the preset store', () => {
   const store: MascotPresetStore = { activeId: nova.id, mascots: [mine, nova] };
-  const other: MascotRig = { ...DEFAULT_MASCOT_RIG, voice: 'Gruff.' };
+  const other: MascotRig = { ...defaultMascotRig(), voice: 'Gruff.' };
 
   it('is its own kind, which takes no preset action', () => {
     expect(mascotPresetKind(store, nova.id)).toBe('supporter');

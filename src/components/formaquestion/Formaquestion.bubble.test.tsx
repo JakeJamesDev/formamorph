@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDocsIndex } from '@/lib/docs/docsIndex';
 import { HELP_FACE } from '@/lib/formaquestion/helpFace';
-import { composeMascot, DEFAULT_MASCOT_RIG, type MascotPhase } from '@/lib/formaquestion/mascot';
+import { composeMascot, defaultMascotRig, type MascotPhase } from '@/lib/formaquestion/mascot';
 import { mascotImageUrl } from '@/lib/formaquestion/mascotAssets';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
 import { sseFrame, sseReply, sseResponse, textSnapshot, textTarget } from '@/test/aiTextFixtures';
@@ -313,7 +313,7 @@ async function askAll(field: HTMLElement, questions: readonly string[]) {
 
 /** The newest look on screen. */
 const drawn = () => [...mascot()!.querySelectorAll('[data-fq-look="new"] img')].map((image) => image.getAttribute('src'));
-const look = (phase: MascotPhase, face: string | null = null) => composeMascot(DEFAULT_MASCOT_RIG, phase, face).map(mascotImageUrl);
+const look = (phase: MascotPhase, face: string | null = null) => composeMascot(defaultMascotRig(), phase, face).map(mascotImageUrl);
 
 const chevron = (name: 'Previous Answer' | 'Next Answer') => within(strip()!).getByRole('button', { name });
 const questionPill = () => screen.getByRole('note', { name: 'Your Question' });

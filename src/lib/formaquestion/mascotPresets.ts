@@ -5,9 +5,11 @@
  * id in the mascot image store; a duplicate shares its source's ids. A Supporter mascot is installed Supporter
  * content: read-only like the Default, held for the account it was installed for, its pixels in that cache.
  */
+import { i18n } from '@/i18n/instance';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import { isRecord } from '@/lib/tools/toolValidation';
 import type { CommunityLink } from '@/types';
-import { DEFAULT_MASCOT_RIG, parseMascotRig, type MascotRig } from './mascot';
+import { defaultMascotRig, parseMascotRig, type MascotRig } from './mascot';
 import { mascotImageIds } from './mascotRigEdits';
 
 /** The Supporter content a Supporter mascot was built from, and the account it was installed for. */
@@ -31,18 +33,21 @@ export interface MascotPresetStore {
   readonly mascots: readonly MascotPreset[];
 }
 
+// eslint-disable-next-line no-restricted-syntax -- preset id
 export const DEFAULT_MASCOT_ID = 'default';
-export const DEFAULT_MASCOT_NAME = 'Morphie';
+/** The default mascot's proper name. */
+export const DEFAULT_MASCOT_NAME = fixedEnglish('Morphie');
 
 /** The store of a player who has made no mascot. */
 export const EMPTY_MASCOT_PRESET_STORE: MascotPresetStore = { activeId: DEFAULT_MASCOT_ID, mascots: [] };
 
 /** The Default mascot, from the code of this build. */
-export const defaultMascotPreset = (): MascotPreset => ({ id: DEFAULT_MASCOT_ID, name: DEFAULT_MASCOT_NAME, rig: DEFAULT_MASCOT_RIG });
+export const defaultMascotPreset = (): MascotPreset => ({ id: DEFAULT_MASCOT_ID, name: DEFAULT_MASCOT_NAME, rig: defaultMascotRig() });
 
 const customOf = (store: MascotPresetStore, id: string): MascotPreset | undefined => store.mascots.find((mascot) => mascot.id === id);
 
 /** The id a Supporter mascot takes, from its listing. */
+// eslint-disable-next-line i18next/no-literal-string -- preset ids and action ids
 export const supporterMascotId = (listingId: string): string => `supporter:${listingId}`;
 
 export type MascotPresetKind = 'default' | 'custom' | 'supporter';
@@ -56,7 +61,9 @@ export function mascotPresetKind(store: MascotPresetStore, id: string): MascotPr
 export type MascotPresetAction = 'edit' | 'rename' | 'delete' | 'duplicate' | 'export' | 'publish';
 
 const ALLOWED: { readonly [K in MascotPresetKind]: ReadonlySet<MascotPresetAction> } = {
+  // eslint-disable-next-line no-restricted-syntax -- preset ids and action ids
   default: new Set(['duplicate', 'export']),
+  // eslint-disable-next-line no-restricted-syntax -- preset ids and action ids
   custom: new Set(['edit', 'rename', 'delete', 'duplicate', 'export', 'publish']),
   // No copy of the rig leaves the app.
   supporter: new Set(),
@@ -91,6 +98,7 @@ export const duplicateMascotPreset = (store: MascotPresetStore, sourceId: string
   (allows(store, sourceId, 'duplicate') ? addMascotPreset(store, { id, name, rig: mascotPresetOf(store, sourceId).rig }) : store);
 
 /** Applies `change` to the mascot `id` names when it takes `action`. */
+// eslint-disable-next-line no-restricted-syntax -- preset ids and action ids
 const withAllowed = (store: MascotPresetStore, id: string, change: (mascot: MascotPreset) => MascotPreset, action: MascotPresetAction = 'edit'): MascotPresetStore =>
   (allows(store, id, action) ? { ...store, mascots: store.mascots.map((mascot) => (mascot.id === id ? change(mascot) : mascot)) } : store);
 
@@ -143,9 +151,12 @@ export function uniqueMascotName(store: MascotPresetStore, name: string): string
   const taken = new Set([DEFAULT_MASCOT_NAME, ...store.mascots.map((mascot) => mascot.name)]);
   if (!taken.has(name)) return name;
   let n = 2;
-  while (taken.has(`${name} ${n}`)) n++;
-  return `${name} ${n}`;
+  while (taken.has(numberedMascotName(name, n))) n++;
+  return numberedMascotName(name, n);
 }
+
+/** A taken name with a number after it, written into the store (Q8). */
+const numberedMascotName = (name: string, n: number) => i18n.t(($) => $.game.formaquestion.numberedMascotName, { name, n });
 
 /** Every image id the store's mascots reference. */
 export const mascotStoreImageIds = (store: MascotPresetStore): ReadonlySet<string> =>

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { i18n } from '@/i18n/instance';
 import {
   AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
@@ -47,7 +48,7 @@ export function useMascotPublish(control: MascotDraftControl) {
         });
         setPayload(attempt.payload);
         setOpen(true);
-      }).catch((cause: unknown) => toastError(cause, 'Couldn’t prepare the Mascot for publishing.'));
+      }).catch((cause: unknown) => toastError(cause, i18n.t(($) => $.help.mascotPublish.prepareFailed)));
     });
   };
 
@@ -64,11 +65,11 @@ export function useMascotPublish(control: MascotDraftControl) {
           }}
         >
           <AlertDialogHeader>
-            <AlertDialogTitle>Can&apos;t Publish This Mascot</AlertDialogTitle>
+            <AlertDialogTitle>{i18n.t(($) => $.help.mascotPublish.refusedTitle)}</AlertDialogTitle>
             <AlertDialogDescription>{refusal}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogAction>OK</AlertDialogAction>
+            <AlertDialogAction>{i18n.t(($) => $.help.mascotPublish.ok)}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

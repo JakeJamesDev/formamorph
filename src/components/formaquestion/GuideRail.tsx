@@ -40,6 +40,7 @@ export function GuideRail({ guide, view, onViewChange, semantic, takesFocus = tr
       <GuideSearchField value={view.query} onChange={setQuery} takesFocus={takesFocus} className="m-2 shrink-0" />
       {/* Search results take the place of the lists the row leads. */}
       {!searching && <SurfaceHelpRow guide={guide} current={view.sectionId} onOpen={openSection} />}
+      {/* eslint-disable-next-line i18next/no-literal-string -- data attribute value */}
       <ScrollArea className="min-h-0 flex-1" viewportProps={{ 'data-fq-scroll': 'rail' }}>
         {searching
           ? <SearchResults guide={guide} query={view.query} semantic={semantic} onOpen={openSection} compact />

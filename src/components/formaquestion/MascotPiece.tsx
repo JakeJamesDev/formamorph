@@ -12,6 +12,7 @@ import { useMascotMotion, type MascotReplay } from './useMascotMotion';
  * The Mascot: the composition's images, bottom first, each stretched to the base size. The first image is
  * the base; its natural size gives the aspect the caller lays the piece out at.
  */
+// eslint-disable-next-line no-restricted-syntax -- view id default
 export function MascotPiece({ images, hold = [], size, frame, view = 'full', transition, replay, move, label, onBase }: {
   /** The composition, as `composeMascot` returns it. */
   images: readonly MascotImageRef[];
@@ -40,6 +41,7 @@ export function MascotPiece({ images, hold = [], size, frame, view = 'full', tra
   const report = () => {
     const base = baseRef.current && naturalSizeOf(baseRef.current);
     if (!base || base.width <= 0 || base.height <= 0) return;
+    // eslint-disable-next-line i18next/no-literal-string -- size key
     const key = `${base.width}x${base.height}`;
     if (key === reported.current) return;
     reported.current = key;

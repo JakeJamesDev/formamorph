@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_MASCOT_RIG, composeMascot } from './mascot';
+import { defaultMascotRig, composeMascot } from './mascot';
 import {
   previewMascot, resolveSelection, selectLayer, selectOverlay, selectionAfterLayerRemove, selectionAfterMove, selectionAfterRemove, toggleLayer,
   type MascotSelection,
 } from './mascotSelection';
 
-const rig = DEFAULT_MASCOT_RIG;
+const rig = defaultMascotRig();
 const happy = rig.layers.find((row) => row.id === 'happy')!;
 const at = (overlay: number | null, layerId = 'happy'): MascotSelection => ({ layerId, overlay });
 

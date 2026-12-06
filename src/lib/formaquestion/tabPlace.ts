@@ -9,8 +9,10 @@ export interface TabPlace {
   at: number;
 }
 
+// eslint-disable-next-line no-restricted-syntax -- edge ids and key names
 export const DEFAULT_TAB_PLACE: TabPlace = { edge: 'right', at: 0.5 };
 
+// eslint-disable-next-line no-restricted-syntax -- edge ids and key names
 const EDGES: readonly Edge[] = ['left', 'right', 'top', 'bottom'];
 const STORAGE_KEY = 'formamorph.formaquestion.tab';
 /** Space the tab keeps from a screen corner. */
@@ -40,9 +42,13 @@ export function placeAt(x: number, y: number, viewport: Viewport): TabPlace {
 type ArrowKey = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight';
 
 const ARROWS: Record<ArrowKey, { axis: 'x' | 'y'; toward: Edge; sign: -1 | 1 }> = {
+  // eslint-disable-next-line no-restricted-syntax -- edge ids and key names
   ArrowUp: { axis: 'y', toward: 'top', sign: -1 },
+  // eslint-disable-next-line no-restricted-syntax -- edge ids and key names
   ArrowDown: { axis: 'y', toward: 'bottom', sign: 1 },
+  // eslint-disable-next-line no-restricted-syntax -- edge ids and key names
   ArrowLeft: { axis: 'x', toward: 'left', sign: -1 },
+  // eslint-disable-next-line no-restricted-syntax -- edge ids and key names
   ArrowRight: { axis: 'x', toward: 'right', sign: 1 },
 };
 

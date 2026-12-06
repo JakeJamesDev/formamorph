@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { GripVertical, PersonStanding, ScanFace, SendHorizontal, Square, X } from 'lucide-react';
+import { i18n } from '@/i18n/instance';
 import { AttachImagesButton } from '@/components/AttachImagesButton';
 import { AttachmentThumbs } from '@/components/game/AttachmentThumbs';
 import { Button } from '@/components/ui/button';
@@ -15,7 +16,7 @@ import { useAttachmentIntake } from '@/lib/useAttachmentIntake';
 import { ASSISTANT_BUBBLE, BUBBLE, FLOATING, PILL_BUTTON, TOP_FADE } from './floatingPieces';
 import { cn } from '@/lib/utils';
 import { Answer } from './AskParts';
-import { HELD_LINE, useAskSend, useFollowEnd } from './useAskParts';
+import { heldLine, useAskSend, useFollowEnd } from './useAskParts';
 import { emptyRoomLine, speakerName } from '@/lib/formaquestion/helpSpeaker';
 import { ResizeHandles, type ResizeHandlers } from './FormaquestionFrame';
 import { targetAttribute } from '@/lib/surface/surfaceTargets';
@@ -45,7 +46,7 @@ export function Pill({ move, large, headToggle, menu, onClose, fade }: {
   /** Fades the pill out when idle. Null keeps it up. */
   fade?: PillFade | null;
 }) {
-  const headLabel = headToggle?.showingHead ? 'Show Full Mascot' : 'Show Head Only';
+  const headLabel = headToggle?.showingHead ? i18n.t(($) => $.help.chat.showFullMascot) : i18n.t(($) => $.help.chat.showHeadOnly);
   const { className: fadeClass, ...fading } = fade?.props ?? {};
   return (
     <div
@@ -63,8 +64,8 @@ export function Pill({ move, large, headToggle, menu, onClose, fade }: {
         </Tip>
       )}
       <FormaquestionMenu {...menu} onOpenChange={fade?.onMenuOpenChange} large={large} round />
-      <Tip tip={large ? 'Close' : 'Close (F1)'}>
-        <button type="button" aria-label="Close Formaquestion" onClick={onClose} className={cn(PILL_BUTTON, large ? 'h-12 w-12' : 'h-8 w-8')}>
+      <Tip tip={large ? i18n.t(($) => $.help.window.close) : i18n.t(($) => $.help.window.closeF1)}>
+        <button type="button" aria-label={i18n.t(($) => $.help.window.closeLabel)} onClick={onClose} className={cn(PILL_BUTTON, large ? 'h-12 w-12' : 'h-8 w-8')}>
           <X aria-hidden className="h-5 w-5" />
         </button>
       </Tip>
@@ -90,8 +91,8 @@ export function AskPill({ draft, onDraftChange, chat }: { draft: string; onDraft
         )}
         <textarea
           data-fq-autofocus=""
-          aria-label="Ask a Question"
-          placeholder="Ask a Question"
+          aria-label={i18n.t(($) => $.help.chat.askField)}
+          placeholder={i18n.t(($) => $.help.chat.askField)}
           value={draft}
           rows={1}
           onChange={(event) => onDraftChange(event.target.value)}
@@ -99,20 +100,20 @@ export function AskPill({ draft, onDraftChange, chat }: { draft: string; onDraft
           className="max-h-32 min-w-0 flex-1 resize-none self-center bg-transparent py-1.5 text-label outline-none [field-sizing:content] placeholder:text-muted-foreground"
         />
         {busy ? (
-          <Tip tip="Stop">
+          <Tip tip={i18n.t(($) => $.help.chat.stop)}>
             <Button variant="outline" size="icon" className="h-9 w-9 shrink-0 rounded-full" onClick={stop}>
               <Square aria-hidden className="h-4 w-4" />
             </Button>
           </Tip>
         ) : (
-          <Tip tip="Send">
+          <Tip tip={i18n.t(($) => $.help.chat.send)}>
             <Button size="icon" className="h-9 w-9 shrink-0 rounded-full" disabled={!canSend} onClick={send}>
               <SendHorizontal aria-hidden className="h-4 w-4" />
             </Button>
           </Tip>
         )}
       </div>
-      {held && !busy && <Hint className={cn(BUBBLE, 'self-end border bg-background')}>{HELD_LINE}</Hint>}
+      {held && !busy && <Hint className={cn(BUBBLE, 'self-end border bg-background')}>{heldLine()}</Hint>}
     </div>
   );
 }
@@ -121,6 +122,7 @@ export function AskPill({ draft, onDraftChange, chat }: { draft: string; onDraft
  * The minimal chrome's chat column: a pill, the conversation as floating bubbles, and the ask field. No frame,
  * no title bar, no tabs. Older bubbles fade out at the top, and no scroll bar draws.
  */
+// eslint-disable-next-line no-restricted-syntax -- side id default
 export function MinimalChat({ guide, failed, onRetry, chat, semantic, settings, onSettingsChange, draft, onDraftChange, onOpen, onGo, move, resize, large, head, headSide = 'left', headToggle, menu, onClose, height }: {
   /** Null until the docs load. */
   guide: Guide | null;
@@ -177,16 +179,17 @@ export function MinimalChat({ guide, failed, onRetry, chat, semantic, settings, 
         data-fq-fade=""
         className={cn('h-full', TOP_FADE)}
         viewportRef={viewportRef}
+        // eslint-disable-next-line i18next/no-literal-string -- data attribute value
         viewportProps={{ 'data-fq-scroll': 'conversation', onScroll, className: '[&>div]:!grid [&>div]:min-h-full' }}
       >
-        <div role="log" aria-label="Conversation" aria-busy={chat.busy} className="flex min-h-full flex-col justify-end gap-2 px-1 py-1">
+        <div role="log" aria-label={i18n.t(($) => $.help.chat.conversation)} aria-busy={chat.busy} className="flex min-h-full flex-col justify-end gap-2 px-1 py-1">
           {!guide && (failed ? (
             <div role="alert" className={cn(ASSISTANT_BUBBLE, 'flex flex-col items-start gap-2')}>
-              <span>The guide did not load</span>
-              <Button variant="outline" size="sm" onClick={onRetry}>Try Again</Button>
+              <span>{i18n.t(($) => $.help.guide.didNotLoad)}</span>
+              <Button variant="outline" size="sm" onClick={onRetry}>{i18n.t(($) => $.help.guide.tryAgain)}</Button>
             </div>
           ) : (
-            <Hint role="status" className={ASSISTANT_BUBBLE}>Loading the guide…</Hint>
+            <Hint role="status" className={ASSISTANT_BUBBLE}>{i18n.t(($) => $.help.guide.loading)}</Hint>
           ))}
           {guide && chat.exchanges.length === 0 && <Hint className={ASSISTANT_BUBBLE}>{emptyRoomLine(speakerName(settings))}</Hint>}
           {guide && chat.exchanges.map((exchange) => (

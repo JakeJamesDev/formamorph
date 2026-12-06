@@ -39,7 +39,7 @@ import { toast } from 'react-toastify';
 import { toastTexts } from '@/test/toastText';
 import { PROMPT_TEXT_KEYS } from './promptPresets';
 import { SHARE_KIND, parseSharedJson } from './promptPresetShare';
-import { DEFAULT_MASCOT_RIG, type MascotImageRef, type MascotRig } from './formaquestion/mascot';
+import { defaultMascotRig, type MascotImageRef, type MascotRig } from './formaquestion/mascot';
 import { buildMascotCardData } from './formaquestion/mascotCard';
 import { readMascotCard, storeMascotCard } from './formaquestion/mascotCardFile';
 import { useDeviceDownload } from './useDeviceDownload';
@@ -64,13 +64,13 @@ const sharedPreset = {
 const stored = (id: string): MascotImageRef => ({ kind: 'stored', id });
 /** A rig whose Initial pick draws the base and the wave layer, never the off-pick grin. */
 const mascotRig: MascotRig = {
-  ...DEFAULT_MASCOT_RIG,
+  ...defaultMascotRig(),
   base: stored('base'),
   layers: [
     { id: 'wave', name: 'Wave', kind: 'state', enabled: true, images: [stored('arm')] },
     { id: 'grin', name: 'Grin', kind: 'expression', enabled: true, images: [stored('mouth')] },
   ],
-  picks: { ...DEFAULT_MASCOT_RIG.picks, initial: { expression: null, state: 'wave' } },
+  picks: { ...defaultMascotRig().picks, initial: { expression: null, state: 'wave' } },
 };
 /** A Mascot listing's content: the card data, each image a PNG data URL whose bytes spell its id. */
 const mascotContent = buildMascotCardData('Ferry Cat', mascotRig, (ref) => `data:image/png;base64,${btoa((ref as { id: string }).id)}`, '3.0.1');

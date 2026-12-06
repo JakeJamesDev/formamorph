@@ -7,7 +7,7 @@ import { GENERAL_KNOWLEDGE_MARKER } from '@/lib/formaquestion/generalKnowledge';
 import { frameVoice, HELP_CHIP } from '@/lib/formaquestion/helpChips';
 import { DEFAULT_MASCOT_NAME } from '@/lib/formaquestion/mascotPresets';
 import { HELP_PICK_LIMIT } from '@/lib/formaquestion/helpPicks';
-import { DEFAULT_MASCOT_RIG } from '@/lib/formaquestion/mascot';
+import { defaultMascotRig } from '@/lib/formaquestion/mascot';
 import { activeHelpPreset, DEFAULT_HELP_OPTIONS, DEFAULT_HELP_PRESET_ID, duplicateHelpPreset, editHelpOptions, editHelpPrompt, EMPTY_HELP_PRESET_STORE } from '@/lib/formaquestion/helpPresets';
 import { DEFAULT_HELP_PROMPTS } from '@/lib/formaquestion/helpPrompt';
 import { helpSettingsOf, type HelpSettings, type HelpSettingsChange } from '@/lib/formaquestion/helpSettings';
@@ -75,9 +75,9 @@ describe('the Prompts tab on the Default preset', () => {
   });
 
   it.each([
-    ['Answer', [GENERAL_KNOWLEDGE_MARKER, frameVoice(DEFAULT_MASCOT_RIG.voice, DEFAULT_MASCOT_NAME)]],
+    ['Answer', [GENERAL_KNOWLEDGE_MARKER, frameVoice(defaultMascotRig().voice, DEFAULT_MASCOT_NAME)]],
     ['Search', [`Pick ${HELP_PICK_LIMIT} sections at most.`, '- Reply with the lines of your picks alone']],
-    ['Lookup', [GENERAL_KNOWLEDGE_MARKER, `with ${DOCS_LOOKUP.name}.`, frameVoice(DEFAULT_MASCOT_RIG.voice, DEFAULT_MASCOT_NAME)]],
+    ['Lookup', [GENERAL_KNOWLEDGE_MARKER, `with ${DOCS_LOOKUP.name}.`, frameVoice(defaultMascotRig().voice, DEFAULT_MASCOT_NAME)]],
   ])('gives the %s prompt Edit and Preview, no Values, and previews its chips as sent', async (label, sent) => {
     renderTab();
     const user = userEvent.setup();

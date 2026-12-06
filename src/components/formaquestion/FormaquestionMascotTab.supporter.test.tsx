@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Mock } from 'vitest';
 import { UnsavedChangesDialog } from '@/components/UnsavedChangesDialog';
-import { DEFAULT_MASCOT_RIG, type MascotImageRef } from '@/lib/formaquestion/mascot';
+import { defaultMascotRig, type MascotImageRef } from '@/lib/formaquestion/mascot';
 import { buildMascotCardData } from '@/lib/formaquestion/mascotCard';
 import { DEFAULT_MASCOT_ID, supporterMascotId, type MascotPresetStore } from '@/lib/formaquestion/mascotPresets';
 import { previewMascot } from '@/lib/formaquestion/mascotSelection';
@@ -65,7 +65,7 @@ vi.mock('./useSupporterMascotListings', () => ({ useSupporterMascotListings: () 
 vi.mock('@/components/modals/UpdateRequiredDialog', () => ({ requestClientUpdate: vi.fn() }));
 vi.mock('@/lib/linkToast', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/linkToast')>()), toastError: vi.fn() }));
 
-const card = buildMascotCardData('Nova', DEFAULT_MASCOT_RIG, (ref) => `data:image/png;base64,${btoa(ref.kind === 'bundled' ? `nova-${ref.name}` : 'x')}`, '3.0.1');
+const card = buildMascotCardData('Nova', defaultMascotRig(), (ref) => `data:image/png;base64,${btoa(ref.kind === 'bundled' ? `nova-${ref.name}` : 'x')}`, '3.0.1');
 const content = { ...card, images: card.images.map((dataUrl, seed): ScrambledLayer => ({ dataUrl, seed, version: 1, sourceWidth: 888, sourceHeight: 1184 })) };
 const nova = supporterMascotFromContent({ listingId: 'nova', revision: 1, accountId: 'account-1' }, content);
 const LISTING: SupporterMascotListing = { id: 'nova', name: 'Nova', thumbnailUrl: 'https://api.example/thumbnails/nova.webp' };

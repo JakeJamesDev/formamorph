@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSettings } from '@/contexts/SettingsContext';
+import { i18n } from '@/i18n/instance';
 import { EndpointRouteField } from '@/components/modals/EndpointRouteField';
 import LlmSetupGuide from '@/components/modals/LlmSetupGuide';
 import { TextEndpointEditor } from '@/components/modals/TextEndpointEditor';
@@ -39,7 +40,7 @@ function usePresetDetect(s: DetectSource, id: string): Pick<PresetEditorView, 'd
 
 /** The ⓘ of a route: where its choice sends the request now. */
 function routeInfo(presetName: string | undefined, follows: string): string {
-  return presetName ? `Always goes to ${presetName}, even when you switch endpoints in Settings` : follows;
+  return presetName ? i18n.t(($) => $.help.endpoint.alwaysGoesTo, { preset: presetName }) : follows;
 }
 
 /**
@@ -80,7 +81,9 @@ export function EndpointTab({ settings, onChange }: { settings: HelpSettings; on
       if (id === settings.answerEndpoint) onChange({ answerEndpoint: null });
     },
   };
-  const heading = answerPreset ? `Edit ${answerPreset.name}` : `Edit ${s.activeTextEndpointPresetName} (Active Endpoint)`;
+  const heading = answerPreset
+    ? i18n.t(($) => $.help.endpoint.editPreset, { preset: answerPreset.name })
+    : i18n.t(($) => $.help.endpoint.editActive, { preset: s.activeTextEndpointPresetName });
   const [guideOpen, setGuideOpen] = useState(false);
 
   return (
@@ -103,7 +106,7 @@ export function EndpointTab({ settings, onChange }: { settings: HelpSettings; on
           value={pickValue}
           activeId={s.activeTextEndpointPresetId}
           activeName={s.activeTextEndpointPresetName}
-          extraRows={[{ value: SAME_AS_ANSWER, label: `Same as Answer (${answer.presetName})`, presetId: answer.presetId }]}
+          extraRows={[{ value: SAME_AS_ANSWER, label: i18n.t(($) => $.help.endpoint.sameAsAnswerRow, { preset: answer.presetName }), presetId: answer.presetId }]}
           presets={presets}
           onChange={(pickEndpoint) => onChange({ pickEndpoint })}
           reachability={{ url: pick.url, apiToken: pick.apiToken, model: pick.model, enabled: pickPreset !== undefined }}
@@ -114,7 +117,7 @@ export function EndpointTab({ settings, onChange }: { settings: HelpSettings; on
           value={sortValue}
           activeId={s.activeTextEndpointPresetId}
           activeName={s.activeTextEndpointPresetName}
-          extraRows={[{ value: SAME_AS_SEARCH, label: `Same as Search (${pick.presetName})`, presetId: pick.presetId }]}
+          extraRows={[{ value: SAME_AS_SEARCH, label: i18n.t(($) => $.help.endpoint.sameAsSearchRow, { preset: pick.presetName }), presetId: pick.presetId }]}
           presets={presets}
           onChange={(intentEndpoint) => onChange({ intentEndpoint })}
           reachability={{ url: sort.url, apiToken: sort.apiToken, model: sort.model, enabled: settings.intentClassifier && sortPreset !== undefined }}
@@ -125,7 +128,7 @@ export function EndpointTab({ settings, onChange }: { settings: HelpSettings; on
           value={createValue}
           activeId={s.activeTextEndpointPresetId}
           activeName={s.activeTextEndpointPresetName}
-          extraRows={[{ value: SAME_AS_ANSWER, label: `Same as Answer (${answer.presetName})`, presetId: answer.presetId }]}
+          extraRows={[{ value: SAME_AS_ANSWER, label: i18n.t(($) => $.help.endpoint.sameAsAnswerRow, { preset: answer.presetName }), presetId: answer.presetId }]}
           presets={presets}
           onChange={(createEndpoint) => onChange({ createEndpoint })}
           reachability={{ url: create.url, apiToken: create.apiToken, model: create.model, enabled: settings.intentClassifier && settings.creation && createPreset !== undefined }}

@@ -3,7 +3,9 @@
  * (No DOM needed; node keeps the QuickJS WASM engine loading through its filesystem path.)
  */
 import { describe, expect, it, vi } from 'vitest';
+import { i18n } from '@/i18n/instance';
 import { createDocsIndex } from '@/lib/docs/docsIndex';
+import { TEST_LANGUAGE } from '@/test/testLanguage';
 import { UNKNOWN_REASONING_CAPABILITY, type ReasoningCapability } from '@/lib/reasoningEffort';
 import { sseFrame, sseReply, sseResponse, textSnapshot, textTarget } from '@/test/aiTextFixtures';
 import { helpTool, mascotStoreOf, pastPicks } from '@/test/helpFixtures';
@@ -12,7 +14,7 @@ import { HELP_FACE } from './helpFace';
 import { HELP_ROLL } from './helpRoll';
 import { askHelp, type HelpEvent, type HelpQuestion } from './helpSession';
 import { helpSettingsOf, type HelpSettingsChange } from './helpSettings';
-import { DEFAULT_MASCOT_RIG, type MascotRig } from './mascot';
+import { defaultMascotRig, type MascotRig } from './mascot';
 
 const index = createDocsIndex({ pages: { Traits: '# 🧬 Traits\n\nA trait changes a stat.\n\n## How to Add a Trait\n\n1. Select **Add Trait**.\n' } });
 
@@ -27,8 +29,8 @@ const EXPRESSIONS = ['Happy', 'Blushing', 'Surprised', 'Pondering', 'Confused', 
 
 /** The default rig with the layers `ids` switched off. */
 const without = (...ids: string[]): MascotRig => ({
-  ...DEFAULT_MASCOT_RIG,
-  layers: DEFAULT_MASCOT_RIG.layers.map((row) => (ids.includes(row.id) ? { ...row, enabled: false } : row)),
+  ...defaultMascotRig(),
+  layers: defaultMascotRig().layers.map((row) => (ids.includes(row.id) ? { ...row, enabled: false } : row)),
 });
 
 interface FunctionSchema { function: { name: string; parameters: { properties: Record<string, { enum?: string[] }>; required: string[] } } }
@@ -84,7 +86,7 @@ describe('the face call', () => {
     const off = script(sseReply('Select **Add Trait**.'));
     await collect(ask(off, { mascot: false }));
     const noFaces = script(sseReply('Select **Add Trait**.'));
-    const expressionIds = DEFAULT_MASCOT_RIG.layers.filter((row) => row.kind === 'expression').map((row) => row.id);
+    const expressionIds = defaultMascotRig().layers.filter((row) => row.kind === 'expression').map((row) => row.id);
     // A blank Voice keeps the Voice chip out, so the two requests can differ only by the face call.
     await collect(ask(noFaces, { mascotPresets: mascotStoreOf({ ...without(...expressionIds), voice: '' }) }));
     expect(bodyOf(off)).not.toHaveProperty('tools');
@@ -127,6 +129,21 @@ describe('the face call', () => {
     await collect(ask(fetchImpl, { lookup: true }));
     expect(bodyOf(fetchImpl, 1).messages).toEqual(bodyOf(fetchImpl).messages);
     expect(toolNames(bodyOf(fetchImpl, 1))).toEqual([DOCS_LOOKUP.name]);
+  });
+
+  it('offers the face names of the UI Language and maps a reply in that language back to its layer id', async () => {
+    await i18n.changeLanguage(TEST_LANGUAGE);
+    const happy = i18n.t(($) => $.game.formaquestion.layers.happy);
+    const crying = i18n.t(($) => $.game.formaquestion.layers.sad);
+    expect(happy).not.toBe('Happy');
+    const fetchImpl = script(faceFrames(happy), sseReply('Select **Add Trait**.'));
+    const events = await collect(ask(fetchImpl));
+    const offered = faceSchema(bodyOf(fetchImpl))!.function.parameters.properties.face.enum!;
+    expect(offered).toHaveLength(EXPRESSIONS.length);
+    expect(offered).toContain(happy);
+    expect(offered).toContain(crying);
+    expect(offered).not.toContain('Happy');
+    expect(faceEvents(events)).toEqual([{ type: 'face', face: 'happy' }]);
   });
 
   it('answers a face that is not offered with an error, and yields no face event', async () => {

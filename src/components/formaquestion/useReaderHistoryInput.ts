@@ -43,7 +43,8 @@ export function useReaderHistoryInput({ enabled, windowRef, guideOpen, onStep }:
 
     // Capture: a prompt field stops keydown from bubbling.
     window.addEventListener('keydown', onKey, true);
-    const mouseTypes = ['mousedown', 'mouseup', 'auxclick'] as const;
+    // eslint-disable-next-line i18next/no-literal-string -- event names
+  const mouseTypes = ['mousedown', 'mouseup', 'auxclick'] as const;
     mouseTypes.forEach((type) => window.addEventListener(type, onMouse, true));
     return () => {
       window.removeEventListener('keydown', onKey, true);

@@ -4,6 +4,7 @@
  */
 import { isRecord } from '@/lib/tools/toolValidation';
 
+// eslint-disable-next-line no-restricted-syntax -- transition mode ids
 export const MASCOT_TRANSITION_MODES = ['none', 'dissolve', 'jelly'] as const;
 export type MascotTransitionMode = (typeof MASCOT_TRANSITION_MODES)[number];
 

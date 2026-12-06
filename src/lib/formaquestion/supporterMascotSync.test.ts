@@ -1,16 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SupporterContentSnapshot, SupporterItemRef } from '@/lib/supporterContent/supporterContent';
-import { DEFAULT_MASCOT_RIG } from './mascot';
+import { defaultMascotRig } from './mascot';
 import { buildMascotCardData } from './mascotCard';
 import { DEFAULT_MASCOT_ID, supporterMascotId, type MascotPreset, type MascotPresetStore } from './mascotPresets';
 import { createSupporterMascotSync } from './supporterMascotSync';
 
 const card = (name: string) => {
-  const data = buildMascotCardData(name, DEFAULT_MASCOT_RIG, (ref) => `data:image/png;base64,${btoa(ref.kind === 'bundled' ? ref.name : 'x')}`, '3.0.1');
+  const data = buildMascotCardData(name, defaultMascotRig(), (ref) => `data:image/png;base64,${btoa(ref.kind === 'bundled' ? ref.name : 'x')}`, '3.0.1');
   return { ...data, images: data.images.map((dataUrl, seed) => ({ dataUrl, seed, version: 1, sourceWidth: 8, sourceHeight: 8 })) };
 };
 
-const mine: MascotPreset = { id: 'mine', name: 'Mine', rig: DEFAULT_MASCOT_RIG };
+const mine: MascotPreset = { id: 'mine', name: 'Mine', rig: defaultMascotRig() };
 const NOVA = supporterMascotId('nova');
 
 /** A fake module and store: the snapshot and served content change as a test says, and every write is kept. */

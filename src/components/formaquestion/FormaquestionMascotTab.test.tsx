@@ -6,7 +6,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event';
 import { UnsavedChangesDialog } from '@/components/UnsavedChangesDialog';
 import { DEFAULT_HELP_SETTINGS, helpSettingsOf, type HelpSettings } from '@/lib/formaquestion/helpSettings';
-import { DEFAULT_MASCOT_RIG, composeMascot, type MascotImageRef, type MascotRig } from '@/lib/formaquestion/mascot';
+import { defaultMascotRig, composeMascot, type MascotImageRef, type MascotRig } from '@/lib/formaquestion/mascot';
 import { mascotAssetUrl, mascotImageUrl } from '@/lib/formaquestion/mascotAssets';
 import { DISSOLVE_RANGES, JELLY_RANGES } from '@/lib/formaquestion/mascotTransition';
 import { addMascotImage, clearMascotImages, getMascotImage } from '@/lib/formaquestion/mascotImageStore';
@@ -85,9 +85,9 @@ function Harness({ initial }: { initial: HelpSettings }) {
 }
 
 /** The tab on a custom mascot, "Mine", holding `rig`. */
-const mount = (rig: MascotRig = DEFAULT_MASCOT_RIG) => render(<Harness initial={{ ...DEFAULT_HELP_SETTINGS, mascotPresets: mascotStoreOf(rig) }} />);
+const mount = (rig: MascotRig = defaultMascotRig()) => render(<Harness initial={{ ...DEFAULT_HELP_SETTINGS, mascotPresets: mascotStoreOf(rig) }} />);
 /** The tab on "Mine" with the Mascot off. */
-const mountOff = (rig: MascotRig = DEFAULT_MASCOT_RIG) => render(<Harness initial={{ ...DEFAULT_HELP_SETTINGS, mascot: false, mascotPresets: mascotStoreOf(rig) }} />);
+const mountOff = (rig: MascotRig = defaultMascotRig()) => render(<Harness initial={{ ...DEFAULT_HELP_SETTINGS, mascot: false, mascotPresets: mascotStoreOf(rig) }} />);
 /** The tab on the Default mascot. */
 const mountDefault = () => render(<Harness initial={DEFAULT_HELP_SETTINGS} />);
 /** The draft's rig: what the tab shows. */
@@ -122,7 +122,7 @@ const SCALE_KEY = 'formamorph.formaquestion.mascotScale';
 describe('the layer list', () => {
   it('lists every layer in order with its kind and its switch', () => {
     mount();
-    expect(layerNames()).toEqual(DEFAULT_MASCOT_RIG.layers.map((row) => row.name));
+    expect(layerNames()).toEqual(defaultMascotRig().layers.map((row) => row.name));
     expect(within(layerRow('Wave')).getByText('State')).toBeInTheDocument();
     expect(within(layerRow('Happy')).getByText('Expression')).toBeInTheDocument();
     expect(within(layerRow('Happy')).getByRole('checkbox', { name: 'Enable Happy' })).toHaveAttribute('aria-checked', 'true');
@@ -130,7 +130,7 @@ describe('the layer list', () => {
 
   it('switches a layer off, and the Idle preview stops drawing it', async () => {
     mount();
-    const rest = DEFAULT_MASCOT_RIG.layers.find((row) => row.id === 'rest')!;
+    const rest = defaultMascotRig().layers.find((row) => row.id === 'rest')!;
     expect(preview()).toEqual([mascotAssetUrl('base'), ...rest.images.map((ref) => ref.kind === 'bundled' && mascotAssetUrl(ref.name))]);
     await userEvent.click(within(layerRow('Rest')).getByRole('checkbox', { name: 'Enable Rest' }));
     expect(layerOf('rest').enabled).toBe(false);
@@ -210,7 +210,7 @@ describe('the layer list', () => {
 
 describe('the preview selection', () => {
   const happy = [mascotAssetUrl('base'), mascotAssetUrl('mouth-grin'), mascotAssetUrl('eyes-closed')];
-  const idle = () => composeMascot(DEFAULT_MASCOT_RIG, 'answering', null).map(mascotImageUrl);
+  const idle = () => composeMascot(defaultMascotRig(), 'answering', null).map(mascotImageUrl);
   const overlayButton = (n: number) => screen.getByRole('button', { name: `Show overlay ${n}` });
   const selectedOverlays = () => layerRow('Happy').querySelectorAll('[data-editor-row-selected] [aria-label^="Show overlay"]').length;
 
@@ -344,7 +344,7 @@ describe('the controls column', () => {
     const base = sectionOf('Base Image');
     expect(base).toContainElement(fileInput('fq-mascot-base'));
     const layers = sectionOf('Layers');
-    for (const name of DEFAULT_MASCOT_RIG.layers.map((row) => row.name)) expect(layers).toContainElement(layerRow(name));
+    for (const name of defaultMascotRig().layers.map((row) => row.name)) expect(layers).toContainElement(layerRow(name));
     expect(within(layers).getByRole('button', { name: 'Add Layer' })).toBeInTheDocument();
     // The heading is the only place each name shows, so no label cell sits beside the control.
     expect(within(base).getAllByText('Base Image')).toHaveLength(1);
@@ -496,8 +496,8 @@ describe('player images', () => {
   it('keeps a removed overlay image until Save, and then only while another layer holds it', async () => {
     const id = await addMascotImage(png());
     const rig: MascotRig = {
-      ...DEFAULT_MASCOT_RIG,
-      layers: DEFAULT_MASCOT_RIG.layers.map((row) => (row.id === 'happy' || row.id === 'sad' ? { ...row, images: [stored(id)] } : row)),
+      ...defaultMascotRig(),
+      layers: defaultMascotRig().layers.map((row) => (row.id === 'happy' || row.id === 'sad' ? { ...row, images: [stored(id)] } : row)),
     };
     mount(rig);
     await userEvent.click(within(layerRow('Happy')).getByRole('button', { name: 'Remove layer' }));
@@ -521,7 +521,7 @@ describe('player images', () => {
     await save();
     // The slot reads its own object URL after the draft and the preview, and shows Remove only once it has one.
     await userEvent.click(await screen.findByRole('button', { name: 'Remove image' }));
-    expect(drafted().base).toEqual(DEFAULT_MASCOT_RIG.base);
+    expect(drafted().base).toEqual(defaultMascotRig().base);
     expect(await getMascotImage(id)).not.toBeNull();
     await save();
     await waitFor(async () => expect(await getMascotImage(id)).toBeNull());
@@ -544,24 +544,24 @@ describe('player images', () => {
     await waitFor(() => expect(drafted().base.kind).toBe('stored'));
     const id = (drafted().base as { id: string }).id;
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(drafted()).toEqual(DEFAULT_MASCOT_RIG);
+    expect(drafted()).toEqual(defaultMascotRig());
     await waitFor(async () => expect(await getMascotImage(id)).toBeNull());
   });
 
   it('resets the draft to the Default rig with no confirm; Cancel undoes it and Save drops the old images', async () => {
     const id = await addMascotImage(png());
-    const mine = { ...DEFAULT_MASCOT_RIG, base: stored(id), layers: DEFAULT_MASCOT_RIG.layers.slice(2) };
+    const mine = { ...defaultMascotRig(), base: stored(id), layers: defaultMascotRig().layers.slice(2) };
     mount(mine);
     await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
     expect(screen.queryByRole('alertdialog')).toBeNull();
-    expect(drafted()).toEqual(DEFAULT_MASCOT_RIG);
+    expect(drafted()).toEqual(defaultMascotRig());
     expect(saved()).toEqual(mine);
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(drafted()).toEqual(mine);
     expect(await getMascotImage(id)).not.toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
     await save();
-    expect(saved()).toEqual(DEFAULT_MASCOT_RIG);
+    expect(saved()).toEqual(defaultMascotRig());
     await waitFor(async () => expect(await getMascotImage(id)).toBeNull());
   });
 
@@ -572,7 +572,7 @@ describe('player images', () => {
     vi.spyOn(URL, 'createObjectURL').mockImplementation(() => { const url = `blob:mascot/${++n}`; created.push(url); return url; });
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation((url) => { revoked.push(url); });
     const id = await addMascotImage(png());
-    const { unmount } = mount({ ...DEFAULT_MASCOT_RIG, base: stored(id) });
+    const { unmount } = mount({ ...defaultMascotRig(), base: stored(id) });
     // The preview and the base slot each hold their own URL.
     await waitFor(() => expect(created.length).toBeGreaterThanOrEqual(2));
     unmount();
@@ -646,14 +646,14 @@ describe('the Mask', () => {
   });
 
   it('fits the Head View of a wide Mask to its slot, shorter at the Mask aspect', () => {
-    mount({ ...DEFAULT_MASCOT_RIG, mask: { x: 0, y: 0, width: 888, height: 200 } });
+    mount({ ...defaultMascotRig(), mask: { x: 0, y: 0, width: 888, height: 200 } });
     laidOut();
     expect(head().style.width).toBe('118px');
     expect(parseFloat(head().style.height)).toBeCloseTo(26.58, 2);
   });
 
   it('stores the box a drag outside the Mask draws, in base pixels, and the head preview follows while it runs', () => {
-    mount({ ...DEFAULT_MASCOT_RIG, mask: CORNER_MASK });
+    mount({ ...defaultMascotRig(), mask: CORNER_MASK });
     const target = laidOut();
     // Preview pixels (45, 30) to (135, 120) are base pixels (222, 148) to (666, 592).
     fireEvent.pointerDown(target, { button: 0, pointerId: 1, clientX: 55, clientY: 50 });
@@ -668,7 +668,7 @@ describe('the Mask', () => {
   });
 
   it('drops the box when the browser cancels the drag', () => {
-    mount({ ...DEFAULT_MASCOT_RIG, mask: CORNER_MASK });
+    mount({ ...defaultMascotRig(), mask: CORNER_MASK });
     const target = laidOut();
     fireEvent.pointerDown(target, { button: 0, pointerId: 1, clientX: 55, clientY: 50 });
     fireEvent.pointerMove(target, { pointerId: 1, clientX: 145, clientY: 140 });
@@ -679,7 +679,7 @@ describe('the Mask', () => {
   });
 
   it('keeps the Mask through a press outside it that wobbles a pixel', () => {
-    mount({ ...DEFAULT_MASCOT_RIG, mask: CORNER_MASK });
+    mount({ ...defaultMascotRig(), mask: CORNER_MASK });
     const target = laidOut();
     fireEvent.pointerDown(target, { button: 0, pointerId: 1, clientX: 80, clientY: 80 });
     fireEvent.pointerMove(target, { pointerId: 1, clientX: 81, clientY: 81 });
@@ -739,13 +739,13 @@ describe('the Mask', () => {
     // The box is now 768 by 1184 deep: the head view narrows to that aspect.
     expect(parseFloat(head().style.width)).toBeCloseTo(62.27, 2);
     fireEvent.pointerCancel(target, { pointerId: 1 });
-    expect(drafted().mask).toEqual(DEFAULT_MASCOT_RIG.mask);
+    expect(drafted().mask).toEqual(defaultMascotRig().mask);
     expect(parseFloat(head().style.width)).toBeCloseTo(108.42, 2);
   });
 
   it('leaves the stored Mask alone on a click of a handle, even one that runs past the base', () => {
     const past = { x: 600, y: 900, width: 500, height: 500 };
-    mount({ ...DEFAULT_MASCOT_RIG, mask: past });
+    mount({ ...defaultMascotRig(), mask: past });
     const target = laidOut();
     drag(target, grip('se'), { x: 0, y: 0 });
     drag(target, box(), { x: 0, y: 0 });
@@ -768,7 +768,7 @@ describe('the Mask', () => {
     const target = laidOut();
     drag(target, grip('e'), { x: -10, y: 0 });
     const dragged = drafted().mask!;
-    expect(dragged).not.toEqual(DEFAULT_MASCOT_RIG.mask);
+    expect(dragged).not.toEqual(defaultMascotRig().mask);
     const user = userEvent.setup();
     grip('s').focus();
     await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
@@ -776,7 +776,7 @@ describe('the Mask', () => {
     await user.click(screen.getByRole('button', { name: 'Undo' }));
     expect(drafted().mask).toEqual(dragged);
     await user.click(screen.getByRole('button', { name: 'Undo' }));
-    expect(drafted().mask).toEqual(DEFAULT_MASCOT_RIG.mask);
+    expect(drafted().mask).toEqual(defaultMascotRig().mask);
     expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
   });
 
@@ -795,9 +795,9 @@ describe('the Mask', () => {
   });
 
   it('restores the default Mask on Reset', async () => {
-    mount({ ...DEFAULT_MASCOT_RIG, mask: { x: 0, y: 0, width: 300, height: 300 } });
+    mount({ ...defaultMascotRig(), mask: { x: 0, y: 0, width: 300, height: 300 } });
     await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
-    expect(drafted().mask).toEqual(DEFAULT_MASCOT_RIG.mask);
+    expect(drafted().mask).toEqual(defaultMascotRig().mask);
   });
 });
 
@@ -818,7 +818,7 @@ describe('the picks', () => {
   }
   const warning = () => document.querySelector<HTMLElement>('[data-fq-pick-warning]');
   const warned = () => within(warning()!).getAllByRole('listitem').map((item) => item.textContent);
-  const faces = DEFAULT_MASCOT_RIG.layers.filter((row) => row.kind === 'expression').map((row) => row.name);
+  const faces = defaultMascotRig().layers.filter((row) => row.kind === 'expression').map((row) => row.name);
 
   it('lists the enabled layers of each kind, and None', async () => {
     mount();
@@ -864,7 +864,7 @@ describe('the picks', () => {
 describe('the transition rows', () => {
   const looks = () => [...document.querySelectorAll<HTMLElement>('[data-fq-piece="mascot"][data-fq-view="full"] [data-fq-look]')]
     .map((look) => [...look.querySelectorAll('img')].map((img) => img.getAttribute('src')));
-  const thinkingLook = () => composeMascot(DEFAULT_MASCOT_RIG, 'thinking', null).map(mascotImageUrl);
+  const thinkingLook = () => composeMascot(defaultMascotRig(), 'thinking', null).map(mascotImageUrl);
   const modeButton = (name: string) => screen.getAllByRole('radio', { name })[0];
   const slider = (name: string) => screen.getByRole('slider', { name });
 
@@ -874,7 +874,7 @@ describe('the transition rows', () => {
     for (const [name, key] of [['Duration', 'durationMs'], ['Squash', 'squash'], ['Overshoot', 'overshoot'], ['Settle Count', 'settle']] as const) {
       expect(slider(name)).toHaveAttribute('aria-valuemin', String(JELLY_RANGES[key].min));
       expect(slider(name)).toHaveAttribute('aria-valuemax', String(JELLY_RANGES[key].max));
-      expect(slider(name)).toHaveAttribute('aria-valuenow', String(DEFAULT_MASCOT_RIG.transition.jelly[key]));
+      expect(slider(name)).toHaveAttribute('aria-valuenow', String(defaultMascotRig().transition.jelly[key]));
     }
 
     fireEvent.keyDown(slider('Settle Count'), { key: 'End' });
@@ -895,7 +895,7 @@ describe('the transition rows', () => {
     await userEvent.click(modeButton('Jelly'));
     expect(drafted().transition).toEqual({
       mode: 'jelly',
-      jelly: { ...DEFAULT_MASCOT_RIG.transition.jelly, settle: JELLY_RANGES.settle.max },
+      jelly: { ...defaultMascotRig().transition.jelly, settle: JELLY_RANGES.settle.max },
       dissolve: { durationMs: DISSOLVE_RANGES.durationMs.min },
     });
   });
@@ -947,7 +947,7 @@ describe('the Voice', () => {
   it('shows the rig Voice and stores what the player types', async () => {
     mount();
     const voice = screen.getByRole('textbox', { name: 'Voice' });
-    expect(voice).toHaveValue(DEFAULT_MASCOT_RIG.voice);
+    expect(voice).toHaveValue(defaultMascotRig().voice);
     await userEvent.clear(voice);
     await userEvent.type(voice, 'Dry and brief.');
     expect(drafted().voice).toBe('Dry and brief.');
@@ -962,7 +962,7 @@ describe('the mascot card', () => {
   }
 
   const cardRig: MascotRig = {
-    ...DEFAULT_MASCOT_RIG,
+    ...defaultMascotRig(),
     base: stored('friend-body'),
     layers: [{ id: 'hi', name: 'Hi', kind: 'state', enabled: true, images: [stored('friend-arm')] }],
     picks: { initial: { expression: null, state: 'hi' }, idle: { expression: null, state: 'hi' }, thinking: { expression: null, state: null } },
@@ -993,7 +993,7 @@ describe('the mascot card', () => {
 
   it('imports a card as a new mascot under its name, selects it, and keeps the old mascot and its images', async () => {
     const old = await addMascotImage(png());
-    mount({ ...DEFAULT_MASCOT_RIG, base: stored(old) });
+    mount({ ...defaultMascotRig(), base: stored(old) });
     await upload(cardFile(cardRig));
     await waitFor(() => expect(saved().voice).toBe('Gruff.'));
     expect(screen.queryByRole('alertdialog')).toBeNull();
@@ -1024,7 +1024,7 @@ describe('the mascot card', () => {
     expect(names()).toEqual(['Mine']);
     await userEvent.click(within(prompt).getByRole('button', { name: 'Exit Without Saving' }));
     await waitFor(() => expect(names()).toEqual(['Mine', 'Captain']));
-    expect(activeMascotRig({ ...current.mascotPresets, activeId: 'mine' })).toEqual(DEFAULT_MASCOT_RIG);
+    expect(activeMascotRig({ ...current.mascotPresets, activeId: 'mine' })).toEqual(defaultMascotRig());
   });
 
   it('keeps the device scale through an import', async () => {
@@ -1043,7 +1043,7 @@ describe('the mascot card', () => {
     render(<>{error.mock.calls[0][0] as React.ReactNode}</>);
     expect(screen.getByText('This mascot card has a missing or bad field: rig.voice.')).toBeInTheDocument();
     expect(names()).toEqual(['Mine']);
-    expect(drafted()).toEqual(DEFAULT_MASCOT_RIG);
+    expect(drafted()).toEqual(defaultMascotRig());
   });
 
   it('exports the draft under the mascot name as mascot.webp', async () => {
@@ -1140,7 +1140,7 @@ describe('full screen', () => {
     const edited = drafted();
     await userEvent.click(within(mascotWindow()).getByRole('button', { name: 'Save' }));
     expect(saved()).toEqual(edited);
-    expect(saved()).not.toEqual(DEFAULT_MASCOT_RIG);
+    expect(saved()).not.toEqual(defaultMascotRig());
     expect(control.dirty).toBe(false);
   });
 
@@ -1256,7 +1256,7 @@ describe('the preset row', () => {
 
   it('duplicates a custom mascot sharing its image ids', async () => {
     const id = await addMascotImage(png());
-    mount({ ...DEFAULT_MASCOT_RIG, base: stored(id) });
+    mount({ ...defaultMascotRig(), base: stored(id) });
     await userEvent.click(within(row()).getByRole('button', { name: 'Duplicate' }));
     const [mine, copy] = current.mascotPresets.mascots;
     // The copy keeps the name, numbered past the one in use.
@@ -1283,8 +1283,8 @@ describe('the preset row', () => {
       mascotPresets: {
         activeId: 'mine',
         mascots: [
-          { id: 'mine', name: 'Mine', rig: { ...DEFAULT_MASCOT_RIG, base: stored(shared), layers: [{ id: 'hi', name: 'Hi', kind: 'state', enabled: true, images: [stored(own)] }] } },
-          { id: 'twin', name: 'Twin', rig: { ...DEFAULT_MASCOT_RIG, base: stored(shared) } },
+          { id: 'mine', name: 'Mine', rig: { ...defaultMascotRig(), base: stored(shared), layers: [{ id: 'hi', name: 'Hi', kind: 'state', enabled: true, images: [stored(own)] }] } },
+          { id: 'twin', name: 'Twin', rig: { ...defaultMascotRig(), base: stored(shared) } },
         ],
       },
     }} />);
@@ -1334,7 +1334,7 @@ describe('undo and redo', () => {
     await removeLayer('Crying');
     expect(undoButton()).toBeEnabled();
     await userEvent.click(undoButton());
-    expect(drafted()).toEqual(DEFAULT_MASCOT_RIG);
+    expect(drafted()).toEqual(defaultMascotRig());
     expect(undoButton()).toBeDisabled();
     expect(redoButton()).toBeEnabled();
     await userEvent.click(redoButton());
@@ -1355,15 +1355,15 @@ describe('undo and redo', () => {
     expect(layerIds()).not.toContain('happy');
     await userEvent.click(undoButton());
     expect(layerOf('happy')).toEqual(happy);
-    expect(drafted()).toEqual(DEFAULT_MASCOT_RIG);
+    expect(drafted()).toEqual(defaultMascotRig());
   });
 
   it('undoes a Reset in one step and restores the whole custom rig', async () => {
     const id = await addMascotImage(png());
-    const mine: MascotRig = { ...DEFAULT_MASCOT_RIG, base: stored(id), voice: 'Gruff.', layers: DEFAULT_MASCOT_RIG.layers.slice(2) };
+    const mine: MascotRig = { ...defaultMascotRig(), base: stored(id), voice: 'Gruff.', layers: defaultMascotRig().layers.slice(2) };
     mount(mine);
     await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
-    expect(drafted()).toEqual(DEFAULT_MASCOT_RIG);
+    expect(drafted()).toEqual(defaultMascotRig());
     await userEvent.click(undoButton());
     expect(drafted()).toEqual(mine);
     expect(control.dirty).toBe(false);
@@ -1378,7 +1378,7 @@ describe('undo and redo', () => {
     await waitFor(() => expect(drafted().base.kind).toBe('stored'));
     const id = (drafted().base as { id: string }).id;
     await userEvent.click(undoButton());
-    expect(drafted()).toEqual(DEFAULT_MASCOT_RIG);
+    expect(drafted()).toEqual(defaultMascotRig());
     expect(await getMascotImage(id)).not.toBeNull();
     await userEvent.click(redoButton());
     expect(drafted().base).toEqual(stored(id));
@@ -1393,7 +1393,7 @@ describe('undo and redo', () => {
 
   it('undoes a slider drag as one step, and a second drag as the next step', async () => {
     mount();
-    const start = DEFAULT_MASCOT_RIG.transition.jelly.squash;
+    const start = defaultMascotRig().transition.jelly.squash;
     drag('Squash', 'ArrowRight', 3);
     const first = drafted().transition.jelly.squash;
     expect(first).toBeCloseTo(start + 0.03);
@@ -1411,8 +1411,8 @@ describe('undo and redo', () => {
     fireEvent.keyDown(slider('Squash'), { key: 'ArrowRight' });
     fireEvent.keyDown(slider('Overshoot'), { key: 'ArrowRight' });
     await userEvent.click(undoButton());
-    expect(drafted().transition.jelly.overshoot).toBe(DEFAULT_MASCOT_RIG.transition.jelly.overshoot);
-    expect(drafted().transition.jelly.squash).toBeGreaterThan(DEFAULT_MASCOT_RIG.transition.jelly.squash);
+    expect(drafted().transition.jelly.overshoot).toBe(defaultMascotRig().transition.jelly.overshoot);
+    expect(drafted().transition.jelly.squash).toBeGreaterThan(defaultMascotRig().transition.jelly.squash);
   });
 
   it('undoes a typed run as one step, and a run after a blur as the next', async () => {
@@ -1421,11 +1421,11 @@ describe('undo and redo', () => {
     await userEvent.type(voice, ' Dry.');
     await userEvent.tab();
     await userEvent.type(voice, ' Brief.');
-    expect(drafted().voice).toBe(`${DEFAULT_MASCOT_RIG.voice} Dry. Brief.`);
+    expect(drafted().voice).toBe(`${defaultMascotRig().voice} Dry. Brief.`);
     await userEvent.click(undoButton());
-    expect(drafted().voice).toBe(`${DEFAULT_MASCOT_RIG.voice} Dry.`);
+    expect(drafted().voice).toBe(`${defaultMascotRig().voice} Dry.`);
     await userEvent.click(undoButton());
-    expect(drafted().voice).toBe(DEFAULT_MASCOT_RIG.voice);
+    expect(drafted().voice).toBe(defaultMascotRig().voice);
     expect(undoButton()).toBeDisabled();
   });
 
@@ -1438,7 +1438,7 @@ describe('undo and redo', () => {
     const user = userEvent.setup();
     mount();
     await user.click(screen.getByRole('button', { name: 'Add Layer' }));
-    const original = DEFAULT_MASCOT_RIG.layers.map((layer) => layer.id);
+    const original = defaultMascotRig().layers.map((layer) => layer.id);
     expect(layerIds().slice(0, -1)).toEqual(original);
     within(layerRow('Wave')).getAllByRole('button').find((el) => el.getAttribute('aria-roledescription') === 'sortable')!.focus();
     await user.keyboard('[Space]');
@@ -1449,7 +1449,7 @@ describe('undo and redo', () => {
     expect(layerIds().slice(0, -1)).toEqual(original);
     expect(layerNames().at(-1)).toBe('New Layer');
     await user.click(undoButton());
-    expect(drafted()).toEqual(DEFAULT_MASCOT_RIG);
+    expect(drafted()).toEqual(defaultMascotRig());
   });
 
   it('deletes an upload that lands after its layer is gone, at Cancel', async () => {
@@ -1511,7 +1511,7 @@ describe('undo and redo', () => {
       const voice = screen.getByRole('textbox', { name: 'Voice' });
       voice.focus();
       ctrlZ(voice);
-      expect(drafted()).toEqual(DEFAULT_MASCOT_RIG);
+      expect(drafted()).toEqual(defaultMascotRig());
       ctrlZ(voice, true);
       expect(layerIds()).not.toContain('sad');
       ctrlZ(voice);

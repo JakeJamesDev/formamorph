@@ -11,12 +11,15 @@ export function pageNameOf(path: string): string {
 }
 
 /** The wiki's start page, which holds the page index. */
+// eslint-disable-next-line no-restricted-syntax -- docs page ids and check messages the docs coverage test prints, never shown
 export const HOME_PAGE = 'Home';
 /** The wiki's navigation page, which holds the second page index. */
+// eslint-disable-next-line no-restricted-syntax -- docs page ids and check messages the docs coverage test prints, never shown
 export const SIDEBAR_PAGE = '_Sidebar';
 
 /** Pages in `docs/` that are not part of the player guide, so nothing in the app points at them. `StatCodeGuide` is
  *  the moved-to stub that keeps old wiki links open. */
+// eslint-disable-next-line no-restricted-syntax -- docs page ids and check messages the docs coverage test prints, never shown
 export const NON_GUIDE_PAGES: readonly string[] = [SIDEBAR_PAGE, 'Design-System', 'Writing-Guide', 'StatCodeGuide'];
 
 /** An archived changelog, one per old major series (`Changelog-v2`); the wiki keeps it, the app never loads it. */
@@ -33,7 +36,9 @@ function anchorIndex(pages: DocsPages): AnchorIndex {
 
 /** Why a page is not a guide page, or null when it is. */
 function pageProblem(index: AnchorIndex, page: string): string | null {
+  // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
   if (!index.has(page)) return `page ${page} does not exist`;
+  // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
   if (isNonGuidePage(page)) return `page ${page} is not a guide page`;
   return null;
 }
@@ -42,6 +47,7 @@ function pageProblem(index: AnchorIndex, page: string): string | null {
 function targetProblem(index: AnchorIndex, target: Required<DocTarget>): string | null {
   const problem = pageProblem(index, target.page);
   if (problem) return problem;
+  // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
   if (!index.get(target.page)?.has(target.anchor)) return `heading #${target.anchor} is not on ${target.page}`;
   return null;
 }
@@ -63,15 +69,19 @@ export function surfaceCoverageProblems(input: SurfaceCoverage): string[] {
   for (const id of input.surfaceIds) {
     const target = input.map[id];
     const excluded = input.exclusions[id] !== undefined;
+    // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
     if (excluded && target) problems.push(`${id} is excluded, so it needs no map entry`);
     if (target) {
       const problem = targetProblem(index, target);
+      // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
       if (problem) problems.push(`${id} maps to ${docTargetId(target)}, but ${problem}`);
     } else if (!excluded) {
+      // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
       problems.push(`${id} has no docs section: add it to the surface map`);
     }
   }
   for (const id of new Set([...Object.keys(input.map), ...Object.keys(input.exclusions)])) {
+    // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
     if (!known.has(id)) problems.push(`${id} is listed but is not a surface id`);
   }
   return problems;
@@ -89,11 +99,13 @@ export function helpTopicProblems(topics: Record<string, HelpTopicLink>, pages: 
   const problems: string[] = [];
   for (const [id, topic] of Object.entries(topics)) {
     if (!topic.wikiPage || !topic.wikiAnchor) {
+      // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
       problems.push(`help topic ${id} links no docs heading: set wikiPage and wikiAnchor`);
       continue;
     }
     const target = { page: topic.wikiPage, anchor: topic.wikiAnchor };
     const problem = targetProblem(index, target);
+    // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
     if (problem) problems.push(`help topic ${id} links ${docTargetId(target)}, but ${problem}`);
   }
   return problems;
@@ -106,15 +118,19 @@ export function docsLinkProblems(pages: DocsPages): string[] {
   for (const [page, markdown] of Object.entries(pages)) {
     forEachProseLine(markdown, (source, line) => {
       for (const href of docsHrefs(source)) {
+        // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
         const where = `${page}:${line + 1} links ${href}`;
         const { page: pagePart, anchor } = hrefParts(href);
         if (pagePart.endsWith('.md')) {
+          // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
           problems.push(`${where}: write ${pagePart.slice(0, -3)}, the wiki page name`);
           continue;
         }
         const targetPage = pagePart || page;
         const anchors = index.get(targetPage);
+        // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
         if (!anchors) problems.push(`${where}, but page ${targetPage} does not exist`);
+        // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
         else if (anchor !== null && !anchors.has(anchor)) problems.push(`${where}, but heading #${anchor} is not on ${targetPage}`);
       }
     });
@@ -130,6 +146,7 @@ export function indexProblems(pages: DocsPages, indexPage: string): string[] {
   });
   return Object.keys(pages)
     .filter((page) => page !== HOME_PAGE && page !== indexPage && !isNonGuidePage(page) && !listed.has(page))
+    // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
     .map((page) => `${indexPage} does not list ${page}`);
 }
 
@@ -149,10 +166,13 @@ export function keywordLineProblems(pages: DocsPages): string[] {
       if (list === undefined) return;
       let above = line - 1;
       while (above >= 0 && lines[above].trim() === '') above--;
+      // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
       if (!headingLines.has(above)) problems.push(`${page}:${line + 1} keyword line is not the first line under a heading`);
       const phrases = list.split(',').map((phrase) => phrase.trim().toLowerCase());
+      // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
       if (phrases.includes('')) problems.push(`${page}:${line + 1} keyword line has an empty phrase`);
       const repeated = phrases.find((phrase, i) => phrase !== '' && phrases.indexOf(phrase) !== i);
+      // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
       if (repeated !== undefined) problems.push(`${page}:${line + 1} keyword line repeats "${repeated}"`);
     });
     for (const heading of headings) {
@@ -160,6 +180,7 @@ export function keywordLineProblems(pages: DocsPages): string[] {
       if (!isHowToHeading(text)) continue;
       const next = lines.slice(heading.line + 1).find((line) => line.trim() !== '') ?? '';
       const list = KEYWORD_LINE.exec(next)?.[1] ?? '';
+      // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
       if (!/[\p{L}\p{N}]/u.test(list)) problems.push(`${page}:${heading.line + 1} heading ${text} has no keyword line under it`);
     }
   }
@@ -178,6 +199,7 @@ export function unclosedFenceProblems(pages: DocsPages): string[] {
       if (open === null) open = { marker, line };
       else if (marker === open.marker) open = null;
     }
+    // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
     if (open !== null) problems.push(`${page}:${open.line + 1} code fence is never closed`);
   }
   return problems;
@@ -224,15 +246,21 @@ export function routeLineProblems(pages: DocsPages, { surfaceIds, exclusions, ta
   forEachRouteLine(pages, ({ page, line, heading, value }) => {
     const where = `${page}:${line + 1}`;
     const section = `${page}:${heading?.line ?? -1}`;
+    // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
     if (routed.has(section)) problems.push(`${where} section has a second route line`);
     routed.add(section);
     const { surface: id, target } = routeParts(value);
+    // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
     if (id === '') problems.push(`${where} route line names no surface`);
+    // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
     else if (!known.has(id)) problems.push(`${where} route ${id} is not a surface id`);
+    // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
     else if (exclusions[id] !== undefined) problems.push(`${where} route ${id} is on a ${exclusions[id]} surface that players never see`);
     else if (target !== undefined && !targets[id]?.includes(target)) {
       const name = heading ? plainText(heading.text) : page;
+      // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
       const problem = target === '' ? 'the target is empty' : `${id} has no target ${target}`;
+      // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
       problems.push(`${where} section ${name} routes to ${value}, but ${problem}`);
     }
   });
@@ -279,19 +307,24 @@ export function surfaceRouteProblems({ map, exclusions, index }: SurfaceRouteInp
   for (const [sectionId, { ids }] of surfacesBySection) {
     const section = index.get([sectionId])[0];
     if (!section) continue;
+    // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
     const subject = `${sectionId} is the section of ${ids.join(', ')}`;
+    // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
     if (section.route === undefined) problems.push(`${subject} but has no route line`);
+    // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
     else if (!ids.includes(section.route)) problems.push(`${subject} but its route is ${section.route}`);
   }
   return problems;
 }
 
+// eslint-disable-next-line no-restricted-syntax -- docs page ids and check messages the docs coverage test prints, never shown
 const GLOSSARY_PAGE = 'Glossary';
 const TABLE_SEPARATOR = /^\|[\s:|-]+\|$/;
 
 /** Glossary table rows whose term cell links no other guide page. */
 export function glossaryProblems(pages: DocsPages): string[] {
   const glossary = pages[GLOSSARY_PAGE];
+  // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
   if (glossary === undefined) return [`page ${GLOSSARY_PAGE} does not exist`];
   const index = anchorIndex(pages);
   const rows: { cell: string; line: number }[] = [];
@@ -307,5 +340,6 @@ export function glossaryProblems(pages: DocsPages): string[] {
       const { page } = hrefParts(href);
       return page !== '' && page !== GLOSSARY_PAGE && pageProblem(index, page) === null;
     }))
+    // eslint-disable-next-line i18next/no-literal-string -- docs page ids and check messages the docs coverage test prints, never shown
     .map(({ cell, line }) => `${GLOSSARY_PAGE}:${line + 1} term ${cell} links no guide page`);
 }

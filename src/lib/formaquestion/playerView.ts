@@ -276,6 +276,7 @@ const metInstance = (instance: ItemInstance, snapshot: GameState): boolean =>
   && (instance.where.kind === 'you' || (instance.where.kind === 'location' && instance.where.id === snapshot.locationId));
 
 /** The row id of an item's unidentified face, apart from its true face's so the two never link (Q40). */
+// eslint-disable-next-line i18next/no-literal-string -- row id
 export const unidentifiedRowId = (itemId: string): string => `${itemId}:unidentified`;
 
 /** The row id the player knows `instance` by: its item's id, or the unidentified face's while it is unidentified. */

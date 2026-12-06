@@ -136,6 +136,7 @@ function splitPage(page: string, markdown: string): SplitSection[] {
         baseId,
         page,
         heading: name,
+        // eslint-disable-next-line i18next/no-literal-string -- guide section label: the English guide's, which search matches (Q15)
         label: parts.length > 1 ? `${name} (Part ${k + 1})` : name,
         trail: heading ? trailOf(index) : [],
         markdown: part,
@@ -169,6 +170,7 @@ function splitPage(page: string, markdown: string): SplitSection[] {
   return sections;
 }
 
+/* eslint-disable no-restricted-syntax -- English search words of the English guide (Q15) */
 const STOP_WORDS = new Set([
   'a', 'an', 'and', 'are', 'as', 'at', 'be', 'by', 'can', 'do', 'does', 'for', 'from', 'how', 'i', 'in', 'is',
   'it', 'me', 'my', 'of', 'on', 'or', 'so', 'that', 'the', 'this', 'to', 'what', 'when', 'where', 'which',
@@ -182,6 +184,7 @@ const FILLER_WORDS: ReadonlySet<string> = new Set(['am', 'here', 'looking', 'the
 
 /** Words that name the open screen when the player asks about it: "what does this window do?". */
 const SCREEN_WORDS: ReadonlySet<string> = new Set(['window', 'panel', 'dialog', 'screen', 'tab']);
+/* eslint-enable no-restricted-syntax */
 
 /** A word, a number, or a hyphenated run of them. */
 const WORD = /[\p{L}\p{N}]+(?:\.\p{N}+)*(?:-[\p{L}\p{N}]+)*/gu;
@@ -222,15 +225,18 @@ const HUB_WEIGHT = 0.5;
 const FUZZY_WEIGHT = 0.5;
 
 /** The page that holds the released changelog sections, newest first (see `changelogSlice.ts`). */
+// eslint-disable-next-line no-restricted-syntax -- docs page id
 export const CHANGELOG_PAGE = 'Changelog';
 
 /** A version number such as 3.1 or 3.1.2. */
 const VERSION = /\d+\.\d+(?:\.\d+)?/;
 
+/* eslint-disable no-restricted-syntax -- English search patterns of the English guide (Q15) */
 const RELEASE_WORD = String.raw`(?:updates?|versions?|releases?|patch(?:es)?|builds?|formamorph|(?:the|this) (?:app|game)|v?\d+\.\d+(?:\.\d+)?)`;
 const RECENT_WORD = String.raw`(?:latest|newest|last|recent|new|current)`;
 const WHAT_NEW = String.raw`what(?:'?s| is| are)? new`;
 const WHAT_CHANGED = String.raw`what(?:'?s| has| have| was| were| got| did)?(?: been| get)? (?:changed|fixed|added|removed|different|change|fix|add|remove)`;
+/* eslint-enable no-restricted-syntax */
 
 /**
  * Questions that ask what is new, changed or fixed. A "what changed" phrase needs a release word after it or

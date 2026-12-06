@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { DragEndEvent } from '@dnd-kit/core';
@@ -67,7 +69,7 @@ import { MascotImage } from './MascotImage';
 import { useMascotImageSources, type MascotImageSource } from './useMascotImageSources';
 import { supporterMascotSync } from './supporterMascots';
 import { NeedsVersion } from '@/components/NeedsVersion';
-import { SUPPORTER_MASCOT_FALLBACK_NAME } from '@/lib/formaquestion/supporterMascot';
+import { supporterMascotFallbackName } from '@/lib/formaquestion/supporterMascot';
 import { offerNewerContentUpdate } from '@/lib/needsVersion';
 import { useSupporterMascotListings } from './useSupporterMascotListings';
 import { useMascotPublish } from './useMascotPublish';
@@ -75,6 +77,7 @@ import { MASCOT_COPY } from './formaquestionSettingsTabs';
 import { dropMascotImages, type MascotDraftControl } from './useMascotDraft';
 
 /** Tailwind's `lg`: from here the tab is two columns that scroll alone. */
+// eslint-disable-next-line no-restricted-syntax -- media query
 const WIDE_QUERY = '(min-width: 1024px)';
 /** Docked, the preview keeps a fixed column; in full screen it takes a third of the width. */
 const COLUMNS_DOCKED = 'grid-cols-[22rem_minmax(0,1fr)]';
@@ -117,12 +120,14 @@ const GRIP_PLACES: { readonly [G in Exclude<MaskGrip, 'move'>]: string } = {
 
 /** Faint until the box is hovered, keyboard-focused or dragged; full on a coarse pointer; the fade itself only with motion allowed. */
 const GRIP_FADE = 'opacity-30 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 group-data-[dragging]:opacity-100 '
+  // eslint-disable-next-line no-restricted-syntax -- class names
   + '[@media(pointer:coarse)]:opacity-100 motion-safe:transition-opacity';
 
 const GRIP_BASE = 'absolute -translate-x-1/2 -translate-y-1/2 border-2 border-primary bg-background focus-visible:outline-none '
   + 'focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 
 /** A wider press area around an edge handle. */
+// eslint-disable-next-line no-restricted-syntax -- class names
 const GRIP_HIT = "before:absolute before:-inset-2 before:content-['']";
 
 /** The Mask on the preview: the dashed box, which moves from anywhere inside, with eight edge handles and a center grip. */
@@ -160,6 +165,7 @@ function MaskBox({ mask, base, dragging, readOnly, onNudge }: {
         type="button"
         aria-label={MASCOT_COPY.mask.move}
         {...{ [GRIP_ATTR]: 'move' }}
+        // eslint-disable-next-line no-restricted-syntax -- grip id
         onKeyDown={keyDown('move')}
         className={`${GRIP_BASE} ${GRIP_FADE} left-1/2 top-1/2 grid h-6 w-6 cursor-move place-items-center rounded-full text-primary`}
       >
@@ -187,9 +193,24 @@ const basePoint = (event: { clientX: number; clientY: number }, rect: DOMRect, b
 const storedUrl = (source: MascotImageSource | null): string | null => (source?.kind === 'url' ? source.url : null);
 
 const KIND_OPTIONS: readonly { value: MascotLayerKind; label: string }[] = [
-  { value: 'expression', label: MASCOT_COPY.kind.expression },
-  { value: 'state', label: MASCOT_COPY.kind.state },
+  { value: 'expression', get label() { return MASCOT_COPY.kind.expression; } },
+  { value: 'state', get label() { return MASCOT_COPY.kind.state; } },
 ];
+
+/** One pick slot's name, such as "Idle Look Expression". */
+function pickSlotLabel(pick: MascotPickName, slot: MascotLayerKind): string {
+  switch (pick) {
+    case 'initial': return slot === 'expression'
+      ? i18n.t(($) => $.help.settings.mascot.pickSlots.initialExpression)
+      : i18n.t(($) => $.help.settings.mascot.pickSlots.initialState);
+    case 'idle': return slot === 'expression'
+      ? i18n.t(($) => $.help.settings.mascot.pickSlots.idleExpression)
+      : i18n.t(($) => $.help.settings.mascot.pickSlots.idleState);
+    case 'thinking': return slot === 'expression'
+      ? i18n.t(($) => $.help.settings.mascot.pickSlots.thinkingExpression)
+      : i18n.t(($) => $.help.settings.mascot.pickSlots.thinkingState);
+  }
+}
 
 type SourceOf = (ref: MascotImageRef) => MascotImageSource | null;
 
@@ -278,7 +299,7 @@ function LayerBody({ layer, sourceOf, readOnly, selectedOverlay, onSelectOverlay
         <Label htmlFor={nameId}>{MASCOT_COPY.layerName}</Label>
         <Input id={nameId} value={layer.name} readOnly={readOnly} onChange={(event) => onPatch({ name: event.target.value })} />
       </div>
-      <OptionSwitcher value={layer.kind} onChange={(kind) => onPatch({ kind })} options={KIND_OPTIONS} ariaLabel={`Kind of ${layer.name}`} disabled={readOnly} />
+      <OptionSwitcher value={layer.kind} onChange={(kind) => onPatch({ kind })} options={KIND_OPTIONS} ariaLabel={i18n.t(($) => $.help.settings.mascot.kindOf, { name: layer.name })} disabled={readOnly} />
       <div className="grid gap-1">
         <span className="text-label">{MASCOT_COPY.overlays}</span>
         {layer.images.length > 0 && (
@@ -335,12 +356,12 @@ function SortableLayer({ layer, expanded, selected, sourceOf, readOnly, onSelect
         grip={!readOnly}
         selected={selected}
         onSelect={onSelect}
-        selectionLabel={`Expand ${layer.name}`}
+        selectionLabel={i18n.t(($) => $.help.settings.mascot.expandLayer, { name: layer.name })}
         lead="chevron"
         collapsed={!expanded}
         onToggleCollapse={onToggle}
         attached={expanded}
-        checkbox={{ checked: layer.enabled, onChange: (enabled) => onPatch({ enabled }), ariaLabel: `Enable ${layer.name}`, disabled: readOnly }}
+        checkbox={{ checked: layer.enabled, onChange: (enabled) => onPatch({ enabled }), ariaLabel: i18n.t(($) => $.help.settings.mascot.enableLayer, { name: layer.name }), disabled: readOnly }}
         label={layer.name}
         meta={
           <span className="flex items-center gap-2">
@@ -368,6 +389,7 @@ function SortableLayer({ layer, expanded, selected, sourceOf, readOnly, onSelect
 }
 
 /** The Select value of an empty pick slot. Radix keeps the empty string for "no value". */
+// eslint-disable-next-line no-restricted-syntax -- select value id
 const NO_LAYER = 'none';
 
 /** One pick slot: the enabled layers of its kind. A slot that names any other layer shows that layer's name, unlisted. */
@@ -385,7 +407,7 @@ function PickSelect({ rig, pick, slot, disabled, onPick }: {
   return (
     // An unlisted layer selects nothing, so the placeholder shows its name.
     <Select disabled={disabled} value={layerId === null ? NO_LAYER : listed ? layerId : ''} onValueChange={(value) => onPick(value === NO_LAYER ? null : value)}>
-      <SelectTrigger aria-label={`${MASCOT_COPY.picks[pick].label} ${MASCOT_COPY.kind[slot]}`} className="min-w-0 flex-1">
+      <SelectTrigger aria-label={pickSlotLabel(pick, slot)} className="min-w-0 flex-1">
         <SelectValue placeholder={kept?.name ?? MASCOT_COPY.missingLayer} />
       </SelectTrigger>
       <SelectContent>
@@ -406,7 +428,7 @@ function PickWarnings({ rig, warnings }: { rig: MascotRig; warnings: readonly Ma
         <p>{MASCOT_COPY.pickWarning}</p>
         <ul className="list-disc pl-4">
           {warnings.map(({ pick, slot, layerId }) => (
-            <li key={`${pick}-${slot}`}>{`${MASCOT_COPY.picks[pick].label} ${MASCOT_COPY.kind[slot]}: ${nameOf(layerId)}`}</li>
+            <li key={`${pick}-${slot}`}>{i18n.t(($) => $.help.settings.mascot.pickWarningRow, { slot: pickSlotLabel(pick, slot), layer: nameOf(layerId) })}</li>
           ))}
         </ul>
       </div>
@@ -431,6 +453,7 @@ function RowAction({ copy, onClick, disabled, children }: {
 }
 
 /** The Select value of a locked Supporter Mascot, which no stored mascot holds. */
+// eslint-disable-next-line no-restricted-syntax -- select value prefix
 const LOCKED_PREFIX = 'locked:';
 
 /**
@@ -484,7 +507,7 @@ function useLockedMascots(control: MascotDraftControl, openListing: ((listingId:
       id,
       format,
       minVersion: minVersion ?? listing?.minVersion,
-      name: control.store.mascots.find((mascot) => mascot.supporter?.listingId === id)?.name ?? listing?.name ?? SUPPORTER_MASCOT_FALLBACK_NAME,
+      name: control.store.mascots.find((mascot) => mascot.supporter?.listingId === id)?.name ?? listing?.name ?? supporterMascotFallbackName(),
     };
   });
   return { locked: listings.filter((listing) => !installed.has(listing.id)), newer, installing: installing !== null, checking, pick };
@@ -504,6 +527,7 @@ export function MascotTab({ settings, control, onOpenGeneral, onOpenListing }: {
   /** Opens a listing in Community Creations. Without it, a locked Supporter Mascot opens nothing. */
   onOpenListing?: (listingId: string) => void;
 }) {
+  const { t } = useTranslation(['help', 'shared']);
   const off = !settings.mascot;
   const { rig } = control.draft;
   const { readOnly, mascot: selected } = control;
@@ -723,13 +747,14 @@ export function MascotTab({ settings, control, onOpenGeneral, onOpenListing }: {
           onRequestEdit={allows('duplicate') ? control.duplicate : undefined}
         />
       )}
-      <Section title="Mascot">
+      <Section title={t(($) => $.help.settings.mascot.sections.mascot)}>
         <Row top htmlFor="fq-mascot-voice" {...MASCOT_COPY.voice}>
           <Textarea
             id="fq-mascot-voice"
             rows={3}
             value={rig.voice}
             readOnly={readOnly}
+            // eslint-disable-next-line i18next/no-literal-string -- history field id
             onChange={(event) => { const voice = event.target.value; edit((current) => ({ ...current, voice }), 'voice'); }}
           />
         </Row>
@@ -812,7 +837,7 @@ export function MascotTab({ settings, control, onOpenGeneral, onOpenListing }: {
           {error && <p className="text-helper text-destructive">{error}</p>}
         </div>
       </Section>
-      <Section title="Rig">
+      <Section title={t(($) => $.help.settings.mascot.sections.rig)}>
         {MASCOT_PICK_NAMES.map((pick) => (
           <Row key={pick} {...MASCOT_COPY.picks[pick]}>
             <div className="flex gap-2">
@@ -897,9 +922,11 @@ export function MascotTab({ settings, control, onOpenGeneral, onOpenListing }: {
       <div role="status" data-testid="mascot-off-status" className={cn('flex items-center justify-center px-6 text-center', off && 'min-h-0 flex-1')}>
         {off && (
           <Meta>
-            {MASCOT_COPY.off.before}
-            <Button variant="link" className="h-auto p-0 text-meta" onClick={onOpenGeneral}>{MASCOT_COPY.off.link}</Button>
-            {MASCOT_COPY.off.after}
+            <Trans
+              t={t}
+              i18nKey={($) => $.help.settings.mascot.off}
+              components={{ general: <Button variant="link" className="h-auto p-0 text-meta" onClick={onOpenGeneral} /> }}
+            />
           </Meta>
         )}
       </div>
@@ -931,7 +958,7 @@ export function MascotTab({ settings, control, onOpenGeneral, onOpenListing }: {
             <Redo2 className="h-4 w-4" aria-hidden />
           </RowAction>
         </div>
-        <Button variant="outline" disabled={!control.dirty} onClick={() => { setSelection(null); control.cancel(); }}>{MASCOT_COPY.footer.cancel}</Button>
+        <Button variant="outline" disabled={!control.dirty} onClick={() => { setSelection(null); control.cancel(); }}>{t(($) => $.shared.buttons.cancel)}</Button>
         <Button disabled={!control.dirty} onClick={control.save}>{MASCOT_COPY.footer.save}</Button>
       </fieldset>
       <PresetNameDialog

@@ -6,6 +6,7 @@
  * first one.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { i18n } from '@/i18n/instance';
 import { toastError } from '@/lib/linkToast';
 import WorldStorageService from '@/services/WorldStorageService';
 import { useMountedRef } from '@/lib/useMountedRef';
@@ -161,7 +162,7 @@ export function useAuthoringTour({ worldId, world, api, save, showStep, onPlay }
   const applyExample = useCallback(() => {
     if (!canUseExample) return;
     Promise.resolve(step?.useExample?.(api, world, items ?? {}))
-      .catch((error: unknown) => toastError(error, 'Could not load the example.'));
+      .catch((error: unknown) => toastError(error, i18n.t(($) => $.help.tour.exampleFailed)));
   }, [canUseExample, step, api, world, items]);
 
   return {

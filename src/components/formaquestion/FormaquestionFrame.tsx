@@ -1,4 +1,5 @@
 import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CircleHelp, Maximize2, PanelLeft, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
@@ -33,10 +34,13 @@ export const FormaquestionFrame = forwardRef<HTMLElement, ComponentPropsWithoutR
   /** Pointer handlers for the resize handles. */
   resize?: ResizeHandlers;
   children: ReactNode;
-}>(({ wide = false, onSwapWidth, history, sheet = false, menu, menuContainer, onClose, move, resize, className, children, ...props }, ref) => (
+}>(({ wide = false, onSwapWidth, history, sheet = false, menu, menuContainer, onClose, move, resize, className, children, ...props }, ref) => {
+  const { t } = useTranslation('help');
+  return (
   <section
     ref={ref}
     role="dialog"
+    // eslint-disable-next-line no-restricted-syntax -- ARIA value
     aria-modal="false"
     aria-label="Formaquestion"
     tabIndex={-1}
@@ -61,7 +65,7 @@ export const FormaquestionFrame = forwardRef<HTMLElement, ComponentPropsWithoutR
       {history}
       <div className="ml-auto flex items-center gap-1">
         {onSwapWidth && (
-          <Tip tip="Wide View">
+          <Tip tip={t(($) => $.help.window.wideView)}>
             <Button
               variant="ghost"
               size="icon"
@@ -73,16 +77,16 @@ export const FormaquestionFrame = forwardRef<HTMLElement, ComponentPropsWithoutR
             </Button>
           </Tip>
         )}
-        <Tip tip="Open Guide">
-          <Button variant="ghost" size="icon" aria-label="Open Guide" onClick={menu.onOpenGuide} className={sheet ? 'h-12 w-12' : 'h-8 w-8'}>
+        <Tip tip={t(($) => $.help.window.openGuide)}>
+          <Button variant="ghost" size="icon" aria-label={t(($) => $.help.window.openGuide)} onClick={menu.onOpenGuide} className={sheet ? 'h-12 w-12' : 'h-8 w-8'}>
             <Maximize2 className="h-4 w-4" aria-hidden />
           </Button>
         </Tip>
         <FormaquestionMenu {...menu} container={menuContainer} large={sheet} />
-        <Tip tip={sheet ? 'Close' : 'Close (F1)'}>
+        <Tip tip={sheet ? t(($) => $.help.window.close) : t(($) => $.help.window.closeF1)}>
           <button
             type="button"
-            aria-label="Close Formaquestion"
+            aria-label={t(($) => $.help.window.closeLabel)}
             onClick={onClose}
             className={cn(
               'inline-flex items-center justify-center rounded-sm opacity-70 transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
@@ -98,10 +102,13 @@ export const FormaquestionFrame = forwardRef<HTMLElement, ComponentPropsWithoutR
     </div>
     {resize && <ResizeHandles resize={resize} />}
   </section>
-));
+  );
+});
 FormaquestionFrame.displayName = 'FormaquestionFrame';
 
+// eslint-disable-next-line no-restricted-syntax -- handle ids
 const CORNERS: readonly ResizeHandle[] = ['nw', 'ne', 'sw', 'se'];
+// eslint-disable-next-line no-restricted-syntax -- handle ids
 const SIDES: readonly ResizeHandle[] = ['n', 'e', 's', 'w'];
 
 /** Each handle's drag area: a strip that straddles its edge, or a square that straddles its corner. */
@@ -133,6 +140,7 @@ const HANDLE_MARK: Record<ResizeHandle, string> = {
  * delay. A touch screen has no hover, so its corner marks stay up and its side marks stay hidden.
  */
 export function ResizeHandles({ resize, className }: { resize: ResizeHandlers; className?: string }) {
+  // eslint-disable-next-line i18next/no-literal-string -- media query
   const touch = useMediaQuery('(pointer: coarse)');
   const reveal = useHoverReveal<ResizeHandle>(touch ? CORNERS : [], touch ? SIDES : []);
   return (

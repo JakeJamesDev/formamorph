@@ -3,6 +3,7 @@
  * a custom assistant between devices. The file is built from an explicit field list, so no endpoint, token or
  * other device setting rides along. Import applies the whole file or nothing.
  */
+import { i18n } from '@/i18n/instance';
 import { assertReadable } from '@/lib/contentFormat';
 import { isSmallKindFile, smallKindStamp } from '@/lib/smallKindFormat';
 import { planToolImport } from '@/lib/tools/toolPack';
@@ -11,7 +12,7 @@ import type { Tool, ToolEnabledMap } from '@/types';
 import { DOCS_LOOKUP } from './docsLookup';
 import { readHelpPromptTexts, type HelpPromptTexts, type HelpRequestKey } from './helpPrompt';
 import {
-  DEFAULT_HELP_PRESET_ID, DEFAULT_HELP_PRESET_NAME, defaultHelpPreset, HELP_REPETITION_PENALTY_RANGE, HELP_TEMPERATURE_RANGE, mapHelpOptions, type HelpPreset, type HelpPresetOptions, type HelpRequestOptions,
+  DEFAULT_HELP_PRESET_ID, defaultHelpPresetName, defaultHelpPreset, HELP_REPETITION_PENALTY_RANGE, HELP_TEMPERATURE_RANGE, mapHelpOptions, type HelpPreset, type HelpPresetOptions, type HelpRequestOptions,
 } from './helpPresets';
 import { HELP_CODE_TEST } from './helpCodeTest';
 import { HELP_ROLL } from './helpRoll';
@@ -46,6 +47,7 @@ export interface HelpPresetFile {
 }
 
 /** Every top-level key of the file. */
+// eslint-disable-next-line no-restricted-syntax -- file field names and paths
 export const HELP_PRESET_FILE_FIELDS: readonly (keyof HelpPresetFile)[] = ['formamorphKind', 'format', 'appVersion', 'name', 'prompts', 'options', 'tools', 'functions', 'readWorld'];
 
 type SwitchKey = { [K in keyof HelpSettings]: HelpSettings[K] extends boolean ? K : never }[keyof HelpSettings];
@@ -53,7 +55,9 @@ type LimitKey = { [K in keyof HelpSettings]: HelpSettings[K] extends number ? K 
 
 /** The settings fields of each fixed function with a switch and a call limit. The face call has neither. */
 const FUNCTION_FIELDS: readonly { name: string; enabled: SwitchKey; maxCalls: LimitKey; max: number }[] = [
+  // eslint-disable-next-line no-restricted-syntax -- file field names and paths
   { name: DOCS_LOOKUP.name, enabled: 'lookup', maxCalls: 'lookupCallLimit', max: HELP_CALL_LIMIT_MAX },
+  // eslint-disable-next-line no-restricted-syntax -- file field names and paths
   { name: HELP_ROLL.name, enabled: 'roll', maxCalls: 'rollCallLimit', max: HELP_CALL_LIMIT_MAX },
   { name: HELP_CODE_TEST.name, enabled: 'codeTest', maxCalls: 'codeTestCallLimit', max: HELP_CALL_LIMIT_MAX },
 ];
@@ -84,9 +88,9 @@ export function buildHelpPresetFile(settings: HelpSettings, presetId: string, ap
 
 /** A file name for the preset `name`. */
 export const helpPresetFileName = (name: string): string =>
-  `${name.trim().replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '') || 'preset'}.help-preset.json`;
+  `${name.trim().replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '') || i18n.t(($) => $.help.presetFile.presetFileFallback)}.help-preset.json`;
 
-const refusal = (field: string) => new Error(`That preset file has a missing or bad field: ${field}.`);
+const refusal = (field: string) => new Error(i18n.t(($) => $.help.presetFile.presetFileBadField, { field }));
 
 const isText = (value: unknown): value is string => typeof value === 'string';
 const isNumberIn = (value: unknown, { min, max }: { min: number; max: number }): value is number =>
@@ -101,10 +105,12 @@ function recordAt(parent: Record<string, unknown>, key: string, field = key): Re
 }
 
 /** The option blocks a file may lack: each reads as the Default preset's. */
+// eslint-disable-next-line no-restricted-syntax -- file field names and paths
 const OPTIONAL_BLOCKS: readonly HelpRequestKey[] = ['intent', 'create'];
 
 /** The option block of `key`, else a refusal that names the block or its bad field. */
 function parseBlock(options: Record<string, unknown>, key: HelpRequestKey): HelpRequestOptions {
+  // eslint-disable-next-line i18next/no-literal-string -- file field names and paths
   const field = `options.${key}`;
   if (options[key] === undefined && OPTIONAL_BLOCKS.includes(key)) return blockOf(defaultHelpPreset().options[key]);
   const block = recordAt(options, key, field);
@@ -115,11 +121,14 @@ function parseBlock(options: Record<string, unknown>, key: HelpRequestKey): Help
 }
 
 function readTools(raw: unknown): HelpPresetFileTool[] {
+  // eslint-disable-next-line i18next/no-literal-string -- file field names and paths
   if (!Array.isArray(raw)) throw refusal('tools');
   return raw.map((entry, index) => {
+    // eslint-disable-next-line i18next/no-literal-string -- file field names and paths
     if (!isRecord(entry)) throw refusal(`tools.${index}`);
     const result = parseTool(entry.tool, { help: true });
     if ('error' in result) throw new Error(`That preset file has a Tool that can’t be read: ${isRecord(entry.tool) && isText(entry.tool.name) ? `"${entry.tool.name}"` : `tools.${index}`}, ${result.error}.`);
+    // eslint-disable-next-line i18next/no-literal-string -- file field names and paths
     if (typeof entry.enabled !== 'boolean') throw refusal(`tools.${index}.enabled`);
     return { tool: result.tool, enabled: entry.enabled };
   });
@@ -138,18 +147,24 @@ export function parseHelpPresetFile(json: string): HelpPresetFile {
   }
   assertReadable('helpPreset', parsed);
   if (!isText(parsed.appVersion)) throw refusal('appVersion');
+  // eslint-disable-next-line i18next/no-literal-string -- file field names and paths
   if (!isText(parsed.name) || parsed.name.trim() === '') throw refusal('name');
 
+  // eslint-disable-next-line i18next/no-literal-string -- file field names and paths
   const prompts = readHelpPromptTexts(recordAt(parsed, 'prompts'));
+  // eslint-disable-next-line i18next/no-literal-string -- file field names and paths
   if ('bad' in prompts) throw refusal(`prompts.${prompts.bad}`);
 
+  // eslint-disable-next-line i18next/no-literal-string -- file field names and paths
   const fileOptions = recordAt(parsed, 'options');
   const options = mapHelpOptions((key) => parseBlock(fileOptions, key));
 
   const tools = readTools(parsed.tools);
 
+  // eslint-disable-next-line i18next/no-literal-string -- file field names and paths
   const storedFunctions = recordAt(parsed, 'functions');
   const functions = Object.fromEntries(FUNCTION_FIELDS.map((fn) => {
+    // eslint-disable-next-line i18next/no-literal-string -- file field names and paths
     const field = `functions.${fn.name}`;
     const entry = recordAt(storedFunctions, fn.name, field);
     if (typeof entry.enabled !== 'boolean') throw refusal(`${field}.enabled`);
@@ -173,10 +188,13 @@ export function parseHelpPresetFile(json: string): HelpPresetFile {
 
 /** `name`, or `name (n)` with the first free n, among the Default preset and the custom presets, in any case. */
 function freePresetName(presets: readonly HelpPreset[], name: string): string {
-  const taken = new Set([DEFAULT_HELP_PRESET_NAME, ...presets.map((p) => p.name)].map((n) => n.trim().toLowerCase()));
+  const taken = new Set([defaultHelpPresetName(), ...presets.map((p) => p.name)].map((n) => n.trim().toLowerCase()));
   const base = name.trim();
   if (!taken.has(base.toLowerCase())) return base;
-  for (let n = 2; ; n++) if (!taken.has(`${base} (${n})`.toLowerCase())) return `${base} (${n})`;
+  for (let n = 2; ; n++) {
+    const numbered = i18n.t(($) => $.help.presetFile.numberedName, { name: base, n });
+    if (!taken.has(numbered.toLowerCase())) return numbered;
+  }
 }
 
 /**

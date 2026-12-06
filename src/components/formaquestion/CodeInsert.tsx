@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { TextCursorInput } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tip } from '@/components/ui/tooltip';
@@ -10,10 +11,9 @@ import { cn } from '@/lib/utils';
 import type { ScriptTiming } from '@/types';
 import type { SnippetBlock } from './CodeSnippet';
 
-const NO_PANEL_TIP = "Switch the World Editor to Advanced and open a stat's Scripts tab, a trait's Scripts tab or the world's Scripts tab";
-
 /** Insert: a menu that writes the block as a new script of the chosen timing. */
 export function CodeInsert({ block }: { block: SnippetBlock }) {
+  const { t } = useTranslation('help');
   const target = useScriptInsertTarget();
   const [open, setOpen] = useState(false);
   const items = useRef<Partial<Record<ScriptTiming, HTMLButtonElement | null>>>({});
@@ -22,8 +22,8 @@ export function CodeInsert({ block }: { block: SnippetBlock }) {
 
   if (!target) {
     return (
-      <Tip tip={NO_PANEL_TIP}>
-        <Button variant="ghost" size="icon" aria-label="Insert" aria-disabled className="h-6 w-6 cursor-not-allowed opacity-50">
+      <Tip tip={t(($) => $.help.code.noPanel)}>
+        <Button variant="ghost" size="icon" aria-label={t(($) => $.help.code.insert)} aria-disabled className="h-6 w-6 cursor-not-allowed opacity-50">
           <TextCursorInput aria-hidden className="h-3.5 w-3.5" />
         </Button>
       </Tip>
@@ -31,7 +31,7 @@ export function CodeInsert({ block }: { block: SnippetBlock }) {
   }
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <Tip tip="Insert">
+      <Tip tip={t(($) => $.help.code.insert)}>
         <PopoverTrigger asChild pressOpen>
           <Button variant="ghost" size="icon" className="h-6 w-6">
             <TextCursorInput aria-hidden className="h-3.5 w-3.5" />
@@ -43,7 +43,7 @@ export function CodeInsert({ block }: { block: SnippetBlock }) {
         portal={false}
         align="end"
         role="menu"
-        aria-label={`Insert into ${target.homeName}`}
+        aria-label={t(($) => $.help.code.insertInto, { home: target.homeName })}
         className="pointer-events-auto w-48 p-1"
         ref={menu}
         tabIndex={-1}

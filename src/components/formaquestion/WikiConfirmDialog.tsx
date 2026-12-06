@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ExternalLink } from 'lucide-react';
 import {
   AlertDialog,
@@ -31,6 +32,7 @@ export function WikiConfirmDialog({ confirm, onOpen, onCancel, returnFocus }: {
   /** The control that opened the confirm. The layer under the dialog is inert as the dialog opens, so the dialog cannot find it alone. */
   returnFocus: () => HTMLElement | null;
 }) {
+  const { t } = useTranslation(['help', 'shared']);
   const [dontAsk, setDontAsk] = useState(false);
   const shown = useClosingSnapshot(confirm !== null, confirm);
   return (
@@ -54,7 +56,7 @@ export function WikiConfirmDialog({ confirm, onOpen, onCancel, returnFocus }: {
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2">
             <ExternalLink className="h-4 w-4 shrink-0" aria-hidden />
-            {WIKI_CONFIRM_COPY.title}
+            {WIKI_CONFIRM_COPY.heading}
           </AlertDialogTitle>
           <AlertDialogDescription>{WIKI_CONFIRM_COPY.description(shown?.page ?? null)}</AlertDialogDescription>
         </AlertDialogHeader>
@@ -63,7 +65,7 @@ export function WikiConfirmDialog({ confirm, onOpen, onCancel, returnFocus }: {
           {WIKI_CONFIRM_COPY.dontAsk}
         </label>
         <AlertDialogFooter>
-          <AlertDialogCancel>{WIKI_CONFIRM_COPY.cancel}</AlertDialogCancel>
+          <AlertDialogCancel>{t(($) => $.shared.buttons.cancel)}</AlertDialogCancel>
           <AlertDialogAction
             onClick={() => {
               const skip = dontAsk;

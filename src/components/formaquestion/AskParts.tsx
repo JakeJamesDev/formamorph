@@ -1,5 +1,6 @@
 import { useMemo, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { ChevronRight, Info, SendHorizontal, Square } from 'lucide-react';
+import { i18n } from '@/i18n/instance';
 import { AttachImagesButton } from '@/components/AttachImagesButton';
 import { AttachmentThumbs } from '@/components/game/AttachmentThumbs';
 import { MarkdownRenderer } from '@/components/game/MarkdownRenderer';
@@ -23,7 +24,7 @@ import type { Guide } from '@/lib/formaquestion/guide';
 import { helpRevealSpec, helpRevealTiming } from '@/lib/formaquestion/helpReveal';
 import { isWorldSource, sourceKey, type AnswerSource, type WorldSource } from '@/lib/formaquestion/helpWorldSource';
 import { useHelpWorld, type WorldLean } from '@/lib/formaquestion/helpWorld';
-import { WORLD_KIND_NAMES } from '@/lib/formaquestion/worldIndex';
+import { worldKindLabel } from './worldKindLabels';
 import type { HelpSettings, HelpSettingsChange } from '@/lib/formaquestion/helpSettings';
 import { revealActive, revealAnimName, revealVars } from '@/lib/narrationRevealConfig';
 import { usePrefersReducedMotion } from '@/lib/usePrefersReducedMotion';
@@ -41,7 +42,7 @@ import { targetAttribute } from '@/lib/surface/surfaceTargets';
 import { answerList, useAnswerFolds, type AnswerFolds, type Fold } from './useAnswerFolds';
 import type { HelpChat, HelpExchange } from './useHelpChat';
 import { emptyRoomLine, fallbackLine, speakerName, stageLine } from '@/lib/formaquestion/helpSpeaker';
-import { HELD_LINE, useAskSend, useFollowEnd } from './useAskParts';
+import { heldLine, useAskSend, useFollowEnd } from './useAskParts';
 
 /** An answer's code blocks offer Insert beside Copy; guide pages offer Copy alone. */
 const insertAction: SnippetActions = (block) => <CodeInsert block={block} />;
@@ -79,7 +80,7 @@ function GeneralKnowledgeNotice() {
   return (
     <div className="flex items-start gap-2 rounded-md border border-warning/50 bg-warning/10 px-2 py-1.5 text-helper">
       <Info aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
-      <span>This answer is not from the guide. It can be wrong about Formamorph.</span>
+      <span>{i18n.t(($) => $.help.chat.notFromGuide)}</span>
     </div>
   );
 }
@@ -104,7 +105,7 @@ function Thinking({ text, ms, active, fold, toggles, who }: { text: string; ms: 
   if (!text) return null;
   if (!toggles) return fold.open ? <ReasoningBody text={text} className="[&_:first-child]:mt-0" /> : null;
   return (
-    <div role="group" aria-label="Thinking" className="flex flex-col gap-1">
+    <div role="group" aria-label={i18n.t(($) => $.help.chat.thinking)} className="flex flex-col gap-1">
       <FoldToggle open={fold.open} label={<ThinkingLabel active={active} ms={ms} who={who} />} onToggle={fold.toggle} />
       {fold.open && <ReasoningBody text={text} className="[&_:first-child]:mt-0" />}
     </div>
@@ -115,7 +116,7 @@ function Thinking({ text, ms, active, fold, toggles, who }: { text: string; ms: 
 function TakeMeThere({ onClick }: { onClick: () => void }) {
   return (
     <Button variant="outline" size="xs" className="h-6 px-1.5" onClick={onClick}>
-      Take Me There
+      {i18n.t(($) => $.help.chat.takeMeThere)}
     </Button>
   );
 }
@@ -133,7 +134,7 @@ function AskTheCommunity({ question }: { question: string }) {
   };
   return (
     <Button variant="outline" size="xs" className="h-6 px-1.5" onClick={ask}>
-      Ask the Community
+      {i18n.t(($) => $.help.chat.askTheCommunity)}
     </Button>
   );
 }
@@ -144,13 +145,13 @@ function WorldSourceName({ source, lean }: { source: WorldSource; lean?: WorldLe
   const open = lean === 'editor' ? registered?.open : undefined;
   if (!open) return <span className="inline-flex max-w-full items-center overflow-hidden rounded border bg-muted/40 px-1.5 py-0.5 text-meta text-foreground"><span className="min-w-0 truncate">{source.name}</span></span>;
   return (
-    <Tip tip={`${WORLD_KIND_NAMES[source.worldKind]} › ${source.name}`} labelsChild={false}>
+    <Tip tip={`${worldKindLabel(source.worldKind)} › ${source.name}`} labelsChild={false}>
       <button
         type="button"
         onClick={() => open(source)}
         className={cn('inline-flex max-w-full items-center gap-1 overflow-hidden rounded border bg-muted/40 px-1.5 py-0.5 text-meta text-muted-foreground hover:bg-accent hover:text-accent-foreground', FOCUS_RING)}
       >
-        <span className="min-w-0 shrink truncate">{WORLD_KIND_NAMES[source.worldKind]}</span>
+        <span className="min-w-0 shrink truncate">{worldKindLabel(source.worldKind)}</span>
         <ChevronRight aria-hidden className="h-3 w-3 shrink-0" />
         <span className="min-w-0 shrink truncate text-foreground">{source.name}</span>
       </button>
@@ -274,7 +275,7 @@ export function AnswerBody({ guide, exchange, settings, onOpen, onGo, folds, tog
       )}
       {/* The conversation is a log, which announces its own new text. */}
       {waitLine && <Hint>{waitLine}</Hint>}
-      {status === 'stopped' && <Meta>Stopped</Meta>}
+      {status === 'stopped' && <Meta>{i18n.t(($) => $.help.chat.stopped)}</Meta>}
       {(status === 'no-ai' || status === 'failed') && (
         <div className="flex flex-col gap-1">
           <Hint>{fallbackLine(status, answer !== '', matches.length > 0, who)}</Hint>
@@ -311,9 +312,10 @@ function Conversation({ guide, exchanges, busy, settings, onSettingsChange, onOp
     <ScrollArea
       className="h-full"
       viewportRef={viewportRef}
+      // eslint-disable-next-line i18next/no-literal-string -- data attribute value
       viewportProps={{ 'data-fq-scroll': 'conversation', onScroll }}
     >
-      <div role="log" aria-label="Conversation" aria-busy={busy} className="flex flex-col gap-3 p-3">
+      <div role="log" aria-label={i18n.t(($) => $.help.chat.conversation)} aria-busy={busy} className="flex flex-col gap-3 p-3">
         {exchanges.length === 0 && <Hint className="py-6 text-center">{emptyRoomLine(speakerName(settings))}</Hint>}
         {exchanges.map((exchange) => (
           <div key={exchange.id} className="flex flex-col gap-3">
@@ -352,21 +354,21 @@ function AskField({ draft, onDraftChange, chat }: {
         <Textarea
           {...grow.fieldProps}
           data-fq-autofocus=""
-          aria-label="Ask a Question"
-          placeholder="Ask a Question"
+          aria-label={i18n.t(($) => $.help.chat.askField)}
+          placeholder={i18n.t(($) => $.help.chat.askField)}
           value={draft}
           onChange={(event) => onDraftChange(event.target.value)}
           onKeyDown={onKeyDown}
           className={cn('h-10 min-h-10 resize-none leading-normal', grow.stateClass)}
         />
         {busy ? (
-          <Tip tip="Stop">
+          <Tip tip={i18n.t(($) => $.help.chat.stop)}>
             <Button variant="outline" size="icon" className="shrink-0" onClick={stop}>
               <Square aria-hidden className="h-4 w-4" />
             </Button>
           </Tip>
         ) : (
-          <Tip tip="Send">
+          <Tip tip={i18n.t(($) => $.help.chat.send)}>
             <Button size="icon" className="shrink-0" disabled={!canSend} onClick={send}>
               <SendHorizontal aria-hidden className="h-4 w-4" />
             </Button>
@@ -374,7 +376,7 @@ function AskField({ draft, onDraftChange, chat }: {
         )}
       </div>
       {/* Pattern 9: the reason sits under the field. */}
-      {held && !busy && <Hint>{HELD_LINE}</Hint>}
+      {held && !busy && <Hint>{heldLine()}</Hint>}
     </div>
   );
 }

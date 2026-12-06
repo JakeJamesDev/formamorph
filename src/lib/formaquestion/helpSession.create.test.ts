@@ -17,7 +17,7 @@ import { helpSettingsOf, type HelpSettingsChange } from './helpSettings';
 import type { HelpTrace } from './helpTrace';
 import type { OpenWorld } from './helpWorld';
 import type { WorldIndexInput } from './worldIndex';
-import { DEFAULT_MASCOT_RIG } from './mascot';
+import { defaultMascotRig } from './mascot';
 import { DEFAULT_MASCOT_NAME } from './mascotPresets';
 
 const index = createDocsIndex({ pages: { Entities: '# Entities\n\nAn entity is a character the narrator plays.\n\n## How to Add an Entity\n\n1. Select **Add**.\n' } });
@@ -46,7 +46,7 @@ const CONTEXT_MESSAGE = createUserMessage(QUESTION, {
     { name: 'Oren', aiDescription: 'A ferryman who counts every coin twice.' },
   ],
 });
-const CREATE_PROMPT = renderHelpPrompt(DEFAULT_HELP_PROMPTS.create, { voice: DEFAULT_MASCOT_RIG.voice, name: DEFAULT_MASCOT_NAME });
+const CREATE_PROMPT = renderHelpPrompt(DEFAULT_HELP_PROMPTS.create, { voice: defaultMascotRig().voice, name: DEFAULT_MASCOT_NAME });
 
 type FetchSpy = ReturnType<typeof vi.fn<(url: string, init: RequestInit) => Promise<Response>>>;
 interface SentBody { messages: { role: string; content: string }[]; tools?: { function: { name: string } }[]; temperature?: number; max_tokens?: number }

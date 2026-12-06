@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  composeInitialWith, composeMascot, DEFAULT_MASCOT_RIG, MASCOT_ASSET_NAMES, mascotPickWarnings, parseMascotRig,
+  composeInitialWith, composeMascot, defaultMascotRig, MASCOT_ASSET_NAMES, mascotPickWarnings, parseMascotRig,
   type MascotImageRef, type MascotLayer, type MascotLayerKind, type MascotRig,
 } from './mascot';
 import { bundledMascotFiles, mascotAssetUrl } from './mascotAssets';
@@ -93,14 +93,14 @@ describe('the default rig', () => {
   const names = (images: readonly MascotImageRef[]): string[] => images.map((image) => (image.kind === 'bundled' ? image.name : `stored:${image.id}`));
 
   it('waves at first, rests when idle, and looks up with a hand at the chin while thinking', () => {
-    expect(names(composeMascot(DEFAULT_MASCOT_RIG, 'initial', null))).toEqual(['base', 'arms-wave', 'arms-no-thinking']);
-    expect(names(composeMascot(DEFAULT_MASCOT_RIG, 'answering', null))).toEqual(['base', 'arms-no-wave', 'arms-no-thinking']);
-    expect(names(composeMascot(DEFAULT_MASCOT_RIG, 'thinking', null)))
+    expect(names(composeMascot(defaultMascotRig(), 'initial', null))).toEqual(['base', 'arms-wave', 'arms-no-thinking']);
+    expect(names(composeMascot(defaultMascotRig(), 'answering', null))).toEqual(['base', 'arms-no-wave', 'arms-no-thinking']);
+    expect(names(composeMascot(defaultMascotRig(), 'thinking', null)))
       .toEqual(['base', 'arms-no-wave', 'arms-thinking', 'eyes-looking-up', 'mouth-small-o']);
   });
 
   it('starts on the wave, rests when idle, and ponders while thinking', () => {
-    expect(DEFAULT_MASCOT_RIG.picks).toEqual({
+    expect(defaultMascotRig().picks).toEqual({
       initial: { expression: null, state: 'wave' },
       idle: { expression: null, state: 'rest' },
       thinking: { expression: 'pondering', state: 'thinking' },
@@ -108,7 +108,7 @@ describe('the default rig', () => {
   });
 
   it('lists its three states, then eleven whole faces with word names', () => {
-    expect(DEFAULT_MASCOT_RIG.layers.map((layer) => `${layer.kind}:${layer.name}`)).toEqual([
+    expect(defaultMascotRig().layers.map((layer) => `${layer.kind}:${layer.name}`)).toEqual([
       'state:Wave', 'state:Rest', 'state:Thinking',
       ...['Happy', 'Blushing', 'Surprised', 'Pondering', 'Confused', 'Crying', 'Smitten', 'Dizzy', 'Wink', 'Slighted', 'Unimpressed']
         .map((name) => `expression:${name}`),
@@ -116,17 +116,17 @@ describe('the default rig', () => {
   });
 
   it("draws a face's mouth under its eyes, and its eyebrows on top", () => {
-    expect(names(composeMascot(DEFAULT_MASCOT_RIG, 'answering', 'unimpressed')))
+    expect(names(composeMascot(defaultMascotRig(), 'answering', 'unimpressed')))
       .toEqual(['base', 'arms-no-wave', 'arms-no-thinking', 'mouth-frown', 'eyes-lidded', 'eyebrows-raised']);
   });
 
   it('has no pick warnings and reads back as itself', () => {
-    expect(mascotPickWarnings(DEFAULT_MASCOT_RIG)).toEqual([]);
-    expect(parseMascotRig(JSON.parse(JSON.stringify(DEFAULT_MASCOT_RIG)))).toEqual(DEFAULT_MASCOT_RIG);
+    expect(mascotPickWarnings(defaultMascotRig())).toEqual([]);
+    expect(parseMascotRig(JSON.parse(JSON.stringify(defaultMascotRig())))).toEqual(defaultMascotRig());
   });
 
   it('names only bundled images, and every asset name has its file', () => {
-    const used = [DEFAULT_MASCOT_RIG.base, ...DEFAULT_MASCOT_RIG.layers.flatMap((layer) => layer.images)];
+    const used = [defaultMascotRig().base, ...defaultMascotRig().layers.flatMap((layer) => layer.images)];
     expect(used.every((image) => image.kind === 'bundled')).toBe(true);
     expect([...bundledMascotFiles()].sort()).toEqual([...MASCOT_ASSET_NAMES].sort());
     for (const name of MASCOT_ASSET_NAMES) expect(mascotAssetUrl(name)).toMatch(/\.webp/);
@@ -205,15 +205,15 @@ describe('parseMascotRig', () => {
   });
 
   it.each([null, undefined, 'rig', 42, ['layers']])('reads %j as the default rig', (value) => {
-    expect(parseMascotRig(value)).toBe(DEFAULT_MASCOT_RIG);
+    expect(parseMascotRig(value)).toBe(defaultMascotRig());
   });
 
   it("takes the default rig's base, layers, voice and transition for missing or bad fields", () => {
     const parsed = parseMascotRig({ base: { kind: 'bundled', name: 'nope' }, layers: 'many', voice: 7 });
-    expect(parsed.base).toEqual(DEFAULT_MASCOT_RIG.base);
-    expect(parsed.layers).toEqual(DEFAULT_MASCOT_RIG.layers);
-    expect(parsed.voice).toBe(DEFAULT_MASCOT_RIG.voice);
-    expect(parsed.transition).toEqual(DEFAULT_MASCOT_RIG.transition);
+    expect(parsed.base).toEqual(defaultMascotRig().base);
+    expect(parsed.layers).toEqual(defaultMascotRig().layers);
+    expect(parsed.voice).toBe(defaultMascotRig().voice);
+    expect(parsed.transition).toEqual(defaultMascotRig().transition);
   });
 
   it.each([['missing', undefined], ['bad', 'all']])('clears every pick when the picks are %s', (_, picks) => {
@@ -223,8 +223,8 @@ describe('parseMascotRig', () => {
 
   it('reads a rig with no transition, or a bare mode, as the default transition', () => {
     const { transition: _, ...before } = stored();
-    expect(parseMascotRig(before)).toEqual({ ...rig(), transition: DEFAULT_MASCOT_RIG.transition });
-    expect(parseMascotRig({ ...before, transition: { mode: 'none' } }).transition).toEqual(DEFAULT_MASCOT_RIG.transition);
+    expect(parseMascotRig(before)).toEqual({ ...rig(), transition: defaultMascotRig().transition });
+    expect(parseMascotRig({ ...before, transition: { mode: 'none' } }).transition).toEqual(defaultMascotRig().transition);
   });
 
   it("keeps a stored base and an empty voice", () => {

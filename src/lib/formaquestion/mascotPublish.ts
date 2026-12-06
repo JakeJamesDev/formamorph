@@ -1,16 +1,15 @@
+import { i18n } from '@/i18n/instance';
+import { formatList } from '@/i18n/formatLocale';
 import { bytesToDataUrl } from '@/lib/imageBytes';
 import { PUBLISH_LIMITS, measureMascotBytes, publishLimitRefusal } from '@/lib/publishLimits';
 import { mascotPublishPayload, type PublishPayload } from '@/lib/publishPayload';
 import type { MascotRig } from './mascot';
 import { buildMascotCardWithLook, type MascotCardExportDeps } from './mascotCardFile';
 
-/** The name a bundled base takes in the refusal. */
-const BASE_LABEL = 'Base Image';
-
 /** The parts of a rig that draw the app's own art: the base, and each layer holding a bundled image. */
 export function bundledMascotParts(rig: MascotRig): string[] {
   const parts = rig.layers.filter((layer) => layer.images.some((image) => image.kind === 'bundled')).map((layer) => layer.name);
-  return rig.base.kind === 'bundled' ? [BASE_LABEL, ...parts] : parts;
+  return rig.base.kind === 'bundled' ? [i18n.t(($) => $.help.mascotPublish.baseImage), ...parts] : parts;
 }
 
 /** A Mascot that may be published, with the payload ready, or one that may not, with the reason to show. */
@@ -33,7 +32,7 @@ export async function buildMascotPublish(
       allowed: false,
       reason: 'bundled',
       parts,
-      message: `This Mascot uses art that ships with Formamorph. Replace it in: ${parts.join(', ')}.`,
+      message: i18n.t(($) => $.help.mascotPublish.bundledArt, { parts: formatList(parts, 'unit') }),
     };
   }
   const { card, look } = await buildMascotCardWithLook(name, rig, overrides);
@@ -43,7 +42,7 @@ export async function buildMascotPublish(
       allowed: false,
       reason: 'size',
       bytes,
-      message: `${publishLimitRefusal('mascot', bytes)} Compress the layers, then publish again.`,
+      message: i18n.t(($) => $.help.mascotPublish.tooLarge, { refusal: publishLimitRefusal('mascot', bytes) }),
     };
   }
   return { allowed: true, payload: mascotPublishPayload(name, card, bytesToDataUrl(look.bytes, 'image/webp')) };

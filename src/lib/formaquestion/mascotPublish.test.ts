@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { bytesToDataUrl } from '@/lib/imageBytes';
 import { buildPublishBody } from '@/lib/publishBody';
 import { tinyWebp } from '@/test/webpFixture';
-import { DEFAULT_MASCOT_RIG, MASCOT_PICK_NAMES, type MascotLayer, type MascotRig } from './mascot';
+import { defaultMascotRig, MASCOT_PICK_NAMES, type MascotLayer, type MascotRig } from './mascot';
 import type { MascotCardExportDeps } from './mascotCardFile';
 import { addMascotImage, clearMascotImages } from './mascotImageStore';
 import { buildMascotPublish, bundledMascotParts } from './mascotPublish';
@@ -19,7 +19,7 @@ const stored = async (bytes: Uint8Array<ArrayBuffer> = tinyWebp()) => ({ kind: '
 async function ownRig(art: Uint8Array<ArrayBuffer> = tinyWebp(), extra: MascotLayer[] = []): Promise<MascotRig> {
   const wave: MascotLayer = { id: 'wave', name: 'Wave', kind: 'state', enabled: true, images: [await stored(art)] };
   return {
-    ...DEFAULT_MASCOT_RIG,
+    ...defaultMascotRig(),
     base: await stored(),
     layers: [wave, ...extra],
     mask: null,
@@ -40,13 +40,13 @@ describe('publishing a Mascot', () => {
   });
 
   it('refuses the Default rig and names the parts that hold bundled art', async () => {
-    const attempt = await buildMascotPublish('Copy', DEFAULT_MASCOT_RIG, deps);
+    const attempt = await buildMascotPublish('Copy', defaultMascotRig(), deps);
     expect(attempt).toMatchObject({ allowed: false, reason: 'bundled' });
-    expect(bundledMascotParts(DEFAULT_MASCOT_RIG)).toEqual(expect.arrayContaining(['Base Image', 'Wave']));
+    expect(bundledMascotParts(defaultMascotRig())).toEqual(expect.arrayContaining(['Base Image', 'Wave']));
   });
 
   it('names only the layer that still holds bundled art', async () => {
-    const mixed: MascotLayer = { ...DEFAULT_MASCOT_RIG.layers[0], id: 'bundled-layer', name: 'Old Face' };
+    const mixed: MascotLayer = { ...defaultMascotRig().layers[0], id: 'bundled-layer', name: 'Old Face' };
     const rig = await ownRig(tinyWebp(), [mixed]);
     expect(bundledMascotParts(rig)).toEqual(['Old Face']);
     const attempt = await buildMascotPublish('Mixed', rig, deps);

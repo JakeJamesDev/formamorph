@@ -249,10 +249,14 @@ function finish(placed: Placed, viewport: Viewport, showReader: boolean): Bubble
   const top = Math.min(her.y, chat.y);
   const bottom = Math.max(bottomOf(her), bottomOf(input));
   // The chat grip takes the chat corner that faces the most free screen on each axis, beyond the whole group.
+  // eslint-disable-next-line i18next/no-literal-string -- grip corner ids
   const open = viewport.height - bottom > top ? 's' : 'n';
+  // eslint-disable-next-line i18next/no-literal-string -- grip corner ids
   const across = viewport.width - right > left ? 'e' : 'w';
+  // eslint-disable-next-line i18next/no-literal-string -- grip corner ids
   const inner = side === 'right' ? 'w' : 'e';
   const grip: GripCorner = `${open}${across}`;
+  // eslint-disable-next-line i18next/no-literal-string -- grip corner ids
   const mascotGrip: GripCorner = `n${inner}`;
   const freeLeft = left - SCREEN_MARGIN;
   const freeRight = viewport.width - SCREEN_MARGIN - right;

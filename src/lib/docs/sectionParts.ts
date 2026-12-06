@@ -8,6 +8,7 @@
 import { FENCE } from './headingAnchors';
 
 /** The line that ends a block cut to fit the limit. */
+// eslint-disable-next-line no-restricted-syntax -- guide text the model reads (Q7, Q15)
 export const SECTION_CUT_MARKER = '*[Cut for length. The full text is on the wiki page.]*';
 
 const TOP_LEVEL_ITEM = /^(?:[-*+]|\d+[.)])\s/;

@@ -36,6 +36,7 @@ function keyboardFocus(event: FocusEvent<HTMLElement>): boolean {
  * touch screen. Reduced motion hides and shows with no transition.
  */
 export function usePillFade(enabled: boolean): PillFade | null {
+  // eslint-disable-next-line i18next/no-literal-string -- media query
   const touch = useMediaQuery('(pointer: coarse)');
   const reduced = usePrefersReducedMotion();
   const [pointer, setPointer] = useState(false);

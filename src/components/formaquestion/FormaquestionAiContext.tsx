@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import { formatList } from '@/i18n/formatLocale';
 import { ChevronsDownUp, ChevronsUpDown, ScrollText } from 'lucide-react';
 import { AiContextExportButton } from '@/components/aiContext/AiContextExportButton';
 import { AiContextRequestCard, AiContextSection, type AiContextCardSection } from '@/components/aiContext/AiContextRequestCard';
@@ -25,6 +27,7 @@ const hasTrace = (exchange: HelpExchange): exchange is TracedExchange => exchang
 
 /** The chip the help card adds after the endpoint's settings: the custom-prompt mark. */
 function HelpChips({ request }: { request: HelpRequestTrace }) {
+  useTranslation('help');
   if (!request.customPrompt) return null;
   return (
     <Tip tip={AI_CONTEXT_COPY.customPrompt.tip} labelsChild={false}>
@@ -35,7 +38,8 @@ function HelpChips({ request }: { request: HelpRequestTrace }) {
 
 /** One ranked list of sections, with the ones that reached the model marked. A world item reads "kind · name". */
 function SectionList({ sources, sent, label }: { sources: readonly HelpTraceSource[]; sent: ReadonlySet<string>; label: string }) {
-  if (sources.length === 0) return <p className="text-muted-foreground">{label}: {AI_CONTEXT_COPY.noRanking}</p>;
+  const { t } = useTranslation('help');
+  if (sources.length === 0) return <p className="text-muted-foreground">{t(($) => $.help.settings.aiContext.noRankingLine, { label })}</p>;
   return (
     <div>
       <p className="font-medium">{label}</p>
@@ -57,9 +61,10 @@ function SectionList({ sources, sent, label }: { sources: readonly HelpTraceSour
 
 /** One query the search ran: each source's ranking, then the merged order. */
 function QueryBlock({ query, sent }: { query: HelpQueryTrace; sent: ReadonlySet<string> }) {
+  const { t } = useTranslation('help');
   return (
     <div className="space-y-2 rounded-md border border-border p-2">
-      <p>{AI_CONTEXT_COPY.query}: <q>{query.query}</q></p>
+      <p>{t(($) => $.help.settings.aiContext.labeled, { label: AI_CONTEXT_COPY.query })} <q>{query.query}</q></p>
       {query.sources.map((source) => <SectionList key={source.source} label={AI_CONTEXT_COPY.sources[source.source]} sources={source.sections} sent={sent} />)}
       <SectionList label={AI_CONTEXT_COPY.merged} sources={query.merged} sent={sent} />
     </div>
@@ -68,28 +73,34 @@ function QueryBlock({ query, sent }: { query: HelpQueryTrace; sent: ReadonlySet<
 
 /** The Search block of one question: the screen, the preset, each query, the sections sent, and the route. */
 function SearchBlock({ trace, route }: { trace: HelpTrace; route: SurfaceRoute | null }) {
+  const { t } = useTranslation('help');
   const sent = useMemo(() => new Set(trace.sent.map(sourceKey)), [trace.sent]);
   const off = trace.search?.on.length === 0;
+  const labeled = (label: string) => t(($) => $.help.settings.aiContext.labeled, { label });
+  const openScreen = GENERAL_COPY.openScreen.label;
   return (
     <div className="space-y-2 text-meta">
       <p>
         {trace.surface ?? AI_CONTEXT_COPY.noScreen}
-        {trace.focus && <> · {AI_CONTEXT_COPY.focus}: {trace.focus}</>}
-        {' · '}{GENERAL_COPY.openScreen.label} {trace.openScreen ? 'on' : 'off'}
-        {trace.lead && <> · {AI_CONTEXT_COPY.lead}: {trace.lead.page} › {trace.lead.label}</>}
+        {trace.focus && <> · {labeled(AI_CONTEXT_COPY.focus)} {trace.focus}</>}
+        {' · '}
+        {trace.openScreen
+          ? t(($) => $.help.settings.aiContext.switchOn, { label: openScreen })
+          : t(($) => $.help.settings.aiContext.switchOff, { label: openScreen })}
+        {trace.lead && <> · {labeled(AI_CONTEXT_COPY.lead)} {trace.lead.page} › {trace.lead.label}</>}
       </p>
-      <p>{AI_CONTEXT_COPY.preset}: {trace.preset}</p>
-      {trace.intent !== undefined && <p>{AI_CONTEXT_COPY.intent}: {trace.intent ?? AI_CONTEXT_COPY.noIntent}</p>}
+      <p>{labeled(AI_CONTEXT_COPY.preset)} {trace.preset}</p>
+      {trace.intent !== undefined && <p>{labeled(AI_CONTEXT_COPY.intent)} {trace.intent ?? AI_CONTEXT_COPY.noIntent}</p>}
       {trace.search === null ? (
         <p className="text-muted-foreground">{AI_CONTEXT_COPY.bare}</p>
       ) : (
         <>
-          <p>{AI_CONTEXT_COPY.sourcesOn}: {off ? AI_CONTEXT_COPY.none : trace.search.on.map((source) => AI_CONTEXT_COPY.sources[source]).join(', ')}</p>
+          <p>{labeled(AI_CONTEXT_COPY.sourcesOn)} {off ? AI_CONTEXT_COPY.none : formatList(trace.search.on.map((source) => AI_CONTEXT_COPY.sources[source]), 'unit')}</p>
           {trace.search.queries.map((query) => <QueryBlock key={query.query} query={query} sent={sent} />)}
         </>
       )}
       <SectionList label={AI_CONTEXT_COPY.sentList} sources={trace.sent} sent={sent} />
-      <p>{AI_CONTEXT_COPY.route}: {route ? routeText(route.id, route.target) : AI_CONTEXT_COPY.none}</p>
+      <p>{labeled(AI_CONTEXT_COPY.route)} {route ? routeText(route.id, route.target) : AI_CONTEXT_COPY.none}</p>
     </div>
   );
 }
@@ -107,6 +118,7 @@ export function FormaquestionAiContext({ open, onOpenChange, exchanges }: {
   onOpenChange: (open: boolean) => void;
   exchanges: readonly HelpExchange[];
 }) {
+  const { t } = useTranslation('help');
   const traced = useMemo(() => exchanges.filter(hasTrace), [exchanges]);
   // Page = question, 1-based. A new question turns to its page, as the game view turns to a new turn.
   const [page, setPage] = useState(1);
@@ -118,7 +130,9 @@ export function FormaquestionAiContext({ open, onOpenChange, exchanges }: {
   // Which blocks the reader closed. Everything starts open, as in the game view. Collapse all acts on the open page.
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const keys = current === undefined ? [] : [
+    // eslint-disable-next-line i18next/no-literal-string -- collapse key
     keyOf(current.id, 'search'),
+    // eslint-disable-next-line i18next/no-literal-string -- card section ids
     ...current.trace.requests.flatMap((_request, i) => (['group', 'input', 'tools', 'reasoning', 'output'] as const).map((section) => keyOf(current.id, `${i}:${section}`))),
   ];
   const allCollapsed = keys.length > 0 && keys.every((key) => collapsed[key]);
@@ -146,7 +160,14 @@ export function FormaquestionAiContext({ open, onOpenChange, exchanges }: {
         {/* The question line and the view controls share one row, as the game view's turn line does. */}
         <div className="flex flex-shrink-0 items-center gap-2">
           <div className="min-w-0 flex-grow truncate text-meta text-muted-foreground">
-            {current && <>{AI_CONTEXT_COPY.question} {pageIndex + 1} of {traced.length} — <q>{current.question}</q></>}
+            {current && (
+              <Trans
+                t={t}
+                i18nKey={($) => $.help.settings.aiContext.questionLine}
+                values={{ n: pageIndex + 1, total: traced.length }}
+                components={{ question: <q>{current.question}</q> }}
+              />
+            )}
           </div>
           <Button variant="outline" size="sm" onClick={toggleAll} disabled={keys.length === 0} className="h-8 flex-shrink-0 gap-1">
             {allCollapsed ? <ChevronsUpDown className="h-4 w-4" /> : <ChevronsDownUp className="h-4 w-4" />}
@@ -181,7 +202,9 @@ function Question({ exchange, isOpen, setOpen }: {
   isOpen: (key: string) => boolean;
   setOpen: (key: string, open: boolean) => void;
 }): ReactNode {
+  useTranslation('help');
   const { id, question, trace } = exchange;
+  // eslint-disable-next-line i18next/no-literal-string -- collapse key
   const searchKey = keyOf(id, 'search');
   return (
     <section role="group" aria-label={question} className="space-y-2">

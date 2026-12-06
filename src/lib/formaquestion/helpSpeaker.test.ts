@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_HELP_SETTINGS } from './helpSettings';
-import { DEFAULT_MASCOT_RIG } from './mascot';
+import { defaultMascotRig } from './mascot';
 import { emptyRoomLine, fallbackLine, speakerName, stageLine, thinkingLine } from './helpSpeaker';
 
 describe('who answers', () => {
   it('is the active mascot while the Mascot is on: Morphie by default, a custom card by its name', () => {
     expect(speakerName(DEFAULT_HELP_SETTINGS)).toBe('Morphie');
-    const custom = { activeId: 'cap', mascots: [{ id: 'cap', name: 'Captain', rig: DEFAULT_MASCOT_RIG }] };
+    const custom = { activeId: 'cap', mascots: [{ id: 'cap', name: 'Captain', rig: defaultMascotRig() }] };
     expect(speakerName({ ...DEFAULT_HELP_SETTINGS, mascotPresets: custom })).toBe('Captain');
   });
 

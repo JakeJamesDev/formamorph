@@ -2,11 +2,14 @@
  * The Formaquestion Mascot as data: the rig, its codec, the composition that decides what draws, and the
  * pick warnings. No other module reads a layer's kind; the renderer draws the composition's list as given.
  */
+import { i18n } from '@/i18n/instance';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import { isRecord } from '@/lib/tools/toolValidation';
 import { DEFAULT_MASCOT_TRANSITION, parseMascotTransition, type MascotTransition } from './mascotTransition';
 
 /** The default rig's images, bundled under `mascotAssets/`. Cut from the author's layered file by `scripts/cutMascotRig.mjs`. */
 export const MASCOT_ASSET_NAMES = [
+  // eslint-disable-next-line no-restricted-syntax -- layer, pick and image ids
   'base', 'blush', 'right-closed', 'left-closed',
   'eyebrows-raised', 'eyebrows-furrowed',
   'eyes-heart', 'eyes-lidded', 'eyes-crying', 'eyes-tiny', 'eyes-wide', 'eyes-shocked', 'eyes-closed',
@@ -28,12 +31,16 @@ export type MascotImageRef =
 
 /** One key per distinct image, for lists and caches that follow images. */
 export function mascotImageKey(ref: MascotImageRef): string {
+  // eslint-disable-next-line i18next/no-literal-string -- layer, pick and image ids
   if (ref.kind === 'bundled') return `bundled:${ref.name}`;
+  // eslint-disable-next-line i18next/no-literal-string -- layer, pick and image ids
   if (ref.kind === 'stored') return `stored:${ref.id}`;
+  // eslint-disable-next-line i18next/no-literal-string -- layer, pick and image ids
   return `supporter:${ref.id}@${ref.revision}#${ref.index}`;
 }
 
 /** An expression is the AI's to pick, one at a time; a state stacks with others and belongs to the player and the app. */
+// eslint-disable-next-line no-restricted-syntax -- layer, pick and image ids
 export const MASCOT_LAYER_KINDS = ['expression', 'state'] as const;
 export type MascotLayerKind = (typeof MASCOT_LAYER_KINDS)[number];
 
@@ -53,6 +60,7 @@ export interface MascotPick {
   readonly state: string | null;
 }
 
+// eslint-disable-next-line no-restricted-syntax -- layer, pick and image ids
 export const MASCOT_PICK_NAMES = ['initial', 'idle', 'thinking'] as const;
 export type MascotPickName = (typeof MASCOT_PICK_NAMES)[number];
 
@@ -82,41 +90,81 @@ export type MascotPhase = 'initial' | 'thinking' | 'answering';
 
 const bundled = (name: MascotAssetName): MascotImageRef => ({ kind: 'bundled', name });
 
-const defaultLayer = (id: string, name: string, kind: MascotLayerKind, images: readonly MascotAssetName[]): MascotLayer =>
-  ({ id, name, kind, enabled: true, images: images.map(bundled) });
+const defaultLayer = (id: DefaultLayerId, kind: MascotLayerKind, images: readonly MascotAssetName[]): MascotLayer =>
+  ({ id, name: defaultLayerName(id), kind, enabled: true, images: images.map(bundled) });
 
 const NO_PICK: MascotPick = { expression: null, state: null };
 
-/** The rig a player starts with, and the fallback for a stored rig that cannot be read. */
-export const DEFAULT_MASCOT_RIG: MascotRig = {
-  base: bundled('base'),
-  // Each face stacks its overlays in the order the layered file does: mouth, eyes, winks, blush, eyebrows.
-  // The AI and the player see the names; the ids stay stable for picks and saved rigs.
-  layers: [
-    defaultLayer('wave', 'Wave', 'state', ['arms-wave', 'arms-no-thinking']),
-    defaultLayer('rest', 'Rest', 'state', ['arms-no-wave', 'arms-no-thinking']),
-    defaultLayer('thinking', 'Thinking', 'state', ['arms-no-wave', 'arms-thinking']),
-    defaultLayer('happy', 'Happy', 'expression', ['mouth-grin', 'eyes-closed']),
-    defaultLayer('excited', 'Blushing', 'expression', ['mouth-grin', 'eyes-closed', 'blush']),
-    defaultLayer('surprised', 'Surprised', 'expression', ['mouth-open', 'eyes-shocked']),
-    defaultLayer('pondering', 'Pondering', 'expression', ['eyes-looking-up', 'mouth-small-o']),
-    defaultLayer('confused', 'Confused', 'expression', ['mouth-small-o', 'eyebrows-raised']),
-    defaultLayer('sad', 'Crying', 'expression', ['mouth-wiggly', 'eyes-crying', 'eyebrows-furrowed']),
-    defaultLayer('smitten', 'Smitten', 'expression', ['mouth-grin', 'eyes-heart']),
-    defaultLayer('dizzy', 'Dizzy', 'expression', ['mouth-wiggly', 'eyes-dizzy']),
-    defaultLayer('wink', 'Wink', 'expression', ['mouth-grin', 'right-closed']),
-    defaultLayer('flustered', 'Slighted', 'expression', ['mouth-cat', 'eyes-lidded', 'left-closed', 'eyebrows-furrowed']),
-    defaultLayer('unimpressed', 'Unimpressed', 'expression', ['mouth-frown', 'eyes-lidded', 'eyebrows-raised']),
-  ],
-  mask: { x: 100, y: 0, width: 768, height: 680 },
-  picks: {
-    initial: { expression: null, state: 'wave' },
-    idle: { expression: null, state: 'rest' },
-    thinking: { expression: 'pondering', state: 'thinking' },
-  },
-  voice: 'Playful and cheerful, with a light touch of humor. Keep the fun in your word choice.',
-  transition: DEFAULT_MASCOT_TRANSITION,
-};
+/** The default rig's layers. The ids stay stable for picks and saved rigs. */
+type DefaultLayerId = 'wave' | 'rest' | 'thinking' | 'happy' | 'excited' | 'surprised' | 'pondering' | 'confused' | 'sad' | 'smitten' | 'dizzy' | 'wink' | 'flustered' | 'unimpressed';
+
+/** A default layer's name. The AI and the player see it, in the UI Language of the moment the rig is made (Q8). */
+function defaultLayerName(id: DefaultLayerId): string {
+  switch (id) {
+    case 'wave': return i18n.t(($) => $.game.formaquestion.layers.wave);
+    case 'rest': return i18n.t(($) => $.game.formaquestion.layers.rest);
+    case 'thinking': return i18n.t(($) => $.game.formaquestion.layers.thinking);
+    case 'happy': return i18n.t(($) => $.game.formaquestion.layers.happy);
+    case 'excited': return i18n.t(($) => $.game.formaquestion.layers.excited);
+    case 'surprised': return i18n.t(($) => $.game.formaquestion.layers.surprised);
+    case 'pondering': return i18n.t(($) => $.game.formaquestion.layers.pondering);
+    case 'confused': return i18n.t(($) => $.game.formaquestion.layers.confused);
+    case 'sad': return i18n.t(($) => $.game.formaquestion.layers.sad);
+    case 'smitten': return i18n.t(($) => $.game.formaquestion.layers.smitten);
+    case 'dizzy': return i18n.t(($) => $.game.formaquestion.layers.dizzy);
+    case 'wink': return i18n.t(($) => $.game.formaquestion.layers.wink);
+    case 'flustered': return i18n.t(($) => $.game.formaquestion.layers.flustered);
+    case 'unimpressed': return i18n.t(($) => $.game.formaquestion.layers.unimpressed);
+  }
+}
+
+/** The Voice of the default rig: prompt text, so it stays English (Q7). */
+const DEFAULT_MASCOT_VOICE = fixedEnglish('Playful and cheerful, with a light touch of humor. Keep the fun in your word choice.');
+
+let builtRig: { language: string; rig: MascotRig } | null = null;
+
+/**
+ * The rig a player starts with, and the fallback for a stored rig that cannot be read. It is built again when
+ * the UI Language changes, so a copy into storage holds the layer names of the language at that moment.
+ */
+export function defaultMascotRig(): MascotRig {
+  if (builtRig?.language !== i18n.language) builtRig = { language: i18n.language, rig: buildDefaultMascotRig() };
+  return builtRig.rig;
+}
+
+function buildDefaultMascotRig(): MascotRig {
+  return {
+    base: bundled('base'),
+    // Each face stacks its overlays in the order the layered file does: mouth, eyes, winks, blush, eyebrows.
+    layers: [
+      defaultLayer('wave', 'state', ['arms-wave', 'arms-no-thinking']),
+      defaultLayer('rest', 'state', ['arms-no-wave', 'arms-no-thinking']),
+      defaultLayer('thinking', 'state', ['arms-no-wave', 'arms-thinking']),
+      defaultLayer('happy', 'expression', ['mouth-grin', 'eyes-closed']),
+      defaultLayer('excited', 'expression', ['mouth-grin', 'eyes-closed', 'blush']),
+      defaultLayer('surprised', 'expression', ['mouth-open', 'eyes-shocked']),
+      defaultLayer('pondering', 'expression', ['eyes-looking-up', 'mouth-small-o']),
+      defaultLayer('confused', 'expression', ['mouth-small-o', 'eyebrows-raised']),
+      defaultLayer('sad', 'expression', ['mouth-wiggly', 'eyes-crying', 'eyebrows-furrowed']),
+      defaultLayer('smitten', 'expression', ['mouth-grin', 'eyes-heart']),
+      defaultLayer('dizzy', 'expression', ['mouth-wiggly', 'eyes-dizzy']),
+      defaultLayer('wink', 'expression', ['mouth-grin', 'right-closed']),
+      defaultLayer('flustered', 'expression', ['mouth-cat', 'eyes-lidded', 'left-closed', 'eyebrows-furrowed']),
+      defaultLayer('unimpressed', 'expression', ['mouth-frown', 'eyes-lidded', 'eyebrows-raised']),
+    ],
+    mask: { x: 100, y: 0, width: 768, height: 680 },
+    picks: {
+      // eslint-disable-next-line i18next/no-literal-string -- layer, pick and image ids
+      initial: { expression: null, state: 'wave' },
+      // eslint-disable-next-line i18next/no-literal-string -- layer, pick and image ids
+      idle: { expression: null, state: 'rest' },
+      // eslint-disable-next-line i18next/no-literal-string -- layer, pick and image ids
+      thinking: { expression: 'pondering', state: 'thinking' },
+    },
+    voice: DEFAULT_MASCOT_VOICE,
+    transition: DEFAULT_MASCOT_TRANSITION,
+  };
+}
 
 /**
  * The images to draw, bottom first: the base, then each active layer's images in list order. Initial and
@@ -124,6 +172,7 @@ export const DEFAULT_MASCOT_RIG: MascotRig = {
  * expression, plus the Idle state. A disabled layer is never active.
  */
 export function composeMascot(rig: MascotRig, phase: MascotPhase, aiExpression: string | null): readonly MascotImageRef[] {
+  // eslint-disable-next-line i18next/no-literal-string -- layer, pick and image ids
   const pick = rig.picks[phase === 'answering' ? 'idle' : phase];
   const expression = phase === 'answering' && aiExpression !== null ? aiExpression : pick.expression;
   return drawLayers(rig, [expression, pick.state]);
@@ -147,6 +196,7 @@ export interface MascotPickWarning {
   readonly problem: 'disabled' | 'missing';
 }
 
+// eslint-disable-next-line no-restricted-syntax -- layer, pick and image ids
 const PICK_SLOTS: readonly (keyof MascotPick)[] = ['expression', 'state'];
 
 /** Each pick slot that names a disabled layer or a layer the rig does not have. */
@@ -219,14 +269,15 @@ export function parseMask(stored: unknown): MascotMask | null {
  * not an object reads as the default rig.
  */
 export function parseMascotRig(stored: unknown): MascotRig {
-  if (!isRecord(stored)) return DEFAULT_MASCOT_RIG;
+  const fallback = defaultMascotRig();
+  if (!isRecord(stored)) return fallback;
   const picks = isRecord(stored.picks) ? stored.picks : {};
   return {
-    base: parseImageRef(stored.base) ?? DEFAULT_MASCOT_RIG.base,
-    layers: Array.isArray(stored.layers) ? parseLayers(stored.layers) : DEFAULT_MASCOT_RIG.layers,
+    base: parseImageRef(stored.base) ?? fallback.base,
+    layers: Array.isArray(stored.layers) ? parseLayers(stored.layers) : fallback.layers,
     mask: parseMask(stored.mask),
     picks: { initial: parsePick(picks.initial), idle: parsePick(picks.idle), thinking: parsePick(picks.thinking) },
-    voice: typeof stored.voice === 'string' ? stored.voice : DEFAULT_MASCOT_RIG.voice,
+    voice: typeof stored.voice === 'string' ? stored.voice : fallback.voice,
     transition: parseMascotTransition(stored.transition),
   };
 }

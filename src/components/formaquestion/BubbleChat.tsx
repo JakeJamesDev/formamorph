@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { i18n } from '@/i18n/instance';
 import { AttachmentThumbs } from '@/components/game/AttachmentThumbs';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -114,18 +115,19 @@ function Speech({ layout, place, page, exchange, guide, failed, onRetry, chat, s
         <ScrollArea
           className="h-full rounded-2xl"
           viewportRef={viewportRef}
+          // eslint-disable-next-line i18next/no-literal-string -- data attribute value
           viewportProps={{ 'data-fq-scroll': 'conversation', onScroll }}
         >
-          <div ref={contentRef} role="log" aria-label="Conversation" aria-busy={page.newest && chat.busy} className="px-3 py-2">
+          <div ref={contentRef} role="log" aria-label={i18n.t(($) => $.help.chat.conversation)} aria-busy={page.newest && chat.busy} className="px-3 py-2">
             {/* Inside the bubble, so the layout measures it with the text. */}
             {guide && exchange && <SemanticOfferCard semantic={semantic} variant="framed" className="-mx-1 mb-2 rounded-xl border" />}
             {!guide && (failed ? (
               <div role="alert" className="flex flex-col items-start gap-2">
-                <span>The guide did not load</span>
-                <Button variant="outline" size="sm" onClick={onRetry}>Try Again</Button>
+                <span>{i18n.t(($) => $.help.guide.didNotLoad)}</span>
+                <Button variant="outline" size="sm" onClick={onRetry}>{i18n.t(($) => $.help.guide.tryAgain)}</Button>
               </div>
             ) : (
-              <Hint role="status">Loading the guide…</Hint>
+              <Hint role="status">{i18n.t(($) => $.help.guide.loading)}</Hint>
             ))}
             {guide && exchange && (
               <div data-fq-bubble="answer">
@@ -139,18 +141,18 @@ function Speech({ layout, place, page, exchange, guide, failed, onRetry, chat, s
       {guide && exchange && (
         <div data-fq-strip="" className="flex items-center gap-2" style={place(layout.strip)}>
           {/* Always drawn, disabled at the ends, so the strip never shifts (Q12). */}
-          <Tip tip="Previous Answer">
-            <button type="button" aria-label="Previous Answer" disabled={!page.previous} onClick={page.previous} className={CHEVRON}>
+          <Tip tip={i18n.t(($) => $.help.chat.previousAnswer)}>
+            <button type="button" aria-label={i18n.t(($) => $.help.chat.previousAnswer)} disabled={!page.previous} onClick={page.previous} className={CHEVRON}>
               <ChevronLeft aria-hidden className="h-4 w-4" />
             </button>
           </Tip>
           <div className="flex min-w-0 flex-wrap items-center gap-2 [&>*]:pointer-events-auto">
             <AnswerToggles guide={guide} exchange={exchange} folds={folds} who={speakerName(settings)} onOpen={onOpen} onGo={onGo} />
           </div>
-          <Tip tip="Next Answer">
+          <Tip tip={i18n.t(($) => $.help.chat.nextAnswer)}>
             <button
               type="button"
-              aria-label="Next Answer"
+              aria-label={i18n.t(($) => $.help.chat.nextAnswer)}
               aria-describedby={page.waiting ? waitingId : undefined}
               disabled={!page.next}
               onClick={page.next}
@@ -161,7 +163,7 @@ function Speech({ layout, place, page, exchange, guide, failed, onRetry, chat, s
               {page.waiting && <span aria-hidden data-fq-mark="" className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-primary" />}
             </button>
           </Tip>
-          {page.waiting && <span id={waitingId} className="sr-only">A new answer is writing</span>}
+          {page.waiting && <span id={waitingId} className="sr-only">{i18n.t(($) => $.help.chat.newAnswerWriting)}</span>}
         </div>
       )}
     </div>
@@ -298,7 +300,7 @@ export function BubbleChat({
       )}
       {exchange && (
         // The question leans toward her, so it mirrors with the group (Q6).
-        <div ref={questionRef} role="note" aria-label="Your Question" className={cn('flex flex-col gap-1', layout.side === 'right' ? 'items-end' : 'items-start')} style={place(layout.question, false)}>
+        <div ref={questionRef} role="note" aria-label={i18n.t(($) => $.help.chat.yourQuestion)} className={cn('flex flex-col gap-1', layout.side === 'right' ? 'items-end' : 'items-start')} style={place(layout.question, false)}>
           <AttachmentThumbs attachments={exchange.images} className="pointer-events-auto" />
           <p data-fq-bubble="question" className={cn(BUBBLE, 'max-w-full whitespace-pre-wrap bg-primary text-primary-foreground [overflow-wrap:anywhere]')}>{exchange.question}</p>
         </div>

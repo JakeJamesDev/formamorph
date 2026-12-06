@@ -1,14 +1,25 @@
 import { useCallback, useState } from 'react';
+import { i18n } from '@/i18n/instance';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import { INITIAL_HISTORY, pushEntry, stepTarget, type ReaderHistory } from '@/lib/formaquestion/readerHistory';
 
 /** The parts of the Formaquestion window, in tab order. Guarded against the dev-router ledger by `devRouter.test.ts`. */
 export const FORMAQUESTION_TABS = [
-  { value: 'ask', label: 'Ask' },
-  { value: 'search', label: 'Search' },
-  { value: 'guide', label: 'Guide' },
+  { value: 'ask', label: fixedEnglish('Ask') },
+  { value: 'search', label: fixedEnglish('Search') },
+  { value: 'guide', label: fixedEnglish('Guide') },
 ] as const;
 
 export type FormaquestionTab = (typeof FORMAQUESTION_TABS)[number]['value'];
+
+/** The tab's name as the player reads it; the table's `label` stays English for the help prompt. */
+export function formaquestionTabLabel(tab: FormaquestionTab): string {
+  switch (tab) {
+    case 'ask': return i18n.t(($) => $.help.window.tabs.ask);
+    case 'search': return i18n.t(($) => $.help.window.tabs.search);
+    case 'guide': return i18n.t(($) => $.help.window.tabs.guide);
+  }
+}
 
 /** What the window shows. It outlives a close, a tab change and a change of layout. */
 export interface GuideView {
@@ -26,6 +37,7 @@ export interface GuideView {
   history: ReaderHistory;
 }
 
+// eslint-disable-next-line no-restricted-syntax -- tab id
 export const INITIAL_GUIDE_VIEW: GuideView = { tab: 'ask', query: '', draft: '', sectionId: null, reading: false, openPages: [], history: INITIAL_HISTORY };
 
 /** The fields to change, or a function that reads the view and returns them. */
