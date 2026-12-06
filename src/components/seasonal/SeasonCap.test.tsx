@@ -78,6 +78,20 @@ describe('the snow caps', () => {
     expect(document.querySelector('[data-season-cap-room]')).toBeNull();
   });
 
+  it('draw a snow shape whose bumps belong to the surface', () => {
+    const shape = (seedKey: string) => {
+      const { unmount } = render(<SeasonCapsProvider depth={1} motion={false}><SeasonCap seedKey={seedKey} /></SeasonCapsProvider>);
+      const d = document.querySelector('[data-season-cap-snow] path')?.getAttribute('d');
+      unmount();
+      return d;
+    };
+    const first = shape('world-a');
+    // A closed, curved shape, not a bar.
+    expect(first).toMatch(/^M.*Q.*Z$/);
+    expect(shape('world-a')).toBe(first);
+    expect(shape('world-b')).not.toBe(first);
+  });
+
   it('grow thicker with depth', () => {
     const { unmount } = render(<SeasonCapsProvider depth={0.2} motion={false}><SeasonCap seedKey="x" /></SeasonCapsProvider>);
     const shallow = capHeight();

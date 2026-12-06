@@ -3105,7 +3105,7 @@ Open `#dev?modal=designSystem&tab=paired-tiles` for the 3.7.0 summary in both mo
 - 🪟 **Two layers.** Both are fixed, cover the window, and take no pointer events. They carry `data-season-layer`.
   - **Back** renders before the menu with no z-index, so the menu's controls paint over it. The menu's root has no background.
   - **Front** sits at z-30: over the menu's top bar (z-10), under screens and dialogs (z-50).
-- 🧭 **Where it shows.** The main menu only. The host lives beside the menu, not in it, and renders nothing while a screen such as the World Editor is fully open. It may show during the zoom.
+- 🧭 **Where it shows.** The main menu only. The host wraps the menu, so the menu's surfaces can read whether caps are on, and it renders no layer while a screen such as the World Editor is fully open. It may show during the zoom.
 - 🔄 **Date.** The host reads the local date at mount and again when the window becomes visible.
 - ♿ **Motion.** The scene gets a motion flag, false with the operating system's reduced motion.
 - 🎄 **Christmas.** December 1 to 31. Snow depth is `min(day, 25) / 25`; presents show on December 25. The treeline is two rows of fir shadows along the bottom edge, tallest at the sides, in front of a glow in the primary color. The trees, the drifts and the presents share one scale: full size at a 1100×900 window, smaller below it, and up to 1.2× on a larger one.
