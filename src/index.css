@@ -1284,10 +1284,15 @@ b {
   --season-shade: color-mix(in oklab, hsl(var(--foreground)) 55%, hsl(var(--primary)));
   --season-shade-alpha: 0.2;
   --season-glow: 0.3;
+  --season-warm: #ffd98a;
 }
 .dark [data-season-layer] {
   --season-flake: var(--season-snow);
   --season-shade: color-mix(in oklab, hsl(var(--primary)) 14%, black);
   --season-shade-alpha: 0.72;
   --season-glow: 0.16;
+}
+@keyframes season-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
 }

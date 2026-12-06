@@ -6,7 +6,7 @@ export interface Fir {
   w: number;
 }
 
-const TIERS = 5;
+export const TIERS = 5;
 /** Share of the height the branches cover; the trunk shows below them. */
 const CROWN = 0.93;
 
@@ -21,19 +21,23 @@ function seeded(seed: number): () => number {
   };
 }
 
+/** The outer tip of tier `tier` (1 to `TIERS`) on one side, pulled in to `inset` of its reach. */
+export function tierTip(f: Fir, tier: number, side: -1 | 1, inset = 1): [number, number] {
+  const reach = (f.w / 2) * (0.25 + (0.75 * tier) / TIERS) * inset;
+  return [f.cx + side * reach, f.base - f.h + ((f.h * CROWN) / TIERS) * tier];
+}
+
 /** The SVG path of a tiered fir: each tier's tip juts out past the notch above it. */
 export function firPath(f: Fir): string {
   const step = (f.h * CROWN) / TIERS;
   const top = f.base - f.h;
-  const half = f.w / 2;
   const trunk = f.w * 0.05;
   const crownFoot = top + f.h * CROWN;
   const left: [number, number][] = [];
   for (let i = 1; i <= TIERS; i++) {
-    const tipY = top + step * i;
-    const reach = half * (0.25 + (0.75 * i) / TIERS);
-    left.push([f.cx - reach, tipY]);
-    if (i < TIERS) left.push([f.cx - reach * 0.5, tipY - step * 0.12]);
+    const [tipX, tipY] = tierTip(f, i, -1);
+    left.push([tipX, tipY]);
+    if (i < TIERS) left.push([f.cx - (f.cx - tipX) * 0.5, tipY - step * 0.12]);
   }
   const right = left.map(([x, y]): [number, number] => [2 * f.cx - x, y]).reverse();
   const points: [number, number][] = [

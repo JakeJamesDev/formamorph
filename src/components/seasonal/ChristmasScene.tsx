@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ActiveSeason } from '@/lib/seasonSchedule';
 import type { SceneLayers } from './sceneLayers';
 import { firPath, firRow } from './firs';
+import { sceneScale } from './featureTree';
+import { FeatureTree, Garland } from './Lights';
 
 export type ChristmasProps = Omit<Extract<ActiveSeason, { season: 'christmas' }>, 'season'> & { motion: boolean };
 
-/** The window the treeline draws at full size; it shrinks with a shorter or narrower one. */
-const FULL_SIZE_WINDOW = { height: 900, width: 1100 };
 /** The tallest fir, in full-size pixels; `firRow` can stretch it by up to 1.15. */
 const TALLEST = 380;
 
@@ -23,7 +23,7 @@ function useWindowSize() {
 /** Two rows of fir shadows on the bottom edge, tallest at the sides, in front of a glow in the primary color. */
 function Treeline() {
   const { width, height } = useWindowSize();
-  const scale = Math.min(1.2, height / FULL_SIZE_WINDOW.height, width / FULL_SIZE_WINDOW.width);
+  const scale = sceneScale({ width, height });
   const box = Math.ceil(TALLEST * 1.15 * scale);
   const [back, front] = useMemo(() => [
     firRow({ seed: 11, width, base: box, spacing: 85, low: 60 * scale, high: 290 * scale }),
@@ -44,7 +44,19 @@ function Treeline() {
   );
 }
 
-/** The Christmas scene's two layers. The treeline does not read depth, presents or motion. */
-export function christmasScene(_props: ChristmasProps): SceneLayers {
-  return { back: <Treeline />, front: null };
+function DecoratedTree({ motion }: { motion: boolean }) {
+  const { width, height } = useWindowSize();
+  return <FeatureTree width={width} height={height} motion={motion} />;
+}
+
+function TopGarland({ motion }: { motion: boolean }) {
+  return <Garland width={useWindowSize().width} motion={motion} />;
+}
+
+/** The Christmas scene's two layers. */
+export function christmasScene({ motion }: ChristmasProps): SceneLayers {
+  return {
+    back: <><Treeline /><DecoratedTree motion={motion} /></>,
+    front: <TopGarland motion={motion} />,
+  };
 }

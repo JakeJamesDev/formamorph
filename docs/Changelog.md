@@ -20,6 +20,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Christmas Main Menu:**
     - **In December, fir trees now stand along the bottom of the main menu.** The trees and the glow behind them take their colors from your color theme. The rest of the year, the menu looks the same.
     - **A new Seasonal Scenes setting in Display turns off the main menu's holiday scenes.** It is under Appearance.
+    - **A decorated tree with twinkling lights and a star now stands in the main menu's bottom-left corner in December.** A string of lights hangs along the top edge of the menu. The lights hold still when your system reduces motion.
 
 ### Minor Changes
 

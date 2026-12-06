@@ -107,6 +107,7 @@ The scene never takes a click and never moves or resizes anything on the menu.
 
 - The glow behind the treeline is the primary color at 30% in light mode and 16% in dark mode, fading to nothing upward.
 - Bulbs alternate between the theme's primary color and a warm white. The star and the ribbons use the warm white.
+- The warm white is the same in light and dark mode, with no edge ring. In light mode it is 1.3:1 against the page. The user compared it with a ring and with an amber fill and picked it (2026-12-06).
 
 **Snow**
 
@@ -115,6 +116,8 @@ The scene never takes a click and never moves or resizes anything on the menu.
 - Cap thickness is `2 + 8·d` px. A cap follows its surface as the list scrolls and is not drawn while its surface is scrolled out of the list's visible area.
 - Surfaces opt in to a cap with a marker attribute. The prototype used class selectors; the build must not.
 - The presents read the same drift shape the canvas draws, so they sit on the surface at any depth.
+- In light mode the snow color is 1.15:1 against the page. Ticket 03 gives drifts and caps a 1 px edge in one more token (foreground at 30% in light mode, transparent in dark mode; 1.91:1). This is ticket 03's default. The user has not picked it yet.
+- The still scene also redraws caps when tiles mount or finish a transition, coalesced into one frame.
 - The settle runs once per app session. Its clock starts when the scene first shows with motion, so a return from another screen does not restart it at 55%.
 - Paint order: back layer is treeline, feature tree, presents, drifts. Front layer is snowfall and caps, then the garland.
 

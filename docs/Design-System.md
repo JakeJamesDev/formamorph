@@ -3109,6 +3109,9 @@ Open `#dev?modal=designSystem&tab=paired-tiles` for the 3.7.0 summary in both mo
 - 🔄 **Date.** The host reads the local date at mount and again when the window becomes visible.
 - ♿ **Motion.** The scene gets a motion flag, false with the operating system's reduced motion.
 - 🎄 **Christmas.** December 1 to 31. Snow depth is `min(day, 25) / 25`; presents show on December 25. The treeline is two rows of fir shadows along the bottom edge, tallest at the sides, in front of a glow in the primary color. The treeline shrinks with a short or narrow window.
+  - 🎄 **Feature tree.** One fir in the bottom-left corner of the back layer, at 1.25× the treeline's shade alpha so it reads darker. A string of lights winds down it side to side, and a star sits on top. It scales with the treeline; at 1440×900 the star's halo starts below the second row of world tiles. `featureTree()` owns its position, so other parts of the scene can stand at its foot.
+  - 💡 **Garland.** A string of lights along the top edge, in the front layer, drooping 5 px between stops about 190 px apart. It takes no clicks: a click on a top bar button under a bulb reaches the button.
+  - ✨ **Bulbs.** Bulbs alternate between the primary color and `--season-warm`; the star is `--season-warm`. Each has a halo, a second shape at 20% opacity, with no filter. With motion each fades between full and 30% over 2.8 s, starting at its own point in the cycle. Without motion they hold at full.
 
 ### Colors
 
@@ -3121,6 +3124,7 @@ Every scene color mixes from theme tokens, apart from the warm white of bulbs, s
 | `--season-shade` | foreground 55% into primary | primary 14% into black |
 | `--season-shade-alpha` | 0.2 | 0.72 |
 | `--season-glow` | 0.3 | 0.16 |
+| `--season-warm` | `#ffd98a`, the one fixed color | same |
 
 Firs fill with `--season-shade` at `--season-shade-alpha` (the back row at half). The glow is the primary color at `--season-glow`, fading to nothing upward.
 
@@ -3132,6 +3136,8 @@ Firs fill with `--season-shade` at `--season-shade-alpha` (the back row at half)
 | Host and layers | [`SeasonalOverlay.tsx`](../src/components/seasonal/SeasonalOverlay.tsx) |
 | Christmas scene | [`ChristmasScene.tsx`](../src/components/seasonal/ChristmasScene.tsx) |
 | Fir shapes | [`firs.ts`](../src/components/seasonal/firs.ts) |
+| Feature tree and star positions, light strings | [`featureTree.ts`](../src/components/seasonal/featureTree.ts) |
+| Feature tree, garland, bulbs | [`Lights.tsx`](../src/components/seasonal/Lights.tsx) |
 | Color tokens | [`index.css`](../src/index.css) |
 
 A later season adds one member to the schedule's `ActiveSeason` type and one scene.
