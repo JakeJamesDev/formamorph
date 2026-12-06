@@ -252,8 +252,8 @@ const entityNamesOf = (entities: unknown, placeholders: readonly Placeholder[]):
   new Map((Array.isArray(entities) ? entities : []).flatMap((entity) => (isRecord(entity) && typeof entity.id === 'string'
     && typeof entity.name === 'string' ? [[entity.id, statCodeName(entity.name, placeholders)] as const] : [])));
 
-/** One entity with `rewrites` applied to its own stats', own traits' and link overrides' scripts. A library entity
- *  and an entity card never pass through `migrateWorld`, so their boundaries call this. It knows only its own id. */
+/** One entity with `rewrites` applied to its own stats', own traits' and link overrides' scripts. The Library entity
+ *  entry calls this. It knows only its own id. */
 export function migrateEntityScriptText<T>(entity: T, rewrites: readonly ScriptTextRewrite[] = SCRIPT_TEXT_REWRITES): T {
   const own = isRecord(entity) && Array.isArray(entity.placeholders) ? entity.placeholders as Placeholder[] : [];
   return withFields(entity, scriptEdits(rewrites, { entityNames: entityNamesOf([entity], own) }).entity) as T;

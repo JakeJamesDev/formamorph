@@ -10,12 +10,9 @@ import { readLibraryDetails } from './contentAuthor';
 import { rowRegenUnit } from './regenUnits';
 import { remintOpeningIds } from './openings';
 import { readOpeningKey } from './drawnOpening';
-import { migrateEntityScriptText } from './scriptTextMigration';
-import { migrateEntityTraitRows } from './traitRowMigration';
-import { migrateEntityStatToggles } from './statToggleMigration';
 import { WrittenImportError } from './writtenImportError';
 import { assertReadable, stampFields } from './contentFormat';
-import { WORLD_FILE_KIND, SAVE_FILE_KIND, conditionWithOwnerKey, globalRowTarget, migrateCarriedPlaceholders, migrateEntityMorphBindings, migrateEntityStatFields, migrateEntityStatScripts } from './version';
+import { WORLD_FILE_KIND, SAVE_FILE_KIND, conditionWithOwnerKey, globalRowTarget, migrateCarriedPlaceholders, migrateLibraryEntity } from './version';
 import { DICTIONARY_FILE_KIND } from './dictionaryFile';
 import type { WorldAssociation } from './compatibleWorlds';
 import { readComponentFileLinks, type ComponentFileLinks, type ComponentFileSource } from './componentFileLinks';
@@ -193,13 +190,14 @@ export const adoptCardVrm = (entity: Entity, fields: CardVrmFields): Promise<Ent
  */
 export function parseEntityCardData(raw: unknown, pixels?: Base64Data): Entity {
   if (!raw || typeof raw !== 'object') throw new WrittenImportError('This file is not an entity card.');
-  const obj = raw as Record<string, unknown>;
-  const kind = obj.formamorphKind;
+  const kind = (raw as Record<string, unknown>).formamorphKind;
   if (kind === WORLD_FILE_KIND) throw new WrittenImportError("That's a world file. Import it from the Worlds tab.");
   if (kind === SAVE_FILE_KIND) throw new WrittenImportError("That's a save file, not an entity.");
   if (kind === DICTIONARY_FILE_KIND) throw new WrittenImportError("That's a dictionary, not an entity.");
   if (kind !== ENTITY_FILE_KIND) throw new WrittenImportError('This file is not an entity card.');
   assertReadable('entity', raw);
+  // The fields below read the file in its current shape, as a Library read does.
+  const obj = migrateLibraryEntity(raw as Record<string, unknown>);
   const aliases = Array.isArray(obj.aliases)
     ? (obj.aliases as unknown[]).filter((a): a is string => typeof a === 'string' && !!a.trim())
     : [];
@@ -216,8 +214,6 @@ export function parseEntityCardData(raw: unknown, pixels?: Base64Data): Entity {
     : pixels ? [{ data: pixels, ...primaryName, ...primaryRule }] : [];
   const images = [...primary, ...extras];
   const enabledWhen = Array.isArray(obj.enabledWhen) ? cardRows(obj.enabledWhen) : [];
-  // Stat toggles and `enabled` defaults read as the stats' Enabled rows.
-  const owned = migrateEntityStatToggles(obj);
   const openings = Array.isArray(obj.openings) ? (obj.openings as unknown[]).flatMap(cardOpening) : [];
   const weights = obj.openingWeights && typeof obj.openingWeights === 'object' && !Array.isArray(obj.openingWeights)
     ? Object.fromEntries(Object.entries(obj.openingWeights as Record<string, unknown>)
@@ -242,13 +238,13 @@ export function parseEntityCardData(raw: unknown, pixels?: Base64Data): Entity {
     ...(enabledWhen.length ? { enabledWhen } : {}),
     // Carried placeholders ride along: the owned ones stay the entity's when it is added to a world, the shared
     // ones merge into the world's list (see `adoptEntityPlaceholders`).
-    ...(Array.isArray(obj.placeholders) ? { placeholders: migrateCarriedPlaceholders(obj.placeholders) } : {}),
-    ...(Array.isArray(obj.sharedPlaceholders) ? { sharedPlaceholders: migrateCarriedPlaceholders(obj.sharedPlaceholders) } : {}),
+    ...(Array.isArray(obj.placeholders) ? { placeholders: obj.placeholders as Placeholder[] } : {}),
+    ...(Array.isArray(obj.sharedPlaceholders) ? { sharedPlaceholders: obj.sharedPlaceholders as Placeholder[] } : {}),
     ...(Array.isArray(obj.blueprints) ? { blueprints: migrateCarriedPlaceholders(obj.blueprints) } : {}),
     ...(carried.openings ? { openings: carried.openings } : {}),
     ...(carried.openingWeights ? { openingWeights: carried.openingWeights } : {}),
-    ...cardOwnedTraits(owned),
-    ...cardOwnedStats(owned),
+    ...cardOwnedTraits(obj),
+    ...cardOwnedStats(obj),
   }, openingIds);
 }
 
@@ -472,10 +468,8 @@ function cardLink(raw: unknown): TraitLink[] {
 }
 
 /** The card's owned traits, groups and links. Stat effects are read as stored; a stat id the world lacks does nothing. */
-function cardOwnedTraits(raw: Record<string, unknown>): Pick<Entity, 'traits' | 'traitGroups' | 'traitLinks'> {
-  const obj = migrateEntityTraitRows(raw);
-  const scripted = migrateEntityScriptText({ traits: obj.traits, traitLinks: obj.traitLinks });
-  const traits: Trait[] = (Array.isArray(scripted.traits) ? scripted.traits : []).filter(hasIdAndName).map((t) => {
+function cardOwnedTraits(obj: Record<string, unknown>): Pick<Entity, 'traits' | 'traitGroups' | 'traitLinks'> {
+  const traits: Trait[] = (Array.isArray(obj.traits) ? obj.traits : []).filter(hasIdAndName).map((t) => {
     const mode = isTraitMode(t.mode) ? t.mode : undefined;
     return {
       id: t.id,
@@ -506,7 +500,7 @@ function cardOwnedTraits(raw: Record<string, unknown>): Pick<Entity, 'traits' | 
     ...(typeof g.minPicks === 'number' ? { minPicks: g.minPicks } : {}),
     ...(typeof g.maxPicks === 'number' ? { maxPicks: g.maxPicks } : {}),
   }));
-  const traitLinks = (Array.isArray(scripted.traitLinks) ? scripted.traitLinks : []).flatMap(cardLink);
+  const traitLinks = (Array.isArray(obj.traitLinks) ? obj.traitLinks : []).flatMap(cardLink);
   return {
     ...(traits.length ? { traits } : {}),
     ...(traitGroups.length ? { traitGroups } : {}),
@@ -517,8 +511,7 @@ function cardOwnedTraits(raw: Record<string, unknown>): Pick<Entity, 'traits' | 
 /** The card's owned stats, groups and links, each list kept to the records it can hold. A card with none reads
  *  as an entity with none. */
 function cardOwnedStats(obj: Record<string, unknown>): OwnedStatFields {
-  const { stats, statGroups, statLinks } = obj;
-  const { stats: s, statGroups: g, statLinks: l } = migrateEntityScriptText(migrateEntityMorphBindings(migrateEntityStatScripts(migrateEntityStatFields({ stats, statGroups, statLinks })))) as OwnedStatFields;
+  const { stats: s, statGroups: g, statLinks: l } = obj as OwnedStatFields;
   // Each stat's Enabled rows are kept to the Conditions a card can hold, as the entity's own are.
   const gated = s?.map((stat) => {
     const raw: unknown = stat.enabledWhen;

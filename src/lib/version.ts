@@ -549,7 +549,7 @@ function migrateRequirementRows(world: Record<string, unknown>): void {
 }
 
 /** One entity with its own stats' and its stat links' `morphBindings` as objects. The Library entity entry
- *  and a card's import call this too. Idempotent. */
+ *  calls this too. Idempotent. */
 export function migrateEntityMorphBindings<T>(entity: T): T {
   return withField(withField(entity, 'stats', migrateStatListMorphBindings), 'statLinks', mapList(linkWithMorphBindings)) as T;
 }
@@ -794,7 +794,7 @@ const ENTITY_STAT_LISTS: Record<'stats' | 'statGroups' | 'statLinks', (item: unk
 
 /** One entity with its owned stats, stat groups and stat links kept to the records each list can hold. Any other
  *  shape, and an empty list, is stored as absent; an entity with no such list passes through. The Library entity
- *  entry and a card's import call this too. Idempotent. */
+ *  entry calls this too. Idempotent. */
 export function migrateEntityStatFields<T>(entity: T): T {
   if (!entity || typeof entity !== 'object') return entity;
   let out: Record<string, unknown> = entity as Record<string, unknown>;
@@ -889,8 +889,8 @@ function migrateStatCode(world: Record<string, unknown>): void {
 }
 
 /** One entity with its own stats' two code boxes rewritten as scripts, and its stat links' box overrides folded
- *  into one `scripts` override where `originalOf` reaches the original. An entity card and a library entity never
- *  pass through `migrateWorld`, so their boundaries call this too, with no original in reach. */
+ *  into one `scripts` override where `originalOf` reaches the original. The Library entity entry
+ *  calls this too, with no original in reach. */
 export function migrateEntityStatScripts<T>(entity: T, originalOf: OriginalOf = () => undefined): T {
   if (!entity || typeof entity !== 'object') return entity;
   const raw = entity as Record<string, unknown>;

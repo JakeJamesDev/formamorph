@@ -80,6 +80,11 @@ The migration module exports one entry for each Library kind: an old record in, 
 - **Q29.** Ticket 04 rulings, from Q10 and Q18.
   - Ticket 04 removes the inline step calls and the placeholder conversion of carried and shared placeholders from the file reader. The Blueprint conversion, the owner-key rename and the legacy row-target read stay in the reader for ticket 07, which needs the release proof for each.
   - The file takes the entry's world order. Steps that find no key on a file are no-ops there. A test proves it: a current-shape file imports to the same result as before, and the entry adds no key to the file object that the file did not have.
+- **Q30.** Ticket 05 rulings, from Q16 and Q26.
+  - The save function replaces the two-step call on a save's character copies, so every load path gets it. It is exported only if a caller outside the migration module needs it.
+  - "Imports no single entity step" means the copy path calls only the save function. The migration module itself still holds the steps.
+  - The routine step is the only one left out. Steps with a world part run their lone part, as trait rows and stat toggles already do on a copy today. A test shows a current-form copy that came from a world entity, with Media List links, a kind and a routine, comes back as the same object.
+  - The dictionary entry replaces the per-book conversion. The book list keeps its reference when no book changes.
 - **Q20.** The review's other amendments are applied as recommended. They are folded into the rulings above and the sections below.
 
 ## User Stories
