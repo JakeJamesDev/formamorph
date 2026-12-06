@@ -161,3 +161,15 @@ A good test here checks what a player or a caller can observe: which season a da
 - **Checked in the prototype:** static frames at 1440×900 in dark graphite, dark purple and dark forest, and round 1 in light graphite.
 - **Not checked:** light mode for the final scene, the motion itself, a narrow screen, and the cost on a slow device. The build must check these.
 - The prototype is throwaway code. Rewrite it; do not promote it.
+
+**What the build learned**
+
+- **Tests beyond Q15's two seams.** The tickets' acceptance criteria asked for unit tests of the drift shape, the feature tree position and the present seats, and for render tests of the snow's frame loop and cleanup. Those tests are in scope. Q15 names the two seams every ticket must pass through; it does not forbid a unit test of a pure function.
+- **Scene scale.** The treeline, the feature tree and the drifts shrink with a short or narrow window. Full size is at 1100×900 and up. On mobile the treeline shows only around the footer, and the footer and account button cover most of the presents.
+- **Caps move into their surfaces (ticket 06).** The user saw the caps trail the tiles on scroll, because one fixed canvas draws them a frame or more after the browser scrolls. The user picked the clean fix: each cap is an element inside its surface. Ticket 06 replaces the canvas caps, the per-frame slide measure, and the cap lines under Snow above ("A cap follows its surface as the list scrolls…").
+- **A dragged tile.** While a tile is carried, its empty slot wears no cap, and the drag ghost wears none.
+- **A sliding tile.** Caps are measured on every frame only while an element is in a transition that moves or resizes it. The still scene runs a frame loop for the length of that slide and no longer. This narrows the "no frame loop" rule of the still scene.
+- **Light mode.** The glow is the dark primary at 30%, so it reads as a gray haze. The feature tree is a little darker than the treeline (shade alpha 0.25 against 0.2).
+- **Setting.** The label is "Seasonal Scenes" in Settings, Display, Appearance. It has no environment twin.
+- **Dev router.** The Design System entry has no showcase tab. It points at the main menu view with a forced date.
+- **Changelog.** The Topic is "Christmas Main Menu".
