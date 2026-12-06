@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { sceneScale } from './featureTree';
+import { sceneScale } from './sceneScale';
 import { presentSeats, type PresentSeat } from './presentSeats';
 import { sceneDepth } from './snowDepth';
 

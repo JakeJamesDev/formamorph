@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
 import {
-  MAX_FLAKES, SEASON_CAP_ATTR, capThickness, driftHeight, driftScale, flakeCount, sceneDepth,
+  MAX_FLAKES, SEASON_CAP_ATTR, capThickness, driftHeight, flakeCount, sceneDepth,
   type DriftSide, type View,
 } from './snowDepth';
+import { sceneScale } from './sceneScale';
 
 interface SnowProps {
   /** The day's snow depth, 0 to 1. */
@@ -60,7 +61,7 @@ function seeded(seed: number): () => number {
 }
 
 function paintDrift(ctx: CanvasRenderingContext2D, paint: string, side: DriftSide, view: View, depth: number) {
-  const scale = driftScale(view);
+  const scale = sceneScale(view);
   const x = (d: number) => (side === 'left' ? d : view.width - d);
   ctx.beginPath();
   ctx.moveTo(x(0), view.height);
@@ -100,10 +101,14 @@ export function Drifts({ depth, motion }: SnowProps) {
     redraw();
     window.addEventListener('resize', redraw);
     document.addEventListener('visibilitychange', redraw);
+    // A theme or mode switch changes the snow color, and the canvas holds the old one.
+    const theme = new MutationObserver(redraw);
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme', 'style'] });
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', redraw);
       document.removeEventListener('visibilitychange', redraw);
+      theme.disconnect();
     };
   }, [depth, motion]);
   return <canvas ref={ref} data-season-drifts="" className={CANVAS_CLASS} style={SNOW_COLORS} />;

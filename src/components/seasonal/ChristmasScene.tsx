@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ActiveSeason } from '@/lib/seasonSchedule';
 import type { SceneLayers } from './sceneLayers';
 import { firPath, firRow } from './firs';
-import { sceneScale } from './featureTree';
+import { sceneScale } from './sceneScale';
 import { FeatureTree, Garland } from './Lights';
 import { Presents } from './Presents';
 import { Drifts, Snowfall } from './Snow';

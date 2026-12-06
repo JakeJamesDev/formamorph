@@ -1,6 +1,7 @@
 import { useMemo, type CSSProperties } from 'react';
 import { firPath } from './firs';
-import { bulbsAlong, featureStar, featureTree, garlandString, sceneScale, starPoints, woundString, type Point } from './featureTree';
+import { bulbsAlong, featureStar, featureTree, garlandString, starPoints, woundString, type Point } from './featureTree';
+import { sceneScale } from './sceneScale';
 
 /** One twinkle cycle, in seconds. */
 const TWINKLE = 2.8;

@@ -21,15 +21,7 @@ export const SETTLE_START = 0.55;
 /** How long the snow takes to settle from `SETTLE_START` to the day's full depth. */
 export const SETTLE_MS = 60_000;
 
-/** The window the drifts reach their full size at; a narrower or shorter window shrinks them. */
-const FULL_SIZE_WINDOW: View = { width: 1100, height: 900 };
-
-/** Drift size scale for a window: 1 at the full-size window or larger, smaller below it. */
-export function driftScale(view: View): number {
-  return Math.min(1, view.width / FULL_SIZE_WINDOW.width, view.height / FULL_SIZE_WINDOW.height);
-}
-
-/** A corner drift's width and height in CSS pixels at `depth` (0 to 1), before the window scale. */
+/** A corner drift's width and height in CSS pixels at `depth` (0 to 1), before the scene scale. */
 export function driftSize(side: DriftSide, depth: number): View {
   return side === 'left'
     ? { width: 110 + 300 * depth, height: 14 + 100 * depth }

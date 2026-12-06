@@ -1,22 +1,17 @@
 import { TIERS, tierTip, type Fir } from './firs';
+import { sceneScale } from './sceneScale';
+import type { View } from './snowDepth';
 
 /** One point of a light string, in the SVG's pixels. */
 export type Point = [x: number, y: number];
 
-/** The window the scene draws at full size; it shrinks with a shorter or narrower one. */
-const FULL_SIZE_WINDOW = { height: 900, width: 1100 };
 /** The feature tree at full size: trunk center from the left edge, height and width. */
 const FULL_SIZE_TREE = { cx: 165, h: 300, w: 190 };
 /** The star's tip radius and its gap above the treetop, at full size. */
 const FULL_SIZE_STAR = { radius: 15, gap: 4 };
 
-/** The scene's size against its full-size window, at most 1.2. */
-export function sceneScale(view: { width: number; height: number }): number {
-  return Math.min(1.2, view.height / FULL_SIZE_WINDOW.height, view.width / FULL_SIZE_WINDOW.width);
-}
-
 /** The decorated fir in the bottom-left corner, standing on the window's bottom edge. */
-export function featureTree(view: { width: number; height: number }): Fir {
+export function featureTree(view: View): Fir {
   const scale = sceneScale(view);
   return {
     cx: FULL_SIZE_TREE.cx * scale,

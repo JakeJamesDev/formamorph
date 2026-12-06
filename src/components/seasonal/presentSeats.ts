@@ -1,5 +1,6 @@
-import { featureTree, sceneScale } from './featureTree';
-import { driftHeight, driftScale, type View } from './snowDepth';
+import { featureTree } from './featureTree';
+import { sceneScale } from './sceneScale';
+import { driftHeight, type View } from './snowDepth';
 
 /** One present: its left and right edges, its height, and the line its foot stands on, in window pixels. */
 export interface PresentSeat {
@@ -22,7 +23,6 @@ const MIN_SINK = 2;
 /** The presents at the foot of the feature tree, each seated in the left drift at `depth`. */
 export function presentSeats(view: View, depth: number): PresentSeat[] {
   const scale = sceneScale(view);
-  const drift = driftScale(view);
   const { cx } = featureTree(view);
   const sink = Math.max(MIN_SINK, FULL_SIZE_SINK * scale);
   return FULL_SIZE_BOXES.map(({ dx, w, h }) => {
@@ -30,7 +30,8 @@ export function presentSeats(view: View, depth: number): PresentSeat[] {
     const right = cx + (dx + w / 2) * scale;
     // The drift falls away from the edge, so the far side holds the lowest snow under the box.
     // The feature tree stands in the left corner, so its presents sit in the left drift.
-    const snow = Math.min(driftHeight('left', left, depth, drift), driftHeight('left', right, depth, drift));
-    return { left, right, height: h * scale, base: view.height - snow + sink };
+    const snow = Math.min(driftHeight('left', left, depth, scale), driftHeight('left', right, depth, scale));
+    // Thin snow leaves the box on the ground, never below the window's bottom edge.
+    return { left, right, height: h * scale, base: Math.min(view.height, view.height - snow + sink) };
   });
 }

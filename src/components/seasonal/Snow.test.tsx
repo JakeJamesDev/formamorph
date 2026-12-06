@@ -126,6 +126,21 @@ describe('the snow', () => {
     expect(pending.size).toBeGreaterThan(0);
   });
 
+  it('redraws the drifts in the new snow color after a theme switch', async () => {
+    scene(false);
+    const drifts = document.querySelector('[data-season-drifts]');
+    const styled = vi.spyOn(window, 'getComputedStyle');
+    const reads = () => styled.mock.calls.filter(([element]) => element === drifts).length;
+    try {
+      document.documentElement.setAttribute('data-theme', 'forest');
+      // Mutation records arrive in a microtask.
+      await Promise.resolve();
+      expect(reads()).toBe(1);
+    } finally {
+      document.documentElement.removeAttribute('data-theme');
+    }
+  });
+
   it('caps only the surfaces that carry the marker', () => {
     const marked = document.createElement('div');
     marked.setAttribute('data-season-cap', '');

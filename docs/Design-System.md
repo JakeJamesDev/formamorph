@@ -3108,7 +3108,7 @@ Open `#dev?modal=designSystem&tab=paired-tiles` for the 3.7.0 summary in both mo
 - 🧭 **Where it shows.** The main menu only. The host lives beside the menu, not in it, and renders nothing while a screen such as the World Editor is fully open. It may show during the zoom.
 - 🔄 **Date.** The host reads the local date at mount and again when the window becomes visible.
 - ♿ **Motion.** The scene gets a motion flag, false with the operating system's reduced motion.
-- 🎄 **Christmas.** December 1 to 31. Snow depth is `min(day, 25) / 25`; presents show on December 25. The treeline is two rows of fir shadows along the bottom edge, tallest at the sides, in front of a glow in the primary color. The treeline shrinks with a short or narrow window.
+- 🎄 **Christmas.** December 1 to 31. Snow depth is `min(day, 25) / 25`; presents show on December 25. The treeline is two rows of fir shadows along the bottom edge, tallest at the sides, in front of a glow in the primary color. The trees, the drifts and the presents share one scale: full size at a 1100×900 window, smaller below it, and up to 1.2× on a larger one.
   - 🎄 **Feature tree.** One fir in the bottom-left corner of the back layer, at 1.25× the treeline's shade alpha so it reads darker. A string of lights winds down it side to side, and a star sits on top. It scales with the treeline; at 1440×900 the star's halo starts below the second row of world tiles. `featureTree()` owns its position, so other parts of the scene can stand at its foot.
   - 💡 **Garland.** A string of lights along the top edge, in the front layer, drooping 5 px between stops about 190 px apart. It takes no clicks: a click on a top bar button under a bulb reaches the button.
   - 🎁 **Presents.** On December 25, three boxes stand at the feature tree's foot: one left of the trunk, two right, each its own size. They paint after the feature tree and before the drifts, in the back layer. Each base sits a few px below the lowest snow under the box, so the drift covers its foot with no gap. With motion they rise with the drift while it settles. Boxes mix from the primary color (plain, toward the background, toward `--season-warm`), so no two read as one block; ribbons and bows are `--season-warm`.
@@ -3123,7 +3123,7 @@ Open `#dev?modal=designSystem&tab=paired-tiles` for the 3.7.0 summary in both mo
 - ⏳ **Settling.** With motion, a session starts at 55% of the day's depth and reaches it over a minute. The clock runs once per app session, so reopening the menu does not restart it. The still scene shows the full depth at once.
 - 🧊 **Still scene.** No flakes and no frame loop. Drifts redraw on mount and resize; caps also redraw once per batch of scrolls, layout changes and finished transitions.
 - 🔋 **Cost.** The frame loop runs only while the scene is mounted and the document is visible. Caps are measured when the layout may have moved, and per frame only while a surface slides in a transition. Drifts stop redrawing once settled.
-- 🎨 **Paint.** Drifts and caps fill with `--season-snow` and carry a soft shadow. They have no edge line, so in light mode they stay faint against the page.
+- 🎨 **Paint.** Drifts and caps fill with `--season-snow` and carry a soft black shadow at 30%, the scene's one fixed color besides the warm white. They have no edge line, so in light mode they stay faint against the page. The drifts redraw when the theme or the mode changes.
 
 ### Colors
 
@@ -3136,7 +3136,7 @@ Every scene color mixes from theme tokens, apart from the warm white of bulbs, s
 | `--season-shade` | foreground 55% into primary | primary 14% into black |
 | `--season-shade-alpha` | 0.2 | 0.72 |
 | `--season-glow` | 0.3 | 0.16 |
-| `--season-warm` | `#ffd98a`, the one fixed color | same |
+| `--season-warm` | `#ffd98a`, a fixed color | same |
 
 Firs fill with `--season-shade` at `--season-shade-alpha` (the back row at half). The glow is the primary color at `--season-glow`, fading to nothing upward.
 
