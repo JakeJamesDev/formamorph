@@ -20,6 +20,7 @@ The clause builder makes each Condition as ordered parts with roles (subject, ve
 - One key per shape, not one key with optional parts. A shape whose words depend on the subject (the player, `you`, a named owner) has one key per subject kind.
 - Weather and daypart names inside a clause come from the catalog label tables in UI mode and stay fixed English in fixed mode.
 - No English word is joined in code in UI mode: no possessive mark, no verb table lookup outside a key.
+- Tickets 20 and 21 left these words of a clause English, with reasoned disables that name this ticket: the owner name `Persona`, the opening condition's `a missing Opening`, the unnamed host's `this entity`, and the used-by nouns in the body and currency delete modules. Move them in UI mode and remove the disables.
 
 **Second part: the in-use delete confirm.** The used-by text module builds the sentence of a delete confirm (`This also deletes its 2 Body entries and clears the slot on 3 items.`) from nouns, clause functions and names that its callers pass, and joins them with `and`. Ticket 21 left it English. No prompt reads it.
 

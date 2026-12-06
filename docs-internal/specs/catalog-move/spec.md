@@ -122,6 +122,31 @@ Rulings that stay from Translation Setup: the bundled guide and help topics, the
 - **Work that ticket 17 left for its owners.**
   - Ticket 25: the Formaquestion intent ids (`Chat`, `Help`, `Code`, `World`, `Create`) are model values that AI Context and the Settings tools tab show as labels; give the screens catalog labels by id. Marks with no letters that join values in code (`{kind} › {name}`, `{worldKind} · {name}`, `{page} › {label}`); the AI Context lists show the raw kind id.
   - Ticket 21: the script timing labels of the Insert menu and the publish limit refusal that the mascot size refusal joins in front.
+- **Work that ticket 22 left for its owners.**
+  - Ticket 20: the seeded world overview `Default {{name}} world`, the `New World` name, the `New Group` series and the image endpoint preset `Default` (Q8).
+  - Ticket 25: a file that the account site imports cannot use `fixedEnglish`, because the site boundary test caps its module count; such fixed English takes a reasoned disable. Ticket 25 lists these and rules whether the helper can reach the site.
+- **Rulings from ticket 20.**
+  - A library file writes `shared` when a site page can show its text, an error message that reaches a site page included. Reach through code that shows nothing on the site does not count. The ticket's report gives the proof per file.
+  - No catalog read in the JSON file worker. Text that a worker can produce is written on the page from a kind and values.
+  - The audit presentation and admin event modules are staff-only as whole files. The content report module is mixed.
+  - The bundled help topics are exempt by a named path list (Q15).
+  - The AI Language suggestions stay fixed English (Q7): the picked name is a prompt value that code compares. A picker that shows catalog names and stores the English name is a later change; ticket 25 reports it.
+  - An undo-history label from the label module is a whole action phrase per slice and action, joined with the step's name and field through wrap keys that hold the order and the marks. The renderer styles the parts apart, so the parts stay separate.
+  - The guard's camelCase pattern was replaced by a linear one that accepts the same strings; the old one never finished on a long base64 string.
+- **Work that ticket 20 left for its owners.** The ticket's Landed section has the full list.
+  - Ticket 21: delete the duplicate `game.chipVocabulary` format keys after the reads switch to `game.promptVariables.*`; the Action List entry line reads the boolean value label; rule on the unnamed entity name passed into the clause reader; write the access sentences per code surface kind and delete `label`; the reasoning level label; the `This world` fallback; switch this ticket's readers to the fixed timing, weather, prompt label and daypart names; build the body media label without a catalog read in the JSON worker; the next Routine name compares a UI Language name with stored names.
+  - Ticket 26: the used-by nouns and clauses in the body and currency delete modules.
+  - Ticket 25: marks and joins with no letters in the clock, content link, code card and feedback thread text; the field label id fallback; the `A required source` fallback needs two whole sentences; optional guard keys (`region`, a worker message's `op`) and three more path list entries.
+  - No open owner (tickets 07, 08, 11, 13 landed): four screens memoize catalog text and keep the old language until their data changes (contest sections, History rows, the unnamed Location name on the map); the feedback edit dialog lowercases a catalog noun in code; a translated Continue button needs its own key and an id compare; two unused guard disables. The spec session brings these as one triage.
+- **Work that ticket 21 left for its owners.**
+  - Ticket 26: the clause grammar of the trait gate module, the owner name `Persona`, the used-by text and its callers, and the opening condition's `a missing Opening`.
+  - Ticket 25: the player start label in the types folder, which no ticket owned (the component update review and the Routine fields show it; the help world index reads it); the Avatar and world library error strings of the JSON file worker.
+  - Judgments to check at the close review: the media index labels read an unstarted catalog in the JSON worker, where only ids and counts reach the page; a new Routine name skips both the UI Language name and a stored English one; Test Code's dropped-write lines are translated while a Tool's Try It lines stay English; the world prompt labels exist once per namespace.
+  - Every key under `game.codeReport` is help AI input, guarded by a byte-equal test and a hash pin. A copy fix there is a prompt change.
+- **Rulings after ticket 21** (the user, 2026-12-06).
+  - A number in a sentence shows every decimal of its value. The number format rule rounds only where the caller passes fraction options. Before this ruling a plain number rounded to 3 decimals.
+  - The prompt request test gives each arm a first meeting with the endpoint and sends the turn after the endpoint check stored its answer. It records the bodies sent to the chat endpoint. Before, the check (1.2 s after mount) could land in one arm only.
+  - Ticket 25 also owns: a UI Language change shows at once on the three memoized screens; a lazy namespace that fails to load retries and shows an error state, never raw keys.
 - **Rulings from ticket 22.**
   - A service's client fallback sentence moves; the server's own sentences and codes stay for the server codes spec. A staff-only service joins the staff list with the per-file proof; a staff call in a mixed file takes the reasoned disable.
   - What the account site's import trace reaches writes `shared`; other services, contexts and hooks write `game`.

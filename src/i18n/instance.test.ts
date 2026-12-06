@@ -18,6 +18,10 @@ describe('the shared instance', () => {
     expect([saves(1), saves(2), saves(1000)]).toEqual(['1 save', '2 saves', '1,000 saves']);
   });
 
+  it('shows every decimal of a number in a sentence', () => {
+    expect(i18n.t(($) => $.game.loadGame.folderSaves, { count: 0.12345 })).toBe('0.12345 saves');
+  });
+
   it('takes the grouping of a device region that differs from the UI Language', () => {
     setDeviceRegionForTests('de-DE');
     expect(i18n.t(($) => $.game.loadGame.folderSaves, { count: 1000 })).toBe('1.000 saves');

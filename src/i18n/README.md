@@ -153,7 +153,7 @@ t(($) => $.game.loadGame.gameTime, { hours, minutes })
 - 🌍 The number takes the [format locale](#format-a-date-a-number-or-a-list): `1,000` for English on a US device, `1.000` on a German one.
 - 🚫 Never pass a number you formatted yourself: a string loses the plural choice.
 - 🚫 Never write `{{count}}` alone: it shows the raw number, with no grouping.
-- ⚙️ `, number` takes no options.
+- ⚙️ `, number` takes no options. It shows every decimal of the value, so round in code where a sentence needs a rounded number.
 - 🔢 A value that is not a quantity, such as a year or an id, keeps a bare placeholder.
 - 🎯 A number with fixed decimals (`6.2s`, `1.0×`) cannot use `, number`. Format it with `formatNumber(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 })` and pass the result as a bare value (`"{{seconds}}s"` in `requestLineText.ts`).
 - 💥 The catalog test of each surface fails on `{{count}}` without `, number`. Other names it cannot tell from a year or an id, so review checks those.

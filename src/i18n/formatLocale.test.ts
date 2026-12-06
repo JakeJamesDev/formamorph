@@ -75,6 +75,13 @@ describe('the format locale', () => {
     expect(formatList(['a', 'b', 'c'], 'disjunction', 'en-US')).toBe('a, b, or c');
   });
 
+  it('shows every decimal of a number, and rounds only where the caller asks', () => {
+    setDeviceRegionForTests('en-US');
+    expect(formatNumber(0.12345)).toBe('0.12345');
+    expect(formatNumber(1234.56789)).toBe('1,234.56789');
+    expect(formatNumber(0.12345, { maximumFractionDigits: 1 })).toBe('0.1');
+  });
+
   it('gives a date it cannot read as text, without a throw', () => {
     expect(formatDate(new Date('not a date'))).toBe('Invalid Date');
     expect(formatDate(NaN)).toBe('Invalid Date');

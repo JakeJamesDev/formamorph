@@ -6,6 +6,9 @@ import { TEST_LANGUAGE } from '@/test/testLanguage';
 import { accentText } from '../../electron/generatedLanguage.cjs';
 import { ENGLISH, i18n } from '@/i18n/instance';
 import { DEFAULT_WORLDS, tombstoneDefaultWorld } from '@/lib/defaultWorlds';
+import { resetEndpointModelCache } from '@/lib/endpointModels';
+import { resetProbeMemo } from '@/lib/probeMemo';
+import { resetEndpointReachableCache } from '@/lib/useEndpointReachable';
 import type { PlayerStat } from '@/types';
 
 // The AI reads fixed English whatever the UI Language is (Q7): every request body is byte-equal under the test language.
@@ -22,11 +25,13 @@ const MODEL = 'm';
 
 const mark: PlayerStat = { id: 'mark', name: 'Mark', value: 3, type: 'number', description: 'How marked you are.', min: 0, max: 100, regen: 0, descriptors: [] };
 
-/** Every request body the turn sends, in the order sent. */
+const CAPABILITY_KEY = 'FORMAMORPH_reasoningSupport';
+
+/** Every body sent to the chat endpoint, in the order sent. */
 function stubEndpoint() {
   const bodies: string[] = [];
-  vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
-    if (!init?.body) return new Response(JSON.stringify({ data: [{ id: MODEL }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (!init?.body || url !== ENDPOINT) return new Response(JSON.stringify({ data: [{ id: MODEL }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     bodies.push(init.body as string);
     const body = JSON.parse(init.body as string) as { messages: { role: string; content: string }[] };
     const system = body.messages.find((m) => m.role === 'system')?.content ?? '';
@@ -55,12 +60,20 @@ const either = (english: string) => new RegExp(`^(?:${escaped(english)}|${escape
 async function bodiesOfTurn(language: string, thinkingMode: string) {
   localStorage.removeItem('FORMAMORPH_gameStates');
   localStorage.setItem('FORMAMORPH_thinkingMode', thinkingMode);
+  // Each arm meets the endpoint for the first time.
+  localStorage.removeItem(CAPABILITY_KEY);
+  resetProbeMemo();
+  resetEndpointModelCache();
+  resetEndpointReachableCache();
   await act(() => i18n.changeLanguage(language));
   const view = renderGameViewer(harborWorld({ stats: [mark] }));
+  // Installed before the first await, so the endpoint check that mount schedules is recorded too.
+  const bodies = stubEndpoint();
   const input = await screen.findByPlaceholderText(either('Type your action. Text in [square brackets] directs the story as the author.'));
   const send = screen.getByRole('button', { name: either('Send') });
   const regenerate = screen.getByRole('button', { name: either('Regenerate Stats') });
-  const bodies = stubEndpoint();
+  // The check changes what a request carries, so the turn waits for its stored answer.
+  await waitFor(() => expect(localStorage.getItem(CAPABILITY_KEY) ?? '').toContain(ENDPOINT), { timeout: 10_000 });
   fireEvent.change(input, { target: { value: 'I wait.' } });
   fireEvent.click(send);
   await waitFor(() => expect(bodies.length).toBeGreaterThan(0));

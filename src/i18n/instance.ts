@@ -51,7 +51,7 @@ const onDemand = (load: CatalogLoader): BackendModule => ({
  * It takes no options, because i18next mixes every `t()` value into them.
  */
 function formatCatalogNumber(value: unknown, language: string | undefined): string {
-  return typeof value === 'number' ? formatNumber(value, {}, formatLocaleFor(language ?? ENGLISH)) : String(value);
+  return typeof value === 'number' ? formatNumber(value, undefined, formatLocaleFor(language ?? ENGLISH)) : String(value);
 }
 
 /** Starts the instance with English in memory; text is readable as soon as this returns. */

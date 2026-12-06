@@ -158,3 +158,39 @@ One line per fault: `<ticket> · <key> · <sentence> · <fault>`
 - 17 · `help:settings.mascot.preview.info`, `settings.tools.unsupported` · `Mask's`, `won't` · straight apostrophe.
 - 17 · `help:settings.mascot.off` · the tab name `General` is written again inside the sentence and can drift from the tab's key.
 - 17 · `help:inGame.sampleHit` · `You ask about the {{keyword}}.` · the author's keyword after a fixed article.
+- 22 · `game:dialogHost.loggedOut` · `Logged out` · says "logged"; `game:privacyPolicy.signedOut` says `Signed out`.
+- 22 · `shared:services.worlds.signInToComment` and its three siblings · `You must be logged in to …` · "logged in", not "signed in".
+- 22 · `game:gameLog.processingSave` · `Processing save file...` · three dots, not an ellipsis.
+- 22 · `game:gameLog.converted` · `Old save format converted to new format successfully` · wordy; no end mark.
+- 22 · `shared:services.worlds.failedFetchWorlds`, `failedFetchUserWorlds`, `failedFetchComments`, `auth.failedFetchUserProfile` · `Failed to fetch worlds` · developer verb "fetch".
+- 22 · `shared:services.worlds.authenticationRequired`, `auth.notAuthenticated` · `Authentication required`, `Not authenticated` · developer wording.
+- 22 · `shared:services.*` · end marks differ: the `patreon` sentences end in a period, the other fallbacks do not.
+- 20 · `game:avatarChanges.tip`, `actionAttachments.unreadable`, `extraParams.protected`, `importReport.settingsDontApply`, `entityFile.worldFile`, `saveFile`, `dictionaryFile`, `notFormamorphCard`, `notTavernJson`, `notAnyCard`, `shared:feedbackPresentation.statuses.wontfix` · `Avatar's`, `can't`, `That's`, `isn't`, `don't`, `Won't Fix` · straight apostrophe where the guide uses ’.
+- 20 · `shared:avatarCrop.browserCannotPrepare`, `notAnImage`, `game:builtinPlaceholders.characterNameHint`, `game:downloadBlob.couldNotRead`, `game:listingModeration.kinds.*.sent`, `.published`, `.updated`, `.sentWithEntry`, `shared:listingModeration.pendingReviewHint`, `updatePendingHint`, `heldChange` · no closing period.
+- 20 · `game:embeddingWorkerClient.*` · `Embedding worker error`, `… could not be deserialized` · developer wording in a player error; no closing period.
+- 20 · `shared:listingModeration.pendingReviewHint` · `Players can see it after a mod approves it` · "mod" where other text says "staff".
+- 20 · `shared:addonReview.anotherAuthor` · `Another author` · sentence case among Title Case fallbacks.
+- 20 · `shared:feedbackPresentation.categories.*` · `Crash or freeze`, `AI setup & models` · sentence case beside Title Case siblings.
+- 20 · `game:librarySources.yourLibrary` · `Your library` · sentence case beside `Community Creations`.
+- 20 · `game:codeCards.kinds.*` · `stat`, `global trait` · lowercase while `scoped.blueprint.*` capitalizes Blueprint.
+- 20 · `game:codeWorldLookup.missingStatChange.min`, `.max`, `.regen` · `Min a missing stat {{amount}}{{per}}` · a fallback noun dropped into a facet label.
+- 20 · `game:codeCards.libraryPersonaNote` · `… through entities[...]` · code syntax inside a sentence.
+- 20 · `game:editorScriptPrompts.show` · `Show: {{name}} ({{size}}, {{wrap}})` · shows raw script option ids.
+- 20 · `game:lorebookImport.regexFlags` · `regex flags` · a lowercase description among SillyTavern ids.
+- 20 · `editor:editorHistoryLabels.withName`, `withField` · `{{action}} {{name}}`, `{{label}}: {{field}}` · note for translators: the action phrase cannot agree with the name (ticket 20 ruling).
+- 20 · `editor:editorHistoryLabels.*` · `Threshold Unit` · a field missing from the label table shows its id in title case from code, in English.
+- 20 · `game:gameClock.relative.aboutWeeksAgo_one`, `aboutMonthsAgo_one`, `game:libraryVrmDelete.savesUse_one` · plural forms that English never shows.
+- 20 · `game:items.usesLeft` · `{{left}} of {{total}} uses` · no plural key; `total` is 2 or more.
+- 21 · `game:statCodeTemplates.slotErrors.twoTypes` · `Slot "{{name}}" is declared as both {{first}} and {{second}}.` · shows raw slot type ids.
+- 21 · `game:statCodeTemplates.slotErrors.unknownParamType` · `unknown Parameter type` · capitalization differs from `strayParam`.
+- 21 · `game:statCodeVariableTree.empty.currenciesInWorld` · `No currencies in this world` · lowercase beside `No Effects in this world`.
+- 21 · `game:promptPresetShare.droppedFields_one` · `unrecognized field(s) were ignored` · a "(s)" plural inside a plural key.
+- 21 · `game:narrationRevealConfig.easing.*`, `direction.*`, `scaleMode.*` · sentence case beside Title Case controls.
+- 21 · `game:reasoningEffort.budgetReadoutTokens`, `roomReadout` · the abbreviation "tok".
+- 21 · `game:useComponentFileImport.addToWorldFailed` · straight quotes; its siblings use curly quotes.
+- 21 · `shared:serverEvents.chipDaysLeft` · `{{days, number}}d` · a unit with no plural key.
+- 21 · `shared:useDownscalePrompt.scan.allLossless` · `{{count}} lossless image Downscale would shrink` · "that" is missing.
+- 21 · `shared:useDownscalePrompt.*.someOfIt` · `{{n}} of it` · counts with no plural keys.
+- 21 · `game:useWorldExport.linkedImages_one` · `1 image as links … them` · plural words for one image.
+- 21 · `game:utilityComponents.uploadedAlt` · `Uploaded` · alt text that says nothing.
+- 21 · `editor:worldSearch.customPrompt.*` · `Custom Prompt (Narration)` · does not match the field caption.

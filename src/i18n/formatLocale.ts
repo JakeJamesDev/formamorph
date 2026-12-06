@@ -100,8 +100,11 @@ export function formatDate(date: Date | number, options: Intl.DateTimeFormatOpti
   return dateFormat(options, locale).format(date);
 }
 
-/** A number in the format locale. */
-export function formatNumber(value: number, options: Intl.NumberFormatOptions = {}, locale = formatLocale()): string {
+/** `Intl` rounds a plain number to 3 decimals; a stored value shows every one. */
+const EVERY_DECIMAL: Intl.NumberFormatOptions = { maximumFractionDigits: 20 };
+
+/** A number in the format locale. With no options, every decimal of the value shows. */
+export function formatNumber(value: number, options: Intl.NumberFormatOptions = EVERY_DECIMAL, locale = formatLocale()): string {
   return cached('number', locale, options, () => new Intl.NumberFormat(locale, options)).format(value);
 }
 
