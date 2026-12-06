@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGameData } from '@/contexts/GameDataContext';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { backingStatKind, lostStatIds } from '@/lib/currencyDeletes';
+import { backingStatNames, lostStatIds } from '@/lib/currencyDeletes';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { usedByText } from '@/lib/usedByText';
 import { customPersonaCounts, deleteLine } from '@/lib/customPersona';
@@ -19,7 +19,7 @@ export function useRemoveEntity(): { ask: (id: string) => void; dialog: ReactNod
     const entity = entities.find((e) => e.id === id);
     const base = entity?.customPersona ? deleteLine(customPersonaCounts(entity)) : null;
     const gone = lostStatIds({ stats, entities }, { stats, entities: entities.filter((e) => e.id !== id) });
-    const backed = usedByText([backingStatKind(currencies, gone, (text) => labelPlaceholders(text, placeholders))]);
+    const backed = usedByText({ kind: 'nameOnly', names: backingStatNames(currencies, gone, (text) => labelPlaceholders(text, placeholders)) });
     const line = [base, backed].filter(Boolean).join(' ');
     if (entity && line) setPending({ id, name: entity.name, line });
     else removeEntity(id);

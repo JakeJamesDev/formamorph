@@ -8,6 +8,7 @@ import type {
 } from '@/types';
 import { DAYPARTS, OPENING_DAYPART } from './gameClock';
 import { ALL_WEATHER_KINDS, weatherKindsText } from './weather';
+import { clauseWords, shapeParts, type ClauseText, type ClauseWords, type LeadPolar, type OwnedShapes, type Polar } from './conditionClauseWords';
 import { isDrawnOpening, openingKeyId, openingLabelMap, openingNames } from './openingCondition';
 import type { OpeningKey } from './drawnOpening';
 import type { OpeningPickGroup } from './testBench/openingPick';
@@ -505,7 +506,7 @@ function requirementHolds(req: TraitRequirement, trait: Located<{ id: string }>,
   if (req.kind === 'opening') return openingHolds(req, idx.opening);
   // Like a stat, an item that is gone or an owner that is gone never holds, Not included.
   if (req.kind === 'item') {
-    return idx.itemNames.has(req.id) && (!req.owner || ownerName(req.owner, idx) !== null)
+    return idx.itemNames.has(req.id) && (!req.owner || !ownerGone(req.owner, idx))
       && idx.itemHeld(req, trait.owner) !== !!req.not;
   }
   return req.not ? !targetOn(req, trait, activeIn, idx) : targetOn(req, trait, activeIn, idx);
@@ -517,30 +518,26 @@ function requirementHolds(req: TraitRequirement, trait: Located<{ id: string }>,
 const growthHolds = (trait: Located<Trait>, activeIn: ActiveIn, idx: Index, read?: () => GateStats | undefined) => (req: TraitRequirement): boolean =>
   (req.not && !readsNoSet(req) ? resolves(req as Switched, idx) : requirementHolds(req, trait, activeIn, idx, req.kind === 'stat' ? read?.() : undefined));
 
-/** The owner's name as chip text reads it, or null when the named entity is gone. The persona owner reads "Persona". */
-function ownerName(owner: RequirementOwner, idx: Index): { name: string } | null {
-  // eslint-disable-next-line i18next/no-literal-string -- a Condition clause word; ticket 26 moves the clause grammar
-  if (owner.kind === 'you') return { name: 'Persona' };
-  const name = idx.entities.get(owner.id)?.name ?? idx.owners.get(owner.id)?.owner.name;
-  return name === undefined ? null : { name };
-}
+/** A named owner's name, undefined when the entity is gone. */
+const entityName = (id: string, idx: Index): string | undefined => idx.entities.get(id)?.name ?? idx.owners.get(id)?.owner.name;
+
+/** Whether the owner a Condition names is gone. The persona owner never is. */
+const ownerGone = (owner: RequirementOwner, idx: Index): boolean => owner.kind !== 'you' && entityName(owner.id, idx) === undefined;
 
 /** Whether a Condition's target, and its named owner, still exist. A global target's owner is inert (Q10). */
 function resolves(req: Switched, idx: Index): boolean {
   if (req.kind === 'playingAs') return idx.entities.has(req.id);
   const target = req.kind === 'trait' ? idx.traitNames.has(req.id) : idx.groupNames.has(req.id);
-  return target && (!req.owner || idx.isGlobal(req) || ownerName(req.owner, idx) !== null);
+  return target && (!req.owner || idx.isGlobal(req) || !ownerGone(req.owner, idx));
 }
-
-/** A stat Condition's number, with `%` under percent. */
-const statValue = (req: StatRequirement): string => `${req.value}${req.unit === 'percent' ? '%' : ''}`;
 
 /** A time Condition's dayparts joined by "or", starting after a daypart it leaves out, so a stretch across
  *  midnight reads in order: "evening or night". */
-function daypartsInOrder(req: TimeRequirement, locale?: string): string {
+function daypartsInOrder(req: TimeRequirement, nameOf: (part: Daypart) => string, locale?: string): string {
   const on = (i: number) => req.dayparts.includes(DAYPARTS[(i + DAYPARTS.length) % DAYPARTS.length]);
   const start = Math.max(0, DAYPARTS.findIndex((_, i) => on(i) && !on(i - 1)));
-  return formatList([...DAYPARTS.slice(start), ...DAYPARTS.slice(0, start)].filter((d) => req.dayparts.includes(d)), 'disjunction', locale);
+  const ordered = [...DAYPARTS.slice(start), ...DAYPARTS.slice(0, start)].filter((d) => req.dayparts.includes(d));
+  return formatList(ordered.map(nameOf), 'disjunction', locale);
 }
 
 /** Whether a Condition names something the world lacks, or leaves a part unpicked. */
@@ -559,7 +556,7 @@ function isUnresolved(req: TraitRequirement, idx: Index): boolean {
         : req.kind === 'trait' ? !idx.traitNames.has(req.id)
           : req.kind === 'group' ? !idx.groupNames.has(req.id)
             : !idx.statNames.has(req.id);
-      return missing || (!!req.owner && ownerName(req.owner, idx) === null && !idx.isGlobal(req));
+      return missing || (!!req.owner && ownerGone(req.owner, idx) && !idx.isGlobal(req));
     }
   }
 }
@@ -584,64 +581,66 @@ export type ClauseHost = { kind: 'entity'; id?: string; name?: string } | { kind
 export interface ClauseView {
   /** Default: an entity with no name. */
   host?: ClauseHost;
-  /** The clause opens a sentence: its first fixed word takes a capital, names keep their case. */
+  /** The clause opens a sentence: a shape that starts with a fixed word reads its lead form, names keep their case. */
   sentenceStart?: boolean;
   /** The locale its lists join in. Default: the format locale. */
   locale?: string;
 }
 
-/* eslint-disable i18next/no-literal-string, no-restricted-syntax -- the Condition clause grammar stays English: scripts and the help AI read it; ticket 26 adds its UI text mode */
-/** The six comparison words, in the order a list offers them. */
-export const COMPARISON_WORDS: Record<StatComparison, string> = {
-  '>': 'above', '<': 'below', '>=': 'at least', '<=': 'at most', '=': 'exactly', '≠': 'different from',
-};
+/** Who a clause is about: a subject kind with words of its own shape, or a named owner's part. */
+type ClauseSubject = { kind: 'you' | 'player' | 'thisEntity' | 'itemOwner' | 'none' } | { kind: 'named'; part: ClausePart };
 
-/** Who a clause is about. `fixed` marks our own words ("the player"), which a sentence start capitalizes. */
-type ClauseSubject = { kind: 'you' } | { kind: 'named'; text: string; fixed: boolean; broken: boolean } | { kind: 'none' };
-
-/** Verbs by kind: the author's third person, then the player's second person for "you". */
-const VERBS = {
-  trait: [['has', "doesn't have"], ['have', "don't have"]],
-  group: [['has a trait in', 'has no trait in'], ['have a trait in', 'have no trait in']],
-  owned: [['owns', "doesn't own"], ['own', "don't own"]],
-  equipped: [['has equipped', "doesn't have equipped"], ['have equipped', "don't have equipped"]],
-  playingAs: [['is', 'is not'], ['are', 'are not']],
-} as const;
+const YOU: ClauseSubject = { kind: 'you' };
+const PLAYER: ClauseSubject = { kind: 'player' };
+const THIS_ENTITY: ClauseSubject = { kind: 'thisEntity' };
+const ITEM_OWNER: ClauseSubject = { kind: 'itemOwner' };
+const NO_SUBJECT: ClauseSubject = { kind: 'none' };
 
 const part = (role: ClauseRole, text: string, broken = false): ClausePart => (broken ? { role, text, broken: true } : { role, text });
-const word = (text: string): ClausePart => part('word', text);
-const isVerb = (not?: true): ClausePart => part('verb', not ? 'is not' : 'is');
 
-/** A clause's parts, and whether the first is fixed text a sentence start capitalizes. */
-interface Built { parts: ClausePart[]; fixedStart: boolean }
+/** A shape's form: its Not or not, the sentence-opening form when it has one and `lead` asks for it. */
+const formOf = (shape: Polar | LeadPolar, not: boolean | undefined, lead: boolean): string => {
+  if (lead && 'plainLead' in shape) return not ? shape.notLead : shape.plainLead;
+  return not ? shape.not : shape.plain;
+};
+
+/** An owned family's shape for a subject; a family with no subjectless shape never meets one. */
+const shapeFor = (family: OwnedShapes & { none?: Polar }, subject: ClauseSubject): Polar => {
+  if (subject.kind === 'none') return family.none ?? family.named;
+  return family[subject.kind];
+};
 
 /**
- * A reader for any Condition's clause as ordered parts, in the input's reader's view (Q18, Q20). Joined by
- * {@link clauseText}, the parts are the plain clause.
+ * A reader for any Condition's clause as ordered parts, in the input's reader's view (Q18, Q20), in the words of
+ * `text`; default: fixed. Joined by {@link clauseText}, the parts are the plain clause.
  */
-export function conditionClauses(input: Omit<GateInput, 'active' | 'persona'> & { persona?: PersonaRef }): ClauseReader {
-  return clausesOf(index({ ...input, active: NO_ACTIVE, persona: input.persona ?? { source: 'none' } }));
+export function conditionClauses(input: Omit<GateInput, 'active' | 'persona'> & { persona?: PersonaRef }, text?: ClauseText): ClauseReader {
+  return clausesOf(index({ ...input, active: NO_ACTIVE, persona: input.persona ?? { source: 'none' } }), text);
 }
 
 type ClauseReader = (req: TraitRequirement, view?: ClauseView) => ClausePart[];
 
-const clauseReaders = new WeakMap<Index, ClauseReader>();
+const fixedReaders = new WeakMap<Index, ClauseReader>();
+const uiReaders = new WeakMap<Index, ClauseReader>();
 
-/** The clause reader for an index, built once. */
-function clausesOf(idx: Index): ClauseReader {
-  let reader = clauseReaders.get(idx);
-  if (!reader) clauseReaders.set(idx, reader = buildClauseReader(idx));
+/** The clause reader for an index in one text mode (absent: fixed), built once. */
+function clausesOf(idx: Index, text?: ClauseText): ClauseReader {
+  const readers = text === 'ui' ? uiReaders : fixedReaders;
+  let reader = readers.get(idx);
+  if (!reader) readers.set(idx, reader = buildClauseReader(idx, clauseWords(text)));
   return reader;
 }
 
 /** The host a Condition on `owner`'s scope sits on. */
 const hostOf = (owner: GateScopeTree): ClauseHost => (owner.id === null ? { kind: 'world' } : { kind: 'entity', id: owner.id, name: owner.name });
 
-function buildClauseReader(idx: Index): ClauseReader {
+function buildClauseReader(idx: Index, words: ClauseWords): ClauseReader {
+  const { shapes } = words;
   const player = idx.reader === 'player';
   /** Whether the player's view reads `id` as "you". */
   const isPlayed = (id: string): boolean => player && idx.played.includes(id);
-  const verb = (forms: readonly (readonly [string, string])[], you: boolean, not?: true) => part('verb', forms[you && player ? 1 : 0][not ? 1 : 0]);
+  /** The persona as the reader names it. */
+  const persona = (): ClauseSubject => (player ? YOU : PLAYER);
 
   /** The scope a Condition on `host` reads from; null for an entity with no id. */
   const fromOf = (host: ClauseHost): GateScopeTree | null => {
@@ -653,120 +652,97 @@ function buildClauseReader(idx: Index): ClauseReader {
   const subjectOf = (req: Targeted, host: ClauseHost, from: GateScopeTree | null): ClauseSubject => {
     // An owner-less item Condition on global scope reads the persona; a trait, group or stat reads the world (Q25).
     const owner = req.owner ?? ((host.kind === 'persona' || host.kind === 'world') && req.kind === 'item' ? { kind: 'you' as const } : undefined);
-    if (owner?.kind === 'you') return player ? { kind: 'you' } : { kind: 'named', text: 'the player', fixed: true, broken: false };
+    if (owner?.kind === 'you') return persona();
     // The player's view says "you" for any owner that is the played entity (Q18).
-    if (owner && isPlayed(owner.id)) return { kind: 'you' };
+    if (owner && isPlayed(owner.id)) return YOU;
     if (owner) {
-      const named = ownerName(owner, idx);
-      return named
-        ? { kind: 'named', text: named.name, fixed: false, broken: false }
-        : { kind: 'named', text: owner.name || 'a missing entity', fixed: false, broken: !idx.isGlobal(req) };
+      const name = entityName(owner.id, idx);
+      return { kind: 'named', part: name !== undefined ? part('subject', name) : part('subject', owner.name || words.missing.entity, !idx.isGlobal(req)) };
     }
     // A target the world does not hold reads the persona on a persona host.
-    if (host.kind === 'persona' && !idx.isGlobal(req)) return player ? { kind: 'you' } : { kind: 'named', text: 'the player', fixed: true, broken: false };
+    if (host.kind === 'persona' && !idx.isGlobal(req)) return persona();
     // On a Blueprint's own field, a Blueprint target and an item read the entity that links it (Q37).
-    if (host.kind === 'blueprint' && (req.kind === 'item' || idx.isBlueprint(req))) return { kind: 'named', text: 'this entity', fixed: true, broken: false };
+    if (host.kind === 'blueprint' && (req.kind === 'item' || idx.isBlueprint(req))) return THIS_ENTITY;
     if (req.kind !== 'item' && from && idx.ownerSet(req, from).has(null)) {
       // A Condition on a world trait, group or stat has no subject in either view (Q25).
-      return { kind: 'none' };
+      return NO_SUBJECT;
     }
-    if (host.kind === 'entity' && host.id !== undefined && isPlayed(host.id)) return { kind: 'you' };
-    if (host.kind === 'item') return { kind: 'named', text: "the item's owner", fixed: true, broken: false };
+    if (host.kind === 'entity' && host.id !== undefined && isPlayed(host.id)) return YOU;
+    if (host.kind === 'item') return ITEM_OWNER;
     const name = host.kind === 'entity' ? host.name : undefined;
-    return name ? { kind: 'named', text: name, fixed: false, broken: false } : { kind: 'named', text: 'this entity', fixed: true, broken: false };
+    return name ? { kind: 'named', part: part('subject', name) } : THIS_ENTITY;
   };
 
-  const subjectParts = (subject: ClauseSubject, possessive = false): ClausePart[] => {
-    if (subject.kind === 'none') return [];
-    if (subject.kind === 'you') return [part('subject', possessive ? 'your' : 'you')];
-    const owner = part('subject', subject.text, subject.broken);
-    return possessive ? [owner, { role: 'word', text: "'s", attach: true }] : [owner];
-  };
-
-  const build = (req: TraitRequirement, host: ClauseHost, locale?: string): Built => {
+  const build = (req: TraitRequirement, host: ClauseHost, lead: boolean, locale?: string): ClausePart[] => {
     switch (req.kind) {
-      case 'time':
-        return { fixedStart: true, parts: [word('it'), isVerb(req.not), req.dayparts.length ? part('set', daypartsInOrder(req, locale)) : part('set', 'pick a time', true)] };
-      case 'weather':
-        return { fixedStart: true, parts: [word('the weather'), isVerb(req.not), req.kinds.length ? part('set', weatherKindsText(req.kinds, locale)) : part('set', 'pick the weather', true)] };
+      case 'time': {
+        const set = req.dayparts.length ? part('set', daypartsInOrder(req, words.daypart, locale)) : part('set', words.pick.time, true);
+        return shapeParts(formOf(shapes.time, req.not, lead), { set });
+      }
+      case 'weather': {
+        const set = req.kinds.length ? part('set', weatherKindsText(req.kinds, locale, words.weather)) : part('set', words.pick.weather, true);
+        return shapeParts(formOf(shapes.weather, req.not, lead), { set });
+      }
       case 'opening': {
         const labels = idx.openingLabels;
-        const set = !req.openings.length ? part('set', 'pick an opening', true)
-          : labels ? part('set', openingNames(req, labels, locale), req.openings.some((key) => !labels.has(openingKeyId(key))))
-            : part('set', req.openings.length > 1 ? `one of ${req.openings.length} openings` : 'an opening');
-        return { fixedStart: true, parts: [word('the opening'), isVerb(req.not), set] };
+        const set = !req.openings.length ? part('set', words.pick.opening, true)
+          : labels ? part('set', openingNames(req, labels, words.missing.opening, locale), req.openings.some((key) => !labels.has(openingKeyId(key))))
+            : part('set', words.openingCount(req.openings.length));
+        return shapeParts(formOf(shapes.opening, req.not, lead), { set });
       }
-      case 'option': return { fixedStart: false, parts: optionClause(req) };
+      case 'option': return optionClause(req);
       case 'playingAs': {
         const entity = idx.entities.get(req.id);
-        return {
-          fixedStart: true,
-          parts: [word(player ? 'you' : 'the player'), verb(VERBS.playingAs, true, req.not), part('target', entity?.name ?? req.name ?? 'a missing persona', !entity)],
-        };
+        const target = part('target', entity?.name ?? req.name ?? words.missing.persona, !entity);
+        return shapeParts(formOf(player ? shapes.playingAs.you : shapes.playingAs.player, req.not, lead), { target });
       }
-      default: return ownedClause(req, host);
+      default: return ownedClause(req, host, lead, locale);
     }
   };
 
-  const ownedClause = (req: Targeted, host: ClauseHost): Built => {
+  const ownedClause = (req: Targeted, host: ClauseHost, lead: boolean, locale?: string): ClausePart[] => {
     const from = fromOf(host);
     const subject = subjectOf(req, host, from);
-    const you = subject.kind === 'you';
-    const fixedStart = you || (subject.kind === 'named' && subject.fixed);
+    const named = subject.kind === 'named' ? { subject: subject.part } : {};
     // A Blueprint target with no subject reads global scope, where no one holds it (Q37).
     const ownerless = subject.kind === 'none' && idx.isBlueprint(req);
     const flawed = (target: ClausePart, why: ClausePart['why'] | false): ClausePart => (why && !target.broken ? { ...target, broken: true, why } : target);
     if (req.kind === 'stat') {
       const unlinked = idx.unlinkedStat(req.id) && !(host.kind === 'blueprint' && !req.owner);
-      const name = flawed(part('target', idx.statNames.get(req.id) ?? req.name ?? 'a missing stat', !idx.statNames.has(req.id)), ownerless ? 'owner' : unlinked && 'unlinked');
-      return {
-        fixedStart,
-        parts: [...subjectParts(subject, true), name, isVerb(req.not), part('comparison', COMPARISON_WORDS[req.operator]), part('value', statValue(req))],
-      };
+      const target = flawed(part('target', idx.statNames.get(req.id) ?? req.name ?? words.missing.stat, !idx.statNames.has(req.id)), ownerless ? 'owner' : unlinked && 'unlinked');
+      return shapeParts(formOf(shapeFor(shapes.stat, subject), req.not, lead), {
+        ...named, target, comparison: part('comparison', words.comparison(req.operator)), value: part('value', words.value(req.value, req.unit === 'percent')),
+      });
     }
     if (req.kind === 'item') {
       const known = idx.itemNames.has(req.id);
-      const checks = [req.state?.trim(), req.identity].filter(Boolean);
-      return {
-        fixedStart,
-        parts: [
-          ...subjectParts(subject), verb(req.status === 'owned' ? VERBS.owned : VERBS.equipped, you, req.not),
-          part('target', known ? idx.itemNameFor(req, from ?? undefined)! : req.name ?? 'a missing item', !known),
-          ...(checks.length ? [part('checks', `(${checks.join(', ')})`)] : []),
-        ],
-      };
+      const target = part('target', known ? idx.itemNameFor(req, from ?? undefined)! : req.name ?? words.missing.item, !known);
+      const clause = shapeParts(formOf(shapeFor(req.status === 'owned' ? shapes.owned : shapes.equipped, subject), req.not, lead), { ...named, target });
+      const checks = [req.state?.trim(), req.identity].filter((check): check is string => !!check);
+      return checks.length ? shapeParts(words.withChecks, { clause, checks: part('checks', words.checks(checks, locale)) }) : clause;
     }
     const known = req.kind === 'trait' ? idx.traitNames.get(req.id) : idx.groupNames.get(req.id);
-    const name = flawed(part('target', known ?? req.name ?? (req.kind === 'trait' ? 'a missing trait' : 'a missing group'), known === undefined), ownerless && 'owner');
-    if (subject.kind === 'none') {
-      // A no-owner Condition on global scope names no one: "Paladin is active", "No trait in Combat is active" (Q25).
-      return req.kind === 'trait'
-        ? { fixedStart: false, parts: [name, isVerb(req.not), word('active')] }
-        : { fixedStart: true, parts: [part('verb', req.not ? 'no trait in' : 'a trait in'), name, word('is active')] };
-    }
-    return { fixedStart, parts: [...subjectParts(subject), verb(VERBS[req.kind], you, req.not), name] };
+    const target = flawed(part('target', known ?? req.name ?? words.missing[req.kind], known === undefined), ownerless && 'owner');
+    // A no-owner Condition on global scope names no one: "Paladin is active", "No trait in Combat is active" (Q25).
+    return shapeParts(formOf(shapeFor(shapes[req.kind], subject), req.not, lead), { ...named, target });
   };
 
   const optionClause = (req: OptionRequirement): ClausePart[] => {
     const option = idx.options.get(req.id);
-    const name = part('target', option?.name ?? req.name ?? 'a missing World Option', !option);
+    const target = part('target', option?.name ?? req.name ?? words.missing.option, !option);
     const value = (text: string) => part('value', text, !!option && !fittedOption(req, idx));
     const type = option?.type ?? (req.operator !== undefined ? 'number' : req.valueId !== undefined ? 'choice' : 'boolean');
-    if (type === 'number') return [name, word('is'), part('comparison', COMPARISON_WORDS[req.operator ?? '=']), value(`${req.value ?? 0}`)];
-    if (type === 'boolean') return [name, word('is'), value(req.not ? 'off' : 'on')];
-    const valueName = (option?.type === 'choice' ? option.values.find((v) => v.id === req.valueId)?.name : undefined) ?? req.valueName ?? 'a missing value';
-    return [name, isVerb(req.not), value(valueName)];
+    if (type === 'number') {
+      return shapeParts(shapes.option.number, { target, comparison: part('comparison', words.comparison(req.operator ?? '=')), value: value(words.value(req.value ?? 0, false)) });
+    }
+    // The tag holds the word; the slot gives its marks.
+    if (type === 'boolean') return shapeParts(req.not ? shapes.option.off : shapes.option.on, { target, value: value('') });
+    const valueName = (option?.type === 'choice' ? option.values.find((v) => v.id === req.valueId)?.name : undefined) ?? req.valueName ?? words.missing.value;
+    return shapeParts(formOf(shapes.option.choice, req.not, false), { target, value: value(valueName) });
   };
 
-  return (req, view = {}) => {
-    const { parts, fixedStart } = build(req, view.host ?? { kind: 'entity' }, view.locale);
-    if (!view.sentenceStart || !fixedStart) return parts;
-    const [first, ...rest] = parts;
-    return [{ ...first, text: first.text.charAt(0).toUpperCase() + first.text.slice(1) }, ...rest];
-  };
+  return (req, view = {}) => build(req, view.host ?? { kind: 'entity' }, !!view.sentenceStart, view.locale);
 }
-
-/* eslint-enable i18next/no-literal-string, no-restricted-syntax */
 
 /** A clause's parts as plain text. */
 export const clauseText = (parts: readonly ClausePart[]): string =>
@@ -814,7 +790,7 @@ export const complementary = (a: TraitRequirement, b: TraitRequirement): boolean
 };
 
 /** Each owner's gate on each of its traits, against the input's active sets. */
-export function gateStates(input: GateInput): GateStates {
+export function gateStates(input: GateInput, text?: ClauseText): GateStates {
   const idx = index(input);
   const activeIn = activeSets(input);
   const reader = ownRowsReader(input, idx);
@@ -823,7 +799,7 @@ export function gateStates(input: GateInput): GateStates {
     const states = new Map<string, GateState>();
     for (const trait of idx.owners.get(owner.id)!.traits.values()) {
       const read = reader && conditionsOf(trait.item.requires).some((req) => req.kind === 'stat') ? reader(active, trait) : undefined;
-      const rows = rowStatesOf(trait.item.requires ?? [], trait, activeIn, idx, read);
+      const rows = rowStatesOf(trait.item.requires ?? [], trait, activeIn, idx, read, undefined, text);
       states.set(trait.item.id, { unlocked: rows.length === 0 || rows.some((r) => r.holds), rows });
     }
     return states;
@@ -834,6 +810,7 @@ export function gateStates(input: GateInput): GateStates {
  *  text alone does not read. */
 function rowStatesOf(
   rows: readonly TraitRequirementRow[], host: Located<{ id: string }>, activeIn: ActiveIn, idx: Index, read?: GateStats, locale?: string,
+  text?: ClauseText,
 ): RowState[] {
   return rows.map((row): RowState => {
     const conditions = row.all.map((req): ConditionState => {
@@ -846,7 +823,7 @@ function rowStatesOf(
             // An Opening names a story route, so the player's line never shows it (Q23).
             : req.kind === 'opening' ? true
             : !!stat && (!!stat.hidden || !!stat.inert);
-      const clause = clauseText(clausesOf(idx)(req, { host: hostOf(host.owner), locale }));
+      const clause = clauseText(clausesOf(idx, text)(req, { host: hostOf(host.owner), locale }));
       return { clause, unresolved, hidden, holds: !unresolved && requirementHolds(req, host, activeIn, idx, read) };
     });
     return { holds: conditions.every((c) => c.holds), conditions };
@@ -856,13 +833,15 @@ function rowStatesOf(
 /**
  * The state of loose Requirement Rows, such as an image's Visibility rule, read from `ownerId`: that owner when
  * the input holds it, else an owner with no traits (an entity that only has stats and images). `locale` joins the
- * clauses' lists; default: the format locale.
+ * clauses' lists; default: the format locale. `text` picks the clauses' words.
  */
-export function ruleStates(input: GateInput, ownerId: OwnerId, rows: readonly TraitRequirementRow[], locale?: string): RowState[] {
+export function ruleStates(
+  input: GateInput, ownerId: OwnerId, rows: readonly TraitRequirementRow[], locale?: string, text?: ClauseText,
+): RowState[] {
   const idx = index(input);
   const owner = idx.owners.get(ownerId)?.owner
     ?? { id: ownerId, name: (ownerId !== null && idx.entities.get(ownerId)?.name) || '', traits: [], groups: [] };
-  return rowStatesOf(rows, { owner, item: { id: `rule:${scopeKey(ownerId)}` } }, activeSets(input), idx, undefined, locale);
+  return rowStatesOf(rows, { owner, item: { id: `rule:${scopeKey(ownerId)}` } }, activeSets(input), idx, undefined, locale, text);
 }
 
 /** Each scope's trait id lists. */

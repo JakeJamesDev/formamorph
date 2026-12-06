@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { i18n } from '@/i18n/instance';
+import { TEST_LANGUAGE } from '@/test/testLanguage';
 import { codeCard, type CodeCard } from './codeCards';
 import { statBoxLookup, type CodeCardWorld } from './codeWorldLookup';
 import type { SurfaceAnalysisOptions } from './statCodeAnalysis';
@@ -41,7 +43,7 @@ function requiresOf(name: string): string | undefined {
   };
   const doc = `return traits.${name.slice(0, 2)}|${name.slice(2)}.enabled;`;
   const card: CodeCard | null = codeCard(doc.replace('|', ''), doc.indexOf('|'), options);
-  return card?.rows?.find((row) => row.label === 'Requires')?.value;
+  return card?.rows?.find((row) => row.label === i18n.t(($) => $.game.codeCards.rows.requires))?.value;
 }
 
 describe('a code card’s Opening Condition line', () => {
@@ -54,6 +56,11 @@ describe('a code card’s Opening Condition line', () => {
   });
 
   it('reads the negated form for a Not Condition', () => {
+    expect(requiresOf('Negated')).toBe('the opening is not ambush');
+  });
+
+  it('keeps the fixed English clause the help AI reads under any UI Language (Q7)', async () => {
+    await i18n.changeLanguage(TEST_LANGUAGE);
     expect(requiresOf('Negated')).toBe('the opening is not ambush');
   });
 });

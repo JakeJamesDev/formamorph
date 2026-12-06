@@ -16,7 +16,6 @@ export const isDrawnOpening = (key: OpeningKey, drawn: OpeningKey | null | undef
 export const openingLabelMap = (groups: readonly OpeningPickGroup[]): ReadonlyMap<string, string> =>
   new Map(groups.flatMap((g) => g.options.map((o) => [openingKeyId(o.key), o.label] as const)));
 
-/** The listed Openings in words: "ambush or World · Opening 2", a key `labels` lacks reading as missing. */
-export const openingNames = (req: OpeningRequirement, labels: ReadonlyMap<string, string>, locale?: string): string =>
-  // eslint-disable-next-line i18next/no-literal-string -- a Condition clause word; the clause grammar moves in ticket 26
-  formatList(req.openings.map((key) => labels.get(openingKeyId(key)) ?? 'a missing Opening'), 'disjunction', locale);
+/** The listed Openings in words: "ambush or World · Opening 2", a key `labels` lacks reading as `missing`. */
+export const openingNames = (req: OpeningRequirement, labels: ReadonlyMap<string, string>, missing: string, locale?: string): string =>
+  formatList(req.openings.map((key) => labels.get(openingKeyId(key)) ?? missing), 'disjunction', locale);

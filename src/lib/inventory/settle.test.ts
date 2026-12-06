@@ -1,6 +1,8 @@
 import { traitRows } from '@/test/traitRows';
 import { describe, expect, it } from 'vitest';
 import { setDeviceRegionForTests } from '@/i18n/formatLocale';
+import { i18n } from '@/i18n/instance';
+import { TEST_LANGUAGE } from '@/test/testLanguage';
 import { bodyFixture } from '@/test/bodyFixture';
 import { applyInventoryOps, equipRequirement, settleInventory, type InventoryOp, type InventorySettleWorld } from '.';
 import { groupPickStates } from '@/lib/traitGates';
@@ -238,6 +240,14 @@ describe('equip requirements', () => {
     play = act(play, [equip(play, 'strong')]);
     expect(instanceOf(play, 'strong').equipped).toBeUndefined();
     expect(play.skipped).toEqual(['Inventory (script) skipped equip: Strong Sword requires that your Strength is at least 5']);
+  });
+
+  it('keeps the refusal a script reads in fixed English under any UI Language (Q7)', async () => {
+    await i18n.changeLanguage(TEST_LANGUAGE);
+    let play = act(start([stat('strength', 1), stat('luck', 0)]), [gain('oath')]);
+    play = act(play, [equip(play, 'oath')]);
+    // The log line's frame is the Logs panel's; the reason after it is what the script reads.
+    expect(play.skipped[0]).toMatch(/: Oathblade requires that your Strength is at least 5 and your Luck is at least 3, or your Luck is at least 9$/);
   });
 
   it('closes an "and" row with a comma before "or" in the refusal', () => {

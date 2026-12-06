@@ -125,6 +125,10 @@ function lockRootsOf(source: InPlaySource, gate: GateInput): Map<string, GateSta
   return roots;
 }
 
+/** A location's lock gate with its clauses in the UI Language, for the lock line on screen. */
+export const lockGateOnScreen = (gate: GateInput, location: Pick<GameLocation, 'unlockedWhen'>): GateState =>
+  ({ unlocked: false, rows: locationRuleStates(gate, location.unlockedWhen ?? [], 'ui') });
+
 /** The on entities whose places all lie in `offLocations`. One with no places, or Traversable anywhere, never is (Q50). */
 function strandedEntities(
   source: InPlaySource, offLocationIds: ReadonlySet<string>, offEntityIds: ReadonlySet<string>, playedEntityId: string | null | undefined,

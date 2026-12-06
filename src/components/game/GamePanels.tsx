@@ -1443,7 +1443,7 @@ export const RightPanel = ({
   onRegenerateStats: (page: number) => void;
   sceneImageJob: 'tags' | 'image' | null;
 }) => {
-  const { t } = useTranslation('play');
+  const { t, i18n } = useTranslation('play');
   const { statUpdatesEnabled } = useSettings();
   const endpointTip = useEndpointTip();
   const {
@@ -1572,7 +1572,8 @@ export const RightPanel = ({
     () => traitGateInput({ ...viewTraitState, stats: globalStats, entityStats: viewEntityStats }, gateWorld),
     [viewTraitState, globalStats, viewEntityStats, gateWorld],
   );
-  const traitGates = React.useMemo(() => gateStates(gateInput), [gateInput]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- i18n.language is the trigger for the clauses' words, not an input
+  const traitGates = React.useMemo(() => gateStates(gateInput, 'ui'), [gateInput, i18n.language]);
   const { statBreakdownsOf, bodySourceOf, traitSourcesOf, effectRowsOf, playerHolders } = useModifierBreakdowns();
   const calloutOf = useStatCallouts();
   const traitSourceOf = React.useMemo(

@@ -4,6 +4,7 @@ import { CheckIcon, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandGroup, CommandItem, CommandList } from '@/components/ui/command';
 import { openingKeyId, openingLabelMap, openingNames } from '@/lib/openingCondition';
+import { clauseWords } from '@/lib/conditionClauseWords';
 import { notFlag } from '@/lib/requirementRows';
 import type { OpeningPickGroup, OpeningPickOption } from '@/lib/testBench/openingPick';
 import { cn } from '@/lib/utils';
@@ -101,7 +102,7 @@ export function OpeningConditionControls({ requirement, groups, accepts, onChang
 
   return (
     <Popover open={open} onOpenChange={close} modal>
-      <PopoverTrigger asChild pressOpen><OpeningTrigger text={openingNames(requirement, openingLabelMap(groups))} /></PopoverTrigger>
+      <PopoverTrigger asChild pressOpen><OpeningTrigger text={openingNames(requirement, openingLabelMap(groups), clauseWords('ui').missing.opening)} /></PopoverTrigger>
       <PopoverContent align="start" className="w-auto min-w-56 max-w-80 p-0">
         <Command label={t(($) => $.editor.openingConditionControls.openings)} key={page ?? 'all'}>
           {shown && (

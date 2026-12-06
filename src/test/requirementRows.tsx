@@ -32,7 +32,7 @@ export function FieldHarness({
   return (
     <TooltipProvider>
       <RequirementRowsField
-        rows={rows} targets={targets ?? requirementTargets(input, host)} options={options ?? requirementOptions(input)} clausesOf={conditionClauses(input)} clauseHost={host}
+        rows={rows} targets={targets ?? requirementTargets(input, host)} options={options ?? requirementOptions(input)} clausesOf={conditionClauses(input, 'ui')} clauseHost={host}
         placeholders={[]} offWorld={offWorld} onChange={setRows} onOpen={onOpen} opens={opens} emptyLabel={emptyLabel} info={info} labelAside={labelAside}
       />
       <output data-testid="rows">{JSON.stringify(rows)}</output>

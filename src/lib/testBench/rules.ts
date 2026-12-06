@@ -2414,7 +2414,7 @@ const gateReportOf = (world: RuleWorld): GateReport => {
 
   const plain = ownerWorldOf(world);
   const editor = { ...editorGateInput(plain), stats };
-  const editorStates = gateStates(editor);
+  const editorStates = gateStates(editor, 'ui');
   const linksOf = new Map<OwnerId, ReadonlyMap<string, TraitLink>>(resolveOwners(plain, undefined).owners.map((b) => [b.id, b.linkOf]));
   const held: HeldGate[] = gateTrees(editor).flatMap((owner) => owner.traits.map((trait) => {
     const link = linksOf.get(owner.id)?.get(trait.id);
@@ -2504,7 +2504,7 @@ const gateReportOf = (world: RuleWorld): GateReport => {
     const named = (r: GateTraitRef): GateTrait => {
       const owner = r.ownerId === null ? undefined : byId.get(r.ownerId);
       const link = owner?.linkOf.get(r.traitId);
-      states ??= gateStates({ ...gate, active: NO_ACTIVE });
+      states ??= gateStates({ ...gate, active: NO_ACTIVE }, 'ui');
       return {
         ownerId: r.ownerId,
         traitId: r.traitId,
@@ -2917,7 +2917,7 @@ const imageReportOf = (world: RuleWorld): ImageRuleReport => {
   };
   const swapped = new Map(ruled.map(({ entity, images }) => [entity.id, ownerOf(entity, images)]));
   const owners = [...input.owners.map((o) => swapped.get(o.id) ?? o), ...[...swapped.values()].filter((o) => !input.owners.some((x) => x.id === o.id))];
-  const states = gateStates({ ...input, owners, stats });
+  const states = gateStates({ ...input, owners, stats }, 'ui');
   const readFrom = (entity: Entity, req: StatRequirement): OwnerId[] => statReadOwners(world, stats, entity.id, req);
   const picksCovered = (ownerId: string, images: readonly GalleryImage[]): boolean => picksCoveredBy(input, owners, ownerId, images);
 
@@ -3043,12 +3043,12 @@ const rigReportOf = (world: RuleWorld): RigReport => {
   };
   /** Each Condition's state for the subject. A subject with no one owner holds a Condition unresolved only when no owner resolves it. */
   const statesFor = (subject: RigSubject, rows: TraitRequirementRow[]): RowState[] => {
-    if (subject.kind === 'entity') return ruleStates(input, subject.owner, rows);
+    if (subject.kind === 'entity') return ruleStates(input, subject.owner, rows, undefined, 'ui');
     // A location reads the persona, and any persona the world can play may read it (Q7). An item reads its
     // instance's owner, so any owner may; a rig no slot links reads any subject.
     const tries = subject.kind === 'location'
-      ? personaChoices(world).map((persona) => locationRuleStates({ ...input, persona }, rows))
-      : [null, ...entityIds].map((id) => ruleStates(input, id, rows));
+      ? personaChoices(world).map((persona) => locationRuleStates({ ...input, persona }, rows, 'ui'))
+      : [null, ...entityIds].map((id) => ruleStates(input, id, rows, undefined, 'ui'));
     return tries[0].map((row, r) => ({
       ...row, conditions: row.conditions.map((c, k) => ({ ...c, unresolved: tries.every((t) => t[r].conditions[k].unresolved) })),
     }));

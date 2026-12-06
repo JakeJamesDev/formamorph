@@ -121,7 +121,7 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
   avatarOpen: showCharacterCustomization, setAvatarOpen: setShowCharacterCustomization, avatarRequested = false,
   onAvatarRequestEnd, AvatarFrame = InPlace, onStartGame, onRunningChange,
 }, ref) {
-  const { t } = useTranslation('game');
+  const { t, i18n } = useTranslation('game');
   const isMountedRef = useMountedRef();
   const {
     traits: rawTraits, traitGroups: rawTraitGroups, stats: rawStats, statGroups: rawStatGroups, locations: rawLocations, placeholders,
@@ -288,7 +288,8 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
     setEntryDraft((draft) => withLibraryDefaults(draft, entryWorld));
   }, [entryWorld]);
   const castTrees = useMemo(() => entryTrees(entryWorld, entryDraft.persona), [entryWorld, entryDraft.persona]);
-  const traitGates = useMemo(() => gateStates(entryGateInput(entryWorld, entryDraft)), [entryWorld, entryDraft]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- i18n.language is the trigger for the clauses' words, not an input
+  const traitGates = useMemo(() => gateStates(entryGateInput(entryWorld, entryDraft), 'ui'), [entryWorld, entryDraft, i18n.language]);
   // A cast entity's trait carries its owner's name; a global trait, and the played persona's, read bare.
   const traitName = (ownerId: OwnerId, traitId: string) => {
     const owner = gateTreeOf(castTrees, ownerId);

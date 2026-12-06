@@ -47,8 +47,8 @@ export const ALL_WEATHER_KINDS: readonly WeatherKind[] = ['clear', ...ALLOWED_KI
 export const weatherKindSet = (kinds: readonly WeatherKind[]): WeatherKind[] => ALL_WEATHER_KINDS.filter((kind) => kinds.includes(kind));
 
 /** Weather kinds in words, in list order, for the Condition clauses: "Rain or Storm". */
-export const weatherKindsText = (kinds: readonly WeatherKind[], locale?: string): string =>
-  formatList(weatherKindSet(kinds).map((kind) => FIXED_WEATHER_NAMES[kind]), 'disjunction', locale);
+export const weatherKindsText = (kinds: readonly WeatherKind[], locale?: string, names: Readonly<Record<WeatherKind, string>> = FIXED_WEATHER_NAMES): string =>
+  formatList(weatherKindSet(kinds).map((kind) => names[kind]), 'disjunction', locale);
 
 /** The kinds the world allows, in list order. Empty or absent = Clear alone. */
 export const allowedWeatherKinds = (weather: WorldWeather | null | undefined): WeatherKind[] => {

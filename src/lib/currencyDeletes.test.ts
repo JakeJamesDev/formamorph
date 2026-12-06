@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  backingStatKind, currencyItemKind, currencyUsedBy, goneIds, statIdsOf, withoutBackingStats, withoutCurrencyItem, withoutCurrencyRefs,
+  backingStatNames, currencyItemUses, currencyUsedBy, goneIds, statIdsOf, withoutBackingStats, withoutCurrencyItem, withoutCurrencyRefs,
 } from '@/lib/currencyDeletes';
 import { usedByText } from '@/lib/usedByText';
 import type { Currency, Entity, Item, Stat } from '@/types';
@@ -73,14 +73,15 @@ describe('withoutCurrencyRefs', () => {
 
 describe('confirm lines', () => {
   it('names the Currencies a deleted stat makes name only', () => {
-    expect(usedByText([backingStatKind([credits, other], new Set(['purse', 'bank']), same)])).toBe('This also makes Credits and Other Name Only.');
-    expect(usedByText([backingStatKind([credits], new Set(['hunger']), same)])).toBeNull();
+    const names = (ids: string[]) => backingStatNames([credits, other], new Set(ids), same);
+    expect(usedByText({ kind: 'nameOnly', names: names(['purse', 'bank']) })).toBe('This also makes Credits and Other Name Only.');
+    expect(usedByText({ kind: 'nameOnly', names: names(['hunger']) })).toBeNull();
   });
 
   it('says the last item makes the Currency name only, and another item removes its row', () => {
-    expect(usedByText([currencyItemKind([crowns('copper')], 'copper', same)])).toBe('This also makes Crowns Name Only.');
-    expect(usedByText([currencyItemKind([crowns('copper', 'silver')], 'silver', same)])).toBe('This also removes its item row from Crowns.');
-    expect(usedByText([currencyItemKind([crowns('copper')], 'lamp', same)])).toBeNull();
+    expect(usedByText(currencyItemUses([crowns('copper')], 'copper', same))).toBe('This also makes Crowns Name Only.');
+    expect(usedByText(currencyItemUses([crowns('copper', 'silver')], 'silver', same))).toBe('This also removes its item row from Crowns.');
+    expect(usedByText(currencyItemUses([crowns('copper')], 'lamp', same))).toBeNull();
   });
 
   it('counts the items a deleted Currency clears', () => {

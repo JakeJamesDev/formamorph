@@ -354,8 +354,8 @@ export function formatStampPlain(then: number, now: number, calendar?: WorldCale
   return `${formatAbsolute(then, calendar)} — ${formatRelative(then, now, calendar)}`;
 }
 
-/** A daypart as a screen names it inside a time: `evening`. */
-function daypartWord(part: Daypart): string {
+/** A daypart as a screen names it inside a sentence: `evening`. */
+export function daypartWord(part: Daypart): string {
   switch (part) {
     case 'night': return i18n.t(($) => $.game.gameClock.dayparts.night);
     case 'dawn': return i18n.t(($) => $.game.gameClock.dayparts.dawn);

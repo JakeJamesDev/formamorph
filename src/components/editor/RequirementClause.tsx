@@ -183,9 +183,13 @@ export function RequirementClause({ requirement: req, edit, ctx, first }: {
     ctx.clausesOf(option.requirement, { host: ctx.host }).find((p) => p.role === 'target')?.text ?? option.label;
 
   // The owner choices: the target's, with the stored one first when the target no longer offers it.
-  const noOwnerSubject = ctx.clausesOf(withoutOwner(req), { host: ctx.host }).find((p) => p.role === 'subject')?.text;
+  const subjectOf = (lead: boolean) => ctx.clausesOf(withoutOwner(req), { host: ctx.host, sentenceStart: lead }).find((p) => p.role === 'subject')?.text;
+  const plainSubject = subjectOf(false);
+  const leadSubject = subjectOf(true);
+  // A fixed subject has a lead form; a name has none, and code capitalizes it.
+  const noOwnerSubject = leadSubject !== plainSubject ? leadSubject : plainSubject && capital(plainSubject);
   const ownerName = (o?: RequirementOwner) => {
-    if (!o) return noOwnerSubject ? capital(noOwnerSubject) : t(($) => $.editor.requirementClause.noOwner);
+    if (!o) return noOwnerSubject || t(($) => $.editor.requirementClause.noOwner);
     return o.kind === 'you' ? t(($) => $.editor.requirementClause.thePlayer) : o.name ?? '';
   };
   const currentOwner = requirementOwnerKey(requirementOwnerOf(req));

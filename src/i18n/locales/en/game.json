@@ -5484,6 +5484,272 @@
     "unlockedBy": "Unlocked by: {{rule}}.",
     "locked": "Locked"
   },
+  "conditionClause": {
+    "trait": {
+      "you": {
+        "plain": "<subject>you</subject> <verb>have</verb> <target/>",
+        "not": "<subject>you</subject> <verb>don't have</verb> <target/>",
+        "plainLead": "<subject>You</subject> <verb>have</verb> <target/>",
+        "notLead": "<subject>You</subject> <verb>don't have</verb> <target/>"
+      },
+      "player": {
+        "plain": "<subject>the player</subject> <verb>has</verb> <target/>",
+        "not": "<subject>the player</subject> <verb>doesn't have</verb> <target/>",
+        "plainLead": "<subject>The player</subject> <verb>has</verb> <target/>",
+        "notLead": "<subject>The player</subject> <verb>doesn't have</verb> <target/>"
+      },
+      "named": {
+        "plain": "<subject/> <verb>has</verb> <target/>",
+        "not": "<subject/> <verb>doesn't have</verb> <target/>"
+      },
+      "thisEntity": {
+        "plain": "<subject>this entity</subject> <verb>has</verb> <target/>",
+        "not": "<subject>this entity</subject> <verb>doesn't have</verb> <target/>",
+        "plainLead": "<subject>This entity</subject> <verb>has</verb> <target/>",
+        "notLead": "<subject>This entity</subject> <verb>doesn't have</verb> <target/>"
+      },
+      "itemOwner": {
+        "plain": "<subject>the item's owner</subject> <verb>has</verb> <target/>",
+        "not": "<subject>the item's owner</subject> <verb>doesn't have</verb> <target/>",
+        "plainLead": "<subject>The item's owner</subject> <verb>has</verb> <target/>",
+        "notLead": "<subject>The item's owner</subject> <verb>doesn't have</verb> <target/>"
+      },
+      "none": {
+        "plain": "<target/> <verb>is</verb> active",
+        "not": "<target/> <verb>is not</verb> active"
+      }
+    },
+    "group": {
+      "you": {
+        "plain": "<subject>you</subject> <verb>have a trait in</verb> <target/>",
+        "not": "<subject>you</subject> <verb>have no trait in</verb> <target/>",
+        "plainLead": "<subject>You</subject> <verb>have a trait in</verb> <target/>",
+        "notLead": "<subject>You</subject> <verb>have no trait in</verb> <target/>"
+      },
+      "player": {
+        "plain": "<subject>the player</subject> <verb>has a trait in</verb> <target/>",
+        "not": "<subject>the player</subject> <verb>has no trait in</verb> <target/>",
+        "plainLead": "<subject>The player</subject> <verb>has a trait in</verb> <target/>",
+        "notLead": "<subject>The player</subject> <verb>has no trait in</verb> <target/>"
+      },
+      "named": {
+        "plain": "<subject/> <verb>has a trait in</verb> <target/>",
+        "not": "<subject/> <verb>has no trait in</verb> <target/>"
+      },
+      "thisEntity": {
+        "plain": "<subject>this entity</subject> <verb>has a trait in</verb> <target/>",
+        "not": "<subject>this entity</subject> <verb>has no trait in</verb> <target/>",
+        "plainLead": "<subject>This entity</subject> <verb>has a trait in</verb> <target/>",
+        "notLead": "<subject>This entity</subject> <verb>has no trait in</verb> <target/>"
+      },
+      "itemOwner": {
+        "plain": "<subject>the item's owner</subject> <verb>has a trait in</verb> <target/>",
+        "not": "<subject>the item's owner</subject> <verb>has no trait in</verb> <target/>",
+        "plainLead": "<subject>The item's owner</subject> <verb>has a trait in</verb> <target/>",
+        "notLead": "<subject>The item's owner</subject> <verb>has no trait in</verb> <target/>"
+      },
+      "none": {
+        "plain": "<verb>a trait in</verb> <target/> is active",
+        "not": "<verb>no trait in</verb> <target/> is active",
+        "plainLead": "<verb>A trait in</verb> <target/> is active",
+        "notLead": "<verb>No trait in</verb> <target/> is active"
+      }
+    },
+    "owned": {
+      "you": {
+        "plain": "<subject>you</subject> <verb>own</verb> <target/>",
+        "not": "<subject>you</subject> <verb>don't own</verb> <target/>",
+        "plainLead": "<subject>You</subject> <verb>own</verb> <target/>",
+        "notLead": "<subject>You</subject> <verb>don't own</verb> <target/>"
+      },
+      "player": {
+        "plain": "<subject>the player</subject> <verb>owns</verb> <target/>",
+        "not": "<subject>the player</subject> <verb>doesn't own</verb> <target/>",
+        "plainLead": "<subject>The player</subject> <verb>owns</verb> <target/>",
+        "notLead": "<subject>The player</subject> <verb>doesn't own</verb> <target/>"
+      },
+      "named": {
+        "plain": "<subject/> <verb>owns</verb> <target/>",
+        "not": "<subject/> <verb>doesn't own</verb> <target/>"
+      },
+      "thisEntity": {
+        "plain": "<subject>this entity</subject> <verb>owns</verb> <target/>",
+        "not": "<subject>this entity</subject> <verb>doesn't own</verb> <target/>",
+        "plainLead": "<subject>This entity</subject> <verb>owns</verb> <target/>",
+        "notLead": "<subject>This entity</subject> <verb>doesn't own</verb> <target/>"
+      },
+      "itemOwner": {
+        "plain": "<subject>the item's owner</subject> <verb>owns</verb> <target/>",
+        "not": "<subject>the item's owner</subject> <verb>doesn't own</verb> <target/>",
+        "plainLead": "<subject>The item's owner</subject> <verb>owns</verb> <target/>",
+        "notLead": "<subject>The item's owner</subject> <verb>doesn't own</verb> <target/>"
+      }
+    },
+    "equipped": {
+      "you": {
+        "plain": "<subject>you</subject> <verb>have equipped</verb> <target/>",
+        "not": "<subject>you</subject> <verb>don't have equipped</verb> <target/>",
+        "plainLead": "<subject>You</subject> <verb>have equipped</verb> <target/>",
+        "notLead": "<subject>You</subject> <verb>don't have equipped</verb> <target/>"
+      },
+      "player": {
+        "plain": "<subject>the player</subject> <verb>has equipped</verb> <target/>",
+        "not": "<subject>the player</subject> <verb>doesn't have equipped</verb> <target/>",
+        "plainLead": "<subject>The player</subject> <verb>has equipped</verb> <target/>",
+        "notLead": "<subject>The player</subject> <verb>doesn't have equipped</verb> <target/>"
+      },
+      "named": {
+        "plain": "<subject/> <verb>has equipped</verb> <target/>",
+        "not": "<subject/> <verb>doesn't have equipped</verb> <target/>"
+      },
+      "thisEntity": {
+        "plain": "<subject>this entity</subject> <verb>has equipped</verb> <target/>",
+        "not": "<subject>this entity</subject> <verb>doesn't have equipped</verb> <target/>",
+        "plainLead": "<subject>This entity</subject> <verb>has equipped</verb> <target/>",
+        "notLead": "<subject>This entity</subject> <verb>doesn't have equipped</verb> <target/>"
+      },
+      "itemOwner": {
+        "plain": "<subject>the item's owner</subject> <verb>has equipped</verb> <target/>",
+        "not": "<subject>the item's owner</subject> <verb>doesn't have equipped</verb> <target/>",
+        "plainLead": "<subject>The item's owner</subject> <verb>has equipped</verb> <target/>",
+        "notLead": "<subject>The item's owner</subject> <verb>doesn't have equipped</verb> <target/>"
+      }
+    },
+    "stat": {
+      "you": {
+        "plain": "<subject>your</subject> <target/> <verb>is</verb> <comparison/> <value/>",
+        "not": "<subject>your</subject> <target/> <verb>is not</verb> <comparison/> <value/>",
+        "plainLead": "<subject>Your</subject> <target/> <verb>is</verb> <comparison/> <value/>",
+        "notLead": "<subject>Your</subject> <target/> <verb>is not</verb> <comparison/> <value/>"
+      },
+      "player": {
+        "plain": "<subject>the player</subject>'s <target/> <verb>is</verb> <comparison/> <value/>",
+        "not": "<subject>the player</subject>'s <target/> <verb>is not</verb> <comparison/> <value/>",
+        "plainLead": "<subject>The player</subject>'s <target/> <verb>is</verb> <comparison/> <value/>",
+        "notLead": "<subject>The player</subject>'s <target/> <verb>is not</verb> <comparison/> <value/>"
+      },
+      "named": {
+        "plain": "<subject/>'s <target/> <verb>is</verb> <comparison/> <value/>",
+        "not": "<subject/>'s <target/> <verb>is not</verb> <comparison/> <value/>"
+      },
+      "thisEntity": {
+        "plain": "<subject>this entity</subject>'s <target/> <verb>is</verb> <comparison/> <value/>",
+        "not": "<subject>this entity</subject>'s <target/> <verb>is not</verb> <comparison/> <value/>",
+        "plainLead": "<subject>This entity</subject>'s <target/> <verb>is</verb> <comparison/> <value/>",
+        "notLead": "<subject>This entity</subject>'s <target/> <verb>is not</verb> <comparison/> <value/>"
+      },
+      "itemOwner": {
+        "plain": "<subject>the item's owner</subject>'s <target/> <verb>is</verb> <comparison/> <value/>",
+        "not": "<subject>the item's owner</subject>'s <target/> <verb>is not</verb> <comparison/> <value/>",
+        "plainLead": "<subject>The item's owner</subject>'s <target/> <verb>is</verb> <comparison/> <value/>",
+        "notLead": "<subject>The item's owner</subject>'s <target/> <verb>is not</verb> <comparison/> <value/>"
+      },
+      "none": {
+        "plain": "<target/> <verb>is</verb> <comparison/> <value/>",
+        "not": "<target/> <verb>is not</verb> <comparison/> <value/>"
+      }
+    },
+    "playingAs": {
+      "you": {
+        "plain": "you <verb>are</verb> <target/>",
+        "not": "you <verb>are not</verb> <target/>",
+        "plainLead": "You <verb>are</verb> <target/>",
+        "notLead": "You <verb>are not</verb> <target/>"
+      },
+      "player": {
+        "plain": "the player <verb>is</verb> <target/>",
+        "not": "the player <verb>is not</verb> <target/>",
+        "plainLead": "The player <verb>is</verb> <target/>",
+        "notLead": "The player <verb>is not</verb> <target/>"
+      }
+    },
+    "time": {
+      "plain": "it <verb>is</verb> <set/>",
+      "not": "it <verb>is not</verb> <set/>",
+      "plainLead": "It <verb>is</verb> <set/>",
+      "notLead": "It <verb>is not</verb> <set/>"
+    },
+    "weather": {
+      "plain": "the weather <verb>is</verb> <set/>",
+      "not": "the weather <verb>is not</verb> <set/>",
+      "plainLead": "The weather <verb>is</verb> <set/>",
+      "notLead": "The weather <verb>is not</verb> <set/>"
+    },
+    "opening": {
+      "plain": "the opening <verb>is</verb> <set/>",
+      "not": "the opening <verb>is not</verb> <set/>",
+      "plainLead": "The opening <verb>is</verb> <set/>",
+      "notLead": "The opening <verb>is not</verb> <set/>"
+    },
+    "option": {
+      "number": "<target/> is <comparison/> <value/>",
+      "on": "<target/> is <value>on</value>",
+      "off": "<target/> is <value>off</value>",
+      "choice": {
+        "plain": "<target/> <verb>is</verb> <value/>",
+        "not": "<target/> <verb>is not</verb> <value/>"
+      }
+    },
+    "withChecks": "<clause/> <checks/>",
+    "checks": "({{checks}})",
+    "comparison": {
+      "above": "above",
+      "below": "below",
+      "atLeast": "at least",
+      "atMost": "at most",
+      "exactly": "exactly",
+      "differentFrom": "different from"
+    },
+    "missing": {
+      "entity": "a missing entity",
+      "persona": "a missing persona",
+      "stat": "a missing stat",
+      "item": "a missing item",
+      "trait": "a missing trait",
+      "group": "a missing group",
+      "option": "a missing World Option",
+      "value": "a missing value",
+      "opening": "a missing Opening"
+    },
+    "pick": {
+      "time": "pick a time",
+      "weather": "pick the weather",
+      "opening": "pick an opening"
+    },
+    "openingCount_one": "an opening",
+    "openingCount_other": "one of {{count, number}} openings",
+    "value": {
+      "number": "{{value, number}}",
+      "percent": "{{value, number}}%"
+    }
+  },
+  "usedBy": {
+    "links_one": "This also deletes its link.",
+    "links_other": "This also deletes its {{count, number}} links.",
+    "linksNameOnly_one": "This also deletes its link and makes {{names}} Name Only.",
+    "linksNameOnly_other": "This also deletes its {{count, number}} links and makes {{names}} Name Only.",
+    "nameOnly": "This also makes {{names}} Name Only.",
+    "itemRow": "This also removes its item row from {{names}}.",
+    "unnamedCurrency": "a Currency",
+    "slotEntries_one": "This also deletes its Body entry.",
+    "slotEntries_other": "This also deletes its {{count, number}} Body entries.",
+    "slotItems_one": "This also clears the slot on {{count, number}} item.",
+    "slotItems_other": "This also clears the slot on {{count, number}} items.",
+    "slotBoth_one": "This also deletes its Body entry and clears the slot on {{items}}.",
+    "slotBoth_other": "This also deletes its {{count, number}} Body entries and clears the slot on {{items}}.",
+    "itemCount_one": "{{count, number}} item",
+    "itemCount_other": "{{count, number}} items",
+    "bodyPicks_one": "This also resets {{count, number}} pick to Default.",
+    "bodyPicks_other": "This also resets {{count, number}} picks to Default.",
+    "bodyRows_one": "This also clears {{count, number}} Body row.",
+    "bodyRows_other": "This also clears {{count, number}} Body rows.",
+    "bodyBoth_one": "This also resets {{count, number}} pick to Default and clears {{rows}}.",
+    "bodyBoth_other": "This also resets {{count, number}} picks to Default and clears {{rows}}.",
+    "bodyRowCount_one": "{{count, number}} Body row",
+    "bodyRowCount_other": "{{count, number}} Body rows",
+    "currency_one": "This also clears the Currency on {{count, number}} item.",
+    "currency_other": "This also clears the Currency on {{count, number}} items."
+  },
   "modifierSettle": {
     "goneEffect": "An Effect",
     "hiddenItem": "An item",

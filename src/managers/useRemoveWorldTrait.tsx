@@ -6,7 +6,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { linksTo, removeBlueprints, type BlueprintsRemoval } from '@/lib/traitLinks';
 import { groupHoldsItems } from '@/lib/traitTree';
-import { linksKind, usedByText } from '@/lib/usedByText';
+import { usedByText } from '@/lib/usedByText';
 
 /** What removing Blueprints does: the detached links, and the items that move up. */
 function blueprintsLine(removal: BlueprintsRemoval): string {
@@ -44,7 +44,7 @@ export function useRemoveWorldTrait(): { ask: (id: string, isGroup: boolean) => 
     : t(($) => $.editor.useRemoveWorldTrait.deleteNamed, { name: labelPlaceholders(pending?.name ?? '', placeholders) });
   const description = pending?.blueprints
     ? blueprintsLine(pending.blueprints)
-    : usedByText([linksKind(pending?.links ?? 0)]) ?? '';
+    : usedByText({ kind: 'links', links: pending?.links ?? 0 }) ?? '';
   const dialog = (
     <ConfirmDialog
       open={!!pending}

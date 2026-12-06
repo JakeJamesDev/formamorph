@@ -117,10 +117,11 @@ const TraitTree = ({ selectedId, onSelect, collapse }: {
   const {
     traits, traitGroups, entities, setTraits, setTraitGroups, editEntity, placeholders, gateInput, entityRoot, stats, statGroups,
   } = useTraitStore();
-  const { t } = useTranslation(['editor', 'shared']);
+  const { t, i18n } = useTranslation(['editor', 'shared']);
   const originals = useMemo(() => originalsOf({ traits, traitGroups, entityRoot }), [traits, traitGroups, entityRoot]);
   const { advanced } = useEditorMode();
-  const gates = useMemo(() => gateStates(gateInput), [gateInput]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- i18n.language is the trigger for the clauses' words, not an input
+  const gates = useMemo(() => gateStates(gateInput, 'ui'), [gateInput, i18n.language]);
   const lists = useMemo(() => ({ traits, traitGroups }), [traits, traitGroups]);
   const tree = useMemo(
     () => (entityRoot

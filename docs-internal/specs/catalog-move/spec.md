@@ -147,6 +147,11 @@ Rulings that stay from Translation Setup: the bundled guide and help topics, the
   - A number in a sentence shows every decimal of its value. The number format rule rounds only where the caller passes fraction options. Before this ruling a plain number rounded to 3 decimals.
   - The prompt request test gives each arm a first meeting with the endpoint and sends the turn after the endpoint check stored its answer. It records the bodies sent to the chat endpoint. Before, the check (1.2 s after mount) could land in one arm only.
   - Ticket 25 also owns: a UI Language change shows at once on the three memoized screens; a lazy namespace that fails to load retries and shows an error state, never raw keys.
+- **Rulings from ticket 26.**
+  - A gate verdict that is compared across turns keeps fixed English. A screen that shows a lock line builds the clause in UI mode at render, from the rule or its parts, not from the verdict's text. No stored shape changes for this.
+  - A comparison word is one token phrase key, read by the clause's comparison tag and by the picker list. Verbs, possessives and fixed subjects are inside each shape key.
+  - Names in the in-use delete confirm join through the list format, and gain the serial comma.
+  - Code does not change the case of catalog text. A clause shape that starts a row with a fixed word has a lead form key.
 - **Rulings from ticket 22.**
   - A service's client fallback sentence moves; the server's own sentences and codes stay for the server codes spec. A staff-only service joins the staff list with the per-file proof; a staff call in a mixed file takes the reasoned disable.
   - What the account site's import trace reaches writes `shared`; other services, contexts and hooks write `game`.

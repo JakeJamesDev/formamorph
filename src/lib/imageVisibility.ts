@@ -8,6 +8,7 @@ import type { LocationImageBearing } from './locationImages';
 import { mapImages } from './mapBackground';
 import { mapConditions } from './requirementRows';
 import { globalItems, ruleStates, type GateInput, type RowState } from './traitGates';
+import type { ClauseText } from './conditionClauseWords';
 import type { PictureOverride } from './mediaOverrides';
 
 /** One image visible in play, with its slot in the authored gallery. */
@@ -97,8 +98,8 @@ function locationRuleRows(input: GateInput, rows: readonly TraitRequirementRow[]
 }
 
 /** Each row's state of a location image's rule. A location owns nothing, so global scope hosts it. */
-export const locationRuleStates = (input: GateInput, rows: readonly TraitRequirementRow[]) =>
-  ruleStates(input, null, locationRuleRows(input, rows));
+export const locationRuleStates = (input: GateInput, rows: readonly TraitRequirementRow[], text?: ClauseText) =>
+  ruleStates(input, null, locationRuleRows(input, rows), undefined, text);
 
 /** The owner an Item Instance's rule reads for a Condition with no owner (Q67); none while it lies at a location. */
 const instanceOwner = (where: ItemInstance['where']): RequirementOwner | null =>

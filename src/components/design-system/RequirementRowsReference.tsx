@@ -16,7 +16,7 @@ const INPUT: Omit<GateInput, 'active' | 'persona'> = {
 const HOST: ClauseHost = { kind: 'persona' };
 const TARGETS = requirementTargets(INPUT, HOST);
 const OPTIONS = requirementOptions(INPUT);
-const CLAUSES = conditionClauses(INPUT);
+const CLAUSES = conditionClauses(INPUT, 'ui');
 const NO_ROWS: TraitRequirementRow[] = [];
 const ROWS: TraitRequirementRow[] = [
   { all: [{ kind: 'trait', id: 'lamplighter' }, { kind: 'time', dayparts: ['night'] }] },

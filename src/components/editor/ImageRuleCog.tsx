@@ -51,7 +51,7 @@ const clauseHostOf = (input: GateInput, host: RuleHost): ClauseHost => {
 
 /** Each row of an image rule on `host` as its Conditions' clauses, in the Requires field's words. */
 const hostRuleClauses = (input: GateInput, host: RuleHost, rows: readonly TraitRequirementRow[]): string[][] => {
-  const clausesOf = conditionClauses(input);
+  const clausesOf = conditionClauses(input, 'ui');
   const clauseHost = clauseHostOf(input, host);
   return rows.map((row) => row.all.map((req) => clauseText(clausesOf(req, { host: clauseHost }))));
 };
@@ -102,7 +102,7 @@ export function HostRuleRows({ host, rows, onChange, label, info, labelAside, em
     // No trait is the host, so nothing is left out of the targets.
     return {
       targets: requirementTargets(source.gateInput, clauseHost), options: requirementOptions(source.gateInput),
-      clausesOf: conditionClauses(source.gateInput), clauseHost,
+      clausesOf: conditionClauses(source.gateInput, 'ui'), clauseHost,
     };
   }, [source, host]);
   if (!source || !read) return null;

@@ -3,7 +3,9 @@ import { ancestors, parentLookup } from '@/lib/ancestors';
 import type { OpeningKey } from './drawnOpening';
 import { customPersonaEntity } from '@/lib/blueprints';
 import { ungatedPick, type RoutinePick } from '@/lib/entityKind';
-import { evaluateGates, gatePick, hasRoutineGate, worldHasGates, type GateVerdicts, type InPlaySource, type InPlayState } from '@/lib/inPlayGates';
+import {
+  evaluateGates, gatePick, hasRoutineGate, lockGateOnScreen, worldHasGates, type GateVerdicts, type InPlaySource, type InPlayState,
+} from '@/lib/inPlayGates';
 import { setupStatsOf } from '@/lib/setupGateStats';
 import { inPlayOwners } from '@/lib/ownedTraitsInPlay';
 import { gateLine } from '@/lib/traitGateLine';
@@ -164,10 +166,10 @@ function startInPlay(
 
 /** The In-Play World for the authored lists under the playthrough state. */
 export const resolveInPlayWorld = (source: InPlaySource, state: InPlayState): InPlayWorld =>
-  inPlayWorldFrom(source, evaluateGates(source, state), state.playedEntityId ?? null);
+  inPlayWorldFrom(source, evaluateGates(source, state), state.playedEntityId ?? null, state.gate);
 
-/** The In-Play World for the authored lists under verdicts already reached. */
-export function inPlayWorldFrom(source: InPlaySource, verdicts: GateVerdicts, playedEntityId: string | null): InPlayWorld {
+/** The In-Play World for the authored lists under verdicts already reached from `gate`, which the lock line reads. */
+export function inPlayWorldFrom(source: InPlaySource, verdicts: GateVerdicts, playedEntityId: string | null, gate: GateInput | undefined): InPlayWorld {
   const { offEntityIds, offLocationIds, lockedLocationIds, lockRoots, strandedEntityIds, routineIds } = verdicts;
   const isEntityOn = (entity: Pick<Entity, 'id'>) => entity.id === playedEntityId || !offEntityIds.has(entity.id);
   const isEntityOnstage = (entity: Pick<Entity, 'id'>) => isEntityOn(entity) && !strandedEntityIds.has(entity.id);
@@ -190,7 +192,9 @@ export function inPlayWorldFrom(source: InPlaySource, verdicts: GateVerdicts, pl
     const nearest = locksOver(id)[0];
     if (!nearest) return null;
     const text = lockedTextOf(locationById.get(id)) ?? lockedTextOf(locationById.get(nearest));
-    const line = gateLine(lockRoots.get(nearest));
+    // The verdict's clauses are fixed English for its comparison; the screen reads them again in the UI Language.
+    const lock = locationById.get(nearest);
+    const line = gateLine(gate && lock ? lockGateOnScreen(gate, lock) : lockRoots.get(nearest));
     return text ? { text } : line ? { line } : lockedLine();
   };
   return {

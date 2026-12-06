@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { accentText } from '../../electron/generatedLanguage.cjs';
+import { i18n } from '@/i18n/instance';
+import { TEST_LANGUAGE } from '@/test/testLanguage';
 import { lockLinePlain, resolveInPlayWorld, startLocationIdsOpen, type InPlayWorld } from './inPlayWorld';
 import { walkableDestinationEntries } from './locationContext';
 import { startingLocationIn } from './startingLocation';
@@ -112,6 +115,14 @@ describe('the lock line', () => {
     const told = [{ ...oldTown, lockedText: 'The gate is barred' }, square, { ...well, lockedText: 'The well is boarded up' }, docks];
     expect(line(play({ locations: told }), 'square')).toBe('[The gate is barred]');
     expect(line(play({ locations: told }), 'well')).toBe('[The well is boarded up]');
+  });
+
+  it('reads its clause in the UI Language, while the verdict it was reached from keeps the fixed English clause (Q7)', async () => {
+    await i18n.changeLanguage(TEST_LANGUAGE);
+    const source = { entities: [], locations: [oldTown, square, well, docks], connections: [quay] };
+    const state = { playedEntityId: 'ash', playerAt: 'docks', gate: input() };
+    expect(evaluateGates(source, state).lockRoots.get('oldTown')?.rows[0].conditions[0].clause).toBe('Gate Open is on');
+    expect(line(resolveInPlayWorld(source, state), 'oldTown')).toContain(`Gate Open ${accentText('is on')}`);
   });
 
   it('is absent on an open place', () => {

@@ -83,7 +83,7 @@ export function TraitRequiresField({ trait, onChange, onOpen, opens, ownerId, la
     return {
       targets: requirementTargets(gateInput, host, trait.id),
       options: requirementOptions(gateInput),
-      clausesOf: selfBound(conditionClauses(gateInput), hostOwnerId),
+      clausesOf: selfBound(conditionClauses(gateInput, 'ui'), hostOwnerId),
       clauseHost: host,
     };
   }, [gateInput, trait.id, ownerId]);

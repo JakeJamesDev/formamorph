@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { SentenceListToken, SentenceToken } from '@/components/ui/sentence-token';
 import type { BreadcrumbPickerRow } from '@/components/ui/breadcrumb-picker';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { COMPARISON_WORDS } from '@/lib/traitGates';
+import { clauseWords, COMPARISONS } from '@/lib/conditionClauseWords';
 import type { StatComparison, ThresholdUnit } from '@/types';
 
 const units = (t: TFunction<'editor'>): readonly { value: ThresholdUnit; label: string; name: string }[] => [
@@ -14,8 +14,8 @@ const units = (t: TFunction<'editor'>): readonly { value: ThresholdUnit; label: 
 ];
 
 /** The comparison list's rows, read when the list renders. */
-const comparisonRows = (): BreadcrumbPickerRow<StatComparison>[] => (Object.entries(COMPARISON_WORDS) as [StatComparison, string][])
-  .map(([operator, name]) => ({ key: operator, value: operator, name }));
+const comparisonRows = (): BreadcrumbPickerRow<StatComparison>[] => COMPARISONS
+  .map((operator) => ({ key: operator, value: operator, name: clauseWords('ui').comparison(operator) }));
 
 /**
  * The number box of a numeric Condition. A cleared field or a lone minus sign is a draft the Condition never

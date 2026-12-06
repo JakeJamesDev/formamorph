@@ -1,5 +1,5 @@
 import { itemsOf } from '@/lib/currency';
-import { usedByText, type ReferenceKind } from '@/lib/usedByText';
+import { usedByText, type UsedBy } from '@/lib/usedByText';
 import type { Currency, Entity, Item, Stat } from '@/types';
 
 /** Every stat id a Currency can name: the world's stats and each entity's own. */
@@ -58,42 +58,20 @@ export function withoutCurrencyRefs(items: Item[], currencyId: string): Item[] {
   });
 }
 
-/* eslint-disable i18next/no-literal-string -- used-by nouns, names and clauses that usedByText joins; ticket 26 makes them kinds */
-const namesOf = (currencies: readonly Currency[], label: (name: string) => string): string => {
-  const names = currencies.map((currency) => label(currency.name) || 'a Currency');
-  return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
-};
-
-const nameOnlyKind = (affected: readonly Currency[], label: (name: string) => string): ReferenceKind => ({
-  count: affected.length,
-  one: 'Currency',
-  many: 'Currencies',
-  named: namesOf(affected, label),
-  clause: (who) => `makes ${who} Name Only`,
-});
-
-/** The confirm kind for deleting stats that back Currencies. Count zero when none does. */
-export const backingStatKind = (
+/** The names of the Currencies that deleting the stats in `ids` makes Name Only, as `label` shows them. */
+export const backingStatNames = (
   currencies: readonly Currency[], ids: ReadonlySet<string>, label: (name: string) => string,
-): ReferenceKind => nameOnlyKind(currenciesBackedBy(currencies, ids), label);
+): string[] => currenciesBackedBy(currencies, ids).map((currency) => label(currency.name));
 
-/** The confirm kind for deleting an item that is a Currency Item. Count zero when it is none. */
-export const currencyItemKind = (
-  currencies: readonly Currency[], itemId: string, label: (name: string) => string,
-): ReferenceKind => {
+/** What deleting an item that is a Currency Item does to its Currencies: Name Only when it is each one's last
+ *  item, else its row goes. No names when it is none. */
+export const currencyItemUses = (currencies: readonly Currency[], itemId: string, label: (name: string) => string): UsedBy => {
   const held = currenciesWithItem(currencies, itemId);
+  const names = held.map((currency) => label(currency.name));
   const lastItem = held.length > 0 && held.every((currency) => itemsOf(currency).length === 1);
-  return {
-    count: held.length,
-    one: 'Currency',
-    many: 'Currencies',
-    named: namesOf(held, label),
-    clause: (who) => (lastItem ? `makes ${who} Name Only` : `removes its item row from ${who}`),
-  };
+  return lastItem ? { kind: 'nameOnly', names } : { kind: 'itemRow', names };
 };
 
 /** The confirm line for deleting a Currency: the items that lose their Currency. Null when none does. */
-export const currencyUsedBy = (items: readonly Item[], currencyId: string): string | null => usedByText([
-  { count: itemsPricedIn(items, currencyId), one: 'item', many: 'items', clause: (n) => `clears the Currency on ${n}` },
-]);
-/* eslint-enable i18next/no-literal-string */
+export const currencyUsedBy = (items: readonly Item[], currencyId: string): string | null =>
+  usedByText({ kind: 'currency', items: itemsPricedIn(items, currencyId) });

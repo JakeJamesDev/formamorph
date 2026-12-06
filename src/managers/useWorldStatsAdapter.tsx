@@ -8,7 +8,7 @@ import type { ListSearch } from '@/components/listToolbarHooks';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useGameData } from '@/contexts/GameDataContext';
 import { newStat } from '@/lib/blankWorld';
-import { backingStatKind, lostStatIds } from '@/lib/currencyDeletes';
+import { backingStatNames, lostStatIds } from '@/lib/currencyDeletes';
 import { BlueprintIcon } from '@/lib/elementIcons';
 import { useEditorMode } from '@/lib/editorMode';
 import { updateOwnedStatGroup } from '@/lib/ownedStats';
@@ -22,7 +22,7 @@ import {
 } from '@/lib/statLinks';
 import { blueprintsGroup } from '@/lib/blueprintGroups';
 import type { FindingSection } from '@/lib/testBench/rules';
-import { linksKind, usedByText } from '@/lib/usedByText';
+import { usedByText } from '@/lib/usedByText';
 import { StatLinkToButton } from './OwnerPicker';
 import { randomUUID } from '@/lib/uuid';
 import type { FocusFieldHint, Stat } from '@/types';
@@ -103,14 +103,13 @@ export function useWorldStatsAdapter({ selectedId, onSelect, collapse, navigate,
   };
   // A linked Blueprint stat or group takes its links with it, and Blueprints itself detaches them, so each asks first.
   // A Currency the delete leaves without its stat becomes name only, so the confirm names it.
-  const backingKind = (nextStats: Stat[], nextEntities: typeof entities) => backingStatKind(
+  const backingNames = (nextStats: Stat[], nextEntities: typeof entities) => backingStatNames(
     currencies, lostStatIds({ stats, entities }, { stats: nextStats, entities: nextEntities }), (text) => labelPlaceholders(text, placeholders),
   );
   const askRemoveStat = (id: string) => {
-    const description = usedByText([
-      linksKind(statLinksTo(entities, new Set([id]))),
-      backingKind(stats.filter((s: Stat) => s.id !== id), entities),
-    ]);
+    const description = usedByText({
+      kind: 'links', links: statLinksTo(entities, new Set([id])), nameOnly: backingNames(stats.filter((s: Stat) => s.id !== id), entities),
+    });
     if (!description) { removeStat(id); return; }
     const name = stats.find((s: Stat) => s.id === id)?.name ?? '';
     setPending({ id, name, isGroup: false, description });
@@ -119,8 +118,8 @@ export function useWorldStatsAdapter({ selectedId, onSelect, collapse, navigate,
     const group = statGroups.find((g) => g.id === id);
     const removal = group?.system === 'blueprints' ? removeStatBlueprints({ stats, statGroups }, entities) : null;
     const description = removal
-      ? [blueprintsLine(removal), usedByText([backingKind(removal.stats, removal.entities)])].filter(Boolean).join(' ')
-      : usedByText([linksKind(statLinksTo(entities, new Set([id])))]);
+      ? [blueprintsLine(removal), usedByText({ kind: 'nameOnly', names: backingNames(removal.stats, removal.entities) })].filter(Boolean).join(' ')
+      : usedByText({ kind: 'links', links: statLinksTo(entities, new Set([id])) });
     if (!description) { removeStatGroup(id); return; }
     setPending({ id, name: group?.name ?? '', isGroup: true, description });
   };

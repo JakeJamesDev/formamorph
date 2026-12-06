@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useGameData } from '@/contexts/GameDataContext';
 import { useGameplay } from '@/contexts/GameplayContext';
 import { evaluateGates, hasAnyGate, offStatsOf, sameVerdicts, statGateHolders, worldHasGates, type GateVerdicts, type InPlaySource } from '@/lib/inPlayGates';
@@ -10,10 +11,11 @@ import { daypartAt } from '@/lib/gameClock';
 import { usePlayOpening } from '@/lib/usePlayOpening';
 import type { GateInput } from '@/lib/traitGates';
 
-/** The same verdicts object while the ids it switches off and locks stay the same. */
-function useSameVerdicts(verdicts: GateVerdicts): GateVerdicts {
-  const last = useRef(verdicts);
-  if (last.current !== verdicts && !sameVerdicts(last.current, verdicts)) last.current = verdicts;
+/** The verdicts and the gate input they came from: the same pair while the ids the verdicts switch off and lock
+ *  stay the same. */
+function useSameVerdicts(next: { verdicts: GateVerdicts; gate: GateInput | undefined }): { verdicts: GateVerdicts; gate: GateInput | undefined } {
+  const last = useRef(next);
+  if (last.current.verdicts !== next.verdicts && !sameVerdicts(last.current.verdicts, next.verdicts)) last.current = next;
   return last.current;
 }
 
@@ -95,6 +97,9 @@ export function useInPlayWorld(): InPlayWorld {
     gated, globalTraits, traits, disabledTraitIds, ownedTraits, globalStats, entityStats, traitGroups, playEntities, others, library,
     personaRef, daypart, weather, opening, items, itemInstances, options, worldOptionValues,
   ]);
-  const verdicts = useSameVerdicts(useMemo(() => evaluateGates(source, { playedEntityId, playerAt, gate }), [source, playedEntityId, playerAt, gate]));
-  return useMemo(() => inPlayWorldFrom(source, verdicts, playedEntityId), [source, verdicts, playedEntityId]);
+  const reached = useSameVerdicts(useMemo(() => ({ verdicts: evaluateGates(source, { playedEntityId, playerAt, gate }), gate }), [source, playedEntityId, playerAt, gate]));
+  const { i18n } = useTranslation();
+  // A new world object on a UI Language change, so screens that memoize its lock lines read them again.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- i18n.language is the trigger, not an input
+  return useMemo(() => inPlayWorldFrom(source, reached.verdicts, playedEntityId, reached.gate), [source, reached, playedEntityId, i18n.language]);
 }

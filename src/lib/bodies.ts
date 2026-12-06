@@ -143,12 +143,8 @@ export function withoutBodyPicks<E extends { body?: BodyPick }>(entities: E[], b
 }
 
 /** The confirm line for deleting a slot: the Body entries it deletes and the items it leaves without a slot. */
-/* eslint-disable i18next/no-literal-string -- used-by nouns and clauses that usedByText joins; ticket 26 makes them kinds */
-export const slotUsedBy = (items: readonly Item[], bodies: readonly Body[], slotId: string): string | null => usedByText([
-  { count: slotEntryCount(bodies, slotId), one: 'Body entry', many: 'Body entries' },
-  { count: itemsInSlot(items, slotId), one: 'item', many: 'items', clause: (n) => `clears the slot on ${n}` },
-]);
-/* eslint-enable i18next/no-literal-string */
+export const slotUsedBy = (items: readonly Item[], bodies: readonly Body[], slotId: string): string | null =>
+  usedByText({ kind: 'slot', entries: slotEntryCount(bodies, slotId), items: itemsInSlot(items, slotId) });
 
 /** A source whose rows can set a Body. */
 type BodyRowSource = { modifiers?: readonly { kind: string; pick?: BodyPick }[] };
@@ -188,12 +184,9 @@ export function withoutEntityBodyRefs<E extends { body?: BodyPick; traits?: Trai
 /** The confirm line for deleting a Body: the picks that go back to Default and the Body rows it blanks. */
 export const bodyUsedBy = (
   entities: readonly BodyPicker[], traits: readonly BodyRowSource[], bodyId: string, items: readonly BodyRowSource[] = [], effects: readonly BodyRowSource[] = [],
-): string | null => usedByText([
-  /* eslint-disable i18next/no-literal-string -- used-by nouns and clauses that usedByText joins; ticket 26 makes them kinds */
-  { count: entities.filter((e) => picksBody(e, bodyId)).length, one: 'pick', many: 'picks', clause: (n) => `resets ${n} to Default` },
-  { count: bodyRowCount(traits, entities, bodyId, items, effects), one: 'Body row', many: 'Body rows', clause: (n) => `clears ${n}` },
-  /* eslint-enable i18next/no-literal-string */
-]);
+): string | null => usedByText({
+  kind: 'body', picks: entities.filter((e) => picksBody(e, bodyId)).length, rows: bodyRowCount(traits, entities, bodyId, items, effects),
+});
 
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
 

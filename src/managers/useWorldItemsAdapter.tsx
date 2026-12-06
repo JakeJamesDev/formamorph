@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Hint } from '@/components/ui/typography';
-import { currencyItemKind } from '@/lib/currencyDeletes';
+import { currencyItemUses } from '@/lib/currencyDeletes';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { usedByText } from '@/lib/usedByText';
 import type { ListEditorAdapter } from '@/components/listEditorHooks';
@@ -93,7 +93,7 @@ export function useWorldItemsAdapter({
   // An item that is a Currency Item asks first, naming the Currency; any other item goes at once.
   const askRemove = (id: string) => {
     const item = byId.get(id);
-    const text = usedByText([currencyItemKind(currencies, id, (name) => labelPlaceholders(name, placeholders))]);
+    const text = usedByText(currencyItemUses(currencies, id, (name) => labelPlaceholders(name, placeholders)));
     if (item && text) setPending({ id, name: item.name, text });
     else remove(id);
   };

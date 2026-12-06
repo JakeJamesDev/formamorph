@@ -1,32 +1,50 @@
-/** One kind of hard reference to a record: how many there are and its noun in both numbers. */
-export interface ReferenceKind {
-  count: number;
-  one: string;
-  many: string;
-  /** What the delete does to references it keeps, given the counted noun ("3 items"). Absent = they are deleted. */
-  clause?: (counted: string) => string;
-  /** Names the references in place of the count ("Gold and Silver"). */
-  named?: string;
-}
+import { formatList } from '@/i18n/formatLocale';
+import { i18n } from '@/i18n/instance';
 
-/* eslint-disable i18next/no-literal-string -- the used-by sentences and their nouns move in ticket 26 */
-const joined = (parts: readonly string[]) => (parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`);
-const counted = (k: ReferenceKind) => k.named ?? `${k.count} ${k.count === 1 ? k.one : k.many}`;
+/** What a delete does to the records that use the one it deletes: a kind with its counts or names. */
+export type UsedBy =
+  /** A stat or trait's links; a stat's delete also makes the Currencies it backs Name Only. */
+  | { kind: 'links'; links: number; nameOnly?: readonly string[] }
+  /** The Currencies a delete makes Name Only. */
+  | { kind: 'nameOnly'; names: readonly string[] }
+  /** The Currencies an item's delete removes its item row from. */
+  | { kind: 'itemRow'; names: readonly string[] }
+  /** A slot's Body entries, and the items it leaves without a slot. */
+  | { kind: 'slot'; entries: number; items: number }
+  /** A Body's picks that go back to Default, and the Body rows it clears. */
+  | { kind: 'body'; picks: number; rows: number }
+  /** The items priced in a Currency. */
+  | { kind: 'currency'; items: number };
+
+/** Currency names as a list; an unnamed one reads as "a Currency". */
+const namesText = (names: readonly string[]): string =>
+  formatList(names.map((name) => name || i18n.t(($) => $.game.usedBy.unnamedCurrency)), 'conjunction');
 
 /** The in-use delete confirm line: "This also deletes its link." or "This also deletes its 2 Body entries and
- *  clears the slot on 3 items." A lone deleted kind with one reference drops the number. Null when nothing
- *  uses the record, so no confirm. */
-export function usedByText(kinds: readonly ReferenceKind[]): string | null {
-  const used = kinds.filter((k) => k.count > 0);
-  if (!used.length) return null;
-  const deleted = used.filter((k) => !k.clause);
-  const parts: string[] = [];
-  if (deleted.length === 1 && deleted[0].count === 1) parts.push(`deletes its ${deleted[0].one}`);
-  else if (deleted.length) parts.push(`deletes its ${joined(deleted.map(counted))}`);
-  for (const k of used) if (k.clause) parts.push(k.clause(counted(k)));
-  return `This also ${joined(parts)}.`;
+ *  clears the slot on 3 items." Null when nothing uses the record, so no confirm. */
+export function usedByText(used: UsedBy): string | null {
+  switch (used.kind) {
+    case 'links': {
+      const names = used.nameOnly ?? [];
+      if (!used.links) return names.length ? i18n.t(($) => $.game.usedBy.nameOnly, { names: namesText(names) }) : null;
+      return names.length
+        ? i18n.t(($) => $.game.usedBy.linksNameOnly, { count: used.links, names: namesText(names) })
+        : i18n.t(($) => $.game.usedBy.links, { count: used.links });
+    }
+    case 'nameOnly': return used.names.length ? i18n.t(($) => $.game.usedBy.nameOnly, { names: namesText(used.names) }) : null;
+    case 'itemRow': return used.names.length ? i18n.t(($) => $.game.usedBy.itemRow, { names: namesText(used.names) }) : null;
+    case 'slot': {
+      if (!used.items) return used.entries ? i18n.t(($) => $.game.usedBy.slotEntries, { count: used.entries }) : null;
+      if (!used.entries) return i18n.t(($) => $.game.usedBy.slotItems, { count: used.items });
+      const items = i18n.t(($) => $.game.usedBy.itemCount, { count: used.items });
+      return i18n.t(($) => $.game.usedBy.slotBoth, { count: used.entries, items });
+    }
+    case 'body': {
+      if (!used.rows) return used.picks ? i18n.t(($) => $.game.usedBy.bodyPicks, { count: used.picks }) : null;
+      if (!used.picks) return i18n.t(($) => $.game.usedBy.bodyRows, { count: used.rows });
+      const rows = i18n.t(($) => $.game.usedBy.bodyRowCount, { count: used.rows });
+      return i18n.t(($) => $.game.usedBy.bodyBoth, { count: used.picks, rows });
+    }
+    case 'currency': return used.items ? i18n.t(($) => $.game.usedBy.currency, { count: used.items }) : null;
+  }
 }
-
-/** The links kind both the stat and trait deletes count. */
-export const linksKind = (count: number): ReferenceKind => ({ count, one: 'link', many: 'links' });
-/* eslint-enable i18next/no-literal-string */

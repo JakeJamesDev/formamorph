@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useGameData } from '@/contexts/GameDataContext';
-import { backingStatKind, lostStatIds } from '@/lib/currencyDeletes';
+import { backingStatNames, lostStatIds } from '@/lib/currencyDeletes';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { usedByText } from '@/lib/usedByText';
 import type { Entity } from '@/types';
@@ -23,7 +23,7 @@ export function useOwnedStatDelete(): { ask: (entityId: string, remove: Removal,
     if (!before) return;
     const next = entities.map((entity) => (entity === before ? remove(before) : entity));
     const gone = lostStatIds({ stats, entities }, { stats, entities: next });
-    const text = usedByText([backingStatKind(currencies, gone, (label) => labelPlaceholders(label, placeholders))]);
+    const text = usedByText({ kind: 'nameOnly', names: backingStatNames(currencies, gone, (label) => labelPlaceholders(label, placeholders)) });
     if (text) setPending({ entityId, remove, name, text });
     else editEntity(entityId, remove);
   };

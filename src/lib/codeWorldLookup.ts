@@ -274,7 +274,7 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
     }),
   ];
   const nameOf = (entityId: string) => named.get(entityId)?.name || unnamedEntity();
-  // A clause stays English until ticket 26, so an unnamed host reads as its English “this entity”.
+  // The help AI reads fixed-mode clauses (Q7), so an unnamed host reads as the English “this entity”.
   const traitRecord = (trait: Trait, entityId?: string): CodeTraitRecord => ({
     trait,
     ...(entityId ? { entityId } : {}),
